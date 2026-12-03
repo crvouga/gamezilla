@@ -5,17 +5,12 @@ import type {
 
 type TextOptions = { readonly exact?: boolean } | undefined;
 
-/** A device as a few named screens: what each shows and where a press leads. */
 export type JourneyScreens = {
   readonly start: string;
-  /** The handles each screen shows; Back shows on every one. */
   readonly screens: Readonly<Record<string, readonly string[]>>;
-  /** `<screen>:<handle>` to the screen that press opens. */
   readonly leads: Readonly<Record<string, string>>;
-  /** The screen a wait settles into, for one that is still arriving. */
   readonly arrives?: Readonly<Record<string, string>>;
   readonly attribute?: (id: string, name: string) => string | null;
-  /** `<screen>:<handle>` to the screen a text wait on that handle sees arrive. */
   readonly textArrives?: Readonly<Record<string, string>>;
   readonly expectText?: (
     at: { readonly id: string; readonly screen: string },
@@ -24,11 +19,6 @@ export type JourneyScreens = {
   ) => void;
 };
 
-/**
- * A scripted driver over `JourneyScreens`: a handle is visible only on the
- * screens that list it, a press on anything else fails as a real one does,
- * and every press is recorded in order.
- */
 export function journeyScreensDriver(model: JourneyScreens) {
   let screen = model.start;
   const taps: string[] = [];

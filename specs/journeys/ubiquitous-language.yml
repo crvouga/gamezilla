@@ -23,6 +23,8 @@ terms:
     avoid: [boot screen, booting, splash screen, loading screen, spinner]
 
   # Borrowed from App.
+  - term: Settings
+    from: runtime
   - term: tabs
     from: runtime
 
@@ -41,6 +43,8 @@ terms:
     from: profile
 
   # Borrowed from Spaces.
+  - term: lobby
+    from: spaces
   - term: space
     from: spaces
   - term: host
@@ -78,9 +82,9 @@ terms:
     from: chess
   - term: multiplayer result
     from: chess
-  - term: custom game
+  - term: game session
     from: chess
-  - term: custom game move list
+  - term: game session move list
     from: chess
 
   - term: Connect Four

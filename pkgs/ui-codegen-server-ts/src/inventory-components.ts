@@ -1,8 +1,4 @@
-/**
- * Reads every exported Solid component of a package through the TypeScript
- * type checker: its name and each prop with the type the checker resolves,
- * whether it is optional, and its doc comment.
- */
+// @io-wall-ok locale
 import ts from 'typescript';
 import type { ComponentFact, PropFact } from './inventory-types';
 
@@ -23,10 +19,6 @@ function withoutUndefined(type: string): string {
     .join(' | ');
 }
 
-/**
- * `'sm' | 'md' | 'lg'` behind an alias → `['sm', 'md', 'lg']`; null unless
- * every member (besides `undefined`) is a string, number or boolean literal.
- */
 function literalMembers(
   type: ts.Type,
   checker: ts.TypeChecker
@@ -42,7 +34,6 @@ function literalMembers(
   return members.map((t) => checker.typeToString(t));
 }
 
-/** True when a prop is declared inside one of `ownRoots` (not a DOM type). */
 function isOwn(symbol: ts.Symbol, ownRoots: readonly string[]): boolean {
   const declarations = symbol.getDeclarations() ?? [];
   return declarations.some((d) => {
@@ -108,7 +99,6 @@ function componentFact(
   return { name: symbol.name, props, foreignPropCount: foreign };
 }
 
-/** The exported components of one source file. */
 export function readComponents(
   program: ts.Program,
   file: ts.SourceFile,
@@ -133,7 +123,6 @@ export function readComponents(
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Names a source file exports, values and types alike. */
 export function exportNames(
   program: ts.Program,
   file: ts.SourceFile

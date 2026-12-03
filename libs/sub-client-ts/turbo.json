@@ -6,6 +6,7 @@
       "dependsOn": [
         "@libs/sub-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",
+        "@pkgs/async-root-shared-ts#src",
         "@pkgs/ui-root-client-ts#src"
       ]
     }

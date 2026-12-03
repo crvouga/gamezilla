@@ -69,7 +69,6 @@ const ROOT = join(import.meta.dirname, '../../..');
 
 // regression: release-red-for-days-unnoticed
 test.each([
-  ['deploy.yml', 'deploy-verdict', 'release'],
   ['health.yml', 'health-verdict', 'health'],
   ['verify-nightly.yml', 'verify-nightly-end', 'verify-nightly'],
 ])(
@@ -95,12 +94,10 @@ test.each([
   }
 );
 
-/** Jobs that are not about `main`'s release health: rehearsals and housekeeping. */
-const OUTSIDE_VERDICT = new Set(['deploy-rehearsal', 'health-cleanup']);
+const OUTSIDE_VERDICT = new Set(['health-cleanup']);
 
 // regression: workflow-verdict-missing-secrets-cli
 test.each([
-  ['deploy.yml', 'deploy-verdict'],
   ['health.yml', 'health-verdict'],
   ['verify-nightly.yml', 'verify-nightly-end'],
 ])(
@@ -117,12 +114,3 @@ test.each([
     expect(setup?.with?.['tools']?.split(/\s+/)).toContain('infisical');
   }
 );
-
-// regression: release-timeout-spent-waiting-for-health
-test("waiting for a running Health check never spends an environment's release timeout", () => {
-  const { jobs } = workflow('deploy.yml');
-  for (const name of ['deploy-dev', 'deploy-prd'])
-    expect(runs(jobs[name])).not.toContain('workflow health.yml');
-  expect(runs(jobs['deploy-await-health'])).toContain('workflow health.yml');
-  expect(jobs['deploy-fleet']?.needs).toContain('deploy-await-health');
-});

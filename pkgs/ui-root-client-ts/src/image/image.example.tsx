@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import type {
   ImageFit,
   ImageRatio,
@@ -9,15 +7,14 @@ import { Image } from '@pkgs/ui-root-client-ts/image';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
-/** A 4:3 picture that needs no network. */
 const PICTURE = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'><rect width='4' height='3' fill='${COLOR_PALETTE.light.surface}'/><circle cx='2' cy='1.5' r='1' fill='${COLOR_PALETTE.light.text}'/></svg>`
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'><rect width='4' height='3' fill='${COLOR_PALETTE.surface}'/><circle cx='2' cy='1.5' r='1' fill='${COLOR_PALETTE.text}'/></svg>`
 )}`;
-/** Not a decodable image, so it fails without a request. */
 const MISSING = 'data:image/png;base64,AAAA';
 
 const RATIOS: readonly ImageRatio[] = ['square', '4:3', '16:9', 'auto'];
@@ -37,7 +34,7 @@ export default function ImageExample(): JSX.Element {
                   alt={`A ${ratio} picture`}
                   ratio={ratio}
                   size="md"
-                  radius="control"
+                  shape="control"
                 />
                 <P variant="footnote">{ratio}</P>
               </StackVertical>
@@ -55,7 +52,7 @@ export default function ImageExample(): JSX.Element {
                 ratio="square"
                 fit={fit}
                 size="md"
-                radius="card"
+                shape="card"
               />
             )}
           </For>
@@ -70,7 +67,7 @@ export default function ImageExample(): JSX.Element {
                 alt={`Picture, ${size}`}
                 ratio="square"
                 size={size}
-                radius="full"
+                shape="round"
               />
             )}
           </For>
@@ -81,7 +78,7 @@ export default function ImageExample(): JSX.Element {
           src={PICTURE}
           alt="A wide picture"
           ratio="16:9"
-          radius="card"
+          shape="card"
           loading="eager"
         />
       </ExampleSection>
@@ -91,7 +88,7 @@ export default function ImageExample(): JSX.Element {
           alt="A picture that did not load"
           ratio="4:3"
           size="md"
-          radius="control"
+          shape="control"
         />
       </ExampleSection>
     </ExampleRoot>

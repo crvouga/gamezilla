@@ -1,7 +1,11 @@
+import { findNondeterministicSql } from '@pkgs/sql-client-root-shared-ts/agnostic-sql';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { classify, hasReturningClause } from './classify';
-import { FRAMEWORK_TABLE_NAMES } from './framework-server-ddl';
+import {
+  FRAMEWORK_READ_ONLY_TABLE_NAMES,
+  FRAMEWORK_TABLE_NAMES,
+} from './framework-server-ddl';
 import { injectManagedColumns } from './inject-managed-columns';
 import type { MutationDb, MutationEnv } from './mutations-types';
 import { MutationError } from './mutations-types';
@@ -11,7 +15,10 @@ import { createWriteCaptureBag } from './write-capture';
 
 const FRAMEWORK_TABLE_SET: ReadonlySet<string> = new Set(FRAMEWORK_TABLE_NAMES);
 
-/** Non-domain tables writable from mutations that must not get managed columns. */
+const READ_ONLY_TABLE_SET: ReadonlySet<string> = new Set(
+  FRAMEWORK_READ_ONLY_TABLE_NAMES
+);
+
 const NON_DOMAIN_WRITE_TABLES: ReadonlySet<string> = new Set([
   ...FRAMEWORK_TABLE_NAMES,
   'outbox_events',
@@ -30,11 +37,25 @@ function withReturning(query: Sql<unknown>): Sql<QueryRow> {
   return sql<QueryRow>`${query} RETURNING *`;
 }
 
-/**
- * Wrap mutation tx: AST classify, NO_HARD_DELETE, managed-column inject,
- * RETURNING capture. Domain hard DELETE → MutationError. Captured writes feed
- * fanout + topic map.
- */
+function rejectReadOnlyTableWrite(table: string): void {
+  if (!READ_ONLY_TABLE_SET.has(table)) return;
+  throw new MutationError(
+    'READ_ONLY_TABLE',
+    `${table} holds authoritative query results; a mutation cannot write it.`,
+    { table }
+  );
+}
+
+function rejectNondeterministicSql(query: Sql<unknown>): void {
+  const kind = findNondeterministicSql(query.sql);
+  if (kind === null) return;
+  throw new MutationError(
+    'NONDETERMINISTIC_SQL',
+    `Mutation SQL may not mint time, ids or randomness (${kind}); pass the value in as a bound parameter from env.now() or createId.`,
+    { kind }
+  );
+}
+
 export function wrapMutationDb(
   tx: MutationDb,
   env: MutationEnv
@@ -60,7 +81,10 @@ export function wrapMutationDb(
 
   const wrapped: MutationDb = {
     query: async (query) => {
+      rejectNondeterministicSql(query);
       const classified = classify(query);
+      if (classified.kind === 'delete' || classified.kind === 'write')
+        rejectReadOnlyTableWrite(classified.table);
       if (classified.kind === 'delete') {
         if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
           throw new MutationError(
@@ -81,7 +105,10 @@ export function wrapMutationDb(
       return tx.query(query);
     },
     run: async (query) => {
+      rejectNondeterministicSql(query);
       const classified = classify(query);
+      if (classified.kind === 'delete' || classified.kind === 'write')
+        rejectReadOnlyTableWrite(classified.table);
       if (classified.kind === 'delete') {
         if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
           throw new MutationError(

@@ -1,48 +1,36 @@
-/**
- * Which gate tasks each CI stage runs. Release, nightly and local
- * verification run the whole gate catalog (`MAIN_VERIFY_TASKS`); they differ
- * in depth (`verify-profile.ts`) and in the nightly-only groups outside the
- * gate (random, browser, visual, coverage, performance).
- *
- * A pull request runs only {@link PR_TASKS}: what cannot wait for Release.
- * Everything else runs in Release, on the merged commit, before anything
- * deploys; a check that fails there keeps an open issue until it passes
- * (`ci-check-issues.ts`), which is how the failure is queued and fixed.
- */
 const STAGES = new Set(['pr', 'release', 'nightly']);
 
-/**
- * The pull-request gate, and why each task cannot wait for Release:
- * - `tc`, `lint`: main must compile and keep its boundaries, or every Release
- *   failure after it is noise.
- * - `verify:secrets`: a credential that reaches main has leaked.
- * - `verify:actionlint`: a workflow that does not parse cannot run Release,
- *   so nothing would report it.
- */
 export const PR_TASKS: readonly string[] = [
   'tc',
   'lint',
+  'test',
+  'test:unit:1',
+  'test:unit:2',
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:actionlint',
+  '@libs/tools-harness-ts#ci:technology-footprint',
 ];
 
-/** Unset retains full local verification; unknown stages fail closed. */
 export function ciStageTasks(
   catalog: readonly string[],
-  stage: string | undefined
+  stage: string | undefined,
+  visualMatrix = false
 ): readonly string[] {
   if (stage !== undefined && stage !== '' && !STAGES.has(stage))
     throw new Error(`Unknown CI stage: ${stage}`);
+  if (stage === 'release' || (stage === 'nightly' && visualMatrix)) {
+    const filtered = catalog.filter(
+      (task) => !task.startsWith('@pkgs/ui-root-harness-ts#ci:storybook:')
+    );
+    return stage === 'nightly'
+      ? [...filtered, '@pkgs/ui-root-harness-ts#storybook:coverage']
+      : filtered;
+  }
   return stage === 'pr'
     ? catalog.filter((task) => PR_TASKS.includes(task))
     : catalog;
 }
 
-/**
- * Whether an expanded task id (`@pkg#task`) is a gate task Release
- * blocks on, for workload reporting. Anything else (fresh-seed random
- * walks, benchmarks, visual corpora) is one of nightly's deeper groups.
- */
 export function isBlockingCiTask(
   id: string,
   catalog: readonly string[]
@@ -50,4 +38,29 @@ export function isBlockingCiTask(
   return (
     catalog.includes(id) || catalog.includes(id.slice(id.indexOf('#') + 1))
   );
+}
+
+export function deploymentTasks(catalog: readonly string[]): readonly string[] {
+  const tasks = catalog.filter(
+    (task) =>
+      task.startsWith('@apps/product-ts#verify:') ||
+      [
+        '@libs/infra-server-ts#verify:repository-policy',
+        '@libs/runtime-server-ts#verify:schema-evolution',
+        '@libs/tools-harness-ts#ci:audit',
+        '@libs/tools-harness-ts#verify:workflow-security',
+        '@libs/tools-harness-ts#verify:secrets',
+        '@libs/tools-harness-ts#verify:actionlint',
+      ].includes(task)
+  );
+  return [
+    ...tasks,
+    '@apps/product-ts#test:release-journeys:critical',
+    '@apps/product-api-ts#test',
+    '@libs/billing-harness-ts#test',
+    '@libs/permissions-harness-ts#test',
+    '@libs/infra-server-ts#test',
+    '@pkgs/db-migrate-shared-ts#test',
+    '@pkgs/auth-root-harness-ts#test',
+  ];
 }

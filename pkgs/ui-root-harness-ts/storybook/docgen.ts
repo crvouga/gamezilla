@@ -1,4 +1,4 @@
-// @io-wall-ok — Storybook build composition: reads story sources at config time
+// @io-wall-ok filesystem
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -6,11 +6,6 @@ import type { Plugin } from 'vite';
 const escape = (path: string): string =>
   path.replaceAll('\\', '/').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * The production modules a product library's stories render: each story's
- * relative imports, minus story-only `.example` scaffolding. Extracting props
- * from every `libs/` source instead exhausts the docgen TypeScript program.
- */
 function storyComponentFiles(directory: string): string[] {
   return readdirSync(directory, { recursive: true })
     .map(String)
@@ -25,7 +20,6 @@ function storyComponentFiles(directory: string): string[] {
     });
 }
 
-/** Keep native prop extraction on production exports, not preview fixtures. */
 export function configureDocgen(plugin: Plugin, directories: string[]): void {
   if (plugin.name !== 'storybook:solid-component-meta') return;
   const transform = plugin.transform;

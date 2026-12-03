@@ -10,7 +10,6 @@ import {
 } from './puzzle-screen-story.example';
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
-/** The feed's `feed-themes` place: the themes the feed is narrowed to. */
 const meta = {
   id: 'screens-puzzles-home-themes',
   title: 'Screens/Space/Puzzles/Home themes',
@@ -45,7 +44,6 @@ export const NoMatch: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(
-      // The test id marks the field's wrapper; a person types in the box.
       await canvas.findByRole('searchbox', { name: 'Search themes…' }),
       'zugzwang'
     );
@@ -59,7 +57,6 @@ export const SearchAndChoose: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(
-      // The test id marks the field's wrapper; a person types in the box.
       await canvas.findByRole('searchbox', { name: 'Search themes…' }),
       'sacr'
     );

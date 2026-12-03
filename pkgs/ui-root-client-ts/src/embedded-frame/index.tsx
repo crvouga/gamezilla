@@ -1,7 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 export type EmbeddedFrameProps = {
   /** Accessible name of the embedded document or app. */
@@ -14,10 +13,8 @@ export type EmbeddedFrameProps = {
   testId?: string | undefined;
 };
 
-/** The frame claims the room it is given and clips what it hosts. */
 const FRAME = 'box flex-1 w-full h-full overflow-hidden';
 
-/** The host app's scroll anchoring must not move the embedded app. */
 const NO_ANCHOR: JSX.CSSProperties = { 'overflow-anchor': 'none' };
 
 /**

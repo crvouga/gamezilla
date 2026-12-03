@@ -1,28 +1,25 @@
-/** How long a connection check may wait on a query sweep before the action proceeds. */
 export const CONNECTION_CHECK_BUDGET_MS = 3_000;
 
-/**
- * Whether the server can be reached, without letting a sweep that never
- * finishes hold the action. A hung sweep used to leave Join on "Joining…",
- * so End never appeared and a leftover hosted space stayed live.
- */
+const ignore = (): undefined => undefined;
+
 export async function onlineAfterRefresh(args: {
+  readonly originAnswered: (giveUp: AbortSignal) => Promise<void>;
   readonly refresh: () => Promise<void>;
   readonly online: () => boolean;
   readonly budgetMs: number;
   readonly schedule: (ms: number, run: () => void) => () => void;
 }): Promise<boolean> {
+  const giveUp = new AbortController();
   let cancel = (): void => undefined;
   const budget = new Promise<void>((resolve) => {
     cancel = args.schedule(args.budgetMs, resolve);
   });
-  await Promise.race([
-    args.refresh().then(
-      () => undefined,
-      () => undefined
-    ),
-    budget,
-  ]);
+  const sweep = async (): Promise<void> => {
+    await args.originAnswered(giveUp.signal);
+    await args.refresh();
+  };
+  await Promise.race([sweep().then(ignore, ignore), budget]);
   cancel();
+  giveUp.abort();
   return args.online();
 }

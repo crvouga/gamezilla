@@ -1,9 +1,3 @@
-/**
- * A private event leaves the room only for its audience: every other
- * connection receives the entry withheld, on commit, on a later welcome and
- * on a retried command alike, and its copy of the room keeps no trace of it.
- */
-
 import { expect, test } from 'bun:test';
 import { gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import {
@@ -34,7 +28,6 @@ function sealCommand(id: string, to: string): Record<string, unknown> {
   };
 }
 
-/** Every event one connection was sent, in order. */
 function eventsSent(frames: readonly unknown[]): readonly unknown[] {
   return frames.flatMap((frame) => {
     const f = frame as { kind: string; entries?: { event: unknown }[] };
@@ -42,7 +35,6 @@ function eventsSent(frames: readonly unknown[]): readonly unknown[] {
   });
 }
 
-/** Whether anything one connection was sent holds the note's words. */
 function heard(frames: readonly unknown[]): boolean {
   return JSON.stringify(frames).includes(NOTE);
 }

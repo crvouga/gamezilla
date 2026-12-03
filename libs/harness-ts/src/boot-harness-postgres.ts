@@ -1,6 +1,3 @@
-/**
- * Live Mockingbird Postgres handle for mode-real DST (migrated by the stack boot).
- */
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { LOCAL_DATABASE_URL } from '@pkgs/postgres-local-shared-ts/ports';
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
@@ -13,7 +10,6 @@ export type HarnessPostgresHandle = {
   stop(): Promise<void>;
 };
 
-/** `databaseUrl` defaults to the shared local cluster; a stack passes its own. */
 export function bootHarnessPostgres(
   databaseUrl: string = LOCAL_DATABASE_URL
 ): Promise<HarnessPostgresHandle> {

@@ -4,7 +4,7 @@ import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type UserSearchResultRowProps = {
   readonly user: UserSearchResult;
@@ -15,7 +15,6 @@ export function UserSearchResultRow(
   props: UserSearchResultRowProps
 ): JSX.Element {
   const moderation = useModeration();
-  // The name as others may see it, so a masked name's initials never show.
   const shownName = (): string =>
     usernameText(moderation(), props.user.username, props.user.userId);
   return (
@@ -23,7 +22,7 @@ export function UserSearchResultRow(
       <UserProfileAvatar
         profileId={props.user.userId}
         name={shownName()}
-        size={44}
+        size="md"
       />
       <StackVertical grow>
         <UserUsername

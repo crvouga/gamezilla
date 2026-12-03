@@ -1,12 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — Swift formatter entry: `bun run fmt:swift` writes, each package's `lint` checks.
-/**
- * Swift's one formatter and linter is `swift format`, which ships with the
- * pinned toolchain (`native-toolchain.ts`), in its default style. A Swift
- * package's `lint` runs `swiftFormatOk` over its own files; `bun run fmt:swift`
- * (`//#fmt:swift`) rewrites every tracked Swift file, and needs no toolchain
- * when there is none.
- */
+// @io-wall-ok process
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import {
@@ -18,7 +11,6 @@ import { spawnInherit } from './swift-task';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-/** `swift format lint --strict` over repo-relative `paths`. */
 export async function swiftFormatOk(
   pkg: string,
   paths: readonly string[]

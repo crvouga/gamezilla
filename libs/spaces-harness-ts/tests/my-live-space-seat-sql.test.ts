@@ -19,7 +19,6 @@ const ACCOUNT_ID = 'account-bbbbbbbb-1111';
 const OTHER_ACCOUNT = 'account-other-cccc-2222';
 const FRIEND_GUEST = 'account-friend-guest-3333';
 
-/** Mirrors @libs/friends schema (spaces→friends would cycle). */
 const friendsFriendships = defineTable({
   domain: 'friends',
   name: 'friends_friendships',
@@ -101,7 +100,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
     await migrate(db);
   });
 
-  test('host space appears in shared list without spaces_users row', async () => {
+  test('the first lobby result places a hosted space in its own group', async () => {
     await seedSpace(db, {
       id: HOST_SPACE,
       hostAccountId: ACCOUNT_ID,
@@ -110,11 +109,10 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
       createdAt: '2026-01-02T00:00:00.000Z',
     });
 
-    const sharedIds = await queryIds(
-      db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID })
+    const rows = await db.query(
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
     );
-    expect(sharedIds).toContain(HOST_SPACE);
+    expect(rows).toEqual([{ id: HOST_SPACE, hosted_by_viewer: 1 }]);
   });
 
   test('ended host space is excluded from shared list', async () => {
@@ -128,7 +126,28 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
 
     const sharedIds = await queryIds(
       db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID })
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
+    );
+    expect(sharedIds).not.toContain(HOST_SPACE);
+  });
+
+  // regression: ghost-space-lobby-tombstones
+  test('deleted host space is excluded from the lobby even when not ended', async () => {
+    await seedSpace(db, {
+      id: HOST_SPACE,
+      hostAccountId: ACCOUNT_ID,
+      visibility: 'private',
+      endedAt: null,
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    await db.run(sql`
+      UPDATE spaces SET deleted_at = ${'2026-01-03T00:00:00.000Z'}
+      WHERE id = ${HOST_SPACE}
+    `);
+
+    const sharedIds = await queryIds(
+      db,
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
     );
     expect(sharedIds).not.toContain(HOST_SPACE);
   });
@@ -145,7 +164,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
 
     const sharedIds = await queryIds(
       db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID })
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
     );
     expect(sharedIds).toContain(SHARED_SPACE);
   });
@@ -165,7 +184,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
 
     const sharedIds = await queryIds(
       db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID })
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
     );
     expect(sharedIds).toContain(FRIEND_HOST_SPACE);
   });
@@ -186,7 +205,7 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
 
     const sharedIds = await queryIds(
       db,
-      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID })
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID, deviceId: DEVICE_ID })
     );
     expect(sharedIds).toContain(SHARED_SPACE);
   });

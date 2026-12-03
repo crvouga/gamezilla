@@ -8,7 +8,6 @@ import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { HarnessComposition } from './composition';
 import { harnessPostgresSchemas } from './postgres-schemas';
 
-/** Repo-relative sources a seed is built from, read off disk by path. */
 const HARNESS_MIGRATE = {
   dir: 'libs/harness-ts/src',
   key: 'migrate-composition.ts',
@@ -34,12 +33,6 @@ async function readSource(
   return text;
 }
 
-/**
- * Inputs hashed into a composition's postgres seed fingerprint: its domain
- * and framework schemas, the migrate that applied them, and the IdP tables. A change to any of
- * them rebuilds the dump instead of opening a stale one. Seed rows
- * (`seedServer`) are inserted live per harness, not dumped.
- */
 export async function harnessPostgresSeedFingerprintSource(
   repoRoot: string,
   composition: HarnessComposition

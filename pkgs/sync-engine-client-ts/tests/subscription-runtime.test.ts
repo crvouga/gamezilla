@@ -3,9 +3,12 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
 import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type {
+  AppLifecycle,
+  AppLifecycleEvent,
+} from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-/** No scope has a stored hash, so every answer is taken as it comes. */
 const emptyDb = {
   query: async () => [],
   run: async () => undefined,
@@ -19,6 +22,7 @@ const mergeDeps = {
 // regression: subscription-reset-loses-first-sync-waiter
 test('reset preserves a pending first-sync waiter', async () => {
   const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
     db: emptyDb,
     postQueries: async (batch) =>
       batch.map(() => ({ status: 'not_modified' as const })),
@@ -56,6 +60,7 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
     let requests = 0;
     let confirmed = 0;
     const runtime = new SubscriptionRuntime({
+      actorId: () => 'actor',
       db: emptyDb,
       postQueries: async (batch) => {
         requests += 1;
@@ -84,7 +89,6 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
     runtime.bumpGenerations();
     response.resolve([{ status: 'not_modified' }]);
     for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
-    // An ack without an in-flight read must not poll already settled scopes.
     runtime.bumpGenerations();
     for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
     await runtime.stopAndDrain();
@@ -101,10 +105,10 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
       starved = () => resolve('starved');
     });
     const runtime = new SubscriptionRuntime({
+      actorId: () => 'actor',
       db: emptyDb,
       postQueries: async (requests) => {
         sweeps += 1;
-        // Something else keeps waking the scope, sweep after sweep.
         if (sweeps < 10) rewake();
         else starved();
         return requests.map((): QueryResponse => ({ status: 'not_modified' }));
@@ -131,4 +135,66 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
     expect(outcome).toBe('drained');
     expect(sweeps).toBeLessThan(10);
   });
+});
+
+function readOnDemandLifecycle(initiallyVisible: boolean) {
+  const state = { visible: initiallyVisible };
+  let reported = initiallyVisible;
+  const listeners = new Set<(event: AppLifecycleEvent) => void>();
+  const lifecycle: AppLifecycle = {
+    isForeground: () => {
+      if (state.visible !== reported) {
+        reported = state.visible;
+        for (const listener of [...listeners])
+          listener(reported ? 'foreground' : 'background');
+      }
+      return reported;
+    },
+    isOnline: () => true,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+  return { state, lifecycle };
+}
+
+// regression: sync-gate-latched-on-missed-event
+test('a return to the app whose event was lost is noticed by the next reconcile tick', async () => {
+  const { clock, timers } = createHarnessClock();
+  const { state, lifecycle } = readOnDemandLifecycle(false);
+  let requests = 0;
+  const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
+    db: emptyDb,
+    postQueries: async (batch) => {
+      requests += 1;
+      return batch.map(() => ({ status: 'not_modified' as const }));
+    },
+    getMergeDeps: () => mergeDeps,
+    onError: (error) => {
+      throw error;
+    },
+    onSynced: () => undefined,
+    timers,
+    lifecycle,
+    coalesceMs: 0,
+    reconcileIntervalMs: 30_000,
+  });
+  runtime.subscribe({ name: 'rows', params: {} });
+  runtime.start();
+  try {
+    clock.advance(30_000);
+    await Promise.resolve();
+    expect(requests).toBe(0);
+
+    state.visible = true;
+    clock.advance(30_000);
+    for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+    expect(requests).toBeGreaterThan(0);
+  } finally {
+    await runtime.stopAndDrain();
+  }
 });

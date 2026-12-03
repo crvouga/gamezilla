@@ -11,11 +11,6 @@ function conflict(reason: string): HandleResult {
   return { ok: false, error: { type: ROOM_ERROR_TYPE.conflict, reason } };
 }
 
-/**
- * Any room member may suggest a move for the live position. Suggestions are
- * annotations: they never advance the puzzle and never depend on host rights.
- * A suggestion names two cells of the puzzle's board (`isCell`).
- */
 export function handleRecommend(
   state: RoomState,
   identity: string,
@@ -50,7 +45,6 @@ export function handleRecommend(
   };
 }
 
-/** A member withdraws their own suggestion. */
 export function handleClearRecommendation(
   state: RoomState,
   identity: string

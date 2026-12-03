@@ -1,0 +1,4 @@
+{
+  "summary": "The profile's friend count rendered \"0\" while its friends query was still reading local SQLite, so opening Profile right after accepting a request from someone's profile showed the new friend count as 0 instead of 1. The count now shows a placeholder until the read has answered.",
+  "regressionTest": "libs/friends-client-ts/tests/profile-friends-count-loading.test.tsx"
+}

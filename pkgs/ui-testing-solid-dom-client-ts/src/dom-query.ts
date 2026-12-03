@@ -1,9 +1,3 @@
-/**
- * `data-testid` lookups scoped to one actor. Portals (`solid-js/web`
- * `<Portal>`) may mount outside the actor container, so a miss inside the
- * container falls back to the whole document minus other actors' containers.
- */
-
 export const ACTOR_ATTR = 'data-actor';
 
 function escapeAttrValue(value: string): string {
@@ -23,10 +17,6 @@ function belongsToOtherActor(
   return owner !== container;
 }
 
-/**
- * First `testId` match owned by the actor: the container subtree wins, then
- * any body-level match that is not inside a different actor's container.
- */
 export function queryActorTestId(
   document: Document,
   container: Element | null,
@@ -41,7 +31,6 @@ export function queryActorTestId(
   return null;
 }
 
-/** `testId` match strictly inside `parent`. */
 export function queryWithinTestId(
   parent: Element,
   testId: string
@@ -49,7 +38,6 @@ export function queryWithinTestId(
   return parent.querySelector(testIdSelector(testId));
 }
 
-/** Keep every named ancestor so a layout remount cannot erase locator scope. */
 export function elementTestIdPath(
   element: Element,
   container: Element | null

@@ -1,15 +1,9 @@
-/**
- * One-shot boundary crash arms for room DST.
- * Named after observable wire / schedule events — never internal modules.
- */
-
 export type RoomCrashEvent =
   | 'afterNextWelcome'
   | 'afterNextCommitted'
   | 'afterNextCommandAck'
   | 'onNextScheduleWake';
 
-/** Arms that hang random `fc.commands` sequences (need scripted hold). */
 export const HARNESS_PBT_CRASH_EVENTS: readonly RoomCrashEvent[] = [
   'afterNextWelcome',
   'afterNextCommitted',
@@ -28,7 +22,6 @@ export type RoomEdgeFaultController = {
   readonly hasAnyArm: () => boolean;
 };
 
-/** In-memory one-shot crash arms keyed by client node id (or `server`). */
 export function createRoomEdgeFaultController(): RoomEdgeFaultController {
   const crashes = new Map<string, Set<RoomCrashEvent>>();
 

@@ -1,4 +1,4 @@
-// @io-wall-ok — validate Storybook's generated contracts, never a second registry
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

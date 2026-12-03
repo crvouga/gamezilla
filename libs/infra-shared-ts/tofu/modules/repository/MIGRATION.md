@@ -6,14 +6,14 @@ repository before this change; Release applies it and Health checks it for
 drift hourly. Nothing moved to a new `infra/github/` root: two roots would own
 the same resources and undo each other.
 
-## Inventory before this change (2026-11-09)
+## Historical inventory on 2026-11-09
 
 | Setting | Was | Now |
 | --- | --- | --- |
 | Merge methods | merge commit only | squash only (`PR_TITLE` / `PR_BODY`) |
 | Auto-merge, delete branch on merge, update branch | on | on (unchanged) |
 | `main` ruleset | deletion, non-fast-forward, PR (0 approvals, dismiss stale, thread resolution), required checks, **up to date required** (turned off by #337) | adds `creation`, `required_linear_history`, `allowed_merge_methods = ["squash"]`, admin bypass through a pull request only |
-| Required checks | `verify:start`, `verify:end`, `CodeQL`, `Analyze (actions)`, `Analyze (javascript-typescript)` | the ruleset requires `verify:start` and `verify:end`; `verify:end` enforces the `outage_tolerant` CodeQL checks (findings block, an unavailable scanner warns) |
+| Required checks | First-party verification | The ruleset requires `verify:end` from GitHub Actions. |
 | Bypass actors | none | repository admin role (`actor_id` 5), `pull_request` mode |
 | Tag protection | none | `release-*`: no deletion, no update |
 | Legacy branch protection | none (`removed` block already forgets the old address) | none |
@@ -24,16 +24,22 @@ the same resources and undo each other.
 | Vulnerability alerts, Dependabot security updates | on | unchanged |
 | Wiki, projects | off | unchanged |
 
+## Delivery protection changes on 2026-11-30
+
+The declared main ruleset now requires checks against current main and has no
+bypass actors. Deployment environments disable administrator bypass. These
+settings become live through Infra, not through a console edit. The earlier
+inventory is historical; it does not authorize a verification exception.
+The [delivery audit](../../../../../docs/CD_PRACTICES.md) records the remaining gaps.
+
 ## What GitHub or the provider cannot do here
 
 Each item was tested against the live API on 2026-11-09 with a ruleset created
 `disabled` and deleted right after.
 
-- **Merge queue.** Only organization-owned repositories get one. Without it,
-  `main` does not require up-to-date branches, every PR's checks run against the
-  merge commit at push time, and Release reruns the full gate on `main` before
-  shipping. Two PRs that pass separately but break together can land on `main`;
-  they fail Release and do not ship. Moving the repository to an organization
+- **Merge queue.** Only organization-owned repositories get one. The repository therefore requires
+  up-to-date branches and current-main verification. The current Release does
+  not rerun the full gate. Post-merge and artifact verification remain audit gaps. Moving the repository to an organization
   would enable it:
 
   ```sh
@@ -71,25 +77,17 @@ the API can create one), so there are none. OpenTofu keeps authenticating with
 maintainer. Consequences:
 
 - No `app_auth` provider block; the token is the one credential.
-- Agent PRs cannot be told apart by author, so PR Hygiene does not apply
-  `agent-generated` automatically; the label exists for agents to add.
-- No app is ever a bypass actor; the admin role is the only one.
+- Agent PRs cannot be told apart by author, so agents apply the
+  `agent-generated` label themselves.
+- No actor bypasses the main ruleset. The separate release-tag ruleset retains
+  its tag-management actor.
 
 ## Deliberate departures from the requested spec
 
-- **Required checks stay `verify:start` + `verify:end` (+ CodeQL)**, not
-  separate `lint` / `typecheck` / `unit` / `workflow-lint` jobs. Verify PR is one
-  content-addressed, Turbo-cached, sharded plan; splitting it would lose the
-  cache and the shard packing. `actionlint`, `zizmor` and the SHA-pinning test
-  already run inside it.
+- **One required verification job.** `verify:end` runs the PR tasks. Nightly distributes the full catalog; Release currently does not verify it. This is a delivery audit gap.
 - **No AI review check.** Decided by the maintainer: CI is the only gate.
 - **PRs open ready for review, not draft.** A draft cannot auto-merge, and the
   maintainer asked for ready by default.
-- **PR Hygiene runs on a schedule (every 15 minutes), not on `pull_request`.**
-  Verify PR's final gate fails any PR check that is not required
-  (`required-pr-checks.ts`); scheduled runs are not PR checks. It does not run
-  `update-branch` on behind PRs: without a merge queue that reruns full CI for
-  nothing.
 - **Labels are managed one resource each, not authoritatively.** An
   authoritative set would delete `/overnight`'s dated labels on every apply.
 - **No reviewer on `production`, and repository policy still applies in
@@ -108,5 +106,3 @@ Run as the maintainer:
 3. When green it squash-merges by itself and its branch is deleted.
 4. `git push origin HEAD:main` is rejected (`GH013`), even for the admin.
 5. `git push origin :refs/tags/release-<n>` is rejected.
-6. `gh workflow run pr-hygiene.yml` succeeds; a PR labelled `do-not-merge`
-   loses auto-merge.

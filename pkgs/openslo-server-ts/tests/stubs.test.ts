@@ -1,10 +1,3 @@
-// @io-wall-ok — writes generated stubs under .cache/ and runs each in a child `bun test`.
-/**
- * The generated stub, end to end: written as the spec runner writes it, run
- * by a child `bun test`. Against the healthy product it passes; against the
- * product with an error burst it fails and records the broken objectives.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';

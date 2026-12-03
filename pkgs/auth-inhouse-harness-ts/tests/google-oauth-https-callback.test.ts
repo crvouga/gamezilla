@@ -22,7 +22,6 @@ const HTTPS_CALLBACK = oauthClientCallbackUrl(
 );
 const CLIENT_ID = 'cid.apps.googleusercontent.com';
 const CLIENT_SECRET = 'csecret';
-/** 2026-01-01T00:00:00Z — IdP and relying party share one virtual clock. */
 const START_MS = 1_767_225_600_000;
 const ACCOUNT = { email: ALICE_EMAIL };
 

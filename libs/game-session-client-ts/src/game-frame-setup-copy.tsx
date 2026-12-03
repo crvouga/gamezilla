@@ -2,16 +2,6 @@ import { plural, t } from '@lingui/core/macro';
 import type { FrameStartReason } from './game-frame-start-reason';
 import type { FrameViewerRole } from './game-frame-viewer';
 
-/**
- * The frame's words while a custom game is set up: where the viewer stands
- * and why the game cannot start yet. Sentence case, second person.
- */
-
-/**
- * What the frame tells someone about their place at the table, or `null`
- * when their seat and the start line say it already (the host's, and a
- * seated person's "You · guest" and "Waiting for the host to start.").
- */
 export function frameViewerNotice(
   role: FrameViewerRole,
   openSeats: number
@@ -29,7 +19,6 @@ export function frameViewerNotice(
   }
 }
 
-/** The start line: "Ready to start." or the one reason it cannot. */
 export function frameStartLine(reason: FrameStartReason | null): string {
   if (reason === null) return t`Ready to start.`;
   switch (reason.kind) {

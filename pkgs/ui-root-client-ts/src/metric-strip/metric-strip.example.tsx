@@ -1,16 +1,12 @@
-/** @jsxImportSource solid-js */
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { formatCompactNumber } from '@pkgs/ui-root-client-ts/compact-number';
-import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { EyeIcon, UsersIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 function Strips(): JSX.Element {
   const { i18n } = useLingui();
@@ -38,13 +34,6 @@ function Strips(): JSX.Element {
           ]}
         />
       </ExampleSection>
-      <ExampleSection title="GameStat">
-        <Grid columns={3} gap="lg">
-          <GameStat label="Wins" value={42} detail={null} />
-          <GameStat label="Games" value={compact(12_400)} detail="All time" />
-          <GameStat label="Rating" value={1520} detail="Ratings stay exact" />
-        </Grid>
-      </ExampleSection>
     </>
   );
 }
@@ -66,12 +55,10 @@ function Pills(): JSX.Element {
 export default function MetricStripExample(): JSX.Element {
   return (
     <ExampleRoot>
-      <SchemePreview>
-        <StackVertical gap="lg">
-          <Strips />
-          <Pills />
-        </StackVertical>
-      </SchemePreview>
+      <StackVertical gap="lg">
+        <Strips />
+        <Pills />
+      </StackVertical>
     </ExampleRoot>
   );
 }

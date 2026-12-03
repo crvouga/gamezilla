@@ -1,4 +1,4 @@
-// @io-wall-ok — build-tool plugin: reads workspace package manifests from disk.
+// @io-wall-ok filesystem
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -15,9 +15,7 @@ type PackageManifest = {
 };
 
 export type WorkspaceResolverOptions = {
-  /** Monorepo root containing the tier directories. */
   readonly repoRoot: string;
-  /** npm scope → tier directory, e.g. `{ '@pkgs': 'pkgs' }`. */
   readonly scopes: Readonly<Record<string, string>>;
 };
 
@@ -37,7 +35,6 @@ function readManifest(dir: string): PackageManifest | null {
 function targetCandidates(target: ExportTarget): readonly string[] {
   if (typeof target === 'string') return [target];
   if (Array.isArray(target)) return target as readonly string[];
-  // Conditional exports: prefer source-ish conditions, then default.
   const record = target as Readonly<Record<string, unknown>>;
   const out: string[] = [];
   for (const key of ['browser', 'import', 'default']) {
@@ -48,10 +45,6 @@ function targetCandidates(target: ExportTarget): readonly string[] {
   return out;
 }
 
-/**
- * Match `subpath` (e.g. `./solid`) against the exports map, expanding a single
- * `*` wildcard. Returns concrete target paths (relative to the package).
- */
 export function expandExportTargets(
   exportsMap: Readonly<Record<string, ExportTarget>>,
   subpath: string
@@ -79,12 +72,6 @@ export function expandExportTargets(
   return [];
 }
 
-/**
- * Resolve workspace imports (`@pkgs/x/feature`) by honouring array fallback
- * targets in `exports` (`["./src/<star>.ts", "./src/<star>.tsx", "./src/<star>/index.ts"]`):
- * Vite/Node take the first *syntactically valid* target, Bun takes the first
- * that exists on disk. This plugin mirrors Bun so `.tsx` subpaths resolve.
- */
 export function workspaceExportsResolver(
   options: WorkspaceResolverOptions
 ): Plugin {
@@ -108,8 +95,6 @@ export function workspaceExportsResolver(
       const subpath = rest === '' ? '.' : `.${rest}`;
       for (const target of expandExportTargets(manifest.exports, subpath)) {
         const abs = resolve(dir, target);
-        // Vite gives relative imports `/` ids; a `\` id on Windows would
-        // make a module imported both ways two modules.
         if (existsSync(abs)) return slashPath(abs);
       }
       return null;
@@ -117,7 +102,6 @@ export function workspaceExportsResolver(
   };
 }
 
-/** The four monorepo tiers. */
 export const DEFAULT_WORKSPACE_SCOPES: Readonly<Record<string, string>> = {
   '@pkgs': 'pkgs',
   '@libs': 'libs',

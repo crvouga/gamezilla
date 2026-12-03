@@ -6,13 +6,6 @@ export type AttributionHit = {
   readonly ts: number;
 };
 
-/**
- * Pure projection: last actor per `targetKey` across projected log lines
- * (or any source that carries `targetKeys` + actor metadata).
- *
- * Walks entries in order so later events overwrite earlier ones for the
- * same key. Entries without an actor or without targetKeys are skipped.
- */
 export function deriveAttribution(
   lines: readonly {
     readonly seq: number;

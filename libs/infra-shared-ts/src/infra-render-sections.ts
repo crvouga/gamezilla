@@ -1,5 +1,3 @@
-/** The page's sections: endpoints, stack overviews, module details. */
-
 import { providerLogo as providerLogoFor } from './infra-kinds';
 import type { EnvModel, ModuleModel, StackModel } from './infra-model-types';
 import { moduleGraph, overviewGraph } from './infra-render-cards';
@@ -19,19 +17,14 @@ const HOST_LABELS: Readonly<Record<string, string>> = {
   apex: 'Apex',
   web: 'Web',
   api: 'API',
-  broker: 'Realtime broker',
+  auth: 'Sign-in callback',
 };
 
 export function renderEndpoints(env: EnvModel): string {
   const cards = Object.entries(env.hosts).map(([key, host]) => {
-    const broker = key === 'broker';
-    const logo = broker ? 'aws' : 'cloudflare-workers';
     const label = HOST_LABELS[key] ?? key;
-    const shown = broker ? `wss://${host}/mqtt` : host;
-    const inner = `${logoTile(logo, 36)}<div><div class="endpoint-label">${esc(label)}</div><div class="endpoint-host">${esc(shown)}</div></div>`;
-    return broker
-      ? `<div class="endpoint">${inner}</div>`
-      : `<a class="endpoint" href="https://${esc(host)}" target="_blank" rel="noreferrer noopener">${inner}</a>`;
+    const inner = `${logoTile('cloudflare-workers', 36)}<div><div class="endpoint-label">${esc(label)}</div><div class="endpoint-host">${esc(host)}</div></div>`;
+    return `<a class="endpoint" href="https://${esc(host)}" target="_blank" rel="noreferrer noopener">${inner}</a>`;
   });
   return `<div class="endpoints">${cards.join('')}</div>`;
 }
@@ -126,7 +119,7 @@ export function renderRemoved(stacks: readonly StackModel[]): string {
   const items = rows
     .map(
       ({ stack, r }) =>
-        `<li>${logoTile(r.provider === 'neon' ? 'neon' : providerLogoFor(r.provider), 24)}<div><code>${esc(r.address)}</code><div class="muted">${esc(stack)} stack · ${r.destroy ? 'destroyed on apply' : 'forgotten — still running at the provider, no longer managed here'}</div></div></li>`
+        `<li>${logoTile(providerLogoFor(r.provider), 24)}<div><code>${esc(r.address)}</code><div class="muted">${esc(stack)} stack · ${r.destroy ? 'destroyed on apply' : 'forgotten — still running at the provider, no longer managed here'}</div></div></li>`
     )
     .join('');
   return `<ul class="removed">${items}</ul>`;

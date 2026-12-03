@@ -12,7 +12,6 @@ import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { type ContentFixture, withContentFixture } from './content-fixture';
 import { pileContent } from './pile-game';
 
-/** The test pile game, shipping two puzzles and their pack. */
 function shipping(witness: readonly string[]): {
   id: string;
   puzzleContent: PuzzleContent;

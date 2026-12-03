@@ -1,10 +1,6 @@
 import type { TopicMap, TopicMapCtx } from './topic-map';
 import type { QueryRow } from './v2';
 
-/**
- * Drop local post-images that a topic-map `rowImage.publish` vetoes.
- * Tables without a publish guard pass through unchanged.
- */
 export function filterPublishableImages(
   rows: Readonly<Record<string, readonly QueryRow[]>>,
   topicMap: TopicMap | undefined,

@@ -8,6 +8,24 @@ import { isolatedSharedDataEnv } from './local-shared-data-env';
 import { parseStackOptions } from './stack-options';
 import { stackSuiteArgs } from './stack-suite-args';
 
+// regression: stack-scenario-filter-consumed-by-bun
+test('a scenario filter reaches the suite after Bun consumes the separator', () => {
+  expect(
+    stackSuiteArgs([
+      'specs/games/finding-an-opponent-without-a-clock.feature',
+      '-t',
+      'A person without a connection keeps the search they were shown',
+    ])
+  ).toEqual({
+    stack: ['--no-local-seed', '--synthetic-population-workers=0'],
+    suite: [
+      'specs/games/finding-an-opponent-without-a-clock.feature',
+      '-t',
+      'A person without a connection keeps the search they were shown',
+    ],
+  });
+});
+
 // regression: workspace-local-shared-data-login
 test('local reference data uses disposable bindings even with deployed credentials present', () => {
   const shared = {
@@ -96,7 +114,12 @@ test('a feature path selects a suite and trailing flags select its scenarios', (
       'Apple',
     ])
   ).toEqual({
-    stack: ['--api-nodes', '2', '--synthetic-population-workers=0'],
+    stack: [
+      '--api-nodes',
+      '2',
+      '--no-local-seed',
+      '--synthetic-population-workers=0',
+    ],
     suite: ['specs/profile/apple-sign-in.feature', '-t', 'Apple'],
   });
 });
@@ -131,4 +154,19 @@ test('isolated stack suites have no uninvited matchmaking participants', () => {
     ).syntheticPopulationWorkers
   ).toBe(1);
   expect(parseStackOptions([]).syntheticPopulationWorkers).toBe(1);
+});
+
+// regression: stack-specs-import-development-puzzles
+test('the chess repeat scenario and its partition start with fixture-owned puzzles', () => {
+  const named = [
+    'specs/games/puzzle-play.feature',
+    '--',
+    '-t',
+    'A repeat of a played puzzle shows it is unrated instead of a rating change',
+  ];
+  for (const selection of [[], named])
+    expect(
+      parseStackOptions(stackSuiteArgs(selection).stack).skipLocalSeed
+    ).toBe(true);
+  expect(parseStackOptions([]).skipLocalSeed).toBe(false);
 });

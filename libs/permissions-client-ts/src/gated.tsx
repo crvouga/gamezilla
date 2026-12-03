@@ -1,7 +1,8 @@
 import type { AppPolicyKey } from '@libs/permissions-shared-ts/permission-catalog';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
-import { createMemo, type JSX } from 'solid-js';
-import { GatedView } from './gated-view';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
+import { type GatedAccess, GatedView } from './gated-view';
 import { usePermissions } from './use-permissions';
 
 export type GatedProps = {
@@ -20,9 +21,10 @@ export type GatedProps = {
 export function Gated(props: GatedProps): JSX.Element {
   const permissions = usePermissions();
   const decision = createMemo(() => permissions.can(props.action));
-  const access = createMemo(() =>
-    decision().allowed ? 'allowed' : permissions.treatment(props.action)
-  );
+  const access = createMemo((): GatedAccess => {
+    if (permissions.isLoading()) return 'hide';
+    return decision().allowed ? 'allowed' : permissions.treatment(props.action);
+  });
   return (
     <GatedView
       access={access()}

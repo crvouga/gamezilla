@@ -1,0 +1,4 @@
+{
+  "summary": "The app-wide loading shell flashed bare text the instant any wait began, instead of the delayed activity indicator every other loading state uses.",
+  "regressionTest": "libs/app-root-client-ts/tests/boot-loading-shell.test.tsx"
+}

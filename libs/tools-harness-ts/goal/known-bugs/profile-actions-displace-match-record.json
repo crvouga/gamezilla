@@ -1,0 +1,4 @@
+{
+  "summary": "On the first-visit profile, the lone avatar action displaces match stats below the leaderboard instead of grouping with Edit profile.",
+  "regressionTest": "libs/game-matchmaking-client-ts/tests/profile-first-visit-actions.test.tsx"
+}

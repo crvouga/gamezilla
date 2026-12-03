@@ -1,4 +1,4 @@
-// @io-wall-ok — resources delegated to system daemons retain checkout and boot ownership.
+// @io-wall-ok process environment
 import { execFileSync } from 'node:child_process';
 import {
   type OwnerBoot,
@@ -63,9 +63,7 @@ export function stopDevResources(
         stdio: 'ignore',
         timeout: 10000,
       });
-    } catch {
-      /* already stopped */
-    }
+    } catch {}
   }
   if (
     !resources.some(
@@ -101,7 +99,5 @@ export function stopDevResources(
         stdio: 'ignore',
         timeout: 10000,
       });
-  } catch {
-    /* Docker unavailable or no owned containers. */
-  }
+  } catch {}
 }

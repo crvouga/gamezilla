@@ -7,16 +7,11 @@ import {
   encodeQuoridor,
   playQuoridor,
 } from '@libs/quoridor-shared-ts/quoridor';
-import { createSignal, type JSX, mergeProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, merge } from 'solid-js';
 
 type Table = Parameters<typeof renderGameTable>;
 
-/**
- * A journey through the production rules. Position, turn, moves and ending
- * update in place, as a live table does, instead of rebuilding the table
- * after every move. `seat: 'turn'` passes the device to whoever moves next;
- * `'fixed'` keeps the story's own seat and board orientation.
- */
 export function quoridorJourney(journey: {
   readonly presentation: Table[0];
   readonly sides: Table[1];
@@ -38,7 +33,7 @@ function renderJourney(
     if (side === undefined) throw new Error(`Unknown Quoridor seat ${player}`);
     return side;
   };
-  const board = mergeProps(args, {
+  const board = merge(args, {
     get position() {
       return encodeQuoridor(game());
     },
@@ -57,7 +52,7 @@ function renderJourney(
     },
   });
   const story = (context.parameters['table'] ?? {}) as GameTableStory;
-  const table: GameTableStory = mergeProps(story, {
+  const table: GameTableStory = merge(story, {
     get turn() {
       return sideOf(game().turn);
     },

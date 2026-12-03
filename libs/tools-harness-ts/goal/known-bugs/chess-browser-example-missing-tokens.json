@@ -1,0 +1,4 @@
+{
+  "summary": "The chess board's browser example loaded Tailwind and the host styles but not the design tokens. Once the premium table theme (#1102) moved the board's capture fade, lift, drop shadows and label type onto `--ui-*` tokens, those declarations were invalid on the contract page: the captured piece in an en passant or capture promotion never faded, and the browser contracts measured a board without the theme's paint. The example loads `tokens.css` as the app does.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/browser/special-frames.contract.test.ts"
+}

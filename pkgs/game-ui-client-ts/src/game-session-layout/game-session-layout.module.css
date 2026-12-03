@@ -1,0 +1,77 @@
+.pinned {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block-end: var(--ui-space-1);
+  background: var(--ui-finish-surface) var(--ui-color-surface);
+}
+
+.outcome {
+  padding: var(--ui-space-2);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  border-radius: var(--ui-radius-card);
+}
+
+.identity {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.participants {
+  --game-player-facts-row-gap: 0;
+  container: game-participants / inline-size;
+}
+.participants > [role="list"] {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: stretch;
+  gap: var(--ui-space-1);
+}
+.participants > [role="list"] > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@container game-column (min-width: 880px) {
+  .participants > [role="list"] > * {
+    flex-basis: auto;
+  }
+}
+@container game-participants (max-width: 36rem) {
+  .participants > [role="list"]:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
+@container game-participants (max-width: 30rem) {
+  .participants > [role="list"]:has(> :nth-child(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
+.participants [data-active] :global(.textLabel),
+.participants [data-component="GameSeatStat"] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container game-column (max-width: 879px) {
+  .participants > [role="list"]:has(> :nth-child(3)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+  .participants [data-active] > :is(div, button) {
+    padding-inline: var(--ui-space-2);
+  }
+  .participants [data-active] > :is(div, button) > span[aria-hidden="true"] {
+    display: none;
+  }
+}

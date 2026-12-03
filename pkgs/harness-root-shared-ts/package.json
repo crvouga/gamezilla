@@ -15,17 +15,22 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@crvouga/atlas": "catalog:",
     "@pkgs/clock-shared-ts": "workspace:*",
-    "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
     "fast-check": "catalog:"
   },
   "devDependencies": {
+    "@pkgs/property-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/ambient-guard.ts": "Replaces the wall globals with traps so a run that reaches for ambient time, entropy or the network fails loudly.",
+    "src/idle.ts": "Yields a real macrotask so the harness can wait for quiescence.",
+    "src/real-time-runtime.ts": "Composes the real-time scheduler into a runtime that runs at wall speed.",
+    "src/real-time-scheduler.ts": "The real-time scheduler that drives a harness at wall speed."
+  }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI composition root: wall clock, filesystem adapter, stdout.
+// @io-wall-ok timers network process environment
 
 import { resolve } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

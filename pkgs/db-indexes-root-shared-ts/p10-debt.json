@@ -1,0 +1,46 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/db-indexes-root-shared-ts/src/parse-node-sql.ts": 2
+  },
+  "P10-1-NESTING": {
+    "pkgs/db-indexes-root-shared-ts/src/plan.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/db-indexes-root-shared-ts/src/parse-node-sql.ts": 3
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/db-indexes-root-shared-ts/tests/schema.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/db-indexes-root-shared-ts/src/parse-node-sql.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/src/plan.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/indexability.test.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/ownership.test.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/plan-determinism.property.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/db-indexes-root-shared-ts/tests/db-state.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/db-indexes-root-shared-ts/src/candidates.ts": 6,
+    "pkgs/db-indexes-root-shared-ts/src/consolidate.ts": 15,
+    "pkgs/db-indexes-root-shared-ts/src/indexability.ts": 4,
+    "pkgs/db-indexes-root-shared-ts/src/ingest.ts": 3,
+    "pkgs/db-indexes-root-shared-ts/src/parse-node-sql.ts": 6,
+    "pkgs/db-indexes-root-shared-ts/src/plan.ts": 17,
+    "pkgs/db-indexes-root-shared-ts/src/reconcile.ts": 4,
+    "pkgs/db-indexes-root-shared-ts/src/render.ts": 3,
+    "pkgs/db-indexes-root-shared-ts/src/schema-coverage.ts": 5,
+    "pkgs/db-indexes-root-shared-ts/tests/db-state.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/evals.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/indexability.test.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/manifest.ts": 4,
+    "pkgs/db-indexes-root-shared-ts/tests/recording-port.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/tests/schema.ts": 4,
+    "pkgs/db-indexes-root-shared-ts/tests/statement-ast.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/db-indexes-root-shared-ts/src/parse-sql-scope.ts": 1,
+    "pkgs/db-indexes-root-shared-ts/src/types.ts": 1
+  }
+}

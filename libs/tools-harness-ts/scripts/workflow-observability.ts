@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 
 export type FailedTestTrace = {
@@ -21,7 +22,6 @@ function string(value: unknown): string | undefined {
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-/** Pull only runner-authored test.failure records from an NDJSON artifact. */
 export function failedTestTracesFromNdjson(text: string): FailedTestTrace[] {
   const failures: FailedTestTrace[] = [];
   for (const line of text.split('\n')) {
@@ -50,9 +50,7 @@ export function failedTestTracesFromNdjson(text: string): FailedTestTrace[] {
         ...(file === undefined ? {} : { file }),
         ...(packageName === undefined ? {} : { packageName }),
       });
-    } catch {
-      // A concurrently appended trailing line is allowed to be incomplete.
-    }
+    } catch {}
   }
   return failures;
 }

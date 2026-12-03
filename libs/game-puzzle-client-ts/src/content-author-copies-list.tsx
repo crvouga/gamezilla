@@ -2,35 +2,29 @@ import type {
   ContentDocument,
   ContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-types';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import { useContentLibraryState } from './content-library-context';
 import { ContentLoadMore } from './content-load-more';
 import { byContentId } from './use-content-pages';
 
-/** One kept copy of a draft, as its row tells it apart from the others. */
 export type ContentAuthorCopy = {
   readonly id: string;
   readonly title: string;
   readonly difficulty: string;
   readonly description: string;
-  /** Different work kept from another device. */
   readonly conflicted: boolean;
   readonly validation: ContentDraft['validation_status'];
 };
 
-/**
- * What sets a copy apart, under its title: where it was kept and its check
- * on one line, then its details on their own quieter line.
- */
 function CopyCaption(props: {
   copy: ContentAuthorCopy;
-  /** The copy being edited, said first. */
   current: boolean;
 }): JSX.Element {
   const { t } = useLingui();
@@ -108,7 +102,6 @@ export function ContentAuthorCopiesListView(props: {
               selected={copy.id === props.currentId}
               value={copy.id === props.currentId ? undefined : t`Use copy`}
               disabled={props.disabled && copy.id !== props.currentId}
-              // The copy being edited is marked, not offered.
               onClick={
                 copy.id === props.currentId
                   ? undefined
@@ -172,8 +165,8 @@ export function ContentAuthorCopiesList(props: {
       more={
         <ContentLoadMore
           page={data.pages.drafts}
-          label={t`Load more draft copies`}
-          disabled={props.disabled}
+          loadedCount={data.pages.drafts.limit()}
+          label={t`Loading more draft copies`}
         />
       }
     />

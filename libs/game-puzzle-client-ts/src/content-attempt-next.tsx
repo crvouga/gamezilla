@@ -1,10 +1,73 @@
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
+import { useContentPlay } from './use-content-play';
+
+export function useNextPuzzle(
+  attempt: () => ContentAttempt,
+  complete: () => boolean
+) {
+  const data = useContentLibraryState();
+  return createMemo(() => {
+    const id = attempt().pack_revision_id;
+    if (id === null || !complete()) return null;
+    const items =
+      packProgress({
+        content: data.content(),
+        play: data.play(),
+        packRevisionId: id,
+      })?.items ?? [];
+    const at = items.findIndex(
+      (item) => item.revisionId === attempt().source_id
+    );
+    const after = [...items.slice(at + 1), ...items.slice(0, Math.max(at, 0))];
+    return (
+      after.find(
+        (item) =>
+          item.revisionId !== attempt().source_id && item.status !== 'completed'
+      ) ?? null
+    );
+  });
+}
+
+/**
+ * On the board of a solved pack puzzle, the one filled command: straight
+ * onto the pack's next unfinished puzzle's board.
+ */
+export function ContentAttemptNextButton(props: {
+  attempt: ContentAttempt;
+  complete: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  const player = useContentPlay();
+  const next = useNextPuzzle(
+    () => props.attempt,
+    () => props.complete
+  );
+  return (
+    <Show when={next()}>
+      {(item) => (
+        <Button
+          title={t`Next puzzle`}
+          aria-label={t`Next puzzle: ${item().title}`}
+          intent="primary"
+          variant="solid"
+          size="md"
+          disabled={player.starting() !== null}
+          onClick={() =>
+            player.play(item().revisionId, props.attempt.pack_revision_id)
+          }
+          dataSet={{ testid: 'content-board-next-puzzle' }}
+        />
+      )}
+    </Show>
+  );
+}
 
 /**
  * An attempt's way on, on its progress screen: a pack puzzle's next
@@ -17,20 +80,11 @@ export function ContentAttemptNext(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
-  const data = useContentLibraryState();
-  const next = createMemo(() => {
-    const id = props.attempt.pack_revision_id;
-    if (id === null || !props.complete) return null;
-    return packProgress({
-      content: data.content(),
-      play: data.play(),
-      packRevisionId: id,
-    })?.items.find(
-      (item) =>
-        item.revisionId !== props.attempt.source_id &&
-        item.status !== 'completed'
-    );
-  });
+  const player = useContentPlay();
+  const next = useNextPuzzle(
+    () => props.attempt,
+    () => props.complete
+  );
   return (
     <>
       <Show when={props.attempt.mode === 'playtest'}>
@@ -54,11 +108,7 @@ export function ContentAttemptNext(props: {
             title={t`Next puzzle: ${item().title}`}
             size="sm"
             onClick={() =>
-              game.open({
-                kind: 'edition',
-                revisionId: item().revisionId,
-                packRevisionId: props.attempt.pack_revision_id,
-              })
+              player.play(item().revisionId, props.attempt.pack_revision_id)
             }
             dataSet={{ testid: 'content-next-puzzle' }}
           />

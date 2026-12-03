@@ -66,7 +66,7 @@ export async function deactivateNotification(
 }
 
 export async function findNotificationById(
-  db: SqlTx,
+  db: Pick<SqlTx, 'query'>,
   actorId: string,
   interactionId: string
 ): Promise<Notification | null> {

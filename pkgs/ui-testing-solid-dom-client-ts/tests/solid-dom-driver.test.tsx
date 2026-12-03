@@ -1,12 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { TimeoutError } from '@pkgs/ui-testing-root-shared-ts/timeout-error';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
 import type { SolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { isBlankSnapshotHtml } from '@pkgs/ui-testing-solid-dom-shared-ts/serialize-dom-html';
-import { createSignal, type JSX, onMount } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onSettled } from 'solid-js';
 import { createDemoClock, DemoApp, DemoProviders } from './demo-app';
 
 function demoDriver(): SolidDomDriver {
@@ -18,7 +17,6 @@ function demoDriver(): SolidDomDriver {
   });
 }
 
-/** The error `promise` rejects with; fails if it resolves. */
 async function rejection(promise: Promise<unknown>): Promise<unknown> {
   return promise.then(
     () => {
@@ -47,6 +45,25 @@ describe('SolidDomDriver', () => {
   afterEach(async () => {
     await driver?.close();
     driver = undefined;
+  });
+
+  test('a held arrow reaches the focused court and releases independently', async () => {
+    const events: string[] = [];
+    driver = customDriver(() => (
+      <button
+        data-testid="court"
+        onKeyDown={(event) => events.push(`down ${event.key}`)}
+        onKeyUp={(event) => events.push(`up ${event.key}`)}
+      >
+        Court
+      </button>
+    ));
+    await driver.launch();
+    const court = driver.get('court');
+    await court.key('arrowDown', 'keydown');
+    expect(events).toEqual(['down ArrowDown']);
+    await court.key('arrowDown', 'keyup');
+    expect(events).toEqual(['down ArrowDown', 'up ArrowDown']);
   });
 
   test('a scoped tap keeps the selected counter when child identifiers repeat', async () => {
@@ -241,7 +258,7 @@ describe('SolidDomDriver', () => {
     const sizes: number[] = [];
     driver = customDriver(() => {
       let host: HTMLElement | undefined;
-      onMount(() => {
+      onSettled(() => {
         host?.addEventListener('ui-testing:element-layout', () => {
           if (host === undefined) return;
           sizes.push(host.getBoundingClientRect().width);
@@ -270,7 +287,7 @@ describe('SolidDomDriver', () => {
     driver = customDriver(() => {
       const [width, setWidth] = createSignal(0);
       let host: HTMLElement | undefined;
-      onMount(() => {
+      onSettled(() => {
         host?.addEventListener('ui-testing:element-layout', () => {
           setWidth(host?.getBoundingClientRect().width ?? 0);
         });

@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
@@ -22,7 +23,6 @@ type SecretsCoords = {
 export type CreateInfisicalCliAdminStoreOptions = {
   readonly repoRoot: string;
   readonly configStore: ObjectStore;
-  /** Tells when a minted CI token is due for replacement. */
   readonly clock: Clock;
 };
 
@@ -43,10 +43,6 @@ function infisicalEnv(): NodeJS.ProcessEnv {
   return infisicalProjectEnv(process.env);
 }
 
-/**
- * `secrets set` carries `NAME=value` in argv — never echo a value into an
- * error message (deploy logs print it verbatim).
- */
 function redactArgs(args: readonly string[]): string {
   return args
     .map((a) => {
@@ -82,10 +78,6 @@ class InfisicalCliAdminStore implements SecretAdminStore {
     return this.options.configStore;
   }
 
-  /**
-   * `infisical` reads `INFISICAL_TOKEN`; a minted one expires mid-run, so it
-   * is re-resolved (and re-minted when due) before every call.
-   */
   private async run(args: string[]): Promise<string> {
     await resolveInfisicalAccessTokenForWrites(this.options);
     return runInfisical(args);

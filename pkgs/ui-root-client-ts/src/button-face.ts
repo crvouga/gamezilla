@@ -1,50 +1,21 @@
-/**
- * Pure face resolution shared by `Button` and `FloatingActionButton`.
- *
- * `intent` chooses the color role; `variant` chooses how much weight the
- * color carries; the mutation `feedback` phase overrides both while a
- * success / error face is showing. The result is a `data-face` name: every
- * color, border, hover / press tint and disabled tone for it lives in
- * `skin.css`, so a face never recomputes on a scheme switch.
- *
- * The four buttons of the design brief, as `intent` × `variant`:
- *
- * - **Primary** (`primary` solid, the default): the one saturated fill at
- *   rest (`tint-active` + `on-primary`).
- * - **Secondary** (`neutral` solid or outline): transparent, a 1px `outline`
- *   (line-strong) border, ink label. Both variants paint the same face; a
- *   neutral fill would be a second saturated-looking plate.
- * - **Ghost** (`ghost`): no border and no fill at rest; the intent colors
- *   the label (`neutral` ink, `primary` the `tint`).
- * - **Danger** (`danger`): `outline` is destructive text and border;
- *   `solid` is the `destructive-active` fill with a white label, for the
- *   action that confirms a destruction. Always with a word or an icon.
- *
- * A **locked** button (`locked`) is an action that waits on an earlier
- * step: no border or fill, the label in the secondary ink behind a lock.
- * It stays pressable, so pressing it can say what is still missing.
- *
- * Every face is a pill (`--ui-radius-full`). Success is never a resting
- * face: green appears only as the `feedback-success` phase.
- */
-
 import type { IconComponent } from './create-icon/index';
 import { CircleCheckIcon, XIcon } from './icons';
+import type { UiCue, UiCueChoice } from './theme-context/index';
 
-export type ButtonIntent = 'primary' | 'danger' | 'neutral';
+export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
 export type ButtonFeedback = 'idle' | 'loading' | 'success' | 'error';
 
 export type ButtonRenderInput = {
   intent?: ButtonIntent | undefined;
   variant?: ButtonVariant | undefined;
-  /** Waits on an earlier step: the muted `locked` face, still pressable. */
   locked?: boolean | undefined;
   disabled?: boolean | undefined;
   loading?: boolean | undefined;
   feedback?: ButtonFeedback | undefined;
   onClick?: (() => void) | undefined;
   onRetry?: (() => void) | undefined;
+  cue?: UiCueChoice | undefined;
 };
 
 export const MUTATION_FEEDBACK_ICONS = {
@@ -57,15 +28,17 @@ export function buttonPhase(input: ButtonRenderInput): ButtonFeedback {
   return input.loading === true ? 'loading' : 'idle';
 }
 
-/** CSS `data-face` value. Paint lives in `skin.css`, not inline styles. */
 export type ButtonFaceName =
   | 'primary'
+  | 'reward'
   | 'danger'
   | 'neutral'
   | 'primary-outline'
+  | 'reward-outline'
   | 'danger-outline'
   | 'neutral-outline'
   | 'primary-ghost'
+  | 'reward-ghost'
   | 'danger-ghost'
   | 'neutral-ghost'
   | 'locked'
@@ -77,18 +50,21 @@ export type ButtonFaceName =
 
 const SOLID_FACE = {
   primary: 'primary',
+  reward: 'reward',
   danger: 'danger',
   neutral: 'neutral',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
 
 const OUTLINE_FACE = {
   primary: 'primary-outline',
+  reward: 'reward-outline',
   danger: 'danger-outline',
   neutral: 'neutral-outline',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
 
 const GHOST_FACE = {
   primary: 'primary-ghost',
+  reward: 'reward-ghost',
   danger: 'danger-ghost',
   neutral: 'neutral-ghost',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
@@ -99,10 +75,7 @@ export function buttonFaceName(input: ButtonRenderInput): ButtonFaceName {
   if (phase === 'error') return 'feedback-error';
   const variant = input.variant ?? 'solid';
   const intent = input.intent ?? 'primary';
-  // Loading keeps its intent face (the spinner sits on the same fill); the
-  // control is still inert and `aria-busy`. Only `disabled` greys it out.
   const disabled = input.disabled ?? false;
-  // Secondary (`neutral` solid) is drawn as an outline, so it disables as one.
   const outlined =
     variant === 'outline' || (variant === 'solid' && intent === 'neutral');
   if (disabled && outlined) return 'disabled-outline';
@@ -119,9 +92,9 @@ export type ButtonInteraction = {
   face: ButtonFaceName;
   nonInteractive: boolean;
   handleClick: (() => void) | undefined;
+  pressCue: UiCueChoice;
 };
 
-/** Phase, hit testing, and the CSS face. No color lookup. */
 export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
   const phase = buttonPhase(input);
   const nonInteractive =
@@ -133,5 +106,22 @@ export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
     face: buttonFaceName(input),
     nonInteractive,
     handleClick,
+    pressCue: buttonPressCue(input),
   };
+}
+
+const PRESS_CUE = {
+  primary: 'press-primary',
+  reward: 'press-primary',
+  danger: 'press-destructive',
+  neutral: 'press-secondary',
+} as const satisfies Record<ButtonIntent, UiCue>;
+
+function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
+  if (buttonPhase(input) === 'error') return 'retry';
+  if (input.locked === true) return 'warning';
+  if (input.cue !== undefined) return input.cue;
+  const intent = input.intent ?? 'primary';
+  if (input.variant === 'ghost' && intent !== 'danger') return 'press';
+  return PRESS_CUE[intent];
 }

@@ -4,7 +4,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { type LiveDevice, LiveSessions } from './live-sessions';
 import type { ObservatoryPorts } from './ports';
 
-/** Replay only rolled-back database work; presence notifications happen after commit. */
 export async function heartbeatTransaction(args: {
   readonly db: SqlClient;
   readonly ports: ObservatoryPorts;

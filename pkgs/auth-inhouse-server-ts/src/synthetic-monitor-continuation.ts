@@ -13,7 +13,6 @@ function signingKey(ctx: AuthAppCtx): Uint8Array {
   );
 }
 
-/** Only the runner receives this scoped capability; a fresh journey never supplies one. */
 export function createMonitorContinuation(
   ctx: AuthAppCtx,
   userId: string,

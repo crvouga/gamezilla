@@ -1,0 +1,127 @@
+name: Populate
+
+run-name: 'Populate · manual'
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      chess:
+        description: Seed production's chess puzzles from the Lichess dump (main only)
+        type: boolean
+        required: false
+        default: true
+      packs:
+        description: Seed every game's published puzzle packs - Sokoban and Numberlink (main only)
+        type: boolean
+        required: false
+        default: true
+      chess-limit:
+        description: With chess, load only the first N puzzles (empty loads all)
+        type: string
+        required: false
+        default: ''
+      chess-restart:
+        description: With chess, ignore the saved cursor and load from the first row
+        type: boolean
+        required: false
+        default: false
+
+env:
+  TURBO_UI: stream
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  populate-chess:
+    name: populate:chess
+    if: inputs.chess && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+
+    timeout-minutes: 350
+    environment: production
+
+    concurrency:
+      group: populate-chess
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+
+      - name: Seed the Lichess puzzles
+        id: seed
+        env:
+          LIMIT: ${{ inputs.chess-limit }}
+          RESTART: ${{ inputs.chess-restart }}
+        run: |
+          if [[ ! "$LIMIT" =~ ^[0-9]*$ ]]; then
+            echo "::error::chess-limit is a whole number of puzzles, or empty for all"
+            exit 1
+          fi
+          args=(--no-pretty)
+          if [[ -n "$LIMIT" ]]; then args+=(--limit "$LIMIT"); fi
+          if [[ "$RESTART" == 'true' ]]; then args+=(--no-resume); fi
+          bun run libs/secrets-server-ts/scripts/secrets-run.ts -- \
+            turbo run @libs/chess-puzzle-server-ts#seed:puzzles --only -- "${args[@]}"
+
+      - name: Rebuild the puzzle indexes
+        if: always() && steps.seed.conclusion != 'skipped'
+        run: bun run db:migrate
+
+  populate-packs:
+    name: populate:packs
+    if: inputs.packs && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: populate-packs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+
+      - name: Rebuild the Boxoban packs and compare
+        working-directory: libs/sokoban-shared-ts
+        run: bun run import:boxoban -- --check
+      - name: Rebuild the Tsunagi packs and compare
+        working-directory: libs/numberlink-shared-ts
+        run: bun run import:tsunagi -- --check
+
+      - name: Seed the puzzle packs
+        run: bun run puzzles:seed-packs

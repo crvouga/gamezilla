@@ -1,10 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import type { SecureStorage } from '@pkgs/secure-storage-root-shared-ts/interface';
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
-import { type Accessor, type JSX, onCleanup, type ParentProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, onCleanup, type ParentProps } from 'solid-js';
 
 const SecureStorageContext = defineContext<SecureStorage>('SecureStorage');
 
@@ -46,27 +45,17 @@ export function useSecureStorageStoreOptional():
 }
 
 export type SecureStorageItem = {
-  /** Latest store value; `null` until hydrated or genuinely absent. */
   readonly value: Accessor<string | null>;
-  /** `true` once the initial async read has completed. */
   readonly isHydrated: Accessor<boolean>;
-  /** Writes through to disk and notifies subscribers. */
   readonly setValue: (next: string | null) => Promise<void>;
 };
 
-/** Null item shape: no store mounted, so nothing to read or write. */
 const NO_STORE_ITEM: SecureStorageItem = {
   value: () => null,
   isHydrated: () => true,
   setValue: () => Promise.resolve(),
 };
 
-/**
- * Reactive view over a single secure-storage key, or a no-op item when no
- * `SecureStorageStoreProvider` is mounted (hosts without a persistent store).
- *
- * Hooks are called unconditionally; only the returned handle varies.
- */
 export function createSecureStorageItemOptional(
   key: string
 ): SecureStorageItem {
@@ -75,19 +64,11 @@ export function createSecureStorageItemOptional(
   return createSecureStorageItemWithStore(key, store);
 }
 
-/**
- * Reactive view over a single secure-storage key.
- * Kicks off `hydrate(key)` immediately; a read
- * failure is treated as "absent" so consumers see `null`.
- *
- * Requires a `SecureStorageStoreProvider` above in the tree.
- */
 export function createSecureStorageItem(key: string): SecureStorageItem {
   const store = useSecureStorageStore();
   return createSecureStorageItemWithStore(key, store);
 }
 
-/** Non-hook half: builds the reactive view over an already-resolved store. */
 function createSecureStorageItemWithStore(
   key: string,
   store: SecureStorageStore

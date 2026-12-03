@@ -12,10 +12,6 @@ function readerOf(ctx: QueryCtx): AccessReader {
   };
 }
 
-/**
- * The caller's decision for `key` inside a sync query's `authorize`: the same
- * synced rows and policy the server replay reads, judged at the server's now.
- */
 export function decideInQuery(
   ctx: QueryCtx,
   key: AppGrantKey
@@ -29,10 +25,6 @@ export function decideInQuery(
   });
 }
 
-/**
- * A `defineQuery` `authorize` hook for `key`: the query answers only callers
- * the permission system allows (a denied query hydrates nothing).
- */
 export function queryRequires(
   key: AppGrantKey
 ): (ctx: QueryCtx) => Promise<boolean> {

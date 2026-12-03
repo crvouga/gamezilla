@@ -1,43 +1,56 @@
-import AccountScreen from './account';
-import AccountDeviceScreen from './account-device';
-import AccountDevicesScreen from './account-devices';
-import AccountProvidersScreen from './account-providers';
-import ClientEventsScreen from './client-events';
-import ClientSqlScreen from './client-sql';
-import MoreScreen from './more';
-import MoreAboutScreen from './more-about';
-import MoreClientConfigScreen from './more-client-config';
-import MorePerformanceScreen from './more-performance';
-import MoreServerStatusScreen from './more-server-status';
-import MoreSoundScreen from './more-sound';
-import MoreSyncScreen from './more-sync';
-import MoreThemeScreen from './more-theme';
-import MoreTroubleshootingScreen from './more-troubleshooting';
-import SsoCallbackScreen from './sso-callback';
-/**
- * The shell's own routes — settings, account, the client inspector, the OAuth callback. Everything a *sub* owns is contributed by
- * that sub's `SubClient` and folded in by `buildRouteTable`.
- *
- * Every screen is imported before navigation.
- */
-
 import type { SubRoute } from '@libs/sub-client-ts/client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import { onSettled } from 'solid-js';
+import MoreScreen from './more';
 
-/** A route the router can mount: the shell's own, or a sub's. */
 export type AppRouteEntry = SubRoute;
 
-/** Routes that belong to the shell itself, not to any bounded context. */
+const AccountScreen = deferredComponent(() => import('./account'));
+const AccountDeviceScreen = deferredComponent(() => import('./account-device'));
+const AccountDevicesScreen = deferredComponent(
+  () => import('./account-devices')
+);
+const AccountProvidersScreen = deferredComponent(
+  () => import('./account-providers')
+);
+const ClientEventsScreen = deferredComponent(() => import('./client-events'));
+const ClientSqlScreen = deferredComponent(() => import('./client-sql'));
+const MoreAboutScreen = deferredComponent(() => import('./more-about'));
+const MoreClientConfigScreen = deferredComponent(
+  () => import('./more-client-config')
+);
+const MorePerformanceScreen = deferredComponent(
+  () => import('./more-performance')
+);
+const MoreSyncScreen = deferredComponent(() => import('./more-sync'));
+const MoreTroubleshootingScreen = deferredComponent(
+  () => import('./more-troubleshooting')
+);
+const PrivacyPolicyScreen = deferredComponent(() => import('./privacy'));
+const TermsOfServiceScreen = deferredComponent(() => import('./terms'));
+const SsoCallbackScreen = deferredComponent(() => import('./sso-callback'));
+
+function redirectTo(href: string) {
+  return () => {
+    const router = useRouter();
+    onSettled(() => router.replace(href));
+    return null;
+  };
+}
+
 export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/more', component: MoreScreen },
-  { path: '/more/theme', component: MoreThemeScreen },
   { path: '/more/performance', component: MorePerformanceScreen },
-  { path: '/more/sound', component: MoreSoundScreen },
+  { path: '/more/sound', component: redirectTo('/more') },
   { path: '/more/about', component: MoreAboutScreen },
+  { path: '/privacy', component: PrivacyPolicyScreen },
+  { path: '/terms', component: TermsOfServiceScreen },
   { path: '/more/sync', component: MoreSyncScreen },
   { path: '/more/troubleshooting', component: MoreTroubleshootingScreen },
   {
     path: '/more/server-status',
-    component: MoreServerStatusScreen,
+    component: redirectTo('/more/troubleshooting'),
   },
   {
     path: '/more/client-config',
@@ -61,12 +74,10 @@ export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/sso-callback', component: SsoCallbackScreen },
 ];
 
-/** Shell routes plus whatever the composed subs contribute. */
 export function buildRouteTable(
   subRoutes: readonly AppRouteEntry[]
 ): readonly AppRouteEntry[] {
   return [...subRoutes, ...SHELL_ROUTE_TABLE];
 }
 
-/** `@solidjs/router` splat for the not-found screen. */
 export const NOT_FOUND_ROUTE_PATH = '/*all';

@@ -3,13 +3,13 @@ import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { displayUsername } from '@libs/moderation-shared-ts/display';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** People already on this device; discovering new people still uses search. */
-export function useKnownUserProfiles(
-  query: Accessor<string>
-): Accessor<readonly UserSearchResult[]> {
+export function useKnownUserProfiles(query: Accessor<string>): {
+  readonly profiles: Accessor<readonly UserSearchResult[]>;
+  readonly isLoading: Accessor<boolean>;
+} {
   const myId = useMyId();
   const moderation = useModeration();
   const known = createQuery(
@@ -28,7 +28,7 @@ export function useKnownUserProfiles(
     ORDER BY p.username_norm ASC
   `
   );
-  return createMemo(() =>
+  const profiles = createMemo(() =>
     known
       .rows()
       .filter((row) =>
@@ -43,4 +43,5 @@ export function useKnownUserProfiles(
         avatarConfig: row.avatar_config,
       }))
   );
+  return { profiles, isLoading: known.isLoading };
 }

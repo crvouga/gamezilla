@@ -24,10 +24,6 @@ function isEndFrame(o: Record<string, unknown>): o is NdjsonEndFrame {
   return o['frame'] === 'end';
 }
 
-/**
- * Structural type guard for any NDJSON frame shape. Generic in the
- * `result` payload — callers narrow further with their own validators.
- */
 export function isNdjsonFrame(raw: unknown): raw is NdjsonFrame {
   if (raw === null || typeof raw !== 'object') return false;
   const o = raw as Record<string, unknown>;
@@ -56,20 +52,10 @@ function parseStreamLine(line: string): NdjsonFrame | null {
   return parsed;
 }
 
-/**
- * Streaming SSE line decoder. Buffers partial chunks across {@link push}
- * calls and yields complete frames as soon as a `data:` line arrives.
- */
 export class NdjsonStreamDecoder {
   private buffer = '';
   private readonly decoder = new TextDecoder('utf-8');
 
-  /**
-   * Feed one binary chunk and return any complete frames it produced.
-   * `final=true` flushes a trailing line without a newline (the producer
-   * always terminates lines, but a partial final line is still valid
-   * JSON we should accept).
-   */
   push(chunk: Uint8Array, final = false): NdjsonFrame[] {
     this.buffer += this.decoder.decode(chunk, { stream: !final });
     const frames: NdjsonFrame[] = [];

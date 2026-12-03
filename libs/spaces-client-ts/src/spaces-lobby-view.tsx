@@ -1,21 +1,21 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Plural, Trans } from '@lingui/solid/macro';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import { Gamepad2Icon } from '@pkgs/ui-root-client-ts/icons';
+import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
+
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ScreenBodyScrollView } from '@pkgs/ui-root-client-ts/screen-body-scroll-view';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
-import type { JSX } from 'solid-js';
-import { createMemo, Index, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import { SpaceCardTileView } from './space-card-tile-view';
 import type { SpaceCardData } from './space-card-view';
 import { SpaceCardView } from './space-card-view';
 
-/** The lobby is still reading, or has answered. */
 export type SpacesLobbyStatus = 'loading' | 'ready';
 
 export type SpacesLobbyViewProps = {
@@ -25,31 +25,24 @@ export type SpacesLobbyViewProps = {
   readonly hostedCount: number;
   /** Spaces to show, open-on-this-device first. */
   readonly spaces: readonly SpaceCardData[];
-  readonly onCreateSpace: () => void;
   readonly onOpenSpace: (spaceId: string) => void;
 };
 
-function SpacesEmptyState(props: {
-  readonly onCreateSpace: () => void;
-}): JSX.Element {
+function SpacesEmptyState(): JSX.Element {
   return (
     <EmptyState
-      icon={Gamepad2Icon}
+      icon={GamesArt}
       title={<Trans>No spaces yet</Trans>}
       body={
         <Trans>
-          Start a space to play with friends. Spaces you join show up here.
+          Start one with New space and invite friends to play. Spaces friends
+          share with you show up here too.
         </Trans>
       }
-      action={{
-        label: <Trans>Start a space</Trans>,
-        onClick: () => props.onCreateSpace(),
-      }}
     />
   );
 }
 
-/** "Hosting 2 spaces": the title of the viewer's own group. */
 function SpacesHostingCount(props: { readonly count: number }): JSX.Element {
   return (
     <Plural
@@ -60,11 +53,6 @@ function SpacesHostingCount(props: { readonly count: number }): JSX.Element {
   );
 }
 
-/**
- * A group's title over its cards, on the page's own edge (the edge the
- * screen's title starts on), at the size every page's section titles take
- * ("Needs you", "Who's here"): never a faint eyebrow over the cards.
- */
 function SpacesGroupHeading(props: {
   readonly title: JSX.Element;
   readonly testId?: string | undefined;
@@ -76,52 +64,24 @@ function SpacesGroupHeading(props: {
   );
 }
 
-/**
- * A group's cards two by two. An odd count leads with its first card
- * across the full width (the one open here, or the newest), so the grid
- * never ends in an empty slot beside a lone card.
- */
 function SpacesCardGrid(props: {
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
 }): JSX.Element {
-  const lead = createMemo(() =>
-    props.spaces.length % 2 === 1 ? props.spaces[0] : undefined
-  );
-  const paired = createMemo(() =>
-    lead() === undefined ? props.spaces : props.spaces.slice(1)
-  );
   return (
-    <StackVertical gap="md">
-      <Show when={lead()}>
+    <Grid columns={2} gap="md">
+      <For keyed={false} each={props.spaces}>
         {(space) => (
           <SpaceCardTileView
             space={space()}
             onOpen={() => props.onOpenSpace(space().spaceId)}
           />
         )}
-      </Show>
-      <Show when={paired().length > 0}>
-        <Grid columns={2} gap="md">
-          <Index each={paired()}>
-            {(space) => (
-              <SpaceCardTileView
-                space={space()}
-                onOpen={() => props.onOpenSpace(space().spaceId)}
-              />
-            )}
-          </Index>
-        </Grid>
-      </Show>
-    </StackVertical>
+      </For>
+    </Grid>
   );
 }
 
-/**
- * One group of the lobby: its label above one panel of space rows, or on
- * desktop above a two-column grid of cards, so the page uses its width for
- * the faces of who is in each space instead of stretching rows.
- */
 function SpacesGroup(props: {
   readonly title: JSX.Element;
   readonly titleTestId?: string | undefined;
@@ -136,14 +96,14 @@ function SpacesGroup(props: {
         when={mode() === 'wide'}
         fallback={
           <MenuSection>
-            <Index each={props.spaces}>
+            <For keyed={false} each={props.spaces}>
               {(space) => (
                 <SpaceCardView
                   space={space()}
                   onOpen={() => props.onOpenSpace(space().spaceId)}
                 />
               )}
-            </Index>
+            </For>
           </MenuSection>
         }
       >
@@ -153,11 +113,6 @@ function SpacesGroup(props: {
   );
 }
 
-/**
- * The spaces the viewer hosts, under "Hosting N spaces". While the count has
- * answered but no hosted card has (a card waits on its host), the label
- * still says how many the viewer hosts.
- */
 function HostedSpaces(props: {
   readonly count: number;
   readonly spaces: readonly SpaceCardData[];
@@ -210,7 +165,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
       when={props.status === 'ready'}
       fallback={
         <StackVertical grow gap="md">
-          <LoadingState />
+          <LoadingState caption={<Trans>Loading your spaces…</Trans>} />
         </StackVertical>
       }
     >
@@ -224,7 +179,7 @@ export function SpacesLobbyView(props: SpacesLobbyViewProps): JSX.Element {
                 spaces={[]}
                 onOpenSpace={props.onOpenSpace}
               />
-              <SpacesEmptyState onCreateSpace={props.onCreateSpace} />
+              <SpacesEmptyState />
             </>
           }
         >

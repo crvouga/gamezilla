@@ -1,5 +1,6 @@
 import { renderBrandMark } from '@libs/product-brand-shared-ts/brand-mark';
 import type { ProductIdentity } from '@libs/product-identity-shared-ts/product-identity';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import sharp from 'sharp';
 
 export type BrandImageArtifact = {
@@ -24,7 +25,6 @@ function iconContainer(png: Buffer, size: number): Buffer {
   return Buffer.concat([header, png]);
 }
 
-/** Install icons and launch images always use the configured mark and background. */
 export async function renderBrandImage(
   artifact: BrandImageArtifact,
   identity: ProductIdentity
@@ -32,25 +32,33 @@ export async function renderBrandImage(
   const side = Math.min(artifact.width, artifact.height);
   const markSize = Math.max(
     1,
-    Math.floor(side * (artifact.splash ? 0.28 : 0.8))
+    Math.floor(
+      side * (artifact.path.endsWith('.ico') ? 1 : artifact.splash ? 0.28 : 0.8)
+    )
   );
-  const mark = await sharp(Buffer.from(renderBrandMark(identity)))
+  const mark = await sharp(Buffer.from(renderBrandMark(identity)), {
+    svg: {
+      stylesheet: markSize <= 16 ? '.fine-detail { display: none }' : undefined,
+    },
+  })
     .resize(markSize, markSize)
     .png()
     .toBuffer();
-  const png = await sharp({
+  const composite = sharp({
     create: {
       width: artifact.width,
       height: artifact.height,
       channels: 4,
       background: artifact.transparent
         ? { r: 0, g: 0, b: 0, alpha: 0 }
-        : identity.brand.backgroundColor,
+        : artifact.splash
+          ? COLOR_PALETTE.background
+          : identity.brand.backgroundColor,
     },
-  })
-    .composite(
-      artifact.backgroundOnly ? [] : [{ input: mark, gravity: 'centre' }]
-    )
+  }).composite(
+    artifact.backgroundOnly ? [] : [{ input: mark, gravity: 'centre' }]
+  );
+  const png = await (artifact.transparent ? composite : composite.removeAlpha())
     .png({ compressionLevel: 6, adaptiveFiltering: false })
     .toBuffer();
   return artifact.path.endsWith('.ico')

@@ -24,7 +24,6 @@ export const contentAttemptParams = z
   })
   .strict();
 
-/** A page of personal attempts includes only their current positions and pinned content. */
 export const puzzleContentAttemptsOwned = defineQuery({
   name: 'puzzleContentAttemptsOwned',
   params: contentAttemptParams,
@@ -110,7 +109,6 @@ export const puzzleContentPositionsOwned = defineQuery({
   },
 });
 
-/** Progress for the selected edition batch, including tombstones and no playtest completions. */
 export const puzzleContentCompletionsOwned = defineQuery({
   name: 'puzzleContentCompletionsOwned',
   params: z

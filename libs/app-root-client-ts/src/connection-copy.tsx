@@ -1,12 +1,7 @@
-/** @jsxImportSource solid-js */
-/**
- * What the shell says about the connection, per {@link ConnectionCause}.
- * One place so the header notice and Connection in Settings agree.
- */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
-import { useLingui } from '@lingui/solid/macro';
 import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import type { Accessor } from 'solid-js';
 import {
   type ConnectionCause,
@@ -15,7 +10,6 @@ import {
 import { useOfflinePreference } from './offline-preference';
 import { createNetworkOnline } from './use-connectivity';
 
-/** Live cause from the device, the work-offline choice and the product's reachability. */
 export function createConnectionCause(
   syncLive: Accessor<boolean> = () => false
 ): Accessor<ConnectionCause> {
@@ -31,7 +25,6 @@ export function createConnectionCause(
     });
 }
 
-/** The header notice's words for a missing connection. */
 export function useConnectionNoticeLabel(): (cause: ConnectionCause) => string {
   const { t } = useLingui();
   const productName = PRODUCT_NAME;
@@ -44,7 +37,6 @@ export function useConnectionNoticeLabel(): (cause: ConnectionCause) => string {
   };
 }
 
-/** Connection in Settings: the status in a few words. */
 export function useConnectionStatusLabel(): (cause: ConnectionCause) => string {
   const { t } = useLingui();
   const productName = PRODUCT_NAME;
@@ -57,7 +49,6 @@ export function useConnectionStatusLabel(): (cause: ConnectionCause) => string {
   };
 }
 
-/** Connection in Settings: what the status means and what happens next. */
 export function useConnectionExplanation(): (cause: ConnectionCause) => string {
   const { t } = useLingui();
   const productName = PRODUCT_NAME;
@@ -71,5 +62,17 @@ export function useConnectionExplanation(): (cause: ConnectionCause) => string {
     if (cause === 'deviceOffline')
       return t`This device has no internet connection. Check Wi-Fi or mobile data. The app keeps trying on its own.`;
     return t`This device is online, but ${productName} can’t be reached right now. This isn’t something you did. The app keeps trying on its own.`;
+  };
+}
+
+export function useConnectivityStatusLabel(): (
+  status: StatusDotStatus
+) => string {
+  const { t } = useLingui();
+  return (status) => {
+    if (status === 'online') return t`Online`;
+    if (status === 'offline') return t`Offline`;
+    if (status === 'pending') return t`Syncing`;
+    return t`Sync issue`;
   };
 }

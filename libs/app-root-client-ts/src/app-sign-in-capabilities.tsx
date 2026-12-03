@@ -1,10 +1,8 @@
-/** @jsxImportSource solid-js */
-
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { resolveSignInCapabilitiesReady } from '@libs/app-root-shared-ts/resolve-sign-in-capabilities-ready';
 import { SignInCapabilitiesProvider } from '@libs/auth-client-ts/sign-in-capabilities-context';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /**
  * Bridges synced `client_config` into auth sign-in method gating. Must render
@@ -29,9 +27,6 @@ export function AppSignInCapabilities(props: {
           return clientConfig.config().apple_enabled;
         },
         email: emailSignIn,
-        // Unlock when methods appear in synced rows, or when any client_config
-        // rows have hydrated (definitive empty/disabled). Never unlock on bare
-        // paintReady + empty defaults — that is the pre-hydrate stuck state.
         get ready() {
           return resolveSignInCapabilitiesReady({
             isLoading: clientConfig.isLoading(),

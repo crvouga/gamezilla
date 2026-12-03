@@ -1,18 +1,7 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * Boot the whole product on loopback: backing services, simulated Google,
- * Apple and Stripe, N API instances, the balancer in front of them, and
- * (optionally) the built web bundle.
- *
- * Every port is OS-assigned and every piece of state lives under one
- * instance directory, so several stacks run side by side with no
- * coordination beyond the manifest each one writes. Reports use the local
- * Mockingbird object store; no deployed credentials enter the stack.
- */
+// @io-wall-ok clock timers random network filesystem environment
 
 import type { ChildProcess } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
   createServer as createStripeServer,
@@ -20,7 +9,7 @@ import {
 } from '@crvouga/mockingbird-service-stripe/server';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
-import type { Denial } from '@pkgs/aedes-server-ts/start';
+import { STACK_BILLING_TEST_KEY } from '@libs/sub-shared-ts/harness-constants';
 import { MEMBERSHIP_PROVIDER_MODULES } from '@pkgs/billing-providers-server-ts/billing-providers';
 import { membershipCallbackPath } from '@pkgs/billing-root-shared-ts/providers';
 import { STRIPE_MEMBERSHIP_PROVIDER } from '@pkgs/billing-stripe-server-ts/provider-module';
@@ -42,8 +31,6 @@ import {
   waitForHttp,
 } from './free-port';
 import { startLoadBalancer } from './load-balancer';
-import type { LocalAdminIdentity } from './local-admin-accounts';
-import { localAdminEnv } from './local-admin-env';
 import { localApiEnv } from './local-api-env';
 import { configureLocalPopulation } from './local-population';
 import { localProcessEnv } from './local-process-env';
@@ -65,11 +52,6 @@ import {
 } from './synthetic-population-sidecars';
 
 const REPO_ROOT = join(import.meta.dir, '../../..');
-const BILLING_SECRET_KEY = 'sk_test_localhost_stack';
-/**
- * The product web app. This is Vite itself: the package
- * `dev` script is this stack, so the web child must not call it.
- */
 const PRODUCT_DEV_ARGS = [
   'run',
   '--cwd',
@@ -83,10 +65,7 @@ const PRODUCT_DEV_ARGS = [
 export type LocalhostStack = {
   readonly manifest: StackManifest;
   readonly manifestPath: string;
-  /** What the API's requests asked of the database; null when it had a direct address. */
   readonly databaseLink: DatabaseLink | null;
-  /** What the broker refused browsers, as AWS IoT would. */
-  brokerDenials(): readonly Denial[];
   stop(): Promise<void>;
 };
 
@@ -94,19 +73,11 @@ function nodeId(index: number): string {
   return `api-${String.fromCharCode(97 + index)}`;
 }
 
-/** Stripe, simulated, with its webhook endpoint's signing secret. */
 export type BillingProvider = {
   readonly server: StripeServer;
   readonly webhookSecret: string;
 };
 
-/**
- * Stripe, simulated (`@crvouga/mockingbird-service-stripe`), on its own port
- * with its state in the instance directory. Its catalog, billing portal
- * configuration and webhook endpoint are what `billing:sync` reconciles into
- * Stripe — the same module, over the same adapter — so the API nodes reach it
- * and hear from it (signed webhooks, through the balancer) as they do Stripe.
- */
 export async function startBillingProvider(args: {
   readonly apiOrigin: string;
   readonly port: number;
@@ -115,10 +86,10 @@ export async function startBillingProvider(args: {
   const server = await createStripeServer({
     port: args.port,
     sqlite: mockingbirdSqliteFile(join(args.dataDir, 'billing.sqlite')),
-    accounts: [{ id: 'acct_localhost_stack', keys: [BILLING_SECRET_KEY] }],
+    accounts: [{ id: 'acct_localhost_stack', keys: [STACK_BILLING_TEST_KEY] }],
   });
   const bindings: Readonly<Record<string, string>> = {
-    [StripeSecretKeys.secretKey]: BILLING_SECRET_KEY,
+    [StripeSecretKeys.secretKey]: STACK_BILLING_TEST_KEY,
     [StripeBindingKeys.apiOrigin]: server.url,
   };
   await STRIPE_MEMBERSHIP_PROVIDER.reconcile?.({
@@ -157,7 +128,6 @@ function waitForChildExit(child: ChildProcess): Promise<void> {
   return promise;
 }
 
-/** SIGTERM, then wait for the exit so teardown leaves no orphan listener. */
 export async function stopChild(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) {
     await waitForChildDiagnostics(child);
@@ -167,9 +137,7 @@ export async function stopChild(child: ChildProcess): Promise<void> {
   const exited = waitForChildExit(child).catch(() => undefined);
   try {
     child.kill('SIGTERM');
-  } catch {
-    // already gone
-  }
+  } catch {}
   await exited;
   await waitForChildDiagnostics(child);
 }
@@ -188,7 +156,7 @@ function startApiNode(args: {
 }): ChildProcess {
   const child = spawn(
     'bun',
-    ['--no-env-file', 'run', 'apps/server-ts/scripts/serve-api-node.ts'],
+    ['--no-env-file', 'run', 'apps/product-api-ts/scripts/serve-api-node.ts'],
     {
       cwd: REPO_ROOT,
       stdio: ['inherit', 'inherit', 'pipe'],
@@ -200,15 +168,13 @@ function startApiNode(args: {
         API_NODE_PORT: String(args.port),
         LOCAL_ROOM_SERVICE_TOKEN: args.roomServiceToken,
         API_URL: args.apiOrigin,
-        // The stack bills through the simulated Stripe alone: no real
-        // provider's credentials from the parent environment reach it.
         ...Object.fromEntries(
           MEMBERSHIP_PROVIDER_MODULES.flatMap((module) =>
             module.secrets.map((secret) => [secret.name, ''])
           )
         ),
         BILLING_PROVIDER: STRIPE_PROVIDER,
-        [StripeSecretKeys.secretKey]: BILLING_SECRET_KEY,
+        [StripeSecretKeys.secretKey]: STACK_BILLING_TEST_KEY,
         [StripeSecretKeys.webhookSecret]: args.billing.webhookSecret,
         [StripeBindingKeys.apiOrigin]: args.billing.origin,
         WEB_CLIENT_ORIGIN: args.webOrigin ?? '',
@@ -245,11 +211,6 @@ export async function startWeb(args: {
   return child;
 }
 
-/**
- * Resolve the provider's SQLite file. `instance` keeps it inside the instance
- * data directory (so `--keep-data` makes it survive, and a wipe takes it with
- * the rest); `path` uses exactly the caller's file and is never removed here.
- */
 export function resolveIdpState(
   options: StackOptions,
   dataDir: string
@@ -269,7 +230,6 @@ export type ApiTier = {
   readonly backends: { readonly id: string; readonly origin: string }[];
 };
 
-/** The webhook secret is all an API node needs to know of the provider. */
 export type BillingBinding = {
   readonly origin: string;
   readonly webhookSecret: string;
@@ -277,28 +237,23 @@ export type BillingBinding = {
 
 export async function startApiTier(args: {
   readonly sharedDataBindings?: Readonly<Record<string, string>>;
-  readonly adminIdentities: readonly LocalAdminIdentity[];
   readonly dataDir: string;
   readonly options: StackOptions;
   readonly apiOrigin: string;
   readonly idpEnv: Readonly<Record<string, string>>;
   readonly billing: BillingBinding;
   readonly webOrigin: string | null;
-  /** How the nodes reach the backing services (`infraEnv`). */
   readonly infraEnv: Readonly<Record<string, string>>;
-  /** Where the nodes reach Postgres when that is not `infraEnv`'s direct address. */
   readonly nodeDatabaseUrl?: string | undefined;
   readonly syntheticPopulationSecrets: Readonly<Record<string, string>>;
-  /** Planned ports, one per node; without them each asks the OS for its own. */
   readonly ports?: readonly number[] | undefined;
 }): Promise<ApiTier> {
-  const databaseUrl = args.infraEnv['DATABASE_URL'];
-  if (databaseUrl === undefined)
-    throw new Error('Local API needs DATABASE_URL');
-  const adminEnv = await localAdminEnv(databaseUrl, args.adminIdentities);
   const sharedDataEnv =
     args.sharedDataBindings ?? isolatedSharedDataEnv(args.infraEnv);
   const roomServiceToken = crypto.randomUUID();
+  writeFileSync(join(args.dataDir, 'room-service.token'), roomServiceToken, {
+    mode: 0o600,
+  });
   const children: ChildProcess[] = [];
   const backends: { readonly id: string; readonly origin: string }[] = [];
   for (let index = 0; index < args.options.apiNodes; index += 1) {
@@ -320,7 +275,6 @@ export async function startApiTier(args: {
         infraEnv: {
           ...args.infraEnv,
           ...args.syntheticPopulationSecrets,
-          ...adminEnv,
           ...sharedDataEnv,
           ...(args.nodeDatabaseUrl === undefined
             ? {}
@@ -336,7 +290,6 @@ export async function startApiTier(args: {
   }
   for (const backend of backends) {
     await waitForHttp(`${backend.origin}/api/health`, 90_000);
-    // Health only proves the listener bound; this proves the worker booted.
     await waitForApiBooted(backend.origin);
   }
   return { children, backends };
@@ -346,12 +299,10 @@ async function stopIdps(idps: StackIdps): Promise<void> {
   await Promise.all([idps.google.close(), idps.apple.close()]);
 }
 
-/** Boots infra and the simulated IdPs, unwinding whichever side succeeded on failure. */
 async function bootInfraAndIdps(args: {
   readonly options: StackOptions;
   readonly dataDir: string;
   readonly apiOrigin: string;
-  /** Freed just before the IdP processes bind them. */
   readonly idpReservations: {
     readonly google: PortReservation;
     readonly apple: PortReservation;
@@ -393,10 +344,8 @@ type BillingAndApi = {
   readonly api: ApiTier;
 };
 
-/** The payment provider, then the API nodes that bill through it. */
 async function startBillingAndApi(args: {
   readonly sharedDataBindings?: Readonly<Record<string, string>>;
-  readonly adminIdentities: readonly LocalAdminIdentity[];
   readonly options: StackOptions;
   readonly apiOrigin: string;
   readonly idpEnv: Readonly<Record<string, string>>;
@@ -425,7 +374,6 @@ async function startBillingAndApi(args: {
       ...(args.sharedDataBindings === undefined
         ? {}
         : { sharedDataBindings: args.sharedDataBindings }),
-      adminIdentities: args.adminIdentities,
       dataDir: args.dataDir,
       options: args.options,
       apiOrigin: args.apiOrigin,
@@ -451,11 +399,6 @@ function loopback(port: number): string {
   return `http://127.0.0.1:${String(port)}`;
 }
 
-/**
- * Every port up front. The balancer's must be known before anything else
- * boots: it is the API origin baked into OAuth redirect URIs and the IdP
- * clients.
- */
 function reserveStackPorts(options: StackOptions) {
   return {
     lbReservation: reservePort(),
@@ -509,8 +452,6 @@ function backingServiceManifest(infra: InfraHandles) {
   return {
     databaseUrl: infra.databaseUrl,
     s3Endpoint: infra.s3Endpoint,
-    mqttWssUrl: infra.mqttWssUrl,
-    mqttUrl: infra.mqttUrl,
     observabilityCollectorUrl: infra.observabilityCollectorUrl,
     observabilityTraceDir: infra.observabilityTraceDir,
     observabilityTempoUrl: infra.observabilityTempoUrl,
@@ -553,10 +494,6 @@ function stackManifest(args: {
   };
 }
 
-/**
- * The balancer in front of the API nodes, over the network `options` asks
- * for, on the port it was holding.
- */
 async function startIngress(
   reservation: PortReservation,
   backends: Parameters<typeof startLoadBalancer>[0]['backends'],
@@ -575,13 +512,11 @@ async function startIngress(
   return balancer;
 }
 
-/** What a run reads back from the backing services once it is over. */
 function stackProbes(
   infra: InfraHandles
-): Pick<LocalhostStack, 'databaseLink' | 'brokerDenials'> {
+): Pick<LocalhostStack, 'databaseLink'> {
   return {
     databaseLink: infra.databaseLink,
-    brokerDenials: infra.brokerDenials,
   };
 }
 
@@ -599,8 +534,6 @@ export async function bootLocalhostStack(
   const apiOrigin = loopback(lbReservation.port);
   const billingOrigin = loopback(billingReservation.port);
 
-  // Infra and the simulated providers boot independently; the product Vite
-  // server starts after the API origin is available.
   const { infra, idps } = await bootInfraAndIdps({
     options,
     dataDir,
@@ -610,7 +543,6 @@ export async function bootLocalhostStack(
   });
   const { api, billing } = await startBillingAndApi({
     ...sharedSourceOptions(sourceStorage, infra.env),
-    adminIdentities: idps.adminIdentities,
     options,
     apiOrigin,
     idpEnv: idps.apiEnv,
@@ -620,7 +552,6 @@ export async function bootLocalhostStack(
     infra,
     dataDir,
     syntheticPopulationSecrets,
-    // Unwind what already booted if the provider or an API node fails.
     unwind: async () => {
       await stopIdps(idps);
       await infra.stop();

@@ -1,16 +1,16 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
-/** The published edition, as the screen shows it. */
 export type ContentEditionSummary = {
   readonly id: string;
   readonly documentId: string;
@@ -37,7 +37,6 @@ export type ContentEditionScreenViewProps = {
   readonly onReturnToLibrary: () => void;
 };
 
-/** What the owner can do with their own publication. */
 function OwnerRows(props: ContentEditionScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -89,7 +88,11 @@ export function ContentEditionScreenView(
             documentid: edition().documentId,
           }}
           title={edition().title}
-          subtitle={edition().difficulty || undefined}
+          subtitle={
+            edition().kind === 'puzzle'
+              ? edition().difficulty || undefined
+              : undefined
+          }
         >
           <Show when={!props.available}>
             <Notice dataSet={{ testid: 'content-edition-withdrawn' }}>
@@ -99,7 +102,7 @@ export function ContentEditionScreenView(
               </Trans>
             </Notice>
           </Show>
-          <Show when={edition().description}>
+          <Show when={edition().kind === 'puzzle' && edition().description}>
             {(description) => <P>{description()}</P>}
           </Show>
           <Show

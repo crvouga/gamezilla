@@ -1,8 +1,3 @@
-/**
- * The shipped policy, pinned as one table: every plan (reached from its facts,
- * the way the app resolves it) × every catalogued permission, action and
- * limit. Any policy change shows up as a diff of this table.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   ACTION,
@@ -26,7 +21,6 @@ const PLANS: Readonly<Record<'guest' | 'free' | 'paid', Facts>> = {
   paid: { auth: 'verified', membership: 'active', subscription: 'live' },
 };
 
-/** Paid access through grace after the membership ended (it no longer renews). */
 const PAID_IN_GRACE: Facts = {
   auth: 'verified',
   membership: 'active',
@@ -54,8 +48,8 @@ function limitCell(plan: keyof typeof PLANS, key: string): string {
   return cap === null ? 'unlimited' : String(cap);
 }
 
-/** [key, guest, free, paid] */
 const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
+  [PERMISSION.adminAccess, 'deny', 'deny', 'deny'],
   [PERMISSION.friendsUse, 'deny', 'allow', 'allow'],
   [PERMISSION.peopleSearch, 'deny', 'allow', 'allow'],
   [PERMISSION.notificationsReceive, 'deny', 'allow', 'allow'],
@@ -73,18 +67,15 @@ const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
   [PERMISSION.gameMultiplayerResign, 'allow', 'allow', 'allow'],
   [PERMISSION.puzzlesPlay, 'allow', 'allow', 'allow'],
   [PERMISSION.puzzlesCustomizeFeed, 'deny', 'allow', 'allow'],
-  // Environment configuration, never a plan, grants management.
   [PERMISSION.puzzlesManage, 'deny', 'deny', 'deny'],
   [PERMISSION.puzzlesCreateContent, 'allow', 'allow', 'allow'],
   [PERMISSION.puzzlesReadOwnContent, 'allow', 'allow', 'allow'],
-  // Resource ownership, never a plan, grants authorship.
   [PERMISSION.puzzlesEditContent, 'deny', 'deny', 'deny'],
   [PERMISSION.puzzlesEditAttempt, 'deny', 'deny', 'deny'],
   [PERMISSION.puzzlesPublishContent, 'deny', 'deny', 'deny'],
   [PERMISSION.puzzlesPlaytestContent, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesCreate, 'allow', 'allow', 'allow'],
   [PERMISSION.spacesJoin, 'allow', 'allow', 'allow'],
-  // Space roles grant these by presence, never a plan.
   [PERMISSION.spacesLeave, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesRename, 'deny', 'deny', 'deny'],
   [PERMISSION.spacesEnd, 'deny', 'deny', 'deny'],
@@ -97,15 +88,15 @@ const EXPECTED: ReadonlyArray<readonly [string, string, string, string]> = [
   [PERMISSION.syntheticPopulationReplay, 'deny', 'deny', 'deny'],
   [PERMISSION.observatoryView, 'deny', 'deny', 'deny'],
   [PERMISSION.observatoryWatch, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomCreate, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomConfigure, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomInvite, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomBot, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomStart, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomCancel, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomJoin, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomPlay, 'deny', 'deny', 'deny'],
-  [PERMISSION.gameCustomWatch, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionCreate, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionConfigure, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionInvite, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionBot, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionStart, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionCancel, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionJoin, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionPlay, 'deny', 'deny', 'deny'],
+  [PERMISSION.gameSessionWatch, 'deny', 'deny', 'deny'],
   [ACTION.puzzleRatedSolve, '20/day', 'unlimited/day', 'unlimited/day'],
   [ACTION.matchedGameStart, '10/day', 'unlimited/day', 'unlimited/day'],
 ];
@@ -190,7 +181,6 @@ describe('shipped policy matrix', () => {
     const A = 'allow';
     const ACCOUNT = 'requires_account';
     const OFF = 'not_granted';
-    // [key, guest, free, paid, paid in grace, free with billing off]
     expect([
       row(PERMISSION.friendsUse),
       row(PERMISSION.peopleSearch),
@@ -205,12 +195,9 @@ describe('shipped policy matrix', () => {
       [PERMISSION.friendsUse, ACCOUNT, A, A, A, A],
       [PERMISSION.peopleSearch, ACCOUNT, A, A, A, A],
       [PERMISSION.notificationsReceive, ACCOUNT, A, A, A, A],
-      // Guests find an opponent too, within a smaller daily allowance.
       [PERMISSION.matchmakingUse, A, A, A, A, A],
       [PERMISSION.puzzlesCustomizeFeed, ACCOUNT, A, A, A, A],
       [PERMISSION.billingView, A, A, A, A, OFF],
-      // A live membership is not offered a second one; an ended one in
-      // grace may start again at once.
       [PERMISSION.billingSubscribe, ACCOUNT, A, OFF, A, OFF],
       [PERMISSION.billingManage, ACCOUNT, A, A, A, OFF],
       [PERMISSION.puzzlesPlay, A, A, A, A, A],

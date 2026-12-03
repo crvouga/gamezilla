@@ -30,8 +30,6 @@ export async function publicationRefusalVisible(
     await waitForContent(s, () =>
       Promise.resolve(view.queryByTestId(Handles.refusedChange) !== null)
     );
-    // The refusal belongs to the builder's shell: it is still said on the
-    // details screen, where the draft is there to edit.
     await openContentPlace(contentWait(s), view, 'details');
     const notice = view.getByTestId(Handles.refusedChange);
     return (
@@ -49,7 +47,6 @@ export async function publicationWaitingVisible(
 ): Promise<boolean> {
   const view = await openRecoveryEditor(s);
   try {
-    // What became of the publication is said on the builder's publish screen.
     await openContentPlace(contentWait(s), view, 'publish');
     await waitForContent(s, () =>
       Promise.resolve(

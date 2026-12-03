@@ -1,12 +1,12 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 
 export type SummaryMetric = {
   readonly label: JSX.Element;
   readonly value: JSX.Element;
   readonly detail?: JSX.Element;
-  /** Rendered as the fact's `data-testid`, for a harness that reads it. */
   readonly testId?: string | undefined;
 };
 export type MetricStripProps = {

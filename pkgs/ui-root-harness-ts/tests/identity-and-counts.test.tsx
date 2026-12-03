@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
@@ -10,8 +8,10 @@ import {
   LiveBadge,
 } from '@pkgs/ui-root-client-ts/badge';
 import { BadgedIcon } from '@pkgs/ui-root-client-ts/badged-icon';
+import { UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
+import { AutomationArt } from '@pkgs/ui-root-client-ts/illustration';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuRow, MenuRowActionMark } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
 import { screen } from '@solidjs/testing-library';
@@ -34,6 +34,7 @@ describe('Avatar kinds', () => {
   test('a bot is the bot glyph and is announced as a bot', () => {
     renderUi(() => (
       <>
+        <AutomationArt dataSet={{ testid: 'robot-reference' }} />
         <Avatar kind="bot" dataSet={{ component: 'Bot' }} />
         <Avatar kind="bot" alt="Stockfish" dataSet={{ component: 'Named' }} />
       </>
@@ -42,7 +43,11 @@ describe('Avatar kinds', () => {
     expect(screen.getByRole('img', { name: 'Bot' })).toBe(bot);
     expect(bot).toHaveAttribute('data-kind', 'bot');
     expect(bot).not.toHaveAttribute('data-placeholder');
-    expect(bot.querySelector('[data-component="Icon"]')).not.toBeNull();
+    // regression: bot-art-inherited-brand-mark
+    expect(inside(bot, 'img').getAttribute('src')).toBe(
+      screen.getByTestId('robot-reference').getAttribute('src')
+    );
+    expect(inside(bot, 'img')).toHaveAttribute('alt', '');
     expect(bot.querySelector('svg[viewBox="0 0 40 40"]')).toBeNull();
     expect(screen.getByRole('img', { name: 'Stockfish, bot' })).toBe(
       avatar('Named')
@@ -185,10 +190,36 @@ describe('Compact counts', () => {
     expect(badges[0]).toHaveTextContent('12.4K');
   });
 
+  test('a menu row action mark marks its row and stays out of its name', () => {
+    renderUi(() => (
+      <>
+        <MenuRowActionMark
+          icon={UserPlusIcon}
+          dataSet={{ testid: 'neutral' }}
+        />
+        <MenuRowActionMark
+          icon={UserPlusIcon}
+          tone="primary"
+          dataSet={{ testid: 'primary' }}
+        />
+      </>
+    ));
+    const tiles = document.querySelectorAll(
+      '[data-component="MenuRowActionMark"]'
+    );
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0]).toHaveAttribute('data-tone', 'neutral');
+    expect(tiles[1]).toHaveAttribute('data-tone', 'primary');
+    for (const tile of tiles) {
+      expect(tile).toHaveAttribute('aria-hidden', 'true');
+      expect(tile.querySelector('button, a')).toBeNull();
+    }
+  });
+
   test('an avatar group compacts its overflow count', () => {
     const crowd = Array.from({ length: 1_243 }, (_, i) => i);
     renderUi(() => (
-      <AvatarGroup maxVisible={3} size={24}>
+      <AvatarGroup maxVisible={3} size="xs">
         <For each={crowd}>{() => <span />}</For>
       </AvatarGroup>
     ));
@@ -215,11 +246,11 @@ describe('Rows and panels', () => {
       <>
         <MenuSection title="People">
           <MenuRow title="First" />
-          <MenuRow title={long} leading={<Avatar kind="guest" size={40} />} />
+          <MenuRow title={long} leading={<Avatar kind="guest" size="md" />} />
         </MenuSection>
         <List>
           <ListItem title="One" />
-          <ListItem title={long} leading={<Avatar kind="bot" size={40} />} />
+          <ListItem title={long} leading={<Avatar kind="bot" size="md" />} />
         </List>
       </>
     ));
@@ -227,8 +258,6 @@ describe('Rows and panels', () => {
       expect(title.className).toMatch(/\bline-clamp-1\b/);
       const column = title.closest('.panelRule');
       expect(column).not.toBeNull();
-      // The avatar sits before the text column, so the column's hairline
-      // starts past it.
       expect(
         column?.parentElement?.querySelector('[data-component="Avatar"]')
       ).not.toBeNull();

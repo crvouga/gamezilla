@@ -7,7 +7,8 @@ import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import {
   formatSnapshotAge,
   formatSnapshotBytes,
@@ -76,6 +77,7 @@ function SnapshotOptionRow(props: {
   return (
     <StackHorizontal align="center" gap="md" paddingX="lg">
       <Checkbox
+        aria-label={`Select snapshot ${formatSnapshotTitle(props.snap.createdAtMs)}`}
         checked={props.checked}
         onToggle={props.onToggleChecked}
         disabled={props.busy}
@@ -89,7 +91,7 @@ function SnapshotOptionRow(props: {
         </Pressable>
       </Show>
       <Show when={props.selected && !props.outdated}>
-        <CheckIcon size={16} color="tint" />
+        <CheckIcon size="sm" tone="tint" />
       </Show>
     </StackHorizontal>
   );
@@ -138,7 +140,6 @@ function SnapshotSurfaceExtra(props: {
   );
 }
 
-/** Snapshot picker: age per option, sort, bulk select and delete. */
 export function SnapshotSelect(props: {
   readonly list: SnapshotListApi;
   readonly sortedSnaps: readonly ProductHarnessSnapshotInfo[];

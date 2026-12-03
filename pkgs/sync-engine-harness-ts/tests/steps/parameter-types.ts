@@ -1,9 +1,3 @@
-/**
- * `{actor}`, `{device}` and `{deviceKind}` for this package's steps — the
- * same patterns as `SPEC_PARAMETER_TYPES` in `libs/harness-ts`, which the
- * spec check matches features with (pkgs never import libs; keep in step).
- */
-
 import { defineParameterType } from '@pkgs/gherkin-shared-ts/registry';
 
 const ACTOR_IDS: Readonly<Record<string, string>> = {

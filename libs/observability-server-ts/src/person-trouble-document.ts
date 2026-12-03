@@ -31,7 +31,6 @@ type ResourceSpanInput = {
   readonly traceId: string;
 };
 
-/** Two traces: the person's own clock on the crash, and where the connection appeared. */
 export function personTroubleDocument(plant: PersonPlant): {
   readonly resourceSpans: readonly unknown[];
 } {
@@ -87,7 +86,6 @@ function resourceSpan(input: ResourceSpanInput): unknown {
     resource: {
       attributes: [
         attribute(ATTR.SERVICE_NAME, input.service),
-        // Planted next to real traces: say so, or the crash reads as an incident.
         attribute(ATTR.DEPLOYMENT_ENVIRONMENT_NAME, PROBE_ENVIRONMENT),
       ],
     },
@@ -117,11 +115,6 @@ function attribute(key: string, value: string): Attribute {
 
 const MINUTE_MS = 60_000;
 
-/**
- * Live traces must arrive near their timestamp to be searchable in Tempo.
- * Move the fixture's clock to now, keeping the zone and differences between
- * the person's clock and the team's question.
- */
 export function personProbeClock(
   at: string,
   referenceAt: string,

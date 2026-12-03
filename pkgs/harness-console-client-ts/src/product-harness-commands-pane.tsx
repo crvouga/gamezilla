@@ -9,9 +9,6 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { For, Show } from 'solid-js';
 
-/**
- * Runtime-registered server commands (seed, etc.). Faults live in the palette (⌘K).
- */
 export function ProductHarnessCommandsPane(props: {
   readonly session: ProductHarnessSession;
 }) {
@@ -67,9 +64,7 @@ function CommandRow(props: {
 
   return (
     <Surface
-      tone="surface"
-      radius="control"
-      border
+      kind="panel"
       direction="horizontal"
       align="center"
       gap="md"

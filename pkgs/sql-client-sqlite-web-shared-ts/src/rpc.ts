@@ -1,10 +1,6 @@
 import type { RunResult } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Compile-time documentation marker: values at the RPC boundary must be
- * structured-clone safe (no functions / class instances / `Sql` objects).
- */
 export type CloneSafe<T> = T;
 
 export type SqlWire = {
@@ -26,6 +22,8 @@ export const RPC_ERROR_NOT_CONNECTED = 'E_NOT_CONNECTED';
 export const RPC_ERROR_TIMEOUT = 'E_TIMEOUT';
 
 export const DEFAULT_RPC_TIMEOUT_MS = 30_000;
+export const CONNECT_HANDSHAKE_TIMEOUT_MS = 8_000;
+export const CONNECT_HANDSHAKE_ATTEMPTS = 3;
 export const TX_IDLE_TIMEOUT_MS = 10_000;
 export const HEARTBEAT_INTERVAL_MS = 5_000;
 export const HEARTBEAT_REAP_MS = 15_000;
@@ -63,7 +61,7 @@ export type DbChangedNotify = {
 };
 
 type OpPayloadMap = {
-  connect: Record<string, never>;
+  connect: { readonly liveness?: string };
   disconnect: Record<string, never>;
   heartbeat: Record<string, never>;
   query: SqlWire;
@@ -111,7 +109,6 @@ export type RpcRequest<O extends RpcOp = RpcOp> = {
   readonly dbName: string;
   readonly op: O;
   readonly payload: OpPayloadMap[O];
-  /** Present on BroadcastChannel leader path for response routing. */
   readonly from?: string;
 };
 
@@ -185,6 +182,13 @@ export function rpcTimeoutError(op: string): Error {
   error.name = 'RpcTimeoutError';
   (error as Error & { code?: string }).code = RPC_ERROR_TIMEOUT;
   return error;
+}
+
+export function isRpcTimeoutError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error as Error & { code?: string }).code === RPC_ERROR_TIMEOUT
+  );
 }
 
 export type PendingRpc = {

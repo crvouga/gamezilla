@@ -17,10 +17,6 @@ const TURN_GAMES = createTurnGames(
   PLAYABLE_GAME_DEFINITIONS.map((game) => game.registration)
 );
 
-/**
- * Bind a Durable Object class from {@link RoomServerEnv}. Wall composition
- * root only — harnesses use `createInProcessRoomNode` (`@libs/spaces/harness`) instead.
- */
 export function createRoomServerDurableObject<WorkerEnv>(
   env: RoomServerEnv,
   telemetry: (workerEnv: WorkerEnv) => DurableObjectTelemetry
@@ -31,9 +27,7 @@ export function createRoomServerDurableObject<WorkerEnv>(
       () => env.clock.now(),
       env.random
     ),
-    // Grants arrive with each connection from the API room gateway.
     authorize: createSpaceRoomAuthorizer(GAME_DEFINITIONS),
-    // A game's rule data (a word list) loads before its room decides.
     ready: () => prepareTurnGames(TURN_GAMES),
     clock: env.clock,
     timers: env.timers,

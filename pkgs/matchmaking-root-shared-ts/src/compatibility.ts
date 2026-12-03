@@ -1,4 +1,3 @@
-/** Mutual formula acceptance and age-dependent ranges, independent of storage. */
 import type { AttributeState } from '@pkgs/attribute-shared-ts/attribute';
 import type { FormulaWire } from './formula-wire';
 import type { RadiusOptions } from './types';
@@ -42,11 +41,6 @@ function pairCompatible(
   return true;
 }
 
-/**
- * Weighted distance under one formula. A wait lacking a numeric detail the
- * formula measures is infinitely far from everyone, never an error: it
- * stays waiting and cannot block anyone else.
- */
 export function pairDistance(
   a: AttributeState,
   b: AttributeState,

@@ -1,35 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI entry (`bun run conformance`): reads recorded evidence, asks turbo and git, writes the report.
-/**
- * `bun run conformance`: the product-conformance and production-readiness
- * verdicts (strategy §§ 13, 23.11, 25.3) from the evidence the suites
- * recorded, never from running anything itself.
- *
- * It reads every `<package>/.cache/harness-report/<bucket>/evidence/` (the
- * `test:spec` parts) and `<package>/.cache/health-report/**` evidence (the
- * live `health` run), verifies each record against the spec's current text
- * (another text is stale: FAIL), requires evidence for every spec a suite
- * runs (none: FAIL) — for a spec run once per variant (a shared game
- * specification, per game), a verdict of its own for every variant its host
- * declared it needs (`<bucket>/variants/`) — asks the build cache whether each release gate passed
- * for the current inputs, and prints the pipeline — SPECIFICATION,
- * IMPLEMENTATION, SYSTEM, RELEASE / LIVE, COMPLETENESS, a PASS or FAIL and
- * counts per line — then `PRODUCT CONFORMANCE` and `PRODUCTION READINESS`.
- * The report (spec revision, commit and dirty flag, environment, verdicts
- * and every evidence record) is written to `.cache/conformance/report.json`.
- *
- * Not a gate task: its evidence exists only once the suites ran. Use it
- *
- *   - after `bun verify` (turbo runs or restores every `test:spec:<k>`
- *     part, and each part's outputs are its `.cache/harness-report/part-<k>/`
- *     bucket), or after the restore step the Verify workflow's `verify:publish`
- *     jobs run on GitHub (`turbo-ci-run.ts --restore-outputs`), which leaves
- *     every bucket on disk;
- *   - with live evidence after `bun health:local` (SECRETS_ENV names the
- *     environment), for the RELEASE / LIVE lines and PRODUCTION READINESS.
- *
- * Exits 0 only when PRODUCTION READINESS is PASS.
- */
+// @io-wall-ok filesystem process environment platform
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

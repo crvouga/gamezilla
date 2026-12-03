@@ -1,10 +1,4 @@
-/**
- * What the chess puzzle models read of a person's view: the views as
- * chess's models name them, and the Puzzle Assistant's guidance beside the
- * move of the line examined and the help on show.
- */
-
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import {
   readPuzzleView as readGamePuzzleView,
   readPuzzleProbe,
@@ -12,7 +6,6 @@ import {
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { readPuzzleAssistant } from './puzzle-assistant-ui';
 
-/** The view as chess's models name it: the game's choices are chess's. */
 export async function readPuzzleView(s: ProductHarness, actor: string) {
   const view = await readGamePuzzleView(s, actor, chessGameShared.id);
   return view === 'GameChoices' ? 'ChessChoices' : view;

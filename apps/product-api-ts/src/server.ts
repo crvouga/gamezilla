@@ -1,0 +1,43 @@
+import '@libs/app-root-server-ts/install-native-als';
+
+import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';
+import type {
+  ExecutionContext,
+  ExportedHandler,
+  ScheduledController,
+} from '@libs/app-root-shared-ts/worker-handler';
+import { BUG_REPORT_PATH } from '@pkgs/feedback-server-ts/bug-report-http-app';
+import {
+  countedBugReportSend,
+  handleRootBugReport,
+} from './root-bug-report-boot';
+
+export { PubSubHubDurableObject } from './pubsub-hub';
+export { RoomServerDurableObject } from './room';
+
+export default {
+  async fetch(
+    request: Request,
+    env: ApiWorkerEnv,
+    ctx: ExecutionContext
+  ): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === BUG_REPORT_PATH && request.method === 'POST')
+      return countedBugReportSend(request, env, ctx);
+    if (
+      pathname === BUG_REPORT_PATH ||
+      pathname.startsWith(`${BUG_REPORT_PATH}/`)
+    )
+      return handleRootBugReport(request, env);
+    const product = await import('./product-server');
+    return product.default.fetch(request, env, ctx);
+  },
+  async scheduled(
+    controller: ScheduledController,
+    env: ApiWorkerEnv,
+    ctx: ExecutionContext
+  ): Promise<void> {
+    const product = await import('./product-server');
+    return product.default.scheduled(controller, env, ctx);
+  },
+} satisfies ExportedHandler<ApiWorkerEnv>;

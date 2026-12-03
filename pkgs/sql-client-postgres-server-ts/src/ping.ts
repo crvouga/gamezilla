@@ -1,16 +1,8 @@
-/**
- * Schema-agnostic Postgres reachability probe (`SELECT 1`).
- *
- * Retries with backoff: managed hosts (e.g. Neon) often drop the first TCP
- * session while waking a suspended compute (`Connection terminated
- * unexpectedly`). Permanent auth/config failures fail fast.
- */
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { sanitizePostgresUrlForNodePg } from '@pkgs/sql-client-postgres-shared-ts/sanitize-url-for-node-pg';
 import { Client } from 'pg';
 
 const PING_ATTEMPTS = 5;
-/** First attempt immediate; then back off for cold-start / pooler flaps. */
 const PING_RETRY_DELAYS_MS = [0, 500, 1_000, 2_000, 4_000] as const;
 const PING_CONNECT_TIMEOUT_MS = 10_000;
 
@@ -53,13 +45,19 @@ export async function pingPostgres(
   timers: Timers
 ): Promise<void> {
   const sanitized = sanitizePostgresUrlForNodePg(connectionString);
+  return connectPostgresProbe(() => pingPostgresOnce(sanitized), timers);
+}
+
+export async function connectPostgresProbe<T>(
+  open: () => Promise<T>,
+  timers: Pick<Timers, 'setTimeout'>
+): Promise<T> {
   let lastError: unknown;
   for (let attempt = 0; attempt < PING_ATTEMPTS; attempt++) {
     const delayMs = PING_RETRY_DELAYS_MS[attempt] ?? 0;
     if (delayMs > 0) await sleep(delayMs, timers);
     try {
-      await pingPostgresOnce(sanitized);
-      return;
+      return await open();
     } catch (error) {
       lastError = error;
       if (!isTransientPingError(error) || attempt === PING_ATTEMPTS - 1) {
@@ -83,13 +81,11 @@ async function pingPostgresOnce(connectionString: string): Promise<void> {
   } finally {
     try {
       await client.end();
-    } catch {
-      /* best-effort close on an unconnected/failed client */
-    }
+    } catch {}
   }
 }
 
-function sleep(ms: number, timers: Timers): Promise<void> {
+function sleep(ms: number, timers: Pick<Timers, 'setTimeout'>): Promise<void> {
   return new Promise((resolve) => {
     timers.setTimeout(resolve, ms);
   });
@@ -117,7 +113,6 @@ function matchesTransientMessage(message: string): boolean {
   return false;
 }
 
-/** Errors worth retrying on a reachability probe (not auth / config rejects). */
 export function isTransientPingError(error: unknown): boolean {
   if (!(error instanceof Error)) return true;
   if (TRANSIENT_ERROR_CODES.has(readErrorCode(error))) return true;

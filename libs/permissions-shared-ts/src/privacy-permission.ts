@@ -12,7 +12,6 @@ export function decidePrivacyExportOwner(
     : { ...decision, allowed: false, reason: 'restricted' };
 }
 
-/** Additional evidence needed for irreversible account choices. */
 export function decidePrivacyAccess(
   accountDecision: Decision,
   evidence: {

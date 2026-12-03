@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers network
 import {
   BROWSER_FAILURE_LAYOUT,
   browserFailureLog,
@@ -5,27 +6,6 @@ import {
   readBrowserStorageEvidence,
 } from '@apps/product-ts/browser-failure-summary';
 import { readSyncResponseEvidence } from '@apps/product-ts/browser-network-evidence';
-import {
-  actOnLiveDevice,
-  type LiveDevices,
-  navigateLiveDevice,
-  openGuestDevice,
-  requireDevice,
-  runLiveCleanups,
-} from '@apps/product-ts/live-journey-devices';
-import {
-  createJourneyStepRecorder,
-  type JourneyStepRecorder,
-} from '@apps/product-ts/live-journey-step-evidence';
-// @io-wall-ok — live health: the world every `liveDomains` scenario runs in.
-/**
- * The world a live scenario (`@synthetic` features, `specs/journeys/`) runs in:
- * the environment `SECRETS_ENV` names, plain HTTP, and — only once a journey
- * step asks — a fresh real-browser device. A failed step saves the page's
- * evidence before the scenario's deferred cleanups (ending a hosted space)
- * run and the device closes.
- */
-
 import type { Device, LiveTarget } from '@apps/product-ts/live-browser';
 import {
   EVIDENCE_DIR,
@@ -35,10 +15,29 @@ import {
   readLocation,
   saveEvidence,
 } from '@apps/product-ts/live-browser';
+import {
+  actOnLiveDevice,
+  type LiveDevices,
+  navigateLiveDevice,
+  openGuestDevice,
+  requireDevice,
+  runLiveCleanups,
+} from '@apps/product-ts/live-journey-devices';
+import {
+  createJourneyBoardCapture,
+  createJourneyStepRecorder,
+  type JourneyStepRecorder,
+} from '@apps/product-ts/live-journey-step-evidence';
+import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device';
+import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
+import { measureScreenOpenings } from '@apps/product-ts/measure-screen-openings';
 import { prepareCriticalJourneyAccess } from '@apps/product-ts/prepare-critical-journey-access';
 import type { EnvFile, EnvOrigins } from '@libs/infra-shared-ts/env-file';
-import { authRelayOrigin, envOrigins } from '@libs/infra-shared-ts/env-file';
+import {
+  envOrigins,
+  oauthCallbackOrigin,
+} from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import {
   atTabShell,
@@ -67,20 +66,18 @@ import { wallWait } from './wall-wait';
 
 const API_PATH_PREFIX = '/api';
 const SSO_CALLBACK_PATH = '/sso-callback';
-/** Seeds what journeys write this run (avatar seed, search query). */
 const RUN_ID = wallClock.now().toString(36);
 
 export type LiveWorld = JourneyWorld & {
+  readonly hostView: () => Device['view'];
   readonly ctx: ScenarioContext;
-  /** The environment under test (`SECRETS_ENV`). */
   readonly env: EnvFile;
   readonly origins: EnvOrigins;
   readonly http: HttpClient;
-  /** Values a step hands to a later step. */
   readonly memo: Map<string, unknown>;
+  readonly afterwards: (cleanup: () => Promise<void>) => void;
 };
 
-/** A secret from the run's environment; fails the step when missing. */
 export function requireSecret(name: string): string {
   const value = process.env[name]?.trim() ?? '';
   if (value.length === 0) {
@@ -89,7 +86,6 @@ export function requireSecret(name: string): string {
   return value;
 }
 
-/** Sign in as the synthetic-monitor user through the real callback path. */
 async function signIn(
   device: Device,
   target: LiveTarget,
@@ -104,9 +100,6 @@ async function signIn(
     callbackUrl: `${target.webOrigin}${SSO_CALLBACK_PATH}`,
   });
   await device.view.navigate(issued.redirectUrl);
-  // The header (and its account menu) shows before the lazy callback route
-  // reads `?code=` from the URL. Leaving first drops the code, so wait for
-  // the callback to finish and move on by itself.
   await journeyBrowser(device, target).waitForNavigation(
     (url) => new URL(url).pathname !== SSO_CALLBACK_PATH,
     JOURNEY_WAIT_MS
@@ -115,7 +108,6 @@ async function signIn(
   return issued.continuationToken;
 }
 
-/** Prove to the server that monitoring drives this anonymous device. */
 function markSynthetic(device: Device, target: LiveTarget): Promise<void> {
   return markLiveDeviceSynthetic({
     http: target.http,
@@ -129,14 +121,10 @@ function markSynthetic(device: Device, target: LiveTarget): Promise<void> {
 }
 
 type Browsing = {
+  readonly hostView: () => Device['view'];
   readonly host: JourneyHost;
   readonly record: JourneyStepRecorder;
-  /** Save the open page's evidence, if a device is open. */
   evidence(id: string, cause: unknown): Promise<string | null>;
-  /**
-   * Run the due cleanups, then close the device. A cleanup's failure fails
-   * the scenario only when no step already did (the step's error wins).
-   */
   close(): Promise<void>;
 };
 
@@ -150,8 +138,6 @@ async function openLiveDevice(
   const opened = await openDevice(target);
   devices.host = opened;
   devices.shown = opened;
-  // `launch()` only waits for document navigation. Let the initial lazy
-  // tab route settle before leaving for the hosted-auth callback.
   await prepareCriticalJourneyAccess({
     access,
     launch: () => opened.driver.launch(),
@@ -171,13 +157,8 @@ async function ensureHost(
   return requireDevice(devices.host, 'device');
 }
 
-/** A step's gestures slower than this are named in the log, with how long they took. */
 const SLOW_ACT_MS = 15_000;
 
-/**
- * Act on `device`, naming a slow act: a passing health run otherwise says
- * only how long each whole scenario took, not which of its acts spent it.
- */
 async function timedAct(
   devices: LiveDevices,
   device: Device,
@@ -199,7 +180,8 @@ async function timedAct(
 function liveJourneyHost(
   target: LiveTarget,
   devices: LiveDevices,
-  cleanups: Map<string, JourneyGestures>
+  cleanups: Map<string, JourneyGestures>,
+  captureBoard?: ReturnType<typeof createJourneyBoardCapture>
 ): JourneyHost {
   const peer = liveJourneyPeerDevice(
     target,
@@ -220,18 +202,26 @@ function liveJourneyHost(
         ? null
         : journeyBrowser(devices.host, target);
     },
-    // The deployed bundle is a production build: no puzzle answers on the page.
     showsPuzzleAnswers: false,
     open: (access) => openLiveDevice(target, devices, access),
+    openAndChooseSettings: () => measureAppOpening(target, devices),
+    reopenEachScreen: async () =>
+      measureScreenOpenings(
+        await ensureHost(target, devices),
+        target.webOrigin,
+        await liveScreenPaths()
+      ),
     peerDevice: peer,
     openPeer: peer.open,
     act: async (name, gestures) => {
       const current = await ensureHost(target, devices);
       await timedAct(devices, current, gestures, name);
+      await captureBoard?.(current.view, name);
     },
     actAsGuest: async (name, gestures) => {
       const current = requireDevice(devices.guest, 'guest');
       await timedAct(devices, current, gestures, name);
+      await captureBoard?.(current.view, name);
     },
     spaceLink: async () =>
       spaceLinkFromLocation(
@@ -269,10 +259,6 @@ function liveJourneyHost(
   };
 }
 
-/**
- * Print what each open device shows, its geometry, requests and console. A
- * failure that reaches the log without this leaves no way to say why.
- */
 async function printBrowserState(devices: LiveDevices): Promise<void> {
   const details: string[] = [];
   const summaries: string[] = [];
@@ -337,7 +323,6 @@ async function closeBrowsing(
     if (host !== null) {
       failure = await runLiveCleanups(devices, cleanups, async (key, error) => {
         console.error(`cleanup ${key} failed: ${String(error)}`);
-        // Later cleanups navigate and can conceal the failing screen.
         if (!failureFlag.failed)
           await printBrowserState(devices).catch(() => undefined);
       });
@@ -372,7 +357,15 @@ function browsing(
   const cleanups = new Map<string, JourneyGestures>();
   const failureFlag: FailureFlag = { failed: false };
   return {
-    host: liveJourneyHost(target, devices, cleanups),
+    hostView: () => requireDevice(devices.host, 'device').view,
+    host: liveJourneyHost(
+      target,
+      devices,
+      cleanups,
+      process.env['JOURNEY_CAPTURE_VIEWPORT'] && store
+        ? createJourneyBoardCapture(scenarioId, store)
+        : undefined
+    ),
     record: createJourneyStepRecorder(
       scenarioId,
       store,
@@ -390,13 +383,27 @@ function browsing(
   };
 }
 
-type LiveScenario = LiveWorld & { readonly browsing: Browsing };
+type LiveScenario = LiveWorld & {
+  readonly browsing: Browsing;
+  readonly cleanups: (() => Promise<void>)[];
+};
 
-/**
- * The browser-free health lane runs beside the journeys (`LIVE_BROWSER=0`,
- * `scripts/health.ts`). A step there that reached for a device would share
- * the monitor account and Chrome with them, so it fails instead.
- */
+async function disposeScenario(w: LiveScenario): Promise<void> {
+  let failure: unknown = null;
+  try {
+    await w.browsing.close();
+  } finally {
+    for (const cleanup of w.cleanups.reverse()) {
+      try {
+        await cleanup();
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+  }
+  if (failure !== null) throw failure;
+}
+
 export function browserFreeJourney(): JourneyHost {
   return new Proxy({} as JourneyHost, {
     get: (_target, key) => {
@@ -407,17 +414,13 @@ export function browserFreeJourney(): JourneyHost {
   });
 }
 
-/** Register the live world for this package's `liveDomains` features. */
 export function useLiveWorld(target?: LiveTarget): void {
   const env = envFile(process.env['SECRETS_ENV']?.trim() || 'dev');
   const deployed = envOrigins(env);
-  // The world under test answers where its target does, deployed or local.
   const origins: EnvOrigins =
     target === undefined
       ? deployed
       : { ...deployed, web: target.webOrigin, api: target.apiOrigin };
-  // Requests here are minutes apart, between browser steps; an idle pooled
-  // connection to the live edge can be dropped under them.
   const http = withFreshConnections(createGlobalHttpClient());
   const store =
     process.env['JOURNEY_CAPTURE_STEPS'] === '1'
@@ -434,18 +437,24 @@ export function useLiveWorld(target?: LiveTarget): void {
           webOrigin: origins.web,
           apiOrigin: origins.api,
           googleAuthorizationOrigin: 'https://accounts.google.com',
-          oauthCallbackOrigin: authRelayOrigin(),
+          oauthCallbackOrigin: oauthCallbackOrigin(env),
           http,
         },
         ctx.testId,
         store
       );
+      const cleanups: (() => Promise<void>)[] = [];
       return Promise.resolve({
         ctx,
+        hostView: scenario.hostView,
         env,
         origins,
         http,
         memo: new Map(),
+        cleanups,
+        afterwards: (cleanup) => {
+          cleanups.push(cleanup);
+        },
         journey:
           process.env['LIVE_BROWSER'] === '0'
             ? browserFreeJourney()
@@ -460,6 +469,6 @@ export function useLiveWorld(target?: LiveTarget): void {
     ...(store === null
       ? {}
       : { record: (w, step, run) => w.browsing.record(step, run) }),
-    dispose: (w) => w.browsing.close(),
+    dispose: disposeScenario,
   });
 }

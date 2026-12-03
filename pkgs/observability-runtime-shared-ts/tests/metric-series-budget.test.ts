@@ -33,7 +33,6 @@ const logSink: LogRecordExporter = {
   shutdown: async () => {},
 };
 
-// regression: metrics-active-series-limit-drops-evidence
 test("a Worker isolate stores none of the SDK's own metrics", async () => {
   const sink = metricSink();
   const runtime = createSignals(
@@ -48,7 +47,6 @@ test("a Worker isolate stores none of the SDK's own metrics", async () => {
     },
     true
   );
-  // The SDK times a collection after it, so the second export would carry it.
   await runtime.forceFlush();
   await runtime.forceFlush();
   await runtime.shutdown();

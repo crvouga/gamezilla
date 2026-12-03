@@ -1,15 +1,10 @@
 #!/usr/bin/env bun
-// @io-wall-ok — repository gate entry: lists files with git and reads them.
-/**
- * `@libs/tools-harness-ts#verify:brand-policy`: fails when any file outside
- * `@libs/product-identity` (and verified generated artifacts) spells the
- * product's brand, namespace, external identifiers or an alias, in its
- * content or its path (`brand-policy.ts`, docs/BRANDING.md).
- */
+// @io-wall-ok filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRAND_ARTIFACTS } from '@libs/product-brand-shared-ts/brand-artifacts';
+import { identityInput } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import {
   brandTokens,
@@ -51,7 +46,6 @@ const registry = JSON.parse(
     'utf8'
   )
 ) as { artifacts: GeneratedArtifact[] };
-// Every brand artifact is checked by one freshness test that renders them all.
 const brandArtifacts: GeneratedArtifact[] = BRAND_ARTIFACTS.map((artifact) => ({
   path: artifact.path,
   generator:
@@ -63,7 +57,6 @@ const { exempt, problems } = verifiedArtifacts(
   (path) =>
     existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null
 );
-// `verify-brand-policy.ts <path prefix>…` reports only those paths, in full.
 const only = process.argv.slice(2);
 const files = listFiles()
   .filter(
@@ -72,7 +65,11 @@ const files = listFiles()
   )
   .map(read);
 const shown = only.length > 0 ? Number.POSITIVE_INFINITY : 400;
-const violations = brandViolations(files, brandTokens(PRODUCT), exempt);
+const configured = process.env['VERIFY_BRAND_IDENTITY_JSON'];
+const tokens = configured
+  ? brandTokens(PRODUCT, identityInput(configured))
+  : brandTokens(PRODUCT);
+const violations = brandViolations(files, tokens, exempt);
 
 if (problems.length > 0 || violations.length > 0) {
   console.error(

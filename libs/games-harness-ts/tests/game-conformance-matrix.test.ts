@@ -1,16 +1,6 @@
-/**
- * The game × capability conformance matrix, derived from what each game
- * offers and which shared suites require a case of it, never from a list
- * kept by hand: a code suite is a file under `tests/conformance/<area>/`,
- * counted for a game only when it registers a case of it (read by planning,
- * `planCodeSuites`); a shared specification is any spec of `specs/games/` —
- * a feature, a Quint model, a decision table, a structure or an objective.
- * An offered capability no suite requires a case of fails; an unoffered one
- * owes nothing. The planner's own refusals are proven in
- * `game-conformance-plan.test.ts`.
- */
-
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type {
   ConformanceArea,
@@ -30,6 +20,7 @@ import {
 } from '@libs/games-harness-ts/game-conformance';
 import { HARNESS_GAMES } from '@libs/games-harness-ts/harness-games';
 import { PLAYABLE_GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
+import { isLiveObjectiveSource } from '@pkgs/openslo-shared-ts/live';
 import { planCodeSuites } from './conformance/game-suite';
 import {
   CONFORMANCE_GAMES,
@@ -39,7 +30,7 @@ import {
 import { COUNTING_RACE_GAME } from './reference-game/counting-race-game';
 
 const TESTS = import.meta.dir;
-/** Every shared suite; planning must run inside a test. */
+const SPECS_GAMES = join(TESTS, '../../../specs/games');
 async function suites(): Promise<readonly ConformanceSuite[]> {
   return [
     ...codeConformanceSuites(await planCodeSuites(TESTS)),
@@ -60,6 +51,17 @@ test('the conformance plan is complete: enrollment, the specification table, eve
   expect(problems).toEqual([]);
 });
 
+// regression: games-conformance-live-objective
+test('a live objective of specs/games, measured only against a deployment, binds no game', () => {
+  const live = [...new Bun.Glob('*.openslo.yaml').scanSync(SPECS_GAMES)]
+    .filter((file) =>
+      isLiveObjectiveSource(readFileSync(join(SPECS_GAMES, file), 'utf8'))
+    )
+    .map((file) => `specs/games/${file}`);
+  expect(live.length).toBeGreaterThan(0);
+  for (const uri of live) expect(sharedSpecifications()).not.toContain(uri);
+});
+
 test('every code suite registers every eligible game, with unsupported areas owing no cases', async () => {
   const planned = await planCodeSuites(TESTS);
   expect(planned.length).toBeGreaterThan(0);
@@ -76,7 +78,7 @@ test('every code suite registers every eligible game, with unsupported areas owi
   }
 });
 
-test('a model, decision table, structure and objective are listed like features', () => {
+test('a decision table and objective are listed like features', () => {
   const kinds = new Set(
     sharedSpecifications().map((uri) =>
       SHARED_SPECIFICATION_KINDS.find((kind) => uri.endsWith(kind))
@@ -109,7 +111,8 @@ test('what a game does not offer is unsupported, not untested', async () => {
   expect(statuses).toEqual({
     rules: 'bound',
     simulation: 'unsupported',
-    'custom-games': 'bound',
+    'vs-human': 'bound',
+    'vs-bot': 'bound',
     matchmaking: 'unsupported',
     history: 'bound',
     puzzles: 'bound',
@@ -127,21 +130,18 @@ test('an offered capability without a suite is missing evidence', async () => {
 
 test('a shared feature binds only games offering everything it shows', async () => {
   const [row] = conformanceMatrix([COUNTING_RACE_GAME], await suites());
-  const customGames = row!.cells['custom-games'];
-  expect(customGames.status).toBe('bound');
-  if (customGames.status === 'bound') {
-    expect(customGames.suites).toContain('specs/games/custom-games.feature');
-    // The game's choices show finding an opponent, which it does not offer.
-    expect(customGames.suites).not.toContain(
+  const gameSessions = row!.cells['vs-human'];
+  expect(gameSessions.status).toBe('bound');
+  if (gameSessions.status === 'bound') {
+    expect(gameSessions.suites).toContain('specs/games/game-sessions.feature');
+    expect(gameSessions.suites).not.toContain(
       'specs/games/game-choices.feature'
     );
-    // The custom-game models bind it like the features do.
-    expect(customGames.suites).toContain('specs/games/custom-game-play.qnt');
   }
 });
 
 test('a specification needing a trait binds only games whose fixtures show it', async () => {
-  const cannotWin = 'specs/games/custom-game-cannot-win.feature';
+  const cannotWin = 'specs/games/game-session-cannot-win.feature';
   expect(sharedSpecificationNeeds(cannotWin)).toContain(
     'a side that cannot win'
   );
@@ -152,11 +152,10 @@ test('a specification needing a trait binds only games whose fixtures show it', 
         game.fixtures.secondSideCannotWin !== undefined
     ).map((game) => game.label)
   );
-  // The reference game's sides can always win, so it owes nothing here.
   const [row] = conformanceMatrix([COUNTING_RACE_GAME], await suites());
-  const customGames = row!.cells['custom-games'];
-  if (customGames.status === 'bound')
-    expect(customGames.suites).not.toContain(cannotWin);
+  const gameSessions = row!.cells['vs-human'];
+  if (gameSessions.status === 'bound')
+    expect(gameSessions.suites).not.toContain(cannotWin);
 });
 
 test("a draw by the game's own rules binds only games whose fixtures show one", () => {

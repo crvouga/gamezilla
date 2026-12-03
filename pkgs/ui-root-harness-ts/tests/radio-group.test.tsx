@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';

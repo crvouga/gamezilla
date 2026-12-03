@@ -1,32 +1,13 @@
-/**
- * Liveness and readiness, in the shape load balancers and monitors expect.
- *
- * - `GET /health` — **liveness**: the process answers. No dependencies, so a
- *   database outage never makes an orchestrator kill healthy instances. (The
- *   Worker also answers `/api/health` before boot, see `apps/server-ts`.)
- * - `GET /health/ready` — **readiness**: can this instance serve a real
- *   request? Probes every hard dependency with a deadline and answers in the
- *   IETF "Health Check Response Format for HTTP APIs" draft
- *   (`application/health+json`): `200` when every check passes, `503` when
- *   any fails. Never cached.
- *
- * A dependency that degrades gracefully (object storage, pubsub, TTS) is not
- * a readiness check: the app still serves requests without it. Those are
- * watched by the per-package `health` probes instead.
- */
-
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { Hono } from 'hono';
 
-/** Longest a single dependency probe may take before it counts as down. */
 export const READINESS_CHECK_TIMEOUT_MS = 3_000;
 
 export type HealthStatus = 'pass' | 'fail';
 
-/** One `checks` entry of the health+json draft. */
 export type HealthCheckResult = {
   readonly componentType: 'datastore';
   readonly observedValue: number;
@@ -74,7 +55,6 @@ async function withDeadline<T>(
   }
 }
 
-/** `SELECT 1` round trip: the database accepts connections and queries. */
 export async function probePostgres(
   deps: HealthAppDeps,
   db: SqlClient

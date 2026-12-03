@@ -1,6 +1,6 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { ActionBarOverflowPolicy } from './action-bar-logic';
 import type { IconComponent } from './create-icon/index';
 import type { OverflowMenuRenderProps } from './overflow-menu-button/index';
@@ -10,13 +10,7 @@ import type { ScreenTitleScrollProps } from './use-screen-title-scroll';
 
 export type ScreenBaseBreadcrumb = {
   name: JSX.Element;
-  /** Omit on the final "current" crumb; required (or `href`) on ancestors. */
   onClick?: (() => void) | undefined;
-  /**
-   * Fallback route for ancestor crumbs. When `onClick` is omitted the crumb
-   * navigates through `useBreadcrumbNav` (pop history when possible, else
-   * replace to `href`). Requires an `AppRouterProvider`.
-   */
   href?: Href | undefined;
 };
 
@@ -40,16 +34,7 @@ export type ScreenBaseAction = {
 };
 
 export type BodyContentProps = {
-  /**
-   * Non-scroll bodies get `flex-1 min-h-0` so nested
-   * {@link ScreenBodyScrollView} can shrink and scroll. Empty when `scroll`.
-   */
   bodyClass: string;
-  /**
-   * Present when {@link ScreenBaseProps.largeTitle} is enabled. Spread onto a
-   * nested scroller (`ScreenBodyScrollView` / `ScrollView`) so the TopBar
-   * title reveals after scroll. Whole-body `scroll` wires this internally.
-   */
   titleScroll?: ScreenTitleScrollProps | undefined;
 };
 
@@ -61,7 +46,6 @@ export type ScreenBasePrimaryAction = {
   disabled?: boolean | undefined;
   successHoldMs?: number | undefined;
   icon?: IconComponent | undefined;
-  /** DOM `data-*` identifiers for the FAB / primary button. */
   dataSet?: ComponentDataSet | undefined;
 };
 

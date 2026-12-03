@@ -1,4 +1,4 @@
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 
 function publicationIssue(meta: string | null): string | null {
   if (meta === null) return null;
@@ -18,7 +18,6 @@ function publicationIssue(meta: string | null): string | null {
   }
 }
 
-/** Known reason codes choose local copy; remote messages are never rendered. */
 export function useRefusedPublicationCopy(): (
   code: string,
   meta: string | null

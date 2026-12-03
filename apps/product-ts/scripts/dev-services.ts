@@ -1,24 +1,6 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * The stack, one service per process.
- *
- * Each entry is what the Turborepo task `dev:<name>` runs (`dev-service.ts`):
- * start one service on the port the plan gave it, waiting first for the ones
- * it talks to. Turborepo is the only thing that runs them side by side; the
- * same starters boot a whole stack in one process for a test run
- * (`boot-stack.ts`).
- */
-
 import type { ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
-import {
-  infraEnv,
-  startMqtt,
-  startOpenAi,
-  startPostgres,
-  startS3,
-} from './boot-infra';
+import { infraEnv, startOpenAi, startPostgres, startS3 } from './boot-infra';
 import {
   resolveIdpState,
   startApiTier,
@@ -28,6 +10,7 @@ import {
 } from './boot-stack';
 import { waitForHttp } from './free-port';
 import { startLoadBalancer } from './load-balancer';
+import { localAdminEnv } from './local-admin-env';
 import { configureLocalPopulation } from './local-population';
 import type { StackPlan } from './stack-plan';
 import type { ServiceName, StackServices } from './stack-services';
@@ -41,24 +24,19 @@ import {
 export type ServiceContext = {
   readonly plan: StackPlan;
   readonly repoRoot: string;
-  /** What another service published; null when the stack runs without it. */
   need<K extends ServiceName>(name: K): Promise<StackServices[K] | null>;
 };
 
 export type RunningService<T> = {
-  /** What dependents are told once this service can serve. */
   readonly value: T;
-  /** Processes this service is made of: when one exits, so has the service. */
   readonly children?: readonly ChildProcess[];
   stop(): Promise<void>;
 };
 
-/** Null when the stack's options turn the service off. */
 type Service<K extends ServiceName> = (
   context: ServiceContext
 ) => Promise<RunningService<StackServices[K]> | null>;
 
-/** A service every stack has: its absence is a broken boot, not an option. */
 async function required<K extends ServiceName>(
   context: ServiceContext,
   name: K
@@ -68,7 +46,6 @@ async function required<K extends ServiceName>(
   return value;
 }
 
-/** The web process owns its assets independently of the API process. */
 export function createWebStarter(spawnWeb: typeof startWeb): Service<'web'> {
   return async (context) => {
     const { plan } = context;
@@ -94,9 +71,9 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     const postgres = await startPostgres({
       port: plan.ports.postgres,
       dataDir: plan.dataDir,
+      skipLocalSeed: plan.options.skipLocalSeed,
     });
     try {
-      // Before the service is announced: no worker may claim a lease first.
       await configureLocalPopulation(
         postgres.url,
         plan.options.syntheticPopulationWorkers
@@ -117,18 +94,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     if (!plan.options.withS3) return null;
     const s3 = await startS3({ port: plan.ports.s3 });
     return { value: { endpoint: s3.endpoint }, stop: s3.stop };
-  },
-
-  async mqtt({ plan }) {
-    if (!plan.options.withMqtt) return null;
-    const mqtt = await startMqtt({
-      mqttPort: plan.ports.mqtt,
-      wsPort: plan.ports.mqttWs,
-    });
-    return {
-      value: { wssUrl: mqtt.wssUrl, mqttUrl: mqtt.mqttUrl },
-      stop: mqtt.stop,
-    };
   },
 
   async observability({ plan }) {
@@ -177,15 +142,13 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     };
   },
 
-  /** The API: N instances of the production Worker behind one balancer. */
   async server(context) {
     const { plan } = context;
-    const [postgres, openai, s3, mqtt, observability, idp, billing] =
+    const [postgres, openai, s3, observability, idp, billing] =
       await Promise.all([
         required(context, 'postgres'),
         required(context, 'openai'),
         context.need('s3'),
-        context.need('mqtt'),
         context.need('observability'),
         required(context, 'idp'),
         required(context, 'billing'),
@@ -194,17 +157,17 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       dataDir: plan.dataDir,
       options: plan.options,
       apiOrigin: plan.apiOrigin,
-      idpEnv: idp.apiEnv,
-      adminIdentities: idp.adminIdentities,
+      idpEnv: {
+        ...idp.apiEnv,
+        ...(await localAdminEnv(postgres.databaseUrl, idp.adminIdentities)),
+      },
       billing,
       webOrigin: plan.webOrigin,
       infraEnv: infraEnv({
         databaseUrl: postgres.databaseUrl,
         openAiUrl: openai.url,
-        // The dev server archives bug reports itself (`bun feedback --list`).
         gitHubUrl: null,
         s3Endpoint: s3?.endpoint ?? null,
-        mqtt,
         observability,
       }),
       syntheticPopulationSecrets: syntheticPopulationStackSecrets(plan.dataDir),
@@ -216,7 +179,10 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     });
     await waitForHttp(`${balancer.origin}/api/health`);
     return {
-      value: { apiOrigin: balancer.origin, nodes: tier.backends },
+      value: {
+        apiOrigin: balancer.origin,
+        nodes: tier.backends,
+      },
       children: tier.children,
       async stop() {
         await Promise.all(tier.children.map(stopChild));
@@ -254,11 +220,9 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     return { value: { workers }, children, stop };
   },
 
-  /** The product web app (`/`, `/simulator`): Vite itself. */
   web: createWebStarter(startWeb),
 };
 
-/** Start `name`; null when the stack's options turn it off. */
 export function startService<K extends ServiceName>(
   name: K,
   context: ServiceContext

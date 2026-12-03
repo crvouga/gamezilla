@@ -1,4 +1,5 @@
 import { ensureDeviceMutation } from '@libs/auth-shared-ts/ensure-device-mutation';
+import { wallWebUserAgent } from '@pkgs/device-client-ts/wall-web-device';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 
 export type DeviceSnapshot = {
@@ -13,26 +14,6 @@ export type DeviceSnapshot = {
   readonly user_agent: string | null;
 };
 
-function normString(v: unknown): string | null {
-  if (v === null || v === undefined) return null;
-  if (typeof v === 'string') {
-    const t = v.trim();
-    return t.length > 0 ? t : null;
-  }
-  if (typeof v === 'number' && !Number.isNaN(v)) return String(v);
-  return null;
-}
-
-function readWebUserAgent(): string | null {
-  if (typeof globalThis === 'undefined') return null;
-  if (!('navigator' in globalThis) || globalThis.navigator === undefined) {
-    return null;
-  }
-  if (typeof globalThis.navigator.userAgent !== 'string') return null;
-  return normString(globalThis.navigator.userAgent);
-}
-
-/** Collects web device metadata; stays CLIENT-only. */
 export function collectDeviceSnapshot(): DeviceSnapshot {
   return {
     platform: 'web',
@@ -43,14 +24,10 @@ export function collectDeviceSnapshot(): DeviceSnapshot {
     device_name: null,
     app_version: null,
     app_build_number: null,
-    user_agent: readWebUserAgent(),
+    user_agent: wallWebUserAgent(),
   };
 }
 
-/**
- * Ensures a `devices` row exists locally with id + created_at (first launch),
- * then on every launch refreshes `last_seen_at` and any changed device metadata.
- */
 export class EnsureDeviceEntity {
   constructor(private readonly mutationClient: MutationClient) {}
 

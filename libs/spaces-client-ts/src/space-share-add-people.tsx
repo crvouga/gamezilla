@@ -7,7 +7,7 @@ import {
 } from '@libs/user-search-client-ts/use-user-search';
 import { createAsync } from '@pkgs/async-root-client-ts/solid';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import type {
   SpaceAddCandidate,
@@ -47,10 +47,9 @@ export function SpaceShareAddPeople(props: {
   const candidates = createMemo((): readonly SpaceAddCandidate[] =>
     [
       ...new Map(
-        [...known(), ...search.results].map((profile: FoundProfile) => [
-          profile.userId,
-          profile,
-        ])
+        [...known.profiles(), ...search.results].map(
+          (profile: FoundProfile) => [profile.userId, profile]
+        )
       ).values(),
     ]
       .filter((profile) => !props.listedIds.has(profile.userId))
@@ -65,7 +64,12 @@ export function SpaceShareAddPeople(props: {
 
   const state = createMemo((): SpaceAddition => {
     const error = addition.error();
-    if (error !== null) return { status: 'error', message: error.message };
+    if (error !== null)
+      return {
+        status: 'error',
+        message: error.message,
+        name: lastPick()?.name,
+      };
     if (addition.loading()) return { status: 'loading' };
     const name = addition.value();
     if (addition.status() === 'success' && name !== null)
@@ -82,7 +86,7 @@ export function SpaceShareAddPeople(props: {
       query={query()}
       onQueryChange={setQuery}
       candidates={candidates()}
-      searching={search.searching}
+      searching={search.searching || known.isLoading()}
       addition={state()}
       searchDenied={
         <Show when={!search.canSearch}>

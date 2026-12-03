@@ -10,16 +10,10 @@ import {
   ChevronsRightIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 
-/**
- * The jumps and steps look as a game record's do: quiet glyphs with no
- * plate while the board shows the latest move, so they never outweigh the
- * board; each a bounded disc on the sunken well while an earlier move is
- * shown (a step forward is open), when moving through the line is the
- * control in hand.
- */
-const NAV_SIZE = 36;
+const NAV_SIZE = 'md';
 
 export type PuzzleMoveNavProps = {
   canGoBack: boolean;

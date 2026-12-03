@@ -3,9 +3,7 @@ import type { IconComponent } from './create-icon/index';
 export type CommandId = string;
 
 export type CommandShortcut = {
-  /** Shortcut spec, e.g. `mod+k` / `mod+shift+p` (see `parseShortcutString`). */
   keys: string;
-  /** Platforms the shortcut binds on. Defaults to `['web']`. */
   platforms?: ('web' | 'ios' | 'android')[] | undefined;
 };
 
@@ -24,11 +22,9 @@ export type Command = {
 };
 
 export type RegisteredCommand = Command & {
-  /** Internal stamp for debugging; the registry uses `registrationId` for ownership. */
   _version: number;
 };
 
-/** A section of the palette: header title plus the commands beneath it. */
 export type CommandGroup = {
   title: string;
   commands: readonly RegisteredCommand[];

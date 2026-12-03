@@ -7,14 +7,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * A game's rules as its authority plays them, on proposals. For a game
- * with private setups, the authority holds `setups` and resolves each
- * proposal into the public action the rules play; for any other game, the
- * rules themselves. The shared laws hold every game to the same contract
- * through this one view: a known line, a refused opening, a drawn walk and a
- * bot's choice are all proposals, as people and bots make them.
- */
 export function playedRules(rules: GameRules, setups: GameSetups): GameRules;
 export function playedRules(rules: GameRules): GameRules;
 export function playedRules(rules: GameRules, setups?: GameSetups): GameRules {
@@ -32,7 +24,6 @@ function resolving(
   setup: PrivateSetupRules,
   setups: GameSetups
 ): GameRules {
-  /** The public actions the first `ply` proposals of a line resolve to. */
   const resolved = (proposals: readonly string[], ply: number): string[] => {
     let position = rules.initial();
     const actions: string[] = [];
@@ -69,20 +60,12 @@ function resolving(
   };
 }
 
-/**
- * A known deal of a game with dealt hands: the numbers the authority's
- * random source returns while it deals a new game (`draws`), the hidden
- * state that deal is (`hidden`), and optionally the hand each side holds
- * before each move of the known victory, written by hand as an
- * independent check of the dealing and drawing.
- */
 export type KnownDeal = {
   readonly draws: readonly number[];
   readonly hidden: string;
   readonly hands?: readonly Readonly<Partial<Record<GameSide, string>>>[];
 };
 
-/** What a game's conformance adapter says of its rules, known setups and known deal. */
 type KnownGame = {
   readonly label: string;
   readonly shared: { readonly turnGame: { readonly rules: GameRules } };
@@ -92,13 +75,11 @@ type KnownGame = {
   };
 };
 
-/** A number source returning `draws` in turn, then repeating the last. */
 export function scriptedRandom(draws: readonly number[]): () => number {
   let next = 0;
   return () => draws[Math.min(next++, draws.length - 1)] ?? 0;
 }
 
-/** `game`'s rules as its authority plays them with its known setups or deal. */
 export function playedRulesOf(game: KnownGame): GameRules {
   const rules = game.shared.turnGame.rules;
   if (rules.hands !== undefined) {
@@ -118,12 +99,6 @@ export function playedRulesOf(game: KnownGame): GameRules {
   return playedRules(rules, setups);
 }
 
-/**
- * How a proposal made at `position` is recorded in a game whose people
- * readied with the known setups, or whose authority dealt the known deal
- * and has been given `before` (the proposals so far): resolved for such a
- * game, the proposal itself for any other game.
- */
 export function recordedMove(
   game: KnownGame,
   position: string,
@@ -141,12 +116,6 @@ export function recordedMove(
   return action;
 }
 
-/**
- * How a known line of proposals (`firstSideVictory`, a refused or drawn
- * line) is recorded in a game whose people readied with the known setups,
- * or whose authority dealt the known deal: each proposal resolved from the
- * position the line had reached, or the line itself for any other game.
- */
 export function recordedLine(
   game: KnownGame,
   proposals: readonly string[]
@@ -183,19 +152,12 @@ export function recordedLine(
   return actions;
 }
 
-/**
- * A phase of private commitments, as one proposal of a known line: every
- * committing side's commitment, in seat order, after `commit:` and joined by
- * `|`. The authority resolves the whole phase at once, so one proposal is
- * still one public action, as the shared laws read every line.
- */
 const COMMITMENTS = 'commit:';
 
 export function committedProposal(commitments: readonly string[]): string {
   return `${COMMITMENTS}${commitments.join('|')}`;
 }
 
-/** Each committing side's commitment of a combined proposal, or `null` for any other proposal. */
 export function splitCommittedProposal(
   proposal: string
 ): readonly string[] | null {
@@ -204,7 +166,6 @@ export function splitCommittedProposal(
     : null;
 }
 
-/** The sides that commit at `position`, empty while play is by turns. */
 function committingSides(
   hands: DealtHandsRules,
   position: string
@@ -212,11 +173,6 @@ function committingSides(
   return hands.commit?.sides(position) ?? [];
 }
 
-/**
- * What the authority records for `proposal` at `position`: a move resolved
- * with the hidden state, or, while every side commits, the commitments of
- * a combined proposal resolved together. `null` when refused.
- */
 function resolveDealt(
   hands: DealtHandsRules,
   position: string,
@@ -245,11 +201,6 @@ function resolveDealt(
   return hands.commit.resolve(position, commitments, hidden);
 }
 
-/**
- * What may be proposed at `position`: the mover's bounded proposals, or,
- * while every side commits, a few combined proposals made of each side's
- * own (the i-th of every side's together).
- */
 function dealtLegal(
   hands: DealtHandsRules,
   at: {
@@ -271,7 +222,6 @@ function dealtLegal(
   );
 }
 
-/** Positions of a dealt-hands view: the public position, the hidden state, the side to move. */
 const SEPARATOR = '\n';
 
 export function dealtPosition(
@@ -282,7 +232,6 @@ export function dealtPosition(
   return [position, hidden, turn].join(SEPARATOR);
 }
 
-/** The public position, hidden state and side to move of a dealt-hands view position. */
 export function splitDealtPosition(composite: string): {
   readonly position: string;
   readonly hidden: string;
@@ -293,10 +242,6 @@ export function splitDealtPosition(composite: string): {
   return { position, hidden, turn: turn as GameSide };
 }
 
-/**
- * The public position a played-rules position is, as the product stores
- * and shows it: itself for most games, the public part for dealt hands.
- */
 export function publicPosition(position: string): string {
   return splitDealtPosition(position).position;
 }
@@ -309,14 +254,12 @@ type HandsLine = {
   readonly history: string;
 };
 
-/** The public actions the proposals resolve to, from the known deal, stopping at a refusal. */
 function handsLine(
   rules: GameRules,
   hands: DealtHandsRules,
   line: {
     readonly hidden: string;
     readonly proposals: readonly string[];
-    /** A line already resolved for a prefix of `proposals`, to continue from. */
     readonly from?: {
       readonly proposals: readonly string[];
       readonly state: HandsLine;
@@ -364,21 +307,11 @@ function handsLine(
   return state;
 }
 
-/**
- * A game with dealt hands as its authority plays it from a known deal, on
- * proposals. Its positions carry the hidden state and the side to move
- * beside the public position (`dealtPosition`), so every shared law can walk
- * it: `legal` is the bounded proposals the mover's hand allows, `play`
- * resolves a proposal with the hidden state, and `replay` and `moves`
- * re-resolve the proposals from the deal.
- */
 function dealtRules(
   rules: GameRules,
   hands: DealtHandsRules,
   hidden: string
 ): GameRules {
-  // Shared walks extend one line a proposal at a time: continue from the
-  // last line resolved rather than replaying from the deal each time.
   let last: { proposals: readonly string[]; state: HandsLine } | undefined;
   const line = (proposals: readonly string[], ply = proposals.length) => {
     const wanted = proposals.slice(0, ply);

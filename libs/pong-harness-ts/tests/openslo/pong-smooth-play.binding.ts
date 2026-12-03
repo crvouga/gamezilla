@@ -1,10 +1,3 @@
-/**
- * `specs/pong/pong-smooth-play.openslo.yaml`: Pong played through the
- * production replica, presentation and room on virtual time, on each
- * device profile and seed, judged frame by frame as a 60 Hz display shows
- * it (`pong-frame-probe`).
- */
-
 import {
   measurePongFrames,
   pongFrameSystem,
@@ -19,7 +12,6 @@ import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
 
 let played: Promise<readonly PongFrameEvidence[]> | undefined;
 
-/** Every profile and seed, played once and shared by every indicator. */
 function play(): Promise<readonly PongFrameEvidence[]> {
   played ??= (async () => {
     const evidence: PongFrameEvidence[] = [];
@@ -48,7 +40,6 @@ function measure(
   });
 }
 
-/** The probes judge in milliseconds; the objectives say seconds. */
 const SECONDS = 1 / 1000;
 
 bindObjectives({

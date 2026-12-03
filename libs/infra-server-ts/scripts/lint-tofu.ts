@@ -1,17 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — lint CLI: runs tofu / conftest over this package's files.
-/**
- * Static checks for the OpenTofu configuration — no credentials, no state:
- *
- *   - `tofu fmt -check`       formatting
- *   - `tofu validate`         each stack, after `init -backend=false`
- *   - `tflint`                language errors across stacks and local modules
- *   - `conftest verify`       the policy's own Rego unit tests
- *   - `conftest fmt --check`  policy formatting
- *
- * Providers are cached under `.cache/tofu/plugins`, keyed by the committed
- * `.terraform.lock.hcl`, so a warm run never downloads.
- */
+// @io-wall-ok filesystem process environment
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
@@ -23,7 +11,6 @@ const { paths: PATHS, policyDir: POLICY_DIR } = tofuLayout(PKG_DIR);
 const CACHE = PATHS.cacheDir;
 mkdirSync(join(CACHE, 'plugins'), { recursive: true });
 
-/** One tool run; the checks are independent, so they run concurrently. */
 async function step(
   label: string,
   cmd: readonly string[],
@@ -77,7 +64,6 @@ const results = await Promise.all([
     '--chdir',
     PATHS.tofuDir,
   ]),
-  // Stacks init one after another: they share the provider cache.
   (async () => {
     let ok = true;
     for (const stack of STACKS) ok = (await stackOk(stack)) && ok;

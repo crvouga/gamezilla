@@ -2,16 +2,11 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureBoard, openBoard } from './capture';
 
 const column = (page: Page, number: number) =>
-  page.getByTestId(`custom-game-board-column-${number}`);
+  page.getByTestId(`game-session-board-column-${number}`);
 
-/** Anchor just before the board, then use native browser keyboard traversal. */
-export async function captureKeyboard(
-  page: Page,
-  info: TestInfo,
-  theme: string
-) {
-  await openBoard(page, 'drop-a-disc', theme);
-  const board = page.getByTestId('custom-game-board');
+export async function captureKeyboard(page: Page, info: TestInfo) {
+  await openBoard(page, 'drop-a-disc');
+  const board = page.getByTestId('game-session-board');
   const initial = await board.getAttribute('data-cells');
   await column(page, 1).focus();
   await page.keyboard.press('Shift+Tab');
@@ -21,8 +16,6 @@ export async function captureKeyboard(
   await page.keyboard.press('Tab');
   await expect(column(page, 1)).toBeFocused();
   await captureBoard(page, info, 'keyboard-entry');
-  // One Tab stop: Tab leaves the board from any column, and Shift+Tab
-  // returns to the column last used.
   await page.keyboard.press('Tab');
   expect(
     await board.evaluate((node) => node.contains(document.activeElement))
@@ -53,35 +46,31 @@ export async function captureKeyboard(
   await page.keyboard.press('Shift+Tab');
   await expect(column(page, 7)).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('custom-game-board-cell-6')).toHaveAttribute(
+  await expect(page.getByTestId('game-session-board-cell-6')).toHaveAttribute(
     'data-disc',
     '1'
   );
   await page.keyboard.press('Space');
-  await expect(page.getByTestId('custom-game-board-cell-13')).toHaveAttribute(
+  await expect(page.getByTestId('game-session-board-cell-13')).toHaveAttribute(
     'data-disc',
     '2'
   );
   await captureBoard(page, info, 'keyboard-two-drops');
-  await openBoard(page, 'full-column', theme);
+  await openBoard(page, 'full-column');
   await column(page, 1).focus();
   const full = await board.getAttribute('data-cells');
   await page.keyboard.press('Space');
   await expect(board).toHaveAttribute('data-cells', full ?? '');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('custom-game-board-cell-8')).toHaveAttribute(
+  await expect(page.getByTestId('game-session-board-cell-8')).toHaveAttribute(
     'data-disc',
     '2'
   );
   await captureBoard(page, info, 'keyboard-refusal-recovery');
 }
 
-export async function captureInactiveKeyboard(
-  page: Page,
-  info: TestInfo,
-  theme: string
-) {
+export async function captureInactiveKeyboard(page: Page, info: TestInfo) {
   for (const state of [
     'watching',
     'waiting-for-opponent',
@@ -89,8 +78,8 @@ export async function captureInactiveKeyboard(
     'lost',
     'full-board-draw',
   ]) {
-    await openBoard(page, state, theme);
-    const board = page.getByTestId('custom-game-board');
+    await openBoard(page, state);
+    const board = page.getByTestId('game-session-board');
     const before = await board.getAttribute('data-cells');
     await column(page, 1).focus();
     await page.keyboard.press('End');

@@ -1,36 +1,6 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
+// @io-wall-ok filesystem process environment
 
-/**
- * `bun install-system`: put the newest release of every tool on this laptop
- * and pin it, so no CLI nags about an available update afterwards.
- *
- * 1. mise itself (`mise self-update`, or `brew upgrade mise` for a Homebrew
- *    install).
- * 2. Every `mise.toml` tool bumped to its latest release (`mise upgrade
- *    --bump --yes`), except the ones in `HELD` below. Confirmation is
- *    answered yes: this runs inside Turborepo's terminal UI, which keeps
- *    the keyboard, so a prompt in the task cannot be accepted.
- * 3. `package.json` `packageManager` set to the Bun mise now pins (Turborepo
- *    reads it; the two must stay equal).
- * 4. `mise install`.
- * 5. The Infisical CLI refreshed to that pin. `mise upgrade` only replaces
- *    mise's copy; a Homebrew formula or a binary earlier on `PATH`
- *    (`~/.local/bin/infisical`) keeps nagging "A new release of infisical is
- *    available". Homebrew is upgraded, and any plain binary on `PATH` is
- *    replaced with the pin. Symlinks (the mise shim, Homebrew's keg) are left
- *    alone.
- * 6. npm tooling (turbo, wrangler, biome, …) updated across every workspace
- *    to the newest release its range allows (`bun update --recursive`), then
- *    `bun install`.
- * 7. What the bumped tools generate or ship for coding agents: the Graphify
- *    skill is rewritten by the release `mise` now pins, and the ast-grep
- *    skills are updated from `ast-grep/agent-skill` (`skills-lock.json`).
- *
- * The bumps land in `mise.toml`, `package.json` files and `bun.lock` — commit
- * them so CI (`jdx/mise-action`, `bun install`) runs the same versions.
- * `@libs/tools-harness-ts#install:cli` stays a plain `mise install` of those pins.
- */
 import {
   copyFileSync,
   existsSync,
@@ -43,15 +13,11 @@ import { join } from 'node:path';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-/** Tools pinned to something outside this repo; bump them by hand. */
 const HELD: Record<string, string> = {
-  'github:emqx/emqx':
-    'kept in step with the version pin (libs/pubsub-shared-ts/emqx-deploy/Dockerfile)',
   swift:
     'kept equal to the Swift the pinned Xcode ships ([vars] xcode_version, docs/POLYGLOT.md)',
 };
 
-/** Skills from `ast-grep/agent-skill`, refreshed with the ast-grep pin. */
 export const AGENT_SKILLS: readonly string[] = ['ast-grep', 'ast-grep-outline'];
 
 export function skillsUpdateCommand(
@@ -81,11 +47,6 @@ export function graphifyInstallCommand(): readonly string[] {
   ];
 }
 
-/**
- * Homebrew's upgrade ask is on by default and ignores `NONINTERACTIVE`.
- * `HOMEBREW_NO_ASK` is what turns that prompt off. The Turborepo UI keeps
- * the keyboard, so the task cannot answer `[y/n]`.
- */
 export const BREW_ENV: Readonly<Record<string, string>> = {
   NONINTERACTIVE: '1',
   HOMEBREW_NO_ASK: '1',
@@ -150,11 +111,6 @@ function bumpMiseTools(): void {
   if (bump.length > 0) run(miseUpgradeCommand(bump));
 }
 
-/**
- * Point every Infisical the laptop actually runs at the mise pin. A symlink
- * is a shim or a Homebrew keg link; overwriting it would break the manager
- * that owns it.
- */
 function updateInfisicalCli(): void {
   const pinned = output(['mise', 'which', 'infisical']);
   if (pinned === undefined) {

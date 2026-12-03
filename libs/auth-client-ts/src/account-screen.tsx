@@ -1,5 +1,5 @@
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { useHasAuthSession } from './access-facts';
 import { AccountScreenView } from './account-screen-view';
 import { useSignInModal, useSignOutModal } from './auth-modals-provider';
@@ -19,7 +19,6 @@ export function AccountScreen(props: AccountScreenProps): JSX.Element {
   const signOut = useSignOutModal();
   const methods = useSignInMethods(signedIn);
   const everywhere = useSignOutEverywhere();
-  // A guest has no devices to list: ask them to sign in, right there.
   const openDevices = () => {
     if (!signedIn()) {
       signIn.open();

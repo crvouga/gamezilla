@@ -1,43 +1,173 @@
 import { expect, test } from 'bun:test';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
-import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import {
+  BrowserOpening,
+  OpeningContent,
+  useBrowserOpening,
+} from '@libs/app-root-client-ts/browser-opening';
+import { IdentityBootScreenView } from '@libs/app-root-client-ts/identity-boot-screen-view';
+import { setupI18n } from '@lingui/core';
+import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { SPINNER_PX, type SpinnerSize } from '@pkgs/ui-root-client-ts/spinner';
+import { SpinnerProvider } from '@pkgs/ui-root-client-ts/spinner-context';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { STARTUP_INDICATOR_PX } from '@pkgs/ui-root-shared-ts/startup-shell-check';
+import { render } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush, Show } from 'solid-js';
 
-function spinnerSizes(): readonly SpinnerSize[] {
-  return [...document.querySelectorAll('[data-component="Spinner"]')].map(
-    (el) => el.getAttribute('data-size') as SpinnerSize
+function PassiveActivity(props: {
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const opening = useBrowserOpening();
+  return (
+    <SpinnerProvider quietActivity={opening?.quietActivity}>
+      {props.children}
+    </SpinnerProvider>
   );
 }
 
-// regression: boot-spinner-size-jump
-test('the indicator keeps one size from first paint to the first screen load', () => {
-  renderWithI18n(() => (
-    <ThemeProvider colorScheme="light">
-      <BootLoadingShell />
-      <LoadingState />
-    </ThemeProvider>
-  ));
-  const [boot, screen] = spinnerSizes();
-  if (boot === undefined || screen === undefined) {
-    throw new Error('expected the boot and the screen spinner');
-  }
-  expect(boot).toBe(screen);
-  expect(SPINNER_PX[boot]).toBe(STARTUP_INDICATOR_PX);
-});
+function openDocument(content: () => JSX.Element) {
+  const shell = document.createElement('div');
+  shell.dataset['startupShell'] = '';
+  const root = document.createElement('div');
+  document.body.append(shell, root);
+  const time = createHarnessClock();
+  const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
+  const view = render(
+    () => (
+      <ClockProvider clock={time.clock} timers={time.timers}>
+        <I18nProvider i18n={i18n}>
+          <ThemeProvider>
+            <BrowserOpening root={root} timers={time.timers}>
+              <PassiveActivity>{content()}</PassiveActivity>
+            </BrowserOpening>
+          </ThemeProvider>
+        </I18nProvider>
+      </ClockProvider>
+    ),
+    { container: root }
+  );
+  const dispose = () => {
+    view.unmount();
+    shell.remove();
+    root.remove();
+  };
+  return { view, shell, dispose };
+}
 
 // regression: boot-spinner-size-jump
-test('the boot indicator stays centered on the viewport, like the static boot screen', () => {
-  renderWithI18n(() => (
-    <ThemeProvider colorScheme="dark">
-      <BootLoadingShell />
-    </ThemeProvider>
+test('the app stays hidden behind the canvas until its route commits, then shows without a spinner', () => {
+  const [ready, setReady] = createSignal(false);
+  const [working, setWorking] = createSignal(false);
+  const { view, shell, dispose } = openDocument(() => (
+    <Show when={ready()} fallback={<BootLoadingShell />}>
+      <OpeningContent>
+        <button data-testid="space-create" onClick={() => setWorking(true)}>
+          New space
+        </button>
+        <LoadingState caption="Reading your spaces" />
+        <Show when={working()}>
+          <LoadingState caption="Creating space" />
+        </Show>
+      </OpeningContent>
+    </Show>
   ));
-  const spinner = document.querySelector('[data-component="Spinner"]');
-  const layer = spinner?.closest('[data-component="Layer"]');
-  expect(layer?.getAttribute('data-inset')).toBe('viewport');
-  expect(layer?.classList.contains('fixed')).toBe(true);
-  expect(layer?.classList.contains('inset-0')).toBe(true);
+  try {
+    expect(shell.isConnected).toBe(true);
+    expect(view.container.querySelector('svg')).toBeNull();
+    setReady(true);
+    flush();
+    expect(shell.isConnected).toBe(false);
+    const live = view.getByRole('button', { name: 'New space' });
+    expect(view.getByRole('status').textContent).toBe('Reading your spaces');
+    expect(
+      view.container.querySelector('[data-activity-indicator]')
+    ).toBeNull();
+    live.click();
+    flush();
+    expect(
+      view.container.querySelectorAll('[data-activity-indicator]')
+    ).toHaveLength(1);
+  } finally {
+    dispose();
+  }
+});
+
+test('a failed identity hands the opening document to recovery', () => {
+  const [stuck, setStuck] = createSignal(false);
+  const { view, shell, dispose } = openDocument(() => (
+    <IdentityBootScreenView
+      status={stuck() ? 'stuck' : 'pending'}
+      onReload={() => {}}
+    />
+  ));
+  try {
+    expect(shell.isConnected).toBe(true);
+    setStuck(true);
+    flush();
+    expect(shell.isConnected).toBe(false);
+    expect(
+      view.getByRole('button', { name: 'Reload app' })
+    ).toBeInTheDocument();
+  } finally {
+    dispose();
+  }
+});
+
+function AfterReveal(props: { readonly onReveal: () => void }): JSX.Element {
+  useBrowserOpening()?.afterReveal(props.onReveal);
+  return null;
+}
+
+test('work deferred out of the opening starts only once the app has replaced it', () => {
+  const [ready, setReady] = createSignal(false);
+  const revealed: boolean[] = [];
+  const { shell, dispose } = openDocument(() => (
+    <>
+      <AfterReveal onReveal={() => revealed.push(shell.isConnected)} />
+      <Show when={ready()}>
+        <OpeningContent>
+          <p>Spaces</p>
+        </OpeningContent>
+      </Show>
+    </>
+  ));
+  try {
+    flush();
+    expect(revealed).toEqual([]);
+    setReady(true);
+    flush();
+    expect(revealed).toEqual([false]);
+  } finally {
+    dispose();
+  }
+});
+
+// regression: loading-shell-text-flash
+test('a wait after the opening shows the activity indicator, never bare text', () => {
+  const time = createHarnessClock();
+  const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
+  const view = render(() => (
+    <ClockProvider clock={time.clock} timers={time.timers}>
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider>
+          <SpinnerProvider>
+            <BootLoadingShell />
+          </SpinnerProvider>
+        </ThemeProvider>
+      </I18nProvider>
+    </ClockProvider>
+  ));
+  try {
+    expect(
+      view.container.querySelectorAll('[data-activity-indicator]')
+    ).toHaveLength(1);
+    expect(
+      view.container.querySelector('[data-component="LoadingState"]')
+    ).not.toBeNull();
+  } finally {
+    view.unmount();
+  }
 });

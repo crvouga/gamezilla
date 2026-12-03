@@ -1,23 +1,23 @@
 import { formatPuzzleRating } from '@libs/game-puzzle-shared-ts/rating';
 import type { PuzzleGameLogEntry } from '@libs/game-puzzle-shared-ts/stats';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import { ActivityIcon } from '@pkgs/ui-root-client-ts/icons';
+import { HistoryArt, StatsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Sparkline } from '@pkgs/ui-root-client-ts/sparkline';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import { PuzzleGameLog } from './puzzle-game-log';
 import { PuzzleRatingHistory } from './puzzle-rating-history';
 import { PuzzleStatsCards } from './puzzle-stats-cards';
 import type { PuzzleStatsScreenViewProps } from './puzzle-stats-screen-view';
 
-/** A screen's own title, unless the host's bar already names it. */
 function titleOf(
   props: PuzzleStatsScreenViewProps,
   title: () => JSX.Element
@@ -25,7 +25,6 @@ function titleOf(
   return props.titled === false ? undefined : title();
 }
 
-/** The headline: the player's puzzle rating. */
 function StatsRating(props: PuzzleStatsScreenViewProps): JSX.Element {
   return (
     <StackVertical align="center" gap="sm">
@@ -42,7 +41,6 @@ function StatsRating(props: PuzzleStatsScreenViewProps): JSX.Element {
   );
 }
 
-/** How the latest logged puzzle went, with the puzzle's own rating. */
 function LatestPuzzle(props: { entry: PuzzleGameLogEntry }): JSX.Element {
   return (
     <Text
@@ -63,17 +61,13 @@ function LatestPuzzle(props: { entry: PuzzleGameLogEntry }): JSX.Element {
   );
 }
 
-/**
- * Onward from the summary, each row with its current value: the trend
- * with how many puzzles were rated, the log with its latest puzzle (or
- * that nothing was played).
- */
 function StatsRows(props: PuzzleStatsScreenViewProps): JSX.Element {
   const rated = (): number =>
     props.gameLog.filter((entry) => entry.rated).length;
   return (
     <MenuSection>
       <MenuRow
+        leading={<StatsArt />}
         title={<Trans>Rating trend</Trans>}
         value={
           <Text variant="inherit" testId="chess-stats-rated-count">
@@ -84,6 +78,7 @@ function StatsRows(props: PuzzleStatsScreenViewProps): JSX.Element {
         dataSet={{ testid: 'chess-stats-open-trend' }}
       />
       <MenuRow
+        leading={<HistoryArt />}
         title={<Trans>Game log</Trans>}
         value={
           <Show
@@ -149,7 +144,7 @@ export function PuzzleStatsTrendView(
         fallback={
           <EmptyState
             variant="compact"
-            icon={ActivityIcon}
+            icon={StatsArt}
             title={<Trans>No rated puzzles yet.</Trans>}
             body={<Trans>Solve a puzzle and your rating starts moving.</Trans>}
             dataSet={{ testid: 'chess-stats-trend-empty' }}

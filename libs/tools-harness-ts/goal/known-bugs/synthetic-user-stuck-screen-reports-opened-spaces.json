@@ -1,0 +1,4 @@
+{
+  "summary": "A Synthetic User on a screen with none of the controls it uses (the app's crash screen) recorded OpenedSpaces after every decision although it tapped nothing, so a population that could do nothing looked idle in its events. It now records ControlUnavailable with the control it lacked and what it had decided.",
+  "regressionTest": "libs/synthetic-population-behavior-shared-ts/tests/unavailable-control.test.ts"
+}

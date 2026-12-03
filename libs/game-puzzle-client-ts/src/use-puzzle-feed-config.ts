@@ -10,11 +10,9 @@ import { savePuzzleFeedSettingsMutation } from '@libs/game-puzzle-shared-ts/save
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   type Accessor,
   createEffect,
@@ -27,10 +25,6 @@ import { usePuzzleGame } from './puzzle-game-context';
 
 type FeedSettingsRow = { readonly config: string };
 
-/**
- * The account's saved feed choices from the synced row, or `null` before the
- * first save (and for a guest, who has none).
- */
 function useSavedFeedConfig(
   key: Accessor<string>,
   paintReady: Accessor<boolean>
@@ -55,16 +49,6 @@ function useSavedFeedConfig(
   return { saved, loading: isLoading };
 }
 
-/**
- * Owns the feed config signal. Call once per game surface (the provider) —
- * every other reader goes through {@link usePuzzleFeedConfig}.
- *
- * An account's choices live in the synced `chess_puzzle_feed_settings` row,
- * so they survive a closed app and reach its other devices; an edit shows at
- * once and holds until the row it saves comes back. A guest cannot customize
- * the feed: they play the default one, and the only change they get is the
- * session-long widening an exhausted feed offers.
- */
 export function createPuzzleFeedConfigState(): [
   Accessor<PuzzleFeedConfig>,
   PuzzleFeedConfigSetter,
@@ -75,7 +59,6 @@ export function createPuzzleFeedConfigState(): [
   const mutationClient = useMutationClient();
   const customize = useDecision(PERMISSION.puzzlesCustomizeFeed);
   const { namespace } = usePuzzleGame();
-  // The account's settings for this game (its own row in the game's namespace).
   const { saved, loading } = useSavedFeedConfig(
     () => (myId().length > 0 ? puzzleOwnerKey(namespace, myId()) : ''),
     paintReady
@@ -86,22 +69,22 @@ export function createPuzzleFeedConfigState(): [
     () => pending() ?? saved() ?? DEFAULT_PUZZLE_FEED_CONFIG
   );
 
-  // An edit is shown until the saved row catches up with it.
-  createEffect(() => {
-    const edit = pending();
-    const row = saved();
-    if (edit === null || row === null || !customize().allowed) return;
-    if (encodePuzzleFeedConfig(edit) === encodePuzzleFeedConfig(row)) {
-      setPending(null);
+  createEffect(
+    () => {
+      const edit = pending();
+      const row = saved();
+      if (edit === null || row === null || !customize().allowed) return false;
+      return encodePuzzleFeedConfig(edit) === encodePuzzleFeedConfig(row);
+    },
+    (caughtUp) => {
+      if (caughtUp) setPending(null);
     }
-  });
+  );
 
   const setConfig: PuzzleFeedConfigSetter = (next) => {
     const value = typeof next === 'function' ? next(config()) : next;
     setPending(value);
     if (!customize().allowed) return;
-    // A refused save falls back to the saved choices rather than showing an
-    // edit that will never stick.
     const drop = (): void => {
       if (pending() === value) setPending(null);
     };
@@ -121,7 +104,6 @@ export function createPuzzleFeedConfigState(): [
   return [config, setConfig, configReady];
 }
 
-/** Shared feed config for the mounted game surface (see the feed provider). */
 export function usePuzzleFeedConfig(): [
   Accessor<PuzzleFeedConfig>,
   PuzzleFeedConfigSetter,

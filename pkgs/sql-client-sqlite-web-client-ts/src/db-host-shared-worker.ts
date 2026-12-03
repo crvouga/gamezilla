@@ -1,4 +1,4 @@
-// @io-wall-ok — SharedWorker entry: wall clock/timers for heartbeat reaping only.
+// @io-wall-ok clock
 /// <reference lib="webworker" />
 
 import type { BrokerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';
@@ -8,11 +8,19 @@ declare const self: SharedWorkerGlobalScope;
 
 let nextPortId = 0;
 
-const broker = createBrokerCore({
-  setTimeout: (fn, ms) => self.setTimeout(fn, ms),
-  clearTimeout: (id) => self.clearTimeout(id as number),
-  now: () => Date.now(),
-});
+const broker = createBrokerCore(
+  {
+    setTimeout: (fn, ms) => self.setTimeout(fn, ms),
+    clearTimeout: (id) => self.clearTimeout(id as number),
+    now: () => Date.now(),
+  },
+  (lock, gone) => {
+    const locks = self.navigator.locks;
+    if (locks === undefined) return false;
+    void locks.request(lock, () => gone());
+    return true;
+  }
+);
 
 self.setInterval(() => {
   broker.tickHeartbeatReaper();
@@ -39,7 +47,6 @@ self.onconnect = (event: MessageEvent) => {
   port.onmessageerror = () => {
     broker.detachPort(id);
   };
-  // Detach immediately when the tab/port dies (don't wait for heartbeat reap).
   port.addEventListener('close', () => {
     broker.detachPort(id);
   });

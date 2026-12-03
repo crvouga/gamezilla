@@ -1,11 +1,10 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type {
   ColorTone,
   ControlSizeToken,
 } from '@pkgs/ui-root-shared-ts/token-names';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { spaced } from '../layout-classes';
 import { toneClass } from '../text-classes';
 
@@ -22,7 +21,6 @@ export type SparklineProps = {
   testId?: string | undefined;
 };
 
-/** Plot coordinates: the viewBox stretches to whatever box the line gets. */
 const PLOT = { across: 280, down: 48, inset: 1 } as const;
 
 const SIZE: Readonly<Record<ControlSizeToken, string>> = {
@@ -31,7 +29,6 @@ const SIZE: Readonly<Record<ControlSizeToken, string>> = {
   lg: 'h-ui-control-lg',
 };
 
-/** `x,y x,y …` for a polyline; empty when there is no line to draw. */
 export function sparklinePoints(values: readonly number[]): string {
   if (values.length < 2) return '';
   const low = Math.min(...values);
@@ -76,7 +73,7 @@ export function Sparkline(props: SparklineProps): JSX.Element {
         preserveAspectRatio="none"
         role={label() === undefined ? undefined : 'img'}
         aria-label={label()}
-        aria-hidden={label() === undefined ? true : undefined}
+        aria-hidden={label() === undefined ? 'true' : undefined}
         data-testid={props.testId}
         data-component={componentId('Sparkline')}
       >

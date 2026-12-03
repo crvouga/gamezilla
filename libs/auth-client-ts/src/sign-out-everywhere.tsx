@@ -1,13 +1,11 @@
-/** "Sign out of all devices": every session the account holds ends. */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { LogOutIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 /**
  * A destructive row in the account's danger zone at the foot of the screen,
@@ -22,9 +20,8 @@ export function SignOutEverywhereRow(props: {
   return (
     <MenuRow
       title={t`Sign out of all devices`}
-      leading={<LogOutIcon size={ROW_ICON_SIZE} color="icon" />}
+      leading={<LogOutIcon size={ROW_ICON_SIZE} />}
       onClick={() => props.onOpen()}
-      // It asks first, in place: no chevron, since it opens no screen.
       hideChevron
       dataSet={{ testid: Handles.accountSignOutEverywhere }}
     />

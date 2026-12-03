@@ -1,17 +1,11 @@
-/** @jsxImportSource solid-js */
-/**
- * The billing screen as a function of its view model: no queries, no
- * network, so every tier × membership combination renders in a test and a
- * story.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 
 import { BillingBenefits, BillingPricing } from './billing-offer-sections';
 import type { BillingActions } from './billing-plan-actions';
@@ -31,6 +25,8 @@ export type BillingScreenViewProps = {
   readonly actions: BillingActions;
   /** Optional, independent feedback after the membership has been canceled. */
   readonly cancellationFeedback?: JSX.Element;
+  /** The one-time welcome, once a live membership is showing. */
+  readonly welcome?: JSX.Element;
 };
 
 /** The billing screen's body: plan card, then the offer's prices and benefits. */
@@ -97,6 +93,7 @@ export function BillingScreenView(props: BillingScreenViewProps): JSX.Element {
         actions={props.actions}
         cancellationFeedback={props.cancellationFeedback}
       />
+      {props.welcome}
     </ContentScreen>
   );
 }

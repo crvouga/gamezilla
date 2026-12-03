@@ -5,7 +5,6 @@ import {
 } from '@libs/game-puzzle-client-ts/content-draft-playable';
 import type { PuzzleContentClient } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 
-/** A game whose authoring reads only the definition `board`. */
 const game = {
   authoring: { readable: (definition: string) => definition === 'board' },
 } as unknown as PuzzleContentClient;

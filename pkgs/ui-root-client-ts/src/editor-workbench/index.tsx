@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import styles from './editor-workbench.module.css';
 
 export type EditorWorkbenchProps = {
@@ -41,8 +40,6 @@ export function EditorWorkbench(props: EditorWorkbenchProps): JSX.Element {
       class={styles['workbench']}
       {...dataAttrs({ component: 'EditorWorkbench', ...props.dataSet })}
     >
-      {/* The narrow order is the reading order too; wide, each side takes
-          its own column whatever comes first. */}
       <div class={styles['grid']}>
         <Show
           when={props.narrowOrder === 'canvas-first'}

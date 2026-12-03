@@ -1,5 +1,6 @@
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { advanceStoryTime, outlastLoadingDelay } from '../story-time';
 import { MutationModal } from './index';
 import Example, { MutationModalStateExample } from './mutation-modal.example';
 
@@ -11,7 +12,6 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** Representative variants, themes and interaction states from the production contract. */
 export const States: StoryObj = {
   tags: ['!manifest'],
   parameters: { controls: { disable: true } },
@@ -41,15 +41,24 @@ export const Loading: StoryObj<MutationArgs> = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'End space' }));
-    await expect(canvas.getByText('Ending space…')).toBeVisible();
+    outlastLoadingDelay(canvasElement);
+    await expect(await canvas.findByText('Ending space…')).toBeVisible();
     await expect(args.onOperation).toHaveBeenCalledTimes(1);
     await expect(args.onOperation).toHaveBeenLastCalledWith(1);
   },
 };
 
 function advanceOperation(canvasElement: HTMLElement): void {
-  canvasElement.dispatchEvent(
-    new CustomEvent('advance-story-time', { detail: 900 })
+  advanceStoryTime(canvasElement, 900);
+}
+
+async function expectSpaceEnded(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  await waitFor(() =>
+    expect(canvas.getByRole('dialog', { name: 'Space ended' })).toBeVisible()
+  );
+  await expect(canvas.getByRole('status')).toHaveTextContent(
+    'Everyone has been returned to the lobby.'
   );
 }
 
@@ -59,11 +68,7 @@ export const Success: StoryObj<MutationArgs> = {
   play: async (context) => {
     await Loading.play?.(context);
     advanceOperation(context.canvasElement);
-    await waitFor(() =>
-      expect(
-        within(context.canvasElement).getByRole('status')
-      ).toHaveTextContent('Space ended')
-    );
+    await expectSpaceEnded(context.canvasElement);
     await expect(
       within(context.canvasElement).getByRole('button', {
         name: 'Done',
@@ -98,12 +103,11 @@ export const Recovery: StoryObj<MutationArgs> = {
     const canvas = within(context.canvasElement);
     await context.step('Retry the refused operation', async () => {
       await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
-      await expect(canvas.getByText('Ending space…')).toBeVisible();
+      outlastLoadingDelay(context.canvasElement);
+      await expect(await canvas.findByText('Ending space…')).toBeVisible();
       await expect(context.args.onOperation).toHaveBeenLastCalledWith(2);
       advanceOperation(context.canvasElement);
-      await waitFor(() =>
-        expect(canvas.getByRole('status')).toHaveTextContent('Space ended')
-      );
+      await expectSpaceEnded(context.canvasElement);
       await expect(canvas.queryByRole('alert')).not.toBeInTheDocument();
     });
   },

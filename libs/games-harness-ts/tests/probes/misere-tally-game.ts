@@ -1,13 +1,9 @@
-/**
- * Probe: a result the mover does not win. Two sides count on by one or two;
- * whoever counts to seven loses, so the move that ends the game is a loss
- * for the side that made it (`PlayedPosition.winner` is the other side).
- * Offers custom games only.
- */
-
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { GameFixtures } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type { TurnGameCapabilities } from '@pkgs/turn-game-shared-ts/game-rules';
 import { countRules, otherSide } from './count-rules';
@@ -22,7 +18,8 @@ export const MISERE_TALLY_RULES = countRules({
 });
 
 const CAPABILITIES = {
-  'custom-games': {
+  'vs-human': {},
+  'vs-bot': {
     bots: {
       difficulties: [],
       choose: (position) => MISERE_TALLY_RULES.legal(position)[0] ?? null,
@@ -36,7 +33,6 @@ const SHARED = defineGame({
   turnAutomation: probeAutomation(MISERE_TALLY_RULES),
 });
 
-/** The first side wins when the second is left to count from six to seven. */
 const FIXTURES: GameFixtures<typeof CAPABILITIES> = {
   firstSideVictory: ['two', 'two', 'two', 'one'],
   firstSideVictoryLabels: ['two to 2', 'two to 4', 'two to 6', 'one to 7'],
@@ -59,4 +55,5 @@ export const MISERE_TALLY_GAME = assertHarnessGame({
     }),
   }),
   fixtures: FIXTURES,
+  cueExamples: sameCuesEveryMove(FIXTURES.firstSideVictory, ['move']),
 });

@@ -1,29 +1,5 @@
 #!/usr/bin/env bun
-/**
- * Point every Turbo run, local and CI, at the Vercel Remote Cache in one
- * command:
- *
- *   1. create a Vercel access token scoped to the Remote Cache team
- *      (`vercel tokens create`, as the account the Vercel CLI is logged into);
- *   2. validate it against the Remote Cache and write it to Infisical as the
- *      shared `TURBO_TOKEN`, deleting any per-environment copy that would
- *      shadow it, and every `TURBO_API` left from an earlier remote cache;
- *   3. revoke the tokens earlier runs of this script created;
- *   4. refresh the offline secrets cache (`secrets:pull`) and, from a
- *      terminal, run `turbo login` so plain `turbo` commands authenticate.
- *
- * Rerunning it rotates the token. A token is revoked again when it cannot be
- * written, so a failed run leaves nothing behind.
- *
- * A Vercel CLI signed in with "Sign in with Vercel" cannot create tokens.
- * Then create one at https://vercel.com/account/tokens (scope: the team
- * above) and pipe it in: steps 2 and 4 run as above, and the tokens it
- * replaces are yours to revoke in the dashboard.
- *
- *   bun run secrets:turbo-token [-- --no-login]
- *   pbpaste | bun run secrets:turbo-token -- --stdin [--no-login]
- */
-// @io-wall-ok — composition root (Vercel CLI + Infisical admin CLI)
+// @io-wall-ok filesystem process
 import { join } from 'node:path';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
@@ -39,9 +15,7 @@ import { TURBO_TEAM, TURBO_TOKEN } from '@libs/secrets-shared-ts/turbo-token';
 import { capture, run, which } from '@pkgs/os-server-ts/command';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
-/** Names every token this script creates; earlier ones are revoked by it. */
 const TOKEN_NAME = `${NAMESPACE} turbo remote cache (${TURBO_TEAM})`;
-/** Left by the self-hosted cache this replaced; nothing reads it now. */
 const RETIRED_SECRETS = ['TURBO_API'] as const;
 
 type VercelToken = { readonly id: string; readonly name: string };
@@ -93,7 +67,6 @@ async function writeToken(value: string): Promise<void> {
 async function pruneSecrets(): Promise<void> {
   for (const env of [SHARED_SECRETS_ENV, ...Object.keys(ENV_FILES)]) {
     const own = await exportOwnSecretsLive(env);
-    // A copy in an environment shadows the shared value it imports.
     const names = [
       ...RETIRED_SECRETS,
       ...(env === SHARED_SECRETS_ENV ? [] : [TURBO_TOKEN.name]),

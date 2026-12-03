@@ -1,8 +1,8 @@
 import type { GameClientDefinition } from '@libs/spaces-shared-ts/game';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
-  type JSX,
   type ParentProps,
   untrack,
   useContext,
@@ -20,26 +20,21 @@ export type GamesRegistryProviderProps = {
 
 /**
  * Provides the set of games available inside a space. Wrap the app shell
- * once at the composition root (`apps/client-ts/src/app.tsx`) — the
+ * once at the composition root (`apps/product-client-ts/src/app.tsx`) — the
  * spaces UI then reads the registry without `@libs/spaces` knowing
  * anything about specific games.
  */
 export function GamesRegistryProvider(
   props: ParentProps<GamesRegistryProviderProps>
 ): JSX.Element {
-  // Registry is composition-root configuration: read once, not tracked.
   const value = untrack(() => props.value);
   return (
-    <GamesRegistryContext.Provider value={() => value}>
+    <GamesRegistryContext value={() => value}>
       {props.children}
-    </GamesRegistryContext.Provider>
+    </GamesRegistryContext>
   );
 }
 
-/**
- * Read the registered games. Returns an empty list when no provider is
- * mounted (e.g. tests that don't exercise the game list).
- */
 export function useGamesRegistry(): readonly GameClientDefinition[] {
   return useContext(GamesRegistryContext)();
 }

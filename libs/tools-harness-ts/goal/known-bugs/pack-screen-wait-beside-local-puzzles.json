@@ -1,0 +1,4 @@
+{
+  "summary": "A pack screen whose 32 puzzles were already on the device still drew \"Loading requested puzzles…\" below its grid until the server answered every sync request, and the block took layout space that clipped the last rows of the grid. Puzzle screens no longer announce background arrival: each waits only for rows it lacks, in place of the content it waits for.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-connection-status.test.tsx"
+}

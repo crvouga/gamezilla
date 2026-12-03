@@ -1,21 +1,6 @@
-/** @jsxImportSource solid-js */
-/**
- * The actor's web browser, drawn as a sheet over the app — how an in-app
- * browser (the sign-in window, a hosted billing page) looks on a phone.
- *
- * The page body is the page's own UI — the sign-in provider's screens, the
- * payment provider's checkout and portal — as served (`DocumentPage`), on
- * the browser's network. Links inside it are document loads, so a click on
- * one goes to the browser rather than to the host document.
- *
- * `isolateStyles` renders the page into a shadow root so a live document
- * (the product harness) cannot see the page's nodes. The page's stylesheet
- * is always part of the page, scoped to the page wrapper, so a snapshot of
- * the light DOM still paints Stripe and the sign-in screens as designed.
- */
-
-import { type JSX, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
-import { render } from 'solid-js/web';
+import { type JSX, render } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { Match, onSettled, Show, Switch } from 'solid-js';
 import type {
   HarnessBrowser,
   HarnessBrowserPage,
@@ -34,7 +19,6 @@ export type HarnessBrowserSheetProps = {
   readonly isolateStyles: boolean;
 };
 
-/** A click on a link inside the page loads that document in the browser. */
 function interceptLinks(
   element: HTMLElement,
   pageUrl: () => string,
@@ -87,15 +71,13 @@ function PageBody(props: {
   );
 }
 
-/** The page rendered into its own shadow root. Its stylesheet travels with it. */
 function ShadowPage(props: {
   readonly children: () => JSX.Element;
 }): JSX.Element {
   let host!: HTMLDivElement;
-  onMount(() => {
+  onSettled(() => {
     const root = host.attachShadow({ mode: 'open' });
-    const dispose = render(() => props.children(), root);
-    onCleanup(dispose);
+    return render(() => props.children(), root);
   });
   return <div class="min-h-full" ref={host} />;
 }
@@ -106,13 +88,11 @@ function Sheet(props: {
   readonly isolateStyles: boolean;
 }): JSX.Element {
   let body!: HTMLDivElement;
-  onMount(() => {
-    onCleanup(
-      interceptLinks(
-        body,
-        () => props.browser.address() ?? props.tab.page.url,
-        (url) => props.browser.navigate(url)
-      )
+  onSettled(() => {
+    return interceptLinks(
+      body,
+      () => props.browser.address() ?? props.tab.page.url,
+      (url) => props.browser.navigate(url)
     );
   });
   const host = (): string => {
@@ -128,7 +108,7 @@ function Sheet(props: {
       data-testid={HARNESS_BROWSER_TEST_IDS.sheet}
     >
       <div class="flex h-11 shrink-0 items-center gap-2 border-system-text/10 border-b bg-system-canvas px-2">
-        <button
+        <SdkButton
           aria-label="Close"
           class="flex size-8 items-center justify-center rounded-full text-lg leading-none hover:bg-system-text/10"
           data-testid={HARNESS_BROWSER_TEST_IDS.close}
@@ -136,7 +116,7 @@ function Sheet(props: {
           type="button"
         >
           ×
-        </button>
+        </SdkButton>
         <span
           class="min-w-0 flex-1 truncate rounded-full bg-system-text/5 px-3 py-1 text-center text-xs opacity-70"
           data-testid={HARNESS_BROWSER_TEST_IDS.address}

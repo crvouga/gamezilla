@@ -12,10 +12,6 @@ import { readOwner } from './game-room';
 import type { RoomHarness } from './harness';
 import { serverCrashed } from './observations';
 
-/**
- * Once someone owns the room, ownership never moves — not across a newer
- * arrival, an app closing, or the room restarting.
- */
 const ownerStable = defineProperty<RoomHarness, { owner: string | null }>({
   name: 'ownerStable',
   setup: () => ({ owner: null }),
@@ -29,7 +25,6 @@ const ownerStable = defineProperty<RoomHarness, { owner: string | null }>({
   },
 });
 
-/** The example game room: `clientCount` devices around one room. */
 export const exampleSystem = defineSystem<RoomHarness, RoomArgs>({
   name: 'room.example-app',
   args: ROOM_ARGS,

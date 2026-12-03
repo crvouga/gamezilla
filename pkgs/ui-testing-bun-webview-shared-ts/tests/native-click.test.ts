@@ -51,7 +51,6 @@ test('a press still queued in a busy page is awaited, not sent a second time', a
     .querySelector('button')!
     .addEventListener('click', () => {
       opened++;
-      // The draft opens its author screen where the card was.
       window.document.body.innerHTML =
         '<section data-testid=""><h3>Draft details</h3></section>';
     });
@@ -68,7 +67,6 @@ test('a press still queued in a busy page is awaited, not sent a second time', a
     evaluate: async (script: string) => window.eval(script),
     click: async () => {
       sends++;
-      // The browser is busy: the press reaches the page after the resend pause.
       window.setTimeout(() => {
         const under = window.document.body.firstElementChild!;
         for (const type of [

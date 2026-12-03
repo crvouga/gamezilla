@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { archiveEntries } from './verify-evidence-archive';
 import { evidencePaths } from './verify-evidence-selection';
+import { planShards } from './verify-plan';
 import {
   cachedShardResult,
+  deploymentPlan,
   shardMatrix,
   startedFirst,
   verifySchedule,
@@ -47,11 +49,67 @@ test('the schedule names only the shards with uncached work', () => {
   const schedule = verifySchedule(plan);
   expect(schedule.shards).toEqual([0, 1]);
   expect(schedule.consumers).toBe(false);
-  // Every other shard past the prerequisites is recorded from the cache.
   expect(schedule.cached).toEqual([
     ...Array.from({ length: 30 }, (_, i) => i + 2),
     33,
   ]);
+});
+
+// regression: release-product-build-invalidates-sibling-plan
+// regression: release-cold-build-runner-handoffs
+test('one Turbo graph owns the product build and admin bundle check before either executes', () => {
+  for (const hit of [false, true]) {
+    const plan = balanceShards(
+      [
+        task('@apps/product-ts#build', hit),
+        task('@apps/product-ts#verify:rendered-worker', false, [
+          '@apps/product-ts#build',
+        ]),
+        task('@apps/admin-api-ts#verify:worker-bundle', false),
+      ],
+      1
+    );
+    const deployment = planShards(plan.tasks, {
+      GITHUB_WORKFLOW: 'Release',
+      VERIFY_DEPLOYMENT: 'true',
+      VERIFY_SHARDS: '1',
+    });
+    expect(deployment.shards).toHaveLength(1);
+    expect(deployment.shards[0]?.tasks).toEqual(plan.tasks);
+  }
+});
+
+// regression: release-single-shard-runner-handoffs
+test('a one-shard release runs its prerequisites, six cache misses and final consumer on the planner', () => {
+  const misses = Array.from({ length: 6 }, (_, i) =>
+    task(`p${i}#test`, false, ['shared#build'])
+  );
+  const plan = balanceShards(
+    [
+      ...CACHED,
+      task('shared#build', false),
+      ...misses,
+      task(
+        'report#prepare',
+        false,
+        misses.map((miss) => miss.taskId)
+      ),
+    ],
+    6,
+    1000
+  );
+  const single = deploymentPlan(plan);
+  expect(single.shards).toHaveLength(1);
+  expect(single.shards[0]?.tasks.filter((item) => !item.hit)).toHaveLength(8);
+  expect(single.shards[0]?.tasks).toEqual(plan.tasks);
+  expect(
+    verifySchedule(deploymentPlan(balanceShards(CACHED, 6))).shards
+  ).toEqual([]);
+  const parallel = balanceShards(
+    misses.map((item) => ({ ...item, dependencies: [] })),
+    6
+  );
+  expect(deploymentPlan(parallel)).toBe(parallel);
 });
 
 test('a fan-in stage with uncached work is scheduled after its producers', () => {
@@ -77,7 +135,6 @@ test('shards with work are numbered first, whatever shard the balance gave them'
     32,
     120
   );
-  // The balance's own order, reversed: the two shards with work come last.
   const verifications = plan.shards.filter(
     (shard) => shard.stage === 'verifications'
   );
@@ -105,21 +162,34 @@ test('shards with work are numbered first, whatever shard the balance gave them'
   );
 });
 
-// regression: github-verify-plan-output-secret-masking
 test('the matrix has one entry per shard with work and nothing a secret could match', () => {
-  // Verify run 38209389895 masked the digit 1: `[0,1]` would have been
-  // dropped, and every shard skipped.
   expect(shardMatrix({ shards: [] })).toBe('[]');
-  expect(shardMatrix({ shards: [0, 1, 2] })).toBe('["-","--","---"]');
   for (const count of [1, 40, 64]) {
     const matrix = shardMatrix({
       shards: Array.from({ length: count }, (_, shard) => shard),
     });
-    const entries = JSON.parse(matrix) as string[];
+    const entries = JSON.parse(matrix) as Record<'-' | '+', string>[];
     expect(entries).toHaveLength(count);
-    expect(new Set(entries).size).toBe(count);
+    expect(new Set(entries.map((entry) => entry['+'])).size).toBe(count);
     expect(matrix).not.toMatch(/[0-9a-z]/i);
   }
+});
+
+// regression: concurrent-full-gates-exhaust-free-runners
+test('eight gates in a pool share six runner slots and small runs rotate their first slot', () => {
+  const lanes = new Set<string>();
+  const first = new Set<string>();
+  for (let run = 0; run < 8; run++) {
+    const matrix = shardMatrix(
+      { shards: Array.from({ length: 64 }, (_, i) => i) },
+      run
+    );
+    const entries = JSON.parse(matrix) as Record<'-', string>[];
+    first.add(entries[0]!['-']);
+    for (const entry of entries) lanes.add(entry['-']);
+  }
+  expect(lanes.size).toBe(6);
+  expect(first.size).toBe(6);
 });
 
 test('a fully cached plan schedules nothing and still accounts for every task', () => {
@@ -130,13 +200,11 @@ test('a fully cached plan schedules nothing and still accounts for every task', 
     const schedule = writeSchedule(plan, fixture, output);
     expect(schedule.shards).toEqual([]);
     expect(schedule.consumers).toBe(false);
-    // The job output the workflow builds the shard matrix from.
-    expect(readFileSync(output, 'utf8')).toBe('shards=[]\n');
+    expect(readFileSync(output, 'utf8')).toBe('shards=[]\nconsumers=-\n');
     const recorded = schedule.cached.map((index) => {
       const entries = archiveEntries(
         join(fixture, `.cache/verify-ci/cached/results-${index}.tar.gz`)
       );
-      // The verdict and report jobs read the same archives a shard uploads.
       expect(evidencePaths(entries, 'verdict', plan)).toEqual([
         `.cache/verify-ci/results/shard-${index}.json`,
       ]);
@@ -193,7 +261,6 @@ test('a scheduled stage that was skipped fails the verdict', () => {
     name: 'verify:shards',
     result: 'skipped',
   });
-  // Nothing the skipped shard owned has a verdict.
   expect(verdict.failures).toBe(plan.shards[0]!.tasks.length);
 });
 
@@ -212,7 +279,6 @@ test('skipped never passes without a plan, and no job can claim to be cached', (
     'unknown',
     'unknown',
   ]);
-  // The start always runs.
   expect(results('skipped', 'skipped', { shards: [] })).toEqual([
     'skipped',
     'cached',

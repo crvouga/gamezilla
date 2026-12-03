@@ -1,0 +1,4 @@
+{
+  "summary": "Overlapping outbox drains selected the same oldest deliveries without a claim, so a drain that started mid-round took deliveries the running drain had already selected; on Postgres the two raced to update the same rows and lost to serialization failures.",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/delivery-lease.test.ts"
+}

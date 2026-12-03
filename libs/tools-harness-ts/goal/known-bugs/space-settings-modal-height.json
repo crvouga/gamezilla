@@ -1,0 +1,4 @@
+{
+  "summary": "Switching Space settings between General, People and Sharing resized and recentered the dialog.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/space-settings/integration.checks.ts"
+}

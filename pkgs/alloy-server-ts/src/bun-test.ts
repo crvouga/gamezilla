@@ -1,13 +1,4 @@
-// @io-wall-ok — reads the spec file and leaves Alloy's inputs and receipts in the report bucket.
-/**
- * Run a structure spec (`specs/<context>/<stem>.als`) under `bun test`: one
- * `describe` per spec, one `test` that model-checks every command within its
- * scope, and one `test` per bound adapter requiring every snapshot it reads
- * back to be a legal world of the model. Each test records its obligations
- * as evidence (`kind: 'structure'`) and fails when one fails. The generated
- * stub (`.cache/spec/<name>.als.test.ts`) imports the package's structure
- * entry (which registers the bindings) and calls {@link runStructureSpec}.
- */
+// @io-wall-ok filesystem
 
 import { describe, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -25,15 +16,11 @@ import { auditSnapshots, illegalSnapshotReport } from './audit';
 
 export type RunStructureOptions = {
   readonly packageName: string;
-  /** Absolute path of the `.als` model. */
   readonly specPath: string;
-  /** Repo-relative path, as reported (`specs/spaces/spaces.als`). */
   readonly specUri: string;
-  /** The package's report bucket; Alloy's files land in `alloy/<stem>/`. */
   readonly reportDir: string;
 };
 
-/** Each test starts a JVM (about a second) and may wait on a product store. */
 export const STRUCTURE_TEST_TIMEOUT_MS = 180_000;
 
 type Recorder = (obligations: readonly Obligation[]) => void;
@@ -186,7 +173,6 @@ function registerAdapters(input: {
   }
 }
 
-/** Register the spec's model check and snapshot audits. Call at module top level. */
 export function runStructureSpec(options: RunStructureOptions): void {
   const stem = basename(options.specPath, '.als');
   describe(options.specUri, () => {

@@ -1,10 +1,15 @@
-/* A chess board's outside coordinates: a slim frame on every playing
-   board (280px and wider), phone or desktop, so the coordinates read the
-   same way everywhere; only a thumbnail keeps its corner labels. */
 .host {
   container: chess-frame / inline-size;
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
+}
+@media (max-width: 767px) {
+  [data-game-fixed="true"]
+    [data-game-board-stage]:not([data-board-narrowed="true"])
+    .host {
+    padding-inline: var(--ui-space-2);
+  }
 }
 .frame {
   display: grid;
@@ -27,9 +32,9 @@
   align-items: center;
   justify-content: center;
   color: var(--ui-color-text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--ui-font-sans, system-ui, sans-serif);
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -37,7 +42,7 @@
   .frame {
     grid-template-columns: 16px minmax(0, 1fr);
     grid-template-rows: auto 20px;
-    column-gap: 4px;
+    column-gap: var(--ui-space-1);
   }
   .ranks {
     display: flex;
@@ -51,8 +56,6 @@
     grid-column: 2;
     grid-row: 2;
   }
-  /* Ranks at the end edge: the squares start at the frame's start edge,
-     under the screen's title, the labels standing past their end. */
   .frame[data-ranks="end"] {
     grid-template-columns: minmax(0, 1fr) 16px;
   }

@@ -11,25 +11,18 @@ import {
 import { multiplayerOwner } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
-import { useSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import { type Accessor, createEffect, createMemo } from 'solid-js';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
+import { type Accessor, createEffect, createMemo, untrack } from 'solid-js';
 import { useGameMark, WARNED_GAME } from './use-game-mark';
 import { useOfflineSince } from './use-offline-since';
 
-/** The side whose clock is low on time, as this device first saw it so. */
 export type LowOnTime = {
   readonly side: MultiplayerSide;
-  /** What that clock had left when this device first saw it low on time. */
   readonly leftMs: number;
 };
 
 type Seen = LowOnTime & { readonly turn: string };
 
-/**
- * The clock that is low on time in this game, if one is. It wakes once, at
- * the moment the running clock becomes low on time, and keeps the time left
- * it saw then: an announcement made from it is said once, not every second.
- */
 export function useLowOnTime(
   game: Accessor<MultiplayerGame>
 ): Accessor<LowOnTime | null> {
@@ -52,32 +45,29 @@ export function useLowOnTime(
       return at === null || at <= now ? null : at;
     }
   );
-  return createMemo<Seen | null>(seen, null, {
+  return createMemo<Seen | null>(seen, {
     equals: (before, after) => before?.turn === after?.turn,
   });
 }
 
-/**
- * The low on time warning: a sound for the person whose clock it is, once
- * per game on this device, when that clock first becomes low on time. A
- * daily game gives none, and the sounds preference silences it like any
- * other sound.
- */
 export function useLowOnTimeWarning(args: {
   readonly game: Accessor<MultiplayerGame>;
   readonly myId: Accessor<string>;
   readonly low: Accessor<LowOnTime | null>;
 }): void {
-  const sounds = useSoundEngine();
+  const cues = useGameCuePort();
   const warned = useGameMark(WARNED_GAME);
-  createEffect(() => {
+  const due = createMemo((): string | null => {
     const low = args.low();
     const game = args.game();
-    if (low === null || !warned.ready() || warned.marks(game.id)) return;
-    if (isDailyTimeControl(game.time_control)) return;
+    if (low === null || !warned.ready() || warned.marks(game.id)) return null;
+    if (isDailyTimeControl(game.time_control)) return null;
     const owner = multiplayerOwner(game, low.side);
-    if (owner !== args.myId()) return;
-    warned.mark(game.id, true);
-    sounds.play(sounds.Sounds.gameplay.timerWarning);
+    return owner === args.myId() ? game.id : null;
+  });
+  createEffect(due, (gameId) => {
+    if (gameId === null) return;
+    warned.mark(gameId, true);
+    untrack(() => cues.play('low-on-time'));
   });
 }

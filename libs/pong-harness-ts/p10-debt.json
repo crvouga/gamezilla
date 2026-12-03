@@ -1,0 +1,34 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/pong-harness-ts/src/pong-frame-probe.ts": 1,
+    "libs/pong-harness-ts/src/pong-local-view.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/pong-harness-ts/src/pong-frame-probe.ts": 1,
+    "libs/pong-harness-ts/src/pong-network-system.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/pong-harness-ts/tests/openslo/pong-smooth-play.binding.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/pong-harness-ts/scripts/pong.bench.ts": 3,
+    "libs/pong-harness-ts/src/pong-frame-probe.ts": 8,
+    "libs/pong-harness-ts/src/pong-frame-report.ts": 4,
+    "libs/pong-harness-ts/src/pong-network-system.ts": 14,
+    "libs/pong-harness-ts/src/pong-room-profile.ts": 11,
+    "libs/pong-harness-ts/src/pong-view.ts": 1,
+    "libs/pong-harness-ts/tests/pong-network-checks.ts": 4,
+    "libs/pong-harness-ts/tests/pong-room-profile.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/pong-harness-ts/scripts/pong.bench.ts": 2,
+    "libs/pong-harness-ts/src/pong-frame-probe.ts": 2,
+    "libs/pong-harness-ts/src/pong-network-system.ts": 2,
+    "libs/pong-harness-ts/src/pong-record-reading.ts": 1,
+    "libs/pong-harness-ts/src/pong-room-profile.ts": 1,
+    "libs/pong-harness-ts/src/pong-room-traffic.ts": 2,
+    "libs/pong-harness-ts/src/pong-view.ts": 1,
+    "libs/pong-harness-ts/tests/pong-court-reads.test.ts": 3,
+    "libs/pong-harness-ts/tests/pong-final-point.test.ts": 1
+  }
+}

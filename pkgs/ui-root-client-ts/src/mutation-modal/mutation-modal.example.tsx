@@ -1,10 +1,10 @@
-/** @jsxImportSource solid-js */
-import { useLingui } from '@lingui/solid/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 function createDelay(): (ms: number) => Promise<void> {
@@ -114,7 +114,6 @@ export default function MutationModalExample(): JSX.Element {
   );
 }
 
-/** A real open dialog; only the operation outcome is simulated by the fixture. */
 export function MutationModalStateExample(props: {
   outcome: 'success' | 'retry';
   onOperation: (attempt: number) => void;

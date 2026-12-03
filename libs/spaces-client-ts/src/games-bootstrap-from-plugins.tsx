@@ -7,8 +7,9 @@ import { useClock } from '@pkgs/clock-client-ts/solid';
 import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { untrack } from 'solid-js';
+import { GameCueSoundProvider } from './game-cue-sounds';
 import { GamesRegistryProvider } from './games-registry-context';
 import type { SpaceRoomModule } from './space-module-context';
 import { SpaceModuleProvider } from './space-module-context';
@@ -28,10 +29,8 @@ export function GamesBootstrapFromPlugins(
 ): JSX.Element {
   const clock = useClock();
   const random = useRandom();
-  // Composition-root configuration: read once, not tracked.
   const games = untrack(() => props.games);
   const clients = untrack(() => props.clients);
-  // A device predicts; only the room decides what needs a private setup.
   const spaceRoomModule: SpaceRoomModule = composeSpaceRoomModule(games, {
     now: clock.now,
     random,
@@ -51,7 +50,7 @@ export function GamesBootstrapFromPlugins(
             client.presentation === undefined ? [] : [client.presentation]
           )}
         >
-          {props.children}
+          <GameCueSoundProvider>{props.children}</GameCueSoundProvider>
         </TurnGamesProvider>
       </GamesRegistryProvider>
     </SpaceModuleProvider>

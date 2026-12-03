@@ -1,0 +1,4 @@
+{
+  "summary": "Browser partition 77 in run 46250436221 read no Connect Four moves while expecting three accepted moves. The harness treated a visible inline history container as a readable record even when the rows were clipped beneath the board. Open the dedicated Moves place before reading counts or labels, retaining an already-open Moves place.",
+  "regressionTest": "libs/game-matchmaking-harness-ts/tests/multiplayer-result-review.test.ts"
+}

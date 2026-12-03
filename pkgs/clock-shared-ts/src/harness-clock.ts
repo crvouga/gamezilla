@@ -3,11 +3,8 @@ import type { Clock, Timers } from './types';
 export type HarnessClock = Clock & {
   readonly advance: (ms: number) => void;
   readonly set: (ms: number) => void;
-  /** Set absolute time and drop pending harness timers (time-travel restore). */
   readonly reset: (ms: number) => void;
-  /** Absolute ms of the soonest pending timer, or null if the heap is empty. */
   readonly nextDueAt: () => number | null;
-  /** Count of pending one-shot timers (intervals do not count). */
   readonly pendingOneShotCount: () => number;
 };
 
@@ -27,7 +24,14 @@ export type HarnessClockBundle = {
   readonly timers: Timers;
 };
 
-/** Virtual clock + timers for simulation (no wall `Date` / `setTimeout`). */
+let taskCheckpoint: (() => void) | undefined;
+
+export function setHarnessTaskCheckpoint(
+  checkpoint: (() => void) | undefined
+): void {
+  taskCheckpoint = checkpoint;
+}
+
 export function createHarnessClock(
   args: CreateHarnessClockArgs = {}
 ): HarnessClockBundle {
@@ -48,6 +52,7 @@ export function createHarnessClock(
         due.at = now + due.intervalMs;
       }
       due.fn();
+      taskCheckpoint?.();
     }
   };
 

@@ -1,0 +1,4 @@
+{
+  "summary": "An unexpected checkout failure showed only a red button, without an explanation or bug-report action, and left other actions available during handoff.",
+  "regressionTest": "libs/billing-client-ts/tests/billing-screen-states.test.tsx"
+}

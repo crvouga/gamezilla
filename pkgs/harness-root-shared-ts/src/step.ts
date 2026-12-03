@@ -1,11 +1,6 @@
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import type { TraceRecorder } from './trace';
 
-/**
- * Resolve one Step: pick among `alternatives` at the choice site `choiceId`.
- * A forced choice (one alternative) consumes no entropy so the choice stream
- * does not depend on transient pool sizes.
- */
 export function choose<T>(
   rng: SeededRng,
   choiceId: string,

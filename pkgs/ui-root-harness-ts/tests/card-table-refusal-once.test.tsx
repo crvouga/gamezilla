@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { CardTable } from '@pkgs/ui-root-client-ts/card-table';
+import { CardTable } from '@pkgs/game-board-ui-client-ts/card-table';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { renderUi } from './render';
 

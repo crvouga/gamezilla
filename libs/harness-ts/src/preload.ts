@@ -1,12 +1,6 @@
-// @io-wall-ok — bun:test preload; product harness env, viewport and log noise
-/**
- * bun:test preload for harness spec suites, after `@pkgs/bun-test-solid-client-ts/preload`
- * (Solid compile, happy-dom `document` — Solid trees render into it via
- * `MultiAppSolidDomSession` — and the Lingui pin): harness env, a phone
- * viewport, quieter logs, and the product-harness wall clock per test.
- */
+// @io-wall-ok process environment
 
-import { afterAll, afterEach, setDefaultTimeout } from 'bun:test';
+import { afterAll, afterEach } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { setDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
@@ -17,9 +11,7 @@ import type { NodeTelemetry } from '@pkgs/observability-root-server-ts/node-node
 import { createNodeTelemetry } from '@pkgs/observability-root-server-ts/node-node';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { NdjsonSpanExporter } from '@pkgs/observability-runtime-shared-ts/ndjson-exporter';
-import { PRODUCT_HARNESS_TIMEOUT_MS } from './product-harness-timeout';
 
-// Match the server entry: overlapping requests need native async context.
 const nativeContext = globalThis as typeof globalThis & {
   AsyncLocalStorage?: typeof AsyncLocalStorage;
 };
@@ -29,15 +21,9 @@ if (typeof nativeContext.AsyncLocalStorage !== 'function')
 process.env['VITE_TEST_HOOKS'] = '1';
 process.env['HARNESS_WITH_DOM'] = process.env['HARNESS_WITH_DOM'] ?? '1';
 
-// Phone viewport — `useLayoutMode` picks the compact tab bar.
 setDomWindow({ width: 390, height: 844, url: 'http://localhost:8081/' });
 
 setDefaultLogLevel('error');
-
-// A package's own `bun test` (and `verify:coverage`, which runs it
-// instrumented) opens product worlds just as `test-spec.ts` does, so it gets
-// the same contract instead of bun's 5 s default.
-setDefaultTimeout(PRODUCT_HARNESS_TIMEOUT_MS);
 
 const telemetry = createArtifactTelemetry();
 if (telemetry !== undefined) {
@@ -78,8 +64,6 @@ function createArtifactTelemetry(): NodeTelemetry | undefined {
             [ATTR.APP_TEST_ID]: process.env['OBS_TEST_ID'],
           },
         }),
-    // One artifact per process: parallel workers share this directory, and
-    // each exporter owns the segments it writes.
     exporter: new NdjsonSpanExporter({
       store,
       key: `spans.${String(process.pid)}.ndjson`,

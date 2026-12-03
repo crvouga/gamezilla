@@ -1,0 +1,5 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/db-migrate-shared-ts/tests/composed-database-seeder.test.ts": 2
+  }
+}

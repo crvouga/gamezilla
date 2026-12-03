@@ -15,7 +15,6 @@ import {
   turnReminderTitle,
 } from './multiplayer-notice-text';
 
-/** A turn waiting on the person, ahead of answers that can wait. */
 const TURN_NOTICE_PRIORITY = 10;
 
 export type NoticeOpponent = {
@@ -28,7 +27,6 @@ export function opponentLabel(opponent: NoticeOpponent): string {
   return opponent.username.length === 0 ? 'Someone' : `@${opponent.username}`;
 }
 
-/** The multiplayer opponent a person's notice names, as they are shown now. */
 export async function noticeOpponent(
   profiles: ProfileReadRepository,
   person: MultiplayerNoticePerson
@@ -67,11 +65,8 @@ export type NoticeReconcile = {
   readonly opponent: NoticeOpponent;
 };
 
-/** The turn notice a person has for this game, whatever turn it is from. */
 type HeldTurnNotice = {
-  /** It is in the inbox, for the turn the game is on now. */
   readonly thisTurn: boolean;
-  /** The time left its turn reminder gave; null while it is no reminder. */
   readonly reminderLeft: string | null;
 };
 
@@ -95,13 +90,6 @@ async function heldTurnNotice(r: NoticeReconcile): Promise<HeldTurnNotice> {
   };
 }
 
-/**
- * The one turn notice of the person to move. A new turn brings it back
- * unread, and so does its turn reminder: `remindLeft` is the time the
- * person's clock has left, given once the clock is low on time. The same
- * state delivered twice leaves the notice as the person left it, and a turn
- * reminder stays one until the turn is over.
- */
 export async function sendTurnNotice(
   r: NoticeReconcile,
   remindLeft: string | null
@@ -129,8 +117,6 @@ export async function sendTurnNotice(
       ...(left === null ? {} : { reminder: true, left }),
     },
     groupKey: 'chess:multiplayer-turns',
-    // A turn reminder's clock is low on time: it lists before every other
-    // notice that needs the person, however long ago the turn began.
     priority: left === null ? TURN_NOTICE_PRIORITY : TIME_CRITICAL_PRIORITY,
     resurface:
       !held.thisTurn || (remindLeft !== null && held.reminderLeft === null),

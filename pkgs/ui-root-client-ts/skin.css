@@ -1,13 +1,46 @@
-/* Component paint. One class + data-face / data-status. Every value is a
- * token (`--ui-*`).
- *
- * The design contract lives in README.md. Application paint is achromatic;
- * the board components scope their own game palettes. Buttons, chips and tags
- * use the full radius; fields and rows use the control radius. Selected
- * controls use the neutral `tint-subtle` fill and `on-primary-soft` ink.
- * Every control keeps hover, press, focus, disabled and loading feedback. */
-
 @layer components {
+  html[data-app-shell],
+  .themeHost {
+    background: var(--ui-finish-canvas) var(--ui-color-background);
+  }
+
+  html[data-app-shell] #root > .themeHost {
+    background: transparent;
+  }
+
+  :where(.bg-surface) {
+    background-image: var(--ui-finish-surface);
+  }
+
+  :where(.bg-surface-elevated, .bg-surface-overlay) {
+    background-image: var(--ui-finish-raised);
+  }
+
+  :where(.bg-surface-muted) {
+    background-image: var(--ui-finish-slot);
+  }
+
+  .wellTrack,
+  [data-variant="pill"] > [role="tablist"] {
+    background-image: var(--ui-finish-slot);
+    box-shadow: var(--ui-elev-inset);
+  }
+
+  .artMount,
+  .avatarMedallion:not([data-kind="emptySeat"]) {
+    background-image: var(--ui-finish-piece);
+    box-shadow: var(--ui-elev-piece);
+  }
+
+  .avatarMedallion[data-default-plate="true"] {
+    background-image: var(--ui-finish-piece), var(--ui-finish-avatar);
+  }
+
+  .artMount.bg-surface {
+    background-image: var(--ui-finish-slot);
+    box-shadow: var(--ui-elev-inset);
+  }
+
   .themeHost {
     display: flex;
     flex-direction: column;
@@ -19,7 +52,6 @@
     font-family: var(--ui-font-sans);
     color: var(--ui-color-text);
     caret-color: var(--ui-color-text);
-    background-color: var(--ui-color-background);
     -webkit-font-smoothing: antialiased;
   }
 
@@ -28,49 +60,10 @@
     color: var(--ui-color-text);
   }
 
-  /* The wordmark uses the same neutral ink as interactive text. */
   .text.appLogo {
     font-weight: var(--ui-font-weight-bold);
     letter-spacing: -0.03em;
     color: var(--ui-color-tint);
-  }
-
-  /* Doubled with `.clickable` so the host reset (`border: 0`, later in the
-     same layer) never wins over the button's own border. */
-  .clickable.btn,
-  .clickable.fab {
-    border-style: solid;
-    border-width: 1px;
-    border-color: transparent;
-    background: transparent;
-    color: var(--ui-color-tint);
-    font-family: var(--ui-font-sans);
-    font-weight: var(--ui-font-weight-semibold);
-    --ui-on-fg: var(--ui-color-tint);
-    --ui-on-fg-muted: var(--ui-color-tint);
-    --ui-on-icon: var(--ui-color-tint);
-    transition:
-      transform var(--ui-duration-fast) var(--ui-easing-standard),
-      background-color var(--ui-duration-fast) var(--ui-easing-standard),
-      border-color var(--ui-duration-fast) var(--ui-easing-standard),
-      color var(--ui-duration-fast) var(--ui-easing-standard);
-  }
-
-  /* Disabled is the face (`data-face="disabled*"`) plus the default cursor;
-     loading keeps the intent face and says it is working. */
-  .btn:disabled,
-  .fab:disabled {
-    cursor: not-allowed;
-  }
-
-  .btn[aria-busy="true"],
-  .fab[aria-busy="true"] {
-    cursor: progress;
-  }
-
-  .btn:not(:disabled):active,
-  .fab:not(:disabled):active {
-    transform: scale(0.97);
   }
 
   .btn .text,
@@ -82,189 +75,15 @@
     letter-spacing: inherit;
   }
 
-  .btn[data-size="sm"] {
-    min-height: var(--ui-control-size-sm);
-    padding: 0 var(--ui-space-md);
-    border-radius: var(--ui-radius-full);
-    font-size: var(--ui-font-size-sm);
-    line-height: var(--ui-leading-sm);
-  }
-
-  .btn[data-size="md"] {
-    min-height: var(--ui-control-size-md);
-    padding: 0 var(--ui-space-lg);
-    border-radius: var(--ui-radius-full);
-    font-size: var(--ui-font-size-sm);
-    line-height: var(--ui-leading-sm);
-  }
-
-  .btn[data-size="lg"] {
-    min-height: var(--ui-control-size-lg);
-    padding: 0 var(--ui-space-xl);
-    border-radius: var(--ui-radius-full);
-    font-size: var(--ui-font-size-base);
-    line-height: var(--ui-leading-base);
-  }
-
-  .fab {
-    height: var(--ui-control-size-lg);
-    min-height: var(--ui-control-size-lg);
-    min-width: var(--ui-control-size-lg);
-    border-radius: var(--ui-radius-full);
-    font-size: var(--ui-font-size-base);
-    line-height: var(--ui-leading-base);
-    box-shadow: var(--ui-shadow-float);
-  }
-
-  .fab[data-extended="false"] {
-    width: var(--ui-control-size-lg);
-  }
-
-  .fab[data-extended="true"] {
-    padding-left: var(--ui-space-lg);
-    padding-right: var(--ui-space-xl);
-  }
-
-  .btn[data-face="primary"],
-  .fab[data-face="primary"] {
-    background: var(--ui-color-tint-active);
-    color: var(--ui-color-on-primary);
-    --ui-on-fg: var(--ui-color-on-primary);
-    --ui-on-fg-muted: var(--ui-color-on-primary);
-    --ui-on-icon: var(--ui-color-on-primary);
-  }
-
-  .btn[data-face="primary"] .text,
-  .fab[data-face="primary"] .text {
-    color: var(--ui-color-on-primary);
-  }
-
-  .btn[data-face="danger"],
-  .fab[data-face="danger"] {
-    background: var(--ui-color-destructive-active);
-    color: var(--ui-color-on-destructive);
-    --ui-on-fg: var(--ui-color-on-destructive);
-    --ui-on-fg-muted: var(--ui-color-on-destructive);
-    --ui-on-icon: var(--ui-color-on-destructive);
-  }
-
-  .fab[data-face="neutral"] {
-    background: var(--ui-color-surface-muted);
-    color: var(--ui-color-text);
-    --ui-on-fg: var(--ui-color-text);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-icon);
-  }
-
-  /* `.btn` and `.fab` hover with the `.clickableTint` overlay over their own
-     fill; the lighter `tint-hover` fill would drop the white label below AA
-     in dark. */
-
-  .btn[data-face="primary-outline"] {
-    border-color: var(--ui-color-tint);
-    color: var(--ui-color-tint);
-  }
-
-  .btn[data-face="danger-outline"] {
-    border-color: var(--ui-color-destructive);
-    color: var(--ui-color-destructive);
-    --ui-on-fg: var(--ui-color-destructive);
-    --ui-on-icon: var(--ui-color-destructive);
-    --ui-on-fg-muted: var(--ui-color-destructive);
-  }
-
-  /* Secondary: transparent, the 3:1 `outline` (line-strong) edge, ink. */
-  .btn[data-face="neutral"],
-  .btn[data-face="neutral-outline"] {
-    border-color: var(--ui-color-outline);
-    color: var(--ui-color-text);
-    --ui-on-fg: var(--ui-color-text);
-    --ui-on-icon: var(--ui-color-icon);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="primary-ghost"] {
-    color: var(--ui-color-tint);
-  }
-
-  .btn[data-face="danger-ghost"] {
-    color: var(--ui-color-destructive);
-    --ui-on-fg: var(--ui-color-destructive);
-    --ui-on-icon: var(--ui-color-destructive);
-    --ui-on-fg-muted: var(--ui-color-destructive);
-  }
-
-  .btn[data-face="neutral-ghost"] {
-    color: var(--ui-color-text);
-    --ui-on-fg: var(--ui-color-text);
-    --ui-on-icon: var(--ui-color-icon);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-  }
-
-  /* Locked: waits on an earlier step. No edge or fill, the label in the
-     secondary ink behind its lock; it still presses (and says why). */
-  .btn[data-face="locked"] {
-    color: var(--ui-color-text-secondary);
-    --ui-on-fg: var(--ui-color-text-secondary);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="disabled"],
-  .fab[data-face="disabled"] {
-    background: var(--ui-color-disabled);
-    color: var(--ui-color-text-secondary);
-    --ui-on-fg: var(--ui-color-text-secondary);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="disabled-outline"],
-  .btn[data-face="disabled-ghost"] {
-    color: var(--ui-color-text-secondary);
-    --ui-on-fg: var(--ui-color-text-secondary);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="disabled-outline"] {
-    border-color: var(--ui-color-border);
-  }
-
-  .btn[data-face="feedback-success"],
-  .fab[data-face="feedback-success"] {
-    background: var(--ui-color-success);
-    color: var(--ui-color-on-success);
-    border-color: transparent;
-    --ui-on-fg: var(--ui-color-on-success);
-    --ui-on-fg-muted: var(--ui-color-on-success);
-    --ui-on-icon: var(--ui-color-on-success);
-  }
-
-  .btn[data-face="feedback-error"],
-  .fab[data-face="feedback-error"] {
-    background: var(--ui-color-destructive-active);
-    color: var(--ui-color-on-destructive);
-    border-color: transparent;
-    --ui-on-fg: var(--ui-color-on-destructive);
-    --ui-on-fg-muted: var(--ui-color-on-destructive);
-    --ui-on-icon: var(--ui-color-on-destructive);
-  }
-
-  /* Chips are choices: a 32px tag at the pill radius (its hit area is
-     44px, `.hitTarget`). Unchosen is transparent inside the 3:1 `outline`
-     edge with an ink label; chosen is the soft neutral, like every other "this
-     one". Doubled with `.clickable` for the same reason as `.btn`: the host
-     reset (`padding: 0`, `border: 0`, `font: inherit`, later in this layer)
-     must not win over the chip's own shape. */
   .clickable.chip {
     height: var(--ui-control-size-sm);
     min-width: var(--ui-control-size-md);
     padding-left: var(--ui-space-md);
     padding-right: var(--ui-space-md);
-    border-radius: var(--ui-radius-full);
+    border-radius: var(--ui-radius-control);
     border: 1px solid var(--ui-color-outline);
-    background: transparent;
+    background: var(--ui-finish-raised) var(--ui-color-surface);
+    box-shadow: var(--ui-elev-button);
     color: var(--ui-color-text);
     font-family: var(--ui-font-sans);
     font-size: var(--ui-font-size-sm);
@@ -287,19 +106,24 @@
   .clickable.chip[aria-pressed="true"],
   .clickable.chip[aria-checked="true"] {
     border-color: var(--ui-color-primary-strong);
-    background: var(--ui-color-tint-subtle);
+    background: var(--ui-finish-slot) var(--ui-color-tint-subtle);
     color: var(--ui-color-on-primary-soft);
     --ui-on-fg: var(--ui-color-on-primary-soft);
     --ui-on-fg-muted: var(--ui-color-on-primary-soft);
     --ui-on-icon: var(--ui-color-on-primary-soft);
   }
 
+  .clickable.chip:enabled:active,
+  .clickable.chip:is([aria-pressed="true"], [aria-checked="true"]) {
+    box-shadow: var(--ui-elev-button-pressed);
+  }
+
   .chip:disabled {
+    box-shadow: none;
     opacity: var(--ui-opacity-disabled);
     cursor: not-allowed;
   }
 
-  /* A tag: the pill radius and the `label` text style, at either size. */
   .badge {
     min-height: var(--ui-space-xl);
     padding: 0 var(--ui-space-sm);
@@ -313,37 +137,51 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
+  .badge[data-tone="solid"] {
+    box-shadow: var(--ui-elev-piece);
+  }
+
+  .badge[data-size="sm"][data-tone="solid"] {
+    border-radius: var(--ui-radius-full);
+  }
+
   .badge[data-size="sm"] {
     min-width: var(--ui-space-lg);
     min-height: var(--ui-space-lg);
     padding: 0 var(--ui-space-xs);
   }
 
-  /* Live: a status tag like any other (a wash, its ink, a dot in that ink,
-     sentence case), on the red wash. */
   .badge[data-intent="live"] {
     background: var(--ui-color-destructive-surface);
     color: var(--ui-color-destructive);
   }
 
-  /* A neutral tag sits on cards as often as on the canvas. The sunken
-     `surface-muted` well reads as a hole on a dark card, so the tag takes
-     the raised hairline tone: a step lighter than the card in dark, a step
-     darker than it in light. Its ink is full text, never the muted grey that
-     reads as a disabled chip. */
   .badge[data-intent="neutral"][data-tone="subtle"] {
     background: var(--ui-color-border);
     color: var(--ui-color-text);
   }
 
   .badge[data-intent="neutral"][data-tone="solid"] {
-    background: var(--ui-color-text);
+    background-color: var(--ui-color-text);
+    background-image: var(--ui-finish-piece);
     color: var(--ui-color-background);
   }
 
   .badge[data-intent="brand"][data-tone="solid"] {
-    background: var(--ui-color-tint-active);
+    background-color: var(--ui-color-tint-active);
+    background-image: var(--ui-finish-action-primary);
     color: var(--ui-color-on-primary);
+  }
+
+  .badge[data-intent="reward"][data-tone="subtle"] {
+    background: var(--ui-color-reward-surface);
+    color: var(--ui-color-reward);
+  }
+
+  .badge[data-intent="reward"][data-tone="solid"] {
+    background-color: var(--ui-color-reward);
+    background-image: var(--ui-finish-action-amber);
+    color: var(--ui-color-on-amber);
   }
 
   .badge[data-intent="success"][data-tone="subtle"] {
@@ -352,7 +190,8 @@
   }
 
   .badge[data-intent="success"][data-tone="solid"] {
-    background: var(--ui-color-success);
+    background-color: var(--ui-color-success);
+    background-image: var(--ui-finish-action-success);
     color: var(--ui-color-on-success);
   }
 
@@ -362,7 +201,8 @@
   }
 
   .badge[data-intent="warning"][data-tone="solid"] {
-    background: var(--ui-color-warning);
+    background-color: var(--ui-color-warning);
+    background-image: var(--ui-finish-action-amber);
     color: var(--ui-color-on-warning);
   }
 
@@ -372,7 +212,8 @@
   }
 
   .badge[data-intent="destructive"][data-tone="solid"] {
-    background: var(--ui-color-destructive-active);
+    background-color: var(--ui-color-destructive-active);
+    background-image: var(--ui-finish-action-danger);
     color: var(--ui-color-on-destructive);
   }
 
@@ -382,40 +223,50 @@
   }
 
   .badge[data-intent="info"][data-tone="solid"] {
-    background: var(--ui-color-info);
+    background-color: var(--ui-color-info);
+    background-image: var(--ui-finish-piece);
     color: var(--ui-color-on-info);
   }
 
-  /* Switch: a 48x28 track (`w-12 h-7`) with a 24px thumb (`size-6`) inset
-     2px, so it travels 20px (`translate-x-5`). Colors are the utilities on
-     the element (the soft neutral track with a `primary-strong` thumb when on,
-     a clear track with a secondary thumb when off); this adds the inset, the
-     edge hairline (`primary-strong` on, `outline` off, drawn inset so it
-     never changes the geometry) and the 200ms thumb slide. */
   .switchTrack {
     box-sizing: border-box;
-    padding: calc(var(--ui-space-hairline) * 2);
+    width: var(--ui-toggle-width);
+    height: var(--ui-toggle-height);
+    padding: calc((var(--ui-toggle-height) - var(--ui-toggle-knob)) / 2);
+    background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+    box-shadow: var(--ui-elev-inset);
+    transition: background-color var(--ui-duration-normal)
+      var(--ui-easing-standard);
   }
 
-  /* Tailwind v4 moves the thumb with `translate`, not `transform`. */
+  .switchTrack[data-on="true"] {
+    background-color: var(--ui-color-toggle-on);
+  }
+
   .switchTrack > .switchThumb {
-    transition:
-      translate var(--ui-duration-normal) var(--ui-easing-standard),
-      background-color var(--ui-duration-normal) var(--ui-easing-standard);
+    width: var(--ui-toggle-knob);
+    height: var(--ui-toggle-knob);
+    background-image: var(--ui-finish-piece);
+    box-shadow: var(--ui-elev-piece);
+    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+
+  .switchTrack[data-on="true"] > .switchThumb {
+    transform: translateX(
+      calc(var(--ui-toggle-width) - var(--ui-toggle-height))
+    );
   }
 
   @media (hover: hover) and (pointer: fine) {
     .clickable:not(:disabled):hover > .switchTrack[data-on="false"] {
-      background-color: var(--ui-color-text-secondary);
+      background-color: var(--ui-color-disabled);
     }
   }
 
-  /* Checkbox: a 20px box at the small radius, outline border; checked or
-     mixed is the soft neutral with a `primary-strong` edge and an
-     `on-primary-soft` glyph. */
   .checkboxBox {
     border: calc(var(--ui-space-hairline) * 2) solid var(--ui-color-outline);
-    background: var(--ui-color-background);
+    background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+    box-shadow: var(--ui-elev-inset);
     color: var(--ui-color-on-primary-soft);
     transition:
       background-color var(--ui-duration-fast) var(--ui-easing-standard),
@@ -424,45 +275,81 @@
 
   .checkboxBox[data-filled="true"] {
     border-color: var(--ui-color-primary-strong);
-    background: var(--ui-color-tint-subtle);
+    background: var(--ui-finish-piece) var(--ui-color-tint-subtle);
+    box-shadow: var(--ui-elev-piece);
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .clickable:not(:disabled):hover > .checkboxBox:not([data-filled="true"]) {
+    .clickable:not(:disabled):hover > .checkboxBox:not([data-filled="true"]),
+    .clickable:not(:disabled):hover > .radioMark.border-outline {
       border-color: var(--ui-color-text-secondary);
     }
   }
 
-  /* Segmented control: a clear pill track inside the `outline` edge; the
-     selected segment is the soft neutral pill, sliding in 200ms. */
+  [data-variant="pill"] > [role="tablist"] > [aria-selected="true"],
   .segmentIndicator {
-    transition:
-      left var(--ui-duration-normal) var(--ui-easing-standard),
-      width var(--ui-duration-normal) var(--ui-easing-standard);
+    background-image: var(--ui-finish-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 
-  .segment {
+  .clickable:enabled:active > .switchTrack > .switchThumb,
+  .clickable:enabled:active > .checkboxBox,
+  .clickable:enabled:active > .radioMark,
+  [data-variant="pill"] > [role="tablist"] > [role="tab"]:enabled:active {
+    box-shadow: var(--ui-elev-button-pressed);
+  }
+
+  .segmentIndicator {
+    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+
+  .segment,
+  .segment > .text {
     transition: color var(--ui-duration-fast) var(--ui-easing-standard);
   }
 
+  .statusDot {
+    position: relative;
+    background-image: var(--ui-finish-piece);
+  }
+
   .statusDot[data-status="online"] {
-    background: var(--ui-color-success);
+    background-color: var(--ui-color-success);
+    box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-success-surface);
   }
 
   .statusDot[data-status="offline"] {
-    background: var(--ui-color-destructive);
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--ui-color-destructive);
   }
 
   .statusDot[data-status="warning"] {
-    background: var(--ui-color-warning);
+    background-color: var(--ui-color-warning);
+    box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-warning-surface);
   }
 
   .statusDot[data-status="pending"] {
-    background: var(--ui-color-info);
+    background-color: var(--ui-color-info);
+  }
+
+  .statusDot[data-status="pending"]::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--ui-space-hairline) * -3);
+    border-radius: var(--ui-radius-full);
+    box-shadow: inset 0 0 0 var(--ui-ring-focus) var(--ui-color-info-surface);
+    animation: ui-breathe var(--ui-duration-breathe) var(--ui-easing-standard)
+      infinite;
   }
 
   .statusDot[data-status="unread"] {
-    background: var(--ui-color-tint-active);
+    background-color: var(--ui-color-tint-active);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .statusDot[data-status="pending"]::after {
+      animation: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -471,20 +358,18 @@
     .chip,
     .checkboxBox,
     .segment,
+    .segment > .text,
     .segmentIndicator,
     .switchTrack,
     .switchTrack > .switchThumb {
       transition: none;
     }
-
-    .btn:active,
-    .fab:active {
-      transform: none;
-    }
   }
 }
 
 [data-reduced-motion="true"] .btn:active,
+[data-reduced-motion="true"] .btn:hover,
+[data-reduced-motion="true"] .fab:hover,
 [data-reduced-motion="true"] .fab:active {
   transform: none;
 }

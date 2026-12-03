@@ -31,7 +31,6 @@ export type RoomHarnessClientSlot<
   readonly key: string;
   room: RoomClient<S, C, E, string> | null;
   transport: HarnessLoopbackRoomTransport<S, C, E> | null;
-  /** Persisted across crash/restart so offline queues survive process death. */
   clientStorage: InMemoryClientStorage;
   connectionId: string;
   identity: string;
@@ -59,7 +58,6 @@ export function clientDomainHash<
   return module.hash(stripRoomMeta(room.getSnapshot()) as S);
 }
 
-/** Fold the committed log from storage into domain state (log truth). */
 export async function foldServerDomainState<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -90,10 +88,6 @@ export async function serverDomainHash<
   return args.module.hash(state);
 }
 
-/**
- * The domain hash of the log as `viewer` receives it: what a client of that
- * actor must converge to when the module keeps some events private.
- */
 export async function viewerDomainHash<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -153,7 +147,6 @@ async function flushClientIoOnly<
   }
 }
 
-/** Flush promise-chain IO outside the scheduler heap (safe under drain gate). */
 export async function flushRoomAux<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -163,11 +156,6 @@ export async function flushRoomAux<
   await ctx.serverQueue.flush();
 }
 
-/**
- * Pump client/server IO + due scheduler work until idle (or cap).
- * Advances virtual time only while network packets are in flight — not for
- * unrelated timers (match-clock FlagFall, etc.).
- */
 export async function drainRoomHarness<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -188,7 +176,6 @@ export async function drainRoomHarness<
       if (ctx.network.netPendingCount() === 0) return;
       continue;
     }
-    // Nudge 1ms so delayed frames become due (legacy HarnessRoomNetwork behavior).
     await ctx.scheduler.runFor(1);
   }
   throw new Error(
@@ -204,10 +191,8 @@ export type ConvergeCtx<
   readonly module: RoomModule<S, C, E, string>;
   readonly storage: InMemoryRoomStorage;
   readonly topic: string;
-  /** Live server lookup — must not capture a pre-restart reference. */
   readonly getServer: () => RoomServer<S, C, E, string>;
   readonly ensureConnected: (key: string) => Promise<void>;
-  /** Clear one-shot arms + recoverAll crashed nodes before hash settle. */
   readonly prepareForIdle?: () => Promise<void>;
 };
 
@@ -244,8 +229,6 @@ export async function recoverAllRoom<
     await ctx.prepareForIdle();
   }
   ctx.network.restoreAllNetwork();
-  // Deliver frames released from hold/delay BEFORE soft-cycling connections
-  // (otherwise pending deliver callbacks see a stale/missing connectionId).
   await drainRoomHarness(ctx);
   for (const key of ctx.clients.keys()) {
     await ctx.ensureConnected(key);
@@ -253,7 +236,6 @@ export async function recoverAllRoom<
   await nudgeUntilSynced(ctx);
 }
 
-/** Pure hash / seq / queue agreement check — never heals or reconnects. */
 export async function checkRoomConverged<
   S extends RoomState,
   C extends RoomCommandPayload,

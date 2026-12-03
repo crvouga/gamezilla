@@ -1,0 +1,133 @@
+.startup-shell,
+.startup-shell *,
+.startup-shell *::before,
+.startup-shell *::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  background: var(--ui-finish-canvas) var(--ui-color-background);
+  color: var(--ui-color-text);
+  color-scheme: dark;
+}
+
+[data-startup-shell] ~ #root {
+  visibility: hidden;
+}
+
+.startup-shell {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--ui-font-system, system-ui, sans-serif);
+  font-size: var(--ui-text-body-size);
+  gap: var(--ui-space-md);
+  justify-content: center;
+  line-height: var(--ui-text-body-leading);
+  inset: 0;
+  padding: env(safe-area-inset-top) var(--ui-space-lg)
+    env(safe-area-inset-bottom);
+  position: fixed;
+}
+
+.startup-shell-logo {
+  display: grid;
+  height: 96px;
+  width: 96px;
+}
+
+.startup-shell-logo svg {
+  height: 100%;
+  width: 100%;
+}
+
+.startup-shell-name {
+  font-size: var(--ui-font-size-xl);
+  font-weight: var(--ui-font-weight-bold);
+  margin: 0;
+}
+
+.startup-shell .activity-socket {
+  background-image: var(--ui-finish-slot);
+  border-radius: var(--ui-radius-full);
+  box-shadow: var(--ui-elev-inset);
+  display: grid;
+  margin-top: var(--ui-space-md);
+  visibility: hidden;
+}
+
+.startup-shell-slow .activity-socket {
+  visibility: visible;
+}
+
+.startup-shell .activity-indicator {
+  animation: startup-shell-step 1000ms steps(8, end) infinite;
+  color: var(--ui-color-tint);
+}
+
+.startup-shell-slow,
+.startup-shell-failed {
+  text-align: center;
+}
+
+.startup-shell-mark {
+  align-items: center;
+  background: var(--ui-color-destructive-surface);
+  border-radius: var(--ui-radius-full);
+  color: var(--ui-color-destructive);
+  display: flex;
+  font-size: var(--ui-font-size-xl);
+  font-weight: var(--ui-font-weight-bold);
+  height: 48px;
+  justify-content: center;
+  width: 48px;
+}
+
+.startup-shell-guidance {
+  color: var(--ui-color-text-secondary);
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+.startup-shell-detail {
+  color: var(--ui-color-destructive);
+  max-width: min(640px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.startup-shell-reload {
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  box-shadow: var(--ui-elev-button);
+  color: var(--ui-color-on-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: var(--ui-font-weight-semibold);
+  margin: 0;
+  min-height: 44px;
+  padding: 0 var(--ui-space-lg);
+}
+
+.startup-shell-reload:active {
+  box-shadow: var(--ui-elev-button-pressed);
+}
+
+@keyframes startup-shell-step {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-shell .activity-indicator {
+    animation: none;
+  }
+}

@@ -1,97 +1,133 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { PlusIcon } from '@pkgs/ui-root-client-ts/icons';
+import { BooksArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
-import { For, type JSX, Show } from 'solid-js';
-import { ContentProgressLine } from './content-library-card';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Text } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
+import {
+  ContentDifficultyChip,
+  ContentKindChip,
+  ContentRowCaption,
+} from './content-chips';
+import type { ContentLibraryProgress } from './content-library-card';
+import { ContentLoadMore } from './content-load-more';
 import { ContentThumbnail } from './content-thumbnail';
-import type { PuzzlePacksHomeScreenViewProps } from './puzzle-packs-home-screen-view';
+import type {
+  ContentLibraryEdition,
+  PuzzlePacksHomeScreenViewProps,
+} from './puzzle-packs-home-screen-view';
 
 type View = PuzzlePacksHomeScreenViewProps;
 
-/** A draft is being made: every other row waits for it. */
 function creating(view: View): boolean {
   return view.create.status === 'creating';
 }
 
-/** How much a list holds: its loaded count, with `+` while more can load. */
-function useCount(): (count: number, more: boolean) => string {
-  const { t } = useLingui();
-  return (count, more) => {
-    if (count === 0 && !more) return t`None yet`;
-    return more ? t`${count}+` : String(count);
-  };
-}
-
-/** What to play: where the person left off, what they solved, everything published. */
-function PlayRows(props: { view: View }): JSX.Element {
-  const { t } = useLingui();
-  const count = useCount();
-  const done = (completed: boolean): number =>
-    props.view.attempts.filter((attempt) => attempt.completed === completed)
-      .length;
-  return (
-    <MenuSection title={<Trans>Play</Trans>}>
-      <MenuRow
-        title={t`Continue`}
-        caption={t`Puzzles you started`}
-        value={count(done(false), props.view.more.attempts)}
-        disabled={creating(props.view)}
-        onClick={() => props.view.onOpen({ screen: 'continue' })}
-        dataSet={{ testid: 'content-library-tab-continue' }}
-      />
-      <Show when={done(true) > 0 || props.view.more.attempts}>
-        <MenuRow
-          title={t`Solved`}
-          caption={t`Puzzles you finished`}
-          value={count(done(true), props.view.more.attempts)}
-          disabled={creating(props.view)}
-          onClick={() => props.view.onOpen({ screen: 'solved' })}
-          dataSet={{ testid: 'content-library-tab-solved' }}
-        />
-      </Show>
-      <MenuRow
-        title={t`Browse`}
-        caption={t`Published puzzles and packs`}
-        value={count(props.view.published.length, props.view.more.published)}
-        disabled={creating(props.view)}
-        onClick={() => props.view.onOpen({ screen: 'browse' })}
-        dataSet={{ testid: 'content-library-tab-browse' }}
-      />
-    </MenuSection>
+function packValue(
+  progress: ContentLibraryProgress | undefined
+): JSX.Element | undefined {
+  return progress === undefined || progress.total === 0 ? undefined : (
+    <Text variant="inherit" testId="content-pack-solved">
+      {progress.completed}/{progress.total}
+      <VisuallyHidden>
+        {' '}
+        <Trans>solved</Trans>
+      </VisuallyHidden>
+    </Text>
   );
 }
 
-/** Packs the game ships: available to everyone, with or without a connection. */
+function EditionDetails(props: {
+  edition: ContentLibraryEdition;
+  showKind?: boolean;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.showKind === true || props.edition.difficulty !== ''}
+      fallback={
+        <Show when={props.edition.description}>
+          <Text variant="inherit">{props.edition.description}</Text>
+        </Show>
+      }
+    >
+      <ContentRowCaption description={props.edition.description}>
+        <Show when={props.showKind}>
+          <ContentKindChip kind={props.edition.kind} />
+        </Show>
+        <Show when={props.edition.difficulty}>
+          {(difficulty) => <ContentDifficultyChip difficulty={difficulty()} />}
+        </Show>
+      </ContentRowCaption>
+    </Show>
+  );
+}
+
+function EditionRow(props: {
+  view: View;
+  edition: ContentLibraryEdition;
+  testid: string;
+  showKind?: boolean;
+  plain?: boolean;
+}): JSX.Element {
+  return (
+    <MenuRow
+      leading={
+        <Show when={props.plain !== true}>
+          <ContentThumbnail
+            kind={props.edition.kind}
+            size="md"
+            preview={props.edition.preview}
+            renderPreview={props.view.renderPreview}
+          />
+        </Show>
+      }
+      title={props.edition.title}
+      caption={
+        <Show when={props.plain !== true}>
+          <EditionDetails
+            edition={props.edition}
+            showKind={props.showKind === true}
+          />
+        </Show>
+      }
+      value={packValue(props.edition.progress)}
+      hideChevron={props.plain === true}
+      disabled={
+        props.view.starting !== undefined &&
+        props.view.starting === props.edition.id
+      }
+      onClick={() =>
+        props.edition.kind === 'pack'
+          ? props.view.onOpenEdition(props.edition.id)
+          : props.view.onPlay(props.edition.id)
+      }
+      dataSet={{ testid: props.testid }}
+    />
+  );
+}
+
 function StarterPacks(props: { view: View }): JSX.Element {
   return (
     <Show when={props.view.bundledPacks.length > 0}>
-      <MenuSection title={<Trans>Starter packs</Trans>}>
+      <MenuSection
+        title={<Trans>Packs</Trans>}
+        dataSet={{ testid: 'content-starter-packs' }}
+      >
         <For each={props.view.bundledPacks}>
           {(pack) => (
-            <MenuRow
-              leading={
-                <ContentThumbnail
-                  kind={pack.kind}
-                  size="md"
-                  preview={pack.preview}
-                  renderPreview={props.view.renderPreview}
-                />
-              }
-              title={pack.title}
-              caption={pack.description || undefined}
-              value={
-                pack.progress === undefined ||
-                pack.progress.total === 0 ? undefined : (
-                  <ContentProgressLine progress={pack.progress} />
-                )
-              }
-              disabled={creating(props.view)}
-              onClick={() => props.view.onOpenEdition(pack.id)}
-              dataSet={{ testid: `content-bundled-${pack.document_id}` }}
+            <EditionRow
+              view={props.view}
+              edition={pack}
+              testid={`content-bundled-${pack.document_id}`}
+              plain
             />
           )}
         </For>
@@ -100,7 +136,73 @@ function StarterPacks(props: { view: View }): JSX.Element {
   );
 }
 
-/** One "create a draft" row: a spinner while it is the one being made. */
+function PublishedPacks(props: { view: View }): JSX.Element {
+  const { t } = useLingui();
+  const ids = () => props.view.published.map((entry) => entry.id);
+  const nothingToShow = () =>
+    props.view.bundledPacks.length === 0 &&
+    props.view.published.length === 0 &&
+    !props.view.more.published &&
+    !props.view.syncing;
+  return (
+    <StackVertical gap="md" dataSet={{ testid: 'content-library-browse' }}>
+      <Show when={props.view.published.length > 0}>
+        <MenuSection title={<Trans>From other players</Trans>}>
+          <For each={ids()}>
+            {(id) => {
+              const entry = () =>
+                props.view.published.find((revision) => revision.id === id);
+              return (
+                <Show when={entry()}>
+                  {(edition) => (
+                    <EditionRow
+                      view={props.view}
+                      edition={edition()}
+                      testid={`content-published-${id}`}
+                      showKind
+                    />
+                  )}
+                </Show>
+              );
+            }}
+          </For>
+        </MenuSection>
+      </Show>
+      <Show when={nothingToShow()}>
+        <EmptyState
+          icon={BooksArt}
+          variant="compact"
+          title={t`No published puzzles yet`}
+          body={t`Puzzles and packs other people publish appear here.`}
+        />
+      </Show>
+      <ContentLoadMore
+        testId="content-more-published"
+        page={{
+          hasMore: () => props.view.more.published,
+          more: () => props.view.onMorePublished(),
+        }}
+        loadedCount={props.view.published.length}
+        syncing={props.view.syncing}
+        label={t`Loading more puzzles and packs`}
+      />
+    </StackVertical>
+  );
+}
+
+/**
+ * Play: the named packs, the game's own first, then what other people
+ * published. A pack opens its grid; a puzzle on its own opens its board.
+ */
+export function ContentPlayPacksView(props: { view: View }): JSX.Element {
+  return (
+    <StackVertical gap="lg" dataSet={{ testid: 'content-play-packs' }}>
+      <StarterPacks view={props.view} />
+      <PublishedPacks view={props.view} />
+    </StackVertical>
+  );
+}
+
 function CreateRow(props: { view: View; kind: ContentKind }): JSX.Element {
   const { t } = useLingui();
   const mine = () =>
@@ -116,7 +218,7 @@ function CreateRow(props: { view: View; kind: ContentKind }): JSX.Element {
       }
       hideChevron
       trailing={
-        <Show when={mine()} fallback={<PlusIcon size={20} color="icon" />}>
+        <Show when={mine()} fallback={<PlusIcon size="md" />}>
           <Spinner size="sm" label={t`Creating…`} />
         </Show>
       }
@@ -132,49 +234,34 @@ function CreateRow(props: { view: View; kind: ContentKind }): JSX.Element {
   );
 }
 
-/** The draft just made, waiting to be opened. */
-function CreatedRow(props: { view: View }): JSX.Element {
-  const { t } = useLingui();
-  const created = () =>
-    props.view.create.status === 'created' ? props.view.create : undefined;
+/** Making something new: a puzzle (when the game has an editor) or a pack. */
+export function ContentCreateRows(props: { view: View }): JSX.Element {
   return (
-    <Show when={created()}>
-      {(draft) => (
-        <MenuRow
-          title={t`Open created draft`}
-          value={
-            draft().kind === 'pack' ? t`Untitled pack` : t`Untitled puzzle`
-          }
-          onClick={() => props.view.onOpenDraft(draft().documentId)}
-          dataSet={{ testid: 'content-open-created-draft' }}
-        />
-      )}
+    <Show
+      when={props.view.createDenial}
+      fallback={
+        <MenuSection
+          title={<Trans>New</Trans>}
+          footer={<Trans>Drafts stay private until you publish them.</Trans>}
+        >
+          <Show when={props.view.canCreatePuzzle}>
+            <CreateRow view={props.view} kind="puzzle" />
+          </Show>
+          <CreateRow view={props.view} kind="pack" />
+        </MenuSection>
+      }
+    >
+      {(denial) => <DenialSurfaceView denial={denial()} variant="compact" />}
     </Show>
   );
 }
 
-/** What the person builds: their drafts, their playtests, and making more. */
-function MakeRows(props: { view: View }): JSX.Element {
+/** The practice runs of the person's drafts, when there are any. */
+export function ContentPlaytestsRow(props: { view: View }): JSX.Element {
   const { t } = useLingui();
-  const count = useCount();
   return (
-    <MenuSection
-      title={<Trans>Make your own</Trans>}
-      footer={<Trans>Drafts stay private until you publish them.</Trans>}
-    >
-      <MenuRow
-        title={t`My creations`}
-        caption={t`Your drafts and publications`}
-        value={
-          props.view.personalDenial === undefined
-            ? count(props.view.drafts.length, props.view.more.owned)
-            : undefined
-        }
-        disabled={creating(props.view)}
-        onClick={() => props.view.onOpen({ screen: 'mine' })}
-        dataSet={{ testid: 'content-library-tab-mine' }}
-      />
-      <Show when={props.view.playtests.length > 0}>
+    <Show when={props.view.playtests.length > 0}>
+      <MenuSection>
         <MenuRow
           title={t`Playtests`}
           caption={t`Practice runs of your drafts`}
@@ -183,33 +270,7 @@ function MakeRows(props: { view: View }): JSX.Element {
           onClick={() => props.view.onOpen({ screen: 'playtests' })}
           dataSet={{ testid: 'content-library-tab-playtests' }}
         />
-      </Show>
-      <Show when={props.view.createDenial === undefined}>
-        <Show when={props.view.canCreatePuzzle}>
-          <CreateRow view={props.view} kind="puzzle" />
-        </Show>
-        <CreateRow view={props.view} kind="pack" />
-        <CreatedRow view={props.view} />
-      </Show>
-    </MenuSection>
-  );
-}
-
-/**
- * The library's hub: rows that lead onward, each with how much it holds
- * (Continue, Solved, Browse), the shipped starter packs, then what the
- * person makes: their creations, their playtests, and a row each to create
- * a puzzle or a pack (or why they may not).
- */
-export function ContentLibraryHubView(props: { view: View }): JSX.Element {
-  return (
-    <>
-      <PlayRows view={props.view} />
-      <StarterPacks view={props.view} />
-      <MakeRows view={props.view} />
-      <Show when={props.view.createDenial}>
-        {(denial) => <DenialSurfaceView denial={denial()} variant="compact" />}
-      </Show>
-    </>
+      </MenuSection>
+    </Show>
   );
 }

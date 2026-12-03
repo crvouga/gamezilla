@@ -1,8 +1,3 @@
-/**
- * Block versus inline boxes: a block's text is its own word run, so names and
- * visible labels put a space around it (AccName 1.2 § 4.3.2 step 2F).
- */
-
 import { tagOf } from './roles';
 
 const BLOCK_TAGS = new Set([
@@ -40,7 +35,6 @@ const BLOCK_TAGS = new Set([
   'ul',
 ]);
 
-/** Laid out as a block: its computed `display`, else its tag's default. */
 export function isBlock(element: Element): boolean {
   const view = element.ownerDocument.defaultView;
   const display = view?.getComputedStyle(element).display ?? '';

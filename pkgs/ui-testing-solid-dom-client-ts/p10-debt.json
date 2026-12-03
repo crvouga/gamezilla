@@ -1,0 +1,27 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/ui-testing-solid-dom-client-ts/src/dom-tree-layout.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/ui-testing-solid-dom-client-ts/src/dom-tree-layout.ts": 7,
+    "pkgs/ui-testing-solid-dom-client-ts/src/dom-visibility.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/ui-testing-solid-dom-client-ts/src/dom-query.ts": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/src/dom-visibility.ts": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/src/dom-wait.ts": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/src/renderer-solid-dom.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/ui-testing-solid-dom-client-ts/src/renderer-solid-dom.ts": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/tests/demo-app.tsx": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/tests/multi-app-session.test.tsx": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/tests/solid-dom-driver.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-testing-solid-dom-client-ts/src/solid-dom-driver-node.ts": 2,
+    "pkgs/ui-testing-solid-dom-client-ts/src/solid-dom-driver.ts": 1,
+    "pkgs/ui-testing-solid-dom-client-ts/tests/dom-tree-layout.test.ts": 2,
+    "pkgs/ui-testing-solid-dom-client-ts/tests/solid-dom-driver.test.tsx": 4
+  }
+}

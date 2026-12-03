@@ -1,33 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI gate entry (`verify:models` in each package with models): runs the pinned checkers and writes evidence.
-/**
- * A package's models verification requires every public safety and temporal
- * property. Apalache explores every transition within the declared bound,
- * or proves a declared inductive candidate initially, under every step, and
- * as implying every safety property. Models declaring temporal properties
- * use TLC to verify safety and progress across their complete finite graph.
- *
- * Run from the package (`verify:models`, `MODELS_RUNNER` in `spec-packages.ts`). The verdict
- * depends on the model's text alone, never on the product, so the task hashes
- * only the package's `specs/<domain>/*.qnt` and `tests/quint/**` (its
- * `turbo.json`) and runs apart from the spec suite, where each verification's JVM
- * would compete with the product traces: a change re-verifies only the models
- * of the packages it touches. The bound is the model binding's `verifySteps`
- * (read from the binding's text; `@pkgs/quint` documents it), default
- * {@link DEFAULT_VERIFY_STEPS}. At most {@link CONCURRENCY} verifications run at
- * once.
- *
- * `--part k/n` verifies the k-th (0-based) of n shares of the package's models,
- * by their position in path order, so a package whose proofs outlast one
- * runner spreads them over several (`verify:models:<k>`, `modelParts`). The
- * parts write one report between them, and every model is in exactly one.
- *
- * The model's shape is recorded as its `shape` obligation first. A model
- * that fails that verification is not sent to a checker. A passing shape and the
- * checker verdict are the model's `shape` and `verify` obligations in the
- * package's `.cache/harness-report/models/evidence/` for `bun run conformance`.
- * Each declared temporal property also requires its own evidence obligation.
- */
+// @io-wall-ok filesystem process environment locale
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -55,15 +27,10 @@ import { withSolverSlot } from './solver-slots';
 import type { SpecPackage } from './spec-packages';
 import { REPO_ROOT, specPackages } from './spec-packages';
 
-/**
- * Bound independent JVM/SMT processes separately from Turbo's task slots.
- * Every model keeps its declared proof strategy and timeout.
- */
 const CONCURRENCY = Math.max(
   1,
   Math.min(4, Number(process.env['MODEL_VERIFY_CONCURRENCY'] ?? '4') || 4)
 );
-/** Package-relative; the `verify:models` task's output. */
 const REPORT_DIR = '.cache/harness-report/models';
 const VERIFY_STEPS = /\bverifySteps:\s*(\d+)/;
 const MODEL_BINDING = /\bmodel:\s*['"]([a-z0-9-]+)['"]/;
@@ -78,7 +45,6 @@ const SHORT_CIRCUIT = /\bshortCircuit:\s*true\b/;
 const VERIFY_TIMEOUT_MS = /\bverifyTimeoutMs:\s*([\d_]+)/;
 
 export type ModelVerify = {
-  /** Repo-relative model path (`specs/friends/friendship.qnt`). */
   readonly specUri: string;
   readonly steps: number;
   readonly inductiveInvariant: string | null;
@@ -89,17 +55,14 @@ export type ModelVerify = {
   readonly boundedInvariantGroupSize?: number;
   readonly inferPolymorphicTypes?: false;
   readonly shortCircuit?: true;
-  /** A timeout is a failed obligation; improve the abstraction or proof strategy. */
   readonly timeoutMs: number;
 };
 
-/** The bound a binding's text declares, or the default. */
 export function verifyStepsOf(bindingText: string | null): number {
   const match = bindingText === null ? null : VERIFY_STEPS.exec(bindingText);
   return match?.[1] === undefined ? DEFAULT_VERIFY_STEPS : Number(match[1]);
 }
 
-/** The deadline a binding's text declares, or the default. */
 export function verifyTimeoutOf(bindingText: string | null): number {
   const match =
     bindingText === null ? null : VERIFY_TIMEOUT_MS.exec(bindingText);
@@ -128,7 +91,6 @@ function bindingTexts(dir: string): ReadonlyMap<string, string> {
   return out;
 }
 
-/** The package's models, each with its bound. */
 export function modelVerifications(
   pkg: Pick<SpecPackage, 'dir' | 'models'>
 ): readonly ModelVerify[] {
@@ -189,7 +151,6 @@ export function modelVerificationsFromBindings(
 
 export type ModelPart = { readonly index: number; readonly count: number };
 
-/** `--part k/n`, or `null` when the flag is absent. */
 export function modelPartOf(argv: readonly string[]): ModelPart | null {
   const at = argv.indexOf('--part');
   if (at < 0) return null;
@@ -203,10 +164,6 @@ export function modelPartOf(argv: readonly string[]): ModelPart | null {
   return { index, count };
 }
 
-/**
- * `--phase k/n` or `--phase a,b-c/n`, or `null` for every proof phase.
- * The count is the model's phase count, so a new case cannot be skipped.
- */
 export function modelPhaseOf(argv: readonly string[]): PhaseArg | null {
   const at = argv.indexOf('--phase');
   if (at < 0) return null;
@@ -218,7 +175,6 @@ export function modelPhaseOf(argv: readonly string[]): PhaseArg | null {
   return parsed;
 }
 
-/** The verifications of one part: every `count`-th from `index`, in path order. */
 export function modelPartVerifications(
   verifications: readonly ModelVerify[],
   part: ModelPart | null
@@ -236,11 +192,9 @@ type Verdict = {
   readonly detail: string;
 };
 
-/** Where one package's run writes, and the name its evidence carries. */
 type Run = {
   readonly reportDir: string;
   readonly packageName: string;
-  /** Set when this task proves a share of the phases and must not erase the others. */
   readonly phase: PhaseArg | null;
 };
 

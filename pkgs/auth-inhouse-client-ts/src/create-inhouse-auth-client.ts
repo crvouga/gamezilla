@@ -11,7 +11,7 @@ import type {
 import { AUTH_SESSION_INITIAL } from '@pkgs/auth-root-shared-ts/auth-session-state';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import type { SessionBody } from './auth-client-http';
-import { apiUrl, postJson, toVerified } from './auth-client-http';
+import { apiUrl, toVerified } from './auth-client-http';
 import { createLinkingOps } from './auth-client-linking';
 import type { AuthClientAdapterConfig, SignInCtx } from './auth-client-oauth';
 import { codeOrThrow, exchangeCode, signInOauth } from './auth-client-oauth';
@@ -22,8 +22,11 @@ import {
   retireReplacedSession,
   signInWithEmailLink,
 } from './email-link-auth-client';
+import {
+  createSignOutRevocations,
+  SIGN_OUT_UNCONFIRMED_ERROR,
+} from './sign-out-revocations';
 
-/** Verify the stored bearer against `/auth/session`; null when absent / dead. */
 async function loadSessionState(args: {
   readonly fetch: HttpFetch;
   readonly baseURL: string;
@@ -64,15 +67,11 @@ async function loadSessionState(args: {
   }
 }
 
-/**
- * Framework-free session store. `refresh()` calls overlap-safe: the newest
- * request wins, stale responses are dropped, so a sign-out that lands while a
- * verify is in flight never resurrects the old session.
- */
 function createAuthSessionStore(args: {
   readonly fetch: HttpFetch;
   readonly baseURL: string;
   readonly bearerStore: BearerTokenStore;
+  readonly beforeRefresh: () => void;
 }): AuthSessionStore & { fail(error: Error): void } {
   const listeners = new Set<() => void>();
   let state: AuthSessionState = AUTH_SESSION_INITIAL;
@@ -94,24 +93,17 @@ function createAuthSessionStore(args: {
       };
     },
     async refresh() {
+      args.beforeRefresh();
       generation += 1;
       const mine = generation;
       const next = await loadSessionState(args);
       if (mine !== generation) return;
-      // Not being able to ask is not an answer: a network error keeps the
-      // session we had (and wakes nobody), or going offline would sign the
-      // device out.
       if (next.error !== null && state.session !== null) return;
       publish(next);
     },
   };
 }
 
-/**
- * Drop a dead IdP bearer after `/auth/session` rejects it. Sync
- * {@link AuthClientPort.getFreshToken} reads this store — leaving a 401'd token
- * poisons `/api/query` and blocks `client_config` hydrate (sign-in methods).
- */
 export async function clearBearerOnUnauthorizedSession(
   bearerStore: BearerTokenStore,
   status: number
@@ -121,42 +113,48 @@ export async function clearBearerOnUnauthorizedSession(
   }
 }
 
-/**
- * Isomorphic AuthClientPort. Hosts inject fetch, storage, timers, and
- * openAuthSession — no platform SDK imports in this package.
- */
 export function createInhouseAuthClient(
   config: AuthClientAdapterConfig
 ): AuthClientPort {
   const { bearerStore, callbackUrl } = config;
+  const revocations = createSignOutRevocations({
+    fetch: config.fetch,
+    baseURL: config.baseURL,
+    timers: config.timers,
+    bearerStore,
+  });
   const session = createAuthSessionStore({
     fetch: config.fetch,
     baseURL: config.baseURL,
     bearerStore,
+    beforeRefresh: () => {
+      void revocations.flush();
+    },
   });
+  void revocations.flush();
   const ctx: SignInCtx = { config, bearerStore, callbackUrl, session };
   const linkingOps = createLinkingOps(ctx, config.clock);
 
   const signOut = async (): Promise<void> => {
     bearerStore.setSuppressCapture(true);
     const token = await bearerStore.read();
+    if (token !== null) await bearerStore.holdRevocation(token);
     bearerStore.clearSync();
     await session.refresh();
     try {
-      if (token !== null) {
-        await postJson(
-          config.fetch,
-          apiUrl(config.baseURL, '/auth/sign-out'),
-          {},
-          token
-        );
-      }
+      await revocations.flush();
     } finally {
       await bearerStore.clear();
       await session.refresh();
       config.timers.setTimeout(() => {
         bearerStore.setSuppressCapture(false);
       }, 500);
+    }
+    if (
+      token !== null &&
+      (await bearerStore.pendingRevocations()).includes(token)
+    ) {
+      throw new Error(SIGN_OUT_UNCONFIRMED_ERROR);
     }
   };
 
@@ -180,8 +178,6 @@ export function createInhouseAuthClient(
     createSeparateAccount: async (pendingLinkToken) =>
       linkingOps.createSeparateAccount(pendingLinkToken),
     async getFreshToken(options?: GetFreshTokenOptions) {
-      // After a 401 the caller asks for a fresh token: re-check the session,
-      // which drops a bearer the server no longer honours.
       if (options?.skipCache === true) await session.refresh();
       return bearerStore.read();
     },
@@ -189,7 +185,6 @@ export function createInhouseAuthClient(
       if (typeof globalThis.location === 'undefined') return;
       const href = globalThis.location.href;
       try {
-        // An emailed link opens this route carrying its token, not a code.
         if (emailLinkTokenIn(href) !== null) {
           await signInWithEmailLink(ctx, href);
           return;
@@ -197,8 +192,6 @@ export function createInhouseAuthClient(
         const code = codeOrThrow(readCallbackOutcome(href));
         const previous = await bearerStore.read();
         await exchangeCode(ctx, code);
-        // Linking preserves the bearer across navigation; retire the session
-        // the callback replaced, just as the in-process linking flow does.
         await retireReplacedSession(ctx, previous);
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));

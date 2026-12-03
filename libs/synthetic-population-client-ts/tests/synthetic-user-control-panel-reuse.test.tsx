@@ -1,12 +1,6 @@
-/** @jsxImportSource solid-js */
-/**
- * One control panel route shows every Synthetic User in turn: the screen
- * stays mounted while the person moves from one to the next, so nothing a
- * command left on screen for one Synthetic User may follow onto another.
- */
 import { afterEach, expect, test } from 'bun:test';
-import type { SyntheticUserDetail } from '@libs/synthetic-population-client-ts/synthetic-population-api';
 import { SyntheticUserScreenView } from '@libs/synthetic-population-client-ts/synthetic-user-screen-view';
+import type { SyntheticUserDetail } from '@libs/synthetic-population-shared-ts/population-views';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -14,8 +8,8 @@ import type { AppRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -26,7 +20,6 @@ const router: AppRouter = {
   canGoBack: () => false,
 };
 
-/** A Synthetic User as the control panel reads it. */
 function syntheticUser(id: string, username: string): SyntheticUserDetail {
   const user: SyntheticUserDetail = {
     id,
@@ -56,13 +49,11 @@ const MAPLE = syntheticUser('7d3f0a10-0000-4000-8000-000000000002', 'Maple');
 
 function mountControlPanel() {
   const harness = createHarnessClock();
+  const command = Promise.withResolvers<void>();
   const [record, setRecord] = createSignal<SyntheticUserDetail>(CEDAR);
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SurfaceStackProvider>
           <StaticAppRouterProvider router={router}>
             <SyntheticUserScreenView
@@ -73,7 +64,7 @@ function mountControlPanel() {
               canControl
               canReplay={false}
               onRefresh={() => undefined}
-              onCommand={async () => undefined}
+              onCommand={() => command.promise}
               onOpen={() => undefined}
             />
           </StaticAppRouterProvider>
@@ -81,10 +72,21 @@ function mountControlPanel() {
       </ThemeProvider>
     </ClockProvider>
   ));
-  return { open: setRecord };
+  return {
+    open: (user: SyntheticUserDetail) => {
+      setRecord(user);
+      flush();
+    },
+    finishCommand: async () => {
+      command.resolve();
+      await command.promise;
+      flush();
+    },
+  };
 }
 
 // regression: synthetic-user-restart-outcome-follows-to-next
+// regression: synthetic-user-control-wall-polling
 test.each(['pause', 'resume', 'restart'] as const)(
   "a %s's outcome stays with the Synthetic User it was for",
   async (command) => {
@@ -93,19 +95,16 @@ test.each(['pause', 'resume', 'restart'] as const)(
     fireEvent.click(
       screen.getByTestId(`synthetic-population-${command}-confirm`)
     );
-    await waitFor(() =>
-      expect(
-        screen.queryByTestId(`synthetic-population-${command}-done`)
-      ).not.toBeNull()
-    );
+    await panel.finishCommand();
+    expect(
+      screen.queryByTestId(`synthetic-population-${command}-done`)
+    ).not.toBeNull();
 
     panel.open(MAPLE);
 
-    await waitFor(() =>
-      expect(
-        screen.queryByTestId(`synthetic-population-${command}-done`)
-      ).toBeNull()
-    );
+    expect(
+      screen.queryByTestId(`synthetic-population-${command}-done`)
+    ).toBeNull();
     expect(
       screen.queryByTestId(`synthetic-population-${command}-confirm`)
     ).toBeNull();

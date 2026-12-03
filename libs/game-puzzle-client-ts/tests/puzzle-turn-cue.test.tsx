@@ -1,27 +1,22 @@
-/** @jsxImportSource solid-js */
-/** The solver's turn and the line played so far, said where the eye lands. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { PuzzleMoveHistory } from '@libs/game-puzzle-client-ts/puzzle-move-history';
 import { PuzzleStatusHeader } from '@libs/game-puzzle-client-ts/puzzle-status-header';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 afterEach(cleanup);
 
 function mount(ui: () => JSX.Element): void {
   renderWithI18n(() => (
-    <ThemeProvider colorScheme="dark" fixedLayout={{ width: 390, height: 844 }}>
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       {ui()}
     </ThemeProvider>
   ));
 }
 
-// regression: puzzle-board-no-your-move-cue — the solver's turn was a plain
-// line of text, with none of the accent the game screens give the seat to
-// move, so nothing near the board said it was their move.
+// regression: puzzle-board-no-your-move-cue
 test("the solver's turn is the accent pill the game screens use, in the board's words", () => {
   mount(() => <PuzzleStatusHeader kind="started" solverSide="White" />);
   const pill = screen.getByTestId('chess-puzzle-your-move');
@@ -33,10 +28,7 @@ test("the solver's turn is the accent pill the game screens use, in the board's 
   );
 });
 
-// regression: puzzle-correct-move-neutral-pill — after a right move the
-// coach said "Yes!" but the pill kept the neutral accent "White to move",
-// so a success read like any other turn. The pill now takes the success
-// colour and says so.
+// regression: puzzle-correct-move-neutral-pill
 test('after a right move the turn pill says so in the success colour', () => {
   mount(() => <PuzzleStatusHeader kind="started" solverSide="White" correct />);
   const pill = screen.getByTestId('chess-puzzle-your-move');
@@ -55,8 +47,7 @@ test('any other status keeps its plain words', () => {
   );
 });
 
-// regression: puzzle-move-chip-unlabelled — "4… g6" sat between arrows with
-// nothing saying it was a move of the line.
+// regression: puzzle-move-chip-unlabelled
 test('the move list is named', () => {
   mount(() => (
     <PuzzleMoveHistory

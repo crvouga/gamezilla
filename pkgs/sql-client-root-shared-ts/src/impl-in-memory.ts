@@ -1,7 +1,6 @@
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import type { RunResult, SqlClient } from './interface';
 
-/** Minimal SqlClient stub for authorize-only / parse-path unit tests. */
 export function createInMemorySqlClient(): SqlClient {
   const client: SqlClient = {
     connect: async () => {},

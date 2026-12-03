@@ -1,0 +1,4 @@
+{
+  "summary": "Setup restored bun's download cache with `actions/cache`, whose post step saves it on every ref. When a pull request's bun.lock had no exact cache on main, its run uploaded a ~530 MB copy only that pull request could use, holding the required check open 6–10 s longer and pushing Verify PR runs toward the 120 s ceiling (46201096561, 46201024391). Setup now restores with `actions/cache/restore` and saves only on main.",
+  "regressionTest": "libs/tools-harness-ts/scripts/workflow-cache.test.ts"
+}

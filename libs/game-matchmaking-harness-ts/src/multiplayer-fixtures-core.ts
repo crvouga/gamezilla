@@ -14,10 +14,6 @@ import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 
-/**
- * A fixture's write as the server makes it, in one transaction: its board
- * reaches the match room and its people's devices as a real command's does.
- */
 export async function multiplayerFixture(
   s: ProductHarness,
   actor: string,
@@ -28,7 +24,6 @@ export async function multiplayerFixture(
   await multiplayerTransaction(s, owner, run);
 }
 
-/** Both people of every game written, as the production topic map wakes them. */
 function gamePlayers(
   images: Readonly<Record<string, readonly Record<string, unknown>[]>>
 ): string[] {
@@ -39,16 +34,11 @@ function gamePlayers(
   );
 }
 
-/**
- * What a game write sets off at once in production, where the request that
- * wrote it drains them: the room's board and a daily game's notices.
- */
 const DELIVERED_AT_ONCE = [
   MultiplayerGameChanged.type,
   MultiplayerNoticesDue.type,
 ] as const;
 
-/** A server event's trusted subject; independent of a device session. */
 export async function multiplayerTransaction(
   s: ProductHarness,
   owner: string | PlayerIdentity,

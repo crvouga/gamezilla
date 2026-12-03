@@ -1,24 +1,13 @@
-/**
- * The stateful-resource plan gate (`policy/stateful.rego`), evaluated by
- * conftest against `tofu show -json <plan>`. The runner is injected so the
- * wrapper script and tests share one evaluation path.
- */
-
 export type PlanJson = {
   readonly resource_changes?: readonly {
     readonly address: string;
     readonly mode: 'managed' | 'data';
     readonly type: string;
     readonly change: { readonly actions: readonly string[] };
-    /** Why a resource is replaced, e.g. `replace_because_tainted`. */
     readonly action_reason?: string;
   }[];
   readonly variables?: Record<string, { readonly value: unknown }>;
-  /**
-   * Set only on a deliberate teardown (`bun run infra:destroy`): the torn
-   * down environment's env-file protection. Not part of `tofu show` output.
-   */
-  readonly teardown?: { readonly protection: 'production' | 'standard' };
+  readonly restore_drill?: true;
 };
 
 export type ConftestRunner = (input: {

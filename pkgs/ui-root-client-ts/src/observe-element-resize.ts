@@ -7,7 +7,6 @@ type FrameScheduler = Pick<
   'requestAnimationFrame' | 'cancelAnimationFrame'
 >;
 
-/** Batch every changed target outside ResizeObserver's layout delivery pass. */
 export function createFrameResizeObserver(
   view: FrameScheduler,
   apply: (entries: readonly ResizeObserverEntry[]) => void
@@ -40,7 +39,6 @@ export function createFrameResizeObserver(
   };
 }
 
-/** Reactive consumers may change the measured element's descendants. */
 export function observeElementResize(
   element: Element,
   apply: (entry?: ResizeObserverEntry) => void

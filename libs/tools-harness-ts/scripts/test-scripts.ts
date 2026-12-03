@@ -1,37 +1,4 @@
-/**
- * The rules a package's test scripts obey, run by lint-package.ts.
- *
- * `bun verify` runs a package's `test`, `test:contract`,
- * `test:contract:render` and `test:spec` scripts (the last as its
- * `test:spec:<k>` parts, which spec-packages.ts holds to exactly `test:spec`
- * split; release's `verify:api` runs `test:integration`). A green verification is only
- * worth something if those scripts ran every test the package owns, every
- * time, the same way:
- *
- * - `--pass-with-no-tests` turns a broken path filter into a silent pass. A
- *   package with no tests has no `test` script instead.
- * - `--rerun-each` / `--retry` hide flakes behind a second chance. A flaky test
- *   is a bug to fix, not to retry.
- * - A test file no gate script reaches never runs. It reads like coverage and
- *   proves nothing.
- * - `test:posix` is the one declared exception: tests of behavior only a POSIX
- *   host (Linux, macOS) has, such as process groups or a broker with no Windows
- *   build. CI runs only checks every runner OS can run, so no gate runs it;
- *   it is run by hand. Its files are disabled, not orphaned.
- * - The harness spec runner also runs the specs (features and Quint models) of
- *   the domains the package lists in `specDomains`, so a `test:spec` with no
- *   `tests/harness/` file is fine when it runs specs; `spec:verify` proves those
- *   domains exist.
- *
- * Pure over the manifest's scripts and the package's tracked files, so it
- * runs inside the package's cached `lint`.
- */
-
-/**
- * Scripts the gate runs. `test:contract:render` is the browser half of a
- * package's contract, its own task so model proofs do not rerun the browser.
- * `test:integration` is release's live API probe.
- */
+// @io-wall-ok filesystem
 export const GATE_TEST_SCRIPTS = [
   'test',
   'test:contract',
@@ -40,15 +7,11 @@ export const GATE_TEST_SCRIPTS = [
   'test:integration',
 ] as const;
 
-/**
- * Tests that only run on a POSIX host. Disabled: no gate runs them, because
- * every CI job must run on Linux, macOS and Windows alike.
- */
 export const POSIX_TEST_SCRIPT = 'test:posix';
 
-/** The one harness runner every package's `test:spec` uses. */
 const SPEC_RUNNER = 'libs/harness-ts/scripts/test-spec.ts';
 const HARNESS_DIR = 'tests/harness/';
+const HARNESS_PRELOAD = '@libs/harness-ts/preload';
 
 const BANNED_FLAGS: readonly { readonly flag: string; readonly why: string }[] =
   [
@@ -68,10 +31,6 @@ const BANNED_FLAGS: readonly { readonly flag: string; readonly why: string }[] =
 
 const TEST_FILE = /\.(test|spec)\.(ts|tsx)$/;
 
-/**
- * Native test runners (`docs/POLYGLOT.md`): each runs every native test file
- * in its package's `tests/`, and fails itself when none ran.
- */
 const NATIVE_RUNNERS = [
   'libs/tools-harness-ts/scripts/swift-task.ts test',
   'libs/tools-harness-ts/scripts/xcode-task.ts test',
@@ -83,7 +42,6 @@ type ParsedBunTest = {
   readonly ignores: readonly string[];
 };
 
-/** Flags that take the next token as their value. */
 const FLAGS_WITH_VALUE = new Set([
   '--preload',
   '--tsconfig-override',
@@ -125,7 +83,6 @@ function matchesFilter(file: string, filter: string): boolean {
     : file.includes(filter);
 }
 
-/** Test files (package-relative) `script` runs, or null when unknowable. */
 function filesRunBy(
   script: string,
   testFiles: readonly string[]
@@ -146,14 +103,9 @@ function filesRunBy(
   );
 }
 
-/**
- * Every rule `scripts` breaks for a package whose tracked files (relative to
- * the package root) are `files`. Empty when the package is clean.
- */
 export function testScriptViolations(input: {
   readonly scripts: Readonly<Record<string, string>>;
   readonly files: readonly string[];
-  /** The manifest's `specDomains`: specs the harness spec runner also runs. */
   readonly specDomains?: readonly string[];
 }): readonly string[] {
   const out: string[] = [];
@@ -174,6 +126,13 @@ export function testScriptViolations(input: {
         `"${name}" loads Solid without the canonical compiler config — add --tsconfig-override ../../tsconfig.json so isolated runs resolve the same workspace modules`
       );
     if (!name.startsWith('test')) continue;
+    if (
+      script.includes(HARNESS_PRELOAD) &&
+      !/--timeout(?:=|\s+)\d/.test(script)
+    )
+      out.push(
+        `"${name}" preloads ${HARNESS_PRELOAD} without --timeout: bun applies the preload's default timeout to the first test file only, so pass PRODUCT_HARNESS_TIMEOUT_MS (--timeout 240000)`
+      );
     for (const { flag, why } of BANNED_FLAGS) {
       if (script.includes(flag)) out.push(`"${name}" uses ${flag}: ${why}`);
     }

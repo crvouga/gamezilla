@@ -1,10 +1,3 @@
-/**
- * Stateful, framework-free driver over {@link planOpponentStage}: holds the
- * position before the move briefly, then slides to the one after it, then unlocks input.
- * Uses injected {@link Timers} only (no rAF) so harness pumps unlock the board
- * deterministically. UI layers bind via `getSnapshot` / `subscribe`.
- */
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { OpponentStagePlan } from './opponent-stage';
 import {
@@ -16,6 +9,7 @@ import type { PuzzleGame } from './puzzle-setup';
 import type { SolveStatus } from './solve-status';
 
 export type OpponentStagerInput = {
+  readonly puzzleId: string;
   readonly startPosition: string;
   readonly moves: string;
   readonly displayPosition: string | null;
@@ -25,18 +19,14 @@ export type OpponentStagerInput = {
 };
 
 export type OpponentStagerSnapshot = {
-  /** The position the board should render right now. */
   readonly boardPosition: string | null;
-  /** True while an opponent ply is previewing / sliding — lock human input. */
   readonly opponentAnimating: boolean;
 };
 
 export type PuzzleOpponentStager = {
   readonly getSnapshot: () => OpponentStagerSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
-  /** Feed the latest room-derived inputs (idempotent for equal inputs). */
   readonly update: (input: OpponentStagerInput) => void;
-  /** Cancel pending timers. */
   readonly dispose: () => void;
 };
 
@@ -61,6 +51,7 @@ function canStage(input: OpponentStagerInput): input is OpponentStagerInput & {
 function sameInput(a: OpponentStagerInput | null, b: OpponentStagerInput) {
   return (
     a !== null &&
+    a.puzzleId === b.puzzleId &&
     a.startPosition === b.startPosition &&
     a.moves === b.moves &&
     a.displayPosition === b.displayPosition &&
@@ -74,6 +65,7 @@ class PuzzleOpponentStagerImpl implements PuzzleOpponentStager {
   private readonly timers: Timers;
   private readonly game: PuzzleGame;
   private readonly listeners = new Set<() => void>();
+  private lastShownPuzzleId: string | null = null;
   private prev: Cursor = { solveIdx: -1, furthestSolveIdx: -1 };
   private lastInput: OpponentStagerInput | null = null;
   private phase: Phase | null = null;
@@ -88,6 +80,7 @@ class PuzzleOpponentStagerImpl implements PuzzleOpponentStager {
     this.timers = timers;
     this.game = game;
     if (canStage(initial)) {
+      this.lastShownPuzzleId = initial.puzzleId;
       this.prev = {
         solveIdx: initial.solveIdx,
         furthestSolveIdx: initial.furthestSolveIdx,
@@ -121,6 +114,9 @@ class PuzzleOpponentStagerImpl implements PuzzleOpponentStager {
 
     const stage = planOpponentStage({
       game: this.game,
+      replacingPuzzle:
+        this.lastShownPuzzleId !== null &&
+        this.lastShownPuzzleId !== input.puzzleId,
       startPosition: input.startPosition,
       moves: input.moves,
       displayPosition: input.displayPosition,
@@ -134,6 +130,8 @@ class PuzzleOpponentStagerImpl implements PuzzleOpponentStager {
       solveIdx: input.solveIdx,
       furthestSolveIdx: input.furthestSolveIdx,
     };
+
+    this.lastShownPuzzleId = input.puzzleId;
 
     if (stage.kind === 'snap') {
       this.setPhase(null);

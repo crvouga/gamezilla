@@ -1,4 +1,4 @@
-// @io-wall-ok — coverage reporter composition root
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -7,14 +7,10 @@ export const WORKSPACE_ROOTS = ['apps', 'libs', 'pkgs'] as const;
 export type Tier = (typeof WORKSPACE_ROOTS)[number];
 
 export type PackagePlan = {
-  /** Package name from its manifest (`@pkgs/assert-root-shared-ts`, `@libs/tools-harness-ts`). */
   readonly name: string;
   readonly tier: Tier;
-  /** Absolute package directory (also the `bun test` cwd). */
   readonly dir: string;
-  /** Absolute directory holding this package's per-command lcov output. */
   readonly coverageRoot: string;
-  /** `bun test ...` script segments, run verbatim. */
   readonly commands: readonly string[];
 };
 
@@ -40,7 +36,6 @@ const WALK_SKIP = new Set([
   '__snapshots__',
 ]);
 
-/** Split a package `test` script into its `&&` chain, dropping empties. */
 export function splitScriptSegments(script: string): string[] {
   return script
     .split('&&')
@@ -64,7 +59,6 @@ function directoryEntries(path: string): string[] {
   }
 }
 
-/** Every workspace package that declares a `test` script, sorted by tier/path. */
 export function listPackagePlans(repoRoot: string): PackagePlan[] {
   const plans: PackagePlan[] = [];
   for (const tier of WORKSPACE_ROOTS) {
@@ -89,10 +83,6 @@ export function listPackagePlans(repoRoot: string): PackagePlan[] {
   return plans;
 }
 
-/**
- * Absolute paths of a package's coverable sources: everything under `src`
- * that is not a test, spec, bench, or type declaration file.
- */
 export function listSourceFiles(packageDir: string): string[] {
   const files: string[] = [];
   const pending = [join(packageDir, 'src')];

@@ -1,0 +1,8 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/account-privacy-server-ts/src/privacy-consumers.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/account-privacy-server-ts/tests/privacy-request-outcomes.test.ts": 2
+  }
+}

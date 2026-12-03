@@ -1,15 +1,10 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { Button } from '../button/index';
 import { StepTrack } from './index';
 
 const STATE_NAMES = { done: 'Done', current: 'Next', upcoming: 'Locked' };
 
-/**
- * A builder's last steps: one done, the next one (its action filled above
- * the track, so here just its name), one locked behind it; then a pack
- * whose first step is next and whose later steps wait, locked.
- */
 export default function StepTrackExample(): JSX.Element {
   return (
     <ExampleRoot>

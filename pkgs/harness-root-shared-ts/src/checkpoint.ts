@@ -60,7 +60,6 @@ export async function resumeMonitors(
       const next = await m.property.check(surface, m.model, action);
       if (next !== undefined) m.model = next;
     } catch (e) {
-      // A throwing verify leaves the stored model untouched.
       m.closed = true;
       violations.push(
         e instanceof PropertyViolation
@@ -72,7 +71,6 @@ export async function resumeMonitors(
   return violations;
 }
 
-/** Dispose check (`action: null`); the returned model is ignored. */
 export async function disposeMonitors(
   monitors: MonitorState[],
   surface: unknown

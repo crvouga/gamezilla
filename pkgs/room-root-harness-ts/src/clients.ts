@@ -37,7 +37,6 @@ export type RoomKernel<
   readonly createId: CreateId;
   readonly rng: SeededRng;
   readonly storage: InMemoryRoomStorage;
-  /** Mutable — replaced on serverCrash/restart. */
   server: RoomServer<S, C, E, string>;
   readonly network: HarnessRoomNetwork;
   readonly serverQueue: SerialQueue;
@@ -46,9 +45,7 @@ export type RoomKernel<
   readonly boundary: RoomEdgeFaultController;
   serverCrashed: boolean;
   scheduleDispose: () => void;
-  /** Rebind schedule inject after server recreate. */
   bindScheduleInject: (server: RoomServer<S, C, E, string>) => void;
-  /** Optional crash hook when a boundary arm trips. */
   onBoundaryCrash?: (clientKey: string) => void;
 };
 
@@ -197,7 +194,6 @@ export async function softReconnectClient<
   await drainKernel(k);
 }
 
-/** Session take-over: new connectionId, same Room + (identity, clientId). */
 export async function takeOverClient<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -231,7 +227,6 @@ export async function takeOverClient<
   await drainKernel(k);
 }
 
-/** Sync tear-down so boundary arms can crash before the next dispatch. */
 export function crashClientSync<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -255,7 +250,6 @@ export function crashClientSync<
   }
 }
 
-/** Hard crash: tear down Room + transport; keep {@link RoomHarnessClientSlot.clientStorage}. */
 export async function crashClient<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -265,7 +259,6 @@ export async function crashClient<
   await drainKernel(k);
 }
 
-/** Restart after crash (or soft-missing room), optionally wiping local storage. */
 export async function restartClient<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -318,7 +311,6 @@ export async function destroyClient<
   await drainKernel(k);
 }
 
-/** Re-register live transports on a fresh server after hydrate. */
 export function rebindLiveConnections<
   S extends RoomState,
   C extends RoomCommandPayload,

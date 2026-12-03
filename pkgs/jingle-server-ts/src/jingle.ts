@@ -1,16 +1,5 @@
 #!/usr/bin/env bun
-/**
- * jingle
- *
- * Runs a command and plays a happy sound if it exits 0, or a sad sound
- * if it exits non-zero. The command's own exit code is passed through,
- * so jingle is safe to use in && / || chains too.
- *
- * Usage:
- *   jingle bun test
- *   jingle -- bun test --watch
- *   jingle npm run build
- */
+// @io-wall-ok process
 
 import { spawn, spawnSync } from 'node:child_process';
 import { platform } from 'node:os';
@@ -32,10 +21,7 @@ function spawnDetached(cmd: string, args: readonly string[]): void {
   try {
     const child = spawn(cmd, [...args], { stdio: 'ignore', detached: true });
     child.unref();
-  } catch {
-    // If the sound player itself can't be launched, fail silently —
-    // a missing sound is not worth crashing over.
-  }
+  } catch {}
 }
 
 function playSound(success: boolean): void {

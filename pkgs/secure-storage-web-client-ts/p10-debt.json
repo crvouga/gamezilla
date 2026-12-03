@@ -1,0 +1,6 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/secure-storage-web-client-ts/tests/impl-web-namespaced.test.ts": 1,
+    "pkgs/secure-storage-web-client-ts/tests/impl-web.test.ts": 1
+  }
+}

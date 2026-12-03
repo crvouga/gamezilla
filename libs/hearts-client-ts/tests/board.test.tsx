@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { afterEach, expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsGameClient } from '@libs/hearts-client-ts/hearts-game-client';
@@ -6,9 +5,10 @@ import { heartsGameShared } from '@libs/hearts-shared-ts/hearts-game';
 import { encodeHearts } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
+import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import {
@@ -16,10 +16,10 @@ import {
   type SolidDomDriver,
 } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { fireEvent } from '@solidjs/testing-library';
+import { createSignal, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';
 
 const CLUBS = '2C3C4C5C6C7C8C9CTCJCQCKCAC';
-/** South holds every club; the first trick of a deal without passing. */
 const HOLD_START = encodeHearts({
   deal: 4,
   phase: 'play',
@@ -72,7 +72,7 @@ test('the viewer sits nearest, named as their own seat, with every seat around t
 
 test("a watcher sees the table, every seat's hand size and score, and no hand", () => {
   board({ hand: null, position: HOLD_START, interactive: false });
-  // regression: hearts-empty-hand-toolbar — no cards, no empty "Your hand".
+  // regression: hearts-empty-hand-toolbar
   expect(document.querySelector('[data-testid="hearts-hand"]')).toBeNull();
   expect(byTestId('hearts-seat-white').getAttribute('aria-label')).toBe(
     'South'
@@ -123,35 +123,31 @@ afterEach(async () => {
   driver = undefined;
 });
 
-test('the game automation passes and plays through the board as a person does', async () => {
+test('the game automation passes three dealt cards once the hand becomes interactive', async () => {
   const played: string[] = [];
   const time = createHarnessClock();
   const Board = heartsGameClient.presentation.Board;
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
-  const [position, setPosition] = [
-    { value: heartsRules.initial() },
-    (p: string) => {
-      position.value = p;
-    },
-  ];
+  const [interactive, setInteractive] = createSignal(false);
   driver = createSolidDomDriver({
     clock: time.clock,
     pump: async () => {
       time.clock.advance(1);
-      await Promise.resolve();
+      setInteractive(true);
+      flush();
     },
     harness: {
       createRoot: () => () => (
         <I18nProvider i18n={i18n}>
           <ClockProvider clock={time.clock} timers={time.timers}>
-            <ThemeProvider colorScheme="light">
+            <ThemeProvider>
               <Board
-                position={position.value}
+                position={heartsRules.initial()}
                 orientation="white"
-                interactive
+                interactive={interactive()}
                 sound={false}
                 syncKey={0}
-                hand={CLUBS}
+                hand="4CJCAC2D6DTDQD6SJSQS6H9HAH"
                 committed={[]}
                 commitment={null}
                 setup={null}
@@ -164,10 +160,13 @@ test('the game automation passes and plays through the board as a person does', 
       ),
     },
   });
-  setPosition(heartsRules.initial());
+  await prefetchDeferred();
   await driver.launch();
-  await heartsGameShared.automation.turns.perform(driver, 'board', '2C3C4C');
-  expect(played).toEqual(['2C3C4C']);
+  expect(await driver.get('board-card-4C').attribute('aria-disabled')).toBe(
+    'true'
+  );
+  await heartsGameShared.automation.turns.perform(driver, 'board', '4CJCAC');
+  expect(played).toEqual(['4CJCAC']);
 });
 
 test('the presentation names the game, its seats and its ending', () => {

@@ -15,10 +15,14 @@
         "@pkgs/billing-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
+        "@pkgs/notification-adapter-shared-ts#src",
         "@pkgs/observability-root-shared-ts#src",
         "@pkgs/outbox-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
+        "@pkgs/sync-engine-results-shared-ts#src",
+        "@pkgs/sync-engine-server-ts#src",
+        "@pkgs/sync-engine-shared-ts#src",
         "@pkgs/uuid-shared-ts#src"
       ]
     },
@@ -27,8 +31,7 @@
       "env": ["DATABASE_URL"]
     },
     "billing:sync": {
-      "cache": false,
-      "dependsOn": ["@libs/infra-server-ts#apply:edge"]
+      "cache": false
     }
   }
 }

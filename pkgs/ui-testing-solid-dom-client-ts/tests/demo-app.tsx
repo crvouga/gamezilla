@@ -1,15 +1,8 @@
-/** @jsxImportSource solid-js */
-/**
- * Generic demo app used only by this package's tests — built from `@pkgs/ui`
- * so the driver is exercised against real design-system DOM (data-testid on
- * wrappers, surface-stack portals, ScreenBase chrome). No product concepts.
- */
-
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import type { HarnessClockBundle } from '@pkgs/clock-shared-ts/harness-clock';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ModalBackdrop } from '@pkgs/ui-root-client-ts/modal-backdrop';
 import { ModalContent } from '@pkgs/ui-root-client-ts/modal-content';
@@ -25,11 +18,11 @@ import { ScreenBase } from '@pkgs/ui-root-client-ts/screen-base';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 
 const COMPACT = { width: 390, height: 844 };
 
-/** Lingui + harness clock + theme, like `pkgs/ui-root-harness-ts/tests/render.tsx`. */
 export function DemoProviders(props: {
   harness: HarnessClockBundle;
   children: JSX.Element;
@@ -38,7 +31,7 @@ export function DemoProviders(props: {
   return (
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={props.harness.clock} timers={props.harness.timers}>
-        <ThemeProvider colorScheme="light" fixedLayout={COMPACT}>
+        <ThemeProvider fixedLayout={COMPACT}>
           <SurfaceStackProvider>{props.children}</SurfaceStackProvider>
         </ThemeProvider>
       </ClockProvider>
@@ -194,7 +187,6 @@ export function DemoApp(props: { harness: HarnessClockBundle }): JSX.Element {
   );
 }
 
-/** Fresh virtual clock per test plus a pump that flushes due harness timers. */
 export function createDemoClock(): HarnessClockBundle & {
   pump: () => Promise<void>;
 } {

@@ -1,11 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import type { ChipGroupOption } from '@pkgs/ui-root-client-ts/chip-group';
 import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
 import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 type Intensity = 'off' | 'mid' | 'high';
 
@@ -29,11 +27,10 @@ type Clock = '3' | '5' | '10';
 function SingleBlock(): JSX.Element {
   const [value, setValue] = createSignal<Intensity>('mid');
   const [clock, setClock] = createSignal<Clock>('5');
-  // Icons render inside the explorer's theme, so build them per mount.
   const clocks: readonly ChipGroupOption<Clock>[] = [
-    { key: '3', label: '3 min', icon: <ClockIcon size={16} /> },
-    { key: '5', label: '5 min', icon: <ClockIcon size={16} /> },
-    { key: '10', label: '10 min', icon: <ClockIcon size={16} /> },
+    { key: '3', label: '3 min', icon: <ClockIcon size="sm" /> },
+    { key: '5', label: '5 min', icon: <ClockIcon size="sm" /> },
+    { key: '10', label: '10 min', icon: <ClockIcon size="sm" /> },
   ];
   return (
     <div class="box gap-4">
@@ -80,12 +77,10 @@ function MultipleBlock(): JSX.Element {
 export default function ChipGroupExample(): JSX.Element {
   return (
     <ExampleRoot>
-      <SchemePreview>
-        <div class="box gap-6">
-          <SingleBlock />
-          <MultipleBlock />
-        </div>
-      </SchemePreview>
+      <div class="box gap-6">
+        <SingleBlock />
+        <MultipleBlock />
+      </div>
     </ExampleRoot>
   );
 }

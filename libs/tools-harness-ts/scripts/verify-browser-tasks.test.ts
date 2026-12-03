@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
-import { needsBrowser, needsSolver } from './verify-browser-tasks';
+import { needsBrowser, needsFormal, needsSolver } from './verify-browser-tasks';
 import type { VerifyTask } from './verify-shards';
 
 function task(taskId: string, hit = false): VerifyTask {
@@ -39,6 +39,7 @@ test('browser checks request setup exactly when an assigned check must run', () 
             '@pkgs/ui-root-harness-ts#ci:storybook:0',
             '@pkgs/ui-root-harness-ts#ci:storybook:3',
             '@pkgs/ui-root-harness-ts#storybook:test',
+            '@pkgs/ui-root-harness-ts#storybook:partition',
             '@pkgs/ui-root-harness-ts#storybook:mcp:test',
             '@pkgs/ui-testing-bun-webview-server-ts#test'
           ),
@@ -84,4 +85,14 @@ test('an uncached auth solver regression provisions pinned model tools', () => {
   expect(needsSolver([{ ...auth, hit: true, source: 'REMOTE' }])).toBe(false);
   expect(needsSolver([task('@pkgs/quint-server-ts#test')])).toBe(true);
   expect(needsSolver([task('@libs/auth-client-ts#test')])).toBe(false);
+});
+
+test('a shard that will execute the formal verification installs its toolchain', () => {
+  expect(needsFormal([task('@pkgs/db-schema-root-harness-ts#test')])).toBe(
+    true
+  );
+  expect(
+    needsFormal([task('@pkgs/db-schema-root-harness-ts#test', true)])
+  ).toBe(false);
+  expect(needsFormal([task('@pkgs/ui-root-harness-ts#test')])).toBe(false);
 });

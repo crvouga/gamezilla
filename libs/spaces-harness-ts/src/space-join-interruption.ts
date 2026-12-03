@@ -7,7 +7,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { openSpaceLink } from './space-actions';
 
-/** Hold delivery after healthy reads; joining must not infer acceptance from those reads. */
 export const askToJoinWithoutAnswer = scenarioAction({
   name: 'askToJoinWithoutAnswer',
   act: (s, actorId: string, link: string) =>
@@ -41,7 +40,6 @@ async function heldJoin(
   );
 }
 
-/** Server fact for an admitted-request fault; it is never used as UI confirmation. */
 export async function joinAcceptedOnServer(
   s: ProductHarness,
   actor: string,
@@ -61,8 +59,7 @@ export async function joinUnconfirmedShown(
 ): Promise<boolean> {
   await bringToFront(s, actorId);
   const ui = await actorUi(s, actorId);
-  const text = await ui.get(Handles.spaceJoin).text();
-  return text?.includes('Not confirmed') === true;
+  return ui.get(Handles.spaceJoinNotConfirmed).isVisible();
 }
 
 export async function lobbyShown(
@@ -78,7 +75,6 @@ export async function lobbyShown(
   );
 }
 
-/** Current membership is claimed by the live-space dock as well as the full space. */
 export async function joinClaimShown(
   s: ProductHarness,
   actorId: string,

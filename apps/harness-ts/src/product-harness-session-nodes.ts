@@ -1,7 +1,3 @@
-/**
- * ProductHarness console node adapters (room + pubsub inspect façades).
- */
-
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import type {
   ProductHarnessPubSubNode,

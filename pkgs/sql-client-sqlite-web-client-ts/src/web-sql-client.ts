@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type {
@@ -12,38 +13,30 @@ import type {
 import { createOwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
 import { DEFAULT_DB_HOST_SHARED_WORKER_URL } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
 import type { WebSqlTransport } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
-import { createSharedWorkerTransport } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
+import {
+  createSharedWorkerTransport,
+  warmSharedWorkerHost,
+} from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
 import type { DbChangedNotify } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import { serializeSql } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import type { SqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/sql-owner';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import { createLeaderTransport } from './db-host-leader';
+import {
+  discardWarmSqliteWorker,
+  warmSqliteWorker,
+} from './spawn-sqlite-worker';
 
 export type WebSqlClientOptions = {
   readonly timers: Timers;
-  /**
-   * Same-origin BroadcastChannel name on which OPFS recovery
-   * (`runWebOpfsRecoveryAndReload`) asks this tab to drop its handles: on
-   * `prepare-wipe` the client disconnects its owner, which terminates the
-   * sqlite-wasm worker and frees every OPFS sync access handle. The host
-   * keeps it the same across versions, or a tab still on an older version
-   * never hears the request.
-   */
   readonly wipeChannel: string;
-  /** Receives open-retry warnings from the owner runtime. */
   readonly logger: Logger;
-  /** Absolute URL of the SharedWorker script (default `/sql-workers/db-host-shared-worker.js`). */
   readonly sharedWorkerUrl?: string;
-  /** Force leader-election path (tests / no SharedWorker). */
   readonly forceLeaderElection?: boolean;
   readonly tabId?: string;
-  /** Override owner runtime factory (spec harness / tests / DST). */
   readonly createOwnerRuntime?: typeof createOwnerRuntime;
-  /** Override {@link SqlOwner} factory passed into the default owner runtime. */
   readonly createOwner?: (args: { readonly dbName: string }) => SqlOwner;
-  /** Post-open migrate (sync-engine). Failures wipe cache in-process. */
   readonly migrate?: (client: SqlClient) => Promise<void>;
-  /** Protocol generation for SharedWorker deploy drift (optional). */
   readonly protocolVersion?: number;
 };
 
@@ -55,6 +48,11 @@ export type WebSqlClient = SqlClient & {
   importBytes: (bytes: Uint8Array) => Promise<void>;
   onChanged: (listener: (notify: DbChangedNotify) => void) => () => void;
 };
+
+export function warmWebSqlClient(): void {
+  warmSharedWorkerHost(DEFAULT_DB_HOST_SHARED_WORKER_URL);
+  warmSqliteWorker();
+}
 
 let tabSeq = 0;
 function newTabId(): string {
@@ -154,7 +152,6 @@ function attachWipeChannelLifecycle(
     if (data.type === 'prepare-wipe') {
       onPrepareWipeMessage(client, wipeChannel, data);
     }
-    // wipe-done: no navigation — initiator reopens via resetDatabase / connect.
   };
 }
 
@@ -165,15 +162,6 @@ type PageLifecycleTarget = {
   ): void;
 };
 
-/**
- * On `pagehide`, leave synchronously, then disconnect. The async
- * `disconnect()` never settles in time: a discarded page is gone, and a page
- * kept in the back/forward cache is frozen still holding the OPFS handles.
- * Either way the next page in this tab would wait on a dead owner (~15s of
- * locked-handle retries, then "did not become ready"). A page restored from
- * the back/forward cache has lost its database under a live app, so it
- * reloads.
- */
 export function releaseOnPageHide(
   target: PageLifecycleTarget,
   client: Pick<WebSqlClient, 'disconnect'>,
@@ -189,15 +177,38 @@ export function releaseOnPageHide(
   });
 }
 
+type FreezeTarget = {
+  addEventListener(type: 'freeze' | 'resume', listener: () => void): void;
+};
+
+export function releaseOnFreeze(
+  target: FreezeTarget,
+  client: Pick<WebSqlClient, 'disconnect'>,
+  transport: Pick<WebSqlTransport, 'leaveOnUnload'>,
+  reload: () => void
+): void {
+  let frozen = false;
+  target.addEventListener('freeze', () => {
+    frozen = true;
+    transport.leaveOnUnload();
+    void client.disconnect();
+  });
+  target.addEventListener('resume', () => {
+    if (frozen) reload();
+  });
+}
+
 function attachLifecycle(
   client: WebSqlClient,
   transport: WebSqlTransport,
   wipeChannel: string
 ): void {
   if (typeof window !== 'undefined') {
-    releaseOnPageHide(window, client, transport, () => {
+    const reload = () => {
       window.location.reload();
-    });
+    };
+    releaseOnPageHide(window, client, transport, reload);
+    releaseOnFreeze(window.document, client, transport, reload);
     attachWipeChannelLifecycle(client, wipeChannel);
   }
 }
@@ -277,20 +288,11 @@ async function runTransaction<T>(
   } catch (error: unknown) {
     try {
       await transport.request('rollbackTx', { txId });
-    } catch {
-      // preserve original
-    }
+    } catch {}
     throw error;
   }
 }
 
-/**
- * Multi-tab-safe web {@link SqlClient} backed by a dedicated sqlite-wasm worker
- * (`@sqlite.org/sqlite-wasm` over the OPFS SAH pool). Exactly one tab owns the
- * store; peers proxy over SharedWorker or BroadcastChannel leader election.
- * The owning tab's worker dies on drop/tab-close, which releases every OPFS
- * sync access handle. Open failures wipe the cache in-process — never navigate.
- */
 export function createWebSqlClient(
   dbName: string,
   options: WebSqlClientOptions
@@ -307,7 +309,14 @@ export function createWebSqlClient(
   const ensureConnected = async () => {
     disconnected = false;
     if (connectPromise === null) {
-      connectPromise = transport.connect().then(() => undefined);
+      const attempt = transport
+        .connect()
+        .then(() => undefined)
+        .finally(discardWarmSqliteWorker);
+      connectPromise = attempt;
+      attempt.catch(() => {
+        if (connectPromise === attempt) connectPromise = null;
+      });
     }
     await connectPromise;
   };
@@ -338,9 +347,7 @@ export function createWebSqlClient(
         if (prep.stmtId !== null) {
           try {
             await transport.request('finalize', { stmtId: prep.stmtId });
-          } catch {
-            // ignore
-          }
+          } catch {}
         }
       }
       prepared.clear();

@@ -1,6 +1,6 @@
 import { createAvatar } from '@dicebear/core';
 import type { AvatarConfig } from './avatar-config';
-import { getStyleOrDefault } from './dicebear-styles';
+import type { AvatarStyle } from './dicebear-styles';
 
 function sanitizeOptions(
   options: Record<string, unknown>
@@ -11,9 +11,11 @@ function sanitizeOptions(
   return out;
 }
 
-/** SVG markup for a deterministic DiceBear avatar from a stored {@link AvatarConfig}. */
-export function profileAvatarSvg(config: AvatarConfig, size: number): string {
-  const style = getStyleOrDefault(config.style);
+export function profileAvatarSvg(
+  style: AvatarStyle,
+  config: AvatarConfig,
+  size: number
+): string {
   const options = sanitizeOptions(config.options);
   return createAvatar(style, {
     ...options,

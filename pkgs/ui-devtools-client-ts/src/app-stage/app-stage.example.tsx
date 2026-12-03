@@ -1,13 +1,12 @@
-/** @jsxImportSource solid-js */
-
 import {
   AppStage,
   type AppStageView,
 } from '@pkgs/ui-devtools-client-ts/app-stage';
-import { createSignal, type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createSignal, untrack } from 'solid-js';
 import { ExampleRoot } from '../../../ui-root-client-ts/storybook/fixtures/example-root';
 
-/** A stand-in for a whole app: a title, and a count that shows it kept its state. */
 function Screen(props: {
   readonly name: string;
   readonly note: string;
@@ -17,13 +16,13 @@ function Screen(props: {
     <div class="box flex-1 gap-3 p-4">
       <h2 class="text textHeading">{props.name}</h2>
       <p class="text textBody text-text-secondary">{props.note}</p>
-      <button
+      <SdkButton
         type="button"
         class="self-start"
         onClick={() => setCount(count() + 1)}
       >
         {`${props.name} kept its state: ${String(count())}`}
-      </button>
+      </SdkButton>
     </div>
   );
 }
@@ -58,11 +57,9 @@ const VIEWS: readonly AppStageView[] = [
 ];
 
 export type AppStageExampleProps = {
-  /** The view on show when the example opens. Default `alice`. */
   readonly shown?: string | undefined;
 };
 
-/** A stage with two live devices and one view behind them. */
 export function AppStageDemo(props: AppStageExampleProps): JSX.Element {
   const [shown, setShown] = createSignal(untrack(() => props.shown) ?? 'alice');
   const at = () => VIEWS.findIndex((view) => view.id === shown());

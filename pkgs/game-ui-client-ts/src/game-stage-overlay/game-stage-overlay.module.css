@@ -1,0 +1,283 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--game-board-corner, inherit);
+  container-type: size;
+}
+.result {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--ui-space-3);
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ui-color-scrim);
+  cursor: pointer;
+}
+.card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  width: 100%;
+  max-width: 352px;
+  max-height: 100%;
+  min-width: 0;
+  padding: var(--ui-space-4);
+  overflow: hidden auto;
+  border-top: 4px solid var(--ui-color-outline);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-color-surface-elevated);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-overlay);
+}
+.card[data-tone="won"] {
+  border-top-color: var(--ui-color-reward);
+}
+.card[data-tone="lost"] {
+  border-top-color: var(--ui-color-destructive);
+}
+.cardHead {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.dismiss {
+  position: absolute;
+  top: calc(var(--ui-space-2) * -1);
+  right: calc(var(--ui-space-2) * -1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--ui-space-2) 0 var(--ui-space-3);
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background: transparent;
+  color: var(--ui-color-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dismiss:hover {
+    background: var(--ui-color-surface-muted);
+    background-image: var(--ui-finish-slot);
+    color: var(--ui-color-text);
+  }
+}
+.dismiss:active {
+  background: var(--ui-color-interactive-press);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dismiss {
+    transition: background-color var(--ui-duration-fast)
+      var(--ui-easing-standard);
+  }
+}
+.dismiss:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+.eyebrow {
+  min-height: 20px;
+  padding-inline-end: calc(var(--ui-space-12) * 3);
+}
+.cardTitle > h2:first-child {
+  padding-inline-end: calc(var(--ui-space-12) * 3);
+}
+.cardTitle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.eyebrow {
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.card[data-tone="won"] .eyebrow {
+  color: var(--ui-color-reward);
+}
+.card[data-tone="lost"] .eyebrow {
+  color: var(--ui-color-destructive);
+}
+
+.cardTitle > p > :global(.badge) {
+  min-height: 28px;
+  margin-inline-start: var(--ui-space-1);
+  padding-inline: var(--ui-space-3);
+  font-size: var(--ui-font-size-base);
+  vertical-align: middle;
+}
+
+.trophy {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.spark {
+  position: absolute;
+  top: calc(var(--ui-space-1) * -1);
+  left: calc(var(--ui-space-1) * -1);
+  width: var(--ui-space-2);
+  height: var(--ui-space-2);
+  border-radius: var(--ui-radius-full);
+  background: var(--spark-color, var(--ui-color-reward));
+  opacity: 0;
+}
+.spark:nth-child(1) {
+  --spark-angle: 0deg;
+}
+.spark:nth-child(2) {
+  --spark-angle: 45deg;
+  --spark-color: var(--ui-color-tint-active);
+}
+.spark:nth-child(3) {
+  --spark-angle: 90deg;
+  --spark-color: var(--ui-color-player3);
+}
+.spark:nth-child(4) {
+  --spark-angle: 135deg;
+  --spark-color: var(--ui-color-player7);
+}
+.spark:nth-child(5) {
+  --spark-angle: 180deg;
+}
+.spark:nth-child(6) {
+  --spark-angle: 225deg;
+  --spark-color: var(--ui-color-tint-active);
+}
+.spark:nth-child(7) {
+  --spark-angle: 270deg;
+  --spark-color: var(--ui-color-player3);
+}
+.spark:nth-child(8) {
+  --spark-angle: 315deg;
+  --spark-color: var(--ui-color-player7);
+}
+@keyframes result-trophy-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes result-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(0) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--spark-angle))
+      translateY(calc(var(--ui-space-6) * -1)) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trophy {
+    animation: result-trophy-pop var(--ui-duration-slow) var(--ui-easing-spring)
+      both;
+  }
+  .spark {
+    animation: result-spark var(--ui-duration-celebrate)
+      var(--ui-easing-standard) var(--ui-duration-fast) both;
+  }
+  .card {
+    animation: ui-dialog-enter var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+  }
+  .scrim {
+    animation: ui-fade-in var(--ui-duration-normal) var(--ui-easing-standard)
+      both;
+  }
+}
+@container (max-height: 336px) or (max-width: 480px) {
+  .result {
+    align-items: flex-start;
+    padding: var(--ui-space-2);
+  }
+  .card {
+    max-height: 60%;
+  }
+  .eyebrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cardTitle > h2 {
+    padding-inline-end: calc(var(--ui-space-12) * 3);
+    font-size: var(--ui-text-display-xl-size);
+    line-height: var(--ui-text-display-xl-leading);
+    letter-spacing: -0.025em;
+  }
+  .cardTitle > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@container (max-height: 336px) {
+  .card {
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
+  }
+  .card :global(.btn[data-size="sm"]) {
+    padding-inline: var(--ui-space-1);
+  }
+}
+@container (max-width: 300px) {
+  .dismissWords {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dismiss {
+    min-width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .eyebrow,
+  .cardTitle > h2,
+  .cardTitle > h2:first-child {
+    padding-inline-end: var(--ui-space-8);
+  }
+  .cardTitle > h2 {
+    font-size: var(--ui-font-size-lg);
+    line-height: var(--ui-line-height-tight, 1.25);
+  }
+}

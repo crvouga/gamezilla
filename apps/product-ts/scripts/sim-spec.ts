@@ -15,7 +15,6 @@ export type SimSpecEntry = {
   readonly runtime: string;
 };
 
-/** Pinned iOS simulators for local dev. Names are project-prefixed. */
 export const SIM_SPEC = [
   {
     id: 'iphone',

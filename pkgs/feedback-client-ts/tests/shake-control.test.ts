@@ -8,7 +8,6 @@ import { settle } from './support';
 
 const SAMPLE_MS = 50;
 
-/** A phone that asks before an app may notice shaking, and the app on it. */
 function createPhone(store = new ObjectStoreImplInMemory()) {
   const { clock } = createHarnessClock();
   const feeling = new Set<(sample: MotionSample) => void>();
@@ -16,9 +15,7 @@ function createPhone(store = new ObjectStoreImplInMemory()) {
     store,
     opened: 0,
     asksFirst: true,
-    /** What the person answered the phone, once they have. */
     answer: null as boolean | null,
-    /** Answers of the phone the person has yet to give. */
     asking: [] as ((allowed: boolean) => void)[],
   };
   const shake = new ShakeControl({

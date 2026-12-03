@@ -10,7 +10,6 @@ import {
 import { clockChoiceOf } from './multiplayer-search-ui';
 import { openFindingAnOpponent } from './opponent-seeking';
 
-/** The person opens a place of finding an opponent with Enter on its rows. */
 async function openWithKeyboard(
   s: ProductHarness,
   actor: string,
@@ -19,11 +18,6 @@ async function openWithKeyboard(
   if (place !== null) await openMultiplayerPlace(s, actor, place, 'enter');
 }
 
-/**
- * The person, with the keyboard alone, seeks an opponent for `gameId` at
- * `timeControl` (in the game's clock namespace) from finding an opponent:
- * Enter on the clock's row, Enter on the clock choice, then Enter on finding.
- */
 export const seekOpponentWithKeyboard = scenarioAction({
   name: 'seekOpponentWithKeyboard',
   act: async (s, actor: string, gameId: string, timeControl: string) => {
@@ -42,7 +36,6 @@ export const seekOpponentWithKeyboard = scenarioAction({
   },
 });
 
-/** The person presses one of the matched game's controls with Enter. */
 export const pressControlWithKeyboard = scenarioAction({
   name: 'pressControlWithKeyboard',
   act: async (s, actor: string, gameId: string, testId: string) => {
@@ -54,11 +47,6 @@ export const pressControlWithKeyboard = scenarioAction({
   },
 });
 
-/**
- * The person resigns or aborts the matched game with the keyboard alone:
- * Enter on the game's commands, Enter on the command, Enter to confirm,
- * Enter to close the confirmation.
- */
 export const confirmWithKeyboard = scenarioAction({
   name: 'confirmWithKeyboard',
   act: async (s, actor: string, gameId: string, kind: 'resign' | 'abort') => {

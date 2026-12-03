@@ -1,4 +1,4 @@
-// @io-wall-ok — platform root: feedback is active before app modules load
+// @io-wall-ok network build storage
 
 import {
   showBrowserStartupFailure,
@@ -7,7 +7,9 @@ import {
 } from '@libs/app-root-client-ts/start-browser-application';
 import {
   createWallOfflineHttp,
+  refreshStartupModulesOnWall,
   wallCreateId,
+  watchStartupStallOnWall,
 } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
@@ -15,15 +17,20 @@ import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
+const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');
 const offline = wallOfflineNetworkController();
 const startupHttp = createWallOfflineHttp(offline, {
   fetch: (input, init) => globalThis.fetch(input, init),
 });
 
+function reloadWithCurrentModules(): void {
+  void refreshStartupModulesOnWall(document).then(() => location.reload());
+}
+
 function startApplication(): Promise<void> {
   return startBrowserApplication({
     load: () => import('./main'),
-    recoverOnce: import.meta.env.DEV,
+    refreshAssets: () => refreshStartupModulesOnWall(document),
     recoveryAttempted: () =>
       sessionStorage.getItem(STARTUP_RECOVERY_KEY) === 'attempted',
     markRecoveryAttempted: () =>
@@ -34,7 +41,7 @@ function startApplication(): Promise<void> {
     showFailure: (error) =>
       showBrowserStartupFailure({
         document,
-        reload: () => location.reload(),
+        reload: reloadWithCurrentModules,
         development: import.meta.env.DEV,
         reference: startupFailureReference(
           import.meta.env.VITE_COMMIT_HASH ?? '',
@@ -44,6 +51,17 @@ function startApplication(): Promise<void> {
       }),
   });
 }
+
+watchStartupStallOnWall({
+  document,
+  reload: reloadWithCurrentModules,
+  autoReloadAttempted: () =>
+    sessionStorage.getItem(STARTUP_STALL_RELOAD_KEY) === 'attempted',
+  markAutoReloadAttempted: () =>
+    sessionStorage.setItem(STARTUP_STALL_RELOAD_KEY, 'attempted'),
+  clearAutoReloadAttempted: () =>
+    sessionStorage.removeItem(STARTUP_STALL_RELOAD_KEY),
+});
 
 bootBrowserBugReports({
   build: import.meta.env.VITE_COMMIT_HASH ?? 'unknown',

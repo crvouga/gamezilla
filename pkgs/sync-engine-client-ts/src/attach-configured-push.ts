@@ -7,6 +7,7 @@ import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-top
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { attachPush } from './attach-push';
 import type { MergeApplierDeps } from './merge';
@@ -15,31 +16,21 @@ import type { SubscriptionRuntime } from './subscription-runtime';
 
 export type SyncEnginePushOptions = {
   readonly queryRegistry: QueryRegistry;
-  /**
-   * Return a live pubsub, or `null` when the transport is not ready yet
-   * (missing broker URL, etc.). `null` / throw is poll-only: connect still
-   * succeeds; `ensurePush` retries later.
-   */
   readonly createPubSub: () => PubSub | null;
   readonly getChannelsCtx: () => QueryChannelsCtx;
   readonly onBindTopicRefresh?: (refresh: () => void) => void;
-  /** When true, apply contiguous push row images (default false). */
   readonly rowImageFanout?: boolean;
-  /**
-   * When true, queue optimistic fanout while pubsub is detached / down and
-   * flush on attach. Default false = skip (peers wait for upload/sync).
-   */
   readonly bufferOutboundLive?: boolean;
   readonly topicMap?: TopicMap;
   readonly defaultEntryChannel?: (
     params: unknown,
     ctx: QueryChannelsCtx
   ) => readonly Topic[];
-  /** See `AttachPushOptions.canSubscribe`. */
   readonly canSubscribe?: (topic: Topic, ctx: QueryChannelsCtx) => boolean;
 };
 
 type PushAttachState = {
+  readonly connected: boolean;
   readonly options: {
     readonly push?: SyncEnginePushOptions;
     readonly db: SqlClient;
@@ -69,7 +60,9 @@ async function resolvePushQueryHydrates(
   registry: QueryRegistry
 ): Promise<void> {
   await Promise.all(
-    Object.values(registry).map((query) => resolveQueryHydrates(query))
+    Object.values(registry).map((query) =>
+      isResultQuery(query) ? Promise.resolve([]) : resolveQueryHydrates(query)
+    )
   );
 }
 
@@ -133,22 +126,24 @@ function bindConfiguredPush(
   flushOutboundLive(state);
 }
 
+export function detachPush(state: PushAttachState): void {
+  state.disposePush?.();
+  state.disposePush = null;
+  state.refreshTopics = null;
+  state.pushPubSub = null;
+}
+
 function abandonPushAttach(state: PushAttachState): void {
   try {
     state.disposePush?.();
-  } catch {
-    // dispose during teardown — pubsub already torn down (operating).
-  }
+  } catch {}
   try {
     state.pushPubSub?.close();
-  } catch {
-    // close during teardown — already closed (operating).
-  }
+  } catch {}
   state.disposePush = null;
   state.pushPubSub = null;
 }
 
-/** Attach MQTT/live push, or leave poll-only when pubsub is missing. */
 export async function attachPushIfConfigured(
   state: PushAttachState,
   getMergeDeps: () => MergeApplierDeps
@@ -159,6 +154,7 @@ export async function attachPushIfConfigured(
   }
   try {
     await resolvePushQueryHydrates(push.queryRegistry);
+    if (!state.connected || state.disposePush !== null) return;
     const created = tryCreatePushPubSub(push.createPubSub);
     if (created === null) return;
     bindConfiguredPush(state, push, created, getMergeDeps);

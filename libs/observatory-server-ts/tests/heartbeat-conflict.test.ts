@@ -42,7 +42,7 @@ test.each(['40001', '40P01'])(
       const device = { accountId: f.createId(), deviceId: f.createId() };
       expect(await live.heartbeat(device, VALUE)).toEqual({ watched: false });
       expect(race.attempts()).toBe(3);
-      expect(await live.onlineNow('everyone')).toHaveLength(1);
+      expect(await f.onlineNow()).toHaveLength(1);
       expect(f.notices()).toEqual(['presence']);
     } finally {
       await f.db.disconnect();
@@ -67,7 +67,7 @@ test.each([
         )
       ).rejects.toThrow('concurrent update');
       expect(race.attempts()).toBe(attempts);
-      expect(await live.onlineNow('everyone')).toEqual([]);
+      expect(await f.onlineNow()).toEqual([]);
       expect(f.notices()).toEqual([]);
     } finally {
       await f.db.disconnect();
@@ -92,7 +92,7 @@ test('a notification failure never replays a committed heartbeat', async () => {
       live.heartbeat({ accountId: f.createId(), deviceId: f.createId() }, VALUE)
     ).rejects.toBe(failure);
     expect(race.attempts()).toBe(1);
-    expect(await live.onlineNow('everyone')).toHaveLength(1);
+    expect(await f.onlineNow()).toHaveLength(1);
   } finally {
     await f.db.disconnect();
   }
@@ -119,9 +119,7 @@ test('rolled-back heartbeats never leak presence notifications or duplicate sess
           if (succeeds)
             await expect(request).resolves.toEqual({ watched: false });
           else await expect(request).rejects.toThrow('concurrent update');
-          expect(await live.onlineNow('everyone')).toHaveLength(
-            succeeds ? 1 : 0
-          );
+          expect(await f.onlineNow()).toHaveLength(succeeds ? 1 : 0);
           expect(f.notices()).toEqual(succeeds ? ['presence'] : []);
           expect(race.attempts()).toBe(
             code === 'XX000'

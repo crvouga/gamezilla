@@ -1,14 +1,12 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   GameMoveList,
   type GameMoveListEntry,
-} from '@pkgs/ui-root-client-ts/game-move-list';
+} from '@pkgs/game-ui-client-ts/game-move-list';
 import { fireEvent, screen, within } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { renderUi } from './render';
 
 const MOVES: readonly GameMoveListEntry[] = ['e4', 'e5', 'Nf3'].map(
@@ -93,22 +91,20 @@ describe('GameMoveList', () => {
     );
     expect(screen.queryByTestId('move-1')).toBeNull();
     setCurrent(2);
+    flush();
     expect(screen.getByTestId('move-1').textContent).toBe('e4');
     expect(screen.getByTestId('move-2')).toHaveAttribute(
       'aria-current',
       'step'
     );
     expect(screen.queryByTestId('move-3')).toBeNull();
-    // The opening position shows the first turn, nothing marked.
     setCurrent(0);
+    flush();
     expect(screen.getByTestId('move-1')).not.toHaveAttribute('aria-current');
   });
 
-  // regression: connect-four-moves-read-as-bare-numbers — the phone strip
-  // read "4 ● 3 ◆ 2": nothing said 4 was a move's number and 3 a column.
-  // regression: connect-four-record-col-repeated — every move then carried
-  // its own "col" ("● col 3 ◆ col 2"). The word now names the moves once,
-  // after the shown turn's name, and the moves stay bare.
+  // regression: connect-four-moves-read-as-bare-numbers
+  // regression: connect-four-record-col-repeated
   test('bare-number moves are named once by their word, and the shown turn is named', () => {
     const columns: readonly GameMoveListEntry[] = ['3', '2'].map(
       (label, index) => ({
@@ -133,7 +129,6 @@ describe('GameMoveList', () => {
     ));
     const list = screen.getByRole('list', { name: 'Moves played' });
     expect(list.textContent).toBe('Move 4Column●3◆2');
-    // The button keeps the move exactly as the game writes it.
     expect(screen.getByTestId('move-7').textContent).toBe('3');
     expect(screen.getByTestId('move-8').textContent).toBe('2');
   });
@@ -153,16 +148,9 @@ describe('GameMoveList', () => {
     expect(screen.queryByText('Move 1')).toBeNull();
   });
 
-  // regression: connect-four-record-col-noise — beside a wide board every
-  // row of the Connect Four record read "● col 4", the disc crowding the
-  // word.
-  // regression: connect-four-record-bare-digits — the table then read
-  // "● 4", bare digits with nothing saying they were columns, while the
-  // phone's strip read "● col 4": two notations for one record.
-  // regression: connect-four-record-col-repeated — then "col" repeated on
-  // every move. The table now says "Column" once, over its move columns,
-  // as the strip says it once after the turn's name; every move reads
-  // "● 4" in both, the disc a step clear of the number.
+  // regression: connect-four-record-col-noise
+  // regression: connect-four-record-bare-digits
+  // regression: connect-four-record-col-repeated
   test('the table names bare-number moves once in its heading, as the strip does', () => {
     const columns: readonly GameMoveListEntry[] = ['4', '5'].map(
       (label, index) => ({
@@ -191,7 +179,7 @@ describe('GameMoveList', () => {
     const css = readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/game-move-list/game-move-list.module.css'
+        '../../game-ui-client-ts/src/game-move-list/game-move-list.module.css'
       ),
       'utf8'
     );
@@ -199,8 +187,6 @@ describe('GameMoveList', () => {
     expect(heading.slice(0, heading.indexOf('}'))).toMatch(
       /color: var\(--ui-color-text-secondary\);/
     );
-    // The disc a step clear of the number: the move's gap, then the
-    // button's own inline padding before its digits.
     const move = css.slice(css.indexOf('.move {'));
     expect(move.slice(0, move.indexOf('}'))).toMatch(
       /gap: var\(--ui-space-1\);/
@@ -211,14 +197,12 @@ describe('GameMoveList', () => {
     );
   });
 
-  // regression: battleship-record-truncated — the record beside a wide
-  // Battleship board cut a move written in words to "G10 sinks the d": a
-  // table move wraps inside its column instead of being clipped.
+  // regression: battleship-record-truncated
   test('a table move written in words wraps, never clipped', () => {
     const css = readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/game-move-list/game-move-list.module.css'
+        '../../game-ui-client-ts/src/game-move-list/game-move-list.module.css'
       ),
       'utf8'
     );
@@ -228,17 +212,12 @@ describe('GameMoveList', () => {
     expect(rule).not.toMatch(/overflow:\s*hidden|text-overflow/);
   });
 
-  // regression: battleship-record-line-wraps — beside a wide Battleship
-  // board "G10 sinks the destroyer" wrapped onto a second line in an
-  // equal-width seat column while "F10 hit" left its own half empty, so one
-  // turn stood twice as tall as the rest. The turns share one grid whose
-  // seat columns size to their longest move (each turn a subgrid), so a
-  // worded move takes the room the short ones leave and the columns align.
+  // regression: battleship-record-line-wraps
   test('the table sizes its seat columns by their longest move, aligned across turns', () => {
     const css = readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/game-move-list/game-move-list.module.css'
+        '../../game-ui-client-ts/src/game-move-list/game-move-list.module.css'
       ),
       'utf8'
     );

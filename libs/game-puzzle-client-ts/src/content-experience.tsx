@@ -1,4 +1,3 @@
-import { withBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import {
   DefineBackButton,
   useGameChoicesName,
@@ -7,18 +6,11 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { createPuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { useConfirmNavigation } from '@pkgs/ui-root-client-ts/pending-navigation';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-  type JSX,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo, Match, Show, Switch } from 'solid-js';
 import { ContentAttemptScreen } from './content-attempt-screen';
 import { ContentAuthorScreen } from './content-author-screen';
 import { ContentConnectionStatus } from './content-connection-status';
@@ -31,17 +23,23 @@ import { ContentLibraryProvider } from './content-library-context';
 import { ContentLibraryScreen } from './content-library-screen';
 import {
   CONTENT_PLACES,
+  type ContentSection,
   type ContentSubject,
   contentStageOf,
+  decodeContentTrail,
+  encodeContentTrail,
+  openContentSubject,
 } from './content-places';
-import { contentSubscriptionPlan } from './content-subscription-plan';
+import {
+  contentPreloadPlan,
+  contentSubscriptionPlan,
+} from './content-subscription-plan';
 import type { PuzzleContentClient } from './puzzle-content-client';
 import { useContentAttempts } from './use-content-attempts';
 import { useContentLibrary } from './use-content-library';
 import { useContentPages } from './use-content-pages';
 import { useContentSubscriptions } from './use-content-subscriptions';
 
-/** The screens of what is open: one container per stage. */
 function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   const builder = () =>
     props.subject.kind === 'builder' ? props.subject : null;
@@ -69,19 +67,6 @@ function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   );
 }
 
-/** Shipped editions are part of every device's library, offline included. */
-function useGameLibrary(
-  gameId: Accessor<string>,
-  game: Accessor<PuzzleContent>
-) {
-  const stored = useContentLibrary(gameId);
-  const library = createMemo(() =>
-    withBundledContent(stored.library(), gameId(), game())
-  );
-  return { library, isLoading: stored.isLoading };
-}
-
-/** Back from the library's hub names the game's choices it returns to. */
 function ContentBack(props: {
   onPress: () => void;
   atLibrary: boolean;
@@ -95,37 +80,37 @@ function ContentBack(props: {
   );
 }
 
-/**
- * What is open and the small screen shown of it. Opening something always
- * starts on its home (also another thing of the same kind) and asks first
- * when unsaved work would be lost; Back goes one place back, then from a
- * home to the pack an edition was opened from, else to the library, and
- * from the library's hub out of the template.
- */
-function useContentNavigation(onBack: () => void) {
-  const [subject, setSubject] = createSignal<ContentSubject>({
-    kind: 'library',
-  });
-  const nav = useScreenPlace(CONTENT_PLACES, () => contentStageOf(subject()));
+function useContentNavigation(
+  section: Accessor<ContentSection>,
+  onBack: () => void
+) {
+  const trailState = useNavigationState('puzzle-trail');
+  const trail = createMemo(() =>
+    decodeContentTrail(section(), trailState.value())
+  );
+  const setTrail = (next: readonly ContentSubject[]): void =>
+    trailState.set(encodeContentTrail(section(), next));
+  const subject = createMemo(
+    (): ContentSubject => trail().at(-1) ?? { kind: 'library' }
+  );
+  const nav = useScreenPlace(
+    CONTENT_PLACES,
+    () => contentStageOf(subject(), section()),
+    useNavigationState('puzzle-place')
+  );
   const confirm = useConfirmNavigation();
-  const open = (next: ContentSubject): void =>
+  const show = (next: readonly ContentSubject[]): void =>
     confirm(() => {
-      setSubject(next);
+      setTrail(next);
       nav.home();
     });
-  const leave = (): void => {
-    const current = subject();
-    if (current.kind === 'library') onBack();
-    else if (current.kind === 'edition' && current.packRevisionId !== null)
-      open({
-        kind: 'edition',
-        revisionId: current.packRevisionId,
-        packRevisionId: null,
-      });
-    else open({ kind: 'library' });
-  };
+  const open = (next: ContentSubject): void =>
+    show(openContentSubject(trail(), next));
   const back = (): void => {
-    if (!nav.back()) leave();
+    if (nav.back()) return;
+    const current = trail();
+    if (current.length <= 1) onBack();
+    else show(current.slice(0, -1));
   };
   return { subject, place: nav.place, openPlace: nav.open, open, back };
 }
@@ -136,38 +121,40 @@ export function ContentExperience(props: {
   title: string;
   content: PuzzleContent;
   client: PuzzleContentClient;
+  /** Which of the game's puzzle choices this is: play, build, or history. */
+  section: ContentSection;
   onBack: () => void;
 }): JSX.Element {
   const engine = useSyncEngine();
-  const content = useGameLibrary(
-    () => props.gameId,
-    () => props.content
-  );
+  const content = useContentLibrary(() => props.gameId);
   const play = useContentAttempts(() => props.gameId);
-  const nav = useContentNavigation(() => props.onBack());
-  const pages = useContentPages(content.library, play.library, nav.subject);
-  const ready = useContentSubscriptions(() =>
-    contentSubscriptionPlan({
-      gameId: props.gameId,
-      subject: nav.subject(),
-      content: content.library(),
-      play: play.library(),
-      pages,
-    })
+  const nav = useContentNavigation(
+    () => props.section,
+    () => props.onBack()
   );
-  const [started, setStarted] = createSignal(false);
-  const fetching = () =>
-    !ready() && engine.status().online && engine.status().lastError === null;
-  createEffect(() => {
-    if (
+  const pages = useContentPages(content.library, play.library, nav.subject);
+  const selection = () => ({
+    gameId: props.gameId,
+    subject: nav.subject(),
+    content: content.library(),
+    play: play.library(),
+    pages,
+  });
+  const ready = useContentSubscriptions(() =>
+    contentSubscriptionPlan(selection())
+  );
+  useContentSubscriptions(() => contentPreloadPlan(selection()));
+  const started = createMemo<boolean>(
+    (was) =>
+      was === true ||
       ready() ||
       content.library().documents.length > 0 ||
       play.library().attempts.length > 0 ||
       !engine.status().online ||
       engine.status().lastError !== null
-    )
-      setStarted(true);
-  });
+  );
+  const fetching = () =>
+    !ready() && engine.status().online && engine.status().lastError === null;
   const catalog = createMemo(() =>
     createPuzzleContentCatalog([
       { id: props.gameId, puzzleContent: props.content },
@@ -191,7 +178,11 @@ export function ContentExperience(props: {
         get catalog() {
           return catalog();
         },
+        get section() {
+          return props.section;
+        },
         open: nav.open,
+        back: nav.back,
       }}
     >
       <ContentLibraryProvider
@@ -206,15 +197,16 @@ export function ContentExperience(props: {
         <ContentPlaceProvider value={{ place: nav.place, open: nav.openPlace }}>
           <ContentBack
             onPress={nav.back}
-            atLibrary={nav.place().screen === 'library'}
+            atLibrary={nav.subject().kind === 'library'}
           />
-          <ContentConnectionStatus loading={started() && fetching()} />
-          <Show
-            when={started() && !content.isLoading() && !play.isLoading()}
-            fallback={<LoadingState />}
-          >
-            <ContentScreen subject={nav.subject()} />
-          </Show>
+          <ContentConnectionStatus>
+            <Show
+              when={started() && !content.isLoading() && !play.isLoading()}
+              fallback={<LoadingState />}
+            >
+              <ContentScreen subject={nav.subject()} />
+            </Show>
+          </ContentConnectionStatus>
         </ContentPlaceProvider>
       </ContentLibraryProvider>
     </ContentGameProvider>

@@ -18,7 +18,6 @@ const createPuzzleOpponentStager = (
   initial: OpponentStagerInput
 ) => createStager(timers, PILE_GAME, initial);
 
-/** Minimal deterministic timers: run callbacks in due order on `advance`. */
 function createManualTimers() {
   type Entry = { at: number; cb: () => void; id: number };
   let now = 0;
@@ -55,7 +54,6 @@ function createManualTimers() {
 }
 
 const START = 'pile:9:black';
-// Setup take1 (opponent), the solver's take2, the reply take1, the solver's take2.
 const MOVES = 'take1 take2 take1 take2';
 const reachedAt = (solveIdx: number): string => {
   const position = positionAt(PILE_GAME, START, lineActions(MOVES), solveIdx);
@@ -65,6 +63,7 @@ const reachedAt = (solveIdx: number): string => {
 
 function input(over: Partial<OpponentStagerInput>): OpponentStagerInput {
   return {
+    puzzleId: 'finished',
     startPosition: START,
     moves: MOVES,
     displayPosition: reachedAt(1),
@@ -132,7 +131,6 @@ describe('createPuzzleOpponentStager', () => {
     stager.update(input({}));
     advance(10_000);
 
-    // The solver took two and the opponent replied → room jumps 1 → 3.
     stager.update(
       input({ displayPosition: reachedAt(3), solveIdx: 3, furthestSolveIdx: 3 })
     );
@@ -151,7 +149,6 @@ describe('createPuzzleOpponentStager', () => {
     });
   });
 
-  // §5: the pre-setup position holds 400–600 ms, the reply 300–500 ms.
   test('the spec timings are what the board waits', () => {
     expect(PUZZLE_OPENING_PREVIEW_MS).toBeGreaterThanOrEqual(400);
     expect(PUZZLE_OPENING_PREVIEW_MS).toBeLessThanOrEqual(600);
@@ -174,7 +171,6 @@ describe('createPuzzleOpponentStager', () => {
     expect(stager.getSnapshot().opponentAnimating).toBe(false);
   });
 
-  // §6 "Show solution": every remaining ply plays out, then review.
   test('a shown solution plays the rest of the line ply by ply', () => {
     const { timers, advance } = createManualTimers();
     const stager = createPuzzleOpponentStager(
@@ -257,5 +253,35 @@ describe('createPuzzleOpponentStager', () => {
     expect(stager.getSnapshot()).toBe(snap);
     stager.dispose();
     expect(pendingCount()).toBe(0);
+  });
+});
+
+// regression: next-puzzle-opening-repeats-preview
+test('a different puzzle starts its setup slide immediately and locks input until it lands', () => {
+  const { timers, advance } = createManualTimers();
+  const stager = createPuzzleOpponentStager(timers, input({}));
+  stager.update(input({ status: 'skipped' }));
+  stager.update(
+    input({
+      status: 'loading',
+      displayPosition: null,
+      solveIdx: 0,
+      furthestSolveIdx: 0,
+    })
+  );
+  stager.update(input({ puzzleId: 'next' }));
+  expect(stager.getSnapshot()).toEqual({
+    boardPosition: START,
+    opponentAnimating: true,
+  });
+  advance(0);
+  expect(stager.getSnapshot()).toEqual({
+    boardPosition: reachedAt(1),
+    opponentAnimating: true,
+  });
+  advance(PUZZLE_PIECE_MOVE_MS + PUZZLE_OPPONENT_UNLOCK_BUFFER_MS);
+  expect(stager.getSnapshot()).toEqual({
+    boardPosition: reachedAt(1),
+    opponentAnimating: false,
   });
 });

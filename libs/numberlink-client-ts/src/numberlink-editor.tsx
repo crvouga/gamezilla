@@ -1,7 +1,7 @@
 import type { PuzzleEditorProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import type { EndpointPair } from '@libs/numberlink-shared-ts/numberlink-types';
 import { PAIR_COLORS } from '@libs/numberlink-shared-ts/numberlink-types';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
@@ -10,10 +10,10 @@ import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { NumberlinkBoard } from './numberlink-board';
 import { NumberlinkPlacementTarget } from './numberlink-placement-target';
 import {
@@ -42,7 +42,7 @@ function PairTools(props: {
       <TextInput
         label={t`Pair label`}
         value={props.pair.label}
-        maxLength={8}
+        maxlength={8}
         disabled={props.disabled}
         onChangeText={(label) =>
           props.editor.editPair({ ...props.pair, label })
@@ -65,7 +65,6 @@ function PairTools(props: {
   );
 }
 
-/** Pair and endpoint are chosen at the board; the pair's settings stay in tools. */
 function PairPlacement(props: {
   editor: Editor;
   disabled: boolean;
@@ -84,9 +83,6 @@ function PairPlacement(props: {
         onValueChange={props.editor.setSelected}
       />
       <Show when={props.editor.pair()}>
-        <P variant="label">
-          <Trans>Endpoint to move</Trans>
-        </P>
         <SegmentedControl
           aria-label={t`Endpoint to move`}
           dataSet={{ testid: 'numberlink-move' }}
@@ -199,8 +195,6 @@ export function NumberlinkEditorView(
       }
     >
       {(board) => (
-        // Frequent placement choices lead the board. Pair details, size
-        // and coverage stay beside it, or follow it on a phone.
         <EditorWorkbench
           narrowOrder="canvas-first"
           canvas={
@@ -220,12 +214,6 @@ export function NumberlinkEditorView(
                     : cell.y * board().width + cell.x;
                 })()}
               />
-              <P variant="caption" tone="secondary">
-                <Trans>
-                  Choose a pair and which endpoint to move, then choose an empty
-                  cell. Every pair has a label as well as a color.
-                </Trans>
-              </P>
               <Show when={editor.error()}>
                 {(error) => <Notice tone="error">{error()}</Notice>}
               </Show>

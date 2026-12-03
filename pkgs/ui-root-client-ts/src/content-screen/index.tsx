@@ -1,4 +1,5 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import { ScreenBase } from '../screen-base/index';
 import type { ScreenBaseProps } from '../screen-base-types';
 import { ScreenColumn } from '../screen-column/index';
@@ -14,6 +15,7 @@ export type ContentScreenProps = Pick<
   | 'dataSet'
   | 'footer'
   | 'renderActionsMenu'
+  | 'titlePlacement'
 > & {
   children: JSX.Element;
   /**
@@ -28,6 +30,11 @@ export type ContentScreenProps = Pick<
 export function ContentScreen(props: ContentScreenProps): JSX.Element {
   const footer = createScreenSlot(() => props.footer);
   const width = (): ScreenMeasure => props.width ?? 'prose';
+  const footerColumn = createMemo(() =>
+    footer.present() ? (
+      <ScreenColumn width={width()}>{footer.content()}</ScreenColumn>
+    ) : undefined
+  );
   return (
     <ScreenBase
       screenId={props.screenId}
@@ -35,12 +42,9 @@ export function ContentScreen(props: ContentScreenProps): JSX.Element {
       actions={props.actions}
       leading={props.leading}
       renderActionsMenu={props.renderActionsMenu}
+      titlePlacement={props.titlePlacement}
       measure={width()}
-      footer={
-        footer.present() ? (
-          <ScreenColumn width={width()}>{footer.content()}</ScreenColumn>
-        ) : undefined
-      }
+      footer={footerColumn()}
       dataSet={{ component: 'ContentScreen', ...props.dataSet }}
       scroll
       content={() => (

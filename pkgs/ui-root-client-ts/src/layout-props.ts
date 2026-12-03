@@ -1,16 +1,8 @@
-/**
- * Prop vocabulary shared by the layout hosts (`Stack*`, `Grid`, `Surface`,
- * `Pressable`). Every visual prop is a token name or a closed keyword; none
- * takes a class, a style, a length or a color.
- */
-
 import type { MaxWidthToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { DataSetProps } from './data-set-binding';
 
-/** Cross-axis alignment of the children. */
 export type Align = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 
-/** Main-axis distribution of the children. */
 export type Justify =
   | 'start'
   | 'center'
@@ -19,20 +11,12 @@ export type Justify =
   | 'around'
   | 'evenly';
 
-/** This box's own cross-axis alignment inside its parent. */
 export type SelfAlign = 'auto' | 'start' | 'center' | 'end' | 'stretch';
 
-/** `vertical` stacks top to bottom, `horizontal` start to end. */
 export type Direction = 'vertical' | 'horizontal';
 
-/**
- * Floor on the box height: `control` is a primary control (48), `row` a list
- * row (56), `state` a loading / outcome block in a dialog (200, so the dialog
- * keeps its height across phases), `screen` the viewport.
- */
 export type MinHeight = 'none' | 'control' | 'row' | 'state' | 'screen';
 
-/** How the box sits in its parent. */
 export type FlexItemProps = {
   /**
    * Claim the space the siblings leave, and never push the parent wider or
@@ -55,7 +39,6 @@ export type FlexItemProps = {
   minHeight?: MinHeight | undefined;
 };
 
-/** How the box arranges its children. */
 export type FlexContainerProps = {
   /** Cross-axis alignment (was `items-*`). Default `stretch`. */
   align?: Align | undefined;
@@ -67,10 +50,8 @@ export type FlexContainerProps = {
   overflow?: 'visible' | 'hidden' | undefined;
 };
 
-/** ARIA `aria-live` politeness. */
 export type AriaLive = 'off' | 'polite' | 'assertive';
 
-/** Roles a non-interactive container may take. */
 export type RegionRole =
   | 'group'
   | 'region'
@@ -86,7 +67,6 @@ export type RegionRole =
   | 'presentation'
   | 'none';
 
-/** Identity and accessibility of a container. Nothing here paints. */
 export type RegionProps = {
   id?: string | undefined;
   /** Rendered as `data-testid`. */

@@ -1,0 +1,4 @@
+{
+  "summary": "After #966 a MutationModal shows its working body only once a run outlasts 400ms, but the 'has confirmed stopping and the stop has not finished' setup read the stop modal immediately after confirming a held stop, so three Stop adding puzzles scenarios saw the question instead of 'being stopped'. The setup now waits until the unfinished stop shows as stopping.",
+  "regressionTest": "specs/games/puzzle-load-controls.feature"
+}

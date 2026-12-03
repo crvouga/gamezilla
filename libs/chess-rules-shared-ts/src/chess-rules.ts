@@ -43,7 +43,13 @@ function result(board: Chess): Pick<PlayedPosition, 'winner' | 'reason'> {
     };
   return { winner: null, reason: null };
 }
-/** Every legal move of `board`, spelled as an action (`e2e4`, `e7e8q`). */
+export function chessPositionDraw(position: string): string | null {
+  if (!validateFen(position).ok) return null;
+  const board = new Chess(position);
+  if (board.isStalemate()) return 'stalemate';
+  if (board.isInsufficientMaterial()) return 'insufficient material';
+  return board.isDrawByFiftyMoves() ? 'fifty moves' : null;
+}
 function legalActions(board: Chess): readonly string[] {
   return board
     .moves({ verbose: true })
@@ -56,8 +62,6 @@ export const chessRules: GameRules = {
   play(position, action, history, actions) {
     const board = boardFrom(position, history, actions);
     if (board.isGameOver()) return null;
-    // Only the canonical spelling of a legal move enters the accepted history:
-    // chess.js would otherwise take `b2b3a` as b2b3, or `e7e8` as a queen.
     if (!legalActions(board).includes(action)) return null;
     try {
       const move = board.move(chessMoveInput(action));
@@ -81,12 +85,12 @@ export const chessRules: GameRules = {
     boardFrom(position, history, actions)
       .history({ verbose: true })
       .map((move) => ({
+        action: move.lan,
         label: move.san,
         before: move.before,
         after: move.after,
       })),
 };
-/** Chess offers one bot, which plays any legal move. */
 export const chessBots: GameBots = {
   difficulties: [],
   choose(position, _difficulty, random) {
@@ -94,7 +98,6 @@ export const chessBots: GameBots = {
     return legal[Math.floor(random() * legal.length)] ?? null;
   },
 };
-/** The downloaded record of a finished game (PGN). */
 export function chessGameRecord(
   position: string,
   history: string,

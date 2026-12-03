@@ -1,6 +1,6 @@
 import { formatPuzzleRating } from '@libs/game-puzzle-shared-ts/rating';
 import { Badge, type BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 const HIDDEN_RATING = ' '.repeat(4);
 
@@ -19,8 +19,6 @@ export type PuzzleRatingBadgeProps = {
 
 /** A puzzle rating as a badge, provisional marker included. */
 export function PuzzleRatingBadge(props: PuzzleRatingBadgeProps): JSX.Element {
-  // A hidden badge keeps its width with figure spaces, so it says nothing
-  // to anyone, on screen or listening.
   const value = (): string =>
     props.invisible === true
       ? HIDDEN_RATING
@@ -28,8 +26,6 @@ export function PuzzleRatingBadge(props: PuzzleRatingBadgeProps): JSX.Element {
           rating: props.rating,
           provisional: props.provisional === true,
         });
-  // A hidden badge says nothing, its prefix included: words a sighted
-  // reader cannot see would otherwise count as the button's visible label.
   const label = (): string =>
     props.prefix === undefined || props.invisible === true
       ? value()

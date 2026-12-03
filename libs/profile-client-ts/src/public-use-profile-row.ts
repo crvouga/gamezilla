@@ -1,18 +1,13 @@
 import type { ProfileRow } from '@libs/profile-shared-ts/profile-row-sql';
 import { profileRowByIdSql } from '@libs/profile-shared-ts/profile-row-sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { Accessor } from 'solid-js';
-import { createMemo } from 'solid-js';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { type Accessor, createMemo } from 'solid-js';
 
 export type ProfileRowState = {
   row: Accessor<ProfileRow | null>;
   isLoading: Accessor<boolean>;
 };
 
-/**
- * Reads a single profile row by id. Used by editors that seed draft state
- * from the persisted row (avatar editor, username editor).
- */
 export function useProfileRow(
   profileId: Accessor<string | null>
 ): ProfileRowState {

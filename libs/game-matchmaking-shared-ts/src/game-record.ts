@@ -25,11 +25,6 @@ type RecordFields = Pick<
   | 'red_id'
   | 'blue_id'
 >;
-/**
- * The finished game's portable record, in its game's own format; `null`
- * while it is unfinished. Every game offering matchmaking offers history
- * (`TurnGameCapabilities`), so a finished matched game always has one.
- */
 export function gameRecord(
   game: RecordFields,
   names: GameRecordNames,

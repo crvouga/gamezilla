@@ -1,29 +1,11 @@
-/**
- * The conformance manifest: what the product is and what must be proven
- * automatically before a release of it is called ready (a repository's
- * `specs/conformance.yaml`). Keys are the manifest's own words, spaces
- * included (`decided by`, `public contracts`), so the model reads like the
- * file.
- *
- * `parseManifest` reads it strictly: an unknown or missing key, a duplicate
- * id, a capability or contract in an undeclared context, a kind of spec that
- * is not `required`, `manual testing allowed` other than `false`, or a
- * `fail on` that does not name every non-pass state is an issue. A manifest
- * that does not read cleanly is never half-read.
- */
-
-/** Every kind of specification a manifest must require (its `conformance` keys). */
 export const CONFORMANCE_KINDS = [
   'behavior',
   'decisions',
-  'dynamics',
-  'structure',
   'objectives',
   'accessibility',
 ] as const;
 export type ConformanceKind = (typeof CONFORMANCE_KINDS)[number];
 
-/** The evidence classes a production-readiness verdict can require. */
 export const REQUIREMENTS = [
   'specification validity',
   'implementation conformance',
@@ -37,7 +19,6 @@ export const REQUIREMENTS = [
 ] as const;
 export type Requirement = (typeof REQUIREMENTS)[number];
 
-/** Every state that is not a machine-evidenced pass; `fail on` lists all of them. */
 export const FAIL_STATES = [
   'manual',
   'unknown',
@@ -52,7 +33,6 @@ export type FailState = (typeof FAIL_STATES)[number];
 export type Capability = {
   readonly id: string;
   readonly context: string;
-  /** The decision (table id) that answers whether a person may do it. */
   readonly 'decided by': string;
 };
 
@@ -92,7 +72,6 @@ export type ParsedManifest =
 
 type Mapping = Readonly<Record<string, unknown>>;
 
-/** Where a value is, and where its problems go. */
 type At = { readonly path: string; readonly issues: string[] };
 
 function at(parent: At, key: string | number): At {
@@ -118,14 +97,12 @@ function isMapping(value: unknown): value is Mapping {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The mapping at `where` with exactly `keys`, or null (reported). */
 function mapping(
   where: At,
   value: unknown,
   keys: readonly string[]
 ): Mapping | null {
   if (!isMapping(value)) {
-    // A missing key is reported once, by the mapping that should hold it.
     if (value !== undefined) {
       report(where, `must be a mapping with ${keys.join(', ')}`);
     }
@@ -163,7 +140,6 @@ function unique(where: At, ids: readonly string[]): void {
   }
 }
 
-/** A non-empty list of distinct, non-empty texts. */
 function texts(where: At, value: unknown): readonly string[] {
   const items = list(where, value);
   if (Array.isArray(value) && items.length === 0) report(where, 'is empty');
@@ -172,7 +148,6 @@ function texts(where: At, value: unknown): readonly string[] {
   return out;
 }
 
-/** A non-empty list of mappings with exactly `keys`, each read by `read`, ids distinct. */
 function records<T extends { readonly id: string }>(
   where: At,
   value: unknown,
@@ -320,7 +295,6 @@ const TOP_KEYS = [
   'release gates',
 ] as const;
 
-/** Read a manifest's YAML text; every problem found is an issue. */
 export function parseManifest(source: string): ParsedManifest {
   let parsed: unknown;
   try {

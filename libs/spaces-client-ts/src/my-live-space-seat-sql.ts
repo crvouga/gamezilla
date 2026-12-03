@@ -4,20 +4,23 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 export type LiveSpaceIdRow = {
   readonly id: string;
+  readonly hosted_by_viewer: number;
 };
 
-/**
- * Shared lobby live ids: host of the space, spaces_users ACL, a friend's live
- * space, or a live friend who is a member of the space.
- */
 export function sharedLiveSpaceIdsSql(args: {
   readonly memberId: string;
+  readonly deviceId: string;
 }): Sql<LiveSpaceIdRow> {
   const friendIds = friendIdsForMemberSql(args.memberId);
   return sql<LiveSpaceIdRow>`
-    SELECT id
+    SELECT id, CASE WHEN
+      COALESCE(NULLIF(host_member_id, ''), NULLIF(host_account_id, '')) = ${args.memberId}
+      OR (NULLIF(host_member_id, '') IS NULL AND NULLIF(host_account_id, '') IS NULL
+          AND NULLIF(host_id, '') = ${args.deviceId})
+      THEN 1 ELSE 0 END AS hosted_by_viewer
     FROM spaces
     WHERE ended_at IS NULL
+      AND deleted_at IS NULL
       AND (
         host_member_id = ${args.memberId}
         OR host_account_id = ${args.memberId}
@@ -36,6 +39,6 @@ export function sharedLiveSpaceIdsSql(args: {
             AND user_id IN (SELECT friend_id FROM (${friendIds}))
         )
       )
-    ORDER BY created_at DESC
+    ORDER BY created_at DESC, id
   `;
 }

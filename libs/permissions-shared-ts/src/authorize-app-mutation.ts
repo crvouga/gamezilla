@@ -10,11 +10,6 @@ import { MUTATION_ACTIONS } from './mutation-actions';
 import { PERMISSION } from './permission-catalog';
 import { decidePrivacyAccess } from './privacy-permission';
 
-/**
- * Server-authoritative consume: the window uses the host clock, so a device
- * clock set forward or backward cannot mint quota; the body that follows
- * finds the key consumed and is a no-op.
- */
 async function consumeWithServerClock(ctx: {
   readonly name: string;
   readonly args: unknown;
@@ -39,12 +34,6 @@ async function consumeWithServerClock(ctx: {
   });
 }
 
-/**
- * Server replay guard (§22.6): every mutation must be declared in
- * `MUTATION_ACTIONS`; a declared action is decided under the policy version
- * active at the client timestamp with facts read in the replay transaction.
- * Denials are permanent rejections carrying the decision.
- */
 export const authorizeAppMutation: MutationAuthorize = async ({
   name,
   args,

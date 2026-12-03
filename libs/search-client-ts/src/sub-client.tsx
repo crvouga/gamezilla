@@ -1,13 +1,9 @@
-import SearchScreen from './search';
-/** @jsxImportSource solid-js */
-/** What search contributes to a client app: the Search tab and its screen. */
-
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@lingui/solid/macro';
-import { SearchIcon } from '@pkgs/ui-root-client-ts/icons';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
+import SearchScreen from './search';
 
-/** Read inside the tab memo, so the label follows the active locale. */
 function searchTabLabel(): string {
   const { t } = useLingui();
   return t`Search`;
@@ -22,7 +18,7 @@ export const SEARCH_CLIENT = defineSubClient({
       href: '/search',
       order: 1,
       label: searchTabLabel,
-      Icon: SearchIcon,
+      Icon: SearchArt,
       testID: Handles.tabSearch,
     },
   ],

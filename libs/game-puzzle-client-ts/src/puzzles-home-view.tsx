@@ -1,6 +1,6 @@
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ShareIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -9,7 +9,9 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import {
   autoAdvanceLabel,
   historyFilterLabel,
@@ -21,7 +23,6 @@ import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { savedFeedSpoken } from './puzzle-settings-row';
 import { PuzzleShareLabel } from './puzzle-share-label';
 
-/** A setting's row: its name, its unsaved value, and the way to its screen. */
 function SettingRow(props: {
   readonly view: PuzzleStageScreenViewProps;
   readonly screen: PuzzleFeedSettingScreen;
@@ -39,7 +40,6 @@ function SettingRow(props: {
   );
 }
 
-/** One row per setting, each showing what the draft holds. */
 function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
   const themeLabel = (theme: string): string =>
     props.feed.themes?.label(theme) ?? theme;
@@ -88,7 +88,6 @@ function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The settings, or why they cannot be set, each state on its own. */
 function FeedSettings(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch>
@@ -105,14 +104,13 @@ function FeedSettings(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The puzzle on the board, by its link. */
 function ThisPuzzle(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Show when={props.share} keyed>
       {(share) => (
         <MenuSection title={<Trans>This puzzle</Trans>}>
           <MenuRow
-            leading={<ShareIcon size={20} color="textSecondary" />}
+            leading={<ShareIcon size="md" tone="secondary" />}
             title={<PuzzleShareLabel state={share.state} />}
             hideChevron
             onClick={() => share.onShare()}
@@ -138,10 +136,13 @@ export function PuzzlesHomeView(
       screenId="puzzles-home"
       title={<Trans>Puzzle settings</Trans>}
       subtitle={
-        // What is saved now, beside the draft the rows below hold.
-        <Text variant="inherit" testId="chess-puzzle-feed-description">
-          <Trans>Saved now: {savedFeedSpoken(props.feed)}</Trans>
-        </Text>
+        <>
+          <Trans>Choose what the feed serves next, then save.</Trans>
+          <VisuallyHidden testId="chess-puzzle-feed-description">
+            {' '}
+            <Trans>Saved now: {savedFeedSpoken(props.feed)}</Trans>
+          </VisuallyHidden>
+        </>
       }
     >
       <StackVertical gap="xl">
@@ -149,15 +150,13 @@ export function PuzzlesHomeView(
         <Show when={props.feed.status === 'ready'}>
           <StackVertical gap="sm">
             <Button
-              title={<Trans>Done</Trans>}
+              title={<Trans>Save settings</Trans>}
               fullWidth
               onClick={() => props.feed.onDone()}
               dataSet={{ testid: Handles.chessPuzzleFeedDone }}
             />
             <P variant="caption" tone="secondary" align="center">
-              <Trans>
-                Done saves these settings. Going back keeps the feed as it was.
-              </Trans>
+              <Trans>Going back instead keeps the feed as it was.</Trans>
             </P>
           </StackVertical>
         </Show>

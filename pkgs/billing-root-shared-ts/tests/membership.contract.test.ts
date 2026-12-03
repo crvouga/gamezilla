@@ -1,9 +1,3 @@
-/**
- * The contract is provider-agnostic: a third, made-up provider with its own
- * vocabulary, ids and signature scheme passes the same suite Stripe and
- * Paddle run. Nothing in the port knows about any of them.
- */
-
 import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import {
   CONTRACT_ENDED_AT_MS,
@@ -15,20 +9,22 @@ import type {
   CallbackResult,
   MembershipBilling,
   MembershipChange,
+  MembershipListPage,
+  MembershipListRequest,
   MembershipStatus,
   OpenPortalInput,
   ReadCallbackInput,
   StartCheckoutInput,
   StartCheckoutResult,
 } from '@pkgs/billing-root-shared-ts/membership';
+import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 import type {
   ContractSignature,
   ContractSubscription,
   MembershipBillingContractHarness,
-} from '@pkgs/billing-root-shared-ts/membership-billing-contract';
-import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
+} from '@pkgs/billing-root-shared-ts/membership-contract-harness';
+import { isMembershipListed } from '@pkgs/billing-root-shared-ts/precedence';
 
-/** The other provider's own words for a plan's state. */
 type Phase =
   | 'trial'
   | 'paid'
@@ -74,6 +70,7 @@ type Plan = {
   readonly sku: string;
   readonly paidThrough: number;
   readonly stoppedAt: number | null;
+  readonly buyer: string | null;
 };
 
 const SECRET = 'other-secret';
@@ -86,7 +83,6 @@ function sign(secret: string, t: number, body: string): string {
 
 type OtherProvider = {
   readonly plans: Map<string, Plan>;
-  /** How many times each holder's checkout page was closed. */
   readonly closed: Map<string, number>;
   down: boolean;
   newHolder(): string;
@@ -119,6 +115,12 @@ class OtherProviderBilling implements MembershipBilling {
     return live === undefined ? null : this.changeOf(live, false);
   }
 
+  async readLiveMembership(holder: string): Promise<MembershipChange | null> {
+    if (this.world.down) throw new Error('other provider: 503');
+    const live = this.livePlan(holder);
+    return live === undefined ? null : this.changeOf(live, false);
+  }
+
   private livePlan(holder: string): Plan | undefined {
     return [...this.world.plans.values()].find(
       (plan) =>
@@ -146,7 +148,6 @@ class OtherProviderBilling implements MembershipBilling {
         change: this.changeOf(live, false),
       });
     }
-    // One open checkout per holder: the same page until it is paid or closed.
     const page = this.world.closed.get(customerId) ?? 0;
     return Promise.resolve({
       kind: 'checkout',
@@ -188,6 +189,10 @@ class OtherProviderBilling implements MembershipBilling {
     });
   }
 
+  readPaidCheckout(_sessionId: string): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   readMembership(ref: string): Promise<MembershipChange | null> {
     if (this.world.down) {
       return Promise.reject(new Error('other provider: 503'));
@@ -196,6 +201,35 @@ class OtherProviderBilling implements MembershipBilling {
     return Promise.resolve(
       plan === undefined ? null : this.changeOf(plan, false)
     );
+  }
+
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
+    if (this.world.down) {
+      return Promise.reject(new Error('other provider: 503'));
+    }
+    const live = [...this.world.plans.values()]
+      .filter((plan) => plan.ref > (request.cursor ?? ''))
+      .filter(
+        (plan) =>
+          request.customerId === null || plan.holder === request.customerId
+      )
+      .filter((plan) =>
+        isMembershipListed(
+          this.changeOf(plan, false).membership,
+          request.endedSinceMs
+        )
+      )
+      .sort((a, b) => (a.ref < b.ref ? -1 : 1));
+    const page = live.slice(0, request.limit);
+    return Promise.resolve({
+      memberships: page.map((plan) => ({
+        subscriptionId: plan.ref,
+        customerId: plan.holder,
+        accountId: plan.buyer,
+        membership: this.changeOf(plan, false).membership,
+      })),
+      cursor: live.length > page.length ? (page.at(-1)?.ref ?? null) : null,
+    });
   }
 
   private changeOf(plan: Plan, ended: boolean): MembershipChange {
@@ -241,6 +275,7 @@ function planOf(subscription: ContractSubscription): Plan {
         : (CONTRACT_OFFER.prices[subscription.priceKey]?.catalogPriceId ?? ''),
     paidThrough: CONTRACT_PERIOD_END_MS,
     stoppedAt: phase === 'cut_short' ? CONTRACT_ENDED_AT_MS : null,
+    buyer: subscription.accountId ?? null,
   };
 }
 

@@ -5,12 +5,10 @@ import type { MatchRoomGame } from '@libs/game-matchmaking-shared-ts/match-room'
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngineInstance,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { createEffect, onCleanup } from 'solid-js';
+import { createEffect } from 'solid-js';
 import {
   awaitsMatchRoom,
   matchingMultiplayerRoomGame,
@@ -40,19 +38,12 @@ function withRoom(
 ): MultiplayerGame {
   const room = matchingMultiplayerRoomGame(row, candidate);
   if (room === null) return row;
-  // A room delivery may omit untimed fields; explicit nulls remain authoritative.
   const defined = Object.fromEntries(
     Object.entries(room).filter(([, value]) => value !== undefined)
   );
   return { ...row, ...defined };
 }
 
-/**
- * The space's host's search and game, including a game watched by guests.
- * The search belongs to the account, whichever game it is of; the game shows
- * only when it is a game of `gameId`, the game a new search from this screen
- * is for.
- */
 export function useMultiplayerData(gameId: () => string) {
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();
@@ -79,17 +70,14 @@ export function useMultiplayerData(gameId: () => string) {
     () => sql<MultiplayerRatingRow>`SELECT speed, rating, games FROM chess_multiplayer_ratings
     WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
-  createEffect(() => {
-    const id = spaceId();
+  createEffect(spaceId, (id) => {
     if (!id) return;
     const held = sync.subscribeQueries([
       { name: 'chessMultiplayerSpace', params: { spaceId: id } },
     ]);
-    onCleanup(() => held.unsubscribe());
     void sync.refreshQueries();
+    return () => held.unsubscribe();
   });
-  // The host's matched game shows only on finding an opponent for its own
-  // game; another game's finding an opponent offers returning to it.
   const ownGame = (): MultiplayerGame | null =>
     games
       .rows()
@@ -114,7 +102,6 @@ export function useMultiplayerData(gameId: () => string) {
     spaceId,
     hostId,
     game,
-    /** The game as the durable record has it, before its room's live result. */
     stored: ownGame,
     room: roomGame.room,
     execution: () =>
@@ -125,7 +112,9 @@ export function useMultiplayerData(gameId: () => string) {
       const current = game();
       return current !== null && multiplayerSideOf(current, myId()) !== null;
     },
-    loading: () => games.isLoading() || awaitingRoom(),
+    scopeLoading: () => spaces.isLoading() || games.isLoading(),
+    loading: () =>
+      searches.isLoading() || ratings.isLoading() || awaitingRoom(),
   };
 }
 

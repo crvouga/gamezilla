@@ -20,7 +20,9 @@
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
-    "solid-js": "catalog:"
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@typescript/native": "catalog:",

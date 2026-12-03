@@ -1,6 +1,7 @@
-// @io-wall-ok — boot admission and lifetime are held by the existing launcher.
+// @io-wall-ok timers filesystem process environment
 import { Database } from 'bun:sqlite';
 import {
+  appendFileSync,
   closeSync,
   mkdirSync,
   openSync,
@@ -37,7 +38,6 @@ function acquire(lease: Database): boolean {
   }
 }
 
-/** A supervisor still runs for a boot whose launcher is gone: nobody attends it. */
 function heldByAbandonedBoot(root: string): boolean {
   const rows = processSnapshot();
   return ownerRecords<OwnerBoot>(root, 'boot-').some(
@@ -47,18 +47,17 @@ function heldByAbandonedBoot(root: string): boolean {
   );
 }
 
-/** The checkout's one boot slot. An abandoned boot holding it is collected first. */
-async function admit(root: string): Promise<Database | null> {
+async function admit(
+  root: string,
+  report: (line: string) => void
+): Promise<Database | null> {
   const lease = new Database(join(ownerDir(root), 'lease.sqlite'), {
     create: true,
   });
   if (acquire(lease)) return lease;
   if (heldByAbandonedBoot(root)) {
-    process.stdout.write(
-      '[dev] Stopping the boot an earlier launch left behind.\n'
-    );
-    await gcDevOwner(root);
-    // The OS releases the lock as the collected supervisor exits.
+    report('[dev] Stopping the boot an earlier launch left behind.\n');
+    await gcDevOwner(root, false, undefined, report);
     for (let poll = 0; poll < LEASE_RELEASE_POLLS; poll += 1) {
       if (acquire(lease)) return lease;
       await Bun.sleep(LEASE_RELEASE_POLL_MS);
@@ -70,9 +69,8 @@ async function admit(root: string): Promise<Database | null> {
 
 export type SuperviseOptions = {
   readonly env?: NodeJS.ProcessEnv;
-  /** Sends the command's output to this file instead of the launch terminal. */
   readonly logPath?: string;
-  /** Runs when a live boot is reused rather than started. */
+  readonly appendLog?: boolean;
   readonly onReuse?: () => void;
 };
 
@@ -108,9 +106,6 @@ async function runBoot(
     [join(import.meta.dirname, 'dev-owner-watch.ts')],
     { cwd: root, env, stdio: 'inherit' }
   );
-  // Ownership belongs to the checkout; relative command inputs belong to the caller.
-  // A boot's log starts empty and is appended to, so a reader can follow it.
-  if (logPath !== undefined) writeFileSync(logPath, '');
   const log = logPath === undefined ? null : openSync(logPath, 'a');
   const child = spawnOwned(command, args, {
     cwd: process.cwd(),
@@ -122,7 +117,6 @@ async function runBoot(
     child.once('error', reject);
     child.once('exit', (code) => resolve(code ?? 1));
   });
-  // A stopping boot reports to the checkout, never to its launch terminal.
   const report = ownerLog(root);
   const collect = (reason: string) => {
     report(`[dev] boot=${boot} stopping: ${reason}\n`);
@@ -133,8 +127,6 @@ async function runBoot(
     stopping ??= collect(reason);
   };
   for (const signal of STOP_SIGNALS) process.on(signal, stop);
-  // A launcher killed outright forwards no signal; the kernel only hands this
-  // process to another parent.
   const parent = process.ppid;
   let finished = false;
   const watchLauncher = async () => {
@@ -162,16 +154,20 @@ export async function superviseDev(
 ): Promise<number> {
   const root = realpathSync(checkout);
   mkdirSync(ownerDir(root), { recursive: true });
-  const lease = await admit(root);
+  const { logPath } = options;
+  const report = (line: string) => {
+    if (logPath) appendFileSync(logPath, line);
+    else process.stdout.write(line);
+  };
+  const lease = await admit(root, report);
   if (!lease) {
-    process.stdout.write(
-      '[dev] This checkout already has a live boot; reusing it.\n'
-    );
+    report('[dev] This checkout already has a live boot; reusing it.\n');
     options.onReuse?.();
     return 0;
   }
   try {
-    await gcDevOwner(root);
+    if (logPath && !options.appendLog) writeFileSync(logPath, '');
+    await gcDevOwner(root, false, undefined, report);
     return await runBoot(root, command, args, options);
   } finally {
     lease.close();

@@ -1,5 +1,5 @@
 import { battleshipGameShared } from '@libs/battleship-shared-ts/battleship-game';
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import { connectFourGameShared } from '@libs/connect-four-shared-ts/connect-four-game';
 import {
   type AnyGameRegistration,
@@ -28,12 +28,6 @@ import {
 } from '@libs/word-tiles-shared-ts/word-tiles-game';
 import { assertGameNamespaceOwner } from './game-namespace-owner';
 
-/**
- * Every game the product offers, in the order the game choice shows them:
- * the one registry the server, the room host and the client compose. Add a
- * game by appending its `defineGame` definition; nothing else in the
- * platform names a game.
- */
 export const GAME_DEFINITIONS = [
   chessGameShared,
   connectFourGameShared,
@@ -52,7 +46,6 @@ export const GAME_DEFINITIONS = [
   lightCyclesQuadShared,
 ] as const satisfies readonly AnyGameRegistration[];
 
-/** Games with position rules — turns, a simulation or both — enter session catalogs and suites. */
 export const PLAYABLE_GAME_DEFINITIONS: readonly GameRegistration[] =
   GAME_DEFINITIONS.flatMap((game) => (isGameRegistration(game) ? [game] : []));
 

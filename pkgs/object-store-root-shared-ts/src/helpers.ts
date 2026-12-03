@@ -1,6 +1,5 @@
 import type { ObjectStore } from './interface';
 
-/** Drain a {@link ReadableStream} into a single byte array. */
 export async function readBytes(
   stream: ReadableStream<Uint8Array>
 ): Promise<Uint8Array> {
@@ -24,7 +23,6 @@ export async function readBytes(
   return out;
 }
 
-/** Read object bytes as UTF-8 text, or `null` when the key is missing. */
 export async function readUtf8(
   store: ObjectStore,
   key: string
@@ -35,7 +33,6 @@ export async function readUtf8(
   return new TextDecoder().decode(bytes);
 }
 
-/** Write UTF-8 text under `key` with the given content type (default text/plain). */
 export async function writeUtf8(
   store: ObjectStore,
   key: string,
@@ -45,7 +42,6 @@ export async function writeUtf8(
   await store.put(key, new TextEncoder().encode(text), contentType);
 }
 
-/** Read object bytes, or `null` when the key is missing. */
 export async function readObjectBytes(
   store: ObjectStore,
   key: string

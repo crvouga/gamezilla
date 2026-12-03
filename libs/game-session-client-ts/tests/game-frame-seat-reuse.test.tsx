@@ -1,9 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
 import {
-  CustomGameScreenView,
-  type CustomGameScreenViewProps,
-} from '@libs/game-session-client-ts/custom-game-screen-view';
-import {
   FRAME_NO_NEXT,
   FRAME_NO_PLAY,
 } from '@libs/game-session-client-ts/game-frame-empty';
@@ -13,14 +9,15 @@ import type {
   FrameRecord,
   FrameTable,
 } from '@libs/game-session-client-ts/game-frame-view-types';
+import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
+import { PlayFriendScreenView } from '@libs/game-session-client-ts/play-friend-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { NO_STAGE_OVERLAY } from '@pkgs/turn-game-client-ts/stage-overlay';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -43,7 +40,6 @@ function seat(side: GameSide, name: string): FramePlaySeat {
   };
 }
 
-/** A real-time game's record: no turns, so no moves to list. */
 const RECORD: FrameRecord = {
   earlier: [],
   selection: 'live',
@@ -58,7 +54,7 @@ const RECORD: FrameRecord = {
 
 const resolved = async (): Promise<void> => undefined;
 
-function props(): CustomGameScreenViewProps {
+function props(): GameSessionScreenViewProps {
   return {
     title: 'Light Cycles Trio',
     phase: 'active',
@@ -78,7 +74,8 @@ function props(): CustomGameScreenViewProps {
       increment: 0,
     },
     canCreate: false,
-    playerCount: 3,
+    sides: ['white', 'black', 'red'],
+    opponents: null,
     setup: null,
     table: {
       shape: 'rail',
@@ -90,9 +87,11 @@ function props(): CustomGameScreenViewProps {
     next: FRAME_NO_NEXT,
     record: RECORD,
     board: <div data-testid="arena" />,
+    quickStart: true,
     onChoose: resolved,
     onReady: resolved,
-    onPlayBot: resolved,
+    onStartBots: resolved,
+    onChallenge: resolved,
     onRandomSetup: resolved,
     onBack: () => undefined,
     onSeek: () => undefined,
@@ -102,12 +101,9 @@ function props(): CustomGameScreenViewProps {
     place: { screen: 'stage' },
     onOpen: () => undefined,
     onClose: () => undefined,
-    overlay: NO_STAGE_OVERLAY,
-    onOverlay: () => undefined,
   };
 }
 
-/** A real-time tick: every seat read afresh from a new position, same values. */
 function tick(
   table: FrameTable,
   wins: Partial<Record<GameSide, string>> = {}
@@ -123,34 +119,29 @@ function tick(
   };
 }
 
-// regression: realtime-seats-rebuilt-every-tick — a game played in real
-// time reads a new position many times a second, and every read built
-// every seat afresh, so each player's strip, avatar and figure were torn
-// down and rebuilt on every tick (most of Light Cycles' and Pong's
-// per-tick work beside the arena).
+// regression: realtime-seats-rebuilt-every-tick
 test('wide: a position-only tick keeps every player strip; a changed figure updates in place', () => {
   const time = createHarnessClock();
   const first = props().table;
   const [table, setTable] = createSignal(first);
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: 1440, height: 900 }}
-      >
-        <CustomGameScreenView {...props()} table={table()} />
+      <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
+        <PlayFriendScreenView {...props()} table={table()} />
       </ThemeProvider>
     </ClockProvider>
   ));
   const strips = () =>
     ['white', 'black', 'red'].map((side) =>
-      screen.getByTestId(`custom-game-${side}`)
+      screen.getByTestId(`game-session-${side}`)
     );
   const before = strips();
   setTable(tick(first));
+  flush();
   for (const [index, strip] of strips().entries())
     expect(strip === before[index]).toBe(true);
   setTable(tick(first, { black: '1' }));
+  flush();
   const after = strips();
   for (const [index, strip] of after.entries())
     expect(strip === before[index]).toBe(true);
@@ -158,20 +149,23 @@ test('wide: a position-only tick keeps every player strip; a changed figure upda
 });
 
 test('a seat that reads the same stays the same object; a changed one is replaced alone', () => {
-  createRoot((dispose) => {
-    const first = props().table;
-    const [table, setTable] = createSignal(first);
-    const stable = stableFrameTable(table);
-    const near = stable().near;
-    const others = stable().others;
-    setTable(tick(first));
-    expect(stable().near).toBe(near);
-    expect(stable().others[0]).toBe(others[0]!);
-    setTable(tick(first, { red: '2' }));
-    expect(stable().near).toBe(near);
-    expect(stable().others[0]).toBe(others[0]!);
-    expect(stable().others[1]).not.toBe(others[1]!);
-    expect(stable().others[1]?.stat?.value).toBe('2');
-    dispose();
-  });
+  const first = props().table;
+  const [table, setTable] = createSignal(first);
+  const { stable, dispose } = createRoot((dispose) => ({
+    stable: stableFrameTable(table),
+    dispose,
+  }));
+  const near = stable().near;
+  const others = stable().others;
+  setTable(tick(first));
+  flush();
+  expect(stable().near).toBe(near);
+  expect(stable().others[0]).toBe(others[0]!);
+  setTable(tick(first, { red: '2' }));
+  flush();
+  expect(stable().near).toBe(near);
+  expect(stable().others[0]).toBe(others[0]!);
+  expect(stable().others[1]).not.toBe(others[1]!);
+  expect(stable().others[1]?.stat?.value).toBe('2');
+  dispose();
 });

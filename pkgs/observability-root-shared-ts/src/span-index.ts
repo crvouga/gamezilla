@@ -1,8 +1,6 @@
 import type { NarrateSpan } from './narrate';
 import type { SearchOptions, TimeRange, TraceRef } from './types';
 
-/** Shared reading of a span list for the stores that hold every span in memory. */
-
 export function compareCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
@@ -40,7 +38,6 @@ export function traceRefOf(
   };
 }
 
-/** One reference per trace, newest first. */
 export function traceRefsOf(spans: readonly NarrateSpan[]): TraceRef[] {
   const grouped = new Map<string, NarrateSpan[]>();
   for (const span of spans) {
@@ -76,10 +73,6 @@ export function spanHasAttribute(
   );
 }
 
-/**
- * Traces with a span carrying `key = value`. Given a window, the carrying span
- * must start inside it, as in a Tempo range search; the whole trace is kept.
- */
 export function tracesWithAttribute(
   spans: readonly NarrateSpan[],
   query: {
@@ -100,7 +93,6 @@ export function tracesWithAttribute(
   return traceRefsOf(spans.filter((span) => ids.has(span.traceId)));
 }
 
-/** Order, cut to the limit and announce the cut. */
 export function shapeRefs(
   refs: readonly TraceRef[],
   search: string,

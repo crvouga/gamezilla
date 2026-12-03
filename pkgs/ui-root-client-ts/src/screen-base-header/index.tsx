@@ -1,6 +1,5 @@
-/** @jsxImportSource solid-js */
-
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { ActionBar } from '../action-bar/index';
 import { useActionBarChrome } from '../action-bar-chrome';
 import { BackIconButton } from '../back-icon-button/index';
@@ -15,7 +14,6 @@ import { TopBar } from '../top-bar/index';
 import { TopBarTitle } from '../top-bar-title/index';
 import { useBreadcrumbClick } from '../use-breadcrumb-click';
 
-/** Back control hit area: never below 44px, whatever the action chrome. */
 const MIN_BACK_BUTTON_SIZE = 44;
 
 function HeaderTrailing(props: ScreenBaseHeaderProps): JSX.Element {
@@ -23,8 +21,6 @@ function HeaderTrailing(props: ScreenBaseHeaderProps): JSX.Element {
   const partition = createMemo(() =>
     partitionScreenBaseActions(props.actions ?? [])
   );
-  // Row items of the TopBar itself, so the ActionBar gives up room against
-  // the title rather than inside a content-sized wrapper.
   return (
     <>
       <Show when={hasScreenBaseActions(partition())}>
@@ -37,7 +33,15 @@ function HeaderTrailing(props: ScreenBaseHeaderProps): JSX.Element {
           overflowDataSet={{ testid: 'header-overflow-menu' }}
         />
       </Show>
-      {props.globalTrailing}
+      <Show
+        when={
+          props.globalTrailing !== undefined && props.globalTrailing !== null
+        }
+      >
+        <div class="box shrink-0 flex-row items-center">
+          {props.globalTrailing}
+        </div>
+      </Show>
     </>
   );
 }
@@ -52,9 +56,7 @@ function HeaderLeading(props: {
     <>
       {props.leading}
       <Show when={props.showBack}>
-        {/* Pulled into the edge so the chevron, not its hit area, lines up
-            with the 16px page edge. */}
-        <div class="box" classList={{ '-ml-2': props.leading === undefined }}>
+        <div class={['box', { '-ml-2': props.leading === undefined }]}>
           <BackIconButton
             size={Math.max(chrome().buttonSize, MIN_BACK_BUTTON_SIZE)}
             onClick={() => props.onBack()}

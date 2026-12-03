@@ -13,7 +13,6 @@ import {
   plannedHeading,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 
-/** A legal turn toward open road, a reversal, or a burst of four presses. */
 export type SteerStyle = 'valid' | 'reversed' | 'burst';
 
 function openCells(
@@ -37,7 +36,6 @@ function openCells(
   return count;
 }
 
-/** What a person would press: the side turn with more open road ahead. */
 export function steeringFor(
   state: LightCyclesState,
   seat: LightCyclesSeat,

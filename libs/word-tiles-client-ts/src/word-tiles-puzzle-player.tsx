@@ -4,15 +4,15 @@ import {
   usePuzzleLibraryNavigation,
 } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import {
-  puzzleProgress,
   readPuzzle,
   type WordTilesPuzzle,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { t } from '@lingui/core/macro';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { useWordTilesLexicon } from './use-word-tiles-lexicon';
 import { newCandidate } from './word-tiles-candidate';
 import {
@@ -25,20 +25,6 @@ import {
   framePosition,
   WordTilesPuzzlePlayerView,
 } from './word-tiles-puzzle-player-view';
-
-/** The challenge's status: the target, then what the last move scored. */
-export function wordTilesPuzzleStatus(
-  definition: string,
-  state: string
-): string | null {
-  const read = readPuzzle(definition);
-  if (!read.valid) return null;
-  const target = read.value.target;
-  const score = puzzleProgress(state).score;
-  return score === null
-    ? t`Score at least ${target} points in one move.`
-    : t`Your last move scored ${score} of ${target}.`;
-}
 
 /** One-move challenge: the shared player keeps the attempt; this board makes each move. */
 export function WordTilesPuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {
@@ -82,6 +68,7 @@ function PreviewBoard(props: { puzzle: WordTilesPuzzle }): JSX.Element {
   return (
     <StackVertical gap="sm">
       <WordTileBoard
+        measure="compact"
         label={t`Puzzle board, fifteen columns and fifteen rows`}
         testId="word-tiles-puzzle-preview"
         columnLabels={COLUMN_LABELS}

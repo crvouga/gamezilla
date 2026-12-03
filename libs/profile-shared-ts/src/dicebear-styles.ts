@@ -1,89 +1,53 @@
-/**
- * DiceBear style registry.
- * Nuclear overhaul: named imports from `@dicebear/collection` (not
- * `import * as collection`) so unused symbols can be dropped when the
- * module graph allows.
- */
-
-import {
-  adventurer,
-  adventurerNeutral,
-  avataaars,
-  avataaarsNeutral,
-  bigEars,
-  bigEarsNeutral,
-  bigSmile,
-  bottts,
-  botttsNeutral,
-  croodles,
-  croodlesNeutral,
-  dylan,
-  funEmoji,
-  glass,
-  icons,
-  identicon,
-  initials,
-  lorelei,
-  loreleiNeutral,
-  micah,
-  miniavs,
-  notionists,
-  notionistsNeutral,
-  openPeeps,
-  personas,
-  pixelArt,
-  pixelArtNeutral,
-  rings,
-  shapes,
-  thumbs,
-  toonHead,
-} from '@dicebear/collection';
+import * as loaders from '@dicebear/collection/async';
 import type { Style } from '@dicebear/core';
 
-/**
- * All DiceBear v9 styles, keyed by export name.
- */
-export const STYLES = {
-  adventurer,
-  adventurerNeutral,
-  avataaars,
-  avataaarsNeutral,
-  bigEars,
-  bigEarsNeutral,
-  bigSmile,
-  bottts,
-  botttsNeutral,
-  croodles,
-  croodlesNeutral,
-  dylan,
-  funEmoji,
-  glass,
-  icons,
-  identicon,
-  initials,
-  lorelei,
-  loreleiNeutral,
-  micah,
-  miniavs,
-  notionists,
-  notionistsNeutral,
-  openPeeps,
-  personas,
-  pixelArt,
-  pixelArtNeutral,
-  rings,
-  shapes,
-  thumbs,
-  toonHead,
-} as const;
+export const STYLE_KEYS = [
+  'adventurer',
+  'adventurerNeutral',
+  'avataaars',
+  'avataaarsNeutral',
+  'bigEars',
+  'bigEarsNeutral',
+  'bigSmile',
+  'bottts',
+  'botttsNeutral',
+  'croodles',
+  'croodlesNeutral',
+  'dylan',
+  'funEmoji',
+  'glass',
+  'icons',
+  'identicon',
+  'initials',
+  'lorelei',
+  'loreleiNeutral',
+  'micah',
+  'miniavs',
+  'notionists',
+  'notionistsNeutral',
+  'openPeeps',
+  'personas',
+  'pixelArt',
+  'pixelArtNeutral',
+  'rings',
+  'shapes',
+  'thumbs',
+  'toonHead',
+] as const satisfies readonly (keyof typeof loaders)[];
 
-export type StyleKey = keyof typeof STYLES;
+export type StyleKey = (typeof STYLE_KEYS)[number];
 
-export const STYLE_KEYS = Object.keys(STYLES) as StyleKey[];
+const EVERY_STYLE_LISTED: Exclude<keyof typeof loaders, StyleKey> extends never
+  ? true
+  : never = true;
+void EVERY_STYLE_LISTED;
+
+export type AvatarStyle = Style<Record<string, unknown>>;
+
+export const DEFAULT_STYLE_KEY: StyleKey = 'funEmoji';
 
 const ACRONYMS = new Set(['svg', 'ui', 'api']);
 
-/** Human-readable label for a style key (e.g. `pixelArt` → "Pixel art"). */
 export function styleLabel(key: StyleKey): string {
   return key
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -95,13 +59,44 @@ export function styleLabel(key: StyleKey): string {
     .join(' ');
 }
 
-export function getStyleOrDefault(key: string): Style<Record<string, unknown>> {
-  if (key in STYLES) {
-    return STYLES[key as StyleKey] as Style<Record<string, unknown>>;
-  }
-  return STYLES.funEmoji as Style<Record<string, unknown>>;
+export function isStyleKey(key: string): key is StyleKey {
+  return (STYLE_KEYS as readonly string[]).includes(key);
 }
 
-export function isStyleKey(key: string): key is StyleKey {
-  return key in STYLES;
+export function styleKeyOrDefault(key: string): StyleKey {
+  return isStyleKey(key) ? key : DEFAULT_STYLE_KEY;
+}
+
+const loaded = new Map<StyleKey, AvatarStyle>();
+const loading = new Map<StyleKey, Promise<AvatarStyle>>();
+
+export function loadedAvatarStyle(key: string): AvatarStyle | undefined {
+  return loaded.get(styleKeyOrDefault(key));
+}
+
+export function loadAvatarStyle(key: string): Promise<AvatarStyle> {
+  const styleKey = styleKeyOrDefault(key);
+  const ready = loaded.get(styleKey);
+  if (ready !== undefined) return Promise.resolve(ready);
+  const pending = loading.get(styleKey);
+  if (pending !== undefined) return pending;
+  const load = loaders[styleKey] as () => Promise<unknown>;
+  const started = load().then(
+    (style) => {
+      const art = style as AvatarStyle;
+      loaded.set(styleKey, art);
+      loading.delete(styleKey);
+      return art;
+    },
+    (error: unknown) => {
+      loading.delete(styleKey);
+      throw error;
+    }
+  );
+  loading.set(styleKey, started);
+  return started;
+}
+
+export async function loadAllAvatarStyles(): Promise<void> {
+  await Promise.allSettled(STYLE_KEYS.map((key) => loadAvatarStyle(key)));
 }

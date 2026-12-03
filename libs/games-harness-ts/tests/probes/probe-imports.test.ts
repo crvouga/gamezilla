@@ -1,11 +1,3 @@
-/**
- * The probe games are independent consumers: written as a game is, they
- * import from a framework package only the modules it declares public
- * (`"gameApi"`), the rule `gameApiViolations` enforces on a game package's
- * lint. Only the framework's side of a probe (`probe-verdict.ts`) and the
- * tests judging them reach further.
- */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,10 +5,8 @@ import { join } from 'node:path';
 const PROBES = import.meta.dir;
 const REPO = join(PROBES, '../../../..');
 
-/** The framework's side, which judges the probe games. */
 const JUDGES = /(\.test\.tsx?|^probe-verdict\.ts)$/;
 
-/** `@libs/<pkg>` or `@pkgs/<pkg>`'s public game API, if it declares one. */
 function gameApiOf(dependency: string): readonly string[] | undefined {
   const [tier = '', name = ''] = dependency.slice(1).split('/');
   const manifest = readFileSync(join(REPO, tier, name, 'package.json'), 'utf8');
@@ -24,7 +14,6 @@ function gameApiOf(dependency: string): readonly string[] | undefined {
     .gameApi;
 }
 
-/** Each import of a framework module outside its package's game API. */
 function gameApiViolations(file: string, text: string): readonly string[] {
   const specifiers = [
     ...text.matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g),
@@ -70,10 +59,10 @@ test('the check refuses a framework module outside its game API', () => {
   expect(
     gameApiViolations(
       'stray.ts',
-      "import { CustomGamesAttr } from '@libs/game-session-shared-ts/custom-game-state';"
+      "import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';"
     )
   ).toEqual([
-    "stray.ts: @libs/game-session-shared-ts/custom-game-state is not in @libs/game-session-shared-ts's gameApi",
+    "stray.ts: @libs/game-session-shared-ts/game-session-state is not in @libs/game-session-shared-ts's gameApi",
   ]);
   expect(
     gameApiViolations(

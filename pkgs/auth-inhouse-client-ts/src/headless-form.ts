@@ -1,15 +1,6 @@
-/**
- * Just enough HTML to act like a browser on an identity provider's screens:
- * find the form, carry its hidden fields, type into its inputs, press one of
- * its buttons. Parsing the real markup (instead of knowing the provider's URL
- * shapes) is what keeps the headless path honest — if the provider changes a
- * screen, this notices.
- */
-
 export type HeadlessButton = {
   readonly name: string;
   readonly value: string;
-  /** Inner markup, used to recognise "the row with my email on it". */
   readonly content: string;
   readonly testId: string;
 };
@@ -18,12 +9,7 @@ export type HeadlessForm = {
   readonly action: string;
   readonly method: 'get' | 'post';
   readonly hidden: Readonly<Record<string, string>>;
-  /** Fields a person types into (text, email, password, …). */
   readonly inputNames: readonly string[];
-  /**
-   * What the form submits untouched, as a browser would: every text field's
-   * `value` and every checked radio / checkbox.
-   */
   readonly defaults: Readonly<Record<string, string>>;
   readonly buttons: readonly HeadlessButton[];
 };
@@ -102,14 +88,12 @@ function parseForm(tag: string, body: string): HeadlessForm {
   };
 }
 
-/** Every `<form>` on the page, in document order. */
 export function parseForms(html: string): HeadlessForm[] {
   return [...html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)].map(
     (match) => parseForm(`<form${match[1] ?? ''}>`, match[2] ?? '')
   );
 }
 
-/** The first `<form>` on the page, the way a keyboard-only user would see it. */
 export function parseFirstForm(html: string): HeadlessForm | null {
   return parseForms(html)[0] ?? null;
 }

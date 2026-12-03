@@ -1,0 +1,4 @@
+{
+  "summary": "Returning to one's own space waited only for the open space's bar, which the floating shell no longer draws on the Can't reach this space screen, so a person returning to a space that no longer exists never got the told-it-cannot-be-reached outcome the journeys wait for and the action timed out first. The return now also ends on the unreachable screen.",
+  "regressionTest": "libs/spaces-harness-ts/tests/space-return-outcome.test.ts"
+}

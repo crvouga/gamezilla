@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { integrityRules } from '@libs/observability-server-ts/integrity-alerts';
 import { alertingBinding } from '@libs/observability-server-ts/slo-alerts';
 import {
   metricMeasures,
@@ -105,7 +106,6 @@ describe('a product that degrades', () => {
       SUCCESS_SLIS
     );
     expect(results['the-app-serves-people']?.evaluation.met).toBe(false);
-    // People send 5.1 requests a second (media included); 1 of them fails.
     expect(results['the-app-serves-people']?.evaluation.observed).toBeCloseTo(
       4.1 / 5.1,
       6
@@ -158,7 +158,6 @@ describe('a product that degrades', () => {
       t.group === 'sync' ? { ...t, seconds: 1 } : t
     );
     const results = await verdicts(SPEED, productSeries(slowish), SPEED_SLIS);
-    // 1s saves pass the 1s and 2.5s bounds but miss the 0.5s one.
     expect(results['saves-and-loads-are-quick']?.evaluation.met).toBe(false);
     expect(
       results['saves-and-loads-are-quick']?.evaluation.observed
@@ -172,7 +171,6 @@ describe('a product that degrades', () => {
       t.group === 'sync' ? { ...t, seconds: 6 } : t
     );
     const worse = await verdicts(SPEED, productSeries(verySlow), SPEED_SLIS);
-    // Sync is 1 of the 5 groups people wait on.
     expect(worse['saves-and-loads-never-stall']?.evaluation.met).toBe(false);
     expect(worse['the-app-never-leaves-people-waiting']?.evaluation.met).toBe(
       false
@@ -271,7 +269,6 @@ describe('asking the backend', () => {
     const window = { nowMs: NOW, startMs: NOW - 60_000, endMs: NOW };
     await measures[SPEED_SLIS[0] ?? '']?.(window);
     await measures[SPEED_SLIS[1] ?? '']?.(window);
-    // Two goods (different bounds) and one shared total.
     expect(client.queries).toHaveLength(3);
   });
 
@@ -347,7 +344,6 @@ describe('alerts on the same product', () => {
 describe("the team's checks from outside", () => {
   const SIGN_IN = readRepoFile('specs/auth/signing-in.openslo.yaml');
   const HOUR = 3_600_000;
-  /** One sign-in check an hour for the last week, failing in `failing` of them. */
   const hourly = (failing: ReadonlySet<number>, environment = ENV) => [
     {
       name: 'synthetic_check_result',
@@ -399,30 +395,15 @@ describe("the team's checks from outside", () => {
     expect(elsewhere.met).toBe(true);
   });
 
-  test('page after a run of failures, with the alert windows that hold a sample', async () => {
+  test('page on the first failed check, sliced by check, with no budget to wait on', () => {
     const parsed = parseOpenSlo(SIGN_IN);
     if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
-    const [slo] = parsed.doc.slos;
-    if (slo === undefined) throw new Error('no slo');
-    const results = await measureAlerts({
-      doc: parsed.doc,
-      slo,
-      binding: {
-        spec: 'live',
-        nowMs: () => NOW,
-        measure: metricMeasures({
-          client: fakeMetrics([], hourly(new Set([0, 1, 2, 3, 4, 5]))),
-          environment: ENV,
-          slis: ['sign-in-checks-passing'],
-        }),
-        alerting: alertingBinding(),
-      },
-    });
-    expect(results.map((r) => [r.policy, r.ok])).toEqual([
-      ['people-can-sign-in-fast-burn', false],
-      ['people-can-sign-in-budget-drift', false],
-    ]);
-    expect(results[0]?.detail).toContain('PAGE people-can-sign-in');
+    const rule = integrityRules([parsed.doc]).find(
+      (r) => r.covers === 'people-can-sign-in'
+    );
+    expect(rule?.route).toBe('page');
+    expect(rule?.slice_label).toBe('app_synthetic_check');
+    expect(rule?.expr).toEndWith('> 0');
   });
 });
 
@@ -433,10 +414,12 @@ describe('one broken game among the journeys', () => {
   const games = [
     'battleship.battleship-health',
     'connect-four.connect-four-health',
+    'journeys.back-from-quoridor',
     'journeys.battleship-game',
+    'journeys.chess-puzzle-history',
     'journeys.connect-four-game',
     'journeys.critical-journeys',
-    'journeys.custom-game',
+    'journeys.game-session',
     'journeys.hearts-first-trick',
     'journeys.hearts-start',
     'journeys.join-and-offline',
@@ -445,11 +428,12 @@ describe('one broken game among the journeys', () => {
     'journeys.numberlink-packs',
     'journeys.pong-game',
     'journeys.quoridor-game',
+    'journeys.recover-game-session',
+    'journeys.return-to-quoridor',
     'journeys.sokoban-packs',
     'journeys.word-tiles-start',
     'quoridor.quoridor-health',
   ];
-  /** Every game's check every hour for a week; pong fails from `brokenFor` hours ago. */
   const runs = (brokenFor: number) =>
     games.map((game) => ({
       name: 'synthetic_check_result',
@@ -478,15 +462,10 @@ describe('one broken game among the journeys', () => {
     expect(checked.results[0]?.evaluation.met).toBe(false);
   });
 
-  test('pages after a few hours, though fifteen of sixteen checks still pass', async () => {
-    const parsed = parseOpenSlo(JOURNEYS);
-    if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
-    const [slo] = parsed.doc.slos;
-    if (slo === undefined) throw new Error('no slo');
-    const alert = (brokenFor: number) =>
-      measureAlerts({
-        doc: parsed.doc,
-        slo,
+  test('breaks the promise, and pages for that game alone, though fifteen of sixteen checks still pass', async () => {
+    const judged = (brokenFor: number) =>
+      checkObjectiveSpec({
+        text: JOURNEYS,
         binding: {
           spec: 'live',
           nowMs: () => NOW,
@@ -495,15 +474,15 @@ describe('one broken game among the journeys', () => {
             environment: ENV,
             slis: ['game-journeys-passing'],
           }),
-          alerting: alertingBinding(),
         },
       });
-    const quietBefore = await alert(0);
-    expect(quietBefore.every((r) => r.ok)).toBe(true);
-    // Pooled, one game in sixteen is 6.25% of samples: a 2.1x burn that never
-    // reaches the 10x page. Judged by run, every run since it broke is bad.
-    const broken = await alert(4);
-    expect(broken.find((r) => r.policy.endsWith('fast-burn'))?.ok).toBe(false);
+    expect((await judged(0)).results[0]?.evaluation.met).toBe(true);
+    expect((await judged(1)).results[0]?.evaluation.met).toBe(false);
+    const parsed = parseOpenSlo(JOURNEYS);
+    if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+    const rule = integrityRules([parsed.doc])[0];
+    expect(rule?.route).toBe('page');
+    expect(rule?.slice_label).toBe('app_synthetic_check');
   });
 });
 

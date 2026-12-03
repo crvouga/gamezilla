@@ -1,26 +1,20 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { createSyncEnginePool } from '@pkgs/sync-engine-client-ts/sync-engine-pool';
-import { traceBrowserStartup } from './browser-boundaries';
-import { createAppLocalSyncEngine } from './create-local-sync-engine';
-/** One local engine per identity-scoped database; code is imported eagerly. */
-
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { traceBrowserStartup } from './browser-boundaries';
 import type { CreateAppLocalSyncEnginePoolArgs } from './create-local-sync-engine';
 
 export type AppSyncEnginePool = {
   readonly getOrCreate: (
     args: CreateAppLocalSyncEnginePoolArgs
   ) => Promise<SyncEngine>;
-  /** Product mutation registry (loaded with the first engine). */
   readonly mutationRegistry: () => Promise<MutationRegistry>;
-  /**
-   * Ready engine for `databaseName`, or `null` (never requested / still
-   * booting). Sync read for harness snapshot drains; never creates an engine.
-   */
   readonly peekReady: (databaseName: string) => SyncEngine | null;
-  /** Soft-stop all engines and close each SqlClient (releases web OPFS). */
   readonly releaseAll: () => Promise<void>;
 };
+
+const LOCAL_ENGINE = deferredModule(() => import('./create-local-sync-engine'));
 
 function once<T>(load: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | null = null;
@@ -30,14 +24,8 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
   };
 }
 
-/**
- * Builds an app sync-engine pool. Production passes a stable `globalKey` so the
- * pool survives HMR / re-imports; harnesses omit it for an isolated per-session pool
- * (owned by the simulation, never a process singleton).
- */
 export function createAppSyncEnginePool(options: {
   readonly globalKey?: string | undefined;
-  /** The composed subs' writes, loaded with the first engine. */
   readonly loadMutations: () => Promise<MutationRegistry>;
 }): AppSyncEnginePool {
   const pool = createSyncEnginePool(
@@ -46,12 +34,16 @@ export function createAppSyncEnginePool(options: {
   const loadMutations = once(() =>
     traceBrowserStartup('client.boot.registry', options.loadMutations)
   );
+  LOCAL_ENGINE.load().catch(() => undefined);
   return {
     getOrCreate: async (args) => {
       return traceBrowserStartup('client.boot.pool', () =>
         pool.getOrCreate(args.databaseName, async () => {
-          const mutations = await loadMutations();
-          return createAppLocalSyncEngine({
+          const [mutations, engine] = await Promise.all([
+            loadMutations(),
+            LOCAL_ENGINE.load(),
+          ]);
+          return engine.createAppLocalSyncEngine({
             ...args,
             mutationRegistry: mutations,
           });

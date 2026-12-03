@@ -1,10 +1,4 @@
-/**
- * Framework-free layout logic for `ActionBar`: which items fit inline, which
- * collapse into the More menu, and the adapter from `ScreenBase`-style
- * actions. No Solid imports at runtime (types only) so it unit-tests bare.
- */
-
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { IconComponent } from './create-icon/index';
 
 export type ActionBarAlign = 'start' | 'end';
@@ -18,9 +12,7 @@ export type ActionBarTextAction = {
   label: JSX.Element;
   onClick: () => void;
   intent?: 'primary' | 'danger' | 'neutral' | undefined;
-  /** Button weight inline. Defaults to `'solid'`. */
   variant?: 'solid' | 'outline' | 'ghost' | undefined;
-  /** A glyph before the label inline. */
   icon?: IconComponent | undefined;
   loading?: boolean | undefined;
   disabled?: boolean | undefined;
@@ -37,23 +29,17 @@ export type ActionBarPressFeedback = {
 type ActionBarItemBase = {
   id: string;
   label: JSX.Element;
-  /** Secondary line under the label in the overflow menu (e.g. email). */
   subtitle?: JSX.Element | undefined;
-  /** Compact caption when inline labels are shown; defaults to `label`. */
   shortLabel?: JSX.Element | undefined;
   onClick: () => void;
   disabled?: boolean | undefined;
   loading?: boolean | undefined;
   endsGroup?: boolean | undefined;
-  /** `destructive` paints the overflow-menu row red (end, leave, delete). */
   tone?: 'default' | 'destructive' | undefined;
-  /** Higher values stay visible longer when space is tight. */
   priority?: number | undefined;
   overflow?: ActionBarOverflowPolicy | undefined;
   pressFeedback?: ActionBarPressFeedback | undefined;
-  /** Optional trailing affordance in the overflow menu (e.g. checkmark). */
   trailing?: JSX.Element | undefined;
-  /** Overflow-menu a11y label; defaults to string `label` when omitted. */
   'aria-label'?: string | undefined;
   dataSet?: Record<string, string> | undefined;
 };
@@ -66,10 +52,6 @@ export type ActionBarIconItem = ActionBarItemBase & {
 export type ActionBarAvatarItem = ActionBarItemBase & {
   variant: 'avatar';
   children: JSX.Element;
-  /**
-   * `faces`: the children are a row of faces with their own rings (an
-   * avatar stack), so the button draws no ring around them.
-   */
   plate?: 'ring' | 'faces' | undefined;
 };
 
@@ -83,19 +65,15 @@ export type ActionBarPartition = {
 export type PartitionActionBarLayout = {
   containerWidth: number;
   buttonSize: number;
-  /** Width of an item that has not been measured yet; defaults to `buttonSize`. */
   slotWidth?: number | undefined;
   gap?: number | undefined;
   reservedWidth?: number | undefined;
-  /** Rendered width of an item, when it has been measured. */
   itemWidth?: ((item: ActionBarItem) => number | undefined) | undefined;
-  /** Width of the More trigger; defaults to `slotWidth`. */
   moreWidth?: number | undefined;
 };
 
 export const ACTION_BAR_DEFAULT_GAP = 8;
 
-/** Glyph size for a control `buttonSize` across: 24px in the 40px disc. */
 export function actionBarGlyphSize(buttonSize: number): number {
   return Math.round(buttonSize * 0.6);
 }
@@ -112,10 +90,6 @@ function alwaysIds(items: readonly ActionBarItem[]): Set<string> {
   );
 }
 
-/**
- * The order items claim room in: `never` items first (source order), then
- * `auto` items by descending priority. `always` items never claim room.
- */
 function placementOrder(items: readonly ActionBarItem[]): ActionBarItem[] {
   const pinned = items.filter((item) => item.overflow === 'never');
   const auto = items
@@ -124,19 +98,16 @@ function placementOrder(items: readonly ActionBarItem[]): ActionBarItem[] {
   return [...pinned, ...auto];
 }
 
-/** Before the first layout pass, budget is unknown — keep inline items visible. */
 function partitionBeforeMeasure(
   items: readonly ActionBarItem[]
 ): ActionBarPartition {
   const always = alwaysIds(items);
   const visible = items.filter((item) => !always.has(item.id));
   const overflow = items.filter((item) => always.has(item.id));
-  // Prefer no More menu when it would hold a single action.
   if (overflow.length === 1) return { visible: [...items], overflow: [] };
   return { visible, overflow };
 }
 
-/** Width left for icon slots after reserving fixed trailing chrome. */
 export function actionBarBudgetWidth(
   containerWidth: number,
   reservedWidth: number
@@ -144,7 +115,6 @@ export function actionBarBudgetWidth(
   return Math.max(0, containerWidth - reservedWidth);
 }
 
-/** Total width of `widths` laid out in a row `gap` apart. */
 export function actionBarRowWidth(
   widths: readonly number[],
   gap: number
@@ -153,11 +123,6 @@ export function actionBarRowWidth(
   return widths.reduce((sum, w) => sum + w, 0) + gap * (widths.length - 1);
 }
 
-/**
- * Room the bar never gives up: every `never` item and the More trigger.
- * The bar shrinks before its row-mates do, so without this floor a title
- * beside it would push a pinned item into the menu instead of truncating.
- */
 export function actionBarMinWidth(args: {
   readonly items: readonly ActionBarItem[];
   readonly widthOf: (item: ActionBarItem) => number;
@@ -170,7 +135,6 @@ export function actionBarMinWidth(args: {
   return actionBarRowWidth([...pinned, args.moreWidth], args.gap);
 }
 
-/** The longest prefix of `order` whose row fits in `budget`. */
 function fittingPrefix(
   order: readonly ActionBarItem[],
   widthOf: (item: ActionBarItem) => number,
@@ -198,14 +162,6 @@ function splitByIds(
   };
 }
 
-/**
- * Which items render inline and which collapse into the More menu. The inline
- * row, More trigger included, always fits `containerWidth - reservedWidth`:
- * an item that does not fit collapses, whatever its policy or priority, so
- * the bar never paints outside its box. A budget too small for any item
- * yields the More trigger alone. `containerWidth <= 0` means "not measured
- * yet" and keeps every non-`always` item inline.
- */
 export function partitionActionBarItems(
   items: readonly ActionBarItem[],
   layout: PartitionActionBarLayout
@@ -229,7 +185,6 @@ export function partitionActionBarItems(
 
   const withMore = fittingPrefix(order, widthOf, budget - moreWidth - gap, gap);
   const partition = splitByIds(items, withMore);
-  // A lone overflow item takes the More trigger's place when it fits there.
   const everything = items.map(widthOf);
   if (
     partition.overflow.length === 1 &&
@@ -294,12 +249,6 @@ export type CombinedOverflow = {
   overflowText: ActionBarTextAction[];
 };
 
-/**
- * Pull a lone overflow text action back inline so More never holds a single
- * text action. Icon overflow is already width-resolved by
- * {@link partitionActionBarItems} and is kept as is: pulling an icon back
- * inline could push the row outside its box.
- */
 export function resolveCombinedOverflow(
   iconPartition: ActionBarPartition,
   text: TextActionPartition

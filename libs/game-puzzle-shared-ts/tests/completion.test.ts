@@ -110,7 +110,6 @@ describe('derivePuzzleCompletion (§8 ledger)', () => {
     expect(completion?.rated).toBe(true);
   });
 
-  /** §8 / §9: a puzzle only ever moves the rating once. */
   test('a repeat play of the same puzzle is unrated and shows no delta', () => {
     const interactions = [
       row({ kind: 'started', puzzleId: 'p1', at: '2026-01-01T00:00:00.000Z' }),

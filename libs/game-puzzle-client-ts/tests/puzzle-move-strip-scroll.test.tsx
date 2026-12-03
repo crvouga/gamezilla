@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** Revealing the selected move scrolls the move strip, never the page. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { PuzzleMoveHistory } from '@libs/game-puzzle-client-ts/puzzle-move-history';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -17,10 +14,7 @@ const PLIES = [
   { plyIndex: 3, solveIdxAfter: 4, label: 'Bxd1', before: 'b' },
 ];
 
-// regression: puzzle-move-strip-shifts-page — on a phone the puzzle feed
-// after a correct move was shifted sideways (its title read "uzzles" and
-// the board was clipped): the selected move was revealed with the
-// browser's own scrollIntoView, which also scrolls the page's scroller.
+// regression: puzzle-move-strip-shifts-page
 test('the selected move is revealed inside the strip, never by scrolling the page', () => {
   const pageReveals: string[] = [];
   const original = HTMLElement.prototype.scrollIntoView;
@@ -33,10 +27,7 @@ test('the selected move is revealed inside the strip, never by scrolling the pag
   try {
     renderWithI18n(() => (
       <ClockProvider clock={time.clock} timers={time.timers}>
-        <ThemeProvider
-          colorScheme="dark"
-          fixedLayout={{ width: 390, height: 844 }}
-        >
+        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
           <PuzzleMoveHistory
             plies={PLIES}
             selectedSolveIdx={4}

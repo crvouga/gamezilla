@@ -1,53 +1,43 @@
 import { FindOpponentOffer } from '@libs/game-matchmaking-client-ts/find-opponent-offer';
 import MultiplayerScreen from '@libs/game-matchmaking-client-ts/multiplayer-screen';
 import { ContentExperience } from '@libs/game-puzzle-client-ts/content-experience';
+import type { ContentSection } from '@libs/game-puzzle-client-ts/content-places';
 import { PuzzlePlayScreen } from '@libs/game-puzzle-client-ts/puzzle-play-screen';
 import { PuzzleReviewScreen } from '@libs/game-puzzle-client-ts/puzzle-review-screen';
 import { PuzzleStatsScreen } from '@libs/game-puzzle-client-ts/puzzle-stats-screen';
-import { CustomGameScreen } from '@libs/game-session-client-ts/custom-game-screen';
 import { GameHistory } from '@libs/game-session-client-ts/game-history';
-import type { GameScreen } from '@libs/spaces-client-ts/use-game-screen';
+import { PlayBotsScreen } from '@libs/game-session-client-ts/play-bots-screen';
+import { PlayFriendScreen } from '@libs/game-session-client-ts/play-friend-screen';
+import type {
+  GameScreen,
+  VisitedGameScreen,
+} from '@libs/spaces-client-ts/use-game-screen';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   type GameCapability,
   gameSides,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { GameClient } from './game-client';
 import { GameHistoryHomeScreen } from './game-history-home-screen';
 import { GameSettingsScreen } from './game-settings-screen';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 
-/**
- * The game's choices and the template screens they open, in the one order
- * every game shares: finding an opponent, custom games, puzzles, History
- * and stats (every look back, games and puzzles alike), then settings. Which screens exist follows the capabilities the
- * game's registration declares and the settings it declares as data; every
- * one of them is the platform's.
- */
-
 export type Offers = (capability: GameCapability) => boolean;
 
-/** A template screen of the platform, by its key in the space. */
 export type SharedScreen = {
   readonly screen: string;
   readonly Screen: () => JSX.Element;
 };
 
-/** A choice in the game's menu: the template screen it opens and how it reads. */
 export type GameChoiceItem = {
-  /** Its key in the space; also names its control (`game-choice-<screen>`). */
   readonly screen: string;
-  /** Rendered where the choice is offered (copy is rendered, never built ahead). */
   readonly title: () => JSX.Element;
   readonly caption: () => JSX.Element;
 };
 
-/**
- * Whether History and stats is a hub: the game keeps both played games and
- * puzzle stats, each a screen of its own behind it.
- */
 function historyHub(game: GameClient, offers: Offers): boolean {
   return offers('history') && game.puzzles !== undefined;
 }
@@ -55,7 +45,7 @@ function historyHub(game: GameClient, offers: Offers): boolean {
 export function sharedScreens(
   game: GameClient,
   offers: Offers,
-  navigation: GameScreen
+  navigation: VisitedGameScreen
 ): readonly SharedScreen[] {
   const back = navigation.showChoices;
   const id = game.shared.id;
@@ -72,20 +62,43 @@ export function sharedScreens(
           {
             screen: SHARED_GAME_SCREEN.matchmakingHome,
             Screen: () => (
-              <MultiplayerScreen gameId={id} title={game.title} onBack={back} />
+              <MultiplayerScreen
+                motif={game.tile}
+                gameId={id}
+                title={game.title}
+                onBack={back}
+                onBackFromBoard={navigation.backFromBoard}
+              />
             ),
           },
         ]
       : []),
-    ...(offers('custom-games')
+    ...(offers('vs-human')
       ? [
           {
-            screen: SHARED_GAME_SCREEN.customGamesHome,
+            screen: SHARED_GAME_SCREEN.vsHuman,
             Screen: () => (
-              <CustomGameScreen
+              <PlayFriendScreen
                 gameId={id}
                 title={game.title}
                 onBack={back}
+                onBackFromBoard={navigation.backFromBoard}
+                {...history}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(offers('vs-bot')
+      ? [
+          {
+            screen: SHARED_GAME_SCREEN.vsBot,
+            Screen: () => (
+              <PlayBotsScreen
+                gameId={id}
+                title={game.title}
+                onBack={back}
+                onBackFromBoard={navigation.backFromBoard}
                 {...history}
               />
             ),
@@ -94,32 +107,55 @@ export function sharedScreens(
       : []),
     ...(contentClient === undefined || content === undefined
       ? []
-      : [
-          {
-            screen: SHARED_GAME_SCREEN.puzzlePacksHome,
-            Screen: () => (
-              <ContentExperience
-                gameId={id}
-                title={game.title}
-                content={content}
-                client={contentClient}
-                onBack={back}
-              />
-            ),
-          },
-        ]),
+      : contentScreens(game, offers).map(({ screen, section }) => ({
+          screen,
+          Screen: () => (
+            <ContentExperience
+              gameId={id}
+              title={game.title}
+              content={content}
+              client={contentClient}
+              section={section}
+              onBack={back}
+            />
+          ),
+        }))),
     ...(game.puzzles === undefined ? [] : puzzleScreens(hub, toHub)),
     ...historyScreens(game, offers, navigation),
     ...settingsScreen(game, back),
   ];
 }
 
-/** Where the games' history lives: behind the hub, or as History and stats. */
+function contentScreens(
+  game: GameClient,
+  offers: Offers
+): readonly { screen: string; section: ContentSection }[] {
+  return [
+    { screen: SHARED_GAME_SCREEN.puzzlePacksHome, section: 'play' },
+    { screen: SHARED_GAME_SCREEN.puzzleBuildHome, section: 'build' },
+    ...(contentHistory(game, offers)
+      ? [
+          {
+            screen: SHARED_GAME_SCREEN.puzzleHistoryHome,
+            section: 'history' as const,
+          },
+        ]
+      : []),
+  ];
+}
+
+function contentHistory(game: GameClient, offers: Offers): boolean {
+  return (
+    game.puzzleContent !== undefined &&
+    !offers('history') &&
+    game.puzzles === undefined
+  );
+}
+
 function gameHistoryScreen(hub: boolean): string {
   return hub ? SHARED_GAME_SCREEN.historyGames : SHARED_GAME_SCREEN.historyHome;
 }
 
-/** History and stats: the hub, when there is one, and the games' history. */
 function historyScreens(
   game: GameClient,
   offers: Offers,
@@ -159,7 +195,6 @@ function historyScreens(
   ];
 }
 
-/** The settings template, for a game that declares settings. */
 function settingsScreen(
   game: GameClient,
   back: () => void
@@ -180,10 +215,6 @@ function settingsScreen(
   ];
 }
 
-/**
- * The platform's puzzle screens, for a game offering puzzles. Behind the
- * History and stats hub, Back from the stats returns to the hub.
- */
 function puzzleScreens(hub: boolean, toHub: () => void): SharedScreen[] {
   return [
     { screen: SHARED_GAME_SCREEN.puzzlesHome, Screen: PuzzlePlayScreen },
@@ -200,10 +231,6 @@ function puzzleScreens(hub: boolean, toHub: () => void): SharedScreen[] {
   ];
 }
 
-/**
- * The one look back a game's menu offers: its played games and its puzzle
- * stats together, or whichever of them the game keeps.
- */
 function historyChoice(game: GameClient, offers: Offers): GameChoiceItem[] {
   if (historyHub(game, offers))
     return [
@@ -219,6 +246,14 @@ function historyChoice(game: GameClient, offers: Offers): GameChoiceItem[] {
         screen: SHARED_GAME_SCREEN.historyHome,
         title: () => <Trans>History and stats</Trans>,
         caption: () => <Trans>Review your games, wins and draws</Trans>,
+      },
+    ];
+  if (contentHistory(game, offers))
+    return [
+      {
+        screen: SHARED_GAME_SCREEN.puzzleHistoryHome,
+        title: () => <Trans>History and stats</Trans>,
+        caption: () => <Trans>Puzzles you solved and left unfinished</Trans>,
       },
     ];
   if (game.puzzles !== undefined)
@@ -243,39 +278,42 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
       ? [
           {
             screen: SHARED_GAME_SCREEN.matchmakingHome,
-            title: () =>
-              playerCount > 2 ? (
-                <Trans>Find players</Trans>
-              ) : (
-                <Trans>Find an opponent</Trans>
-              ),
+            title: () => <Trans>Find opponents</Trans>,
             caption: () => (
               <FindOpponentOffer>
                 <Show
-                  when={playerCount > 2}
-                  fallback={<Trans>Meet another {name} player</Trans>}
+                  when={game.mode === undefined}
+                  fallback={<Trans>Find players for your chosen mode</Trans>}
                 >
-                  <Trans>
-                    Meet {playerCount - 1} other {name} players
-                  </Trans>
+                  <Show
+                    when={playerCount > 2}
+                    fallback={<Trans>Meet another {name} player</Trans>}
+                  >
+                    <Trans>
+                      Meet {playerCount - 1} other {name} players
+                    </Trans>
+                  </Show>
                 </Show>
               </FindOpponentOffer>
             ),
           },
         ]
       : []),
-    ...(offers('custom-games')
+    ...(offers('vs-human')
       ? [
           {
-            screen: SHARED_GAME_SCREEN.customGamesHome,
-            // Short enough to keep the lead's tag beside it on a phone's
-            // row; the caption says bots are welcome too.
+            screen: SHARED_GAME_SCREEN.vsHuman,
             title: () => <Trans>Play with friends</Trans>,
-            // The game menu is always inside a space: its people are who
-            // plays a custom game, beside any bots.
-            caption: () => (
-              <Trans>With the people in this space, or bots</Trans>
-            ),
+            caption: () => <Trans>Play the people in this space</Trans>,
+          },
+        ]
+      : []),
+    ...(offers('vs-bot')
+      ? [
+          {
+            screen: SHARED_GAME_SCREEN.vsBot,
+            title: () => <Trans>Play against bots</Trans>,
+            caption: () => <Trans>Play on your own, against a bot</Trans>,
           },
         ]
       : []),
@@ -284,10 +322,13 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
       : [
           {
             screen: SHARED_GAME_SCREEN.puzzlePacksHome,
-            title: () => <Trans>Puzzles and packs</Trans>,
-            caption: () => (
-              <Trans>Play, continue saved attempts, or create your own</Trans>
-            ),
+            title: () => <Trans>Solve puzzles</Trans>,
+            caption: () => <Trans>Choose a pack, then a puzzle</Trans>,
+          },
+          {
+            screen: SHARED_GAME_SCREEN.puzzleBuildHome,
+            title: () => <Trans>Create puzzles</Trans>,
+            caption: () => <Trans>Make your own puzzles and packs</Trans>,
           },
         ]),
     ...(game.puzzles === undefined
@@ -295,7 +336,7 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
       : [
           {
             screen: SHARED_GAME_SCREEN.puzzlesHome,
-            title: () => <Trans>Puzzle</Trans>,
+            title: () => <Trans>Solve puzzles</Trans>,
             caption: () => (
               <Trans>Solve rated puzzles and climb the ladder</Trans>
             ),
@@ -305,7 +346,6 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
   ];
 }
 
-/** Every choice the game offers, in the one order every game shares. */
 export function gameChoices(
   game: GameClient,
   offers: Offers

@@ -1,0 +1,4 @@
+{
+  "summary": "Registering libs/how-to-play-client-ts left the Lingui source list unsorted and omitted its source glob from ci:i18n inputs, blocking hosted Storybook prerequisites and allowing stale translation verification.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-i18n.test.ts"
+}

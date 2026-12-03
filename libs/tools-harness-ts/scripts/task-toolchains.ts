@@ -1,0 +1,61 @@
+import { join } from 'node:path';
+import { capture } from '@pkgs/os-server-ts/command';
+
+export type TaskToolchain = {
+  readonly taskId: string;
+  readonly directory: string;
+  readonly tools: readonly string[];
+};
+
+export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
+  {
+    taskId: '@pkgs/db-schema-root-harness-ts#test',
+    directory: 'pkgs/db-schema-root-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/room-formal-harness-ts#test',
+    directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/room-formal-harness-ts#formal-nightly',
+    directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:apalache', 'java'],
+  },
+  {
+    taskId: '@libs/billing-harness-ts#test',
+    directory: '.',
+    tools: ['http:apalache', 'java'],
+  },
+  {
+    taskId: '@libs/billing-harness-ts#formal-nightly',
+    directory: '.',
+    tools: ['http:apalache', 'java'],
+  },
+];
+
+export function toolchainsFor(
+  taskIds: readonly string[]
+): readonly TaskToolchain[] {
+  return TASK_TOOLCHAINS.filter((entry) => taskIds.includes(entry.taskId));
+}
+
+export function installTaskToolchains(
+  taskIds: readonly string[],
+  root: string
+): void {
+  for (const entry of toolchainsFor(taskIds)) {
+    const result = capture('mise', ['install', '--yes', ...entry.tools], {
+      cwd: join(root, entry.directory),
+    });
+    if (result.status !== 0) {
+      throw new Error(
+        `task toolchain for ${entry.taskId} did not install:\n${result.stdout}${result.stderr}`
+      );
+    }
+    console.log(
+      `turbo-ci-run: installed ${entry.tools.join(', ')} for ${entry.taskId}`
+    );
+  }
+}

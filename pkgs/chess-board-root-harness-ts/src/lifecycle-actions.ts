@@ -7,7 +7,6 @@ export const finishEarlierAnimation = defineAction({
     w.app.motion.finishEarlier();
   },
 });
-/** Availability comes from an actual cancelled native animation registration. */
 export const readEarlierCompletion = (w: BoardWorld) =>
   w.app.motion.hasEarlierCompletion();
 export const readCurrentArrivals = (w: BoardWorld) =>

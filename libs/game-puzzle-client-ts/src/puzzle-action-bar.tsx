@@ -1,16 +1,47 @@
 import type { PuzzleActionBarSlot } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import { buildPuzzleActionBarPlan } from '@libs/game-puzzle-shared-ts/action-bar-plan';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import {
   type PuzzleActionBarModel,
   PuzzleActionButton,
   PuzzleSkipButton,
 } from './puzzle-action-bar-items';
 
-export type PuzzleActionBarProps = PuzzleActionBarModel;
+export type PuzzleActionBarProps = PuzzleActionBarModel & {
+  /** Beside Skip, an equal button: looking back through the line. */
+  beside?: JSX.Element | undefined;
+  /**
+   * The one way to the puzzle settings, under the commands. It is a row,
+   * never a card, so the board above keeps the room a phone gives it.
+   */
+  settings?: JSX.Element | undefined;
+};
 
 type ActionSlot = Exclude<PuzzleActionBarSlot, { id: 'skip' }>;
+
+function SkipRow(props: {
+  slot: Extract<PuzzleActionBarSlot, { id: 'skip' }> | undefined;
+  onSkip: () => void;
+  beside?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <StackHorizontal align="center" gap="sm">
+      <Show when={props.slot}>
+        {(slot) => (
+          <PuzzleSkipButton
+            disabled={slot().disabled}
+            onSkip={props.onSkip}
+            size="sm"
+            flex={1}
+          />
+        )}
+      </Show>
+      {props.beside}
+    </StackHorizontal>
+  );
+}
 
 /**
  * What is done about the puzzle, in one group: help, retrying or moving on,
@@ -33,16 +64,50 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
       (slot): slot is Extract<PuzzleActionBarSlot, { id: 'skip' }> =>
         slot.id === 'skip'
     );
+  const lead = (): ActionSlot | undefined =>
+    actions().find((slot) => slot.id === 'retry' && slot.type === 'button');
+  const bar = (): JSX.Element => (
+    <Show
+      when={lead() !== undefined}
+      fallback={
+        <StackHorizontal
+          align="center"
+          gap="sm"
+          wrap
+          testId="chess-puzzle-action-row"
+        >
+          <For each={actions()}>
+            {(slot) => <PuzzleActionButton slot={slot} model={props} row />}
+          </For>
+          <Show when={skip()}>
+            {(slot) => (
+              <PuzzleSkipButton
+                disabled={slot().disabled}
+                onSkip={props.onSkip}
+                size="sm"
+                flex="content"
+              />
+            )}
+          </Show>
+          {props.beside}
+        </StackHorizontal>
+      }
+    >
+      <StackVertical gap="sm" testId="chess-puzzle-action-stack">
+        <Show when={lead()} keyed>
+          {(slot) => <PuzzleActionButton slot={slot} model={props} fullWidth />}
+        </Show>
+        <For each={actions().filter((slot) => slot !== lead())}>
+          {(slot) => <PuzzleActionButton slot={slot} model={props} fullWidth />}
+        </For>
+        <SkipRow slot={skip()} onSkip={props.onSkip} beside={props.beside} />
+      </StackVertical>
+    </Show>
+  );
   return (
-    <StackHorizontal gap="sm" align="center" wrap>
-      <For each={actions()}>
-        {(slot) => <PuzzleActionButton slot={slot} model={props} />}
-      </For>
-      <Show when={skip()}>
-        {(slot) => (
-          <PuzzleSkipButton disabled={slot().disabled} onSkip={props.onSkip} />
-        )}
-      </Show>
-    </StackHorizontal>
+    <StackVertical gap="xs">
+      {bar()}
+      {props.settings}
+    </StackVertical>
   );
 }

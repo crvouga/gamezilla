@@ -1,0 +1,4 @@
+{
+  "summary": "The query observer cached a stored result's parsed value by its hash, so a stored value that no longer matched its hash kept showing the old value after the engine downloaded the result again.",
+  "regressionTest": "pkgs/sync-engine-harness-ts/tests/result-resilience.test.ts"
+}

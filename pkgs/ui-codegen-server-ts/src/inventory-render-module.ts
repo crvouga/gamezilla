@@ -1,8 +1,3 @@
-/**
- * Renders one component module of the inventory: its registry entries, its
- * components and props, and what its markup says about states, ARIA,
- * events and keys.
- */
 import { code, table } from './inventory-markdown';
 import type {
   AttributeFact,
@@ -57,7 +52,6 @@ function componentBlock(component: ComponentFact): string[] {
   ];
 }
 
-/** The markdown for one module. */
 export function renderModule(
   module: ModuleFact,
   entries: readonly string[]
@@ -87,7 +81,7 @@ export function renderModule(
     ...list('logic modules', m.sharedModules),
     ...list('classes', m.classes),
     ...module.components.flatMap(componentBlock),
-    ...attributeTable('States (`classList` branches)', m.classListStates),
+    ...attributeTable('States (conditional `class` entries)', m.classStates),
     ...attributeTable('ARIA', m.aria),
     ...attributeTable('DOM events', m.domEvents),
     ...attributeTable('`data-*` attributes', m.dataAttributes),

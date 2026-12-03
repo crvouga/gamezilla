@@ -1,9 +1,3 @@
-/**
- * One command sent to a space's room the way a device sends it: connect as
- * `identity` from `installId` (admitted with whatever grants the node's
- * gateway decides), send the command, and wait for the room's answer.
- */
-
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
@@ -33,9 +27,7 @@ function answerIn(frames: readonly Frame[], id: string): RoomAnswer | null {
   return null;
 }
 
-/** A device's connection to a space's room, kept open across many commands. */
 export type RoomCommandProbe = {
-  /** The room's answer to `payload`; the room answers without timers. */
   readonly send: (command: {
     readonly payload: Message;
     readonly commandId: string;
@@ -44,10 +36,6 @@ export type RoomCommandProbe = {
   readonly close: () => void;
 };
 
-/**
- * Connect as `identity` from `installId` once and send commands through the
- * one connection, as a device does; `null` when the room refuses the person.
- */
 export async function openRoomCommandProbe(
   node: HarnessRoomNode,
   args: {
@@ -106,7 +94,6 @@ export async function openRoomCommandProbe(
   };
 }
 
-/** The room's answer to `payload`; the room answers without timers. */
 export async function answerOfRoomCommand(
   node: HarnessRoomNode,
   args: {
@@ -118,7 +105,6 @@ export async function answerOfRoomCommand(
     readonly nowMs: number;
     readonly clock: Clock;
     readonly timers: Timers;
-    /** An already owned connection, kept open between a scenario's choices. */
     readonly transport?: ClientTransport;
     readonly beforeSend?: () => Promise<void>;
   }

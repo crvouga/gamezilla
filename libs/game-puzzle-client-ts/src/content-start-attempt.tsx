@@ -1,18 +1,41 @@
+import { chooseAttemptOpening } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { startPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/start-attempt-mutation';
 import { DenialSurface } from '@libs/permissions-client-ts/denial-surface';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  type MutationButtonLabels,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { createMemo, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { useContentPackChoiceReady } from './use-content-pack-choice-ready';
+
+function useStartLabels(): MutationButtonLabels {
+  const { t } = useLingui();
+  return {
+    get idle() {
+      return t`Start a new attempt`;
+    },
+    get loading() {
+      return t`Starting…`;
+    },
+    get success() {
+      return t`Attempt saved`;
+    },
+    get error() {
+      return t`Try starting again`;
+    },
+  };
+}
 
 /**
  * Continue the saved attempt at a published puzzle, or start a new one;
@@ -34,15 +57,17 @@ export function ContentStartAttempt(props: {
     () => props.packRevisionId
   );
   const [created, setCreated] = createSignal<string | null>(null);
-  const previous = createMemo(() =>
-    data
-      .play()
-      .attempts.find(
-        (attempt) =>
-          attempt.mode === 'ordinary' && attempt.source_id === props.revisionId
-      )
-  );
-  const selected = () => created() ?? previous()?.id;
+  const resumable = createMemo(() => {
+    const opening = chooseAttemptOpening({
+      content: data.content(),
+      play: data.play(),
+      game: game.content,
+      revisionId: props.revisionId,
+      packRevisionId: props.packRevisionId,
+    });
+    return opening.kind === 'resume' ? opening.attemptId : undefined;
+  });
+  const selected = () => created() ?? resumable();
   const start = useMutationButton({
     operation: async () => {
       const attemptId = createId();
@@ -62,12 +87,7 @@ export function ContentStartAttempt(props: {
         );
       setCreated(attemptId);
     },
-    labels: {
-      idle: t`Start a new attempt`,
-      loading: t`Starting…`,
-      success: t`Attempt saved`,
-      error: t`Try starting again`,
-    },
+    labels: useStartLabels(),
     get disabled() {
       return props.disabled || !choiceReady();
     },
@@ -88,7 +108,6 @@ export function ContentStartAttempt(props: {
             />
           )}
         </Show>
-        {/* One filled command: continuing, when there is something to continue. */}
         <Button
           {...start.buttonProps}
           intent={selected() === undefined ? 'primary' : 'neutral'}

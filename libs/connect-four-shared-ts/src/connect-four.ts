@@ -1,4 +1,3 @@
-/** Classic ruleset v1. Rows count up from the floor; columns never rotate. */
 export const CONNECT_FOUR_ID = 'connect-four';
 export const CONNECT_FOUR_PREFIX = 'c4:1:';
 export const COLUMNS = 7;
@@ -9,7 +8,6 @@ export type ConnectFour = {
   readonly board: readonly Cell[];
   readonly moves: readonly number[];
   readonly turn: Disc;
-  /** 0 = playing, 1/2 = winner, 3 = draw. */
   readonly result: 0 | Disc | 3;
   readonly winning: readonly number[];
 };
@@ -43,7 +41,6 @@ export function legalColumns(game: ConnectFour): readonly number[] {
       )
     : [];
 }
-/** Includes every disc in every winning line, including intersecting lines. */
 export function winningCells(
   board: readonly Cell[],
   player: Disc
@@ -119,7 +116,6 @@ export function replayConnectFour(moves: readonly number[]): ConnectFour {
 export function encodeConnectFour(game: ConnectFour): string {
   return CONNECT_FOUR_PREFIX + game.moves.join('');
 }
-/** The versioned, accepted drops are the authority; derived cells cannot be forged. */
 export function decodeConnectFour(position: string): ConnectFour {
   if (!/^c4:1:[0-6]{0,42}$/.test(position))
     throw new Error('Invalid Connect Four ruleset or history');

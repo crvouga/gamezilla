@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { OPFS_WIPE_CHANNEL } from '@libs/app-env-client-ts/open-main-sql-client';
 import { SyncLocalDataActionsContext } from '@libs/auth-client-ts/sync-local-data-actions-context';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
@@ -10,7 +8,7 @@ import { useSecureStorageStore } from '@pkgs/secure-storage-root-client-ts/solid
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { runWebOpfsRecoveryAndReload } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
 import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type SyncLocalDataDeps = {
   readonly store: SecureStorageStore;
@@ -18,7 +16,6 @@ export type SyncLocalDataDeps = {
   readonly wipeWebOpfsAndReload: () => Promise<void>;
 };
 
-/** Wipes re-hydratable local data and reloads web or clears native session keys. */
 export async function clearLocalDatabaseAndReloadWithDeps(
   d: SyncLocalDataDeps
 ): Promise<void> {
@@ -55,8 +52,8 @@ export function SyncLocalDataActions(props: {
   };
 
   return (
-    <SyncLocalDataActionsContext.Provider value={actions}>
+    <SyncLocalDataActionsContext value={actions}>
       {props.children}
-    </SyncLocalDataActionsContext.Provider>
+    </SyncLocalDataActionsContext>
   );
 }

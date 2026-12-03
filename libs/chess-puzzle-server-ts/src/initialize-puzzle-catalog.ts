@@ -17,10 +17,9 @@ export type PuzzleCatalogPorts = {
   readonly clock: Clock;
   readonly createId: CreateId;
   readonly logger: Logger;
-  readonly pubsub: PubSub;
+  readonly pubsub: PubSub | null;
 };
 
-/** Deploy reference data only into a catalog that has never held puzzles. */
 export class InitializePuzzleCatalog {
   constructor(
     private readonly db: SqlClient,
@@ -28,11 +27,10 @@ export class InitializePuzzleCatalog {
   ) {}
 
   async run(): Promise<PuzzleIngestSummary | null> {
-    // Tombstones count too: a deploy must never undo a deliberate removal.
-    const existing = await this.db.query(sql<{ id: string }>`
+    const [activeOrDeletedPuzzle] = await this.db.query(sql<{ id: string }>`
       SELECT id FROM chess_puzzles LIMIT 1
     `);
-    if (existing.length > 0) return null;
+    if (activeOrDeletedPuzzle !== undefined) return null;
 
     const summary = await new ChessPuzzleLoadFileSeeder({
       loadFileStore: this.ports.loadFileStore,

@@ -5,7 +5,6 @@ import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/** One scripted attempt: an HTTP status, or a transport error. */
 type Attempt = { kind: 'status'; status: number } | { kind: 'throw' };
 
 const arbAttempt: fc.Arbitrary<Attempt> = fc.oneof(
@@ -18,7 +17,6 @@ const arbAttempt: fc.Arbitrary<Attempt> = fc.oneof(
 const isRetryable = (a: Attempt): boolean =>
   a.kind === 'throw' || a.status >= 500;
 
-/** Reference model: how many fetches, which backoff delays, and the final outcome. */
 function model(script: readonly Attempt[], attempts: number, delayMs: number) {
   let calls = 0;
   const delays: number[] = [];
@@ -32,7 +30,6 @@ function model(script: readonly Attempt[], attempts: number, delayMs: number) {
   throw new Error('unreachable: attempts >= 1');
 }
 
-/** Let the async chain run until it parks on a timer or settles (no wall time involved). */
 async function drainMicrotasks(done: () => boolean, pending: () => number) {
   for (let i = 0; i < 50 && !done() && pending() === 0; i++) {
     await Promise.resolve();

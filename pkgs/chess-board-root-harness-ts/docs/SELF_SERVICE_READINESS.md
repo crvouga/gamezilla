@@ -6,6 +6,7 @@ central matrix is reserved by the concurrent overhaul coordinator.
 
 | Task | Failure and recovery | Automated evidence | Limits |
 | --- | --- | --- | --- |
+| Recognize the tactile Chess board and matching icon | Existing move, selection, promotion and recovery controls keep their contracts; artwork is decorative | Board input and assistive-activation contracts; `product-chessboard--initial`, `games-shared-game-tile--chess-icon` and `--chess-row` hosted stories | Visual evidence requires hosted diagnostics; no new data or error path |
 | Choose a square using assistive activation | Click-only activation enters the same selection and legal-move logic; pointer-generated clicks cannot toggle the completed press again | `assistive-activation.test.tsx`: literal e2/e4 regression and generated opening-pawn/orientation cases | DOM contracts; device screen-reader speech is not measured |
 | Explore a read-only board | Squares remain focusable and named while reporting activation as unavailable; attempted moves change nothing | `assistive-activation.test.tsx`: disabled square semantics regression | Transport/reconnection behavior remains owned by consumer harnesses |
 | Decide or cancel promotion | A named dialog confines Tab to the piece choices and Cancel; Escape cancels without a move and restores the source square | `assistive-activation.test.tsx`: promotion focus boundary regression; existing promotion models; hosted run 42437334985 | Captured white-side chooser; other promotion edges remain to be captured |

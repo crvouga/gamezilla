@@ -1,0 +1,24 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/game-simulation-shared-ts/src/simulation-replica.ts": 5
+  },
+  "P10-1-NESTING": {
+    "libs/game-simulation-shared-ts/src/simulation-replica.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/game-simulation-shared-ts/src/simulation-driver.ts": 3
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-simulation-shared-ts/src/simulation-driver.ts": 1,
+    "libs/game-simulation-shared-ts/src/simulation-interpolation.ts": 1,
+    "libs/game-simulation-shared-ts/src/simulation-replica.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/game-simulation-shared-ts/src/simulation-interpolation.ts": 5,
+    "libs/game-simulation-shared-ts/src/simulation-replica.ts": 4,
+    "libs/game-simulation-shared-ts/tests/simulation-presentation.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-simulation-shared-ts/src/simulation-command-outbox.ts": 1
+  }
+}

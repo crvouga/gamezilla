@@ -1,18 +1,6 @@
-/**
- * What the person is told when a change they made was refused after it had
- * already shown on their device. Keyed by mutation name, a stable wire
- * contract, so the shell needs no sub's code. A change missing here still gets
- * an honest generic line; the server's own message is never shown.
- */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRefusedPublicationCopy } from './refused-publication-copy';
 
-/**
- * The changes told where they live (the space, the lobby, friends, the
- * profile, puzzle settings). Every other refused change is told on
- * Settings › Sync.
- */
 export const REFUSED_CHANGES_TOLD_IN_CONTEXT = [
   'renameSpace',
   'endSpace',
@@ -37,7 +25,6 @@ const TOLD_IN_CONTEXT: ReadonlySet<string> = new Set(
   REFUSED_CHANGES_TOLD_IN_CONTEXT
 );
 
-/** Whether a refused change is told where it lives rather than on Sync. */
 export function isRefusedChangeToldInContext(
   name: string | null
 ): name is RefusedChangeToldInContext {
@@ -45,9 +32,7 @@ export function isRefusedChangeToldInContext(
 }
 
 export type RefusedChangeCopy = {
-  /** The headline: which change did not go through. */
   readonly title: (mutationName: string | null, code: string) => string;
-  /** The refusal reason and next action, without promising a restored row. */
   readonly detail: (code: string, meta: string | null) => string;
 };
 
@@ -80,12 +65,16 @@ export function useRefusedChangeCopy(): RefusedChangeCopy {
         : ((mutationName === null
             ? undefined
             : whatWasNotSaved(mutationName)) ?? t`A change wasn't saved`),
-    detail: (code, meta) =>
-      publicationDetail(code, meta) ??
-      (code === 'SPACE_NOT_FOUND'
-        ? t`This request could not be applied. Dismiss this notice and choose another space from the lobby.`
-        : code === 'SPACE_TITLE_NOT_ALLOWED'
-          ? t`That space name is not allowed. The change was undone.`
-          : t`This request was not saved. Check the current details before trying again.`),
+    detail: (code, meta) => {
+      const publication = publicationDetail(code, meta);
+      if (publication !== undefined) return publication;
+      if (code === 'SPACE_NOT_FOUND')
+        return t`This request could not be applied. Dismiss this notice and choose another space from the lobby.`;
+      if (code === 'SPACE_TITLE_NOT_ALLOWED')
+        return t`That space name is not allowed. The change was undone.`;
+      if (code === 'SPACE_TAKEN')
+        return t`That space belongs to the account you used before signing in, so it can't be created again here. Dismiss this notice and start a new space.`;
+      return t`This request was not saved. Check the current details before trying again.`;
+    },
   };
 }

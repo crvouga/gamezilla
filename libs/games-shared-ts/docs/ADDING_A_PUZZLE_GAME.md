@@ -33,7 +33,7 @@ refuses to start or continue the older editions, says the puzzle needs a
 version of the app with its rules, and keeps every saved attempt.
 
 Offer only the optional computations the game implements: snapshot history,
-a solver, publication validation, completion statistics and bundled packs. A
+a solver, publication validation, completion statistics and, beside it, the packs the platform publishes. A
 bounded solver can return `inconclusive`; that does not mean `unsolvable`.
 Keep expensive or game-specific search inside that game.
 
@@ -46,10 +46,17 @@ proves itself can accept it, and one that can search (Numberlink) may fall
 back to its solver. Details-only edits keep the evidence; any change to the
 definition needs a new playtest.
 
-Bundled packs (`bundledPacks`) ship with the game: ordered puzzles with a
-witness of accepted actions, checked at registration. They appear in every
-device's library offline, guests included, and use the ordinary attempts and
-pack progress. Changing one gives it a new edition identity.
+Platform packs are ordered puzzles with a witness of accepted actions. A game
+lists them in a `<game>-seed-packs.ts` module that no client code imports, and
+adds that list to `GAME_PUZZLE_PACKS` (`libs/games-shared-ts`). The pack seeder
+(`bun run puzzles:seed-packs`, run by Release and by the Populate workflow)
+writes them into the puzzle content tables as editions owned by the platform,
+and the sync engine delivers them like any published pack: a library lists the
+packs (`puzzleContentPlatformPacks`) and loads a pack's puzzles when it is
+opened, then keeps them offline. They use the ordinary attempts and pack
+progress. Changing one gives it a new edition identity: the document's head
+moves to the new revision and attempts on the old one are kept. Test the
+witnesses with `assertPuzzleContent(id, content, packs)`.
 
 Snapshot histories keep a state only at keyframes and the cursor, so many
 small moves stay cheap to save and sync; undo and redo replay at most one
@@ -152,7 +159,7 @@ Its lifecycle models replay through the real sync and mutation paths.
 
 For a game such as Unblock Me, implement only: a `PuzzleContent` (definition
 and state codecs, `apply`, `complete`, `rulesVersion`, optionally
-`validatePublication`, `statistics`, `bundledPacks`), a `defineGame`
+`validatePublication`, `statistics`), its seed packs, a `defineGame`
 registration, a client with `Player`, `Preview` and an `Editor` composed from
 the design system (adding a component there only if none fits), its rule
 specifications, properties and harness game. Drafts, undo and redo,

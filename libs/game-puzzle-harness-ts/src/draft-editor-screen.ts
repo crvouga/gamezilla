@@ -18,7 +18,6 @@ import { mountContentExample } from './mount-content-example';
 
 export type DraftEditorView = Awaited<ReturnType<typeof mountContentExample>>;
 
-/** What the author builder says once every change on this device is kept. */
 const SAVED_STATUS = 'Saved on this device. Changes share when connected.';
 
 export const UNDO_DRAFT_EDIT = 'content-undo-draft-edit';
@@ -35,10 +34,6 @@ export async function workingDraftOn(
   );
 }
 
-/**
- * The builder edits the device's working copy and has nothing left to
- * save: its shell names that copy and says so on every one of its screens.
- */
 function editorShows(view: DraftEditorView, draft: ContentDraft): boolean {
   return (
     view.queryByTestId('content-author')?.getAttribute('data-draftid') ===
@@ -48,10 +43,6 @@ function editorShows(view: DraftEditorView, draft: ContentDraft): boolean {
   );
 }
 
-/**
- * Wait until the device keeps a working copy `accept` recognises and the
- * open builder edits that copy with nothing left to save.
- */
 export async function waitForEditorAt(
   s: ContentHarness,
   editor: { readonly view: DraftEditorView; readonly clientId: string },
@@ -64,10 +55,6 @@ export async function waitForEditorAt(
   });
 }
 
-/**
- * The builder's Draft copies screen marks the device's working copy as the
- * one being edited; the device is left on the builder's hub.
- */
 async function copyMarkedEditing(
   s: ContentHarness,
   editor: { readonly view: DraftEditorView; readonly clientId: string },
@@ -87,7 +74,6 @@ async function copyMarkedEditing(
   await showContentHome(wait, editor.view, 'builder');
 }
 
-/** Open the draft this device is editing in the shared builder, on its hub. */
 export async function openDraftEditor(
   s: ContentHarness,
   clientId: string
@@ -105,7 +91,6 @@ export async function openDraftEditor(
   }
 }
 
-/** Continue harness edits from the copy the builder left as the working draft. */
 export async function followWorkingDraft(
   s: ContentHarness,
   clientId: string,
@@ -120,7 +105,6 @@ export async function followWorkingDraft(
   });
 }
 
-/** Whether the screen shown offers a control, or `null` when it shows none. */
 export function controlOffered(
   view: DraftEditorView,
   testId: string

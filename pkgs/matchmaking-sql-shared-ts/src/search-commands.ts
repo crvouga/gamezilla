@@ -30,11 +30,9 @@ import { insertSearch } from './search-insert';
 export type SearchPorts = {
   readonly now: () => number;
   readonly schema: MatchmakingSchema;
-  /** Consumer eligibility is checked under the owner lock, after an original receipt. */
   readonly authorizeBegin?: () => Promise<void>;
 };
 
-/** Constructed inside the caller's transaction; never opens another one. */
 export class SearchCommands {
   constructor(
     private readonly tx: SqlTx,

@@ -1,0 +1,66 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ui-space-2);
+  width: 100%;
+  max-width: 36rem;
+}
+.controls {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.commands {
+  grid-column: 1 / -1;
+}
+.feedback {
+  grid-column: 1 / -1;
+  min-height: 6rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--ui-space-1);
+}
+.working {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.overview {
+  grid-row: 2;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+@media (min-width: 640px) {
+  .layout {
+    grid-template-columns: 20rem 14rem;
+  }
+  .controls,
+  .commands,
+  .feedback,
+  .working {
+    grid-column: 1;
+  }
+  .overview {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: end;
+    justify-self: stretch;
+  }
+}
+
+.controls:empty,
+.commands:empty,
+.feedback:empty {
+  display: none;
+}
+@media (max-width: 639px) {
+  .layout[data-inspection="true"] .overview {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+  }
+}

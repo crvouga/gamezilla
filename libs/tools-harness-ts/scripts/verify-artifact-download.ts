@@ -1,4 +1,4 @@
-// @io-wall-ok — artifact transfer process adapter; signed URLs never reach logs.
+// @io-wall-ok filesystem process environment
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,7 +17,6 @@ export function transferDiagnostic(line: string): string {
   return line.replace(/https?:\/\/[^\s"'<>]+/g, '[transfer-url-redacted]');
 }
 
-/** Transfers read this run's CI artifacts; nothing else scopes them. */
 export function transferRunId(
   env: Readonly<Record<string, string | undefined>>
 ): string {
@@ -27,10 +26,6 @@ export function transferRunId(
   return runId;
 }
 
-/**
- * Downloads, consumes and releases one artifact at a time, so the runner's
- * disk holds a single shard's evidence however many shards ran.
- */
 export async function downloadEvidence(args: {
   readonly prefix: string;
   readonly directory: string;
@@ -64,7 +59,7 @@ async function consumeTransfer(directory: string): Promise<void> {
   for (const name of readdirSync(directory).filter((name) =>
     /^(?:evidence|results)-\d+\.tar\.gz$/.test(name)
   ))
-    await consumeEvidence(join(directory, name), process.argv[5]!);
+    consumeEvidence(join(directory, name), process.argv[5]!);
 }
 
 async function run(): Promise<number> {

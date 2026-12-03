@@ -55,11 +55,6 @@ function alreadyLooking(): MutationError {
   );
 }
 
-/**
- * The account's search is one search, including one started from another
- * space. The projected row is what every device already has. Matchmaking
- * tables live only on the server, so a client replay cannot read them.
- */
 async function refuseWhenAlreadyLooking(ctx: MutationCtx): Promise<void> {
   const projected = await ctx.tx.query(sql<{ id: string }>`
     SELECT id FROM chess_opponent_searches
@@ -68,17 +63,12 @@ async function refuseWhenAlreadyLooking(ctx: MutationCtx): Promise<void> {
   if (projected.length > 0) throw alreadyLooking();
 }
 
-/** A search ends any multiplayer rematch offer of the person's latest game. */
 async function endRematchOffer(ctx: MutationCtx, iso: string): Promise<void> {
   await ctx.tx.run(sql`UPDATE chess_multiplayer_games SET rematch_offer_by = ${''}, updated_at = ${iso}
     WHERE id IN (SELECT game_id FROM chess_multiplayer_players WHERE owner_id = ${ctx.env.actorId} AND deleted_at IS NULL)
       AND rematch_offer_by <> ${''} AND deleted_at IS NULL`);
 }
 
-/**
- * Asks matchmaking for an opponent at one offered time control, paired by
- * the person's multiplayer rating for its speed.
- */
 export async function beginOpponentSearch(
   ctx: MutationCtx,
   input: {
@@ -104,10 +94,6 @@ export async function beginOpponentSearch(
       startedAt: await games.begunAt(ctx.env.actorId),
     });
   const serverNow = ctx.env.serverNow;
-  // The server alone decides the unfinished game limit and the daily matched
-  // game limit, from every matched game the person started: their refusal
-  // stays with the device, which then offers the way back to the unfinished
-  // game or invites a guest to sign in.
   if (serverNow === undefined) return;
   const now = () => serverNow().getTime();
   const rating = await new MultiplayerRatingRepository(ctx.tx).read(

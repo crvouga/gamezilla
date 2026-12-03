@@ -1,5 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-
+import { blobRefusal, isBlobRefusalCode } from './failures';
 import type { MutationFailure } from './mutations-types';
 
 export type ParseOk<T> = { readonly ok: true; readonly value: T };
@@ -9,10 +9,6 @@ export type ParseFail = {
 };
 export type ParseResult<T> = ParseOk<T> | ParseFail;
 
-/**
- * Validate `value` against any Standard Schema V1 schema.
- * Spec allows sync or async validate — always await.
- */
 export async function parseStandardSchema<T>(
   schema: StandardSchemaV1<unknown, T>,
   value: unknown
@@ -27,20 +23,23 @@ export async function parseStandardSchema<T>(
   return { ok: true, value: result.value };
 }
 
-/** Map Standard Schema issues to mutation INVALID_ARGS failures. */
 export function schemaIssuesToFailures(
   issues: readonly StandardSchemaV1.Issue[],
   mutationName: string
 ): MutationFailure[] {
-  return issues.map((issue) => ({
-    rule: mutationName,
-    code: 'INVALID_ARGS',
-    message: issue.message,
-    ...(issue.path !== undefined ? { meta: { path: issue.path } } : {}),
-  }));
+  return issues.map((issue) => {
+    const refusal = isBlobRefusalCode(issue.message)
+      ? blobRefusal(issue.message)
+      : null;
+    return {
+      rule: mutationName,
+      code: refusal?.code ?? 'INVALID_ARGS',
+      message: refusal?.message ?? issue.message,
+      ...(issue.path !== undefined ? { meta: { path: issue.path } } : {}),
+    };
+  });
 }
 
-/** Empty-object schema used when a query omits `params`. */
 export const emptyObjectSchema: StandardSchemaV1<
   Record<string, never>,
   Record<string, never>
@@ -57,8 +56,6 @@ export const emptyObjectSchema: StandardSchemaV1<
       ) {
         return { value: value as Record<string, never> };
       }
-      // Accept missing / undefined / any plain object for empty default —
-      // query wire often sends `{}` or omits fields.
       if (
         value === undefined ||
         value === null ||
@@ -72,3 +69,32 @@ export const emptyObjectSchema: StandardSchemaV1<
     },
   },
 };
+
+export class InvalidQueryParams extends Error {
+  constructor(queryName: string, detail: string) {
+    super(`Query ${queryName}: invalid parameters — ${detail}`);
+    this.name = 'InvalidQueryParams';
+  }
+}
+
+export function parseParamsSync(
+  def: {
+    readonly name: string;
+    readonly params?: StandardSchemaV1<unknown, unknown> | undefined;
+  },
+  params: unknown
+): unknown {
+  if (def.params === undefined) return params;
+  const result = def.params['~standard'].validate(params);
+  if (result instanceof Promise)
+    throw new InvalidQueryParams(
+      def.name,
+      'the parameter schema must validate synchronously'
+    );
+  if (result.issues)
+    throw new InvalidQueryParams(
+      def.name,
+      result.issues.map((issue) => issue.message).join('; ')
+    );
+  return result.value;
+}

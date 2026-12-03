@@ -1,0 +1,4 @@
+{
+  "summary": "The Nightly profile matrix assertion omitted the new single-feature browser diagnostic and rejected its single-runner selector. Keep the comprehensive shard-count check and include the feature selector alongside the existing journey and partition selectors.",
+  "regressionTest": "libs/tools-harness-ts/scripts/verify-profile.test.ts"
+}

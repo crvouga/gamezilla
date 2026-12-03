@@ -1,9 +1,10 @@
-/** @jsxImportSource solid-js */
-
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
-import { buildNotificationSections } from '@libs/notifications-shared-ts/notifications-sections';
+import {
+  buildNotificationSections,
+  utcCalendarDay,
+} from '@libs/notifications-shared-ts/notifications-sections';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
-import { BellIcon } from '@pkgs/ui-root-client-ts/icons';
+import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { NotificationsScreenView } from './notifications-screen-view';
@@ -14,12 +15,6 @@ import {
   storySections,
 } from './notifications-story.example';
 
-/**
- * Who a notification is about, with the default face every profile is
- * seeded with. The id is the one the space fixtures
- * (`spaces-story.example.tsx`) give the same person, so they wear the same
- * face in every story.
- */
 function person(username: string, suffix: string) {
   return {
     fallbackLabel: `@${username}`,
@@ -29,7 +24,6 @@ function person(username: string, suffix: string) {
   };
 }
 
-/** A friend request waiting, with the inbox's own Accept / Decline. */
 function friendRequest(
   id: string,
   who: readonly [username: string, suffix: string],
@@ -46,7 +40,6 @@ function friendRequest(
     avatar: person(username, suffix),
     createdAt,
     isUnread,
-    // As the friends sub publishes it: as urgent as a turn waiting on you.
     priority: 10,
     actions: [
       { id: 'accept', label: 'Accept', variant: 'solid' },
@@ -59,7 +52,6 @@ function friendRequest(
   });
 }
 
-/** A daily game notice: whose turn it is, or how a game ended. */
 function dailyGame(
   id: string,
   who: readonly [username: string, suffix: string],
@@ -68,7 +60,6 @@ function dailyGame(
     readonly body?: string;
     readonly createdAt: string;
     readonly isUnread: boolean;
-    /** As the game platform publishes it: a turn 10, a turn reminder 20. */
     readonly priority?: number;
   },
   ended: boolean
@@ -76,7 +67,6 @@ function dailyGame(
   const [username, suffix] = who;
   return storyNotification({
     id,
-    // The game platform's own namespace; the inbox never names a game.
     sourceNamespace: 'game-session',
     sourceType: ended ? 'multiplayer-result' : 'multiplayer-turn',
     category: ended ? 'informational' : 'action_required',
@@ -89,7 +79,6 @@ function dailyGame(
   });
 }
 
-/** A friend request avery sent was accepted. */
 function accepted(
   id: string,
   who: readonly [username: string, suffix: string],
@@ -122,9 +111,6 @@ const CASEY = ['casey', '09'] as const;
 
 const ID = 'b51c7a90-0000-4000-8000-0000000000';
 
-// What waits on avery, in no particular order: the inbox lists it (the
-// section builder below) the most urgent first, the turn low on time, then
-// the newest of the rest.
 const NEEDS_YOU = [
   dailyGame(
     `${ID}03`,
@@ -207,16 +193,14 @@ const EARLIER = [
   ),
 ];
 
-/** The Storybook virtual clock's now, the inbox's "now" in every story. */
 const STORY_NOW = Date.parse('2023-11-14T22:13:20.000Z');
 
-/** Grouped and ordered the way the inbox does it, never by hand. */
 const SECTIONS = buildNotificationSections(
   [...NEEDS_YOU, ...TODAY, ...YESTERDAY, ...EARLIER],
-  () => STORY_NOW
+  () => STORY_NOW,
+  utcCalendarDay
 );
 
-/** The same week once every item has been read. */
 const READ_SECTIONS = storySections([
   ['Yesterday', YESTERDAY],
   ['Earlier', EARLIER],
@@ -319,12 +303,18 @@ export const LongContent: Story = {
 
 /** A guest may not have an inbox: the sign-in way forward replaces it. */
 export const Denied: Story = {
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Sign in' })
+    );
+    await expect(args.denial?.action?.onPress).toHaveBeenCalledTimes(1);
+  },
   args: {
     sections: [],
     denial: {
-      icon: BellIcon,
-      title: 'Sign in to get notifications',
-      body: 'Friend requests and invites arrive here once you sign in.',
+      icon: NotificationsArt,
+      title: 'Sign in to see notifications',
+      body: 'Friend requests and space invites will land here.',
       action: { label: 'Sign in', onPress: fn() },
       dataSet: { testid: 'permission-denial', reason: 'requires_account' },
     },

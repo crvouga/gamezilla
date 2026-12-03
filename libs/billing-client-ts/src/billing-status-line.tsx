@@ -1,19 +1,11 @@
-/** @jsxImportSource solid-js */
-/**
- * One line on where the membership stands, with its dates: when a trial
- * ends, when it renews, and — for one that will not renew — the last day of
- * paid access, grace included, so nobody is told they lose Plus earlier than
- * they do.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Plural, Trans } from '@lingui/solid/macro';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Switch } from 'solid-js';
 
 import type { BillingView } from './billing-view-model';
 
-/** The line's machine-readable marks: its state and any dates, as ISO. */
 function marksOf(view: BillingView): Record<string, string> {
   const marks: Record<string, string> = { state: view.state };
   if (view.periodEndMs !== null) {
@@ -30,7 +22,6 @@ type LineProps = {
   readonly formatDate: (ms: number) => string;
 };
 
-/** A membership that will not renew: its end, then the last day of access. */
 function NotRenewingLine(props: LineProps): JSX.Element {
   const date = (): string =>
     props.view.periodEndMs === null

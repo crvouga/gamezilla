@@ -9,13 +9,10 @@ import {
   contentDraftOf,
 } from '@libs/game-puzzle-shared-ts/content-types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** Local, already-authorized rows; the paint gate prevents an old identity flashing. */
 export function useContentLibrary(gameId: Accessor<string>) {
   const myId = useMyId();
   const engine = useSyncEngine();

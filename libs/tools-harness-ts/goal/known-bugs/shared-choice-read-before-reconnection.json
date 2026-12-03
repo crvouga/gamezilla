@@ -1,0 +1,4 @@
+{
+  "summary": "The offline-choice setup restored connectivity before the asynchronous Join request had been refused, so that original pending request completed and joined the space. Establish the visible refusal before restoring connectivity; preserve both offered-again and no-automatic-join assertions.",
+  "regressionTest": "specs/runtime/connection-continuity.feature"
+}

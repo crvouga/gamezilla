@@ -8,6 +8,7 @@ import {
 import { billingTier } from '@libs/billing-harness-ts/billing-reads';
 import {
   drawnByAgreement,
+  gameForPairedSearch,
   matchedGameOf,
   sameBoards,
   searchFor,
@@ -53,14 +54,12 @@ import {
 } from './matched-game';
 import { pairUp } from './matched-game-pairing';
 
-/** The matched game the scenario paired, as it was set up. */
 function pairedGame(w: HarnessWorld): MultiplayerGame {
   const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
   if (game === undefined) throw new Error('No matched game was set up');
   return game;
 }
 
-// An account with a space of its own to seek an opponent from.
 Given('{actor} has a free account and a connection', (w, actor: string) =>
   readyPeople(w, [actor])
 );
@@ -192,22 +191,17 @@ Then('{actor} can stop seeking an opponent', async (w, actor: string) => {
   ).toMatchObject({ stopOffered: true });
 });
 
-// regression: matched-game-seeded-initial-position
 Then(
   '{actor} and {actor} receive the same new game on opposite sides',
   async (w, a: string, b: string) => {
-    const seen = [];
+    const expected = await w.s.read(gameForPairedSearch, a);
+    expect(expected.white_id).not.toBe(expected.black_id);
     for (const actor of [a, b]) {
       await w.s.apply(openFindingAnOpponent, actor, gameOf(w).shared.id);
-      seen.push(
-        await w.s.until((s) => opponentSearchView(s, actor), {
-          pred: (view) => view.game !== null && view.board,
-        })
-      );
+      await w.s.until((s) => opponentSearchView(s, actor), {
+        pred: (view) => view.board && Bun.deepEquals(view.game, expected, true),
+      });
     }
-    const [first, second] = seen;
-    expect(first!.game).toEqual(second!.game);
-    expect(first!.game!.white_id).not.toBe(first!.game!.black_id);
   }
 );
 Then('the first side has the first turn', async (w) => {
@@ -253,7 +247,6 @@ Then(
 Then('{actor} is not waiting for an opponent', (w, actor: string) =>
   notWaiting(w, actor)
 );
-// A guest refused a new matched game past today's matched game allowance.
 Then('{actor} is invited to sign in', async (w, actor: string) => {
   expect(
     await w.s.until(
@@ -266,11 +259,23 @@ Then(
   '{actor} is told finding an opponent needs a connection',
   async (w, actor: string) => {
     const device = actingDevice(w, actor);
-    expect(
-      await w.s.read(multiplayerText, device, 'multiplayer-offline')
-    ).toContain('need a connection');
-    // Losing the connection alone shows the banner. A command that was
-    // attempted from that device must also have an offline refusal.
+    const [searchNotice, homeNotice] = await w.s.until(
+      (s) =>
+        Promise.all([
+          multiplayerText(s, device, 'multiplayer-waiting-offline'),
+          multiplayerText(s, device, 'multiplayer-offline'),
+        ]),
+      { pred: (notices) => notices.some((notice) => notice !== null) }
+    );
+    if (searchNotice !== null) {
+      expect(searchNotice).toContain(
+        'Reconnect to see its progress or stop it'
+      );
+    } else {
+      expect(homeNotice).toMatch(
+        /offline.*(?:Find an opponent comes back with the connection|Matchmaking picks up where it was when the connection returns)/i
+      );
+    }
     if ((await w.s.read(multiplayerCommandReply, device)) !== null)
       await told(w, actor, 'OFFLINE');
   }
@@ -296,7 +301,7 @@ Then(
   }
 );
 Then(
-  '{actor} is told to finish her custom game first',
+  '{actor} is told to finish her game session first',
   async (w, actor: string) => {
     expect(await w.s.read(multiplayerRefusalCode, actingDevice(w, actor))).toBe(
       'restricted'

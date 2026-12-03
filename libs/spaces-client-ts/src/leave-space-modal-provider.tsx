@@ -1,11 +1,12 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { createContext, createSignal, type JSX, useContext } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createContext, createSignal, useContext } from 'solid-js';
 import { LeaveSpaceConfirmModal } from './leave-space-confirm-modal';
 import { useLeaveSpace } from './use-leave-space';
 import { useSpaceCan } from './use-space-can';
+import { useSpaceCardData } from './use-space-card-data';
 
 export type RequestLeaveSpaceOptions = {
-  /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: () => void;
 };
 
@@ -35,6 +36,7 @@ export function LeaveSpaceModalProvider(props: {
   const leaveSpace = useLeaveSpace();
   const spaceId = () => pending()?.spaceId ?? '';
   const canEndSpace = useSpaceCan(spaceId, PERMISSION.spacesEnd);
+  const space = useSpaceCardData(spaceId);
 
   const requestLeaveSpace = (
     nextSpaceId: string,
@@ -51,16 +53,17 @@ export function LeaveSpaceModalProvider(props: {
   const modals: LeaveSpaceModals = { requestLeaveSpace };
 
   return (
-    <Ctx.Provider value={modals}>
+    <Ctx value={modals}>
       {props.children}
       <LeaveSpaceConfirmModal
         visible={pending() !== null}
         onClose={() => setPending(() => null)}
         operation={() => leaveSpace(spaceId())}
         asHost={canEndSpace()}
+        spaceName={space().title || undefined}
         onSuccess={() => pending()?.onSuccess?.()}
       />
-    </Ctx.Provider>
+    </Ctx>
   );
 }
 

@@ -66,7 +66,6 @@ test('a rider that crashes on a turn keeps the heading it was riding', () => {
   // regression: light-cycles-crashed-rider-takes-its-turn
   const step = createLightCyclesStep(lightCyclesModeConfig(slow, 1));
   const start = lightCyclesStart(slow, 1);
-  // Comet waits on column 1, row 1 heading right, with a turn up into the edge.
   let state: LightCyclesState = {
     ...start,
     phase: 'running',

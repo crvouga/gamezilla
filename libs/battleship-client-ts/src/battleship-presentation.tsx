@@ -1,13 +1,23 @@
+import { battleshipCues } from '@libs/battleship-shared-ts/battleship-cues';
 import { BATTLESHIP_REASON } from '@libs/battleship-shared-ts/battleship-position';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
-import { BattleshipBoard } from './battleship-board';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { sideName } from './battleship-copy';
 import { battleshipFrame } from './battleship-frame';
-import { BattleshipSetupBoard } from './battleship-setup-board';
+
+const BattleshipBoard = deferredComponent(
+  () => import('./battleship-board'),
+  'BattleshipBoard'
+);
+const BattleshipSetupBoard = deferredComponent(
+  () => import('./battleship-setup-board'),
+  'BattleshipSetupBoard'
+);
 
 export const battleshipPresentation: GameClientPresentation = {
   canFlip: false,
+  cues: battleshipCues,
   name: () => t`Battleship`,
   goal: () => t`Hide your fleet, then sink every ship of theirs first.`,
   Board: BattleshipBoard,

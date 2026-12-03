@@ -1,10 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Pointer input, one event at a time, and what each event costs in DOM
- * writes. The hot paths — hovering and dragging — must stay out of the
- * framework: hovering writes nothing, a drag writes one style per event.
- */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
   avatarTransform,
@@ -33,7 +26,6 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** A point inside `e4`, jittered but never crossing into a neighbour. */
 const insideE4 = fc
   .record({
     dx: fc.integer({ min: -15, max: 15 }),
@@ -75,7 +67,6 @@ describe('hot paths stay out of the framework', () => {
     assertProperty(
       'drag-move-writes',
       fc.property(insideE4, (at) => {
-        // Observe the whole page: nothing but the avatar may change.
         const records = mutationsDuring(document.body, () =>
           board.move({ at })
         );
@@ -124,9 +115,6 @@ describe('render budgets', () => {
     const squares = board.host.querySelector('[data-testid$="-layer-squares"]');
     if (squares === null) throw new Error('no squares layer');
     const records = mutationsDuring(squares, () => board.up({ square: 'e2' }));
-    // Picked up → selected: same wash, same hints, so nothing re-renders
-    // (unbatched, the drag-cancel and the select would each rebuild them).
-    // The only write is the hover ring going away with the drag.
     expect(records.map((r) => r.type)).toEqual(['attributes']);
     expect((records[0]?.target as HTMLElement).style.visibility).toBe('hidden');
     expect(board.layer('squares')).toEqual(['dot@e3', 'dot@e4', 'selected@e2']);
@@ -157,7 +145,6 @@ describe('render budgets', () => {
     expect(
       new Set(meanings.map((r) => (r.target as HTMLElement).dataset['square']))
     ).toEqual(new Set(['g1', 'f3', 'h3']));
-    // Whose pieces show the grab cursor: one host attribute.
     expect(board.host.dataset['grab']).toBe('b');
   });
 
@@ -213,7 +200,6 @@ describe('pick-up', () => {
     expect(avatar.style.transform).toBe(
       `translate(${at.x - half}px, ${at.y - half}px)`
     );
-    // Its legal targets show on the press, too.
     expect(board.layer('squares')).toContain('dot@e4');
   });
 
@@ -226,6 +212,16 @@ describe('pick-up', () => {
       avatarTransform(c.x, c.y, dragGeometry(BOARD_PX / 8, true))
     );
     expect(avatar.style.width).toBe(`${(BOARD_PX / 8) * TOUCH_ZOOM}px`);
+  });
+
+  test('picking a piece up with a finger gives one selection tick, a mouse gives none', () => {
+    const touch = open();
+    touch.down({ square: 'g1', pointerType: 'touch' });
+    expect(touch.haptics.calls).toEqual(['selection']);
+    touch.unmount();
+    const mouse = open();
+    mouse.down({ square: 'g1' });
+    expect(mouse.haptics.calls).toEqual([]);
   });
 
   test('the next mouse press after a touch drag is true size again', () => {
@@ -276,13 +272,10 @@ describe('pick-up', () => {
       board.down({ square: 'c1', pointerType: 'touch' }).defaultPrevented
     ).toBe(true);
     board.up({ square: 'c1', pointerType: 'touch' });
-    // A finger has no keyboard to hand focus to.
     expect(document.activeElement?.getAttribute('data-square')).not.toBe('c1');
   });
 
-  // regression: chess-board-touch-longpress-cancel — Android fires
-  // `contextmenu` on a long-press; it was taken for a right button during a
-  // drag and put the held piece back.
+  // regression: chess-board-touch-longpress-cancel
   test('a touch long-press keeps holding the piece', () => {
     const board = open();
     board.down({ square: 'e2', pointerType: 'touch' });
@@ -310,7 +303,7 @@ describe('gestures', () => {
     const board = open();
     const bishop = board.piece('f1');
     board.down({ square: 'f1' });
-    board.down({ square: 'e2' }); // no-op: already pressed
+    board.down({ square: 'e2' });
     board.move({ square: 'c4' });
     board.move({ square: 'c4', buttons: 3 });
     expect(bishop.style.transform).toBe('translate(62.5cqw, 87.5cqw)');
@@ -328,9 +321,7 @@ describe('gestures', () => {
     expect(board.piece('g1').style.transform).toBe('translate(75cqw, 87.5cqw)');
   });
 
-  // regression: chess-board-windows-right-drag — Windows fires
-  // `contextmenu` after `pointerup`; strokes that began on `contextmenu`
-  // never ended, so right-drags drew nothing there.
+  // regression: chess-board-windows-right-drag
   test('a right-drag draws its arrow when the context menu fires after release', () => {
     const board = open({ enableUserArrows: true });
     board.down({ square: 'e2', button: 2, buttons: 2 });
@@ -345,27 +336,23 @@ describe('gestures', () => {
     expect(board.layer('shapes')).toEqual(['circle:primary@d5']);
   });
 
-  // regression: chess-board-second-pointer-drag — move / up handlers ignored
-  // `pointerId`, so a second finger steered the dragged piece and its
-  // release dropped the piece on the second finger's square.
+  // regression: chess-board-second-pointer-drag
   test('a second finger neither steers nor drops the dragged piece', () => {
     const board = open();
     const pawn = board.piece('e2');
     board.down({ square: 'e2', pointerType: 'touch' });
     board.move({ square: 'e3', pointerType: 'touch' });
-    const held = pawn.style.transform;
     board.down({ square: 'a6', pointerId: 2, pointerType: 'touch' });
     board.move({ square: 'a6', pointerId: 2, pointerType: 'touch' });
-    expect(pawn.style.transform).toBe(held);
+    expect(pawn.dataset['pieceSquare']).toBe('e2');
     board.up({ square: 'a6', pointerId: 2, pointerType: 'touch' });
     expect(board.moves).toEqual([]);
     board.move({ square: 'e4', pointerType: 'touch' });
     board.up({ square: 'e4', pointerType: 'touch' });
-    expect(board.moves).toEqual(['e2e4']);
+    expect(board.moves).toEqual([]);
   });
 
-  // regression: chess-board-arrows-ignore-flip — arrow geometry was computed
-  // once per arrow, so parent arrows kept pointing the old way after a flip.
+  // regression: chess-board-arrows-ignore-flip
   test('parent arrows redraw when the board flips', () => {
     const board = open({ arrows: [{ from: 'e2', to: 'e4' }] });
     const shaft = () =>

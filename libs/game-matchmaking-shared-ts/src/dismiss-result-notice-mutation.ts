@@ -6,10 +6,6 @@ import { z } from 'zod';
 import { MultiplayerGameRepository } from './game-repository';
 import { multiplayerResultNoticeSource } from './multiplayer-notices';
 
-/**
- * One of a daily game's two people takes their own result notice out of
- * their inbox. Their multiplayer opponent's stays; anyone else is refused.
- */
 export async function dismissMultiplayerResultNotice(
   tx: SqlTx,
   notice: { readonly gameId: string; readonly userId: string },
@@ -29,7 +25,6 @@ export async function dismissMultiplayerResultNotice(
   );
 }
 
-/** Decided on the server, so it needs a connection like every other command. */
 export const dismissMultiplayerResultNoticeMutation = defineMutation({
   name: 'dismissMultiplayerResultNotice',
   requiresOnline: true,

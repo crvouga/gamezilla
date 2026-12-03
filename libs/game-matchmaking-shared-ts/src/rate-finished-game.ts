@@ -6,11 +6,6 @@ import { rateMultiplayerRound } from './multiplayer-rating';
 import { multiplayerOwner, multiplayerSides } from './multiplayer-roster';
 import { MultiplayerRatingRepository } from './rating-repository';
 
-/**
- * A game that just finished with a win or a draw moves both people's rating
- * for its speed once; an aborted game moves none. Returns the game with the
- * rating changes both people see.
- */
 export async function rateFinishedGame(
   tx: SqlTx,
   game: MultiplayerGame,

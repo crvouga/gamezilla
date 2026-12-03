@@ -1,10 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { AVATAR_SIZES, Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { AutomationArt } from '@pkgs/ui-root-client-ts/illustration';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -15,7 +14,7 @@ import { SoundIndicator } from '@pkgs/ui-root-client-ts/sound-indicator';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { cssOf, renderUi } from './render';
 
 function byComponent(name: string): HTMLElement {
@@ -25,7 +24,7 @@ function byComponent(name: string): HTMLElement {
 }
 
 describe('Badge', () => {
-  test('renders label with intent/tone colors and pill radius', () => {
+  test('renders the label and its semantic tone', () => {
     renderUi(() => <Badge label="Beta" intent="success" tone="solid" />);
     const root = byComponent('Badge');
     expect(root).toHaveTextContent('Beta');
@@ -54,7 +53,7 @@ describe('StatusDot', () => {
         <StatusDot
           status="offline"
           label="Offline"
-          size={12}
+          size="lg"
           dataSet={{ component: 'DotB' }}
         />
       </>
@@ -72,14 +71,13 @@ describe('StatusDot', () => {
 
 describe('Avatar', () => {
   test('names the avatar by alt and draws the uri as its face', () => {
-    renderUi(() => <Avatar uri="https://x/y.png" alt="Ada" size={40} />);
+    renderUi(() => <Avatar uri="https://x/y.png" alt="Ada" size="md" />);
     const root = byComponent('Avatar');
     expect(screen.getByRole('img', { name: 'Ada' })).toBe(root);
     const img = root.querySelector('img');
     expect(img).toHaveAttribute('src', 'https://x/y.png');
     expect(img).toHaveAttribute('alt', '');
     expect(cssOf(root)).toContain('width:40px');
-    // The hairline ring is on by default, and round.
     expect(root.className).toMatch(/(^|\s)border(\s|$)/);
     expect(root.className).toContain('rounded-full');
   });
@@ -97,10 +95,14 @@ describe('Avatar', () => {
     expect(bare.className).not.toMatch(/(^|\s)border(\s|$)/);
   });
 
-  test('initials sit on the quiet plate, never the blue', () => {
-    renderUi(() => <Avatar initials="AB" dataSet={{ component: 'AvQuiet' }} />);
-    expect(cssOf(byComponent('AvQuiet'))).toContain(
-      'background-color:var(--ui-color-surface-muted)'
+  test('untinted initials wear the default amber plate, never the blue', () => {
+    renderUi(() => (
+      <Avatar initials="AB" dataSet={{ component: 'AvDefault' }} />
+    ));
+    const plate = byComponent('AvDefault');
+    expect(plate).toHaveAttribute('data-default-plate', 'true');
+    expect(cssOf(plate)).toContain(
+      'background-color:var(--ui-color-avatar-bottom)'
     );
   });
 
@@ -124,21 +126,21 @@ describe('Avatar', () => {
 });
 
 describe('Avatar placeholder', () => {
-  test('nobody yet is a filled head and shoulders on the quiet plate', () => {
+  test('nobody yet is a filled head and shoulders on the default plate', () => {
     renderUi(() => (
       <>
-        <Avatar size={48} dataSet={{ component: 'AvNobody' }} />
+        <Avatar size="lg" dataSet={{ component: 'AvNobody' }} />
         <Avatar initials="AB" dataSet={{ component: 'AvSomebody' }} />
       </>
     ));
     const nobody = byComponent('AvNobody');
     expect(nobody).toHaveAttribute('data-placeholder', 'true');
+    expect(nobody).toHaveAttribute('data-default-plate', 'true');
     expect(cssOf(nobody)).toContain(
-      'background-color:var(--ui-color-surface-muted)'
+      'background-color:var(--ui-color-avatar-bottom)'
     );
     const glyph = nobody.querySelector('svg');
     expect(glyph?.getAttribute('aria-hidden')).toBe('true');
-    // Drawn to the plate edge: no stroked icon floating in the middle.
     expect(glyph?.getAttribute('viewBox')).toBe('0 0 40 40');
     expect(glyph?.getAttribute('stroke')).toBeNull();
     expect(glyph?.querySelector('circle')).not.toBeNull();
@@ -149,7 +151,7 @@ describe('Avatar placeholder', () => {
 describe('AvatarGroup', () => {
   test('caps visible avatars and renders the overflow pill', () => {
     renderUi(() => (
-      <AvatarGroup maxVisible={2} size={24}>
+      <AvatarGroup maxVisible={2} size="xs">
         <Avatar initials="A" />
         <Avatar initials="B" />
         <Avatar initials="C" />
@@ -159,6 +161,20 @@ describe('AvatarGroup', () => {
     const root = byComponent('AvatarGroup');
     expect(root.querySelectorAll('[data-component="Avatar"]')).toHaveLength(2);
     expect(root).toHaveTextContent('+2');
+  });
+
+  // regression: avatar-group-overflow-count-clipped
+  test('the overflow pill grows to hold a long count instead of clipping it', () => {
+    renderUi(() => (
+      <AvatarGroup maxVisible={1} size="xs">
+        <Avatar initials="A" />
+        <Avatar initials="B" />
+        <Avatar initials="C" />
+      </AvatarGroup>
+    ));
+    const pill = byComponent('AvatarGroup').querySelector('p')?.parentElement;
+    expect(pill?.style.minWidth).not.toBe('');
+    expect(pill?.style.width).toBe('');
   });
 
   test('becomes a button when onClick is provided', () => {
@@ -179,20 +195,19 @@ describe('AvatarHero', () => {
     const onClick = mock();
     renderUi(() => (
       <AvatarHero
-        size={96}
+        size="xl"
         action={{
           onClick,
           icon: <span>✎</span>,
           label: 'Edit avatar' as never,
         }}
       >
-        <Avatar initials="Z" size={96} />
+        <Avatar initials="Z" size="xl" />
       </AvatarHero>
     ));
     const button = screen.getByRole('button', { name: 'Edit avatar' });
-    expect(button.className).toMatch(/\bsize-11\b/);
-    expect(button.className).toMatch(/\bmin-w-11\b/);
-    expect(button.className).toMatch(/\bmin-h-11\b/);
+    expect(button.style.minWidth).toBe('44px');
+    expect(button.style.minHeight).toBe('44px');
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
@@ -204,11 +219,13 @@ describe('SoundIndicator', () => {
       'idle'
     );
     renderUi(() => <SoundIndicator state={state()} />);
-    const status = screen.getByRole('status');
+    const status = screen.getByRole('status', { name: 'Sound on' });
     const idleLabel = status.getAttribute('aria-label');
     setState('muted');
+    flush();
     expect(status.getAttribute('aria-label')).not.toBe(idleLabel);
     setState('playing');
+    flush();
     expect(status.querySelector('svg')).not.toBeNull();
   });
 });
@@ -220,8 +237,26 @@ describe('SpeakingAvatar', () => {
     expect(root).toHaveTextContent('Your move');
     expect(root.querySelector('button')).toBeNull();
     const head = root.querySelector('img');
-    expect(head?.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
-    expect(head).toHaveAttribute('width', '96');
+    expect(head?.getAttribute('src')).toMatch(/^data:image\/webp;base64,/);
+    expect(root).toHaveTextContent('Coach');
+    expect(head).toHaveAttribute('width', '32');
+  });
+
+  test('the opponent and coach both use robot artwork', () => {
+    renderUi(() => (
+      <>
+        <AutomationArt dataSet={{ testid: 'robot-reference' }} />
+        <Avatar kind="bot" />
+        <SpeakingAvatar message="Your move" />
+      </>
+    ));
+    const bot = screen.getByRole('img', { name: 'Bot' });
+    const mark = screen.getByTestId('robot-reference').getAttribute('src');
+    expect(bot.querySelector('img')).toHaveAttribute('src', mark);
+    expect(byComponent('SpeakingAvatar').querySelector('img')).toHaveAttribute(
+      'src',
+      mark
+    );
   });
 
   test('with a speaker, the head toggles mute (aria-pressed)', () => {
@@ -253,6 +288,7 @@ describe('useRelativeTimeLabel', () => {
     clock.set(3 * 3_600_000);
     expect(screen.getByTestId('l')).toHaveTextContent('3h ago');
     setAt(new Date(0).toISOString());
+    flush();
     clock.set(2 * 86_400_000);
     expect(screen.getByTestId('l')).toHaveTextContent('2d ago');
   });
@@ -301,8 +337,6 @@ describe('MenuRow / MenuList / MenuSection', () => {
     expect(item.querySelector('svg')).not.toBeNull();
     const body = item.firstElementChild;
     if (!(body instanceof HTMLElement)) throw new Error('missing body');
-    // At least 52px tall (`min-h-13`) on 16px insets: the start on the row,
-    // the end on the text column that draws the hairline.
     expect(body.className).toMatch(/\bmin-h-13\b/);
     expect(body.className).toMatch(/\bpl-4\b/);
     const column = body.querySelector('.panelRule');
@@ -344,6 +378,18 @@ describe('PaginationControls', () => {
     expect(onPageChange).toHaveBeenCalledWith(1);
     fireEvent.click(screen.getByRole('button', { name: /3/ }));
     expect(onPageChange).toHaveBeenCalledWith(2);
+  });
+
+  // regression: pagination-controls-overflow-phone-width
+  test('the strip wraps instead of running past the edge of a phone', () => {
+    renderUi(() => (
+      <PaginationControls
+        pageIndex={5}
+        pageCount={12}
+        onPageChange={() => undefined}
+      />
+    ));
+    expect(byComponent('PaginationControls').className).toContain('flex-wrap');
   });
 });
 

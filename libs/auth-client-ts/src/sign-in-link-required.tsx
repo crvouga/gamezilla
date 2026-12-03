@@ -1,15 +1,8 @@
-/**
- * "Connect your accounts": a sign-in's address matched an existing account,
- * but not with both providers vouching for it. The person either proves the
- * existing account (signing in with one of its methods attaches the new one)
- * or keeps the new sign-in as a separate account. Nothing is linked for them.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
 import type { AuthLinkRequiredError } from '@pkgs/auth-root-client-ts/auth-link-required-error';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { isOauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import {
@@ -20,7 +13,8 @@ import {
 import { SocialSignInButton } from '@pkgs/ui-root-client-ts/social-sign-in-button';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { providerName } from './auth-flow-messages';
 import { ContinueWithEmailButton } from './continue-with-email-button';
 
@@ -51,7 +45,6 @@ export function SignInLinkRequiredContent(props: {
               <SocialSignInButton
                 provider={provider}
                 action="continue"
-                theme={provider === 'apple' ? 'dark' : 'light'}
                 onClick={() => props.onProve(provider)}
                 dataSet={{ testid: Handles.authLinkWith(provider) }}
               />

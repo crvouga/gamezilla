@@ -1,14 +1,17 @@
 import type { PuzzleOutcomeKind } from '@libs/game-puzzle-shared-ts/interaction-entities';
-import { Trans } from '@lingui/solid/macro';
+import { GameReviewScreen } from '@pkgs/game-ui-client-ts/game-review-screen';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { GameReviewScreen } from '@pkgs/ui-root-client-ts/game-review-screen';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 
-/**
- * `unselected`: no puzzle picked from the log; `unavailable`: the puzzle is
- * not on this device yet; `ready`: its board and line can be replayed.
- */
-export type PuzzleReviewStatus = 'unselected' | 'unavailable' | 'ready';
+export type PuzzleReviewStatus =
+  | 'unselected'
+  | 'loading'
+  | 'unavailable'
+  | 'ready';
 
 export type PuzzleReviewScreenViewProps = {
   readonly status: PuzzleReviewStatus;
@@ -24,7 +27,6 @@ export type PuzzleReviewScreenViewProps = {
   readonly onBackToLog: () => void;
 };
 
-/** How the reviewed attempt went; "Puzzle review" before the log has it. */
 function ReviewTitle(props: {
   outcome: PuzzleOutcomeKind | null | undefined;
 }): JSX.Element {
@@ -43,7 +45,6 @@ function ReviewTitle(props: {
   );
 }
 
-/** The puzzle's own rating, once the puzzle is known. */
 function ReviewSubtitle(props: { rating: number }): JSX.Element {
   return (
     <Show when={props.rating > 0}>
@@ -67,6 +68,7 @@ export function PuzzleReviewScreenView(
       when={props.status !== 'unselected'}
       fallback={
         <EmptyState
+          icon={PuzzleArt}
           title={<Trans>No puzzle selected</Trans>}
           body={<Trans>Pick one from the game log.</Trans>}
           action={{
@@ -87,26 +89,29 @@ export function PuzzleReviewScreenView(
           ) : undefined
         }
       >
-        <Show
-          when={props.status === 'ready'}
-          fallback={
-            <EmptyState
-              title={<Trans>Puzzle unavailable</Trans>}
-              body={
-                <Trans>
-                  This puzzle is not on this device yet. It shows here once your
-                  puzzles have synced.
-                </Trans>
-              }
-              action={{
-                label: <Trans>Back to the game log</Trans>,
-                onClick: props.onBackToLog,
-              }}
-              dataSet={{ testid: 'chess-puzzle-review-unavailable' }}
-            />
-          }
-        >
-          {props.board}
+        <Show when={props.status !== 'loading'} fallback={<LoadingState />}>
+          <Show
+            when={props.status === 'ready'}
+            fallback={
+              <EmptyState
+                icon={PuzzleArt}
+                title={<Trans>Puzzle unavailable</Trans>}
+                body={
+                  <Trans>
+                    This puzzle is not on this device yet. It shows here once
+                    your puzzles have synced.
+                  </Trans>
+                }
+                action={{
+                  label: <Trans>Back to the game log</Trans>,
+                  onClick: props.onBackToLog,
+                }}
+                dataSet={{ testid: 'chess-puzzle-review-unavailable' }}
+              />
+            }
+          >
+            {props.board}
+          </Show>
         </Show>
       </GameReviewScreen>
     </Show>

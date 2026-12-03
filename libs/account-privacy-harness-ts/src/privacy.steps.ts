@@ -27,9 +27,7 @@ import {
 } from './privacy-actions';
 import { anyPrivacyNotice, privacyStatus, privacyText } from './privacy-reads';
 
-/** A stored timestamp shown as it is stored (ISO text or epoch digits). */
 const RAW_DATE = /\d{4}-\d{2}-\d{2}|\d{10,}/;
-/** A date as a person reads it in English, such as "Nov 19, 2026". */
 const READABLE_DATE = /[A-Z][a-z]+ \d{1,2}, \d{4}/;
 
 async function recentAccount(w: HarnessWorld, actor: Actor) {
@@ -117,13 +115,11 @@ Then(
   "{actor}'s account deletion is acknowledged with its completion deadline",
   async (w, actor: Actor) => {
     await w.s.apply(openPrivacy, actor);
-    const outcome = await w.s.read(
-      privacyText,
-      actor,
-      'privacy-deletion-outcome'
+    const outcome = await w.s.until(
+      (s) => privacyText(s, actor, 'privacy-deletion-outcome'),
+      { pred: (text) => text !== null }
     );
     expect(outcome).toContain('complete by');
-    // regression: privacy-dates-raw-iso
     expect(outcome).not.toMatch(RAW_DATE);
     expect(outcome).toMatch(READABLE_DATE);
     const state = await w.s.read(
@@ -149,7 +145,6 @@ Then('{actor} still has the same account', async (w, actor: Actor) => {
 Then(
   '{actor} is told to prove the account again before deletion',
   async (w, actor: Actor) => {
-    // regression: deletion-permission-notice-hidden-by-dialog
     expect(
       await w.s.read(anyPrivacyNotice, actor, [
         'privacy-delete-denial',
@@ -193,7 +188,6 @@ Then(
 Then(
   '{actor} is asked to confirm that Plus ends at once without refunding the remaining paid time or Plus credit',
   async (w, actor: Actor) => {
-    // regression: deletion-omits-plus-loss
     const text = await w.s.read(privacyText, actor, 'privacy-delete-modal');
     expect(text).toContain('Plus ends at once');
     expect(text).toContain(
@@ -207,7 +201,6 @@ When('{actor} opens account settings', async (w, actor: Actor) => {
 Then(
   '{actor} is offered personal-data export and account deletion there',
   async (w, actor: Actor) => {
-    // Export is the data entry; deletion is its own row in the danger zone.
     expect(await w.s.read(privacyText, actor, 'account-privacy')).toContain(
       'export'
     );
@@ -294,7 +287,6 @@ Then('{actor} sees when it must be ready', async (w, actor: Actor) => {
     'privacy-export-deadline'
   );
   expect(deadline).toContain('Ready by');
-  // regression: privacy-dates-raw-iso
   expect(deadline).not.toMatch(RAW_DATE);
   expect(deadline).toMatch(READABLE_DATE);
 });
@@ -332,7 +324,6 @@ Given("{actor}'s account deletion has completed", async (w, actor: Actor) => {
 Given(
   "{actor}'s account deletion has been confirmed on another device",
   async (w, actor: Actor) => {
-    // Already signed in (perhaps offline): keep that device as it is.
     const account = await w.s.read(signedInAccountOf, actor);
     if (account === null) await recentAccount(w, actor);
     else remember(w, signedInAccountKey(actor), account);

@@ -1,0 +1,28 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/chess-puzzle-server-ts/src/chess-puzzle-load-file-seeder.ts": 1,
+    "libs/chess-puzzle-server-ts/src/puzzle-validation-sources.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/chess-puzzle-server-ts/src/cli.ts": 1,
+    "libs/chess-puzzle-server-ts/src/puzzle-row-iterator.ts": 1,
+    "libs/chess-puzzle-server-ts/src/streaming.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/chess-puzzle-server-ts/tests/initialize-puzzle-catalog-fixture.ts": 1,
+    "libs/chess-puzzle-server-ts/tests/puzzle-ingest-sql.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/chess-puzzle-server-ts/tests/csv-record-security.test.ts": 1,
+    "libs/chess-puzzle-server-ts/tests/initialize-puzzle-catalog.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/chess-puzzle-server-ts/src/chess-puzzle-load-file-seeder.ts": 1,
+    "libs/chess-puzzle-server-ts/src/cli.ts": 2,
+    "libs/chess-puzzle-server-ts/src/defer-indexes.ts": 1,
+    "libs/chess-puzzle-server-ts/src/puzzle-ingest.ts": 1,
+    "libs/chess-puzzle-server-ts/src/puzzle-row-iterator.ts": 2,
+    "libs/chess-puzzle-server-ts/src/puzzle-validation-report.ts": 1,
+    "libs/chess-puzzle-server-ts/src/streaming.ts": 2
+  }
+}

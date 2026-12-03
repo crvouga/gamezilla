@@ -1,0 +1,4 @@
+{
+  "summary": "At 414x706 a chess stage needed a 286px board, but the fitter gave up when guidance wrapped between widths 325 and 315 and temporarily increased height from 377 to 395px.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/square-board-wrapped-guidance.test.ts"
+}

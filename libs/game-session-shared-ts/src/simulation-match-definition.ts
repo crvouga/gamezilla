@@ -124,7 +124,6 @@ function decideLiveMatch(
   }
 }
 
-/** Continuous matches run in the existing matched room and reuse the custom execution controller. */
 export function simulationMatchRoom(
   rules: TurnGames
 ): RoomModule<RoomState, Message, Message, string> {
@@ -159,7 +158,6 @@ export function simulationMatchRoom(
         current?.execution !== undefined &&
         MultiplayerGameChanged.is(command.payload)
       ) {
-        // SQL delivers ratings and rematch metadata; it cannot replace a live decision.
         const incoming = command.payload.payload;
         return matchRoomModule.handle(
           state,

@@ -1,9 +1,3 @@
-/**
- * Scripted-pin vocabulary for crash-point runs: number a client's durable
- * boundaries, kill it at one, write through it while counting what the
- * person was told, and read what its storage kept.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -16,15 +10,10 @@ import type {
 import { HarnessProcessDied } from './durable-crash-points';
 import type { SyncHarness } from './scenario-system';
 
-/** What the person saw when they made one write. */
 export type DurableWriteOutcome =
-  /** `mutate` resolved ok: the app told the person it was saved. */
   | 'acknowledged'
-  /** The app refused it (a validation failure the person was shown). */
   | 'refused'
-  /** The process died while the write was in flight. */
   | 'died'
-  /** The process was already dead: the person never made it. */
   | 'notMade';
 
 const outcomesByRun = new WeakMap<object, Map<string, DurableWriteOutcome>>();
@@ -38,16 +27,13 @@ function outcomes(s: SyncHarness): Map<string, DurableWriteOutcome> {
   return found;
 }
 
-/** Number this client's durable boundaries from its next open. */
 export const trackDurableBoundaries = defineAction({
   name: 'trackDurableBoundaries',
-  report: false,
   act: (s: SyncHarness, clientId: string) => {
     s.runtime.kernel.durableCrashPoints.track(clientId);
   },
 });
 
-/** Kill the client at boundary `at`, just before or just after its commit. */
 export const armDurableCrash = defineAction({
   name: 'armDurableCrash',
   act: (s: SyncHarness, clientId: string, at: number, when: CrashMoment) => {
@@ -55,10 +41,6 @@ export const armDurableCrash = defineAction({
   },
 });
 
-/**
- * Append `token` to note `noteId` through `clientId`, recording what the
- * person was told. Never throws for a dead process: dying is an outcome.
- */
 export const durableAppend = defineAction({
   name: 'durableAppend',
   act: async (
@@ -85,7 +67,6 @@ export const durableAppend = defineAction({
   },
 });
 
-/** Token → what the person was told, for every {@link durableAppend}. */
 export function durableWriteOutcomes(
   s: SyncHarness
 ): Record<string, DurableWriteOutcome> {
@@ -103,31 +84,22 @@ export function durableCrashes(s: SyncHarness): DurableCrash[] {
   return [...s.runtime.kernel.durableCrashPoints.crashes()];
 }
 
-/** True once the client's process was killed at a durable boundary. */
 export function diedAtBoundary(s: SyncHarness, clientId: string): boolean {
   return s.runtime.kernel.durableCrashPoints
     .crashes()
     .some((crash) => crash.clientId === clientId);
 }
 
-/** True while the client's process is running. */
 export function clientAlive(s: SyncHarness, clientId: string): boolean {
   return s.clients.has(clientId);
 }
 
 export type StoredWork = {
-  /** The note exists (live) on the device. */
   readonly present: boolean;
-  /** Tokens on the note as the device showed it. */
   readonly shown: readonly string[];
-  /** Tokens in writes still waiting to upload. */
   readonly queued: readonly string[];
 };
 
-/**
- * What a client's storage holds right now — live or as a dead process left
- * it — without opening an engine on it.
- */
 export async function storedWork(
   s: SyncHarness,
   clientId: string,
@@ -137,7 +109,6 @@ export async function storedWork(
     s.clients.get(clientId)?.dbBundle.serial ??
     s.runtime.kernel.metas.get(clientId)?.lastDbBundle?.serial;
   if (db === undefined) return { present: false, shown: [], queued: [] };
-  // A process killed mid-reconcile or mid cache-wipe leaves tables missing.
   const tables = new Set(
     (
       await db.query(sql<{ name: string }>`

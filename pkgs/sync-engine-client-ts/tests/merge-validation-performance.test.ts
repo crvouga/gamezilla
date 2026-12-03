@@ -23,7 +23,6 @@ function fixture(held: readonly string[] = []) {
 }
 
 // regression: sync-complete-images-redundant-reads
-// Deterministic work budgets avoid machine-speed-dependent timing thresholds.
 for (const size of [1, 999, 1000, 10_000]) {
   test(`complete push images require no existence reads at ${size} rows`, async () => {
     const { db, reads } = fixture();

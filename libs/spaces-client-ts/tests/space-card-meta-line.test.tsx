@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** A lobby card: a title over one line of who hosts the space and who is in it. */
-
 import { afterEach, expect, test } from 'bun:test';
 import type { SpaceCardData } from '@libs/spaces-client-ts/space-card-view';
 import { SpaceCardView } from '@libs/spaces-client-ts/space-card-view';
@@ -15,7 +12,6 @@ import { cleanup } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-/** The card's second line: its caption texts and how many faces it shows. */
 function metaLine(space: SpaceCardData): {
   captions: string[];
   faces: number;
@@ -23,10 +19,7 @@ function metaLine(space: SpaceCardData): {
   oneRow: boolean;
 } {
   const { container } = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <SpaceCardView space={space} onOpen={() => undefined} />
     </ThemeProvider>
   ));
@@ -55,21 +48,25 @@ test('the host and the guests share one line under the title', () => {
   expect(line.oneRow).toBe(true);
 });
 
-test('a space with no guests says so on the same line', () => {
+test('a space with only its host in it says so on the same line', () => {
   const line = metaLine(FRIEND_SPACE);
-  expect(line.captions).toEqual(['Hosted by robin_42', 'No guests yet']);
+  expect(line.captions).toEqual(['Hosted by robin_42', 'No one else here']);
   expect(line.faces).toBe(0);
   expect(line.oneRow).toBe(true);
+});
+
+test('a card that cannot say who is in its space says nothing about it', () => {
+  const line = metaLine({ ...FRIEND_SPACE, hostHere: false });
+  expect(line.captions).toEqual(['Hosted by robin_42']);
+  expect(line.faces).toBe(0);
 });
 
 // regression: space-lobby-guest-line-breaks-mid-list
 // regression: space-lobby-host-and-guests-truncate-together
 test('the host is its own phrase; the guests are a few faces and a count', () => {
-  // Never one sentence that a narrow card cuts off ("robin_42 and …"): the
-  // host keeps its own words, and the guests show as faces, then "+N".
   const line = metaLine(JOINED_SPACE);
   expect(line.captions).toEqual(['Hosted by sam']);
   expect(line.faces).toBe(3);
-  expect(line.overflow).toBe(`+${JOINED_SPACE.guests.length - 3}`);
+  expect(line.overflow).toBe(`+${JOINED_SPACE.guests.length - 1 - 3}`);
   expect(line.oneRow).toBe(true);
 });

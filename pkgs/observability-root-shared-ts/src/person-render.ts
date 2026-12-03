@@ -8,20 +8,16 @@ import type {
   TimelineRowData,
 } from './person-types';
 
-/** Problems printed before the rest are counted; `--all` lifts it. */
 export const PROBLEM_CAP = 20;
 const TRACE_CAP = 15;
 const KIND_WIDTH = 11;
 
 export type RenderFlags = {
   readonly all: boolean;
-  /** The command that asks the same question over a wider window. */
   readonly widen: string;
-  /** The command that prints every row. */
   readonly showAll: string;
 };
 
-/** The text report; the same facts as `--json`, laid out for a person. */
 export function renderPerson(data: PersonData, flags: RenderFlags): string {
   const lines = [...head(data)];
   if (data.status === 'account-not-found')
@@ -197,7 +193,6 @@ function durationOf(ms: number): string {
   return ms < 1_000 ? `${Math.round(ms)}ms` : `${(ms / 1_000).toFixed(2)}s`;
 }
 
-/** t1, t2, ... for the traces the timeline and problems point at, in order. */
 function traceRefs(data: PersonData): Map<string, string> {
   const ids: string[] = [];
   for (const row of data.timeline.rows) {

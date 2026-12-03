@@ -1,35 +1,50 @@
-/** @jsxImportSource solid-js */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
-import { children, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { children, Show } from 'solid-js';
 import { OnColorProvider } from '../on-color-context/index';
-import { useThemeTokens } from '../theme-context/index';
+import type { UiCueChoice } from '../theme-context/index';
+import { emitCue, useThemeTokens, useUiCue } from '../theme-context/index';
 import type { TooltipPlacement } from '../tooltip/index';
 import { Tooltip, useTooltipTrigger } from '../tooltip/index';
 
-/**
- * `icon` a glyph; `avatar` a face in a hairline ring; `faces` a row of faces
- * that carry their own rings (an avatar stack), so no ring of its own.
- */
 export type IconButtonVariant = 'icon' | 'avatar' | 'faces';
 
-/** How the button exposes its `label` as a tooltip. */
 export type IconButtonTooltipMode = 'default' | 'hover' | 'none';
 
-/** Border width on each side for `variant="avatar"`. */
 export const ICON_BUTTON_AVATAR_BORDER_WIDTH = 2;
 
-/** Minimum pointer target (WCAG 2.5.5 / platform HIG). */
 export const ICON_BUTTON_MIN_HIT_TARGET = 44;
 
-/** How long a flashed tooltip stays visible after a click. */
+export const ICON_BUTTON_SIZES = {
+  xs: 28,
+  sm: 32,
+  md: 40,
+  lg: 44,
+} as const;
+
+export type IconButtonSize = keyof typeof ICON_BUTTON_SIZES;
+
+declare const buttonPixelBrand: unique symbol;
+
+export type IconButtonPixels = number & { readonly [buttonPixelBrand]: true };
+
+export function iconButtonPixels(value: number): IconButtonPixels {
+  return value as IconButtonPixels;
+}
+
+function iconButtonEdge(
+  size: IconButtonSize | IconButtonPixels | undefined
+): number {
+  return typeof size === 'number' ? size : ICON_BUTTON_SIZES[size ?? 'md'];
+}
+
 export const ICON_BUTTON_TOOLTIP_FLASH_MS = 1200;
 
-/** Recommended child size for avatar content: `size - border * 2`. */
 export function iconButtonAvatarContentSize(size: number): number {
   return size - ICON_BUTTON_AVATAR_BORDER_WIDTH * 2;
 }
@@ -39,6 +54,8 @@ export type IconButtonProps = {
   label: JSX.Element;
   children: JSX.Element;
   onClick?: (() => void) | undefined;
+  /** The sound cue a press plays; `none` when the press is announced elsewhere. */
+  cue?: UiCueChoice | undefined;
   /** When true, shows the tooltip briefly after `onClick` (touch feedback). */
   flashTooltipOnClick?: boolean | undefined;
   /**
@@ -51,8 +68,8 @@ export type IconButtonProps = {
   tooltipPlacement?: TooltipPlacement | undefined;
   /** Keep the label visible outside scroll and clipping containers. */
   tooltipFloating?: boolean | undefined;
-  /** Visual disc diameter in pixels. Defaults to 40. */
-  size?: number | undefined;
+  /** Visual disc diameter: a named step. Defaults to `md` (40). */
+  size?: IconButtonSize | IconButtonPixels | undefined;
   /** Color token for the plate behind the icon. Default: no plate. */
   background?: ColorTokenName | undefined;
   variant?: IconButtonVariant | undefined;
@@ -86,14 +103,9 @@ function hitBoxClass(): string {
   return 'items-center justify-center rounded-full bg-transparent';
 }
 
-/** The hit area grows with the disc but never drops below 44px. */
 function hitBoxStyle(size: number): JSX.CSSProperties {
   const hit = Math.max(size, ICON_BUTTON_MIN_HIT_TARGET);
   return { 'min-width': `${hit}px`, 'min-height': `${hit}px` };
-}
-
-function discClass(): string {
-  return 'items-center justify-center rounded-full';
 }
 
 function discStyle(args: {
@@ -103,12 +115,9 @@ function discStyle(args: {
   isFaces: boolean;
   borderColor: string;
 }): JSX.CSSProperties {
-  // Faces bring their own rings: the disc only sizes them, unpainted.
   if (args.isFaces) {
     return { height: `${args.size}px`, 'min-width': `${args.size}px` };
   }
-  // Avatar ring uses padding (not borderWidth) so the disc stays exactly
-  // `size` tall — borderWidth inflated the box next to icon siblings.
   if (args.isAvatar) {
     return {
       height: `${args.size}px`,
@@ -131,27 +140,24 @@ function IconButtonFace(
   const tokens = useThemeTokens();
   const timers = useTimers();
   const tooltip = useTooltipTrigger();
+  const cue = useUiCue();
   const label = children(() => props.label);
-  const size = (): number => props.size ?? 40;
+  const size = (): number => iconButtonEdge(props.size);
   const isAvatar = (): boolean => props.variant === 'avatar';
   const isFaces = (): boolean => props.variant === 'faces';
-  const hasBackground = (): boolean => props.background !== undefined;
-  /** CSS var for the painted disc (tracks live scheme flips). */
+  const paintedIcon = (): boolean =>
+    props.background !== undefined && !isAvatar() && !isFaces();
   const bgCss = (): string =>
     props.background === undefined
       ? 'transparent'
       : (resolveColor(props.background, tokens.colors) ?? props.background);
-  /**
-   * Concrete palette color for contrast math. `var(--ui-*)` is unparseable, so
-   * feeding it to {@link OnColorProvider} would fall back to ON_DARK and leave
-   * light-on-light icons when the fill is a light tint.
-   */
   const bgContrast = (): string =>
     props.background === undefined
       ? 'transparent'
-      : (resolveColor(props.background, tokens.palette()) ?? 'transparent');
+      : (resolveColor(props.background, tokens.palette) ?? 'transparent');
 
   const handleClick = (): void => {
+    emitCue(cue, props.cue ?? 'press-secondary');
     props.onClick?.();
     if (props.flashTooltipOnClick === true && tooltip !== null) {
       tooltip.show();
@@ -160,11 +166,13 @@ function IconButtonFace(
   };
 
   return (
-    <button
-      class={`clickable clickableTint ${hitBoxClass()}`}
-      classList={{
-        'opacity-disabled cursor-not-allowed': props.disabled === true,
-      }}
+    <SdkButton
+      class={[
+        `clickable clickableTint ${hitBoxClass()}`,
+        {
+          'opacity-disabled cursor-not-allowed': props.disabled === true,
+        },
+      ]}
       {...dataAttrs({
         component: 'IconButton',
         variant: props.variant ?? 'icon',
@@ -174,8 +182,16 @@ function IconButtonFace(
       onClick={handleClick}
       disabled={props.disabled === true}
       aria-label={resolveAriaLabel(label(), props['aria-label'])}
-      aria-haspopup={props['aria-haspopup']}
-      aria-expanded={props['aria-expanded']}
+      aria-haspopup={
+        props['aria-haspopup'] === undefined
+          ? undefined
+          : `${props['aria-haspopup']}`
+      }
+      aria-expanded={
+        props['aria-expanded'] === undefined
+          ? undefined
+          : `${props['aria-expanded']}`
+      }
       aria-describedby={
         tooltip !== null && props.tooltipMode !== 'none'
           ? tooltip.id
@@ -184,7 +200,10 @@ function IconButtonFace(
       style={hitBoxStyle(size())}
     >
       <div
-        class={`box ${discClass()}`}
+        class={[
+          'box items-center justify-center rounded-full',
+          { artMount: paintedIcon() },
+        ]}
         data-component="IconButtonDisc"
         style={discStyle({
           size: size(),
@@ -194,19 +213,16 @@ function IconButtonFace(
           borderColor: tokens.colors.border,
         })}
       >
-        <Show
-          when={hasBackground() && !isAvatar() && !isFaces()}
-          fallback={props.children}
-        >
+        <Show when={paintedIcon()} fallback={props.children}>
           <OnColorProvider
             background={bgContrast()}
-            backdrop={tokens.palette().background}
+            backdrop={tokens.palette.background}
           >
             {props.children}
           </OnColorProvider>
         </Show>
       </div>
-    </button>
+    </SdkButton>
   );
 }
 

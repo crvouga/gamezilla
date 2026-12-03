@@ -23,26 +23,25 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import {
-  assertPuzzleContent,
+  assertPuzzleContentRegistration,
   type PuzzleContent,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { assertGameId } from './assert-game-id';
-import { withCustomGames } from './custom-game-definition';
+import { withGameSessions } from './game-session-definition';
 import {
   DefinedPuzzleGame,
   type PuzzleOnlyGame,
 } from './puzzle-game-definition';
-import { withSimulationCustomGames } from './simulation-custom-definition';
 import { simulationMatchRoom } from './simulation-match-definition';
+import { withSimulationGameSessions } from './simulation-room-definition';
 import { assertTurnGameCapabilities } from './turn-game-capabilities';
 
-/** One shared product lifecycle, independently bound to each game's execution capabilities. */
 const GAME_SESSIONS: SharedGameModule = {
   id: 'game-session',
   bind: (rules) =>
-    withSimulationCustomGames(
-      withCustomGames(
+    withSimulationGameSessions(
+      withGameSessions(
         {
           id: 'game-session',
           commandRouters: [],
@@ -68,11 +67,9 @@ type GameParts<C extends TurnGameCapabilities> = Pick<
     ContinuousAutomation<Driver>,
     'parseInput'
   >;
-  /** Authored content may coexist with multiplayer and the rated puzzle feed. */
   readonly puzzleContent?: PuzzleContent;
 };
 
-/** A discrete turn capability can coexist with a simulation on the same game identity. */
 export type TurnGame<C extends TurnGameCapabilities = TurnGameCapabilities> =
   GameParts<C> & {
     readonly rules: GameRules;
@@ -130,7 +127,6 @@ class DefinedGame<C extends TurnGameCapabilities = TurnGameCapabilities>
         ...(turns === undefined ? {} : { turns }),
         ...(continuous === undefined ? {} : { continuous }),
       };
-    // Puzzles are offered through the one puzzle session every space installs.
     this.sharedModules =
       game.capabilities.puzzles === undefined
         ? [GAME_SESSIONS]
@@ -146,14 +142,11 @@ class DefinedGame<C extends TurnGameCapabilities = TurnGameCapabilities>
   }
 }
 
-/** A game with position rules: turns, a simulation, or both. */
 export type GameRegistration<
   C extends TurnGameCapabilities = TurnGameCapabilities,
 > = DefinedGame<C>;
 export type PuzzleGameDefinition = DefinedPuzzleGame;
-/** One registry composes standalone puzzles and rule-bearing games, including games offering both. */
 export type AnyGameRegistration = GameRegistration | PuzzleGameDefinition;
-/** The stronger contract shared turn suites require; a continuous game supplies no fake turns. */
 export type TurnGameDefinition<
   C extends TurnGameCapabilities = TurnGameCapabilities,
 > = DefinedGame<C> & {
@@ -180,7 +173,7 @@ function assertParts<C extends TurnGameCapabilities>(game: Game<C>): void {
   const id = game.rules.id;
   assertGameId(id);
   if (game.puzzleContent !== undefined)
-    assertPuzzleContent(id, game.puzzleContent);
+    assertPuzzleContentRegistration(id, game.puzzleContent);
   assertTurnGameCapabilities(id, game.capabilities, game.simulation);
   if (!isTurnRules(game.rules) && game.simulation === undefined)
     throw new Error(`${id}: supply turn rules or a simulation capability`);
@@ -206,7 +199,6 @@ function assertParts<C extends TurnGameCapabilities>(game: Game<C>): void {
     assertSimulation(id, game.rules, game.simulation);
 }
 
-/** Register one game with its product capabilities and optional execution parts. */
 export function defineGame(game: PuzzleOnlyGame): PuzzleGameDefinition;
 export function defineGame<C extends TurnGameCapabilities>(
   game: TurnGame<C> & { readonly puzzleContent: PuzzleContent }
@@ -228,7 +220,7 @@ export function defineGame<C extends TurnGameCapabilities>(
 ): GameRegistration<C> | PuzzleGameDefinition {
   if (game.rules === undefined) {
     assertGameId(game.id);
-    assertPuzzleContent(game.id, game.puzzleContent);
+    assertPuzzleContentRegistration(game.id, game.puzzleContent);
     return new DefinedPuzzleGame(game);
   }
   assertParts(game);

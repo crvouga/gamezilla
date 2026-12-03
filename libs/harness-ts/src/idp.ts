@@ -1,20 +1,4 @@
-/**
- * The identity-provider nodes.
- *
- * Production signs in through Google, and non-production also through Sign
- * in with Apple, so the simulation runs one whole simulated provider of each
- * flavor (`@crvouga/mockingbird-service-oauth`, on Google's and Apple's wire
- * profiles): its own origin, its own account directory, its own browser
- * sessions and consent grants, real RS256 ID tokens and a real JWKS. Nothing
- * about them is shared with the API — the only way in is each provider's
- * documented OAuth conversation, so the production exchange paths are the
- * ones under test. The Apple node reaches back only through the load
- * balancer, with signed server-to-server notifications, as Apple does.
- *
- * Each sits on `createHarnessNet` like every other node, so it can be
- * partitioned away from a client or from the API and the product has to cope.
- */
-
+// @io-wall-ok random
 import {
   createRuntime,
   type OAuthRuntime,
@@ -41,10 +25,8 @@ import { harnessBillingFetchFrom } from './billing';
 import { requestHref } from './http-request';
 import type { HarnessNet } from './net';
 
-/** The sign-in providers the harness runs. */
 export type HarnessIdpProvider = 'google' | 'apple';
 
-/** Network node ids, one per provider (partitionable independently). */
 export const HARNESS_IDP_ID = 'idp';
 export const HARNESS_APPLE_IDP_ID = 'idp-apple';
 
@@ -58,52 +40,34 @@ const ORIGINS: Readonly<Record<HarnessIdpProvider, string>> = {
   apple: HARNESS_APPLE_IDP_URL,
 };
 
-/** Where the API's callbacks land (`createServer` mounts under `/api`). */
 export const HARNESS_GOOGLE_REDIRECT_URI = `${HARNESS_SERVER_URL}/api/auth/callback/google`;
 export const HARNESS_APPLE_REDIRECT_URI = `${HARNESS_SERVER_URL}/api/auth/callback/apple`;
 export const HARNESS_APPLE_NOTIFICATION_URL = `${HARNESS_SERVER_URL}/api/auth/apple/notifications`;
 
-/** An account in a provider's directory, as a scenario describes one. */
 export type HarnessIdpAccount = {
-  /** The person's handle (`alice`); their name is made from it. */
   readonly handle: string;
   readonly email: string;
-  /** Default `true`. */
   readonly emailVerified?: boolean;
 };
 
-/** One provider node: its directory and its wire. */
 export type HarnessIdp = {
   readonly provider: HarnessIdpProvider;
   readonly origin: string;
   readonly runtime: OAuthRuntime;
-  /** Operator access (the harness's controls): no network hop. */
   readonly fetch: ServerHttp;
-  /** Put an account in the directory, or update the one at its address. */
   addAccount(account: HarnessIdpAccount): void;
 };
 
 export type HarnessIdps = Readonly<Record<HarnessIdpProvider, HarnessIdp>>;
 
-/**
- * The provider's id for the account at `email` — its Google subject, the key
- * of its row in the account chooser. Stable, so a scenario knows it without
- * asking.
- */
 export function harnessIdpAccountId(email: string): string {
   return email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
-/** Every actor signs in as their own Google account. */
 export function harnessIdpEmail(actorId: string): string {
   return `${actorId}@gmail.com`;
 }
 
-/**
- * Every actor also holds two Apple Accounts: one registered with the same
- * Gmail address (the same person across providers — linking by address) and
- * one on iCloud (a different address — only an explicit link joins it).
- */
 export function harnessAppleEmails(actorId: string): {
   readonly sameAsGoogle: string;
   readonly icloud: string;
@@ -114,17 +78,11 @@ export function harnessAppleEmails(actorId: string): {
   };
 }
 
-/** The key pair the API signs its Sign in with Apple client secret with. */
 export type AppleClientKeys = {
   readonly privateJwk: JsonWebKey;
   readonly publicJwk: JsonWebKey;
 };
 
-/**
- * The in-house IdP's configuration for the harness API: Google and Apple both
- * pointed at their simulated providers, under the same secret and binding
- * names a deployed Worker reads.
- */
 export function harnessIdpSecrets(
   keys: AppleClientKeys
 ): Readonly<Record<string, string>> {
@@ -156,7 +114,6 @@ async function createAppleClientKeys(): Promise<AppleClientKeys> {
   return { privateJwk, publicJwk };
 }
 
-/** One relying-party key per process: minting it is not what any harness tests. */
 let appleKeys: Promise<AppleClientKeys> | null = null;
 
 export function harnessAppleClientKeys(): Promise<AppleClientKeys> {
@@ -166,7 +123,6 @@ export function harnessAppleClientKeys(): Promise<AppleClientKeys> {
 
 type ProviderClock = NonNullable<OAuthRuntimeOptions['clock']>;
 
-/** The harness clock, as the provider reads it. */
 function providerClock(app: Clock): ProviderClock {
   const now = (): number => app.now();
   return {
@@ -184,13 +140,6 @@ function titleCase(raw: string): string {
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-/**
- * Whether the providers derive their keys and tokens from the seed. A test
- * run does, so two worlds agree and a failure replays. A live page (the
- * harness console in a browser, which has no `process`) does not: deriving an
- * RSA key from a seed is a long prime search in script, which stalls the page
- * while it opens, where the browser mints one natively off the main thread.
- */
 function reproducibleCredentials(): boolean {
   return typeof process !== 'undefined';
 }
@@ -237,7 +186,6 @@ function createHarnessIdp(
 export function createHarnessIdps(deps: {
   readonly clock: Clock;
   readonly appleKeys: AppleClientKeys;
-  /** The Apple node's egress: notifications go through the balancer. */
   readonly toApi: () => ServerHttp;
 }): HarnessIdps {
   const clock = providerClock(deps.clock);
@@ -255,8 +203,6 @@ export function createHarnessIdps(deps: {
     }),
     apple: createHarnessIdp('apple', {
       clock,
-      // Apple asks which Apple Account to continue with, even in a browser
-      // signed in to one (Google is asked by the app: `prompt=select_account`).
       behavior: { session: { reuseLastAccount: false } },
       webhooks: {
         fetch: async (request) =>
@@ -283,7 +229,6 @@ export function createHarnessIdps(deps: {
   };
 }
 
-/** Give an actor their accounts at both providers. */
 export function addHarnessIdpAccounts(
   idps: HarnessIdps,
   actorId: string
@@ -294,19 +239,16 @@ export function addHarnessIdpAccounts(
   idps.apple.addAccount({ handle: actorId, email: apple.icloud });
 }
 
-/** The provider an absolute URL belongs to, or `null`. */
 export function harnessIdpOf(href: string): HarnessIdpProvider | null {
   if (href.startsWith(HARNESS_IDP_URL)) return 'google';
   if (href.startsWith(HARNESS_APPLE_IDP_URL)) return 'apple';
   return null;
 }
 
-/** A node's HTTP port to the providers, each hop gated by the network. */
 export function harnessIdpFetchFrom(args: {
   readonly idps: HarnessIdps;
   readonly net: HarnessNet;
   readonly from: string;
-  /** Told each request no provider serves, before it is answered `404`. */
   readonly onUnanswered?: (href: string) => void;
 }): ServerHttp {
   const hops = {
@@ -328,11 +270,6 @@ export function harnessIdpFetchFrom(args: {
   };
 }
 
-/**
- * A client's browser: each provider on its own origin, everything else
- * through the load balancer. One port, several destinations — same as a real
- * browser.
- */
 export function harnessBrowserFetch(args: {
   readonly idps: HarnessIdps;
   readonly billing: HarnessBillingProviders | null;

@@ -1,0 +1,4 @@
+{
+  "summary": "The environment diagnostic named the root service of a matching trace even when another service emitted the incorrectly labeled span.",
+  "regressionTest": "libs/observability-server-ts/tests/trail-probes.test.ts"
+}

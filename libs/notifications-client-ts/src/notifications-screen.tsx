@@ -1,44 +1,44 @@
-/** @jsxImportSource solid-js */
-
 import type { NotificationFilter } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
-import { InboxRefusal } from '@libs/notifications-shared-ts/notifications-actions';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import { BellIcon } from '@pkgs/ui-root-client-ts/icons';
-import { createEffect, createSignal, type JSX, onMount } from 'solid-js';
+import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, onSettled, Show, untrack } from 'solid-js';
+import { InboxActionOutcomeReporter } from './inbox-action-outcome-reporter';
 import {
   type InboxChoiceFailure,
   inboxChoiceFailure,
 } from './inbox-choice-failure';
+import { useInboxInvitation } from './inbox-invitation';
 import { NotificationCard } from './notification-card';
 import { NotificationsScreenView } from './notifications-screen-view';
 import { useNotifications } from './use-notifications';
-import { useNotificationsActions } from './use-notifications-actions';
+import {
+  type NotificationsActions,
+  useNotificationsActions,
+} from './use-notifications-actions';
 
 export type NotificationsScreenProps = {
   readonly initialFilter?: NotificationFilter | undefined;
 };
 
-/**
- * Someone who may not have an inbox (a guest) is invited to unlock it the
- * moment they arrive — signing in, right there — with the denial surface
- * behind the invitation instead of an empty inbox.
- */
 function UnlockOnArrival(props: {
   readonly decision: ReturnType<typeof useDecision>;
 }): JSX.Element {
   const unlock = useUnlock();
-  onMount(() => unlock.run(props.decision()));
+  const invitation = useInboxInvitation();
+  onSettled(() => {
+    invitation.once(() => unlock.run(untrack(() => props.decision())));
+  });
   return null;
 }
 
-/** A failed inbox choice says why by its outcome; success clears that. */
 function reportingActions(
-  raw: NotificationCardActions,
+  raw: NotificationsActions,
   report: (failure: InboxChoiceFailure | null) => void,
   online: () => boolean
 ): NotificationCardActions {
@@ -51,16 +51,14 @@ function reportingActions(
         report(inboxChoiceFailure(error, online()));
       }
     );
-  // A refusal the server explained stays on the control. Calling it a
-  // missing connection would close the choice and hide the reason.
   const performAction = (id: string, actionId: string): Promise<void> =>
     raw.performAction(id, actionId).then(
       () => {
         report(null);
       },
       (error: unknown) => {
-        if (error instanceof InboxRefusal) throw error;
         report(inboxChoiceFailure(error, online()));
+        throw error;
       }
     );
   return {
@@ -70,7 +68,6 @@ function reportingActions(
   };
 }
 
-/** Mark all read, and the failure it or any choice last left. */
 function useInboxChoices() {
   const sync = useSyncEngine();
   const rawActions = useNotificationsActions();
@@ -89,20 +86,31 @@ function useInboxChoices() {
       setMarking(false);
     }
   };
-  // Coming back online clears a "connection is missing" notice.
   let sawOffline = false;
-  createEffect(() => {
-    const isOnline = sync.status().online;
-    if (!isOnline) {
-      sawOffline = true;
-      return;
+  createEffect(
+    () => sync.status().online,
+    (isOnline) => {
+      if (!isOnline) {
+        sawOffline = true;
+        return;
+      }
+      if (sawOffline) {
+        sawOffline = false;
+        setFailure((current) =>
+          current === 'connection-missing' ? null : current
+        );
+      }
     }
-    if (sawOffline) {
-      sawOffline = false;
-      if (failure() === 'connection-missing') setFailure(null);
-    }
-  });
-  return { actions, failure, marking, markAllRead };
+  );
+  return {
+    actions,
+    failure,
+    marking,
+    markAllRead,
+    lastActionId: rawActions.lastActionId,
+    online,
+    report: setFailure,
+  };
 }
 
 function NotificationsInbox(props: {
@@ -115,18 +123,32 @@ function NotificationsInbox(props: {
   });
   const choices = useInboxChoices();
   return (
-    <NotificationsScreenView
-      sections={inbox.sections()}
-      isLoading={inbox.isLoading()}
-      filter={inbox.filter()}
-      failure={choices.failure()}
-      markingAllRead={choices.marking()}
-      renderCard={(interaction) => (
-        <NotificationCard interaction={interaction} actions={choices.actions} />
-      )}
-      onFilterChange={inbox.setFilter}
-      onMarkAllRead={() => void choices.markAllRead()}
-    />
+    <>
+      <Show when={choices.lastActionId()} keyed>
+        {(mutationId) => (
+          <InboxActionOutcomeReporter
+            mutationId={mutationId}
+            online={choices.online}
+            onFailure={choices.report}
+          />
+        )}
+      </Show>
+      <NotificationsScreenView
+        sections={inbox.sections()}
+        isLoading={inbox.isLoading()}
+        filter={inbox.filter()}
+        failure={choices.failure()}
+        markingAllRead={choices.marking()}
+        renderCard={(interaction) => (
+          <NotificationCard
+            interaction={interaction}
+            actions={choices.actions}
+          />
+        )}
+        onFilterChange={inbox.setFilter}
+        onMarkAllRead={() => void choices.markAllRead()}
+      />
+    </>
   );
 }
 
@@ -138,7 +160,7 @@ export function NotificationsScreen(
   return (
     <DecisionGate
       decision={decision()}
-      icon={BellIcon}
+      icon={NotificationsArt}
       denied={(denial) => (
         <>
           <UnlockOnArrival decision={decision} />

@@ -1,7 +1,3 @@
-/**
- * Keep product-harness snapshot SQL dumps consistent across server + clients.
- */
-
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -50,10 +46,6 @@ function wakeAllUploads(ctx: DrainCtx): void {
   }
 }
 
-/**
- * Drain client mutation queues so server + client SQL dumps agree (otherwise
- * hydrate after load overwrites restored client usernames with a stale server).
- */
 export async function awaitProductHarnessMutationDrain(
   ctx: DrainCtx,
   clientIds: readonly string[]
@@ -86,11 +78,6 @@ function clientSqlHandle(
   );
 }
 
-/**
- * Client dumps are what the UI showed when the snapshot was taken. Push those
- * profile rows onto the restored server so hydrate cannot regress usernames
- * from a stale server blob (common when save raced an in-flight upload).
- */
 export async function reconcileServerProfilesFromClients(
   ctx: DrainCtx,
   clientIds: readonly string[]

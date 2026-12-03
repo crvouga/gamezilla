@@ -1,4 +1,3 @@
-/** Multiset equality for string arrays (order-insensitive). */
 export function arraysEqualAsSets(
   a: readonly string[],
   b: readonly string[]

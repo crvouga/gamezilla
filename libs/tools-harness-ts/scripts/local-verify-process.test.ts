@@ -35,7 +35,6 @@ test('completed workers stop listening to the launcher', () => {
   expect(controller.signal.aborted).toBe(false);
 });
 
-// regression: local-verify-worktree-memory-contention
 test.each(['cancel', 'disconnect', 'crash'])(
   '%s releases cross-process admission after worker cleanup',
   async (mode) => {

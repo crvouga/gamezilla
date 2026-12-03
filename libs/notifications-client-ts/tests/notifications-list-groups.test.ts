@@ -17,7 +17,6 @@ function section(key: string, ids: readonly string[]): NotificationSection {
   return { key, title: key, items: ids.map(item) };
 }
 
-/** Each row as a short tag: a group, a day (nested or not), or an item. */
 function shape(rows: readonly ListRow[]): string[] {
   return rows.map((row) => {
     if (row.kind === 'group') return `group:${String(row.title)}:${row.count}`;
@@ -47,7 +46,6 @@ test('with something that needs the person, the inbox is Needs you above the Act
     'day>earlier',
     'item:puzzles',
   ]);
-  // The first day sits right under the Activity heading.
   const firstDay = rows.find((row) => row.kind === 'header');
   expect(firstDay?.kind === 'header' && firstDay.leading).toBe(true);
 });

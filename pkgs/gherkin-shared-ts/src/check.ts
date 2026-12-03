@@ -1,13 +1,3 @@
-/**
- * The spec check, pure over parsed features and statically extracted step
- * definitions. Fails on: undefined / ambiguous / pending steps, unused
- * definitions, UI mechanics or implementation words in step text, a narrator
- * ("I", "the user") instead of a named person, a scenario with no outcome, a
- * `Given` after the scenario has acted, missing or foreign `@domain`, and
- * duplicate scenario names. Near-duplicate wording (`similarity.ts`) and
- * softer BDD smells (`smells.ts`) are reported separately as warnings.
- */
-
 import {
   CucumberExpression,
   type ParameterTypeRegistry,
@@ -17,38 +7,22 @@ import type { SpecFeature } from './parse';
 import { domainOf } from './tags';
 
 export type PackageSpecs = {
-  /** Workspace name, e.g. `@libs/friends`. */
   readonly name: string;
-  /**
-   * The `specs/<domain>/` directories this package runs. A scenario carries
-   * the `@domain` of the directory its feature lives in.
-   */
   readonly domains: readonly string[];
   readonly features: readonly SpecFeature[];
-  /** Definitions in this package's own `tests/steps/**`. */
   readonly definitions: readonly ExtractedStep[];
-  /** Step files of other packages this package's steps entry imports. */
   readonly imports: readonly string[];
-  /**
-   * False when the package's steps entry does not register the shared
-   * harness steps (a `pkgs/*` package never imports `libs/`), so they are not
-   * defined for it at run time. Absent means true.
-   */
   readonly sharedSteps?: boolean;
 };
 
 export type SpecCheckInput = {
-  /** Operator terms explicitly declared by maintenance contexts, keyed by domain. */
   readonly allowedImplementationWords?: ReadonlyMap<string, readonly string[]>;
   readonly packages: readonly PackageSpecs[];
-  /** The shared harness definitions, seen by packages that register them. */
   readonly shared: readonly ExtractedStep[];
-  /** Definitions in imported step files whose owner is not a spec package. */
   readonly external?: readonly ExtractedStep[];
   readonly parameterTypes: ParameterTypeRegistry;
 };
 
-/** Words that describe the UI, not the intent. Steps say what, never how. */
 export const MECHANICS_WORDS = [
   'tap',
   'taps',
@@ -74,11 +48,6 @@ export const MECHANICS_WORDS = [
 
 const MECHANICS = new RegExp(`\\b(${MECHANICS_WORDS.join('|')})\\b`, 'i');
 
-/**
- * Words that name how the product is built — storage, transport, hosting,
- * vendors, internals — rather than what it does. A spec must read the same
- * after any rewrite of the implementation.
- */
 export const IMPLEMENTATION_WORDS = [
   'api',
   'apis',
@@ -138,10 +107,6 @@ export const IMPLEMENTATION_WORDS = [
   'wss',
 ] as const;
 
-/**
- * A narrator instead of a person. Scenarios name who acts — a persona
- * ("Alice") or a role ("a guest") — never "I" or an anonymous "the user".
- */
 const NARRATOR = /\b(I|I'm|I've|me|my|mine)\b|\bthe users?\b/;
 
 const IMPLEMENTATION = new RegExp(
@@ -152,7 +117,6 @@ const IMPLEMENTATION = new RegExp(
 type Compiled = {
   readonly step: ExtractedStep;
   readonly expression: CucumberExpression;
-  /** `shared`, or the workspace name of the package that defines it. */
   readonly owner: string;
 };
 
@@ -190,7 +154,6 @@ function visibleTo(pkg: PackageSpecs, compiled: Compiled): boolean {
   );
 }
 
-/** `@domain` values a feature at `uri` (`specs/<domain>/<name>.feature`) may carry. */
 export function allowedDomains(
   pkg: PackageSpecs,
   uri: string
@@ -336,7 +299,6 @@ function checkUnused(
   }
 }
 
-/** Every rule the specs break; empty when clean. Deterministic order. */
 export function checkSpecs(input: SpecCheckInput): readonly string[] {
   const errors: string[] = [];
   const compiled = compileAll(input, errors);

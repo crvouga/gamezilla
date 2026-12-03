@@ -1,13 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Piece layer: one HTML box per piece, placed by `transform` through the
- * {@link PieceAnimator}. Rows keep their identity across plies
- * (`createPieceRowsTracker`), so `<For>` keeps each piece's node and a move
- * only re-places the pieces whose square changed — everything else is
- * untouched. Ghosts (capture, premove) are static boxes; a dragged piece
- * stays here faded while its avatar follows the pointer (`piece-drag.ts`).
- */
-
 import type { CaptureGhost } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
 import type { ChessPieceRow } from '@pkgs/chess-board-core-shared-ts/piece-rows';
 import { chessBoardLayerTestId } from '@pkgs/chess-board-core-shared-ts/probe';
@@ -20,19 +10,19 @@ import type { MotionPolicy } from '@pkgs/chess-board-root-shared-ts/board-motion
 import { cellTransform } from '@pkgs/chess-board-root-shared-ts/board-units';
 import type { PieceAnimator } from '@pkgs/chess-board-root-shared-ts/piece-animator';
 import { bumpChessBoardRender } from '@pkgs/chess-board-root-shared-ts/render-counts';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createEffect,
   createMemo,
   For,
-  type JSX,
-  on,
   onCleanup,
   Show,
   untrack,
 } from 'solid-js';
 import styles from '../chess-board/chess-board.module.css';
 import { HtmlPaintToken } from '../paint-token/index';
+import figures from './figures.module.css';
 
 export type PremoveGhost = {
   readonly to: Square;
@@ -53,7 +43,7 @@ export type ChessBoardPiecesProps = {
   readonly engaged: () => boolean;
 };
 
-const PIECE_CLASS = `${styles['cell']} ${styles['piece']}`;
+const PIECE_CLASS = `${styles['cell']} ${styles['piece']} ${figures['figure']}`;
 
 function Piece(props: {
   readonly row: ChessPieceRow;
@@ -64,9 +54,6 @@ function Piece(props: {
   readonly replacement: () => boolean;
 }): JSX.Element {
   let el: HTMLDivElement | undefined;
-  // The tracker reuses (mutates) a surviving row so `<For>` keeps its node;
-  // `rows()` is the signal that a row moved / promoted. The memos narrow it
-  // to *this* piece, so an unmoved piece does no work on a move.
   const square = createMemo(() => {
     props.rows();
     return props.row.square;
@@ -75,23 +62,24 @@ function Piece(props: {
     props.rows();
     return props.row.code;
   });
-  const orientation = () => props.orientation();
   createEffect(
-    on([square, orientation], ([sq, o], prev) => {
+    () => ({
+      sq: square(),
+      o: props.orientation(),
+      policy: untrack(props.motion),
+      rows: untrack(props.rows),
+      replacement: untrack(props.replacement),
+    }),
+    ({ sq, o, policy, rows, replacement }, prev) => {
       const node = el;
       if (node === undefined) return;
-      const policy = props.motion();
-      // Flipping the board re-seats every piece at once: no slide.
-      const slide = prev?.[1] === o && policy.slides;
+      const slide = prev?.o === o && policy.slides;
       props.animator.place(node, cellTransform(sq, o), {
         slide,
         durationMs: policy.durationMs,
-        arrival: {
-          rows: untrack(props.rows),
-          replacement: props.replacement(),
-        },
+        arrival: { rows, replacement },
       });
-    })
+    }
   );
   onCleanup(() => {
     if (el !== undefined) props.animator.remove(el);
@@ -132,18 +120,18 @@ function StaticPiece(props: {
 
 export function ChessBoardPieces(props: ChessBoardPiecesProps): JSX.Element {
   bumpChessBoardRender('pieces');
-  // A position that re-places no piece (one only appears or leaves) is still
-  // an arrival: it too must settle the slides it interrupts.
   createEffect(
-    on(
-      () => props.rows(),
-      (rows) =>
-        props.animator.arrive({ rows, replacement: props.replacement() })
-    )
+    () => ({ rows: props.rows(), replacement: untrack(props.replacement) }),
+    (arrival) => {
+      props.animator.arrive(arrival);
+    }
   );
-  createEffect(() => {
-    if (props.engaged()) props.animator.interrupt();
-  });
+  createEffect(
+    () => props.engaged(),
+    (engaged) => {
+      if (engaged) props.animator.interrupt();
+    }
+  );
   return (
     <div
       class={styles['contents']}

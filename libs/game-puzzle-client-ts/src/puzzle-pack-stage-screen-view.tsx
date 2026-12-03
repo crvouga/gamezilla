@@ -1,16 +1,19 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import { Text } from '@pkgs/ui-root-client-ts/text';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
 import {
   ContentAttemptProgressView,
   ContentAttemptSaveStatus,
@@ -18,14 +21,8 @@ import {
 import type { ContentAttemptPlace } from './content-places';
 import type { PuzzleContentFrame } from './puzzle-content-client';
 
-/**
- * `loading`: the attempt asked for is still on its way; `gone`: no such
- * attempt here; `missing`: the attempt is kept but what it plays has not
- * reached this device; `ready`: the attempt on its board.
- */
 export type ContentAttemptStatus = 'loading' | 'gone' | 'missing' | 'ready';
 
-/** The saved attempt and what it plays, as the screen names them. */
 export type ContentAttemptSummary = {
   readonly id: string;
   readonly sourceId: string;
@@ -35,15 +32,12 @@ export type ContentAttemptSummary = {
   readonly description: string;
 };
 
-/** Where the puzzle sits in the pack it is played from. */
 export type ContentAttemptPack = {
   readonly title: string;
-  /** The puzzle's place in the pack, from 1. */
   readonly position: number;
   readonly total: number;
 };
 
-/** One of the game's figures for the attempt: its label and value. */
 export type AttemptFigure = {
   readonly key: string;
   readonly label: string;
@@ -83,13 +77,19 @@ export type PuzzlePackStageScreenViewProps = {
   readonly player?: JSX.Element;
   /** `attempt`: undo / redo and restart. */
   readonly controls?: JSX.Element;
+  readonly replay?: JSX.Element;
+  /**
+   * `attempt`: once solved, straight onto the pack's next unfinished
+   * puzzle; the bar's one filled command when set.
+   */
+  readonly next?: JSX.Element;
+  /** `attempt`: the player's quieter aids, under its commands. */
+  readonly support?: JSX.Element;
   /**
    * `progress`: the attempt's way on — a pack puzzle's next puzzle and its
    * overview, a playtest's way back to its builder.
    */
   readonly wayOn?: JSX.Element;
-  /** Where the board sits on a one-column screen. */
-  readonly stageAlign?: 'start' | 'center' | undefined;
   /** `progress`: earlier kept continuations to choose from. */
   readonly keptPositions?: JSX.Element;
   /**
@@ -104,66 +104,116 @@ export type PuzzlePackStageScreenViewProps = {
   readonly onReturnToLibrary: () => void;
 };
 
-/**
- * What stops play or needs the person first, on every place: rules this
- * app lacks, or a change that was not saved.
- */
-function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
-  const { t } = useLingui();
+function RulesChangedNotice(
+  props: PuzzlePackStageScreenViewProps
+): JSX.Element {
   return (
-    <>
-      <Show when={props.rulesChanged}>
-        <Notice
-          tone="warning"
-          dataSet={{ testid: 'content-attempt-rules-changed' }}
-        >
-          <Trans>
-            This puzzle needs a version of the app with its rules. Your saved
-            attempt stays kept; update the app to continue it.
-          </Trans>
-        </Notice>
-      </Show>
-      <Show when={props.changeError}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`Your change was not saved`}
-            body={error()}
-            retry={{ onClick: props.onRetryChange }}
-          />
-        )}
-      </Show>
-    </>
-  );
-}
-
-/**
- * What the puzzle asks ("Join each pair of numbers and fill every
- * square."), right above the board it is played on, at every size.
- */
-function AttemptRule(props: PuzzlePackStageScreenViewProps): JSX.Element {
-  return (
-    <Show when={props.attempt.description}>
-      <P tone="secondary" testId="puzzle-attempt-rule">
-        {props.attempt.description}
-      </P>
+    <Show when={props.rulesChanged}>
+      <Notice
+        tone="warning"
+        dataSet={{ testid: 'content-attempt-rules-changed' }}
+      >
+        <Trans>
+          This puzzle needs a version of the app with its rules. Your saved
+          attempt stays kept; update the app to continue it.
+        </Trans>
+      </Notice>
     </Show>
   );
 }
 
-/**
- * The stage's one control onward: it opens where the attempt stands (its
- * pack, its figures, its saved positions), and is the filled command once
- * the puzzle is solved, when what comes next is there.
- */
-function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
+function ChangeNotSaved(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
+    <Show when={props.changeError}>
+      {(error) => (
+        <ErrorState
+          variant="compact"
+          title={t`Your change was not saved`}
+          body={error()}
+          retry={{
+            onClick: props.onRetryChange,
+            dataSet: { testid: 'content-retry-position' },
+          }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  return (
+    <>
+      <RulesChangedNotice {...props} />
+      <ChangeNotSaved {...props} />
+    </>
+  );
+}
+
+function figuresText(props: PuzzlePackStageScreenViewProps): string {
+  return (props.figures ?? [])
+    .map((figure) => `${figure.label} ${figure.value}`)
+    .join(' · ');
+}
+
+function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.pack}>
+        {(pack) => (
+          <Badge
+            intent="neutral"
+            label={t`${pack().position} of ${pack().total}`}
+            dataSet={{ testid: 'puzzle-attempt-position' }}
+          />
+        )}
+      </Show>
+      <Show when={figuresText(props) !== ''}>
+        <Text
+          variant="label"
+          tone="secondary"
+          wrap="nowrap"
+          numeral
+          testId="puzzle-attempt-status-figures"
+        >
+          {figuresText(props)}
+        </Text>
+      </Show>
+      <ContentAttemptSaveStatus {...props} announceOnly />
+    </>
+  );
+}
+
+function SolvedOverlay(
+  props: PuzzlePackStageScreenViewProps & { readonly onDismiss: () => void }
+): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <GameResultOverlay
+      tone="won"
+      eyebrow={t`Solved`}
+      title={t`Puzzle solved!`}
+      caption={figuresText(props) === '' ? undefined : figuresText(props)}
+      live
+      titleDataSet={{ testid: 'puzzle-solved-title' }}
+      dataSet={{ testid: 'puzzle-solved' }}
+      dismissLabel={t`Show the board`}
+      onDismiss={props.onDismiss}
+      actions={props.replay}
+    />
+  );
+}
+
+function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  const lead = () => props.complete && props.next === undefined;
+  return (
     <Button
-      title={props.complete ? t`Solved: what next` : t`Progress`}
-      intent={props.complete ? 'primary' : 'neutral'}
-      variant={props.complete ? 'solid' : 'outline'}
-      size="sm"
+      title={lead() ? t`Solved: what next` : t`Progress`}
+      intent={lead() ? 'primary' : 'neutral'}
+      variant={lead() ? 'solid' : 'outline'}
+      size="md"
       onClick={() => props.onOpen({ screen: 'progress' })}
       dataSet={{
         testid: 'content-open-progress',
@@ -173,7 +223,6 @@ function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** Why there is no board to play: the position, or the puzzle itself. */
 function Unopenable(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <Notice tone="error">
@@ -196,7 +245,6 @@ function Unopenable(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The identifiers every place of one attempt carries. */
 function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
   return {
     testid: 'content-attempt',
@@ -207,50 +255,58 @@ function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
   };
 }
 
-/**
- * `attempt`: the stage. The puzzle's title and difficulty, what it asks,
- * the game's player on the saved position, one status line (the save), and
- * with the board its own commands (undo, redo, restart) and the one
- * control onward.
- */
 function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  const [dismissed, setDismissed] = createSignal(false);
+  createEffect(
+    () => props.complete,
+    (complete) => {
+      if (!complete) setDismissed(false);
+    }
+  );
   return (
     <GameScreen
       screenId="puzzle-pack-stage"
       dataSet={attemptDataSet(props)}
       title={props.attempt.title}
       keepTitle
-      facts={
-        <Show when={props.attempt.difficulty}>
-          {(difficulty) => <Badge intent="neutral" label={difficulty()} />}
-        </Show>
-      }
+      facts={<AttemptFacts {...props} />}
     >
-      <GameSessionLayout
-        notices={
-          <>
-            <AttemptRule {...props} />
-            <AttemptAlerts {...props} />
-          </>
-        }
-        status={<ContentAttemptSaveStatus {...props} />}
+      <FixedGameSession
+        dataSet={{ 'puzzle-attempt': 'true' }}
+        notices={<ChangeNotSaved {...props} />}
         actions={
           <>
             {props.controls}
             <OpenProgress {...props} />
+            {props.next}
           </>
         }
-        stageAlign={props.stageAlign}
       >
-        <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
-          {props.player}
-        </Show>
-      </GameSessionLayout>
+        {(information) => (
+          <GameBoardStage
+            information={information}
+            others={<RulesChangedNotice {...props} />}
+            workspace
+            overlay={
+              <Show when={props.complete && !props.unopenable && !dismissed()}>
+                <SolvedOverlay
+                  {...props}
+                  onDismiss={() => setDismissed(true)}
+                />
+              </Show>
+            }
+          >
+            <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
+              {props.player}
+              {props.support}
+            </Show>
+          </GameBoardStage>
+        )}
+      </FixedGameSession>
     </GameScreen>
   );
 }
 
-/** `progress` under the attempt's title, with what needs the person first. */
 function AttemptProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -266,7 +322,6 @@ function AttemptProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The attempt cannot be shown: why, and the way back to the puzzles. */
 function AttemptUnavailable(props: {
   gone: boolean;
   onReturnToLibrary: () => void;

@@ -1,9 +1,3 @@
-/**
- * Playing a puzzle: getting one on the board, moving, retrying, hints,
- * showing the solution, skipping, moving on, and what the board and the
- * attempt say afterwards.
- */
-
 import { expect } from 'bun:test';
 import {
   castlePuzzleKing,
@@ -73,7 +67,6 @@ async function boardProbe(w: HarnessWorld, actor: Actor) {
   );
 }
 
-/** Move once the solver may, remembering the position the move started from. */
 async function playMove(
   w: HarnessWorld,
   actor: Actor,
@@ -87,14 +80,11 @@ async function playMove(
   await w.s.apply(playPuzzleMove, actor, uci);
 }
 
-// ------------------------------------------------------------ on the board
-
 Given('{actor} is playing puzzles in their space', async (w, actor: Actor) => {
   await enterPuzzles(w, actor);
 });
 
 When('{actor} opens puzzles in their space', async (w, actor: Actor) => {
-  // The board may not come (offline, empty): the Then steps wait for it.
   await w.s.apply(openGamePuzzlesNoWait, actor, CHESS_GAME_ID);
 });
 
@@ -159,9 +149,6 @@ Given(
   }
 );
 
-// ------------------------------------------------------------------ solving
-
-/** Solve the puzzle, noting the clock at the solve for later steps. */
 async function solve(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(focusActor, actor);
   await w.s.apply(playUntilSolved, actor);
@@ -228,8 +215,6 @@ Then(
   }
 );
 
-// -------------------------------------------------------------------- hints
-
 When('{actor} asks for a hint', async (w, actor: Actor) => {
   await w.s.apply(takePuzzleHint, actor);
 });
@@ -277,9 +262,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------------- moves
-
-// regression: merge-puzzle-move-wording — Alice plays a1-a5
 When(
   '{actor} plays (the move ){word}',
   async (w, actor: Actor, move: string) => {
@@ -399,8 +381,6 @@ Then("{actor}'s board is unchanged", async (w, actor: Actor) => {
   expect((await boardProbe(w, actor)).fen).toBe(boardBefore(w, actor));
 });
 
-// ------------------------------------------------------ skipping and clock
-
 Given('{actor} has skipped the puzzle', async (w, actor: Actor) => {
   await w.s.apply(skipGamePuzzle, actor);
 });
@@ -409,14 +389,10 @@ When('{int} second(s) pass(es)', async (w, seconds: number) => {
   await w.s.advanceTime(seconds * SECOND_MS);
 });
 
-// ------------------------------------------------------------- moving on
-
 When('{actor} moves on to the next puzzle', async (w, actor: Actor) => {
   await w.s.apply(moveOnToNextPuzzle, actor);
   await trackPuzzle(w, actor);
 });
-
-// ------------------------------------------------ leaving and coming back
 
 When(
   '{actor} leaves the puzzle for the chess choices',
@@ -424,5 +400,3 @@ When(
     await w.s.apply(leavePuzzleForGameChoices, actor);
   }
 );
-
-// ------------------------------------------------------------------ account

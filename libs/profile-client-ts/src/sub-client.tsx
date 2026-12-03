@@ -1,25 +1,20 @@
-import ProfileScreen from './profile';
-import ProfileAvatarScreen from './profile-avatar';
-import ProfileEditScreen from './profile-edit';
-import ProfileHandleScreen from './profile-handle';
-import SessionProvider from './session-provider';
-/** @jsxImportSource solid-js */
-/**
- * What profile contributes to a client app: the profile tab and the screens
- * that edit a person's name and face, the profile row provider, and the
- * bridge that publishes the account face into the shell's global menu.
- */
-
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@lingui/solid/macro';
-import { UserIcon } from '@pkgs/ui-root-client-ts/icons';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
+import { prefetchAvatarStyles } from './avatar-style';
+import { ProfileScreen } from './profile-screen';
+import SessionProvider from './session-provider';
 
-/** Read inside the tab memo, so the label follows the active locale. */
 function profileTabLabel(): string {
   const { t } = useLingui();
   return t`Profile`;
 }
+
+const ProfileEditScreen = deferredComponent(() => import('./profile-edit'));
+const ProfileHandleScreen = deferredComponent(() => import('./profile-handle'));
+const ProfileAvatarScreen = deferredComponent(() => import('./profile-avatar'));
 
 export const PROFILE_CLIENT = defineSubClient({
   name: 'profile',
@@ -35,11 +30,11 @@ export const PROFILE_CLIENT = defineSubClient({
       href: '/profile',
       order: 3,
       label: profileTabLabel,
-      Icon: UserIcon,
+      Icon: ProfileArt,
       testID: Handles.tabProfile,
-      // Settings opens from Profile, so Profile stays the current tab there.
       alsoActiveUnder: ['/more'],
     },
   ],
   session: SessionProvider,
+  prefetch: prefetchAvatarStyles,
 });

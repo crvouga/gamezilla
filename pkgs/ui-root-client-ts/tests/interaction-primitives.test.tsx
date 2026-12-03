@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * `Pressable`, the element handles that replace DOM refs, and the one
- * function an app entry mounts with.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
@@ -14,7 +8,7 @@ import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { fireEvent, render } from '@solidjs/testing-library';
-import { createEffect, createSignal, For, Show } from 'solid-js';
+import { createEffect, createSignal, For, flush, Show } from 'solid-js';
 
 function byTestId(testId: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(
@@ -45,7 +39,7 @@ describe('Pressable', () => {
         align="center"
         gap="sm"
         paddingX="lg"
-        radius="control"
+        shape="control"
         minHeight="row"
         grow
       />
@@ -90,7 +84,7 @@ describe('Pressable', () => {
       'clickable',
       'flex-col',
       'opacity-disabled',
-      'cursor-default',
+      'cursor-not-allowed',
     ]);
   });
 
@@ -167,6 +161,7 @@ describe('focus targets', () => {
     region.blur();
     expect(document.activeElement).not.toBe(byTestId('region'));
     setShown(false);
+    flush();
     expect(field.mounted()).toBe(false);
     expect(field.focus()).toBe(false);
   });
@@ -185,8 +180,7 @@ describe('scroll targets', () => {
     };
     try {
       render(() => {
-        createEffect(() => {
-          selected();
+        createEffect(selected, () => {
           current.scrollIntoView({ inline: 'center' });
         });
         return (
@@ -202,6 +196,7 @@ describe('scroll targets', () => {
       });
       expect(revealed.at(-1)).toBe('item-0');
       setSelected(2);
+      flush();
       expect(revealed.at(-1)).toBe('item-2');
       expect(revealed).not.toContain('item-1');
     } finally {
@@ -209,7 +204,6 @@ describe('scroll targets', () => {
     }
   });
 
-  // regression: puzzle-move-strip-shifts-page
   test('a scroller-scoped reveal moves only the nearest scroller, on the axes it names', () => {
     const current = createScrollTarget();
     const original = HTMLElement.prototype.scrollIntoView;
@@ -249,7 +243,6 @@ describe('scroll targets', () => {
           scope: 'scroller',
         })
       ).toBe(true);
-      // Centred in the strip: 500 - (200 - 40) / 2.
       expect(strip.scrollLeft).toBe(420);
       expect(page.scrollLeft).toBe(0);
       expect(page.scrollTop).toBe(0);
@@ -283,7 +276,12 @@ describe('measure', () => {
       const seen: string[] = [];
       render(() => {
         const frame = createMeasure();
-        createEffect(() => seen.push(`${frame.width()}x${frame.height()}`));
+        createEffect(
+          () => `${frame.width()}x${frame.height()}`,
+          (size) => {
+            seen.push(size);
+          }
+        );
         return <StackVertical testId="frame" measureTarget={frame.target} />;
       });
       expect(seen.at(-1)).toBe('320x200');
@@ -296,7 +294,6 @@ describe('measure', () => {
   });
 });
 
-/** `window` keeps the runner's own dispatcher, which takes its own events. */
 function hidePage(): void {
   const PageEvent = eventConstructor(window);
   window.dispatchEvent(new PageEvent('pagehide'));

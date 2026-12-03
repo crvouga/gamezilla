@@ -1,4 +1,5 @@
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { MonogramTile, type MonogramTileSize } from './index';
 
@@ -14,7 +15,6 @@ const NAMES = [
 
 const SIZES: readonly MonogramTileSize[] = ['xs', 'sm', 'md', 'lg'];
 
-/** Every size, and the paints a few names draw. */
 export default function MonogramTileExample(): JSX.Element {
   return (
     <ExampleRoot>

@@ -1,14 +1,9 @@
 import { t } from '@lingui/core/macro';
+import { formatOrdinal } from '@pkgs/game-ui-client-ts/game-ordinal';
 import type { GameStanding } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { formatOrdinal } from '@pkgs/ui-root-client-ts/game-ordinal';
 import { sideNames } from './side-names';
 
-/**
- * What the game-over headline says, before it is put into words: a draw
- * (every seat shares first place), the viewer's own finish when they sat at
- * the table, and otherwise who won.
- */
 export type FrameHeadline =
   | { readonly kind: 'draw' }
   | { readonly kind: 'you-win' }
@@ -28,20 +23,18 @@ export function frameHeadline(
   const own = standings.find((standing) => standing.side === viewer);
   if (own === undefined) return { kind: 'won', winners };
   if (own.place === 1) return { kind: 'you-win' };
-  // Between two, second is simply a loss; at a bigger table the place says more.
   return standings.length === 2
     ? { kind: 'you-lost' }
     : { kind: 'you-placed', place: own.place };
 }
 
-/** The headline in words: "You win", "You lost", "You came 3rd", "Erin wins", "Draw". */
 export function frameHeadlineText(
   headline: FrameHeadline,
   nameOf: (side: GameSide) => string,
   locale: string
 ): string {
-  if (headline.kind === 'draw') return t`Draw`;
-  if (headline.kind === 'you-win') return t`You win`;
+  if (headline.kind === 'draw') return t`The game was drawn`;
+  if (headline.kind === 'you-win') return t`You won`;
   if (headline.kind === 'you-lost') return t`You lost`;
   if (headline.kind === 'you-placed') {
     const place = formatOrdinal(headline.place, locale);
@@ -49,13 +42,12 @@ export function frameHeadlineText(
   }
   if (headline.winners.length === 1) {
     const name = nameOf(headline.winners[0]!);
-    return t`${name} wins`;
+    return t`${name} won`;
   }
   const names = sideNames(headline.winners.map(nameOf));
-  return t`${names} win`;
+  return t`${names} won`;
 }
 
-/** One standings row before its avatar: who, where they placed, their score. */
 export type FrameStandingRow = {
   readonly id: GameSide;
   readonly place: number;
@@ -65,7 +57,6 @@ export type FrameStandingRow = {
   readonly testId: string;
 };
 
-/** The standings in finishing order (first place first, ties in seat order). */
 export function frameStandingRows(
   standings: readonly GameStanding[],
   viewer: GameSide | null,
@@ -79,6 +70,6 @@ export function frameStandingRows(
       name: nameOf(standing.side),
       score: standing.score,
       you: standing.side === viewer,
-      testId: `custom-game-standing-${standing.side}`,
+      testId: `game-session-standing-${standing.side}`,
     }));
 }

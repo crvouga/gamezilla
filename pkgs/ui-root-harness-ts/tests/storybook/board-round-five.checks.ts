@@ -1,4 +1,3 @@
-// @io-wall-ok — canonical static Storybook regression adapter.
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -20,10 +19,8 @@ test('screens-games-chess-puzzle--wrong-move-recovery regression chess-puzzle-bo
   const story =
     index.entries['screens-games-chess-puzzle--wrong-move-recovery'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
@@ -33,10 +30,8 @@ test('screens-games-chess-puzzle--keyboard-help regression chess-puzzle-phone-bo
 }) => {
   const story = index.entries['screens-games-chess-puzzle--keyboard-help'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
@@ -46,10 +41,8 @@ test('screens-games-hearts-board--your-turn-to-play regression hearts-unavailabl
 }) => {
   const story = index.entries['screens-games-hearts-board--your-turn-to-play'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
@@ -61,39 +54,33 @@ test('screens-games-quoridor-hill--precise-coordinates regression quoridor-spati
   const story =
     index.entries['screens-games-quoridor-hill--precise-coordinates'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
 // regression: shared-board-long-name-rail
-test('screens-custom-games-stage-board-priority--long-name-rail regression shared-board-long-name-rail', async ({
+test('screens-game-sessions-stage-board-priority--long-name-rail regression shared-board-long-name-rail', async ({
   page,
 }) => {
   const story =
-    index.entries['screens-custom-games-stage-board-priority--long-name-rail'];
+    index.entries['screens-game-sessions-stage-board-priority--long-name-rail'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
 // regression: shared-board-chip-facts-wrap-extra-row
 // regression: shared-board-metadata-height
-test('screens-custom-games-stage-board-priority--four-players regression shared-board-metadata-height', async ({
+test('screens-game-sessions-stage-board-priority--four-players regression shared-board-metadata-height', async ({
   page,
 }) => {
   const story =
-    index.entries['screens-custom-games-stage-board-priority--four-players'];
+    index.entries['screens-game-sessions-stage-board-priority--four-players'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
@@ -103,24 +90,20 @@ test('screens-games-sokoban-puzzle--in-progress regression sokoban-story-restart
 }) => {
   const story = index.entries['screens-games-sokoban-puzzle--in-progress'];
   if (!story) throw new Error('Missing literal regression story');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
 // regression: shared-board-desktop-rail-crowds-board
-test('screens-custom-games-stage-board-priority--two-players regression shared-board-desktop-rail-crowds-board', async ({
+test('screens-game-sessions-stage-board-priority--two-players regression shared-board-desktop-rail-crowds-board', async ({
   page,
 }) => {
   const story =
-    index.entries['screens-custom-games-stage-board-priority--two-players'];
+    index.entries['screens-game-sessions-stage-board-priority--two-players'];
   if (!story) throw new Error('Missing literal two-player regression');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 1440 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing desktop light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 1440);
+  if (!scenario) throw new Error('Missing desktop scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
@@ -130,27 +113,19 @@ test('screens-games-sokoban-puzzle--corner-recovery regression sokoban-history-f
 }) => {
   const story = index.entries['screens-games-sokoban-puzzle--corner-recovery'];
   if (!story) throw new Error('Missing literal saved completion regression');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
-// Related board components take the desktop matrix through their
-// `viewport-responsive` story tag, so `stories.checks.ts` captures them and
-// Storybook coverage owns their -1440 references.
-
 // regression: card-table-pass-prompt-covers-direction
-test('product-cardtable--states regression card-table-pass-prompt-covers-direction', async ({
+test('storybook integration: product-cardtable--states regression card-table-pass-prompt-covers-direction', async ({
   page,
 }) => {
   const story = index.entries['product-cardtable--states'];
   if (!story) throw new Error('Missing literal card table regression');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 390 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing phone light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 390);
+  if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
 
@@ -163,9 +138,7 @@ test('screens-games-battleship-board--correct-target-before-firing regression ba
       'screens-games-battleship-board--correct-target-before-firing'
     ];
   if (!story) throw new Error('Missing literal desktop targeting regression');
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === 1440 && item.theme === 'light'
-  );
-  if (!scenario) throw new Error('Missing desktop light scenario');
+  const scenario = visualScenarios(story).find((item) => item.width === 1440);
+  if (!scenario) throw new Error('Missing desktop scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });

@@ -3,11 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 export type HostedCountRow = { readonly hosted: number | string };
 
-/**
- * How many live spaces `memberId` hosts, leaving out `exceptSpaceId` (the
- * space being created, so a replay of the same create counts as before).
- * The hosting limit is decided against this, on the device and the server.
- */
 export function liveHostedSpacesCountSql(args: {
   readonly memberId: string;
   readonly exceptSpaceId: string | null;

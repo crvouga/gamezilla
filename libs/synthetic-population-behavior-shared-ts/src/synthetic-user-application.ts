@@ -21,7 +21,8 @@ import { logOutThroughUi } from './application-actions';
 import {
   isMatchParticipant,
   observeAvailableSpaces,
-  returnToSpaces,
+  openSpaces,
+  unanswered,
 } from './application-navigation';
 import { ContinuousInputPlayer } from './continuous-input-player';
 import {
@@ -37,7 +38,6 @@ import {
   wantsRematch,
 } from './rematch-policy';
 
-/** What of its persona a Synthetic User's play follows. */
 export type PlayingPersona = Pick<
   Persona,
   | 'thinkingTime'
@@ -46,7 +46,6 @@ export type PlayingPersona = Pick<
   | 'hostingWeight'
   | 'favoriteGames'
 >;
-/** How a Synthetic User plays when it was given no persona. */
 const DEFAULT_PERSONA: PlayingPersona = {
   thinkingTime: { minMs: 2_000, maxMs: 8_000 },
   skillLevel: 'intermediate',
@@ -60,14 +59,12 @@ const STRENGTH = {
   intermediate: 'medium',
   strong: 'hard',
 } as const;
-/** What a Synthetic User remembers of its play from before this application opened. */
 export type PlayMemory = {
   readonly previousThinkingMs?: number;
   readonly streak?: OpponentStreak;
 };
 
 const MULTIPLAYER_BOARD = Handles.multiplayerBoard;
-/** How long a space it opens to answer a waiting person may take to show its games. */
 const SPACE_OPEN_MS = 5_000;
 
 export class SyntheticUserApplication {
@@ -137,17 +134,14 @@ export class SyntheticUserApplication {
   continuousIntervalMs(): number | null {
     return this.continuous.intervalMs();
   }
-  /** The games it may choose to play now: any but those people wait in for another. */
   private offeredGames(): readonly GameAutomation<Driver>[] {
     return this.ports.games.filter(
       (game) => !this.reserved.includes(game.rules.id)
     );
   }
-  /** When the Synthetic User means to act next, sooner than its usual pace: its next move. */
   nextWakeAt(): number | null {
     return this.pacing.wakeAt();
   }
-  /** The opponent it has played most recently, and how many games in a row. */
   opponentStreak(): OpponentStreak | null {
     return this.streak;
   }
@@ -167,7 +161,6 @@ export class SyntheticUserApplication {
     elapsedMs: number;
     sessionMs: number;
     waitingOpponents?: readonly OpponentDemand[];
-    /** Games where people wait for another Synthetic User: left to that one. */
     reservedGames?: readonly string[];
   }): Promise<boolean> {
     const waiting = context.waitingOpponents ?? [];
@@ -201,7 +194,6 @@ export class SyntheticUserApplication {
       );
       this.transition({ type: 'HOST' });
       this.event('SessionRestored', ownSpace);
-      // A person waiting for it is answered in this same activity.
       if (waiting.length === 0) return true;
     }
     const inputs: PolicyInputs = {
@@ -229,8 +221,6 @@ export class SyntheticUserApplication {
       this.event('LoggedOut');
       return false;
     }
-    // A person waiting for it is answered at once: its own wait for
-    // another game and any pause between activities give way.
     if (inputs.hasQueueEntry && selected.game === undefined) {
       this.transition({ type: 'WAIT' });
       return true;
@@ -247,7 +237,6 @@ export class SyntheticUserApplication {
     await this.act(selected, preferred);
     return true;
   }
-  /** A restored session finds its way back to its ongoing game, or gives up. */
   private async rejoinRestoredGame(): Promise<void> {
     if (await this.driver.get(Handles.spaceJoin).isVisible()) {
       await this.driver.get(Handles.spaceJoin).tap();
@@ -263,8 +252,11 @@ export class SyntheticUserApplication {
     preferred: readonly string[]
   ): Promise<void> {
     if (await this.tryRematch(decision)) return;
-    if (decision.game !== undefined && (await this.answer(decision.game)))
-      return;
+    if (decision.game !== undefined) {
+      if (await this.answer(decision.game)) return;
+      const said = unanswered(decision.game);
+      this.event(said.name, said.action, said.context);
+    }
     if (await this.driver.get(Handles.spaceJoin).isVisible()) {
       await this.driver.get(Handles.spaceJoin).tap();
       await this.driver.get(Handles.spaceJoin).wait('hidden');
@@ -284,9 +276,6 @@ export class SyntheticUserApplication {
       this.ports.random,
       preferred
     );
-    // Which game a find screen is for is unknown: while people wait for
-    // another Synthetic User, it finds an opponent only where it was sent.
-    // After a game, Find is one row from the game's result.
     if (
       this.reserved.length === 0 &&
       decision.activity !== 'browsing' &&
@@ -315,21 +304,15 @@ export class SyntheticUserApplication {
       this.event('CreatedSpace', Handles.spaceCreate);
       return;
     }
-    await returnToSpaces(this.driver);
+    const opened = await openSpaces(this.driver, decision);
     this.transition({ type: 'BROWSE' });
-    this.event('OpenedSpaces', Handles.tabSpaces);
+    this.event(opened.name, opened.action, opened.context);
     this.idleUntil = this.ports.clock.now() + 15_000;
   }
-  /**
-   * After a game, a Synthetic User answers its opponent's rematch offer at
-   * once, accepting by its rematch weight, and may offer one itself; never
-   * a fourth game in a row against the same opponent.
-   */
   private async tryRematch(decision: Decision): Promise<boolean> {
     if (this.activity() !== 'postGame') return false;
     if (await this.answerRematch()) return true;
     const offer = this.driver.get('multiplayer-offer-rematch');
-    // A person waiting for it comes before another game against the last opponent.
     if (
       decision.game === undefined &&
       !this.rematchOffered &&
@@ -354,11 +337,6 @@ export class SyntheticUserApplication {
     }
     return false;
   }
-  /**
-   * Look for the waiting person's game and match choice, in this one
-   * activity: its own wait stops, and from outside a space it first opens
-   * a space of its own to look from. `false` when the way is not on screen.
-   */
   private async answer(demand: OpponentDemand): Promise<boolean> {
     if (!(await this.stopWaiting())) return false;
     if (
@@ -376,7 +354,6 @@ export class SyntheticUserApplication {
     });
     return true;
   }
-  /** Its own space, opened or created, showing the game it is after. */
   private async openOwnSpace(demand: OpponentDemand): Promise<boolean> {
     const own = this.driver.get(Handles.spaceCard(this.ports.username));
     const create = this.driver.get(Handles.spaceCreate);
@@ -395,10 +372,6 @@ export class SyntheticUserApplication {
       return false;
     }
   }
-  /**
-   * Stop its own wait, through the same control a person uses, to look for
-   * a waiting person's opponent instead; `true` once it is not waiting.
-   */
   private async stopWaiting(): Promise<boolean> {
     const waiting = this.driver.get('multiplayer-waiting');
     if (!(await waiting.isVisible())) return true;
@@ -410,7 +383,6 @@ export class SyntheticUserApplication {
     this.event('StoppedMatchmaking', 'multiplayer-stop');
     return true;
   }
-  /** Whether people wait for another Synthetic User in the game it just finished. */
   private async finishedGameReserved(): Promise<boolean> {
     const position = await this.driver
       .get('multiplayer-game')
@@ -420,7 +392,6 @@ export class SyntheticUserApplication {
       gameForPosition(this.ports.games, position).rules.id
     );
   }
-  /** An offer waiting for this Synthetic User is accepted or declined, never left. */
   async answerRematch(): Promise<boolean> {
     if (!(await this.driver.get('multiplayer-accept-rematch').isVisible()))
       return false;
@@ -451,7 +422,6 @@ export class SyntheticUserApplication {
     const position = await game.attribute('data-fen');
     if (position === null)
       throw new Error('The game position is unavailable in the app');
-    // Only a registered game is played; its adapter moves on its turn.
     const automation = gameForPosition(this.ports.games, position);
     if (!(await this.driver.get(MULTIPLAYER_BOARD).isVisible()))
       await this.driver.get(MULTIPLAYER_BOARD).wait('visible');
@@ -475,7 +445,6 @@ export class SyntheticUserApplication {
     if (automation.turns !== undefined) await this.takeTurn(position, enabled);
     return true;
   }
-  /** On its turn, once it has thought long enough, it moves; then waits for the move to show. */
   private async takeTurn(position: string, enabled: boolean): Promise<void> {
     if (this.pendingPosition !== null && position !== this.pendingPosition) {
       this.pendingPosition = null;
@@ -506,7 +475,6 @@ export class SyntheticUserApplication {
     if (!automation.rules.legal(position).includes(action))
       throw new Error('The automated participant suggested an illegal action');
     this.transition({ type: 'TURN' });
-    // Mark uncertainty before the gesture; recovery always reads canonical state.
     this.pendingPosition = position;
     this.submittedAt = this.ports.clock.now();
     await automation.perform(this.driver, MULTIPLAYER_BOARD, action);
@@ -517,7 +485,6 @@ export class SyntheticUserApplication {
       game: automation.rules.id,
     });
   }
-  /** A new game counts towards the games in a row against its opponent. */
   private async recordOpponent(gameId: string | null): Promise<void> {
     if (gameId === null || gameId === this.streakGame) return;
     const seat = this.driver.get('multiplayer-seat-far');

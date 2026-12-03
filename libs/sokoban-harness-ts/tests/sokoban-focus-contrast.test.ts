@@ -1,14 +1,16 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-type Color = { readonly $value: { readonly hex: string } };
-const tokens = JSON.parse(
-  read('pkgs/ui-root-shared-ts/src/design-tokens.json')
-) as { color: Record<'light' | 'dark', Record<string, Color>> };
+function tokenHex(name: string): string {
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
+}
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -24,19 +26,15 @@ function contrast(a: string, b: string): number {
 }
 
 // regression: sokoban-focus-ring-faint-on-light-page
-test('the focused board ring reads against the page and the board edge in both themes', () => {
-  for (const theme of ['light', 'dark'] as const) {
-    const color = tokens.color[theme];
-    const hex = (name: string) => color[name]?.$value.hex ?? '';
-    const ring = hex('gameSokobanFocus');
-    expect(contrast(ring, hex('background'))).toBeGreaterThanOrEqual(3);
-    expect(contrast(ring, hex('gameSokobanCanvas'))).toBeGreaterThanOrEqual(3);
-  }
-  // The dark theme keeps its gold ring.
-  expect(tokens.color.dark['gameSokobanFocus']?.$value.hex).toBe('#f5cf6a');
+test('the focused board ring reads against the page and the board edge', () => {
+  const hex = tokenHex;
+  const ring = hex('gameSokobanFocus');
+  expect(contrast(ring, hex('background'))).toBeGreaterThanOrEqual(3);
+  expect(contrast(ring, hex('gameSokobanCanvas'))).toBeGreaterThanOrEqual(3);
+  expect(tokenHex('gameSokobanFocus')).toBe('#ffc94d');
   for (const sheet of [
-    'pkgs/ui-root-client-ts/src/tile-board/tile-board.module.css',
-    'pkgs/ui-root-client-ts/src/cell-grid-board/cell-grid-board.module.css',
+    'pkgs/game-board-ui-client-ts/src/tile-board/tile-board.module.css',
+    'pkgs/game-board-ui-client-ts/src/cell-grid-board/cell-grid-board.module.css',
   ])
     expect(read(sheet)).toContain(
       '--ui-color-focus-ring: var(--ui-color-game-sokoban-focus);'

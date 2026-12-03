@@ -2,14 +2,13 @@ import type { CancellationFeedback } from '@libs/billing-shared-ts/cancellation-
 import { createSignal } from 'solid-js';
 import { CancellationFeedbackForm } from './cancellation-feedback-form';
 
-/** Deterministic feedback state for the real billing screen's stories. */
 export function CancellationFeedbackExample(props: {
   readonly online?: boolean;
   readonly fail?: boolean;
   readonly saved?: CancellationFeedback;
 }) {
   const [saved, setSaved] = createSignal<CancellationFeedback | null>(
-    props.saved ?? null
+    () => props.saved ?? null
   );
   return (
     <CancellationFeedbackForm

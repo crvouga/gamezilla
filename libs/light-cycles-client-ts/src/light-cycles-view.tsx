@@ -3,24 +3,20 @@ import {
   type LightCyclesSeat,
   lightCyclesConfig,
 } from '@libs/light-cycles-shared-ts/light-cycles-config';
-import {
-  type LightCyclesState,
-  plannedHeading,
-} from '@libs/light-cycles-shared-ts/light-cycles-state';
+import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
-import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type {
   TrailCrash,
   TrailHeading,
   TrailOverlay,
   TrailRider,
   TrailRiderIndex,
-} from '@pkgs/ui-root-client-ts/trail-arena';
+} from '@pkgs/game-board-ui-client-ts/trail-arena';
+import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
 const config = lightCyclesConfig();
 
-/** Why this device can or cannot steer its rider right now; a test and screen-reader hook. */
 export type LightCyclesSteering =
   | 'watching'
   | 'elsewhere'
@@ -44,10 +40,15 @@ export function trailRiders(
     x: rider.x,
     y: rider.y,
     heading: rider.heading,
-    next: plannedHeading(rider),
+    next: rider.turns[0] ?? rider.heading,
     alive: rider.alive,
     mark: LIGHT_CYCLES_RIDERS[rider.seat].mark,
-    controlled: controlled.includes(rider.seat),
+    controlSlot:
+      rider.seat === controlled[0]
+        ? 0
+        : rider.seat === controlled[1]
+          ? 1
+          : null,
     label: LIGHT_CYCLES_RIDERS[rider.seat].name,
   }));
 }
@@ -83,7 +84,6 @@ const RIGHT_OF: Readonly<Record<TrailHeading, TrailHeading>> = {
   left: 'up',
 };
 
-/** Free cells before the first wall or trail, stepping from a head toward `heading`. */
 export function clearCells(
   state: LightCyclesState,
   x: number,
@@ -105,11 +105,6 @@ export function clearCells(
   return count;
 }
 
-/**
- * The room a steered rider has, for a listener: the free cells straight
- * ahead, to its left and to its right before a wall or a trail, which a
- * sighted player reads from the drawing.
- */
 function roomText(
   state: LightCyclesState,
   x: number,
@@ -122,10 +117,6 @@ function roomText(
   return t`Free cells: ${ahead} ahead, ${left} to the left, ${right} to the right.`;
 }
 
-/**
- * Readable on demand; never a live announcement on every simulation tick.
- * Riders steered on this device also hear their room to each side.
- */
 export function arenaDescription(
   state: LightCyclesState,
   controlled: readonly GameSide[] = []
@@ -141,7 +132,7 @@ export function arenaDescription(
     const parts = [
       t`${name}: column ${column}, row ${row}, heading ${heading}.`,
     ];
-    const next = plannedHeading(rider);
+    const next = rider.turns[0] ?? rider.heading;
     if (next !== rider.heading)
       parts.push(t`Next turn: ${directionText(next)}.`);
     if (controlled.includes(rider.seat))
@@ -157,13 +148,11 @@ function winnerText(winner: GameSide | 'draw'): string {
     : t`${riderName(winner)} wins the round.`;
 }
 
-/** Whole seconds until the riders move again: the result, then the countdown. */
 export function nextRoundSeconds(state: LightCyclesState): number {
   const ticks = config.roundOverTicks - state.phaseTick + config.countdownTicks;
   return Math.max(1, Math.ceil(ticks / config.tickRate));
 }
 
-/** Over the arena while the game is away, so the drawing never looks live. */
 export function awayOverlay(): TrailOverlay {
   return {
     title: t`Reconnecting`,
@@ -204,7 +193,6 @@ export function steeringOf(
   controls: GameSimulationControls | undefined,
   side: GameSide | undefined
 ): LightCyclesSteering {
-  // A finished game hands nobody steering controls: say why, rider or not.
   if (state.phase === 'completed') return 'finished';
   if (controls === undefined || side === undefined) return 'watching';
   if (controls.elsewhere?.includes(side) === true) return 'elsewhere';
@@ -240,11 +228,59 @@ export function steeringText(
   }
 }
 
-/**
- * The stage's one line while the game is played: a round's winner and when
- * the next starts, else the round and how this device rides (`Round 2 ·
- * You ride Comet.`). `null` once the game is over: its result says it.
- */
+function steeringBrief(steering: LightCyclesSteering, name: string): string {
+  switch (steering) {
+    case 'watching':
+      return t`You're watching.`;
+    case 'elsewhere':
+      return t`You ride ${name} on another device.`;
+    case 'away':
+      return t`Reconnecting…`;
+    case 'finished':
+      return t`The game is finished.`;
+    case 'round-over':
+      return t`The next round starts soon.`;
+    case 'crashed':
+      return t`${name} is out until the next round.`;
+    case 'countdown':
+      return t`Get ready to ride ${name}.`;
+    case 'riding':
+      return t`You ride ${name}.`;
+  }
+}
+
+function riderList(sides: readonly GameSide[]): string {
+  const [first, second, ...rest] = sides.map(riderName);
+  if (first === undefined || second === undefined) return first ?? '';
+  if (rest.length > 0) return [first, second, ...rest].join(', ');
+  return t`${first} and ${second}`;
+}
+
+function steeringPhrase(
+  state: LightCyclesState,
+  controls: GameSimulationControls | undefined
+): string {
+  const sides = controls?.sides ?? [];
+  if (sides.length <= 1) {
+    const own = sides[0] ?? controls?.elsewhere?.[0];
+    const name = own === undefined ? '' : riderName(own);
+    return steeringBrief(steeringOf(state, controls, own), name);
+  }
+  const kinds = sides.map((side) => steeringOf(state, controls, side));
+  const [kind] = kinds;
+  if (kind !== undefined && kinds.every((each) => each === kind))
+    return steeringBrief(kind, riderList(sides));
+  return sides
+    .map((side, index) => {
+      const name = riderName(side);
+      const each = kinds[index] ?? 'riding';
+      return each === 'crashed'
+        ? t`${name} is out.`
+        : steeringBrief(each, name);
+    })
+    .join(' ');
+}
+
 export function steeringLine(
   state: LightCyclesState,
   controls: GameSimulationControls | undefined
@@ -256,13 +292,5 @@ export function steeringLine(
       ? null
       : [result.title, result.detail].filter(Boolean).join(' ');
   }
-  const sides = controls?.sides ?? [];
-  const own = sides[0] ?? controls?.elsewhere?.[0];
-  const steering =
-    sides.length > 1
-      ? sides
-          .map((side) => steeringText(steeringOf(state, controls, side), side))
-          .join(' ')
-      : steeringText(steeringOf(state, controls, own), own);
-  return `${t`Round ${state.round}`} · ${steering}`;
+  return `${t`Round ${state.round}`} · ${steeringPhrase(state, controls)}`;
 }

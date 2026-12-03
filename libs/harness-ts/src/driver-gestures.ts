@@ -1,21 +1,9 @@
-/**
- * Wall-time-tolerant gestures over a bare {@link Driver}: no harness, no session.
- * Scenario actions use them on pumped virtual time; the production critical
- * journeys (`specs/journeys/`, `@libs/runtime/harness/critical-journeys`) use them
- * on a real browser.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
 const BACK_PRESS_LIMIT = 3;
 const BACK_SETTLE_MS = 2_000;
 
-/**
- * Press the chrome back arrow until `target` shows. On wall time a press can
- * land while the previous screen's chrome is still swapping out and be lost —
- * a user presses again. Virtual time settles first, so one press lands.
- */
 export async function pressBackUntilVisible(
   ui: Driver,
   target: string,
@@ -25,8 +13,6 @@ export async function pressBackUntilVisible(
   const back = ui.get(Handles.navBack);
   for (let press = 0; press < BACK_PRESS_LIMIT; press += 1) {
     if (await goal.isVisible()) return;
-    // A screen with no back control (the tab shell, still painting) must not
-    // spend the whole wait on nav-back. The goal showing is the success.
     if (!(await back.isVisible())) {
       await goal.expect.visible({ timeoutMs });
       return;
@@ -35,68 +21,51 @@ export async function pressBackUntilVisible(
     try {
       await goal.expect.visible({ timeoutMs: BACK_SETTLE_MS });
       return;
-    } catch {
-      // The press landed mid-transition; press again.
-    }
+    } catch {}
   }
   await goal.expect.visible({ timeoutMs });
 }
 
-/**
- * The app is in front and painted. Outside a space that is the account menu;
- * an open space's top bar is the space's alone, so there it is the button
- * that opens the space menu.
- */
-export async function shellShown(ui: Driver): Promise<boolean> {
+export async function shellShown(ui: Pick<Driver, 'get'>): Promise<boolean> {
   return (
     (await ui.get(Handles.statusCurrentUser).isVisible()) ||
-    (await ui.get(Handles.spaceChromeOverflow).isVisible())
+    (await ui.get(Handles.spaceClose).isVisible())
   );
 }
 
-/** Wait for {@link shellShown}. */
 export async function expectShellShown(
-  ui: Driver,
+  ui: Pick<Driver, 'get'>,
   timeoutMs?: number
 ): Promise<void> {
   if (await shellShown(ui)) return;
   await ui.get(Handles.statusCurrentUser).wait('visible', {
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     description: 'the account menu, or the top bar of an open space',
-    visibleOr: [Handles.spaceChromeOverflow],
+    visibleOr: [Handles.spaceClose],
   });
 }
 
-const SPACE_MENU_WAIT_MS = 15_000;
+const SPACE_WAIT_MS = 15_000;
 
-/**
- * Inside an open space: its top bar is up, with the button that opens the
- * space menu on every screen and size.
- */
 export async function spaceBarShown(ui: Driver): Promise<boolean> {
-  return ui.get(Handles.spaceChromeOverflow).isVisible();
+  return ui.get(Handles.spaceClose).isVisible();
 }
 
-/** Minimize the open space, as a person would: from its top bar or its menu. */
+const MINIMIZE_SETTLE_MS = 2_000;
+
 export async function minimizeSpace(
   ui: Driver,
-  timeoutMs: number = SPACE_MENU_WAIT_MS
+  timeoutMs: number = SPACE_WAIT_MS
 ): Promise<void> {
-  if (!(await ui.get(Handles.spaceClose).isVisible())) {
-    await ui.get(Handles.spaceChromeOverflow).tap({ timeoutMs });
-  }
-  await ui.get(Handles.spaceClose).tap({ timeoutMs });
+  const minimize = ui.get(Handles.spaceClose);
+  await minimize.tap({ timeoutMs });
+  try {
+    await minimize.expect.hidden({ timeoutMs: MINIMIZE_SETTLE_MS });
+  } catch {}
 }
 
-/** How many screens deep inside a space a person may be. */
 const SPACE_DEPTH_LIMIT = 8;
 
-/**
- * The account menu's button. An open space's top bar is the space's alone,
- * so a person in one minimizes it first (the space goes on behind them);
- * from a screen deeper in the space that takes one press per screen. Beside
- * a sidebar the menu shows all along and nothing is minimized.
- */
 export async function reachAccountMenu(
   ui: Driver,
   timeoutMs: number
@@ -113,11 +82,6 @@ export async function reachAccountMenu(
 const MENU_OPEN_LIMIT = 3;
 const MENU_SETTLE_MS = 2_000;
 
-/**
- * Open the avatar (global) menu until `item` shows. On wall time a data
- * refresh can re-render the trigger and close the menu right after it opens —
- * a user taps again. Virtual time settles first, so one tap opens it.
- */
 export async function openGlobalMenu(
   ui: Driver,
   item: string,
@@ -134,8 +98,6 @@ export async function openGlobalMenu(
     try {
       await trigger.tap({ timeoutMs });
     } catch (error) {
-      // The app remounted under its boot overlay mid-tap; once it is ready
-      // the person taps again.
       if (!(await ui.get(Handles.bootLoading).isVisible())) throw error;
       await ui.get(Handles.bootLoading).expect.hidden({ timeoutMs });
       continue;
@@ -143,14 +105,11 @@ export async function openGlobalMenu(
     try {
       await goal.expect.visible({ timeoutMs: MENU_SETTLE_MS });
       return;
-    } catch {
-      // The menu closed under a re-render; open it again.
-    }
+    } catch {}
   }
   await goal.expect.visible({ timeoutMs });
 }
 
-/** Select while the menu is open; hydration may close it after the visible read. */
 export async function chooseGlobalMenuItem(
   ui: Driver,
   item: string,

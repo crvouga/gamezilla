@@ -5,29 +5,18 @@ import {
   resolveHarnessView,
 } from '@pkgs/harness-console-shared-ts/harness-windows';
 import type { ProductHarnessSession } from '@pkgs/harness-console-shared-ts/ports';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  untrack,
-} from 'solid-js';
+import { type Accessor, createMemo, untrack } from 'solid-js';
 import type { HarnessConsoleNav } from './debugger-chrome';
+import { createLiveReading } from './live-reading';
 
 export type HarnessView = {
-  /** Bumps whenever the session's nodes change; session maps mutate in place. */
   readonly revision: Accessor<number>;
-  /** One panel per node, in a stable order. */
   readonly panels: Accessor<readonly HarnessPanelRef[]>;
-  /** The id of what is on show: a panel's, or one of the extra views'. */
   readonly shownId: Accessor<string | null>;
-  /** The panel on show, when what is on show is a node's panel. */
   readonly shown: Accessor<HarnessPanelRef | null>;
   readonly show: (panel: string) => void;
 };
 
-/** The part of a session the panels are derived from. */
 export type HarnessViewSession = Pick<
   ProductHarnessSession,
   'revision' | 'subscribe' | 'snapshotRestoring'
@@ -47,25 +36,25 @@ function samePanels(
 function useSessionRevision(
   session: Accessor<HarnessViewSession>
 ): Accessor<number> {
-  const [revision, setRevision] = createSignal(untrack(session).revision);
-  createEffect(() => {
+  return createLiveReading(() => {
     const current = session();
-    setRevision(current.revision);
-    onCleanup(current.subscribe(() => setRevision(current.revision)));
+    return {
+      read: () => current.revision,
+      subscribe: (listener) => current.subscribe(listener),
+    };
   });
-  return revision;
 }
 
 function useHarnessPanels(
   session: Accessor<HarnessViewSession>,
   revision: Accessor<number>
 ): Accessor<readonly HarnessPanelRef[]> {
-  // A snapshot restore empties the client map for a moment; the client
-  // panels keep their place and show nothing until the clients are back.
   const clients = createMemo<readonly string[]>((before) => {
     revision();
-    return session().snapshotRestoring ? before : [...session().clients.keys()];
-  }, []);
+    return session().snapshotRestoring
+      ? (before ?? [])
+      : [...session().clients.keys()];
+  });
   return createMemo(
     () => {
       revision();
@@ -75,22 +64,13 @@ function useHarnessPanels(
         rooms: [...session().rooms.keys()],
       });
     },
-    undefined,
     { equals: samePanels }
   );
 }
 
-/**
- * What the console shows: a panel per node of the session and the harness's
- * own app, one of them at a time. Which one lives with the host as text
- * (`nav().show`), so a link reopens it; a choice that is gone falls back to
- * the first client, and to the harness app in a world with none. `nav` is an accessor because the host hands over a fresh
- * value on every change.
- */
 export function useHarnessView(
   session: Accessor<HarnessViewSession>,
   nav: Accessor<HarnessConsoleNav>,
-  /** Ids of views that are not a node's panel (an emulator's dashboard). */
   extra: Accessor<readonly string[]> = () => []
 ): HarnessView {
   const revision = useSessionRevision(session);

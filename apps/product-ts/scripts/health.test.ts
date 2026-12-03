@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import {
   writeFeatureStubs,
   writeSloStubs,
@@ -34,8 +35,10 @@ import {
   healthTestArguments,
   healthTestEnvironment,
   hostSkips,
+  laneRuns,
   lanesStatus,
   parseCli,
+  RELEASE_JOURNEYS,
   scopedSpecs,
   selectSpecs,
   targetEnv,
@@ -56,15 +59,37 @@ const STANDARD: Environment = {
   deployment: true,
 };
 
+// regression: release-smoke-requires-production
+test('the configured pre-deploy smoke selects features the isolated stack can run', () => {
+  const manifest = JSON.parse(
+    readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
+  ) as {
+    scripts: Record<string, string>;
+  };
+  const cli = parseCli(
+    manifest.scripts['test:release-journeys:critical']!.split(' ')
+  );
+  expect(cli.specPaths.length).toBeGreaterThan(0);
+  expect(selectSpecs({ all: releaseSpecs(), cli }).ok).toBe(true);
+  expect(
+    selectSpecs({
+      all: releaseSpecs(),
+      cli: parseCli(['specs/journeys/critical-journeys.feature']),
+    }).ok
+  ).toBe(false);
+});
+
 // regression: deploy-missing-multiplayer-release-journeys
 // regression: deploy-health-escaped-pull-request
 test('the release bundle checks every health journey the localhost stack can run', () => {
   const paths = releaseSpecs().map((path) =>
     slashPath(relative(REPO_ROOT, path))
   );
+  expect(paths).toContain('specs/runtime/reopen-sokoban-position.feature');
+  expect(paths).toContain('specs/journeys/chess-puzzle-history.feature');
   expect(paths).toContain('specs/journeys/connect-four-game.feature');
   expect(paths).toContain('specs/journeys/multiplayer-game.feature');
-  expect(paths).toContain('specs/journeys/custom-game.feature');
+  expect(paths).toContain('specs/journeys/game-session.feature');
   expect(paths).toContain('specs/journeys/join-and-offline.feature');
   expect(paths).toContain('specs/connect-four/connect-four-health.feature');
   expect(paths).toContain('specs/journeys/battleship-game.feature');
@@ -127,6 +152,22 @@ function assertJourneyBindings(entry: 'live' | 'release'): void {
     } satisfies Pick<StackManifest, 'webOrigin' | 'apiOrigin' | 'idpOrigins'>)
   );
   try {
+    const steps = [
+      'specs/journeys/battleship-game.feature',
+      'specs/journeys/quoridor-game.feature',
+      'specs/battleship/battleship-health.feature',
+      'specs/quoridor/quoridor-health.feature',
+    ].flatMap((path) => {
+      const feature = parseFeature(
+        readFileSync(join(REPO_ROOT, path), 'utf8'),
+        path
+      );
+      const texts = feature.scenarios.flatMap((scenario) =>
+        scenario.steps.map((step) => step.text)
+      );
+      expect(texts.length, path).toBeGreaterThan(0);
+      return texts;
+    });
     const result = spawnSync(
       process.execPath,
       [
@@ -135,23 +176,10 @@ function assertJourneyBindings(entry: 'live' | 'release'): void {
   await import('./tests/steps/${entry}-index.ts');
   if (typeof document !== 'undefined') throw new Error('local DOM harness loaded');
   const { matchStep } = await import('@pkgs/gherkin-shared-ts/registry');
-  const missing = [
-    'Alice and Bob play Battleship from fresh devices',
-    'Alice and Bob see the same completed Battleship game',
-    'the team checks Battleship in this environment',
-    'two people can find each other and play Battleship to a victory they both see',
-    "neither person saw the other's fleet beyond what their shots showed",
-    'Alice and Bob play Classic Quoridor from fresh devices',
-    'Alice and Bob see the same completed Classic Quoridor game',
-    'Alice and Bob play Four-Player King of the Hill with two bots from fresh devices',
-    'Alice and Bob see the same completed Four-Player King of the Hill game',
-    'the team checks Classic Quoridor in this environment',
-    'two people can find each other and complete Classic Quoridor with the same result',
-    'the team checks Four-Player King of the Hill in this environment',
-    'two people and two bots can complete Four-Player King of the Hill with the same result'
-  ].filter((text) => matchStep(text).kind !== 'match');
+  const missing = process.argv.slice(1).filter((text) => matchStep(text).kind !== 'match');
   if (missing.length > 0) throw new Error('unbound: ' + missing.join('\\n'));
 `,
+        ...steps,
       ],
       {
         cwd: resolve(import.meta.dir, '..'),
@@ -165,6 +193,7 @@ function assertJourneyBindings(entry: 'live' | 'release'): void {
   }
 }
 
+// regression: quoridor-health-binding-spec-drift
 // regression: live-quoridor-journey-unbound
 test('the live entry binds the Battleship and Quoridor journey and health steps', () => {
   assertJourneyBindings('live');
@@ -212,7 +241,6 @@ test('health generates feature and objective stubs with resolvable declared brid
       dirs,
       'prd'
     );
-    // regression: objective-failures-unnamed-environment
     expect(
       readFileSync(
         resolve(import.meta.dir, '..', objectiveStubs[0] ?? ''),
@@ -243,38 +271,7 @@ test('health generates feature and objective stubs with resolvable declared brid
   }
 });
 
-// regression: release-journey-erases-server-trace-evidence
-test('release timelines are opt-in while ordinary health keeps verdict-only reports', () => {
-  const stubDir = mkdtempSync(join(tmpdir(), 'release-timeline-bridge-'));
-  const dirs = { stubDir, reportDir: join(stubDir, 'report') };
-  const features = [join(REPO_ROOT, 'specs/journeys/multiplayer-game.feature')];
-  const sourceOf = (files: readonly string[]) =>
-    readFileSync(resolve(import.meta.dir, '..', files[0]!), 'utf8');
-  try {
-    expect(sourceOf(writeFeatureStubs(STANDARD, features, dirs))).not.toContain(
-      'wallFeatureReport'
-    );
-    const release = sourceOf(
-      writeFeatureStubs(STANDARD, features, { ...dirs, timelineReports: true })
-    );
-    expect(release).toContain(
-      JSON.stringify(
-        Bun.resolveSync(
-          '@pkgs/gherkin-server-ts/wall-reports-env',
-          import.meta.dir
-        )
-      )
-    );
-    expect(release).toContain(
-      `report: wallFeatureReport(${JSON.stringify(dirs.reportDir)})`
-    );
-  } finally {
-    removeTree(stubDir, { whenLocked: 'leave' });
-  }
-});
-
-// regression: multiplayer-journey-parameter-registration
-// regression: custom-game-journey-parameter-registration
+// regression: game-session-journey-parameter-registration
 test('health loads its live entry and constructs the real S3 transport', () => {
   // regression: health-solid-preload-after-imports
   // regression: health-browser-conditions-break-s3
@@ -329,6 +326,13 @@ test('live health runs server adapters without the local DOM harness conditions'
   const health = readFileSync(join(import.meta.dir, 'health.ts'), 'utf8');
   expect(health).toContain("'tests/steps/live-index.ts'");
 });
+
+// regression: health-reopen-screens-unexpanded-lingui-macro
+test('the live reopening journey lists the app screens without the local DOM harness', async () => {
+  const paths = await liveScreenPaths();
+  expect(paths).toContain('/');
+  expect(paths.filter((path) => path.includes(':'))).toEqual([]);
+}, 120_000);
 
 // regression: health-journeys-share-monitor-account
 test('live feature files use one runner for the shared monitor', () => {
@@ -409,6 +413,17 @@ describe('the browser-free lane runs beside the journeys', () => {
     expect(() => browserFreeJourney().open).toThrow('BROWSER_FREE_FEATURES');
   });
 
+  test('the journeys share one process; each browser-free feature runs alone', () => {
+    expect(laneRuns({ browser: ['a', 'b'], browserFree: ['c', 'd'] })).toEqual([
+      { stubs: ['a', 'b'], browser: true },
+      { stubs: ['c'], browser: false },
+      { stubs: ['d'], browser: false },
+    ]);
+    expect(laneRuns({ browser: [], browserFree: ['c'] })).toEqual([
+      { stubs: ['c'], browser: false },
+    ]);
+  });
+
   test('the run fails when either lane fails', () => {
     expect(lanesStatus([0, 0])).toBe(0);
     expect(lanesStatus([0, 2])).toBe(2);
@@ -442,8 +457,12 @@ describe('health host limits', () => {
     });
   });
 
-  test('every environment proves the OAuth relay returns sign-ins home', () => {
+  test('every environment proves its sign-ins return home; only production asks Google', () => {
     expect(hostSkips(STANDARD, 'specs/auth/sign-in.feature')).toEqual({
+      wholeFeature: false,
+      scenarios: ['Google agrees to send people back after they sign in'],
+    });
+    expect(hostSkips(PRODUCTION, 'specs/auth/sign-in.feature')).toEqual({
       wholeFeature: false,
       scenarios: [],
     });
@@ -546,6 +565,29 @@ describe('synthetic discovery', () => {
     expect(specs.every((path) => path.endsWith('.feature'))).toBe(true);
   });
 
+  // regression: release-runs-full-multiplayer-games
+  test('Release checks live service probes and critical journeys while Health retains full games and infrastructure drift', () => {
+    const release = scopedSpecs(parseCli(['--release'])).map(uri);
+    const hourly = scopedSpecs(parseCli([])).map(uri);
+    for (const path of release) expect(hourly).toContain(path);
+    for (const path of [
+      ...RELEASE_JOURNEYS,
+      'specs/runtime/reaching-the-app.feature',
+      'specs/spaces/live-updates.feature',
+      'specs/billing/payments.feature',
+    ])
+      expect(release).toContain(path);
+    for (const path of [
+      'specs/battleship/battleship-health.feature',
+      'specs/connect-four/connect-four-health.feature',
+      'specs/quoridor/quoridor-health.feature',
+      'specs/runtime/declared-environment.feature',
+    ]) {
+      expect(hourly).toContain(path);
+      expect(release).not.toContain(path);
+    }
+  });
+
   test('target aliases and the synthetic flag', () => {
     expect(targetEnv('dev')).toBe('dev');
     expect(targetEnv('test')).toBe('dev');
@@ -600,7 +642,6 @@ describe('the live objectives', () => {
     }
   });
 
-  // regression: availability-objective-measured-from-ci-history-only
   test('a deployment whose metrics cannot be read fails every objective by name, never passes', async () => {
     await import('./../tests/openslo/index');
     const names = [

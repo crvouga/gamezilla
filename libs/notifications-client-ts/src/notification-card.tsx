@@ -1,10 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { notificationCardTestId } from '@libs/notifications-shared-ts/notification-id';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { createMemo, type JSX, Match, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Match, Switch } from 'solid-js';
 import { NotificationCardDefault } from './notification-card-default';
 import { useNotificationRenderProvider } from './notifications-provider-registry';
 
@@ -19,8 +18,6 @@ export function NotificationCard(props: NotificationCardProps): JSX.Element {
     () => props.interaction.sourceNamespace
   );
 
-  // Marking read needs a connection. Without one the notification stays
-  // unread and still opens.
   const markRead = (): void => {
     props.actions.markRead(props.interaction.id).catch(() => undefined);
   };
@@ -42,7 +39,6 @@ export function NotificationCard(props: NotificationCardProps): JSX.Element {
     provider()?.onCardPress?.(props.interaction, props.actions);
   };
 
-  // A card no sub draws is still addressable: by what it is about.
   const sourceTestId = (): string =>
     notificationCardTestId({
       namespace: props.interaction.sourceNamespace,

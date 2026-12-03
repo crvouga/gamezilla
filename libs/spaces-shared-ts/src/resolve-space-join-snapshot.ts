@@ -3,19 +3,20 @@ import { parseSpaceVisibility } from './space-visibility';
 
 export type SpaceJoinSnapshotStatus =
   | 'loading'
-  /** An open space the viewer may join. */
   | 'live'
   | 'ended'
-  /** The viewer may not join this space: they are told so, never a dead Join. */
   | 'unavailable'
-  /** The server answered for the link and there is no such space. */
   | 'missing'
-  /** Not on this device and the server cannot be reached to ask. */
   | 'offline';
 
-export type SpaceJoinSnapshot = {
-  readonly status: SpaceJoinSnapshotStatus;
-};
+export type SpaceJoinSnapshot =
+  | { readonly status: Exclude<SpaceJoinSnapshotStatus, 'loading'> }
+  | {
+      readonly status: 'loading';
+      readonly waitingFor: 'row';
+      readonly hasRow: boolean;
+    }
+  | { readonly status: 'loading'; readonly waitingFor: 'link' };
 
 export type SpaceJoinLocalRow = {
   readonly host_id: string | null;
@@ -23,7 +24,6 @@ export type SpaceJoinLocalRow = {
   readonly host_account_id: string | null;
   readonly ended_at: string | null;
   readonly visibility: string | null;
-  /** Set when the row is a tombstone. A tombstone is not a live space. */
   readonly deleted_at?: string | null;
 };
 
@@ -31,7 +31,6 @@ export type ResolveSpaceJoinSnapshotInput = {
   readonly enabled: boolean;
   readonly rowLoading: boolean;
   readonly row: SpaceJoinLocalRow | null;
-  /** The server has answered the link's query (see `useSpaceByLink`). */
   readonly linkAnswered: boolean;
   readonly online: boolean;
   readonly hasSpaceUser: boolean;
@@ -74,12 +73,6 @@ function snapshotFromResolvedRow(
   return snapshotFromLiveRow(row, input);
 }
 
-/**
- * Derives join-screen status from local SQLite. Private spaces appear for
- * hosts, ACL members, and friends of the host. With no row, the link's
- * answer decides: the server said there is none (`missing`), it cannot be
- * asked (`offline`), or it has not answered yet (`loading`).
- */
 export function resolveSpaceJoinSnapshot(
   input: ResolveSpaceJoinSnapshotInput
 ): SpaceJoinSnapshot {
@@ -87,7 +80,7 @@ export function resolveSpaceJoinSnapshot(
     return { status: 'unavailable' };
   }
   if (input.rowLoading) {
-    return { status: 'loading' };
+    return { status: 'loading', waitingFor: 'row', hasRow: input.row !== null };
   }
   const row = input.row;
   const tombstoned =
@@ -97,5 +90,5 @@ export function resolveSpaceJoinSnapshot(
   }
   if (input.linkAnswered) return { status: 'missing' };
   if (!input.online) return { status: 'offline' };
-  return { status: 'loading' };
+  return { status: 'loading', waitingFor: 'link' };
 }

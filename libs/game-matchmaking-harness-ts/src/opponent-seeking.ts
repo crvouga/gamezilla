@@ -8,20 +8,21 @@ import {
   ensureActor,
   pollUntil,
   scenarioAction,
+  waitForActorRestart,
 } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import {
   chooseGameMode,
   gameFamilyOf,
-  gameModeShown,
   gameTile,
   setUpGameMode,
 } from '@libs/harness-ts/game-tiles';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { HarnessActor, ProductHarness } from '@libs/harness-ts/harness';
 import { playerIdOf } from '@libs/harness-ts/identity';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
+import { tapSpaceBarControl } from '@libs/spaces-harness-ts/space-bar-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
   forgetMultiplayerReply,
@@ -37,12 +38,6 @@ import { clockChoiceOf, requestGameOpponent } from './multiplayer-search-ui';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 import { holdOpponentPool } from './opponent-pool-hold';
 
-/**
- * `actor` seeks an opponent for `gameId` from their own space, through the
- * game's shared choices, whichever game it is, at `clockChoice` as finding an
- * opponent offers it (with or without the game's clock namespace; the
- * screen's default choice unless named).
- */
 export const seekGameOpponent = scenarioAction({
   name: 'seekGameOpponent',
   act: async (s, actor: string, gameId: string, clockChoice?: string) => {
@@ -52,8 +47,11 @@ export const seekGameOpponent = scenarioAction({
     const ui = await actorUi(s, actor);
     await ui.get(gameTile(s, gameId)).tap();
     await ui.get(Handles.gameChoices).expect.visible();
-    await setUpGameMode(s, ui, gameId);
     await ui.get(Handles.gameChoice('multiplayer')).tap();
+    if (gameFamilyOf(s, gameId) !== gameId) {
+      await ui.get(Handles.gameMode(gameId)).expect.visible();
+      await setUpGameMode(s, ui, gameId);
+    }
     const matched = s.harness.composition.app.turnGames.capability(
       gameId,
       'matchmaking'
@@ -70,13 +68,8 @@ export const seekGameOpponent = scenarioAction({
   },
 });
 
-/** How long a new space's upload may take to reach the server. */
 const SPACE_ARRIVAL_MS = 10_000;
 
-/**
- * Given setup: `actor`'s space to seek an opponent from, open on their
- * device; a person without one starts it.
- */
 export const givenGameSpace = scenarioAction({
   name: 'givenGameSpace',
   act: async (s, actor: string) => {
@@ -86,8 +79,6 @@ export const givenGameSpace = scenarioAction({
       return;
     }
     await Promise.resolve(createSpace.act(s, actor));
-    // A device shows its new space before the server holds it, and a
-    // search's fixture is made on the server: wait for the space to arrive.
     await pollUntil(
       s,
       async () => ((await multiplayerSpaceId(s, actor)) === null ? null : true),
@@ -96,10 +87,6 @@ export const givenGameSpace = scenarioAction({
   },
 });
 
-/**
- * What finding an opponent shows: any of its places (each carries the
- * screen's mark), named too by what a stage opens on.
- */
 const FINDING_SURFACES = [
   MULTIPLAYER_SCREEN,
   'multiplayer-game',
@@ -109,49 +96,39 @@ const FINDING_SURFACES = [
   'multiplayer-unavailable',
 ] as const;
 
-/**
- * A custom game's screen. Without a Back beside it, it is a space held on
- * a custom game under way: no way to finding an opponent is offered.
- */
-export const CUSTOM_GAME_CONTENT = 'custom-game-content';
+export const GAME_SESSION_CONTENT = 'game-session-content';
 
-/** Where a device can show no finding an opponent at all. */
 const NOWHERE_TO_FIND = [Handles.spaceEnded, Handles.spaceNotFound] as const;
 
-/**
- * Every handle {@link findingAnOpponentStep} reads, in the order it reads
- * them, for the game whose tile is `gameId`'s: a mode's game is its family.
- */
 export function findingAnOpponentHandles(gameId: string): readonly string[] {
   return [
-    ...FINDING_SURFACES,
-    ...NOWHERE_TO_FIND,
-    CUSTOM_GAME_CONTENT,
     Handles.gameChoice('multiplayer'),
     Handles.gameMenu(gameId),
     Handles.navBack,
+    Handles.spaceJoin,
+    Handles.spaceLoading,
+    Handles.spaceJoinPrompt,
+    ...FINDING_SURFACES,
+    ...NOWHERE_TO_FIND,
+    GAME_SESSION_CONTENT,
+    'game-back-stay',
   ];
 }
 
-/**
- * The next step towards finding an opponent for the game offered by
- * `gameId`'s tile (a mode's game is its family), from the handles
- * on screen: `arrived` once it (or, `whereverItCan`, an ended or missing
- * space) shows, `nowhere` for an ended or missing space otherwise, the way in
- * to tap, or `null` while nothing is shown yet. An ended or missing space
- * also shows Back, but that Back leaves the space and is never a way in.
- */
 export function findingAnOpponentStep(
   visible: ReadonlySet<string>,
   gameId: string,
   whereverItCan: boolean
 ): 'arrived' | 'nowhere' | string | null {
+  if (visible.has(Handles.spaceLoading)) return null;
+  if (visible.has('game-back-stay')) return 'game-back-stay';
   if (FINDING_SURFACES.some((surface) => visible.has(surface)))
     return 'arrived';
   if (NOWHERE_TO_FIND.some((surface) => visible.has(surface)))
     return whereverItCan ? 'arrived' : 'nowhere';
-  // The space stays on a custom game under way: its board is as far as it goes.
-  if (visible.has(CUSTOM_GAME_CONTENT) && !visible.has(Handles.navBack))
+  if (visible.has(Handles.spaceJoinPrompt))
+    return visible.has(Handles.spaceJoin) ? Handles.spaceJoin : null;
+  if (visible.has(GAME_SESSION_CONTENT) && !visible.has(Handles.navBack))
     return 'arrived';
   return (
     [
@@ -160,6 +137,44 @@ export function findingAnOpponentStep(
       Handles.navBack,
     ].find((way) => visible.has(way)) ?? null
   );
+}
+
+export async function tapWayIn(
+  ui: HarnessActor['ui'],
+  step: string
+): Promise<void> {
+  const node = ui.get(step);
+  try {
+    if (step === Handles.navBack) await tapSpaceBarControl(ui, step, 5_000);
+    else await node.tap();
+  } catch (error) {
+    if (await node.isVisible()) throw error;
+  }
+}
+
+export type FindingAnOpponentLook = {
+  readonly visible: ReadonlySet<string>;
+  readonly stage: string | null;
+  readonly step: ReturnType<typeof findingAnOpponentStep>;
+};
+
+export async function lookTowardsFindingAnOpponent(
+  ui: Pick<HarnessActor['ui'], 'get'>,
+  gameId: string,
+  whereverItCan: boolean
+): Promise<FindingAnOpponentLook> {
+  const visible = new Set<string>();
+  for (const handle of findingAnOpponentHandles(gameId))
+    if (await ui.get(handle).isVisible()) visible.add(handle);
+  const stage = visible.has(MULTIPLAYER_SCREEN)
+    ? await ui.get(MULTIPLAYER_SCREEN).attribute('data-stage')
+    : null;
+  if (stage === 'loading') return { visible, stage, step: null };
+  return {
+    visible,
+    stage,
+    step: findingAnOpponentStep(visible, gameId, whereverItCan),
+  };
 }
 
 async function reachFindingAnOpponent(
@@ -176,73 +191,80 @@ async function reachFindingAnOpponent(
     throw new Error(`${actor} has no space to play in`);
   }
   const device = s.actors.get(actor)!;
-  if (!(await device.currentPath()).includes(spaceId))
+  if (!(await device.currentPath()).includes(spaceId)) {
     await device.openLink(`/space/${spaceId}`);
+    await waitForActorRestart(s, device);
+  }
   await s.session.waitForIdle();
   const ui = await actorUi(s, actor);
-  // A game is offered once, by its family's tile, whatever its modes.
   const family = gameFamilyOf(s, gameId);
+  const clock = s.session.ports.clock;
+  const began = clock.now();
+  const elapsed = (): string => `${String(clock.now() - began)}ms`;
+  const looks: { seen: string; times: number; at: string }[] = [];
+  const saw = (seen: string): void => {
+    const last = looks.at(-1);
+    if (last?.seen === seen) last.times += 1;
+    else looks.push({ seen, times: 1, at: elapsed() });
+  };
   await pollUntil(
     s,
     async () => {
       await bringToFront(s, actor);
-      const visible = new Set<string>();
-      for (const handle of findingAnOpponentHandles(family))
-        if (await ui.get(handle).isVisible()) visible.add(handle);
-      // Still reading the game and the search: nothing to act on yet.
-      if (
-        visible.has(MULTIPLAYER_SCREEN) &&
-        (await ui.get(MULTIPLAYER_SCREEN).attribute('data-stage')) === 'loading'
-      )
-        visible.delete(MULTIPLAYER_SCREEN);
-      const step = findingAnOpponentStep(visible, family, whereverItCan);
-      if (step === 'arrived') return true;
+      const look = await lookTowardsFindingAnOpponent(
+        ui,
+        family,
+        whereverItCan
+      );
+      const { step } = look;
+      saw(
+        `[${[...look.visible].join(', ')}] stage=${String(look.stage)} step=${String(step)}`
+      );
+      if (step === 'arrived') {
+        if (await chooseGameMode(ui, gameId)) return null;
+        return true;
+      }
       if (step === 'nowhere')
         throw new Error(`${actor}'s space has no finding an opponent left`);
       if (step === null) return null;
-      // The game's choices open on its family's mode: finding an opponent
-      // is the set-up mode's, so another mode of the game is set up first.
-      if (
-        step === Handles.gameChoice('multiplayer') &&
-        !(await gameModeShown(ui, gameId))
-      ) {
-        await chooseGameMode(ui, gameId);
-        return null;
+      await tapWayIn(ui, step);
+      saw(`tapped ${step} until ${elapsed()}`);
+      if (step === 'game-back-stay') {
+        await ui.get(step).expect.hidden({ timeoutMs: 5_000 });
+        return true;
       }
-      await ui.get(step).tap();
       return null;
     },
     {
       maxMs: 15_000,
       stepMs: 1,
-      description: `${actor} opens finding an opponent`,
+      description: async () =>
+        `${actor} opens finding an opponent (saw ${(looks.length > 40
+          ? [
+              { seen: '…', times: looks.length - 40, at: '' },
+              ...looks.slice(-40),
+            ]
+          : looks
+        )
+          .map((look) => `${look.seen} x${String(look.times)} @${look.at}`)
+          .join(' -> ')})`,
+      actor,
     }
   );
 }
 
-/**
- * `actor` opens finding an opponent for `gameId` in their space, from
- * wherever their device is: back to the game's choices, the game picked
- * when the space has not picked one yet, then the choice itself.
- */
 export const openFindingAnOpponent = scenarioAction({
   name: 'openFindingAnOpponent',
   act: (s, actor: string, gameId: string) =>
     reachFindingAnOpponent(s, actor, gameId, false),
 });
 
-/**
- * `actor` opens finding an opponent for `gameId` as far as their device
- * can: nothing without a space to play in, and a space that has ended or is
- * gone shows only that. A model's person may try it on any device.
- */
 export const openFindingAnOpponentIfAny = scenarioAction({
   name: 'openFindingAnOpponentIfAny',
   act: (s, actor: string, gameId: string) =>
     reachFindingAnOpponent(s, actor, gameId, true),
 });
 
-/** Choose the clock choice and find, or send what a stale screen would. */
 async function seekFromFindingAnOpponent(
   s: ProductHarness,
   actor: string,
@@ -255,8 +277,6 @@ async function seekFromFindingAnOpponent(
   const choice = ui.get(
     `multiplayer-time-control-${timeControlKey(clockChoiceOf(timeControl))}`
   );
-  // The search's hub is where an idle screen opens, and one row from a
-  // finished game's result.
   if (
     matchChoiceOf(timeControl)?.clock === null &&
     (await openMultiplayerPlace(s, actor, 'home')) !== 'unreachable'
@@ -266,7 +286,6 @@ async function seekFromFindingAnOpponent(
     await s.session.waitForIdle();
     return;
   }
-  // The clock choices are a place of their own, one row from the hub.
   const clocks = await openMultiplayerPlace(s, actor, 'time-control');
   if (!(await choice.isVisible())) {
     if (clocks === 'opened') await returnToMultiplayerHome(s, actor);
@@ -284,16 +303,6 @@ async function seekFromFindingAnOpponent(
   await s.session.waitForIdle();
 }
 
-/**
- * `actor` seeks an opponent for `gameId` at `timeControl` (in the game's
- * clock namespace) from finding an opponent in their space — a person
- * without one starts it, as seeking from the game's choices does — opened as
- * far as their device can: they choose the clock choice and find. A screen
- * that cannot express
- * the request — a clock choice it does not offer, or a search, matched game
- * or custom game already under way — sends the same command a stale screen
- * on another device would.
- */
 export const findGameOpponent = scenarioAction({
   name: 'findGameOpponent',
   act: async (s, actor: string, gameId: string, timeControl: string) => {
@@ -307,12 +316,6 @@ export const findGameOpponent = scenarioAction({
   },
 });
 
-/**
- * `actor`, who left every space they were in, seeks an opponent for
- * `gameId` at `timeControl` without starting a space: their stale screen
- * sends the command, and whether they may seek from no space is decided
- * by the refusal.
- */
 export const findGameOpponentOutsideSpaces = scenarioAction({
   name: 'findGameOpponentOutsideSpaces',
   act: async (s, actor: string, gameId: string, timeControl: string) => {
@@ -321,11 +324,6 @@ export const findGameOpponentOutsideSpaces = scenarioAction({
   },
 });
 
-/**
- * `actor` stops seeking from the shared waiting controls. A screen showing
- * no search to stop, such as the matched game it became, sends the same
- * command a stale screen would, for the search the device last held.
- */
 export const stopSeekingOpponent = scenarioAction({
   name: 'stopSeekingOpponent',
   act: async (s, actor: string) => {
@@ -348,7 +346,6 @@ export const stopSeekingOpponent = scenarioAction({
   },
 });
 
-/** What `actor` sees of their wait and the game an opponent brings. */
 export async function opponentSearchView(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   return {

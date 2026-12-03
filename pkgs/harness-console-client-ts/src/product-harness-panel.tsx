@@ -4,6 +4,7 @@ import {
 } from '@pkgs/harness-console-shared-ts/debugger-views';
 import type {
   ProductHarnessActor,
+  ProductHarnessActorView,
   ProductHarnessLoadBalancerNode,
   ProductHarnessPubSubNode,
   ProductHarnessRoomNode,
@@ -13,8 +14,8 @@ import type {
 import { EmbeddedFrame } from '@pkgs/ui-root-client-ts/embedded-frame';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
-import { type JSX, Match, Show, Switch } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import type { PaneNavPatch, PaneNavValue } from './debugger-chrome';
 import { ProductHarnessCommandsPane } from './product-harness-commands-pane';
 import { ProductHarnessLoadBalancerPane } from './product-harness-lb-pane';
@@ -23,7 +24,6 @@ import { ProductHarnessPubSubTopicsPane } from './product-harness-pubsub-topics-
 import { ProductHarnessRoomDbPane } from './product-harness-room-db-pane';
 import { SqlNotebookPane } from './sql-notebook-pane';
 
-/** One view of a node: kept mounted, shown only while its tab is picked. */
 function ViewSlot(props: {
   readonly active: boolean;
   readonly children: JSX.Element;
@@ -35,13 +35,19 @@ function ViewSlot(props: {
   );
 }
 
-/** Every node panel: fills its column on the canvas fill and clips. */
 function NodePanel(props: { readonly children: JSX.Element }) {
   return (
-    <Surface tone="background" grow overflow="hidden">
+    <Surface kind="canvas" grow overflow="hidden">
       {props.children}
     </Surface>
   );
+}
+
+function ActorApp(props: {
+  readonly view: Extract<ProductHarnessActorView, { kind: 'solid' }>;
+}) {
+  const App = dynamic(() => props.view.App);
+  return <App embedded={true} history={props.view.history} />;
 }
 
 function ActorView(props: { readonly actor: ProductHarnessActor }) {
@@ -54,14 +60,8 @@ function ActorView(props: { readonly actor: ProductHarnessActor }) {
         when={props.actor.view.kind === 'solid' ? props.actor.view : false}
       >
         {(view) => (
-          // `history` is owned by the session actor so the MemoryRouter
-          // location survives `snapshotEpoch` remounts.
           <EmbeddedFrame title={props.actor.id}>
-            <Dynamic
-              component={view().App}
-              embedded={true}
-              history={view().history}
-            />
+            <ActorApp view={view()} />
           </EmbeddedFrame>
         )}
       </Match>
@@ -81,13 +81,12 @@ function resolvePane(
 
 export function ClientProductHarnessPanel(props: {
   readonly actor: ProductHarnessActor;
-  /** Bumps when a snapshot is restored; the client's app is then rebuilt. */
   readonly snapshotEpoch: number;
 }) {
   const productKey = () => `${props.actor.id}:${props.snapshotEpoch}`;
   return (
     <Surface
-      tone="surface"
+      kind="panel"
       grow
       overflow="hidden"
       dataSet={{ 'debugger-client': props.actor.address }}

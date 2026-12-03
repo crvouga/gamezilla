@@ -1,11 +1,5 @@
-/** @jsxImportSource solid-js */
-/**
- * The plan the person is on: tier, status, any notice, and the one action
- * that moves the membership forward. A settings panel, not a marketing hero.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Card } from '@pkgs/ui-root-client-ts/card';
@@ -13,7 +7,8 @@ import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 
 import type { BillingActions } from './billing-plan-actions';
 import { BillingPlanActions } from './billing-plan-actions';
@@ -34,10 +29,6 @@ const TIER_INTENT: Record<BillingTier, BadgeIntent> = {
   paid: 'brand',
 };
 
-/**
- * The tier as a chip. Its text is the tier id itself (`free` / `paid`,
- * capitalized by CSS) — the value harnesses and tests read back.
- */
 function TierChip(props: { readonly tier: BillingTier }): JSX.Element {
   return (
     <Badge
@@ -66,7 +57,6 @@ function PlanTitle(props: { readonly tier: BillingTier }): JSX.Element {
   );
 }
 
-/** Plus credit the provider will spend before the card, when any is left. */
 function CreditLine(props: {
   readonly cents: number;
   readonly amount: string;
@@ -119,6 +109,13 @@ function PlanNotice(props: { readonly view: BillingView }): JSX.Element {
                 the payment provider confirms it.
               </Trans>
             </Match>
+            <Match when={notice() === 'unverified'}>
+              <Trans>
+                We couldn't confirm your membership with the payment provider
+                yet. We'll keep trying on our own. Your membership is kept, and
+                paid access comes back as soon as it's confirmed.
+              </Trans>
+            </Match>
             <Match when={notice() === 'unconfirmed'}>
               <Trans>
                 Your payment isn't confirmed yet, but it may have gone through.
@@ -135,8 +132,6 @@ function PlanNotice(props: { readonly view: BillingView }): JSX.Element {
 export function BillingPlanCard(props: PlanCardProps): JSX.Element {
   return (
     <Card>
-      {/* Until the membership is known, no plan is named: "Free plan" for a
-          member would be wrong, and so would the checkout it implies. */}
       <Show when={props.view.state !== 'loading'}>
         <StackHorizontal align="start" gap="md">
           <StackVertical grow>

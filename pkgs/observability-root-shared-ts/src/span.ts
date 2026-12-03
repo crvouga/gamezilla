@@ -18,11 +18,6 @@ const TRACER_NAME = '@pkgs/observability';
 export type DisposableSpan = Span & Disposable;
 export type StartSpanOptions = Omit<SpanOptions, 'attributes'>;
 
-/**
- * Starts a leaf span and guarantees lifetime closure with `using`.
- * JavaScript disposal receives no thrown exception, so use {@link withSpan}
- * whenever the scope must record failures or remain active across awaits.
- */
 export function startSpan(
   name: string,
   attributes?: Attributes,
@@ -94,7 +89,6 @@ export function activeSpan(): Span | undefined {
   return trace.getSpan(context.active());
 }
 
-/** Preserve bounded replay details without changing ordinary exception recording. */
 export function recordException(span: Span, error: unknown): void {
   span.recordException(
     error instanceof Error ? error : new Error(String(error))
@@ -103,7 +97,6 @@ export function recordException(span: Span, error: unknown): void {
     span.setAttributes(error.diagnostic as OtelAttributes);
 }
 
-/** Metrics remain independent of trace sampling. No clock means no latency claim. */
 export async function observeSync<T>(
   stage: SyncPerformanceStage,
   run: () => T | Promise<T>,

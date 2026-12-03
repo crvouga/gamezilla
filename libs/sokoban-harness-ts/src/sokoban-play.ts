@@ -10,7 +10,8 @@ import type {
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
-import { fireEvent } from '@solidjs/testing-library';
+import { fireEvent, screen } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 import {
   arrangePublishedPack,
   createSokobanDraft,
@@ -44,7 +45,6 @@ function playing(s: SokobanHarness, clientId: string): string {
   return play.attemptId;
 }
 
-/** The open attempt's definition and saved position, read from the device. */
 export async function playedPosition(
   s: SokobanHarness,
   clientId: string
@@ -88,12 +88,12 @@ export async function moveOnScreen(
   fireEvent.keyDown(view.getByTestId('sokoban-board'), {
     key: KEYS[direction],
   });
-  const refusal = view.queryByTestId('sokoban-refusal');
+  flush();
+  const refusal = screen.queryByTestId('sokoban-refusal');
   screensOf(s, clientId).told = refusal?.getAttribute('data-code') ?? null;
   if (refusal === null) await afterChange(s, clientId, before);
 }
 
-/** Undo and redo are offered only when there is a position to go to. */
 async function travelOnScreen(
   s: SokobanHarness,
   clientId: string,
@@ -120,7 +120,7 @@ export async function restartOnScreen(
   const earlier = playing(s, clientId);
   await clickWhenReady(s, view, 'content-restart');
   await clickWhenReady(s, view, 'content-restart-confirm');
-  await clickWhenReady(s, view, 'content-open-restart');
+  await clickWhenReady(s, view, 'content-restart-dismiss');
   const play = await devicePlay(s, clientId);
   const source = play.attempts.find((entry) => entry.id === earlier)?.source_id;
   const restarted = play.attempts
@@ -133,7 +133,6 @@ export async function restartOnScreen(
   await settlePlay(s, clientId);
 }
 
-/** Plays a shortest completion from the saved position, move by move on screen. */
 export async function completeOnScreen(
   s: SokobanHarness,
   clientId: string
@@ -226,15 +225,12 @@ export const completeSokobanPuzzle = defineAction({
   act: completeOnScreen,
 });
 
-/** What the open attempt shows: its counts and whether it says it is complete. */
 export function shownPlay(s: SokobanHarness, clientId: string) {
   const view = playView(s, clientId);
   const counts = view.getByTestId('sokoban-counts');
   return {
     moves: Number(counts.getAttribute('data-moves')),
     pushes: Number(counts.getAttribute('data-pushes')),
-    // The board's one control onward says whether the attempt is complete;
-    // its completion record is a screen away, and a read stays on the board.
     complete:
       view
         .getByTestId('content-open-progress')

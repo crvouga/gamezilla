@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import type { FloatingMenuPlacement } from '@pkgs/ui-root-client-ts/floating-menu-position';
 import type {
   PopoverSize,
@@ -10,7 +8,8 @@ import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { Radio, RadioGroup } from '@pkgs/ui-root-client-ts/radio-group';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { createSignal, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
@@ -31,7 +30,7 @@ function Trigger(props: {
       {...props.trigger}
       paddingX="md"
       minHeight="control"
-      radius="control"
+      shape="control"
       justify="center"
     >
       <Text variant="label">{props.label}</Text>

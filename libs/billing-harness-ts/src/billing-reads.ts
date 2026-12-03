@@ -1,9 +1,3 @@
-/**
- * Reads for the billing scenarios: what the billing screen shows (tier,
- * membership state and date, current plan, which button is offered), and the
- * projection rows on the actor's client and the server for code tests.
- */
-
 import { MembershipRepository } from '@libs/billing-shared-ts/membership-repository';
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -13,7 +7,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Raw row shape; `cancel_at_period_end` is 0/1 on SQLite and a bool on PG. */
 type MembershipRowRaw = {
   readonly status: string;
   readonly price_key: string | null;
@@ -50,7 +43,6 @@ export async function billingTier(
   return await nodeText(s, actorId, [Handles.billingTier]);
 }
 
-/** The opening tag of the element with `testId` in `html`, or `null`. */
 function openingTag(html: string, testId: string): string | null {
   const match = new RegExp(`<[^>]*\\sdata-testid="${testId}"[^>]*>`).exec(html);
   return match?.[0] ?? null;
@@ -60,7 +52,6 @@ function attribute(tag: string, name: string): string | null {
   return new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? null;
 }
 
-/** Plus credit on the billing screen, in cents. Absent line means none. */
 function creditCentsIn(html: string): number {
   const tag = openingTag(html, Handles.billingCredit);
   if (tag === null) return 0;
@@ -68,19 +59,13 @@ function creditCentsIn(html: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** The membership as the billing screen shows it. */
 export type MembershipShown = {
-  /** `none` | `incomplete` | `trialing` | `active` | `canceling` | `delinquent` | `ended`. */
   readonly state: string;
-  /** The date the status line names (trial end, renewal, end), in ms. */
   readonly periodEndMs: number | null;
-  /** The last day of paid access the status line tells, in ms, if any. */
   readonly accessEndMs: number | null;
-  /** Plus credit the screen shows, in cents. `0` when the line is absent. */
   readonly creditCents: number;
 };
 
-/** The billing screen's status line, or `null` while it is not on screen. */
 export async function membershipShown(
   s: ProductHarness,
   actorId: string
@@ -98,7 +83,6 @@ export async function membershipShown(
   };
 }
 
-/** The offer price the billing screen marks as the current plan, if any. */
 export async function currentPlan(
   s: ProductHarness,
   actorId: string,
@@ -113,11 +97,6 @@ export async function currentPlan(
   return null;
 }
 
-/**
- * Which notice the billing screen shows (`offline`, `delinquent`,
- * `incomplete`, `unavailable`, `confirming`, `unconfirmed`), or `null` for
- * none.
- */
 export async function billingNotice(
   s: ProductHarness,
   actorId: string
@@ -142,12 +121,6 @@ export async function billingButtonVisible(
   return await ui.get(handle).isVisible();
 }
 
-/**
- * Whether the billing screen's `which` button is on screen and accepts a
- * press. A mutation button stays disabled on its "Opening…" face for a moment
- * after it opened the provider's page, so a person coming straight back waits
- * for it before pressing again.
- */
 export async function billingButtonEnabled(
   s: ProductHarness,
   actorId: string,
@@ -162,10 +135,6 @@ export async function billingButtonEnabled(
   return tag !== null && !/\sdisabled(?:[\s=>]|$)/.test(tag);
 }
 
-/**
- * The face the billing screen's subscribe button shows (`idle`, `loading`,
- * `success`, `error`), or `null` while it is not on screen.
- */
 export async function subscribeButtonPhase(
   s: ProductHarness,
   actorId: string
@@ -190,7 +159,6 @@ export async function membershipRow(
   return normalizeRow(rows[0]);
 }
 
-/** Every live projection row for the actor (a resubscribe leaves history). */
 export async function membershipRows(
   s: ProductHarness,
   actorId: string
@@ -221,7 +189,6 @@ export async function serverMembershipRow(
   return normalizeRow(rows[0]);
 }
 
-/** Live membership rows on the server across every account. */
 export async function serverMembershipCount(
   s: ProductHarness
 ): Promise<number> {
@@ -234,7 +201,6 @@ export async function serverMembershipCount(
   return Number(rows[0]?.n ?? 0);
 }
 
-/** One membership as a person could tell it apart: its full synced row. */
 export type MembershipRecord = {
   readonly subscriptionId: string;
   readonly status: string;
@@ -270,7 +236,6 @@ async function recordsIn(
   }));
 }
 
-/** Every membership the server holds for the account, oldest first. */
 export async function serverMemberships(
   s: ProductHarness,
   accountId: string
@@ -278,7 +243,6 @@ export async function serverMemberships(
   return await recordsIn(s.harness.serverSql.sqlClient, accountId);
 }
 
-/** Every membership of the account the actor's device holds, oldest first. */
 export async function deviceMemberships(
   s: ProductHarness,
   actorId: string,
@@ -288,11 +252,6 @@ export async function deviceMemberships(
   return local === null ? [] : await recordsIn(local, accountId);
 }
 
-/**
- * The provider whose page the actor's browser shows (a hosted checkout or
- * billing portal), by the id the app knows it by; `null` while the actor is
- * in the app or on some other page.
- */
 export function providerPageShown(
   s: ProductHarness,
   actorId: string
@@ -302,24 +261,17 @@ export function providerPageShown(
   return s.harness.billing?.at(address)?.id ?? null;
 }
 
-/** The provider new checkouts go to, by id. */
 export function checkoutProvider(s: ProductHarness): string {
   const providers = s.harness.billing;
   if (providers === null) throw new Error('billing: no payment provider');
   return providers.checkout().id;
 }
 
-/** The membership that governs an account's access, as the server holds it. */
 export type GoverningMembership = {
-  /** The provider holding it. */
   readonly provider: string;
   readonly status: string | null;
 };
 
-/**
- * The account's governing membership — a live one wherever it is, else its
- * newest — or `null` before it ever subscribed.
- */
 export async function governingMembership(
   s: ProductHarness,
   accountId: string

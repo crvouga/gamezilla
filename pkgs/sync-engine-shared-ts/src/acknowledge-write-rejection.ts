@@ -31,13 +31,6 @@ const acknowledgeArgsSchema: StandardSchemaV1<
   },
 };
 
-/**
- * Mark the write rejection of the refused mutation `mutationId` as
- * acknowledged (dismissed) by this install. It matches the refused mutation,
- * not a rejection row's id: the device and the server each mint their own
- * row for one refusal, and the server prunes only the rows this
- * acknowledgement marks when it replays.
- */
 export const acknowledgeWriteRejectionMutation = defineMutation({
   name: 'acknowledgeWriteRejection',
   args: acknowledgeArgsSchema,

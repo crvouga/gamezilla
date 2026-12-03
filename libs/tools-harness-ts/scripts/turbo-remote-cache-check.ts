@@ -1,22 +1,4 @@
-// @io-wall-ok — command entry: probes the Vercel Remote Cache over the network and runs turbo.
-/**
- * `bun run check:turborepo-remote-caching`: is the Vercel Remote Cache
- * configured and working for this checkout, under the secrets every run gets?
- *
- * 1. **Config.** What a bare `turbo run` resolves: `TURBO_TOKEN` present,
- *    `TURBO_API` / `TURBO_TEAM` not overriding `remoteCache` in `turbo.json`,
- *    `TURBO_CACHE` not dropping `remote`. An env `TURBO_TEAM` wins over the
- *    `teamSlug` for every turbo outside turbo-ci-run (Infisical once held
- *    `TURBO_TEAM=local`: every job's setup got 403). A laptop's ignored
- *    `.turbo/config.json` `teamId` hides it, so this fails on the mismatch
- *    itself, not on a request that happens to work here.
- * 2. **Token.** `GET /v8/artifacts/status` answers `enabled` for the team.
- * 3. **Round trip.** A throwaway artifact goes up and comes back byte for
- *    byte: write access, not just read.
- * 4. **Turbo itself.** `turbo run <probe> --dry=json --cache=remote:r` from
- *    an empty local cache, with the env untouched, must not warn that the
- *    remote cache returned an error and was disabled.
- */
+// @io-wall-ok timers random network filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -36,12 +18,10 @@ export type RemoteCacheConfig = {
   readonly teamSlug?: string;
 };
 
-/** The cheap cacheable task the turbo probe asks about. */
 export const PROBE_TASK = '//#task:tokens:generate';
 
 const PROBE_BODY = 'turbo remote cache check';
 
-/** Pure: the configuration a bare `turbo run` would use, checked. */
 export function configChecks(
   env: NodeJS.ProcessEnv,
   remoteCache: RemoteCacheConfig
@@ -118,7 +98,6 @@ export type Http = (
   init: { readonly method: string; readonly body?: string }
 ) => Promise<HttpResponse>;
 
-/** Token check: the team's remote cache answers `enabled`. */
 export async function statusCheck(
   http: Http,
   api: string,
@@ -147,7 +126,6 @@ function parseStatus(body: string): string | null {
   }
 }
 
-/** Write access: a throwaway artifact goes up and comes back unchanged. */
 export async function roundTripCheck(
   http: Http,
   api: string,
@@ -174,7 +152,6 @@ export async function roundTripCheck(
   };
 }
 
-/** Pure: read `turbo run --dry=json --cache=remote:r` for the probe task. */
 export function turboProbeCheck(result: {
   readonly exitCode: number;
   readonly stdout: string;

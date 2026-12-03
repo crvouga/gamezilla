@@ -6,8 +6,6 @@ import { pathToFileURL } from 'node:url';
 
 const SRC = join(import.meta.dirname, '../src');
 
-// Vite loads `vite.config.mts` with Node, which resolves a relative import
-// only with its extension. A bare `./lock-retry` broke every product build.
 test('every module loads under Node, which needs explicit extensions', () => {
   for (const file of readdirSync(SRC).filter((name) => name.endsWith('.ts'))) {
     const run = spawnSync(

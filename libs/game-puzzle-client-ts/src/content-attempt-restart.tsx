@@ -1,11 +1,12 @@
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import { restartPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/restart-attempt-mutation';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { type Accessor, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createSignal, Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
 
 type RestartRequest = {
@@ -14,10 +15,6 @@ type RestartRequest = {
   readonly positionId: string;
 };
 
-/**
- * Restarting one attempt, for as long as its screens are open: the request
- * waiting to be confirmed, and the new attempt once it is saved.
- */
 export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
   const { t } = useLingui();
   const game = useContentGame();
@@ -40,7 +37,6 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
     setCreated(args.attemptId);
   };
   return {
-    /** Asks to restart; the attempt's shell confirms first. */
     ask: (): void => {
       setRequest({
         earlierAttemptId: attempt().id,
@@ -53,8 +49,26 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
       setRequest(null);
     },
     restart,
-    /** The restarted attempt, once saved. */
     created,
+    open: (): void => {
+      const id = created();
+      if (id !== null) game.open({ kind: 'attempt', attemptId: id });
+    },
+    playAgain: async (): Promise<void> => {
+      const args: RestartRequest = {
+        earlierAttemptId: attempt().id,
+        attemptId: createId(),
+        positionId: createId(),
+      };
+      setRequest(args);
+      try {
+        await restart();
+      } catch {
+        return;
+      }
+      setRequest(null);
+      game.open({ kind: 'attempt', attemptId: args.attemptId });
+    },
   };
 }
 
@@ -63,15 +77,15 @@ export type ContentAttemptRestartTools = ReturnType<
 >;
 
 /**
- * Restart beside undo and redo; once a new attempt is saved, the way into
- * it takes Restart's place.
+ * Restart beside undo and redo. A person who closed the confirm while the
+ * new attempt was still being saved finds the way into it in Restart's
+ * place.
  */
 export function ContentAttemptRestart(props: {
   tools: ContentAttemptRestartTools;
   disabled: boolean;
 }): JSX.Element {
   const { t } = useLingui();
-  const game = useContentGame();
   return (
     <Show
       when={props.tools.created()}
@@ -80,28 +94,47 @@ export function ContentAttemptRestart(props: {
           title={t`Restart`}
           intent="neutral"
           variant="outline"
-          size="sm"
+          size="md"
           disabled={props.disabled}
           onClick={() => props.tools.ask()}
           dataSet={{ testid: 'content-restart' }}
         />
       }
     >
-      {(id) => (
-        <Button
-          title={t`Open restarted attempt`}
-          intent="neutral"
-          variant="outline"
-          size="sm"
-          onClick={() => game.open({ kind: 'attempt', attemptId: id() })}
-          dataSet={{ testid: 'content-open-restart' }}
-        />
-      )}
+      <Button
+        title={t`Open restarted attempt`}
+        intent="neutral"
+        variant="outline"
+        size="md"
+        onClick={() => props.tools.open()}
+        dataSet={{ testid: 'content-open-restart' }}
+      />
     </Show>
   );
 }
 
-/** The confirm before a new attempt starts at the beginning. */
+export function ContentAttemptReplay(props: {
+  tools: ContentAttemptRestartTools;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      title={t`Play again`}
+      intent="neutral"
+      variant="outline"
+      onClick={() => {
+        void props.tools.playAgain();
+      }}
+      dataSet={{ testid: 'content-play-again' }}
+    />
+  );
+}
+
+/**
+ * The confirm before a new attempt starts at the beginning. Dismissing its
+ * saved outcome puts that attempt on the board: the board then shows what
+ * Restart promised, not the earlier attempt.
+ */
 export function ContentAttemptRestartConfirm(props: {
   tools: ContentAttemptRestartTools;
 }): JSX.Element {
@@ -119,6 +152,7 @@ export function ContentAttemptRestartConfirm(props: {
       submitLabel={<Trans>Restart</Trans>}
       successTitle={<Trans>New attempt saved</Trans>}
       operation={props.tools.restart}
+      onSuccess={() => props.tools.open()}
       submitDataSet={{ testid: 'content-restart-confirm' }}
       dismissDataSet={{ testid: 'content-restart-dismiss' }}
     />

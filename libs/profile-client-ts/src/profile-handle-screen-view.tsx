@@ -4,13 +4,14 @@ import {
   USERNAME_MIN_LENGTH,
 } from '@libs/profile-shared-ts/username';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Card } from '@pkgs/ui-root-client-ts/card';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import type { JSX } from 'solid-js';
-import { createMemo } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createUniqueId } from 'solid-js';
 import {
   type UsernameChange,
   UsernameChangeFeedbackView,
@@ -34,12 +35,6 @@ export type ProfileHandleScreenViewProps = {
   readonly onCancel: () => void;
 };
 
-/**
- * As-you-type moderation (the first level of the shared policy): a draft the
- * rules refuse is flagged before saving — saving it is refused all the same,
- * and says so; a saved name the rules no longer allow tells its owner which
- * stand-in name everyone sees instead.
- */
 function useUsernameHints(props: ProfileHandleScreenViewProps) {
   const { t } = useLingui();
   const moderation = useModeration();
@@ -67,9 +62,11 @@ export function ProfileHandleScreenView(
 ): JSX.Element {
   const { t } = useLingui();
   const hints = useUsernameHints(props);
+  const rulesId = createUniqueId();
   return (
     <FormScreen
       screenId="profile-handle"
+      width="prose"
       breadcrumbs={[
         { name: <Trans>Profile</Trans>, href: '/profile' },
         { name: <Trans>Edit profile</Trans>, href: '/profile/edit' },
@@ -94,27 +91,31 @@ export function ProfileHandleScreenView(
         dataSet: { testid: Handles.profileUsernameSave },
       }}
     >
-      <StackVertical gap="lg">
-        <TextInput
-          label={<Trans>Username</Trans>}
-          aria-label={t`Username`}
-          value={props.value}
-          onChangeText={(value) => props.onValueChange(value)}
-          error={hints.error()}
-          helperText={hints.helperText()}
-          placeholder={t`your_handle`}
-          autocapitalize="none"
-          autocorrect="off"
-          dataSet={{ testid: Handles.profileUsernameInput }}
-        />
-        <P variant="caption" testId="profile-username-rules">
-          <Trans>
-            {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or
-            _. Saved in lowercase.
-          </Trans>
-        </P>
+      <Card>
+        <StackVertical gap="sm">
+          <TextInput
+            label={<Trans>Username</Trans>}
+            aria-label={t`Username`}
+            aria-describedby={rulesId}
+            startAdornment={<Text tone="secondary">@</Text>}
+            value={props.value}
+            onChangeText={(value) => props.onValueChange(value)}
+            error={hints.error()}
+            helperText={hints.helperText()}
+            placeholder={t`your_handle`}
+            autocapitalize="none"
+            autocorrect="off"
+            dataSet={{ testid: Handles.profileUsernameInput }}
+          />
+          <P id={rulesId} variant="caption" testId="profile-username-rules">
+            <Trans>
+              {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or
+              _. Saved in lowercase.
+            </Trans>
+          </P>
+        </StackVertical>
         <UsernameChangeFeedbackView change={props.usernameChange} />
-      </StackVertical>
+      </Card>
     </FormScreen>
   );
 }

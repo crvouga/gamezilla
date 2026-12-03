@@ -1,6 +1,5 @@
 import type { Page, TestInfo } from '@playwright/test';
 
-/** Record clipping separately from an overlapping control inside the scroll area. */
 export async function builderGeometry(page: Page, info: TestInfo) {
   const geometry = await page.evaluate(() => {
     const rectangle = (rect: DOMRect) => ({

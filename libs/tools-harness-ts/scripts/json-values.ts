@@ -1,4 +1,3 @@
-/** A JSON value reader that retains at most the requested value, across arbitrary chunks. */
 export class JsonValues {
   private readonly chunks: Iterator<string>;
   private chunk = '';
@@ -74,7 +73,6 @@ function isSpace(character: string | undefined): boolean {
   return character !== undefined && ' \n\r\t'.includes(character);
 }
 
-/** False leaves the primitive's following delimiter for the enclosing reader. */
 function scanCharacter(state: ValueState, character: string): boolean {
   if (state.kind === 'primitive') {
     state.done = isSpace(character) || ',]}'.includes(character);

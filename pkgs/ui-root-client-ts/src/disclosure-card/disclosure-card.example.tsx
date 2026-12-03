@@ -1,10 +1,9 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { StackVertical } from '../stack/index';
 import { TextInput } from '../text-input/index';
 import { DisclosureCard } from './index';
 
-/** A draft's details, closed to one row over the editor they describe. */
 export default function DisclosureCardExample(props: {
   defaultOpen?: boolean;
 }): JSX.Element {

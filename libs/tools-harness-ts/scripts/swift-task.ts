@@ -1,15 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — SwiftPM task entry, run from a Swift package's directory.
-/**
- * `tc` and `test` of a SwiftPM package (`swift-task.ts tc|test`): find the
- * pinned Swift (`native-toolchain.ts`), refuse a host the package does not
- * build for, run SwiftPM, and hand back its exit code. Turborepo owns the
- * order; SwiftPM resolves only what `Package.resolved` already pins
- * (`--disable-automatic-resolution`) and builds under `.cache/swiftpm/`.
- *
- * `test` fails when no test ran: a test target whose tests SwiftPM never
- * found must not read as a pass.
- */
+// @io-wall-ok filesystem process platform
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,10 +13,6 @@ import { currentHost, hostsOf } from './package-hosts';
 
 type Command = 'tc' | 'test';
 
-/**
- * One build directory per compiler and host, so a toolchain bump or a
- * second host never links against another's objects.
- */
 function scratchPath(swift: string): string {
   return join(
     '.cache',
@@ -35,7 +21,6 @@ function scratchPath(swift: string): string {
   );
 }
 
-/** `<testcase` elements across xunit reports. Pure, for tests. */
 export function countTestCases(reports: readonly string[]): number {
   return reports.reduce(
     (total, report) => total + (report.match(/<testcase\b/g)?.length ?? 0),
@@ -81,7 +66,6 @@ async function main(command: Command): Promise<number> {
   const swift = resolveSwift(pins);
   const scratch = scratchPath(pins.swift);
   const xunit = join(scratch, 'xunit.xml');
-  // SwiftPM writes Swift Testing's results beside XCTest's.
   const reports = [xunit, join(scratch, 'xunit-swift-testing.xml')];
   for (const file of reports) rmSync(file, { force: true });
   const status = await spawnInherit(

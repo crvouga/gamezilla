@@ -1,21 +1,24 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import {
-  GameResultOverlay,
-  GameVersusOverlay,
-} from '@pkgs/ui-root-client-ts/game-stage-overlay';
+import GameStageOverlayExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-stage-overlay.example';
+import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { renderUi } from './render';
+
+// regression: result-example-without-args
+test('the standalone result example opens with a win', () => {
+  const view = renderUi(() => <GameStageOverlayExample />);
+  expect(view.getByRole('heading', { name: 'You won' })).toBeVisible();
+});
 
 const CSS = readFileSync(
   join(
     import.meta.dir,
-    '../../ui-root-client-ts/src/game-stage-overlay/game-stage-overlay.module.css'
+    '../../game-ui-client-ts/src/game-stage-overlay/game-stage-overlay.module.css'
   ),
   'utf8'
 );
@@ -24,10 +27,7 @@ function resultCard(onDismiss: () => void, onRematch: () => void) {
   const { clock, timers } = createHarnessClock();
   return render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <GameResultOverlay
           live
           tone="won"
@@ -96,49 +96,6 @@ describe('GameResultOverlay', () => {
   });
 });
 
-describe('GameVersusOverlay', () => {
-  function versus(onSkip: () => void, count = 3) {
-    return render(() => (
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
-        <GameVersusOverlay
-          others={[{ id: 'yellow', name: 'jordan', avatar: <span /> }]}
-          own={[{ id: 'red', name: 'avery', avatar: <span /> }]}
-          mark="VS"
-          count={count}
-          countLabel="Starts in"
-          skipLabel="Skip"
-          aria-label="avery versus jordan"
-          onSkip={onSkip}
-          dataSet={{ testid: 'versus' }}
-        />
-      </ThemeProvider>
-    ));
-  }
-
-  test('the card is a named group whose one control is a real button', () => {
-    const onSkip = mock(() => undefined);
-    const view = versus(onSkip);
-    const card = view.getByRole('group', { name: 'avery versus jordan' });
-    expect(tabStops(card)).toEqual(['Skip']);
-    view.getByRole('button', { name: 'Skip' }).click();
-    expect(onSkip).toHaveBeenCalledTimes(1);
-  });
-
-  test('the count is shown as given and is not read out every second', () => {
-    const view = versus(() => undefined, 2);
-    const count = view
-      .getByTestId('versus')
-      .querySelector('[data-versus-count]');
-    expect(count?.textContent).toBe('2');
-    expect(count?.closest('[aria-live]')?.getAttribute('aria-live')).toBe(
-      'off'
-    );
-  });
-});
-
 describe('stage overlay motion', () => {
   test('motion is entrance only, and only for people who have not asked for less', () => {
     const outside = CSS.split(
@@ -146,5 +103,31 @@ describe('stage overlay motion', () => {
     )[0];
     expect(outside).not.toContain('animation:');
     expect(CSS).not.toContain('infinite');
+  });
+
+  test('a win celebrates with sparks a listener never hears', () => {
+    const view = resultCard(
+      () => undefined,
+      () => undefined
+    );
+    const result = view.getByTestId('result');
+    const sparks = result.querySelectorAll(
+      '[aria-hidden="true"]:not([data-component="Confetti"]) > span'
+    );
+    expect(sparks.length).toBe(8);
+    const confetti = result.querySelector('[data-component="Confetti"]');
+    expect(confetti?.getAttribute('aria-hidden')).toBe('true');
+    const status = view.getByTestId('result').querySelector('[role="status"]');
+    expect(status?.textContent).toBe('VictoryYou winFour in a row.');
+  });
+
+  test('the celebration moves only by transform and opacity', () => {
+    const keyframes = CSS.split('@keyframes result-spark')[1]?.split(
+      '@media'
+    )[0];
+    const properties = [...(keyframes ?? '').matchAll(/([a-z-]+):/g)].map(
+      (match) => match[1]
+    );
+    expect(new Set(properties)).toEqual(new Set(['opacity', 'transform']));
   });
 });

@@ -9,7 +9,6 @@ export type OwnerRow = {
   readonly available: boolean | number;
 };
 
-/** Acquires the same database row lock for commands, policy and formation. */
 export async function lockOwner(
   tx: SqlTx,
   ownerId: string,
@@ -85,7 +84,6 @@ export async function changeAvailability(
     WHERE owner_id = ${args.ownerId} AND deleted_at IS NULL`);
 }
 
-/** Change a complete roster while acquiring the same owner locks in sorted order. */
 export async function changeAvailabilities(
   tx: SqlTx,
   args: {

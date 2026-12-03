@@ -1,15 +1,15 @@
 import { plural, t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameFact, GameFacts } from '@pkgs/ui-root-client-ts/game-facts';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
-import { GameWatchingFooter } from '@pkgs/ui-root-client-ts/game-watching';
+import { GameFact, GameFacts } from '@pkgs/game-ui-client-ts/game-facts';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { GameWatchingFooter } from '@pkgs/game-ui-client-ts/game-watching';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { Text } from '@pkgs/ui-root-client-ts/text';
+import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import { FramePersonName } from './game-frame-people';
 import type {
   FrameConnection,
@@ -19,11 +19,6 @@ import type {
   FrameStatus,
 } from './game-frame-view-types';
 
-/**
- * The line a caption says: the game's own line, or, while the viewer's
- * choice is being sent, that it is being sent, in the same place, so the
- * screen never shows a second status row for it.
- */
 export function captionLine(status: FrameStatus): string {
   return status.sending ? t`Sending choice…` : status.description;
 }
@@ -50,10 +45,6 @@ export function FrameClockWords(props: {
   );
 }
 
-/**
- * The agreed clock: minutes + added seconds. An untimed game names what it
- * is played to instead, when it says (`First to 11`).
- */
 function TimeControlFact(props: { readonly status: FrameStatus }): JSX.Element {
   return (
     <Show
@@ -71,7 +62,7 @@ function TimeControlFact(props: { readonly status: FrameStatus }): JSX.Element {
         />
       }
     >
-      {(target) => <GameFact label={target()} testId="custom-game-target" />}
+      {(target) => <GameFact label={target()} testId="game-session-target" />}
     </Show>
   );
 }
@@ -90,7 +81,7 @@ export function FrameFactsView(props: {
         <GameFacts>
           <GameFact
             label={<Trans>Unrated</Trans>}
-            testId="custom-game-unrated"
+            testId="game-session-unrated"
           />
           <TimeControlFact status={status()} />
         </GameFacts>
@@ -116,6 +107,11 @@ export function FrameStatusView(props: {
    * reads as a button under the arena.
    */
   readonly arena?: boolean | undefined;
+  /**
+   * On the command bar's status band: a neutral line is quiet text, never
+   * a pill that reads as one more button beside the commands.
+   */
+  readonly quiet?: boolean | undefined;
 }): JSX.Element {
   return (
     <Show
@@ -124,9 +120,9 @@ export function FrameStatusView(props: {
         <VisuallyHidden
           role="status"
           aria-live="polite"
-          testId="custom-game-status"
+          testId="game-session-status"
         >
-          <Trans>No Custom Game.</Trans>
+          <Trans>No Game Session.</Trans>
         </VisuallyHidden>
       }
     >
@@ -135,7 +131,7 @@ export function FrameStatusView(props: {
           live
           emphasis={status().emphasis}
           tone={status().tone}
-          dataSet={{ testid: 'custom-game-status' }}
+          dataSet={{ testid: 'game-session-status' }}
           title={
             <>
               <VisuallyHidden>{status().lineup} </VisuallyHidden>
@@ -149,10 +145,10 @@ export function FrameStatusView(props: {
             (status().description.trim() === '' && !status().sending)
           }
           look={
-            props.arena === true &&
             status().tone === 'neutral' &&
-            status().emphasis !== 'yours' &&
-            !status().sending
+            !status().sending &&
+            (props.quiet === true ||
+              (props.arena === true && status().emphasis !== 'yours'))
               ? 'plain'
               : 'pill'
           }
@@ -169,123 +165,258 @@ export function FrameConnectionView(props: {
   readonly beforeGame?: boolean | undefined;
 }): JSX.Element {
   return (
+    <ToastStack placement="above-actions" persistent>
+      <FrameConnectionNotice
+        connection={props.connection}
+        beforeGame={props.beforeGame}
+      />
+    </ToastStack>
+  );
+}
+
+/**
+ * The offline notice itself, for a surface that places its own alerts (the
+ * Game over dialog says it above Rematch, never under a floating card).
+ */
+export function FrameConnectionNotice(props: {
+  readonly connection: FrameConnection;
+  readonly beforeGame?: boolean | undefined;
+  /** After the game: what the next game's choices wait for. */
+  readonly afterGame?: boolean | undefined;
+}): JSX.Element {
+  return (
     <Show when={props.connection !== 'online'}>
-      <Notice
-        tone={props.connection === 'needed' ? 'warning' : undefined}
-        icon={WifiOffIcon}
-        dataSet={{ testid: 'custom-game-connection-needed' }}
-      >
-        <Text variant="inherit" role="status">
-          <Switch
-            fallback={
-              <Trans>
-                You are offline. Moves and the dimmed commands come back when
-                the connection returns.
-              </Trans>
-            }
+      <Show
+        when={props.afterGame !== true}
+        fallback={
+          <P
+            variant="caption"
+            tone="warning"
+            role="status"
+            lines={2}
+            testId="game-session-connection-needed"
           >
-            <Match
-              when={props.beforeGame === true && props.connection === 'needed'}
+            <Trans>
+              Offline. Rematch or New game is sent when you're back.
+            </Trans>
+          </P>
+        }
+      >
+        <Notice
+          tone="warning"
+          icon={WifiOffIcon}
+          dataSet={{ testid: 'game-session-connection-needed' }}
+        >
+          <Text variant="inherit" role="status">
+            <Switch
+              fallback={
+                <Trans>
+                  You're offline. Moves wait for the connection; anything else
+                  you choose now is sent when it returns.
+                </Trans>
+              }
             >
-              <Trans>
-                You are offline. A game you start now begins when the connection
-                returns.
-              </Trans>
-            </Match>
-            <Match when={props.connection === 'waiting'}>
-              <Trans>
-                Your move will be played when the connection returns.
-              </Trans>
-            </Match>
-            <Match when={props.connection === 'offline-local'}>
-              <Trans>You are offline. Your local game can continue.</Trans>
-            </Match>
-          </Switch>
-        </Text>
-      </Notice>
+              <Match when={props.afterGame === true}>
+                <Trans>
+                  You're offline. Rematch or New game is sent when the
+                  connection returns.
+                </Trans>
+              </Match>
+              <Match when={props.beforeGame === true}>
+                <Trans>
+                  You're offline. A game you start now begins when the
+                  connection returns.
+                </Trans>
+              </Match>
+              <Match when={props.connection === 'waiting'}>
+                <Trans>
+                  Your move will be played when the connection returns.
+                </Trans>
+              </Match>
+              <Match when={props.connection === 'offline-local'}>
+                <Trans>You're offline. Your local game can continue.</Trans>
+              </Match>
+            </Switch>
+          </Text>
+        </Notice>
+      </Show>
     </Show>
   );
 }
 
 /** A refused choice, in words; nothing for none. */
-export function FrameErrorView(props: { readonly text: string }): JSX.Element {
+export function FrameErrorView(props: {
+  readonly text: string;
+  /** What happened, as the alert's title; a refused choice by default. */
+  readonly title?: string | undefined;
+  /**
+   * One line over the commands it explains (in the Game over card, over
+   * "Retry rematch"): the reason only, in the error's tone.
+   */
+  readonly line?: boolean | undefined;
+}): JSX.Element {
   return (
     <Show when={props.text !== ''}>
-      <ErrorState
-        variant="compact"
-        title={t`That didn't go through`}
-        body={props.text}
-        dataSet={{ testid: 'custom-game-error' }}
-      />
+      <Show
+        when={props.line !== true}
+        fallback={
+          <P
+            variant="caption"
+            tone="destructive"
+            role="alert"
+            lines={2}
+            testId="game-session-error"
+          >
+            {props.text}
+          </P>
+        }
+      >
+        <Notice tone="error" dataSet={{ testid: 'game-session-error' }}>
+          {props.title ?? t`That didn't go through`}. {props.text}
+        </Notice>
+      </Show>
     </Show>
   );
 }
 
-/** What a participant is told during play: a draw offer, an absent opponent. */
-export function FramePlayNoticesView(props: {
+/**
+ * A draw offered, said on the command bar's status line beside the answer
+ * it waits for (Accept, Decline): a decision stays in view until it is
+ * made, never only in an alert that can be closed.
+ */
+export function FrameDrawOfferLine(props: {
+  readonly play: FramePlay;
+  readonly people?: FramePeople | undefined;
+}): JSX.Element {
+  return (
+    <GameTurnPill
+      live
+      emphasis={props.play.canAnswerDraw ? 'yours' : 'neutral'}
+      dataSet={{ testid: 'game-session-draw-offer' }}
+      title={<FrameDrawOfferWords {...props} />}
+    />
+  );
+}
+
+function FrameDrawOfferWords(props: {
   readonly play: FramePlay;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
   return (
     <>
-      <Show when={props.play.drawOffered}>
-        {/* A decision the game waits for: an info banner in body weight,
-            not a quiet note. */}
-        <Notice tone={props.play.canAnswerDraw ? 'info' : 'neutral'}>
-          <Text variant="bodyBold" role="status">
-            <Show
-              when={props.play.canAnswerDraw}
-              fallback={
-                <Trans>A draw is offered. Waiting for an answer.</Trans>
-              }
-            >
-              <Show
-                when={props.play.drawOfferer}
-                fallback={<Trans>You are offered a draw.</Trans>}
-              >
-                {(offerer) => (
-                  <>
-                    <FramePersonName
-                      person={offerer().person}
-                      plainName={offerer().plainName}
-                      people={props.people}
-                    />{' '}
-                    <Trans>offers a draw.</Trans>
-                  </>
-                )}
-              </Show>
-            </Show>
-          </Text>
-        </Notice>
-      </Show>
-      <Show when={props.play.away}>
-        {(away) => (
-          <StackVertical gap="md" testId="custom-game-away">
-            <Notice>
-              <Text variant="inherit" role="status">
-                <FramePersonName
-                  person={away().person}
-                  plainName={away().plainName}
-                  people={props.people}
-                />{' '}
-                <Show
-                  when={away().twoSided}
-                  fallback={
-                    <Trans>
-                      is away. Their turn stays reserved until they return.
-                    </Trans>
-                  }
-                >
-                  <Trans>
-                    is away. After a minute away you may claim the win.
-                  </Trans>
-                </Show>
-              </Text>
-            </Notice>
-          </StackVertical>
-        )}
+      <Show
+        when={props.play.canAnswerDraw}
+        fallback={<Trans>A draw is offered. Waiting for an answer.</Trans>}
+      >
+        <Show
+          when={props.play.drawOfferer}
+          fallback={<Trans>You were offered a draw.</Trans>}
+        >
+          {(offerer) => (
+            <>
+              <FramePersonName
+                person={offerer().person}
+                plainName={offerer().plainName}
+                people={props.people}
+              />{' '}
+              <Trans>offered you a draw.</Trans>
+            </>
+          )}
+        </Show>
       </Show>
     </>
+  );
+}
+
+/**
+ * What holds a game up, said on the command bar's status line, where it
+ * stays in view until it ends and never covers the board or a seat: the
+ * engine stopped, no connection, an opponent away. Nothing while none does.
+ */
+export function FrameStageConditionLine(props: {
+  readonly stopped: boolean;
+  readonly connection: FrameConnection;
+  readonly play: FramePlay;
+  readonly people?: FramePeople | undefined;
+}): JSX.Element {
+  return (
+    <Switch>
+      <Match when={props.stopped}>
+        <P
+          variant="caption"
+          tone="destructive"
+          align="center"
+          role="status"
+          lines={2}
+        >
+          <Trans>Game stopped. Reopen it to play on from here.</Trans>
+        </P>
+      </Match>
+      <Match
+        when={props.connection === 'waiting' || props.connection === 'needed'}
+      >
+        <P
+          variant="caption"
+          tone="warning"
+          align="center"
+          role="status"
+          lines={2}
+          testId="game-session-connection-needed"
+        >
+          <Switch
+            fallback={<Trans>You're offline. Moves need a connection.</Trans>}
+          >
+            <Match when={props.connection === 'waiting'}>
+              <Trans>
+                Your move will be played when the connection returns.
+              </Trans>
+            </Match>
+          </Switch>
+        </P>
+      </Match>
+      <Match when={props.play.away}>
+        {(away) => (
+          <P
+            variant="caption"
+            align="center"
+            role="status"
+            lines={2}
+            testId="game-session-away"
+          >
+            <FramePersonName
+              person={away().person}
+              plainName={away().plainName}
+              people={props.people}
+            />{' '}
+            <Switch
+              fallback={
+                <Trans>is away. Their turn waits until they return.</Trans>
+              }
+            >
+              <Match when={props.play.canClaimWin}>
+                <Trans>is away. You may claim the win.</Trans>
+              </Match>
+              <Match when={away().twoSided}>
+                <Trans>is away. After a minute you may claim the win.</Trans>
+              </Match>
+            </Switch>
+          </P>
+        )}
+      </Match>
+    </Switch>
+  );
+}
+
+export function frameStageHeldUp(props: {
+  readonly stopped: boolean;
+  readonly connection: FrameConnection;
+  readonly play: FramePlay;
+}): boolean {
+  return (
+    props.stopped ||
+    props.connection === 'needed' ||
+    props.connection === 'waiting' ||
+    props.play.away !== null
   );
 }
 
@@ -300,13 +431,12 @@ export function FrameWatchingView(props: {
       <GameWatchingFooter
         title={<Trans>You're watching</Trans>}
         detail={<Trans>Moves appear as they are played.</Trans>}
-        dataSet={{ testid: 'custom-game-watching' }}
+        dataSet={{ testid: 'game-session-watching' }}
       />
     </Show>
   );
 }
 
-/** How many people are watching, as the title row words it. */
 export function frameWatchersLabel(count: number): string {
   return plural(count, {
     one: '# person watching',

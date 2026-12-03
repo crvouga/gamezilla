@@ -1,12 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Secret scan for the commits this change adds (gitleaks, `.gitleaks.toml`).
- * The range comes from `turbo-ci-run` as `VERIFY_SECRETS_RANGE` — the task's
- * only commit-dependent cache key — and is resolved here when run directly.
- * Setup installs the pinned scanner. Verification resolves it without
- * installing tools or making toolchain API requests.
- */
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { isAbsolute, join } from 'node:path';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';

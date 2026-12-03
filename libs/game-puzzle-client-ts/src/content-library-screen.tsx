@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
@@ -7,7 +8,6 @@ import {
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
-import { byNewestPublication } from '@libs/game-puzzle-shared-ts/content-query-scope';
 import type {
   ContentKind,
   ContentRevision,
@@ -15,8 +15,8 @@ import type {
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { createMemo, type JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import { useContentGame, useContentPlace } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { contentPlaceOf } from './content-places';
@@ -27,12 +27,9 @@ import {
 } from './puzzle-packs-home-screen-view';
 import { useContentCreate } from './use-content-create';
 import { byContentId } from './use-content-pages';
+import { useContentPlay } from './use-content-play';
 import { useDeniedView } from './use-denied-view';
 
-/**
- * The puzzle definition a row's thumbnail draws: a puzzle's own, or a
- * pack's first puzzle that has reached this device.
- */
 function previewOf(
   content: ContentLibrary,
   kind: ContentKind,
@@ -51,7 +48,6 @@ function previewOf(
   return undefined;
 }
 
-/** How many of a pack's puzzles the person solved; absent for a puzzle. */
 function progressOf(
   content: ContentLibrary,
   play: AttemptLibrary,
@@ -64,7 +60,6 @@ function progressOf(
     : { completed: progress.completedCount, total: progress.total };
 }
 
-/** A listed edition with the board its thumbnail draws and its progress. */
 function withPreview(
   content: ContentLibrary,
   play: AttemptLibrary,
@@ -77,7 +72,6 @@ function withPreview(
   };
 }
 
-/** The pack an attempt was started in, by title, with its solved count. */
 function packOf(
   content: ContentLibrary,
   play: AttemptLibrary,
@@ -94,7 +88,6 @@ function packOf(
     : { title: pack.title, ...progress };
 }
 
-/** The saved attempts of `mode` on the loaded page, titled by their source. */
 function savedAttempts(args: {
   content: ContentLibrary;
   play: AttemptLibrary;
@@ -126,7 +119,6 @@ function savedAttempts(args: {
     });
 }
 
-/** The person's own drafts and publications on the loaded page. */
 function ownedDrafts(
   content: ContentLibrary,
   ownerId: string,
@@ -149,18 +141,15 @@ function ownedDrafts(
     });
 }
 
-/** Published (not shipped) editions on the loaded pages, newest publication first. */
 function publishedEditions(
   content: ContentLibrary,
   play: AttemptLibrary,
-  page: { readonly gameId: string; readonly limit: number }
+  page: {
+    readonly gameId: string;
+    readonly documents: ContentLibrary['documents'];
+  }
 ) {
-  const documents = content.documents
-    .filter(
-      (doc) => doc.published_revision_id !== null && !isBundledContent(doc.id)
-    )
-    .toSorted(byNewestPublication)
-    .slice(0, page.limit);
+  const documents = page.documents;
   const editions = discoverContent({ ...content, documents }, page.gameId);
   const rank = new Map(
     documents.map((doc, index) => [doc.published_revision_id, index])
@@ -170,7 +159,27 @@ function publishedEditions(
     .map((edition) => withPreview(content, play, edition));
 }
 
-/** The library's small screens wired to the synced content, attempts and their pages. */
+function platformPackPreviews(
+  content: ContentLibrary,
+  play: AttemptLibrary,
+  gameId: string
+) {
+  const publishedAt = new Map(
+    content.documents.map((doc) => [doc.id, doc.published_at ?? ''])
+  );
+  return discoverContent(content, gameId)
+    .filter(
+      (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
+    )
+    .sort(
+      (a, b) =>
+        (publishedAt.get(a.document_id) ?? '').localeCompare(
+          publishedAt.get(b.document_id) ?? ''
+        ) || a.id.localeCompare(b.id)
+    )
+    .map((edition) => withPreview(content, play, edition));
+}
+
 export function ContentLibraryScreen(): JSX.Element {
   const game = useContentGame();
   const nav = useContentPlace();
@@ -197,20 +206,19 @@ export function ContentLibraryScreen(): JSX.Element {
       limit: pages.attempts.limit(),
       mode,
     });
+
   const bundled = createMemo(() =>
-    discoverContent(data.content(), game.id)
-      .filter(
-        (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
-      )
-      .map((edition) => withPreview(data.content(), data.play(), edition))
+    platformPackPreviews(data.content(), data.play(), game.id)
   );
   const preview = game.client.Preview;
+  const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>
     game.open({ kind: 'edition', revisionId, packRevisionId: null });
+  const player = useContentPlay();
   return (
     <PuzzlePacksHomeScreenView
       status={data.isLoading() ? 'loading' : 'ready'}
-      place={contentPlaceOf('library', nav.place())}
+      place={contentPlaceOf(game.section, nav.place())}
       onOpen={nav.open}
       title={game.title}
       create={creation.state()}
@@ -224,8 +232,9 @@ export function ContentLibraryScreen(): JSX.Element {
       playtests={attempts('playtest')}
       published={publishedEditions(data.content(), data.play(), {
         gameId: game.id,
-        limit: pages.published.limit(),
+        documents: pages.published.documents(),
       })}
+      syncing={data.isFetching()}
       more={{
         owned: pages.owned.hasMore(),
         attempts: pages.attempts.hasMore(),
@@ -234,11 +243,13 @@ export function ContentLibraryScreen(): JSX.Element {
       renderPreview={
         preview === undefined
           ? undefined
-          : (definition) => (
-              <Dynamic component={preview} definition={definition} />
-            )
+          : (definition) => <Preview definition={definition} />
       }
       onOpenEdition={openEdition}
+      onPlay={(revisionId) => player.play(revisionId, null)}
+      starting={player.starting() ?? undefined}
+      playFailure={player.failure()?.message}
+      onRetryPlay={player.retry}
       onOpenDraft={(documentId) => game.open({ kind: 'builder', documentId })}
       onOpenAttempt={(attemptId) => game.open({ kind: 'attempt', attemptId })}
       onMoreOwned={pages.owned.more}

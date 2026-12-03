@@ -1,7 +1,3 @@
-/**
- * Portable logical system snapshot capture / restore for createHarness.
- */
-
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type {
   HarnessSystemSnapshot,
@@ -92,7 +88,6 @@ function shouldSkipClientRestoreTable(
   return domainTables.includes(name);
 }
 
-/** Domain + sync cache re-hydrate from server; keep auth/durable rows. */
 function clientTablesForRestore(
   dump: SqlDataDump,
   domainTables: readonly string[]
@@ -176,7 +171,6 @@ export async function restoreSystemSnapshot(
   ctx: SystemSnapshotCtx,
   snapshot: HarnessSystemSnapshot
 ): Promise<void> {
-  // Snapshots are parsed from disk; the literal type is not a runtime guarantee.
   const version: number = snapshot.version;
   if (version !== 1) {
     throw new Error(
@@ -207,7 +201,6 @@ export async function restoreSystemSnapshot(
       sqlClient: handle.sqlClient,
       now: () => ctx.harness.clock.now(),
     });
-    // Client domain/sync cache re-hydrates from server; auth + durable SQL restored.
     await loadData(
       handle.sqlClient,
       clientTablesForRestore(

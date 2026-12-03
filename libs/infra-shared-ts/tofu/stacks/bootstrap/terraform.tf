@@ -1,12 +1,3 @@
-# The bootstrap stack: what every other stack (and CI itself) stands on —
-# the state bucket and its credential, the secrets environments, the CI
-# identity and the repository settings. Global, not per environment.
-#
-# Its state lives in the bucket it creates. The very first apply cannot use a
-# bucket that does not exist yet, so `../infra-server-ts/scripts/tofu.ts bootstrap` runs that
-# one apply against a local backend and then migrates the state into the
-# bucket (`tofu init -migrate-state`). Every later run is an ordinary S3 run.
-
 terraform {
   required_version = "~> 1.12"
 
@@ -15,7 +6,7 @@ terraform {
     infisical  = { source = "infisical/infisical", version = "~> 0.19" }
     github     = { source = "integrations/github", version = "~> 6.0" }
     grafana    = { source = "grafana/grafana", version = "~> 4.46" }
-    aws        = { source = "hashicorp/aws", version = "~> 5.100" }
+    http       = { source = "hashicorp/http", version = "~> 3.5" }
   }
 
   backend "s3" {
@@ -52,9 +43,6 @@ terraform {
   }
 }
 
-# CLOUDFLARE_API_TOKEN, GRAFANA_CLOUD_ACCESS_POLICY_TOKEN and GITHUB_TOKEN (a
-# repository admin token) arrive from
-# `secrets-run`; see ../infra-server-ts/scripts/tofu.ts.
 provider "cloudflare" {}
 
 provider "grafana" {}
@@ -67,14 +55,4 @@ provider "infisical" {
   auth = {
     token = var.infisical_token
   }
-}
-
-# Same split as the foundation stack: AWS_ACCESS_KEY_ID in this process is
-# the R2 state key. The person's AWS login (or a later OIDC session) arrives
-# as TF_VAR_aws_*.
-provider "aws" {
-  region     = var.aws.region
-  access_key = var.aws_access_key_id
-  secret_key = var.aws_secret_access_key
-  token      = var.aws_session_token
 }

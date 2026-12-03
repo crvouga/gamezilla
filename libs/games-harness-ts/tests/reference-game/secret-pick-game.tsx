@@ -1,13 +1,3 @@
-/**
- * The test-only private-setup consumer, written as any game is: a guessing
- * game whose sides each hide a number (`secret-pick-rules.ts`). It offers
- * custom games, finding an opponent and history, so every shared suite and
- * specification for private setups runs for a second game beside
- * Battleship, through the same public contracts — and, its known victory
- * taking seven moves, so do the whole-game models Battleship's longer
- * victory cannot follow.
- */
-
 import type { GameClient } from '@libs/game-menu-client-ts/game-client';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type {
@@ -15,7 +5,10 @@ import type {
   ReadGameRecord,
   TurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import type { TurnGame } from '@libs/game-session-shared-ts/game-definition';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
@@ -33,7 +26,9 @@ import {
   type TurnGameCapabilities,
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { For, type JSX } from 'solid-js';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import {
   SECRET_PICK_BOTS,
   SECRET_PICK_RULES,
@@ -42,7 +37,6 @@ import {
 
 const SECRETS = ['n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'];
 
-/** The guesses on offer, and the viewer's own hidden number when they have one. */
 function Board(props: GameBoardProps): JSX.Element {
   return (
     <div
@@ -52,35 +46,34 @@ function Board(props: GameBoardProps): JSX.Element {
     >
       <For each={SECRET_PICK_RULES.legal(props.position)}>
         {(guess) => (
-          <button
+          <Pressable
             type="button"
-            data-testid={`${props.testId}-${guess}`}
+            testId={`${props.testId}-${guess}`}
             disabled={!props.interactive}
-            onClick={() => props.onAction(guess)}
+            onPress={() => props.onAction(guess)}
           >
             {guess}
-          </button>
+          </Pressable>
         )}
       </For>
     </div>
   );
 }
 
-/** Choosing the hidden number. */
 function SetupBoard(props: GameSetupBoardProps): JSX.Element {
   return (
     <div data-testid={props.testId} data-setup={props.setup}>
       <For each={SECRETS}>
         {(secret) => (
-          <button
+          <Pressable
             type="button"
-            data-testid={`${props.testId}-${secret}`}
+            testId={`${props.testId}-${secret}`}
             disabled={props.locked}
-            aria-pressed={props.setup === secret}
-            onClick={() => props.onChange(secret)}
+            pressed={props.setup === secret}
+            onPress={() => props.onChange(secret)}
           >
             {secret}
-          </button>
+          </Pressable>
         )}
       </For>
     </div>
@@ -95,7 +88,8 @@ const notice = {
 };
 
 const CAPABILITIES = {
-  'custom-games': { bots: SECRET_PICK_BOTS },
+  'vs-human': {},
+  'vs-bot': { bots: SECRET_PICK_BOTS },
   matchmaking: {
     clockChoices: true as const,
     namespace: 'secret-pick/',
@@ -129,6 +123,7 @@ export const SECRET_PICK_CLIENT: GameClient<typeof SECRET_PICK_SHARED> = {
   subtitle: () => 'Hide a number, then guess theirs.',
   presentation: {
     canFlip: false,
+    cues: () => ['move'],
     name: () => 'Secret pick',
     Board,
     SetupBoard,
@@ -165,7 +160,6 @@ type SecretPickRecord = {
   readonly guesses?: readonly string[];
 };
 
-/** The record read back without the game's code. */
 function readSecretPickRecord(record: string): ReadGameRecord {
   const read = JSON.parse(record) as SecretPickRecord;
   const [first, second] = read.metadata?.participants ?? [];
@@ -188,11 +182,6 @@ function readSecretPickRecord(record: string): ReadGameRecord {
   };
 }
 
-/**
- * Written from the game's own laws: the Owl hides nine and the Fox seven;
- * the Owl guesses one, two, three and seven, and the Fox one, two and four,
- * each told to go higher, until the Owl finds seven.
- */
 export const SECRET_PICK_FIXTURES: GameFixtures<typeof CAPABILITIES> = {
   setups: { white: 'n9', black: 'n7' },
   firstSideVictory: ['g1', 'g1', 'g2', 'g2', 'g3', 'g4', 'g7'],
@@ -213,5 +202,8 @@ export const SECRET_PICK_GAME: TurnHarnessGame = assertHarnessGame({
   shared: SECRET_PICK_SHARED,
   client: defineGameClient(SECRET_PICK_CLIENT),
   fixtures: SECRET_PICK_FIXTURES,
+  cueExamples: sameCuesEveryMove(SECRET_PICK_FIXTURES.firstSideVictory, [
+    'move',
+  ]),
   readRecord: readSecretPickRecord,
 });

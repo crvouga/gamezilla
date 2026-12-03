@@ -1,8 +1,3 @@
-/**
- * The Stripe events whose state we project: a subscription's, and a charge
- * refunded (the subscription it paid for). Vendor event names live only here;
- * `@libs/billing` never sees them.
- */
 export const STRIPE_MEMBERSHIP_CALLBACK_EVENTS: Readonly<Record<string, true>> =
   {
     'customer.subscription.created': true,

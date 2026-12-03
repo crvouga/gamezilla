@@ -14,10 +14,14 @@ import {
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import { t } from '@lingui/core/macro';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { useReviewPuzzleEntity } from './puzzle-play-queries';
 import { PuzzleReviewBoard } from './puzzle-review-board';
-import { PuzzleReviewScreenView } from './puzzle-review-screen-view';
+import {
+  PuzzleReviewScreenView,
+  type PuzzleReviewStatus,
+} from './puzzle-review-screen-view';
 import { PUZZLE_SCREEN } from './puzzle-screens';
 import { usePuzzleHistory } from './use-puzzle-history';
 import type { PuzzleReviewCursor } from './use-puzzle-review-board';
@@ -36,9 +40,13 @@ export function PuzzleReviewBody(props: {
     () => history.gameLog().find((e) => e.puzzleId === props.puzzleId) ?? null
   );
   const hasPuzzle = () => entity.fen.length > 0 && entity.movesStr.length > 0;
+  const status = (): PuzzleReviewStatus => {
+    if (entity.isLoading || history.loading()) return 'loading';
+    return hasPuzzle() ? 'ready' : 'unavailable';
+  };
   return (
     <PuzzleReviewScreenView
-      status={hasPuzzle() ? 'ready' : 'unavailable'}
+      status={status()}
       outcome={entry()?.outcome ?? null}
       puzzleRating={entity.rating}
       nested={props.nested}

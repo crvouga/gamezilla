@@ -9,7 +9,6 @@ import type { PublishNotificationInput } from '@libs/notifications-shared-ts/pub
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { defineOutboxConsumer } from '@pkgs/outbox-shared-ts/define-consumer';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
@@ -79,7 +78,6 @@ export const friendRequestSentNotifyConsumer = defineOutboxConsumer({
   id: 'friends.notify.request-sent',
   on: FriendRequestSent,
   async handler({ tx, clock, createId }, payload) {
-    // Independent outbox deliveries may close a request before its sent event.
     const pending = await new FriendRequestRepository(tx).findPendingBetween(
       payload.fromUserId,
       payload.toUserId
@@ -101,7 +99,7 @@ export const friendRequestSentNotifyConsumer = defineOutboxConsumer({
           id: 'accept',
           label: 'Accept',
           variant: 'solid',
-          soundKey: Sounds.social.friendRequestAccepted,
+          soundKey: 'friend-request-accepted',
         },
         {
           id: 'decline',
@@ -171,7 +169,6 @@ export const FRIENDS_OUTBOX_CONSUMERS = [
   friendRequestClosedNotifyConsumer,
 ] as const;
 
-/** Used by block flows that clear pending requests without a single request id. */
 export async function deactivatePendingFriendNotificationsBetween(
   tx: SqlTx,
   time: { readonly clock: Clock; readonly createId: CreateId },

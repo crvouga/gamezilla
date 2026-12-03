@@ -6,9 +6,6 @@ import { columnIdent } from './sql-map-ident';
 import { SQL_MAP_LIST_SEP } from './sql-map-list-sep';
 import type { Query, WithItem } from './sql-map-types';
 
-/**
- * Compiles optional `WITH` CTE preamble.
- */
 export function compileWith(items: readonly WithItem[] | undefined): Sql {
   if (!items || items.length === 0) {
     return empty;
@@ -29,9 +26,6 @@ function compileWithItem(item: WithItem): Sql {
   return sql<void>`${columnIdent(alias)} AS ${compileExpr(q)}`;
 }
 
-/**
- * Compiles `UNION` / `UNION ALL` compound queries.
- */
 export function compileUnion(
   kind: 'UNION' | 'UNION ALL',
   parts: readonly Query[] | undefined
@@ -53,9 +47,6 @@ export function compileUnion(
   );
 }
 
-/**
- * Compiles `FOR UPDATE [SKIP LOCKED]` trailing clause.
- */
 export function compileForUpdate(
   forUpdate: boolean | undefined,
   skipLocked: boolean | undefined

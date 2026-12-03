@@ -12,7 +12,6 @@ export type ReconcileIdpPostgresOptions = {
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
 };
 
-/** Bring IdP tables in line on Postgres. */
 export async function reconcileIdpPostgres(
   client: SqlClient,
   options?: ReconcileIdpPostgresOptions

@@ -1,0 +1,4 @@
+{
+  "summary": "Hosted puzzle-link and game-record copy checks waited on an unused in-process clipboard while their browser copied to its own device. Expose successful real clipboard writes through the actor device probe; record only after the injected system write completes, preserving denials.",
+  "regressionTest": "pkgs/device-shared-ts/tests/recording-clipboard.test.ts"
+}

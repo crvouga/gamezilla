@@ -3,11 +3,6 @@ import type { mountContentExample } from './mount-content-example';
 
 type View = Awaited<ReturnType<typeof mountContentExample>>;
 
-/**
- * Choose "Move up" for one puzzle in the pack builder: open its row's "…"
- * menu, then the menu's Move up, as a person does. Throws when the row has
- * no menu or the move is not offered (the first puzzle).
- */
 export function movePackRowUp(view: View, row: HTMLElement): void {
   const menu = row.querySelector<HTMLButtonElement>(
     '[data-testid="content-pack-menu"]'

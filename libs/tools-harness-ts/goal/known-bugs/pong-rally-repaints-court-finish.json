@@ -1,0 +1,4 @@
+{
+  "summary": "A 1440x900 live Pong rally repeatedly repainted the static court finish and document along with the changing SVG. Hosted native traces showed expensive raster tiles and commit waits while frame p95 exceeded the existing two-frame budget. SVG layer promotion did not stop the court invalidations; retain the literal desktop performance regression while investigating the cause.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/pong-live/integration.checks.ts"
+}

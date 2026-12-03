@@ -5,23 +5,28 @@ import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  type AppRouter,
+  StaticAppRouterProvider,
+} from '@pkgs/ui-root-client-ts/app-router';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
-function board(sides: readonly GameSide[], testId = 'pong') {
+function board(
+  sides: readonly GameSide[],
+  testId = 'pong',
+  router?: AppRouter
+) {
   const [paused, setPaused] = createSignal(false);
   const [position, setPosition] = createSignal(
     pongPositionCodec.encode(initialPongState(pongConfig(), () => 0))
   );
   const inputs: unknown[] = [];
-  const view = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+  const court = () => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <PongBoard
         position={position()}
         orientation="white"
@@ -45,7 +50,16 @@ function board(sides: readonly GameSide[], testId = 'pong') {
         }}
       />
     </ThemeProvider>
-  ));
+  );
+  const view = renderWithI18n(() =>
+    router === undefined ? (
+      court()
+    ) : (
+      <StaticAppRouterProvider router={router}>
+        {court()}
+      </StaticAppRouterProvider>
+    )
+  );
   return { ...view, inputs, setPaused, setPosition };
 }
 
@@ -59,6 +73,7 @@ test('Pong exposes a labelled court and only the player’s normalized paddle co
   fireEvent.input(slider, { target: { value: '750' } });
   expect(view.inputs).toEqual([['black', { kind: 'target', target: 0.75 }]]);
   view.setPaused(true);
+  flush();
   expect(slider.disabled).toBe(true);
   expect(view.getByRole('status').textContent).toBe(
     'Paused while a player returns'
@@ -74,13 +89,13 @@ test('a spectator sees the score without either input control and a malformed po
   expect(view.getByText('Left 0')).toBeDefined();
   expect(view.getByText('Right 0')).toBeDefined();
   view.setPosition('pong:broken');
+  flush();
   expect(view.getByRole('alert').textContent).toContain(
     'Return to your spaces'
   );
 });
 
 test('leaving the board releases held normalized paddle input', () => {
-  // regression: pong-history-navigation
   const view = board(['white']);
   fireEvent.keyDown(view.getByRole('application'), { key: 'w' });
   view.unmount();
@@ -91,7 +106,6 @@ test('leaving the board releases held normalized paddle input', () => {
 });
 
 // regression: pong-court-state-and-touch-cues
-// Literal round-4 shared phone state: first serve, both paddles controlled.
 test('serve and pause remain on court with explicit cues for both touch edges', () => {
   const view = board(['white', 'black']);
   const court = view.getByRole('application');
@@ -102,9 +116,11 @@ test('serve and pause remain on court with explicit cues for both touch edges', 
       'Drag'
     );
   view.setPaused(true);
+  flush();
   expect(court.contains(view.getByRole('status'))).toBe(true);
   expect(view.queryByTestId('pong-first-gesture')).toBeNull();
   view.setPaused(false);
+  flush();
   expect(view.getByTestId('pong-first-gesture')).toBeDefined();
   const state = initialPongState(pongConfig(), () => 0);
   view.setPosition(
@@ -115,16 +131,31 @@ test('serve and pause remain on court with explicit cues for both touch edges', 
       ball: { ...state.ball, vx: pongConfig().ballSpeed },
     })
   );
+  flush();
   expect(view.queryByRole('status')).toBeNull();
 });
 
 // regression: pong-unreadable-recovery-destination
 test('literal unreadable story offers the existing Spaces destination', () => {
-  const view = board([]);
+  const pushed: unknown[] = [];
+  const router: AppRouter = {
+    push: (href) => pushed.push(href),
+    replace: () => undefined,
+    back: () => undefined,
+    canGoBack: () => false,
+  };
+  const view = board([], 'pong', router);
   view.setPosition('pong:not-a-position');
-  const recovery = view.getByRole('link', { name: 'Back to spaces' });
-  expect(recovery.getAttribute('href')).toBe('/');
+  flush();
+  const recovery = view.getByRole('button', { name: 'Back to Spaces' });
   expect(view.getByRole('alert').contains(recovery)).toBe(true);
+  expect(
+    view
+      .getByRole('alert')
+      .contains(view.getByRole('button', { name: 'Try again' }))
+  ).toBe(true);
+  fireEvent.click(recovery);
+  expect(pushed).toEqual(['/']);
   expect(view.queryByRole('application')).toBeNull();
 });
 
@@ -140,6 +171,7 @@ test('the multiplayer court retains one readable status through the live rally a
       ball: { ...state.ball, vx: pongConfig().ballSpeed },
     })
   );
+  flush();
   const status = view.getByTestId('multiplayer-board-status');
   expect(status.textContent).toBe('Keep the ball in play.');
   expect(view.getByRole('application').contains(status)).toBe(false);
@@ -149,6 +181,7 @@ test('the multiplayer court retains one readable status through the live rally a
   });
   expect(view.inputs).toEqual([['white', { kind: 'target', target: 0.75 }]]);
   view.setPaused(true);
+  flush();
   expect(view.getAllByTestId('multiplayer-board-status')).toHaveLength(1);
   expect(view.getByTestId('multiplayer-board-status').textContent).toBe(
     'Paused while a player returns'

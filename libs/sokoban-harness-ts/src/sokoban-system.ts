@@ -7,14 +7,18 @@ import { createContentApp } from '@libs/game-puzzle-harness-ts/example-app';
 import type { ExampleRules } from '@libs/game-puzzle-harness-ts/example-app-rules';
 import { sokobanGameClient } from '@libs/sokoban-client-ts/sokoban-game-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
+import { sokobanWarehousePacks } from '@libs/sokoban-shared-ts/sokoban-catalog';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
+import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import { syncVirtual } from '@pkgs/sync-engine-harness-ts/scenario-boot';
-import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
+import type {
+  BundledPuzzlePack,
+  PuzzleContent,
+} from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { SOKOBAN_ACTIONS } from './sokoban-action-list';
 
-/** Sokoban's real rules under a run's changeable rules version. */
 function sokobanContentFor(rules: ExampleRules): PuzzleContent {
   return {
     ...sokobanPuzzleContent,
@@ -24,27 +28,18 @@ function sokobanContentFor(rules: ExampleRules): PuzzleContent {
   };
 }
 
-/** The same game shipping only the first `count` starter puzzles: a model's example bound. */
-function withStarters(
-  game: ContentHarnessGame,
-  count: number
-): ContentHarnessGame {
-  return {
-    ...game,
-    content: (rules) => {
-      const content = game.content(rules);
-      return {
-        ...content,
-        get rulesVersion() {
-          return content.rulesVersion;
-        },
-        bundledPacks: (content.bundledPacks ?? []).map((pack) => ({
-          ...pack,
-          puzzles: pack.puzzles.slice(0, count),
-        })),
-      };
-    },
-  };
+const FIXTURE_PUZZLES = 3;
+
+function firstPuzzles(pack: BundledPuzzlePack): BundledPuzzlePack {
+  return { ...pack, puzzles: pack.puzzles.slice(0, FIXTURE_PUZZLES) };
+}
+
+function shippedPacks(): readonly BundledPuzzlePack[] {
+  const warehouse = sokobanWarehousePacks[0];
+  return [
+    sokobanStarterPack,
+    ...(warehouse === undefined ? [] : [firstPuzzles(warehouse)]),
+  ];
 }
 
 const client = sokobanGameClient.puzzleContent;
@@ -55,6 +50,7 @@ export const SOKOBAN_GAME: ContentHarnessGame = {
   title: 'Sokoban',
   client,
   content: sokobanContentFor,
+  packs: shippedPacks,
   app: (content) =>
     createContentApp([
       { id: 'sokoban', content, sample: initialSokobanDefinition() },
@@ -79,11 +75,9 @@ function sokobanSystemOf(name: string, game: ContentHarnessGame) {
   });
 }
 
-/** Four devices over Sokoban's rules, client, the shared Puzzles sub and sync. */
 export const sokobanSystem = sokobanSystemOf('sokoban', SOKOBAN_GAME);
 
-/** The models' world: their examples use three starter puzzles. */
-export const sokobanModelSystem = sokobanSystemOf(
-  'sokoban-models',
-  withStarters(SOKOBAN_GAME, 3)
-);
+export const sokobanModelSystem = sokobanSystemOf('sokoban-models', {
+  ...SOKOBAN_GAME,
+  packs: () => [firstPuzzles(sokobanStarterPack)],
+});

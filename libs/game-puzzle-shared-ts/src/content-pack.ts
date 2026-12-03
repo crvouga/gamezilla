@@ -43,13 +43,16 @@ export async function validatePackDefinition(
         'A puzzle may appear only once in a pack. Remove its duplicate.'
       );
     seen.add(item.puzzleId);
-    if (item.revisionId === null)
+    const puzzle = await readContentDocument(tx, item.puzzleId);
+    if (item.revisionId === null && puzzle?.status !== 'withdrawn')
       return invalid(
         'PACK_PUZZLE_UNPUBLISHED',
         'Publish the pack’s puzzles first.'
       );
-    const puzzle = await readContentDocument(tx, item.puzzleId);
-    const revision = await readContentRevision(tx, item.revisionId);
+    const revision =
+      item.revisionId === null
+        ? null
+        : await readContentRevision(tx, item.revisionId);
     if (puzzle === null || puzzle.status !== 'published')
       return invalid(
         'PACK_PUZZLE_UNAVAILABLE',
@@ -74,7 +77,6 @@ export async function validatePackDefinition(
   return { valid: true };
 }
 
-/** Newly authored entries choose an available edition when the pack is published. */
 export async function resolvePackDraft(
   tx: MutationDb,
   text: string
@@ -119,7 +121,6 @@ export async function writePackReferences(
   `);
 }
 
-/** A new order is one whole draft snapshot; concurrent orders never merge by index. */
 export function reorderPack(
   pack: PackDefinition,
   puzzleId: string,

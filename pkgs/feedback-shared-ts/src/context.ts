@@ -3,7 +3,6 @@ import type { DiagnosticProvider } from './types';
 const providers = new Set<DiagnosticProvider>();
 const traces: string[] = [];
 
-/** Register only context a person can already see; never auth tokens or a database dump. */
 export function registerFeedbackContext(
   provider: DiagnosticProvider
 ): () => void {

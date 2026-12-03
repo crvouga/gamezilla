@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import type { MatchRange } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import { mergeRanges } from '@pkgs/ui-root-shared-ts/fuzzy-match';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import type { TextRole } from '../text/index';
 
 export type HighlightedTextProps = {
@@ -18,12 +17,6 @@ export type HighlightedTextProps = {
 
 export type HighlightedSegment = { text: string; bold: boolean };
 
-/**
- * The run of `text` that the typed `query` matched (its first
- * case-insensitive match), as a range to emphasise: the result shows what
- * was typed in bold, where the search landed. Empty when `query` is blank
- * or absent from `text`.
- */
 export function rangesOfMatch(text: string, query: string): MatchRange[] {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return [];
@@ -32,7 +25,6 @@ export function rangesOfMatch(text: string, query: string): MatchRange[] {
   return [[at, at + needle.length - 1]];
 }
 
-/** Split `text` into plain / bold segments. Exported for tests. */
 export function highlightSegments(
   text: string,
   ranges: readonly MatchRange[]
@@ -84,29 +76,31 @@ export function HighlightedText(props: HighlightedTextProps): JSX.Element {
       when={props.ranges.length > 0}
       fallback={
         <p
-          class="text"
-          classList={{
-            ...variantClassList(variant()),
-            'line-clamp-1': clampOne(),
-          }}
+          class={[
+            'text',
+            {
+              ...variantClassList(variant()),
+              'line-clamp-1': clampOne(),
+            },
+          ]}
         >
           {props.text}
         </p>
       }
     >
       <p
-        class="text shrink min-w-0"
-        classList={{
-          ...variantClassList(variant()),
-          'line-clamp-1': clampOne(),
-        }}
+        class={[
+          'text shrink min-w-0',
+          {
+            ...variantClassList(variant()),
+            'line-clamp-1': clampOne(),
+          },
+        ]}
       >
         <For each={segments()}>
           {(segment) => (
             <span
-              classList={variantClassList(
-                segment.bold ? boldVariant() : variant()
-              )}
+              class={variantClassList(segment.bold ? boldVariant() : variant())}
             >
               {segment.text}
             </span>

@@ -1,13 +1,3 @@
-/**
- * Pre-order walk shared by the data, client, and server folds.
- *
- * A node is ordered before the subs it contains, and each sub is walked in
- * listed order. The same object re-entered on the stack fails before the
- * name check, so a cycle is not reported as a duplicate and cannot loop.
- * Returned nodes are the originals: walking the result again visits children
- * again, so each fold walks the roots it was given.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 type SubNode<T extends { readonly name: string }> = T & {

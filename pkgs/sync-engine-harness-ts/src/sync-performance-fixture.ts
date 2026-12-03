@@ -8,13 +8,10 @@ import { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
 
-/** Fixed workload shared by correctness checks and the wall-clock benchmark. */
 export async function openPerformanceFixture() {
   const db = SqlClientImplBunSqlite.openMemory();
   await ensureFrameworkSchema(db);
-  await reconcileSqliteSchema(db, exampleAppSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, exampleAppSchema);
   let id = 0;
   const createId = () =>
     `00000000-0000-4000-8000-${(++id).toString(16).padStart(12, '0')}`;

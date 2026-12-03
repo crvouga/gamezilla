@@ -27,11 +27,14 @@
     "@libs/games-shared-ts": "workspace:*",
     "@libs/notifications-client-ts": "workspace:*",
     "@libs/observatory-client-ts": "workspace:*",
+    "@libs/observatory-shared-ts": "workspace:*",
     "@libs/profile-client-ts": "workspace:*",
     "@libs/search-client-ts": "workspace:*",
     "@libs/spaces-client-ts": "workspace:*",
     "@libs/sub-client-ts": "workspace:*",
-    "@libs/synthetic-population-client-ts": "workspace:*"
+    "@libs/synthetic-population-client-ts": "workspace:*",
+    "@pkgs/sounds-shared-ts": "workspace:*",
+    "solid-js": "catalog:"
   },
   "devDependencies": {
     "@libs/app-root-shared-ts": "workspace:*",
@@ -52,9 +55,9 @@
     "@pkgs/sync-engine-client-ts": "workspace:*",
     "@solidjs/router": "catalog:",
     "@solidjs/testing-library": "catalog:",
+    "@solidjs/web": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
-    "solid-js": "catalog:",
     "typescript": "catalog:"
   },
   "category": "client",

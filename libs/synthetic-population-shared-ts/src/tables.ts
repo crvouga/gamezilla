@@ -1,6 +1,5 @@
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 
-// Durable SQL identifiers remain stable across releases.
 export const syntheticPopulationConfig = defineTable({
   domain: 'population',
   name: 'population_config',
@@ -27,7 +26,6 @@ export const syntheticPopulationUsers = defineTable({
     last_error: 'text',
     inspection_requested_at: 'timestamp',
     inspection: 'json',
-    /** When it began waiting, on its daily schedule but not online now; null otherwise. */
     kept_away_since: 'timestamp',
   },
   uniqueIndexes: ['account_id', 'email'],
@@ -40,11 +38,6 @@ export const syntheticPopulationUsers = defineTable({
     },
   ],
 });
-/**
- * The internal inbox: sign-in mail addressed to Synthetic Users is kept here
- * and is never sent anywhere. Only a user's leased worker takes its link,
- * once; a taken or superseded row is soft-deleted with its link erased.
- */
 export const syntheticPopulationSignInMail = defineTable({
   domain: 'population',
   name: 'population_sign_in_mail',

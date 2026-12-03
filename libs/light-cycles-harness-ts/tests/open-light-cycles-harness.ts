@@ -10,7 +10,6 @@ import {
   LIGHT_CYCLES_TRIO_HARNESS_GAME,
 } from '@libs/light-cycles-harness-ts/light-cycles-harness-game';
 
-/** Every mode is its own game, registered as production registers it. */
 const LIGHT_CYCLES_SYSTEM = gameSystem('light-cycles', [
   LIGHT_CYCLES_DUEL_HARNESS_GAME,
   LIGHT_CYCLES_TRIO_HARNESS_GAME,
@@ -18,8 +17,7 @@ const LIGHT_CYCLES_SYSTEM = gameSystem('light-cycles', [
 ]);
 
 export function openHarness(
-  testId: string,
   options?: OpenHarnessOptions
 ): Promise<OpenHarness> {
-  return openGameHarness(LIGHT_CYCLES_SYSTEM, testId, options);
+  return openGameHarness(LIGHT_CYCLES_SYSTEM, options);
 }

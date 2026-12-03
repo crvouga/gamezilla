@@ -3,23 +3,19 @@ import {
   loadedLexicon,
   loadLexicon,
 } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
-import { type Accessor, createEffect, createSignal, on } from 'solid-js';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 export type LexiconState =
   | { readonly status: 'loading' }
   | { readonly status: 'ready'; readonly lexicon: Lexicon }
   | { readonly status: 'unavailable'; readonly reason: string };
 
-/**
- * The word list a game pins, decoded the first time a game needs it. While
- * it loads, or when it cannot, the board
- * says so: the preview is advisory and the authority still decides.
- */
 export function useWordTilesLexicon(key: Accessor<string>) {
   const [state, setState] = createSignal<LexiconState>({ status: 'loading' });
   const [attempt, setAttempt] = createSignal(0);
   createEffect(
-    on([key, attempt], ([wanted]) => {
+    () => [key(), attempt()] as const,
+    ([wanted]) => {
       const ready = loadedLexicon(wanted);
       if (ready !== null) {
         setState({ status: 'ready', lexicon: ready });
@@ -38,7 +34,7 @@ export function useWordTilesLexicon(key: Accessor<string>) {
             });
         }
       );
-    })
+    }
   );
   return { state, retry: () => setAttempt((n) => n + 1) };
 }

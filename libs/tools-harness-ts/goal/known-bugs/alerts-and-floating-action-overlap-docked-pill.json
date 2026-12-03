@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone with a minimized space, the live space pill docked above the tab bar overlapped the New space button and the alerts floating over the lobby. The button and the alerts now rise clear of a docked pill.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/toast-stack.test.tsx"
+}

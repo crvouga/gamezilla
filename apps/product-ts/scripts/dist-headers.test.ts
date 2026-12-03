@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { distHeadersFile } from './dist-headers';
 
 // regression: offline-reload-frozen-page-holds-local-database
-test('documents stay out of the back/forward cache; built assets keep caching', () => {
+test('documents stay out of the back/forward cache; hashed assets are immutable', () => {
   const headers = distHeadersFile([
     'index.html',
     '_headers',
@@ -26,14 +26,12 @@ test('documents stay out of the back/forward cache; built assets keep caching', 
       '',
       '/assets/*',
       '\t! Cache-Control',
+      '\tCache-Control: public, max-age=31536000, immutable',
       '',
       '/favicon.ico',
       '\t! Cache-Control',
       '',
       '/sql-workers/*',
-      '\t! Cache-Control',
-      '',
-      '/sw.js',
       '\t! Cache-Control',
       '',
     ].join('\n')

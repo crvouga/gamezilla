@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import {
@@ -8,7 +6,7 @@ import {
 } from '@pkgs/ui-root-client-ts/data-table';
 import { screen, within } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { renderUi } from './render';
 
 type Worker = { id: string; active: number };
@@ -90,6 +88,7 @@ describe('DataTable', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledTimes(1);
     setRows(WORKERS);
+    flush();
     expect(screen.getByText('Workers could not be loaded.')).toBeTruthy();
     expect(screen.getByRole('table')).toBeTruthy();
   });
@@ -151,8 +150,6 @@ describe('DataTable', () => {
         })}
       />
     ));
-    // Every `box` refuses to shrink by default; the actions row must, so its
-    // flex-wrap takes effect at a phone's width.
     const row = screen.getByRole('button', {
       name: 'Pause every worker',
     }).parentElement;

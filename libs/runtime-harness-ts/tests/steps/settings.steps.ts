@@ -1,5 +1,3 @@
-/** Settings that stick: the appearance, sounds, and which version this is. */
-
 import { expect } from 'bun:test';
 import { partition } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -7,8 +5,6 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { focusActor, openSettings } from '@libs/harness-ts/shell-actions';
 import {
   APP_VERSION_INSTALLED,
-  appearanceShown,
-  chooseTheme,
   connectionStateShown,
   openAbout,
   openConnectionInSettings,
@@ -17,6 +13,7 @@ import {
   signInFailureShown,
   soundShownInSettings,
   turnSoundsOff,
+  turnSoundsOnFromMenu,
   versionShownInAbout,
   withoutConnectionShown,
   workOfflineShownInSettings,
@@ -88,25 +85,14 @@ Then(
   }
 );
 
-Given('{actor} has chosen the dark theme', async (w, actor: Actor) => {
-  await w.s.apply(chooseTheme, actor, 'dark');
-});
-
-Then("{actor}'s app is dark", async (w, actor: Actor) => {
-  await w.s.until((harness) => appearanceShown(harness, actor), {
-    pred: (scheme) => scheme === 'dark',
-  });
-});
-
 Given('{actor} has turned sounds off', async (w, actor: Actor) => {
   await w.s.apply(turnSoundsOff, actor);
 });
 
 Then("{actor}'s sounds are off", async (w, actor: Actor) => {
-  // Settings is where a person sees whether sounds are on.
   await w.s.apply(openSettings, actor);
   await w.s.until((harness) => soundShownInSettings(harness, actor), {
-    pred: (shown) => shown !== null && shown.includes('Muted'),
+    pred: (shown) => shown === 'false',
   });
 });
 
@@ -150,5 +136,12 @@ Then(
     await w.s.until((harness) => withoutConnectionShown(harness, actor), {
       pred: (shown) => shown?.includes('on this device') === true,
     });
+  }
+);
+
+When(
+  '{actor} turns sounds on while keeping their place in the app',
+  async (w, actor: Actor) => {
+    await w.s.apply(turnSoundsOnFromMenu, actor);
   }
 );

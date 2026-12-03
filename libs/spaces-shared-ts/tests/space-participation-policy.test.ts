@@ -1,8 +1,3 @@
-/**
- * Regression guards for identity drift. The general decision table lives in
- * `space-participation-policy.property.test.ts`; these pin the concrete
- * drift shapes that once locked a host out of their own space.
- */
 import { describe, expect, test } from 'bun:test';
 
 import {

@@ -1,4 +1,4 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import {
@@ -8,22 +8,22 @@ import {
   PlusIcon,
   Trash2Icon,
 } from '@pkgs/ui-root-client-ts/icons';
+import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { For, type JSX, Show } from 'solid-js';
+import { Text } from '@pkgs/ui-root-client-ts/text';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { ContentStatusChip } from './content-chips';
 import { ContentThumbnail } from './content-thumbnail';
 
-/** A published puzzle the pack does not hold yet. */
 export type ContentPackCandidate = {
-  /** The published edition's id. */
   readonly id: string;
   readonly title: string;
   readonly caption: string;
-  /** The puzzle's definition, drawn as the row's thumbnail. */
   readonly preview?: string | undefined;
 };
 
@@ -35,6 +35,8 @@ export type ContentPackItemRowProps = {
   readonly caption: string;
   /** Published, or still a draft: a status chip under the title. */
   readonly status?: 'published' | 'draft' | undefined;
+  /** Where it comes in the pack, from 1: the row's number. */
+  readonly position: number;
 
   readonly first: boolean;
   readonly last: boolean;
@@ -47,12 +49,9 @@ export type ContentPackItemRowProps = {
   readonly onRemove: () => void;
 };
 
-/** The quiet disc at the row's end: small, its hit area still 44px. */
-const MENU_DISC_SIZE = 32;
-/** Wide enough for its three rows, not a panel. */
-const MENU_WIDTH = 220;
+const MENU_DISC_SIZE = 'sm';
+const MENU_WIDTH = 'md';
 
-/** The row's ordering menu (⇅): move it earlier or later, take it out. */
 function PackRowMenu(props: ContentPackItemRowProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -96,7 +95,8 @@ function PackRowMenu(props: ContentPackItemRowProps): JSX.Element {
 }
 
 /**
- * One puzzle in the pack: the whole row opens it (to edit, or its
+ * One puzzle in the pack: its number in the pack's order leads the row,
+ * the whole row opens it (to edit, or its
  * published edition), its title over what the author still has to do
  * with it, its status chip at the row's end, and beside the row a "…"
  * menu holding the rest: move it earlier or later, take it out.
@@ -106,12 +106,21 @@ export function ContentPackItemRow(
 ): JSX.Element {
   return (
     <MenuRow
+      leading={
+        <Text
+          variant="label"
+          tone="secondary"
+          numeral
+          testId={`content-pack-position-${props.id}`}
+        >
+          {String(props.position)}
+        </Text>
+      }
       title={props.title}
       caption={props.caption || undefined}
       trailing={
         <Show when={props.status}>
           {(status) => (
-            // Centred on the row like its menu, on two lines as on one.
             <StackHorizontal align="center">
               <ContentStatusChip status={status()} />
             </StackHorizontal>
@@ -143,7 +152,6 @@ export type ContentPackEditorViewProps = {
   readonly create?: JSX.Element;
 };
 
-/** Published puzzles to add; nothing to list once the pack holds them all. */
 function Candidates(props: ContentPackEditorViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -168,7 +176,7 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
                 caption={candidate()?.caption || undefined}
                 aria-label={t`Add ${candidate()?.title ?? ''} to the pack`}
                 hideChevron
-                trailing={<PlusIcon size={20} color="icon" />}
+                trailing={<PlusIcon size="md" />}
                 disabled={props.addDisabled}
                 onClick={() => props.onAdd(id)}
               />
@@ -207,7 +215,6 @@ export function ContentPackEditorView(
   );
 }
 
-/** The puzzles the pack holds, in order, or why they cannot be read. */
 function PackOrder(props: ContentPackEditorViewProps): JSX.Element {
   return (
     <Show
@@ -236,6 +243,7 @@ function PackOrder(props: ContentPackEditorViewProps): JSX.Element {
           when={props.count > 0}
           fallback={
             <EmptyState
+              icon={PuzzleArt}
               variant="compact"
               title={<Trans>No puzzles yet</Trans>}
               body={

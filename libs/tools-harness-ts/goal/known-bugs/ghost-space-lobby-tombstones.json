@@ -1,0 +1,4 @@
+{
+  "summary": "A soft-deleted space with no ended_at remained in the Spaces lobby but opened the missing-space screen.",
+  "regressionTest": "libs/spaces-harness-ts/tests/my-live-space-seat-sql.test.ts"
+}

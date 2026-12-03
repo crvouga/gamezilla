@@ -33,6 +33,23 @@ describe('testScriptViolations', () => {
     expect(errors).toContain('"test:spec" uses --retry');
   });
 
+  // regression: harness-preload-timeout-first-file-only
+  test('a product-harness test script passes its timeout on the command line', () => {
+    const harness = 'bun test --preload @libs/harness-ts/preload tests';
+    expect(
+      testScriptViolations({
+        scripts: { test: harness },
+        files: ['tests/a.test.ts'],
+      }).join('\n')
+    ).toContain('"test" preloads @libs/harness-ts/preload without --timeout');
+    expect(
+      testScriptViolations({
+        scripts: { test: `${harness} --timeout 240000` },
+        files: ['tests/a.test.ts'],
+      })
+    ).toEqual([]);
+  });
+
   test('a gate script that matches no file is reported', () => {
     expect(
       testScriptViolations({
@@ -59,7 +76,6 @@ describe('testScriptViolations', () => {
     ).toEqual([
       '"test" runs no test files — delete the script, or fix its path filter',
     ]);
-    // Swift tests no gate script runs never execute.
     expect(
       testScriptViolations({
         scripts: {},
@@ -149,7 +165,6 @@ describe('testScriptViolations', () => {
     ).toEqual([]);
   });
 
-  // `f`-prefixed so a name never collides with a directory filter.
   const segment = fc.stringMatching(/^f[a-z0-9-]{0,6}$/);
   const testFile = fc
     .tuple(

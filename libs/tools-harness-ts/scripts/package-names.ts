@@ -1,23 +1,3 @@
-/**
- * The package name convention, over every workspace manifest at once. Pure,
- * no I/O; `verify-package-names.ts` is the CI gate (`@libs/tools-harness-ts#ci:package-names`).
- *
- * A package is `@<tier>/<domain>-<feature>-<runtime>-<language>`
- * (docs/POLYGLOT.md#names):
- *
- * - **Scope and directory.** `<tier>` is the directory it lives in
- *   (`apps/`, `libs/`, `pkgs/`) and the rest of the name is its directory's
- *   name, lower-kebab-case. Names are unique.
- * - **Runtime.** Outside `apps/`, the runtime suffix spells the declared
- *   `category` (`-client`, `-server`, `-shared` for isomorphic, `-harness`).
- *   A `neutral` package runs nowhere, so it has none (`@pkgs/sync-contracts`).
- * - **Language.** The language suffix comes last and spells the declared
- *   `language` (`languages.ts`); a `neutral` package ends in none. There is
- *   no exemption: an absent suffix never means TypeScript.
- *
- * Reads only manifests, so the gate hashes nothing but `package.json` files
- * and these rules, and runs in milliseconds.
- */
 import {
   isDeclaredLanguage,
   LANGUAGES,
@@ -42,12 +22,9 @@ const RUNTIME_SUFFIX: Readonly<Record<string, Category>> = {
   harness: 'harness',
 };
 
-/**
- * The category a workspace package name spells, or undefined. The language
- * suffix comes after it: `@pkgs/clock-shared-swift` is isomorphic.
- */
 export function categoryOfName(name: string): Category | undefined {
   const last = withoutLanguageSuffix(name).split('/').pop() ?? '';
+  if (name.startsWith('@apps/') && last.endsWith('-api')) return 'server';
   const suffix = last.match(/(?:^|-)(client|server|shared|harness)$/)?.[1];
   return suffix === undefined ? undefined : RUNTIME_SUFFIX[suffix];
 }
@@ -57,7 +34,6 @@ function runtimeSuffix(category: Category): string {
 }
 
 export type NamedPackage = {
-  /** Repo-relative directory: `pkgs/clock-shared-swift`. */
   readonly dir: string;
   readonly name?: unknown;
   readonly category?: unknown;
@@ -71,7 +47,7 @@ function suffixOf(language: Language): string {
 }
 
 function languageViolation(name: string, language: unknown): string | null {
-  if (!isDeclaredLanguage(language)) return null; // package-boundaries reports it
+  if (!isDeclaredLanguage(language)) return null;
   const spelled = languageOfName(name);
   if (language === NEUTRAL)
     return spelled === undefined
@@ -111,7 +87,6 @@ function packageViolations(pkg: NamedPackage): readonly string[] {
   return out;
 }
 
-/** Every package name convention the workspace breaks, as printable lines. */
 export function packageNameViolations(
   packages: readonly NamedPackage[]
 ): readonly string[] {

@@ -3,12 +3,16 @@ import type {
   Membership,
   MembershipBilling,
   MembershipChange,
+  MembershipListPage,
+  MembershipListRequest,
   OpenPortalInput,
+  PaidCheckout,
   ReadCallbackInput,
   StartCheckoutInput,
   StartCheckoutResult,
 } from '@pkgs/billing-root-shared-ts/membership';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
+import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
 import { STRIPE_MEMBERSHIP_CALLBACK_EVENTS } from '@pkgs/billing-stripe-shared-ts/callback-events';
 import {
   STRIPE_PORTAL_CONFIGURATION_ID,
@@ -19,6 +23,7 @@ import {
   expireStripeCheckouts,
   liveStripeSubscription,
 } from './stripe-checkout-reuse';
+import { listStripeMemberships } from './stripe-membership-listing';
 import { startStripeCheckout } from './stripe-start-checkout';
 import type { UnknownRecord } from './stripe-subscription-fields';
 import {
@@ -31,15 +36,9 @@ import {
   toMembership,
 } from './stripe-subscription-fields';
 
-/** The adapter's id: it keys stored data, so it never changes. */
 export const STRIPE_PROVIDER = 'stripe';
 
-/**
- * Where the Stripe client points. Production omits it (real Stripe); harnesses and
- * the localhost stack can point it at a loopback origin.
- */
 export type StripeMembershipTransport = {
-  /** Omitted: Stripe's own API origin. */
   readonly origin?: string;
   readonly fetch?: (
     input: RequestInfo | URL,
@@ -47,10 +46,6 @@ export type StripeMembershipTransport = {
   ) => Promise<Response>;
 };
 
-/**
- * Stripe adapter for the membership port. The only file that knows a Stripe
- * status name, event name or price lookup key.
- */
 export class StripeMembershipBilling implements MembershipBilling {
   async cancelMembership(subscriptionId: string): Promise<void> {
     const subscription = await this.current(subscriptionId);
@@ -98,10 +93,6 @@ export class StripeMembershipBilling implements MembershipBilling {
   private readonly offer: PlusMembershipOffer;
   private readonly webhookSecret: string | null;
   private readonly now: () => number;
-  /**
-   * The id the app knows this Stripe account by. A deployment moving to a
-   * second Stripe account runs it beside the first under an id of its own.
-   */
   readonly provider: string;
 
   constructor(options: {
@@ -109,7 +100,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     readonly offer: PlusMembershipOffer;
     readonly webhookSecret: string | null;
     readonly now: () => number;
-    /** Defaults to {@link STRIPE_PROVIDER}. */
     readonly provider?: string;
   }) {
     this.stripe = options.stripe;
@@ -131,6 +121,12 @@ export class StripeMembershipBilling implements MembershipBilling {
 
   async closeCheckouts(customerId: string): Promise<MembershipChange | null> {
     await expireStripeCheckouts(this.stripe, customerId);
+    return await this.readLiveMembership(customerId);
+  }
+
+  async readLiveMembership(
+    customerId: string
+  ): Promise<MembershipChange | null> {
     const live = await liveStripeSubscription(this.stripe, customerId);
     return live === null ? null : await this.changeOf(live, false);
   }
@@ -147,11 +143,6 @@ export class StripeMembershipBilling implements MembershipBilling {
 
   private portalConfigurationId: string | null = null;
 
-  /**
-   * The portal configuration the offer reconcile manages. A session without
-   * one opens the account's dashboard default, which the reconcile cannot
-   * set; `null` (not reconciled yet) falls back to that default.
-   */
   private async portalConfiguration(): Promise<string | null> {
     if (this.portalConfigurationId !== null) return this.portalConfigurationId;
     const listed = await this.stripe.billingPortal.configurations.list({
@@ -167,11 +158,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     return this.portalConfigurationId;
   }
 
-  /**
-   * The subscription as Stripe reports it now. One Stripe does not know
-   * (`resource_missing`) is nothing to project; any other failure throws so
-   * the delivery is retried.
-   */
   private async current(id: string): Promise<UnknownRecord | null> {
     try {
       return asRecord(await this.stripe.subscriptions.retrieve(id));
@@ -186,7 +172,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     }
   }
 
-  /** Whether every payment of an invoice that was paid has gone back. */
   private async invoiceRefunded(invoiceId: string): Promise<boolean> {
     const payments = await this.stripe.invoicePayments.list({
       invoice: invoiceId,
@@ -219,11 +204,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     return true;
   }
 
-  /**
-   * The subscription a charge paid for: the invoice its PaymentIntent paid
-   * (`invoice_payments`, since `basil` the only link from a payment to its
-   * invoice), and that invoice's subscription.
-   */
   private async subscriptionPaidBy(
     charge: UnknownRecord
   ): Promise<string | null> {
@@ -242,7 +222,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     return typeof subscription === 'string' ? subscription : subscription.id;
   }
 
-  /** The subscription an event is about, or `null` when it is about none. */
   private async subscriptionIdOf(event: Stripe.Event): Promise<string | null> {
     const object = asRecord(event.data.object);
     if (object === null) return null;
@@ -259,8 +238,6 @@ export class StripeMembershipBilling implements MembershipBilling {
 
     let event: Stripe.Event;
     try {
-      // The 6th argument is the timestamp the tolerance window is measured
-      // against; passing the injected clock keeps virtual-time harnesses verifiable.
       event = await this.stripe.webhooks.constructEventAsync(
         input.rawBody,
         signature,
@@ -281,13 +258,15 @@ export class StripeMembershipBilling implements MembershipBilling {
       const customerId = charge === null ? null : readId(charge, 'customer');
       return customerId === null
         ? { kind: 'ignored' }
-        : { kind: 'payments', provider: this.provider, customerId };
+        : {
+            kind: 'payments',
+            provider: this.provider,
+            customerId,
+            paidAtMs: event.created * 1000,
+          };
     }
     const id = await this.subscriptionIdOf(event);
     if (id === null) return { kind: 'ignored' };
-    // Stripe delivers duplicates and out of order; the payload is a snapshot
-    // from whenever the event fired. Re-read so every delivery reports now;
-    // a deletion is final, whatever a lagging read still says.
     const subscription = await this.current(id);
     if (subscription === null) return { kind: 'ignored' };
     const change = await this.changeOf(
@@ -306,11 +285,39 @@ export class StripeMembershipBilling implements MembershipBilling {
       : await this.changeOf(subscription, false);
   }
 
-  /**
-   * What a subscription as Stripe reports it now means for the membership —
-   * the one reading every callback, re-check and checkout shares. `null`
-   * when it names no customer.
-   */
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
+    return listStripeMemberships(this.stripe, request);
+  }
+
+  async readPaidCheckout(sessionId: string): Promise<PaidCheckout | null> {
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await this.stripe.checkout.sessions.retrieve(sessionId, {
+        expand: ['subscription'],
+      });
+    } catch (error) {
+      if (
+        error instanceof Stripe.errors.StripeInvalidRequestError &&
+        error.statusCode === 404
+      ) {
+        return null;
+      }
+      throw error;
+    }
+    if (session.status !== 'complete' || session.mode !== 'subscription') {
+      return null;
+    }
+    const subscription = asRecord(session.subscription);
+    if (subscription === null) return null;
+    const change = await this.changeOf(subscription, false);
+    if (change === null) return null;
+    if (!isMembershipLive(change.membership.status)) return null;
+    return {
+      accountId: session.client_reference_id,
+      change,
+    };
+  }
+
   private async changeOf(
     subscription: UnknownRecord,
     deleted: boolean
@@ -329,10 +336,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     };
   }
 
-  /**
-   * Credit on the customer now. A customer Stripe does not know leaves the
-   * stored credit alone; any other failure throws so the delivery is retried.
-   */
   private async creditCentsOf(customerId: string): Promise<number | undefined> {
     try {
       return creditCentsFromCustomer(
@@ -349,11 +352,6 @@ export class StripeMembershipBilling implements MembershipBilling {
     }
   }
 
-  /**
-   * The membership a subscription grants. One that ended after its last
-   * payment was refunded in full has no paid time left — not even grace:
-   * they have their money back.
-   */
   private async membershipOf(
     subscription: UnknownRecord,
     deleted: boolean
@@ -367,7 +365,6 @@ export class StripeMembershipBilling implements MembershipBilling {
   }
 }
 
-/** Stripe client config derived from a provider origin. */
 function stripeClientConfig(
   transport: StripeMembershipTransport | undefined
 ): Pick<Stripe.StripeConfig, 'host' | 'port' | 'protocol'> {
@@ -382,7 +379,6 @@ function stripeClientConfig(
   };
 }
 
-/** A Stripe API client over `transport` (Stripe itself when omitted). */
 export function createStripeClient(
   secretKey: string,
   transport?: StripeMembershipTransport
@@ -399,7 +395,6 @@ export function createStripeMembershipBilling(args: {
   readonly offer: PlusMembershipOffer;
   readonly now: () => number;
   readonly transport?: StripeMembershipTransport;
-  /** Defaults to {@link STRIPE_PROVIDER}. */
   readonly provider?: string;
 }): StripeMembershipBilling {
   return new StripeMembershipBilling({

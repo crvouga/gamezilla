@@ -2,7 +2,6 @@ import { ATTR } from './attributes';
 import { EVENT } from './events';
 import type { NarrateSpan } from './narrate';
 
-/** Span names the person report reads; every other name stays in the trace. */
 export const SPAN = {
   CLIENT_ERROR: 'client.error',
   HTTP_REQUEST: 'http.server.request',
@@ -31,12 +30,10 @@ export function mutationId(span: NarrateSpan): string | undefined {
   return text(span, ATTR.APP_MUTATION_ID);
 }
 
-/** Absent on spans recorded before the name was added. */
 export function mutationName(span: NarrateSpan): string | undefined {
   return text(span, ATTR.APP_MUTATION_NAME);
 }
 
-/** Work against the database: noise in a timeline, counted in a summary. */
 export function isDatabase(span: NarrateSpan): boolean {
   return (
     span.attributes[ATTR.DB_SYSTEM_NAME] !== undefined ||
@@ -48,7 +45,6 @@ export function hasException(span: NarrateSpan): boolean {
   return span.events?.some((event) => event.name === 'exception') ?? false;
 }
 
-/** An error the person ran into, whatever way the code recorded it. */
 export function isProblem(span: NarrateSpan): boolean {
   return (
     span.status === 'error' ||
@@ -68,7 +64,6 @@ export function isRejection(span: NarrateSpan): boolean {
   );
 }
 
-/** Why a span failed, in the words the code recorded. */
 export function messageOf(span: NarrateSpan): string {
   if (span.statusMessage !== undefined && span.statusMessage !== '')
     return span.statusMessage;

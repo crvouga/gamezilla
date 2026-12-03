@@ -18,18 +18,12 @@ import {
   withChessPuzzleBoardContext,
 } from './chess-puzzle-story.example';
 
-/** The whole line played out, for the row that steps through it. */
 const WHOLE_LINE: PuzzleScene = {
   fen: STORY_LINE.mate,
   plies: 6,
   lastAction: 'c3d5',
 };
 
-/**
- * The feed's `result` place: how the finished puzzle went, the rating it
- * made, and what next, under the board its puzzle feed plays on (chess's)
- * with the puzzle's last move.
- */
 const meta = {
   id: 'screens-puzzles-result',
   title: 'Screens/Space/Puzzles/Result',
@@ -57,7 +51,6 @@ const meta = {
   },
 } satisfies Meta<PuzzlePlayStoryArgs>;
 export default meta;
-// The render owns screen-fixture args; the production board owns this story slice.
 type Story = StoryObj<Omit<typeof meta, 'component'>>;
 
 /** Solved: the rating it earned, the streak, and the next puzzle. */
@@ -67,6 +60,7 @@ export const Solved: Story = {};
 export const Failed: Story = {
   args: {
     ratingChange: -9,
+    coach: { message: "You found Legal's mate after a slip. Retry it clean." },
     result: {
       ...STORY_RESULT,
       completion: {
@@ -95,6 +89,7 @@ export const SolutionShown: Story = {
 /** Skipped: no rated outcome, the puzzle's own facts, and the next puzzle. */
 export const Skipped: Story = {
   args: {
+    coach: { message: "Skipped. The answer was Legal's mate." },
     statusKind: 'skipped',
     status: 'skipped',
     ratingChange: null,

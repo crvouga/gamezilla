@@ -1,20 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-/**
- * `xs` 20px inline beside a name in a bar or a line of text; `sm` 32px in a
- * compact row; `md` 40px beside a row's title; `lg` 48px leading a card.
- */
 export type MonogramTileSize = 'xs' | 'sm' | 'md' | 'lg';
 
-/**
- * The paints a tile may take: six tile colours that are the same in both
- * schemes (so a space keeps its colour when the theme changes), each
- * holding AA with white ink, and none of them the indigo of what is chosen.
- */
 export const MONOGRAM_PAINTS = [
   'monogram1',
   'monogram2',
@@ -42,10 +31,6 @@ const SIZE: Readonly<Record<MonogramTileSize, string>> = {
   lg: 'size-12 rounded-control textSubtitle',
 };
 
-/**
- * FNV-1a over UTF-16 code units, then a 32-bit finalizer so ids that differ
- * only in their last characters still spread across paints.
- */
 function hashSeed(seed: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < seed.length; index += 1) {
@@ -60,20 +45,14 @@ function hashSeed(seed: string): number {
   return hash >>> 0;
 }
 
-/** The paint `seed` picks (stable across runs and devices). */
 export function monogramPaint(seed: string): MonogramPaint {
   return (
     MONOGRAM_PAINTS[hashSeed(seed) % MONOGRAM_PAINTS.length] ?? 'monogram1'
   );
 }
 
-/** Whole user-perceived characters, so an emoji or accent stays whole. */
 const GRAPHEMES = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
-/**
- * The first letter or digit of `name`, upper-cased; the first character when
- * it has none (an emoji name keeps its emoji); `?` when it is empty.
- */
 export function monogramOf(name: string): string {
   const characters = Array.from(
     GRAPHEMES.segment(name.trim()),
@@ -97,7 +76,7 @@ export type MonogramTileProps = {
 /**
  * `MonogramTile` -- a thing's own mark where it has no picture: a rounded
  * square in one of six tile colours, picked from a stable seed so the same
- * thing always wears the same colour in both themes, carrying the first
+ * thing always wears the same colour, carrying the first
  * letter of its name in white. Decorative: its name is always written beside it.
  *
  * @example
@@ -109,10 +88,10 @@ export function MonogramTile(props: MonogramTileProps): JSX.Element {
   const paint = (): MonogramPaint => monogramPaint(props.seed);
   return (
     <span
-      class={`box inline-flex shrink-0 items-center justify-center text text-on-primary select-none ${SIZE[props.size ?? 'md']} ${PAINT_CLASS[paint()]}`}
+      class={`box inline-flex shrink-0 items-center justify-center text text-on-monogram select-none ${SIZE[props.size ?? 'md']} ${PAINT_CLASS[paint()]}`}
       aria-hidden="true"
-      {...dataAttrs({ component: 'MonogramTile', ...props.dataSet })}
       data-paint={paint()}
+      {...dataAttrs({ component: 'MonogramTile', ...props.dataSet })}
     >
       {monogramOf(props.name)}
     </span>

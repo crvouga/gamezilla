@@ -23,7 +23,6 @@ const QUALIFICATION_DEADLINE_MS = Math.max(
   ).map((target) => target.ms)
 );
 
-/** Observe the original backlog and scope set; telemetry never wakes or changes sync. */
 export function createRecoveryObservation(
   db: SqlClient,
   clientId: () => string,
@@ -74,14 +73,12 @@ export function createRecoveryObservation(
   const start = (scopes: readonly string[]) => {
     cancel();
     if (!syncPerformanceEnabled()) return;
-    // Shared-storage followers cannot observe the leader's durable verdicts.
     if (!options.uploadsLocally) {
       recordUnknownSyncMeasurement('reconnect');
       return;
     }
     const run = recoveryState(scopes);
     current = run;
-    // An unresponsive database cannot establish the reference workload.
     qualificationTimer = options.timers.setTimeout(() => {
       if (current === run && run.finish === null) cancel();
     }, QUALIFICATION_DEADLINE_MS);
@@ -132,9 +129,6 @@ function recoveryState(scopes: readonly string[]): Recovery {
 }
 
 function readBacklog(db: SqlClient, clientId: string) {
-  // Bound both telemetry memory and SQL work. The extra KiB per row is a
-  // conservative wire-envelope allowance. Six bytes per source byte bounds
-  // JSON escaping; near-boundary work stays unknown.
   return db.query(sql<{ id: string; bytes: number }>`
     SELECT id, 6 * (LENGTH(CAST(args AS BLOB)) + LENGTH(CAST(name AS BLOB))
       + LENGTH(CAST(id AS BLOB)) + LENGTH(CAST(client_id AS BLOB)))
@@ -166,4 +160,16 @@ function retainRecoveryScopes(run: Recovery | null, scopes: readonly string[]) {
     run?.scopes.delete(scope);
     run?.originalScopes.delete(scope);
   }
+}
+
+export function bindRecoveryScopes(
+  runtime: {
+    readonly onSubscriptionsChange: (listener: () => void) => () => void;
+    readonly listActive: () => readonly { readonly scope: string }[];
+  },
+  recovery: { readonly retainScopes: (scopes: readonly string[]) => void }
+): void {
+  runtime.onSubscriptionsChange(() =>
+    recovery.retainScopes(runtime.listActive().map((entry) => entry.scope))
+  );
 }

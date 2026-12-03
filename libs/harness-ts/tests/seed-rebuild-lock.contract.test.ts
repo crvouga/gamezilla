@@ -9,7 +9,6 @@ import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
 // regression: harness-seed-lock-release-race
 // regression: harness-seed-release-reclaims-live-waiter
-// regression: harness-seed-rebuild-stampede
 test('one process rebuilds a seed while another waits', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'seed-lock-'));
   try {
@@ -72,7 +71,6 @@ test('a lock held by a terminated process is released by the OS', async () => {
 // regression: harness-seed-lock-missing-cache-dir
 test('a checkout with no cache directory still rebuilds its seed', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'seed-lock-'));
-  // Literal failing input: `<package>/.cache` absent, as in a fresh checkout.
   const cache = join(dir, '.cache');
   try {
     let ran = false;

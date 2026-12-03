@@ -1,0 +1,5 @@
+name = "DbSchemaFormal"
+defaultTargets = ["dbschema"]
+
+[[lean_lib]]
+name = "dbschema"

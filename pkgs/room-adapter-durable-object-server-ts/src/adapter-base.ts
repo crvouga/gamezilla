@@ -22,6 +22,8 @@ import { newWebSocketPair } from '@pkgs/room-adapter-durable-object-shared-ts/ty
 import { decodeRoomGrants } from '@pkgs/room-root-server-ts/grants-header';
 import { handleRoomService } from '@pkgs/room-root-server-ts/handle-room-service';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
+import { exceedsClientFrameLimit } from '@pkgs/room-root-shared-ts/bounds';
+import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   RoomCommandPayload,
   RoomEvent,
@@ -43,16 +45,13 @@ import {
 
 const crash: Assert = Assert.crash();
 
-/** WebSocket close codes used when the adapter rejects/abandons a connection. */
 const WS_CLOSE = {
-  /** RFC 6455 §7.4: 1003 — endpoint received data of a type it cannot accept. */
   invalidFrame: 1003,
+  frameTooLarge: 1009,
   sessionLost: WS_CLOSE_SESSION_LOST,
-  /** Same (identity, clientId) reconnected; prior socket is obsolete. */
   sessionTakenOver: 4000,
 } as const;
 
-/** All adapter HTTP error responses share the same JSON shape: `{ error: string }`. */
 function errorResponse(status: number, error: string): Response {
   return new Response(JSON.stringify({ error }), {
     status,
@@ -75,19 +74,6 @@ type AcceptUpgradeArgs<
   topic: string;
 };
 
-/**
- * Module-scoped base class for the Cloudflare DO adapter. The Workers
- * runtime instantiates a DO via the fixed `(ctx, env)` constructor; the
- * factory in {@link ./adapter} returns a tiny subclass that forwards a
- * pre-resolved config as the third constructor argument.
- *
- * One DO instance hosts one {@link RoomServer} per configured module
- * (created lazily on first upgrade). Each accepted socket carries its
- * `moduleName` in {@link wsMeta}, so inbound frames route to exactly the
- * server that opened them. Per-socket routing is also written to the
- * Hibernation WebSocket attachment so {@link ensureRestored} can rebuild
- * `wsMeta` + senders after DO eviction.
- */
 export class RoomDurableObjectAdapterBase<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -120,11 +106,12 @@ export class RoomDurableObjectAdapterBase<
     this.ctx = ctx;
     this._env = env;
     this.config = config;
-    this.alarmHub = new DoAlarmHub(ctx.storage);
+    this.alarmHub = new DoAlarmHub(ctx.storage, [
+      ...config.modulesByName.keys(),
+    ]);
     this.telemetry = config.telemetry(env);
   }
 
-  /** Cloudflare DO alarm callback — injects due scheduled commands. */
   async alarm(): Promise<void> {
     try {
       await withSpan(
@@ -143,7 +130,6 @@ export class RoomDurableObjectAdapterBase<
     }
   }
 
-  /** Recreate RoomServers after eviction when an alarm fires with no sockets. */
   private async ensureServersForPendingAlarms(): Promise<void> {
     for (const moduleName of this.config.modulesByName.keys()) {
       if (this.servers.has(moduleName)) continue;
@@ -241,6 +227,9 @@ export class RoomDurableObjectAdapterBase<
     if (identity === null) {
       return errorResponse(401, 'missing or invalid identity header');
     }
+    if (isReservedRoomIdentity(identityRaw)) {
+      return errorResponse(403, 'identity is reserved for the room itself');
+    }
     return { identity, identityRaw };
   }
 
@@ -265,6 +254,11 @@ export class RoomDurableObjectAdapterBase<
         meta,
         utf8Encoder.encode(text).byteLength,
         async (span) => {
+          if (exceedsClientFrameLimit(text)) {
+            span.setAttribute(ATTR.APP_ROOM_OUTCOME, 'frame_too_large');
+            ws.close(WS_CLOSE.frameTooLarge, 'frame too large');
+            return;
+          }
           const parsed = parseJsonOrNull(text);
           if (parsed === null) {
             span.setAttribute(ATTR.APP_ROOM_OUTCOME, 'invalid_frame');
@@ -300,10 +294,6 @@ export class RoomDurableObjectAdapterBase<
     this.servers.get(meta.moduleName)?.unregisterConnection(meta.id);
   }
 
-  /**
-   * Rebuilds in-memory socket routing after DO hibernation eviction.
-   * Idempotent for the lifetime of this JS isolate.
-   */
   private async ensureRestored(): Promise<void> {
     if (this.restored) return;
     await this.ctx.blockConcurrencyWhile(async () => {
@@ -322,11 +312,6 @@ export class RoomDurableObjectAdapterBase<
     });
   }
 
-  /**
-   * Resolves the {@link RoomServer} responsible for an inbound socket frame.
-   * Returns `null` (and closes the socket) when routing is still missing
-   * after restore — genuine last resort; the client reconnects.
-   */
   private routeSocket(
     ws: WebSocket
   ): { server: RoomServer<S, C, E, Identity>; meta: WsMeta<Identity> } | null {
@@ -355,10 +340,6 @@ export class RoomDurableObjectAdapterBase<
     return name;
   }
 
-  /**
-   * Latch-free create/get. Caller must already hold
-   * {@link DurableObjectInstanceState.blockConcurrencyWhile}.
-   */
   private async createServerLocked(
     topic: string,
     moduleName: RoomModuleName
@@ -471,10 +452,6 @@ export class RoomDurableObjectAdapterBase<
     this.telemetry.flushWith(this.ctx.waitUntil.bind(this.ctx));
   }
 
-  /**
-   * Close and unregister any live socket for the same `(identity, clientId)`
-   * so reconnects cannot stack duplicate roster rows.
-   */
   private supersedeActorSession(
     server: RoomServer<S, C, E, Identity>,
     identityRaw: string,
@@ -487,9 +464,7 @@ export class RoomDurableObjectAdapterBase<
         if (meta === undefined || meta.id !== connId) continue;
         try {
           ws.close(WS_CLOSE.sessionTakenOver, 'session taken over');
-        } catch {
-          // peer already closing
-        }
+        } catch {}
       }
       server.unregisterConnection(connId);
     }
@@ -507,11 +482,6 @@ function parseJsonOrNull(text: string): unknown {
   }
 }
 
-/**
- * One serialization per broadcast: {@link RoomServer} fans out a single frame
- * object to every connection, so the JSON text is memoized per object and
- * N sockets cost one `JSON.stringify`.
- */
 const frameJson = new WeakMap<object, string>();
 
 function serializeFrame(payload: unknown): string {
@@ -525,14 +495,8 @@ function serializeFrame(payload: unknown): string {
   return text;
 }
 
-/**
- * Best-effort JSON broadcast to a connected socket. A throw here means the
- * peer is mid-close; the matching `webSocketClose` will unregister cleanly.
- */
 function sendJson(ws: WebSocket, payload: unknown): void {
   try {
     ws.send(serializeFrame(payload));
-  } catch {
-    // socket is closing
-  }
+  } catch {}
 }

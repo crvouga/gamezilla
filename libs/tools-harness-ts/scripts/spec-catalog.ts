@@ -1,13 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI entry (`bun run spec:catalog`).
-/**
- * Step catalogs: `<package>/STEPS_CATALOG.md` for every package that runs
- * spec domains (`specDomains`), plus the root index `docs/STEPS_CATALOG.md`. Generated from
- * `tests/steps/**` so spec writers read wording without reading `tests/`.
- * They are gitignored build output, never committed, so concurrent worktrees
- * adding steps never conflict on them: `bun install` writes them
- * (`postinstall`) and `bun run spec:catalog` rewrites them after a step change.
- */
+// @io-wall-ok filesystem
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {

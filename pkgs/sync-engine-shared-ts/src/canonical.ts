@@ -7,12 +7,10 @@ import {
 } from '@pkgs/observability-root-shared-ts/span';
 import { sqliteWireValue } from './sqlite-wire-value';
 
-/** Stable stringify: recursively sorted keys, no undefined, arrays order-significant. */
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(sortValue(value));
 }
 
-/** A value with `toJSON` (a driver's `Date`) hashes as it goes on the wire. */
 function hasToJson(value: object): value is { toJSON(): unknown } {
   return typeof (value as { toJSON?: unknown }).toJSON === 'function';
 }
@@ -20,12 +18,10 @@ function hasToJson(value: object): value is { toJSON(): unknown } {
 function sortValue(value: unknown): unknown {
   if (value === undefined) return null;
   if (value === null || typeof value !== 'object') return value;
-  // Without this a `Date` has no own keys and stringifies as `{}`.
   if (hasToJson(value)) return sortValue(value.toJSON());
   if (Array.isArray(value)) return value.map(sortValue);
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj).sort();
-  // Null prototype so a `__proto__` key is copied as data, not as [[Prototype]].
   const out = Object.create(null) as Record<string, unknown>;
   for (const key of keys) {
     const v = obj[key];
@@ -38,17 +34,41 @@ export function sha256Hex(text: string): string {
   return bytesToHex(sha256(utf8ToBytes(text)));
 }
 
-export function scopeHash(queryName: string, params: unknown): string {
-  return sha256Hex(`${queryName}\0${canonicalJson(params)}`);
+export function scopeHash(
+  queryName: string,
+  params: unknown,
+  qualifier?: string
+): string {
+  const base = `${queryName}\0${canonicalJson(params)}`;
+  return sha256Hex(qualifier === undefined ? base : `${base}\0${qualifier}`);
 }
 
-/**
- * A row as the client's SQLite holds it, columns in stable order. The server
- * hashes Postgres rows (`true`, jsonb objects, `Date`s) and the client
- * re-hashes the same rows read back from SQLite (`1`, JSON text, ISO
- * strings). A column's affinity changes the stored type too (a jsonb `true`
- * in a TEXT column reads back as `'1'`), so each value hashes as its text.
- */
+export function resultScopeQualifier(args: {
+  readonly version: number;
+  readonly period: string | null;
+  readonly actorId: string;
+}): string {
+  const base = `v${String(args.version)}\0a:${args.actorId}`;
+  return args.period === null ? base : `${base}\0p:${args.period}`;
+}
+
+export function hashResultSnapshot(snapshot: {
+  readonly value: unknown;
+  readonly sources: readonly string[];
+  readonly sourceAsOf: string | null;
+  readonly period: string | null;
+}): string {
+  return sha256Hex(
+    [
+      'hqrv1',
+      canonicalJson(snapshot.value),
+      canonicalJson([...snapshot.sources].sort()),
+      snapshot.sourceAsOf ?? '',
+      snapshot.period ?? '',
+    ].join('\0')
+  );
+}
+
 function storedRow(row: Readonly<Record<string, unknown>>): string {
   const out = Object.create(null) as Record<string, string | null>;
   for (const key of Object.keys(row).sort()) {
@@ -60,14 +80,6 @@ function storedRow(row: Readonly<Record<string, unknown>>): string {
   return JSON.stringify(out);
 }
 
-/**
- * Content hash: tables by name → rows by id → columns stable order, each
- * value as stored locally ({@link sqliteWireValue}).
- *
- * Builds one string (sorted once per row) then a single sha256 — avoids the
- * old path of allocating a full nested payload and re-sorting via
- * {@link canonicalJson}. Algorithm is opaque on the wire (CONTRACTS Fork A).
- */
 function hashTables(
   tables: Readonly<Record<string, readonly Record<string, unknown>[]>>
 ): string {
@@ -93,7 +105,6 @@ function hashTables(
   return observeSyncNow('digest', () => bytesToHex(sha256(bytes)));
 }
 
-/** Preserve the exact wire hash while measuring work independently of sampling. */
 export function hashQueryTables(
   tables: Readonly<Record<string, readonly Record<string, unknown>[]>>
 ): string {

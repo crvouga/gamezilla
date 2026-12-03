@@ -1,0 +1,42 @@
+{
+  "P10-1-COMPLEXITY": {
+    "apps/harness-ts/src/developer-checkpoints.ts": 1
+  },
+  "P10-1-NESTING": {
+    "apps/harness-ts/src/product-harness-session.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "apps/harness-ts/src/product-harness-snapshot-prune.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "apps/harness-ts/src/product-harness-session-snapshot-api.ts": 1,
+    "apps/harness-ts/src/product-harness-session.ts": 2,
+    "apps/harness-ts/src/product-harness-sticky-autosave.ts": 1,
+    "apps/harness-ts/tests/mount-harness-preview.test.tsx": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "apps/harness-ts/tests/harness-home.test.tsx": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "apps/harness-ts/src/boot-product-harness.ts": 1,
+    "apps/harness-ts/src/product-harness-session-teardown.ts": 4,
+    "apps/harness-ts/src/product-harness-session.ts": 3,
+    "apps/harness-ts/src/product-harness-sticky-autosave.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "apps/harness-ts/src/product-harness-fault-commands.ts": 2,
+    "apps/harness-ts/src/product-harness-session.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "apps/harness-ts/src/developer-checkpoints.ts": 1,
+    "apps/harness-ts/src/developer-tools-state.ts": 1,
+    "apps/harness-ts/src/emulator-gateway.ts": 1,
+    "apps/harness-ts/src/product-harness-friends-seed.ts": 2,
+    "apps/harness-ts/src/product-harness-logging-fetch.ts": 1,
+    "apps/harness-ts/src/product-harness-session-servers.ts": 1,
+    "apps/harness-ts/src/product-harness-session.ts": 1,
+    "apps/harness-ts/src/product-harness-snapshots.ts": 3,
+    "apps/harness-ts/tests/empty-fleet.test.ts": 2,
+    "apps/harness-ts/tests/friends-seed.test.ts": 1
+  }
+}

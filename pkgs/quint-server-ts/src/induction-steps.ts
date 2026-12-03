@@ -1,11 +1,6 @@
 import { newIdGenerator, parsePhase1fromText } from '@informalsystems/quint';
 import { inductionGuard } from './induction-guards';
 
-/**
- * A disjunction is preserved exactly when every alternative preserves it.
- * Keep all enclosing bindings, guards and nondeterministic domains in each
- * case. An unrecognized step stays whole; never guess at its alternatives.
- */
 export function inductionSteps(input: {
   readonly source: string;
   readonly module: string;

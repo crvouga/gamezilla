@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import type {
   MutationEnv,
   MutationRegistry,
@@ -7,13 +5,13 @@ import type {
 import { withFrameworkMutations } from '@pkgs/sync-engine-shared-ts/with-framework-mutations';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { onCleanup, type ParentProps, untrack } from 'solid-js';
-import { awaitMutationVerdict } from './await-mutation-verdict';
 import type {
   MutationClientIds,
   MutationConnectivity,
 } from './create-mutation-client';
 import { createMutationClient } from './create-mutation-client';
 import { MutationClientContext } from './mutation-client-context';
+import { awaitMutationVerdict } from './mutation-status';
 import { useSyncEngineInstance } from './sync-engine-context';
 
 export type MutationClientProviderProps = {
@@ -38,7 +36,6 @@ export function MutationClientProvider(
   props: ParentProps<MutationClientProviderProps>
 ) {
   const engine = useSyncEngineInstance();
-  // Composition-root configuration: read once, not tracked.
   const config = untrack(() => ({
     registry: props.registry,
     env: props.env,
@@ -61,9 +58,6 @@ export function MutationClientProvider(
       engine.notifyLocalMutation(mutation, args, capture);
     },
   });
-  // Keep the drain registered until queued work finishes. Component cleanup
-  // can run before `Client.close()`, and unregistering immediately reopens the
-  // closed-database race this provider is responsible for preventing.
   const unregisterMutationDrain = engine.registerMutationDrain(() =>
     client.drain()
   );
@@ -71,8 +65,8 @@ export function MutationClientProvider(
     void client.drain().then(unregisterMutationDrain, unregisterMutationDrain);
   });
   return (
-    <MutationClientContext.Provider value={client}>
+    <MutationClientContext value={client}>
       {props.children}
-    </MutationClientContext.Provider>
+    </MutationClientContext>
   );
 }

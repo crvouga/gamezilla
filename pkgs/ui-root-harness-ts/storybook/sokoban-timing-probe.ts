@@ -1,4 +1,4 @@
-// @io-wall-ok — browser performance instrumentation, never product timing.
+// @io-wall-ok clock timers
 import type { Page } from '@playwright/test';
 import { refuseTraceSnapshots } from './timing-trace';
 
@@ -7,7 +7,7 @@ export type Samples = {
   longTaskMs: number[];
   timeOrigin: number;
   inputs: { startTime: number; type: string; key: string | null }[];
-  frames: { inputAt: number; frameAt: number }[];
+  frames: { inputAt: number; countObservedAt: number; frameAt: number }[];
   longTasks: unknown[];
 };
 
@@ -16,12 +16,9 @@ type TimingScope = {
   stopSokobanTiming?: () => void;
 };
 
-// Self-contained because Playwright serializes this function into the page.
 export function startSokobanTiming() {
   const counts = document.querySelector('[data-testid="sokoban-counts"]');
   if (!counts) throw new Error('Missing move count');
-  // The preview forwards every keydown to Storybook's manager; that is
-  // harness work, not the game's, so it is off while moves are timed.
   const previousKeydown = window.onkeydown;
   window.onkeydown = null;
   const samples: Samples = {
@@ -43,19 +40,19 @@ export function startSokobanTiming() {
       key: event instanceof KeyboardEvent ? event.key : null,
     });
   };
-  // A key or a pointer press starts the clock.
   document.addEventListener('keydown', mark, { capture: true });
   document.addEventListener('pointerdown', mark, { capture: true });
   const pendingFrames = new Set<number>();
   const mutations = new MutationObserver(() => {
     if (inputAt === undefined) return;
     const start = inputAt;
+    const countObservedAt = performance.now();
     inputAt = undefined;
     const frame = requestAnimationFrame(() => {
       pendingFrames.delete(frame);
       const frameAt = performance.now();
       samples.inputToFrameMs.push(frameAt - start);
-      samples.frames.push({ inputAt: start, frameAt });
+      samples.frames.push({ inputAt: start, countObservedAt, frameAt });
     });
     pendingFrames.add(frame);
   });
@@ -66,8 +63,6 @@ export function startSokobanTiming() {
   const tasks = new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       samples.longTaskMs.push(entry.duration);
-      // PerformanceLongTaskTiming.toJSON retains startTime, name and
-      // TaskAttributionTiming entries, including iframe owner details.
       samples.longTasks.push(entry.toJSON());
     }
   });

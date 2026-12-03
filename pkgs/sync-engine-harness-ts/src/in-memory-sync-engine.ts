@@ -1,14 +1,10 @@
-// @io-wall-ok
-
 import { Database } from 'bun:sqlite';
-
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { assertSqlIdentifier } from '@pkgs/sql-root-shared-ts/assert-sql-identifier';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { MutationFeedback } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type { WatchSqlHandle } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
@@ -21,6 +17,9 @@ import type {
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
+import { describeQuery } from '@pkgs/sync-engine-snapshots-client-ts/describe-query';
+import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import { createMemoryBlobs } from './memory-blobs';
 
 function createStatusStore(): {
   readonly status: SyncStatusSubscription;
@@ -39,7 +38,6 @@ function createStatusStore(): {
     if (next.hasSynced) {
       hasEverSynced = true;
     }
-    // No server answers an in-memory engine, so nothing confirms its rows.
     status = { ...next, hasEverSynced, lastSyncedAtMs: null };
     for (const listener of listeners) {
       listener(status);
@@ -65,15 +63,9 @@ async function migrateTables(
   db: SqlClient,
   schema: LocalDomainSchema
 ): Promise<void> {
-  await reconcileSqliteSchema(db, schema.domainSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, schema.domainSchema);
 }
 
-/**
- * Event-driven watchSql for the in-memory engine: refreshes on write
- * notifications, never polls.
- */
 function createEventDrivenWatchSql(
   db: SqlClient,
   query: Sql<Record<string, unknown>>,
@@ -177,6 +169,39 @@ export async function createInMemorySyncEngine(
     db,
     watch: <T extends Record<string, unknown>>(query: Sql<T>) =>
       watchRegistry.watch(query),
+    openQuery: (def, params) => {
+      const read = describeQuery(def).read;
+      const absent: QueryState<never> = {
+        availability: 'not_downloaded',
+        sync: { kind: 'synced' },
+      };
+      if (read === null)
+        return { getSnapshot: () => absent, subscribe: () => () => undefined };
+      const rows = watchRegistry.watch(read(params));
+      return {
+        getSnapshot: () =>
+          rows.getHydrated()
+            ? {
+                availability: 'available',
+                value: rows.getSnapshot(),
+                freshness: {
+                  validatedAtMs: 0,
+                  ageMs: 0,
+                  sourceAsOfMs: null,
+                  status: 'fresh',
+                },
+                sync: { kind: 'synced' },
+                pendingWrites: 0,
+              }
+            : { availability: 'reading' },
+        subscribe: rows.subscribe,
+      } as never;
+    },
+    blobs: createMemoryBlobs(),
+    openOperation: () => ({
+      getSnapshot: () => null,
+      subscribe: () => () => undefined,
+    }),
     connect: async () => {
       await db.connect();
       setStatus({
@@ -227,7 +252,6 @@ export async function createInMemorySyncEngine(
     ),
     status,
     mutationOutcome: async () => 'confirmed',
-    // This engine applies writes immediately and has no upload queue.
     mutationFeedback: () =>
       watchRegistry.watch(
         sql<MutationFeedback>`SELECT NULL AS "mutationId" WHERE false`
@@ -238,9 +262,9 @@ export async function createInMemorySyncEngine(
         sql<WriteRefusal>`SELECT NULL AS "mutationId" WHERE false`
       ),
     pendingMutationCount: async () => 0,
+    cancelUnacceptedMutation: async () => 'not_cancellable',
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,
-    // Harness mutations are awaited by the harness scheduler; nothing to drain.
     registerMutationDrain: () => () => undefined,
     ensurePush: () => undefined,
   };

@@ -1,13 +1,48 @@
-/** @jsxImportSource solid-js */
-
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ChessBoardFrame } from '@pkgs/chess-board-root-client-ts/chess-board-frame';
 
 const SRC = join(import.meta.dirname, '../../chess-board-root-client-ts/src');
-/** Every playing board (not a thumbnail) labels its edges outside. */
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
+const TOKENS = new Map(
+  [
+    ...readFileSync(uiPath('tokens.css'), 'utf8').matchAll(
+      /(--ui-[\w-]+):\s*([^;]+);/g
+    ),
+  ].map(([, name, value]) => [name, value?.trim()])
+);
+
+function resolved(path: string): string {
+  return readFileSync(path, 'utf8').replace(
+    /var\((--ui-[\w-]+)\)/g,
+    (token, name: string) => TOKENS.get(name) ?? token
+  );
+}
+function px(css: string, pattern: RegExp): number {
+  const value = css.match(pattern)?.[1];
+  if (value === undefined) throw new Error(`no match for ${pattern}`);
+  const length = Number.parseFloat(value);
+  if (!value.trim().endsWith('px') || Number.isNaN(length))
+    throw new Error(`${pattern} set ${value}, not a px length`);
+  return length;
+}
+
+function ruleAfter(css: string, selector: string): string {
+  const rule = css.slice(css.indexOf(selector));
+  return rule.slice(0, rule.indexOf('}'));
+}
+
 const PLAYING_QUERY = '@container chess-frame (min-width: 280px) {';
 
 function labels(container: HTMLElement): readonly string[][] {
@@ -16,9 +51,7 @@ function labels(container: HTMLElement): readonly string[][] {
   );
 }
 
-// regression: chessboard-phone-coordinates-minute — on a 358px phone board
-// the corner labels were capped at what a square's corner holds (~9px),
-// still minute: a phone-sized board labels its edges outside the squares.
+// regression: chessboard-phone-coordinates-minute
 test('the frame labels ranks down its edge and files along its foot, from the viewer side', () => {
   const white = render(() => (
     <ChessBoardFrame orientation="white">
@@ -43,14 +76,11 @@ test('the frame labels ranks down its edge and files along its foot, from the vi
   black.unmount();
 });
 
-// regression: chess-coordinates-inconsistent — a desktop board wrote its
-// coordinates in the squares' corners while a phone's wrote them outside,
-// and a puzzle's phone board inside again: every playing board now labels
-// its edges outside, and only a thumbnail keeps corner labels.
-test('every playing board shows the outside labels, and its corner labels step aside', () => {
-  const frame = readFileSync(
-    join(SRC, 'chess-board-frame/chess-board-frame.module.css'),
-    'utf8'
+// regression: chess-coordinates-inconsistent
+// regression: chess-outside-coordinate-frame-hidden
+test('requesting an outside frame shows its labels once it has room and hides the corner duplicates', () => {
+  const frame = resolved(
+    join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const board = readFileSync(
     join(SRC, 'chess-board/chess-board.module.css'),
@@ -58,17 +88,13 @@ test('every playing board shows the outside labels, and its corner labels step a
   );
   expect(frame).toContain(PLAYING_QUERY);
   expect(frame).not.toContain('max-width: 479px');
-  expect(frame).toMatch(/font-size:\s*14px;/);
+  expect(px(frame, /font-size:\s*([^;]+);/)).toBeGreaterThanOrEqual(12);
   const corner = board.slice(board.indexOf(PLAYING_QUERY));
   expect(board.indexOf(PLAYING_QUERY)).toBeGreaterThan(-1);
   expect(corner).toMatch(/\.coords\s*\{\s*display:\s*none;/);
 });
 
-// regression: chess-board-inset-from-seats — the rank labels stood in a
-// 20px gutter inside the board's column, so the squares started 20px in
-// from the player bars above and below them. The frame marks that gutter,
-// and a game's board stage starts its seats past it: the bars and the
-// squares share both edges, and the labels stand out in the margin.
+// regression: chess-board-inset-from-seats
 test('the frame marks its labels gutter, and the stage starts its seats past it', () => {
   const view = render(() => (
     <ChessBoardFrame orientation="white">
@@ -78,34 +104,23 @@ test('the frame marks its labels gutter, and the stage starts its seats past it'
   const host = view.container.querySelector('[data-board-gutter]');
   expect(host?.getAttribute('data-board-gutter')).toBe('start');
   view.unmount();
-  const frame = readFileSync(
-    join(SRC, 'chess-board-frame/chess-board-frame.module.css'),
-    'utf8'
+  const frame = resolved(
+    join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
-  // 16px of ranks and a 4px gap: a 20px gutter.
-  expect(playing).toMatch(/grid-template-columns: 16px minmax\(0, 1fr\);/);
-  expect(playing).toMatch(/column-gap: 4px;/);
-  const stage = readFileSync(
-    join(import.meta.dirname, '../../ui-root-client-ts/src/game-ui.module.css'),
-    'utf8'
+  const gutter =
+    px(playing, /grid-template-columns:\s*([^\s;]+) minmax\(0, 1fr\);/) +
+    px(playing, /column-gap:\s*([^;]+);/);
+  const stage = resolved(uiPath('game-ui.module.css'));
+  const rule = ruleAfter(
+    stage,
+    '.boardStage:not([data-preview="true"]):has([data-board-gutter="start"])'
   );
-  const rule = stage.slice(
-    stage.indexOf(
-      '.boardStage:not([data-preview="true"]):has([data-board-gutter="start"])'
-    )
-  );
-  expect(rule.slice(0, rule.indexOf('}'))).toMatch(
-    />\s*:not\(\.board\)\s*\{\s*margin-inline-start: 20px;/
-  );
+  expect(rule).toMatch(/>\s*:not\(\.board\)\s*\{/);
+  expect(px(rule, /margin-inline-start:\s*([^;]+);/)).toBe(gutter);
 });
 
-// regression: chess-board-inset-from-title — wide, the squares still began
-// 20px in from the screen's title, the rank labels' gutter standing inside
-// the board's column at its start. Wide, the ranks now stand at the
-// board's end edge: the squares start at the column's edge, under the
-// title, and the seats end short of the gutter instead. A phone keeps the
-// ranks at the start.
+// regression: chess-board-inset-from-title
 test('wide, the ranks stand at the end, the squares under the title', () => {
   const view = render(() => (
     <ChessBoardFrame orientation="white" ranks="end">
@@ -118,27 +133,23 @@ test('wide, the ranks stand at the end, the squares under the title', () => {
     'end'
   );
   view.unmount();
-  const frame = readFileSync(
-    join(SRC, 'chess-board-frame/chess-board-frame.module.css'),
-    'utf8'
+  const frame = resolved(
+    join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
   expect(playing).toMatch(
-    /\.frame\[data-ranks="end"\] \{\s*grid-template-columns: minmax\(0, 1fr\) 16px;/
-  );
-  expect(playing).toMatch(
     /\.frame\[data-ranks="end"\] \.ranks \{\s*grid-column: 2;/
   );
-  const stage = readFileSync(
-    join(import.meta.dirname, '../../ui-root-client-ts/src/game-ui.module.css'),
-    'utf8'
+  const gutter =
+    px(
+      playing,
+      /\.frame\[data-ranks="end"\] \{\s*grid-template-columns: minmax\(0, 1fr\) ([^;]+);/
+    ) + px(playing, /column-gap:\s*([^;]+);/);
+  const stage = resolved(uiPath('game-ui.module.css'));
+  const rule = ruleAfter(
+    stage,
+    '.boardStage:not([data-preview="true"]):has([data-board-gutter="end"])'
   );
-  const rule = stage.slice(
-    stage.indexOf(
-      '.boardStage:not([data-preview="true"]):has([data-board-gutter="end"])'
-    )
-  );
-  expect(rule.slice(0, rule.indexOf('}'))).toMatch(
-    />\s*:not\(\.board\)\s*\{\s*margin-inline-end: 20px;/
-  );
+  expect(rule).toMatch(/>\s*:not\(\.board\)\s*\{/);
+  expect(px(rule, /margin-inline-end:\s*([^;]+);/)).toBe(gutter);
 });

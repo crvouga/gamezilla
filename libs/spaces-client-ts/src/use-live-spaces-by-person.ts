@@ -1,5 +1,5 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import type { FriendLiveSpace } from './use-friend-live-space';
 
@@ -14,14 +14,12 @@ type LiveSeatRow = {
   readonly user_id: string;
 };
 
-/**
- * Everyone this device knows to be in a live space, by their id: the space
- * they host (newest first), else one they are seated in. One read for a
- * whole list of people, where {@link useFriendLiveSpace} reads one.
- */
-export function useLiveSpacesByPerson(): Accessor<
-  ReadonlyMap<string, FriendLiveSpace>
-> {
+export type LiveSpacesByPerson = {
+  readonly byPerson: Accessor<ReadonlyMap<string, FriendLiveSpace>>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function useLiveSpacesByPerson(): LiveSpacesByPerson {
   const hosts = createQuery(
     () => sql<LiveHostRow>`
       SELECT id, host_account_id, host_member_id
@@ -41,20 +39,22 @@ export function useLiveSpacesByPerson(): Accessor<
         )
     `
   );
-  return createMemo(() => {
-    const byPerson = new Map<string, FriendLiveSpace>();
+  const byPerson = createMemo(() => {
+    const spaces = new Map<string, FriendLiveSpace>();
     for (const row of hosts.rows()) {
       for (const id of [row.host_account_id, row.host_member_id]) {
-        if (id !== null && !byPerson.has(id)) {
-          byPerson.set(id, { spaceId: row.id, hosting: true });
+        if (id !== null && !spaces.has(id)) {
+          spaces.set(id, { spaceId: row.id, hosting: true });
         }
       }
     }
     for (const row of seats.rows()) {
-      if (!byPerson.has(row.user_id)) {
-        byPerson.set(row.user_id, { spaceId: row.space_id, hosting: false });
+      if (!spaces.has(row.user_id)) {
+        spaces.set(row.user_id, { spaceId: row.space_id, hosting: false });
       }
     }
-    return byPerson;
+    return spaces;
   });
+  const isLoading = createMemo(() => hosts.isLoading() || seats.isLoading());
+  return { byPerson, isLoading };
 }

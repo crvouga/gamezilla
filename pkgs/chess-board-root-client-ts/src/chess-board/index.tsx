@@ -1,11 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { useTheme } from '@pkgs/ui-root-client-ts/theme-context';
-import { type JSX, Show } from 'solid-js';
+import { useOptionalHaptics } from '@pkgs/device-client-ts/solid';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { createBoardController } from '../chess-board-controller';
 import { ChessBoardFrame } from '../chess-board-frame/index';
+import { ChessBoardInspection } from '../chess-board-inspection/index';
 import { ChessBoardView } from '../chess-board-view/index';
 import { ChessBoardGuidance } from './guidance';
 import { ChessBoardLayout } from './layout';
@@ -19,13 +19,17 @@ import { ChessBoardLayout } from './layout';
  * one style per pointer event with no framework work.
  */
 export function ChessBoard(props: ChessBoardProps): JSX.Element {
-  const themeCtx = useTheme();
   const timers = useTimers();
   const ctrl = createBoardController({
     props,
-    colorScheme: () => themeCtx.colorScheme(),
     timers,
+    haptics: useOptionalHaptics(),
   });
+  const board = () => (
+    <ChessBoardInspection fixed={props.size !== undefined} ctrl={ctrl}>
+      <ChessBoardView props={props} ctrl={ctrl} />
+    </ChessBoardInspection>
+  );
   return (
     <ChessBoardLayout
       fitSquare={props.fitSquare}
@@ -41,13 +45,13 @@ export function ChessBoard(props: ChessBoardProps): JSX.Element {
           props.showCoordinates &&
           props.coordinatePlacement?.startsWith('outside-')
         }
-        fallback={<ChessBoardView props={props} ctrl={ctrl} />}
+        fallback={board()}
       >
         <ChessBoardFrame
           orientation={props.orientation ?? 'white'}
           ranks={props.coordinatePlacement === 'outside-end' ? 'end' : 'start'}
         >
-          <ChessBoardView props={props} ctrl={ctrl} />
+          {board()}
         </ChessBoardFrame>
       </Show>
     </ChessBoardLayout>

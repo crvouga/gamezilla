@@ -1,20 +1,12 @@
-/**
- * What a person does on the billing screen and on the provider's hosted
- * pages: the pages' own `data-testid`s, a working test card, and the gestures
- * the billing actions share.
- */
-
 import { actorUi, pollUntil } from '@libs/harness-ts/actor-ui';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
+import { partitioned, serverIds } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { billingProviders } from './billing-provider-driver';
 import { billingButtonEnabled } from './billing-reads';
 
 export const BILLING_WAIT_MS = 20_000;
 
-/**
- * The `data-testid`s of Stripe's hosted checkout and billing portal, as the
- * Stripe mock serves them.
- */
 export const STRIPE_PAGE = {
   checkout: 'stripe-mock-checkout',
   checkoutCard: 'stripe-mock-card',
@@ -43,7 +35,6 @@ export const STRIPE_PAGE = {
   portalPayInvoice: 'stripe-mock-portal-pay-invoice',
 } as const;
 
-/** A working test card, as a person types it into a card form. */
 export const TEST_CARD = {
   number: '4242424242424242',
   expiry: '12 / 34',
@@ -51,12 +42,59 @@ export const TEST_CARD = {
   zip: '94107',
 } as const;
 
-/**
- * Press one of the billing screen's own buttons once it accepts a press. Each
- * stays disabled on its "Opening…" face for a moment after it opened the
- * provider's page, and a press on a disabled button does nothing, so a person
- * back from the provider waits for it, as this does.
- */
+async function waitForBillingOrigin(
+  s: ProductHarness,
+  actorId: string,
+  origin: string
+) {
+  const browser = s.actors.get(actorId)?.browser;
+  await browser?.waitForNavigation(
+    (href) => URL.canParse(href) && new URL(href).origin === origin,
+    BILLING_WAIT_MS
+  );
+}
+
+export async function backOnBilling(s: ProductHarness, actorId: string) {
+  const host = productExtra(s).ui;
+  if (host.kind === 'bun-webview')
+    await waitForBillingOrigin(s, actorId, host.webOrigin);
+  const ui = await actorUi(s, actorId);
+  await ui
+    .get(STRIPE_PAGE.checkout)
+    .expect.hidden({ timeoutMs: BILLING_WAIT_MS });
+  await ui
+    .get(Handles.billingScreen)
+    .expect.visible({ timeoutMs: BILLING_WAIT_MS });
+}
+
+type WaitOptions = { readonly timeoutMs: number };
+
+type PersonNode = {
+  readonly isVisible: () => Promise<boolean>;
+  readonly tap: (options: WaitOptions) => Promise<unknown>;
+  readonly expect: {
+    readonly hidden: (options: WaitOptions) => Promise<unknown>;
+  };
+};
+
+export type PersonUi = { readonly get: (testId: string) => PersonNode };
+
+export async function dismissPlusWelcomeOn(ui: PersonUi): Promise<void> {
+  const welcome = ui.get(Handles.billingPlusWelcome);
+  if (!(await welcome.isVisible())) return;
+  await ui
+    .get(Handles.billingPlusWelcomeContinue)
+    .tap({ timeoutMs: BILLING_WAIT_MS });
+  await welcome.expect.hidden({ timeoutMs: BILLING_WAIT_MS });
+}
+
+export async function dismissPlusWelcome(
+  s: ProductHarness,
+  actorId: string
+): Promise<void> {
+  await dismissPlusWelcomeOn(await actorUi(s, actorId));
+}
+
 export async function pressBillingButton(
   s: ProductHarness,
   actorId: string,
@@ -70,15 +108,29 @@ export async function pressBillingButton(
       description: `the billing ${which} button to accept a press`,
     }
   );
+  await dismissPlusWelcome(s, actorId);
   const ui = await actorUi(s, actorId);
   await ui
     .get(
       which === 'subscribe' ? Handles.billingSubscribe : Handles.billingManage
     )
     .tap({ timeoutMs: BILLING_WAIT_MS });
+  const http = productExtra(s).http;
+  if (http.kind === 'stack')
+    await waitForBillingOrigin(s, actorId, http.billingOrigin);
 }
 
-/** On the provider's open checkout: type the working card and pay. */
+function holdConfirmationLookups(s: ProductHarness): void {
+  const cut = new Set(partitioned(s));
+  for (const provider of billingProviders(s).all()) {
+    if (!cut.has(`${provider.netNode}|${s.harness.loadBalancer.id}`)) continue;
+    for (const server of serverIds(s)) {
+      s.session.network.partition(server, provider.netNode);
+      s.harness.partition(server, provider.netNode);
+    }
+  }
+}
+
 export async function payOnCheckoutPage(
   s: ProductHarness,
   actorId: string
@@ -90,5 +142,6 @@ export async function payOnCheckoutPage(
   await ui.get(STRIPE_PAGE.checkoutExpiry).input(TEST_CARD.expiry);
   await ui.get(STRIPE_PAGE.checkoutCvc).input(TEST_CARD.cvc);
   await ui.get(STRIPE_PAGE.checkoutZip).input(TEST_CARD.zip);
+  holdConfirmationLookups(s);
   await ui.get(STRIPE_PAGE.checkoutPay).tap({ timeoutMs: BILLING_WAIT_MS });
 }

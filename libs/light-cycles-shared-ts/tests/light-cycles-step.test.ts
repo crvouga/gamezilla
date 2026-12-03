@@ -129,7 +129,6 @@ test('refused commands change nothing: other rounds, unknown seats, repeats, rev
   ];
   const states = playFrom(config, running, ticks(1, refused));
   expect(last(states).riders).toEqual(running.riders);
-  // A burst of five turns keeps only the first two legal ones.
   const burst = playFrom(
     config,
     running,

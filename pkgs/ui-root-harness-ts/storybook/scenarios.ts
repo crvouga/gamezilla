@@ -7,7 +7,6 @@ type StoryEntry = {
   readonly tags?: readonly string[];
 };
 
-/** A desktop-only surface is opened only where the production wide layout exists. */
 export function supportsStoryViewport(
   story: Pick<StoryEntry, 'tags'>,
   width: number
@@ -17,7 +16,6 @@ export function supportsStoryViewport(
   );
 }
 
-/** Storybook toolbar global name to every value a story is opened with. */
 export type StoryGlobalsMatrix = Readonly<Record<string, readonly string[]>>;
 
 const SPACE_GAMES = [
@@ -29,12 +27,6 @@ const SPACE_GAMES = [
 ] as const;
 const SPACE_ROLES = ['host', 'guest'] as const;
 
-/**
- * Stories whose state comes from toolbar globals rather than separate CSF
- * exports. The Storybook index carries no parameters, so the browser suite
- * reads the matrix here; `storybook-scenarios.test.ts` keeps it equal to each
- * story's declared `parameters.spaceMatrix`.
- */
 export const storyGlobalsMatrices: Readonly<
   Record<string, StoryGlobalsMatrix>
 > = {
@@ -52,7 +44,6 @@ export const storyGlobalsMatrices: Readonly<
   },
 };
 
-/** Every combination of a story's globals, in declaration order; one empty combination without a matrix. */
 export function storyGlobalsCombinations(
   matrix: StoryGlobalsMatrix | undefined
 ): Readonly<Record<string, string>>[] {
@@ -65,7 +56,6 @@ export function storyGlobalsCombinations(
   );
 }
 
-/** The shared responsive/theme matrix for canonical Storybook entries. */
 export function visualScenarios(story: StoryEntry) {
   const [component, name] = story.id.split('--');
   if (!component || !name)
@@ -82,32 +72,24 @@ export function visualScenarios(story: StoryEntry) {
     [tablet]: Number.parseInt(viewports.tablet.styles.height, 10),
     [desktop]: Number.parseInt(viewports.desktop.styles.height, 10),
   };
-  // `viewport-native-height`: each width at its own viewport's height, so a
-  // desktop scenario shows what a 1440x900 window shows, not a phone's 844px.
   const native = story.tags?.includes('viewport-native-height') === true;
   if (story.id.startsWith('layouts-appframe')) widths.push(tablet);
   return widths
     .filter((width) => supportsStoryViewport(story, width))
     .flatMap((width) =>
-      storyGlobalsCombinations(storyGlobalsMatrices[story.id]).flatMap(
-        (globals) =>
-          ['light', 'dark'].map((theme) => ({ width, theme, globals }))
+      storyGlobalsCombinations(storyGlobalsMatrices[story.id]).map(
+        (globals) => ({ width, globals })
       )
     )
-    .map(({ width, theme, globals }) => {
-      // Matrix values join the width suffix so each combination owns its
-      // test title; stories without a matrix keep their names.
+    .map(({ width, globals }) => {
       const suffix = [
         width === 390 ? '' : `-${width}`,
         ...Object.values(globals).map((value) => `-${value}`),
       ].join('');
       return {
         width,
-        theme,
         suffix,
         globals,
-        // Every width keeps the phone's height, unless the story asks for
-        // each viewport's own height.
         height: native
           ? (heights[width] ?? heights[phone] ?? 844)
           : (heights[phone] ?? 844),

@@ -1,7 +1,7 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { useLingui as useLinguiRuntime } from '@lingui/solid';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
@@ -9,7 +9,8 @@ import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ExportChoice } from './export-choice';
 import { ExportDownload } from './export-download';
 import type { PrivacyActionAccess } from './privacy-action-access';
@@ -19,11 +20,8 @@ import type { ExportDownloadState, ExportPhase } from './privacy-export-state';
 import { PrivacyScreenLayout } from './privacy-screen-layout';
 import type { AccountPrivacyRow } from './use-account-privacy';
 
-/** A confirmed deletion's receipt, once it is on record. */
 export type DeletionReceipt = {
-  /** When ordinary personal data will be erased by (ISO). */
   readonly eraseBy: string;
-  /** The payment provider has confirmed the membership is canceled. */
   readonly cancellationComplete: boolean;
 };
 
@@ -55,7 +53,6 @@ export type PrivacyScreenViewProps = {
   readonly onConfirmDelete: () => Promise<void>;
 };
 
-/** The export controls and their status, once the privacy row is read. */
 function PrivacyExport(props: PrivacyScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -85,7 +82,6 @@ function PrivacyExport(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
-/** The applicable obligation stays with the complete retention explanation. */
 function PrivacyLegalNotice(props: PrivacyScreenViewProps): JSX.Element {
   return (
     <Show when={props.row?.legal_purpose}>
@@ -96,7 +92,6 @@ function PrivacyLegalNotice(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
-/** A persisted acknowledgment describes a past deletion, not the current account's access. */
 function DeletionOutcome(props: {
   readonly receipt: DeletionReceipt;
 }): JSX.Element {
@@ -199,6 +194,7 @@ export function PrivacyScreenView(props: PrivacyScreenViewProps): JSX.Element {
         operation={() => props.onConfirmDelete()}
         submitLabel={t`Confirm permanent deletion`}
         variant="destructive"
+        successCue="delete"
         successTitle={t`Account deletion confirmed`}
         successBody={t`Ordinary personal data will be erased within 30 days.`}
         submitDataSet={{ testid: 'privacy-delete-confirm' }}

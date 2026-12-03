@@ -1,7 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createMemo, createUniqueId, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createUniqueId, Show } from 'solid-js';
 import { ActionBar } from '../action-bar/index';
 import { useActionBarChrome } from '../action-bar-chrome';
 import { usePublishScreenNavigation } from '../app-frame-chrome/index';
@@ -35,7 +34,7 @@ type BodyProps = Pick<
 function WidePageHeader(
   props: ScreenBaseProps & {
     primary: ScreenBasePrimaryActionRender | undefined;
-    shellNavigation?: boolean | undefined;
+    trailInBar: boolean;
   }
 ): JSX.Element {
   const chrome = useActionBarChrome();
@@ -43,21 +42,33 @@ function WidePageHeader(
     partitionScreenBaseActions(props.actions ?? [])
   );
   const measure = useScreenMeasure(() => props.measure);
+  const showsTrail = () =>
+    !props.trailInBar &&
+    props.titlePlacement !== 'content' &&
+    props.breadcrumbs.length > 0;
+  const ancestorsAbove = () => showsTrail() && props.breadcrumbs.length > 1;
   return (
     <header
-      class="box flex-row items-end gap-3 shrink-0 min-h-13 pt-2 pb-4"
-      classList={{ 'w-full': props.measure !== undefined }}
+      class={[
+        'box flex-row gap-3 shrink-0 min-h-13 pt-2 pb-4',
+        {
+          'w-full': props.measure !== undefined,
+          'items-end': ancestorsAbove(),
+          'items-center': !ancestorsAbove(),
+        },
+      ]}
       style={{ 'max-width': measure().maxWidth }}
       data-component="ScreenBaseHeader"
     >
       {props.leading}
-      <Show when={!props.shellNavigation && props.titlePlacement !== 'content'}>
+      <Show
+        when={showsTrail()}
+        fallback={<div class="box flex-1" aria-hidden="true" />}
+      >
         <ScreenBreadcrumbTrail breadcrumbs={props.breadcrumbs} />
       </Show>
-      <div class="box flex-1" aria-hidden="true" />
-      {/* Bottom-aligned with the title, so actions sit on its line. */}
       <div
-        class="box flex-row items-center gap-3 self-end"
+        class="box flex-row items-center gap-3"
         data-component="ScreenBaseHeaderActions"
       >
         <Show when={hasScreenBaseActions(partition())}>
@@ -118,8 +129,10 @@ function WideCanvasBody(props: BodyProps): JSX.Element {
       when={props.scroll}
       fallback={
         <div
-          class="box flex-1 min-h-0 gap-2"
-          classList={{ 'w-full': props.measure !== undefined }}
+          class={[
+            'box flex-1 min-h-0 gap-2',
+            { 'w-full': props.measure !== undefined },
+          ]}
           style={{ 'max-width': measure().maxWidth }}
         >
           {inner}
@@ -130,9 +143,12 @@ function WideCanvasBody(props: BodyProps): JSX.Element {
         grow
         fill
         paddingBottom="xl"
+        restorePosition
         dataSet={{ component: 'ScreenBodyScroll' }}
       >
-        <div class="box gap-2">{inner}</div>
+        <div class={['box gap-2', { grow: props.measure === 'full' }]}>
+          {inner}
+        </div>
       </ScrollView>
     </Show>
   );
@@ -153,11 +169,13 @@ function WideShell(
     />
   );
   const titleId = createUniqueId();
+  const titleInContent = () => props.titlePlacement === 'content';
   const shellNavigation = usePublishScreenNavigation(
     () => props.breadcrumbs,
-    titleId
+    titleInContent() ? undefined : titleId
   );
-  const titleInContent = () => props.titlePlacement === 'content';
+  const trailInBar = () => shellNavigation() && props.breadcrumbs.length > 1;
+  const labelledByBar = () => trailInBar() && !titleInContent();
   const hasLocalActions = () =>
     (props.actions?.length ?? 0) > 0 ||
     props.leading !== undefined ||
@@ -171,9 +189,8 @@ function WideShell(
     <div
       ref={root}
       class="box flex-1 min-h-0 gap-2"
-      aria-labelledby={
-        shellNavigation() && !titleInContent() ? titleId : undefined
-      }
+      role={labelledByBar() ? 'region' : undefined}
+      aria-labelledby={labelledByBar() ? titleId : undefined}
       {...dataAttrs({
         component: 'ScreenBase',
         mode: 'wide',
@@ -181,21 +198,8 @@ function WideShell(
         screen: props.screenId,
       })}
     >
-      <Show
-        when={
-          shellNavigation() &&
-          !titleInContent() &&
-          props.breadcrumbs.length <= 1
-        }
-      >
-        <h1 id={titleId} class="text sr-only">
-          {lastBreadcrumbTitle(props.breadcrumbs)}
-        </h1>
-      </Show>
-      <Show
-        when={(!shellNavigation() && !titleInContent()) || hasLocalActions()}
-      >
-        <WidePageHeader {...props} shellNavigation={shellNavigation()} />
+      <Show when={(!titleInContent() && !trailInBar()) || hasLocalActions()}>
+        <WidePageHeader {...props} trailInBar={trailInBar()} />
       </Show>
       {body()}
     </div>
@@ -209,11 +213,10 @@ function WideShell(
  * `measure` holds its header to that centered column too: a scrolling body
  * centers its `ScreenColumn` inside a scroller that still spans the frame
  * (the scrollbar stays at the edge); a fixed body is itself held to the
- * column. Lives inside `AppFrame`, which owns the global
- * header island.
+ * column. Lives inside `AppFrame`; with screen navigation on, a subscreen's
+ * trail and heading move into the `AppBar` (`usePublishScreenNavigation`).
  */
 export function ScreenBaseWide(props: ScreenBaseProps): JSX.Element {
-  // Resolve JSX labels once under the screen's providers, before chrome reads them.
   const breadcrumbs = createMemo(() =>
     props.breadcrumbs.map((crumb) => ({ ...crumb }))
   );

@@ -1,4 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { visiblePaint } from './visible-paint';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -63,13 +64,7 @@ test('storybook integration: token backgrounds and grid preserve component state
     'background-size',
     '16px 16px, 16px 16px, 4px 4px, 4px 4px'
   );
-  await page
-    .getByRole('button', { name: 'Production color scheme light' })
-    .click();
-  await page.getByText('dark', { exact: true }).click();
-  await expect(
-    canvas.locator('[data-component="ThemeProvider"]').first()
-  ).toHaveAttribute('data-theme', 'dark');
+  await expect(canvas.locator('html')).toHaveCSS('color-scheme', 'dark');
   await expect(field).toHaveValue('Keep this draft');
   await expect(canvas.locator('body')).toHaveCSS(
     'background-color',
@@ -96,7 +91,6 @@ test('storybook integration: native Measure paints hovered component dimensions'
   await expect(tool).not.toBeChecked();
   await tool.click();
   await expect(tool).toBeChecked();
-  // Storybook 10.6 paints measurements into this canvas without an ARIA role.
   const overlay = canvas.locator('canvas#storybook-addon-measure');
   await expect(overlay).toBeVisible();
   await button.hover();
@@ -211,7 +205,7 @@ test('storybook integration: native accessibility inspection leaves automated ax
 });
 
 // regression: storybook-gallery-play-ambiguous-theme-target
-test('storybook integration: gallery plays scope their targets to both theme panes', async ({
+test('storybook integration: gallery play operates one visible set of controls', async ({
   page,
 }) => {
   await page.goto(
@@ -225,7 +219,93 @@ test('storybook integration: gallery plays scope their targets to both theme pan
     name: 'Horizontal wall',
     exact: true,
   });
-  await expect(walls).toHaveCount(2);
-  await expect(walls.nth(0)).toHaveAttribute('aria-pressed', 'false');
-  await expect(walls.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  await expect(walls).toHaveCount(1);
+  await expect(walls).toHaveAttribute('aria-pressed', 'false');
 });
+
+async function openControls(page: Page, story: string) {
+  await page.goto(`/iframe.html?id=${story}--states&viewMode=story`);
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-story-ready',
+    'true'
+  );
+}
+
+// regression: switch-knob-press-shadow
+test('storybook integration: a pressed switch sinks its knob', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openControls(page, 'components-inputs-switch');
+  const control = page.getByRole('switch', { name: 'Notifications' });
+  const thumb = control.locator('.switchThumb');
+  const resting = await visiblePaint(thumb);
+  await control.hover();
+  await page.mouse.down();
+  try {
+    await expect.poll(() => visiblePaint(thumb)).not.toBe(resting);
+  } finally {
+    await page.mouse.up();
+  }
+});
+
+for (const width of [390, 1280]) {
+  test(`storybook integration: molded control materials at ${width}px`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await openControls(page, 'components-inputs-switch');
+    const control = page.getByRole('switch', { name: 'Notifications' });
+    const thumb = control.locator('.switchThumb');
+    const resting = await visiblePaint(thumb);
+    const initial = await thumb.boundingBox();
+    await control.hover();
+    await page.mouse.down();
+    try {
+      await expect.poll(() => visiblePaint(thumb)).not.toBe(resting);
+      expect(await thumb.boundingBox()).toEqual(initial);
+    } finally {
+      await page.mouse.up();
+    }
+    await expect(control).toBeChecked();
+    await page.screenshot({
+      path: info.outputPath(`switches-${width}.png`),
+      animations: 'disabled',
+    });
+
+    await openControls(page, 'components-disclosure-tabs');
+    const list = page.getByRole('tablist', { name: 'Range', exact: true });
+    const day = list.getByRole('tab', { name: 'Day' });
+    const month = list.getByRole('tab', { name: 'Month' });
+    const selected = await visiblePaint(day);
+    const unselected = await visiblePaint(month);
+    expect(selected).not.toBe(unselected);
+    await month.click();
+    await expect(month).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => visiblePaint(month)).toBe(selected);
+    await expect.poll(() => visiblePaint(day)).toBe(unselected);
+    await page.screenshot({
+      path: info.outputPath(`tabs-${width}.png`),
+      animations: 'disabled',
+    });
+
+    await openControls(page, 'components-inputs-checkbox');
+    const check = page.getByRole('checkbox', { name: 'Accept terms' });
+    const mark = check.locator('[data-filled]');
+    const empty = await visiblePaint(mark);
+    await check.click();
+    await expect(check).toBeChecked();
+    await expect.poll(() => visiblePaint(mark)).not.toBe(empty);
+
+    await openControls(page, 'components-feedback-spinner');
+    const dial = page.getByRole('status').first();
+    const busy = page.getByRole('button', { name: 'Save' }).first();
+    await expect(dial).toBeVisible();
+    await expect(busy).toHaveAttribute('aria-busy', 'true');
+    await expect(busy.locator('[data-activity-indicator]')).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath(`activity-${width}.png`),
+      animations: 'disabled',
+    });
+  });
+}

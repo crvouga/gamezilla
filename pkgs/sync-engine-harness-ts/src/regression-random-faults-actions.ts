@@ -1,8 +1,3 @@
-/**
- * Scripted-pin actions for network, boundary faults, crashes, and storage
- * pressure. Companion to `regression-actions.ts` (client / data vocabulary).
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Action } from '@pkgs/harness-root-shared-ts/effect';
 import type { HarnessPubsubFault } from './edge-fault-pubsub';
@@ -91,10 +86,6 @@ export const httpFault = defineAction({
   },
 });
 
-/**
- * Drop the server's next `count` fanout publishes — `s.apply(publishFault,
- * 'next')`. The arm is one-shot per publish, so it needs no scoped release.
- */
 export const publishFault = defineAction({
   name: 'publishFault',
   act: (s: SyncHarness, count: number | 'next') => {
@@ -102,7 +93,6 @@ export const publishFault = defineAction({
   },
 });
 
-/** Arm a server pubsub-boundary fault — `s.apply(pubsubFault, fault)`. */
 export const pubsubFault = defineAction({
   name: 'pubsubFault',
   act: (s: SyncHarness, fault: HarnessPubsubFault) => {
@@ -124,11 +114,6 @@ export const brokerRestart = defineAction({
   },
 });
 
-/**
- * `s.apply(armStoragePressure, 'c0', 'sqliteFull')`, or
- * `s.apply(armStoragePressure, 'c0', { kind: 'sqliteFull', after: 2 })` to
- * let the first N statements through.
- */
 export const armStoragePressure = defineAction({
   name: 'armStoragePressure',
   act: (
@@ -205,6 +190,7 @@ export const auth = defineAction({
     const authStatus = status as
       | 'valid'
       | 'expired'
+      | 'refreshUnavailable'
       | 'revoked'
       | 'upgrade_required';
     s.node(clientId).auth(authStatus);

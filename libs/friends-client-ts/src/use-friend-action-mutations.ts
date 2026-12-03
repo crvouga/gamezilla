@@ -1,6 +1,5 @@
 import type { FriendActionMutations } from '@libs/friends-shared-ts/friend-action-types';
-import type { Accessor } from 'solid-js';
-import { createSignal } from 'solid-js';
+import { type Accessor, createSignal } from 'solid-js';
 import { useAcceptFriendRequest } from './use-accept-friend-request';
 import { useCancelFriendRequest } from './use-cancel-friend-request';
 import { useDeclineFriendRequest } from './use-decline-friend-request';
@@ -10,11 +9,6 @@ import {
 } from './use-send-friend-request';
 import { useUnblockUser } from './use-unblock-user';
 
-/**
- * The friend action pills' mutations, bound to one person and their pending
- * request ids, plus why the last Add was refused (so the pill can say so,
- * not just "Couldn't").
- */
 export function useFriendActionMutations(input: {
   readonly userId: Accessor<string>;
   readonly incomingRequestId: Accessor<string | null>;

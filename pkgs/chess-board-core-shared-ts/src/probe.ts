@@ -11,14 +11,12 @@ import type {
   Square,
 } from './types';
 
-/** Default outer `testID` when ChessBoard is mounted without one. */
 export const DEFAULT_CHESS_BOARD_TEST_ID = 'chess-board';
 
 export function chessBoardProbeTestId(boardTestId: string): string {
   return `${boardTestId}-probe`;
 }
 
-/** Per-square button id (`<board>-square-e4`). */
 export function chessBoardSquareTestId(
   boardTestId: string,
   square: Square
@@ -30,7 +28,6 @@ export type ChessBoardPromotionChoice =
   | NonNullable<Move['promotion']>
   | 'cancel';
 
-/** Promotion picker button id (`<board>-promotion-q`, `…-promotion-cancel`). */
 export function chessBoardPromotionTestId(
   boardTestId: string,
   choice: ChessBoardPromotionChoice
@@ -38,12 +35,10 @@ export function chessBoardPromotionTestId(
   return `${boardTestId}-promotion-${choice}`;
 }
 
-/** ARIA live region that speaks the last move. */
 export function chessBoardLiveRegionTestId(boardTestId: string): string {
   return `${boardTestId}-live`;
 }
 
-/** Painted layers, each readable as a list of {@link ChessBoardPaint} tokens. */
 export type ChessBoardLayer =
   | 'squares'
   | 'pieces'
@@ -66,10 +61,6 @@ export function chessBoardLayerTestId(
   return `${boardTestId}-layer-${layer}`;
 }
 
-/**
- * What a painted node shows, in test builds only: each node carries an
- * unpainted text token so a driver reads the painted board as text.
- */
 export type ChessBoardPaintKind =
   | 'piece'
   | 'capture-ghost'
@@ -86,14 +77,12 @@ export type ChessBoardPaintKind =
   | 'arrow-preview'
   | 'feedback';
 
-/** A single painted node, e.g. `piece:wp@e4`, `dot@e4`, `arrow:primary@e2-e4`. */
 export type ChessBoardPaint = string;
 
 const PAINT_OPEN = '⟦';
 const PAINT_CLOSE = '⟧';
 const PAINT_PATTERN = /⟦([^⟦⟧]+)⟧/g;
 
-/** Token text for a painted node: `⟦kind[:detail]@where⟧`. */
 export function chessBoardPaintToken(args: {
   readonly kind: ChessBoardPaintKind;
   readonly at: string;
@@ -104,7 +93,6 @@ export function chessBoardPaintToken(args: {
   return `${PAINT_OPEN}${head}@${args.at}${PAINT_CLOSE}`;
 }
 
-/** Sorted paint tokens (without delimiters) found in a layer's text. */
 export function parseChessBoardPaint(
   text: string | null
 ): readonly ChessBoardPaint[] {
@@ -119,9 +107,7 @@ export function parseChessBoardPaint(
 export type ChessBoardProbePiece = {
   readonly square: Square;
   readonly piece: PieceCode;
-  /** Board-local pixel center X. */
   readonly x: number;
-  /** Board-local pixel center Y. */
   readonly y: number;
 };
 
@@ -136,18 +122,15 @@ export type ChessBoardProbeMove = {
   readonly to: Square;
 };
 
-/** Interaction state the board model holds (not derivable from the FEN). */
 export type ChessBoardProbeInteraction = {
   readonly interactive: boolean;
   readonly selected: Square | null;
-  /** Sorted legal destinations of the selection. */
   readonly legalTargets: readonly Square[];
   readonly lastMove: ChessBoardProbeMove | null;
   readonly promotion:
     | (ChessBoardProbeMove & { readonly color: PieceColor })
     | null;
   readonly premoves: readonly ChessBoardProbeMove[];
-  /** Keyboard cursor (the focusable square). */
   readonly cursor: Square;
 };
 
@@ -194,26 +177,36 @@ function probePieces(
   return pieces;
 }
 
-export function buildChessBoardProbe(args: {
+type ProbeLayout = {
   readonly fen?: string;
   readonly size: number;
   readonly orientation: BoardOrientation;
-  readonly interaction: ChessBoardProbeInteraction;
-}): ChessBoardProbe {
+};
+
+export function probeForBoardPosition(args: ProbeLayout) {
   const fen =
     args.fen !== undefined && args.fen.length > 0 ? args.fen : START_FEN;
   const chess = new Chess(fen);
-  return {
+  const position = {
     size: args.size,
     orientation: args.orientation,
     fen,
     turn: chess.turn(),
     inCheck: chess.inCheck(),
     status: statusOf(chess),
-    ...args.interaction,
-    legalTargets: [...args.interaction.legalTargets].sort(),
     pieces: probePieces(chess, args.size, args.orientation),
   };
+  return (interaction: ChessBoardProbeInteraction): ChessBoardProbe => ({
+    ...position,
+    ...interaction,
+    legalTargets: [...interaction.legalTargets].sort(),
+  });
+}
+
+export function buildChessBoardProbe(
+  args: ProbeLayout & { readonly interaction: ChessBoardProbeInteraction }
+): ChessBoardProbe {
+  return probeForBoardPosition(args)(args.interaction);
 }
 
 export function parseChessBoardProbe(text: string | null): ChessBoardProbe {

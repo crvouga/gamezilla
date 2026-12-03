@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type {
   Notification,
   NotificationFilter,
@@ -5,19 +6,24 @@ import type {
 import { inboxListSql } from '@libs/notifications-shared-ts/notifications-queries';
 import {
   buildNotificationSections,
+  type CalendarDay,
   NEEDS_YOU_SECTION_KEY,
 } from '@libs/notifications-shared-ts/notifications-sections';
 import { clientRowToInteraction } from '@libs/notifications-shared-ts/row-mapper';
-import { useLingui } from '@lingui/solid/macro';
 import { useClock } from '@pkgs/clock-client-ts/solid';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-} from 'solid-js';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { useNotificationsShell } from './notifications-provider-registry';
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+const localCalendarDay: CalendarDay = (epochMs) => {
+  const date = new Date(epochMs);
+  return Math.floor(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY
+  );
+};
 
 export function useNotifications(options?: {
   readonly filter?: NotificationFilter | undefined;
@@ -31,7 +37,6 @@ export function useNotifications(options?: {
   const shell = useNotificationsShell();
   const clock = useClock();
   const { t } = useLingui();
-  // The groups' headings, in the reader's language.
   const sectionTitle = (key: string): string => {
     if (key === NEEDS_YOU_SECTION_KEY) return t`Needs you`;
     if (key === 'today') return t`Today`;
@@ -40,15 +45,8 @@ export function useNotifications(options?: {
     return t`Earlier`;
   };
   const [filter, setFilter] = createSignal<NotificationFilter>(
-    options?.filter ?? 'all'
+    (chosen) => options?.filter ?? chosen ?? 'all'
   );
-
-  createEffect(() => {
-    const external = options?.filter;
-    if (external !== undefined) {
-      setFilter(external);
-    }
-  });
   const { rows, isLoading } = createQuery(() =>
     inboxListSql(shell.userId, filter())
   );
@@ -56,7 +54,12 @@ export function useNotifications(options?: {
     rows().map((row) => clientRowToInteraction({ ...row }))
   );
   const sections = createMemo(() =>
-    buildNotificationSections(interactions(), clock.now, sectionTitle)
+    buildNotificationSections(
+      interactions(),
+      clock.now,
+      localCalendarDay,
+      sectionTitle
+    )
   );
   return {
     interactions,

@@ -1,17 +1,10 @@
 import { frameActionItems } from '@libs/game-session-client-ts/game-frame-play';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import {
-  createEffect,
-  createMemo,
-  type JSX,
-  onCleanup,
-  Show,
-  untrack,
-} from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createEffect, createMemo, onCleanup, Show, untrack } from 'solid-js';
 
 /**
  * The matched game's board, tools and optional controls share one session.
@@ -29,24 +22,25 @@ export function MultiplayerFrameBoard(props: {
     const current = frame();
     return untrack(() => current.createBoard(props.board));
   });
+  const actions = createMemo(() =>
+    frameActionItems(session().actions(), props.board.testId)
+  );
   const line = createMemo(() => session().line?.() ?? null);
-  createEffect(() => props.onLine?.(line()));
-  onCleanup(() => props.onLine?.(null));
+  const tell = (value: string | null): void => {
+    untrack(() => props.onLine)?.(value);
+  };
+  createEffect(line, tell);
+  onCleanup(() => tell(null));
+  const Board = dynamic(() => session().Board);
+  const Controls = dynamic(() => session().controls);
   return (
     <StackVertical gap="sm">
-      <GameActionBar
-        items={frameActionItems(
-          session().actions(),
-          props.board.testId,
-          'before-board'
-        )}
-      />
-      <Dynamic component={session().Board} />
-      <GameActionBar
-        items={frameActionItems(session().actions(), props.board.testId)}
-      />
+      <Board />
+      <GameActionBar items={actions().leadingBoardActions} />
+      <GameActionBar items={actions().boardActions} />
+      <GameActionBar items={actions().sessionActions} />
       <Show when={session().controls}>
-        {(Controls) => <Dynamic component={Controls()} />}
+        <Controls />
       </Show>
     </StackVertical>
   );

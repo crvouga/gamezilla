@@ -1,10 +1,3 @@
-/**
- * What a person's finding an opponent shows of their matched game, or of
- * the one they watch, whichever game it is: who won, their board and
- * opponent, the last known board of an offline device, the moves in the
- * move list as the game writes them, and the game record on offer.
- */
-
 import { expect } from 'bun:test';
 import {
   command,
@@ -37,19 +30,16 @@ import { gameOf, turnGameOf } from './game-world';
 import { firstMoveOf, readyPeople, victoryMoveAt } from './matched-game';
 import { deviceOffline, keepsLastKnownBoard } from './matched-game-connection';
 
-/** `person`'s device shows finding an opponent, as far as it can. */
 export function openOn(w: HarnessWorld, device: string) {
   return w.s.apply(openFindingAnOpponentIfAny, device, gameOf(w).shared.id);
 }
 
-/** The moves the device's move list shows, each as the game writes it. */
 export async function shownMoveLabels(
   s: ProductHarness,
   actor: string
 ): Promise<readonly string[]> {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
-  // A result lists no moves: they are one row away, and read there.
   const opened = await showMultiplayerMoveList(s, actor);
   const labels: string[] = [];
   for (let ply = 1; ; ply++) {
@@ -61,7 +51,6 @@ export async function shownMoveLabels(
   return labels;
 }
 
-/** `person`'s move list shows the game's victory's first `count` moves. */
 export async function seesVictoryMoves(
   w: HarnessWorld,
   person: string,
@@ -70,20 +59,18 @@ export async function seesVictoryMoves(
   const device = viewerOf(w, person);
   const wanted = turnGameOf(w).fixtures.firstSideVictoryLabels.slice(0, count);
   await openOn(w, device);
-  await w.s.until((s) => shownMoveLabels(s, device), {
+  const shown = await w.s.until((s) => shownMoveLabels(s, device), {
     pred: (shown) => JSON.stringify(shown) === JSON.stringify(wanted),
   });
-  expect(await w.s.read(shownMoveLabels, device)).toEqual(wanted);
+  expect(shown).toEqual(wanted);
 }
 
-/** The scenario's matched game as it was paired: who has the first side. */
 function pairedGame(w: HarnessWorld): MultiplayerGame {
   const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
   if (game === undefined) throw new Error('No matched game was set up');
   return game;
 }
 
-/** `person` sees `winner` won the matched game on their own screen. */
 async function seesWinner(w: HarnessWorld, person: string, winner: string) {
   const device = viewerOf(w, person);
   const side =
@@ -98,7 +85,6 @@ async function seesWinner(w: HarnessWorld, person: string, winner: string) {
   expect((await w.s.read(multiplayerBoardShown, device)).outcome).toBe(side);
 }
 
-/** Whether `person` is offered both, or neither, to copy. */
 export async function recordOffered(
   w: HarnessWorld,
   person: string,
@@ -202,9 +188,7 @@ Then(
   (w, actor: string) => recordOffered(w, actor, false)
 );
 
-/** A person with an account and a space of their own, unless they watch. */
 async function outsider(w: HarnessWorld, person: string) {
-  // A guest watching already has the matched game in front of them.
   if ((await w.s.read(multiplayerBoardShown, person)).gameId !== null) return;
   if ((await w.s.read(multiplayerView, person)).game === null)
     await readyPeople(w, [person]);

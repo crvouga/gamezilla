@@ -1,23 +1,18 @@
 import {
-  LOCAL_CALL_DEADLINE_MS,
-  openMainSqlClient,
-} from '@libs/app-env-client-ts/open-main-sql-client';
+  type ClientPubSubArgs,
+  pubsubSocketUrl,
+} from '@libs/app-env-client-ts/create-client-pubsub';
+import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { canSubscribeToTopic } from '@libs/sub-shared-ts/sync';
 
-// @io-wall-ok — browser / production ClientEnv composition root.
-/**
- * Production / localhost `ClientEnv` built from browser APIs only. Call only
- * from `main.tsx` (or another wall composition root); harnesses and tests build
- * their own env (`tests/support/harness-client-env.ts`).
- */
+// @io-wall-ok random network platform
 
 import type {
   ClientEnv,
   CreateRoomTransport,
 } from '@libs/app-env-client-ts/client-env';
 import { createNoopDevMenuPort } from '@libs/app-env-client-ts/client-env';
-import { createClientPubSub } from '@libs/app-env-client-ts/create-client-pubsub';
 import { getServerBaseUrl } from '@libs/app-root-shared-ts/api-url';
 import {
   createAppBearerTokenStore,
@@ -29,20 +24,27 @@ import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inh
 import { oauthClientCallbackUrl } from '@pkgs/auth-inhouse-shared-ts/oauth-client-callback-url';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import {
+  wallWebAppLifecycle,
   wallWebClipboard,
   wallWebHaptics,
   wallWebNetworkStatePort,
 } from '@pkgs/device-client-ts/wall-web-device';
+import { createPolicedHaptics } from '@pkgs/device-shared-ts/haptic-policy';
 import { createHealthOriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import { createOriginAwareFetch } from '@pkgs/http-client-shared-ts/origin-aware-fetch';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { KvImplWeb } from '@pkgs/kv-web-client-ts/impl-kv-web';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createBrowserObjectStore } from '@pkgs/object-store-opfs-client-ts/wall-browser-fs';
+import { measureApiRequests } from '@pkgs/observability-root-client-ts/experience-requests';
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';
+import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
+import { warmWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import {
   pendingInteractionRequestTraceparent,
   runInInteractionRequestContext,
@@ -50,6 +52,9 @@ import {
 import type { OfflineNetworkController } from './offline-network-controller';
 import { createOfflineHttp, offlineNetworkError } from './offline-network-http';
 import { setOriginAvailability } from './origin-availability-for-env';
+import { refreshStartupModules } from './refresh-startup-modules';
+import { wallStartupProgress } from './startup-progress';
+import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
 import { createWallOpenAuthSession } from './wall-open-auth-session';
 
@@ -69,7 +74,6 @@ function apiHealthUrl(serverUrl: string): string {
   return `${serverUrl.replace(/\/+$/, '')}/api/health`;
 }
 
-/** Browser `location.origin` when present. */
 function readBrowserOrigin(): string | undefined {
   const loc = (globalThis as { location?: { origin?: unknown } }).location;
   if (loc === undefined || typeof loc.origin !== 'string') return undefined;
@@ -77,19 +81,31 @@ function readBrowserOrigin(): string | undefined {
   return origin.length > 0 ? origin : undefined;
 }
 
-/** The browser's id mint, for roots that run before a client env exists. */
+export function watchStartupStallOnWall(
+  watch: Omit<StartupStallWatch, 'timers' | 'progress'>
+): void {
+  watchStartupStall({
+    ...watch,
+    timers: wallTimers,
+    progress: wallStartupProgress,
+  });
+}
+
+export function refreshStartupModulesOnWall(document: Document): Promise<void> {
+  return refreshStartupModules({
+    document,
+    timers: wallTimers,
+    fetch: (url, init) => globalThis.fetch(url, init),
+  });
+}
+
 export const wallCreateId = (): string => crypto.randomUUID();
 
 export type WallClientEnvArgs = {
   readonly serverUrl?: string | undefined;
   readonly offline: OfflineNetworkController;
   readonly http: HttpClient;
-  /** Hosts without browser persistence provide their own object-store port. */
   readonly objectStore?: ClientEnv['objectStore'];
-  /**
-   * Whoever owns rooms supplies the transport. The shell knows a client may
-   * open one; it does not know a room is a space.
-   */
   readonly room: CreateRoomTransport;
 };
 
@@ -111,7 +127,6 @@ function wallFetch(
   return runInInteractionRequestContext(traceparent, run);
 }
 
-/** Browser HTTP adapter governed by the tab's shared kill switch. */
 export function createWallOfflineHttp(
   offline: OfflineNetworkController,
   http: HttpClient
@@ -123,9 +138,35 @@ export function createWallOfflineHttp(
   };
 }
 
+export function warmLocalDatabase(): void {
+  warmWebSqlClient();
+}
+
+function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
+  return measureApiRequests(
+    createWallOfflineHttp(args.offline, args.http).fetch,
+    {
+      apiOrigin: new URL(serverUrl).origin,
+      online: () => !args.offline.isOffline() && navigator.onLine,
+    }
+  );
+}
+
+function createWallPubSub(
+  options: ClientPubSubArgs,
+  serverUrl: string
+): PubSub | null {
+  if (options.url.length === 0) return null;
+  return createWebSocketPubSub({
+    ...options,
+    url: pubsubSocketUrl(options.url, serverUrl),
+    openSocket: platformSocket(WebSocket),
+  });
+}
+
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const serverUrl = args.serverUrl ?? getServerBaseUrl();
-  const innerFetch = createWallOfflineHttp(args.offline, args.http).fetch;
+  const innerFetch = measuredApiFetch(args, serverUrl);
   const availability = createHealthOriginAvailability({
     healthUrl: apiHealthUrl(serverUrl),
     fetch: innerFetch,
@@ -135,10 +176,13 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const server = createOriginAwareFetch({ fetch: innerFetch, availability });
   const secureStorage = createSecureStorageStore(createWebSecureStorage());
   const pubsubLogger = createLogger({ name: 'pubsub', now: wallClock.now });
+  const kv = new KvImplWeb();
 
   const env: ClientEnv = {
     ...webDevicePorts(
-      createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now })
+      createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
+      kv,
+      wallWebClipboard()
     ),
     clock: wallClock,
     timers: wallTimers,
@@ -147,8 +191,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     seed: mintWallSeed(),
     server,
     events: createInMemoryPubSub({ logger: pubsubLogger }),
-    createPubSub: (options) =>
-      options.url.length === 0 ? null : createClientPubSub(options),
+    createPubSub: (options) => createWallPubSub(options, serverUrl),
     canSubscribe: canSubscribeToTopic,
     openSqlClient: async (openArgs) => {
       return openMainSqlClient(
@@ -157,19 +200,17 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
         createLogger({ name: 'sqlite-web', now: wallClock.now })
       );
     },
-    localCallDeadlineMs: LOCAL_CALL_DEADLINE_MS,
-    kv: new KvImplWeb(),
+    kv,
     secureStorage,
     room: args.room,
     network: wallWebNetworkStatePort(),
-    clipboard: wallWebClipboard(),
-    haptics: wallWebHaptics(),
+    lifecycle: wallWebAppLifecycle(),
+    haptics: createPolicedHaptics(wallWebHaptics(), wallClock),
     devMenu: createNoopDevMenuPort(),
     objectStore:
       args.objectStore ??
       createBrowserObjectStore({ baseDir: OBJECT_STORE_BASE_DIR }),
     serverUrl,
-    // The in-house IdP, reached on the API origin through same-tab navigation.
     createAuthClient: (http) =>
       createInhouseAuthClient({
         baseURL: serverUrl,

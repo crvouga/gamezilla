@@ -10,8 +10,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
 
@@ -30,8 +30,6 @@ function writeExecutable(path: string, body: string): void {
   writeFileSync(path, body, { mode: 0o755 });
 }
 
-/** Recorders stand in for bun, git, mise and infisical. A successful install
- * brings turbo with it, the way a real install does. */
 function writeFakeTools(dir: string): void {
   mkdirSync(join(dir, '.bin'));
   writeExecutable(
@@ -44,6 +42,7 @@ function writeFakeTools(dir: string): void {
       'fi\n' +
       'if [ "$1" = "run" ] && [ "$2" = "secrets:pull" ]; then exit "${WORKSPACE_RUN_TEST_SECRETS_STATUS:-1}"; fi\n' +
       'if [ "$1" = "install" ]; then\n' +
+      '  echo "bun: resolving packages" >&2\n' +
       '  [ "${WORKSPACE_RUN_TEST_INSTALL:-ok}" != "fail" ] || exit 1\n' +
       '  if [ -L node_modules/.bun/stale-link ]; then\n' +
       '    echo "EEXIST: File exists: failed to symlink dependencies for package: @babel/helper-module-transforms@7.29.7 (symlink)" >&2\n' +
@@ -79,7 +78,6 @@ function writeFakeTools(dir: string): void {
       '  printf "mise %s\\n" "$*" >> "$WORKSPACE_RUN_TEST_CALLS"\n' +
       'fi\n' +
       'if [ "$1" = "env" ]; then printf \'export PATH="%s:$PATH"\\n\' "$PWD/.tools"; fi\n' +
-      // Pinned tools still to install, in `mise ls --missing` columns.
       'if [ "$1" = "ls" ]; then printf "%b" "${WORKSPACE_RUN_TEST_MISSING-bun  1.4.3 (missing)  mise.toml  1.4.3\\n}"; fi\n' +
       'if [ "$1" = "install" ] && [ "${WORKSPACE_RUN_TEST_SYSTEM:-ok}" != "ok" ]; then exit 1; fi\n' +
       'if [ "$1" = "install" ] && [ -n "${WORKSPACE_RUN_TEST_PROMPT:-}" ] && read -r answer; then exit 94; fi\n' +
@@ -89,12 +87,9 @@ function writeFakeTools(dir: string): void {
   writeExecutable(join(dir, '.bin/infisical'), '#!/usr/bin/env bash\nexit 0\n');
 }
 
-/**
- * A throwaway checkout holding the real hooks, with the tools above replaced
- * so a hook can be observed without installing or booting.
- */
-function checkout() {
-  const dir = mkdtempSync(join(tmpdir(), 'workspace-run-'));
+function checkout(prefix = 'workspace-run-') {
+  mkdirSync(join(import.meta.dirname, '../.cache'), { recursive: true });
+  const dir = mkdtempSync(join(import.meta.dirname, '../.cache', prefix));
   checkouts.push(dir);
   const calls = join(dir, '.calls');
   cpSync(hooks, join(dir, 'libs/tools-harness-ts/workspace'), {
@@ -102,6 +97,7 @@ function checkout() {
   });
   writeFakeTools(dir);
   mkdirSync(join(dir, 'apps/product-ts'), { recursive: true });
+  mkdirSync(join(dir, '.cache'), { recursive: true });
   writeFileSync(join(dir, 'bun.lock'), '{}\n');
   writeFileSync(join(dir, 'mise.toml'), '[tools]\nbun = "1.4.3"\n');
   writeFileSync(join(dir, 'package.json'), '{"name":"root"}\n');
@@ -135,7 +131,6 @@ function checkout() {
   return {
     dir,
     run: script('run.sh'),
-    storybook: script('storybook.sh'),
     setup: script('setup.sh'),
     bootstrap: script('bootstrap.sh'),
     prepare: script('prepare.sh'),
@@ -144,6 +139,33 @@ function checkout() {
     step: (name: string) => script('step.sh', [name]),
   };
 }
+
+// regression: localhost-install-output
+test('Localhost sends cold install details to its linked log on success and failure', () => {
+  const { dir, run } = checkout();
+  const log = join(dir, '.cache/localhost-stack/dev.log');
+  const failed = run({ WORKSPACE_RUN_TEST_INSTALL: 'fail' });
+  expect(failed.status).toBe(1);
+  expect(failed.stdout).toBe(`Logs: file://${log}\nFailed (1). See Logs.\n`);
+  expect(failed.stderr).toBe('');
+  expect(readFileSync(log, 'utf8')).toContain('bun: resolving packages');
+  const started = run();
+  expect(started.status).toBe(0);
+  expect(started.stdout + started.stderr).toBe(`Logs: file://${log}\n`);
+  const details = readFileSync(log, 'utf8');
+  expect(details).toContain('mise: downloading');
+  expect(details).toContain('bun: resolving packages');
+  expect(details).toContain('stopping any stack');
+});
+
+test('Localhost prints a copyable log URL for paths containing spaces and URL delimiters', () => {
+  const { dir, run } = checkout('workspace # % ü-');
+  const result = run();
+  expect(result.status, result.stderr).toBe(0);
+  const log = join(dir, '.cache/localhost-stack/dev.log');
+  expect(result.stdout).toBe(`Logs: ${pathToFileURL(log).href}\n`);
+  expect(result.stderr).toBe('');
+});
 
 // regression: workspace-setup-failure-stamp
 test('failed setup is not accepted as a prepared checkout and can be retried', () => {
@@ -236,7 +258,6 @@ test('setup activates pinned tools and does not install dependencies if tools fa
 // regression: workspace-mise-install-hidden-hang
 test('setup shows tool downloads and cannot wait on a hidden prompt', () => {
   const { setup } = checkout();
-  // A terminal that would answer: only a closed stdin keeps mise from reading.
   const result = setup({ WORKSPACE_RUN_TEST_PROMPT: '1' }, 'y\n');
   expect(result.status, result.stderr).toBe(0);
   expect(result.stderr).toContain('mise: downloading install --yes bun');
@@ -313,11 +334,6 @@ test('run finds mise bootstrapped by setup without a parent PATH change', () => 
   expect(run().calls).toEqual([STOP, DEV]);
 });
 
-/**
- * A workstation whose mise config asks for a newer mise than is installed:
- * every mise command refuses until the binary is replaced. `curl` hands back
- * an installer that puts the working mise where the old one is.
- */
 function outdatedMise(dir: string, download: 'ok' | 'offline'): void {
   renameReplacing(join(dir, '.bin/mise'), join(dir, '.bin/mise-new'));
   writeExecutable(
@@ -352,7 +368,6 @@ test('Localhost updates a mise older than a config requires, then starts', () =>
     'v2026.11.11'
   );
   expect(result.calls).toEqual([INSTALL, STOP, DEV]);
-  // Up to date now: the next launch updates nothing.
   rmSync(join(dir, '.mise-installed'));
   expect(run().calls).toEqual([STOP, DEV]);
   expect(existsSync(join(dir, '.mise-installed'))).toBe(false);
@@ -364,7 +379,9 @@ test('an outdated mise that cannot be updated says which version is needed', () 
   outdatedMise(dir, 'offline');
   const result = run();
   expect(result.status).not.toBe(0);
-  expect(`${result.stdout}${result.stderr}`).toContain(
+  expect(
+    readFileSync(join(dir, '.cache/localhost-stack/dev.log'), 'utf8')
+  ).toContain(
     '!!! mise 2026.11.11 is required and could not be installed over'
   );
   expect(result.calls).toEqual([]);
@@ -448,7 +465,9 @@ test('activation cannot wait for input or resolve tools over the network', () =>
   );
   const result = run();
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stderr).toContain('activating installed workspace tools');
+  expect(
+    readFileSync(join(dir, '.cache/localhost-stack/dev.log'), 'utf8')
+  ).toContain('activating installed workspace tools');
   expect(result.calls).toEqual([STOP, DEV]);
 });
 
@@ -460,15 +479,15 @@ test('Localhost rebuilds a conflicting Bun link before it starts the stack', () 
   const result = run();
   expect(result.status, result.stderr).toBe(0);
   expect(result.calls).toEqual([INSTALL, INSTALL, STOP, DEV]);
-  expect(result.stdout).toContain(
-    'rebuilding conflicting Bun dependency links'
-  );
+  expect(
+    readFileSync(join(dir, '.cache/localhost-stack/dev.log'), 'utf8')
+  ).toContain('rebuilding conflicting Bun dependency links');
   expect(run().calls).toEqual([STOP, DEV]);
 });
 
 // regression: t3-preview-locked-tools
-test('Storybook prepares a cold worktree with no mise.lock before it starts', () => {
-  const { dir, storybook } = checkout();
+test('Localhost prepares a cold worktree with no mise.lock before it starts', () => {
+  const { dir, run } = checkout();
   writeExecutable(
     join(dir, '.bin/mise'),
     `#!/usr/bin/env bash
@@ -476,9 +495,9 @@ test('Storybook prepares a cold worktree with no mise.lock before it starts', ()
 if [ "$1" = env ]; then echo 'export PATH="$PWD/.bin:$PATH"'; fi
 `
   );
-  const result = storybook({ MISE_LOCKED: 'true', MISE_LOCKFILE: 'true' });
+  const result = run({ MISE_LOCKED: 'true', MISE_LOCKFILE: 'true' });
   expect(result.status, result.stderr).toBe(0);
-  expect(result.calls).toEqual([INSTALL, 'bun run --silent storybook']);
+  expect(result.calls).toEqual([INSTALL, STOP, DEV]);
 });
 
 // regression: workspace-bootstrap-cache-brand-check
@@ -493,4 +512,22 @@ test('bootstrap configures the cache without preparing product branding', () => 
   expect(result.calls.join(' ')).toContain(
     'secrets-run.ts --fixture --isolated -- bun -e'
   );
+});
+
+// regression: localhost-launch-unnecessary-setup
+test('Localhost starts without contacting external sign-ins or installing unrelated tools', () => {
+  const { run } = checkout();
+  const result = run({
+    WORKSPACE_RUN_TEST_RECORD_SYSTEM: '1',
+    WORKSPACE_RUN_TEST_MISSING:
+      'bun  1.4.3 (missing)  mise.toml  1.4.3\\nnode  26.12.0 (missing)  mise.toml  26.12.0\\njava  21 (missing)  mise.toml  21\\nhttp:alloy  6.2.0 (missing)  mise.toml  6.2.0\\n',
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.calls.filter((call) => call.startsWith('bun '))).toEqual([
+    INSTALL,
+    STOP,
+    DEV,
+  ]);
+  expect(result.calls).toContain('mise install --yes bun node');
+  expect(result.calls.some((call) => call.includes('secrets:'))).toBe(false);
 });

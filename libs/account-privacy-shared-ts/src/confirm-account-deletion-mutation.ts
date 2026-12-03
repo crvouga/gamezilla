@@ -5,6 +5,11 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { z } from 'zod';
 import { eraseAccount, withdrawAccount } from './messages';
+import {
+  ERASE_AHEAD_OF_DEADLINE_MS,
+  ERASE_WITHIN_MS,
+  schedulePrivacyRequestDue,
+} from './privacy-deadlines';
 
 export const confirmAccountDeletionMutation = defineMutation({
   name: 'confirmAccountDeletion',
@@ -15,7 +20,8 @@ export const confirmAccountDeletionMutation = defineMutation({
     await requireInMutation(ctx, PERMISSION.profileDeleteAccount);
     const nowMs = (ctx.env.serverNow ?? ctx.env.now)().getTime();
     const now = new Date(nowMs).toISOString();
-    const eraseBy = new Date(nowMs + 30 * 86_400_000).toISOString();
+    const eraseByMs = nowMs + ERASE_WITHIN_MS;
+    const eraseBy = new Date(eraseByMs).toISOString();
     await ctx.tx.run(sql`
       INSERT INTO profile_account_privacy (id, owner_id, deletion_at, erase_by, export_status, cancellation_status)
       VALUES (${ctx.env.actorId}, ${ctx.env.actorId}, ${now}, ${eraseBy}, ${'Expired'}, ${'pending'})
@@ -33,13 +39,15 @@ export const confirmAccountDeletionMutation = defineMutation({
       id: ctx.env.createId(),
       message: withdrawAccount({ accountId: ctx.env.actorId }),
     });
-    const erasureId = ctx.env.createId();
     await outbox.send({
-      id: erasureId,
+      id: ctx.env.createId(),
       message: eraseAccount({ accountId: ctx.env.actorId }),
+      availableAt: new Date(eraseByMs - ERASE_AHEAD_OF_DEADLINE_MS),
     });
-    await ctx.tx.run(
-      sql`UPDATE outbox_events SET available_at = ${eraseBy} WHERE id = ${erasureId}`
-    );
+    await schedulePrivacyRequestDue(ctx, {
+      accountId: ctx.env.actorId,
+      request: 'deletion',
+      deadlineAtMs: eraseByMs,
+    });
   },
 });

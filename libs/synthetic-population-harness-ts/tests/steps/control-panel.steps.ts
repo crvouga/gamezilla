@@ -20,7 +20,6 @@ import { rememberContinuity } from './continuity-memo';
 
 const SECOND_MS = 1_000;
 const SHOWN_MS = 10_000;
-/** Whoever is looking: the person a scenario authorized. */
 const OBSERVER = 'alice';
 
 Given('the Synthetic User {string} is paused', async (w, name: string) => {

@@ -8,7 +8,6 @@ import { installS3DomParser } from '@pkgs/object-store-s3-shared-ts/s3-dom-parse
 const INDEX_KEY =
   'spec-reports/index/0000000000001-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json';
 
-/** A namespaced R2 ListObjects result, the body the worker fails to read. */
 const LIST_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
   <Name>acme-reports</Name>
@@ -55,7 +54,6 @@ function hideDomGlobals(): () => void {
   };
 }
 
-/** The parser the worker bundle actually loads, resolved from the S3 client. */
 async function loadBrowserParser(): Promise<XmlParser> {
   const clientPkg = import.meta.resolve('@aws-sdk/client-s3/package.json');
   const require = createRequire(clientPkg);

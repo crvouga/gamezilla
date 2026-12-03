@@ -86,10 +86,6 @@ function heldSummary(surface: WaitKit): readonly string[] {
   return [...surface.network.held()].sort();
 }
 
-/**
- * Sync-aware wait: pollable promises (`client.outcome()`), plain promises
- * (`sub.ready`), and predicates.
- */
 export async function waitUntil(
   surface: WaitKit,
   target: UntilTarget,
@@ -125,7 +121,6 @@ export async function waitUntil(
   );
 }
 
-/** Advance virtual time for `forMs` and fail if `target` becomes true. */
 export async function waitNever(
   surface: WaitKit,
   target: UntilTarget,
@@ -162,7 +157,6 @@ export async function waitNever(
   }
 }
 
-/** Predicate true when every target is ready. */
 export function untilAll(...targets: UntilTarget[]): () => Promise<boolean> {
   return async () => {
     for (const t of targets) {
@@ -172,7 +166,6 @@ export function untilAll(...targets: UntilTarget[]): () => Promise<boolean> {
   };
 }
 
-/** Predicate true when any target is ready. */
 export function untilAny(...targets: UntilTarget[]): () => Promise<boolean> {
   return async () => {
     for (const t of targets) {

@@ -13,6 +13,13 @@ import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import {
+  exportDeadlineOf,
+  type PrivacyRequestJudged,
+  privacyRequestDueConsumer,
+  privacyRequestOf,
+  recordPrivacyRequest,
+} from './privacy-request-outcomes';
 
 function accountContext(
   ctx: OutboxConsumerCtx,
@@ -48,9 +55,9 @@ async function updateWithdrawalStatus(
 async function generateExport(
   ctx: OutboxConsumerCtx,
   accountId: string,
-  contributions: readonly AccountPrivacyContribution[],
-  rooms: RoomServicePort
+  ports: ExportPorts
 ): Promise<void> {
+  const { contributions, rooms } = ports;
   const state = await ctx.tx.query(
     sql<{
       deletion_at: string | null;
@@ -59,6 +66,7 @@ async function generateExport(
   );
   if (state[0]?.deletion_at != null || state[0]?.export_status !== 'Preparing')
     return;
+  const deadline = exportDeadlineOf(await privacyRequestOf(ctx, accountId));
   try {
     const categories: Record<string, unknown> = {};
     for (const contribution of contributions)
@@ -82,27 +90,58 @@ async function generateExport(
     await ctx.tx.run(
       sql`UPDATE profile_account_privacy SET export_status = ${'Ready'}, ready_at = ${new Date(ctx.clock.now()).toISOString()}, export_detail = ${detail}, export_summary = ${summary} WHERE owner_id = ${accountId} AND deletion_at IS NULL`
     );
-    const eventId = ctx.createId();
     await new Outbox(accountContext(ctx, accountId)).send({
-      id: eventId,
+      id: ctx.createId(),
       message: expireExport({ accountId }),
+      availableAt: new Date(ctx.clock.now() + 7 * 86_400_000),
     });
-    await ctx.tx.run(
-      sql`UPDATE outbox_events SET available_at = ${new Date(ctx.clock.now() + 7 * 86_400_000).toISOString()} WHERE id = ${eventId}`
-    );
+    if (deadline !== null && ctx.clock.now() <= deadline) ports.judged(true);
   } catch {
     await ctx.tx.run(
       sql`UPDATE profile_account_privacy SET export_status = ${'ExportFailed'}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${accountId} AND deletion_at IS NULL`
     );
+    ports.judged(false);
   }
+}
+
+type ExportPorts = {
+  readonly contributions: readonly AccountPrivacyContribution[];
+  readonly rooms: RoomServicePort;
+  readonly judged: PrivacyRequestJudged;
+};
+
+async function eraseAccountData(
+  ctx: OutboxConsumerCtx,
+  accountId: string,
+  ports: ExportPorts
+): Promise<void> {
+  const before = await privacyRequestOf(ctx, accountId);
+  for (const contribution of ports.contributions)
+    await contribution.erase(accountContext(ctx, accountId), ports.rooms);
+  const nowMs = ctx.clock.now();
+  await ctx.tx.run(
+    sql`UPDATE profile_account_privacy SET erased_at = ${new Date(nowMs).toISOString()}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${accountId}`
+  );
+  if (
+    before !== null &&
+    before.erased_at === null &&
+    before.erase_by !== null &&
+    nowMs <= new Date(before.erase_by).getTime()
+  )
+    ports.judged(true);
 }
 
 export function registerPrivacyConsumers(
   registry: OutboxConsumerRegistry,
   contributions: readonly AccountPrivacyContribution[],
   rooms: RoomServicePort,
-  exportPreparation: 'automatic' | 'on-demand' = 'automatic'
+  options: {
+    readonly exportPreparation?: 'automatic' | 'on-demand';
+    readonly judged?: PrivacyRequestJudged;
+  } = {}
 ): void {
+  const judged = options.judged ?? recordPrivacyRequest;
+  const exportPreparation = options.exportPreparation ?? 'automatic';
   registry.register({
     id: 'profile-withdrawal-status',
     on: accountWithdrawalChanged,
@@ -134,18 +173,18 @@ export function registerPrivacyConsumers(
     },
   });
   if (exportPreparation === 'automatic')
-    registry.register(exportPreparationConsumer(contributions, rooms));
+    registry.register(exportPreparationConsumer(contributions, rooms, judged));
   registry.register({
     id: 'profile-erase-account',
     on: eraseAccount,
-    handler: async (ctx, payload) => {
-      for (const contribution of contributions)
-        await contribution.erase(accountContext(ctx, payload.accountId), rooms);
-      await ctx.tx.run(
-        sql`UPDATE profile_account_privacy SET erased_at = ${new Date(ctx.clock.now()).toISOString()}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${payload.accountId}`
-      );
-    },
+    handler: (ctx, payload) =>
+      eraseAccountData(ctx, payload.accountId, {
+        contributions,
+        rooms,
+        judged,
+      }),
   });
+  registry.register(privacyRequestDueConsumer(judged));
   registry.register({
     id: 'profile-withdraw-account',
     on: withdrawAccount,
@@ -160,7 +199,8 @@ export function registerPrivacyConsumers(
 
 export function exportPreparationConsumer(
   contributions: readonly AccountPrivacyContribution[],
-  rooms: RoomServicePort
+  rooms: RoomServicePort,
+  judged: PrivacyRequestJudged = recordPrivacyRequest
 ) {
   return {
     id: 'profile-prepare-export',
@@ -169,7 +209,11 @@ export function exportPreparationConsumer(
       ctx: OutboxConsumerCtx,
       payload: { readonly accountId: string }
     ) => {
-      await generateExport(ctx, payload.accountId, contributions, rooms);
+      await generateExport(ctx, payload.accountId, {
+        contributions,
+        rooms,
+        judged,
+      });
       return { notifyUserIds: [payload.accountId] };
     },
   };

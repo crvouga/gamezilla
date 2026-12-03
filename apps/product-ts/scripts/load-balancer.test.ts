@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import net from 'node:net';
 import { startLoadBalancer } from './load-balancer';
@@ -69,7 +70,6 @@ test('a backend that resets the connection is a bad gateway, not a failed run', 
   }
 });
 
-/** A network that costs nothing to wait on and remembers every wait it was asked for. */
 function recordedNetwork(ms: number): {
   readonly latency: { readonly ms: number; sleep(ms: number): Promise<void> };
   readonly waits: number[];
@@ -88,7 +88,6 @@ function recordedNetwork(ms: number): {
 }
 
 test('an edge latency delays a request and its answer, as a network does', async () => {
-  // regression: deploy-health-escaped-pull-request
   const backend = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -111,7 +110,6 @@ test('an edge latency delays a request and its answer, as a network does', async
 });
 
 test('an edge latency delays every socket frame each way and keeps frames in order', async () => {
-  // regression: deploy-health-escaped-pull-request
   const backend = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -150,12 +148,49 @@ test('an edge latency delays every socket frame each way and keeps frames in ord
     socket.send('second');
     await both;
     expect(replies).toEqual(['first', 'second']);
-    // The upgrade, then each frame there and back.
     expect(network.waits.length).toBeGreaterThanOrEqual(5);
     expect(new Set(network.waits)).toEqual(new Set([50]));
   } finally {
     socket.close();
     await balancer.stop();
     await backend.stop(true);
+  }
+});
+
+test('every request for the pub/sub hub reaches one instance, as one Durable Object would', async () => {
+  const backends = ['a', 'b', 'c'].map((id) =>
+    Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: () => new Response(id),
+    })
+  );
+  const balancer = startLoadBalancer({
+    port: 0,
+    backends: backends.map((backend, index) => ({
+      id: String(index),
+      origin: backend.url.origin,
+    })),
+  });
+  try {
+    const answers = new Set<string>();
+    for (const path of [
+      '/api/pubsub',
+      '/__pubsub-hub/publish',
+      '/api/pubsub',
+      '/__pubsub-hub/publish',
+      '/__pubsub-hub/service',
+    ]) {
+      answers.add(await (await fetch(`${balancer.origin}${path}`)).text());
+    }
+    expect(answers.size).toBe(1);
+    const spread = new Set<string>();
+    for (let i = 0; i < 3; i++) {
+      spread.add(await (await fetch(`${balancer.origin}/api/query`)).text());
+    }
+    expect(spread.size).toBe(3);
+  } finally {
+    await balancer.stop();
+    for (const backend of backends) await backend.stop(true);
   }
 });

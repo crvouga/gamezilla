@@ -70,7 +70,6 @@ function wireData(input: HttpContractCase) {
       };
 }
 
-/** A bounded HTTP peer: refusals never apply work; an accepted request applies once. */
 export function httpContract(
   input: HttpContractCase,
   replies: readonly HttpReply[]

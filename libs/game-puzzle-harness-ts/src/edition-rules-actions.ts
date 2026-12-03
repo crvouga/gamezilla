@@ -10,7 +10,6 @@ import { mountContentExample } from './mount-content-example';
 
 const RULES_CHANGED = 'PUZZLE_RULES_CHANGED';
 
-/** An app update with incompatible rules: open screens close, as on a reload. */
 export const changeGameRules = defineAction({
   name: 'changeGameRules',
   act: (s: ContentHarness) => {
@@ -19,7 +18,6 @@ export const changeGameRules = defineAction({
   },
 });
 
-/** Opens the device's saved attempt through the shared screens and reads what it says. */
 export async function resumeAttemptOnScreen(
   s: ContentHarness,
   clientId: string
@@ -49,7 +47,6 @@ export const resumeAttemptThroughScreen = defineAction({
   act: resumeAttemptOnScreen,
 });
 
-/** Whether the device was refused, or shows its open attempt as needing other rules. */
 export async function toldRulesChanged(
   s: ContentHarness,
   clientId: string
@@ -62,7 +59,6 @@ export async function toldRulesChanged(
   return s.notices.get(clientId) === RULES_CHANGED;
 }
 
-/** The game rules version each of the device's editions of `title` keeps. */
 export async function editionRulesVersions(
   s: ContentHarness,
   clientId: string,

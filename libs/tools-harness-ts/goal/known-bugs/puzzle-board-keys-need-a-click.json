@@ -1,0 +1,4 @@
+{
+  "summary": "A puzzle board ignored arrow keys and Enter until the person clicked it: the screen opened with focus on its heading, and every key pressed there was lost.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/path-grid-input.contract.test.tsx"
+}

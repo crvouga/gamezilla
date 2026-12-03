@@ -1,5 +1,3 @@
-/** Canonical actors / credentials for harness scenarios. */
-
 export const aliceCreds = {
   subject: 'alice',
 } as const;
@@ -16,6 +14,5 @@ export const bobCreds = {
   subject: 'bob',
 } as const;
 
-/** Claimed usernames for the friends request/accept scenario. */
 export const aliceUsername = 'alice' as const;
 export const bobUsername = 'bob' as const;

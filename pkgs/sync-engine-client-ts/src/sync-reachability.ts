@@ -1,4 +1,9 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
+import {
+  experienceEnabled,
+  recordExperience,
+} from '@pkgs/observability-root-shared-ts/experience-metrics';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import { SyncApiAuthError } from './sync-http-client';
 
@@ -13,39 +18,29 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * Whether the server can be reached, as sync requests show it. Being offline
- * means the device cannot reach everyone else, so online-only actions are
- * refused. A failed request is not by itself that: a server that answered
- * with an error is reachable, and a request that never reached it on a
- * confirmed connection is a hiccup the app retries on its own. The device is
- * offline when a request cannot reach the server before the connection is
- * confirmed, or again after that retry; then `lost` settles what was taken
- * during the hiccup as taken offline.
- */
 export type SyncReachability = {
-  /** A sweep answered every scope: the connection is confirmed. */
   readonly synced: () => void;
-  /** The server accepted an upload: it is reachable. */
   readonly answered: () => void;
-  /** A sync request failed (not an expired or revoked session). */
   readonly failed: (error: unknown) => void;
+  readonly stop: () => void;
 };
 
 export function createSyncReachability(args: {
   readonly status: LocalSyncStatusStore;
   readonly isOnline: () => boolean;
   readonly now: () => number;
-  /**
-   * The trouble began: the first request since the server last answered
-   * that did not reach it. What is taken from then on is taken while the
-   * connection is already failing.
-   */
+  readonly timers?: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   readonly troubleBegan: () => void;
-  /** A request could not reach the server: the connection is lost. */
   readonly lost: () => void;
 }): SyncReachability {
   let unanswered = 0;
+  const reconnect =
+    args.timers === undefined
+      ? null
+      : createReconnectOutcome({
+          timers: args.timers,
+          isOnline: args.isOnline,
+        });
   const unreachable = (error: unknown): boolean => {
     if (!isHttpNetworkError(error)) return false;
     if (unanswered === 0) args.troubleBegan();
@@ -55,6 +50,7 @@ export function createSyncReachability(args: {
   return {
     synced: () => {
       unanswered = 0;
+      reconnect?.inStep();
       args.status.patch({
         connection: 'connected',
         online: args.isOnline(),
@@ -68,7 +64,6 @@ export function createSyncReachability(args: {
       unanswered = 0;
     },
     failed: (error) => {
-      // Protocol cut: the app is outdated. Kept until a sync succeeds again.
       const upgradeRequired =
         error instanceof SyncApiAuthError &&
         error.reason === 'upgrade_required';
@@ -78,7 +73,82 @@ export function createSyncReachability(args: {
         ...(upgradeRequired || lost ? { online: false } : {}),
         ...(upgradeRequired ? { upgradeRequired: true } : {}),
       });
-      if (lost) args.lost();
+      if (lost) {
+        reconnect?.lost();
+        args.lost();
+      }
+    },
+    stop: () => reconnect?.stop(),
+  };
+}
+
+export function createPendingChangeTiming(now: () => number) {
+  let sendableAt: number | null = null;
+  const waiting = new Map<string, number>();
+  return {
+    blocked(): void {
+      sendableAt = null;
+      waiting.clear();
+    },
+    sendable(): void {
+      sendableAt = now();
+    },
+    sending(
+      rows: readonly { readonly id: string; readonly created_at: string }[]
+    ): void {
+      if (sendableAt === null) return;
+      for (const row of rows) {
+        if (waiting.has(row.id)) continue;
+        const made = Date.parse(row.created_at);
+        waiting.set(
+          row.id,
+          Number.isFinite(made) ? Math.max(sendableAt, made) : sendableAt
+        );
+      }
+    },
+    acknowledged(ids: readonly string[]): void {
+      const at = now();
+      for (const id of ids) {
+        const from = waiting.get(id);
+        if (from === undefined) continue;
+        waiting.delete(id);
+        recordExperience('pending-change', Math.max(0, at - from));
+      }
+    },
+    drained(): void {
+      sendableAt = null;
+      waiting.clear();
+    },
+  };
+}
+
+export const RECONNECT_GIVE_UP_MS = 60_000;
+
+export function createReconnectOutcome(args: {
+  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
+  readonly isOnline: () => boolean;
+}) {
+  let timer: unknown;
+  const settle = (outcome: boolean | null): void => {
+    if (timer === undefined) return;
+    args.timers.clearTimeout(timer);
+    timer = undefined;
+    if (outcome !== null) recordExperience('reconnect-outcome', outcome);
+  };
+  return {
+    lost(): void {
+      if (timer !== undefined || !args.isOnline() || !experienceEnabled())
+        return;
+      timer = args.timers.setTimeout(() => {
+        timer = undefined;
+        if (args.isOnline()) recordExperience('reconnect-outcome', false);
+      }, RECONNECT_GIVE_UP_MS);
+    },
+    inStep(): void {
+      settle(true);
+    },
+    stop(): void {
+      settle(null);
     },
   };
 }

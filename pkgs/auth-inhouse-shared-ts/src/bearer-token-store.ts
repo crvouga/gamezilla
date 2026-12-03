@@ -1,7 +1,3 @@
-/**
- * Storage backend for bearer tokens. Hosts inject SecureStore / localStorage /
- * namespaced harness storage — this package never imports a platform SDK.
- */
 export type AuthClientStorage = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): unknown;
@@ -11,7 +7,6 @@ export type AuthClientStorage = {
   deleteItemAsync?(key: string): Promise<unknown>;
 };
 
-/** Isolated in-memory {@link AuthClientStorage} (one Map per actor). */
 export function createInMemoryAuthClientStorage(): AuthClientStorage {
   const map = new Map<string, string>();
   return {
@@ -33,6 +28,9 @@ export type BearerTokenStore = {
   clearSync(): void;
   setSuppressCapture(suppress: boolean): void;
   captureFromResponse(response: Response): void;
+  pendingRevocations(): Promise<readonly string[]>;
+  holdRevocation(token: string): Promise<void>;
+  releaseRevocation(token: string): Promise<void>;
 };
 
 function trimToken(value: string | null): string | null {
@@ -83,33 +81,67 @@ function createInjectedPersistence(
         } else {
           storage.setItem(key, token);
         }
-      } catch {
-        // best-effort
-      }
+      } catch {}
     },
     removeSync() {
       try {
         storage.removeItem?.(key);
-      } catch {
-        // best-effort
-      }
+      } catch {}
     },
   };
 }
 
-/**
- * A bearer token kept in memory and persisted in `storage` under
- * `storageKey`. The key is the host's: changing it forgets every stored
- * session, so a host keeps it stable for as long as it has users.
- */
+function parseRevocations(raw: string | null): readonly string[] {
+  if (raw === null) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (token): token is string =>
+            typeof token === 'string' && token.length > 0
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function createRevocationQueue(storage: AuthClientStorage, key: string) {
+  const persistence = createInjectedPersistence(storage, key);
+  let pending: readonly string[] | undefined;
+  const load = async (): Promise<readonly string[]> => {
+    pending ??= parseRevocations(await persistence.read());
+    return pending;
+  };
+  const save = async (next: readonly string[]): Promise<void> => {
+    pending = next;
+    await persistence.write(next.length === 0 ? null : JSON.stringify(next));
+  };
+  return {
+    pendingRevocations: load,
+    async holdRevocation(token: string): Promise<void> {
+      const trimmed = trimToken(token);
+      if (trimmed === null) return;
+      const current = await load();
+      if (!current.includes(trimmed)) await save([...current, trimmed]);
+    },
+    async releaseRevocation(token: string): Promise<void> {
+      const current = await load();
+      if (current.includes(token))
+        await save(current.filter((held) => held !== token));
+    },
+  };
+}
+
 export function createBearerTokenStore(options: {
   readonly storage?: AuthClientStorage;
-  /** Where in `storage` the token lives (e.g. `myapp.auth.bearer`). */
   readonly storageKey: string;
 }): BearerTokenStore {
-  const persistence = createInjectedPersistence(
-    options.storage ?? createInMemoryAuthClientStorage(),
-    options.storageKey
+  const storage = options.storage ?? createInMemoryAuthClientStorage();
+  const persistence = createInjectedPersistence(storage, options.storageKey);
+  const revocations = createRevocationQueue(
+    storage,
+    `${options.storageKey}.revocations`
   );
 
   let memoryToken: string | null | undefined;
@@ -172,5 +204,6 @@ export function createBearerTokenStore(options: {
     clearSync,
     setSuppressCapture,
     captureFromResponse,
+    ...revocations,
   };
 }

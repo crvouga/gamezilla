@@ -2,7 +2,7 @@ import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity'
 
 export type BrowserApplicationStarter = {
   readonly load: () => Promise<unknown>;
-  readonly recoverOnce: boolean;
+  readonly refreshAssets: () => Promise<void>;
   readonly recoveryAttempted: () => boolean;
   readonly markRecoveryAttempted: () => void;
   readonly clearRecoveryAttempted: () => void;
@@ -10,7 +10,6 @@ export type BrowserApplicationStarter = {
   readonly showFailure: (error: unknown) => void;
 };
 
-/** Recovers one transient dev-module failure, then exposes a permanent error. */
 export async function startBrowserApplication(
   starter: BrowserApplicationStarter
 ): Promise<void> {
@@ -18,8 +17,9 @@ export async function startBrowserApplication(
     await starter.load();
     starter.clearRecoveryAttempted();
   } catch (error) {
-    if (starter.recoverOnce && !starter.recoveryAttempted()) {
+    if (!starter.recoveryAttempted()) {
       starter.markRecoveryAttempted();
+      await starter.refreshAssets();
       starter.reload();
       return;
     }
@@ -28,11 +28,6 @@ export async function startBrowserApplication(
   }
 }
 
-/**
- * A short reference a person can quote: the build that failed plus a random
- * id for this one failure. Telemetry has not loaded at this layer, so the
- * build is what identifies the release; the id tells two reports apart.
- */
 export function startupFailureReference(
   build: string,
   createId: () => string
@@ -53,11 +48,6 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/**
- * Replaces an indefinitely spinning bootstrap shell with an actionable error.
- * Plain DOM in English: the app bundle (and its translations) failed to load.
- * Development names the Vite cause and the error; production says what to do.
- */
 export function showBrowserStartupFailure(args: {
   readonly document: Document;
   readonly reload: () => void;
@@ -65,11 +55,17 @@ export function showBrowserStartupFailure(args: {
   readonly reference: string;
   readonly error?: unknown;
 }): void {
+  args.document.dispatchEvent(
+    new CustomEvent('product-crash', {
+      detail: `App startup failed. Reference: ${args.reference}`,
+    })
+  );
   const shell = args.document.querySelector<HTMLElement>(
     '[data-startup-shell]'
   );
   if (shell === null) return;
 
+  shell.setAttribute('role', 'alert');
   shell.setAttribute('aria-label', `${PRODUCT_NAME} failed to start`);
   shell.classList.add('startup-shell-failed');
 

@@ -1,15 +1,12 @@
-import { createSignal, untrack } from 'solid-js';
+import { createSignal } from 'solid-js';
 import {
   FriendUserScreenView,
   type FriendUserScreenViewProps,
 } from './friend-user-screen-view';
 
-/** The local relationship updates before the success modal is dismissed. */
 export function FriendUserSuccessExample(props: FriendUserScreenViewProps) {
-  const [status, setStatus] = createSignal(untrack(() => props.status));
-  const [confirming, setConfirming] = createSignal(
-    untrack(() => props.confirming)
-  );
+  const [status, setStatus] = createSignal(() => props.status);
+  const [confirming, setConfirming] = createSignal(() => props.confirming);
   const remove = async () => {
     await props.onRemove();
     setStatus('none');

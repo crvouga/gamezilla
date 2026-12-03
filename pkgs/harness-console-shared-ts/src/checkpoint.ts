@@ -1,11 +1,3 @@
-/**
- * Full run checkpoint for product-harness time travel and DST report replay.
- * ProductHarness capture stores opaque server/client bytes:
- * - `mixed-pgmm-sqlm` — mockingbird-postgres PGMM + mockingbird-sqlite SQLM (harness fabric)
- * DST reports may still store native sqlite images; the console converts those
- * to SQLM before restore when on the mockingbird SQL fabric.
- */
-
 export type HarnessCheckpointSqlFormat =
   | 'sqlm'
   | 'sqlite3-image'
@@ -25,7 +17,6 @@ export type HarnessCheckpoint = {
   readonly clockPaused: boolean;
   readonly localSchemaVersion: number;
   readonly clientIds: readonly string[];
-  /** API instance ids live at capture time (`server-a`, `server-b`, …). */
   readonly serverIds: readonly string[];
   readonly roomTopics: readonly string[];
   readonly partitions: readonly string[];

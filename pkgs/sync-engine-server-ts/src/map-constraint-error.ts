@@ -4,10 +4,6 @@ export type ConstraintErrorMap = Readonly<
   Record<string, { readonly code: string; readonly message: string }>
 >;
 
-/**
- * Map a Postgres unique-violation (23505) to a business rejection via the
- * mutation's constraintErrors keyed by constraint/index name.
- */
 export function mapConstraintError(
   e: unknown,
   constraintErrors: ConstraintErrorMap | undefined

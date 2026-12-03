@@ -9,19 +9,23 @@ import {
   storyArgs,
 } from './matchmaking-screen-view.example';
 
-/** The reason and the rating change, as the result card lays them out. */
 function caption(reason: string, intent: BadgeIntent, change: string) {
-  return (
-    <>
-      {reason} <Badge intent={intent} tone="solid" label={`Rating ${change}`} />
-    </>
-  );
+  return {
+    caption: reason,
+    rating: (
+      <Badge
+        intent={intent}
+        tone="subtle"
+        label={change === '0' ? 'Rating unchanged' : `Rating ${change}`}
+      />
+    ),
+  };
 }
 
 const WON = {
   tone: 'won',
-  title: 'You won.',
-  caption: caption('By resignation.', 'success', '+8'),
+  title: 'You won',
+  ...caption('By resignation.', 'success', '+8'),
 } as const;
 
 const meta = {
@@ -36,7 +40,6 @@ const meta = {
     stage: 'finished',
     place: { screen: 'result' },
     game: STORY_FINISHED_GAME,
-    overlay: { kind: 'outcome' },
   },
 } satisfies Meta<typeof MatchmakingScreenView>;
 export default meta;
@@ -51,9 +54,9 @@ export const RematchOffered: Story = {
     renderStory({
       result: {
         tone: 'lost',
-        title: 'Your opponent won.',
-        caption: caption(
-          'By resignation. Bob offered you a multiplayer rematch.',
+        title: 'You lost',
+        ...caption(
+          'By resignation. Bob offered you a rematch.',
           'destructive',
           '-8'
         ),
@@ -68,34 +71,45 @@ export const Drawn: Story = {
     renderStory({
       result: {
         tone: 'drawn',
-        title: 'The game is drawn.',
-        caption: caption('Drawn by agreement.', 'neutral', '0'),
+        title: 'The game was drawn',
+        ...caption('Drawn by agreement.', 'neutral', '0'),
       },
     })(args),
 };
 
-/** An aborted game has no result to rematch and no record to keep. */
+/**
+ * An aborted game has no result to rematch and no record to keep: aborted
+ * on a missed first move, its board is empty and it has nothing to review.
+ */
 export const Aborted: Story = {
   render: (args) =>
     renderStory({
+      shown: 0,
       result: {
         tone: 'neutral',
         aborted: true,
-        title: 'The game was aborted.',
+        title: 'The game was aborted',
         caption: "The first move wasn't made in time.",
       },
     })(args),
-  args: { game: { ...STORY_FINISHED_GAME, rematch: 'none', record: null } },
+  args: {
+    game: {
+      ...STORY_FINISHED_GAME,
+      rematch: 'none',
+      record: null,
+      moves: { moves: [], shownPly: 0, reviewing: null, heading: 'Column' },
+    },
+  },
 };
 
 /** A watcher reads the result and may step through the moves. */
 export const Watching: Story = {
   render: (args) =>
     renderStory({
+      watching: true,
       result: {
         tone: 'neutral',
-        title:
-          'Watching multiplayer Connect Four. alice won the multiplayer game.',
+        title: 'alice won',
         caption: 'By resignation.',
       },
     })(args),
@@ -117,14 +131,27 @@ export const CommandRefused: Story = {
   args: { error: 'Multiplayer game could not accept that command.' },
 };
 
-/** The moves are one row away, and Back returns to the result. */
+/** Review a finished game, copy its record, then return to its moves. */
 export const OpenMoves: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('multiplayer-open-moves'));
     await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'moves' });
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Game record' })
+    );
+    const record = within(
+      await canvas.findByRole('dialog', { name: 'Game record' })
+    );
+    const copy = record.getByTestId('multiplayer-copy-game-record');
+    await expect(copy).toBeVisible();
+    await userEvent.click(copy);
+    await expect(args.commands.copy).toHaveBeenCalledWith(
+      STORY_FINISHED_GAME.record?.record
+    );
+    await userEvent.click(record.getByRole('button', { name: 'Close' }));
     await expect(
-      await canvas.findByTestId('multiplayer-copy-game-record')
+      await canvas.findByRole('button', { name: 'Back one move' })
     ).toBeVisible();
   },
 };

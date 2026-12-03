@@ -1,0 +1,188 @@
+.board[data-board-theme="quoridor"] {
+  --ui-color-background: var(--ui-color-game-quoridor-canvas);
+  --color-background: var(--ui-color-background);
+  --ui-color-surface: var(--ui-color-game-quoridor-surface);
+  --color-surface: var(--ui-color-surface);
+  --ui-color-surface-muted: var(--ui-color-game-quoridor-surface);
+  --color-surface-muted: var(--ui-color-surface-muted);
+  --ui-color-surface-sunken: var(--ui-color-game-quoridor-surface);
+  --color-surface-sunken: var(--ui-color-surface-sunken);
+  --ui-color-surface-elevated: var(--ui-color-game-quoridor-surface);
+  --color-surface-elevated: var(--ui-color-surface-elevated);
+  --ui-color-text: var(--ui-color-game-quoridor-ink);
+  --color-text: var(--ui-color-text);
+  --ui-color-text-secondary: var(--ui-color-game-quoridor-muted);
+  --color-text-secondary: var(--ui-color-text-secondary);
+  --ui-color-border: var(--ui-color-game-quoridor-surface);
+  --color-border: var(--ui-color-border);
+  --ui-color-outline: var(--ui-color-game-quoridor-muted);
+  --color-outline: var(--ui-color-outline);
+  --ui-color-tint: var(--ui-color-game-quoridor-accent);
+  --color-tint: var(--ui-color-tint);
+  --ui-color-tint-active: var(--ui-color-game-quoridor-accent);
+  --color-tint-active: var(--ui-color-tint-active);
+  --ui-color-tint-subtle: var(--ui-color-game-quoridor-surface);
+  --color-tint-subtle: var(--ui-color-tint-subtle);
+  --ui-color-focus-ring: var(--ui-color-game-quoridor-accent);
+  --color-focus-ring: var(--ui-color-focus-ring);
+  --ui-color-destructive: var(--ui-color-game-quoridor-one);
+  --color-destructive: var(--ui-color-destructive);
+  --ui-color-warning: var(--ui-color-game-quoridor-three);
+  --color-warning: var(--ui-color-warning);
+  --ui-color-success: var(--ui-color-game-quoridor-two);
+  --color-success: var(--ui-color-success);
+  --ui-color-on-success: var(--ui-color-on-primary);
+  --color-on-success: var(--ui-color-on-success);
+  --ui-color-info: var(--ui-color-game-quoridor-accent);
+  --color-info: var(--ui-color-info);
+  --ui-color-on-destructive: var(--ui-color-game-quoridor-canvas);
+  --color-on-destructive: var(--ui-color-on-destructive);
+  --ui-color-on-warning: var(--ui-color-game-quoridor-canvas);
+  --color-on-warning: var(--ui-color-on-warning);
+  --ui-color-on-info: var(--ui-color-game-quoridor-canvas);
+  --color-on-info: var(--ui-color-on-info);
+  --ui-color-destructive-surface: var(--ui-color-game-quoridor-surface);
+  --color-destructive-surface: var(--ui-color-destructive-surface);
+  --ui-color-warning-surface: var(--ui-color-game-quoridor-surface);
+  --color-warning-surface: var(--ui-color-warning-surface);
+  --ui-color-success-surface: var(--ui-color-game-quoridor-surface);
+  --color-success-surface: var(--ui-color-success-surface);
+}
+
+.board[data-fill="true"][data-board-theme="quoridor"] {
+  max-width: calc(var(--ui-control-size-lg) * 9);
+  aspect-ratio: 1;
+  grid-auto-rows: minmax(0, 1fr);
+}
+@container game-column (min-width: 0) {
+  .board[data-fill="true"][data-board-theme="quoridor"] {
+    --chrome: clamp(440px, calc(500px - (100vw - 768px) * 0.09), 500px);
+    --fit: calc(100dvh - var(--chrome) - var(--ui-host-chrome-block-size, 0px));
+    max-width: max(calc(var(--ui-control-size-lg) * 7), min(100%, var(--fit)));
+    margin-inline: auto;
+  }
+}
+@container game-column (min-width: 880px) {
+  .board[data-fill="true"][data-board-theme="quoridor"] {
+    --chrome: 300px;
+    grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
+    padding-inline: var(--ui-space-1);
+  }
+}
+
+[data-game-fixed="true"]
+  [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
+  gap: var(--ui-space-1);
+}
+[data-game-fixed="true"]
+  [data-game-board-stage]:has(.board[data-board-theme="quoridor"])
+  [data-component="GamePlayerRail"] {
+  gap: var(--ui-space-1);
+}
+[data-game-fixed="true"]
+  [data-game-board-stage]:has(.board[data-board-theme="quoridor"])
+  [data-component="GamePlayerChip"]
+  > * {
+  padding-block: 0;
+}
+[data-game-fixed="true"]
+  [data-game-board-stage]:has(.board[data-board-theme="quoridor"])
+  [data-component="GamePlayerChip"]
+  > *
+  > :last-child {
+  gap: 0;
+}
+
+[data-quoridor-mode]:not(:has(> [data-quoridor-confirmation]))
+  > [data-quoridor-surface]
+  + button
+  ~ [role="status"] {
+  min-block-size: var(--ui-control-size-md);
+  line-height: calc(var(--ui-control-size-md) / 2);
+  align-content: center;
+}
+:has(> [data-quoridor-surface]):has(> [data-quoridor-confirmation])
+  > [role="status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container game-column (min-width: 880px) {
+  [data-quoridor-mode]:has(> [data-quoridor-surface]:first-child) {
+    --quoridor-tool-room: calc(var(--ui-control-size-md) + var(--ui-space-4));
+    display: grid;
+    grid-template-columns: max-content repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--ui-space-3);
+  }
+  [data-quoridor-mode] > [data-quoridor-surface] {
+    grid-column: 1 / -1;
+  }
+  [data-quoridor-surface]:first-child + * {
+    grid-area: 2 / 1;
+  }
+  [data-quoridor-mode] > [data-quoridor-coordinates] {
+    grid-area: 2 / 2;
+  }
+  [data-quoridor-mode] > :is([role="status"], [data-quoridor-confirmation]) {
+    grid-area: 2 / 2 / auto / -1;
+  }
+  [data-quoridor-coordinates]
+    ~ :is([role="status"], [data-quoridor-confirmation]) {
+    grid-column-start: 3;
+  }
+}
+
+[data-game-fixed="true"] [data-board-workspace="true"] [data-quoridor-surface] {
+  align-self: center;
+  justify-self: center;
+  width: calc(100% + 2 * var(--game-board-workspace-inset, 0px));
+  max-width: none;
+  margin-inline: 0;
+}
+[data-game-fixed="true"]
+  [data-board-workspace="true"]
+  [data-quoridor-surface]
+  > .board[data-fill="true"][data-board-theme="quoridor"] {
+  max-width: none;
+}
+[data-game-fixed="true"]
+  [data-board-workspace="true"]
+  > [data-game-board]:has([data-quoridor-surface]) {
+  container: quoridor-room / size;
+}
+[data-game-fixed="true"]
+  [data-game-slot="stage"]
+  > [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
+  padding-block: 0;
+}
+[data-game-fixed="true"]
+  [data-board-workspace="true"]
+  > [data-game-board]:has([data-quoridor-surface])
+  > [data-game-board-content] {
+  margin-block: 0 auto;
+}
+
+@container quoridor-room (min-height: 0) {
+  [data-game-fixed="true"]
+    [data-board-workspace="true"]
+    [data-quoridor-surface] {
+    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 2);
+    width: min(
+      calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
+      max(
+        min(100%, 320px),
+        calc(100cqb - var(--quoridor-tool-room, var(--under)))
+      )
+    );
+  }
+
+  [data-game-fixed="true"]
+    [data-board-workspace="true"]
+    [data-quoridor-surface]:has(~ * [aria-pressed]) {
+    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 4);
+  }
+}

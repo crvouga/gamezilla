@@ -1,21 +1,22 @@
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameLobbyDock } from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameOptionField } from '@pkgs/game-ui-client-ts/game-option-field';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameLobbyDock } from '@pkgs/ui-root-client-ts/game-lobby';
-import { GameOptionField } from '@pkgs/ui-root-client-ts/game-option-field';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { createSignal, type JSX, Match, Show, Switch } from 'solid-js';
-import type { FramePlaceProps } from './custom-game-screen-view';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Match, Show, Switch, untrack } from 'solid-js';
 import { createFrameChoices, FrameChoiceRow } from './game-frame-choice';
 import { GameFrameOptions } from './game-frame-options';
 import { FrameLobbyPage, FramePlacePage } from './game-frame-shell';
 import type { FrameOptions } from './game-frame-view-types';
+import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
@@ -30,7 +31,7 @@ export function FrameOptionsPlace(
   return (
     <FramePlacePage
       {...props}
-      screenId="custom-game-setup-options"
+      screenId="game-session-setup-options"
       back={<Trans>Back to setup</Trans>}
       title={<Trans>Options</Trans>}
       subtitle={
@@ -43,8 +44,6 @@ export function FrameOptionsPlace(
       }
     >
       <StackVertical gap="md">
-        {/* The count is read here, its note right under it; the seats in
-            setup change it. */}
         <Show when={props.options.players}>
           {(players) => (
             <StackVertical gap="none">
@@ -56,7 +55,7 @@ export function FrameOptionsPlace(
                 min={players().min}
                 max={players().max}
                 onChange={() => undefined}
-                dataSet={{ testid: 'custom-game-players' }}
+                dataSet={{ testid: 'game-session-players' }}
               />
               <P variant="caption" tone="secondary">
                 <Trans>Players are set by the seats in setup.</Trans>
@@ -75,10 +74,6 @@ export function FrameOptionsPlace(
   );
 }
 
-/**
- * A time for each side, saved as each field is left (a time is set by its
- * two fields together, so not at every keystroke).
- */
 function ClockTimeFields(props: {
   readonly minutes: string;
   readonly increment: string;
@@ -94,7 +89,7 @@ function ClockTimeFields(props: {
         value={props.minutes}
         onChangeText={props.onMinutes}
         onChange={props.onSave}
-        dataSet={{ testid: 'custom-game-minutes' }}
+        dataSet={{ testid: 'game-session-minutes' }}
       />
       <TextInput
         label={<Trans>Seconds added after a move</Trans>}
@@ -102,7 +97,7 @@ function ClockTimeFields(props: {
         value={props.increment}
         onChangeText={props.onIncrement}
         onChange={props.onSave}
-        dataSet={{ testid: 'custom-game-increment' }}
+        dataSet={{ testid: 'game-session-increment' }}
       />
       <P variant="caption" tone="secondary">
         <Trans>Each time is saved as you leave its field.</Trans>
@@ -119,11 +114,13 @@ function ClockTimeFields(props: {
 export function FrameClockPlace(
   props: Props & { readonly clock: NonNullable<FrameOptions['clock']> }
 ): JSX.Element {
-  const [minutes, setMinutes] = createSignal(String(props.clock.minutes || 5));
-  const [increment, setIncrement] = createSignal(String(props.clock.increment));
+  const [minutes, setMinutes] = createSignal(
+    untrack(() => String(props.clock.minutes || 5))
+  );
+  const [increment, setIncrement] = createSignal(
+    untrack(() => String(props.clock.increment))
+  );
   const choices = createFrameChoices(() => props.onClose());
-  // A time is saved as its field is left, and on the way back too, so
-  // leaving never drops an edit.
   const edited = (): boolean =>
     props.clock.minutes > 0 &&
     Number(minutes()) > 0 &&
@@ -141,7 +138,7 @@ export function FrameClockPlace(
     <FramePlacePage
       {...props}
       onClose={() => void save().then(() => props.onClose())}
-      screenId="custom-game-setup-clock"
+      screenId="game-session-setup-clock"
       back={<Trans>Back to setup</Trans>}
       title={<Trans>Clock and sides</Trans>}
       subtitle={
@@ -156,12 +153,10 @@ export function FrameClockPlace(
         </Show>
       }
     >
-      {/* The clock first: none, or the same time for each side; then the
-          sides, apart, since changing them is not a clock setting. */}
       <MenuSection title={<Trans>Clock</Trans>}>
         <FrameChoiceRow
           choices={choices}
-          id="custom-game-untimed"
+          id="game-session-untimed"
           title={<Trans>Play untimed</Trans>}
           caption={<Trans>No clock for either side</Trans>}
           selected={props.clock.minutes === 0}
@@ -169,7 +164,7 @@ export function FrameClockPlace(
         />
         <FrameChoiceRow
           choices={choices}
-          id="custom-game-timed"
+          id="game-session-timed"
           title={<Trans>Timed</Trans>}
           caption={
             <Trans>
@@ -196,7 +191,7 @@ export function FrameClockPlace(
       <MenuSection title={<Trans>Sides</Trans>}>
         <FrameChoiceRow
           choices={choices}
-          id="custom-game-swap"
+          id="game-session-swap"
           title={<Trans>Swap sides</Trans>}
           caption={<Trans>Everyone moves to the next side</Trans>}
           operation={() => props.onChoose({ operation: 'swap' })}
@@ -206,50 +201,83 @@ export function FrameClockPlace(
   );
 }
 
-/** Where the setup stands, and what getting ready still needs. */
 function PrivateSetupStatus(props: {
+  readonly complete: boolean;
+}): JSX.Element {
+  return (
+    <P
+      variant="bodyBold"
+      role="status"
+      dataSet={{ testid: 'game-session-setup-status' }}
+    >
+      <Show
+        when={props.complete}
+        fallback={<Trans>Your private setup is incomplete.</Trans>}
+      >
+        <Trans>Your private setup is complete.</Trans>
+      </Show>
+    </P>
+  );
+}
+
+function PrivateSetupHint(props: {
   readonly complete: boolean;
   readonly ready: boolean;
 }): JSX.Element {
   return (
-    <>
-      <P
-        variant="bodyBold"
-        role="status"
-        dataSet={{ testid: 'custom-game-setup-status' }}
+    <P variant="caption" tone="secondary" testId="game-session-setup-hint">
+      <Switch
+        fallback={
+          <Trans>
+            Place every piece on the board, or take a random setup. Then you can
+            get ready.
+          </Trans>
+        }
       >
-        <Show
-          when={props.complete}
-          fallback={<Trans>Your private setup is incomplete.</Trans>}
-        >
-          <Trans>Your private setup is complete.</Trans>
+        <Match when={props.ready}>
+          <Trans>It is locked while you are ready.</Trans>
+        </Match>
+        <Match when={props.complete}>
+          <Trans>You can still move pieces until you are ready.</Trans>
+        </Match>
+      </Switch>
+    </P>
+  );
+}
+
+function PrivateSetupReady(
+  props: Pick<Props, 'onChoose' | 'onReady' | 'onClose'> & {
+    readonly ready: boolean;
+  }
+): JSX.Element {
+  return (
+    <GameActionButton
+      title={
+        <Show when={props.ready} fallback={<Trans>I'm ready</Trans>}>
+          <Trans>I'm not ready</Trans>
         </Show>
-      </P>
-      <P variant="caption" tone="secondary" testId="custom-game-setup-hint">
-        <Switch
-          fallback={
-            <Trans>
-              Place every piece on the board, or take a random setup. Then you
-              can get ready.
-            </Trans>
-          }
-        >
-          <Match when={props.ready}>
-            <Trans>It is locked while you are ready.</Trans>
-          </Match>
-          <Match when={props.complete}>
-            <Trans>You can still move pieces until you are ready.</Trans>
-          </Match>
-        </Switch>
-      </P>
-    </>
+      }
+      variant={props.ready ? 'outline' : 'solid'}
+      size="lg"
+      dataSet={{ testid: 'game-session-ready' }}
+      operation={async () => {
+        if (props.ready) {
+          await props.onChoose({ operation: 'unready' });
+          return;
+        }
+        await props.onReady();
+        props.onClose();
+      }}
+    />
   );
 }
 
 /**
- * The person's own private setup: the game's own setup board, and under
- * it, in a dock that never scrolls, whether it is complete, what getting
- * ready still needs, getting ready with it and a random setup. It locks
+ * The person's own private setup: what getting ready still needs, the
+ * game's own setup board, and under it, in a dock that never scrolls,
+ * whether it is complete, getting ready with it and a random setup. The
+ * dock is as short as it can be, so a phone keeps the board: readiness
+ * that cannot be given yet (an incomplete setup) is not offered. It locks
  * while they are ready or offline.
  */
 export function FramePrivateSetupPlace(
@@ -258,46 +286,24 @@ export function FramePrivateSetupPlace(
   }
 ): JSX.Element {
   const ready = (): boolean => props.setup?.start.readiness?.ready === true;
+  const offered = (): boolean =>
+    ready() || props.setup?.start.readiness?.blocked === false;
   return (
     <FrameLobbyPage
       {...props}
-      screenId="custom-game-private-setup"
+      screenId="game-session-private-setup"
       dock={
         <GameLobbyDock
-          status={
-            <PrivateSetupStatus complete={props.own.complete} ready={ready()} />
-          }
+          status={<PrivateSetupStatus complete={props.own.complete} />}
         >
-          <Show when={props.setup?.start.readiness}>
-            {(readiness) => (
-              <GameActionButton
-                title={
-                  <Show when={ready()} fallback={<Trans>I'm ready</Trans>}>
-                    <Trans>I'm not ready</Trans>
-                  </Show>
-                }
-                variant={ready() ? 'outline' : 'solid'}
-                size="lg"
-                dataSet={{ testid: 'custom-game-ready' }}
-                disabled={!ready() && readiness().blocked}
-                operation={async () => {
-                  if (ready()) {
-                    await props.onChoose({ operation: 'unready' });
-                    return;
-                  }
-                  await props.onReady();
-                  props.onClose();
-                }}
-              />
-            )}
+          <Show when={offered()}>
+            <PrivateSetupReady {...props} ready={ready()} />
           </Show>
-          {/* The way back sits in the dock beside the random setup, so the
-              footer never hides it. */}
           <GameActions sizing="fill">
             <GameActionButton
               title={<Trans>Random setup</Trans>}
               size="lg"
-              dataSet={{ testid: 'custom-game-setup-random' }}
+              dataSet={{ testid: 'game-session-setup-random' }}
               disabled={props.own.locked}
               operation={() => props.onRandomSetup()}
             />
@@ -307,16 +313,19 @@ export function FramePrivateSetupPlace(
               intent="neutral"
               size="lg"
               onClick={() => props.onClose()}
-              dataSet={{ testid: 'custom-game-place-back' }}
+              dataSet={{ testid: 'game-session-place-back' }}
             />
           </GameActions>
         </GameLobbyDock>
       }
     >
-      <ScreenIntro
-        title={<Trans>Your private setup</Trans>}
-        subtitle={<Trans>Only you see it.</Trans>}
-      />
+      <StackVertical gap="sm">
+        <ScreenIntro
+          title={<Trans>Your private setup</Trans>}
+          subtitle={<Trans>Only you see it.</Trans>}
+        />
+        <PrivateSetupHint complete={props.own.complete} ready={ready()} />
+      </StackVertical>
       {props.setupBoard}
     </FrameLobbyPage>
   );

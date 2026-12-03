@@ -4,7 +4,7 @@ import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
@@ -25,7 +25,7 @@ export async function provisioningHost(
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, outboxEvents, outboxDeliveries])
+    registerTables([...AUTH_TABLES, ...OUTBOX_TABLES])
   );
   const { userId } = await new AnonUserService(db, time).ensureForDevice({
     deviceId: 'f362fe7c-d338-4893-b6f9-6654cc3b746d',

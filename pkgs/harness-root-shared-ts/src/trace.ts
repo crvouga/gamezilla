@@ -1,7 +1,6 @@
 import type { JsonValue } from './json';
 import { canonicalJsonStringify } from './json';
 
-/** One entry in a Trace: a resolved Step or a Scheduler / Network event. */
 export type TraceRecord =
   | {
       readonly type: 'choice';
@@ -29,7 +28,6 @@ export type TraceRecord =
       readonly detail?: JsonValue;
     };
 
-/** Sink that receives TraceRecords while a Run executes. */
 export type TraceRecorder = {
   readonly enabled: boolean;
   readonly record: (e: TraceRecord) => void;
@@ -57,10 +55,6 @@ export function createTraceRecorder(): TraceRecorder {
   };
 }
 
-/**
- * Replay mode: every record produced by the run is checked against the
- * recorded Trace in order; the first mismatch fails loudly with its position.
- */
 export function createTraceResolver(
   recorded: readonly TraceRecord[]
 ): TraceRecorder & { assertFullyConsumed: () => void } {

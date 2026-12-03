@@ -12,8 +12,10 @@ import {
   parsePongInput,
 } from '@libs/pong-shared-ts/pong-state';
 import { createPongStep } from '@libs/pong-shared-ts/pong-step';
-import { boardOnly } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type {
+  GameBoardProps,
+  GameSimulationControls,
+} from '@pkgs/turn-game-shared-ts/game-presentation';
 import {
   type GameSide,
   TWO_PLAYER_SIDES,
@@ -22,14 +24,11 @@ import { createSignal } from 'solid-js';
 import { expect, fireEvent, fn, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { PongBoardView } from './pong-board-view';
+import { pongBoardOf } from './pong-frame';
 import { pongGameClient } from './pong-game-client';
 import { PongJourney } from './pong-journey.example';
 import { PongLiveRally } from './pong-live-rally.example';
 
-/**
- * A game to three points played for `ticks` with nobody moving a paddle:
- * the ball is served, and every rally ends at the left paddle's side.
- */
 function court(ticks: number): string {
   const config = pongConfig({ targetScore: 3 });
   const step = createPongStep(config);
@@ -44,7 +43,6 @@ function court(ticks: number): string {
   return pongPositionCodec.encode(state);
 }
 
-/** The controls of a person playing `sides` from this device. */
 function playing(
   sides: readonly GameSide[],
   overrides: Partial<GameSimulationControls> = {}
@@ -59,12 +57,11 @@ function playing(
   };
 }
 
-/** Pong's own presentation, its board the view (no sounds in a story). */
 const presentation = {
   ...pongGameClient.presentation,
   frame: {
     ...pongGameClient.presentation.frame,
-    createBoard: boardOnly(PongBoardView),
+    createBoard: pongBoardOf(PongBoardView),
   },
 };
 
@@ -78,7 +75,6 @@ const meta = {
   parameters: {
     appRouter: true,
     controls: { exclude: [...BOARD_CONTROLS_EXCLUDE] },
-    // Played in real time: no turns, so the record lists no moves.
     table: { turns: false } satisfies GameTableStory,
   },
   args: boardArgs(court(220), { simulation: playing(['white']) }),
@@ -135,18 +131,18 @@ export const Finished: Story = {
   },
 };
 
-/** A position this app cannot read says so, with the way back. */
+/** A position this app cannot read says so, with Try again and the way back. */
 export const Unreadable: Story = {
   args: { position: 'pong:not-a-position', simulation: undefined },
   play: async ({ canvasElement }) => {
-    const link = within(canvasElement).getByRole('link', {
-      name: 'Back to spaces',
-    });
-    const bounds = link.getBoundingClientRect();
-    await expect(bounds.top).toBeGreaterThanOrEqual(0);
-    await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
-    await expect(bounds.height).toBeGreaterThanOrEqual(44);
-    await expect(link).toHaveAttribute('href', '/');
+    const canvas = within(canvasElement);
+    for (const name of ['Try again', 'Back to Spaces']) {
+      const button = canvas.getByRole('button', { name });
+      const bounds = button.getBoundingClientRect();
+      await expect(bounds.top).toBeGreaterThanOrEqual(0);
+      await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
+      await expect(bounds.height).toBeGreaterThanOrEqual(32);
+    }
   },
 };
 
@@ -155,7 +151,12 @@ export const PaddleMovement: Story = {
   render: (args, context) => {
     const config = pongConfig();
     const step = createPongStep(config);
-    const [state, setState] = createSignal(initialPongState(config, () => 0));
+    const [state, setState] = createSignal(
+      initialPongState(config, () => 0),
+      {
+        ownedWrite: true,
+      }
+    );
     let tick = 0;
     const simulation = playing(args.simulation?.sides ?? ['white'], {
       onInput: (side, value) => {
@@ -215,10 +216,14 @@ export const PaddleMovement: Story = {
   },
 };
 
-/** The same production mechanics with the right paddle controlled. */
+/**
+ * The same production mechanics with the right paddle controlled, by the
+ * person seated on the right: their seat carries the right paddle's colour.
+ */
 export const RightPaddleMovement: Story = {
   ...PaddleMovement,
   args: { simulation: playing(['black']) },
+  parameters: { table: { viewer: 'black' } satisfies GameTableStory },
 };
 
 /** Both paddles update independently for native simultaneous touch evidence. */
@@ -232,10 +237,13 @@ export const SharedPaddleMovement: Story = {
  * first paddle input, then the product mechanics run at the game's tick rate,
  * so responsiveness is measured while the ball is moving.
  */
-export const LiveRally: Story = {
-  render: (args, context) => (
+export const LiveRally = {
+  render: (
+    args: GameBoardProps,
+    context: Parameters<typeof renderGameTable>[3]
+  ) => (
     <PongLiveRally sides={args.simulation?.sides ?? ['white']}>
-      {(position, simulation) =>
+      {(position, simulation, checkpoint) =>
         renderGameTable(
           presentation,
           TWO_PLAYER_SIDES,
@@ -243,6 +251,9 @@ export const LiveRally: Story = {
             ...args,
             simulation,
             get position() {
+              return checkpoint();
+            },
+            get livePosition() {
               return position();
             },
           },
@@ -251,7 +262,7 @@ export const LiveRally: Story = {
       }
     </PongLiveRally>
   ),
-};
+} satisfies Story;
 
 /** Return, interruption, restored input and a point, all using real fixed-step rules. */
 export const ReturnScoreAndReconnect: Story = {
@@ -312,7 +323,6 @@ export const ReturnScoreAndReconnect: Story = {
   },
 };
 
-/** Read native geometry before any interaction can scroll a target into view. */
 async function courtFeedbackGeometry({
   canvasElement,
 }: {

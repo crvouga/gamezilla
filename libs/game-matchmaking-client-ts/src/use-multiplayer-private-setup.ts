@@ -5,17 +5,12 @@ import {
 } from '@libs/game-matchmaking-shared-ts/game-state';
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
-/**
- * A person's own private setup in their matched game: the one this device
- * holds (only their own ever reaches it), the arrangement they are making,
- * and which sides are ready — public, while the setups are not.
- */
 export function useMultiplayerPrivateSetup(
   game: Accessor<MultiplayerGame | null>,
   myId: Accessor<string>
@@ -43,17 +38,19 @@ export function useMultiplayerPrivateSetup(
     const choice = arranged();
     return choice !== null && choice.gameId === game()?.id ? choice.setup : '';
   });
-  const ownSetup = (): string | null => own.rows()[0]?.setup ?? null;
+  const ownSetup = (): string | null =>
+    own.isLoading() ? null : (own.rows()[0]?.setup ?? null);
   return {
     has: (): boolean => setupRules() !== undefined,
     side,
     own: ownSetup,
+    isLoading: own.isLoading,
     draft,
-    /** Whether the person still has a setup to choose in an unfinished game. */
     choosing: (): boolean => {
       const current = game();
       const mine = side();
       return (
+        !own.isLoading() &&
         current !== null &&
         mine !== null &&
         awaitingSetups(current) &&

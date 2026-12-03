@@ -1,9 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { IndexPlan, WorkloadManifest } from './types';
 
-/**
- * Human-readable plan summary for CI comments.
- */
 export function renderPlanMarkdown(
   plan: IndexPlan,
   manifest: WorkloadManifest

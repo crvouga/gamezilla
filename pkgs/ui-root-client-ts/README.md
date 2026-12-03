@@ -3,114 +3,413 @@
 The design system: every component, type role, surface and color the product
 paints. Screens compose it and arrange it; they never paint around it.
 
-## The look: calm chrome, one accent, expressive games
+## Browser agents
 
-Application chrome is quiet slate in both schemes: ink-blue charcoal and soft
-paper surfaces with cool gray inks, so long sessions are easy on the eyes.
-One indigo accent marks what a person can act on or has chosen: links, the
-primary fill, selection and focus rings. Feedback keeps its words and icons
-and adds its named hue (red, green, amber, blue); it never depends on hue
-alone. Manrope sets every line of copy, headlines and numbers (tabular
-figures).
+The browser entry points register ui-sdk’s `snapshot`, `query`, and `act`
+tools with WebMCP before rendering. Agents use a control’s accessible name or
+the ref from a snapshot. A marked confirmation leaves the final action to the
+person in the app. Game moves and editor changes go through the same callbacks
+as keyboard and pointer input.
 
-Game-prefixed color tokens belong only to playing surfaces. Component-local
-variables scope them to the board, leaving the surrounding chrome neutral.
-Chess keeps its cream and walnut squares; Connect Four uses a cobalt frame
-and red/gold discs; Battleship has naval waters; Quoridor uses sand and timber;
-Hearts uses green felt and paper cards; Word Tiles uses a garden-green tray
-with cream letters and labeled bonus squares; Sokoban uses slate masonry and
-gold cargo; Numberlink uses ivory in light mode and plum slate in dark mode; Pong uses a violet court;
-Light Cycles uses a dark cyan arena with patterned bright trails.
+Modals fit their content up to the viewport cap. Tabbed surfaces such as Space settings opt into `height="stable"` to keep their frame in place across tab changes. Long content scrolls inside the viewport-capped frame.
+
+## The look of the game table
+
+The look is a premium game table: dark, tactile and playful. The chrome is
+violet soft plastic and felt over a deep violet canvas (`bg`), in three
+stepped plastics (`surface-1` panels, `surface-2` keys and highlights,
+`surface-3` dialogs) and an inset `well` for counters, fields and tracks.
+One light sits at the upper left: plastic is lit along its crown, casts a
+contact shadow, and wells hold shadow under their upper lip. A key is a
+vertical gradient face resting on a lip of its own darker color; it lifts a
+hair under a pointer and presses 3px onto the lip. Violet marks the one main
+action, selection and focus (`primary-glow` rings); amber marks rewards,
+joining and claiming; coral, mint and sky carry danger, success and
+information, always beside a word or icon. Fredoka headlines the table;
+Nunito Sans carries copy, labels and numbers (tabular figures). Fluent
+artwork identifies people, destinations and modes. The board is the
+colorful hero, and each game has its own material.
+
+The shell's bars float over the table in its own violet plastic, 58px tall
+with an 18px radius, inset from the window's edges and never full-bleed (on
+a phone a space's bars float one 4px step from the edges and around their
+44px keys, so the stage keeps the room):
+the panel finish (`--ui-finish-surface`) on a deeper floating shadow
+(`--ui-elev-bar`). `BarSurface` is the only way to draw one, and text, icons
+and focus keep the app's roles on it. A space's bar is the lighter raised
+plastic washed with the space's accent (`--ui-finish-bar-accent`, from
+`data-accent` / `--ui-accent`). Its tools are the
+secondary plastic keys, with End or Leave as the coral outline key, as
+Resign is in a game. The live pill sits in the dark `well`.
+
+Game-prefixed color tokens and `--ui-finish-<game>-*` finishes belong only to
+playing surfaces. Component-local variables scope them to the board, leaving
+the surrounding chrome on the shared plastic. Chess is cream maple and
+walnut in an inset well with weighted pieces that lift on drag and settle on
+the spring; Sokoban is a slate floor lit from the upper left with raised
+masonry, amber beveled crates and dashed mint goals; Battleship is a navy sea
+chart with glossy red hit and white miss pegs; Connect Four uses a cobalt
+frame and red/gold discs; Quoridor uses sand and timber; Hearts uses green
+felt and paper cards; Word Tiles uses a garden-green tray with cream letters
+and labeled bonus squares; Numberlink uses plum slate; Pong uses a violet
+court; Light Cycles uses a dark cyan arena with patterned bright trails.
 
 Values live in `pkgs/ui-root-shared-ts/src/design-tokens.json`. CSS
 variables, TypeScript token names and a resolved `tokens.json` are generated
-from it (`bun run tokens:generate`).
-Dark is the `:root` default; light is one variable swap on
-`[data-theme="light"]` (and `prefers-color-scheme: light` before a theme is
-set), never two sets of classes. `palette-contrast.test.ts` holds every
+from it (`bun run tokens:generate`). Colors come in two tiers: primitives
+(`bg`, `surface1`…`surface3`, `well`, the `primary` ramp and its `lip`,
+`amber`, `coral`, `mint`, `sky`, `edgeLight`…) and roles that alias them
+(`background`, `surface`, `tintActive`, `destructive`…). A role that aliases
+a primitive is emitted as `var(--ui-color-<primitive>)`, and a wash as
+`color-mix()` of its primitive (`$extensions` `ui.alpha`), so a
+retheme edits primitives alone, in the JSON or by overriding the variables at
+run time. A light theme is a second primitive set over the same roles. The SwiftUI opening screen and the web
+opening shell use the same palette as the game. The canvas, raised surfaces,
+inset wells and controls each have a static finish. Game boards and artwork
+own their paint. `palette-contrast.test.ts` holds every
 text/fill pair to WCAG AA (3:1 for large text, meaningful borders, focus
 rings, icons and seat colors) and keeps the seat colors apart in lightness.
 
 | Scale | Steps |
 | --- | --- |
-| Type | eight styles: `display-xl` 40/44, `display` 26/30, `stat` 20/24 (numbers), `title` 18/24, `body` 15/22, `body-strong` 15/22, `caption` 13/18, `label` 12/16 |
-| Face | Manrope 400 / 500 / 600 / 700 for copy, headlines and numbers (tabular figures); self-hosted, `font-display: swap` |
+| Type | scale 12 / 14 / 16 / 18 / 20 / 24 / 28 / 32 / 40; eight styles: `display-xl` 40/48, `display` 28/36, `title` 18/24 (Fredoka 600), `stat` 20/28 (numbers), `body` 16/24, `body-strong` 16/24, `caption` 14/20, `label` 12/16 (Nunito Sans) |
+| Face | Fredoka 600 for display, titles and key labels (18px and up, plus the 16px key label); Nunito Sans 400 / 600 / 700 for copy, labels and numbers, whose figures are tabular (Fredoka's are not). Self-hosted variable fonts, weight axis only, `font-display: swap`; the product preloads the Latin Fredoka file |
 | Space | the 4px grid only: `none xs sm md lg xl 2xl 3xl` = 0 4 8 12 16 24 32 48; phone gutter 16 |
-| Radius | 6 (`sm`: small details), 12 (`control`, `card`: inputs, rows, cards, lists), 20 (`sheet`: sheets, dialogs, boards), `full` (buttons, chips, tags, header tabs, avatars, stat pills) |
+| Radius | 10 (`sm`) wells and board insets, 12 (`control`) keys and fields, 16 (`card`, `sheet`) cards, panels and dialogs, 999 (`full`) pills, badges, switches, avatars |
 | Control height | 32 / 44 / 52; every control keeps a 44px hit area |
-| Shadow | one: `shadow-float`, for what floats above content |
-| Motion | 150 / 200 / 250ms, one ease-out curve, only in answer to a tap; off under reduced motion |
+| Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-bevel`, `-bar`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
+| Ring | `--ui-ring-hairline` 1, `edge` 2, `focus` 3, `band` 4: the only widths of an outline drawn as a `box-shadow` layer |
+| Feedback | `--ui-motion-lift` (hover, a key rises 1px), `-press` (a key sinks 3px), `-raise` (a tile or card rises 4px), `-nudge` (a pill presses to 97%): the only transforms a surface takes under a pointer |
+| Motion | `fast` 120ms feedback, `normal` 250ms state, `slow` 320ms surfaces; keys, switch knobs, selected segments and settling pieces overshoot on `spring` `cubic-bezier(.34, 1.56, .64, 1)`; a surface leaving reverses its entrance on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
 | Breakpoints | sm 640, md 768, lg 1024, xl 1280 |
+
+### The physical model
+
+One world, one light. Everything is molded stylized plastic and felt on a
+table lit from the upper left: lit edges sit on the upper left of what they
+light, cast shadows fall down and to the right, a recess holds its shadow
+under its upper lip and a bevel gathers shade on its lower right. The
+reference is the Fluent Emoji 3D artwork: soft, glossy, playful, never
+photographic. A surface is exactly one of these roles, and
+[`shadows.ts`](../ui-root-shared-ts/src/shadows.ts) is the only
+place that says which finish and elevation belong to which role.
+
+| Role | Finish | Elevation | It is |
+| --- | --- | --- | --- |
+| `base` | `canvas` | none | the table every surface rests on |
+| `raised` | `surface`, `bar-accent` | `card`, `bar` | panels, cards, lists and bars standing proud of the table |
+| `recessed` | `slot` | `inset` | fields, tracks, counters and sockets pressed into the plastic |
+| `interactive` | `raised`, `action-*` | `button` | a key on its lip; it lifts a hair under a pointer |
+| `pressed` | as `interactive`, or `slot` | `button-pressed` | a key pushed onto its lip, or a choice that stays down |
+| `floating` | `raised`, `surface`, `bar-accent` | `overlay`, `bar` | sheets, menus, toasts and floating bars on a deep cast |
+| `piece` | `piece`, `avatar`, `gloss`, `raised`, `action-*` | `piece`, `card` | counters, knobs, avatars, solid tags, key caps and board frames |
+
+Board materials (`--ui-finish-<game>-*`) belong to the board that owns them
+and may sit on any elevation; `bevel` is the block elevation for game
+pieces. A flat fill is only a tinted wash printed on a surface (a subtle tag,
+a status tint), never a rounded plate. Lettering never sits under the
+`piece` crown gloss: text-bearing fills use the `action-*` or `raised`
+finishes, which `palette-contrast.test.ts` holds to AA.
+
+Flattening or restyling the world is an edit to the finish and elevation
+recipes in `design-tokens.json` and `document-palette.ts`; no screen and no
+component changes. `design-materials.ts` (run by every UI package's `lint`)
+rejects what would break the model: a finish on the wrong role's elevation, a
+rounded plate with no finish or elevation, a ring at a literal width, scripted
+`box-shadow` / `filter` / `background`, `text-shadow` and `backdrop-filter`.
+`surface-roles.test.ts` holds the lighting (nothing is cast toward the light;
+lit edges face it; the farther a surface stands from the table the longer its
+cast) and fails on a finish or elevation that no role owns. The
+**Foundations/ThemeTokens** story draws one sample of every role.
+
+### Swapping the aesthetic
+
+The look is a theme: a set of custom properties, and only those, decide it.
+The contract is `materialVariables()` in `document-palette.ts`: every
+`--ui-finish-*`, `--ui-elev-*`, `--ui-drop-*`, the physical feedback of a
+pressed or hovered surface (`--ui-motion-lift`, `-press`, `-raise`, `-nudge`)
+and the lighting a drawing takes (`--ui-lighting-crown`, `-shade`). Stylesheets
+read them and never write a shadow, gradient or lift of their own; a drawn
+gradient is an `SvgFinish`, which departs from its tone by the lighting.
+
+A screen says what a thing is: `Surface kind="canvas | panel | well | frame |
+mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`, and
+`kind="canvas | panel | well"` on a `Toolbar`, `Pane` or `ScrollView`. It
+never says a radius, border or fill (`design-composition.ts` rejects `radius`,
+`border` and a fill `tone` on `Surface`, `Toolbar`, `Pane`, `ScrollView` and
+`VirtualList` in product packages, and a product
+package owns no image, font or stylesheet beyond viewport layout).
+
+`theme-substitution.test.tsx` proves it with a test-only flat theme that
+answers the same contract with `none` (a recessed field keeps a hairline edge).
+Over every stylesheet of the design system and each game board, with the flat
+variables resolved, no surface casts a shadow, no finish paints a gradient and
+nothing moves under a pointer; and every fixture of the design system renders
+the same structure under both themes, so no component branches on the
+aesthetic. `flat-theme.ts` and `css-resolution.ts` are the whole mechanism; a
+real second theme is another map of the same names.
+
+Sizes are named steps, never pixels. An icon is `size="xs | sm | md | lg | xl |
+2xl | 3xl"` with a `tone` and `bold`; an `Avatar` is `xs | sm | md | lg | xl |
+2xl`; a `StatusDot` is `xs | sm | md | lg`; an `IconButton` is `xs | sm | md |
+lg`; a `Spinner` is `sm | md | lg`; an `OverflowMenuButton` is `width="sm
+| md | lg"`. The types refuse a number, and `iconPixels` / `avatarPixels` /
+`iconButtonPixels` / `statusDotPixels` exist for the design
+system's own computed sizes (a product package may not import them). Outside the
+design system, `design-boundary.test.ts` refuses a raw color, font face or
+shadow in any package; each standalone surface (the fatal-error overlay,
+operator reports, brand marks) is a named entry with its reason.
+
+The same proof runs in a real browser over every story: `verifyStoryScenario`
+applies the flat contract to the page (`tests/storybook/flat-theme-check.ts`,
+values from `flat-values.ts`, shared with the DOM test) and fails a story in
+which anything still casts a shadow or drops one.
+
+The chess board's colors are palette tokens too: `defaultBoardTheme()` holds
+`var(--ui-color-*)` references, so a palette override repaints it. The
+`theme` option its spec defines stays a caller's choice of colors, like a
+player's color, and only that choice is literal.
+
+### Illustrations and controls
+
+Choose a shared [Fluent Emoji 3D illustration](src/illustration/index.tsx) for
+an app destination, game mode, achievement or meaningful empty state. Each
+individual game uses its registered [GameTile](src/game-tile/index.tsx), a
+miniature of its own board rendered in its playing colors. Pair illustrated
+choices with visible text. The default artwork is 32 px and decorative. Use
+Handshake for human opponents, Robot for bots and Sports Medal for
+tournaments. Board positions, player clocks and move records keep the space
+they need for play.
+
+To add artwork, use the 3D PNG of the matching subject from the immutable
+[Microsoft source revision](https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets).
+Keep its lighting, transparent padding and original colors. Convert to RGBA,
+resize inside 96 × 96 with Lanczos and export transparent WebP at quality 85,
+method 6. Register the asset with a static `?inline` import in
+`src/illustration/index.tsx` so its first render includes the image. Specify both
+dimensions on the host. Startup and mounted navigation reference the same file.
+The Trophy, Video Game and Robot in the Illustration catalog are the references
+for metal, plastic and faces. A new board motif uses its playing colors and
+a recognizable arrangement of pieces. Review it at 40 px, in the cover grid,
+and centered above the game menu title at 112 px on phones and 128 px on desktop.
+
+Every `GameTile` is drawn the same way: a rounded body in the board's frame
+color, the playing surface set inside it, matte flat fills, one rim light at
+the upper left and a contact shadow under each piece. No gloss gradients, so
+no icon is shinier than its board.
+
+Compare a new layout with the reviewed release-build captures for
+[phone](https://github.com/user-attachments/assets/d0d5aa95-d69a-4c91-a14f-751834244598)
+and [desktop](https://github.com/user-attachments/assets/2fb011c3-9507-4733-a475-7334ff94e2d2)
+at revision `8a4e21462d`. Look at the size of the pieces, the edges of the
+controls and the contrast between the board and its surroundings. The hosted
+`tabletop-review` captures the current implementation.
+
+Functional controls use the [Fluent UI System Icons Regular collection](src/icons.ts).
+Its default glyph is 20 px. Give an icon-only button an accessible name and
+preserve its interactive target when changing the size of its glyph.
+
+### The sound of the game table
+
+Sound is a theme, decided like `--ui-finish-*`: the design system says *what
+just happened* and the app's sound theme says what that sounds like. The
+vocabulary is `UiCue` (`UI_CUES` in `src/theme-context/index.tsx`): a closed
+list of moments in the table's own words (`press-primary`, `tab`, `toggle-on`,
+`tick`, `picker-select`, `success`, `error`, `space-joined`, ...), never a
+sound id. Every name is emitted by something: a name nothing plays is deleted,
+and `cue-vocabulary.test.ts` fails on one. A component calls `useUiCue()` and names the moment; with no theme
+mounted (stories, tests, previews) the port is silent, so nothing depends on
+sound.
+
+Who maps it: the one binder, `UiCueSoundProvider` in `@libs/app-root-client-ts`,
+holds the theme table (`UI_SOUND_THEME`: every cue to one sound, exhaustively
+checked) and a policy of quiet times (a repeat of one cue inside 30 ms is
+dropped, slider ticks space out to 45 ms, an outcome plays once per 250 ms).
+The sound engine it plays through already honours mute, master volume (the
+Volume row in Settings, shown while sounds are on) and reduced motion. Nothing
+outside the binder imports a sound or a sound id.
+
+What every component plays:
+
+- **Presses**: `Button`, `FloatingActionButton`, `IconButton`, `Pressable`,
+  `MenuRow` and the rest play `press-primary`, `press-secondary`,
+  `press-destructive` or the quiet `press` by intent; a locked button plays
+  `warning`, a retry `retry`. `cue` on a button, icon button or pressable
+  names another moment (`cancel`, `back`) or `none` when what the press
+  opens already plays its own.
+- **Choices**: `Switch` (`toggle-on` / `toggle-off`), `Checkbox`
+  (`check-on` / `check-off`), `RadioGroup` and single `ChipGroup` (`choose`),
+  `SegmentedControl`, `Chip` and menus (`pick`), `Tabs` and the tab bar
+  (`tab`), `NumberStepper` (`step-up` / `step-down`), `RangeControl`
+  (`tick` while it moves, `commit` on release), `Select` and `Combobox`
+  (`picker-open`, `picker-select`), `PaginationControls`
+  (`page-forward` / `page-back`), `Collapsible` and `DisclosureCard`
+  (`expand` / `collapse`).
+- **Fields**: `FormField`, and a `TextInput` or `Textarea` on its own, play
+  `validation-error` when the field turns invalid and `validation-success`
+  when it turns valid again: once per change, never for the state it first
+  shows, never while the message changes or the person types. A control inside
+  a `FormField` leaves the sound to the field.
+- **Surfaces**: a modal (`modal-open` / `modal-close`), a menu or popover
+  (`menu-open`), a menu action that names its own moment with `cue`
+  (`archive`) in place of the menu's `pick`, a `Notice` inside a `ToastStack`
+  (`toast`, `info`, `warning` or `error` by tone), a file taken or refused
+  (`drop-accepted` / `drop-rejected`), a copy (`copy`).
+- **Outcomes**: `useMutationLifecycle`, under every `useMutationButton`,
+  `MutationStep` and `MutationModal`, plays `success` when the work finishes
+  and `error` when it fails. A screen never plays those; it may only name a
+  better moment: `successCue` / `errorCue` on `useMutationButton` and
+  `MutationModal` (`space-joined`, `friend-request-accepted`) replace the
+  generic one, never add to it (`delete` on a removal that cannot be undone:
+  deleting the account, ending a space, removing a friend).
+- **The game board**: a board voices what a person stages, never the move
+  they commit. Choosing a tile, card, tool or region plays `choose`, taking
+  one back `cancel`, setting a tile or ship down `pick`, a magnifier `tick`, a
+  refused card `warning`, opening a puzzle `forward`. A direction step, a disc
+  dropped, a card played, a stroke or a shot is silent in the board, because
+  the game's own `cues` declaration plays it from the resulting position;
+  `cue` on a cell grid names another moment, or `none` where its press
+  commits. Drags and steering never sound per cell or frame.
+- **What happens around the person**: product code names a moment only where
+  it observes a change the person did not make, through `useUiCue()`:
+  `notification` (a new unread notification while the app is open),
+  `connection-lost` and `connection-restored` (a connection that stayed
+  missing past the settle time and its return, never the person's own choice
+  to work offline), `space-person-joined` and `space-person-left` (another
+  person coming into or going out of a space the device has open),
+  `friend-online` and `friend-offline` (a friend newly in a live room, or
+  leaving every live room, while the person has the friends list open; one
+  cue for each batch of changes, none for a friend moving between rooms).
+  Each plays on a transition, never for the state a screen first reads, a
+  reload or the catch-up after a reconnect, and never for the person's own
+  part in it.
+
+Silent by policy: hover, focus and typing never make a sound; closing a menu
+or a popover is silent, a close button leaves the sound to the surface it
+closes, and a link that only navigates plays `forward` when pressed and
+nothing as it loads. A field never sounds per keystroke, only when it turns
+invalid or valid; the first load or reload of a list, a roster or a
+connection is silent; and a person's own choice (working offline, their own
+joining a space) is answered by the control they pressed, not by the moment
+it causes. `cue-coverage.test.ts` in `@pkgs/ui-root-harness-ts`
+parses the design system, `@pkgs/game-ui-client-ts`, `@pkgs/space-ui-client-ts`,
+`@pkgs/game-board-ui-client-ts` and the Battleship, Hearts, Quoridor and
+Sokoban board packages
+with the TypeScript compiler and fails when a file attaches an interaction
+handler to a native or SDK element without calling `useUiCue`, unless the file
+is in its `SILENT` table with the reason; in the board packages that includes
+pointer, touch, key and drag handlers and their listeners. `ui-cues.test.tsx`,
+`board-cues.test.tsx` and `ui-cue-mutations.test.tsx` record the cues each
+component plays and prove it plays none without a theme.
+
+A new component names its moments with `useUiCue()`; a moment the vocabulary
+lacks is a new `UiCue` plus its line in `UI_SOUND_THEME`, never a sound id in a
+screen.
 
 ## Rules
 
-1. **Calm chrome, one accent.** Neutrals are slate and never carry a hue of
-   their own. The indigo accent is the primary fill (`tint-active`), links
-   (`tint`), selection (`tint-subtle` and `on-primary-soft`) and focus; it is
-   never decoration. Status takes its named hue and is always named or
-   accompanied by an icon. Richer color belongs to playing surfaces, seat
-   colors, the product mark and vendor-mandated identity artwork
-   (`palette-contrast.test.ts` holds neutrals quiet and the accent to one
-   hue).
+1. **Reserve the brand color for interaction.** Use `tint-active` for the
+   main action, `tint` for links, and `tint-subtle` with `on-primary-soft` for
+   selection. A player’s “You” tag uses the brand ink. Use `reward` for earned outcomes. Give status its named hue and a word or icon. Game pieces,
+   seat colors and artwork keep their own palettes.
 2. **Pick a role, never a size.** Text is `P` / `Text` with a `variant`
    (`body`, `rowTitle`, `bodyBold`, `label`, `caption`, `footnote`,
    `sectionLabel`, `stat`, `mono`) or `H1`–`H6` with a `size` (`displayXl`,
    `title`, `heading`, `subtitle`, `navigationTitle`, `label`, `stat`).
    `rowTitle` is the title of a row or card a screen lays out itself (body at
-   medium weight, as `MenuRow` sets its own), so the thing never weighs less
+   semibold weight, as `MenuRow` sets its own), so the thing never weighs less
    than the action beside it. Each role wears
    one of the eight text styles; the mapping is in `hosts.css` and
-   `docs/ui-overhaul/DECISIONS.md`. `numeral` (Manrope 600, tabular) for
+   `docs/ui-overhaul/DECISIONS.md`. `numeral` (tabular figures) for
    ratings, clocks, prices and counts; counts from 1,000 are compact
    (`formatCompactNumber`: 12.4K). Nothing renders below 12px.
-3. **One face.** Manrope carries every headline, label, button, line of copy
-   and number (tabular figures). Mono is for code and
-   identifiers, never for numbers or labels. Google sign-in alone uses its
-   mandated, self-hosted Google Sans Medium.
+3. **Two faces.** Fredoka 600 carries display, titles, headings and key
+   labels, never below 16px. Nunito Sans carries copy, labels and every
+   number (tabular figures). Mono is for code and identifiers, never for
+   numbers or labels. Google sign-in alone uses its mandated, self-hosted
+   Google Sans Medium.
 4. **Lists are panels.** Group rows in a `MenuSection` / `MenuList` (or
-   `MainMenuScreen` for destinations): paper (`surface`) inside one hairline,
+   `MainMenuScreen` for destinations): a continuous `surface` inside one hairline,
    the card radius, hairlines between rows inset to the text column. A row never
    paints its own radius or border. Never stack separate cards to make a list.
 4a. **Nobody is an icon.** A person without a picture is the `Avatar`
    placeholder, never an outlined glyph in a ring. `icon` on an `Avatar` is
    for things that are not people: a bot, a game, a device.
-5. **Radius encodes hierarchy.** `rounded-full` chips, tags and header tabs,
-   `rounded-control` inputs and rows, `rounded-card` cards and panels,
-   `rounded-sheet` dialogs, sheets and boards. `rounded-full` for buttons and
-   round things: avatars, stat pills, the FAB, dots.
-6. **Flat.** Hairlines separate, tone steps raise. The one shadow,
-   `shadow-float`, is for what floats: sheets, dialogs, menus, popovers,
-   tooltips and the FAB. No gradients, no glows.
-7. **One navigation surface.** Wide layouts navigate from the sidebar
-   (`AppHeaderIsland orientation="vertical"` in `AppFrame` `rail`): logo,
-   one row per destination, the global chrome at its foot. Screens beside it
-   draw their own breadcrumb header, so every subpage keeps one semantic,
-   focusable heading. A screen that draws its own chrome (an open space)
-   draws it at the top of its column, beside the sidebar, which stays. Compact screens keep
-   their title/back bar and the tab bar. Standalone screens retain their own
-   headers.
+5. **Choose corners by role.** Use the control radius for actions and
+   choices. Use the small radius for metadata, the card radius for a group
+   of choices, and the sheet radius for a dialog or board. Reserve round
+   silhouettes for identity, small counts and floating controls.
+6. **Light comes from the upper left.** Seat the whole list on one raised
+   panel. Recess typed values and tracks into it. Mold a lower wall on a
+   filled key and compress it when pressed. A movable counter catches light
+   along its crown, a socket holds shadow along its upper lip. In a component
+   stylesheet pair a `--ui-finish-*` with the `--ui-elev-*` of the same role
+   (see [the physical model](#the-physical-model)) and draw an outline as a
+   `0 0 0 var(--ui-ring-*)` layer. Piece, slot and action finishes layer over
+   the underlying seat or intent color. Overlay depth separates a sheet from
+   the table.
+7. **One bar at a time.** The shell has three states, and only one bar
+   shows in each. **A, the app:** wide layouts float the `AppBar`
+   (`AppFrame` `header`) at the top of the column: logo, the destinations
+   centered as raised plastic tiles (`aria-current="page"` on the current
+   one), then the account. On a subscreen the destinations give way to the
+   screen's breadcrumbs (`usePublishBreadcrumbs`), and the page keeps only
+   its own title. Compact screens keep their own title/back bar and
+   navigate from the floating `BottomTabBar`. **B, a space is open:** its
+   `SpaceBar` replaces the app bar (`useSetAppFrameHeader(false)`); the two
+   never stack, so a board keeps the window's height. The space's bar is
+   raised plastic washed with the space's accent, so a person
+   always knows they are inside a space, and it keeps the notifications
+   bell in sight (`AppFrameChromeProvider` `notifications`). **C, a space is
+   minimized:** the app bar returns with the space's `LiveSpacePill` inside
+   it, before the account (`usePublishLiveSpace`); on a phone the pill floats
+   above the tab bar (`BottomTabBar` `dock`). Neither takes room in the
+   layout, so a space appearing or ending never moves the page. Minimizing runs through `runShellTransition`:
+   the open space and its pill share the `live-space` view-transition name,
+   so the space shrinks into the pill, a plain fade under reduced motion.
+   Reopening from the pill is immediate.
    **Left-aligned.** Header titles sit after the back control and line up
    with the body. Only identity heroes and full-screen empty states center.
 8. **Each fact is its own tag.** Metadata strips are rows of `Badge`s, never
    strings joined with `·`. Every tag is one shape, one type size and
    sentence case; only the tone changes: a status is the `subtle` wash
    (`Live`, `Current`, `Friends`, `Host`), a count the `solid` fill.
-9. **Motion answers a person.** Hover and press fade in 150ms, a control
-   changes state in 200ms, a surface enters in 250ms. Press is a tone shift
-   and a 0.97 scale; nothing bounces. `prefers-reduced-motion` (and the app's
-   reduced-motion setting) turns it all off.
-10. **One activity indicator.** Every wait shows `Spinner` (twelve petals,
+9. **Motion answers a person.** Use the fast transition for hover, the
+   normal transition for selection, and the slow transition for surfaces.
+   What comes also goes: a dialog, menu, popover, toast or disclosure body
+   fades out the way it came in, a step faster, and takes no input while it
+   leaves (`createPresence` in `src/presence.ts`, the exit rules in
+   `src/motion.css`). A surface that can come and go is never mounted
+   behind a bare `<Show>`.
+   A filled key rises a hair under a precise pointer and sinks when pressed;
+   keys, switch thumbs and selected segments settle on the `spring` curve.
+   A game event worth a moment (a win) may play one `celebrate` burst that
+   never blocks a control or carries meaning the words do not. Animate
+   `transform` and `opacity` only. Both the device and in-app
+   reduced-motion settings keep everything still.
+10. **One activity indicator.** Every wait shows `Spinner` (eight ticks,
     stepping once a second): alone, in `LoadingState`, inside a loading
     `Button`, and on the boot screen in `index.html`. A whole-screen wait
     (boot and every `fill` `LoadingState`) shows it at 40px; inline waits at
-    24px, and controls at 16px.
-11. **Outcomes are told in context, never in a toast or a top banner.** What
-    became of an action shows where the action lives: the control's own
-    feedback face (`useMutationButton`, `MutationModal`, `FormActionsFooter`)
-    or an inline `Notice` beside the thing it is about (`onDismiss` makes it
-    dismissible). There is no toast, snackbar or top banner for the outcome
-    of an action, and none comes back: `tests/no-toast.test.ts` fails when a
-    toast or snackbar module, export or import appears in this package.
+    24px, and controls at 16px. There are no skeletons and no indeterminate
+    bars: a wait is a spinner, and a `ProgressBar` is only for work with a known
+    total. A wait never flashes: `LoadingState` and a bare `Spinner` stay
+    invisible until they have outlasted the reveal delay, a wait is shown only
+    for data the device does not hold yet and replaces what it waits for
+    rather than sitting beside it, a `Loading` fallback
+    is `null` or a `LoadingState` (`no-undelayed-loading-fallback.grit`),
+    and a screen that changes what it shows keeps the rows around it
+    mounted (a shell takes its content as a slot, never as an element it
+    reads).
+11. **What comes and goes floats; what a control did stays on it.** An
+    alert about a condition that comes and goes (no connection, the host
+    away, a refused change, a draw offered, an opponent away) is a card in
+    the one `ToastStack`, floating over the top of the screen, never a row
+    in the page's flow: nothing under it (a game board above all) moves when
+    it appears or clears. An outcome that ends a phase (a game over) is a
+    dialog (`GameResultDialog`). What a control did stays on the control
+    (`useMutationButton`, `MutationModal`, `FormActionsFooter`).
+    `ui-root-harness-ts/tests/toast-stack.test.tsx` holds it to the screen.
 
 ## Composition
 
@@ -155,8 +454,8 @@ protocol. Import each from its matching kebab-case module export.
 | --- | --- | --- |
 | `SpaceStageTemplate` + `SpaceLauncher` | The space's row 1, its people row and a page in the stage; the launcher is the page while a game is chosen | The space's game choice |
 | `MainMenuScreen` | Intro, one destination panel, helper and footer | A game's own menu (`GameMenuScreen`) |
-| `GameScreen` + `GameSessionLayout` | Intro, title row, notices, setup, play stage, status, actions, optional record rail and watching footer (`docs/GAME_UI.md`) | Custom and matchmaking games |
-| `GameSetupPanel` | Choices, primary commands, secondary options | Create a custom game, find an opponent |
+| `GameScreen` + `GameSessionLayout` | Intro, title row, notices, setup, play stage, status, actions, optional record rail and watching footer ([`@pkgs/game-ui-client-ts` `docs/GAME_UI.md`](../game-ui-client-ts/docs/GAME_UI.md)) | Custom and matchmaking games |
+| `GameSetupPanel` | Choices, primary commands, secondary options | Create a game session, find an opponent |
 | `PuzzleScreen` | Fixed feed / coaching, fitted board, legend, timeline, actions and overlay | Puzzle play |
 | `GameReviewScreen` | Review stage, timeline, actions and optional record rail | Puzzle review |
 | `FormScreen` | Scrolling editor, shared Save / Cancel footer | Username and avatar editors |
@@ -224,7 +523,7 @@ the matched example also exposes waiting and cancellation. The form example
 shows native submission and failed-save recovery without leaving the editor,
 and history opens a review.
 Examples run inside a bounded viewport to exercise scrolling and pinned
-chrome. Their composition contracts run in both themes and compact / wide
+chrome. Their composition contracts run in compact / wide
 layouts in `../ui-root-harness-ts/tests/screen-layout-contract.test.tsx`.
 `screen-layout-regression.test.tsx`, `form-screen.test.tsx` and
 `puzzle-screen.test.tsx` in that harness pin the empty-slot, native-submit,
@@ -234,11 +533,14 @@ or overflow evidence.
 
 `PathGridBoard` is the rectangular path surface for game-owned players and
 editors. Its six closed path colors come from the shared tokens and meet the
-glyph contrast threshold against the canvas in both themes. They identify
+glyph contrast threshold against the canvas. They identify
 game pieces, never application actions. Labels identify every endpoint;
 unfinished paths are dashed and connected endpoints have a double outline.
 The consumer supplies rules, accessible cell names and callbacks. The surface
-owns pointer capture, crossed-cell sampling and stable keyboard cell buttons.
+owns pointer capture that survives leaving the board (samples clamp to the
+nearest edge cell), crossed-cell sampling, ghosted retracting lines, a cell
+flash for refused steps and stable keyboard cell buttons. It fills the box its
+container gives it with square cells.
 Its explorer example shows every color, connected and unfinished paths, and
 disabled controls; the UI harness checks input and focus contracts.
 
@@ -258,8 +560,9 @@ reserved for a precise pointer and editable controls.
 ## Guard rails
 
 `ProgressBar` is the one progress indicator: with a `label` it shows the
-name, percentage and optional description. Pass a fraction from zero to one,
-or omit `progress` while the amount of work is unknown. Announce completion only after the operation succeeds.
+name, percentage and optional description. It takes a fraction from zero to one
+of work whose total is known; a wait of unknown length is the `Spinner`, never
+an indeterminate bar. Announce completion only after the operation succeeds.
 
 `AppRouterProvider` guards navigation and browser reloads while shared mutation
 controls are loading. Mount `PendingNavigationConfirmation` inside the app's
@@ -279,14 +582,38 @@ The rules are enforced, so the easy path is the right one:
   fails every UI package that writes an arbitrary value (`w-[37px]`), a raw
   color (TS, TSX or CSS), a step off the 4px grid (`gap-1.5`) or `dark:`.
   Component packages also may not pick type or shadows.
+- The physical model is linted the same way (`libs/tools-harness-ts/scripts/design-materials.ts`):
+  a finish paired with another role's elevation, a rounded surface plate with
+  no finish or elevation, a ring at a literal width, scripted paint, and
+  `text-shadow` / `backdrop-filter` in the design system fail `lint`; board
+  packages keep their own materials and gradients only where the narrow
+  `DRAWN_GRADIENTS` list in `design-vocabulary.ts` names the drawing rule.
 - Product packages (`libs/*-client`, the apps, the feedback and harness
   consoles) may not write a DOM element or a `class` / `classList` / `style`
   attribute at all (`design-composition.ts`): a screen is a composition of
   these components, and a look it needs is a variant here.
+- Every stylesheet, the design system's own included (only the generated
+  `tokens.css` defines values), reads type, radius, spacing and motion from
+  the tokens:
+  `design-literals.ts` rejects a raw `font-size`, `font-weight`,
+  `font-family`, `font` shorthand, `border-radius`, `padding` / `margin` /
+  `gap` length, or a `transition` / `animation` duration or easing. Zero,
+  `50%` circles, `em` ratios, unitless leading, custom-property definitions,
+  `@font-face` descriptors and a `steps()` activity indicator pass; text in a
+  scaled SVG drawing takes its size as an attribute in the drawing's units. Every rule here runs in each UI
+  package's `lint`, which Verify PR runs for every affected package.
+- Retheme by editing primitives: `bun run tokens:generate` rewrites
+  `tokens.css`, and every role, finish and elevation follows. At run time,
+  overriding a primitive variable (`--ui-color-primary`) repaints the roles
+  that alias it.
 - `palette-contrast.test.ts` fails a palette that drops below AA;
   `theme-artifacts.test.ts` fails a theme that drifts from the tokens; each
-  app's `startup-shell.test.ts` fails a boot screen that is not the tokens and
-  the activity indicator.
+  app's `startup-shell.test.ts` checks its first paint against the tokens.
+  The product's opening document paints the canvas, the brand mark, the name
+  and the activity indicator as one fixed overlay: the app stays hidden until
+  its first route has settled and its fonts have loaded (or a slow font has
+  waited 2.5 seconds), then replaces the overlay in one frame, so nothing drawn
+  before it can shift. A startup that stalls offers Reload after 8 seconds.
 
 ## A new screen
 
@@ -309,3 +636,5 @@ The rules are enforced, so the easy path is the right one:
 something none of them express, add it here as a component, not as classes in
 the screen. Editors choose `FormScreen` and supply `submit` / `cancel` actions;
 the template places their feedback in the footer.
+
+Within a menu or list, use one family for the leading pictures on sibling rows. Use regular system icons for settings and commands, or Flat illustrations for illustrated choices. Trailing controls and status indicators keep their functional meanings.

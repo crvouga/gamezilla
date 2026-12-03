@@ -15,7 +15,9 @@ function starter(overrides: {
     events,
     value: {
       load: overrides.load,
-      recoverOnce: true,
+      refreshAssets: async () => {
+        events.push('refresh');
+      },
       recoveryAttempted: () => overrides.recoveryAttempted ?? false,
       markRecoveryAttempted: () => events.push('mark'),
       clearRecoveryAttempted: () => events.push('clear'),
@@ -26,7 +28,7 @@ function starter(overrides: {
 }
 
 describe('browser application startup', () => {
-  test('reloads once when the development module import fails', async () => {
+  test('refreshes cached modules, then reloads once when the module import fails', async () => {
     // regression: dev-startup-import-failure-hangs
     const setup = starter({
       load: () => Promise.reject(new TypeError('module import failed')),
@@ -34,7 +36,7 @@ describe('browser application startup', () => {
 
     await startBrowserApplication(setup.value);
 
-    expect(setup.events).toEqual(['mark', 'reload']);
+    expect(setup.events).toEqual(['mark', 'refresh', 'reload']);
   });
 
   test('shows the failure after the recovery was already attempted', async () => {
@@ -56,7 +58,7 @@ describe('browser application startup', () => {
     expect(setup.events).toEqual(['clear']);
   });
 
-  test('replaces the spinner with a reloadable failure in development', () => {
+  test('replaces the opening document with a reloadable failure in development', () => {
     const shell = document.createElement('div');
     shell.dataset['startupShell'] = '';
     document.body.append(shell);
@@ -120,4 +122,27 @@ describe('browser application startup', () => {
       'unknown-abcdef12'
     );
   });
+});
+
+// regression: startup-reference-missing-from-feedback
+test('records the displayed startup reference before telemetry loads without private error details', () => {
+  const captured: unknown[] = [];
+  const capture = (event: Event): void => {
+    captured.push((event as CustomEvent<unknown>).detail);
+  };
+  document.addEventListener('product-crash', capture);
+  try {
+    showBrowserStartupFailure({
+      document,
+      reload: () => undefined,
+      development: false,
+      reference: 'c361365-1f0e8a2b',
+      error: new Error('https://private.example/?token=secret'),
+    });
+    expect(captured).toEqual([
+      'App startup failed. Reference: c361365-1f0e8a2b',
+    ]);
+  } finally {
+    document.removeEventListener('product-crash', capture);
+  }
 });

@@ -12,8 +12,7 @@ import {
 import { lineActions, lineLength } from '@libs/game-puzzle-shared-ts/step';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { Accessor } from 'solid-js';
-import { createMemo, createSignal } from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 
 export type PuzzleReviewBoardModel = {
@@ -25,7 +24,6 @@ export type PuzzleReviewBoardModel = {
   readonly lastSolveIdx: Accessor<number>;
   readonly canGoBack: Accessor<boolean>;
   readonly canGoForward: Accessor<boolean>;
-  /** §7: single steps animate, jumps snap. */
   readonly animated: Accessor<boolean>;
   readonly onSeek: (solveIdx: number) => void;
   readonly onNavigate: (intent: PuzzleNavIntent) => void;
@@ -45,7 +43,6 @@ export function usePuzzleReviewBoard(
   const firstSolveIdx = puzzleLineLayout(game.puzzles).start;
   const setup = createMemo(() => setupPuzzle(game, fen, lineActions(moves)));
   const tokensLength = createMemo(() => lineLength(moves));
-  // Only step controls animate. Selecting a move or either end snaps.
   const [animated, setAnimated] = createSignal(false);
 
   const solveIdx = createMemo(() => {

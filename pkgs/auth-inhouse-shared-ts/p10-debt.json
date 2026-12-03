@@ -1,0 +1,17 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/auth-inhouse-shared-ts/src/trusted-origins.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/auth-inhouse-shared-ts/src/bearer-token-store.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/auth-inhouse-shared-ts/src/bearer-token-store.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/auth-inhouse-shared-ts/src/pkce.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/auth-inhouse-shared-ts/src/synthetic-monitor.ts": 2
+  }
+}

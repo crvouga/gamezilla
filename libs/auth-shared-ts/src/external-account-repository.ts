@@ -67,10 +67,6 @@ export class ExternalAccountRepository {
       : null;
   }
 
-  /**
-   * The account's email, as its sign-in provider last reported it: the first
-   * linked identity whose metadata carries one. `null` when none does.
-   */
   async readAccountEmail(userId: string): Promise<string | null> {
     const rows = await this.db.query(sql<{ metadata: unknown }>`
       SELECT metadata
@@ -110,10 +106,6 @@ export class ExternalAccountRepository {
     `);
   }
 
-  /**
-   * Upsert by `(provider, external_id)`. Updates metadata only — never reassigns
-   * `user_id`. Ownership of an external identity is immutable once linked.
-   */
   async upsertExternalAccount(args: ExternalAccountWriteArgs): Promise<void> {
     const id = `${args.provider}:${args.externalId}`;
     const managed = managedInsertColumns(args.createId, args.now, id);
@@ -144,14 +136,6 @@ export class ExternalAccountRepository {
     `);
   }
 
-  /**
-   * Inserts a new external-account link, or adopts the existing owner when
-   * `(provider, external_id)` is already taken. Never steals the link onto
-   * `args.userId`.
-   *
-   * @returns The canonical `user_id` for this external identity (may differ
-   *   from `args.userId` when another account already owns the link).
-   */
   async insertExternalAccountOrGet(
     args: ExternalAccountWriteArgs
   ): Promise<string> {
@@ -191,11 +175,6 @@ export class ExternalAccountRepository {
     return ownerId;
   }
 
-  /**
-   * Inserts a link unless any unique key is taken — the identity by another
-   * account, or this account's one link at `provider` by another identity.
-   * Never steals or replaces a link. The caller reads back who holds what.
-   */
   async insertExternalAccountIfAbsent(
     args: ExternalAccountWriteArgs
   ): Promise<void> {

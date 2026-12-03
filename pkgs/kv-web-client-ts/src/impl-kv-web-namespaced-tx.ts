@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
@@ -21,7 +22,6 @@ function requireLocalStorage(): Storage {
   return globalThis.localStorage;
 }
 
-/** Transaction view for {@link KvImplWebNamespaced}; nested tx is rejected. */
 export class KvImplWebNamespacedTx implements Kv {
   constructor(private readonly namespace: string) {}
 

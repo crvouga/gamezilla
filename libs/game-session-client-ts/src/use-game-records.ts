@@ -5,22 +5,22 @@ import {
   multiplayerSides,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import {
-  CustomGameHandsAttr,
-  ownCustomGameHand,
-} from '@libs/game-session-shared-ts/custom-game-hands';
-import { customGameWinners } from '@libs/game-session-shared-ts/custom-game-outcome';
+  GameSessionHandsAttr,
+  ownGameSessionHand,
+} from '@libs/game-session-shared-ts/game-session-hands';
+import { gameSessionWinners } from '@libs/game-session-shared-ts/game-session-outcome';
 import {
-  CustomGameSetupsAttr,
-  ownCustomGameSetup,
-} from '@libs/game-session-shared-ts/custom-game-setup';
+  GameSessionSetupsAttr,
+  ownGameSessionSetup,
+} from '@libs/game-session-shared-ts/game-session-setup';
 import {
-  type CustomGame,
-  type CustomGames,
-  CustomGamesAttr,
-} from '@libs/game-session-shared-ts/custom-game-state';
+  type GameSession,
+  type GameSessions,
+  GameSessionsAttr,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
   GamePositionRules,
@@ -38,31 +38,23 @@ export type GameHistoryRecord = {
     readonly bot: boolean;
     readonly local: boolean;
   }[];
-  /** Won (by one side or jointly), drawn or cancelled. */
   readonly result: 'won' | 'draw' | 'aborted';
-  /** The sides the result went to: every side for a draw, none when cancelled. */
   readonly winners: readonly GameSide[];
   readonly reason: string;
   readonly moves: readonly RecordedMove[];
-  /** The viewer's own private setup in the game, when it has one; never another's. */
   readonly setup: string | null;
-  /** The viewer's own last hand in the game, when it deals hands; never another's. */
   readonly hand: string | null;
-  /** When the game ended, as an ISO instant; `null` when unknown. */
   readonly endedAt: string | null;
-  /** Found by matchmaking, rather than set up in the space. */
   readonly matched: boolean;
 };
 
-/** A matched game's row with the time it last changed: when it ended, once it has. */
 type FinishedMatch = MultiplayerGame & { readonly updated_at?: string | null };
 export function useGameRecords(gameId: () => string) {
   const myId = useMyId();
   const rules = useTurnGames();
-  const local = useSpaceRoomSelector(CustomGamesAttr.from);
-  const localSetups = useSpaceRoomSelector(CustomGameSetupsAttr.from);
-  const localHands = useSpaceRoomSelector(CustomGameHandsAttr.from);
-  // Only the person's own setups ever reach this device.
+  const local = useSpaceRoomSelector(GameSessionsAttr.from);
+  const localSetups = useSpaceRoomSelector(GameSessionSetupsAttr.from);
+  const localHands = useSpaceRoomSelector(GameSessionHandsAttr.from);
   const ownSetups = createQuery(
     () => sql<{
       game_id: string;
@@ -70,7 +62,6 @@ export function useGameRecords(gameId: () => string) {
     }>`SELECT game_id, setup FROM chess_multiplayer_setups
     WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
-  // And only their own dealt hands.
   const ownHands = createQuery(
     () => sql<{
       game_id: string;
@@ -118,22 +109,24 @@ export function useGameRecords(gameId: () => string) {
     ] satisfies readonly GameHistoryRecord[];
   });
   const statistics = createMemo(() => countResults(records(), myId()));
-  return { records, statistics, isLoading: matches.isLoading };
+  const isLoading = createMemo(
+    () => matches.isLoading() || ownSetups.isLoading() || ownHands.isLoading()
+  );
+  return { records, statistics, isLoading };
 }
 
-/** The space's finished custom games of the game, each with the viewer's own setup. */
 function customRecords(
-  custom: CustomGames,
+  sessions: GameSessions,
   context: {
-    readonly setups: ReturnType<typeof CustomGameSetupsAttr.from>;
-    readonly hands: ReturnType<typeof CustomGameHandsAttr.from>;
+    readonly setups: ReturnType<typeof GameSessionSetupsAttr.from>;
+    readonly hands: ReturnType<typeof GameSessionHandsAttr.from>;
     readonly gameRules: GamePositionRules;
     readonly myId: string;
   }
 ): GameHistoryRecord[] {
   return [
-    ...custom.history,
-    ...(custom.current === null ? [] : [custom.current]),
+    ...sessions.history,
+    ...(sessions.current === null ? [] : [sessions.current]),
   ]
     .filter(
       (g) =>
@@ -158,13 +151,13 @@ function customRecords(
             g.moves.map((move) => move.uci)
           )
         : [],
-      setup: ownCustomGameSetup(
-        CustomGameSetupsAttr(context.setups),
+      setup: ownGameSessionSetup(
+        GameSessionSetupsAttr(context.setups),
         g,
         context.myId
       ),
-      hand: ownCustomGameHand(
-        CustomGameHandsAttr(context.hands),
+      hand: ownGameSessionHand(
+        GameSessionHandsAttr(context.hands),
         g,
         context.myId
       ),
@@ -174,11 +167,10 @@ function customRecords(
 }
 
 function customResult(
-  game: CustomGame
+  game: GameSession
 ): Pick<GameHistoryRecord, 'result' | 'winners'> {
   if (game.status === 'cancelled') return { result: 'aborted', winners: [] };
-  const winners = customGameWinners(game);
-  // An outcome naming no side reads as a draw, as it always has.
+  const winners = gameSessionWinners(game);
   return game.outcome === 'draw' || winners.length === 0
     ? { result: 'draw', winners: game.sides }
     : { result: 'won', winners };
@@ -195,7 +187,6 @@ function matchedResult(
     : { result: 'won', winners: [game.outcome] };
 }
 
-/** A person wins when the result goes to their side, alone or jointly. */
 function countResults(records: readonly GameHistoryRecord[], myId: string) {
   let wins = 0;
   let losses = 0;

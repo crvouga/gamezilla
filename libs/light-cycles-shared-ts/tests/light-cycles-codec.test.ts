@@ -19,7 +19,6 @@ import {
 const config = lightCyclesConfig({ targetScore: 2 });
 const codec = lightCyclesCodec(config);
 
-/** Every phase boundary plus a sample of the ticks in between. */
 function sampled(states: readonly LightCyclesState[]): LightCyclesState[] {
   return states.filter(
     (state, index) =>
@@ -77,12 +76,29 @@ test('a mutated encoding is refused unless it is itself a canonical valid state'
   );
 });
 
-/** Replaces one `;`-separated field of a valid encoding. */
 function withField(encoded: string, index: number, value: string): string {
   const fields = encoded.split(';');
   fields[index] = value;
   return fields.join(';');
 }
+
+test('a running arena accepts only its own rider marks anywhere on the trail', () => {
+  for (const count of [2, 3, 4] as const) {
+    const start = initialLightCyclesState(config, LIGHT_CYCLES_SEATS[count]);
+    for (const mark of ['.', '0', '1', '2', '3', '4', '\n']) {
+      const state = {
+        ...start,
+        phase: 'running' as const,
+        trails: start.trails.slice(0, -1) + mark,
+      };
+      if (mark === '.' || ('0123'.includes(mark) && Number(mark) < count)) {
+        expect(codec.decode(codec.encode(state))).toEqual(state);
+      } else {
+        expect(() => codec.encode(state)).toThrow();
+      }
+    }
+  }
+});
 
 test('decode refuses malformed and inconsistent encodings', () => {
   const initial = initialLightCyclesState(config, LIGHT_CYCLES_SEATS[2]);
@@ -130,7 +146,6 @@ test('decode refuses malformed and inconsistent encodings', () => {
     withField(valid, 14, '249.a620.b249.e'),
   ];
   for (const encoded of refused) expect(codec.decode(encoded)).toBeNull();
-  // A retired rider with its matching crash is a valid countdown state.
   expect(
     codec.decode(
       withField(withField(valid, 12, '9,6,R0/30,21,L1'), 13, '0,9,6,r')

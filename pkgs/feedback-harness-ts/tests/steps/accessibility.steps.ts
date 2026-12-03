@@ -4,6 +4,7 @@ import {
   describeBug,
   listenToApp,
   moveKeyboardThroughBugReport,
+  readHeardAttachments,
   readHeardControls,
   readHeardNotice,
   readHeardScreenshots,
@@ -39,7 +40,6 @@ Then(
     expect(await w.read(readKeyboardVisits)).toEqual(shown);
   }
 );
-// regression: feedback-typing-steals-focus
 Then("Alice's keyboard stays on the description", async (w) =>
   expect(await w.read(readKeyboardOnDescription)).toBe(true)
 );
@@ -60,6 +60,11 @@ Then(
   'Alice hears that the bug report has {int} screenshots',
   async (w, count: number) =>
     expect(await w.read(readHeardScreenshots)).toBe(count)
+);
+Then(
+  'Alice hears that the bug report has {int} attachment(s)',
+  async (w, count: number) =>
+    expect(await w.read(readHeardAttachments)).toBe(count)
 );
 Then('Alice hears that the team has the bug report', async (w) =>
   expect(await w.read(readHeardNotice)).toBe('sent')

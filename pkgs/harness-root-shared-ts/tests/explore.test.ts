@@ -1,8 +1,3 @@
-/**
- * Framework-level explore / randomActions: the example app proves smart
- * monkey testing is only `defineAction` + properties (no UI).
- */
-
 import { describe, expect, test } from 'bun:test';
 import { dec, exampleApp, inc } from './example-app';
 

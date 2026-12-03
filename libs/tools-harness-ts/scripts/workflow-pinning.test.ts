@@ -15,10 +15,6 @@ function workflowFiles(): string[] {
   return files;
 }
 
-// The repository is public: a moved tag on a third-party action would run new
-// code with this repository's OIDC token and secrets. Every action outside
-// this repository is pinned to a full commit SHA, with its release as a
-// comment so an update is readable (and Dependabot keeps both in step).
 test('every action from outside this repository is pinned to a commit SHA', () => {
   const unpinned: string[] = [];
   let external = 0;
@@ -51,9 +47,6 @@ function steps(file: string): Step[] {
   ];
 }
 
-// Nothing reaches a step's shell through an expression: a value a step needs
-// comes in through `env:`, so no text (a contributor's title, branch name or
-// commit message included) is ever spliced into a script.
 test('no run step interpolates an expression into its script', () => {
   const offenders: string[] = [];
   for (const file of workflowFiles())
@@ -63,10 +56,59 @@ test('no run step interpolates an expression into its script', () => {
   expect(offenders).toEqual([]);
 });
 
-// A trigger that runs with this repository's privileges on behalf of a fork
-// (`pull_request_target`, `workflow_run`, comment and review events) would put
-// untrusted code next to secrets. Pull requests use `pull_request`, which
-// gives a fork no secret and no OIDC token.
+type CompletionReporter = {
+  on: Record<string, unknown>;
+  permissions: Record<string, string>;
+  jobs: Record<
+    string,
+    {
+      permissions: Record<string, string>;
+      steps: Step[];
+    }
+  >;
+};
+
+function assertMetadataOnlyReporter(workflow: CompletionReporter): void {
+  expect(Object.keys(workflow.on)).toEqual(['workflow_run']);
+  expect(workflow.permissions).toEqual({ contents: 'none' });
+  expect(Object.keys(workflow.jobs)).toEqual(['ci-failure-issues']);
+  const job = workflow.jobs['ci-failure-issues']!;
+  expect(job.permissions).toEqual({ issues: 'write', actions: 'read' });
+  expect(job.steps).toHaveLength(1);
+  const step = job.steps[0]!;
+  expect(step.run).toBeUndefined();
+  expect(step.uses).toMatch(/^actions\/github-script@[0-9a-f]{40}$/);
+  const script = step.with?.['script'];
+  expect(typeof script).toBe('string');
+  if (typeof script !== 'string') throw new Error('Missing metadata reporter');
+  expect(script).not.toContain('${{');
+  expect(script).not.toMatch(
+    /\b(?:require|import|eval|Function|exec|spawn|fetch)\b|process\.(?!env\b)/
+  );
+}
+
+function assertBaseOnlyGuard(workflow: CompletionReporter): void {
+  expect(Object.keys(workflow.on)).toEqual(['pull_request_target']);
+  expect(workflow.permissions).toEqual({ contents: 'read' });
+  expect(Object.keys(workflow.jobs)).toEqual(['budget-guard']);
+  const job = workflow.jobs['budget-guard']!;
+  expect(job.permissions).toEqual({
+    contents: 'read',
+    'pull-requests': 'read',
+    issues: 'read',
+  });
+  for (const step of job.steps) {
+    if (step.uses?.startsWith('actions/checkout@')) {
+      expect(step.with?.['ref']).toBeUndefined();
+      expect(step.with?.['repository']).toBeUndefined();
+      expect(step.with?.['persist-credentials']).toBe(false);
+    }
+    if (typeof step.run === 'string') expect(step.run).not.toContain('${{');
+    expect(JSON.stringify(step)).not.toContain('secrets.');
+    expect(JSON.stringify(step)).not.toMatch(/head\.(?:ref|repo)/);
+  }
+}
+
 test('no workflow has a privileged trigger a fork can start', () => {
   const privileged = [
     'pull_request_target',
@@ -78,14 +120,20 @@ test('no workflow has a privileged trigger a fork can start', () => {
   for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
     const workflow = Bun.YAML.parse(
       readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
-    ) as { on: Record<string, unknown> };
+    ) as CompletionReporter;
+    if (file === 'ci-failure-issues.yml') {
+      assertMetadataOnlyReporter(workflow);
+      continue;
+    }
+    if (file === 'ci-budget-guard.yml') {
+      assertBaseOnlyGuard(workflow);
+      continue;
+    }
     for (const trigger of privileged)
       expect(Object.keys(workflow.on), file).not.toContain(trigger);
   }
 });
 
-// A checkout that keeps the job token in `.git/config` hands it to every
-// later step, including dependency scripts. No job pushes with git.
 test('no checkout persists the job token', () => {
   const persisting: string[] = [];
   for (const file of workflowFiles())
@@ -96,4 +144,43 @@ test('no checkout persists the job token', () => {
       )
         persisting.push(file);
   expect(persisting).toEqual([]);
+});
+
+// regression: pr-hygiene-conflict-human-hold
+test('automated workflows leave merge-hold labels to the PR owner and maintainer', () => {
+  for (const file of workflowFiles())
+    for (const step of steps(file))
+      if (typeof step.run === 'string')
+        expect(step.run).not.toMatch(
+          /--(?:add|remove)-label\s+['"]?(?:needs-human|do-not-merge)/
+        );
+});
+
+// regression: metadata-reporter-blocks-diagnostics
+test('completion reporting cannot acquire source or execute run-controlled code', () => {
+  const read = (): CompletionReporter =>
+    Bun.YAML.parse(
+      readFileSync(
+        join(ROOT, '.github/workflows/ci-failure-issues.yml'),
+        'utf8'
+      )
+    ) as CompletionReporter;
+  assertMetadataOnlyReporter(read());
+  const checkout = read();
+  checkout.jobs['ci-failure-issues']!.steps.push({
+    uses: 'actions/checkout@' + 'a'.repeat(40),
+  });
+  expect(() => assertMetadataOnlyReporter(checkout)).toThrow();
+  const shell = read();
+  shell.jobs['ci-failure-issues']!.steps[0]!.run = 'echo untrusted';
+  expect(() => assertMetadataOnlyReporter(shell)).toThrow();
+  const execution = read();
+  execution.jobs['ci-failure-issues']!.steps[0]!.with = {
+    script:
+      "require('child_process').exec(context.payload.workflow_run.head_branch)",
+  };
+  expect(() => assertMetadataOnlyReporter(execution)).toThrow();
+  const permissions = read();
+  permissions.permissions = { contents: 'write' };
+  expect(() => assertMetadataOnlyReporter(permissions)).toThrow();
 });

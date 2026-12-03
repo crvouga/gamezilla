@@ -1,9 +1,3 @@
-/**
- * The example app's attributes (rating, name, and the region and mode it
- * can partition by), the formula people accept each other with, and its
- * schema.
- */
-
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import type { MatchmakingSchema } from '@pkgs/matchmaking-root-shared-ts/schema';
 import type { DistanceFormula } from '@pkgs/matchmaking-root-shared-ts/types';
@@ -29,10 +23,6 @@ export const ModeAttr = exampleNs.textOrNull('mode', (v): string | null =>
   typeof v === 'string' ? v : null
 );
 
-/**
- * Accept anyone whose rating is within `points` of one's own, for as long as
- * one waits (the range never grows).
- */
 export function ratingWithin(points: number): DistanceFormula {
   if (points === -1) return { numeric: [{ tag: RatingAttr, weight: 1 }] };
   return {
@@ -45,7 +35,6 @@ export function ratingWithin(points: number): DistanceFormula {
   };
 }
 
-/** What the example app may partition its waits by. */
 export type ExamplePartition = 'region' | 'mode';
 
 const PARTITION_KEYS: Readonly<Record<ExamplePartition, string>> = {
@@ -53,10 +42,6 @@ const PARTITION_KEYS: Readonly<Record<ExamplePartition, string>> = {
   mode: 'example/mode',
 };
 
-/**
- * The example app's schema: one pool by default, or one pool per region or
- * per mode (a schema version change, for the drift contract).
- */
 export function exampleAppSchema(
   opts: { readonly partitionBy?: ExamplePartition } = {}
 ): MatchmakingSchema {

@@ -1,20 +1,5 @@
 #!/usr/bin/env bun
-/**
- * Interactively write manual (non-derivable) registry secrets to Infisical.
- *
- * Usage:
- *   bun run secrets:seed -- --env prd                    # prompt for every missing manual secret
- *   bun run secrets:seed -- --env prd GRAFANA_CLOUD_API_TOKEN
- *   bun run secrets:seed -- --env prd --force NAME       # overwrite an existing value
- *   printf %s "$TOKEN" | bun run secrets:seed -- --env prd NAME   # non-interactive
- *
- * Values are read with echo off and validated with the registry `validate`
- * before writing. Account-wide secrets (`secrets.json` `shared`) are written
- * to the shared environment every environment imports, whatever `--env` is. Secrets OpenTofu writes (`managedBy: 'tofu'`) are skipped
- * unless named explicitly. Run `bun run secrets:pull` afterwards to refresh
- * the offline cache.
- */
-// @io-wall-ok — composition root (stdin TTY + Infisical admin CLI)
+// @io-wall-ok filesystem process environment
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
@@ -73,7 +58,6 @@ async function readPipedValue(): Promise<string> {
   return (await Bun.stdin.text()).trim();
 }
 
-/** Read one line from the TTY with echo disabled. */
 function readHiddenLine(label: string): Promise<string> {
   process.stdout.write(label);
   const stdin = process.stdin;

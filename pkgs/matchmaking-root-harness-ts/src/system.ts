@@ -16,7 +16,6 @@ import { buildMatchmakingHarness } from './facade';
 import { startReplica, startStore } from './node-kinds';
 import { replicasAgree } from './observations';
 
-/** Typed topology + tuning for one matchmaking script. */
 export type MatchmakingArgs = {
   readonly replicas: number;
   readonly backend: MatchmakingHarnessBackend;
@@ -35,7 +34,6 @@ export function replicaConfig(args: MatchmakingArgs): ReplicaBootConfig {
   return { schema: args.schema, radius: args.radius, tuning: args.tuning };
 }
 
-/** Shared SQL store + N `MatchmakingImplSql` replicas behind one virtual clock. */
 export const matchmaking = defineSystem<MatchmakingHarness, MatchmakingArgs>({
   name: 'matchmaking.replicas',
   args: {

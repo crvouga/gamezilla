@@ -3,15 +3,12 @@ import type {
   ClientTransportHandlers,
 } from '@pkgs/room-root-shared-ts/transport';
 
-/**
- * Minimal in-process transport: frames sent by the client go to `onSend`;
- * `deliver` pushes a server frame into the client synchronously.
- */
 export class FakeTransport implements ClientTransport {
   readonly sent: unknown[] = [];
   private readonly handlers = new Set<(raw: unknown) => void>();
   private readonly lifecycle: ClientTransportHandlers[] = [];
   connected = false;
+  reconnects = 0;
   onSend: ((payload: unknown) => void) | null = null;
 
   get isConnected(): boolean {
@@ -26,6 +23,12 @@ export class FakeTransport implements ClientTransport {
   close(): void {
     this.connected = false;
     for (const h of this.lifecycle) h.onClose?.();
+  }
+
+  reconnect(): void {
+    this.reconnects += 1;
+    this.close();
+    this.connect();
   }
 
   sendJson(payload: unknown): void {

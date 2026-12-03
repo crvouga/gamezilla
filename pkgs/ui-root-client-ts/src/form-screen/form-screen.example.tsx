@@ -2,7 +2,8 @@ import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ScreenExampleFrame } from '../../storybook/fixtures/screen-example-frame';
 
 export default function FormScreenExample(): JSX.Element {
@@ -13,6 +14,7 @@ export default function FormScreenExample(): JSX.Element {
     <ScreenExampleFrame>
       <FormScreen
         screenId="example-form"
+        width="prose"
         breadcrumbs={[{ name: 'Edit profile' }]}
         cancel={{ label: 'Cancel', onClick: () => setName(saved()) }}
         submit={{
@@ -33,7 +35,7 @@ export default function FormScreenExample(): JSX.Element {
           },
         }}
       >
-        <Avatar size={96} />
+        <Avatar size="xl" />
         <TextInput
           label="Display name"
           value={name()}

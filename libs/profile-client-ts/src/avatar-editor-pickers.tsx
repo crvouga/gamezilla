@@ -5,22 +5,21 @@ import {
   styleLabel,
 } from '@libs/profile-shared-ts/dicebear-styles';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Combobox } from '@pkgs/ui-root-client-ts/combobox';
 import { ShuffleIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MultiSelectSwatchGrid } from '@pkgs/ui-root-client-ts/multi-select-swatch-grid';
 import { PickerSection } from '@pkgs/ui-root-client-ts/picker-section';
 import type { ComboboxOption } from '@pkgs/ui-root-shared-ts/combobox-types';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import type { AvatarColorField, AvatarEnumField } from './avatar-editor-fields';
+import { avatarStyle } from './avatar-style';
 import { buildThumbnailEnumOptions, humanizeOptionKey } from './option-helpers';
-import { ProfileDiceBearAvatar } from './patch-avatar-profile-dicebear-avatar';
+import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
-/** The pickers of the avatar editor: style, each trait, background colors. */
-
-const PREVIEW_SIZE = 32;
+const PREVIEW_SIZE = 'sm';
 const RANDOM = '__random__' as const;
 
 export function BackgroundColorPicker(props: {
@@ -112,6 +111,17 @@ export function TraitCombobox(props: {
   onSelect: (variant: string | null) => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const thumbnailOptions = (variant: string): Record<string, unknown> => {
+    const style = avatarStyle(props.styleKey);
+    return style === undefined
+      ? props.options
+      : buildThumbnailEnumOptions(
+          style,
+          props.field.key,
+          variant,
+          props.options
+        );
+  };
   const comboboxOptions = createMemo((): ComboboxOption<string>[] => {
     const random: ComboboxOption<string> = {
       value: RANDOM,
@@ -128,12 +138,7 @@ export function TraitCombobox(props: {
           config={{
             style: props.styleKey,
             seed: props.seed,
-            options: buildThumbnailEnumOptions(
-              props.styleKey,
-              props.field.key,
-              variant,
-              props.options
-            ),
+            options: thumbnailOptions(variant),
           }}
           fallbackSeed={props.seedFallback}
           size={PREVIEW_SIZE}

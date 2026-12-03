@@ -1,10 +1,3 @@
-/**
- * The private-setup laws hold a game to keeping setups private rather than
- * to itself: each faulty copy of the test-only consumer below breaks one
- * law, and that law alone refuses it, while the sound consumer keeps them
- * all.
- */
-
 import { expect, test } from 'bun:test';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -24,7 +17,6 @@ import { SECRET_PICK_RULES } from './secret-pick-rules';
 
 const setup = SECRET_PICK_RULES.setup as PrivateSetupRules;
 
-/** The consumer with `fault` in its rules, defined like any game. */
 function faulty(fault: Partial<GameRules>): TurnHarnessGame {
   const rules = { ...SECRET_PICK_RULES, ...fault };
   const shared = defineGame({ ...SECRET_PICK_TURN_GAME, rules });
@@ -63,7 +55,6 @@ test('a game whose answers spell out the hidden setup is refused', () => {
     },
   };
   const rules = { ...SECRET_PICK_RULES, setup: telling };
-  // The rules accept the telling answers, as a faulty game's would.
   const lenient = faulty({
     setup: telling,
     play: (position, action, history, actions) =>
@@ -99,7 +90,6 @@ test('a game resolving a proposal it never offers is refused', () => {
     },
   });
   const refused = refusals(lenient);
-  // Resolving a stray spelling also lets the authority accept it.
   expect([...refused.keys()].sort()).toEqual([
     'only a legal action is accepted, and a finished game accepts none',
     'whatever the setups, every proposal offered resolves to a public action, and nothing else resolves',

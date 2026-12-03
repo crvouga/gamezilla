@@ -1,18 +1,13 @@
-/** @jsxImportSource solid-js */
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-/**
- * Phase bodies for {@link MutationModal}: idle (confirm / form), loading,
- * success (dismissible), error (retryable). Loading / success / error share
- * one fixed-height state band so phase swaps never grow the dialog.
- */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ErrorState } from '../error-state/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalBody, ModalButton, ModalFooter } from '../modal-parts/index';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
+import { Notice } from '../notice/index';
 import { SuccessState } from '../success-state/index';
 
 export type MutationModalLabels = {
@@ -30,14 +25,10 @@ export type MutationModalIds = {
   submitDataSet: ComponentDataSet | undefined;
   cancelDataSet: ComponentDataSet | undefined;
   successDataSet: ComponentDataSet | undefined;
+  errorDataSet?: ComponentDataSet | undefined;
   dismissDataSet: ComponentDataSet | undefined;
 };
 
-/**
- * Fixed so loading / success / error share one state band (no grow). An
- * inline length, not `h-50`: the band's height is the budget the error's
- * retry is measured against (`feedback.test.tsx`).
- */
 const MUTATION_STATE_AREA_HEIGHT = 200;
 
 function StateArea(props: { children: JSX.Element }): JSX.Element {
@@ -51,7 +42,6 @@ function StateArea(props: { children: JSX.Element }): JSX.Element {
   );
 }
 
-/** Footer band always present so phase swaps do not grow the modal. */
 function FooterSlot(props: {
   children?: JSX.Element | undefined;
 }): JSX.Element {
@@ -59,10 +49,7 @@ function FooterSlot(props: {
     <ModalFooter>
       <Show
         when={props.children !== undefined}
-        fallback={
-          // Reserves one `Button` `md` row (44px) so phases never jump.
-          <div class="box min-h-11" />
-        }
+        fallback={<div class="box min-h-11" />}
       >
         {props.children}
       </Show>
@@ -105,8 +92,7 @@ export function MutationSuccess(props: {
     <>
       <StateArea>
         <SuccessState
-          title={props.labels.successTitle}
-          body={props.labels.successBody}
+          title={props.labels.successBody ?? props.labels.successTitle}
           dataSet={props.ids.successDataSet}
         />
       </StateArea>
@@ -121,10 +107,48 @@ export function MutationSuccess(props: {
   );
 }
 
+function MutationFormError(props: {
+  ids: MutationModalIds;
+  labels: MutationModalLabels;
+  error: Error | null;
+  form: JSX.Element;
+  onRetry: () => void;
+  onClose: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <div class="box gap-3 mb-4">
+        {props.form}
+        <Notice tone="error" dataSet={props.ids.errorDataSet}>
+          {props.labels.errorTitle ?? t`Something went wrong`}.{' '}
+          {props.error?.message}
+        </Notice>
+      </div>
+      <ModalFooter>
+        <ModalButton
+          label={props.labels.retryLabel ?? t`Try again`}
+          cue="retry"
+          onClick={() => props.onRetry()}
+          dataSet={{ action: 'submit', ...props.ids.submitDataSet }}
+        />
+        <ModalButton
+          label={props.labels.cancelLabel ?? t`Cancel`}
+          variant="cancel"
+          onClick={() => props.onClose()}
+          dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
+        />
+      </ModalFooter>
+    </>
+  );
+}
+
 export function MutationError(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;
   error: Error | null;
+  /** The idle body's fields, kept in place when the outcome is known. */
+  form?: JSX.Element | undefined;
   onRetry: () => void;
   onClose: () => void;
 }): JSX.Element {
@@ -132,10 +156,23 @@ export function MutationError(props: {
   const unknown = (): boolean =>
     props.error instanceof MutationOutcomeUnknownError;
   return (
-    <>
+    <Show
+      when={props.form === undefined || unknown()}
+      fallback={
+        <MutationFormError
+          ids={props.ids}
+          labels={props.labels}
+          error={props.error}
+          form={props.form}
+          onRetry={props.onRetry}
+          onClose={props.onClose}
+        />
+      }
+    >
       <StateArea>
         <ErrorState
           variant="band"
+          dataSet={props.ids.errorDataSet}
           title={
             unknown()
               ? t`Not confirmed yet`
@@ -148,6 +185,10 @@ export function MutationError(props: {
           }
           retry={{
             dataSet: props.ids.submitDataSet,
+            agentConfirm:
+              typeof props.labels.submitLabel === 'string'
+                ? props.labels.submitLabel
+                : t`Confirm this action`,
             label: unknown()
               ? t`Check again`
               : (props.labels.retryLabel ?? t`Try again`),
@@ -160,10 +201,10 @@ export function MutationError(props: {
           label={unknown() ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)}
           variant="cancel"
           onClick={() => props.onClose()}
-          dataSet={{ action: 'cancel' }}
+          dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
         />
       </FooterSlot>
-    </>
+    </Show>
   );
 }
 
@@ -171,6 +212,8 @@ export function MutationIdle(props: {
   labels: MutationModalLabels;
   ids: MutationModalIds;
   message: JSX.Element | undefined;
+  /** What the decision is about, on its own line above `message`. */
+  subject?: JSX.Element | undefined;
   /** Custom idle body (form fields); takes precedence over `message`. */
   children: JSX.Element | undefined;
   destructive: boolean;
@@ -183,13 +226,18 @@ export function MutationIdle(props: {
     <>
       <Show
         when={props.children !== undefined}
-        fallback={<ModalBody message={props.message} />}
+        fallback={<ModalBody message={props.message} subject={props.subject} />}
       >
         <div class="box mb-4">{props.children}</div>
       </Show>
       <ModalFooter>
         <ModalButton
           label={props.labels.submitLabel}
+          agentConfirm={
+            typeof props.labels.submitLabel === 'string'
+              ? props.labels.submitLabel
+              : t`Confirm this action`
+          }
           variant={props.destructive ? 'destructive' : 'default'}
           disabled={props.submitDisabled}
           onClick={() => props.onRun()}

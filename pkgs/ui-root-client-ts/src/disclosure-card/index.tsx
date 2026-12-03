@@ -1,15 +1,14 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import type { JSX } from '@solidjs/web';
 import {
-  createSignal,
-  createUniqueId,
-  type JSX,
-  Show,
-  untrack,
-} from 'solid-js';
+  CollapsiblePanel,
+  CollapsibleTrigger,
+  Collapsible as Disclosure,
+} from '@ui-sdk/solid/collapsible';
+import { createSignal, Show, untrack } from 'solid-js';
 import { ChevronDownIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 import styles from './disclosure-card.module.css';
 
 export type DisclosureCardProps = {
@@ -36,23 +35,25 @@ export type DisclosureCardProps = {
  * work itself is what fills the screen.
  */
 export function DisclosureCard(props: DisclosureCardProps): JSX.Element {
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(
     untrack(() => props.defaultOpen === true)
   );
-  const id = createUniqueId();
   return (
-    <section
+    <Disclosure
+      open={open()}
+      onOpenChange={(next) => {
+        cue(next ? 'expand' : 'collapse');
+        setOpen(next);
+      }}
+      render={(attrs) => <section {...attrs} />}
       class={`${styles['card']} rounded-card border border-border bg-surface`}
-      data-open={open()}
       {...dataAttrs({ component: 'DisclosureCard', ...props.dataSet })}
     >
-      <button
+      <CollapsibleTrigger
         type="button"
         class={styles['trigger']}
-        aria-expanded={open()}
-        aria-controls={id}
         data-testid={props.toggleTestId}
-        onClick={() => setOpen(!open())}
       >
         <span class={styles['heading']}>
           <span class="text textNavigationTitle">{props.title}</span>
@@ -62,15 +63,17 @@ export function DisclosureCard(props: DisclosureCardProps): JSX.Element {
             </span>
           </Show>
         </span>
-        <span class={styles['chevron']} data-open={open()} aria-hidden="true">
-          <ChevronDownIcon size={20} />
+        <span
+          class={styles['chevron']}
+          data-open={String(open())}
+          aria-hidden="true"
+        >
+          <ChevronDownIcon size="md" />
         </span>
-      </button>
-      <Show when={open()}>
-        <div id={id} class={styles['body']}>
-          {props.children}
-        </div>
-      </Show>
-    </section>
+      </CollapsibleTrigger>
+      <CollapsiblePanel class={`${styles['body']} disclosurePanel`}>
+        {props.children}
+      </CollapsiblePanel>
+    </Disclosure>
   );
 }

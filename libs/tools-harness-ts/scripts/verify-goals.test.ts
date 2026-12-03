@@ -96,8 +96,6 @@ describe('validateRegister', () => {
 
   // regression: known-bug-proof-in-renamed-package
   test('a proof left behind in a package that no longer exists is reported missing', () => {
-    // `libs/chess-server` became `libs/chess-root-server-ts`; no package's lint
-    // owned the old path, so the stale entry passed for a week.
     const moved = 'libs/chess-root-server-ts/tests/puzzle-load-job.test.ts';
     expect(
       validateRegister({
@@ -122,7 +120,7 @@ describe('validateRegister', () => {
       ['pkgs/a/tests/a.test.ts', '// regression: marked'],
       ['pkgs/a/tests/b.test.ts', 'no marker'],
       ['specs/chess/play.feature', '@regression:tagged'],
-      ['vendor/atlas/tests/c.test.ts', 'no marker'],
+      ['vendor/upstream/tests/c.test.ts', 'no marker'],
     ]);
     expect(
       validateRegister({
@@ -130,12 +128,12 @@ describe('validateRegister', () => {
           bug('marked', 'pkgs/a/tests/a.test.ts'),
           bug('unmarked', 'pkgs/a/tests/b.test.ts'),
           bug('tagged', 'specs/chess/play.feature'),
-          bug('vendored', 'vendor/atlas/tests/c.test.ts'),
+          bug('vendored', 'vendor/upstream/tests/c.test.ts'),
         ],
         read: (path) => proofs.get(path) ?? null,
       })
     ).toEqual([
-      'known-bugs:vendored: vendor/atlas/tests/c.test.ts does not contain marker "regression: vendored"',
+      'known-bugs:vendored: vendor/upstream/tests/c.test.ts does not contain marker "regression: vendored"',
       'known-bugs:unmarked: pkgs/a/tests/b.test.ts does not contain marker "regression: unmarked"',
     ]);
   });

@@ -5,17 +5,14 @@ import {
   browserNetworkEvidence,
   readSyncResponseEvidence,
 } from '@apps/product-ts/browser-network-evidence';
+import { EVIDENCE_DIR, emulateOffline } from '@apps/product-ts/live-browser';
+import { openBrowserTab } from '@apps/product-ts/live-browser-tab';
+import { LIVE_CRASH_EVIDENCE_SCRIPT } from '@apps/product-ts/live-crash-evidence';
 import {
-  EVIDENCE_DIR,
-  emulateOffline,
-  openDevice,
-  waitForCachedShell,
-} from '@apps/product-ts/live-browser';
-import {
+  createJourneyBoardCapture,
   createJourneyStepRecorder,
   type JourneyStepView,
 } from '@apps/product-ts/live-journey-step-evidence';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import {
   readObjectBytes,
   readUtf8,
@@ -108,12 +105,12 @@ test('live journey evidence lives in the package directory uploaded by CI', () =
 });
 
 // regression: health-macos-offline-network
-// regression: health-offline-existing-room-socket
+// regression: recorded-desktop-viewport-includes-chrome-toolbar
 // regression: health-profile-deleted-between-devices
 test('a fresh live device can cut its network through Chrome', async () => {
   const commands: { method: string; params: unknown }[] = [];
   let closed = false;
-  const device = await openDevice(
+  const device = await openBrowserTab(
     { webOrigin: 'https://web.example', apiOrigin: 'https://api.example' },
     (options) => {
       expect(options.dataStore).toBe('ephemeral');
@@ -134,20 +131,26 @@ test('a fresh live device can cut its network through Chrome', async () => {
           closed = true;
         },
       } as unknown as Bun.WebView;
-    }
+    },
+    'desktop'
   );
   try {
     await emulateOffline(device.view);
     expect(commands).toEqual([
+      {
+        method: 'Emulation.setDeviceMetricsOverride',
+        params: {
+          width: 1280,
+          height: 800,
+          deviceScaleFactor: 1,
+          mobile: false,
+        },
+      },
+      {
+        method: 'Page.addScriptToEvaluateOnNewDocument',
+        params: { source: LIVE_CRASH_EVIDENCE_SCRIPT },
+      },
       { method: 'Network.enable', params: undefined },
-      {
-        method: 'Storage.clearDataForOrigin',
-        params: { origin: 'https://web.example', storageTypes: 'all' },
-      },
-      {
-        method: 'Storage.clearDataForOrigin',
-        params: { origin: 'https://api.example', storageTypes: 'all' },
-      },
       {
         method: 'Network.emulateNetworkConditions',
         params: {
@@ -164,39 +167,6 @@ test('a fresh live device can cut its network through Chrome', async () => {
   expect(closed).toBe(true);
 });
 
-// regression: health-offline-before-precache-ready
-test('a cold install taking more than twenty seconds stays online until ready', async () => {
-  const { clock, timers } = createHarnessClock();
-  const ready = new Promise((resolve) => {
-    timers.setTimeout(() => resolve({ active: {} }), 25_000);
-  });
-  const view = {
-    evaluate: (script: string) =>
-      runInNewContext(script, {
-        navigator: { serviceWorker: { ready } },
-      }),
-  } as unknown as Bun.WebView;
-  let settled = false;
-  const waiting = waitForCachedShell(view).then(() => {
-    settled = true;
-  });
-  clock.advance(20_000);
-  await Promise.resolve();
-  expect(settled).toBe(false);
-  clock.advance(5_000);
-  await waiting;
-  expect(settled).toBe(true);
-});
-
-test('an unavailable offline shell fails the readiness check', async () => {
-  const view = {
-    evaluate: (script: string) => runInNewContext(script, { navigator: {} }),
-  } as unknown as Bun.WebView;
-  await expect(waitForCachedShell(view)).rejects.toThrow(
-    'no service worker support'
-  );
-});
-
 const SUCCESS_STEP = { keyword: 'When ', text: 'the person opens a space' };
 
 function successfulStepView(): JourneyStepView {
@@ -205,6 +175,37 @@ function successfulStepView(): JourneyStepView {
     screenshot: async () => new Uint8Array([137, 80, 78, 71]),
   };
 }
+
+test('a match inside one journey step records its first visible board once', async () => {
+  const store = new ObjectStoreImplInMemory();
+  const capture = createJourneyBoardCapture('connect-four', store);
+  let visible = false;
+  const view = {
+    ...successfulStepView(),
+    evaluate: async (script: string) =>
+      script === 'location.href'
+        ? 'https://example.test/space/one'
+        : script.startsWith('Array.from')
+          ? visible
+          : [],
+  };
+  await capture(view, 'open room');
+  expect(
+    await readUtf8(store, 'connect-four.board/steps/0001.json')
+  ).toBeNull();
+  visible = true;
+  await capture(view, 'drop first disc');
+  await capture(view, 'drop second disc');
+  expect(
+    JSON.parse((await readUtf8(store, 'connect-four.board/steps/0001.json'))!)
+  ).toMatchObject({
+    action: 'Board after drop first disc',
+    screenshot: 'connect-four.board/steps/0001.png',
+  });
+  expect(
+    await readUtf8(store, 'connect-four.board/steps/0002.json')
+  ).toBeNull();
+});
 
 test('successful journey step evidence follows completed actions and preserves ordered screenshots', async () => {
   const store = new ObjectStoreImplInMemory();
@@ -282,4 +283,77 @@ test('successful journey step evidence cannot claim a screenshot when capture fa
     captureFailure
   );
   expect(await readUtf8(store, 'capture/steps/0001.json')).toBeNull();
+});
+
+// regression: wide-live-stage-crops-board
+// regression: live-stage-clips-countdown-and-deal-outline
+test.each([
+  [
+    'connect-four-game.two-people-share-the-completed-game',
+    'Column 6 bottom cell',
+  ],
+  [
+    'light-cycles-start.a-fresh-guest-begins-the-chosen-light-cycles-game-with-bots-light-cycles-quad',
+    'Light Cycles arena',
+  ],
+  [
+    'connect-four-game.two-people-share-the-completed-game',
+    'First-move countdown',
+  ],
+  [
+    'hearts-first-trick.a-fresh-guest-passes-three-cards-and-sees-the-first-trick-taken',
+    'Deal outline',
+  ],
+])(
+  '%s retains the captured screen and identifies the clipped playing area or label',
+  async (scenario, name) => {
+    const store = new ObjectStoreImplInMemory();
+    const parts = [
+      {
+        name,
+        part: { left: 48, right: 208, top: 52, bottom: 72 },
+        room: { left: 0, right: 390, top: 32, bottom: 64 },
+      },
+    ];
+    const view = {
+      evaluate: async (script: string) => {
+        if (script === 'location.href') return 'https://example.test/game';
+        return script.startsWith('Array.from') ? true : parts;
+      },
+      screenshot: async () => new Uint8Array([137, 80, 78, 71]),
+    };
+    await expect(
+      createJourneyBoardCapture(scenario, store)(view, 'enter the game')
+    ).rejects.toThrow(name);
+    expect(
+      await readObjectBytes(store, `${scenario}.board/steps/0001.png`)
+    ).not.toBeNull();
+    expect(
+      JSON.parse(
+        (await readUtf8(store, `${scenario}.board/steps/geometry.json`))!
+      )
+    ).toEqual(parts);
+  }
+);
+
+// regression: live-crash-screen-loses-underlying-exception
+test('a handled product crash records its message, stack and cause in browser evidence', () => {
+  const lines: string[] = [];
+  const document = new EventTarget();
+  runInNewContext(LIVE_CRASH_EVIDENCE_SCRIPT, {
+    document,
+    Error,
+    console: { error: (line: string) => lines.push(line) },
+  });
+  const error = new Error('space link render failed', {
+    cause: new Error('saved row unavailable'),
+  });
+  document.dispatchEvent(new CustomEvent('product-crash', { detail: error }));
+  expect(lines).toHaveLength(1);
+  expect(JSON.parse(lines[0] ?? '')).toEqual({
+    event: 'product-crash',
+    message: error.message,
+    stack: error.stack,
+    cause: 'Error: saved row unavailable',
+  });
 });

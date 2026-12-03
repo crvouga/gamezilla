@@ -11,19 +11,35 @@ export type HygieneBranch = {
   worktree: string | null;
   pulls: readonly HygienePull[];
   mergeIncluded: boolean;
+  integrated: boolean;
+  archived: boolean;
+  idle: boolean;
   remoteSha: string | null;
 };
 
-/** A merged PR must account for exactly the current local head. */
-export function retentionReason(branch: HygieneBranch): string | null {
-  if (branch.name === 'main') return 'default branch';
+export const IDLE_DAYS = 1;
+
+export type HygieneDecision = {
+  reason: string | null;
+  force: boolean;
+};
+
+export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
+  const keep = (reason: string): HygieneDecision => ({
+    reason,
+    force: false,
+  });
+  if (branch.name === 'main') return keep('default branch');
   if (branch.worktree !== null)
-    return `worktree still attached: ${branch.worktree}`;
-  if (branch.pulls.some((pull) => pull.state === 'OPEN')) return 'open PR';
-  if (branch.pulls.some((pull) => pull.state === 'CLOSED'))
-    return 'closed unmerged PR; explicit abandonment required';
+    return keep(`worktree still attached: ${branch.worktree}`);
+  if (branch.pulls.some((pull) => pull.state === 'OPEN'))
+    return keep('open PR');
   if (branch.remoteSha !== null && branch.remoteSha !== branch.sha)
-    return 'local and remote heads differ';
+    return keep('local and remote heads differ');
+  if (branch.integrated) return { reason: null, force: true };
+  if (branch.archived && branch.idle) return { reason: null, force: true };
+  if (branch.pulls.some((pull) => pull.state === 'CLOSED'))
+    return keep('closed unmerged PR; explicit abandonment required');
   const proof = branch.pulls.some(
     (pull) =>
       pull.state === 'MERGED' &&
@@ -31,9 +47,14 @@ export function retentionReason(branch: HygieneBranch): string | null {
       pull.baseRefName === 'main' &&
       pull.mergeCommit !== null
   );
-  if (!proof) return 'no merged PR at this exact head targeting main';
-  if (!branch.mergeIncluded) return 'merge commit absent from origin/main';
-  return null;
+  if (!proof) return keep('no merged PR at this exact head targeting main');
+  if (!branch.mergeIncluded)
+    return keep('merge commit absent from origin/main');
+  return { reason: null, force: true };
+}
+
+export function retentionReason(branch: HygieneBranch): string | null {
+  return hygieneDecision(branch).reason;
 }
 
 export function githubRepository(remote: string): string {

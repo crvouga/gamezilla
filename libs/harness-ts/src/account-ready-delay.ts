@@ -1,11 +1,3 @@
-/**
- * How long the server takes to get a device's account ready after a sign-in
- * (`POST /identity/refresh`). In production that takes seconds; the harness
- * answers it at once unless a scenario slows it for one device, so the gap
- * between "the provider said yes" and "the account is ready" can be acted in.
- * The delay belongs to the device, so it outlives an app restart.
- */
-
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
@@ -51,7 +43,6 @@ export function createHarnessAccountReadyDelays(): HarnessAccountReadyDelays {
   };
 }
 
-/** `clientId`'s server HTTP, its identity refresh held for its delay. */
 export function accountReadyDelayFetch(args: {
   readonly delays: HarnessAccountReadyDelays;
   readonly clientId: string;

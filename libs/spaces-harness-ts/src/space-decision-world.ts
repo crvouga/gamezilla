@@ -1,10 +1,3 @@
-/**
- * The spaces a decision case's person is in, seeded into the case's server
- * database or their device's, and the real spaces operations the space
- * tables are enforced at: the spaces mutations (replayed as the server
- * replays them) and the space room's command handler.
- */
-
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import type { HarnessRoomGateway } from '@libs/harness-ts/composition';
 import {
@@ -25,23 +18,23 @@ import {
 } from '@libs/spaces-shared-ts/participation-ids';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createInProcessRoomNode } from './in-process-room-node';
 import { answerOfRoomCommand } from './room-command-probe';
 
-/** Everything the spaces operations read and write, plus memberships. */
-export const SPACE_TABLES = [...BILLING_TABLES, ...SPACES_TABLES, outboxEvents];
+export const SPACE_TABLES = [
+  ...BILLING_TABLES,
+  ...SPACES_TABLES,
+  ...OUTBOX_TABLES,
+];
 
-/** The space every space-roles case is about. */
 export const SPACE_ID = 'the-space';
 
-/** Someone else, who hosts the space when the person does not. */
 const OTHER_HOST = 'someone-else';
 
 const SEEDED_AT = '2026-09-19T08:00:00.000Z';
 
-/** The id the person is known by in spaces (their account, else install). */
 export function memberIdOf(c: ServerCase): string {
   return c.env.accountId ?? c.env.actorId;
 }
@@ -80,7 +73,6 @@ async function insertSpaceUser(
   `);
 }
 
-/** The case's open spaces, each hosted by the person. */
 export async function seedOpenSpaces(c: ServerCase): Promise<void> {
   const open = countInput(c.input, DMN_INPUT.open);
   for (let index = 0; index < open; index += 1) {
@@ -91,7 +83,6 @@ export async function seedOpenSpaces(c: ServerCase): Promise<void> {
   }
 }
 
-/** The space, hosted by the person, joined by them, or neither. */
 export async function seedPlaceInSpace(c: ServerCase): Promise<void> {
   const presence = spacePresenceOf(c.input);
   const hostId = presence === 'host' ? memberIdOf(c) : OTHER_HOST;
@@ -101,11 +92,6 @@ export async function seedPlaceInSpace(c: ServerCase): Promise<void> {
   }
 }
 
-/**
- * On the person's device: the space as above, open on this device (they are
- * looking at it — what makes the app treat them as present when they are in
- * it).
- */
 export async function seedPlaceInSpaceOnDevice(c: ServerCase): Promise<void> {
   await seedPlaceInSpace(c);
   await c.db.run(sql`
@@ -120,13 +106,6 @@ export async function seedPlaceInSpaceOnDevice(c: ServerCase): Promise<void> {
   `);
 }
 
-/**
- * Choosing the space's game: the person's device connects to the space's
- * room and sends the choice. The room node admits the connection with the
- * grants the room gateway decides for them from the case's server database
- * (spaces' `roomGrants`: their presence in the space, through the permission
- * system), and the room's gate refuses a choice made without the grant.
- */
 export const chooseGame: ServerOperation = async (c) => {
   const { clock, timers } = createHarnessClock({ startMs: c.nowMs });
   let ids = 0;

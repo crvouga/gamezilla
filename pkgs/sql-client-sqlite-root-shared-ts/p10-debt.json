@@ -1,0 +1,12 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/sql-client-sqlite-root-shared-ts/src/sqlite-db-bytes.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sql-client-sqlite-root-shared-ts/src/impl-mockingbird-sqlite.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sql-client-sqlite-root-shared-ts/src/impl-mockingbird-sqlite.ts": 2,
+    "pkgs/sql-client-sqlite-root-shared-ts/src/sqlite-db-bytes.ts": 1
+  }
+}

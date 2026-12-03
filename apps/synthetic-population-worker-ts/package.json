@@ -11,12 +11,10 @@
   },
   "scripts": {
     "benchmark": "bun --tsconfig-override=../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/register tests/benchmark.ts",
-    "deploy": "bun run ../../libs/infra-server-ts/scripts/publish-population.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
-    "start": "bun --conditions=browser --conditions=development src/main.ts",
+    "start": "bun --tsconfig-override=../../tsconfig.json --conditions=browser --conditions=development src/main.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
-    "test": "bun test --tsconfig-override ../../tsconfig.json --max-concurrency=1 --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload tests",
-    "verify:synthetic-population-foundation": "bun run scripts/verify-synthetic-population-foundation.ts"
+    "test": "bun test --tsconfig-override ../../tsconfig.json --max-concurrency=1 --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload tests"
   },
   "dependencies": {
     "@libs/app-root-client-ts": "workspace:*",
@@ -47,6 +45,7 @@
     "@pkgs/ui-testing-solid-dom-client-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
     "@solidjs/router": "catalog:",
+    "@solidjs/web": "catalog:",
     "hono": "catalog:",
     "solid-js": "catalog:",
     "zod": "catalog:"
@@ -56,13 +55,12 @@
     "@libs/games-shared-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",
     "@libs/pong-shared-ts": "workspace:*",
-    "@libs/pubsub-server-ts": "workspace:*",
     "@libs/runtime-harness-ts": "workspace:*",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/sdk-trace-base": "catalog:",
-    "@pkgs/aedes-server-ts": "workspace:*",
     "@pkgs/harness-root-shared-ts": "workspace:*",
-    "@pkgs/room-root-shared-ts": "workspace:*",
+    "@pkgs/logger-shared-ts": "workspace:*",
+    "@pkgs/pubsub-websocket-server-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@types/bun": "catalog:",

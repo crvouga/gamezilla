@@ -8,9 +8,9 @@
         "@libs/app-root-shared-ts#src",
         "@libs/auth-shared-ts#src",
         "@libs/observatory-server-ts#src",
+        "@libs/permissions-server-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/pubsub-server-ts#src",
-        "@libs/pubsub-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@libs/synthetic-population-shared-ts#src",
         "@pkgs/auth-root-shared-ts#src",
@@ -18,6 +18,8 @@
         "@pkgs/logger-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
+        "@pkgs/sync-engine-results-shared-ts#src",
+        "@pkgs/sync-engine-server-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
         "@pkgs/uuid-shared-ts#src"
       ]

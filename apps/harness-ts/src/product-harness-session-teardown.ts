@@ -1,7 +1,3 @@
-/**
- * Session map notify / quiet batching + client teardown for product-harness.
- */
-
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type { HarnessRoomNode } from '@libs/harness-ts/composition';
 import type { Harness } from '@libs/harness-ts/create-harness';
@@ -23,9 +19,7 @@ export type SessionTeardownArgs = {
 export type SessionMaps = {
   readonly clients: Map<string, ProductHarnessActor>;
   readonly lives: Map<string, Client>;
-  /** API instances behind the balancer, in rotation order. */
   readonly servers: Map<string, ProductHarnessSqlNode>;
-  /** Per-instance request logs, kept across respawns of the same id. */
   readonly serverLogs: Map<string, ProductHarnessLogBuffer>;
   readonly rooms: Map<string, ProductHarnessRoomNode>;
   readonly listeners: Set<() => void>;
@@ -42,9 +36,7 @@ export function notify(maps: SessionMaps): void {
   for (const listener of [...maps.listeners]) {
     try {
       listener();
-    } catch {
-      // ignore listener errors
-    }
+    } catch {}
   }
 }
 
@@ -53,9 +45,7 @@ export function fireDomainWake(maps: SessionMaps, label: string): void {
   for (const listener of [...maps.domainWakeListeners]) {
     try {
       listener(label);
-    } catch {
-      // ignore listener errors
-    }
+    } catch {}
   }
 }
 
@@ -80,14 +70,10 @@ async function closeLive(
 ): Promise<void> {
   try {
     harness.restart(id);
-  } catch {
-    // already disposed
-  }
+  } catch {}
   try {
     await live.close();
-  } catch {
-    // already unreachable
-  }
+  } catch {}
 }
 
 export async function removeClient(

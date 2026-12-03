@@ -1,12 +1,17 @@
-/** @jsxImportSource solid-js */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import { dynamic, type JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { Match, Show, Switch } from 'solid-js';
+import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from '../icons';
+import { LinkHost } from '../link-host';
 import type { TextLines } from '../text-classes';
 import { textStyleClass } from '../text-classes';
+import type { UiCue } from '../theme-context/index';
+import { useUiCue } from '../theme-context/index';
 import styles from './menu-row.module.css';
 
 export type MenuRowSubmit = {
@@ -82,13 +87,13 @@ function MenuRowChevron(props: {
   return (
     <Switch>
       <Match when={props.expanded === undefined}>
-        <ChevronRightIcon size={20} color={color()} />
+        <ChevronRightIcon size="md" color={color()} />
       </Match>
       <Match when={props.expanded === true}>
-        <ChevronUpIcon size={20} color={color()} />
+        <ChevronUpIcon size="md" color={color()} />
       </Match>
       <Match when={props.expanded === false}>
-        <ChevronDownIcon size={20} color={color()} />
+        <ChevronDownIcon size="md" color={color()} />
       </Match>
     </Switch>
   );
@@ -119,8 +124,6 @@ function MenuRowTrailing(props: {
       when={props.value !== undefined && props.value !== null}
       fallback={end()}
     >
-      {/* Capped so a long value never crowds the title out of the row.
-          Body size in the secondary ink: a value is read, not glossed. */}
       <div class="box flex-row items-center gap-2 max-w-9/20">
         <div
           class={`text text-text-secondary text-right shrink ${textStyleClass({ lines: props.valueLines ?? 1 })}`}
@@ -141,22 +144,24 @@ function MenuRowBody(
   return (
     <div class="box flex-row items-stretch pl-4 min-h-13">
       <Show when={props.leading !== undefined}>
-        <div class="box items-center justify-center min-w-6 shrink-0 py-3 pr-3">
+        <div
+          data-slot="row-leading"
+          class="box items-center justify-center min-w-6 shrink-0 py-3 pr-3"
+        >
           {props.leading}
         </div>
       </Show>
-      {/* The text column draws the hairline above the row (`.panelRule`). */}
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
         <div class="box flex-1 min-w-0 items-start">
-          {/* `div`, not `p`: callers pass their own text blocks, and a `p`
-              may not contain one. A long title ends in an ellipsis. */}
           <div
-            class="text textBody textRowTitle line-clamp-1 max-w-full"
-            classList={{
-              'text-tint': selected(),
-              'text-destructive': !selected() && destructive(),
-              'text-text': !selected() && !destructive(),
-            }}
+            class={[
+              'text textBody textRowTitle line-clamp-1 max-w-full',
+              {
+                'text-tint': selected(),
+                'text-destructive': !selected() && destructive(),
+                'text-text': !selected() && !destructive(),
+              },
+            ]}
           >
             {props.title}
           </div>
@@ -191,31 +196,46 @@ function menuRowHost(
   return row.onClick === undefined ? 'static' : 'action';
 }
 
+function menuRowCue(row: Pick<MenuRowProps, 'tone'>): UiCue {
+  return row.tone === 'destructive' ? 'press-destructive' : 'press';
+}
+
 function MenuRowLink(
   props: MenuRowProps & MenuRowPart & { href: string }
 ): JSX.Element {
+  const cue = useUiCue();
   return (
-    <a
-      class={`clickable clickableTint ${rowClass(props.selected === true)}`}
+    <LinkHost
+      class={[
+        `clickable ${rowClass(props.selected === true)}`,
+        props.disabled === true
+          ? 'opacity-disabled cursor-not-allowed'
+          : 'clickableTint',
+      ]}
       {...partAttrs(props.part, props.dataSet)}
-      href={props.href}
+      href={props.disabled ? undefined : props.href}
+      disabled={props.disabled === true}
+      aria-disabled={props.disabled ? 'true' : undefined}
       onClick={(event) => {
+        if (props.disabled) {
+          event.preventDefault();
+          return;
+        }
         if (props.onClick === undefined) return;
         event.preventDefault();
+        cue(menuRowCue(props));
         props.onClick();
       }}
       aria-label={props['aria-label']}
       aria-current={props.selected === true ? 'page' : undefined}
     >
       <MenuRowBody {...props} interactive />
-    </a>
+    </LinkHost>
   );
 }
 
-/** `MenuRowAction`: the press target of a row whose accessory sits beside it. */
 type MenuRowPart = { readonly part?: 'action' | undefined };
 
-/** The host's `data-*`: the row's own, or its press target's beside an accessory. */
 function partAttrs(
   part: MenuRowPart['part'],
   dataSet: MenuRowProps['dataSet']
@@ -226,26 +246,33 @@ function partAttrs(
 }
 
 function MenuRowButton(props: MenuRowProps & MenuRowPart): JSX.Element {
+  const cue = useUiCue();
   return (
-    <button
-      class={`clickable clickableTint ${rowClass(props.selected === true)}`}
+    <SdkButton
+      class={[
+        `clickable clickableTint ${rowClass(props.selected === true)}`,
+        { 'opacity-disabled': props.disabled === true },
+      ]}
       {...partAttrs(props.part, props.dataSet)}
       type={props.submit === undefined ? 'button' : 'submit'}
       name={props.submit?.name}
       value={props.submit?.value}
-      onClick={() => props.onClick?.()}
+      onClick={() => {
+        cue(menuRowCue(props));
+        props.onClick?.();
+      }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}
-      aria-current={props.selected === true ? true : undefined}
-      aria-expanded={props.expanded}
-      classList={{ 'opacity-disabled': props.disabled === true }}
+      aria-current={props.selected === true ? 'true' : undefined}
+      aria-expanded={
+        props.expanded === undefined ? undefined : `${props.expanded}`
+      }
     >
       <MenuRowBody {...props} interactive />
-    </button>
+    </SdkButton>
   );
 }
 
-/** The row's press target: a link, or a button that acts or submits. */
 function MenuRowPressable(
   props: MenuRowProps & MenuRowPart & { host: MenuRowHost }
 ): JSX.Element {
@@ -259,11 +286,6 @@ function MenuRowPressable(
   );
 }
 
-/**
- * A pressable row with an accessory: the row's press target fills the
- * row, the accessory sits beside it on the same hairline, so neither
- * control nests in the other.
- */
 function MenuRowSplit(
   props: MenuRowProps & { host: MenuRowHost }
 ): JSX.Element {
@@ -309,9 +331,8 @@ function MenuRowSplit(
  * @example
  * ```tsx
  * <MenuRow
- *   title="Appearance"
- *   caption="Light, dark, or system theme"
- *   onClick={() => router.push('/more/theme')}
+ *   title="Sound"
+ *   onClick={() => router.push('/more/sound')}
  * />
  * ```
  */
@@ -355,5 +376,47 @@ export function MenuRow(props: MenuRowProps): JSX.Element {
         </div>
       </Match>
     </Switch>
+  );
+}
+
+export type MenuRowActionMarkProps = {
+  /** The glyph of what pressing the row does (invite, challenge, add). */
+  icon: IconComponent;
+  /**
+   * `primary` is the action fill, for the one row a list leads with;
+   * `neutral` (default) is raised paper.
+   */
+  tone?: 'neutral' | 'primary' | undefined;
+  dataSet?: ComponentDataSet | undefined;
+};
+
+/**
+ * `MenuRowActionMark` -- the mark of what pressing a row does, as the row's
+ * `trailing` in place of its chevron: a 44px raised tile carrying one
+ * glyph, for a row whose press acts at once (invite this person) rather
+ * than opening a screen. Decorative: the row is the control and its words
+ * say what a press does, so the mark is hidden from assistive technology.
+ *
+ * @example
+ * ```tsx
+ * <MenuRow
+ *   title="jordan_plays"
+ *   caption="Invite to play"
+ *   trailing={<MenuRowActionMark icon={UserPlusIcon} />}
+ *   onClick={invite}
+ * />
+ * ```
+ */
+export function MenuRowActionMark(props: MenuRowActionMarkProps): JSX.Element {
+  const Glyph = dynamic(() => props.icon);
+  return (
+    <span
+      class={styles['actionMark']}
+      data-tone={props.tone ?? 'neutral'}
+      aria-hidden="true"
+      {...dataAttrs({ component: 'MenuRowActionMark', ...props.dataSet })}
+    >
+      <Glyph size={iconPixels(20)} />
+    </span>
   );
 }

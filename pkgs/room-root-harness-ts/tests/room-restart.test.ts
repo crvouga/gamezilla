@@ -1,11 +1,3 @@
-/**
- * Harness contract: the room-restart fault. `serverCrash` takes the room
- * down until `serverRestart` brings it back from its stored log, with every
- * change it had. The Quint model's `_roomRestarts` draws this fault in
- * traces; this pins that the fault really takes the room down between the
- * two halves, which a trace cannot see.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { expectInSync } from '@pkgs/room-root-harness-ts/expect-in-sync';
 import {

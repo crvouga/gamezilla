@@ -9,14 +9,6 @@ import type { MultiplayerGame, MultiplayerSide } from './game-state';
 import { requireUnfinished, setupReadySides } from './game-state';
 import { multiplayerSideOf, multiplayerSides } from './multiplayer-roster';
 
-/**
- * Private setups in a matched game. Each person chooses theirs once, after
- * pairing and before the first move; the server keeps it in a table only
- * its owner reads, and the game itself shows only which sides are ready.
- * Once both are, the first side's first-move wait begins.
- */
-
-/** The side `actorId` plays in `game`. */
 function sideOf(game: MultiplayerGame, actorId: string): MultiplayerSide {
   const side = multiplayerSideOf(game, actorId);
   if (side === null)
@@ -27,7 +19,6 @@ function sideOf(game: MultiplayerGame, actorId: string): MultiplayerSide {
   return side;
 }
 
-/** The setup readiness a new game of `rules` starts with. */
 export function initialSetupReady(
   rules: TurnGames,
   control: string
@@ -35,10 +26,6 @@ export function initialSetupReady(
   return rules.forControl(control).setup === undefined ? null : '';
 }
 
-/**
- * The game once `actorId` has chosen `setup`, and the setup as the game
- * stores it. A setup, once chosen, never changes.
- */
 export function chooseSetup(
   game: MultiplayerGame,
   input: {
@@ -76,7 +63,6 @@ export function chooseSetup(
     game: {
       ...game,
       setup_ready: sides.join(','),
-      // Both ready: the first side's first-move wait starts now.
       clock_at_ms:
         sides.length === multiplayerSides(game).length
           ? input.nowMs
@@ -102,7 +88,6 @@ export async function insertMultiplayerSetup(
       ${row.setup}, ${iso}, ${iso}, ${null})`);
 }
 
-/** Both sides' setups, as only the server holds them together; `null` until both exist. */
 export async function readMultiplayerSetups(
   tx: SqlTx,
   gameId: string

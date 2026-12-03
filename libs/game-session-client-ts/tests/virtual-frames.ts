@@ -1,11 +1,6 @@
 import type { FrameScheduler } from '@libs/game-session-client-ts/simulation-presentation-session';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 
-/**
- * A 60 Hz display on virtual time: each requested frame runs at the next
- * refresh. Nothing is scheduled while no frame is requested, so a disposed
- * presentation leaves no timer behind.
- */
 export function virtualFrames(time: {
   readonly clock: Clock;
   readonly timers: Timers;

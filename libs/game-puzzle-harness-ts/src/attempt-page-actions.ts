@@ -1,8 +1,7 @@
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
-import { fireEvent } from '@solidjs/testing-library';
 import { contentClient, currentContentEditor } from './content-actions';
-import { openContentPlace } from './content-screen-places';
+import { openContentSection } from './content-screen-places';
 import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
@@ -33,21 +32,61 @@ export const seedEqualTimeAttempts = defineAction({
   },
 });
 
+type ListEndWatcher = {
+  readonly reach: () => void;
+  disconnected: boolean;
+};
+
+function watchListEnds(): {
+  readonly scrollToListEnd: () => void;
+  readonly restore: () => void;
+} {
+  const watchers: ListEndWatcher[] = [];
+  const original = globalThis.IntersectionObserver;
+  class ScrollableObserver {
+    private readonly watcher: ListEndWatcher;
+    constructor(
+      callback: (entries: readonly { isIntersecting: boolean }[]) => void
+    ) {
+      this.watcher = {
+        reach: () => callback([{ isIntersecting: true }]),
+        disconnected: false,
+      };
+      watchers.push(this.watcher);
+    }
+    observe(): void {
+      return undefined;
+    }
+    disconnect(): void {
+      this.watcher.disconnected = true;
+    }
+  }
+  globalThis.IntersectionObserver =
+    ScrollableObserver as unknown as typeof IntersectionObserver;
+  return {
+    scrollToListEnd: () => {
+      for (const watcher of watchers)
+        if (!watcher.disconnected) watcher.reach();
+    },
+    restore: () => {
+      globalThis.IntersectionObserver = original;
+    },
+  };
+}
+
 export const loadEarlierAttemptsThroughScreen = defineAction({
   name: 'loadEarlierAttemptsThroughScreen',
   act: async (s: ContentHarness) => {
+    const listEnds = watchListEnds();
     const view = await mountContentExample(s, 'bob:phone');
     try {
-      // Every seeded attempt is unfinished: the Continue screen lists them.
-      await openContentPlace(contentWait(s), view, 'continue');
+      await openContentSection(contentWait(s), view, 'history');
       await waitForContent(s, () =>
         Promise.resolve(
           view.queryAllByTestId(/^content-attempt-/).length === 32
         )
       );
-      fireEvent.click(
-        view.getByRole('button', { name: 'Load earlier attempts' })
-      );
+      listEnds.scrollToListEnd();
       await waitForContent(s, () =>
         Promise.resolve(
           view.queryAllByTestId(/^content-attempt-/).length === 35
@@ -55,6 +94,7 @@ export const loadEarlierAttemptsThroughScreen = defineAction({
       );
     } finally {
       view.unmount();
+      listEnds.restore();
     }
   },
 });

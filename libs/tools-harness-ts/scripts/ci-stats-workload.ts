@@ -1,13 +1,8 @@
-// @io-wall-ok — reads the workspace graph, the task-cost file and the workflow files.
-/**
- * The load the repository itself declares: what a cold gate costs, how the
- * `pr` profile splits from the `release` one, the longest indivisible tasks,
- * and what each workflow file asks of a runner. No network, no run history.
- */
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type LoadReport, loadReport, readLoadInput } from './ci-load';
-import { isBlockingCiTask } from './ci-stage';
+import { deploymentTasks, isBlockingCiTask, PR_TASKS } from './ci-stage';
 import { MAIN_VERIFY_TASKS } from './turbo-ci-run';
 import { createTaskEstimator } from './verify-task-estimates';
 
@@ -19,6 +14,7 @@ export type TaskRow = {
 
 export type ProfileSplit = {
   readonly prSeconds: number;
+  readonly releaseOnlySeconds: number;
   readonly nightlyOnlySeconds: number;
   readonly prTasks: number;
   readonly nightlyOnlyTasks: number;
@@ -65,21 +61,20 @@ export function readWorkload(root: string): Workload {
   };
 }
 
-/** Estimated leaf work by stage, excluding setup and prerequisite builds. */
 export function profileSplit(rows: readonly TaskRow[]): ProfileSplit {
-  const blocking = rows.filter((row) =>
-    isBlockingCiTask(row.id, MAIN_VERIFY_TASKS)
-  );
-  const nightly = rows.filter(
-    (row) => !isBlockingCiTask(row.id, MAIN_VERIFY_TASKS)
-  );
+  const release = deploymentTasks(MAIN_VERIFY_TASKS);
+  const pr = rows.filter((row) => isBlockingCiTask(row.id, PR_TASKS));
+  const beyondPr = rows.filter((row) => !isBlockingCiTask(row.id, PR_TASKS));
+  const blocking = beyondPr.filter((row) => isBlockingCiTask(row.id, release));
+  const nightly = beyondPr.filter((row) => !isBlockingCiTask(row.id, release));
   return {
-    prSeconds: sum(blocking),
+    prSeconds: sum(pr),
+    releaseOnlySeconds: sum(blocking),
     nightlyOnlySeconds: sum(nightly),
-    prTasks: blocking.length,
+    prTasks: pr.length,
     nightlyOnlyTasks: nightly.length,
     longest: longest(rows),
-    longestPr: longest(blocking),
+    longestPr: longest(pr),
   };
 }
 
@@ -98,7 +93,6 @@ function readWorkflows(dir: string): WorkflowDefinition[] {
     .map((file) => parseWorkflow(file, readFileSync(join(dir, file), 'utf8')));
 }
 
-/** A line scan, not a YAML parse: it reads only the keys named here. */
 export function parseWorkflow(file: string, text: string): WorkflowDefinition {
   const lines = text.split('\n');
   const jobs: { id: string; runsOn: string; timeoutMinutes?: number }[] = [];

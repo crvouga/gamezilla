@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { ScreenMirror } from '@pkgs/ui-root-client-ts/screen-mirror';
 import { screen } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 import { renderUi } from './render';
 
 describe('ScreenMirror', () => {
@@ -17,7 +16,6 @@ describe('ScreenMirror', () => {
     const frame = screen.getByTitle("Bob's screen");
     expect(frame.tagName).toBe('IFRAME');
     // regression: screen-mirror-sandbox-service-worker-error
-    // Same origin only: no scripts, forms, popups or navigation.
     expect(frame.getAttribute('sandbox')).toBe('allow-same-origin');
     expect(frame.getAttribute('sandbox')).not.toContain('allow-scripts');
     expect(frame.getAttribute('data-testid')).toBe('mirror');
@@ -44,6 +42,7 @@ describe('ScreenMirror', () => {
     const [html, setHtml] = createSignal('<body><p>Spaces</p></body>');
     renderUi(() => <ScreenMirror title="Bob's screen" html={html()} />);
     setHtml('<body><p>Settings</p></body>');
+    flush();
     const srcdoc = screen.getByTitle("Bob's screen").getAttribute('srcdoc');
     expect(srcdoc).toContain('Settings');
     expect(srcdoc).not.toContain('Spaces');
@@ -61,7 +60,6 @@ describe('ScreenMirror', () => {
       if (element === null) throw new Error(`${title} has no host`);
       return element;
     };
-    // The 390px phone and 1280px desktop, each inside its 1px hairline.
     expect(host("Bob's phone").style.maxWidth).toBe('392px');
     expect(host("Bob's desktop").style.maxWidth).toBe('1282px');
   });

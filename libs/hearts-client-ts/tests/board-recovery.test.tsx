@@ -1,19 +1,14 @@
-/** @jsxImportSource solid-js */
 import { expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { encodeHearts } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { fireEvent } from '@solidjs/testing-library';
-import { createStore } from 'solid-js/store';
+import { createStore, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';
 
 const CLUBS = '2C3C4C5C6C7C8C9CTCJCQCKCAC';
 
-/**
- * A board whose props change as the game would change them, each on its own:
- * a change to one never re-reads another.
- */
 function liveBoard(initial: Partial<GameBoardProps> = {}) {
   const [props, setProps] = createStore<GameBoardProps>({
     position: heartsRules.initial(),
@@ -31,7 +26,12 @@ function liveBoard(initial: Partial<GameBoardProps> = {}) {
   });
   const sent: string[] = [];
   renderBoard(() => <HeartsBoard {...props} />);
-  const change = (next: Partial<GameBoardProps>) => setProps(next);
+  const change = (next: Partial<GameBoardProps>) => {
+    setProps((props) => {
+      Object.assign(props, next);
+    });
+    flush();
+  };
   return { sent, change };
 }
 
@@ -45,10 +45,8 @@ test('a refused or failed pass keeps the three chosen cards to send again', () =
     fireEvent.click(byTestId(`hearts-card-${card}`));
   fireEvent.click(byTestId('hearts-pass'));
   expect(board.sent).toEqual(['QCKCAC']);
-  // While it is sent the cards are locked and the pass shows its progress.
   board.change({ interactive: false });
   expect(byTestId('hearts-pass').getAttribute('aria-busy')).toBe('true');
-  // The game refused it: the board is reset and the person can act again.
   board.change({ interactive: true, syncKey: 1 });
   expect(['AC', 'KC', 'QC'].every(pressed)).toBe(true);
   expect(byTestId('hearts-pass').textContent).toContain('Pass to West');
@@ -61,7 +59,6 @@ test('a pass made for the person shows exactly the cards passed, never also an u
   const board = liveBoard();
   for (const card of ['2C', '3C'])
     fireEvent.click(byTestId(`hearts-card-${card}`));
-  // Away, a stand-in passed the queen, king and ace for them.
   board.change({
     commitment: 'QCKCAC',
     committed: ['white'],

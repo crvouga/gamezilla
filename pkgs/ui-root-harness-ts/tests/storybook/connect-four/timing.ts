@@ -1,7 +1,5 @@
-// @io-wall-ok — browser-only performance observations, never product time.
 import type { Page } from '@playwright/test';
 
-/** Observe actual long tasks over the measured sequence, excluding startup. */
 export async function startTiming(page: Page): Promise<void> {
   await page.evaluate(() => {
     const root = document.querySelector('#storybook-root');

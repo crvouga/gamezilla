@@ -177,7 +177,6 @@ function pushDeprecateDropActions(args: {
     const elapsed = args.now - m.deprecatedAt;
     const usageUnchanged = m.usageAtDeprecation === scans;
     if (elapsed >= windowMs && usageUnchanged) {
-      // I3: drop only when window elapsed AND usage unchanged
       assert.ok(
         usageUnchanged,
         'I3: drop requires usage unchanged since deprecation'
@@ -199,10 +198,6 @@ function pushDeprecateDropActions(args: {
   }
 }
 
-/**
- * Diff owned actual indexes vs desired set → plan actions.
- * Only owned names are considered for create/drop/deprecate.
- */
 export function diffOwnedIndexes(args: {
   readonly desired: readonly Candidate[];
   readonly indexes: readonly IndexInfo[];
@@ -223,7 +218,6 @@ export function diffOwnedIndexes(args: {
   const actions: PlanAction[] = [];
   const kept: string[] = [];
   const reservedNames = reservedIndexNames(indexes);
-  // Unique / PK never enter owned planning — even if the name matches autoidx_*.
   const ownedActual = indexes.filter(
     (ix) => (ix.isOwned || isOwnedName(ix.name)) && !reservedNames.has(ix.name)
   );
@@ -251,7 +245,6 @@ export function diffOwnedIndexes(args: {
 
   assertWithinLimit(actions.length, LIMITS.maxPlanActions, 'plan actions');
   sortPlanActions(actions);
-  // I1: every planned action targets an owned non-unique name
   for (let i = 0; i < actions.length; i++) {
     const a = actions[i]!;
     assertIsOwnedName(a.name);
@@ -267,9 +260,6 @@ export function diffOwnedIndexes(args: {
   return { actions, kept };
 }
 
-/**
- * Analyze only — no writes. Pure given DbPort responses + clock.
- */
 export async function planIndexes(args: {
   readonly manifest: WorkloadManifest;
   readonly db: DbPort;

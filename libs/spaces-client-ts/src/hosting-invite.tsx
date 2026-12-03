@@ -6,34 +6,28 @@ import { endSpaceMutation } from '@libs/spaces-shared-ts/end-space-mutation';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useUnheardRefusals } from '@pkgs/sync-engine-client-ts/use-unheard-refusals';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createEffect,
   createSignal,
-  type JSX,
   Show,
-  untrack,
   useContext,
 } from 'solid-js';
 
 import { SpaceProbe } from './space-probe';
 import { openSpaceDetail, useSpaceRouteId } from './space-routes';
+import { takeUnattempted } from './take-unattempted';
 import { useHostedSpaceCount } from './use-hosted-space-count';
 
 type HostedRow = { readonly id: string; readonly host_id: string | null };
 
-/**
- * A second space made on another device while the two could not agree.
- * Spaces one device already hosts, including those kept after paid access
- * ends, stay open.
- */
 function spacesFromAnotherDevice(
   rows: readonly HostedRow[]
 ): readonly string[] {
@@ -46,18 +40,8 @@ function spacesFromAnotherDevice(
 
 type HostingInviteApi = {
   readonly decision: Accessor<Decision | null>;
-  /**
-   * The person asked for another space and was refused: the invitation
-   * stands and its modal opens, however often they ask.
-   */
   readonly offer: (decision: Decision) => void;
-  /**
-   * The app found the person over their limit on its own: the invitation
-   * stands, and its modal opens only when the invitation is new, so a modal
-   * the person closed stays closed.
-   */
   readonly note: (decision: Decision) => void;
-  /** Ending a space or completing checkout answers the invitation. */
   readonly clear: () => void;
 };
 
@@ -124,36 +108,62 @@ function HostingCollapse(props: {
   const router = useRouter();
   const routeId = useSpaceRouteId();
   const collapsing = { current: false };
+  const attempted = new Set<string>();
+  const collapseMutationIds = new Set<string>();
+  const unheard = useUnheardRefusals();
 
-  createEffect(() => {
-    const online = engine.status().online;
-    const ids = spaces.ids();
-    const decision = over();
-    if (
-      collapsing.current ||
-      !online ||
-      hosted.isLoading() ||
-      spaces.isLoading() ||
-      decision.allowed ||
-      ids.length < 2
-    )
-      return;
-    const keep = ids[0];
-    const drop = spacesFromAnotherDevice(spaces.rows());
-    if (keep === undefined || drop.length === 0) return;
-    collapsing.current = true;
-    void collapseExtraSpaces({
-      drop,
-      keep,
-      decision,
-      note: props.note,
-      mutate: (spaceId) => mutationClient.mutate(endSpaceMutation, { spaceId }),
-      routeId: routeId(),
-      openKept: (spaceId) => openSpaceDetail(router, spaceId),
-    }).finally(() => {
-      collapsing.current = false;
-    });
-  });
+  createEffect(
+    () =>
+      unheard
+        .refusals()
+        .filter((refusal) => collapseMutationIds.has(refusal.mutationId)),
+    (refused) => {
+      for (const refusal of refused) {
+        collapseMutationIds.delete(refusal.mutationId);
+        void unheard.acknowledge(refusal);
+      }
+    }
+  );
+
+  createEffect(
+    () => {
+      const online = engine.status().online;
+      const ids = spaces.ids();
+      const decision = over();
+      if (
+        !online ||
+        hosted.isLoading() ||
+        spaces.isLoading() ||
+        decision.allowed ||
+        ids.length < 2
+      )
+        return null;
+      const keep = ids[0];
+      const drop = spacesFromAnotherDevice(spaces.rows()).filter(
+        (id) => !attempted.has(id)
+      );
+      if (keep === undefined || drop.length === 0) return null;
+      return { keep, drop, decision, note: props.note, routeId: routeId() };
+    },
+    (plan) => {
+      if (plan === null || collapsing.current) return;
+      collapsing.current = true;
+      void collapseExtraSpaces({
+        ...plan,
+        drop: takeUnattempted(attempted, plan.drop),
+        mutate: async (spaceId) => {
+          const result = await mutationClient.mutate(endSpaceMutation, {
+            spaceId,
+          });
+          if (result.ok) collapseMutationIds.add(result.mutationId);
+          return result;
+        },
+        openKept: (spaceId) => openSpaceDetail(router, spaceId),
+      }).finally(() => {
+        collapsing.current = false;
+      });
+    }
+  );
 
   return null;
 }
@@ -165,28 +175,26 @@ export function HostingAccount(props: {
   const spaces = useHostedSpaceIds();
   const [decision, setDecision] = createSignal<Decision | null>(null);
   const [showing, setShowing] = createSignal(false);
+  let standing = false;
   const offer = (next: Decision): void => {
+    standing = true;
     setDecision(next);
     setShowing(true);
   };
   const note = (next: Decision): void => {
-    // Read without tracking: callers run inside effects that must not
-    // subscribe to the invitation they are writing.
-    if (untrack(decision) === null) setShowing(true);
+    if (!standing) setShowing(true);
+    standing = true;
     setDecision(next);
   };
   const clear = (): void => {
+    standing = false;
     setDecision(null);
     setShowing(false);
   };
-  // Ending a space or completing checkout answers the invitation explicitly.
-  // Reconnecting can temporarily change the permission facts; it does not
-  // answer a refusal; closing the modal does not either. This provider is
-  // its only presentation owner.
   const api: HostingInviteApi = { decision, offer, note, clear };
 
   return (
-    <HostingInviteContext.Provider value={api}>
+    <HostingInviteContext value={api}>
       <HostingCollapse note={note} />
       <SpaceProbe testId={Handles.spacesHostedProbe}>
         {spaces.ids().join('\n')}
@@ -202,6 +210,6 @@ export function HostingAccount(props: {
         )}
       </Show>
       {props.children}
-    </HostingInviteContext.Provider>
+    </HostingInviteContext>
   );
 }

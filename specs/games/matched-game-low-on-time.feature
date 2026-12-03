@@ -91,6 +91,7 @@ Feature: A clock that is low on time
       Then both people see the first side's clock is low on time
       And Alice hears no new low on time warning
 
+    @regression:low-time-warning-observed-on-wrong-device
     Scenario: The low on time warning is not repeated when the clock becomes low on time again
       Given Alice has turned sounds on
       And Alice's clock was low on time earlier in her 2+1 matched game with Bob, and she has the first side with 12 seconds left on her turn

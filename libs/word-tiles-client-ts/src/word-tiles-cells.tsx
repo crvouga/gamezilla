@@ -1,3 +1,4 @@
+import { parseAction } from '@libs/word-tiles-shared-ts/word-tiles-action';
 import {
   BOARD_SIZE,
   bonusSquareAt,
@@ -12,11 +13,11 @@ import {
   tileSymbol,
 } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
 import { t } from '@lingui/core/macro';
-import type { TileRackTile } from '@pkgs/ui-root-client-ts/tile-rack';
+import type { TileRackTile } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import type {
   WordTileBoardCell,
   WordTileSquare,
-} from '@pkgs/ui-root-client-ts/word-tile-board';
+} from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import type { Candidate } from './word-tiles-candidate';
 
 export const COLUMN_LABELS = 'abcdefghijklmno'.split('');
@@ -38,12 +39,26 @@ function squareName(square: WordTileSquare): string {
   }[square];
 }
 
+function squareTitle(square: WordTileSquare): string {
+  return {
+    DL: t`Double letter`,
+    TL: t`Triple letter`,
+    DW: t`Double word`,
+    TW: t`Triple word`,
+    start: t`Start · Double word`,
+  }[square];
+}
+
 function squareOf(cell: number): WordTileSquare | null {
   if (cell === CENTER_CELL) return 'start';
   return bonusSquareAt(cell);
 }
 
 type Shown = { readonly letter: string; readonly blank: boolean } | null;
+
+function tileValue(shown: NonNullable<Shown>): number {
+  return shown.blank ? 0 : letterPoints(shown.letter);
+}
 
 function cellLabel(
   cell: number,
@@ -56,7 +71,7 @@ function cellLabel(
     return square === null
       ? t`${name}, empty`
       : `${squareText(square)}, ${t`${name}, ${squareName(square)}, empty`}`;
-  const points = shown.blank ? 0 : letterPoints(shown.letter);
+  const points = tileValue(shown);
   const letter = shown.letter;
   const kind =
     state === 'tentative'
@@ -66,15 +81,35 @@ function cellLabel(
       : shown.blank
         ? t`blank played as ${letter}`
         : t`committed`;
-  return `${letter} ${points}, ${name}, ${kind}`;
+  return [`${letter} ${points}`, name, kind, state === 'recent' && t`last move`]
+    .filter(Boolean)
+    .join(', ');
 }
 
-/** The board as the viewer sees it: committed tiles and their own tentative ones. */
+function cellDetail(
+  cell: number,
+  shown: Shown,
+  state: WordTileBoardCell['state']
+): string {
+  const name = cellName(cell);
+  const square = squareOf(cell);
+  if (shown === null)
+    return square === null ? name : `${name} · ${squareTitle(square)}`;
+  const tile = `${name} · ${shown.letter} ${tileValue(shown)}`;
+  if (state === 'tentative') return `${tile} · ${t`Not played yet`}`;
+  return shown.blank ? `${tile} · ${t`Blank`}` : tile;
+}
+
 export function boardCells(
   position: WordTilesPosition,
   candidate: Candidate,
-  editable: boolean
+  editable: boolean,
+  lastAction?: string | null
 ): readonly WordTileBoardCell[] {
+  const action = lastAction ? parseAction(lastAction) : null;
+  const recent = new Set(
+    action?.kind === 'place' ? action.placed.map((tile) => tile.cell) : []
+  );
   return Array.from({ length: CELL_COUNT }, (_, cell) => {
     const committed = position.board[cell] ?? '.';
     const tentative = candidate.placed.find((p) => p.cell === cell);
@@ -92,24 +127,25 @@ export function boardCells(
             };
     const state: WordTileBoardCell['state'] =
       committed !== '.'
-        ? 'committed'
+        ? recent.has(cell)
+          ? 'recent'
+          : 'committed'
         : tentative !== undefined
           ? 'tentative'
           : 'empty';
     return {
       id: cellName(cell),
       letter: shown?.letter ?? '',
-      points:
-        shown === null ? null : shown.blank ? 0 : letterPoints(shown.letter),
+      points: shown === null ? null : tileValue(shown),
       square: squareOf(cell),
       state,
       label: cellLabel(cell, shown, state),
+      detail: cellDetail(cell, shown, state),
       enabled: editable && committed === '.',
     };
   });
 }
 
-/** The viewer's rack, in their own order, each tile described. */
 export function rackTiles(
   candidate: Candidate,
   editable: boolean

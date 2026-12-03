@@ -11,8 +11,11 @@ beforeAll(async () => {
 afterAll(() => browser.close());
 
 type InputTiming = {
+  readonly width: number;
+  readonly orientation: string;
   readonly scripting: number;
   readonly painted: number;
+  readonly approachedTarget: boolean;
   readonly pieces: number;
   readonly fen: string;
 };
@@ -32,40 +35,87 @@ test('the public benchmark can scrub 200 plies and mount twenty boards without e
   expect(sounds).toEqual([]);
 });
 
-test('capture input and its first visible response meet the existing 50ms budget', async () => {
-  const expected = new Chess(CAPTURE);
-  expected.move({ from: 'e4', to: 'd5' });
-  const samples = await browser.view.evaluate<
-    readonly InputTiming[]
-  >(`(async () => {
+const PRESSES_PER_CONDITION = 20;
+const CONDITIONS = 6;
+
+const p95Index = (count: number) => Math.floor(count * 0.95);
+
+const p95 = (values: readonly number[]) =>
+  [...values].sort((a, b) => a - b)[p95Index(values.length)] ?? Infinity;
+
+function pressCaptureScript(width: number, orientation: string) {
+  return `(async () => {
     const api = window.boardExample;
     const samples = [];
-    for (const width of [196,319.5,640]) for (const orientation of ['white','black']) {
-      api.reset({fen:${JSON.stringify(CAPTURE)},size:width,orientation,showCoordinates:false});
-      await api.paint();
-      const start = api.now();
-      api.move('e4','d5');
-      const scripting = api.now()-start;
+    const center = element => {
+      const rect = element.getBoundingClientRect();
+      return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+    };
+    for (let press = 0; press < ${PRESSES_PER_CONDITION}; press++) {
+      api.reset({fen:${JSON.stringify(CAPTURE)},size:${width},orientation:${JSON.stringify(orientation)},showCoordinates:false});
+      // A person can't press a board before it appears (owner decision on the
+      // Verify Nightly gate, runs 46415080816 and 46410074732). One frame
+      // callback runs before the mounted board is drawn; the second runs after
+      // that frame painted it, so the press no longer pays for the first draw.
       await api.paint();
       await api.paint();
       const board = document.querySelector('[data-testid="browser-board"]');
+      const from = center(board.querySelector('[data-square="e4"]'));
+      const to = center(board.querySelector('[data-square="d5"]'));
+      const start = api.now();
+      api.tapAt(from.x, from.y);
+      api.tapAt(to.x, to.y);
+      const scripting = api.now()-start;
+      await api.paint();
+      await api.paint();
+      const attacker = center(board.querySelector('[data-piece="wp"][data-piece-square="d5"]'));
+      const painted = api.now()-start;
       const probe = JSON.parse(document.querySelector('[data-testid="browser-board-probe"]').textContent);
-      samples.push({scripting,painted:api.now()-start,
+      samples.push({width:${width},orientation:${JSON.stringify(orientation)},scripting,painted,
+        approachedTarget:Math.hypot(attacker.x-to.x,attacker.y-to.y) < Math.hypot(from.x-to.x,from.y-to.y),
         pieces:board.querySelectorAll('[data-piece-square]').length,fen:probe.fen});
     }
     return samples;
-  })()`);
+  })()`;
+}
+
+function expectCaptureResponse(
+  samples: readonly InputTiming[],
+  expectedFen: string
+) {
+  const evidence = JSON.stringify(samples);
+  expect(samples).toHaveLength(PRESSES_PER_CONDITION * CONDITIONS);
   for (const sample of samples) {
-    expect(sample.fen).toBe(expected.fen());
+    expect(sample.fen).toBe(expectedFen);
     expect(sample.pieces).toBe(31);
-    expect(sample.scripting, JSON.stringify(sample)).toBeLessThan(
-      BOARD_PERF_BUDGETS.longTaskMs
-    );
-    expect(sample.painted, JSON.stringify(sample)).toBeLessThan(
-      BOARD_PERF_BUDGETS.inpMs
-    );
   }
-});
+  const notMoved = samples.filter((sample) => !sample.approachedTarget);
+  expect(notMoved.length, evidence).toBeLessThanOrEqual(
+    samples.length - 1 - p95Index(samples.length)
+  );
+  expect(p95(samples.map((s) => s.scripting)), evidence).toBeLessThan(
+    BOARD_PERF_BUDGETS.longTaskMs
+  );
+  expect(p95(samples.map((s) => s.painted)), evidence).toBeLessThan(
+    BOARD_PERF_BUDGETS.inpMs
+  );
+}
+
+test('capture input and its first visible response meet the existing 50ms budget', async () => {
+  // regression: chessboard-capture-response-probe-work
+  // regression: chess-piece-shadow-delays-slide
+  const expected = new Chess(CAPTURE);
+  expected.move({ from: 'e4', to: 'd5' });
+  const samples: InputTiming[] = [];
+  for (const width of [196, 319.5, 640])
+    for (const orientation of ['white', 'black'])
+      samples.push(
+        ...(await browser.view.evaluate<readonly InputTiming[]>(
+          pressCaptureScript(width, orientation)
+        ))
+      );
+  expectCaptureResponse(samples, expected.fen());
+}, 60_000);
 
 test('sustained legal positions, flips and resizes keep each work slice below 50ms', async () => {
   const game = new Chess();

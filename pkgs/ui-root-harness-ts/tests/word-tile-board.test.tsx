@@ -3,24 +3,21 @@ import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   WordTileBoard,
   type WordTileBoardCell,
-} from '@pkgs/ui-root-client-ts/word-tile-board';
+} from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import WordTileBoardExample from '@pkgs/game-board-ui-client-ts/word-tile-board/word-tile-board.example';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
-import WordTileBoardExample from '../../ui-root-client-ts/src/word-tile-board/word-tile-board.example';
+import { createSignal, flush } from 'solid-js';
 
 function example() {
   const { clock, timers } = createHarnessClock();
   return render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SurfaceStackProvider>
           <WordTileBoardExample />
         </SurfaceStackProvider>
@@ -29,6 +26,7 @@ function example() {
   ));
 }
 
+// regression: board-coordinate-labels-obscure-cell-content
 test('squares print their bonus, tiles their letter, and each state is in its label', () => {
   const view = example();
   const board = view.getByRole('group', { name: 'Example word board' });
@@ -38,15 +36,18 @@ test('squares print their bonus, tiles their letter, and each state is in its la
   expect(
     view.getByRole('button', { name: 'T 1, d3' }).getAttribute('data-state')
   ).toBe('recent');
-  expect(view.getByRole('button', { name: '3W, a1, empty' }).textContent).toBe(
-    '3W'
-  );
+  const corner = view.getByRole('button', { name: '3W, a1, empty' });
+  expect(corner.textContent).toBe('3W');
+  const tile = corner.parentElement;
+  expect(tile?.querySelector('[data-axis="row"]')?.textContent).toBe('1');
+  expect(tile?.querySelector('[data-axis="column"]')?.textContent).toBe('a');
   expect(start.getAttribute('aria-disabled')).toBe('true');
 });
 
 test('a rack tile placed on a square becomes tentative there and an empty rack slot', () => {
   const view = example();
-  fireEvent.click(view.getByRole('button', { name: 'S, 1 point' }));
+  const tile = view.getByRole('button', { name: 'S, 1 point' });
+  fireEvent.click(tile);
   expect(
     view
       .getByRole('button', { name: 'S, 1 point' })
@@ -55,9 +56,8 @@ test('a rack tile placed on a square becomes tentative there and an empty rack s
   fireEvent.click(view.getByRole('button', { name: 'e3, empty' }));
   const placed = view.getByRole('button', { name: 'S 1, e3, tentative' });
   expect(placed.getAttribute('data-state')).toBe('tentative');
-  expect(view.getByTestId('example-rack-0').getAttribute('data-placed')).toBe(
-    'true'
-  );
+  expect(tile.isConnected).toBe(true);
+  expect(tile.getAttribute('data-placed')).toBe('true');
 });
 
 test('arrow keys move focus across squares', () => {
@@ -72,6 +72,44 @@ test('the board and rack pass the accessibility audit', () => {
   const view = example();
   const failures = auditTree(view.container);
   expect(failures.map(formatFailure)).toEqual([]);
+});
+
+// regression: word-tiles-opponent-placement-motion
+test('a received tile settles on the board while previously placed tiles stay still', () => {
+  const [received, setReceived] = createSignal(false);
+  const cells = () =>
+    ['a1', 'b1'].map((id): WordTileBoardCell => {
+      const filled = id === 'a1' || received();
+      return {
+        id,
+        label: id,
+        letter: filled ? 'A' : '',
+        points: filled ? 1 : null,
+        state: filled ? 'committed' : 'empty',
+        square: null,
+        enabled: false,
+      };
+    });
+  const view = render(() => (
+    <WordTileBoard
+      testId="watch"
+      label="Word board"
+      columnLabels={['a', 'b']}
+      rowLabels={['1']}
+      cells={cells()}
+      squareText={(square) => square}
+    />
+  ));
+  expect(view.container.querySelector('[data-arrived]')).toBeNull();
+  setReceived(true);
+  flush();
+  expect(view.getByTestId('watch-cell-b1').hasAttribute('data-arrived')).toBe(
+    true
+  );
+  expect(view.getByTestId('watch-cell-a1').hasAttribute('data-arrived')).toBe(
+    false
+  );
+  view.unmount();
 });
 
 test('the board reads its squares once per change, however a caller computes them', () => {
@@ -101,13 +139,28 @@ test('the board reads its squares once per change, however a caller computes the
   ));
   expect(reads).toBe(1);
   setLetter('B');
+  flush();
   expect([reads, view.getByTestId('counted-cell-c4').textContent]).toEqual([
     2,
     'B 1',
   ]);
 });
 
-// regression: word-tiles-enlarged-context-loss
+// regression: word-tiles-native-scrollbar-clips-squares
+test('a 390px board centers the selected tile in the space between classic scrollbars', () => {
+  const view = example();
+  const viewport = view.getByRole('region', { name: 'Scrollable word board' });
+  Object.defineProperties(viewport, {
+    offsetWidth: { value: 359 },
+    clientWidth: { value: 344 },
+    offsetHeight: { value: 314 },
+    clientHeight: { value: 299 },
+  });
+  fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
+  expect(viewport.style.getPropertyValue('--word-tile-gutter-x')).toBe('15px');
+  expect(viewport.style.getPropertyValue('--word-tile-gutter-y')).toBe('15px');
+});
+
 test('enlargement retains all squares in an overview and announces the chosen mode', () => {
   const view = example();
   const enlarge = view.getByRole('button', { name: 'Enlarge board' });
@@ -125,13 +178,19 @@ test('enlargement retains all squares in an overview and announces the chosen mo
   expect(indicator).not.toBeNull();
   const viewport = view.getByRole('region', { name: 'Scrollable word board' });
   Object.defineProperties(viewport, {
-    scrollWidth: { value: 800 },
-    scrollHeight: { value: 800 },
-    clientWidth: { value: 320 },
-    clientHeight: { value: 260 },
+    scrollWidth: { value: 824 },
+    scrollHeight: { value: 824 },
+    clientWidth: { value: 344 },
+    clientHeight: { value: 284 },
     scrollLeft: { value: 240 },
     scrollTop: { value: 320 },
   });
+  const row = viewport.querySelector<HTMLElement>('[data-axis="row"]');
+  const column = viewport.querySelector<HTMLElement>('[data-axis="column"]');
+  if (row === null || column === null)
+    throw new Error('The enlarged board is missing its coordinate headers');
+  row.getBoundingClientRect = () => new DOMRect(0, 0, 24, 44);
+  column.getBoundingClientRect = () => new DOMRect(0, 0, 44, 24);
   fireEvent.scroll(viewport);
   expect(indicator?.getAttribute('x')).toBe('1.5');
   expect(indicator?.getAttribute('y')).toBe('2');
@@ -146,7 +205,6 @@ test('enlargement retains all squares in an overview and announces the chosen mo
   ).toBe('false');
 });
 
-// regression: word-tiles-overview-unreadable-context
 // regression: word-tiles-map-stale-harness-name
 test('board map locates a committed intersection without placing the selected rack tile', () => {
   const view = example();
@@ -192,10 +250,7 @@ test('square details show the center value, inspect committed tiles, and preserv
   const time = createHarnessClock();
   const view = render(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <WordTileBoard
           label="Inspected board"
           testId="inspected-board"
@@ -233,6 +288,7 @@ test('square details show the center value, inspect committed tiles, and preserv
         : cell
     )
   );
+  flush();
   expect(details.textContent).toBe('Z 10, b1, your tentative tile');
   expect(actions).toEqual(['cell-1']);
 });
@@ -240,7 +296,6 @@ test('square details show the center value, inspect committed tiles, and preserv
 // regression: word-tile-overview-rebuilds-squares
 test('a placement updates the changed square in place instead of rebuilding the board and overview', () => {
   const [letter, setLetter] = createSignal('');
-  // A fresh object for every square on every change, as a caller computes them.
   const cells = (shown: string): readonly WordTileBoardCell[] =>
     Array.from({ length: 9 }, (_, at) => ({
       id: `c${String(at)}`,
@@ -255,10 +310,7 @@ test('a placement updates the changed square in place instead of rebuilding the 
   const time = createHarnessClock();
   const view = render(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <WordTileBoard
           label="Stable board"
           testId="stable"
@@ -288,6 +340,7 @@ test('a placement updates the changed square in place instead of rebuilding the 
     setAttribute(name, value);
   };
   setLetter('S');
+  flush();
   const squaresAfter = overview();
   expect(squaresAfter).toHaveLength(9);
   expect(squaresAfter.every((square, at) => square === squaresBefore[at])).toBe(

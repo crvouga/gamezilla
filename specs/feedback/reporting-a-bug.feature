@@ -83,6 +83,12 @@ Feature: Report a bug
       When Alice chooses to report a bug
       Then Alice's bug report has 3 screenshots
 
+    Scenario: Reopening the app keeps the draft's attachments
+      Given Alice has a bug report with 2 attachments
+      And Alice has reopened the app
+      When Alice chooses to report a bug
+      Then Alice's bug report has 2 attachments
+
     Scenario: A bug report the team has is no longer a draft
       Given Alice has sent a bug report saying "The board froze after a move"
       When Alice chooses to report a bug

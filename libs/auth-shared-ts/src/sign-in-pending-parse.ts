@@ -1,25 +1,14 @@
-/**
- * Pure parse / sanitize helpers for the durable "sign-in in flight" marker.
- * Framework-free so `bun test` suites can exercise them without loading JSX.
- */
-
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { writeSecureStorageItem } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 
 import { SIGN_IN_PENDING_KEY } from './auth-storage-keys';
 
-/** A sign-in marker older than this is considered abandoned. */
 export const SIGN_IN_PENDING_TTL_MS = 30 * 60 * 1000;
 
-/** Fallback when no safe return path was stored (or it was the callback itself). */
 export const SIGN_IN_RETURN_FALLBACK_HREF = '/';
 
 export type SignInPending = {
   readonly startedAt: Date;
-  /**
-   * App path (+ search) to restore after `/sso-callback`. Omitted when unknown
-   * or unsafe (callback route / absolute URL).
-   */
   readonly returnHref?: string;
 };
 
@@ -38,10 +27,6 @@ function isFreshStartedAt(startedAt: Date, now: () => number): boolean {
   return now() - ms <= SIGN_IN_PENDING_TTL_MS;
 }
 
-/**
- * Reject open redirects and the OAuth handoff route itself. Relative app paths
- * (optionally with `?` / `#`) are kept.
- */
 export function sanitizeSignInReturnHref(
   href: string | null | undefined
 ): string | undefined {
@@ -57,7 +42,6 @@ export function sanitizeSignInReturnHref(
   return trimmed;
 }
 
-/** Current screen to restore after hosted OAuth (web prefers `window.location`). */
 export function resolveSignInReturnHref(pathname: string): string | undefined {
   if (typeof window !== 'undefined') {
     return sanitizeSignInReturnHref(
@@ -67,7 +51,6 @@ export function resolveSignInReturnHref(pathname: string): string | undefined {
   return sanitizeSignInReturnHref(pathname);
 }
 
-/** Href used by `/sso-callback` after the pending marker is available. */
 export function signInReturnHrefFromPending(
   pending: SignInPending | null
 ): string {
@@ -77,18 +60,13 @@ export function signInReturnHrefFromPending(
   );
 }
 
-/**
- * Sync read for `/sso-callback` handoff. Must not wait on async secure-storage
- * hydration — that path can stall and leave the blank callback mounted forever.
- * Web reads `localStorage` directly (same backend as {@link createWebSecureStorage}).
- */
-export function readSignInPendingSync(now: () => number): SignInPending | null {
-  if (typeof globalThis.localStorage === 'undefined') return null;
+export function readSignInPendingSync(
+  storage: Pick<Storage, 'getItem'> | undefined,
+  now: () => number
+): SignInPending | null {
+  if (storage === undefined) return null;
   try {
-    return parseSignInPending(
-      globalThis.localStorage.getItem(SIGN_IN_PENDING_KEY),
-      now
-    );
+    return parseSignInPending(storage.getItem(SIGN_IN_PENDING_KEY), now);
   } catch {
     return null;
   }
@@ -121,10 +99,6 @@ function parseSignInPendingWire(
   };
 }
 
-/**
- * Returns a non-stale pending payload, or `null` when there is no marker or it
- * has expired. Accepts legacy bare ISO timestamps.
- */
 export function parseSignInPending(
   value: string | null,
   now: () => number

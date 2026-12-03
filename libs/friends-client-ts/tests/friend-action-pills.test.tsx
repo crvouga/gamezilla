@@ -17,7 +17,7 @@ function renderPills(status: FriendshipStatus, compact: boolean): void {
   const harness = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         <FriendActionPillsForStatus
           status={status}
           mutations={{
@@ -40,10 +40,7 @@ function renderPills(status: FriendshipStatus, compact: boolean): void {
 test('a row with a request out ends in Cancel request, the same pill as Add friend', () => {
   renderPills('pending_outgoing', true);
   const cancel = screen.getByTestId(Handles.friendCancel(USERNAME));
-  // A bare "Cancel" reads as dismissing the screen, not the request.
   expect(cancel.textContent).toContain('Cancel request');
-  // One weight, size and edge for every row's action: a plain-text Cancel
-  // request beside an outlined Add friend read as two kinds of control.
   expect(cancel.getAttribute('data-size')).toBe('sm');
   expect(cancel.getAttribute('data-face')).toBe('neutral-outline');
   expect(screen.getAllByRole('button')).toHaveLength(1);

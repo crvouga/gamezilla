@@ -68,7 +68,6 @@ describe('window bounds', () => {
   };
 
   test('a calendar window starts at the period holding now', () => {
-    // 2026-09-28 is a Monday, 38 weeks after 2026-01-05.
     expect(timeWindowBounds(weekly, now)).toEqual({
       startMs: Date.UTC(2026, 8, 28),
       endMs: now,

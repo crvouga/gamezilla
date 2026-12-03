@@ -1,11 +1,17 @@
+// @io-wall-ok random network filesystem environment
+import { localRoomService } from '@libs/room-app-shared-ts/local-room-service';
+import { STACK_BILLING_TEST_KEY } from '@libs/sub-shared-ts/harness-constants';
+import { createStripeClient } from '@pkgs/billing-stripe-server-ts/stripe-membership';
 import { realTimeRuntime } from '@pkgs/harness-root-shared-ts/real-time-runtime';
 import type {
   Ports,
   Runtime,
   Session,
 } from '@pkgs/harness-root-shared-ts/runtime-types';
+import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import { createAedesPubSub } from '@pkgs/pubsub-aedes-shared-ts/create-aedes-pubsub';
+import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';
+import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import type { HarnessComposition } from './composition';
 import type { ProductExtra } from './ports';
 import { ensureRealStack } from './real-stack';
@@ -31,7 +37,6 @@ async function openSeededServerSql(
   composition: HarnessComposition
 ): Promise<HarnessSql> {
   const { wallClock } = await import('@pkgs/clock-shared-ts/wall');
-  // Lazy: Node seed modules must not load in the web bundle.
   const { ensureHarnessMockingbirdPostgresSeed } = await import(
     './boot-harness-mockingbird-postgres'
   );
@@ -72,32 +77,34 @@ async function openRealPostgresSql(
   return postgresHandle(await isolatedPostgres(composition));
 }
 
-/** Stack mode owns no infrastructure — it attaches to what is already up. */
 async function openStackExtra(
   session: Session
 ): Promise<
   Pick<
     ProductExtra,
-    'sql' | 'ui' | 'http' | 'serverEvents' | 'checkpointSqlFormat'
+    | 'sql'
+    | 'ui'
+    | 'http'
+    | 'serverEvents'
+    | 'serverRooms'
+    | 'checkpointSqlFormat'
+    | 'stackStripe'
   >
 > {
   const { readStackAddresses } = await import('./stack-manifest');
   const { bootHarnessPostgres } = await import('./boot-harness-postgres');
   const addresses = await readStackAddresses();
-  // The spec worker's MQTT client is its browser build (the runner resolves
-  // `browser` exports), which cannot open the broker's TCP port: it closed
-  // at once, forever, and every fixture that announced a change waited out
-  // the scenario. It speaks WebSocket, as the apps do.
-  if (addresses.mqttWssUrl === null)
-    throw new Error('Stack fixtures require the stack broker');
-  // Every world on the stack shares one broker. Seeded ids repeat from one
-  // world to the next, and a second client with the same id takes the
-  // first one's session over, so the client id carries the run's tag.
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const roomToken = await readFile(
+    join(addresses.dataDir, 'room-service.token'),
+    'utf8'
+  );
   const accountTag = crypto.randomUUID().slice(0, 8);
-  const serverEvents = createAedesPubSub({
-    url: addresses.mqttWssUrl,
-    auth: () => Promise.resolve({ username: 'stack', password: 'stack' }),
-    clientIdPrefix: `harness-fixtures-${accountTag}`,
+  const serverEvents = createWebSocketPubSub({
+    url: `${addresses.apiOrigin.replace(/^http/, 'ws')}/__pubsub-hub/service`,
+    credentials: () => Promise.resolve({ serviceToken: roomToken.trim() }),
+    openSocket: platformSocket(WebSocket),
     timers: session.ports.timers,
     random: session.ports.random,
     logger: createLogger({
@@ -109,30 +116,31 @@ async function openStackExtra(
   process.env['VITE_API_URL'] = addresses.apiOrigin;
   return {
     serverEvents,
+    serverRooms: localRoomService(
+      addresses.apiOrigin,
+      roomToken,
+      globalHttpFetch
+    ),
+    stackStripe: createStripeClient(STACK_BILLING_TEST_KEY, {
+      origin: addresses.billingOrigin,
+      fetch: globalHttpFetch,
+    }),
     checkpointSqlFormat: 'logical',
     sql: postgresHandle(await bootHarnessPostgres(addresses.databaseUrl)),
     ui: {
       kind: 'bun-webview' as const,
       webOrigin: addresses.webOrigin,
-      captureScreenshots: process.env['JOURNEY_CAPTURE_STEPS'] === '1',
     },
     http: {
       kind: 'stack' as const,
       origin: addresses.apiOrigin,
       idpOrigins: addresses.idpOrigins,
+      billingOrigin: addresses.billingOrigin,
       accountTag,
     },
   };
 }
 
-/**
- * Bun.WebView product host: wall time, localhost HTTP API + web origin.
- *
- * - `HARNESS_MODE=real` boots sidecars in-process and serves the harness balancer.
- * - `HARNESS_MODE=stack` attaches to a separately booted localhost stack, so the
- *   system under test is the real fleet behind its own balancer.
- * - otherwise seeded SQL with the model network (partition faults available).
- */
 export function bunWebviewRuntime(
   opts: BunWebviewRuntimeOptions
 ): Runtime<Ports & ProductExtra> {
@@ -159,7 +167,6 @@ export function bunWebviewRuntime(
       ui: {
         kind: 'bun-webview' as const,
         webOrigin,
-        captureScreenshots: process.env['JOURNEY_CAPTURE_STEPS'] === '1',
       },
       http: { kind: 'localhost' as const, origin: apiOrigin },
       drainServerHttp: { current: () => Promise.resolve() },

@@ -20,7 +20,6 @@ type Package = {
   readonly gameRegistry?: boolean;
 };
 
-/** Reject game-owned source and registries before the builder can load them. */
 function withoutProductionGames(): BunPlugin {
   const manifests = new Map<string, Package>();
   return {
@@ -57,8 +56,6 @@ test('the framework builds and executes with zero production games available', a
   expect(built.logs).toEqual([]);
   expect(built.outputs).toHaveLength(1);
   // regression: framework-bundle-data-url-crashes-coverage
-  // Bun's coverage run aborts on a large module imported from a data: URL,
-  // so the built bundle is executed from a file of its own instead.
   const cache = join(import.meta.dir, '../.cache');
   mkdirSync(cache, { recursive: true });
   const directory = mkdtempSync(join(cache, 'framework-build-'));

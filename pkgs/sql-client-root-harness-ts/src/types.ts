@@ -3,7 +3,6 @@ import type { OwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-r
 import type { BrokerCore } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';
 import type { HarnessOpfsStore } from '@pkgs/sql-client-sqlite-web-shared-ts/harness-opfs-sql-owner';
 
-/** Single logical database every simulated tab competes for. */
 export const HARNESS_DB_NAME = 'kv';
 
 export type SqlClientWebBackend = 'web-harness-opfs' | 'mockingbird-sqlite';
@@ -11,15 +10,9 @@ export type SqlClientWebBackend = 'web-harness-opfs' | 'mockingbird-sqlite';
 export type SqlWebTab = {
   readonly id: string;
   readonly runtime: OwnerRuntime;
-  /** True while this tab holds a live SqlClient (broker-elected owner). */
   open: boolean;
 };
 
-/**
- * Harness board for the multi-tab web SQL system. `expected` is the harness
- * belief about durable `toy_kv` rows: writes add, wipes and schema-epoch drops
- * clear it, so invariants can compare it against the live owner connection.
- */
 export type SqlClientWebState = {
   backend: SqlClientWebBackend;
   store: HarnessOpfsStore | null;
@@ -27,7 +20,6 @@ export type SqlClientWebState = {
   epoch: number;
   appliedEpoch: number;
   wipes: number;
-  /** Wipes of a store that was still readable (full, not corrupt): never allowed. */
   readableWipes: number;
   rpcSeq: number;
   readonly tabs: Map<string, SqlWebTab>;

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
-import { GLOBAL } from '@libs/infra-shared-ts/global';
+import { GLOBAL, globalFileSchema } from '@libs/infra-shared-ts/global';
 import {
   GLOBAL_STACKS,
   STACKS,
@@ -14,7 +14,6 @@ import { syntheticIdentity } from '@libs/product-brand-shared-ts/synthetic-ident
 import {
   apiHost,
   brandHost,
-  brandOrigin,
 } from '@libs/product-identity-shared-ts/brand-hosts';
 import { IDENTITY_PLACEHOLDERS } from '@libs/product-identity-shared-ts/identity-placeholders';
 import {
@@ -24,12 +23,6 @@ import {
 } from '@libs/product-identity-shared-ts/product-identity';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 
-/**
- * The committed var files hold placeholders; OpenTofu reads these resolved
- * copies. Every value is pinned from the identity, so a resolved file that
- * differs from what the infrastructure was created with fails here before a
- * plan could rename anything.
- */
 const FILES = resolvedVarFiles();
 const ACCOUNT = '2698e76355a8c8d1ee21e15fa9fd44f7';
 const [OWNER, REPO] = PRODUCT.external.sourceRepository.split('/');
@@ -56,64 +49,41 @@ describe('resolved OpenTofu var files', () => {
       github: {
         owner: OWNER,
         repo: REPO,
-        settings: { homepage_url: brandOrigin() },
+        settings: { homepage_url: '' },
         environments: [...PRODUCT.external.githubEnvironments, 'production'],
-      },
-      auth_relay: {
-        account_id: ACCOUNT,
-        zone_name: brandHost(),
-        hostname: brandHost('auth'),
-        worker: technicalName(['auth', 'relay']),
-      },
-      storybook: {
-        account_id: ACCOUNT,
-        zone_name: brandHost(),
-        hostname: brandHost('storybook'),
-        worker: technicalName(['storybook']),
       },
       global_imports: { github_repository: REPO },
       shared_data: { account_id: ACCOUNT, bucket: technicalName(['shared']) },
     });
   });
 
-  test('dev: its Worker and retired Workers follow the namespace, its hosts the domain', () => {
+  test('dev: its Worker follows the namespace, its hosts the domain', () => {
     expect(parsed(FILES, 'envs/dev.tfvars.json')).toMatchObject({
       worker: {
         name: technicalName(['dev']),
         transfer_rooms_from: technicalName(['room', 'development']),
-        retire: [
-          technicalName(['api', 'development']),
-          technicalName(['client', 'development']),
-          technicalName(['room', 'development']),
-        ],
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
       hosts: {
         apex: brandHost('dev'),
         web: brandHost('www-dev'),
         api: brandHost('api-dev'),
-        broker: brandHost('emqx-dev'),
       },
     });
   });
 
-  test('prd: its Worker, retired Workers and adopted bucket follow the namespace, its hosts the domain', () => {
+  test('prd: its Worker and adopted bucket follow the namespace, its hosts the domain', () => {
     expect(parsed(FILES, 'envs/prd.tfvars.json')).toMatchObject({
       worker: {
         name: technicalName(['prod']),
         transfer_rooms_from: technicalName(['room', 'production']),
-        retire: [
-          technicalName(['api', 'production']),
-          technicalName(['client', 'production']),
-          technicalName(['room', 'production']),
-        ],
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
       hosts: {
         apex: brandHost(),
         web: brandHost('www'),
         api: apiHost(),
-        broker: brandHost('emqx'),
+        auth: brandHost('auth'),
       },
       imports: {
         foundation: {
@@ -121,6 +91,18 @@ describe('resolved OpenTofu var files', () => {
         },
       },
     });
+  });
+
+  // regression: edge-auth-domain-held-by-relay
+  test('prd adopts the auth domain the retired relay holds instead of creating a second one', () => {
+    const imports = (
+      parsed(FILES, 'envs/prd.tfvars.json') as {
+        imports: { edge: { custom_domains: Record<string, string> } };
+      }
+    ).imports.edge.custom_domains;
+    expect(imports['auth']).toBe(
+      `${ACCOUNT}/e47b89cf0d337d624a7a6097942956384c8f3f77`
+    );
   });
 
   test('a global stack reads every env file by name', () => {
@@ -146,6 +128,23 @@ describe('resolved OpenTofu var files', () => {
     expect(GLOBAL).toMatchObject(global);
     for (const [name, env] of Object.entries(ENV_FILES))
       expect(env).toMatchObject(parsed(FILES, `envs/${name}.tfvars.json`));
+  });
+
+  // regression: repository-empty-homepage
+  test.each([
+    ['', true],
+    ['https://example.com', true],
+    ['not-a-url', false],
+    [' ', false],
+  ])('repository homepage %j is accepted: %j', (homepage, accepted) => {
+    const result = globalFileSchema.safeParse({
+      ...GLOBAL,
+      github: {
+        ...GLOBAL.github,
+        settings: { ...GLOBAL.github.settings, homepage_url: homepage },
+      },
+    });
+    expect(result.success).toBe(accepted);
   });
 
   test('every file a stack is handed is written, under the tofu cache', () => {
@@ -199,25 +198,20 @@ function changedLeaves(
 }
 
 describe('a rebrand', () => {
-  test('changes only hostnames, the zone, the homepage and the display name; every namespace-derived name stays', () => {
+  test('changes only hostnames, the zone and the display name; every namespace-derived name stays', () => {
     const synthetic = syntheticIdentity();
     const changed = changedLeaves(FILES, resolvedVarFiles(synthetic));
-    const hostsOf = (prefix: string) =>
+    const hostsOf = (env: string, prefix: string) =>
       [
         'cloudflare.zone_name',
-        ...['apex', 'web', 'api', 'broker'].map((h) => `hosts.${h}`),
+        ...Object.keys(ENV_FILES[env]?.hosts ?? {}).map((h) => `hosts.${h}`),
       ].map((path) => `${prefix}${path}`);
     expect([...changed.keys()].sort()).toEqual(
       [
         'global.tfvars.json:brand_name',
-        'global.tfvars.json:github.settings.homepage_url',
-        'global.tfvars.json:auth_relay.zone_name',
-        'global.tfvars.json:auth_relay.hostname',
-        'global.tfvars.json:storybook.zone_name',
-        'global.tfvars.json:storybook.hostname',
         ...Object.keys(ENV_FILES).flatMap((env) => [
-          ...hostsOf(`envs/${env}.tfvars.json:`),
-          ...hostsOf(`envs.tfvars.json:envs.${env}.`),
+          ...hostsOf(env, `envs/${env}.tfvars.json:`),
+          ...hostsOf(env, `envs.tfvars.json:envs.${env}.`),
         ]),
       ].sort()
     );

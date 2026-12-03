@@ -1,8 +1,3 @@
-/**
- * The tab bar's spec comes from whichever subs contributed a tab, in the
- * order they declared. The shell owns no tabs of its own.
- */
-
 import type { SubTab } from '@libs/sub-client-ts/client';
 import { type Accessor, createMemo } from 'solid-js';
 
@@ -15,12 +10,9 @@ export type AppTabSpec = {
   readonly Icon: SubTab['Icon'];
   readonly testID: string;
   readonly alsoActiveUnder?: readonly string[] | undefined;
+  readonly showInSpaceBar?: boolean | undefined;
 };
 
-/**
- * Labels are read through the active locale, so they are evaluated inside a
- * memo owned by the calling component rather than in a bare thunk.
- */
 export function useAppTabs(): Accessor<readonly AppTabSpec[]> {
   const subs = useAppSubs();
   return createMemo(() =>
@@ -31,6 +23,7 @@ export function useAppTabs(): Accessor<readonly AppTabSpec[]> {
       Icon: tab.Icon,
       testID: tab.testID,
       alsoActiveUnder: tab.alsoActiveUnder,
+      showInSpaceBar: tab.showInSpaceBar,
     }))
   );
 }

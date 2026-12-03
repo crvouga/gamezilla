@@ -11,7 +11,6 @@ const BOB = 'bob@example.com';
 
 type Fixture = Awaited<ReturnType<typeof emailLinkFixture>>;
 
-/** What a Google callback for `identity` would do, through the same policy. */
 function googleSignIn(fixture: Fixture, identity: ProviderIdentity) {
   return fixture.db.transaction((tx) =>
     new IdentityLinker(tx, fixture.deps).signIn(identity, null)
@@ -30,7 +29,6 @@ describe('email link identity', () => {
       const later = await fixture.signIn(ALICE);
       expect(later.user.id).toBe(first.user.id);
       expect(later.token).not.toBe(first.token);
-      // Opening the link proved the mailbox: the identity is the address, verified.
       const identities = await fixture.db.query(
         sql<{
           user_id: string;
@@ -93,7 +91,6 @@ describe('email link identity', () => {
         kind: 'signed_in',
         userId: account.user.id,
       });
-      // The proof was spent with the link: it cannot be presented again.
       const again = await fixture.post('email/request', {
         email: ALICE,
         pendingLink: parked.token,
@@ -121,7 +118,6 @@ describe('email link identity', () => {
       expect(refused.status).toBe(409);
       expect(await refused.json()).toEqual({ error: 'link_mismatch' });
       expect(refused.headers.get('set-auth-token')).toBeNull();
-      // Nothing was attached to either account.
       const holders = await fixture.db.query(
         sql<{
           user_id: string;
@@ -149,7 +145,6 @@ describe('email link identity', () => {
         link_providers: 'google',
         link_email: 'a•••e@example.com',
       });
-      // Declining keeps the mailbox as its own account.
       const separate = await fixture.post('link/separate', {
         token: asked['link_required'],
       });
@@ -187,10 +182,8 @@ describe('email link identity', () => {
       expect(removed.status).toBe(200);
       expect(await removed.json()).toMatchObject({
         removed: true,
-        providerRevoked: false,
         identities: [{ provider: 'google' }],
       });
-      // Even a link mailed before the removal opens a different account.
       const res = await fixture.post('email/confirm', { token: sent });
       expect(res.status).toBe(200);
       expect(((await res.json()) as SessionJson).user.id).not.toBe(
@@ -207,7 +200,10 @@ describe('email link identity', () => {
       const account = await fixture.signIn(ALICE);
       const sent = await fixture.mailedToken(ALICE);
       const kept = await fixture.mailedToken(BOB);
-      await createAuthServerAdapter(fixture.deps).deleteUser(account.user.id);
+      await createAuthServerAdapter(fixture.deps).deleteUser(
+        account.user.id,
+        fixture.db
+      );
       expect(
         (await fixture.post('email/confirm', { token: sent })).status
       ).toBe(401);

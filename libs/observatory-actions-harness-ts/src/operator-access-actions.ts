@@ -10,17 +10,11 @@ import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permissio
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 
-/** Who the operator role names in each harness, and what it grants them. */
 const granted = new WeakMap<
   ProductHarness,
   { readonly accountId: string; readonly permissions: Set<AppPermission> }
 >();
 
-/**
- * The signed-in person becomes an operator with these permissions, as an
- * environment's operator allow-list makes them one. Granting the same
- * person more adds to what they already have.
- */
 export const grantOperatorPermissions = scenarioAction({
   name: 'grantOperatorPermissions',
   act: async (s, actor: string, permissions: readonly AppPermission[]) => {
@@ -38,7 +32,7 @@ export const grantOperatorPermissions = scenarioAction({
       version: 'operator-spec',
       roles: {
         ...DEFAULT_PERMISSION_POLICY.roles,
-        [ROLE.syntheticPopulationOperator]: {
+        [ROLE.admin]: {
           when: { accountId: [accountId] },
           permissions: [...all],
         },

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { CommandPalette } from '@pkgs/ui-root-client-ts/command-palette';
 import { CommandPaletteTrigger } from '@pkgs/ui-root-client-ts/command-palette-trigger';
@@ -19,11 +17,11 @@ import { useCommandPalette } from '@pkgs/ui-root-client-ts/use-command-palette';
 import { useCommandPaletteShortcut } from '@pkgs/ui-root-client-ts/use-command-palette-shortcut';
 import { isMacPlatform } from '@pkgs/ui-root-shared-ts/match';
 import { fireEvent, screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { type Accessor, createSignal, type JSX, Show } from 'solid-js';
+import { type Accessor, createSignal, flush, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
-/** `mod` → Meta on macOS web, Ctrl elsewhere. */
 const MOD = isMacPlatform() ? 'Meta' : 'Control';
 
 function Commands(props: {
@@ -154,7 +152,6 @@ describe('CommandPalette', () => {
     await Promise.resolve();
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // Reopen: the ran command leads a Recent section and the query is reset.
     openPalette();
     expect(screen.getByRole('combobox')).toHaveValue('');
     expect(screen.getByText('Recent')).toBeInTheDocument();
@@ -325,6 +322,7 @@ describe('shortcuts', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     setPanelActive(true);
+    flush();
     await user.keyboard(`{${MOD}>}k{/${MOD}}`);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Go to Spaces' })).toBeTruthy();
@@ -358,11 +356,14 @@ describe('registry hooks', () => {
       { id: 'a', title: 'A', run: () => {} },
       { id: 'b', title: 'B', run: () => {} },
     ]);
+    flush();
     expect(ids().sort()).toEqual(['a', 'b', 'decl']);
     setExtra([{ id: 'b', title: 'B2', run: () => {} }]);
+    flush();
     expect(ids().sort()).toEqual(['b', 'decl']);
     expect(registry?.store.get('b')?.title).toBe('B2');
     setShowDeclarative(false);
+    flush();
     expect(ids()).toEqual(['b']);
   });
 
@@ -388,14 +389,17 @@ describe('registry hooks', () => {
     expect(handle?.error()).toBeUndefined();
     expect(palette?.isOpen()).toBe(false);
     palette?.open();
+    flush();
     expect(palette?.isOpen()).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await handle?.run();
     expect(ran).toHaveBeenCalledTimes(1);
     expect(palette?.isOpen()).toBe(false);
     palette?.toggle();
+    flush();
     expect(palette?.isOpen()).toBe(true);
     palette?.close();
+    flush();
     expect(palette?.isOpen()).toBe(false);
   });
 });

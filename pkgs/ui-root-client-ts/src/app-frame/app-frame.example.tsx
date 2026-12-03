@@ -1,30 +1,29 @@
-/** @jsxImportSource solid-js */
-
+import { AppBar } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
   AppFrameChromeProvider,
   useSetAppFrameHeader,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { AppHeaderIsland } from '@pkgs/ui-root-client-ts/app-header-island';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import { HouseIcon, SearchIcon, UserIcon } from '@pkgs/ui-root-client-ts/icons';
-import type { JSX } from 'solid-js';
+import { P } from '@pkgs/ui-root-client-ts/text';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
 function OverrideDemo(): JSX.Element {
   useSetAppFrameHeader(
-    <AppHeaderIsland
-      leading={<p class="text textNavigationTitle">{'Space chrome'}</p>}
-    />
+    <AppBar leading={<P variant="bodyBold">Friday game night · Chess</P>} />
   );
-  return <p class="text">{'Body under an overridden AppFrame header.'}</p>;
+  return (
+    <p class="text">{'Body under a space bar that replaced the app bar.'}</p>
+  );
 }
 
 function Header(): JSX.Element {
   return (
-    <AppHeaderIsland
-      leading={<AppLogo name="acme" size={24} />}
+    <AppBar
+      leading={<AppLogo name="acme" size={32} />}
       items={[
         {
           id: 'home',
@@ -55,7 +54,7 @@ function Header(): JSX.Element {
 export default function AppFrameExample(): JSX.Element {
   return (
     <ExampleRoot grow minHeight="md">
-      <ExampleSection title="Regions: header (wide) with nav, content; compact draws a TabBar in the tab-root layout instead">
+      <ExampleSection title="State A: the app bar (wide); compact navigates from the BottomTabBar instead">
         <AppFrameChromeProvider
           globalTrailing={<p class="text textCaption">{'Avatar'}</p>}
         >
@@ -66,7 +65,7 @@ export default function AppFrameExample(): JSX.Element {
           </AppFrame>
         </AppFrameChromeProvider>
       </ExampleSection>
-      <ExampleSection title="A screen replacing the header for its lifetime">
+      <ExampleSection title="A screen with its own bar: it replaces the app bar for its lifetime">
         <AppFrameChromeProvider>
           <AppFrame header={<Header />}>
             <OverrideDemo />

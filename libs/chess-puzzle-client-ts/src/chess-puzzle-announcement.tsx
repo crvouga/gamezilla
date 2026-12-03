@@ -1,9 +1,3 @@
-/**
- * Chess's live region: the moves the board shows, said in words for someone
- * listening to the app — the setup move and whose move it is, each opponent
- * reply and the piece a hint picks. The results are the platform's region.
- */
-
 import {
   type PuzzleAnnouncementPart,
   type PuzzleSide,
@@ -15,7 +9,8 @@ import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type Accessor, createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo } from 'solid-js';
 
 function sideWord(side: PuzzleSide): string {
   return side === 'white' ? t`White` : t`Black`;

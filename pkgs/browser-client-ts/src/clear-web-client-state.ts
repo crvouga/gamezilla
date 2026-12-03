@@ -1,7 +1,4 @@
-/**
- * Best-effort reset of web client persistence: service workers, Cache Storage,
- * and IndexedDB. Use from "clear local data" / recovery flows.
- */
+// @io-wall-ok storage platform
 export async function clearWebClientPersistentState(): Promise<void> {
   if (typeof window === 'undefined') {
     return;

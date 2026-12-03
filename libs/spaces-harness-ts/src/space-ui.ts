@@ -8,6 +8,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorHtml } from '@libs/harness-ts/observations';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { tapSpaceBarControl } from './space-bar-gestures';
 
 export const SPACE_WAIT_MS = 10_000;
 export const SPACE_HIDDEN_MS = 5_000;
@@ -18,8 +19,6 @@ export async function showSpacesTab(
 ): Promise<void> {
   const ui = await actorUi(s, actorId);
   await expectShellShown(ui, SPACE_WAIT_MS);
-  // Out of an open space (still in it) or a stacked screen, as a person
-  // would, before reaching for the tab.
   if (await spaceBarShown(ui)) {
     await minimizeSpace(ui, SPACE_WAIT_MS);
     await s.session.waitForIdle();
@@ -40,25 +39,41 @@ export async function waitActiveSpace(
   await waitForOneOf(
     s,
     actorId,
-    [Handles.spaceChromeOverflow],
+    [Handles.spaceClose],
     `${actorId} inside the space`
   );
 }
 
-type Ui = Awaited<ReturnType<typeof actorUi>>;
+type Visibility = {
+  readonly get: (handle: string) => {
+    readonly isVisible: () => Promise<boolean>;
+  };
+};
 
-/**
- * Whether `handle` shows. The space's top row (its gear) also tops the shell a
- * space shows while it is still finding out whether this person is in it,
- * so the bar means inside only once that loading body is gone.
- */
-async function outcomeShown(ui: Ui, handle: string): Promise<boolean> {
-  if (!(await ui.get(handle).isVisible())) return false;
-  // regression: space-loading-shell-reads-as-inside
+async function outcomeShown(ui: Visibility, handle: string): Promise<boolean> {
+  if (handle !== Handles.spaceClose) return ui.get(handle).isVisible();
   return (
-    handle !== Handles.spaceChromeOverflow ||
+    (await ui.get(Handles.spaceActive).isVisible()) &&
     !(await ui.get(Handles.spaceLoading).isVisible())
   );
+}
+
+export async function returnedToSpace(ui: Visibility): Promise<boolean> {
+  return (
+    (await outcomeShown(ui, Handles.spaceClose)) ||
+    (await outcomeShown(ui, Handles.spaceUnreachable))
+  );
+}
+
+export async function waitReturnedToSpace(
+  s: ProductHarness,
+  actorId: string
+): Promise<void> {
+  const ui = await actorUi(s, actorId);
+  await pollUntil(s, async () => ((await returnedToSpace(ui)) ? true : null), {
+    maxMs: SPACE_WAIT_MS,
+    description: `${actorId} back in the space or told it can't be reached`,
+  });
 }
 
 export async function waitForLobbyCard(
@@ -107,11 +122,9 @@ export async function leaveToLobby(
   await showSpacesTab(s, actorId);
 }
 
-/** Coming back after the app reopened can take longer than a tap. */
 const OWN_SPACE_WAIT_MS = 15_000;
 const OWN_SPACE_POLL_MS = 250;
 
-/** The lobby card of the one space the actor is in, from the Spaces tab. */
 export async function ownSpaceCard(
   s: ProductHarness,
   actorId: string
@@ -128,12 +141,14 @@ export async function ownSpaceCard(
   return saved.length === 1 ? (saved[0] ?? null) : null;
 }
 
-/**
- * Back into the one space the actor is in, from wherever the app opened
- * (the space itself, or the tabs with the space open behind them), through
- * its lobby card. Works for a guest too, whose card carries a username the
- * scenario never chose.
- */
+export async function liveSpacePillShown(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean> {
+  const html = await actorHtml(s, actorId);
+  return /data-testid="space-miniplayer(?:-open-[^"]+)?"/.test(html ?? '');
+}
+
 export async function reenterOwnSpace(
   s: ProductHarness,
   actorId: string
@@ -148,15 +163,11 @@ export async function reenterOwnSpace(
     });
     await ui.get(card).tap({ timeoutMs: OWN_SPACE_WAIT_MS });
   }
-  await waitActiveSpace(s, actorId);
+  await waitReturnedToSpace(s, actorId);
 }
 
 const TRY_RETURN_MS = 2_000;
 
-/**
- * Back into the one space this device knows, when its lobby card is there.
- * A device that has not met the space stays on the lobby.
- */
 export async function tryReenterOwnSpace(
   s: ProductHarness,
   actorId: string
@@ -170,7 +181,7 @@ export async function tryReenterOwnSpace(
   }).catch(() => null);
   if (card === null) return;
   await ui.get(card).tap({ timeoutMs: SPACE_WAIT_MS });
-  await waitActiveSpace(s, actorId);
+  await waitReturnedToSpace(s, actorId);
 }
 
 export async function reenterSpace(
@@ -203,19 +214,22 @@ export async function confirmSpaceMutation(
   });
 }
 
-/** Every screen a space link or a start can settle on. */
+export const SPACE_LINK_RECOVERY = [
+  Handles.spaceEnded,
+  Handles.spaceJoinUnavailable,
+  Handles.spaceNotFound,
+  Handles.spaceHostOffline,
+  Handles.spacesNeedConnection,
+  Handles.spaceUnreachable,
+] as const;
+
 const SPACE_OUTCOMES = [
   Handles.spaceJoin,
-  // Inside: the space's top row, whose gear is on it on every screen and size.
-  Handles.spaceChromeOverflow,
-  Handles.spaceEnded,
-  Handles.spaceHostOffline,
-  Handles.spaceNotFound,
-  Handles.spacesNeedConnection,
+  Handles.spaceClose,
+  ...SPACE_LINK_RECOVERY,
   Handles.spacesHostingLimit,
 ] as const;
 
-/** Wait until one of `handles` shows; returns which. */
 export async function waitForOneOf(
   s: ProductHarness,
   actorId: string,
@@ -235,7 +249,6 @@ export async function waitForOneOf(
   );
 }
 
-/** Wait until the actor's space screen settles on an outcome. */
 export function waitSpaceOutcome(
   s: ProductHarness,
   actorId: string,
@@ -244,52 +257,26 @@ export function waitSpaceOutcome(
   return waitForOneOf(s, actorId, SPACE_OUTCOMES, description);
 }
 
-/**
- * After a space link opened: the join prompt shows, or the person is
- * already in the space. Anything else (no connection, the host offline, an
- * ended space) fails, naming what the person saw.
- */
 export async function expectJoinPrompt(
   s: ProductHarness,
   actorId: string,
   link: string
 ): Promise<void> {
   const outcome = await waitSpaceOutcome(s, actorId, `space link ${link}`);
-  if (outcome === Handles.spaceJoin || outcome === Handles.spaceChromeOverflow)
-    return;
+  if (outcome === Handles.spaceJoin || outcome === Handles.spaceClose) return;
   throw new Error(
     `${actorId} opened ${link} and saw ${outcome} instead of the join prompt`
   );
 }
 
-/**
- * Tap a space chrome action that may be in the space settings sheet: straight
- * when it shows, through the menu otherwise.
- */
-export async function tapChromeOrOverflow(
+export async function tapSpaceAction(
   s: ProductHarness,
   actorId: string,
   handle: string
 ): Promise<void> {
   const ui = await actorUi(s, actorId);
-  if (await ui.get(handle).isVisible()) {
-    await ui.get(handle).tap({ timeoutMs: SPACE_WAIT_MS });
-    return;
+  if (handle === Handles.spaceRename && !(await ui.get(handle).isVisible())) {
+    await tapSpaceBarControl(ui, Handles.spaceSettings, SPACE_WAIT_MS);
   }
-  await ui
-    .get(Handles.spaceChromeOverflow)
-    .expect.visible({ timeoutMs: SPACE_WAIT_MS })
-    .catch(async (error) => {
-      const live = await s.harness.spawnClient(actorId);
-      const engine = live.syncEnginePool.peekReady(
-        live.env.resolveDatabaseName({ userId: '' })
-      );
-      throw new Error(
-        `${String(error)}; sync=${JSON.stringify(engine?.status.getSnapshot())}`
-      );
-    });
-  if (!(await ui.get(handle).isVisible())) {
-    await ui.get(Handles.spaceChromeOverflow).tap({ timeoutMs: SPACE_WAIT_MS });
-  }
-  await ui.get(handle).tap({ timeoutMs: SPACE_WAIT_MS });
+  await tapSpaceBarControl(ui, handle, SPACE_WAIT_MS);
 }

@@ -42,7 +42,6 @@ const rootDir = () =>
   realpathSync(mkdtempSync(join(tmpdir(), 'dev-owner-stop-')));
 const ready = (root: string) => join(root, 'ready-grandchild');
 
-/** The launcher a run script starts: it re-executes itself as the supervisor. */
 function launch(root: string, stdio: StdioOptions = 'ignore'): ChildProcess {
   return spawn(process.execPath, [launcherFixture, root], {
     env: { ...process.env, DEV_OWNER_READY_DIR: root },
@@ -110,7 +109,6 @@ test('a start collects the boot a killed launcher left running and takes its pla
     await until(() => existsSync(ready(root)));
     const before = owned(root).map((row) => row.pid);
     expect(before).toHaveLength(5);
-    // A supervisor that cannot run any more still holds the checkout's slot.
     process.kill(
       bootProcess(root, 'dev-owner-launcher-fixture.ts').pid,
       'SIGSTOP'
@@ -132,7 +130,6 @@ test('a start collects the boot a killed launcher left running and takes its pla
 
 // regression: dev-owner-zombie-launcher
 test('a process that exited but was not reaped by its parent is not alive', async () => {
-  // `sleep 0` exits at once; its parent becomes a sleep that never waits for it.
   const parent = spawn('/bin/sh', ['-c', 'sleep 0 & exec sleep 30'], {
     stdio: 'ignore',
   });

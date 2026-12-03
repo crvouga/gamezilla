@@ -5,7 +5,6 @@ import {
   createHandBack,
 } from '../src/product-harness-breathing-fetch';
 
-/** A clock the test moves, and a thread handed back when the test says. */
 function world() {
   let now = 0;
   const pending: (() => void)[] = [];
@@ -22,7 +21,6 @@ function world() {
   };
 }
 
-/** Timers as a background tab has them: none fires while the test runs. */
 const heldTimers = {
   setTimeout: () => 0,
   clearTimeout: () => undefined,
@@ -49,7 +47,6 @@ test('a breath hands the thread back only once a frame of work has passed', asyn
   await breath;
   expect(done).toBe(true);
 
-  // The breath it took is the new starting point.
   await breathe();
   expect(w.pending).toHaveLength(0);
 });

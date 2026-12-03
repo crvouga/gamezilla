@@ -3,14 +3,15 @@ import type {
   FriendProfile,
   FriendshipStatus,
 } from '@libs/friends-shared-ts/friends-types';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { UserIcon } from '@pkgs/ui-root-client-ts/icons';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
+
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import { FriendActionPillsForStatus } from './friend-action-pills-by-status';
 import { FriendProfileHeader } from './friend-profile-header';
@@ -19,7 +20,6 @@ import {
   type FriendRequestOutcome,
 } from './friend-request-feedback-view';
 
-/** Where the requested profile stands on this device. */
 export type FriendUserPresence =
   | 'loading'
   | 'unreachable'
@@ -46,8 +46,7 @@ export function FriendUserIdentity(props: {
       }
     >
       <Match when={props.presence === 'loading'}>
-        <Skeleton width={96} height={96} shape="circle" />
-        <Skeleton width="40%" height={28} />
+        <LoadingState variant="compact" />
       </Match>
       <Match when={props.presence === 'unreachable'}>
         <ErrorState
@@ -63,7 +62,7 @@ export function FriendUserIdentity(props: {
       >
         <EmptyState
           variant="compact"
-          icon={UserIcon}
+          icon={ProfileArt}
           title={
             props.presence === 'deleted' ? (
               <Trans>Account deleted</Trans>

@@ -1,5 +1,3 @@
-import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
-import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { dismissMultiplayerResultNotice } from '@libs/game-matchmaking-shared-ts/dismiss-result-notice-mutation';
 import { MultiplayerGameRepository } from '@libs/game-matchmaking-shared-ts/game-repository';
 import {
@@ -12,11 +10,10 @@ import {
   multiplayerTurnNoticeSource,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-notices';
 import { multiplayerPeople } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { registerNotificationActionHandler } from '@libs/notifications-server-ts/action-registry';
 import { Notifications } from '@libs/notifications-server-ts/notifications-service';
-import { registerNotificationActionHandler } from '@libs/notifications-shared-ts/action-registry';
 import { NotificationsError } from '@libs/notifications-shared-ts/notifications-errors';
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
-import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { defineOutboxConsumer } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
@@ -32,10 +29,6 @@ import {
   sendTurnNotice,
 } from './multiplayer-turn-notice';
 
-/**
- * The person to move has one turn notice. A new turn brings it back unread;
- * the same turn delivered twice leaves it as the person left it.
- */
 async function reconcileTurnNotice(r: NoticeReconcile): Promise<void> {
   if (r.person.turn) {
     await sendTurnNotice(r, null);
@@ -47,7 +40,6 @@ async function reconcileTurnNotice(r: NoticeReconcile): Promise<void> {
   });
 }
 
-/** Both people keep a result notice until each dismisses their own. */
 async function reconcileResultNotice(r: NoticeReconcile): Promise<void> {
   if (r.person.result === null) return;
   await r.notifications.send({
@@ -81,7 +73,6 @@ async function reconcileResultNotice(r: NoticeReconcile): Promise<void> {
   });
 }
 
-/** Brings both people's inboxes in line with their daily game as it stands. */
 export function createMultiplayerNoticesConsumer(rules: TurnGames) {
   return defineOutboxConsumer({
     id: 'chess.multiplayer-notices',
@@ -92,7 +83,6 @@ export function createMultiplayerNoticesConsumer(rules: TurnGames) {
       const notifications = new Notifications({ tx, clock, createId });
       const profiles = new ProfileReadRepository(tx);
       for (const person of multiplayerNotices(game)) {
-        // A deleted account has no inbox to write to.
         if ((await profiles.readCardById(person.userId)) === null) continue;
         const opponent = await noticeOpponent(profiles, person);
         const reconcile = {
@@ -113,10 +103,6 @@ export function createMultiplayerNoticesConsumer(rules: TurnGames) {
   });
 }
 
-/**
- * Dismiss on a result notice's inbox card runs the same decision the
- * multiplayer command does, as the person answering.
- */
 export function registerMultiplayerNoticeActions(): void {
   registerNotificationActionHandler(
     MULTIPLAYER_NOTICE_NAMESPACE,
@@ -131,16 +117,14 @@ export function registerMultiplayerNoticeActions(): void {
           'NOTIFICATIONS_UNKNOWN_ACTION',
           `Unknown multiplayer notice action: ${ctx.actionId}`
         );
-      const store = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(store, 'multiplayer notices: request store missing');
-      await dismissMultiplayerResultNotice(
-        ctx.sql,
-        { gameId, userId: ctx.actorId },
-        store.clock.now()
+      await ctx.db.transaction((tx) =>
+        dismissMultiplayerResultNotice(
+          tx,
+          { gameId, userId: ctx.actorId },
+          ctx.clock.now()
+        )
       );
-      await notifyUserChannels([ctx.actorId], 'chess-multiplayer-notices', {
-        tables: ['notifications'],
-      });
+      return { notifyUserIds: [ctx.actorId], tables: ['notifications'] };
     }
   );
 }

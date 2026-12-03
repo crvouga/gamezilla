@@ -1,15 +1,6 @@
-/**
- * The baseline English tile set: 100 physical tiles, two of them blanks.
- * Each count and point value is data; tile identities are the positions of
- * the tiles in this table's expansion, so two `E` tiles are two distinct
- * inventory items and a command can never spend the same tile twice.
- */
-
-/** The symbol a blank tile carries before it is assigned a letter. */
 export const BLANK = '?';
 
 export type TileKind = {
-  /** `A`–`Z`, or {@link BLANK}. */
   readonly symbol: string;
   readonly points: number;
   readonly count: number;
@@ -45,7 +36,6 @@ export const TILE_KINDS: readonly TileKind[] = [
   { symbol: BLANK, points: 0, count: 2 },
 ];
 
-/** One physical tile: its stable identity, symbol and value. */
 export type Tile = {
   readonly id: number;
   readonly symbol: string;
@@ -64,16 +54,13 @@ function expand(kinds: readonly TileKind[]): readonly Tile[] {
   return tiles;
 }
 
-/** Every physical tile, indexed by its identity. */
 export const TILES: readonly Tile[] = expand(TILE_KINDS);
 export const TILE_COUNT = TILES.length;
 
-/** The physical tile `id`, or `null` when no tile has that identity. */
 export function tileOf(id: number): Tile | null {
   return Number.isInteger(id) ? (TILES[id] ?? null) : null;
 }
 
-/** The symbol of tile `id` (`A`–`Z` or {@link BLANK}); `''` for no tile. */
 export function tileSymbol(id: number): string {
   return tileOf(id)?.symbol ?? '';
 }
@@ -82,17 +69,14 @@ export function isBlankTile(id: number): boolean {
   return tileOf(id)?.symbol === BLANK;
 }
 
-/** A letter's face value, `0` for anything that is not `A`–`Z`. */
 export function letterPoints(letter: string): number {
   return TILE_KINDS.find((kind) => kind.symbol === letter)?.points ?? 0;
 }
 
-/** Whether `letter` is one plain uppercase ASCII letter. */
 export function isLetter(letter: string): boolean {
   return /^[A-Z]$/.test(letter);
 }
 
-/** The value of the tiles `ids` (a rack left at the end). */
 export function rackValue(ids: readonly number[]): number {
   let total = 0;
   for (const id of ids) total += tileOf(id)?.points ?? 0;

@@ -1,10 +1,4 @@
-/**
- * Default {@link ProductRuntime}: launch / reset / dispose actors on the
- * host UI. `openHarness` may replace this with a recording-aware wrapper.
- */
-
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
-import type { StepRecorder } from '@pkgs/ui-testing-root-shared-ts/step-recorder';
 import {
   type ActorBrowserStorage,
   createActorBrowserStorage,
@@ -19,14 +13,9 @@ import { ensureStackIdpAccounts } from './stack-idp-accounts';
 
 export type WireProductRuntimeOptions = {
   readonly snapshot?: HarnessSystemSnapshot;
-  readonly recorder?: StepRecorder | null;
   readonly onDispose?: () => Promise<void>;
 };
 
-/**
- * Install `surface.runtime` so `spawnActor` / explore work without `openHarness`.
- * Returns the live entry map for hosts that need extra teardown (HTTP listener).
- */
 export function wireProductRuntime(
   surface: ProductHarness,
   options?: WireProductRuntimeOptions
@@ -36,7 +25,7 @@ export function wireProductRuntime(
   const damagedBrowserDevices = new Set<string>();
   const extra = productExtra(surface);
   const runtime: ProductRuntime = {
-    async launchActor(id) {
+    async launchActor(id, initialPath) {
       let browserStorage = browserDevices.get(id);
       if (extra.ui.kind === 'bun-webview' && browserStorage === undefined) {
         browserStorage = await createActorBrowserStorage(id);
@@ -53,28 +42,26 @@ export function wireProductRuntime(
         ui: extra.ui,
         harness: surface.harness,
         id,
+        initialPath,
         ...(browserStorage === undefined ? {} : { browserStorage }),
         ...(options?.snapshot !== undefined
           ? { snapshot: options.snapshot }
           : {}),
-        ...(options?.recorder != null ? { recorder: options.recorder } : {}),
       });
       entries.set(id, entry);
       return entry.handle;
     },
-    /**
-     * Kill the app and open it again on the same device: the UI and the live
-     * client go away, the local database / secure storage namespace stay.
-     */
     async restartActor(id) {
       const existing = entries.get(id);
+      const storage = browserDevices.get(id);
       if (existing !== undefined) {
+        if (storage !== undefined)
+          storage.reopenPath = await existing.handle.currentPath();
         await closeActorEntry(existing);
         entries.delete(id);
       }
       surface.actors.delete(id);
       await surface.harness.dropClient(id);
-      const storage = browserDevices.get(id);
       if (storage !== undefined && damagedBrowserDevices.delete(id)) {
         await damageActorBrowserStorage(storage);
       }

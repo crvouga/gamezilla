@@ -36,11 +36,13 @@ function isPendingSchedule(v: unknown): v is PendingSchedule {
   );
 }
 
-/** Arms the DO's single alarm to the earliest pending `at` across modules. */
 export class DoAlarmHub {
   private readonly earliestByModule = new Map<string, number | null>();
 
-  constructor(private readonly storage: DurableObjectKvStorage) {}
+  constructor(
+    private readonly storage: DurableObjectKvStorage,
+    private readonly moduleNames: readonly RoomModuleName[]
+  ) {}
 
   async setModuleEarliest(
     moduleName: string,
@@ -50,7 +52,23 @@ export class DoAlarmHub {
     await this.rearm();
   }
 
+  private async readUnloadedModules(): Promise<void> {
+    for (const moduleName of this.moduleNames) {
+      if (this.earliestByModule.has(String(moduleName))) continue;
+      const persisted = await loadPendingSchedules(this.storage, moduleName);
+      this.earliestByModule.set(
+        String(moduleName),
+        persisted.reduce<number | null>(
+          (earliest, entry) =>
+            earliest === null || entry.at < earliest ? entry.at : earliest,
+          null
+        )
+      );
+    }
+  }
+
   private async rearm(): Promise<void> {
+    await this.readUnloadedModules();
     let earliest: number | null = null;
     for (const at of this.earliestByModule.values()) {
       if (at === null) continue;
@@ -111,10 +129,6 @@ export async function persistScheduleCancel(
   await storage.delete(scheduleKey(ns, id));
 }
 
-/**
- * Schedule handler that mirrors pending entries into DO KV, then updates the
- * in-memory {@link ScheduleRuntime}.
- */
 export function createPersistingScheduleEffectHandler(args: {
   readonly storage: DurableObjectKvStorage;
   readonly moduleName: RoomModuleName;

@@ -1,15 +1,19 @@
+// @io-wall-ok storage
 import type { GameRegistration } from '@libs/game-session-shared-ts/game-definition';
-import { FixedStepSimulation } from '@libs/game-session-shared-ts/simulation-engine';
 import { RecoverSimulation } from '@libs/game-session-shared-ts/simulation-recovery';
-import { ensureActor, scenarioAction } from '@libs/harness-ts/actor-ui';
+import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
+import {
+  ensureActor,
+  pollUntil,
+  scenarioAction,
+} from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import type { SimulationInput } from '@pkgs/turn-game-shared-ts/simulation';
-import { showCustomGames } from './game-navigation';
+import { showGameSessions } from './game-navigation';
 
-/** Author-decided examples, including an unfinished state that reaches its result. */
 export type SimulationHarnessFixtures = {
   readonly refusedInputs: readonly unknown[];
   readonly examples: readonly {
@@ -21,7 +25,6 @@ export type SimulationHarnessFixtures = {
   }[];
 };
 
-/** A game's declared opening, with the real session seed for seeded mechanics. */
 export function initialHarnessPosition(
   game: GameRegistration,
   seed: string
@@ -86,22 +89,31 @@ function checkExample(
 
 type Recovery = Parameters<typeof RecoverSimulation.is>[0];
 
-/** A saved live game holding `arrange(position)`, or null when `arrange` passes it by. */
 function rearranged(
   payload: Recovery,
-  arrange: (position: string) => string | null
+  arrange: (position: string) => string | null,
+  closedDevice = false
 ): Recovery | null {
   if (!RecoverSimulation.is(payload)) return null;
   const recovery = payload.payload;
   const position = arrange(recovery.checkpoint.position);
   if (position === null) return null;
+  const anchor = parsed(recovery.source);
+  if (anchor === null || typeof anchor !== 'object') return null;
+  const source = closedDevice
+    ? JSON.stringify({
+        ...anchor,
+        position: recovery.checkpoint.position,
+        execution: recovery.checkpoint.execution,
+      })
+    : recovery.source;
   return RecoverSimulation({
     ...recovery,
+    source,
     checkpoint: { ...recovery.checkpoint, position },
   });
 }
 
-/** The saved value a device keeps, possibly as JSON text. */
 function parsed(value: unknown): unknown {
   if (typeof value !== 'string') return value;
   try {
@@ -122,7 +134,7 @@ function rewriteDeviceRecord(
       readonly payload?: Recovery;
     } | null;
     if (checkpoint?.payload === undefined) continue;
-    const payload = rearranged(checkpoint.payload, arrange);
+    const payload = rearranged(checkpoint.payload, arrange, true);
     if (payload === null) continue;
     const next = { ...checkpoint, payload };
     return JSON.stringify({
@@ -133,19 +145,10 @@ function rewriteDeviceRecord(
   return null;
 }
 
-/**
- * A recovery fixture for real-time games: the room hosting a shared game
- * restarts from its saved live game holding `arrange(position)` instead.
- * The game's authority recovers it through its own validation, so a
- * position the game's codec refuses fails there; every device then sees it
- * as it sees any recovered game. `arrange` returns null for a save that is
- * not the scenario's game.
- */
 export async function restoreSharedSimulation(
   s: ProductHarness,
   arrange: (position: string) => string | null
 ): Promise<void> {
-  // regression: stack-saved-game-rewrite
   if (productExtra(s).http.kind === 'stack')
     throw hostLimit("this host cannot rewrite the stack room's saved game");
   await s.session.waitForIdle();
@@ -167,30 +170,38 @@ export async function restoreSharedSimulation(
   throw new Error('No real-time game is saved in a room');
 }
 
-/** The shared live game resumes from exactly `position`, through its own recovery. */
 export const restoreSharedSimulationAt = scenarioAction({
   name: 'restoreSharedSimulationAt',
   act: (s, position: string) => restoreSharedSimulation(s, () => position),
 });
 
-/**
- * The same fixture for a game running on one device (practice against
- * bots): the app is closed, the game it saved holds `arrange(position)`,
- * and the app reopens to it, recovering it through the same validation as
- * any reopened game.
- */
+const deviceArrangements = new WeakMap<ProductHarness, Map<string, string>>();
+
 export async function restoreDeviceSimulation(
   s: ProductHarness,
   device: { readonly actor: string; readonly gameId: string },
   arrange: (position: string) => string | null
 ): Promise<void> {
-  // regression: stack-saved-game-rewrite
   if (productExtra(s).http.kind === 'stack')
     throw hostLimit("this host cannot rewrite a real browser's saved game");
-  await s.session.waitForIdle();
-  await s.runtime.restartActor(device.actor);
   const prefix = `${s.harness.clientNamespace(device.actor)}.`;
   const storage = globalThis.localStorage;
+  const arranged = deviceArrangements.get(s) ?? new Map<string, string>();
+  deviceArrangements.set(s, arranged);
+  for (const [key, value] of arranged) {
+    if (!key.startsWith(prefix)) continue;
+    await pollUntil(
+      s,
+      async () => (storage.getItem(key) !== value ? true : null),
+      {
+        maxMs: 2000,
+        stepMs: 10,
+        description: 'a fresh device checkpoint after recovery',
+      }
+    );
+  }
+  await s.session.waitForIdle();
+  await s.runtime.restartActor(device.actor);
   let rewritten = false;
   for (let index = 0; index < storage.length; index++) {
     const key = storage.key(index);
@@ -199,16 +210,16 @@ export async function restoreDeviceSimulation(
     const next = rewriteDeviceRecord(storage.getItem(key) ?? '', arrange);
     if (next === null) continue;
     storage.setItem(key, next);
+    arranged.set(key, next);
     rewritten = true;
   }
   if (!rewritten)
     throw new Error(`${device.actor}'s device saved no real-time game`);
   await ensureActor(s, device.actor);
-  await showCustomGames(s, device.actor, device.gameId);
+  await showGameSessions(s, device.actor, device.gameId);
   await s.session.waitForIdle();
 }
 
-/** The game's own literal example that reaches a result from an unfinished position. */
 export function finishingSimulationExample(game: {
   readonly label: string;
   readonly shared: GameRegistration;

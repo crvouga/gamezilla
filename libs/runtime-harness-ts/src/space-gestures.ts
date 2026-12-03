@@ -1,5 +1,3 @@
-/** What a person does in a hosted space: see the games, open a chess puzzle. */
-
 import { spaceBarShown } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -18,13 +16,6 @@ export async function startChessPuzzle(ui: Driver): Promise<void> {
   await expectVisible(ui, Handles.chessPuzzlePlayScreen);
 }
 
-/**
- * The board mounts once its frame has a size, and the frame re-mounts when
- * the puzzle arrives: measure, look, repeat — a real browser lays out on its
- * own, the harness's DOM measures when asked. Until a puzzle arrives the
- * puzzles show their status place, which has no board frame to measure.
- * Then the board must have a size.
- */
 async function expectBoardLaidOut(ui: Driver): Promise<void> {
   const frame = ui.get(Handles.chessPuzzleBoardFrame);
   const board = ui.get(Handles.chessPuzzleBoard);
@@ -33,9 +24,7 @@ async function expectBoardLaidOut(ui: Driver): Promise<void> {
     try {
       await board.expect.visible({ timeoutMs: BOARD_SETTLE_MS });
       break;
-    } catch {
-      // Not mounted yet; measure again.
-    }
+    } catch {}
   }
   await expectVisible(ui, Handles.chessPuzzleBoard);
   const box = await board.layout();
@@ -45,11 +34,6 @@ async function expectBoardLaidOut(ui: Driver): Promise<void> {
   );
 }
 
-/**
- * A puzzle arrived from the live pool and its board is on screen. Solving
- * needs the answer, which production never ships to the page — so this
- * proves the puzzle loaded and is playable, not a solve.
- */
 export async function expectPuzzlePlayable(ui: Driver): Promise<void> {
   await expectBoardLaidOut(ui);
   await expectVisible(ui, Handles.chessPuzzleActionHint);
@@ -63,12 +47,8 @@ export async function expectSpaceEnded(ui: Driver): Promise<void> {
   await expectVisible(ui, Handles.spaceEnded);
 }
 
-/**
- * Inside the space: its top row is up, with its settings gear (the same
- * signal as an active space).
- */
 export async function expectInSpace(ui: Driver): Promise<void> {
-  await expectVisible(ui, Handles.spaceChromeOverflow);
+  await expectVisible(ui, Handles.spaceClose);
 }
 
 const LINK_POLLS = 10;
@@ -83,10 +63,6 @@ async function linkOffer(ui: Driver): Promise<LinkOffer | null> {
   return null;
 }
 
-/**
- * The space link is already open. Join when it offers to. An ended space
- * does not, and this does not invent a join.
- */
 export async function joinFromLink(ui: Driver): Promise<void> {
   for (let attempt = 0; attempt < LINK_POLLS; attempt += 1) {
     const offer = await linkOffer(ui);
@@ -99,9 +75,7 @@ export async function joinFromLink(ui: Driver): Promise<void> {
       await ui
         .get(Handles.spaceJoin)
         .expect.visible({ timeoutMs: LINK_SETTLE_MS });
-    } catch {
-      // The link is still opening.
-    }
+    } catch {}
   }
   throw new Error('the space link did not offer to join or say it ended');
 }

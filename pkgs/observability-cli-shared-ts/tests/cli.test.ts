@@ -452,3 +452,41 @@ test('local discovery selects native artifacts before querying Tempo', async () 
   );
   expect(found).toEqual({ kind: 'ndjson', path: '/tmp/native-traces' });
 });
+
+// regression: obs-errors-hides-other-failure-context
+test('errors diagnoses each returned failure and keeps source and environment in drilldowns', async () => {
+  const records = [
+    '11111111111111111111111111111111',
+    '33333333333333333333333333333333',
+  ]
+    .map((traceId, index) =>
+      JSON.stringify({
+        timestamp: '2026-09-22T12:00:00.000Z',
+        traceId,
+        spanId: '2222222222222222',
+        name: 'request.handle',
+        durationMs: 10,
+        status: 'error',
+        statusMessage: `failure-${index}`,
+        attributes: {
+          'service.version': 'release-123',
+          'deployment.environment.name': 'prd',
+          'http.route': '/api/query',
+        },
+        events: [],
+      })
+    )
+    .join('\n');
+  const result = await runCommand(
+    { store: storeWith(records), nowMs: Date.parse('2026-09-22T12:01:00Z') },
+    parseArgs(['errors', '--source', 'prod', '--env', 'prd'])
+  );
+  expect(result.text).toContain('failure-1');
+  expect(result.text).toContain('build: release-123');
+  expect(result.text).toContain('environment: prd');
+  expect(result.text).toContain('journey/route: /api/query');
+  expect(result.text).toContain(
+    'impact: 2 recorded failed traces; affected people unknown'
+  );
+  expect(result.text).toContain("--source 'prod' --env 'prd'");
+});

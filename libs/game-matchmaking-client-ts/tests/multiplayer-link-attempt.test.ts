@@ -6,7 +6,6 @@ import {
   startMultiplayerLinkAttempt,
 } from '@libs/game-matchmaking-client-ts/multiplayer-link-attempt';
 
-/** One-shot timers the test fires by hand. */
 function manualTimers() {
   const pending = new Map<number, { fn: () => void; ms: number }>();
   let next = 0;

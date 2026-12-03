@@ -1,22 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — lint CLI entry root (scripts/**).
-/**
- * Lint one package: path naming, banned words (`banned-words.ts`), Biome (which also carries the import-boundary
- * rules), the Solid oxlint scope, the package-boundary rules, the `tc` scope
- * (`tc-scope.ts`), the test-script rules (`test-scripts.ts`) and the
- * spawned-CLI rule (`spawned-clis.ts`), over that package's files and nothing
- * else. The external tools run concurrently: a package's lint costs its
- * slowest tool, not the sum.
- *
- * Every package's `lint` script runs this from its own directory, so turbo
- * caches lint per package and a PR re-lints only what it touched (plus its
- * dependents, since type-aware rules read upstream types — `lint` depends on
- * `tc` in turbo.json). Each tool runs from the repo root so it resolves the
- * one root config exactly as a whole-repo run would.
- *
- * Run from the repo root itself (`@libs/tools-harness-ts#verify:root-lint`) it covers the paths that
- * belong to no package: root config files, editor and agent settings.
- */
+// @io-wall-ok filesystem process environment
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -37,10 +20,40 @@ import {
   scopedBiomeConfig,
   workspaceDeps,
 } from './biome-scope';
+import {
+  DATA_TRANSPORT_REGISTRY,
+  dataBoundaryViolations,
+  dataSources,
+  isDataGoverned,
+} from './data-boundaries';
+import {
+  DATA_TRANSPORT_OWNERS,
+  DATA_TRANSPORT_PACKAGES,
+} from './data-transport-owners';
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
+import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
+import { layoutStabilityViolations } from './layout-stability';
 import { macrosOutsideCatalog } from './lingui-scope';
+import { notificationIndependenceViolations } from './notification-independence';
+import {
+  biomeViolations,
+  codeownersViolations,
+  oxlintViolations,
+  tsconfigViolations,
+  wiringViolations,
+  workflowViolations,
+} from './p10-config-policy';
+import { p10Violations, parseP10Debt } from './p10-lint';
+import { P10_DEBT_FILE } from './p10-policy';
+import { thirdPartyPrefixes } from './p10-sources';
 import { packageBoundaryViolations } from './package-boundaries';
+import {
+  isPlatformGoverned,
+  platformBoundaryViolations,
+  platformSources,
+} from './platform-boundaries';
+import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
 import { spawnedCliViolations } from './spawned-clis';
 import { swiftFormatOk } from './swift-format';
 import {
@@ -50,7 +63,13 @@ import {
 } from './task-runner-policy';
 import { tcProject, tcScopeViolations } from './tc-scope';
 import { testScriptViolations } from './test-scripts';
+import {
+  packageToolchainViolations,
+  rootToolchainViolations,
+  type ToolchainManifest,
+} from './toolchain-policy';
 import { readTurboTasks } from './turbo-config';
+import { unsettledQueryViolations } from './unsettled-queries';
 import { unusedWorkspaceDependencies } from './unused-dependencies';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
@@ -63,7 +82,6 @@ type SolidScope = {
   readonly noDestructureDirs?: readonly string[];
 };
 
-/** Tracked and untracked-but-not-ignored paths, as turbo hashes them. */
 function listFiles(pathspec: readonly string[]): readonly string[] | null {
   const result = spawnSync(
     'git',
@@ -78,13 +96,11 @@ function listFiles(pathspec: readonly string[]): readonly string[] | null {
     { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   );
   if (result.status !== 0) return null;
-  // `--cached` still lists a tracked file deleted in the working tree.
   return result.stdout
     .split('\0')
     .filter((path) => path.length > 0 && existsSync(join(REPO_ROOT, path)));
 }
 
-/** `lint:naming` over just these paths; `bun run naming:fix` repairs them. */
 function namingOk(paths: readonly string[]): boolean {
   const violations = findNamingViolations([...paths]);
   for (const v of violations) {
@@ -106,10 +122,6 @@ function run(tool: string, args: readonly string[]): Promise<boolean> {
   });
 }
 
-/**
- * Paths in the Solid scope that live inside `pkg`. `oxlint.config.mts` reads
- * the same file to pick each path's rules.
- */
 function solidTargets(pkg: string): readonly string[] {
   const scope = JSON.parse(
     readFileSync(
@@ -137,7 +149,6 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as T;
 }
 
-/** Print one rule's violations under its reason; true when there are none. */
 function clean(
   pkg: string,
   reason: string,
@@ -148,11 +159,10 @@ function clean(
   return false;
 }
 
-/** No banned word in `paths` (repo-relative) or in their text. */
 function wordsOk(pkg: string, paths: readonly string[]): boolean {
   return clean(
     pkg,
-    'banned words — the repo says spec, harness or test hooks (libs/tools-harness-ts/scripts/banned-words.ts)',
+    'banned words and debt markers (libs/tools-harness-ts/scripts/banned-words.ts)',
     bannedWordViolations({
       paths,
       files: paths.filter(isWordedFile).map((path) => ({
@@ -163,11 +173,6 @@ function wordsOk(pkg: string, paths: readonly string[]): boolean {
   );
 }
 
-/**
- * UI packages paint only through `@pkgs/ui-root-client-ts`, and product screens
- * only compose it. A `pkgs/*-client` package with no markup or stylesheet
- * is not UI.
- */
 function designVocabularyOk(
   pkg: string,
   sources: readonly { path: string; text: string }[]
@@ -181,7 +186,80 @@ function designVocabularyOk(
   );
 }
 
-/** Every workspace package by name, with its declared workspace deps. */
+function unsettledQueriesOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'a screen must never draw before the local database has answered (libs/tools-harness-ts/scripts/unsettled-queries.ts)',
+    unsettledQueryViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function layoutStabilityOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'a region must hold its place while its data is pending — nothing on screen may move when it settles (libs/tools-harness-ts/scripts/layout-stability.ts)',
+    layoutStabilityViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function notificationIndependenceOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'notifications are hints: an adapter only verifies and calls its reconcile entry point, and no handler leaves an obligation in memory (libs/tools-harness-ts/scripts/notification-independence.ts)',
+    notificationIndependenceViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function platformBoundaryOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'native-quality platform boundary — gestures, viewport, history, haptics, platform detection and global listeners belong to the design system and the device port, not to this package (libs/tools-harness-ts/scripts/platform-boundaries.ts)',
+    isPlatformGoverned(pkg)
+      ? platformBoundaryViolations({
+          pkgDir: pkg,
+          files: platformSources(sources),
+          exceptions: PLATFORM_EXCEPTIONS,
+        })
+      : []
+  );
+}
+
+function dataBoundaryOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    `data access is a query or a mutation, never a network call from a feature (docs/DATA_ACCESS.md); a file that must keep a network client is an entry with a category and a reason in ${DATA_TRANSPORT_REGISTRY}`,
+    isDataGoverned(pkg)
+      ? dataBoundaryViolations({
+          pkgDir: pkg,
+          files: dataSources(sources),
+          owners: DATA_TRANSPORT_OWNERS,
+          transportPackages: DATA_TRANSPORT_PACKAGES,
+        })
+      : []
+  );
+}
+
 function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
   const packages = new Map<string, WorkspacePackage>();
   for (const tier of ['apps', 'libs', 'pkgs']) {
@@ -201,13 +279,6 @@ function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
   return packages;
 }
 
-/**
- * `biome check` with `flags` over `targets`, scanning only the packages in
- * `keep` (`biome-scope.ts`). The scoped config is written beside `biome.json`
- * (gitignored) and removed afterwards. A long target list runs as several
- * Biome runs (`argument-batches.ts`): one command line over every root file
- * passes Windows' cap.
- */
 async function biomeOk(
   scope: string,
   keep: (
@@ -226,7 +297,6 @@ async function biomeOk(
   writeFileSync(configPath, JSON.stringify(config));
   try {
     let ok = true;
-    // In turn, so each batch's report reads whole; every batch reports.
     for (const batch of argumentBatches(targets)) {
       const batchOk = await run('biome', [
         'check',
@@ -243,10 +313,6 @@ async function biomeOk(
   }
 }
 
-/**
- * Biome and, over the Solid scope, oxlint — run concurrently. A Swift
- * package adds `swift format` over its Swift files and `Package.swift`.
- */
 function externalTools(
   pkg: string,
   language: string | undefined,
@@ -272,15 +338,6 @@ function externalTools(
   return tools;
 }
 
-/**
- * oxlint over the package's Solid scope. Type-aware rules run through
- * oxlint-tsgolint (`options.typeAware`), which types each file with the
- * nearest `tsconfig.json` / `jsconfig.json` — for a package that is the root
- * mega-project, ~3 s of CPU to load the whole repo for a handful of files.
- * A `jsconfig.json` extending the package's own `tc` project (the program
- * that type-checks these files) is written beside it for the run (gitignored)
- * and removed afterwards; Bun reads the same compiler options from it.
- */
 async function oxlintOk(
   pkg: string,
   targets: readonly string[]
@@ -309,11 +366,6 @@ async function oxlintOk(
   }
 }
 
-/**
- * Workspace dependencies the package's TypeScript never imports. A native
- * package's dependencies are read from its native manifests instead
- * (`language-boundaries.ts`).
- */
 function unusedDependenciesOk(
   pkg: string,
   language: string | undefined,
@@ -328,25 +380,135 @@ function unusedDependenciesOk(
   );
 }
 
+function powerOfTenOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  const location = pkg === '' ? P10_DEBT_FILE : `${pkg}/${P10_DEBT_FILE}`;
+  const text = readText(join(REPO_ROOT, location));
+  return clean(
+    pkg === '' ? '(root)' : pkg,
+    'Power of 10 engineering standard — simple control flow, small functions, explicit failure handling (docs/POWER_OF_10.md)',
+    p10Violations({
+      sources: sources.map((source) => ({
+        path: pkg === '' ? source.path : `${pkg}/${source.path}`,
+        text: source.text,
+      })),
+      debt: text === null ? {} : parseP10Debt(text),
+      excludedPrefixes: thirdPartyPrefixes(REPO_ROOT),
+    })
+  );
+}
+
+function tsconfigsOk(owner: string, files: readonly string[]): boolean {
+  return clean(
+    owner === '' ? '(root)' : owner,
+    'compiler options may never weaken the base (libs/tools-harness-ts/scripts/p10-config-policy.ts)',
+    files
+      .filter((path) => /(^|\/)tsconfig[^/]*\.json$/.test(path))
+      .flatMap((path) =>
+        tsconfigViolations(path, readFileSync(join(REPO_ROOT, path), 'utf8'))
+      )
+  );
+}
+
+function engineeringStandardOk(
+  pkg: string,
+  files: readonly string[] | null,
+  modules: readonly { path: string; text: string }[]
+): boolean[] {
+  return [powerOfTenOk(pkg, modules), tsconfigsOk(pkg, files ?? [])];
+}
+
+function enforcementConfigOk(): boolean {
+  const workflows = new Map(
+    ['verify-pr.yml', 'deploy.yml'].map((name) => [
+      name,
+      readFileSync(join(REPO_ROOT, '.github/workflows', name), 'utf8'),
+    ])
+  );
+  return clean(
+    '(root)',
+    'the enforcement configuration must stay at full strength (libs/tools-harness-ts/scripts/p10-config-policy.ts)',
+    [
+      ...biomeViolations(readJson('biome.json')),
+      ...oxlintViolations(
+        readFileSync(join(REPO_ROOT, 'oxlint.config.mts'), 'utf8')
+      ),
+      ...workflowViolations(workflows),
+      ...wiringViolations(
+        readFileSync(
+          join(REPO_ROOT, 'libs/tools-harness-ts/scripts/lint-package.ts'),
+          'utf8'
+        )
+      ),
+      ...codeownersViolations(
+        readFileSync(join(REPO_ROOT, '.github/CODEOWNERS'), 'utf8')
+      ),
+    ]
+  );
+}
+
+function determinismOk(
+  pkg: string,
+  manifest: PackageManifest,
+  files: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'nondeterminism enters only through declared boundaries — read docs/DETERMINISM.md for the pattern each message points to',
+    determinismLintViolations({ root: REPO_ROOT, pkg, manifest, files })
+  );
+}
+
+type PackageManifest = {
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  specDomains?: readonly string[];
+  category?: string;
+  language?: string;
+  wallModules?: Record<string, string>;
+  externalDeclarations?: Record<
+    string,
+    { reads: readonly string[]; reason: string }
+  >;
+};
+
+function toolchainOk(
+  pkg: string,
+  files: readonly string[] | null,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
+    packageToolchainViolations({
+      manifest: readJson<ToolchainManifest>(`${pkg}/package.json`),
+      paths: files ?? [],
+      sources: sources.map((source) => ({
+        path: `${pkg}/${source.path}`,
+        text: source.text,
+      })),
+    })
+  );
+}
+
 async function lintPackage(pkg: string): Promise<boolean> {
   const files = listFiles(['--', pkg]);
-  const language = readJson<{ language?: string }>(
-    `${pkg}/package.json`
-  ).language;
+  const manifest = readJson<PackageManifest>(`${pkg}/package.json`);
+  const language = manifest.language;
   const tools = externalTools(pkg, language, files ?? []);
   const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
   const read = (path: string) => ({
     path,
     text: readFileSync(join(REPO_ROOT, pkg, path), 'utf8'),
   });
-  const sources = pkgFiles.filter((path) => /\.tsx?$/.test(path)).map(read);
+  const modules = pkgFiles
+    .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+    .map(read);
+  const sources = modules.filter(({ path }) => /\.tsx?$/.test(path));
   const stylesheets = pkgFiles.filter((path) => /\.css$/.test(path)).map(read);
-  const manifest = readJson<{
-    scripts?: Record<string, string>;
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    specDomains?: readonly string[];
-  }>(`${pkg}/package.json`);
   const scripts = manifest.scripts ?? {};
   const project = tcProject(scripts['tc']);
   const results = [
@@ -359,7 +521,11 @@ async function lintPackage(pkg: string): Promise<boolean> {
         sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
       )
     ),
+    unsettledQueriesOk(pkg, sources),
+    layoutStabilityOk(pkg, [...sources, ...stylesheets]),
+    notificationIndependenceOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
+    toolchainOk(pkg, files, sources),
     clean(
       pkg,
       "every TypeScript file is type-checked by the package's `tc`",
@@ -380,6 +546,8 @@ async function lintPackage(pkg: string): Promise<boolean> {
       })
     ),
     designVocabularyOk(pkg, [...sources, ...stylesheets]),
+    platformBoundaryOk(pkg, sources),
+    dataBoundaryOk(pkg, sources),
     clean(
       pkg,
       'behavior tests are specs, and a package has one example app (README.md)',
@@ -391,10 +559,12 @@ async function lintPackage(pkg: string): Promise<boolean> {
       spawnedCliViolations({ manifest, sources })
     ),
     clean(pkg, TASK_RUNNER_RULE, packageScriptViolations({ pkg, scripts })),
+    ...engineeringStandardOk(pkg, files, modules),
+    determinismOk(pkg, manifest, modules),
     clean(
       pkg,
       'package boundaries violated — turbo builds its graph from package.json, so this is a cache invalidation everywhere downstream',
-      packageBoundaryViolations(join(REPO_ROOT, pkg))
+      packageBoundaryViolations(join(REPO_ROOT, pkg), modules)
     ),
   ];
   return (await Promise.all(tools)).every(Boolean) && results.every(Boolean);
@@ -403,7 +573,32 @@ async function lintPackage(pkg: string): Promise<boolean> {
 const TASK_RUNNER_RULE =
   'Turborepo is the only task runner (libs/tools-harness-ts/scripts/task-runner-policy.ts)';
 
-/** Paths outside apps/ libs/ pkgs/ — root config, editor and agent settings. */
+const COMMAND_FILE =
+  /^(\.github\/(workflows|actions)\/.+\.ya?ml|mise-tasks\/[^/]+|libs\/tools-harness-ts\/workspace\/[^/]+\.sh)$/;
+
+function rootToolchainOk(files: readonly string[]): boolean {
+  const mise = Bun.TOML.parse(
+    readFileSync(join(REPO_ROOT, 'mise.toml'), 'utf8')
+  ) as {
+    tools?: Record<string, unknown>;
+  };
+  const text = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
+  return clean(
+    '(root)',
+    'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
+    rootToolchainViolations({
+      manifest: readJson<ToolchainManifest>('package.json'),
+      miseTools: mise.tools ?? {},
+      biomeSchema: readJson<{ $schema?: string }>('biome.json').$schema ?? '',
+      turboSchema: readJson<{ $schema?: string }>('turbo.json').$schema ?? '',
+      paths: files,
+      commandFiles: files
+        .filter((path) => COMMAND_FILE.test(path))
+        .map((path) => ({ path, text: text(path) })),
+    })
+  );
+}
+
 function lintRoot(): Promise<boolean> {
   const all = listFiles([]);
   if (all === null) return Promise.resolve(false);
@@ -412,17 +607,27 @@ function lintRoot(): Promise<boolean> {
     'package.json'
   ).scripts;
   const tasks = readTurboTasks(REPO_ROOT);
-  // Each rule reports on its own: one failing does not hide the next.
   const rules = [
     namingOk(files),
     wordsOk('(root)', files),
+    rootToolchainOk(files),
+    tsconfigsOk('', files),
+    enforcementConfigOk(),
+    powerOfTenOk(
+      '',
+      files
+        .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+        .map((path) => ({
+          path,
+          text: readFileSync(join(REPO_ROOT, path), 'utf8'),
+        }))
+    ),
     clean('(root)', TASK_RUNNER_RULE, [
       ...rootScriptViolations({ scripts, tasks }),
       ...taskCachingViolations(tasks),
     ]),
   ];
   const ok = rules.every(Boolean);
-  // Root config imports only `libs/tools-harness-ts` (`lingui.config.ts`).
   return biomeOk(
     'root',
     (packages) => dependencyClosure(packages, 'libs/tools-harness-ts'),
@@ -431,7 +636,6 @@ function lintRoot(): Promise<boolean> {
   ).then((biome) => biome && ok);
 }
 
-// Workspace directories are `/`-separated on every OS, Windows included.
 const pkg = process.argv.includes('--root')
   ? ''
   : slashPath(relative(REPO_ROOT, process.cwd()));

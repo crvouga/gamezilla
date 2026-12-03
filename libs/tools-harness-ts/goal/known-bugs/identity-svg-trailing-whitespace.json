@@ -1,0 +1,4 @@
+{
+  "summary": "A valid configured SVG ending in a newline is rejected during CI identity export. Normalize surrounding whitespace while continuing to reject trailing markup and empty input.",
+  "regressionTest": "libs/product-identity-shared-ts/tests/product-identity.test.ts"
+}

@@ -1,13 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { useThemeTokens } from '../theme-context/index';
-
-const mark = new URL('./mark.svg', import.meta.url).href;
+import mark from './mark.svg?inline';
 
 export type AppLogoProps = {
   /** Product wordmark supplied by the host. */
@@ -25,7 +23,6 @@ export type AppLogoProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Width:height ratio used when rendering the wordmark text element. */
 const WORDMARK_HEIGHT_RATIO = 0.7;
 
 /**

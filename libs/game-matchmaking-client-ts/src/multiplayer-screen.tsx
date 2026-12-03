@@ -1,33 +1,33 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { useDenialView } from '@libs/permissions-client-ts/denial-surface';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
-import { useDecision } from '@libs/permissions-client-ts/use-can';
+import { useDecisionRead } from '@libs/permissions-client-ts/use-can';
 import type { MatchedGamesLeft } from '@libs/permissions-shared-ts/matched-game-allowance';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import {
-  DefineBackButton,
-  useGameChoicesName,
-} from '@libs/spaces-client-ts/spaces-nav-context';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { GameStageBack } from '@libs/spaces-client-ts/game-stage-back';
+import { useGameChoicesName } from '@libs/spaces-client-ts/spaces-nav-context';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGameGoal } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { useStageOverlay } from '@pkgs/turn-game-client-ts/use-stage-overlay';
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import type { MatchedGamesLeftView } from './matchmaking-home-view';
 import { MatchmakingScreenView } from './matchmaking-screen-view';
 import { MultiplayerBoard, MultiplayerGameStatus } from './multiplayer-board';
-import {
-  multiplayerResultShown,
-  useMultiplayerVersus,
-} from './multiplayer-outcome';
-import { multiplayerOverlayPhase } from './multiplayer-overlay-view';
+import { multiplayerResultShown } from './multiplayer-outcome';
 import { MULTIPLAYER_PLACES } from './multiplayer-places';
 import { MultiplayerPrivateSetupPanel } from './multiplayer-private-setup';
 import { useMultiplayerRatings } from './multiplayer-ratings';
+import { searchYou } from './multiplayer-search-you';
 import { useReturnInsteadOfSeeking } from './return-to-game-offer';
 import { useDeadlineSettle } from './use-deadline-settle';
 import { useLowOnTime, useLowOnTimeWarning } from './use-low-on-time';
+import { type SimulationReport, useMatchedCues } from './use-matched-cues';
+import { useMatchedGameReady } from './use-matched-game-ready';
 import { useMultiplayerControls } from './use-multiplayer-controls';
 import { useMultiplayerData } from './use-multiplayer-data';
 import {
@@ -47,18 +47,17 @@ import type { OwnBoard } from './use-own-board';
 import { useOwnBoard } from './use-own-board';
 
 type ScreenProps = {
+  readonly motif: GameTileMotif;
   readonly title: string;
   readonly data: ReturnType<typeof useMultiplayerData>;
   readonly controls: ReturnType<typeof useMultiplayerControls>;
   readonly view: OwnBoard;
-  /** Leaves finding an opponent for the game's choices. */
   readonly onLeave: () => void;
+  readonly onBackFromBoard: (personal: boolean) => void;
 };
 
-/** A placeholder for "no denial", which resolves to nothing shown. */
 const ALLOWED: Decision = { allowed: true, policyVersion: '' };
 
-/** A decision resolved to the view's denial, or `undefined` while allowed. */
 function useDenial(
   decision: () => Decision | null,
   testId: string
@@ -75,7 +74,6 @@ function useDenial(
   };
 }
 
-/** Today's matched games left, with its unlock as the way to unlimited. */
 function useGamesLeft(
   left: () => MatchedGamesLeft | null
 ): () => MatchedGamesLeftView | undefined {
@@ -94,26 +92,29 @@ function useGamesLeft(
   };
 }
 
-/** Whether the person may see this space's game, or its host's search. */
-function useMultiplayerAccess(data: ScreenProps['data']) {
-  const decision = useDecision(PERMISSION.gameMultiplayerWatch, () => ({
-    spacePresence:
-      data.hostId() === data.myId() ? 'host' : data.hostId() ? 'guest' : null,
+function useMultiplayerAccess(
+  data: ScreenProps['data'],
+  controlsLoading: () => boolean
+) {
+  const presence = () => {
+    if (!data.hostId() || !data.myId()) return null;
+    return data.hostId() === data.myId() ? 'host' : 'guest';
+  };
+  const watch = useDecisionRead(PERMISSION.gameMultiplayerWatch, () => ({
+    spacePresence: presence(),
   }));
-  const searchDecision = useDecision(PERMISSION.matchmakingView);
-  return useDenial(
-    () =>
-      data.game() !== null || data.hostId() !== data.myId()
-        ? decision()
-        : searchDecision(),
+  const search = useDecisionRead(PERMISSION.matchmakingView);
+  const read = () =>
+    data.stored() !== null || presence() !== 'host' ? watch : search;
+  const pending = () =>
+    data.scopeLoading() || read().isLoading() || controlsLoading();
+  const denial = useDenial(
+    () => (pending() ? null : read().decision()),
     'multiplayer-access-denial'
   );
+  return { pending, denial };
 }
 
-/**
- * The low on time warning sounds whichever place the device shows, so it
- * belongs to the screen and not to the board.
- */
 function LowOnTimeWarning(props: {
   readonly game: MultiplayerGame;
   readonly myId: string;
@@ -127,45 +128,48 @@ function LowOnTimeWarning(props: {
   return null;
 }
 
-/**
- * The matched game's stage, the view's `board` slot. Only the moves show
- * an earlier position: every other place shows the game as it stands.
- */
 function MatchBoard(
   props: ScreenProps & {
     readonly reviewing: boolean;
-    /** What lies over the board: the versus card, the result card. */
-    readonly overlay: JSX.Element;
+    readonly information: JSX.Element;
+    readonly preparation: JSX.Element;
     readonly setup: ReturnType<typeof useMultiplayerPrivateSetup>;
     readonly onBoardLine: (line: string | null) => void;
+    readonly onSimulation: (report: SimulationReport) => void;
+    readonly arrival: GameArrival | null;
   }
 ): JSX.Element {
   const sync = useSyncEngine();
   const hand = useMultiplayerHand(props.data.game, props.data.myId);
+  const settled = () => !hand.isLoading() && !props.setup.isLoading();
   const live = (): OwnBoard => ({ ...props.view, earlier: () => null });
   return (
     <Show when={props.data.game()}>
       {(game) => (
-        <MultiplayerBoard
-          ownSetup={props.setup.own()}
-          ownHand={hand()}
-          game={game()}
-          room={props.data.room()}
-          myId={props.data.myId()}
-          connected={sync.status().online}
-          moving={props.controls.moving()}
-          syncKey={props.controls.boardSync()}
-          view={props.reviewing ? props.view : live()}
-          overlay={props.overlay}
-          onBoardLine={props.onBoardLine}
-          onMove={props.controls.play}
-        />
+        <Show when={settled()} fallback={<LoadingState />}>
+          <MultiplayerBoard
+            ownSetup={props.setup.own()}
+            ownHand={hand.hand()}
+            game={game()}
+            room={props.data.room()}
+            myId={props.data.myId()}
+            connected={sync.status().online}
+            moving={props.controls.moving()}
+            syncKey={props.controls.boardSync()}
+            arrival={props.arrival}
+            view={props.reviewing ? props.view : live()}
+            information={props.information}
+            preparation={props.preparation}
+            onBoardLine={props.onBoardLine}
+            onSimulation={props.onSimulation}
+            onMove={props.controls.play}
+          />
+        </Show>
       )}
     </Show>
   );
 }
 
-/** What the screen reads beside the game and the search: access, refusals, the stage. */
 function useMultiplayerScreen(props: ScreenProps) {
   const sync = useSyncEngine();
   useDeadlineSettle({
@@ -173,47 +177,54 @@ function useMultiplayerScreen(props: ScreenProps) {
     stored: props.data.stored,
     online: () => sync.status().online,
     settle: props.controls.settle,
+    refresh: sync.refreshQueries,
   });
-  const denial = useMultiplayerAccess(props.data);
-  const stage = useMultiplayerStage(props.data, () => denial() !== undefined);
+  const { denial, pending } = useMultiplayerAccess(
+    props.data,
+    props.controls.loading
+  );
+  const stage = useMultiplayerStage(
+    props.data,
+    () => denial() !== undefined,
+    pending
+  );
   const goal = useGameGoal();
+  const simulated = createSignal<SimulationReport | null>(null);
+  const arrival = useMatchedCues({
+    game: props.data.game,
+    myId: props.data.myId,
+    view: props.view,
+    simulation: simulated[0],
+  });
   return {
     denial,
+    arrival,
     stage,
     goal: () => goal(props.data.gameId()),
-    /** How the game ended, once it has. */
     result: () => {
       const game = props.data.game();
       return game === null || game.outcome === 'ongoing'
         ? undefined
         : multiplayerResultShown(game, props.data.myId());
     },
-    // An opponent found on this device plays the versus card; the end of
-    // the game lays its result over the final board.
-    overlay: useStageOverlay(
-      () => multiplayerOverlayPhase(stage()),
-      useTimers()
-    ),
-    versus: useMultiplayerVersus(props.data.game, props.data.myId),
     nav: useMultiplayerPlaces(stage, props.view.returnToCurrent),
     commandDenial: useDenial(
       props.controls.denial,
       'multiplayer-command-denial'
     ),
     confirm: useMultiplayerConfirm(props.data, props.controls),
-    search: useMultiplayerSearch(props.data.search),
+    search: useMultiplayerSearch(props.data.search, () => props.motif),
     ratings: useMultiplayerRatings(props.data.gameId, props.data.ratings),
     setup: useMultiplayerPrivateSetup(props.data.game, props.data.myId),
     finding: useMultiplayerFind(props.data),
     returnToGame: useReturnInsteadOfSeeking(props.controls.returnInstead),
     gamesLeft: useGamesLeft(props.controls.matchedGamesLeft),
     game: useMultiplayerGameView(props.data, props.view),
-    // The board's own words about live play, for the one status line.
     boardLine: createSignal<string | null>(null),
+    simulated,
   };
 }
 
-/** The one line about the matched game, under its board. */
 function MatchStatus(
   props: Pick<ScreenProps, 'data'> & { readonly boardLine: string | null }
 ): JSX.Element {
@@ -230,7 +241,38 @@ function MatchStatus(
   );
 }
 
-/** Reads matchmaking for `MatchmakingScreenView`. */
+function MatchedGameBack(
+  props: ScreenProps & {
+    screen: ReturnType<typeof useMultiplayerScreen>;
+    leave: () => void;
+  }
+): JSX.Element {
+  const { t } = useLingui();
+  const choices = useGameChoicesName();
+  const home = () =>
+    props.screen.nav.place().screen ===
+    MULTIPLAYER_PLACES.home[props.screen.stage()].screen;
+  return (
+    <GameStageBack
+      gameId={props.data.game()?.id ?? null}
+      action={props.screen.game()?.leave ?? null}
+      message={
+        props.screen.game()?.leave === 'abort'
+          ? t`The game ends with no result and no rating change.`
+          : props.screen.confirm.manyPlayers()
+            ? t`The round will end in a draw for all players.`
+            : t`Your opponent will win this game.`
+      }
+      backWithinGame={props.screen.nav.back}
+      returnToSpaceScreen={props.leave}
+      submit={(action) =>
+        action === 'abort' ? props.controls.abort() : props.controls.resign()
+      }
+      label={home() ? choices() : undefined}
+    />
+  );
+}
+
 function MultiplayerContent(props: ScreenProps): JSX.Element {
   const data = props.data;
   const controls = props.controls;
@@ -241,18 +283,17 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
     props.view,
     screen.confirm.open
   );
-  const choices = useGameChoicesName();
-  const home = () =>
-    screen.nav.place().screen ===
-    MULTIPLAYER_PLACES.home[screen.stage()].screen;
+  const you = searchYou(data.myId);
+  const leave = (): void => {
+    if (data.game() === null) props.onLeave();
+    else
+      props.onBackFromBoard(
+        !data.participant() && data.game()?.outcome === 'ongoing'
+      );
+  };
   return (
     <>
-      <DefineBackButton
-        onPress={() => {
-          if (!screen.nav.back()) props.onLeave();
-        }}
-        label={home() ? choices() : undefined}
-      />
+      <MatchedGameBack {...props} screen={screen} leave={leave} />
       <Show when={data.game()}>
         {(game) => <LowOnTimeWarning game={game()} myId={data.myId()} />}
       </Show>
@@ -271,11 +312,12 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
         find={screen.finding.find()}
         onChooseTimeControl={screen.finding.choose}
         onFind={controls.begin}
-        returnTo={controls.returnInstead()?.kind}
+        returnTo={controls.returnInstead() ?? undefined}
         onReturn={screen.returnToGame}
         gamesLeft={screen.gamesLeft()}
         search={screen.search()}
         onStop={controls.stop}
+        you={you}
         ratings={screen.ratings()}
         game={screen.game()}
         commands={commands}
@@ -294,41 +336,54 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
             )}
           </Show>
         }
-        board={(overlay) => (
+        board={(slots) => (
           <MatchBoard
             {...props}
             setup={screen.setup}
             reviewing={screen.nav.place().screen === 'moves'}
-            overlay={overlay}
+            information={slots.information}
+            preparation={slots.setup}
             onBoardLine={screen.boardLine[1]}
+            onSimulation={screen.simulated[1]}
+            arrival={screen.arrival()}
           />
         )}
         status={<MatchStatus data={data} boardLine={screen.boardLine[0]()} />}
-        overlay={screen.overlay.overlay()}
-        onOverlay={screen.overlay.send}
-        versus={screen.versus()}
         result={screen.result()}
       />
     </>
   );
 }
 
-/** A game's Find an opponent screen: wires `MatchmakingScreenView` to matchmaking. */
 export default function MultiplayerScreen(props: {
+  motif: GameTileMotif;
   gameId: string;
   onBack: () => void;
+  onBackFromBoard: (personal: boolean) => void;
   title: string;
 }): JSX.Element {
   const data = useMultiplayerData(() => props.gameId);
   const controls = useMultiplayerControls(data);
   const view = useOwnBoard(data.game);
+  useMatchedGameReady(() => {
+    const gameId = data.stored()?.id ?? null;
+    return {
+      seeking: data.myId() !== '' && data.myId() === data.hostId(),
+      waiting: data.search()?.standing === 'waiting',
+      settled: !data.scopeLoading() && !data.loading(),
+      gameId,
+      playable: gameId !== null && data.game()?.id === gameId,
+    };
+  });
   return (
     <MultiplayerContent
+      motif={props.motif}
       title={props.title}
       data={data}
       controls={controls}
       view={view}
       onLeave={props.onBack}
+      onBackFromBoard={props.onBackFromBoard}
     />
   );
 }

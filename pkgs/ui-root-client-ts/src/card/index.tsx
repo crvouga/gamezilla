@@ -1,9 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
 
 export type CardElement = 'div' | 'section' | 'main' | 'article';
 
@@ -18,8 +15,9 @@ export type CardProps = {
 
 /**
  * `Card` -- a raised (`surface`) box inside one hairline that holds one
- * self-contained unit of content (a form step, a summary, a settings group).
- * Flat: no shadow, no gradient. Children stack with `gap-4`.
+ * self-contained unit of content (a form step, a summary, a settings group),
+ * at the one card inset (`--ui-space-card`, 10px) on every screen width.
+ * The lower edge separates its contents from the canvas.
  *
  * Pick the host element for the landmark the card is: `as="main"` for the
  * page's one primary card, `section` (the default) otherwise. `id` and
@@ -33,15 +31,15 @@ export type CardProps = {
  * ```
  */
 export function Card(props: CardProps): JSX.Element {
+  const Tag = dynamic(() => props.as ?? 'section');
   return (
-    <Dynamic
-      component={props.as ?? 'section'}
+    <Tag
       id={props.id}
-      tabIndex={props.tabIndex}
-      class="box gap-4 rounded-card border border-border bg-surface px-5 py-6 outline-none sm:px-8 sm:pt-8 sm:pb-7"
+      tabindex={props.tabIndex}
+      class="card gap-4 outline-none"
       {...dataAttrs({ component: 'Card', ...props.dataSet })}
     >
       {props.children}
-    </Dynamic>
+    </Tag>
   );
 }

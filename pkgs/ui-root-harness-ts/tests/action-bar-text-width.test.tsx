@@ -6,9 +6,6 @@ import { cssOf, mustQuery, renderUi } from './render';
 afterEach(() => mock.restore());
 
 test('a lone overflow text action reserves its full inline width beside a title', () => {
-  // regression: friend-long-name-escapes-profile
-  // Literal automated diagnostic: Block is 62.28125px inside a 44px bar,
-  // with no icon items or More trigger.
   const original = HTMLElement.prototype.getBoundingClientRect;
   spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {

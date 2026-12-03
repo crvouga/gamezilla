@@ -13,7 +13,6 @@ import {
 import { decodeArena, LIGHT_CYCLES_RIDERS, seatOf } from './light-cycles-quad';
 import { type SteerStyle, steeringFor } from './light-cycles-steering-policy';
 
-/** A rider's own person steers through their device's real replica. */
 export const steerRider = defineAction({
   name: 'steerRider',
   act: async (
@@ -26,12 +25,11 @@ export const steerRider = defineAction({
       peer.processed === null ? null : decodeArena(peer.processed.state);
     if (state !== null)
       for (const heading of steeringFor(state, seat, style))
-        peer.connection.replica.control(seat, { round: state.round, heading });
+        peer.connection?.replica.control(seat, { round: state.round, heading });
     await world.kit.runFor(100);
   },
 });
 
-/** Commands that must never move a rider, or move it a second time. */
 export const forgeCommand = defineAction({
   name: 'forgeCommand',
   act: async (world: LightCyclesWorld, kind: ForgeryKind) => {
@@ -49,7 +47,6 @@ export const advanceArena = defineAction({
   },
 });
 
-/** The device loses its connection; its room client stays mounted offline. */
 export const dropConnection = defineAction({
   name: 'dropConnection',
   act: async (world: LightCyclesWorld, id: LightCyclesPeerId) => {
@@ -95,7 +92,6 @@ export const restoreConnection = defineAction({
   },
 });
 
-/** The same person and device open a new connection that replaces the old one. */
 export const replaceConnection = defineAction({
   name: 'replaceConnection',
   act: async (world: LightCyclesWorld, id: LightCyclesPeerId) => {
@@ -109,7 +105,6 @@ export const replaceConnection = defineAction({
   },
 });
 
-/** Ordered latency with jitter on both directions of one device's connection. */
 export const impairLink = defineAction({
   name: 'impairLink',
   act: async (
@@ -132,7 +127,6 @@ export const impairLink = defineAction({
   },
 });
 
-/** Snapshots wait on the connection, then arrive late as one ordered burst. */
 export const holdSnapshots = defineAction({
   name: 'holdSnapshots',
   act: async (world: LightCyclesWorld, id: LightCyclesPeerId, ms: number) => {
@@ -147,7 +141,6 @@ export const holdSnapshots = defineAction({
   },
 });
 
-/** The authority host's event loop blocks; its tick timer wakes late. */
 export const stallAuthority = defineAction({
   name: 'stallAuthority',
   act: async (world: LightCyclesWorld, ms: number) => {
@@ -158,7 +151,6 @@ export const stallAuthority = defineAction({
   },
 });
 
-/** A spectator who opens the arena only after the faults began. */
 export const joinLateSpectator = defineAction({
   name: 'joinLateSpectator',
   act: async (world: LightCyclesWorld) => {
@@ -168,7 +160,6 @@ export const joinLateSpectator = defineAction({
   },
 });
 
-/** Every connection recovers and every device processes current snapshots. */
 export const settleArena = defineAction({
   name: 'settleArena',
   act: async (world: LightCyclesWorld) => {

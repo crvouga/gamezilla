@@ -148,10 +148,6 @@ describe('postgres reconcile integration', () => {
       ORDER BY column_name
     `);
 
-    // Redeclaring the pre-existing column with a different type is a shape
-    // collision that must be refused with zero DDL. mockingbird-postgres cannot
-    // ALTER COLUMN SET NOT NULL ("this ALTER COLUMN form is not supported"),
-    // so the mismatch is a declared type change, not a nullability one.
     const schema = defineSchema({
       tables: { clash: { weird: 'text' } },
     });

@@ -1,22 +1,13 @@
-/**
- * Story-only fixtures for chess's puzzle screens: what the chess board reads
- * from the app around it, and the platform's puzzle positions drawn on
- * chess's own puzzle board. Production never imports this module.
- */
 import type { StoryPuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-screen-story.example';
 import {
   AudioPlaybackProvider,
   SoundsPreferenceProvider,
 } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createJSXDecorator } from 'storybook-solidjs-vite';
 import { ChessPuzzleBoard } from './chess-puzzle-board';
 
-/**
- * Story decorator: silent audio playback, the app's sound preference and
- * still piece movement selected by each board fixture’s `animated={false}`.
- */
 export const withChessPuzzleBoardContext = createJSXDecorator((Story) => (
   <AudioPlaybackProvider value={createInMemoryAudioPlaybackPort()}>
     <SoundsPreferenceProvider>
@@ -27,7 +18,6 @@ export const withChessPuzzleBoardContext = createJSXDecorator((Story) => (
 
 const noop = (): void => {};
 
-/** A story's puzzle position on chess's own puzzle board, White to solve. */
 export function StoryChessPuzzleBoard(
   props: StoryPuzzleBoardProps
 ): JSX.Element {

@@ -1,10 +1,3 @@
-/**
- * Static extraction of step definitions from a steps source file, so the spec
- * check needs no runtime (no harness, no DOM): `Given('text', …)` with a plain
- * string literal. Anything else as the first argument is a violation, so the
- * runtime registry and this view cannot drift.
- */
-
 import type { StepKind } from './registry';
 
 export type ExtractedStep = {
@@ -35,7 +28,6 @@ function unescape(literal: string): string {
   return literal.replace(/\\(['"\\])/g, '$1');
 }
 
-/** Whether the definition's body is `pending(…)` (a marker the check reports). */
 function bodyIsPending(source: string, from: number): boolean {
   const rest = source.slice(from, from + 200);
   return /^\s*,\s*pending\(/.test(rest);
@@ -72,7 +64,6 @@ function isStepImport(specifier: string): boolean {
   );
 }
 
-/** Package and relative step-module specifiers a registration module imports. */
 export function extractStepImports(source: string): readonly string[] {
   const out: string[] = [];
   for (const match of source.matchAll(/from\s+['"]([^'"]+)['"]/g)) {

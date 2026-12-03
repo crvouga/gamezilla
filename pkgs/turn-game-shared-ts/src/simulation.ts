@@ -1,15 +1,12 @@
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 
-/** The tick being committed, starting at one; duration is always 1000 / tickRate. */
 export type SimulationContext = {
   readonly tick: number;
   readonly deltaMs: number;
   readonly elapsedMs: number;
-  /** A tick-local stream from the repository's seeded RNG, independent of delivery order. */
   readonly random: Random;
 };
 
-/** A player's intent, never an authoritative state supplied by that player. */
 export type SimulationInput<I> = {
   readonly playerId: string;
   readonly sequence: number;
@@ -17,7 +14,6 @@ export type SimulationInput<I> = {
   readonly value: I;
 };
 
-/** Pure mechanics. Initialization, codecs, bots and presentation are independent contracts. */
 export type SimulationStep<S, I> = (
   state: S,
   inputs: readonly SimulationInput<I>[],
@@ -26,12 +22,10 @@ export type SimulationStep<S, I> = (
 
 export type SimulationCodec<S> = {
   readonly encode: (state: S) => string;
-  /** Refuses unrecognized, malformed and out-of-bounds states. */
   readonly decode: (encoded: string) => S | null;
 };
 
 export type SimulationBots<S, I> = {
-  /** Bots produce exactly the same validated input values as people. */
   readonly input: (state: S, playerId: string, context: SimulationContext) => I;
 };
 
@@ -52,7 +46,6 @@ export type SimulationOptions = {
 export type SimulationSnapshot<S> = {
   readonly tick: number;
   readonly state: S;
-  /** Highest applied sequence per player, carried with the state it acknowledges. */
   readonly acknowledged: Readonly<Record<string, number>>;
 };
 

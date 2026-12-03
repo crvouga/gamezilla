@@ -1,14 +1,3 @@
-/**
- * The whole membership state space, enumerated: every sign-in state × every
- * synced row status (ours, plus blank / null / vendor strings) × every period
- * end that matters around the grace boundary × every encoding of the cancel
- * flag × a zero and the shipped grace window.
- *
- * The expectations come from tables written here, not from re-running the
- * implementation's logic: a status either always grants, never grants, or
- * grants through `period end + grace`; a period end is either inside that
- * window or not.
- */
 import { describe, expect, test } from 'bun:test';
 import type { SubscriptionRow } from '@libs/permissions-shared-ts/access-facts';
 import {
@@ -22,7 +11,6 @@ const NOW = Date.parse('2026-09-21T12:00:00.000Z');
 const DAY = 86_400_000;
 const GRACES = [0, 7 * DAY] as const;
 
-/** How a stored status grants access. */
 type Grant = 'none' | 'never' | 'always' | 'through_grace';
 
 const STATUSES: ReadonlyArray<readonly [string | null, Grant]> = [
@@ -31,14 +19,12 @@ const STATUSES: ReadonlyArray<readonly [string | null, Grant]> = [
   ['active', 'always'],
   ['delinquent', 'through_grace'],
   ['ended', 'through_grace'],
-  // Anything outside our vocabulary is "no membership".
   [null, 'none'],
   ['', 'none'],
   ['past_due', 'none'],
   ['ACTIVE', 'none'],
 ];
 
-/** Statuses of a membership that still renews: another would bill twice. */
 const LIVE: ReadonlySet<string | null> = new Set([
   'trialing',
   'active',
@@ -48,9 +34,7 @@ const LIVE: ReadonlySet<string | null> = new Set([
 type PeriodEnd = {
   readonly name: string;
   readonly raw: (grace: number) => string | null;
-  /** The parsed epoch ms, or null when the row has none / an unreadable one. */
   readonly ms: (grace: number) => number | null;
-  /** Is `now` within `end + grace`? */
   readonly insideGrace: boolean;
 };
 
@@ -156,6 +140,7 @@ describe('membership state space', () => {
         status: c.status[0],
         current_period_end: c.end.raw(c.grace),
         cancel_at_period_end: c.flag[0],
+        confirmed_at: null,
       });
       const expected =
         c.status[1] === 'none'
@@ -164,6 +149,7 @@ describe('membership state space', () => {
               status: c.status[0],
               currentPeriodEndMs: c.end.ms(c.grace),
               cancelAtPeriodEnd: c.flag[1],
+              verifiedAtMs: null,
             };
       expect<unknown>({ case: label(c), snapshot }).toEqual({
         case: label(c),
@@ -180,6 +166,7 @@ describe('membership state space', () => {
           status: c.status[0],
           current_period_end: c.end.raw(c.grace),
           cancel_at_period_end: c.flag[0],
+          confirmed_at: null,
         }),
         nowMs: NOW,
         graceMs: c.grace,

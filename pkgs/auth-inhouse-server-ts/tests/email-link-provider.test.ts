@@ -1,9 +1,3 @@
-/**
- * Email sign-in as a deployment configures it: a host that names where its
- * sign-in links go offers `email` beside its social providers and answers
- * the email routes; one that names nothing offers and answers neither.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { createEmailInboxEmulator } from '@pkgs/auth-inhouse-server-ts/email-inbox-emulator';
 import { INHOUSE_AUTH_SECRET } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
@@ -43,7 +37,8 @@ async function build(module: AuthProviderModule) {
     createId: createHarnessIds(7).createId,
     http: { fetch: () => Promise.reject(new Error('Unexpected egress')) },
     getSql: () => db,
-    onUserChanged: () => Promise.resolve(),
+    onUserChanged: () => Promise.resolve(() => Promise.resolve()),
+    onProviderTokenReleased: () => Promise.resolve(),
   };
   const provider = await module.create(env);
   const call = async (path: string, body?: unknown): Promise<Response> => {

@@ -8,19 +8,21 @@ import {
   scenarioAction,
 } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { actorLocalSql } from '@libs/harness-ts/identity';
 import { actorHtml } from '@libs/harness-ts/observations';
 import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
 import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { resolveUnlockRef } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
+import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type {
   MutateResult,
   Mutation,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { multiplayerClient } from './multiplayer-client';
+import { describeCommandWait } from './multiplayer-command-wait';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 import { holdOpponentPool } from './opponent-pool-hold';
 
@@ -36,7 +38,6 @@ const results = new WeakMap<
 type Verdict = () => Promise<MutateResult | null>;
 type CommandArgs = () => Promise<Record<string, unknown>>;
 
-/** The harness's own client for an in-process device, which it holds itself. */
 async function sendInProcess(
   s: ProductHarness,
   actor: string,
@@ -77,11 +78,6 @@ async function sendInProcess(
   };
 }
 
-/**
- * A live browser's own client: the page sends the command, as its screen
- * does. The in-process client the harness also holds is not this device: it
- * never opens the person's database, so it has no identity bound to send as.
- */
 async function sendFromDevice(
   mutations: DeviceMutations,
   name: string,
@@ -96,7 +92,6 @@ async function sendFromDevice(
   };
 }
 
-/** Same client mutation boundary as the UI, including offline and pending verdicts. */
 export const sendMultiplayerCommand = scenarioAction({
   name: 'sendMultiplayerCommand',
   act: async (s, actor: string, command: MultiplayerCommand) => {
@@ -119,12 +114,15 @@ export const sendMultiplayerCommand = scenarioAction({
             commandArgs
           )
         : await sendFromDevice(device, command.name, commandArgs);
-    // Fine steps: a verdict arrives within milliseconds, and a coarser poll
-    // would spend clock time a multiplayer game's deadlines count.
     const result = await pollUntil(s, verdict, {
       maxMs: 5000,
       stepMs: 1,
-      description: 'the multiplayer command verdict',
+      description: () =>
+        describeCommandWait(
+          actorLocalSql(s, actor),
+          s.harness.serverSql.sqlClient,
+          command
+        ),
     });
     let bag = results.get(s);
     if (bag === undefined) {
@@ -139,15 +137,10 @@ export function multiplayerCommandReply(s: ProductHarness, actor: string) {
   return results.get(s)?.get(actor) ?? null;
 }
 
-/** A UI gesture starts afresh: an earlier command's verdict no longer speaks for it. */
 export function forgetMultiplayerReply(s: ProductHarness, actor: string): void {
   results.get(s)?.delete(actor);
 }
 
-/**
- * The refusal a person was last given on this device: the verdict of their
- * last command, or the reason on the denial the screen shows.
- */
 export async function multiplayerRefusalCode(
   s: ProductHarness,
   actor: string
@@ -170,11 +163,6 @@ export async function multiplayerRefusalCode(
   return tag?.match(/data-reason="([^"]+)"/)?.[1] ?? null;
 }
 
-/**
- * Whether the person was last invited to sign in: the refusal of their last
- * command, whose decision's way forward (as the shipped policy configures
- * it) is signing in, or the sign-in action on the denial the screen shows.
- */
 export async function multiplayerSignInInvited(
   s: ProductHarness,
   actor: string

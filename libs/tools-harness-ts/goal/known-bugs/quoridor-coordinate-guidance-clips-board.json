@@ -1,0 +1,4 @@
+{
+  "summary": "At 390x844, opening Classic Quoridor coordinates scrolled the board 20px above its fixed viewport because the height budget reserved only three rows and omitted wrapped guidance.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/quoridor-material/integration.checks.ts"
+}

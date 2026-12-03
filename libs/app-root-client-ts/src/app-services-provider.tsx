@@ -1,10 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Media / AI backends: object store, LLM, TTS. Each context always mounts —
- * when the API lacks the vendor secrets the calls fail soft (503), so
- * screens never need to guard on provider presence.
- */
-
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { createAuthenticatedFetch } from '@libs/app-root-shared-ts/create-authenticated-fetch';
 import { useClientRequestAuth } from '@libs/auth-client-ts/use-client-request-auth';
@@ -13,7 +6,7 @@ import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import { LlmContextProvider } from '@pkgs/llm-root-client-ts/solid';
 import { ObjectStoreProvider } from '@pkgs/object-store-root-client-ts/solid';
 import { TtsProvider } from '@pkgs/tts-root-client-ts/solid';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 function AppLlm(props: { readonly children: JSX.Element }): JSX.Element {
   const env = useClientEnv();

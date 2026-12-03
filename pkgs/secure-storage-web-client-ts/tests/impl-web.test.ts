@@ -93,7 +93,6 @@ describe('createWebSecureStorage', () => {
     expect(session.getItem('deviceId')).toBeNull();
   });
 
-  // regression: stale-tab-acts-as-guest-after-sign-in
   it('reports the keys another tab changed, and only those it owns', () => {
     const storage = createWebSecureStorage();
     const changed: string[] = [];

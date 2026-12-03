@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly 46249199900 observed 0s instead of 0.12s for Sokoban crate movement in touch and trackpad checks. The story helper appended ;motion:system to viewMode, leaving the motion global reduced. Set globals=motion:system so native media preferences govern the existing motion and reduced-motion assertions.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-warehouse/integration.checks.ts"
+}

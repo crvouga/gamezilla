@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
 import { createQuoridorBoard } from '@libs/quoridor-client-ts/quoridor-board';
-import { quoridorBoardCells } from '@libs/quoridor-client-ts/quoridor-board-cells';
+import {
+  quoridorBoardCells,
+  withWallPreview,
+} from '@libs/quoridor-client-ts/quoridor-board-cells';
 import { quoridorFrame } from '@libs/quoridor-client-ts/quoridor-frame';
 import {
   encodeQuoridor,
@@ -15,9 +18,9 @@ import type { GameFrameBoardSession } from '@pkgs/turn-game-shared-ts/game-frame
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 
-/** The board's props, everything but where it is and who may play. */
 const BOARD: Omit<
   GameBoardProps,
   'position' | 'interactive' | 'testId' | 'onAction'
@@ -38,7 +41,7 @@ test('an accepted wall clears its preview instead of reporting an overlap', () =
   let session: GameFrameBoardSession<JSX.Element> | undefined;
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         {(() => {
           session = createQuoridorBoard({
             ...BOARD,
@@ -57,6 +60,7 @@ test('an accepted wall clears its preview instead of reporting an overlap', () =
       </ThemeProvider>
     </ClockProvider>
   ));
+  fireEvent.click(view.getByTestId('wall-preview-coordinates'));
   fireEvent.click(view.getByTestId('wall-preview-mode-h'));
   const anchor = view.getByTestId('wall-preview-action-a1h');
   fireEvent.focus(anchor);
@@ -78,7 +82,11 @@ test('an accepted wall clears its preview instead of reporting an overlap', () =
 test('outside wall anchors never paint a partial wall preview', () => {
   // regression: quoridor-invalid-wall-preview
   for (const preview of ['i8h', 'i9v']) {
-    const cells = quoridorBoardCells(newQuoridor('hill'), 'h', true, preview);
+    const cells = withWallPreview(
+      quoridorBoardCells(newQuoridor('hill'), 'h', true),
+      preview,
+      true
+    );
     expect(cells.every((cell) => cell.previewEdges?.length === 0)).toBe(true);
   }
 });
@@ -108,7 +116,7 @@ test('a finished hill game never announces the next player to move', () => {
   const { clock, timers } = createHarnessClock();
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         {(() => {
           const session = createQuoridorBoard({
             ...BOARD,
@@ -158,7 +166,7 @@ test('the tools are the board’s actions, one pressed, and choosing one keeps t
   let session: GameFrameBoardSession<JSX.Element> | undefined;
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         {(() => {
           session = createQuoridorBoard({
             ...BOARD,
@@ -172,6 +180,7 @@ test('the tools are the board’s actions, one pressed, and choosing one keeps t
       </ThemeProvider>
     </ClockProvider>
   ));
+  fireEvent.click(view.getByTestId('tools-coordinates'));
   const pressed = () =>
     ['move', 'h', 'v'].filter(
       (mode) =>
@@ -189,7 +198,6 @@ test('the tools are the board’s actions, one pressed, and choosing one keeps t
 });
 
 // regression: quoridor-forced-pass-buried
-// Literal MustPass story trace from the frozen baseline.
 const FORCED_PASS = (
   'e2 a4 e8 i6 e1 b4 e7 i5 e2 c4 f7 i6 a1h d4 f6 i5 ' +
   'c7h d3 f5 a3h f7h e3 f4 c5h a7v d2v e4 g3h g1h e2v d1h a5v'
@@ -220,7 +228,7 @@ test('mandatory pass leads the tools and updates when the position changes', () 
     });
     return (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider colorScheme="light">{session.Board()}</ThemeProvider>
+        <ThemeProvider>{session.Board()}</ThemeProvider>
       </ClockProvider>
     );
   });
@@ -234,6 +242,7 @@ test('mandatory pass leads the tools and updates when the position changes', () 
   fireEvent.click(pass);
   expect(actions).toEqual(['pass']);
   setInteractive(false);
+  flush();
   expect(
     view.getByTestId('forced-pass-action-pass').hasAttribute('disabled')
   ).toBe(true);
@@ -242,6 +251,8 @@ test('mandatory pass leads the tools and updates when the position changes', () 
   );
   setPosition(encodeQuoridor(newQuoridor('hill')));
   setInteractive(true);
+  flush();
+  fireEvent.click(view.getByTestId('forced-pass-coordinates'));
   expect(view.queryByTestId('forced-pass-action-pass')).toBeNull();
   for (const mode of ['move', 'h', 'v'])
     expect(
@@ -252,8 +263,6 @@ test('mandatory pass leads the tools and updates when the position changes', () 
 
 test('zero inventory disables both wall tools even when pawn moves remain', () => {
   // regression: quoridor-zero-wall-tools-enabled
-  // Modeled continuation, not claimed as the observed replay.
-  // Encoding records actions, so changing remaining directly would not survive decode.
   const game = replayQuoridor('hill', [
     ...FORCED_PASS.slice(0, 30),
     'd4',
@@ -271,10 +280,11 @@ test('zero inventory disables both wall tools even when pawn moves remain', () =
     });
     return (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider colorScheme="light">{session.Board()}</ThemeProvider>
+        <ThemeProvider>{session.Board()}</ThemeProvider>
       </ClockProvider>
     );
   });
+  fireEvent.click(view.getByTestId('zero-walls-coordinates'));
   expect(game.remaining[game.turn]).toBe(0);
   expect(
     view.getByTestId('zero-walls-mode-move').hasAttribute('disabled')

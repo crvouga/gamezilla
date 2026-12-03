@@ -7,12 +7,12 @@ import {
   investigationCommand,
   metricBackedSlos,
   metricIndicatorOf,
+  routeOf,
   runbookFor,
   tierOf,
 } from './slo-alerts';
 import { badCount, sliceLabel, windowQueries } from './slo-promql';
 
-/** An invariant has no spendable budget: one observed violation pages. */
 export function integrityRules(
   docs: readonly OpenSloDoc[]
 ): readonly AlertRule[] {
@@ -37,7 +37,7 @@ export function integrityRules(
         slo: '',
         covers: slo.name,
         tier: String(tierOf(slo)),
-        route: 'page',
+        route: routeOf('critical', tierOf(slo)),
         capability: slo.service,
         slice_label: slice ?? '',
         summary:

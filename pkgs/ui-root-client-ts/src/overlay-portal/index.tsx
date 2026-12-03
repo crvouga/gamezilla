@@ -1,32 +1,22 @@
-/** @jsxImportSource solid-js */
-
 import { layer } from '@pkgs/ui-root-shared-ts/layers';
+import { type JSX, Portal } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createSignal,
-  type JSX,
   Show,
   useContext,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
 import type { PortalHostFrame } from '../portal-host-frame';
 import { createHostFrame, ZERO_PORTAL_HOST_FRAME } from '../portal-host-frame';
 
 export type OverlayPortalApi = {
-  /** Host layer element; `undefined` until the provider has mounted. */
   readonly host: Accessor<HTMLElement | undefined>;
-  /** Window frame of the provider root (for window → host-local math). */
   readonly frame: Accessor<PortalHostFrame>;
 };
 
 const OverlayPortalContext = createContext<OverlayPortalApi | null>(null);
 
-/**
- * Absolute fill above app chrome (not viewport-fixed) so hosts clip inside
- * nested roots (product-harness panels). Banners are in-flow layout slots, not
- * stacked above this host.
- */
 export const OVERLAY_PORTAL_Z_INDEX = layer.overlay;
 
 export type OverlayPortalProviderProps = {
@@ -35,7 +25,7 @@ export type OverlayPortalProviderProps = {
 
 /**
  * Overlay portal that renders content above the entire app (above
- * surface-stack modals, bottom sheets, banners, etc.).
+ * surface-stack modals, banners, etc.).
  *
  * Use it when a node needs to follow a pointer across stacking contexts (drag
  * previews, picker tooltips, top-of-app spinners). A single host layer is
@@ -51,7 +41,7 @@ export function OverlayPortalProvider(
   const [host, setHost] = createSignal<HTMLElement>();
   const api: OverlayPortalApi = { host, frame: createHostFrame(root) };
   return (
-    <OverlayPortalContext.Provider value={api}>
+    <OverlayPortalContext value={api}>
       <div
         class="box flex-1 min-w-0 w-full max-w-full relative"
         data-component="OverlayPortalRoot"
@@ -60,14 +50,13 @@ export function OverlayPortalProvider(
       >
         {props.children}
         <div
-          class="box absolute inset-0"
-          classList={{ boxNone: true }}
+          class={['box absolute inset-0', { boxNone: true }]}
           data-component="OverlayPortalHost"
           style={{ 'z-index': OVERLAY_PORTAL_Z_INDEX }}
           ref={setHost}
         />
       </div>
-    </OverlayPortalContext.Provider>
+    </OverlayPortalContext>
   );
 }
 

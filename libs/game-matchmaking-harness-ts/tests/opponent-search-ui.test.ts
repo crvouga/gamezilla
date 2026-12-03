@@ -12,6 +12,7 @@ test('an immediate assignment completes the ordinary search without requiring a 
     (id) => id === 'multiplayer-game' && requests() === 1
   );
   const s = {
+    session: { scheduler: { virtual: true } },
     actors: new Map([['alice', { ui }]]),
   } as unknown as ProductHarness;
   await Promise.resolve(requestGameOpponent.act(s, 'alice', '2+1'));
@@ -25,7 +26,6 @@ test('an immediate assignment completes the ordinary search without requiring a 
     },
   } as unknown as OpenHarness);
   await run[Symbol.asyncDispose]();
-  // The clock is chosen on its own place, one row from the hub, then Find.
   expect(pressed).toEqual([
     'multiplayer-open-time-control',
     'multiplayer-time-control-2-1',

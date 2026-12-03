@@ -1,8 +1,3 @@
-/**
- * People search steps. Search's own flows are specified here because the
- * `searchProfiles` query and the blocks filter it reads belong to friends.
- */
-
 import { expect } from 'bun:test';
 
 import { searchUntilAddOffered } from '@libs/friends-harness-ts/friends-actions';
@@ -41,7 +36,6 @@ Then(
   }
 );
 
-// The person's row is keyed by the username it was found by.
 Then(
   '{actor} cannot find {actor} by {username}',
   async (w, actor: Actor, _person: Actor, username: string) => {
@@ -53,8 +47,6 @@ Then("{actor}'s search shows nobody", async (w, actor: Actor) => {
   expect(await w.s.read(searchShowsNobody, actor)).toBe(true);
 });
 
-// A search result is a snapshot: the observer searches again until the
-// change reaches them (the harness action fails after the promised time).
 Then(
   "{actor}'s search for {string} shows nobody within {int} seconds",
   async (w, actor: Actor, text: string, seconds: number) => {

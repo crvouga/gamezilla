@@ -1,21 +1,19 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Progress } from '@ui-sdk/solid/progress';
+import { Show } from 'solid-js';
 import { spaced } from '../layout-classes';
 import styles from './progress-bar.module.css';
 
-/** Fill color: `tint` for work in progress, or a finished outcome. */
 export type ProgressBarTone = 'tint' | 'success' | 'destructive';
 
-/** Track height: `sm` (4px) inside chrome, `md` (8px, default) on its own. */
 export type ProgressBarSize = 'sm' | 'md';
 
 export type ProgressBarProps = {
-  /** Fraction completed, 0..1. Omit when the total is not known. */
-  progress?: number | undefined;
+  /** Fraction completed, 0..1. */
+  progress: number;
   /** Accessible name; when set it is shown with the percentage. */
   label?: string | undefined;
   /**
@@ -48,61 +46,54 @@ function clamp01(v: number): number {
   return Number.isNaN(v) ? 0 : Math.min(Math.max(v, 0), 1);
 }
 
-/**
- * The track is the line tone (`border`), a step off a raised card in both
- * themes: the sunken well vanished on a dark card.
- */
 function ProgressTrack(props: {
-  known: boolean;
   value: number;
   label: string | undefined;
   tone: ProgressBarTone;
   size: ProgressBarSize;
 }): JSX.Element {
   return (
-    <div
-      class={`box w-full overflow-hidden rounded-full bg-border ${SIZE[props.size]}`}
-      role="progressbar"
+    <Progress
+      class={`box wellTrack w-full overflow-hidden rounded-full bg-border ${SIZE[props.size]}`}
+      value={props.value}
+      min={0}
+      max={1}
       aria-label={props.label}
-      aria-valuemin={0}
-      aria-valuemax={1}
-      aria-valuenow={props.known ? props.value : undefined}
-      aria-busy={props.known ? undefined : true}
     >
-      <div
+      <span
+        aria-hidden="true"
         class={spaced([
           'box h-full rounded-full',
           TONE[props.tone],
-          props.known ? styles['fill'] : styles['sweep'],
+          styles['fill'],
         ])}
-        style={props.known ? { width: `${props.value * 100}%` } : undefined}
+        style={{
+          transform: `scaleX(${Math.min(1, Math.max(0, props.value))})`,
+        }}
       />
-    </div>
+    </Progress>
   );
 }
 
 /**
- * `ProgressBar` -- the one progress indicator. Pass a fraction from zero to
- * one, or omit `progress` while the amount of work is unknown: the bar then
- * sweeps a partial fill (held still under `prefers-reduced-motion`) and
- * claims no value.
+ * `ProgressBar` -- the one progress indicator: a fraction from zero to one of
+ * work whose total is known. A wait of unknown length is never a bar; it is
+ * the `Spinner` (`LoadingState`, or a bare `Spinner` beside one value).
  *
  * With a `label` the bar is named, shows the percentage beside the label and
  * an optional `description` below it. Without one it is the bare track.
- * Exposes `role="progressbar"` with `aria-valuenow` (omitted while
- * indeterminate, per WAI-ARIA). Announce completion only after the operation
- * succeeds.
+ * Exposes `role="progressbar"` with `aria-valuenow`. Announce completion
+ * only after the operation succeeds.
  *
  * @example
  * ```tsx
  * <ProgressBar label={t`Uploading file`} progress={0.6} />
- * <ProgressBar size="sm" />
+ * <ProgressBar progress={0.3} size="sm" />
  * ```
  */
 export function ProgressBar(props: ProgressBarProps): JSX.Element {
   const { t } = useLingui();
-  const known = (): boolean => props.progress !== undefined;
-  const value = (): number => clamp01(props.progress ?? 0);
+  const value = (): number => clamp01(props.progress);
   return (
     <div
       class="box w-full min-w-0 gap-2"
@@ -112,16 +103,13 @@ export function ProgressBar(props: ProgressBarProps): JSX.Element {
         {(label) => (
           <div class="box flex-row items-baseline justify-between gap-3">
             <span class="text textLabel">{label()}</span>
-            <Show when={known()}>
-              <span class="text textCaption textNumeral">
-                {Math.floor(value() * 100)}%
-              </span>
-            </Show>
+            <span class="text textCaption textNumeral">
+              {Math.floor(value() * 100)}%
+            </span>
           </div>
         )}
       </Show>
       <ProgressTrack
-        known={known()}
         value={value()}
         label={props.label ?? props.accessibleLabel ?? t`Progress`}
         tone={props.tone ?? 'tint'}

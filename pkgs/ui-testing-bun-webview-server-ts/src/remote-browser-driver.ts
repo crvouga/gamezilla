@@ -2,18 +2,43 @@ import type {
   Driver,
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
+import type { VisibleRegion } from './document-region';
+
+export type DocumentControls = Pick<Driver, 'get'> & {
+  readonly visibleRegion: VisibleRegion;
+  readonly exposedControl: (origin: string, testId: string) => Promise<boolean>;
+};
+
+export type BrowserDocument = {
+  readonly origin: string;
+  readonly title: string;
+};
+
 export type BrowserCall = {
-  readonly target: 'driver' | 'node' | 'view';
+  readonly target: 'driver' | 'node' | 'document-node' | 'view' | 'screencast';
   readonly path: readonly string[];
   readonly method: string;
   readonly args: readonly unknown[];
 };
+export function runsNoPageCode(call: BrowserCall): boolean {
+  return (
+    (call.target === 'view' &&
+      (call.method === 'loadedUrl' ||
+        call.method === 'readyDocument' ||
+        call.method === 'exposedControl')) ||
+    (call.target === 'driver' && call.method === 'close')
+  );
+}
 export type BrowserRpc = <T>(call: BrowserCall) => Promise<T>;
-function node(rpc: BrowserRpc, path: readonly string[]): DriverNode {
+function node(
+  rpc: BrowserRpc,
+  path: readonly string[],
+  target: 'node' | 'document-node'
+): DriverNode {
   const call = <T>(method: string, ...args: unknown[]) =>
-    rpc<T>({ target: 'node', path, method, args });
+    rpc<T>({ target, path, method, args });
   return {
-    get: (id) => node(rpc, [...path, id]),
+    get: (id) => node(rpc, [...path, id], target),
     attribute: (name) => call('attribute', name),
     tap: (options) => call('tap', options),
     tapAt: (position, options) => call('tapAt', position, options),
@@ -22,7 +47,7 @@ function node(rpc: BrowserRpc, path: readonly string[]): DriverNode {
     input: (text, options) => call('input', text, options),
     selectFile: (file) => call('selectFile', file),
     clear: () => call('clear'),
-    key: (key) => call('key', key),
+    key: (key, phase) => (phase ? call('key', key, phase) : call('key', key)),
     scroll: (direction, amount) => call('scroll', direction, amount),
     wait: (state, options) => call('wait', state, options),
     isVisible: () => call('isVisible'),
@@ -34,13 +59,32 @@ function node(rpc: BrowserRpc, path: readonly string[]): DriverNode {
     },
   };
 }
-/** The same Driver interface, with all browser work remaining in its own process. */
+export function documentControls(rpc: BrowserRpc): DocumentControls {
+  return {
+    get: (id) => node(rpc, [id], 'document-node'),
+    visibleRegion: (origin, markers) =>
+      rpc({
+        target: 'view',
+        path: [],
+        method: 'visibleRegion',
+        args: [origin, markers],
+      }),
+    exposedControl: (origin, testId) =>
+      rpc({
+        target: 'view',
+        path: [],
+        method: 'exposedControl',
+        args: [origin, testId],
+      }),
+  };
+}
+
 export function remoteBrowserDriver(rpc: BrowserRpc): Driver {
   const call = <T>(method: string, ...args: unknown[]) =>
     rpc<T>({ target: 'driver', path: [], method, args });
   return {
     kind: 'isolated-browser',
-    get: (id) => node(rpc, [id]),
+    get: (id) => node(rpc, [id], 'node'),
     launch: () => call('launch'),
     close: () => call('close'),
     key: (key) => call('key', key),

@@ -4,7 +4,6 @@ import type {
 } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
 import {
-  connectedPairs,
   decodeNumberlinkState,
   numberlinkComplete,
 } from '@libs/numberlink-shared-ts/numberlink-state';
@@ -12,14 +11,12 @@ import type {
   NumberlinkDefinition,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { createNumberlinkDrawing } from './create-numberlink-drawing';
 import { NumberlinkBoard } from './numberlink-board';
-import { NumberlinkDrawingHelp } from './numberlink-drawing-help';
 import { NumberlinkRecovery } from './numberlink-recovery';
 
 function Drawing(props: {
@@ -34,118 +31,39 @@ function Drawing(props: {
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(JSON.stringify(action)),
   });
-  const solved = createMemo(() =>
-    numberlinkComplete(props.definition, props.state)
-  );
-  const drawingLabel = createMemo(() => {
-    const id = drawing.gesture()?.pairId;
-    return props.definition.pairs.find((pair) => pair.id === id)?.label;
-  });
   return (
-    <StackVertical gap="sm">
-      <NumberlinkBoard
-        definition={props.definition}
-        state={drawing.preview()}
-        drawingPair={drawing.gesture()?.pairId}
-        disabled={props.disabled}
-        onTraceStart={drawing.begin}
-        onTraceMove={drawing.extend}
-        onTraceEnd={drawing.finish}
-        onTraceCancel={drawing.cancelTrace}
-        onActivate={drawing.activate}
-        onNavigate={drawing.extend}
-        onCellKey={drawing.key}
-      />
-      <P
-        variant="caption"
-        aria-live="polite"
-        dataSet={{ testid: 'numberlink-progress' }}
-      >
-        <Trans>Saved:</Trans>{' '}
-        <Trans>
-          {connectedPairs(props.definition, props.state).length}/
-          {props.definition.pairs.length} pairs connected
-        </Trans>
-        {' — '}
-        <Trans>
-          {props.state.paths.reduce(
-            (count, path) => count + path.cells.length,
-            0
-          )}
-          /{props.definition.width * props.definition.height} cells covered
-        </Trans>
-      </P>
-      {/* After the board, so finishing never moves the board. */}
-      <Show when={solved()}>
-        <Notice tone="success" dataSet={{ testid: 'numberlink-solved' }}>
-          <P variant="bodyBold">
-            <Trans>Puzzle solved</Trans>
-          </P>
-          <P variant="caption">
-            <Trans>
-              Every pair is connected. Your completed paths are shown above.
-            </Trans>
-          </P>
-        </Notice>
-      </Show>
-      <Show when={props.disabled && !solved()}>
-        <Notice>
-          <Trans>
-            Drawing is unavailable. You can still inspect the board.
-          </Trans>
-        </Notice>
-      </Show>
-      <Show when={!solved() && !props.disabled}>
-        <P
-          variant="caption"
-          tone="secondary"
-          aria-live="polite"
-          dataSet={{ testid: 'numberlink-drawing-status' }}
-        >
-          {drawing.feedback() ?? (
-            <Show
-              when={drawingLabel()}
-              fallback={
-                <Trans>
-                  Drag from an endpoint to its match, or use Enter and arrow
-                  keys.
-                </Trans>
-              }
-            >
-              {(label) => (
-                <Trans>
-                  Drawing {label()}. Finish on its matching endpoint to save it.
-                </Trans>
-              )}
-            </Show>
-          )}
-        </P>
-        <NumberlinkRecovery
-          definition={props.definition}
-          state={props.state}
-          onAction={props.onAction}
-        />
-        <NumberlinkDrawingHelp />
-      </Show>
-      <Show when={drawing.error()}>
-        {(error) => <Notice tone="error">{error()}</Notice>}
-      </Show>
-    </StackVertical>
+    <NumberlinkBoard
+      definition={props.definition}
+      state={drawing.preview()}
+      severed={drawing.severed()}
+      drawingPair={drawing.gesture()?.pairId}
+      rejected={drawing.rejected()}
+      disabled={props.disabled}
+      onTraceStart={drawing.begin}
+      onTraceMove={drawing.extend}
+      onTraceEnd={drawing.finish}
+      onTraceCancel={drawing.cancel}
+      onActivate={drawing.activate}
+      onNavigate={drawing.extend}
+      onCellKey={drawing.key}
+    />
   );
 }
 
-/** Join matching numbered endpoints while filling the board with paths. */
-export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
-  // SQL watches can deliver new row objects without changing either input.
-  // Keep parsing behind primitive equality so that delivery preserves a gesture.
+function createNumberlinkInput(props: PuzzlePlayerProps) {
   const definition = createMemo(() => props.definition);
   const serializedState = createMemo(() => props.state);
-  const input = createMemo(() => {
+  return createMemo(() => {
     const board = decodeNumberlinkDefinition(definition());
     if (!board.valid) return null;
     const state = decodeNumberlinkState(board.value, serializedState());
     return state.valid ? { definition: board.value, state: state.value } : null;
   });
+}
+
+/** Join matching numbered endpoints while filling the board with paths. */
+export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
+  const input = createNumberlinkInput(props);
   return (
     <Show
       when={input()}
@@ -163,6 +81,30 @@ export function NumberlinkPlayer(props: PuzzlePlayerProps): JSX.Element {
           definition={value().definition}
           state={value().state}
           disabled={props.disabled}
+          onAction={props.onAction}
+        />
+      )}
+    </Show>
+  );
+}
+
+/** Under the attempt's commands while the puzzle is open: removing a whole path. */
+export function NumberlinkSupport(props: PuzzlePlayerProps): JSX.Element {
+  const input = createNumberlinkInput(props);
+  const open = () => {
+    const value = input();
+    return value !== null &&
+      !props.disabled &&
+      !numberlinkComplete(value.definition, value.state)
+      ? value
+      : null;
+  };
+  return (
+    <Show when={open()}>
+      {(value) => (
+        <NumberlinkRecovery
+          definition={value().definition}
+          state={value().state}
           onAction={props.onAction}
         />
       )}

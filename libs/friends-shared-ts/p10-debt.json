@@ -1,0 +1,11 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "libs/friends-shared-ts/src/friend-request-repository.ts": 1,
+    "libs/friends-shared-ts/src/friendships-query.ts": 1,
+    "libs/friends-shared-ts/tests/blocked-search.test.ts": 5,
+    "libs/friends-shared-ts/tests/friend-profile-snapshot.test.ts": 1,
+    "libs/friends-shared-ts/tests/people-search-authorization.test.ts": 2,
+    "libs/friends-shared-ts/tests/people-search-literal-prefix.test.ts": 2,
+    "libs/friends-shared-ts/tests/people-search-rate-limit.test.ts": 7
+  }
+}

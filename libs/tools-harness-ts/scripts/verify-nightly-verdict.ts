@@ -1,20 +1,10 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI aggregation entry; reads job results, files the nightly issue.
-/**
- * The verdict `verify-nightly:end` gives a nightly run. Every group ran to its
- * own result, so one red group never hides another; any group that did not
- * succeed fails the night.
- *
- * Prints the table, appends it to `GITHUB_STEP_SUMMARY` with the artifact and
- * the command that runs each group again, and keeps one open issue for a red
- * `main`: opened on the first red night, rewritten by each later one, closed
- * by the next green night.
- */
+// @io-wall-ok filesystem process environment
 import { appendFileSync } from 'node:fs';
 import { failureIssueTitle, fileFailureIssue } from './ci-failure-issue';
+import { GAME_SPEC_NIGHTS } from './nightly-game-spec-turn';
 import { NIGHTLY_SUITES } from './verify-profile';
 
-/** `needs`, as the workflow serializes it. */
 export type NeedsResults = Readonly<
   Record<string, { readonly result?: string }>
 >;
@@ -27,11 +17,22 @@ export type NightlyGroup = {
 };
 
 const JOB_PREFIX = 'verify-nightly-';
+export const NIGHTLY_VISUAL_JOBS: readonly string[] = [
+  'verify-nightly-visual',
+  'verify-nightly-visual-after-performance',
+  'verify-nightly-visual-after-random',
+  'verify-nightly-visual-after-browser',
+  'verify-nightly-visual-after-browser-single',
+];
 const ISSUE_TITLE = failureIssueTitle('Verify Nightly');
 const GATE_SUMMARY =
   'The complete verification catalog at nightly depth: every Quint trace, five times the property runs';
 
+const ROTATING_GATE_SUMMARY = `Nightly-depth gate with one of ${GAME_SPEC_NIGHTS} UTC turns of numbered game specs. Dispatch group=gate for all turns.`;
+
 function groupSummary(name: string): string {
+  if (name === 'pr-load')
+    return 'Concurrent verification of historical PR workloads';
   if (name === 'gate') return GATE_SUMMARY;
   if (name === 'storybook')
     return 'Storybook browser comparisons and retained pixel evidence';
@@ -40,14 +41,13 @@ function groupSummary(name: string): string {
     : 'Unknown group';
 }
 
-/** One group per upstream job; a job the workflow did not report is a failure. */
 export function nightlyGroupNames(selection = 'all'): readonly string[] {
   const names = ['gate', ...Object.keys(NIGHTLY_SUITES)];
   if (selection === 'all') return names;
-  if (selection === 'storybook') return [selection];
+  if (selection === 'storybook' || selection === 'pr-load') return [selection];
   if (!names.includes(selection))
     throw new Error(`Unknown nightly group: ${selection}`);
-  return selection === 'visual' ? ['gate', 'visual'] : [selection];
+  return [selection];
 }
 
 export function tracksNightlyIssue(
@@ -58,37 +58,63 @@ export function tracksNightlyIssue(
 }
 
 function reproduceGroup(name: string): string {
+  if (name === 'pr-load')
+    return 'Dispatch Verify Nightly with the same pr-load-revisions';
+  if (name === 'browser')
+    return 'gh workflow run verify-nightly.yml -f group=browser -f browser-partition=<the partition its job summary names>';
   return name === 'storybook'
     ? 'bun storybook:test'
     : `bun verify-nightly ${name}`;
+}
+
+function groupResult(name: string, needs: NeedsResults): string {
+  const jobs =
+    name === 'visual' ? NIGHTLY_VISUAL_JOBS : [`${JOB_PREFIX}${name}`];
+  const results = jobs.map((job) => needs[job]?.result ?? 'missing');
+  return results.find((result) => result !== 'success') ?? 'success';
 }
 
 export function nightlyGroups(
   needs: NeedsResults,
   selection = 'all'
 ): readonly NightlyGroup[] {
-  if (selection !== 'all')
-    return nightlyGroupNames(selection).map((name) => ({
-      name,
-      summary: groupSummary(name),
-      result: needs[`${JOB_PREFIX}${name}`]?.result ?? 'missing',
-      reproduce: reproduceGroup(name),
-    }));
-  const names = ['gate', ...Object.keys(NIGHTLY_SUITES)];
+  const names = nightlyGroupNames(selection);
   const reported = Object.keys(needs)
+    .filter((job) => job !== 'verify-nightly-admission')
+    .filter((job) => !NIGHTLY_VISUAL_JOBS.includes(job))
     .filter(
       (job) =>
-        job !== 'verify-nightly-storybook' || needs[job]?.result !== 'skipped'
+        !['verify-nightly-storybook', 'verify-nightly-pr-load'].includes(job) ||
+        needs[job]?.result !== 'skipped'
     )
     .map((job) =>
       job.startsWith(JOB_PREFIX) ? job.slice(JOB_PREFIX.length) : job
     );
-  return [...new Set([...names, ...reported])].map((name) => ({
+  const groups =
+    selection === 'all' ? [...new Set([...names, ...reported])] : names;
+  return groups.map((name) => ({
     name,
-    summary: groupSummary(name),
-    result: needs[`${JOB_PREFIX}${name}`]?.result ?? 'missing',
+    summary:
+      selection === 'all' && name === 'gate'
+        ? ROTATING_GATE_SUMMARY
+        : groupSummary(name),
+    result: groupResult(name, needs),
     reproduce: reproduceGroup(name),
   }));
+}
+
+export function scopeNotes(groups: readonly NightlyGroup[]): string[] {
+  return groups
+    .filter(
+      (group) =>
+        Object.hasOwn(NIGHTLY_SUITES, group.name) &&
+        NIGHTLY_SUITES[group.name as keyof typeof NIGHTLY_SUITES]
+          .nightlyScope === 'rotating'
+    )
+    .map(
+      (group) =>
+        `verify-nightly:${group.name} ran this night's turn of its partitions, not its whole suite; each runner's job summary names its partition and how many nights run them all.`
+    );
 }
 
 export function failedGroups(
@@ -117,6 +143,8 @@ export function formatNightlyTable(
     failed.length === 0
       ? `Every ${scope} group passed`
       : `${failed.length} of ${groups.length} ${scope} groups did not pass`,
+    ...(selection === 'all' ? [ROTATING_GATE_SUMMARY] : []),
+    ...scopeNotes(groups),
   ].join('\n');
 }
 
@@ -138,6 +166,7 @@ export function formatNightlyMarkdown(
         `| \`verify-nightly:${group.name}\` | ${group.result === 'success' ? 'PASS' : `**${group.result}**`} | ${group.summary} | \`${group.reproduce}\` |`
     ),
     '',
+    ...scopeNotes(groups).flatMap((note) => [note, '']),
     ...(failed.length === 0
       ? []
       : [
@@ -177,7 +206,6 @@ function main(env: NodeJS.ProcessEnv): number {
       : `Diagnostic scope: ${selection}. This is not a complete Nightly verdict.\n\n${report}`;
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(env['GITHUB_STEP_SUMMARY'], markdown);
-  // The next step records the same verdict in Grafana.
   if (env['GITHUB_OUTPUT'])
     appendFileSync(
       env['GITHUB_OUTPUT'],
@@ -190,7 +218,6 @@ function main(env: NodeJS.ProcessEnv): number {
     console.log(
       `::error title=verify-nightly:${group.name}::${group.result} — ${group.summary}`
     );
-  // Only a night on `main` speaks for `main`; a rehearsed branch files nothing.
   if (tracksNightlyIssue(selection, env['GITHUB_REF']))
     fileFailureIssue({
       repository,

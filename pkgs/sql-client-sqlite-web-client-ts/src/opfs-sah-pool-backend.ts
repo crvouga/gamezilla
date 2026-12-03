@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type {
   Sqlite3Static,
   WasmDatabase,
@@ -11,13 +12,8 @@ import { assertDatabaseName } from '@pkgs/sql-root-shared-ts/assert-database-nam
 
 type SahPoolUtil = Awaited<ReturnType<Sqlite3Static['installOpfsSAHPoolVfs']>>;
 
-/** Root OPFS directory holding one SAH-pool directory per database. */
 export const OPFS_SAH_POOL_ROOT = '/sqlite-web';
 
-/**
- * Pool capacity: main file + journal + temp, with headroom. Only applies when
- * the pool is first created (persisted afterwards).
- */
 const INITIAL_POOL_CAPACITY = 6;
 
 export function opfsSahPoolDirectory(dbName: string): string {
@@ -34,13 +30,6 @@ function poolDbFilename(dbName: string): string {
   return `/${dbName}.sqlite3`;
 }
 
-/**
- * Persistent backend on the OPFS SyncAccessHandle pool VFS. One VFS + one
- * directory per database so `wipe` can drop exactly that database's files.
- *
- * The pool VFS is exclusive per directory; the owner broker guarantees a
- * single owner tab, and terminating this worker releases every handle.
- */
 export class OpfsSahPoolBackend implements SqliteWorkerBackend {
   private pools = new Map<string, SahPoolUtil>();
 
@@ -66,7 +55,17 @@ export class OpfsSahPoolBackend implements SqliteWorkerBackend {
   async open(dbName: string): Promise<SqliteWorkerOpenedDatabase> {
     const util = await this.pool(dbName);
     const filename = poolDbFilename(dbName);
-    const openDb = (): WasmDatabase => new util.OpfsSAHPoolDb(filename);
+    const openDb = (): WasmDatabase => {
+      const handle = new util.OpfsSAHPoolDb(filename);
+      try {
+        handle.exec('PRAGMA journal_mode=PERSIST; PRAGMA synchronous=NORMAL');
+        return handle;
+      } catch (error) {
+        handle.close();
+        util.pauseVfs();
+        throw error;
+      }
+    };
     const db = new Oo1SqlClient({
       sqlite3: this.sqlite3,
       db: openDb(),
@@ -98,7 +97,6 @@ type OpfsGlobals = {
   readonly FileSystemFileHandle?: { readonly prototype: object };
 };
 
-/** True when this (worker) realm exposes OPFS with sync access handles. */
 export function isOpfsSahPoolSupported(
   realm: OpfsGlobals = globalThis
 ): boolean {

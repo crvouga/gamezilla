@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type {
@@ -19,36 +20,19 @@ import {
 const crash: Assert = Assert.crash();
 
 export type WebSocketRoomTransportOptions = {
-  /**
-   * Static URL, or a factory invoked on every socket open (including
-   * reconnects) so auth query params (e.g. `token`) can stay fresh.
-   * May return a Promise when the caller needs to await token refresh.
-   */
   url: string | (() => string | Promise<string>);
   reconnectBaseMs?: number;
   reconnectMaxMs?: number;
-  /** Extra random delay (0..N ms) added to each reconnect. Default 250. */
   reconnectJitterMs?: number;
-  /** Interval between liveness pings while the socket is open. Default 20s. */
   heartbeatMs?: number;
-  /** Max wait for a pong after a ping before forced reconnect. Default 8s. */
   heartbeatTimeoutMs?: number;
-  /** Max wait for the URL factory before scheduling a reconnect. Default 10s. */
   urlResolveTimeoutMs?: number;
-  /** Injectable timers (required — no wall default). */
   timers: Timers;
-  /** Both heartbeat endpoints are measured on this client clock. */
   clock: Clock;
-  /** Successful application-heartbeat round trip in milliseconds. */
   onRoundTrip: (milliseconds: number) => void;
-  /** Injectable RNG for reconnect jitter (required — no wall default). */
   random: Random;
 };
 
-/**
- * Browser WebSocket transport with exponential backoff reconnect,
- * application-level heartbeat, and a foreground `probeLiveness` hook.
- */
 export class WebSocketRoomTransport implements ClientTransport {
   private readonly urlOption: string | (() => string | Promise<string>);
   private readonly reconnectBaseMs: number;
@@ -95,7 +79,6 @@ export class WebSocketRoomTransport implements ClientTransport {
     this.random = options.random;
   }
 
-  /** Most recently opened URL (useful for tests / diagnostics). */
   get url(): string {
     return this.lastResolvedUrl;
   }
@@ -148,10 +131,6 @@ export class WebSocketRoomTransport implements ClientTransport {
     };
   }
 
-  /**
-   * Force an immediate reconnect (clears backoff). Used when the app returns
-   * to the foreground and the socket may be a zombie.
-   */
   reconnectNow(): void {
     if (this.destroyed) return;
     if (this.reconnectTimer !== null) {
@@ -164,18 +143,16 @@ export class WebSocketRoomTransport implements ClientTransport {
     if (this.socket !== null) {
       try {
         closeRoomSocket(this.socket, 'reconnect now');
-      } catch {
-        // already closing
-      }
+      } catch {}
       this.socket = null;
     }
     this.openSocket();
   }
 
-  /**
-   * App-foreground liveness check: reconnect if disconnected; otherwise
-   * send a ping and force reconnect if no pong arrives in time.
-   */
+  reconnect(): void {
+    this.reconnectNow();
+  }
+
   probeLiveness(): void {
     if (this.destroyed) return;
     if (!this.isConnected) {
@@ -238,9 +215,7 @@ export class WebSocketRoomTransport implements ClientTransport {
     if (this.socket !== null) {
       try {
         closeRoomSocket(this.socket, 'heartbeat missed');
-      } catch {
-        // already closing
-      }
+      } catch {}
       this.socket = null;
     }
     for (const h of this.handlerSets) {

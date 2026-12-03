@@ -1,10 +1,4 @@
-/**
- * The Stripe adapter against the shared membership contract. The real Stripe
- * SDK runs end to end — request encoding, response parsing, webhook signature
- * verification — against Stripe in test mode, simulated
- * (`@pkgs/billing-stripe/harness`).
- */
-
+import { describeMembershipSourceContract } from '@pkgs/billing-root-harness-ts/membership-source-contract';
 import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import {
   CONTRACT_ENDED_AT_MS,
@@ -12,12 +6,12 @@ import {
   CONTRACT_OFFER,
   CONTRACT_PERIOD_END_MS,
 } from '@pkgs/billing-root-shared-ts/contract-fixtures';
+import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 import type {
   ContractCallbackKind,
   ContractSubscription,
   MembershipBillingContractHarness,
-} from '@pkgs/billing-root-shared-ts/membership-billing-contract';
-import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
+} from '@pkgs/billing-root-shared-ts/membership-contract-harness';
 
 import type { PinnedSubscription } from '@pkgs/billing-stripe-harness-ts/stripe-test-mode';
 import { StripeTestMode } from '@pkgs/billing-stripe-harness-ts/stripe-test-mode';
@@ -57,6 +51,9 @@ function stripeSubscription(
         ? 'legacy_price'
         : (CONTRACT_OFFER.prices[subscription.priceKey]?.catalogPriceId ??
           'legacy_price'),
+    ...(subscription.accountId === undefined
+      ? {}
+      : { accountId: subscription.accountId }),
   };
 }
 
@@ -82,7 +79,6 @@ async function openStripeHarness(): Promise<MembershipBillingContractHarness> {
       now: () => CONTRACT_NOW_MS,
       transport: {
         origin: stripe.origin,
-        // The adapter reads the subscription as last pinned.
         fetch: async (input, init) => {
           await pinned;
           return await stripe.fetch(input, init);
@@ -116,3 +112,4 @@ async function openStripeHarness(): Promise<MembershipBillingContractHarness> {
 }
 
 describeMembershipBillingContract('StripeMembershipBilling', openStripeHarness);
+describeMembershipSourceContract('StripeMembershipBilling', openStripeHarness);

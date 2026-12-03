@@ -6,7 +6,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-// regression: live-journey-command-before-reconnection
 test('accepting a rematch waits for the connection before the command', async () => {
   let online = false;
   let accepted = false;
@@ -47,7 +46,6 @@ test('accepting a rematch waits for the connection before the command', async ()
         text: unused,
         hidden: async () => {
           expect(id).toBe('multiplayer-offline');
-          // The connection can drop after this read and before the tap.
         },
       },
     }),
@@ -60,6 +58,8 @@ test('accepting a rematch waits for the connection before the command', async ()
     now: unused,
     elapse: unused,
     open: unused,
+    openAndChooseSettings: unused,
+    reopenEachScreen: unused,
     openPeer: unused,
     act,
     actAsGuest: act,

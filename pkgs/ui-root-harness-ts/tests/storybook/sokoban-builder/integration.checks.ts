@@ -6,7 +6,7 @@ test.use({ viewport, video: { mode: 'on', size: viewport }, trace: 'on' });
 
 async function openBuilder(page: Page) {
   await page.goto(
-    '/iframe.html?id=screens-games-sokoban-editor--two-crates&viewMode=story&globals=theme:dark'
+    '/iframe.html?id=screens-games-sokoban-editor--two-crates&viewMode=story'
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
@@ -21,7 +21,6 @@ async function capture(page: Page, info: TestInfo, state: string) {
   await info.attach(state, { path, contentType: 'image/png' });
 }
 
-// regression: sokoban-builder-scrollport-clipping-is-not-overlap
 test('storybook integration: Sokoban builder clipping and scroll reachability', async ({
   page,
 }, info) => {
@@ -31,23 +30,16 @@ test('storybook integration: Sokoban builder clipping and scroll reachability', 
   await capture(page, info, 'builder-after-reachability');
 });
 
+// regression: builder-obstruction-misses-command-bar
 test('storybook integration: Sokoban builder probe rejects a real covering layer', async ({
   page,
 }, info) => {
   await openBuilder(page);
   await page.evaluate(() => {
-    const scroller = document.querySelector(
-      '[data-screen="puzzle-pack-builder-board"]'
-    );
-    if (!scroller) throw new Error('Missing builder');
-    const bounds = scroller.getBoundingClientRect();
     const cover = document.createElement('div');
     Object.assign(cover.style, {
       position: 'fixed',
-      top: `${bounds.top}px`,
-      left: `${bounds.left}px`,
-      width: `${bounds.width}px`,
-      height: `${bounds.height}px`,
+      inset: '0',
       zIndex: '2147483647',
     });
     cover.textContent = 'Test obstruction';

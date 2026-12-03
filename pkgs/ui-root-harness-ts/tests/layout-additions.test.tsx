@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { Image } from '@pkgs/ui-root-client-ts/image';
 import { Layer } from '@pkgs/ui-root-client-ts/layer';
@@ -64,7 +62,7 @@ describe('Image', () => {
         src="/board.png"
         alt="The board after move 32"
         ratio="4:3"
-        radius="card"
+        shape="card"
         size="md"
         testId="pic"
       />

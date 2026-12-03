@@ -14,7 +14,7 @@ const ROOT = join(import.meta.dirname, '../../..');
 // regression: github-model-phase-concurrency-starvation
 test('a two-core Verification runner never starts twenty concurrent test processes', () => {
   const workflow = Bun.YAML.parse(
-    readFileSync(join(ROOT, '.github/workflows/verify-pr.yml'), 'utf8')
+    readFileSync(join(ROOT, '.github/workflows/verify-full.yml'), 'utf8')
   ) as {
     env: Record<string, string | number>;
     on: { workflow_call: { inputs: { concurrency: { default: number } } } };
@@ -36,11 +36,16 @@ test('a two-core Verification runner never starts twenty concurrent test process
 });
 
 // regression: ci-provider-native-ci-runner-routing
-test('only GitHub Actions owns the Verify, Release and Health triggers', () => {
+test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', () => {
   expect(readdirSync(join(ROOT, '.github/workflows')).sort()).toEqual([
+    'ci-budget-guard.yml',
+    'ci-failure-issues.yml',
+    'ci-watchdog.yml',
     'deploy.yml',
     'health.yml',
-    'pr-hygiene.yml',
+    'infra.yml',
+    'populate.yml',
+    'verify-full.yml',
     'verify-nightly.yml',
     'verify-pr.yml',
   ]);
@@ -55,19 +60,14 @@ test('only GitHub Actions owns the Verify, Release and Health triggers', () => {
       >;
     };
     for (const job of Object.values(workflow.jobs)) {
-      // A reusable-workflow call runs on its callee's runners.
       if (job.uses !== undefined) {
-        expect(job.uses).toBe('./.github/workflows/verify-pr.yml');
+        expect(job.uses).toBe('./.github/workflows/verify-full.yml');
         continue;
       }
       runners.push(job['runs-on'] ?? '');
     }
   }
   // regression: public-repository-self-hosted-runner
-  // Every job runs on the GitHub-hosted Ubuntu runner (package-hosts.ts), a fresh
-  // VM per job. No job names any other label, `self-hosted`
-  // above all: a pull request's code would otherwise run on a machine a later
-  // deploy job reuses.
   expect(runners.length).toBeGreaterThan(0);
   for (const runner of runners) expect(runner).toBe(CI_RUNNER);
   expect(CI_RUNNER).toBe('ubuntu-24.04');

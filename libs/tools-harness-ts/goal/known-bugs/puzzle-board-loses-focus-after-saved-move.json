@@ -1,0 +1,4 @@
+{
+  "summary": "Every saved move on a puzzle attempt took the game's player off the screen for a moment: the attempt's row named its new position before the separate positions query had read that position, so the attempt screen showed \"This saved position cannot be opened\" and then built a new player. The board a person had focused was gone, focus fell to the page, and the next arrow key did nothing: Sokoban could not be steered with the keyboard, and every game's board lost its focus and view the same way. The attempt screen now keeps the position it shows until the new one is read.",
+  "regressionTest": "libs/sokoban-harness-ts/tests/sokoban-board-keeps-focus.test.ts"
+}

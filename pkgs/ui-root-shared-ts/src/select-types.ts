@@ -1,5 +1,5 @@
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { ComponentDataSet } from './component-id';
 
 export type SelectSize = 'sm' | 'md';
@@ -9,16 +9,9 @@ export type SelectValue = string | number;
 export type SelectOption<T extends SelectValue = string> = {
   label: JSX.Element;
   value: T;
-  /** Leading swatch / thumbnail shown in the trigger and the option row. */
   preview?: JSX.Element | undefined;
-  /** Grayed out; not selectable. */
   disabled?: boolean | undefined;
-  /**
-   * Text used for type-ahead and the optional search box when `label` is not
-   * a plain string.
-   */
   searchText?: string | undefined;
-  /** DOM `data-*` identifiers for the option row. */
   dataSet?: ComponentDataSet | undefined;
 };
 

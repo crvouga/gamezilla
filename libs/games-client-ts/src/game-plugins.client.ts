@@ -28,10 +28,6 @@ import {
   wordTilesGameClient,
 } from '@libs/word-tiles-client-ts/word-tiles-game-client';
 
-/**
- * Client UI definitions for each game in {@link GAME_DEFINITIONS}.
- * Not imported by `apps/server-ts`.
- */
 export const GAME_CLIENT_DEFINITIONS = [
   chessGameClient,
   connectFourGameClient,

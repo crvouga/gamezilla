@@ -1,0 +1,4 @@
+{
+  "summary": "Hosted puzzle playback contained HTTP Vite /@fs asset URLs while cue names used file URLs from the Bun harness, so exact URL lookup discarded every played cue. Match by the complete workspace package asset path, retaining distinct packages and asset directories.",
+  "regressionTest": "libs/harness-ts/tests/sound-source.test.ts"
+}

@@ -1,7 +1,6 @@
 import { profileRowByIdSql } from '@libs/profile-shared-ts/profile-row-sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { Accessor } from 'solid-js';
-import { createMemo } from 'solid-js';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { type Accessor, createMemo } from 'solid-js';
 
 export const ProfileField = {
   username: 'username',
@@ -12,21 +11,23 @@ export const ProfileField = {
 
 export type ProfileFieldKey = keyof typeof ProfileField;
 
-/**
- * Profile column for `profileId`. Uses {@link createQuery} (same display/cache
- * path as other account UI). Pass an accessor so the id stays reactive.
- */
+export type ProfileColumn = {
+  readonly value: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useProfileColumn(
   profileId: Accessor<string>,
   field: ProfileFieldKey
-): Accessor<string | null> {
+): ProfileColumn {
   const column = ProfileField[field];
-  const { rows } = createQuery(() => profileRowByIdSql(profileId()));
-  return createMemo(() => {
+  const { rows, isLoading } = createQuery(() => profileRowByIdSql(profileId()));
+  const value = createMemo(() => {
     const row = rows()[0] ?? null;
     if (row === null) return null;
-    const value = row[column];
-    if (typeof value !== 'string') return null;
-    return value;
+    const cell = row[column];
+    if (typeof cell !== 'string') return null;
+    return cell;
   });
+  return { value, isLoading };
 }

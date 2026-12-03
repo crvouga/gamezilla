@@ -1,0 +1,4 @@
+{
+  "summary": "Health 46253406456 captured a root crash screen with reference 6973c131531d29aa3fa54b8a11c9a999 while joining a space, but the console and collapsed HTML omitted the underlying exception. Capture the existing product-crash event before app startup so handled crashes retain message, stack and cause in automated browser evidence.",
+  "regressionTest": "apps/product-ts/tests/live-browser.test.ts"
+}

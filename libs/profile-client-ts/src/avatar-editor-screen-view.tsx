@@ -1,13 +1,15 @@
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { resolveAvatarSeed } from '@libs/profile-shared-ts/avatar-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
+import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { Grid } from '@pkgs/ui-root-client-ts/grid';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 import { avatarEditorFields, avatarStyleKey } from './avatar-editor-fields';
 import {
@@ -16,12 +18,12 @@ import {
   TraitCombobox,
 } from './avatar-editor-pickers';
 import { AvatarEditorSeedField } from './avatar-editor-seed-field';
+import { avatarStyle } from './avatar-style';
 import { selectedVariantForField } from './option-helpers';
-import { ProfileDiceBearAvatar } from './patch-avatar-profile-dicebear-avatar';
+import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
-const HERO_SIZE = 160;
+const HERO_SIZE = '2xl';
 
-/** Whether the saved avatar is still reading or the draft is editable. */
 export type AvatarEditorStatus = 'loading' | 'ready';
 
 export type AvatarEditorScreenViewProps = {
@@ -55,12 +57,7 @@ function AvatarPreviewSlot(props: {
   seedFallback: string;
 }): JSX.Element {
   return (
-    <Show
-      when={props.ready}
-      fallback={
-        <Skeleton width={HERO_SIZE} height={HERO_SIZE} shape="circle" />
-      }
-    >
+    <Show when={props.ready} fallback={<Spinner size="lg" />}>
       <ProfileDiceBearAvatar
         config={props.config}
         fallbackSeed={props.seedFallback}
@@ -72,7 +69,7 @@ function AvatarPreviewSlot(props: {
 
 function StyleAndTraits(props: AvatarEditorScreenViewProps): JSX.Element {
   const styleKey = createMemo(() => avatarStyleKey(props.draft));
-  const fields = createMemo(() => avatarEditorFields(styleKey()));
+  const fields = createMemo(() => avatarEditorFields(avatarStyle(styleKey())));
   const seed = () => props.draft.seed.trim() || props.seedFallback;
   const setOptions = (options: Record<string, unknown>) =>
     props.onDraftChange({ ...props.draft, options });
@@ -128,17 +125,17 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
     options: props.draft.options,
   }));
   return (
-    <StackVertical gap="sm" paddingBottom="lg">
-      <AvatarHero size={HERO_SIZE}>
-        <AvatarPreviewSlot
-          ready={props.status === 'ready'}
-          config={heroConfig()}
-          seedFallback={props.seedFallback}
-        />
-      </AvatarHero>
-      {props.notice}
-      <Show when={props.status === 'ready'}>
-        <StackVertical gap="sm">
+    <Grid columns={{ base: 1, lg: 2 }} align="start" gap="lg">
+      <Card>
+        <AvatarHero size={HERO_SIZE}>
+          <AvatarPreviewSlot
+            ready={props.status === 'ready'}
+            config={heroConfig()}
+            seedFallback={props.seedFallback}
+          />
+        </AvatarHero>
+        {props.notice}
+        <Show when={props.status === 'ready'}>
           <AvatarEditorSeedField
             seed={props.draft.seed}
             onSeedChange={(seed) =>
@@ -148,10 +145,14 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
             onCopy={() => props.onCopySeed()}
             copied={props.seedCopied}
           />
+        </Show>
+      </Card>
+      <Show when={props.status === 'ready'}>
+        <StackVertical gap="md">
           <StyleAndTraits {...props} />
         </StackVertical>
       </Show>
-    </StackVertical>
+    </Grid>
   );
 }
 

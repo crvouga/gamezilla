@@ -1,12 +1,14 @@
+import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import { discoverContent } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { PlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
-import { createMemo, type JSX, Show, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show, untrack } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { ContentPackEditorView } from './content-pack-editor-view';
@@ -26,7 +28,6 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
   const data = useContentLibraryState();
-  // One operations object belongs to the parent workspace for this editor's lifetime.
   const tools = untrack(() => props.tools);
   const pack = createMemo(() =>
     decodePackDefinition(props.writer.body().definition)
@@ -35,6 +36,7 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
     discoverContent(data.content(), game.id).filter(
       (entry) =>
         entry.kind === 'puzzle' &&
+        !isBundledContent(entry.document_id) &&
         !pack()?.items.some((item) => item.puzzleId === entry.document_id)
     )
   );
@@ -96,7 +98,6 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   );
 }
 
-/** A new puzzle draft made inside the pack, then a way into it. */
 function CreateInPack(props: {
   tools: ReturnType<typeof useContentPackEdit>;
   disabled: boolean;
@@ -110,7 +111,7 @@ function CreateInPack(props: {
           {...props.tools.create.buttonProps}
           intent="neutral"
           variant="outline"
-          startIcon={<PlusIcon size={20} />}
+          startIcon={<PlusIcon size="md" />}
           dataSet={{ testid: 'content-create-in-pack' }}
           disabled={props.disabled}
         />

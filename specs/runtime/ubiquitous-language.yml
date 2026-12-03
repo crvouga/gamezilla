@@ -14,7 +14,6 @@ terms:
       deletion is erased from these copies within 30 days and cannot return
       to use during recovery.
     forms: [recovery copies, recovery copy's]
-    model: [usable, returned, recoverActive, recoverDeleted]
 
   - term: account deletion
     from: profile
@@ -25,10 +24,9 @@ terms:
   - term: Settings
     definition: >-
       The place a person reaches from anywhere in the app to manage their
-      account and preferences: the theme, sounds, About, and the devices on
+      account and preferences: sounds, About, and the devices on
       their account. Leaving it brings them back to the tab they left.
     avoid: [options, settings page, config, configuration]
-    model: [Settings, openSettings, leaveSettings]
     published: true
 
   - term: work offline
@@ -38,7 +36,6 @@ terms:
       work online again, even while the device otherwise has a connection.
     forms: [works offline, working offline, chosen to work offline, stop working offline, stops working offline, work online]
     avoid: [offline mode, airplane mode]
-    model: [workingOffline, workOffline, workOnline]
 
   - term: command palette
     definition: >-
@@ -53,7 +50,6 @@ terms:
       person lands on Spaces and moves between the tabs freely.
     forms: [tab, the tabs]
     avoid: [home screen, tab bar, navigation bar]
-    model: [OnTab, openTab, _lastTab]
     published: true
 
   - term: first opening
@@ -62,7 +58,6 @@ terms:
       in the tabs, as a guest. After its first opening the app opens again
       even with no connection.
     avoid: [first launch, first boot, install]
-    model: [opened, open]
 
   - term: place in the app
     definition: >-
@@ -71,7 +66,6 @@ terms:
       just ended. Each device keeps its own place, and being cut off never
       moves anyone.
     avoid: [screen, page, route]
-    model: [Place, place, leaveForProfile]
     published: true
 
   - term: close and reopen the app
@@ -81,7 +75,6 @@ terms:
       preferences are as they left them.
     forms: [closes and reopens the app, closed and reopened the app]
     avoid: [restart, relaunch, reload]
-    model: [reopen]
 
   - term: cut off
     definition: >-
@@ -92,7 +85,6 @@ terms:
       anything that needs one, such as signing in, is ready again.
     forms: [cuts off, is cut off]
     avoid: [load balancer, dropped socket]
-    model: [offline, cutOff, reconnect, connectionMissing]
 
   - term: address
     definition: >-
@@ -136,24 +128,38 @@ terms:
 
   - term: preference
     definition: >-
-      A choice a person makes in Settings about how the app looks and sounds:
-      the theme, and whether sounds are on. It is kept on the device after the
+      A choice a person makes in Settings, such as whether sounds are on. It is kept on the device after the
       app closes.
-    forms: [preferences, look and sound choices, theme choices]
+    forms: [preferences, sound choices]
     avoid: [config, local storage]
-    model: [theme, choosing, openThemeChoices, closeBeforeChoosing, chooseLight]
-
-  - term: dark theme
-    definition: >-
-      How the app looks when a person prefers it dark, instead of the light
-      theme; a preference.
-    forms: [light theme]
-    avoid: [dark mode, color scheme, skin]
 
   - term: sounds
     definition: The app's sound effects, which a person can turn off and on; a preference.
     avoid: [audio, sfx]
     published: true
+
+  - term: notification
+    definition: >-
+      Something new for a person that the app shows under Notifications in the
+      tabs, such as a friend request. While the app is open and sounds are on,
+      a person hears one arrive. One waiting before the app opened is not
+      heard.
+    forms: [notifications]
+    avoid: [alert]
+
+  - term: friend request
+    definition: >-
+      One person asking another to be their friend. It reaches the person
+      asked as a notification.
+    forms: [friend requests]
+
+  - term: volume
+    definition: >-
+      How loud the app's sounds are, from silent to full: a preference a
+      person sets in Settings while sounds are on. At silent the app plays no
+      sound. It is kept on the device after the app closes.
+    forms: [the volume]
+    avoid: [gain, loudness, sound level]
 
   - term: About in Settings
     definition: The part of Settings that shows which version of the app a person has.
@@ -171,7 +177,6 @@ terms:
       one of the tabs, opening Settings or turning sounds off. Every control
       says what it does, to someone listening to the app too.
     forms: [controls]
-    model: [choiceOpen, choiceUnfinished, choiceConfirmed, canPutAside, putAsideChoice]
     avoid: [button, widget, element, link text, field]
     published: true
 
@@ -216,17 +221,6 @@ terms:
       unfinished release is one that got only part of the way.
     forms: [releases, release's, unfinished release, unfinished, puts out, put out]
     avoid: [deploy, deployment, rollout]
-    model:
-      [
-        releaseState,
-        checkState,
-        releaseAfterPass,
-        releaseAfterFailure,
-        replaceRunningCheck,
-        keepReleaseCheck,
-        keepUnfinishedRelease,
-        stopStartedRelease,
-      ]
 
   - term: the testing tool
     from: developer-tools
@@ -238,7 +232,6 @@ terms:
       The team getting an environment ready to open. When preparation cannot
       finish, the team is told and can still open the environment.
     forms: [prepares, preparing]
-    model: [openState, prepareDespiteFailure]
 
   - term: reach the app securely
     definition: >-
@@ -300,16 +293,6 @@ terms:
       follows the trail to find out what happened.
     forms: [trails, leaves a trail, follow the trail, follows the trail]
     avoid: [request record, trace, traces, span, telemetry, logs]
-    model:
-      [
-        shownToTeam,
-        shownToPerson,
-        reason,
-        teamReadsRecent,
-        teamReadsExpired,
-        teamReadsNothing,
-        personLooks,
-      ]
     published: true
 
   - term: run into trouble
@@ -317,7 +300,6 @@ terms:
       Something going wrong for a person in the app, such as an error or
       something not working as it should.
     forms: [runs into trouble, ran into trouble, what went wrong]
-    model: [runIntoTrouble]
     published: true
 
   # Borrowed from Identity.
@@ -327,7 +309,6 @@ terms:
     from: profile
   - term: sign in
     from: profile
-    model: [signedIn, signIn]
   - term: username
     from: profile
   - term: Google
@@ -340,22 +321,28 @@ terms:
   # Borrowed from Spaces.
   - term: space
     from: spaces
-    model: [InSpace]
   - term: host
     from: spaces
-    model: [host, hosting]
   - term: end a space
     from: spaces
-    model: [end, Ended]
+  - term: join
+    from: spaces
+  - term: leave
+    from: spaces
+  - term: space link
+    from: spaces
 
   # Borrowed from Friends.
   - term: people search
     from: friends
-    model: [Search, Lookup, lookup, lookUp, _searchedFor, Denied, Nobody, Shows]
 
   # Borrowed from Billing.
   - term: Plus
     from: billing
+
+  # Borrowed from Games.
+  - term: game
+    from: games
 
   - term: edition
     definition: >-
@@ -364,3 +351,32 @@ terms:
   - term: progress
     definition: >-
       The work and play a person has already kept in the app.
+
+  - term: Sokoban
+    from: sokoban
+  - term: starter pack
+    from: sokoban
+  - term: puzzle
+    from: puzzles
+  - term: attempt
+    from: puzzles
+  - term: pack
+    from: puzzles
+
+  - term: privacy policy
+    definition: >-
+      The app's public explanation of what personal data it uses, why it
+      uses it, who receives it, how long it keeps it and the person's choices.
+    forms: [Privacy Policy]
+
+  - term: terms of service
+    definition: >-
+      The public rules for using the app, including acceptable conduct,
+      paid membership and the person's and the team's responsibilities.
+    forms: [Terms of Service]
+
+  - term: legal documents
+    definition: >-
+      The privacy policy and terms of service that anyone can read from
+      About in Settings, including a guest or a person without a connection.
+    forms: [legal document]

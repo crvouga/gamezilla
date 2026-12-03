@@ -1,5 +1,3 @@
-// @io-wall-ok — Synthetic Population Worker process telemetry composition root.
-
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { createNodeTelemetry } from '@pkgs/observability-root-server-ts/node-node';
@@ -13,7 +11,6 @@ import type {
   TelemetryRuntime,
 } from '@pkgs/observability-runtime-shared-ts/options';
 
-/** Uses the same trace collector and redaction policy as the application. */
 export function syntheticPopulationTelemetry(
   env: Readonly<Record<string, string | undefined>>,
   exporter?: TelemetryOptions['exporter']
@@ -42,7 +39,6 @@ export function syntheticPopulationTelemetry(
   });
 }
 
-/** Transport boundary: propagate correlation without recording request bodies or headers. */
 export function observedSyntheticPopulationHttp(http: HttpFetch): HttpFetch {
   return (input, init) =>
     withSpan('synthetic_population.http', async (span) => {

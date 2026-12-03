@@ -5,7 +5,6 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
-/** Recovery is validated by the live module and committed by its normal command path. */
 export async function restoreRoomLiveCheckpoint<
   S extends RoomState,
   C extends RoomCommandPayload,

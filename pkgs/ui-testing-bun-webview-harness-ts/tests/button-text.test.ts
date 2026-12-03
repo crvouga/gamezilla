@@ -1,12 +1,5 @@
+// @io-wall-ok clock timers
 // regression: webview-button-text-empty
-/**
- * Every `<button>` has a `value` property (`""` unless set), so the
- * Bun.WebView driver's `text()` read that instead of the label: `expect.text`
- * on a button could never match in a real browser — the avatar "Saved"
- * critical journey failed in production while the Solid DOM driver, which
- * reads `value` only from `<input>` / `<textarea>`, passed. The page scripts
- * run here against a real DOM.
- */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
@@ -25,13 +18,11 @@ afterAll(async () => {
   await GlobalRegistrator.unregister();
 });
 
-/** A view whose page is this process's DOM: scripts run as the page would. */
 function domView(): BunWebView {
   return {
     navigate: () => Promise.resolve(),
     click: () => Promise.resolve(),
     press: () => Promise.resolve(),
-    // Global scope, where the registered `document` lives.
     evaluate: (script: string) => Promise.resolve(runInThisContext(script)),
     screenshot: () => Promise.resolve(new Uint8Array()),
     close: () => undefined,
@@ -76,6 +67,16 @@ test('one browser wait accepts a visible alternate in the same locator scope', a
   expect(await ui.get('panel').get('game-menu').isVisible()).toBe(false);
 });
 
+test.each([
+  '<div data-testid="modal"><button data-testid="done">Done</button></div>',
+  '<button data-testid="sign-in">Sign in</button>',
+])('a dialog can close or offer Done in the webview', async (html) => {
+  document.body.innerHTML = html;
+  await driver()
+    .get('modal')
+    .wait('hidden', { visibleOr: ['done'], timeoutMs: 50 });
+});
+
 describe('BunWebviewDriver text of non-field nodes', () => {
   test('a button reads as its label, not its empty value', async () => {
     document.body.innerHTML =
@@ -86,7 +87,6 @@ describe('BunWebviewDriver text of non-field nodes', () => {
 
   // regression: webview-button-width-lock-text
   test('a button showing feedback reads as that feedback, not also its hidden idle label', async () => {
-    // Button feedback keeps the idle label's width with an invisible copy.
     document.body.innerHTML =
       '<button data-testid="save"><div><div class="opacity-0" aria-hidden="true"><span>Save</span></div><div><span>Saved</span></div></div></button>';
 
@@ -173,7 +173,6 @@ test('the portable command-palette key uses the Mac primary modifier', async () 
   }
 });
 
-// regression: live-multiplayer-wrong-time-control
 test('Space selects the requested native radio instead of the previous time control', async () => {
   document.body.innerHTML =
     '<label><input type="radio" name="pace" checked data-testid="pace-2-1">2+1</label><label><input type="radio" name="pace" data-testid="pace-5-0">5+0</label>';

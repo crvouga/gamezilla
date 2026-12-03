@@ -30,18 +30,19 @@ describe('naming rules', () => {
     ['docs/GOAL.md', true],
     ['pkgs/x/README.md', true],
     ['.agents/commands/git-sync.md', true],
-    ['libs/pubsub-shared-ts/emqx-deploy/Dockerfile', true],
+    ['apps/x/Dockerfile', true],
     ['.superset/attachments/Design Shot.png', true],
     ['src/fooBar.ts', false],
     ['src/foo_bar.ts', false],
     ['src/Foo.ts', false],
     ['src/foo.TS', false],
+    // regression: competitor-research-uppercase-extensions
+    ['docs/competitor-ui-catalog/barricade-clip.PNG', false],
     ['src/_internal/a.ts', false],
     ['docs/goal.md', false],
     ['docs/Low-End.md', false],
     ['.agents/commands/PR_READY.md', false],
     ['sounds/marimba a3 80.m4a', false],
-    // Native ecosystem names (docs/POLYGLOT.md).
     ['pkgs/clock-shared-swift/Package.swift', true],
     ['pkgs/clock-shared-swift/Package.resolved', true],
     ['apps/a-swift/Info.plist', true],
@@ -90,30 +91,11 @@ describe('naming rules', () => {
     ]);
   });
 
-  // ~0.1 s alone, but its wall time is the machine's: under a saturated
-  // `bun verify` it measured 5.2 s and tripped bun's default 5 s timeout. The
-  // verdict is the CPU-time ratio below; the timeout only bounds a hang.
   const LOADED_MACHINE_TIMEOUT_MS = 60_000;
 
   test(
     'classifier cost stays linear in the number of paths',
     () => {
-      // A wall-clock ceiling here measured the machine, not the classifier, and
-      // went red whenever `bun verify` had the CPU saturated. What this guards is
-      // that nothing turns the per-path work quadratic (a per-path scan of every
-      // other path), so compare the per-path cost at two sizes: linear holds it
-      // flat, quadratic multiplies it by the size ratio.
-      //
-      // The comparison has to survive a loaded machine — `bun verify` runs this
-      // beside a dozen other tasks. Wall-clock time counts every moment the OS
-      // gave the CPU to someone else, and even the fastest of seven interleaved
-      // rounds read 11x under load. So measure this process's own CPU time, which
-      // other processes cannot inflate; still interleave the sizes and keep the
-      // fastest round of each. The bound is unchanged: quadratic reads ~10x.
-      //
-      // Process CPU time is coarse on some hosts (Windows counts it in ~15.6 ms
-      // ticks), so one fast pass can read 0 ms. Repeat each size until the
-      // sample spans many ticks; the per-path cost is then total over paths.
       const MIN_SAMPLE_CPU_MS = 100;
       const makePaths = (count: number): string[] =>
         Array.from(
@@ -134,14 +116,13 @@ describe('naming rules', () => {
         return spentMs / (count * passes);
       };
 
-      perPathMs(2_000); // warm the JIT so the first sample is not the slow one
+      perPathMs(2_000);
       let small = Number.POSITIVE_INFINITY;
       let large = Number.POSITIVE_INFINITY;
       for (let round = 0; round < 7; round++) {
         small = Math.min(small, perPathMs(2_000));
         large = Math.min(large, perPathMs(20_000));
       }
-      // Quadratic would be ~10x at a 10x size ratio; 4x leaves room for noise.
       expect(large / small).toBeLessThan(4);
     },
     LOADED_MACHINE_TIMEOUT_MS

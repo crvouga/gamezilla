@@ -1,4 +1,4 @@
-// @io-wall-ok — owns the checker, the Apalache server it talks to, and both process trees.
+// @io-wall-ok network filesystem process platform
 
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -24,11 +24,6 @@ const runQuietly: RunCommand = (file, args) => {
   execFileSync(file, args, { stdio: 'ignore', windowsHide: true });
 };
 
-/**
- * Kill a process group, if any of it is left. Windows has no process groups:
- * `taskkill /T` walks the tree from the root by parent pid instead, so it only
- * reaches what is still parented under a live root.
- */
 export function killGroup(
   pid: number | undefined,
   platform: NodeJS.Platform = process.platform,
@@ -39,18 +34,11 @@ export function killGroup(
     if (platform === 'win32')
       run('taskkill', ['/PID', String(pid), '/T', '/F']);
     else process.kill(-pid, 'SIGKILL');
-  } catch {
-    // Already gone.
-  }
+  } catch {}
 }
 
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
-/**
- * Kill the groups if this process exits, or is interrupted, first: a detached
- * group gets no Ctrl-C of its own. The signal is re-raised once the groups are
- * gone, so the process still ends as it would have. Returns the release.
- */
 function guardGroups(pids: () => readonly (number | undefined)[]): () => void {
   const killAll = () => {
     for (const pid of pids()) killGroup(pid);
@@ -71,11 +59,6 @@ function guardGroups(pids: () => readonly (number | undefined)[]): () => void {
 
 type Spawned = ReturnType<typeof spawn>;
 
-/**
- * Spawn `executable` as the root of its own tree. Windows has no process
- * groups to own (killGroup walks the tree), and a detached child there loses
- * its console, so each JVM it starts would allocate a console of its own.
- */
 function spawnTree(
   executable: string,
   args: readonly string[],
@@ -103,22 +86,13 @@ function closed(child: Spawned): Promise<void> {
   });
 }
 
-/** Quint shows its Apalache server's log unless asked for verbosity below 2. */
 export function showsServerLog(args: readonly string[]): boolean {
   const at = args.indexOf('--verbosity');
   return at < 0 || Number(args[at + 1]) >= 2;
 }
 
-/**
- * Quint gives up on a server it started after 60 one-second connection
- * attempts; the one started here gets the same time to listen.
- */
 const SERVER_START_MS = 60_000;
 
-/**
- * Waits for `port` to accept a connection. `listening` resolves `true` then,
- * and `false` when `server` exits first, `limitMs` passes or `stop` is called.
- */
 function serverListening(
   server: Spawned,
   port: number,
@@ -178,11 +152,6 @@ function collect(
   });
 }
 
-/**
- * Start the pinned Apalache server for one check on a free port. Resolves
- * its port once it listens, or `null` (with the server killed) when it
- * exits, fails to listen in time or `onStop` fires first.
- */
 async function startServer(input: {
   readonly apalacheHome: string;
   readonly args: readonly string[];
@@ -190,7 +159,6 @@ async function startServer(input: {
   readonly env: Record<string, string>;
   readonly temporary: string;
   readonly into: Collector;
-  /** The server is spawned; `stop` gives up waiting for it to listen. */
   readonly started: (server: Spawned, stop: () => void) => void;
 }): Promise<number | null> {
   const port = await freePort();
@@ -200,7 +168,6 @@ async function startServer(input: {
       home: input.apalacheHome,
       port,
       env: input.env,
-      // As Apalache's launcher does: a fresh SANY directory per server.
       tmpdir: mkdtempSync(join(input.temporary, 'SANY')),
     }),
     input.cwd,
@@ -232,7 +199,6 @@ async function startServer(input: {
   return null;
 }
 
-/** Run Quint to its exit; resolves its exit code and signal. */
 function runToExit(
   quint: Spawned,
   into: Collector,
@@ -244,8 +210,6 @@ function runToExit(
       into.chunks.push(String(error));
       resolve({ code: null, signal: null });
     });
-    // Quint's exit ends the check; anything it started may share the output
-    // pipes, so its tree and the server go before waiting for them.
     quint.once('exit', (code, signal) => {
       onExit();
       resolve({ code, signal });
@@ -259,21 +223,11 @@ export async function runQuint(input: {
   readonly cwd: string;
   readonly env: Record<string, string>;
   readonly timeoutMs: number;
-  /**
-   * The pinned Apalache distribution. Its server is started here, on a free
-   * port, in `cwd` (so `_apalache-out/` lands there), and Quint is pointed at
-   * it with `--server-endpoint`: Quint connects instead of launching
-   * `apalache-mc` itself, so the same JVM command runs on every OS (Quint
-   * would launch `apalache-mc.bat` on Windows, and the JVM under it outlives
-   * Quint's kill of the batch file) and this process owns the server's tree.
-   */
   readonly apalacheHome?: string;
 }): Promise<QuintRun> {
   const timeoutMs = verificationTimeLimitsEnabled(input.env)
     ? input.timeoutMs
     : Number.POSITIVE_INFINITY;
-  // TLC extracts its standard modules into java.io.tmpdir. Sharing /tmp lets
-  // a second verifier truncate a module while the first is parsing it.
   const temporary = join(resolve(input.cwd), 'tmp');
   mkdirSync(temporary, { recursive: true });
   const env = {
@@ -281,8 +235,6 @@ export async function runQuint(input: {
     TMPDIR: temporary,
     TEMP: temporary,
     TMP: temporary,
-    // Keep deeply typed values independent of the host JVM's default stack,
-    // matching the temporal checker's worker stack.
     JAVA_TOOL_OPTIONS: `${input.env['JAVA_TOOL_OPTIONS'] ?? ''} -Xss8m -Djava.io.tmpdir=${JSON.stringify(temporary)}`,
   };
   const into: Collector = { chunks: [], stdout: [] };

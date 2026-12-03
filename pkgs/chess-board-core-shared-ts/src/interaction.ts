@@ -1,8 +1,3 @@
-/**
- * Framework-free tap / drag / promotion / premove state machine over a
- * {@link BoardRulesPort} (live {@link ChessGame} or controlled dests).
- */
-
 import type { BoardRulesPort } from './board-rules';
 import type { TryMoveOk } from './game';
 import { indexFromSquare } from './geometry';
@@ -27,11 +22,8 @@ export type BoardInteractionSnapshot = {
   readonly selected: Square | null;
   readonly dragFrom: Square | null;
   readonly pendingPromotion: PendingPromotion | null;
-  /** Head of the premove queue (first to flush). */
   readonly premove: BoardPremmove | null;
-  /** Full premove queue (multi-premove). */
   readonly premves: readonly BoardPremmove[];
-  /** Legal destinations for `selected ?? dragFrom` (empty otherwise). */
   readonly legalTargets: readonly Square[];
 };
 
@@ -41,7 +33,6 @@ export type DropOutcome =
   | { readonly kind: 'applied'; readonly result: TryMoveOk }
   | { readonly kind: 'premove'; readonly premove: BoardPremmove };
 
-/** Side effects the view layer wires (sounds, haptics, parent callbacks). */
 export type BoardInteractionHooks = {
   readonly onApplied?: (result: TryMoveOk) => void;
   readonly onIllegal?: (from: Square, to: Square) => void;
@@ -51,13 +42,6 @@ export type BoardInteractionHooks = {
 
 const EMPTY_TARGETS: readonly Square[] = Object.freeze([]);
 
-/**
- * Tap semantics: tapping one of the mover's pieces selects it; tapping the
- * selection again clears it; tapping anything else attempts the move.
- * When premoves are enabled and it is the opponent's turn, the same gestures
- * on your pieces queue a single premove that {@link flushPremmove} applies
- * once it is your turn.
- */
 export class BoardInteraction {
   private snapshot: BoardInteractionSnapshot;
   private readonly listeners = new Set<() => void>();
@@ -114,7 +98,6 @@ export class BoardInteraction {
     });
   }
 
-  /** Color that queues premoves (usually the seated / oriented side). */
   setPlayerColor(color: PieceColor | null): void {
     this.playerColor = color;
   }
@@ -169,7 +152,6 @@ export class BoardInteraction {
     });
   }
 
-  /** Drop everything transient (parent reset / FEN swap). */
   clear(opts?: { readonly retainPremmove?: boolean }): void {
     if (opts?.retainPremmove !== true) this.premoveCtl.clear();
     this.publish({
@@ -181,10 +163,6 @@ export class BoardInteraction {
     });
   }
 
-  /**
-   * Escape / right-click (chess.com): drop the selection, a drag, an open
-   * promotion picker and every queued premove.
-   */
   cancelAll(): void {
     const s = this.snapshot;
     const hadPromotion = s.pendingPromotion !== null;
@@ -205,7 +183,6 @@ export class BoardInteraction {
     if (hadPromotion) this.hooks.onPromotionCancel?.();
   }
 
-  /** Gestures are ignored while off or while the promotion picker is open. */
   private acceptsGestures(): boolean {
     return this.snapshot.interactive && this.snapshot.pendingPromotion === null;
   }
@@ -243,7 +220,6 @@ export class BoardInteraction {
     this.drop(selected, square);
   }
 
-  /** Tapping another of your pieces (not a legal target) moves the selection. */
   private reselects(square: Square): boolean {
     if (this.snapshot.legalTargets.includes(square)) return false;
     return this.ownsPiece(square) || this.isPremovable(square);
@@ -310,11 +286,6 @@ export class BoardInteraction {
     return { kind: 'applied', result };
   }
 
-  /**
-   * Play the head of the premove queue once it is the player's turn. While
-   * the opponent is still to move the queue is left intact; a premove whose
-   * piece is gone (captured) is dropped.
-   */
   flushPremmove(): DropOutcome | null {
     if (this.premoveCtl.current() === null) return null;
     if (this.rules.getTurn() !== this.playerColor) return null;

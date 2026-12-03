@@ -1,0 +1,13 @@
+.icon:not(:has(> [data-icon-family="artwork"])) {
+  border-radius: var(--ui-radius-full);
+  border: var(--ui-space-hairline) solid var(--ui-color-border);
+  background: var(--ui-finish-piece) var(--ui-color-surface);
+  box-shadow: var(--ui-elev-piece);
+}
+
+.icon > [data-icon-family="artwork"] {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}

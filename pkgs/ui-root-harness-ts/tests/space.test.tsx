@@ -1,36 +1,32 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import {
   type SpaceGameFit,
   spaceGameFit,
   spaceGameFitDimmed,
-} from '@pkgs/ui-root-client-ts/space-game-fit';
+} from '@pkgs/space-ui-client-ts/space-game-fit';
 import {
   SpaceActionBar,
   SpaceInGameTemplate,
-} from '@pkgs/ui-root-client-ts/space-in-game-template';
-import { SpaceLauncher } from '@pkgs/ui-root-client-ts/space-launcher';
-import { SpacePeopleRow } from '@pkgs/ui-root-client-ts/space-people-row';
+} from '@pkgs/space-ui-client-ts/space-in-game-template';
+import { SpaceLauncher } from '@pkgs/space-ui-client-ts/space-launcher';
+import { SpacePeopleRow } from '@pkgs/space-ui-client-ts/space-people-row';
 import {
   SPACE_PERSON_CAPABILITIES,
   type SpacePersonActionEntry,
   type SpacePersonActionsInput,
   spacePersonActions as spacePersonActionsBare,
-} from '@pkgs/ui-root-client-ts/space-person-actions';
-import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
+} from '@pkgs/space-ui-client-ts/space-person-actions';
+import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceGame,
   SpaceGameAction,
   SpaceGamePlay,
   SpacePerson,
   SpaceRole,
-} from '@pkgs/ui-root-client-ts/space-types';
-import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { fireEvent, screen } from '@solidjs/testing-library';
+} from '@pkgs/space-ui-client-ts/space-types';
+import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
-/** A variable, not a literal: a literal `role` reads as an ARIA role to jsx-a11y. */
 const GUEST: SpaceRole = 'guest';
 const HOST_ROLE: SpaceRole = 'host';
 const ME: SpacePerson = { id: 'me', kind: 'person', name: 'ana', you: true };
@@ -44,7 +40,6 @@ const action = (
   emphasis?: 'primary'
 ): SpaceGameAction => ({ id, label: id, tone, emphasis, onPress: () => {} });
 
-/** Every optional action available, as a product that can do them all. */
 function spacePersonActions(
   input: SpacePersonActionsInput
 ): readonly SpacePersonActionEntry[] {
@@ -215,54 +210,42 @@ describe('spaceGameFit', () => {
       false
     );
     expect(spaceGameFitDimmed({ kind: 'needs', target: 4 })).toBe(true);
-    // More people than seats watch: neither a full game nor a solo one dims.
     expect(spaceGameFitDimmed({ kind: 'tooMany', max: 2 })).toBe(false);
     expect(spaceGameFitDimmed({ kind: 'solo' })).toBe(false);
   });
 });
 
 describe('SpaceShell', () => {
-  test('row 1 has one space menu: it ends in Leave for a guest, End for the host', () => {
-    const onLeave = mock();
-    const onEnd = mock();
-    const shell = (role: 'host' | 'guest') => (
-      <SurfaceStackProvider>
+  test.each(['host', 'guest'] as const)(
+    '%s sees one destructive action',
+    (role) => {
+      const leave = mock();
+      const end = mock();
+      renderUi(() => (
         <SpaceShell
-          spaceName="bob's space"
           role={role}
-          onBack={() => {}}
-          onLeave={onLeave}
-          onEnd={onEnd}
+          spaceName="Game night"
+          onBack={mock()}
+          onMembers={mock()}
+          onMinimize={mock()}
+          onLeave={leave}
+          onEnd={role === 'host' ? end : undefined}
         >
-          <p>{'stage'}</p>
+          <p>{'Board'}</p>
         </SpaceShell>
-      </SurfaceStackProvider>
-    );
-    const guest = renderUi(() => shell('guest'));
-    // Nothing of the space's way out sits loose in the row.
-    const row = document.querySelector('[data-space-row="actions"]');
-    expect(row?.querySelectorAll('button')).toHaveLength(2);
-    expect(row?.textContent).toBe("Back to spacesbob's spaceSpace menu");
-    expect(screen.queryByRole('menuitem')).toBeNull();
-    const opener = screen.getByRole('button', { name: 'Space menu' });
-    expect(opener.getAttribute('aria-haspopup')).toBe('menu');
-    fireEvent.click(opener);
-    expect(screen.getByRole('menu', { name: 'Space menu' })).toBeDefined();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: 'End space' })).toBeNull();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Leave space' }));
-    expect(onLeave).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('menu')).toBeNull();
-    guest.unmount();
-    renderUi(() => shell('host'));
-    fireEvent.click(screen.getByRole('button', { name: 'Space menu' }));
-    expect(screen.queryByRole('menuitem', { name: 'Leave space' })).toBeNull();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'End space' }));
-    expect(onEnd).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      "bob's space"
-    );
-  });
+      ));
+      const host = role === 'host';
+      expect(
+        screen.queryByRole('button', {
+          name: host ? 'Leave space' : 'End space',
+        })
+      ).toBeNull();
+      fireEvent.click(
+        screen.getByRole('button', { name: host ? 'End space' : 'Leave space' })
+      );
+      expect(host ? end : leave).toHaveBeenCalledTimes(1);
+    }
+  );
 });
 
 describe('SpacePeopleRow', () => {
@@ -325,6 +308,7 @@ describe('SpacePeopleRow', () => {
 });
 
 describe('SpaceActionBar', () => {
+  // regression: space-waiting-status-with-page-announcer
   test('one to three actions, or one waiting line', () => {
     const first = renderUi(() => (
       <SpaceActionBar
@@ -336,7 +320,10 @@ describe('SpaceActionBar', () => {
     ).toHaveLength(3);
     first.unmount();
     renderUi(() => <SpaceActionBar actions={[]} waiting="bob is thinking" />);
-    expect(screen.getByRole('status').textContent).toBe('bob is thinking');
+    const actions = screen.getByRole('group', { name: 'Game actions' });
+    expect(within(actions).getByRole('status')).toHaveTextContent(
+      'bob is thinking'
+    );
   });
 });
 
@@ -367,9 +354,9 @@ describe('SpaceInGameTemplate', () => {
         spaceName="bob's space"
         onBack={() => {}}
         onLeave={() => {}}
-        onEnd={() => {}}
+        onMembers={() => {}}
+        onMinimize={() => {}}
         onPersonAction={() => {}}
-        onInvite={() => {}}
       />
     ));
     expect(screen.getByRole('heading', { name: 'Your move' })).toBeDefined();
@@ -385,6 +372,33 @@ describe('SpaceInGameTemplate', () => {
 });
 
 describe('SpaceLauncher', () => {
+  // regression: space-launcher-singular-human
+  test('a watching guest sees one player in the host’s bot-filled games', () => {
+    renderUi(() => (
+      <SpaceLauncher
+        role={GUEST}
+        hostName="bob"
+        present={1}
+        games={[
+          {
+            key: 'chess',
+            name: 'Chess',
+            motif: 'checkered',
+            players: { counts: [2], bots: true },
+          },
+          {
+            key: 'hearts',
+            name: 'Hearts',
+            motif: 'cards',
+            players: { counts: [4], bots: true },
+          },
+        ]}
+      />
+    ));
+    expect(screen.getByText('1 player + 1 bot')).toBeDefined();
+    expect(screen.getByText('1 player + 3 bots')).toBeDefined();
+  });
+
   test('a guest suggests a game that fits; one too few are here for cannot be suggested', () => {
     const onSuggest = mock();
     renderUi(() => (
@@ -451,7 +465,7 @@ describe('SpaceLauncher', () => {
     ));
     const duel = screen.getByTestId('tile-duel');
     expect(duel.getAttribute('data-dimmed')).toBe('false');
-    expect(duel.textContent).toBe('DuelUp to 2');
+    expect(duel.textContent).toBe('Duel2 players · 1 watching');
     const four = screen.getByRole('button', { name: /Four/ });
     expect(four.getAttribute('data-dimmed')).toBe('true');
     expect(four.textContent).toBe('FourNeeds 4');

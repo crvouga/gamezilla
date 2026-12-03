@@ -86,7 +86,6 @@ test('taps the avatar again once a boot remount under the first tap has finished
         if (id !== Handles.statusCurrentUser) throw new Error(`tap ${id}`);
         avatarTaps += 1;
         if (avatarTaps === 1) {
-          // The reconnecting app remounts under its boot overlay mid-tap.
           booting = true;
           throw new Error('trusted click missed; hit boot-loading');
         }

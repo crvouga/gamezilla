@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock filesystem process environment
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

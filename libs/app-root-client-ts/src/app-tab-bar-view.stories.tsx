@@ -1,3 +1,5 @@
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { AppTabBarView } from './app-tab-bar-view';
@@ -19,7 +21,26 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** At home: Spaces is the current page. */
-export const SpacesCurrent: Story = {};
+export const SpacesCurrent: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const navigation = canvas.getByRole('navigation', { name: 'Navigation' });
+    for (const name of ['Spaces', 'Search', 'Notifications', 'Profile']) {
+      const tab = canvas.getByRole('button', { name });
+      const art = tab.querySelector('img');
+      if (art === null) throw new Error(`Missing illustration for ${name}`);
+      await art.decode();
+      await expect(art.naturalWidth).toBeGreaterThan(0);
+      await expect(art).toHaveAttribute('alt', '');
+      await expect(art).toHaveAttribute('aria-hidden', 'true');
+      await expect(art.getBoundingClientRect().width).toBe(32);
+      await expect(tab).toHaveTextContent(name);
+    }
+    await expect(navigation.scrollWidth).toBeLessThanOrEqual(
+      navigation.clientWidth
+    );
+  },
+};
 
 /** On Search: its tab is the current page. */
 export const SearchCurrent: Story = { args: { pathname: '/search' } };
@@ -48,5 +69,35 @@ export const SelectSearch: Story = {
     const search = await canvas.findByRole('button', { name: 'Search' });
     await userEvent.click(search);
     await expect(args.onSelect).toHaveBeenCalledWith(STORY_APP_TABS[1]);
+  },
+};
+
+/**
+ * The running space floats above the phone navigation without taking room in
+ * the layout, so the bar and the page above it stay where they were.
+ */
+export const LiveSpace: Story = {
+  render: (args) => (
+    <StackVertical paddingTop="3xl">
+      <AppTabBarView
+        {...args}
+        dock={
+          <LiveSpacePill
+            title="Chess"
+            detail="your turn"
+            label="Return to Chess, your turn"
+            placement="dock"
+            onOpen={fn()}
+          />
+        }
+      />
+    </StackVertical>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pill = await canvas.findByRole('button', {
+      name: 'Return to Chess, your turn',
+    });
+    await expect(getComputedStyle(pill).position).toBe('absolute');
   },
 };

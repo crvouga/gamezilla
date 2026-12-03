@@ -1,17 +1,12 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
-import { createEffect, createSignal, type JSX, on } from 'solid-js';
-import { radiusClass, spaced } from '../layout-classes';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
+import { type CornerShape, shapeClass, spaced } from '../layout-classes';
 
-/** Frame shape, width over height. */
 export type ImageRatio = 'square' | '4:3' | '16:9' | 'auto';
 
-/** `cover` fills the frame and crops, `contain` fits the whole picture. */
 export type ImageFit = 'cover' | 'contain';
 
-/** Frame width: 64, 128, 256 or the parent's width. */
 export type ImageSize = 'sm' | 'md' | 'lg' | 'full';
 
 export type ImageLoadState = 'loading' | 'loaded' | 'error';
@@ -24,7 +19,7 @@ export type ImageProps = {
   ratio?: ImageRatio | undefined;
   /** Default `cover`. */
   fit?: ImageFit | undefined;
-  radius?: RadiusToken | undefined;
+  shape?: CornerShape | undefined;
   /** Default `full`. */
   size?: ImageSize | undefined;
   /** Default `lazy`. */
@@ -57,14 +52,14 @@ function frameClass(image: ImageProps): string {
     'box overflow-hidden bg-surface-muted',
     SIZE[image.size ?? 'full'],
     RATIO[image.ratio ?? 'auto'],
-    radiusClass(image.radius),
+    shapeClass(image.shape),
   ]);
 }
 
 function pictureClass(image: ImageProps, state: ImageLoadState): string {
   const framed = (image.ratio ?? 'auto') !== 'auto';
   return spaced([
-    'block w-full transition-opacity',
+    'block w-full transition-opacity motion-reduce:transition-none',
     framed ? 'absolute inset-0 h-full' : 'h-auto',
     FIT[image.fit ?? 'cover'],
     state === 'loaded' ? 'opacity-100' : 'opacity-0',
@@ -85,18 +80,17 @@ function pictureClass(image: ImageProps, state: ImageLoadState): string {
  *
  * @example
  * ```tsx
- * <Image src={cover()} alt={t`Board after move 32`} ratio="4:3" radius="card" />
- * <Image src={photo()} alt={name()} ratio="square" size="sm" radius="full" />
+ * <Image src={cover()} alt={t`Board after move 32`} ratio="4:3" shape="card" />
+ * <Image src={photo()} alt={name()} ratio="square" size="sm" shape="round" />
  * ```
  */
 export function Image(props: ImageProps): JSX.Element {
-  const [state, setState] = createSignal<ImageLoadState>('loading');
-  createEffect(
-    on(
-      () => props.src,
-      () => setState('loading'),
-      { defer: true }
-    )
+  const [state, setState] = createSignal(
+    (): ImageLoadState => {
+      void props.src;
+      return 'loading';
+    },
+    { ownedWrite: true }
   );
   return (
     <div

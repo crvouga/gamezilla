@@ -7,7 +7,11 @@ import {
   STORYBOOK_TASKS,
 } from './turbo-ci-run';
 import { balanceShards, type VerifyTask } from './verify-shards';
-import { publishedTasks, requiredTasks } from './verify-stage-cache';
+import {
+  executionRoots,
+  publishedTasks,
+  requiredTasks,
+} from './verify-stage-cache';
 
 // regression: uncached-storybook-coverage-prerequisite
 test('uncached Storybook coverage stays with its gate while units and the other browser parts restore the build', () => {
@@ -42,8 +46,6 @@ test('uncached Storybook coverage stays with its gate while units and the other 
     item.tasks.some((task) => task.taskId === coverage)
   )!;
   expect(shard.stage).toBe('verifications');
-  // Coverage gates with the first browser part, in its shard; the other
-  // parts restore only the build, so they run side by side elsewhere.
   const [first, ...rest] = parts.map((part) => `${owner}#${part}`);
   expect(STORYBOOK_TASKS).toEqual([first!, ...rest]);
   expect(shard.tasks.map((task) => task.taskId)).toContain(first!);
@@ -52,6 +54,16 @@ test('uncached Storybook coverage stays with its gate while units and the other 
       (task) => task.taskId
     )
   ).toContain(coverage);
+  // regression: cached-storybook-consumer-false-timeout
+  const warm = tasks.map((task) => ({
+    ...task,
+    cacheable: task.taskId !== coverage,
+    hit: task.taskId !== coverage,
+  }));
+  expect(executionRoots(warm).map((task) => task.taskId)).toEqual([
+    coverage,
+    first!,
+  ]);
   for (const part of rest)
     expect(
       requiredTasks(plan, [tasks.find((task) => task.taskId === part)!]).map(
@@ -91,8 +103,6 @@ test('every Storybook part is a script and a task that runs its own shard', () =
   for (let part = 0; part < STORYBOOK_PARTS; part++) {
     const name = `ci:storybook:${String(part)}`;
     const script = scripts[name] ?? '';
-    // The throttled journeys run apart: Playwright shards contiguous runs of
-    // tests, so in the general parts they would all land in one.
     if (part < STORYBOOK_GENERAL_PARTS) {
       expect(script).toContain(`--grep-invert ${journeys}`);
       expect(script).toContain(

@@ -1,0 +1,97 @@
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  background-color: var(--ui-color-background);
+  background-image: var(--ui-finish-canvas);
+  color: var(--ui-color-text);
+  color-scheme: dark;
+}
+
+.startup-shell {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font:
+    var(--ui-text-body-weight) var(--ui-text-body-size) /
+    var(--ui-text-body-leading) var(--ui-font-sans);
+  gap: var(--ui-space-sm);
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+}
+
+.activity-socket {
+  border-radius: var(--ui-radius-full);
+  background-image: var(--ui-finish-slot);
+  box-shadow: var(--ui-elev-inset);
+  display: grid;
+}
+
+.activity-indicator {
+  animation: activity-step 1000ms steps(8, end) infinite;
+  color: var(--ui-color-tint);
+}
+
+.startup-shell-failed {
+  gap: var(--ui-space-md);
+}
+
+.startup-shell-mark {
+  align-items: center;
+  background: var(--ui-color-destructive-surface);
+  border-radius: var(--ui-radius-full);
+  color: var(--ui-color-destructive);
+  display: flex;
+  font-size: var(--ui-text-stat-size);
+  font-weight: var(--ui-text-stat-weight);
+  height: 48px;
+  justify-content: center;
+  width: 48px;
+}
+
+.startup-shell-guidance {
+  color: var(--ui-color-text-secondary);
+}
+
+.startup-shell-detail {
+  color: var(--ui-color-destructive);
+  max-width: min(640px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.startup-shell-reload {
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
+  box-shadow: var(--ui-elev-button);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  color: var(--ui-color-on-primary);
+  cursor: pointer;
+  font: inherit;
+  font-family: var(--ui-font-display);
+  font-weight: var(--ui-text-title-weight);
+  margin-top: var(--ui-space-xs);
+  min-height: 44px;
+  padding: 0 var(--ui-space-lg);
+}
+
+.startup-shell-reload:active {
+  box-shadow: var(--ui-elev-button-pressed);
+}
+
+@keyframes activity-step {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-indicator {
+    animation: none;
+  }
+}

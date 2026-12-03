@@ -1,6 +1,7 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import type { Inspection } from '@libs/synthetic-population-shared-ts/inspection';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import type { SyntheticUserDetail } from '@libs/synthetic-population-shared-ts/population-views';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import {
@@ -16,8 +17,8 @@ import type {
   ScreenBaseAction,
   ScreenBaseBreadcrumb,
 } from '@pkgs/ui-root-client-ts/screen-base-types';
-import { type JSX, Show } from 'solid-js';
-import type { SyntheticUserDetail } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs, useRefreshAction } from './synthetic-population-frame';
 import {
@@ -35,7 +36,6 @@ import {
 import { SyntheticUserPersona } from './synthetic-user-persona';
 import { SyntheticUserStatechart } from './synthetic-user-statechart';
 
-/** Where a control panel leads: each a surface of its own. */
 export type SyntheticUserDestination = 'events' | 'replay' | 'inspector';
 
 export type SyntheticUserScreenViewProps = {
@@ -78,7 +78,6 @@ function ReadFailed(props: { onRetry: () => void }): JSX.Element {
   );
 }
 
-/** The ways on from a control panel: its records, each on its own screen. */
 function SyntheticUserRecords(
   props: Pick<SyntheticUserScreenViewProps, 'canReplay' | 'onOpen'>
 ): JSX.Element {
@@ -86,7 +85,7 @@ function SyntheticUserRecords(
   return (
     <MenuSection title={<Trans>Records</Trans>}>
       <MenuRow
-        leading={<HistoryIcon size={20} color="icon" />}
+        leading={<HistoryIcon />}
         title={t`Event timeline`}
         caption={t`What this Synthetic User recorded, newest first`}
         onClick={() => props.onOpen('events')}
@@ -94,7 +93,7 @@ function SyntheticUserRecords(
       />
       <Show when={props.canReplay}>
         <MenuRow
-          leading={<RotateCcwIcon size={20} color="icon" />}
+          leading={<RotateCcwIcon size="md" />}
           title={t`Decision replay`}
           caption={t`Whether the current Decision Policy makes its recorded choices`}
           onClick={() => props.onOpen('replay')}
@@ -102,7 +101,7 @@ function SyntheticUserRecords(
         />
       </Show>
       <MenuRow
-        leading={<CodeIcon size={20} color="icon" />}
+        leading={<CodeIcon size="md" />}
         title={t`UI inspector`}
         caption={t`A sanitized capture of its app's live screen`}
         onClick={() => props.onOpen('inspector')}
@@ -112,11 +111,6 @@ function SyntheticUserRecords(
   );
 }
 
-/**
- * The control panel of the Synthetic User on screen. Mounted once per
- * Synthetic User, so a command's dialog or feedback never follows the
- * person to the next one.
- */
 function SyntheticUserProfile(
   props: SyntheticUserScreenViewProps &
     ScreenFrame & { user: SyntheticUserDetail }
@@ -126,7 +120,7 @@ function SyntheticUserProfile(
       screenId="synthetic-user"
       breadcrumbs={props.breadcrumbs}
       actions={props.actions}
-      avatar={<SyntheticUserAvatar user={props.user} size={64} />}
+      avatar={<SyntheticUserAvatar user={props.user} size="lg" />}
       identity={<SyntheticUserIdentity user={props.user} />}
       rail={
         <>
@@ -155,7 +149,6 @@ function SyntheticUserProfile(
 function SyntheticUserInspector(
   props: SyntheticUserScreenViewProps
 ): JSX.Element {
-  // The identity header names the Synthetic User; the trail names the screen.
   const breadcrumbs = (): ScreenBaseBreadcrumb[] =>
     panelCrumbs([{ name: <Trans>Control panel</Trans> }]);
   const actions = useRefreshAction(props);

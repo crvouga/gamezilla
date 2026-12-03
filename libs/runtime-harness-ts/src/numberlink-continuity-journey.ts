@@ -59,6 +59,7 @@ async function finishAndContinue(
   await drawNumberlinkJourneyRow(device, 2);
   await expectJourneyCompletion(device, 'Completion saved');
   await contentTap(device, 'content-next-puzzle');
+  await device.ui.get('content-attempt-complete').wait('hidden', device);
   const next = await startJourneyAttempt(device);
   await drawNumberlinkJourneyRow(device, 0);
   await contentTap(device, 'content-return-pack');
@@ -69,7 +70,6 @@ async function finishAndContinue(
     .get('content-pack-next')
     .expect.text(`Continue ${pack.items[1]!.title}`, device);
   await contentTap(device, 'content-pack-next');
-  await contentTap(device, 'content-continue-attempt');
   return next;
 }
 
@@ -84,14 +84,14 @@ export async function continueNumberlinkAcrossDevices(
   });
   await host.peerDevice.reopen();
   const guest = { openLink: host.openGuest, act: host.actAsGuest };
-  await openNumberlinkSpace(guest, link);
+  await openNumberlinkSpace(guest, link, 'history');
   await host.actAsGuest('resumeNumberlinkAfterClosingApp', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
     await openJourneyAttempt(device, id);
     await observeNumberlinkJourneyRow(device, 0, true);
   });
   await host.peerDevice.anotherSignedInDevice();
-  await openNumberlinkSpace(guest, link);
+  await openNumberlinkSpace(guest, link, 'history');
   let attemptId = '';
   await host.actAsGuest(
     'completeAndContinueNumberlinkOnAnotherDevice',

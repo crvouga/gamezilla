@@ -1,4 +1,4 @@
-// @io-wall-ok — reads CI summaries and writes measured task costs.
+// @io-wall-ok filesystem process locale
 import {
   existsSync,
   mkdtempSync,
@@ -26,21 +26,11 @@ export function readTaskCosts(): TaskCosts {
   return JSON.parse(readFileSync(TASK_COSTS_PATH, 'utf8')) as TaskCosts;
 }
 
-/**
- * What the newest Verification measured on the runners that execute it. `verify:start`
- * restores it from the Actions cache and `verify:end` saves the next one,
- * so shard packing follows the corpus without a commit per harvest.
- */
 export const MEASURED_COSTS_PATH = join(
   import.meta.dirname,
   '../../../.cache/verify-ci/measured-costs.json'
 );
 
-/**
- * The costs shards are packed by: the committed file, overlaid with the
- * restored measurements. Packing never decides a verdict, so an absent or
- * unreadable overlay falls back to the committed file.
- */
 export function readScheduleCosts(path = MEASURED_COSTS_PATH): TaskCosts {
   const committed = readTaskCosts();
   if (!existsSync(path)) return committed;
@@ -60,13 +50,6 @@ export function readScheduleCosts(path = MEASURED_COSTS_PATH): TaskCosts {
   }
 }
 
-/**
- * What one run teaches the next plan: a task it executed and passed, at the
- * seconds it took; a task the shard was still running when it ran out of
- * time, at no less than it had run; any other planned task keeps the
- * measured cost its plan already had. Estimates, failures and tasks outside
- * the plan are dropped, so the file follows the current graph.
- */
 export function measuredCosts(
   planned: readonly {
     readonly taskId: string;
@@ -95,8 +78,6 @@ export function measuredCosts(
         Math.max(1, Math.round(result.milliseconds / 1000)),
       ])
   );
-  // Killed at the deadline: it costs at least what it ran, and an estimate
-  // it outran is no measurement.
   const outran = new Map(
     results
       .filter(
@@ -137,7 +118,6 @@ type SummaryTask = {
   readonly exitCode?: number;
 };
 
-/** Measured seconds per executed task in a turbo `--summarize` summary. */
 export function costsFromSummary(summaryJson: string): Record<string, number> {
   const summary = JSON.parse(summaryJson) as { tasks: SummaryTask[] };
   const costs: Record<string, number> = {};
@@ -164,10 +144,6 @@ export function costsFromSummary(summaryJson: string): Record<string, number> {
   );
 }
 
-/**
- * `previous` updated with every task measured in `summaries`. A task no
- * summary ran keeps its old cost; repeated samples keep the larger cost.
- */
 export function mergeCosts(
   previous: TaskCosts,
   summaries: readonly string[]
@@ -185,7 +161,6 @@ export function mergeCosts(
   );
 }
 
-/** Every `*.json` file under `dir`, recursively. */
 function jsonFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -194,7 +169,6 @@ function jsonFiles(dir: string): string[] {
   });
 }
 
-/** The execution and publication summaries a Verify run uploaded. */
 async function downloadRunSummaries(runId: string): Promise<string[]> {
   const dir = mkdtempSync(join(tmpdir(), 'verify-costs-'));
   try {

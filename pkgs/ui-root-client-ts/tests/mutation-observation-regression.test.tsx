@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { expect, test } from 'bun:test';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';

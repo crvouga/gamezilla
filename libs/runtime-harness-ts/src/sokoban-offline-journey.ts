@@ -12,14 +12,12 @@ import {
 } from '@libs/game-puzzle-harness-ts/content-journey-playing';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
 import type { JourneyHost } from './journey-types';
 import { openSokobanLibrary } from './sokoban-authoring-journey';
 
-/** The pack Sokoban ships: its library entry is named by its document. */
 const STARTER_PACK = 'content-bundled-bundled:sokoban:sokoban-starter';
 
 export type SokobanOfflineJourney = {
@@ -30,7 +28,6 @@ export type SokobanOfflineJourney = {
 
 const device = (ui: Driver) => ({ ui, timeoutMs: JOURNEY_WAIT_MS });
 
-/** Both people are in the app, then lose the connection; Alice builds and playtests, Bob plays. */
 export async function keepSokobanWorkOffline(
   host: JourneyHost
 ): Promise<SokobanOfflineJourney> {
@@ -42,21 +39,25 @@ export async function keepSokobanWorkOffline(
     await withdrawJourneyPublications({
       device: device(ui),
       documentIds: owned,
-      backId: Handles.navBack,
     });
   });
   await hostDeferringEnd({ journey: host });
-  await host.act('openSokobanBeforeDisconnecting', openSokobanLibrary);
+  await host.act('openSokobanBeforeDisconnecting', (ui) =>
+    openSokobanLibrary(ui, 'build')
+  );
   await host.openPeer('anonymous');
   host.defer('sokoban-offline-guest-space', async () => {
     await host.peerDevice.online();
     await host.actAsGuest('endSokobanOfflineGuestSpace', endActiveSpace);
   });
   await host.actAsGuest('hostSokobanOfflineGuestSpace', hostSpace);
-  await host.actAsGuest(
-    'openSokobanStarterBeforeDisconnecting',
-    openSokobanLibrary
-  );
+
+  await host.actAsGuest('openSokobanStarterBeforeDisconnecting', async (ui) => {
+    await openSokobanLibrary(ui, 'play');
+    await contentTap(device(ui), STARTER_PACK);
+    await ui.get('content-pack-next').expect.visible(device(ui));
+    await openSokobanLibrary(ui, 'play');
+  });
   await host.offline();
   await host.peerDevice.offline();
   const title = `Cellar ${host.runId}`;
@@ -72,14 +73,13 @@ export async function keepSokobanWorkOffline(
     await SOKOBAN_JOURNEY_BOARD.solve(device(ui));
     await expectJourneyCompletion(device(ui), 'Playtest solved');
     await leaveContentStage(device(ui));
-    await contentTap(device(ui), `content-draft-${documentId}`);
+    await ui.get('content-author').expect.visible(device(ui));
   });
   await host.actAsGuest('playSokobanStarterWithoutConnection', async (ui) => {
     await ui.get('content-offline').expect.visible(device(ui));
     await contentTap(device(ui), STARTER_PACK);
     await contentTap(device(ui), 'content-pack-next');
     await startJourneyAttempt(device(ui));
-    // The first starter puzzle: a step right, then a push onto the goal.
     await SOKOBAN_JOURNEY_BOARD.solve(device(ui));
     await expectJourneyCompletion(device(ui), 'Completion saved');
   });
@@ -112,14 +112,11 @@ export async function reconnectSokobanPeople(host: JourneyHost): Promise<void> {
   await host.peerDevice.online();
 }
 
-/** Alice's publication went ahead, Bob discovers it, and his starter completion stayed. */
 export async function observeReconnectedSokoban(
   host: JourneyHost,
   kept: SokobanOfflineJourney
 ): Promise<void> {
   await host.act('observeSokobanPublishedAfterReconnecting', async (ui) => {
-    // Publication went ahead once the pending notice is gone; tapping before
-    // then races the notice collapsing above the button.
     await ui
       .get('content-publication-pending')
       .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
@@ -141,8 +138,13 @@ export async function observeReconnectedSokoban(
       { ui, timeoutMs: JOURNEY_WAIT_MS },
       kept.revisionId
     );
-    await ui
-      .get('content-edition')
-      .expect.text(kept.title, { ...device(ui), exact: false });
+    if (
+      (await contentAttribute(
+        device(ui),
+        'content-attempt',
+        'data-sourceid'
+      )) !== kept.revisionId
+    )
+      throw new Error(`Discovering ${kept.title} did not open its board`);
   });
 }

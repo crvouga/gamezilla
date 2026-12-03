@@ -1,6 +1,5 @@
 import type { VerifyTask } from './verify-shards';
 
-/** Reasons describe what was observed, not guesses about why an old key differs. */
 export function cacheDiagnostics(
   tasks: readonly VerifyTask[],
   responses: Readonly<Record<string, number>>
@@ -13,7 +12,7 @@ export function cacheDiagnostics(
         task.cacheable === false
           ? 'task explicitly disables caching'
           : status === 404
-            ? 'exact artifact absent (HTTP 404); compare prior plan hash/inputs, verification successful upload and retention'
+            ? 'exact artifact absent; compare prior plan hash/inputs, verification successful upload and retention'
             : status === 0
               ? 'remote lookup failed or timed out; verify cache service connectivity'
               : status !== undefined

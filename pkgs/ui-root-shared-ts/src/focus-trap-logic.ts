@@ -1,5 +1,3 @@
-/** Pure helpers for the DOM focus trap (unit-tested without a component). */
-
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
@@ -17,7 +15,6 @@ function isVisible(el: HTMLElement): boolean {
   return true;
 }
 
-/** Tabbable descendants in DOM order. */
 export function collectTabbable(root: HTMLElement): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
@@ -26,11 +23,6 @@ export function collectTabbable(root: HTMLElement): HTMLElement[] {
   return out;
 }
 
-/**
- * Where Tab / Shift+Tab should land when focus is at `current` inside the
- * trap. Returns `null` when the browser default should proceed (focus stays
- * strictly inside without wrapping).
- */
 export function nextTabStop(
   tabbable: readonly HTMLElement[],
   current: Element | null,

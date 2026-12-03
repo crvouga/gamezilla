@@ -2,10 +2,8 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
 type SessionIdRow = {
@@ -24,10 +22,6 @@ function readSpaceId(spaceId: string | Accessor<string>): string {
   return typeof spaceId === 'string' ? spaceId : spaceId();
 }
 
-/**
- * Space ids with an open-session row for this install (newest first).
- * Source of truth for miniplayer + room host lifetime.
- */
 export function useOpenSpaceSessionIds(): {
   readonly spaceIds: Accessor<readonly string[]>;
   readonly isLoading: Accessor<boolean>;
@@ -56,7 +50,6 @@ export function useOpenSpaceSessionIds(): {
   return { spaceIds, isLoading: loading };
 }
 
-/** Whether this install currently has `spaceId` open. */
 export function useIsSpaceOpenLocally(
   spaceId: string | Accessor<string>
 ): Accessor<boolean> {
@@ -85,7 +78,6 @@ export function useIsSpaceOpenLocally(
   return createMemo(() => row() !== null);
 }
 
-/** Open-session fields for join announce (room clientId is per-tab in-memory). */
 export function useSpaceOpenSession(spaceId: string | Accessor<string>): {
   readonly joinAnnounced: Accessor<boolean>;
   readonly isOpen: Accessor<boolean>;

@@ -1,28 +1,50 @@
-/**
- * Capability flags for dialect planners. Tests and planners branch on these
- * flags — never on dialect name strings.
- */
+import type { ServerOperation } from './operations';
+
+export type Engine = 'postgres' | 'sqlite';
+
+export type OperationKind = ServerOperation['kind'];
+
 export type DialectCaps = {
-  /** Index builds may run outside a transaction (`CREATE INDEX CONCURRENTLY`). */
+  readonly engine: Engine;
+  readonly transactionalDdl: boolean;
   readonly concurrentIndexes: boolean;
-  /** SQLite cannot ALTER most table shape; rebuild is the physical rewrite. */
-  readonly tableRebuild: boolean;
-  /** Server: never emit DROP TABLE / DROP COLUMN / ALTER TYPE / RENAME. */
-  readonly refuseDestructiveDdl: boolean;
-  /** Client: may drop columns that are explicitly retired. */
-  readonly dropRetired: boolean;
+  readonly undeclaredColumns: 'reject' | 'preserve';
+  readonly permittedOperations: readonly OperationKind[];
 };
 
 export const POSTGRES_CAPS: DialectCaps = {
+  engine: 'postgres',
+  transactionalDdl: true,
   concurrentIndexes: true,
-  tableRebuild: false,
-  refuseDestructiveDdl: true,
-  dropRetired: false,
+  undeclaredColumns: 'reject',
+  permittedOperations: [
+    'create_table',
+    'create_unique_index',
+    'add_column',
+    'backfill',
+    'create_index',
+    'drop_invalid_index',
+    'drop_not_null',
+    'widen_integer',
+    'drop_default',
+  ],
 };
 
 export const SQLITE_CAPS: DialectCaps = {
+  engine: 'sqlite',
+  transactionalDdl: true,
   concurrentIndexes: false,
-  tableRebuild: true,
-  refuseDestructiveDdl: false,
-  dropRetired: true,
+  undeclaredColumns: 'preserve',
+  permittedOperations: [
+    'create_table',
+    'create_unique_index',
+    'add_column',
+    'backfill',
+    'create_index',
+  ],
+};
+
+export const ENGINE_CAPS: Readonly<Record<Engine, DialectCaps>> = {
+  postgres: POSTGRES_CAPS,
+  sqlite: SQLITE_CAPS,
 };

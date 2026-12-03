@@ -1,5 +1,5 @@
+// @io-wall-ok process platform
 import type { Timers } from '@pkgs/clock-shared-ts/types';
-import { OPEN_DATABASE_TIMEOUT_MS } from '@pkgs/sql-client-sqlite-web-shared-ts/open-retry';
 import type {
   BrokerToTabMessage,
   ConnectResult,
@@ -11,8 +11,11 @@ import type {
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
   awaitRpcResponse,
+  CONNECT_HANDSHAKE_ATTEMPTS,
+  CONNECT_HANDSHAKE_TIMEOUT_MS,
   createRpcIdFactory,
   HEARTBEAT_INTERVAL_MS,
+  isRpcTimeoutError,
   settleRpcResponse,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
@@ -28,11 +31,6 @@ import type {
 export type WebSqlTransport = {
   connect: () => Promise<ConnectResult>;
   disconnect: () => Promise<void>;
-  /**
-   * The page is being discarded or frozen: free the store's handles and tell
-   * the broker synchronously, because the async
-   * {@link WebSqlTransport.disconnect} never finishes in time.
-   */
   leaveOnUnload: () => void;
   request: <O extends RpcOp>(
     op: O,
@@ -43,6 +41,41 @@ export type WebSqlTransport = {
   isOwner: () => boolean;
   getOwnerRuntime: () => OwnerRuntime | null;
 };
+
+export type LivenessLocks = Pick<LockManager, 'request'>;
+
+type HeldLock = { readonly name: string; readonly release: () => void };
+
+function tryHoldLock(
+  locks: LivenessLocks,
+  name: string
+): Promise<HeldLock | null> {
+  return new Promise((resolve) => {
+    void locks.request(name, { ifAvailable: true }, (lock) => {
+      if (lock === null) {
+        resolve(null);
+        return;
+      }
+      return new Promise<void>((release) => resolve({ name, release }));
+    });
+  });
+}
+
+async function holdLivenessLock(
+  locks: LivenessLocks | undefined,
+  prefix: string
+): Promise<HeldLock | null> {
+  if (locks === undefined) return null;
+  for (let slot = 1; ; slot++) {
+    const held = await tryHoldLock(locks, `${prefix}:${slot}`);
+    if (held !== null) return held;
+  }
+}
+
+function defaultLocks(): LivenessLocks | undefined {
+  return (globalThis as { navigator?: { locks?: LivenessLocks } }).navigator
+    ?.locks;
+}
 
 class SharedWorkerTransport implements WebSqlTransport {
   private generation = 0;
@@ -64,6 +97,8 @@ class SharedWorkerTransport implements WebSqlTransport {
   private unsubOwnerChanged: (() => void) | null = null;
   private heartbeatTimer: unknown | null = null;
   private connected = false;
+  private readonly locks: LivenessLocks | undefined;
+  private liveness: HeldLock | null = null;
 
   constructor(args: {
     readonly dbName: string;
@@ -71,7 +106,9 @@ class SharedWorkerTransport implements WebSqlTransport {
     readonly workerUrl: string;
     readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
     readonly protocolVersion?: number;
+    readonly locks?: LivenessLocks;
   }) {
+    this.locks = args.locks ?? defaultLocks();
     this.dbName = args.dbName;
     this.timers = args.timers;
     this.workerUrl = args.workerUrl;
@@ -90,8 +127,6 @@ class SharedWorkerTransport implements WebSqlTransport {
       timers: this.timers,
     });
     const runtime = this.ownerRuntime;
-    // The broker already routes requests here. The runtime waits for open;
-    // keeping the old proxy role would silently discard those requests.
     this.role = 'owner';
     try {
       this.unsubOwnerChanged?.();
@@ -175,10 +210,22 @@ class SharedWorkerTransport implements WebSqlTransport {
     this.pending.clear();
   }
 
-  async connect(): Promise<ConnectResult> {
-    if (this.pageReleased) throw new Error('SQLite page released');
-    if (this.connected && this.role !== null) return { role: this.role };
-    const generation = this.generation;
+  private releaseLiveness(): void {
+    this.liveness?.release();
+    this.liveness = null;
+  }
+
+  private async openBrokerPort(generation: number): Promise<ConnectResult> {
+    this.releaseLiveness();
+    const liveness = await holdLivenessLock(
+      this.locks,
+      `${sqlDbHostSharedWorkerName(this.protocolVersion)}:page`
+    );
+    if (generation !== this.generation) {
+      liveness?.release();
+      throw new Error('SQLite page released');
+    }
+    this.liveness = liveness;
     this.worker = new SharedWorker(this.workerUrl, {
       name: sqlDbHostSharedWorkerName(this.protocolVersion),
       type: 'module',
@@ -192,16 +239,53 @@ class SharedWorkerTransport implements WebSqlTransport {
     };
     this.port.start();
     const id = this.nextId();
-    const result = (await awaitRpcResponse({
+    return (await awaitRpcResponse({
       id,
       op: 'connect',
       pending: this.pending,
       timers: this.timers,
-      timeoutMs: OPEN_DATABASE_TIMEOUT_MS,
+      timeoutMs: CONNECT_HANDSHAKE_TIMEOUT_MS,
       send: () => {
-        this.post({ id, dbName: this.dbName, op: 'connect', payload: {} });
+        this.post({
+          id,
+          dbName: this.dbName,
+          op: 'connect',
+          payload: liveness === null ? {} : { liveness: liveness.name },
+        });
       },
     })) as ConnectResult;
+  }
+
+  private abandonBrokerPort(): void {
+    this.port?.close();
+    this.port = null;
+    if (this.worker !== null) this.worker.onerror = null;
+    this.worker = null;
+    this.releaseLiveness();
+  }
+
+  private async handshakeWithBroker(
+    generation: number
+  ): Promise<ConnectResult> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.openBrokerPort(generation);
+      } catch (error: unknown) {
+        const retryable =
+          isRpcTimeoutError(error) &&
+          attempt < CONNECT_HANDSHAKE_ATTEMPTS &&
+          generation === this.generation;
+        if (generation === this.generation) this.abandonBrokerPort();
+        if (!retryable) throw error;
+      }
+    }
+  }
+
+  async connect(): Promise<ConnectResult> {
+    if (this.pageReleased) throw new Error('SQLite page released');
+    if (this.connected && this.role !== null) return { role: this.role };
+    const generation = this.generation;
+    const result = await this.handshakeWithBroker(generation);
     if (generation !== this.generation) throw new Error('SQLite page released');
     this.role = result.role;
     if (result.role === 'owner') await this.takeOwnership();
@@ -231,8 +315,6 @@ class SharedWorkerTransport implements WebSqlTransport {
       this.timers.clearTimeout(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    // Close OPFS before telling the broker — otherwise promoteOwner races the
-    // next tab's open against our still-live AccessHandlePoolVFS ("Invalid VFS state").
     await this.dropOwnership();
     try {
       const id = this.nextId();
@@ -251,9 +333,7 @@ class SharedWorkerTransport implements WebSqlTransport {
           });
         },
       });
-    } catch {
-      // best-effort
-    }
+    } catch {}
     this.port?.close();
     this.port = null;
     if (this.worker !== null) {
@@ -261,6 +341,7 @@ class SharedWorkerTransport implements WebSqlTransport {
     }
     this.worker = null;
     this.role = null;
+    this.releaseLiveness();
   }
 
   leaveOnUnload(): void {
@@ -276,9 +357,10 @@ class SharedWorkerTransport implements WebSqlTransport {
       this.timers.clearTimeout(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    // Ownership starts before open() settles. Navigation during that open
-    // must release the worker and broker slot as well.
-    if (this.port === null) return;
+    if (this.port === null) {
+      this.releaseLiveness();
+      return;
+    }
     this.unsubOwnerChanged?.();
     this.unsubOwnerChanged = null;
     this.ownerRuntime?.release();
@@ -290,6 +372,7 @@ class SharedWorkerTransport implements WebSqlTransport {
       op: 'disconnect',
       payload: {},
     });
+    this.releaseLiveness();
   }
 
   async request<O extends RpcOp>(
@@ -354,6 +437,20 @@ export function createSharedWorkerTransport(args: {
   readonly workerUrl: string;
   readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
   readonly protocolVersion?: number;
+  readonly locks?: LivenessLocks;
 }): WebSqlTransport {
   return new SharedWorkerTransport(args);
+}
+
+export function warmSharedWorkerHost(
+  workerUrl: string,
+  protocolVersion: number = SQL_DB_HOST_PROTOCOL_VERSION
+): void {
+  if (typeof SharedWorker === 'undefined') return;
+  try {
+    new SharedWorker(workerUrl, {
+      name: sqlDbHostSharedWorkerName(protocolVersion),
+      type: 'module',
+    }).port.close();
+  } catch {}
 }

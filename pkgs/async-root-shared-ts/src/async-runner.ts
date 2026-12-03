@@ -1,9 +1,3 @@
-/**
- * Framework-free core of `useAsync` / `createAsync`: request de-duplication
- * by key, cancellation via `AbortController`, and a status state machine
- * exposed through `getSnapshot` / `subscribe` so any UI layer can bind it.
- */
-
 export type AsyncStatus =
   | 'idle'
   | 'running'
@@ -40,7 +34,6 @@ export type AsyncRunner<TResult, TArgs extends unknown[]> = {
   readonly cancelAll: (reason?: string) => void;
   readonly clearError: () => void;
   readonly reset: () => void;
-  /** Cancels in-flight work and stops publishing state changes. */
   readonly dispose: () => void;
 };
 
@@ -174,7 +167,6 @@ class AsyncRunnerImpl<TResult, TArgs extends unknown[]>
       this.options.onError?.(normalized, args);
       throw normalized;
     } finally {
-      // Only evict our own entry: after cancelAll/reset a newer run may own `key`.
       if (this.inFlight.get(key)?.abortController === abortController) {
         this.inFlight.delete(key);
       }

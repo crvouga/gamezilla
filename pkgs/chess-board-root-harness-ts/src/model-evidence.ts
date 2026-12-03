@@ -3,7 +3,6 @@ import type { BoardWorld } from './board-world';
 import { readOptions } from './options-reads';
 import { readPromotionAccess } from './promotion-access';
 
-/** A replay compares the complete observed board, beyond its model projection. */
 export const readModelEvidence = (w: BoardWorld) => {
   const shared = {
     closed: w.app.closed(),

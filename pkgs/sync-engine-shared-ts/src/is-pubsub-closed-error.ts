@@ -1,6 +1,5 @@
 import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-error';
 
-/** Broker down / peer closed — best-effort publish/subscribe, not a product bug. */
 export function isPubSubClosedError(error: unknown): boolean {
   return (
     error instanceof PubSubClosedError ||
@@ -8,7 +7,6 @@ export function isPubSubClosedError(error: unknown): boolean {
   );
 }
 
-/** Harness/client restart can close SQLite while push teardown is in flight. */
 export function isSqliteClosedError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   if (
@@ -23,7 +21,6 @@ export function isSqliteClosedError(error: unknown): boolean {
     : false;
 }
 
-/** Skip expected closed-broker / closed-db noise; still surface unexpected push failures. */
 export function warnPush(message: string, ...details: unknown[]): void {
   const error = details[details.length - 1];
   if (isPubSubClosedError(error) || isSqliteClosedError(error)) return;

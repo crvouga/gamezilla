@@ -1,21 +1,18 @@
-/** @jsxImportSource solid-js */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   GamePlayerChip,
   GamePlayerRail,
-} from '@pkgs/ui-root-client-ts/game-player-rail';
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
 const RAIL_CSS = join(
   import.meta.dirname,
-  '../../ui-root-client-ts/src/game-player-rail/game-player-rail.module.css'
+  '../../game-ui-client-ts/src/game-player-rail/game-player-rail.module.css'
 );
 
-/** The body of the top-level rule whose selector is exactly `selector`. */
 function rule(css: string, selector: string): string {
   const start = css.indexOf(`\n${selector} {`);
   if (start < 0) throw new Error(`no rule ${selector}`);

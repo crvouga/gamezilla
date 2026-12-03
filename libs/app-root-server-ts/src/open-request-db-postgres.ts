@@ -1,15 +1,4 @@
-// @api-wall-ok — injected Postgres OpenRequestDb adapter (Worker composition).
-/**
- * One pinned Postgres session per Worker request, shared by sync upload routes
- * and auth provisioning via {@link adaptPgClientAsPool} (one TCP session, no pool
- * deadlocks).
- *
- * Do not share sockets or wait-queues across requests. A module-scoped open
- * semaphore that `resolve()`s another request's Promise is illegal in Workers
- * (cross-request I/O → `SpanParent` / "Promise will never complete" under
- * wrangler boot fan-out). Cap concurrent DB work by awaiting disconnect on the
- * request path instead (`request-db-middleware`).
- */
+// @api-wall-ok
 
 import type { RequestDb } from '@libs/app-root-shared-ts/open-request-db';
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';

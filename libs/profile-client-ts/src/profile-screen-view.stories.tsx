@@ -38,13 +38,12 @@ const meta = {
     identity: STORY_IDENTITY,
     standInName: null,
     usernameChange: null,
+    onChangeAvatar: fn(),
     onEditProfile: fn(),
     onOpenSettings: fn(),
     onChooseUsername: fn(),
     onRetry: fn(),
   },
-  // Slot content is JSX, so it is built at render time (inside the story's
-  // providers), never in module-level args.
   render: (args) => (
     <ProfileScreenView
       {...args}
@@ -66,6 +65,28 @@ type Story = StoryObj<typeof meta>;
  * Friends and Settings the rail beside it.
  */
 export const Ready: Story = {};
+
+export const NoFriends: Story = {
+  render: (args) => (
+    <ProfileScreenView
+      {...args}
+      friendsStats={<StoryFriendsStats count={0} />}
+      friendsCount={<StoryFriendsCount count={0} />}
+      friendsActions={<StoryFriendsActions />}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const name of [/All friends/, /Find friends/, /^Settings/]) {
+      const row = canvas.getByRole('button', { name });
+      const image = row.querySelector('img');
+      if (!image) throw new Error('Missing destination artwork');
+      await image.decode();
+      await expect(image.width).toBe(32);
+      await expect(image).toHaveAttribute('alt', '');
+    }
+  },
+};
 
 /**
  * The username is no longer allowed: others see a stable stand-in name until
@@ -159,7 +180,18 @@ export const LongName: Story = {
   ),
 };
 
-/** Edit profile opens the editor menu; nothing else on the tab navigates. */
+export const QuickActions: Story = {
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement);
+    await expect(
+      page.queryByRole('button', { name: 'Browse spaces' })
+    ).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole('button', { name: 'Change avatar' }));
+    await expect(args.onChangeAvatar).toHaveBeenCalledOnce();
+  },
+};
+
+/** Edit profile opens the editor menu. */
 export const OpenEditProfile: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);

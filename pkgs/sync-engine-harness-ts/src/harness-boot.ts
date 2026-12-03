@@ -23,14 +23,12 @@ import type {
   HarnessClientOpts,
 } from './types';
 
-/** Deps + network + broker + boundary faults, before the server exists. */
 export type HarnessInfra = {
   readonly deps: SyncBootDeps;
   readonly boundaryFaults: EdgeFaultController;
   readonly runtime: BootRuntime;
 };
 
-/** Session-derived deps + network for `createSyncHarness` boot. */
 export type InjectedHarnessPorts = {
   readonly deps: SyncBootDeps;
   readonly network: SyncNetwork;
@@ -51,7 +49,6 @@ export function bootHarnessInfra(args: {
   return { deps, boundaryFaults, runtime };
 }
 
-/** Shared-DB server nodes plus the round-robin HTTP ingress. */
 export async function bootHarnessServer(args: {
   readonly infra: HarnessInfra;
   readonly clientOpts: HarnessClientOpts;
@@ -72,6 +69,9 @@ export async function bootHarnessServer(args: {
     localSchema: domain.localSchema,
     mutationRegistry: domain.mutationRegistry,
     queryRegistry: domain.queryRegistry,
+    ...(domain.queryRunners === undefined
+      ? {}
+      : { queryRunners: domain.queryRunners }),
     faults: boundaryFaults,
     ...(domain.topicMap !== undefined ? { topicMap: domain.topicMap } : {}),
   });

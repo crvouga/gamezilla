@@ -1,4 +1,7 @@
-import { assertDialectSqlShape } from './dialect-sql';
+import {
+  backfillColumnReferences,
+  parseBackfillExpression,
+} from './backfill-expression';
 import {
   assertPhysicalPostgres,
   assertPhysicalSqlite,
@@ -30,8 +33,6 @@ const COLUMN_SPEC_KEYS = new Set([
   'backfill',
   'postgres',
   'sqlite',
-  // Already-parsed DeclaredColumn keys: `registerTables` re-validates the
-  // columns `defineTable` built, so both spellings must be accepted.
   'physicalPostgres',
   'physicalSqlite',
 ]);
@@ -49,7 +50,11 @@ function parseBackfill(value: unknown, path: string): BackfillSpec {
     return { from: value['from'] };
   }
   if (value['sql'] !== undefined) {
-    return { sql: assertDialectSqlShape(value['sql'], `${path}.sql`) };
+    if (typeof value['sql'] !== 'string') {
+      throw new Error(`${path}.sql: backfill expression must be a string`);
+    }
+    parseBackfillExpression(value['sql']);
+    return { sql: value['sql'] };
   }
   throw new Error(`${path}: backfill must be { from } or { sql }`);
 }
@@ -173,6 +178,35 @@ function validateBackfillFrom(args: {
   }
 }
 
+function validateBackfillReferences(args: {
+  readonly path: string;
+  readonly colName: string;
+  readonly expression: string;
+  readonly tableName: string;
+  readonly liveCols: ReadonlySet<string>;
+  readonly retiredCols: ReadonlySet<string>;
+}): void {
+  const { path, colName, expression, tableName, liveCols, retiredCols } = args;
+  for (const ref of backfillColumnReferences(
+    parseBackfillExpression(expression)
+  )) {
+    if (ref === colName) {
+      throw new Error(
+        `${path}.backfill.sql: '${ref}' reads the column it fills`
+      );
+    }
+    const known =
+      MANAGED_IMPLICIT_SET.has(ref) ||
+      liveCols.has(ref) ||
+      retiredCols.has(ref);
+    if (!known) {
+      throw new Error(
+        `${path}.backfill.sql: unknown column '${ref}' on table '${tableName}'`
+      );
+    }
+  }
+}
+
 function validateDeclaredColumnLifecycle(args: {
   readonly tableName: string;
   readonly colName: string;
@@ -203,12 +237,18 @@ function validateDeclaredColumnLifecycle(args: {
       retiredCols,
     });
   }
+  if (col.backfill !== undefined && 'sql' in col.backfill) {
+    validateBackfillReferences({
+      path,
+      colName,
+      expression: col.backfill.sql,
+      tableName,
+      liveCols,
+      retiredCols,
+    });
+  }
 }
 
-/**
- * Validate lifecycle metadata against declared + retired columns.
- * Call after all columns and retiredColumns for a table are known.
- */
 export function validateColumnLifecycle(args: {
   readonly tableName: string;
   readonly columns: Record<string, DeclaredColumn>;
@@ -227,9 +267,6 @@ export function validateColumnLifecycle(args: {
   }
 }
 
-/**
- * Parse a column declaration (string token or object spec) into DeclaredColumn.
- */
 export function parseColumnSpec(
   tableName: string,
   colName: string,

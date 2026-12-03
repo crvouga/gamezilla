@@ -1,7 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Whether viewer and host account/member ids are friends. */
 export async function areFriends(
   tx: Pick<SqlTx, 'query'>,
   args: {

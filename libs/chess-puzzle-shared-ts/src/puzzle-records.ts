@@ -1,12 +1,7 @@
-/**
- * Row shapes the validator reads: the Lichess CSV (`PuzzleId,FEN,Moves,…`,
- * themes space-separated) and the stored / load-file shape (`id,fen,moves,…`,
- * themes as a JSON array or an already-decoded array).
- */
+import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { PuzzleValidation } from './puzzle-validation';
 import { validatePuzzleFields } from './puzzle-validation';
 
-/** Lichess CSV header, in file order. */
 export const LICHESS_PUZZLE_CSV_COLUMNS = [
   'PuzzleId',
   'FEN',
@@ -25,7 +20,6 @@ function splitWords(raw: unknown): readonly string[] {
   return raw.split(/\s+/).filter((s) => s.length > 0);
 }
 
-/** JSON-array cell (text or decoded); a bare word list is accepted too. */
 function listCell(raw: unknown): readonly string[] {
   if (Array.isArray(raw)) {
     return raw.filter((v): v is string => typeof v === 'string');
@@ -40,7 +34,6 @@ function listCell(raw: unknown): readonly string[] {
   }
 }
 
-/** §23 validation of one Lichess CSV record. */
 export function validateLichessPuzzleRow(
   row: Readonly<Record<string, unknown>>
 ): PuzzleValidation {
@@ -58,7 +51,6 @@ export function validateLichessPuzzleRow(
   });
 }
 
-/** §23 validation of one stored `chess_puzzles` row / load-file record. */
 export function validateStoredPuzzleRow(
   row: Readonly<Record<string, unknown>>
 ): PuzzleValidation {
@@ -76,7 +68,6 @@ export function validateStoredPuzzleRow(
   });
 }
 
-/** Validates a record of either shape (Lichess header detected by `PuzzleId`). */
 export function validatePuzzleRecord(
   row: Readonly<Record<string, unknown>>
 ): PuzzleValidation {
@@ -85,7 +76,6 @@ export function validatePuzzleRecord(
     : validateStoredPuzzleRow(row);
 }
 
-/** Current exports add DailyDate; older exports have the original ten columns. */
 export function isLichessPuzzleHeader(header: readonly string[]): boolean {
   const base = LICHESS_PUZZLE_CSV_COLUMNS;
   return (
@@ -95,3 +85,28 @@ export function isLichessPuzzleHeader(header: readonly string[]): boolean {
     base.every((column, index) => header[index] === column)
   );
 }
+
+export const lichessPuzzleSource: PuzzleCatalogueSource = {
+  key: 'lichess',
+  name: 'Lichess file',
+  acceptsHeader: isLichessPuzzleHeader,
+  read(record) {
+    const result = validateLichessPuzzleRow(record);
+    if (!result.ok) return null;
+    const puzzle = result.puzzle;
+    return {
+      record: {
+        id: puzzle.id,
+        position: puzzle.fen,
+        line: puzzle.moves,
+        rating: puzzle.rating,
+        ratingDeviation: puzzle.ratingDeviation,
+        popularity: puzzle.popularity,
+        plays: puzzle.plays,
+        themes: puzzle.themes,
+      },
+      url: puzzle.sourceGameUrl,
+      tags: puzzle.openingTags,
+    };
+  },
+};

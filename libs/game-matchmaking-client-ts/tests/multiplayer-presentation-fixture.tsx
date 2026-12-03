@@ -15,7 +15,7 @@ import {
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export const MATCH: MultiplayerGame = {
   id: 'match',
@@ -49,19 +49,26 @@ export const VIEWER = {
   opponentRating: '1500',
 };
 
-/** Only profile reads and their sync are needed; no server or full application is mounted. */
-const engine = (profiles: Readonly<Record<string, string>>) =>
+type Profiles = Readonly<Record<string, string | null | undefined>>;
+
+const engine = (profiles: Profiles) =>
   ({
     watch: (query: Sql<Record<string, unknown>>) => ({
       getSnapshot: () => {
         const id = query.values[0];
         const username = typeof id === 'string' ? profiles[id] : undefined;
-        return username === undefined ? [] : [{ id, username }];
+        if (username === undefined) return [];
+        return [
+          {
+            id,
+            username: username ?? '',
+            deleted_at: username === null ? '2026-11-26T21:44:20Z' : null,
+          },
+        ];
       },
       getHydrated: () => true,
       subscribe: () => () => undefined,
     }),
-    // A seat keeps its person's profile synced; the fixture already holds them.
     subscribeQuery: () => ({ unsubscribe: () => undefined }),
     status: {
       getSnapshot: () => INITIAL_SYNC_STATUS,
@@ -94,12 +101,13 @@ export function frameFixture(
 export function renderMatchFrame(
   frame: GameFrame<JSX.Element>,
   children: () => JSX.Element,
-  profiles: Readonly<Record<string, string>> = {}
+  profiles: Profiles = {}
 ) {
   const presentation: GamePresentation<JSX.Element> = {
     id: 'fixture',
     name: () => 'Fleet',
     canFlip: true,
+    cues: () => [],
     Board: () => null,
     sideLabel: (side) => side,
     frame,
@@ -110,7 +118,7 @@ export function renderMatchFrame(
     forPosition: () => ({ id: 'fixture' }),
   } as unknown as TurnGames;
   return renderWithI18n(() => (
-    <ThemeProvider colorScheme="light">
+    <ThemeProvider>
       <ModerationProvider rules={shippedModerationRules()}>
         <SyncEngineProvider value={engine(profiles)}>
           <TurnGamesProvider rules={rules} presentations={[presentation]}>

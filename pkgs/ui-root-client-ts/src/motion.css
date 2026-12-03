@@ -1,0 +1,185 @@
+@layer components {
+  .surfaceEnter {
+    animation: ui-surface-enter var(--ui-duration-fast)
+      var(--ui-easing-standard) both;
+  }
+
+  .dialogEnter {
+    animation: ui-dialog-enter var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+  }
+
+  .scrimEnter {
+    animation: ui-fade-in var(--ui-duration-normal) var(--ui-easing-standard)
+      both;
+  }
+
+  @keyframes ui-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-surface-enter {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--ui-space-xs) * -1));
+    }
+  }
+
+  @keyframes ui-dialog-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  :is([data-ending-style], [data-ending-style] *):is(
+    .surfaceEnter,
+    .dialogEnter,
+    .scrimEnter
+  ) {
+    animation-duration: var(--ui-duration-fast);
+    animation-timing-function: var(--ui-easing-exit);
+  }
+
+  :is([data-ending-style], [data-ending-style] *).surfaceEnter {
+    animation-name: ui-surface-exit;
+  }
+
+  :is([data-ending-style], [data-ending-style] *).dialogEnter {
+    animation-name: ui-dialog-exit;
+  }
+
+  :is([data-ending-style], [data-ending-style] *).scrimEnter {
+    animation-name: ui-fade-out;
+  }
+
+  @keyframes ui-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-surface-exit {
+    to {
+      opacity: 0;
+      transform: translateY(calc(var(--ui-space-xs) * -1));
+    }
+  }
+
+  @keyframes ui-dialog-exit {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .surfaceEnter,
+    .dialogEnter,
+    .scrimEnter {
+      animation: none;
+    }
+  }
+
+  .disclosurePanel {
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-easing-standard),
+      transform var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+
+  .disclosurePanel:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    transform: translateY(calc(var(--ui-space-xs) * -1));
+  }
+
+  .disclosurePanel[data-ending-style] {
+    transition-timing-function: var(--ui-easing-exit);
+  }
+
+  .fadeSwitch[data-swap="odd"] {
+    animation: ui-swap-odd var(--ui-duration-fast) var(--ui-easing-standard)
+      both;
+  }
+
+  .fadeSwitch[data-swap="even"] {
+    animation: ui-swap-even var(--ui-duration-fast) var(--ui-easing-standard)
+      both;
+  }
+
+  @keyframes ui-swap-odd {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-swap-even {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .disclosureChevron {
+    transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .disclosurePanel,
+    .disclosureChevron {
+      transition: none;
+    }
+
+    .fadeSwitch[data-swap] {
+      animation: none;
+    }
+  }
+}
+
+@layer components {
+  @keyframes ui-breathe {
+    0%,
+    100% {
+      opacity: var(--ui-opacity-muted);
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  ::view-transition-group(live-space) {
+    animation-duration: var(--ui-duration-slow);
+    animation-timing-function: var(--ui-easing-standard);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--ui-duration-normal);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*) {
+      animation: none;
+    }
+  }
+
+  :root:has([data-reduced-motion="true"])::view-transition-group(*) {
+    animation: none;
+  }
+}
+
+.loadingReveal {
+  animation: ui-loading-reveal var(--ui-duration-fast) var(--ui-easing-standard)
+    var(--ui-duration-slow) both;
+}
+
+@keyframes ui-loading-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

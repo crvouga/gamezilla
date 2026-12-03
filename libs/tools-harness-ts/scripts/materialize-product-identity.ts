@@ -1,4 +1,4 @@
-// @io-wall-ok — configuration composition root; no network or credential logging.
+// @io-wall-ok filesystem process environment
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { materializedIdentity } from './materialize-product-identity-input';

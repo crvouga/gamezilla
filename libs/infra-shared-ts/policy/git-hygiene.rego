@@ -1,22 +1,10 @@
-# Bootstrap cannot apply a plan that weakens repository merge policy.
 package main
 
 import rego.v1
 
-# The one break-glass actor: repository admins, through a pull request only.
-admin_pull_request_bypass := {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
-
-allowed_bypass(actor) if {
-	actor.actor_id == admin_pull_request_bypass.actor_id
-	actor.actor_type == admin_pull_request_bypass.actor_type
-	actor.bypass_mode == admin_pull_request_bypass.bypass_mode
-}
-
 strict_main(after) if {
 	after.enforcement == "active"
-	every actor in object.get(after, "bypass_actors", []) {
-		allowed_bypass(actor)
-	}
+	count(object.get(after, "bypass_actors", [])) == 0
 	refs := after.conditions[0].ref_name[0]
 	"refs/heads/main" in refs.include
 	count(refs.exclude) == 0
@@ -28,14 +16,17 @@ strict_main(after) if {
 	pr.dismiss_stale_reviews_on_push == true
 	pr.required_review_thread_resolution == true
 
-	# Up-to-date branches are not required; Release re-verifies main.
 	checks := rules.required_status_checks[0]
+	checks.strict_required_status_checks_policy == true
 	some check in checks.required_check
 	check.context == "verify:end"
 	check.integration_id == 15368
+	some budget_check in checks.required_check
+	budget_check.context == "budget:guard"
+	budget_check.integration_id == 15368
 }
 
-deny contains "main must require pull requests, verification, linear history, resolved conversations and no bypass beyond admin pull requests" if {
+deny contains "main must require current-trunk verification, pull requests, linear history, resolved conversations and no bypass actors" if {
 	some resource in input.resource_changes
 	resource.address == "module.repository.github_repository_ruleset.main"
 	resource.change.after != null
@@ -50,8 +41,6 @@ deny contains "repository must delete merged branches and allow squash merges on
 	not strict_repository(after)
 }
 
-# Auto-merge is allowed: it only merges once the main ruleset's required
-# checks and resolved conversations pass, so it cannot weaken the gate.
 strict_repository(after) if {
 	after.delete_branch_on_merge == true
 	after.allow_merge_commit == false

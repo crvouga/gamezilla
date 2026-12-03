@@ -13,7 +13,6 @@ import {
   initialSokobanPosition,
   sokobanComplete,
 } from './sokoban-position';
-import { sokobanStarterPack } from './sokoban-starter-pack';
 import type {
   SokobanBoard,
   SokobanPosition,
@@ -30,6 +29,18 @@ function change(result: Validation<SokobanPosition>): PuzzleChange {
     : { accepted: false, issues: result.issues };
 }
 
+let lastBoard:
+  | { definition: string; checked: { valid: true; value: SokobanBoard } }
+  | undefined;
+
+function readBoard(definition: string): Validation<SokobanBoard> {
+  if (lastBoard && lastBoard.definition === definition)
+    return lastBoard.checked;
+  const checked = validateSokobanDefinition(definition);
+  if (checked.valid) lastBoard = { definition, checked };
+  return checked;
+}
+
 function readPosition(
   definition: string,
   state: string
@@ -37,7 +48,7 @@ function readPosition(
   readonly board: SokobanBoard;
   readonly position: SokobanPosition;
 }> {
-  const board = validateSokobanDefinition(definition);
+  const board = readBoard(definition);
   if (!board.valid) return board;
   const position = decodeSokobanPosition(board.value, state);
   if (!position.valid) return position;
@@ -66,15 +77,11 @@ function complete(definition: string, state: string): boolean {
   return read.valid && sokobanComplete(read.value.board, read.value.position);
 }
 
-/**
- * Proof is a completed playtest of exactly this board. The platform has
- * replayed the evidence under the current rules before asking.
- */
 function validatePublication(
   definition: string,
   evidence?: PuzzleEvidence
 ): PuzzleValidation {
-  const board = validateSokobanDefinition(definition);
+  const board = readBoard(definition);
   if (!board.valid) return board;
   if (evidence !== undefined && complete(definition, evidence.state))
     return { valid: true };
@@ -93,10 +100,9 @@ export const sokobanPuzzleContent: PuzzleContent = {
   rulesVersion: 1,
   history: 'snapshots',
   rules: {
-    validateDefinition: (definition) =>
-      validation(validateSokobanDefinition(definition)),
+    validateDefinition: (definition) => validation(readBoard(definition)),
     initial: (definition) => {
-      const board = validateSokobanDefinition(definition);
+      const board = readBoard(definition);
       return board.valid
         ? change(initialSokobanPosition(board.value))
         : { accepted: false, issues: board.issues };
@@ -113,5 +119,4 @@ export const sokobanPuzzleContent: PuzzleContent = {
       ? { moves: read.value.position.moves, pushes: read.value.position.pushes }
       : {};
   },
-  bundledPacks: [sokobanStarterPack],
 };

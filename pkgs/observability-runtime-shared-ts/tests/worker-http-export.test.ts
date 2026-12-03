@@ -222,7 +222,6 @@ test('a timeout waits for transport cancellation before the invocation ends', as
   });
   clock.advance(5000);
   aborted.resolve();
-  // Drain the deadline reaction while the transport is still canceling.
   for (let turn = 0; turn < 20; turn++) await Promise.resolve();
   const prematureCallback = callbackRan;
   canceled.resolve();

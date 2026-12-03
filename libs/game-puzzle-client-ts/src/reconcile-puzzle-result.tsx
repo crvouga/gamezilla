@@ -9,11 +9,6 @@ import { usePuzzleEntity, usePuzzleInteractions } from './puzzle-play-queries';
 import { usePuzzleInteractionWrites } from './use-puzzle-interaction-writes';
 import { usePuzzleResultRecorder } from './use-puzzle-result-recorder';
 
-/**
- * A result belongs to the account, even when it is viewing stats or
- * settings. Each game offering puzzles records the results of its own
- * puzzles (those in its namespace).
- */
 export function ReconcilePuzzleResult(): null {
   const myId = useMyId();
   const { namespace } = usePuzzleGame();

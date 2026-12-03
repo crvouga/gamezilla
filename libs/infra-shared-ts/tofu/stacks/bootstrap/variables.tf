@@ -1,5 +1,3 @@
-# global.tfvars.json, then envs.tfvars.json (every env file)
-
 variable "project" {
   type = string
 }
@@ -41,10 +39,6 @@ variable "planetscale" {
   type = any
 }
 
-variable "aws" {
-  type = any
-}
-
 variable "github" {
   type = object({
     owner                 = string
@@ -65,22 +59,13 @@ variable "github" {
   })
 }
 
-variable "auth_relay" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/auth-relay-ts)."
-}
-
-variable "storybook" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/storybook-ts)."
-}
-
 variable "global_imports" {
   type = object({
     infisical_environments = optional(map(string), {})
     github_repository      = optional(string)
     github_variables       = optional(list(string), [])
     grafana_stack          = optional(string)
+    grafana_objects        = optional(bool, false)
   })
   default = {}
 }
@@ -95,30 +80,6 @@ variable "infisical_token" {
   sensitive = true
 }
 
-variable "aws_access_key_id" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS access key for the provider. A person's AWS login on the one bootstrap apply that creates the GitHub OIDC role. Not the R2 state key."
-}
-
-variable "aws_secret_access_key" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS secret key paired with aws_access_key_id."
-}
-
-variable "aws_session_token" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS session token when the access key is a temporary SSO credential."
-}
-
-variable "railway" { type = any }
-
-# The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
@@ -126,7 +87,7 @@ variable "shared_data" {
 variable "alerting" {
   description = "Stack-wide alerting (stacks/bootstrap/alerting.tf). Routing stays off until the responder is configured."
   type = object({
-    probe         = string
+    probes        = list(string)
     irm_responder = optional(string)
   })
 }

@@ -1,7 +1,9 @@
 import type { PuzzleContentClient } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+import { SeedPlatformPacks } from '@libs/game-puzzle-server-ts/seed-platform-packs';
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
+import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SyncApp } from '@pkgs/sync-engine-harness-ts/scenario-app';
 import {
   createSyncHarness,
@@ -9,7 +11,10 @@ import {
 } from '@pkgs/sync-engine-harness-ts/scenario-boot';
 import type { SyncHarness } from '@pkgs/sync-engine-harness-ts/scenario-system';
 import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
+import type {
+  BundledPuzzlePack,
+  PuzzleContent,
+} from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { ATTEMPT_ACTIONS } from './attempt-actions';
 import { ATTEMPT_FIXTURES } from './attempt-fixtures';
 import { ATTEMPT_LIFECYCLE_ACTIONS } from './attempt-lifecycle-actions';
@@ -17,6 +22,7 @@ import {
   loadEarlierAttemptsThroughScreen,
   seedEqualTimeAttempts,
 } from './attempt-page-actions';
+import { ATTEMPT_REOPEN_ACTIONS } from './attempt-reopen-actions';
 import { playTwoStepsThroughScreen } from './attempt-screen-actions';
 import { AUTHORING_LIFECYCLE_ACTIONS } from './authoring-lifecycle-actions';
 import { BUILDER_ACTIONS, type BuilderSession } from './builder-session';
@@ -65,14 +71,14 @@ export type PlaySelection = {
   readonly positionId: string;
 };
 
-/** One puzzle game as a harness world composes it: real rules, client and sub. */
 export type ContentHarnessGame = {
   readonly id: string;
   readonly title: string;
   readonly client: PuzzleContentClient;
-  /** The game's rules under a run's changeable rules version. */
   readonly content: (rules: ExampleRules) => PuzzleContent;
   readonly app: (content: PuzzleContent) => SyncApp;
+
+  readonly packs?: (content: PuzzleContent) => readonly BundledPuzzlePack[];
 };
 
 export const COUNTING_GAME: ContentHarnessGame = {
@@ -85,7 +91,6 @@ export const COUNTING_GAME: ContentHarnessGame = {
 
 export type ContentHarness = SyncHarness & {
   readonly game: ContentHarnessGame;
-  /** This run's game rules; an app update may change their version. */
   readonly rules: ExampleRules;
   readonly content: PuzzleContent;
   readonly documents: Map<string, string>;
@@ -143,6 +148,7 @@ export const contentSystem = defineSystem<
     ...PUBLICATION_LIFECYCLE_ACTIONS,
     ...PACK_PUBLICATION_LIFECYCLE_ACTIONS,
     ...ATTEMPT_LIFECYCLE_ACTIONS,
+    ...ATTEMPT_REOPEN_ACTIONS,
     ...AUTHORING_LIFECYCLE_ACTIONS,
     ...PACK_AUTHORING_LIFECYCLE_ACTIONS,
     ...STALE_EDITOR_ACTIONS,
@@ -162,7 +168,6 @@ export const contentSystem = defineSystem<
   create: (session, args) => createContentWorld(session, args, COUNTING_GAME),
 });
 
-/** Four devices over one game's real sub, sync engine and screens. */
 export async function createContentWorld(
   session: Parameters<typeof createSyncHarness>[0],
   args: { readonly initialContent: boolean },
@@ -189,6 +194,18 @@ export async function createContentWorld(
     liveResendOnReconnect: false,
     bufferOutboundLive: false,
   });
+  if (game.packs !== undefined)
+    await new SeedPlatformPacks(sync.server.db, {
+      clock: session.ports.clock,
+      logger: createNoopLogger(),
+      pubsub: null,
+    }).run([
+      {
+        gameId: game.id,
+        rulesVersion: content.rulesVersion,
+        packs: game.packs(content),
+      },
+    ]);
   for (const id of ['alice:phone', 'alice:tablet', 'bob:phone', 'bob:tablet'])
     await sync.addClient({
       id,

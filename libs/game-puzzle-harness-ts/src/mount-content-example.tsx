@@ -19,7 +19,6 @@ import { ContentExampleClient } from './content-example-client';
 import { ContentExampleHost } from './content-example-host';
 import type { ContentHarness } from './content-system';
 
-/** Mount the counting reference app over its real SQLite, mutation queue and sync engine. */
 export async function mountContentExample(
   s: ContentHarness,
   clientId: string,
@@ -44,11 +43,8 @@ export async function mountContentExample(
       <ClockProvider clock={ports.clock} timers={ports.timers}>
         <IdProvider createId={ports.createId} random={ports.random}>
           <SyncEngineProvider value={engine ?? client.engine}>
-            <MutationClientContext.Provider value={mutations}>
-              <ThemeProvider
-                colorScheme="light"
-                fixedLayout={{ width: 390, height: 844 }}
-              >
+            <MutationClientContext value={mutations}>
+              <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
                 <SurfaceStackProvider>
                   <ContentExampleHost>
                     <ContentExampleClient
@@ -60,7 +56,7 @@ export async function mountContentExample(
                   </ContentExampleHost>
                 </SurfaceStackProvider>
               </ThemeProvider>
-            </MutationClientContext.Provider>
+            </MutationClientContext>
           </SyncEngineProvider>
         </IdProvider>
       </ClockProvider>

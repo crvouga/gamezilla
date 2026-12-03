@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, it } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import {
@@ -21,7 +19,7 @@ describe('ChessBoard', () => {
     const { clock, timers } = createHarnessClock();
     renderWithI18n(() => (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider colorScheme="light">
+        <ThemeProvider>
           <AudioPlaybackProvider value={noopAudio()}>
             <ChessBoard size={320} animations={false} />
           </AudioPlaybackProvider>

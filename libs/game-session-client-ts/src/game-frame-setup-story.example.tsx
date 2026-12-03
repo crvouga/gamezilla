@@ -1,4 +1,3 @@
-import type { CustomGameScreenViewProps } from './custom-game-screen-view';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import {
   AVERY,
@@ -17,14 +16,8 @@ import type {
   FrameSetup,
   FrameSetupSeat,
 } from './game-frame-view-types';
+import type { GameSessionScreenViewProps } from './game-session-screen-view';
 
-/**
- * Story-only fixtures for a custom game being set up: what a host may put
- * in a seat, the seats of the usual lineups, and the frame's args while it
- * is configured. Every setup story starts from `FRAME_CONFIGURING`.
- */
-
-/** Everything a host may put in a seat, with two members to invite. */
 export const HOST_CHOICES: FrameSeatChoices = {
   localPlayers: true,
   bots: true,
@@ -37,7 +30,6 @@ export const HOST_CHOICES: FrameSeatChoices = {
   ],
 };
 
-/** The same choices for a seat a bot holds: its levels, medium chosen. */
 export const BOT_CHOICES: FrameSeatChoices = {
   ...HOST_CHOICES,
   difficulties: ['easy', 'medium', 'hard'],
@@ -46,7 +38,6 @@ export const BOT_CHOICES: FrameSeatChoices = {
 
 export const OPEN_SEAT = seat('black', { kind: 'open' }, 'Open place');
 
-/** The host's own seat: ready, with every choice. */
 export const HOST_SEAT: FrameSetupSeat = setupSeat(AVERY, {
   host: true,
   own: true,
@@ -55,13 +46,11 @@ export const HOST_SEAT: FrameSetupSeat = setupSeat(AVERY, {
   choices: HOST_CHOICES,
 });
 
-/** The bot the host seated opposite. */
 export const BOT_SEAT: FrameSetupSeat = setupSeat(BOT, {
   ready: true,
   choices: BOT_CHOICES,
 });
 
-/** An invitation out to jordan_plays, as the host sees it. */
 export const INVITED_SEAT: FrameSetupSeat = setupSeat(
   seat('black', { kind: 'invitation', person: PEOPLE.jordan }, 'jordan_plays'),
   {
@@ -76,7 +65,6 @@ export const INVITED_SEAT: FrameSetupSeat = setupSeat(
   }
 );
 
-/** The game's own options and the clock, as the host changes them. */
 export const HOST_OPTIONS: NonNullable<FrameSetup['options']> = {
   players: { count: 2, min: 2, max: 4 },
   groups: RULE_OPTIONS,
@@ -85,10 +73,6 @@ export const HOST_OPTIONS: NonNullable<FrameSetup['options']> = {
   clock: { minutes: 5, increment: 3 },
 };
 
-/**
- * What a host of a two-player game played by turns agrees, as the app
- * gives it: the clock (untimed until chosen), and no other options.
- */
 export const HOST_CLOCK_ONLY: NonNullable<FrameSetup['options']> = {
   players: null,
   groups: [],
@@ -97,8 +81,7 @@ export const HOST_CLOCK_ONLY: NonNullable<FrameSetup['options']> = {
   clock: { minutes: 0, increment: 0 },
 };
 
-/** The host set up a bot opponent: every seat is filled and the game can start. */
-export const FRAME_CONFIGURING: Partial<CustomGameScreenViewProps> = {
+export const FRAME_CONFIGURING: Partial<GameSessionScreenViewProps> = {
   phase: 'configuring',
   place: { screen: 'setup' },
   status: status({
@@ -112,14 +95,12 @@ export const FRAME_CONFIGURING: Partial<CustomGameScreenViewProps> = {
   record: record([]),
 };
 
-/** The host's lineup with the game's options and the clock to agree. */
-export const FRAME_WITH_OPTIONS: Partial<CustomGameScreenViewProps> = {
+export const FRAME_WITH_OPTIONS: Partial<GameSessionScreenViewProps> = {
   ...FRAME_CONFIGURING,
   setup: setup([HOST_SEAT, BOT_SEAT], { options: HOST_OPTIONS }),
 };
 
-/** A seated guest's view: the host starts, the guest gets ready. */
-export const FRAME_GUEST: Partial<CustomGameScreenViewProps> = {
+export const FRAME_GUEST: Partial<GameSessionScreenViewProps> = {
   ...FRAME_CONFIGURING,
   viewerSide: 'black',
   play: FRAME_NO_PLAY,

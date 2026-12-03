@@ -1,8 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * The Account screen's danger zone is compact, one line per choice, and the
- * screen's section copy says plainly what each section holds.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { AccountScreenView } from '@libs/auth-client-ts/account-screen-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -28,10 +23,7 @@ function mountAccount(): void {
   const harness = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 1440, height: 900 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
         <SurfaceStackProvider>
           <StaticAppRouterProvider router={router}>
             <AccountScreenView
@@ -105,11 +97,9 @@ test('signing out everywhere sits with Security in neutral ink; only deletion is
   mountAccount();
   const everywhere = screen.getByTestId(Handles.accountSignOutEverywhere);
   const devices = screen.getByTestId(Handles.accountDevices);
-  // Same section as Devices: the nearest MenuSection holds both rows.
   expect(everywhere.closest('[data-component="MenuSection"]')).toBe(
     devices.closest('[data-component="MenuSection"]')
   );
-  // Neutral ink: nothing in the row is drawn in the destructive colour.
   expect(everywhere.querySelector('.text-destructive')).toBeNull();
   expect(
     screen.getByTestId('account-delete').querySelector('.text-destructive')

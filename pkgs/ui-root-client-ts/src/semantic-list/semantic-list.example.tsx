@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import {
   ListEntry,
@@ -7,7 +5,8 @@ import {
   UnorderedList,
 } from '@pkgs/ui-root-client-ts/semantic-list';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import {
   ExampleSection,

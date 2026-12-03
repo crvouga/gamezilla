@@ -1,11 +1,3 @@
-/**
- * Steps for `specs/auth/sign-in-link.feature`: asking for a sign-in link at
- * an email address, opening it from the mailbox it arrived in, time passing
- * before it is opened, and an environment with or without a way to send
- * mail — each a harness action on the example app, each outcome a read of
- * what the device was told, what was mailed, or what it is signed into.
- */
-
 import { expect } from 'bun:test';
 import {
   emailLinksMailed,
@@ -24,7 +16,6 @@ import { device, Given, linkOf, ownEmailAddress, Then, When } from './world';
 
 const MINUTE_MS = 60_000;
 
-/** The person asks for a sign-in link at an address: the next link asked for. */
 async function askAt(
   w: SignInWorld,
   actor: string,
@@ -35,15 +26,12 @@ async function askAt(
   w.links.set(actor, w.asked.length);
 }
 
-/** The person opens the sign-in link they last asked for. */
 async function openAsked(w: SignInWorld, actor: string): Promise<void> {
   await w.s.apply(openEmailLinkNumber, {
     clientId: device(w, actor),
     number: linkOf(w, actor),
   });
 }
-
-// --- Asking -------------------------------------------------------------------
 
 Given('{actor} has asked for a sign-in link at {string}', askAt);
 
@@ -79,7 +67,6 @@ Then(
   }
 );
 
-// Every sign-in link asked for was mailed, and the newest is in this mailbox.
 Then(
   'the sign-in link arrives in the mailbox of {string}',
   async (w, email: string) => {
@@ -89,11 +76,8 @@ Then(
   }
 );
 
-// --- Opening ------------------------------------------------------------------
-
 When('{actor} opens the( same) sign-in link( again)', openAsked);
 
-// No sign-in link is in the one mailbox the person reads: their own.
 Then('{actor} cannot open the sign-in link', async (w, actor: string) => {
   expect(await w.s.read(latestEmailLink, ownEmailAddress(actor))).toBeNull();
 });
@@ -107,8 +91,6 @@ Then(
     });
   }
 );
-
-// --- A way to send mail ---------------------------------------------------------
 
 Given('this environment has a way to send mail', async (w) => {
   await w.s.apply(setMailAvailable, true);

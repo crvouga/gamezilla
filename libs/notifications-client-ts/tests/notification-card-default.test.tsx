@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { afterEach, expect, mock, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
@@ -18,7 +17,6 @@ afterEach(cleanup);
 const NOW_MS = Date.parse('2023-11-14T22:00:00.000Z');
 const CARD = 'card-invite';
 
-/** Time stands still: the card's "1h ago" never ticks during a test. */
 const STILL = {
   clock: { now: () => NOW_MS },
   timers: {
@@ -56,7 +54,7 @@ function mountCard(interaction: Notification) {
   };
   renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         <SurfaceStackProvider>
           <ModerationProvider rules={shippedModerationRules()}>
             <NotificationCardDefault
@@ -126,7 +124,6 @@ test('a card whose every answer is unavailable is plainly inactive', () => {
     .getByText('Space is full')
     .closest('[data-component="Badge"]');
   expect(reason?.getAttribute('data-intent')).toBe('neutral');
-  // Unread, but nothing waits: the words lose their unread weight.
   const title = screen.getByText('@sam invited you to Quick connect four');
   expect(title.className).not.toContain('textBodyBold');
   expect(title.className).toContain('text-text-secondary');
@@ -136,7 +133,7 @@ test('a card that waits on you without answers says its next step', () => {
   const opened = mock(() => undefined);
   renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         <SurfaceStackProvider>
           <ModerationProvider rules={shippedModerationRules()}>
             <NotificationCardDefault
@@ -156,7 +153,6 @@ test('a card that waits on you without answers says its next step', () => {
   ));
   fireEvent.click(screen.getByRole('button', { name: 'Open' }));
   expect(opened).toHaveBeenCalledTimes(1);
-  // The words still open it by the card's own id.
   expect(screen.getByTestId(CARD).textContent).toContain('@sam invited you');
 });
 
@@ -223,10 +219,7 @@ test('read and unread titles start at the same x: the dot lives in a fixed gutte
   for (const isUnread of [true, false]) {
     mountCard({ ...invite([]), isUnread });
     const title = screen.getByText(/invited you to Quick connect four/);
-    // The title itself never carries the dot.
     expect(title.querySelector('[data-component="StatusDot"]')).toBeNull();
-    // The gutter always holds one dot, visible only while unread (one card
-    // is mounted, so the document holds just its dots).
     const dots = document.querySelectorAll('[data-component="StatusDot"]');
     expect(dots).toHaveLength(1);
     expect(dots[0]?.getAttribute('aria-hidden') === 'true').toBe(!isUnread);
@@ -246,10 +239,6 @@ function turn(priority: number, body: string): Notification {
   };
 }
 
-// regression: inbox-low-on-time-turn-ranks-late — a turn with 3 hours left
-// looked like every routine card, its time left in the quiet caption ink.
-// A notice whose time is running out shows that time with a clock in the
-// warning ink; a plain turn keeps the quiet caption.
 test('a turn running out of time says so in the warning ink', () => {
   mountCard(
     turn(

@@ -10,7 +10,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { GameFrameBoardSession } from '@pkgs/turn-game-shared-ts/game-frame';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 const BLOCKED_HILL = [
   'e2',
@@ -55,7 +55,7 @@ test('an exhausted blocked player is directed straight to the sole pass action',
   let session: GameFrameBoardSession<JSX.Element> | undefined;
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         {(() => {
           session = createQuoridorBoard({
             position: encodeQuoridor(game),

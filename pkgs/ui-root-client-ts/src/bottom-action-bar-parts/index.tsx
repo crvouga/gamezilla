@@ -1,29 +1,25 @@
-/** @jsxImportSource solid-js */
-/**
- * Slots for `BottomActionBar`: tab-style icon+caption action and a contained
- * `Button`.
- */
-
+import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
 import type {
   BottomActionBarActionItem,
   BottomActionBarButtonItem,
 } from '../bottom-action-bar-types';
 import { Button } from '../button/index';
+import { useUiCue } from '../theme-context/index';
 
-const ICON_SIZE = 24;
+const ICON_SIZE = 'lg';
 const ICON_STROKE_WIDTH = 2.75;
 
 /** Tab-style control: icon above short label, no filled chip. */
 export function BottomActionBarAction(props: {
   item: BottomActionBarActionItem;
 }): JSX.Element {
+  const cue = useUiCue();
   const disabled = (): boolean => props.item.disabled === true;
   const selected = (): boolean => props.item.selected === true;
-  // An enabled action reads in full ink; a disabled one steps down to the
-  // secondary ink, never faded, so it still reads at text contrast.
+  const ItemIcon = dynamic(() => props.item.icon);
   const iconColor = (): string => {
     if (selected()) return 'tint';
     return disabled() ? 'icon' : 'text';
@@ -32,35 +28,39 @@ export function BottomActionBarAction(props: {
     props.item['aria-label'] ??
     (typeof props.item.label === 'string' ? props.item.label : undefined);
   return (
-    <button
+    <SdkButton
       class="clickable clickableTint flex-1 rounded-control items-center justify-center min-w-0 min-h-11 py-1 gap-1"
       {...dataAttrs({
         component: 'BottomActionBarAction',
         ...props.item.dataSet,
       })}
       type="button"
-      onClick={() => props.item.onClick()}
+      onClick={() => {
+        cue('press-secondary');
+        props.item.onClick();
+      }}
       disabled={disabled()}
       aria-label={ariaLabel()}
-      aria-pressed={props.item.selected === undefined ? undefined : selected()}
+      aria-pressed={ariaBoolean(props.item.selected)}
     >
-      <Dynamic
-        component={props.item.icon}
+      <ItemIcon
         size={ICON_SIZE}
         strokeWidth={ICON_STROKE_WIDTH}
         color={iconColor()}
       />
       <p
-        class="text textFootnote line-clamp-1 text-center w-full"
-        classList={{
-          'text-tint': selected(),
-          'text-text': !selected() && !disabled(),
-          'text-text-secondary': !selected() && disabled(),
-        }}
+        class={[
+          'text textFootnote line-clamp-1 text-center w-full',
+          {
+            'text-tint': selected(),
+            'text-text': !selected() && !disabled(),
+            'text-text-secondary': !selected() && disabled(),
+          },
+        ]}
       >
         {props.item.label}
       </p>
-    </button>
+    </SdkButton>
   );
 }
 
@@ -84,8 +84,6 @@ export function BottomActionBarButton(props: {
         loading={props.item.loading}
         startIcon={props.item.startIcon}
         endIcon={props.item.endIcon}
-        // testids must live on the clickable control — driver `tap` targets
-        // the matched node, and a wrapper Box would swallow the click.
         dataSet={props.item.dataSet}
       />
     </div>

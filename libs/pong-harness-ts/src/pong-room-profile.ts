@@ -3,8 +3,8 @@ import {
   RequestSimulationSnapshot,
   type SimulationSnapshotPayload,
   SimulationStateChanged,
-} from '@libs/game-session-shared-ts/simulation-messages';
-import { SimulationReplica } from '@libs/game-session-shared-ts/simulation-replica';
+} from '@libs/game-simulation-shared-ts/simulation-messages';
+import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
 import {
   pongGameShared,
   pongPositionCodec,
@@ -89,7 +89,6 @@ async function createProfile(
     ),
     topic: 'space:profile',
   });
-  // The room kit owns its measured session; the system owns the original session.
   session.onDispose(kit.dispose);
   (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
   const peers = new Map<string, Peer>();

@@ -1,12 +1,3 @@
-/**
- * Chess's spelling of a puzzle move (`chessPuzzles.judge.canonical`), the
- * one spelling the platform's judge compares with the line's move: castling
- * entered as king-onto-rook is castling, and a promotion keeps its piece, so
- * a queen is never the line's knight. (The judge itself, over every game's
- * known puzzles, is `conformance/puzzles/puzzle-judge` in
- * @libs/games-harness-ts.)
- */
-
 import { expect, test } from 'bun:test';
 import { chessPuzzles } from '@libs/chess-puzzle-shared-ts/chess-puzzles';
 

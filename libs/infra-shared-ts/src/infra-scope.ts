@@ -1,9 +1,3 @@
-/**
- * Instantiate configuration as a tree of scopes, one per module instance,
- * each with lazily evaluated variables, locals, outputs and resource
- * attributes. Nothing here needs a provider or state; unknowns stay unknown.
- */
-
 import type { Block, Body, Expr } from './hcl-ast';
 import { literalString } from './hcl-ast';
 import type { Env } from './hcl-eval';
@@ -41,7 +35,6 @@ export type ResourceEntry = {
   readonly mode: 'managed' | 'data';
   readonly type: string;
   readonly name: string;
-  /** Stack-relative address, e.g. `module.pubsub.aws_iam_role.authorizer`. */
   readonly address: string;
   readonly file: string;
   readonly line: number;
@@ -57,7 +50,6 @@ export type Scope = {
   readonly config: LoadedConfig;
   readonly env: Env;
   readonly parent: Scope | null;
-  /** Module-call arguments by variable name, evaluated in the parent. */
   readonly args: ReadonlyMap<string, Expr>;
   readonly children: ReadonlyMap<string, Scope>;
   readonly resources: readonly ResourceEntry[];
@@ -90,7 +82,6 @@ function withNames(env: Env, extra: Record<string, Value>): Env {
   return { names: { ...env.names, ...extra }, files: env.files };
 }
 
-/** Attributes (and nested blocks) of a body as lazily evaluated values. */
 export function attrsObject(body: Body, env: Env): Record<string, Value> {
   const out: Record<string, Value> = {};
   const grouped = new Map<string, Block[]>();

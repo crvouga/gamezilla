@@ -1,4 +1,4 @@
-import { FixedStepSimulation } from '@libs/game-session-shared-ts/simulation-engine';
+import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import fc from 'fast-check';
@@ -67,7 +67,6 @@ function replay(
   );
 }
 
-/** Each execution capability keeps its own fixture and fixed-step obligations, including hybrids. */
 export function gameSimulationLaws(
   game: SimulationHarnessGame,
   others: readonly HarnessGame[]

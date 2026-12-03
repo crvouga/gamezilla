@@ -1,0 +1,4 @@
+{
+  "summary": "The OpenTelemetry SDK, its exporters and the browser telemetry runtime were part of the startup chunk, so every opening downloaded and evaluated about 150 KB of telemetry code before the app could appear.",
+  "regressionTest": "libs/app-root-client-ts/tests/boot-browser-observability.test.ts"
+}

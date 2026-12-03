@@ -1,19 +1,42 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import { useSyncedProfiles } from '@libs/profile-client-ts/use-synced-profiles';
 import { type Accessor, createMemo } from 'solid-js';
 import { useSpacePresence } from './public-use-space-presence';
 import type { SpaceCardData } from './space-card-view';
+import { useOpenSpacePeople } from './use-open-space-presence';
 import { useIsSpaceOpenLocally } from './use-open-space-session-ids';
 import { SpaceField, useSpaceColumn } from './use-space-column';
 import { useSpaceDisplayTitle } from './use-space-display-title';
-import { useSpaceGuestMembershipIds } from './use-space-guest-membership-ids';
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 import { useSpaceHostUsername } from './use-space-host-username';
 import { useSpacePeople, useSpacePerson } from './use-space-people';
 
-/** Everything a space card shows about `spaceId`, plus whether it ended. */
-export type SpaceCardRead = SpaceCardData & { readonly ended: boolean };
+export type SpaceCardRead = SpaceCardData & {
+  readonly ended: boolean;
+  readonly loading: boolean;
+};
 
-/** Reads one space for {@link SpaceCardView} and the join prompt's summary. */
+function useSpaceCardPeople(spaceId: Accessor<string>) {
+  const hostId = useSpaceColumn(spaceId, SpaceField.hostMemberId);
+  const present = useOpenSpacePeople(spaceId);
+  const guestIds = createMemo(
+    () =>
+      present
+        .people()
+        .map((person) => person.id)
+        .filter((id) => id !== hostId.value()),
+    { equals: (a, b) => a.join('\n') === b.join('\n') }
+  );
+  useSyncedProfiles(guestIds);
+  return {
+    guests: useSpacePeople(guestIds),
+    hostHere: createMemo(() =>
+      present.people().some((person) => person.id === hostId.value())
+    ),
+    isLoading: () => hostId.isLoading() || present.isLoading(),
+  };
+}
+
 export function useSpaceCardData(
   spaceId: Accessor<string>
 ): Accessor<SpaceCardRead> {
@@ -24,20 +47,24 @@ export function useSpaceCardData(
   const hostUsername = useSpaceHostUsername(spaceId);
   const isOpen = useIsSpaceOpenLocally(spaceId);
   const presence = useSpacePresence(spaceId);
-  const guests = useSpacePeople(useSpaceGuestMembershipIds(spaceId()));
+  const people = useSpaceCardPeople(spaceId);
   const myId = useMyId();
   return createMemo((): SpaceCardRead => {
-    const ended = endedAt() !== null;
+    const ended = endedAt.value() !== null;
     return {
       spaceId: spaceId(),
       title: title(),
       host: hostPerson(),
-      hostUsername: hostUsername(),
+      hostUsername: hostUsername.username(),
       badge: ended ? 'none' : isOpen() ? 'current' : 'live',
       active: presence().status === 'active',
       hostedByViewer: myId().length > 0 && host()?.profileId === myId(),
-      guests: guests(),
+      viewerId: myId().length > 0 ? myId() : undefined,
+      hostHere: people.hostHere(),
+      guests: people.guests(),
       ended,
+      loading:
+        endedAt.isLoading() || hostUsername.isLoading() || people.isLoading(),
     };
   });
 }

@@ -11,10 +11,6 @@ export type SqlStatementKind = 'rows' | 'changes';
 const ROWS_HEAD =
   /^(select|with|values|pragma|explain|show|table|returning)\b/i;
 
-/**
- * Lex SQL into highlight tokens. Covers `--` / block comments, quoted
- * strings/identifiers, numbers, params (`?` / `$1`), operators, keywords.
- */
 export function tokenizeSql(
   src: string,
   dialect: SqlDialect
@@ -93,7 +89,6 @@ function tryQuotedToken(
   return { token: { kind, start: i, end }, end };
 }
 
-/** Split on `;` outside strings/comments. Empty/whitespace-only parts dropped. */
 export function splitSqlStatements(src: string): readonly string[] {
   const parts: string[] = [];
   let start = 0;

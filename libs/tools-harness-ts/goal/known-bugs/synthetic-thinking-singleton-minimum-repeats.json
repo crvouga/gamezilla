@@ -1,0 +1,4 @@
+{
+  "summary": "Random exploration shrank to thinking bounds minMs=2000,maxMs=2000 after a previous 2000ms move. The fallback clamped high-1 back to two seconds and repeated the previous whole second. At the global minimum, choose the next second instead; retain the existing non-repetition property and 2-to-20-second bounds.",
+  "regressionTest": "libs/synthetic-population-behavior-shared-ts/tests/thinking-time.test.ts"
+}

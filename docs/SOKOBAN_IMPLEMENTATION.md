@@ -12,11 +12,11 @@ and evidence; it is not a second product definition.
 
 | Owner | Package | Holds |
 | --- | --- | --- |
-| Shared contract | `@pkgs/turn-game-shared-ts/puzzle-content` | `PuzzleContent`: rules, `rulesVersion`, replayed `PuzzleEvidence`, bundled packs |
-| Shared domain | `@libs/game-puzzle-shared-ts` | drafts, editions, packs, attempts, evidence replay, edition rules, bundled editions, draft edit history, pack progress |
+| Shared contract | `@pkgs/turn-game-shared-ts/puzzle-content` | `PuzzleContent`: rules, `rulesVersion`, replayed `PuzzleEvidence` |
+| Shared domain | `@libs/game-puzzle-shared-ts` | drafts, editions, packs, attempts, evidence replay, edition rules, platform pack seeding, draft edit history, pack progress |
 | Shared screens | `@libs/game-puzzle-client-ts` | builder (undo/redo, proof status), player shell (rules-changed stop), library (starter packs) |
 | Shared harness | `@libs/game-puzzle-harness-ts` | `createContentWorld` for any game, builder session, game-facing reads, journey helpers |
-| Design system | `@pkgs/ui-root-client-ts/tile-board` | a steerable tile board (keys, swipes, taps, reduced motion) |
+| Design system | `@pkgs/game-board-ui-client-ts/tile-board` | a steerable tile board (keys, swipes, taps, reduced motion) |
 | Sokoban | `@libs/sokoban-shared-ts`, `-client-ts`, `-harness-ts` | rules, codecs, board edits, bounded solver, starter pack; player, editor, preview; specs, models, contracts |
 
 Sokoban imports no Numberlink code, and shared code names no game.
@@ -36,7 +36,9 @@ Sokoban imports no Numberlink code, and shared code names no game.
 - Attempt histories keep states only at keyframes and the cursor (old
   full-state histories stay readable): 2,000 moves save 35 KB instead of a
   state per move per position.
-- Bundled packs ship with a game and appear offline in every library.
+- Platform packs are rows in the puzzle content tables, written by the pack
+  seeder and delivered by the sync engine; a device holds a pack offline once
+  it has synced it.
 - The shared builder undoes and redoes draft edits for every game, binding the
   previously unbound `edit-draft-history.feature` and `draft-editing.qnt`.
 - Pack progress follows the shared offer policy (regression
@@ -58,7 +60,7 @@ Sokoban imports no Numberlink code, and shared code names no game.
 - Rules package: 39 tests (property tests of moves, pushes, completion,
   codecs, board edits, witnesses and solver agreement with exhaustive search).
 - Shared tests: evidence replay and forgery, history compaction (mutation
-  checked), draft edit history, bundled editions, pack offers; input
+  checked), draft edit history, platform editions, pack offers; input
   contracts for the Sokoban player and editor; `TileBoard` component tests.
 - After merging main (PR #230, Pong): typecheck, lint and unit tests of every
   package (945 tasks); every spec part of the games (99), runtime (15),
@@ -92,7 +94,8 @@ Sokoban imports no Numberlink code, and shared code names no game.
   is recorded as an open product question in the spec audit.
 - Moves pressed while one is being saved are queued (at most four); key
   repeat beyond that is dropped.
-- The starter pack is bundled, so it needs no production seeding; changing a
-  shipped puzzle creates a new edition and earlier attempts stay kept.
+- The starter pack is seeded with every other platform pack (`bun run
+  puzzles:seed-packs`, also run by Release); changing a shipped puzzle creates
+  a new edition and earlier attempts stay kept.
 - Automated UI-quality verification, real-browser stack runs and the full
   release gate are recorded by their own runs, not by this ledger.

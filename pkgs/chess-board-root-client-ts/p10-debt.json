@@ -1,0 +1,37 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/chess-board-root-client-ts/src/chess-board-inspection/gesture.ts": 1,
+    "pkgs/chess-board-root-client-ts/src/create-chess-board-model.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/chess-board-root-client-ts/src/chess-board-pointer.ts": 6
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/chess-board-root-client-ts/src/chess-board-controller.ts": 2,
+    "pkgs/chess-board-root-client-ts/src/chess-board-feedback/index.tsx": 1,
+    "pkgs/chess-board-root-client-ts/src/chess-board-inspection/index.tsx": 1,
+    "pkgs/chess-board-root-client-ts/src/chess-board-sounds.ts": 1,
+    "pkgs/chess-board-root-client-ts/src/chess-board-view/index.tsx": 1,
+    "pkgs/chess-board-root-client-ts/src/create-chess-board-model.ts": 2,
+    "pkgs/chess-board-root-client-ts/tests/board-fixture.tsx": 1,
+    "pkgs/chess-board-root-client-ts/tests/chess-board-input.test.tsx": 4
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/chess-board-root-client-ts/tests/assistive-activation.test.tsx": 1,
+    "pkgs/chess-board-root-client-ts/tests/chess-board-announcement.test.tsx": 1,
+    "pkgs/chess-board-root-client-ts/tests/chess-board-input.test.tsx": 1,
+    "pkgs/chess-board-root-client-ts/tests/chess-board-parent.test.tsx": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/chess-board-root-client-ts/src/chess-board-inspection/gesture.ts": 1,
+    "pkgs/chess-board-root-client-ts/src/chess-board-pointer.ts": 2,
+    "pkgs/chess-board-root-client-ts/src/chess-board-sounds.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/chess-board-root-client-ts/src/chess-board-hit-grid/index.tsx": 2,
+    "pkgs/chess-board-root-client-ts/src/chess-board-sounds.ts": 2,
+    "pkgs/chess-board-root-client-ts/src/chess-board-squares/index.tsx": 3,
+    "pkgs/chess-board-root-client-ts/src/chess-board-view/index.tsx": 1,
+    "pkgs/chess-board-root-client-ts/tests/chess-board-input.test.tsx": 3
+  }
+}

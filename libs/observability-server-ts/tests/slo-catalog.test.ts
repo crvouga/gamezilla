@@ -15,8 +15,8 @@ import {
   indicatorFor,
 } from '@libs/observability-server-ts/slo-indicators';
 import {
+  RECORDED_CHECKS,
   SYNTHETIC_CHECK_DIMENSION,
-  SYNTHETIC_CHECKS,
 } from '@libs/observability-server-ts/synthetic-checks';
 import { objectiveFiles } from './specs';
 
@@ -56,8 +56,6 @@ describe('the live objective files and the indicator catalog', () => {
   });
 });
 
-// A `# live` objective file whose indicator the catalog does not know would
-// pass its schema and measure nothing.
 describe('a live objective with no instrument behind it', () => {
   const unbound = parseObjectiveFiles([
     {
@@ -215,7 +213,7 @@ describe('the team checks from outside', () => {
 
   test('are each counted by exactly one indicator, so none goes unjudged', () => {
     const counted = INDICATORS.flatMap(checksOf).sort();
-    expect(counted).toEqual([...SYNTHETIC_CHECKS].sort());
+    expect(counted).toEqual([...RECORDED_CHECKS].sort());
   });
 
   test('are judged in time slices and every judged objective has a tier', () => {
@@ -275,7 +273,6 @@ describe('the burn tiers of an objective', () => {
 
   test('never ask for a burn the target cannot reach', () => {
     const quick = tiersFor(slo('saves-and-loads-are-quick'));
-    // Weekly windows spend 2%, 5%, and 10% in the first three long windows.
     expect(quick.map((t) => [t.name, t.factor])).toEqual([
       ['fast-burn', 3.36],
       ['slow-burn', 1.4],
@@ -285,15 +282,7 @@ describe('the burn tiers of an objective', () => {
     expect(tiersFor(slo('the-app-serves-people'))[0]?.factor).toBe(3.36);
   });
 
-  test('look back long enough to hold a sample of a check that runs hourly', () => {
-    expect(
-      tiersFor(slo('people-can-sign-in')).map((t) => [
-        t.longWindow,
-        t.shortWindow,
-      ])
-    ).toEqual([
-      ['12h', '4h'],
-      ['3d', '12h'],
-    ]);
+  test('leave a daily check to its integrity rule: every run must pass, so there is no budget to burn', () => {
+    expect(tiersFor(slo('people-can-sign-in'))).toEqual([]);
   });
 });

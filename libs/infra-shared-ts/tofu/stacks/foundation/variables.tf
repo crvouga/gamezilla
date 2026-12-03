@@ -1,9 +1,3 @@
-# Everything that varies between environments. Values come only from
-# `tofu/envs/<env>.tfvars.json`; nothing in this stack or its modules names
-# an environment.
-
-# ---- global.tfvars.json (same for every environment) ----------------------
-
 variable "project" {
   type = string
 }
@@ -37,54 +31,14 @@ variable "planetscale" {
   description = "PlanetScale organization slug and the Postgres region every environment's database lives in."
 }
 
-variable "aws" {
-  type = object({
-    region = string
-  })
-  description = "AWS region for IoT Core. One region: growth does not add regions to operate."
-}
-
 variable "github" {
   type = any
-}
-
-variable "auth_relay" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/auth-relay-ts)."
-}
-
-variable "storybook" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/storybook-ts)."
-}
-
-variable "aws_access_key_id" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS access key for this provider (TF_VAR_aws_access_key_id). GitHub OIDC session or a local AWS login. Not the R2 state key."
-}
-
-variable "aws_secret_access_key" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS secret key paired with aws_access_key_id. Not the R2 state key."
-}
-
-variable "aws_session_token" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS session token when aws_access_key_id is a temporary OIDC or SSO credential. Empty for long-lived keys."
 }
 
 variable "global_imports" {
   type    = any
   default = {}
 }
-
-# ---- envs/<env>.tfvars.json ---------------------------------------------------
 
 variable "env" {
   type        = string
@@ -108,9 +62,7 @@ variable "worker" {
       source_id = string
       target_id = string
     }))
-    retire                          = optional(list(string), [])
-    puzzle_manager_account_ids      = optional(list(string), [])
-    population_operator_account_ids = optional(list(string), [])
+    admin_account_ids = optional(list(string), [])
   })
 }
 
@@ -132,10 +84,9 @@ variable "cloudflare" {
 
 variable "hosts" {
   type = object({
-    apex   = string
-    web    = string
-    api    = string
-    broker = string
+    apex = string
+    web  = string
+    api  = string
   })
 }
 
@@ -162,9 +113,9 @@ variable "secrets" {
 variable "imports" {
   type = object({
     foundation = optional(object({
-      r2_bucket  = optional(string)
-      broker_dns = optional(string)
-      secrets    = optional(list(string), [])
+      r2_bucket               = optional(string)
+      secrets                 = optional(list(string), [])
+      grafana_access_policies = optional(bool, false)
     }), {})
     edge = optional(any)
   })
@@ -175,7 +126,7 @@ variable "imports" {
 variable "grafana_restore" {
   type        = string
   default     = ""
-  description = "Set only by the release wrapper while a Grafana instance returns from archive: \"account\" adopts the kept service account, \"views\" adopts the kept folder, dashboards, rule groups and SLOs (observability-views.tf)."
+  description = "Set only by the release wrapper while a Grafana instance returns from archive: \"account\" adopts the kept service account, \"views\" adopts the kept folder, dashboards and rule groups (observability-views.tf)."
   validation {
     condition     = contains(["", "account", "views"], var.grafana_restore)
     error_message = "grafana_restore is \"\", \"account\" or \"views\"."
@@ -198,7 +149,6 @@ variable "infisical_token" {
   sensitive = true
 }
 
-# The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
@@ -212,4 +162,3 @@ variable "synthetic_monitoring" {
   type        = any
   description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
 }
-

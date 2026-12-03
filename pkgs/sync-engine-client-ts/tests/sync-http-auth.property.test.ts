@@ -52,7 +52,6 @@ test('protocol refusals cannot turn into accepted work or renew identity after t
       expect(result).toMatchObject({ reason: 'upgrade_required' });
       expect(host.requests).toHaveLength(1);
       expect(host.accepted).toEqual([]);
-      // An expired cached JWT may renew before the peer has refused its protocol.
       expect(host.refreshes.every((event) => event.afterRequests === 0)).toBe(
         true
       );

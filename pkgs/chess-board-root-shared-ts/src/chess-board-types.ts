@@ -1,9 +1,3 @@
-/**
- * Public prop contract for {@link ChessBoard}. The board embeds the rules
- * (chess.js via `ChessGame`): the parent passes a FEN, hears `onMove`, and
- * confirms by passing the next FEN (or rejects by bumping `fenSyncKey`).
- */
-
 import type {
   BoardArrow,
   BoardOrientation,
@@ -14,6 +8,11 @@ import type {
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
+
+export type ChessBoardArrival = {
+  readonly before: string;
+  readonly after: string;
+};
 
 export type ChessBoardProps = {
   /**
@@ -32,9 +31,17 @@ export type ChessBoardProps = {
   interactive?: boolean | undefined;
   /** Parent-owned board audio (default on). Disabling cancels pending playback. */
   sound?: boolean | undefined;
+  endSound?: boolean | undefined;
+  arrival?: ChessBoardArrival | null | undefined;
   showCoordinates?: boolean | undefined;
   /** Visible side, check and keyboard guidance beside a full playing board. */
   showGuidance?: boolean | undefined;
+  /**
+   * `full` (default): the side at the bottom, check, how to move and the
+   * keyboard help. `keyboard`: the keyboard help only, for a screen whose
+   * coach already says what to do.
+   */
+  guidanceDetail?: 'full' | 'keyboard' | undefined;
   /** Fit guidance and coordinates inside a square host, rather than adding height. */
   fitSquare?: boolean | undefined;
   /** Put expandable help after a width-driven puzzle board. Matches default to before. */

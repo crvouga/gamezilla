@@ -1,19 +1,10 @@
-import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
-/**
- * Wiring for {@link ChessBoard}: the rules model, the motion policy, piece
- * placement / drag, and the pointer + keyboard input. Solid owns only what
- * changes per move; the per-frame paths (drag, hover) are imperative.
- */
-
 import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
 import type {
   BoardOrientation,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
-import { createBoardHaptics } from '@pkgs/chess-board-root-client-ts/chess-board-haptics';
 import type { MotionPolicy } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { resolveMotionPolicy } from '@pkgs/chess-board-root-shared-ts/board-motion';
-import type { BoardColorScheme } from '@pkgs/chess-board-root-shared-ts/board-theme';
 import {
   defaultBoardTheme,
   mergeBoardTheme,
@@ -29,6 +20,8 @@ import {
 import type { PointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import { createPointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
+import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type Accessor,
   createEffect,
@@ -41,6 +34,7 @@ import { watchBoardInput } from './board-input-lifecycle';
 import { useBoardMotionEnvironment } from './board-motion-context';
 import styles from './chess-board/chess-board.module.css';
 import { createBoardKeyHandler } from './chess-board-keys';
+import figures from './chess-board-pieces/figures.module.css';
 import { BoardPointer } from './chess-board-pointer';
 import { createChessBoardSounds } from './chess-board-sounds';
 import type { UserShapes } from './chess-board-user-shapes';
@@ -61,58 +55,52 @@ export type BoardController = {
   readonly theme: Accessor<ReturnType<typeof mergeBoardTheme>>;
   readonly userShapes: UserShapes;
   readonly arrows: Accessor<ReturnType<UserShapes['arrows']>>;
+  readonly cancelPress: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
   readonly activateSquare: (square: Square) => void;
-  /** A hit-grid square button took focus: the cursor follows it. */
   readonly onSquareFocus: (square: Square) => void;
-  /** Return keyboard ownership from the promotion picker to a square. */
   readonly focusSquare: (square: Square) => void;
 };
 
-/** Matches `@pkgs/ui-testing-solid-dom` `ELEMENT_LAYOUT_EVENT` (no dep edge). */
 const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
 
-/** Preserve the parent dimension; percentages tile fractional cells exactly. */
 export function normalizeBoardSize(width: number): number {
   return Number.isFinite(width) && width > 0 ? width : 0;
 }
 
-/**
- * Host width in px. When the parent passes a fixed `size` prop, trust that
- * (no ResizeObserver). Fill-width mode observes the host.
- */
 function useBoardPx(
   el: Accessor<HTMLElement | undefined>,
   sizeProp: Accessor<number | undefined>
 ): Accessor<number> {
   const [measured, setMeasured] = createSignal(0);
-  createEffect(() => {
-    const fixed = sizeProp();
-    if (fixed !== undefined) {
-      setMeasured(normalizeBoardSize(fixed));
-      return;
-    }
-    const node = el();
-    if (node === undefined) return;
-    const apply = (width: number): void => {
-      setMeasured(normalizeBoardSize(width));
-    };
-    apply(node.offsetWidth || node.getBoundingClientRect().width);
-    const onLayout = (): void => {
+  createEffect(
+    () => ({ fixed: sizeProp(), node: el() }),
+    ({ fixed, node }) => {
+      if (fixed !== undefined) {
+        setMeasured(normalizeBoardSize(fixed));
+        return;
+      }
+      if (node === undefined) return;
+      const apply = (width: number): void => {
+        setMeasured(normalizeBoardSize(width));
+      };
       apply(node.offsetWidth || node.getBoundingClientRect().width);
-    };
-    const stopResize = observeElementResize(node, (entry) => {
-      apply(
-        entry?.borderBoxSize[0]?.inlineSize ??
-          (entry?.contentRect.width ?? 0) + 2 * node.clientLeft
-      );
-    });
-    node.addEventListener(ELEMENT_LAYOUT_EVENT, onLayout);
-    onCleanup(() => {
-      stopResize();
-      node.removeEventListener(ELEMENT_LAYOUT_EVENT, onLayout);
-    });
-  });
+      const onLayout = (): void => {
+        apply(node.offsetWidth || node.getBoundingClientRect().width);
+      };
+      const stopResize = observeElementResize(node, (entry) => {
+        apply(
+          entry?.borderBoxSize[0]?.inlineSize ??
+            (entry?.contentRect.width ?? 0) + 2 * node.clientLeft
+        );
+      });
+      node.addEventListener(ELEMENT_LAYOUT_EVENT, onLayout);
+      return () => {
+        stopResize();
+        node.removeEventListener(ELEMENT_LAYOUT_EVENT, onLayout);
+      };
+    }
+  );
   return () => {
     const fixed = sizeProp();
     if (fixed !== undefined) return normalizeBoardSize(fixed);
@@ -153,12 +141,15 @@ function createMotion(props: ChessBoardProps) {
     })
   );
   const animator = createPieceAnimator({
-    animate: () => (env.hidden() ? null : env.animate),
+    animate: () => (untrack(env.hidden) ? null : env.animate),
     paintedTransform: env.paintedTransform,
   });
-  createEffect(() => {
-    if (!motion().slides) animator.dispose();
-  });
+  createEffect(
+    () => motion().slides,
+    (slides) => {
+      if (!slides) animator.dispose();
+    }
+  );
   onCleanup(animator.dispose);
   return { motion, animator, hidden: env.hidden };
 }
@@ -185,6 +176,8 @@ function createModel(args: {
     onIllegal,
     sounds: createChessBoardSounds(() => props.sound !== false),
     soundEnabled: () => props.sound !== false,
+    endSound: () => props.endSound !== false,
+    arrival: () => props.arrival,
     orientation: () => props.orientation ?? 'white',
     timers,
     premoves: () => props.premoves === true,
@@ -202,10 +195,10 @@ type Input = {
   readonly setHover: (el: HTMLElement) => void;
   readonly cursor: Accessor<Square>;
   readonly setCursor: (square: Square) => void;
+  readonly cancelPress: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
 };
 
-/** Pointer (native listeners on the host) + keyboard. */
 function createInput(args: {
   readonly props: ChessBoardProps;
   readonly host: Accessor<HTMLElement | undefined>;
@@ -217,7 +210,7 @@ function createInput(args: {
     readonly setTouch: (t: boolean) => void;
     readonly hidden: Accessor<boolean>;
   };
-  readonly haptics: ReturnType<typeof createBoardHaptics>;
+  readonly haptics: HapticsPort;
 }): Input {
   const { props, parts } = args;
   const [hoverEl, setHover] = createSignal<HTMLElement | undefined>();
@@ -225,16 +218,16 @@ function createInput(args: {
     defaultCursorSquare(untrack(parts.orientation))
   );
   const drag = createPieceDrag({
-    piece: styles['piece'] ?? '',
+    piece: `${styles['piece']} ${figures['figure']}`,
     avatar: styles['avatar'] ?? '',
     avatarTouch: styles['avatarTouch'] ?? '',
     lifted: styles['lifted'] ?? '',
   });
   onCleanup(drag.dispose);
   const pointer = new BoardPointer({
-    boardPx: parts.boardPx,
-    orientation: parts.orientation,
-    enableUserArrows: () => props.enableUserArrows === true,
+    boardPx: () => untrack(parts.boardPx),
+    orientation: () => untrack(parts.orientation),
+    enableUserArrows: () => untrack(() => props.enableUserArrows === true),
     session: parts.session,
     actions: parts.model.actions,
     userShapes: parts.userShapes,
@@ -242,17 +235,16 @@ function createInput(args: {
     drag,
     hover: createHoverSquare(hoverEl, styles['hoverTouch'] ?? ''),
     animator: parts.animator,
-    motion: parts.motion,
+    motion: () => untrack(parts.motion),
     haptics: args.haptics,
     dragActiveClass: styles['dragActive'] ?? '',
     setTouch: parts.setTouch,
   });
   watchBoardInput(props, parts, pointer);
-  createEffect(() => {
-    const node = args.host();
-    if (node === undefined) return;
-    onCleanup(pointer.attach(node));
-  });
+  createEffect(
+    () => args.host(),
+    (node) => (node === undefined ? undefined : pointer.attach(node))
+  );
   const onKeyDown = createBoardKeyHandler({
     host: args.host,
     orientation: parts.orientation,
@@ -266,20 +258,26 @@ function createInput(args: {
       parts.model.actions.cancelAll();
     },
   });
-  return { setHover, cursor, setCursor, onKeyDown };
+  return {
+    setHover,
+    cursor,
+    setCursor,
+    onKeyDown,
+    cancelPress: () => pointer.cancelPress(),
+  };
 }
 
 export function createBoardController(args: {
   readonly props: ChessBoardProps;
-  readonly colorScheme: Accessor<BoardColorScheme>;
   readonly timers: Timers;
+  readonly haptics: HapticsPort;
 }): BoardController {
   const props = args.props;
   const [host, setHost] = createSignal<HTMLElement | undefined>();
   const boardPx = useBoardPx(host, () => props.size);
   const orientation = () => props.orientation ?? 'white';
   const { motion, animator, hidden } = createMotion(props);
-  const haptics = createBoardHaptics(() => true);
+  const haptics = args.haptics;
   let touch = false;
   const model = createModel({
     props,
@@ -287,7 +285,7 @@ export function createBoardController(args: {
     timers: args.timers,
     boardPx,
     onIllegal: () => {
-      if (touch) haptics.illegal();
+      if (touch) haptics.error();
     },
   });
   const session = createPointerSession(model.actions);
@@ -311,7 +309,7 @@ export function createBoardController(args: {
     },
   });
   const theme = createMemo(() =>
-    mergeBoardTheme(defaultBoardTheme(args.colorScheme()), props.theme)
+    mergeBoardTheme(defaultBoardTheme(), props.theme)
   );
   const arrows = createMemo(() => [
     ...(props.arrows ?? []),
@@ -331,6 +329,7 @@ export function createBoardController(args: {
     userShapes,
     arrows,
     onKeyDown: input.onKeyDown,
+    cancelPress: input.cancelPress,
     activateSquare: (square) => {
       input.setCursor(square);
       userShapes.clear();

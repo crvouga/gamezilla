@@ -12,9 +12,6 @@ export type HarnessSqliteBundle = {
   close(): Promise<void>;
 };
 
-/**
- * In-memory Bun SQLite for the harness server (same defineTable schema as prod).
- */
 export async function openHarnessSqliteServer(
   domain: LocalDomainSchema
 ): Promise<HarnessSqliteBundle> {
@@ -22,12 +19,8 @@ export async function openHarnessSqliteServer(
   const base = new SqlClientImplBunSqlite(raw);
   await base.connect();
   const sqlClient = createSerialSqlClient(base);
-  await reconcileSqliteSchema(sqlClient, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
-  await reconcileSqliteSchema(sqlClient, domain.domainSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(sqlClient, syncEngineServerSchema);
+  await reconcileSqliteSchema(sqlClient, domain.domainSchema);
   return {
     sqlClient,
     close: async () => {

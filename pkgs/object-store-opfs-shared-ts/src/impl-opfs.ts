@@ -1,13 +1,3 @@
-/**
- * Hierarchical local-first {@link ObjectStore} over the browser Origin
- * Private File System.
- *
- * Keys may include `/` (nested directories). Bytes live in
- * `<root>/<baseDir>/<key>.bin` with a `<key>.meta` JSON sidecar carrying the
- * content type. The OPFS root is injected ({@link OpfsRootProvider}) so the
- * store is testable against {@link ./memory-opfs.ts createMemoryOpfsRoot()}.
- */
-
 import { readBytes } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreWithPrefix } from '@pkgs/object-store-root-shared-ts/impl-with-prefix';
 import type {
@@ -33,9 +23,7 @@ const LABEL = 'ObjectStoreImplOpfs';
 const SUFFIXES = { meta: '.meta', bin: '.bin' } as const;
 
 export type ObjectStoreImplOpfsOptions = {
-  /** Single path segment under the OPFS root. */
   readonly baseDir: string;
-  /** Injected root — composition roots pass `navigator.storage.getDirectory`. */
   readonly getRoot: OpfsRootProvider;
 };
 

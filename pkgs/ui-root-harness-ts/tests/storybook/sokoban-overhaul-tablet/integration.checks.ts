@@ -10,27 +10,23 @@ test.use({
   trace: timingTrace,
 });
 
-test('storybook integration: Sokoban overhaul solve and recover 768/light', async ({
+test('storybook integration: Sokoban overhaul solve and recover 768', async ({
   page,
 }, info) => {
-  await solveAndRecover(page, info, viewport, 'light');
-});
-
-test('storybook integration: Sokoban overhaul solve and recover 768/dark', async ({
-  page,
-}, info) => {
-  await solveAndRecover(page, info, viewport, 'dark');
+  await solveAndRecover(page, info, viewport);
 });
 
 // regression: sokoban-tablet-board-leaves-empty-strip
 test('storybook integration: Sokoban tablet board sits centred in its column', async ({
   page,
 }) => {
-  await openSokoban(page, 'puzzle--fresh', 'light');
+  await openSokoban(page, 'puzzle--fresh');
+  const warehouse = page.getByTestId('sokoban-board');
   const layout = await page
-    .locator('[data-component="GameLayout"]')
+    .locator('[data-game-board]')
+    .filter({ has: warehouse })
     .boundingBox();
-  const board = await page.getByTestId('sokoban-board').boundingBox();
+  const board = await warehouse.boundingBox();
   if (!layout || !board) throw new Error('The layout or board is missing');
   const before = board.x - layout.x;
   const after = layout.x + layout.width - (board.x + board.width);

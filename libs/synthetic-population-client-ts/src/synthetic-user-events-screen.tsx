@@ -1,24 +1,24 @@
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useParams } from '@solidjs/router';
-import type { JSX } from 'solid-js';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
+import type { JSX } from '@solidjs/web';
 import { SyntheticUserEventsScreenView } from './synthetic-user-events-screen-view';
 import { useSyntheticUser, useSyntheticUserEvents } from './use-synthetic-user';
 
 function EventsContent(): JSX.Element {
-  const params = useParams();
-  const id = () => params['id'] ?? '';
+  const params = useLocalSearchParams();
+  const id = () => params()['id'] ?? '';
   const user = useSyntheticUser(id);
   const events = useSyntheticUserEvents(id);
   return (
     <SyntheticUserEventsScreenView
       user={user.shown()}
       events={events.shown()}
-      loading={events.events.loading}
-      failed={Boolean(events.events.error)}
+      loading={events.loading()}
+      failed={events.failed()}
       onRefresh={() => {
-        void events.refetch();
+        void events.reread();
       }}
     />
   );

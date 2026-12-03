@@ -1,0 +1,29 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/gherkin-shared-ts/src/glossary.ts": 3
+  },
+  "P10-1-NESTING": {
+    "pkgs/gherkin-shared-ts/src/check.ts": 1,
+    "pkgs/gherkin-shared-ts/src/glossary.ts": 2,
+    "pkgs/gherkin-shared-ts/src/parse.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/gherkin-shared-ts/src/parse.ts": 2
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/gherkin-shared-ts/tests/undefined-step-snippet.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/gherkin-shared-ts/tests/gherkin.test.ts": 1,
+    "pkgs/gherkin-shared-ts/tests/glossary.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/gherkin-shared-ts/src/check.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/gherkin-shared-ts/src/extract.ts": 1,
+    "pkgs/gherkin-shared-ts/src/glossary.ts": 1,
+    "pkgs/gherkin-shared-ts/src/parse.ts": 1,
+    "pkgs/gherkin-shared-ts/src/registry.ts": 4
+  }
+}

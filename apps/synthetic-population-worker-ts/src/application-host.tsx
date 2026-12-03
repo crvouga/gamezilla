@@ -1,4 +1,4 @@
-// @io-wall-ok — isolated application composition root.
+// @io-wall-ok storage
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
@@ -10,7 +10,7 @@ import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transpo
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
-import { createMemoryHistory } from '@solidjs/router';
+import { memoryHistory } from '@solidjs/router';
 import { type RecordingInput, recordedUi } from './recorded-ui';
 
 export async function createApplicationHost(
@@ -31,14 +31,12 @@ export async function createApplicationHost(
     objectStore: devicePorts.objectStore,
     offline,
   });
-  // The ordinary HTTP health gate is registered against this environment identity.
   const env = Object.assign(wall, devicePorts, {
     openSqlClient: async () => {
       const db = SqlClientImplBunSqlite.openMemory();
       await db.connect();
       return db;
     },
-    // A Synthetic User's host is the one place the app offers email sign-in.
     emailSignIn: true,
   });
   await env.secureStorage.write(DEVICE_ID_KEY, input.deviceId);
@@ -47,7 +45,7 @@ export async function createApplicationHost(
     loadApp: async () => APP,
     offlineController: offline,
   });
-  const history = createMemoryHistory();
+  const history = memoryHistory();
   const raw = createSolidDomDriver({
     clock: env.clock,
     document,

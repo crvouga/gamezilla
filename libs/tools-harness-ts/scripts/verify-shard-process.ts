@@ -1,4 +1,4 @@
-// @io-wall-ok — shard process entry adapter.
+// @io-wall-ok clock timers filesystem process platform
 import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
@@ -17,12 +17,10 @@ const ROOT = join(import.meta.dirname, '../../..');
 
 export type ShardExecution = {
   readonly status: number;
-  /** Why the shard was killed, or null when Turbo ended it on its own. */
   readonly stop: StopReason | null;
   readonly stream: StreamSnapshot;
 };
 
-/** Said the moment the shard is killed, so it is the loudest line in the log. */
 function alarm(title: string, running: StreamSnapshot['running']): string {
   const bar = '!'.repeat(78);
   return [
@@ -56,15 +54,13 @@ function spawnTurbo(
       '--summarize',
       '--json',
       '--output-logs=full',
-      '--continue=dependencies-successful',
+      env['GITHUB_WORKFLOW'] === 'Release'
+        ? '--continue=never'
+        : '--continue=dependencies-successful',
     ],
     {
       cwd: ROOT,
       env,
-      // A process group lets killProcessTree reach detached task workers on
-      // POSIX. Windows has no process groups (taskkill /T walks the tree), and
-      // a detached child there loses its console, so every task turbo starts
-      // would allocate a console window of its own.
       detached: process.platform !== 'win32',
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -84,7 +80,6 @@ function createTurboShutdown(child: ChildProcess) {
   });
 }
 
-/** The loudest lines in the shard log, said as the shard is killed. */
 function announceDeadline(
   deadline: number,
   running: StreamSnapshot['running']
@@ -100,11 +95,6 @@ function announceDeadline(
   );
 }
 
-/**
- * One Turbo process over `ids`. It is killed when the shard's deadline runs
- * out, or as soon as a task outruns its own budget; `executeShard` decides
- * what runs after.
- */
 function executePass(
   ids: readonly string[],
   env: NodeJS.ProcessEnv,
@@ -192,12 +182,6 @@ function executePass(
   });
 }
 
-/**
- * The tasks still worth running once `settled` tasks were killed or failed:
- * every task that neither is one of them nor needs one of them, directly or
- * through another task. A task that needs a settled one would run it again,
- * and neither a killed nor a failed task is ever cached.
- */
 export function tasksAfterSettled(
   ids: readonly string[],
   tasks: VerifyPlan['tasks'],
@@ -225,15 +209,6 @@ export function tasksAfterSettled(
 
 const LEFTOVER_PASS_MIN_SECONDS = 30;
 
-/**
- * Runs a shard's tasks, and keeps going past a task that outruns its budget.
- * Killing that task kills the whole Turbo process, so the tasks queued behind
- * it would never run and never reach the remote cache: the next run would pay
- * for them again. The shard stays red (the over-budget task is reported and
- * fails it), but Turbo starts again over what can still pass, inside the
- * shard's own deadline. A task finished in an earlier pass is a cache hit in
- * the next. A shard that hits its deadline or is cancelled stops for good.
- */
 export async function executeShard(
   ids: readonly string[],
   env: NodeJS.ProcessEnv,
@@ -245,7 +220,6 @@ export async function executeShard(
       for (const suffix of ['.tar.zst', '-meta.json'])
         rmSync(join(cacheDir, `${task.hash}${suffix}`), { force: true });
   const deadline = resolveRunDeadlineSeconds(env, {
-    isDeploy: false,
     slowRunner: true,
   });
   const started = process.hrtime.bigint();
@@ -266,7 +240,9 @@ export async function executeShard(
       overBudget.set(task.taskId, task);
     budgetKilled ||= pass.stop?.kind === 'task-budget';
     const next =
-      pass.stop?.kind === 'task-budget' && pass.status !== 130
+      env['GITHUB_WORKFLOW'] !== 'Release' &&
+      pass.stop?.kind === 'task-budget' &&
+      pass.status !== 130
         ? tasksAfterSettled(pending, tasks, [
             ...overBudget.keys(),
             ...failed.keys(),
@@ -303,7 +279,11 @@ function verifyExecution(
   const expected = new Map(tasks.map((task) => [task.taskId, task]));
   for (const task of dry.tasks) {
     const planned = expected.get(task.taskId);
-    if (!planned || planned.hash !== task.hash)
+    if (!planned)
+      throw new Error(
+        `Task missing from shard assignment: ${task.taskId}; compare the planned dependency closure`
+      );
+    if (planned.hash !== task.hash)
       throw new Error(
         `Task hash changed since planning: ${task.taskId}; compare inputs, declared env and platform key`
       );

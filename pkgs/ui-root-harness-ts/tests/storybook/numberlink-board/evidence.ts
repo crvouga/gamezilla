@@ -1,41 +1,47 @@
-// @io-wall-ok — automated browser evidence adapter.
-
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 
 export async function openStory(
   page: Page,
-  theme: string,
   story = 'screens-games-numberlink-puzzle--draw-paths'
 ) {
-  // Measure the board, not Storybook: the highlight addon rescans every
-  // element's computed style on each canvas mutation.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
     ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
   });
-  // Real motion: the preview otherwise forces reduced motion everywhere.
   await page.goto(
-    `/iframe.html?id=${story}&viewMode=story&globals=theme:${theme};motion:system`
+    `/iframe.html?id=${story}&viewMode=story&globals=motion:system`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true'
   );
   await page.evaluate(() => document.fonts.ready);
-  // The preview forwards every key press to the Storybook manager.
   await page.evaluate(() => {
     window.onkeydown = null;
   });
 }
 
-/**
- * Saves a JSON record beside the case's captures. In-memory attachments
- * only reach the report and the trace, so a case recorded without a trace
- * would otherwise lose its measurements from the retained evidence.
- */
+const CELLS = '[data-testid^="numberlink-board-cell-"]';
+
+export async function expectConnectedPairs(page: Page, pairs: number) {
+  await expect(page.locator(`${CELLS}[data-connected="true"]`)).toHaveCount(
+    pairs * 2
+  );
+}
+
+export async function expectCoveredCells(
+  page: Page,
+  covered: number,
+  total: number
+) {
+  await expect(page.locator(`${CELLS}[aria-label$=": empty"]`)).toHaveCount(
+    total - covered
+  );
+}
+
 export async function attachJson(info: TestInfo, name: string, value: unknown) {
   const path = info.outputPath(`${name}.json`);
   await writeFile(path, JSON.stringify(value, null, 2));
@@ -44,10 +50,9 @@ export async function attachJson(info: TestInfo, name: string, value: unknown) {
 
 export async function openBoard(
   page: Page,
-  theme: string,
   story = 'screens-games-numberlink-puzzle--draw-paths'
 ) {
-  await openStory(page, theme, story);
+  await openStory(page, story);
   await page.getByTestId('numberlink-board').scrollIntoViewIfNeeded();
 }
 
@@ -58,7 +63,6 @@ export async function capture(page: Page, info: TestInfo, name: string) {
   const geometry = await page.evaluate(() => {
     const selectors = [
       '[data-testid="numberlink-board"]',
-      '[data-testid="numberlink-progress"]',
       '[data-testid="puzzle-attempt-panel"]',
       '[data-testid="puzzle-attempt-figures"]',
     ];
@@ -86,8 +90,6 @@ export async function accessibility(page: Page, info: TestInfo) {
     return scanner.run(root);
   });
   await attachJson(info, 'accessibility', results.violations);
-  // Undecided checks, such as contrast over overlapping backgrounds, are not
-  // passes: keep each rule's reasons so the gap stays visible.
   await attachJson(
     info,
     'accessibility-incomplete',

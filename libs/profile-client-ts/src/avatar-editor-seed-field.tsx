@@ -1,5 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   CircleCheckIcon,
@@ -9,7 +9,7 @@ import {
 import { PickerSection } from '@pkgs/ui-root-client-ts/picker-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export function AvatarEditorSeedField(props: {
   /**
@@ -42,25 +42,25 @@ export function AvatarEditorSeedField(props: {
           />
         </StackVertical>
         <IconButton
-          size={44}
+          size="lg"
           background="surface"
           onClick={props.onRandomize}
           disabled={props.disabled === true}
           label={t`Randomize`}
         >
-          <ShuffleIcon size={20} />
+          <ShuffleIcon size="md" />
         </IconButton>
         <IconButton
-          size={44}
+          size="lg"
           background="surface"
           onClick={() => props.onCopy()}
           disabled={props.disabled === true}
           label={props.copied ? t`Copied` : t`Copy seed`}
         >
           {props.copied ? (
-            <CircleCheckIcon size={20} />
+            <CircleCheckIcon size="md" />
           ) : (
-            <CopyIcon size={20} />
+            <CopyIcon size="md" />
           )}
         </IconButton>
       </StackHorizontal>

@@ -1,12 +1,4 @@
-/**
- * A declared capability is an enforceable promise: `defineGame` refuses
- * an incorrect game at type checking (each `@ts-expect-error` below fails
- * the package's `tc` the day the type accepts it) and, for what a type
- * cannot see (JavaScript, a cast, a widened value), when the game is
- * defined — each refusal saying what to fix.
- */
-
-import { expect, test } from 'bun:test';
+import { expect, expectTypeOf, test } from 'bun:test';
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
 import {
   type AnyGameRegistration,
@@ -63,7 +55,6 @@ test('clockless matchmaking requires no turn-clock notice copy', () => {
   ).not.toThrow();
 });
 
-/** `capabilities` as JavaScript or a cast hands them over, unchecked. */
 const unchecked = (capabilities: object) =>
   capabilities as TurnGameCapabilities;
 
@@ -92,8 +83,9 @@ test('one registry accepts standalone puzzles and a turn game offering authored 
   expect(combined.sharedModules.map((module) => module.id)).toEqual([
     'game-session',
   ]);
-  // @ts-expect-error: copying a definition loses its registration brand.
-  const copy: AnyGameRegistration = { ...solo };
+
+  const copy = { ...solo };
+  expectTypeOf(copy).not.toExtend<AnyGameRegistration>();
   expect(() => assertGameDefinitions('games', [copy])).toThrow(
     'was not made by'
   );
@@ -132,32 +124,26 @@ test('legacy namespace authority is explicit and independent of a concrete game 
 });
 
 test('a capability declared without what it needs is refused at type checking', () => {
-  const capabilities: TurnGameCapabilities = {
-    // @ts-expect-error: custom games need their bots.
-    'custom-games': {},
+  const capabilities = {
+    'vs-bot': {},
   };
-  const matched: TurnGameCapabilities = {
-    // @ts-expect-error: finding an opponent needs its notice copy.
+  const matched = {
     matchmaking: { clockChoices: true as const, namespace: 'race/' },
     history,
   };
-  void capabilities;
-  void matched;
+  expectTypeOf(capabilities).not.toExtend<TurnGameCapabilities>();
+  expectTypeOf(matched).not.toExtend<TurnGameCapabilities>();
 });
 
 test('an unknown capability is refused at type checking and when defined', () => {
-  // @ts-expect-error: the platform offers no tournaments.
-  const capabilities: TurnGameCapabilities = { tournaments: {} };
-  void capabilities;
+  expectTypeOf<TurnGameCapabilities>().not.toHaveProperty('tournaments');
   expect(() => defineGame(game(unchecked({ tournaments: {} })))).toThrow(
-    'race: "tournaments" is not a capability the platform offers (custom-games, matchmaking, history, puzzles)'
+    'race: "tournaments" is not a capability the platform offers (vs-human, vs-bot, matchmaking, history, puzzles)'
   );
 });
 
 test('a placeholder for a capability the game does not offer is refused at type checking and when defined', () => {
-  // @ts-expect-error: leave out what the game does not offer.
-  const capabilities: TurnGameCapabilities = { history: undefined };
-  void capabilities;
+  expectTypeOf({ history: undefined }).not.toExtend<TurnGameCapabilities>();
   expect(() => defineGame(game(unchecked({ history: undefined })))).toThrow(
     'race: capabilities.history is a placeholder — leave out a capability the game does not offer'
   );
@@ -167,11 +153,10 @@ test('a placeholder for a capability the game does not offer is refused at type 
 });
 
 test('finding an opponent without history is refused at type checking and when defined', () => {
-  // @ts-expect-error: every finished matched game offers its game record.
-  const capabilities: TurnGameCapabilities = {
+  const capabilities = {
     matchmaking: { clockChoices: true as const, namespace: 'race/', notice },
   };
-  void capabilities;
+  expectTypeOf(capabilities).not.toExtend<TurnGameCapabilities>();
   expect(() =>
     defineGame(
       game(
@@ -239,8 +224,9 @@ test('only the platform’s durable game keeps the unprefixed matchmaking namesp
 
 test('a definition defineGame did not make is refused at type checking and by the registry', () => {
   const defined = defineGame(game({ history }));
-  // @ts-expect-error: a copy loses the brand only defineGame gives.
-  const copy: TurnGameDefinition = { ...defined };
+
+  const copy = { ...defined };
+  expectTypeOf(copy).not.toExtend<TurnGameDefinition>();
   const handBuilt = {
     id: 'race',
     turnGame: defined.turnGame,
@@ -249,9 +235,8 @@ test('a definition defineGame did not make is refused at type checking and by th
     eventRouters: [],
     recoverEffects: () => [],
   };
-  // @ts-expect-error: a hand-built definition skips the shared sessions.
-  const registry: readonly TurnGameDefinition[] = [handBuilt];
-  void registry;
+
+  expectTypeOf(handBuilt).not.toExtend<TurnGameDefinition>();
   expect(() =>
     assertGameDefinitions('GAME_DEFINITIONS', [defined])
   ).not.toThrow();
@@ -276,17 +261,14 @@ test('puzzles declared without what they need are refused at type checking and w
   const { namespace: _namespace, ...withoutNamespace } = puzzles;
   const { marks: _marks, ...withoutMarks } = puzzles;
   const { isCell: _isCell, ...withoutCells } = puzzles;
-  const capabilities: readonly TurnGameCapabilities[] = [
-    // @ts-expect-error: puzzles need the namespace of their catalogue.
-    { puzzles: withoutNamespace },
-    // @ts-expect-error: puzzles need the cells an action names.
-    { puzzles: withoutMarks },
-    // @ts-expect-error: puzzles need to know a board cell.
-    { puzzles: withoutCells },
-    // @ts-expect-error: puzzles need to accept or refuse a stored record.
-    { puzzles: { ...puzzles, content: {} } },
-  ];
-  void capabilities;
+  expectTypeOf({
+    puzzles: withoutNamespace,
+  }).not.toExtend<TurnGameCapabilities>();
+  expectTypeOf({ puzzles: withoutMarks }).not.toExtend<TurnGameCapabilities>();
+  expectTypeOf({ puzzles: withoutCells }).not.toExtend<TurnGameCapabilities>();
+  expectTypeOf({
+    puzzles: { ...puzzles, content: {} },
+  }).not.toExtend<TurnGameCapabilities>();
   expect(() => defineGame(game(unchecked({ puzzles: withoutMarks })))).toThrow(
     'race: offering puzzles needs capabilities.puzzles.marks — supply its implementation'
   );
@@ -329,10 +311,10 @@ test('puzzles need no other capability, and only the platform’s durable game k
 test.each([
   [{ history: {} }, 'history.record'],
   [{ history: { record: 'placeholder' } }, 'history.record'],
-  [{ 'custom-games': {} }, 'custom-games.bots.choose'],
+  [{ 'vs-bot': {} }, 'vs-bot.bots.choose'],
   [
-    { 'custom-games': { bots: { difficulties: [] } } },
-    'custom-games.bots.choose',
+    { 'vs-human': {}, 'vs-bot': { bots: { difficulties: [] } } },
+    'vs-bot.bots.choose',
   ],
   [
     {
@@ -367,6 +349,6 @@ test.each([
   { choose: () => null, difficulties: ['unavailable'] },
 ])('invalid bot choices %j fail at registration', (bots) => {
   expect(() =>
-    defineGame(game(unchecked({ 'custom-games': { bots } })))
-  ).toThrow('race: capabilities.custom-games.bots.difficulties');
+    defineGame(game(unchecked({ 'vs-human': {}, 'vs-bot': { bots } })))
+  ).toThrow('race: capabilities.vs-bot.bots.difficulties');
 });

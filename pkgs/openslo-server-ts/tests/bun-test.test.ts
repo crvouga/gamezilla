@@ -1,10 +1,3 @@
-// @io-wall-ok — runs the bridge over a fixture file and reads the evidence it writes.
-/**
- * The bridge end to end, in process: the fixture objective file measured
- * against the healthy fixture product (tests/openslo/), then the evidence it
- * recorded.
- */
-
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { readEvidence } from '@pkgs/conformance-server-ts/evidence-store';

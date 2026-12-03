@@ -1,0 +1,4 @@
+{
+  "summary": "The feedback story sent edits through Storybook args. Between keystrokes the controlled textarea could restore the previous description, so typing It froze failed in light and dark mode. The example now holds the draft in the form.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/bug-report-form-example.test.tsx"
+}

@@ -5,17 +5,13 @@ import { outboxCausation } from './causation';
 
 import type { OutboxSendCtx, OutboxSendInput } from './types';
 
-/**
- * Transaction-scoped outbox writer for isomorphic mutations.
- * Construct inside `defineMutation` `run` — do not store on long-lived fields.
- */
 export class Outbox {
   constructor(private readonly ctx: OutboxSendCtx) {}
 
   async send(input: OutboxSendInput): Promise<void> {
     assert.ok(input.id.length > 0, 'outbox event id required');
     assert.ok(input.message.type.length > 0, 'outbox message type required');
-    const nowIso = this.ctx.env.now().toISOString();
+    const nowIso = (this.ctx.env.serverNow ?? this.ctx.env.now)().toISOString();
     const payloadJson = JSON.stringify(input.message.payload);
     const availableIso = input.availableAt?.toISOString() ?? nowIso;
     await this.ctx.tx.run(sql`
@@ -33,6 +29,17 @@ export class Outbox {
         ${outboxCausation(this.ctx.tx)}
       )
       ON CONFLICT (id) DO NOTHING
+    `);
+    await this.ctx.tx.run(sql`
+      INSERT INTO outbox_deliveries (
+        id, event_id, consumer_id, attempts, available_at, created_at, updated_at
+      )
+      SELECT ${`${input.id.length}:${input.id}:`} || s.id, e.id, s.id, 0,
+             COALESCE(e.available_at, e.created_at), e.created_at, e.created_at
+        FROM outbox_events e
+        JOIN outbox_subscriptions s ON s.type = e.type
+       WHERE e.id = ${input.id}
+      ON CONFLICT (event_id, consumer_id) DO NOTHING
     `);
   }
 }

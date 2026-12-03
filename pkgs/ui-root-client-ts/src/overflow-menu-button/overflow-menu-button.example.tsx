@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 
 import {
@@ -10,7 +8,7 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import type { OverflowMenuAction } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const DEMO_ACTIONS: readonly OverflowMenuAction[] = [
@@ -67,7 +65,7 @@ export default function OverflowMenuButtonExample(): JSX.Element {
           actions={DEMO_ACTIONS}
           header={{ title: 'More' }}
           aria-label="More actions (compact)"
-          size={32}
+          size="sm"
         />
         <OverflowMenuButton
           actions={DEMO_ACTIONS}

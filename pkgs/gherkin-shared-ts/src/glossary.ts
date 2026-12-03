@@ -1,50 +1,17 @@
-/**
- * The ubiquitous language of each bounded context. Every `specs/<domain>/` is
- * one bounded context and declares its language in `ubiquitous-language.yml`; the
- * shared kernel every context may speak is `specs/ubiquitous-language.yml`. A spec says
- * things only in its own context's language:
- *
- * - a feature never uses a term a glossary says to avoid, nor a term another
- *   context publishes (`published: true`) unless its glossary borrows it
- *   (`from: <domain>`) — only published terms can be borrowed;
- * - a Quint spec's product-facing names (types, variants, variables,
- *   actions, definitions) are the `model` names of its glossary's terms, or
- *   the published language of an upstream context it imports — only another
- *   context's `events.qnt` may be imported;
- * - a glossary names only model names its context's Quint specs declare.
- *
- * Pure: the caller reads the files (`libs/tools-harness-ts/scripts/spec-glossary.ts`).
- */
-
 export type GlossaryTerm = {
   readonly term: string;
   readonly definition: string | null;
-  /** An outside authority that defines the term (FIDE Laws of Chess, …). */
   readonly source: string | null;
-  /** The upstream context whose definition this context borrows. */
   readonly from: string | null;
-  /** Other spellings that are this term (inflections); plurals are implied. */
   readonly forms: readonly string[];
-  /** Synonyms people reach for that the specs must not use. */
   readonly avoid: readonly string[];
-  /**
-   * The Quint names this term is in this context's models — for a borrowed
-   * term too: the lender's model names never cross the boundary.
-   */
   readonly model: readonly string[];
-  /**
-   * Part of the context's published language: other contexts may borrow it,
-   * and may not use it unborrowed. A context's other terms are its own
-   * business and constrain nobody else.
-   */
   readonly published: boolean;
 };
 
 export type Glossary = {
-  /** App contexts are business-facing; maintenance contexts use operator terms. */
   readonly profile?: 'app' | 'maintenance';
   readonly uri: string;
-  /** The `specs/<domain>/` it belongs to; null for the shared kernel. */
   readonly domain: string | null;
   readonly context: string;
   readonly purpose: string;
@@ -59,7 +26,6 @@ export type FeatureProse = {
   readonly lines: readonly ProseLine[];
 };
 
-/** Structurally `QuintNames` from `@pkgs/quint/names`, plus where it lives. */
 export type QuintSpecNames = {
   readonly uri: string;
   readonly domain: string;
@@ -77,19 +43,13 @@ export type QuintSpecNames = {
 
 export type LanguageInput = {
   readonly kernel: Glossary;
-  /** One per `specs/<domain>/`, keyed by domain. */
   readonly glossaries: ReadonlyMap<string, Glossary>;
   readonly features: readonly FeatureProse[];
   readonly quint: readonly QuintSpecNames[];
 };
 
-/**
- * `from: kernel` names a shared-kernel term in a context's own models: the
- * term stays the kernel's, the `model` names are the context's.
- */
 export const KERNEL = 'kernel';
 
-/** The published language a context offers other contexts. */
 export const EVENTS_MODULE = 'events';
 
 const TERM_KEYS = new Set([
@@ -178,7 +138,6 @@ function parseTerm(
   return parsed;
 }
 
-/** Validate a parsed `ubiquitous-language.yml`. */
 export function parseGlossary(
   data: unknown,
   uri: string,
@@ -244,18 +203,12 @@ function escape(phrase: string): string {
   return phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
 }
 
-/**
- * `phrase` as a whole word or words, plural allowed. A capitalized phrase is
- * a name ("Plus", "Settings", "About") and matches only as written; any
- * other matches in any case ("Friend requests" at a sentence's start).
- */
 function phrasePattern(phrase: string): RegExp {
   const flags = /^\p{Lu}/u.test(phrase) ? 'gu' : 'giu';
   return new RegExp(`(?<![\\w-])${escape(phrase)}(?:s|es)?(?![\\w-])`, flags);
 }
 
 type Vocabulary = {
-  /** Terms a context may use: own, borrowed, kernel — with the owner's data. */
   readonly terms: readonly GlossaryTerm[];
   readonly borrowedFrom: ReadonlyMap<string, string>;
 };
@@ -292,7 +245,6 @@ function phrasesOf(term: GlossaryTerm): readonly string[] {
   return [term.term, ...term.forms];
 }
 
-/** Why `term`, borrowed by `domain`, cannot be borrowed; null when it can. */
 function lendingProblem(
   term: GlossaryTerm,
   domain: string,
@@ -313,7 +265,6 @@ function lendingProblem(
   return null;
 }
 
-/** Why a context's `term` clashes with the shared kernel; null when it doesn't. */
 function kernelProblem(
   term: GlossaryTerm,
   kernelTerms: ReadonlySet<string>,
@@ -369,12 +320,18 @@ function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
 
 type Hit = { readonly phrase: string; readonly term: GlossaryTerm };
 
-/** Blank every use of `terms` in `line`, longest phrase first. */
+const MASK = '\u0000';
+
 function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
-  const phrases = terms.flatMap(phrasesOf).sort((a, b) => b.length - a.length);
   let out = line;
-  for (const phrase of phrases) {
-    out = out.replace(phrasePattern(phrase), (m) => ' '.repeat(m.length));
+  for (const phrase of terms.flatMap(phrasesOf)) {
+    for (const match of line.matchAll(phrasePattern(phrase))) {
+      const end = match.index + match[0].length;
+      out =
+        out.slice(0, match.index) +
+        MASK.repeat(match[0].length) +
+        out.slice(end);
+    }
   }
   return out;
 }
@@ -429,7 +386,6 @@ function checkFeature(
   }
 }
 
-/** Names Quint gives the model itself, and example data. */
 function exemptName(name: string, kind: string): boolean {
   if (name === 'init' || name === 'step') return true;
   if (name.startsWith('_')) return true;
@@ -445,8 +401,6 @@ function checkQuintSpec(
   input: LanguageInput,
   errors: string[]
 ): void {
-  // A context names borrowed concepts in its own models; the lender's model
-  // names are its own business and never cross the boundary.
   const allowed = new Set([
     ...input.kernel.terms.flatMap((t) => t.model),
     ...(input.glossaries.get(spec.domain)?.terms ?? []).flatMap((t) => t.model),
@@ -494,7 +448,6 @@ function checkQuintSpec(
   }
 }
 
-/** Names each context's Quint specs declare; `null` gathers every context. */
 function declaredNames(
   input: LanguageInput
 ): ReadonlyMap<string | null, ReadonlySet<string>> {
@@ -526,7 +479,6 @@ function checkDanglingModels(input: LanguageInput, errors: string[]): void {
   }
 }
 
-/** Every way the specs step outside their context's language. */
 export function checkLanguage(input: LanguageInput): readonly string[] {
   const errors: string[] = [];
   checkBorrowing(input, errors);
@@ -540,27 +492,31 @@ export function checkLanguage(input: LanguageInput): readonly string[] {
 const KEYWORD =
   /^\s*(?:Feature|Rule|Background|Scenario Outline|Scenario Template|Scenario|Example|Examples|Given|When|Then|And|But|\*)\s*:?\s*/;
 
-/**
- * The prose of a feature file — its name, description, rules, scenario names
- * and steps — without tags, comments, tables (example data) or doc strings.
- */
 export function featureProse(source: string): readonly ProseLine[] {
   const out: ProseLine[] = [];
   let inDocString = false;
+  let previousWasDescription = false;
   source.split('\n').forEach((raw, index) => {
     const trimmed = raw.trim();
     if (trimmed.startsWith('"""') || trimmed.startsWith('```')) {
       inDocString = !inDocString;
+      previousWasDescription = false;
       return;
     }
-    if (inDocString || trimmed === '') return;
-    if (/^[@#|]/.test(trimmed)) return;
-    // Quoted text and outline placeholders are example data, not language.
+    if (inDocString || trimmed === '' || /^[@#|]/.test(trimmed)) {
+      previousWasDescription = false;
+      return;
+    }
     const text = trimmed
       .replace(KEYWORD, '')
       .replace(/"[^"]*"|“[^”]*”|<[^>]*>/g, (m) => ' '.repeat(m.length))
       .trim();
-    if (text !== '') out.push({ line: index + 1, text });
+    const description = !KEYWORD.test(trimmed);
+    const previous = out.at(-1);
+    if (description && previousWasDescription && previous !== undefined) {
+      out[out.length - 1] = { ...previous, text: `${previous.text} ${text}` };
+    } else if (text !== '') out.push({ line: index + 1, text });
+    previousWasDescription = description;
   });
   return out;
 }

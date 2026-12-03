@@ -1,9 +1,3 @@
-/**
- * Billing access steps: subscribing, what tier a person has, and what the
- * billing screen offers them. Each step is one harness call or a fixed short
- * sequence.
- */
-
 import { expect } from 'bun:test';
 import { spawnActor } from '@libs/harness-ts/actions';
 import {
@@ -21,7 +15,6 @@ import {
   billingTier,
 } from './billing-reads';
 
-/** A settled tier lands a few virtual seconds after a write. */
 const SETTLE_MS = 6_000;
 const TIER_WAIT = { maxMs: 20_000, stepMs: 500 } as const;
 
@@ -30,7 +23,6 @@ async function subscribe(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(subscribeToPlus, actor);
 }
 
-/** The tier the billing screen on `device` shows, once it reads `tier`. */
 async function expectTier(
   w: HarnessWorld,
   device: Actor,
@@ -59,7 +51,6 @@ When('{actor} views the billing plans', async (w, actor: Actor) => {
 When(
   "{actor} signs in with Google on {actor}'s device",
   async (w, person: Actor, device: Actor) => {
-    // The person has their own device, and with it their Google account.
     await w.s.apply(spawnActor, person);
     await w.s.apply(signInWithGoogleAsAccount, device, person);
   }
@@ -79,7 +70,6 @@ Then(
 );
 
 Then('{actor} has paid access', async (w, actor: Actor) => {
-  // Settle first so a tier that is about to lapse is caught, not raced.
   await w.s.advanceTime(SETTLE_MS);
   await expectTier(w, actor, 'paid');
 });

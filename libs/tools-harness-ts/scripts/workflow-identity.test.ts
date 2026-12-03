@@ -1,4 +1,3 @@
-// @io-wall-ok — inspect the public workflow/action input contracts.
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -70,10 +69,9 @@ test('configured builds check source spellings after identity materialization', 
   );
 });
 
-// regression: auth-shard-missing-solver
 test('verification installs the pinned solver before running selected tasks', () => {
   const workflow = readFileSync(
-    join(root, '.github/workflows/verify-pr.yml'),
+    join(root, '.github/workflows/verify-full.yml'),
     'utf8'
   );
   expect(workflow).toContain("if: steps.browser.outputs.solver == 'true'");
@@ -100,7 +98,7 @@ test('the focused Storybook diagnostic runs the selected states within the job b
     workflow.on.workflow_dispatch.inputs['storybook-pattern']?.default
   ).toBe('');
   const job = workflow.jobs['verify-nightly-storybook']!;
-  expect(job['timeout-minutes']).toBe(60);
+  expect(job['timeout-minutes']).toBe(45);
   expect(job.steps.map((step) => step.run).filter(Boolean)).toContain(
     'bun run storybook:test --grep "$STORYBOOK_PATTERN"'
   );

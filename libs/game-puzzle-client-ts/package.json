@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/app-env-client-ts": "workspace:*",
     "@libs/auth-client-ts": "workspace:*",
+    "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
@@ -25,13 +26,17 @@
     "@libs/sub-client-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
-    "@lingui/solid": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/collab-root-shared-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/feedback-shared-ts": "workspace:*",
+    "@pkgs/game-board-ui-client-ts": "workspace:*",
+    "@pkgs/game-ui-client-ts": "workspace:*",
+    "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/logger-client-ts": "workspace:*",
+    "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/permissions-shared-ts": "workspace:*",
     "@pkgs/room-root-client-ts": "workspace:*",
     "@pkgs/secure-storage-root-client-ts": "workspace:*",
@@ -46,6 +51,7 @@
     "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/uuid-client-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {
@@ -68,7 +74,6 @@
   "category": "client",
   "gameApi": [
     "catalogue-load-client",
-    "catalogue-load-screen",
     "content-attempt-story.example",
     "content-builder-story.example",
     "puzzle-client",

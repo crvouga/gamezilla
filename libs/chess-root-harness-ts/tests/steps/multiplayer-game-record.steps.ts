@@ -12,7 +12,6 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 
-/** The game record the person copied, as another chess program reads it. */
 async function recordCopied(w: HarnessWorld, actor: string) {
   const copiedOn = w.memo.get(`multiplayer:copier:${actor}`);
   const device = typeof copiedOn === 'string' ? copiedOn : viewerOf(w, actor);

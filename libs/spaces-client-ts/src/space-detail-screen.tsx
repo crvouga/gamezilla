@@ -1,16 +1,16 @@
-import type { JSX } from 'solid-js';
-import { Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ActiveSpace } from './active-space';
 import { useSpacePresence } from './public-use-space-presence';
 import { useReopenLostHostSession } from './reopen-lost-host-session';
 import { SpaceDetailInitialLoading } from './space-detail-initial-loading';
+import { SpaceDetailPhases } from './space-detail-phases';
 import { SpaceEndedScreen } from './space-ended-screen';
 import { SpaceJoinPrompt } from './space-join-prompt';
-import { SpaceMembersDialogProvider } from './space-members-dialog-context';
+import { SpaceManagementProvider } from './space-management-context';
 import { ReachableSpace } from './space-reachability';
 import { SpaceRoomProvider } from './space-room-context';
 import { useSpaceRouteId } from './space-routes';
-import { SpaceShareDialogProvider } from './space-share-dialog-context';
 import { SpacesNavProvider } from './spaces-nav-context';
 import { useSpaceByLink } from './use-space-by-link';
 
@@ -20,18 +20,16 @@ export function SpaceDetailScreen(): JSX.Element {
 
   return (
     <SpacesNavProvider>
-      <SpaceMembersDialogProvider spaceId={spaceId()}>
-        <SpaceShareDialogProvider spaceId={spaceId()}>
-          <Show
-            when={spaceId().length > 0}
-            fallback={<SpaceDetailInitialLoading spaceId="" />}
-          >
-            <SpaceRoomProvider spaceId={spaceId()}>
-              <SpaceDetailBody spaceId={spaceId()} />
-            </SpaceRoomProvider>
-          </Show>
-        </SpaceShareDialogProvider>
-      </SpaceMembersDialogProvider>
+      <SpaceManagementProvider spaceId={spaceId()}>
+        <Show
+          when={spaceId().length > 0}
+          fallback={<SpaceDetailInitialLoading spaceId="" />}
+        >
+          <SpaceRoomProvider spaceId={spaceId()}>
+            <SpaceDetailBody spaceId={spaceId()} />
+          </SpaceRoomProvider>
+        </Show>
+      </SpaceManagementProvider>
     </SpacesNavProvider>
   );
 }
@@ -41,29 +39,21 @@ function SpaceDetailBody(props: { readonly spaceId: string }): JSX.Element {
   const presence = useSpacePresence(() => props.spaceId);
   useReopenLostHostSession(() => props.spaceId);
 
-  const joinedEnded = (): boolean => {
-    const current = presence();
-    return current.status === 'join' && current.ended;
-  };
   return (
-    <Switch>
-      <Match when={presence().status === 'loading'}>
-        <SpaceDetailInitialLoading spaceId={props.spaceId} />
-      </Match>
-      <Match when={presence().status === 'active'}>
+    <SpaceDetailPhases
+      presence={presence()}
+      stage={(live) => (
         <ReachableSpace spaceId={props.spaceId}>
-          <ActiveSpace spaceId={props.spaceId} />
+          <ActiveSpace spaceId={props.spaceId} live={live()} />
         </ReachableSpace>
-      </Match>
-      <Match when={joinedEnded()}>
-        <SpaceEndedScreen spaceId={props.spaceId} />
-      </Match>
-      <Match when={true}>
+      )}
+      ended={<SpaceEndedScreen spaceId={props.spaceId} />}
+      join={
         <SpaceJoinPrompt
           spaceId={props.spaceId}
           linkAnswered={linkAnswered()}
         />
-      </Match>
-    </Switch>
+      }
+    />
   );
 }

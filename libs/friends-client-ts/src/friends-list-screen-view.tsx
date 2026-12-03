@@ -2,24 +2,24 @@ import type { Friend } from '@libs/friends-shared-ts/friends-types';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import { UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
+
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { ScreenBodyVirtualList } from '@pkgs/ui-root-client-ts/screen-body-virtual-list';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { VirtualListPanelPlace } from '@pkgs/ui-root-client-ts/virtual-list';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import { FriendRowDisclosure, FriendUserRow } from './friend-user-row';
 
-/** Whether the friends list is still reading, could not load, or is known. */
 export type FriendsListStatus = 'loading' | 'failed' | 'ready';
 
 export type FriendsListScreenViewProps = {
@@ -70,7 +70,7 @@ function FriendsEmptyState(props: { onFindFriends: () => void }): JSX.Element {
   const { t } = useLingui();
   return (
     <EmptyState
-      icon={UserPlusIcon}
+      icon={FriendsArt}
       title={<Trans>No friends yet</Trans>}
       body={
         <Trans>Search for people by username to send a friend request.</Trans>
@@ -81,20 +81,9 @@ function FriendsEmptyState(props: { onFindFriends: () => void }): JSX.Element {
   );
 }
 
-/** A friends-list row's face: a bare name sits beside it without empty room. */
-const ROW_AVATAR_SIZE = 40;
-/** A row: the face and the row's vertical padding. */
+const ROW_AVATAR_SIZE = 'md';
 const ROW_ESTIMATE = 56;
 
-/**
- * One friend in the list's panel, a compact row: face and name, and what
- * they are doing while they are in a live space ("Hosting a space", under
- * the name). The row opens their profile. Its end holds one thing: Join
- * while they are in a live space (what helps you play now), otherwise the
- * chevron that says the row opens them — never a button and a chevron
- * side by side. How long you have been friends is record-keeping, not a
- * reason to tap, so the row leaves it out.
- */
 function FriendsListRow(props: {
   readonly friend: Friend;
   readonly status: JSX.Element | undefined;
@@ -115,13 +104,11 @@ function FriendsListRow(props: {
   );
 }
 
-/** A row of the list: a group's heading, or one friend in its group's panel. */
 type FriendsListItem =
   | {
       readonly kind: 'heading';
       readonly key: string;
       readonly group: 'playing' | 'others';
-      /** The first group: no gap above it. */
       readonly leading: boolean;
     }
   | {
@@ -161,11 +148,6 @@ function pushGroup(
   });
 }
 
-/**
- * The list's rows. While anyone is playing, two titled panels: who is in a
- * live space now (Join on each row, friends in one room side by side) and
- * everyone else (each row opens the friend). Otherwise one untitled panel.
- */
 export function friendsListItems(
   friends: readonly Friend[],
   playing: ((friend: Friend) => boolean) | undefined
@@ -185,7 +167,6 @@ export function friendsListItems(
   return out;
 }
 
-/** A group's title, on the list's own edge like the column's labels. */
 function GroupHeading(props: {
   readonly group: 'playing' | 'others';
   readonly leading: boolean;
@@ -208,7 +189,6 @@ function GroupHeading(props: {
   );
 }
 
-/** What the list shows when it has no rows: still reading, cannot load, or none. */
 function FriendsListPlaceholder(
   props: Pick<
     FriendsListScreenViewProps,
@@ -234,10 +214,6 @@ function FriendsListPlaceholder(
   );
 }
 
-/**
- * Find friends in the header once the list has someone in it: the page's
- * next step stays in reach (the empty list offers it in its own place).
- */
 function useFindFriendsAction(
   props: Pick<FriendsListScreenViewProps, 'friends' | 'onFindFriends'>
 ) {

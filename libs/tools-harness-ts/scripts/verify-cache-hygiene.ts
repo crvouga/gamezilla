@@ -1,16 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — cache hygiene gate entry (`@libs/tools-harness-ts#ci:cache-hygiene`).
-/**
- * Fails when the workspace is structured so that small edits miss the Turbo
- * cache for many tasks (`cache-hygiene.ts` has the rules and the reasons).
- *
- *   bun run libs/tools-harness-ts/scripts/verify-cache-hygiene.ts            check
- *   bun run cache:sync                                                       rewrite derived files
- *   bun run cache:sync -- --accept-hubs                                      also accept today's hubs
- *   bun run cache:explain <package>                                          why a package is costly
- *
- * The thresholds are in `libs/tools-harness-ts/cache-hygiene.json`.
- */
+// @io-wall-ok filesystem process locale
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,7 +37,6 @@ export function readPolicy(): Policy {
   return readJson<Policy>(POLICY_FILE);
 }
 
-/** Every task's inputs as Turborepo resolves them, root and package configs merged. */
 function taskInputs(): TaskInputs[] {
   return Object.entries(readTurboTasks(ROOT)).map(([task, definition]) => ({
     task,
@@ -58,10 +46,6 @@ function taskInputs(): TaskInputs[] {
 
 const generated = new Map<string, boolean>();
 
-/**
- * A named input exists, or is a git-ignored file a run writes before the
- * task (`turbo-platform-key.json`, `.cache/...`).
- */
 function presentOrGenerated(path: string): boolean {
   if (existsSync(join(ROOT, path))) return true;
   let ignored = generated.get(path);

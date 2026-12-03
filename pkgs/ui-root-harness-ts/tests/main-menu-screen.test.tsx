@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
 import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';

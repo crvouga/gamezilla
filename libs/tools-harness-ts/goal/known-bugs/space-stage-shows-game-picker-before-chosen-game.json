@@ -1,0 +1,4 @@
+{
+  "summary": "Reloading a space as its host drew the game picker for a frame before the room reported the chosen game and the stage swapped to that game's menu, so the screen flashed.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-stage-loading.test.ts"
+}

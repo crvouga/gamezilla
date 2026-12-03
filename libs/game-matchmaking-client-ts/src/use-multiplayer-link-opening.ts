@@ -1,27 +1,20 @@
-/**
- * Opening the multiplayer link: go to the person's own space, creating one
- * when they host none, and ask it to put multiplayer game on screen. A
- * person's own space needs no connection, so neither does this.
- */
-
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { LINKED_MULTIPLAYER_PARAM } from '@libs/game-matchmaking-shared-ts/multiplayer-link';
 import { spaceGameHref } from '@libs/spaces-client-ts/space-routes';
 import { useCreateSpace } from '@libs/spaces-client-ts/use-create-space';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   type Accessor,
   createEffect,
   createMemo,
   createSignal,
-  on,
-  onCleanup,
   untrack,
 } from 'solid-js';
 import {
+  type MultiplayerLinkAttempt,
   type MultiplayerLinkOpening,
   type MultiplayerLinkTarget,
   startMultiplayerLinkAttempt,
@@ -29,7 +22,6 @@ import {
 
 type SpaceRow = { readonly id: string };
 
-/** The space the person hosts, where their multiplayer game is played. */
 function useHostedSpaceId(myId: Accessor<string>): {
   readonly id: Accessor<string | null>;
   readonly ready: Accessor<boolean>;
@@ -48,7 +40,6 @@ function useHostedSpaceId(myId: Accessor<string>): {
 
 export type MultiplayerLinkOpeningState = {
   readonly opening: Accessor<MultiplayerLinkOpening>;
-  /** Start over after a failure; reuses a space a late try did create. */
   readonly retry: () => void;
 };
 
@@ -74,26 +65,28 @@ export function useMultiplayerLinkOpening(
       : { kind: 'space', spaceId: created.spaceId };
   };
 
-  // Latched: a later re-query must not open the link a second time.
-  const localReady = createMemo<boolean>((was) => was || hosted.ready(), false);
-  createEffect(
-    on(attempt, () => {
-      const current = startMultiplayerLinkAttempt({
-        timers,
-        resolveTarget,
-        openSpace: (spaceId) =>
-          router.replace(
-            spaceGameHref(spaceId, gameId, { [LINKED_MULTIPLAYER_PARAM]: '1' })
-          ),
-        settle: setOpening,
-      });
-      onCleanup(current.cancel);
-      createEffect(
-        on(localReady, (ready) => {
-          if (ready) current.ready();
-        })
-      );
-    })
+  const localReady = createMemo<boolean>(
+    (was) => was === true || hosted.ready()
   );
+  let current: MultiplayerLinkAttempt | null = null;
+  let answered = false;
+  createEffect(localReady, (ready) => {
+    answered = ready;
+    if (ready) current?.ready();
+  });
+  createEffect(attempt, () => {
+    const started = startMultiplayerLinkAttempt({
+      timers,
+      resolveTarget,
+      openSpace: (spaceId) =>
+        router.replace(
+          spaceGameHref(spaceId, gameId, { [LINKED_MULTIPLAYER_PARAM]: '1' })
+        ),
+      settle: setOpening,
+    });
+    current = started;
+    if (answered) started.ready();
+    return started.cancel;
+  });
   return { opening, retry: () => setAttempt((n) => n + 1) };
 }

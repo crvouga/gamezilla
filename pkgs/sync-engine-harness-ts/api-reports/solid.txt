@@ -1,10 +1,14 @@
 createQuery
+Freshness
 MutationClientProvider
 MutationClientProviderProps
 QueryResult
+QueryState
 SyncEngineApi
 SyncEnginePaintGateProvider
 SyncEngineProvider
+SyncState
 useMutationClient
+useMutationOutcome
 useSyncEngine
 useSyncEngineInstance

@@ -1,11 +1,13 @@
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { BooksArt, PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { PreviewCardGrid } from '@pkgs/ui-root-client-ts/preview-card-grid';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import {
-  ContentDifficultyChip,
   ContentKindChip,
   ContentRowCaption,
   ContentStatusChip,
@@ -14,11 +16,11 @@ import {
   type ContentAttemptList,
   ContentAttemptSection,
 } from './content-library-attempts';
+import { ContentLibraryCard } from './content-library-card';
 import {
-  ContentLibraryCard,
-  type ContentLibraryProgress,
-  ContentProgressLine,
-} from './content-library-card';
+  ContentCreateRows,
+  ContentPlaytestsRow,
+} from './content-library-hub-view';
 import { ContentLoadMore } from './content-load-more';
 import type {
   ContentLibraryAttempt,
@@ -27,88 +29,6 @@ import type {
 
 type View = PuzzlePacksHomeScreenViewProps;
 
-/** A pack's solved count, when it has puzzles to solve; else nothing. */
-function editionProgress(
-  progress: ContentLibraryProgress | undefined
-): JSX.Element | undefined {
-  return progress === undefined || progress.total === 0 ? undefined : (
-    <ContentProgressLine progress={progress} />
-  );
-}
-
-/** Everything published, as cards. */
-function PublishedCards(props: { view: View }): JSX.Element {
-  const ids = () => props.view.published.map((entry) => entry.id);
-  return (
-    <PreviewCardGrid title={<Trans>Published puzzles and packs</Trans>}>
-      <For each={ids()}>
-        {(id) => {
-          const entry = () =>
-            props.view.published.find((revision) => revision.id === id);
-          return (
-            <ContentLibraryCard
-              kind={entry()?.kind ?? 'puzzle'}
-              title={entry()?.title ?? ''}
-              preview={entry()?.preview}
-              renderPreview={props.view.renderPreview}
-              caption={
-                <ContentRowCaption description={entry()?.description}>
-                  <ContentKindChip kind={entry()?.kind ?? 'puzzle'} />
-                  <Show when={entry()?.difficulty}>
-                    {(difficulty) => (
-                      <ContentDifficultyChip difficulty={difficulty()} />
-                    )}
-                  </Show>
-                </ContentRowCaption>
-              }
-              meta={editionProgress(entry()?.progress)}
-              onOpen={() => props.view.onOpenEdition(id)}
-              testid={`content-published-${id}`}
-            />
-          );
-        }}
-      </For>
-    </PreviewCardGrid>
-  );
-}
-
-/**
- * `browse`: everything published, a page at a time; nothing loaded says
- * so, and what to do meanwhile.
- */
-export function ContentLibraryBrowseView(props: { view: View }): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <StackVertical gap="lg" dataSet={{ testid: 'content-library-browse' }}>
-      <Show
-        when={props.view.published.length > 0}
-        fallback={
-          <EmptyState
-            variant="compact"
-            title={t`No published puzzles loaded`}
-            body={t`Play a starter pack, create a private draft, or come back for new puzzles and packs.`}
-            action={{
-              label: t`Back to puzzles`,
-              onClick: () => props.view.onOpen({ screen: 'library' }),
-            }}
-          />
-        }
-      >
-        <PublishedCards view={props.view} />
-      </Show>
-      <ContentLoadMore
-        testId="content-more-published"
-        page={{
-          hasMore: () => props.view.more.published,
-          more: () => props.view.onMorePublished(),
-        }}
-        label={t`Load more published puzzles and packs`}
-      />
-    </StackVertical>
-  );
-}
-
-/** The person's own drafts and publications, as cards. */
 function OwnedCards(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const ids = () => props.view.drafts.map((draft) => draft.id);
@@ -140,7 +60,6 @@ function OwnedCards(props: { view: View }): JSX.Element {
   );
 }
 
-/** What the person has built, or that nothing is built yet. */
 function OwnedList(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -148,15 +67,14 @@ function OwnedList(props: { view: View }): JSX.Element {
       <Show
         when={props.view.drafts.length > 0}
         fallback={
-          <EmptyState
-            variant="compact"
-            title={t`Nothing built yet`}
-            body={t`Create a puzzle or a pack. Drafts stay private until you publish them.`}
-            action={{
-              label: t`Back to puzzles`,
-              onClick: () => props.view.onOpen({ screen: 'library' }),
-            }}
-          />
+          <Show when={!props.view.more.owned && !props.view.syncing}>
+            <EmptyState
+              icon={BooksArt}
+              variant="compact"
+              title={t`Nothing built yet`}
+              body={t`Create a puzzle or a pack above. Drafts stay private until you publish them.`}
+            />
+          </Show>
         }
       >
         <OwnedCards view={props.view} />
@@ -166,33 +84,34 @@ function OwnedList(props: { view: View }): JSX.Element {
           hasMore: () => props.view.more.owned,
           more: () => props.view.onMoreOwned(),
         }}
-        label={t`Load more of your drafts and publications`}
+        loadedCount={props.view.drafts.length}
+        syncing={props.view.syncing}
+        label={t`Loading more of your drafts and publications`}
       />
     </>
   );
 }
 
 /**
- * `mine`: the person's drafts and publications, a page at a time — or why
- * they may not read them, or that nothing is built yet.
+ * Build: making a new puzzle or pack, then the person's drafts and
+ * publications a page at a time (or why they may not read them), and their
+ * playtests. A draft opens on its board.
  */
-export function ContentLibraryMineView(props: { view: View }): JSX.Element {
+export function ContentCreationsView(props: { view: View }): JSX.Element {
   return (
     <StackVertical gap="lg" dataSet={{ testid: 'content-library-mine' }}>
+      <ContentCreateRows view={props.view} />
       <Show
         when={props.view.personalDenial}
         fallback={<OwnedList view={props.view} />}
       >
         {(denial) => <DenialSurfaceView denial={denial()} variant="compact" />}
       </Show>
+      <ContentPlaytestsRow view={props.view} />
     </StackVertical>
   );
 }
 
-/**
- * One list of the person's saved play, a page of it at a time: the page
- * holds every kind of attempt, so each of these lists loads earlier ones.
- */
 function AttemptPage(props: {
   view: View;
   list: ContentAttemptList;
@@ -203,7 +122,14 @@ function AttemptPage(props: {
   const { t } = useLingui();
   return (
     <StackVertical gap="lg" dataSet={{ testid: props.testid }}>
-      <Show when={props.attempts.length > 0} fallback={props.empty}>
+      <Show
+        when={props.attempts.length > 0}
+        fallback={
+          <Show when={!props.view.more.attempts && !props.view.syncing}>
+            {props.empty}
+          </Show>
+        }
+      >
         <ContentAttemptSection
           list={props.list}
           attempts={props.attempts}
@@ -216,65 +142,116 @@ function AttemptPage(props: {
           hasMore: () => props.view.more.attempts,
           more: () => props.view.onMoreAttempts(),
         }}
-        label={t`Load earlier attempts`}
+        loadedCount={props.attempts.length}
+        syncing={props.view.syncing}
+        label={t`Loading earlier attempts`}
       />
     </StackVertical>
   );
 }
 
-/** Which of the person's attempts are finished or not. */
 function attemptsDone(view: View, completed: boolean) {
   return view.attempts.filter((attempt) => attempt.completed === completed);
 }
 
-/**
- * `continue`: only what the person left unfinished, each row opening at
- * the move they left it; nothing started leads to Browse.
- */
-export function ContentLibraryContinueView(props: { view: View }): JSX.Element {
+function countOf(count: number, more: boolean): string {
+  return more ? `${count}+` : String(count);
+}
+
+function HistoryFigures(props: { view: View }): JSX.Element {
   const { t } = useLingui();
+  const packs = () =>
+    props.view.bundledPacks.filter(
+      (pack) =>
+        pack.progress !== undefined &&
+        pack.progress.total > 0 &&
+        pack.progress.completed === pack.progress.total
+    ).length;
   return (
-    <AttemptPage
-      view={props.view}
-      list="unfinished"
-      attempts={attemptsDone(props.view, false)}
-      testid="content-library-continue"
-      empty={
-        <EmptyState
-          variant="compact"
-          title={t`Nothing to continue yet`}
-          body={t`Puzzles you start from Browse wait here, at the move you left them.`}
-          action={{
-            label: t`Browse puzzles`,
-            onClick: () => props.view.onOpen({ screen: 'browse' }),
-          }}
-        />
-      }
+    <MetricStrip
+      aria-label={t`Your puzzle figures`}
+      dataSet={{ testid: 'content-history-figures' }}
+      metrics={[
+        {
+          label: t`Solved`,
+          value: countOf(
+            attemptsDone(props.view, true).length,
+            props.view.more.attempts
+          ),
+          testId: 'content-history-solved',
+        },
+        {
+          label: t`In progress`,
+          value: countOf(
+            attemptsDone(props.view, false).length,
+            props.view.more.attempts
+          ),
+          testId: 'content-history-unfinished',
+        },
+        {
+          label: t`Packs completed`,
+          value: String(packs()),
+          testId: 'content-history-packs',
+        },
+      ]}
     />
   );
 }
 
-/** `solved`: the puzzles the person finished, each to play again. */
-export function ContentLibrarySolvedView(props: { view: View }): JSX.Element {
+/**
+ * History and stats: the person's figures, then what they left unfinished
+ * (each row opening at the move they left it) and what they solved (each
+ * to play again), a page at a time.
+ */
+export function ContentHistoryView(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
-    <AttemptPage
-      view={props.view}
-      list="finished"
-      attempts={attemptsDone(props.view, true)}
-      testid="content-library-solved"
-      empty={
-        <EmptyState
-          variant="compact"
-          title={t`Nothing solved here yet`}
-          body={t`Puzzles you finish are listed here, with the pack they belong to.`}
-          action={{
-            label: t`Browse puzzles`,
-            onClick: () => props.view.onOpen({ screen: 'browse' }),
-          }}
-        />
-      }
-    />
+    <StackVertical gap="lg" dataSet={{ testid: 'content-library-history' }}>
+      <HistoryFigures view={props.view} />
+      <Show
+        when={props.view.attempts.length > 0}
+        fallback={
+          <Show when={!props.view.more.attempts && !props.view.syncing}>
+            <EmptyState
+              icon={PuzzleArt}
+              variant="compact"
+              title={t`Nothing played yet`}
+              body={t`Puzzles you play wait here at the move you left them, and the ones you solve are kept.`}
+            />
+          </Show>
+        }
+      >
+        <Show when={attemptsDone(props.view, false).length > 0}>
+          <StackVertical dataSet={{ testid: 'content-library-continue' }}>
+            <ContentAttemptSection
+              list="unfinished"
+              attempts={attemptsDone(props.view, false)}
+              renderPreview={props.view.renderPreview}
+              onOpenAttempt={props.view.onOpenAttempt}
+            />
+          </StackVertical>
+        </Show>
+        <Show when={attemptsDone(props.view, true).length > 0}>
+          <StackVertical dataSet={{ testid: 'content-library-solved' }}>
+            <ContentAttemptSection
+              list="finished"
+              attempts={attemptsDone(props.view, true)}
+              renderPreview={props.view.renderPreview}
+              onOpenAttempt={props.view.onOpenAttempt}
+            />
+          </StackVertical>
+        </Show>
+      </Show>
+      <ContentLoadMore
+        page={{
+          hasMore: () => props.view.more.attempts,
+          more: () => props.view.onMoreAttempts(),
+        }}
+        loadedCount={props.view.attempts.length}
+        syncing={props.view.syncing}
+        label={t`Loading earlier attempts`}
+      />
+    </StackVertical>
   );
 }
 
@@ -291,13 +268,10 @@ export function ContentLibraryPlaytestsView(props: {
       testid="content-library-playtests"
       empty={
         <EmptyState
+          icon={BooksArt}
           variant="compact"
           title={t`No playtests yet`}
-          body={t`Start a playtest from a draft's Check and publish step. Practice runs don't count toward your progress.`}
-          action={{
-            label: t`My creations`,
-            onClick: () => props.view.onOpen({ screen: 'mine' }),
-          }}
+          body={t`Start a playtest from a draft's Publish screen. Practice runs don't count toward your progress.`}
         />
       }
     />

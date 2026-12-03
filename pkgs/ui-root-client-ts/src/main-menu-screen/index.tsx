@@ -1,7 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { EmbeddedScreen } from '../embedded-screen/index';
 import type { MainMenuItem } from '../main-menu-item-row/index';
 import { MainMenuItemRow } from '../main-menu-item-row/index';
@@ -33,11 +32,6 @@ export type MainMenuScreenProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/**
- * Columns for a wide grid of `count` destinations, so none is left alone
- * on a row: two or four cards take two columns (`tiles`: four across, one
- * row), anything else three.
- */
 function gridColumns(count: number, tiles: boolean): 2 | 3 | 4 {
   if (tiles && count % 4 === 0) return 4;
   if (count === 2 || count === 4) return 2;
@@ -98,12 +92,14 @@ export function MainMenuScreen(props: MainMenuScreenProps): JSX.Element {
         }
       >
         <div
-          class="grid gap-3 self-stretch"
-          classList={{
-            'grid-cols-2': columns() === 2,
-            'grid-cols-3': columns() === 3,
-            'grid-cols-4': columns() === 4,
-          }}
+          class={[
+            'grid gap-3 self-stretch',
+            {
+              'grid-cols-2': columns() === 2,
+              'grid-cols-3': columns() === 3,
+              'grid-cols-4': columns() === 4,
+            },
+          ]}
           role="list"
           data-layout={tiles() ? 'tiles' : 'grid'}
         >

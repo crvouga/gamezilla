@@ -1,0 +1,16 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/secrets-shared-ts/src/cf-account-id.ts": 1,
+    "libs/secrets-shared-ts/src/cf-api-token.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/secrets-shared-ts/src/obs-query-env.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/secrets-shared-ts/src/cf-api-token.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/secrets-shared-ts/src/cf-api-token.ts": 3,
+    "libs/secrets-shared-ts/src/google-oauth-client.ts": 1
+  }
+}

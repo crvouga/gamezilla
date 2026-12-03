@@ -1,7 +1,6 @@
 import { ATTR } from './attributes';
 import { diagnosticAttributes } from './diagnostic-log';
 
-/** A supervisor can persist this before exiting, without a live SDK or collector. */
 export function processFailureDocument(args: {
   readonly serviceName: string;
   readonly instanceId: string;

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { SimulationStateChanged } from '@libs/game-session-shared-ts/simulation-messages';
-import { SimulationReplica } from '@libs/game-session-shared-ts/simulation-replica';
+import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { continuousRaceGame } from './reference-continuous-game';
@@ -39,7 +39,6 @@ function errorsFor(
   expect(
     replica.receive(SimulationStateChanged(confirmed), initial.epoch)
   ).toBe(true);
-  // A same-tick revision and a later tick cannot measure the consumed projection again.
   replica.receive(
     SimulationStateChanged({ ...confirmed, revision: 3 }),
     initial.epoch

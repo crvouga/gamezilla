@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 test.use({ trace: 'on', hasTouch: true });
 
 async function openStory(page: Page, id: string) {
-  await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=theme:light`);
+  await page.goto(`/iframe.html?id=${id}&viewMode=story`);
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true'
@@ -20,23 +20,20 @@ async function boardWidth(page: Page, id: string): Promise<number> {
   return board.width;
 }
 
-// regression: game-frame-actions-below-tablet-fold
 test('storybook integration: game frame fit 768x900 keeps Offer draw and Resign in view', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await openStory(page, 'screens-games-chess-board--your-turn');
-  // During play Offer draw and Resign wait behind Game menu, the play
-  // screen's one way to the game's commands: it is in the first view, and
-  // so are both commands once it is pressed.
-  const inView = async (name: RegExp) => {
-    const action = await page.getByRole('button', { name }).boundingBox();
+  const inView = async (name: RegExp, scope = page.locator('body')) => {
+    const action = await scope.getByRole('button', { name }).boundingBox();
     if (!action) throw new Error(`Missing ${String(name)}`);
     expect(action.y + action.height).toBeLessThanOrEqual(900);
   };
   await inView(/^Game menu/);
   await page.getByRole('button', { name: /^Game menu/ }).click();
-  for (const name of [/^Offer a draw/, /^Resign/]) await inView(name);
+  const menu = page.getByRole('dialog');
+  for (const name of [/^Offer draw/, /^Resign/]) await inView(name, menu);
 });
 
 // regression: game-frame-finished-board-shrinks-under-result
@@ -75,6 +72,11 @@ test('storybook integration: game frame fit 1440x900 keeps a finished board at i
     };
   });
   expect(finished, JSON.stringify(layout)).toBeGreaterThanOrEqual(live - 2);
+  const dialog = page.getByRole('dialog', { name: 'Game over' });
+  await expect(dialog.getByRole('button', { name: /^Rematch/ })).toBeInViewport(
+    { ratio: 1 }
+  );
+  await dialog.getByTestId('game-result-close').click();
   const board = await page
     .locator('[data-component="ChessBoard"]')
     .boundingBox();
@@ -82,6 +84,6 @@ test('storybook integration: game frame fit 1440x900 keeps a finished board at i
     .getByRole('button', { name: /^Rematch/ })
     .boundingBox();
   if (!board || !rematch) throw new Error('Missing board or Rematch');
-  expect(rematch.x).toBeGreaterThanOrEqual(board.x + board.width);
+  expect(rematch.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
   expect(rematch.y + rematch.height).toBeLessThanOrEqual(900);
 });

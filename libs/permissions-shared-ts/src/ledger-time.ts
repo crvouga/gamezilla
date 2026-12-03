@@ -1,9 +1,3 @@
-/**
- * Epoch ms of a synced `timestamp` value. Rows arrive as ISO strings
- * (`2026-09-19T10:00:00.000Z`), Postgres text (`2026-09-19 10:00:00.2+00`)
- * or `Date`s depending on the engine; all mean the same instant. Unparsable
- * values are `NaN` (never counted in a window).
- */
 export function ledgerTimeMs(value: unknown): number {
   if (value instanceof Date) return value.getTime();
   if (typeof value === 'number') return value;
@@ -15,7 +9,6 @@ export function ledgerTimeMs(value: unknown): number {
   return Date.parse(iso);
 }
 
-/** Units in `rows` consumed at or after `startMs`. */
 export function unitsSince(
   rows: readonly { readonly amount: unknown; readonly consumed_at: unknown }[],
   startMs: number

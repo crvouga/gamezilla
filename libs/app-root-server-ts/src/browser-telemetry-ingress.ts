@@ -6,7 +6,7 @@ import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import {
   sanitizeBrowserOtlp,
   stampBrowserTraceResource,
-} from '@pkgs/observability-root-shared-ts/browser-otlp';
+} from '@pkgs/observability-root-server-ts/browser-otlp';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
 import type { Context, Hono } from 'hono';
 
@@ -14,12 +14,6 @@ const BROWSER_SERVICE_NAME = serviceName('client');
 
 type IngressContext = Context<ApiHonoEnv<AuthContext>>;
 
-/**
- * The largest body the shipped browser client sends: a log batch holds at most
- * 256 records of 32 attributes of 512 characters (the SDK limits), about 4 MiB
- * before the envelope. The client drops a batch this relay refuses with 413
- * rather than resending it, so the cap never wedges its queue.
- */
 const MAX_BROWSER_TELEMETRY_BYTES = 5 * 1024 * 1024;
 type Signal = 'traces' | 'logs' | 'metrics';
 export type BrowserTelemetryEnv = Pick<
@@ -164,8 +158,6 @@ function diagnosticBody(
     environment: env.observabilityEnvironment ?? 'local',
   };
   if (signal === 'traces') {
-    // The page's own exporter sends plain JSON. Protobuf or compressed bodies
-    // cannot be restated here and go on as sent.
     if (!encoding.json || encoding.encoded) return body;
     try {
       const stamped = stampBrowserTraceResource(

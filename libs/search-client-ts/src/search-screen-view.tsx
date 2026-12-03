@@ -3,38 +3,35 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { searchResultPhase } from '@libs/search-shared-ts/search-result-phase';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import {
-  SearchIcon,
-  UsersIcon,
-  WifiOffIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { SearchIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
+import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { ScreenBodyVirtualList } from '@pkgs/ui-root-client-ts/screen-body-virtual-list';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Loading, Match, Show, Switch } from 'solid-js';
 import { SearchRecentQueries } from './search-recent-queries';
 
-const FIELD_ICON_SIZE = 18;
+const FIELD_ICON_SIZE = 'md';
 
-/** Where the people search for the typed query stands. */
+const SearchResultsList = deferredComponent(
+  () => import('./search-results-list'),
+  'SearchResultsList'
+);
+
 export type PeopleSearchState = {
-  /** The query is debouncing, or its answer is still on its way. */
   readonly searching: boolean;
-  /** The search went out offline; shown results are only people on this device. */
   readonly needsConnection: boolean;
-  /** The server reported why it could not answer. */
   readonly failed: boolean;
-  /** Temporary search quota; the current search retries automatically. */
   readonly rateLimited?: boolean;
   readonly results: readonly UserSearchResult[];
 };
@@ -70,24 +67,6 @@ export type SearchScreenViewProps = {
   readonly onClearRecent: () => void;
 };
 
-function SearchResultRow(props: {
-  readonly user: UserSearchResult;
-  readonly query: string;
-  readonly render: (user: UserSearchResult, query: string) => JSX.Element;
-}): JSX.Element {
-  return (
-    <StackVertical testId={Handles.searchResultRow}>
-      <StackVertical
-        self="stretch"
-        paddingX="lg"
-        testId={Handles.searchUserResult(props.user.username)}
-      >
-        {props.render(props.user, props.query)}
-      </StackVertical>
-    </StackVertical>
-  );
-}
-
 function SearchResults(props: {
   readonly query: string;
   readonly search: PeopleSearchState;
@@ -116,22 +95,20 @@ function SearchResults(props: {
       <Show when={!props.search.rateLimited || props.search.results.length > 0}>
         <Switch>
           <Match when={phase() === 'needs-connection' && props.search.failed}>
-            <ErrorState
-              variant="compact"
-              title={<Trans>Search needs a connection</Trans>}
-              body={
-                <Trans>
-                  We couldn't reach the server. Search again once you're back
-                  online.
-                </Trans>
-              }
+            <Notice
+              tone="error"
               dataSet={{ testid: Handles.searchNeedsConnection }}
-            />
+            >
+              <Trans>
+                Search needs a connection. We couldn't reach the server. Search
+                again once you're back online.
+              </Trans>
+            </Notice>
           </Match>
           <Match when={phase() === 'needs-connection'}>
             <EmptyState
               variant="compact"
-              icon={SearchIcon}
+              icon={SearchArt}
               title={<Trans>Search needs a connection</Trans>}
               body={
                 <Trans>
@@ -151,7 +128,7 @@ function SearchResults(props: {
           <Match when={phase() === 'empty'}>
             <EmptyState
               variant="compact"
-              icon={SearchIcon}
+              icon={SearchArt}
               title={<Trans>No people found</Trans>}
               body={
                 <Trans>Check the spelling or try a different username.</Trans>
@@ -172,21 +149,13 @@ function SearchResults(props: {
                 </Trans>
               </Notice>
             </Show>
-            <ScreenBodyVirtualList
-              // Results echo the search: private, like the field.
-              dataSet={{ testid: Handles.searchResults, sensitive: 'true' }}
-              items={props.search.results}
-              keyExtractor={(user) => user.userId}
-              estimateSize={60}
-              panel
-              renderItem={(user) => (
-                <SearchResultRow
-                  user={user}
-                  query={props.query.trim()}
-                  render={props.renderUserRow}
-                />
-              )}
-            />
+            <Loading fallback={<LoadingState variant="compact" />}>
+              <SearchResultsList
+                results={props.search.results}
+                query={props.query.trim()}
+                renderUserRow={props.renderUserRow}
+              />
+            </Loading>
           </Match>
         </Switch>
       </Show>
@@ -194,14 +163,9 @@ function SearchResults(props: {
   );
 }
 
-/**
- * How finding someone works, beside the search on a desktop: what to type,
- * and what to do once they are found. Nothing here is the only way to do
- * anything; it explains the field next to it.
- */
 function SearchHowTo(): JSX.Element {
   return (
-    <Surface tone="surface" radius="card" border padding="lg" gap="sm">
+    <Surface kind="panel" padding="lg" gap="sm">
       <H2 size="label">
         <Trans>How to find people</Trans>
       </H2>
@@ -220,7 +184,6 @@ function SearchHowTo(): JSX.Element {
   );
 }
 
-/** The desktop column: what another sub adds, then how finding people works. */
 function SearchAside(props: {
   readonly extra: JSX.Element | undefined;
 }): JSX.Element {
@@ -235,7 +198,7 @@ function SearchAside(props: {
 function SearchIdleState(): JSX.Element {
   return (
     <EmptyState
-      icon={UsersIcon}
+      icon={SearchArt}
       title={<Trans>Search by username</Trans>}
       body={<Trans>Add friends and invite them to spaces.</Trans>}
     />
@@ -256,7 +219,6 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
   const trimmed = () => props.query.trim();
   const showRecent = () => trimmed().length === 0;
   const mode = useLayoutMode();
-  // Built once: the column is read more than once per render.
   const aside = <SearchAside extra={props.aside} />;
   return (
     <CollectionScreen
@@ -266,17 +228,17 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
       controls={
         <>
           <TextInput
+            name="people-search"
             value={props.query}
             onChangeText={(query) => props.onQueryChange(query)}
             placeholder={t`Search people by username`}
             aria-label={t`Search people`}
             startAdornment={
-              <SearchIcon size={FIELD_ICON_SIZE} color="textSecondary" />
+              <SearchIcon size={FIELD_ICON_SIZE} tone="secondary" />
             }
             autocapitalize="none"
             autocorrect="off"
             autofocus
-            // What a person types is private: never part of a screen watched live.
             dataSet={{ testid: Handles.searchInput, sensitive: 'true' }}
           />
           <Show when={mode() === 'compact'}>{props.requests}</Show>

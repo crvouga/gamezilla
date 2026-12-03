@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { TextRole } from '@pkgs/ui-root-client-ts/text';
 import { Code, Em, P, Strong, Text, Time } from '@pkgs/ui-root-client-ts/text';
@@ -9,10 +7,10 @@ import type {
   TextWrap,
 } from '@pkgs/ui-root-client-ts/text-classes';
 import { COLOR_TONES } from '@pkgs/ui-root-shared-ts/token-names';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 const ROLES: readonly TextRole[] = [
   'body',
@@ -47,8 +45,10 @@ function Tones(): JSX.Element {
       <For each={COLOR_TONES}>
         {(tone) => (
           <div
-            class="box rounded-sm"
-            classList={{ 'bg-tint-active': tone === 'on-primary' }}
+            class={[
+              'box rounded-sm',
+              { 'bg-tint-active': tone === 'on-primary' },
+            ]}
           >
             <P variant="label" tone={tone}>
               {tone}
@@ -140,10 +140,9 @@ function Inline(): JSX.Element {
 export default function TextExample(): JSX.Element {
   return (
     <ExampleRoot>
-      <SchemePreview>
-        <Roles />
-        <Tones />
-      </SchemePreview>
+      <Roles />
+      <Tones />
+
       <Shape />
       <Inline />
     </ExampleRoot>

@@ -1,10 +1,3 @@
-/**
- * Portable matchmaking schema migrate (SQLite + Postgres).
- *
- * defineTable reconciliation preserves accepted state; incompatible active configuration changes are refused.
- * Hosts drive `tick()`.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -26,11 +19,9 @@ import { MATCHMAKING_SCHEMA_STATE_ID, matchmakingSchema } from './tables';
 export type MigrateOptions = {
   readonly sqlClient: SqlClient;
   readonly schema?: MatchmakingSchema;
-  /** Wall clock for managed timestamps (fingerprint upsert). */
   readonly now: () => number;
 };
 
-/** Schema layout version for fingerprinting. */
 const SCHEMA_VERSION = 8;
 
 const DEFAULT_BUCKET_WIDTH = 50;
@@ -92,7 +83,6 @@ export function fingerprintForOptions(
 }
 
 async function applyMatchmakingSchema(sqlClient: SqlClient): Promise<void> {
-  // Schema reconcile uses PRAGMA / information_schema — unwrap agnostic gate.
   const engine = getUnderlyingSqlClient(sqlClient);
   if (await isPostgresSqlClient(engine)) {
     await reconcilePostgresSchema(
@@ -106,9 +96,7 @@ async function applyMatchmakingSchema(sqlClient: SqlClient): Promise<void> {
     );
     return;
   }
-  await reconcileSqliteSchema(engine, matchmakingSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(engine, matchmakingSchema);
 }
 
 async function upsertSchemaFingerprint(
@@ -159,12 +147,8 @@ async function recordSchemaFingerprint(
   await upsertSchemaFingerprint(sqlClient, fp, nowMs);
 }
 
-/** Serialize concurrent ready()/migrate on shared DBs (Postgres CHECK races). */
 let migrateChain: Promise<void> = Promise.resolve();
 
-/**
- * Idempotent schema install for both SQLite and Postgres.
- */
 export async function migrate(opts: MigrateOptions): Promise<void> {
   assert.defined(opts, 'migrate: options required');
   assert.defined(opts.sqlClient, 'migrate: sqlClient required');

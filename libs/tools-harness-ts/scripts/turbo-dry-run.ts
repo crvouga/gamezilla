@@ -1,4 +1,4 @@
-// @io-wall-ok — spools process output to an owned temporary file and reads bounded chunks.
+// @io-wall-ok filesystem process
 import { execFileSync } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,16 +10,19 @@ import {
   type TurboDryRun,
 } from './turbo-dry-run-projection';
 
-/** A dry run can exceed the child-process capture bound without retaining its inputs in RAM. */
 export function captureTurboDryRun(
   args: readonly string[],
   cwd: string,
-  env: NodeJS.ProcessEnv
+  env: NodeJS.ProcessEnv,
+  changedPaths?: readonly string[]
 ): TurboDryRun & { readonly outputBytes: number } {
-  return captureDryRun('turbo', [...args, '--dry=json'], { cwd, env });
+  return captureDryRun('turbo', [...args, '--dry=json'], {
+    cwd,
+    env,
+    ...(changedPaths === undefined ? {} : { changedPaths }),
+  });
 }
 
-/** The command owns stdout; stderr remains visible, and every exit path removes the spool. */
 export function captureDryRun(
   command: string,
   args: readonly string[],
@@ -27,6 +30,7 @@ export function captureDryRun(
     readonly cwd: string;
     readonly env: NodeJS.ProcessEnv;
     readonly temporaryRoot?: string;
+    readonly changedPaths?: readonly string[];
   }
 ): TurboDryRun & { readonly outputBytes: number } {
   const directory = mkdtempSync(
@@ -45,7 +49,7 @@ export function captureDryRun(
       closeSync(output);
     }
     return {
-      ...projectTurboDryRun(fileChunks(path)),
+      ...projectTurboDryRun(fileChunks(path), options.changedPaths),
       outputBytes: statSync(path).size,
     };
   } finally {
@@ -53,7 +57,6 @@ export function captureDryRun(
   }
 }
 
-/** StringDecoder preserves UTF-8 characters split across the fixed-size reads. */
 function* fileChunks(path: string): Generator<string> {
   const input = openSync(path, 'r');
   const buffer = Buffer.alloc(64 * 1024);

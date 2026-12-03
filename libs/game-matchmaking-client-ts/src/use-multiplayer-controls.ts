@@ -18,9 +18,9 @@ import { resignMultiplayerMutation } from '@libs/game-matchmaking-shared-ts/resi
 import { settleMultiplayerClockMutation } from '@libs/game-matchmaking-shared-ts/settle-multiplayer-clock-mutation';
 import { stopFindingOpponentMutation } from '@libs/game-matchmaking-shared-ts/stop-finding-opponent-mutation';
 import {
-  CustomGamesAttr,
-  customGameActiveParticipant,
-} from '@libs/game-session-shared-ts/custom-game-state';
+  GameSessionsAttr,
+  gameSessionActiveParticipant,
+} from '@libs/game-session-shared-ts/game-session-state';
 import {
   useDecision,
   useUnfinishedGamesDecision,
@@ -30,10 +30,12 @@ import { unfinishedGamesOffer } from '@libs/permissions-shared-ts/unfinished-gam
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type {
   MutateResult,
   Mutation,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { createSignal } from 'solid-js';
@@ -44,15 +46,17 @@ import { type UnfinishedGame, useUnfinishedGame } from './use-unfinished-game';
 const REFUSED = 'Multiplayer game could not accept that command.';
 
 function useRefusals() {
+  const sync = useSyncEngineInstance();
   const [denial, setDenial] = createSignal<Decision | null>(null);
   const [error, setError] = createSignal<string | null>(null);
-  const accept = (result: MutateResult): void => {
+  const accept = async (result: MutateResult): Promise<void> => {
     if (result.ok) {
       setError(null);
       setDenial(null);
       return;
     }
     const failure = result.failures[0];
+    if (failure?.code === 'CHESS_NO_SEARCH') await sync.refreshQueries();
     const decision = failure?.meta?.['decision'] as Decision | undefined;
     if (decision !== undefined) setDenial(decision);
     else setError(failure?.message ?? REFUSED);
@@ -68,6 +72,7 @@ function useMoves(
     args: Omit<A, 'requestId' | 'spaceId'>
   ) => Promise<void>
 ) {
+  const cues = useGameCuePort();
   const [boardSync, setBoardSync] = createSignal(0);
   const [moving, setMoving] = createSignal(false);
   const play = async (uci: string) => {
@@ -81,7 +86,7 @@ function useMoves(
         uci,
       });
     } catch {
-      /* The accepted board and the refusal surface remain on this screen. */
+      cues.play('refused');
     } finally {
       setMoving(false);
       setBoardSync((n) => n + 1);
@@ -90,29 +95,23 @@ function useMoves(
   return { play, boardSync, moving };
 }
 
-/**
- * The unfinished game limit as this device knows it: what the person holds
- * anywhere, on any device, and what this space shows. Its offer
- * (`unfinished-game-limit.dmn`) is seeking an opponent, or the game to
- * return to in its place.
- */
 function useUnfinishedGamesGate(data: MultiplayerData) {
-  const customGames = useSpaceRoomSelector(CustomGamesAttr.from);
-  const unfinished = useUnfinishedGame();
+  const gameSessions = useSpaceRoomSelector(GameSessionsAttr.from);
+  const { game: unfinished, isLoading } = useUnfinishedGame();
   const unfinishedDecision = useUnfinishedGamesDecision(() => ({
     multiplayer:
       data.game()?.outcome === 'ongoing' || unfinished()?.kind === 'matched'
         ? 1
         : 0,
-    customGames:
-      customGameActiveParticipant(customGames(), data.myId()) ||
+    gameSessions:
+      gameSessionActiveParticipant(gameSessions(), data.myId()) ||
       unfinished()?.kind === 'custom'
         ? 1
         : 0,
   }));
   return {
     decision: unfinishedDecision,
-    /** The game to return to in place of seeking; `null` while they may seek. */
+    isLoading,
     returnInstead: (): UnfinishedGame | null =>
       unfinishedGamesOffer(unfinishedDecision()) === 'seek an opponent'
         ? null
@@ -144,7 +143,7 @@ export function useMultiplayerControls(data: MultiplayerData) {
     (mutation: Mutation<{ gameId: string; requestId: string }>) => () =>
       run(mutation, { gameId: data.game()?.id ?? 'no-game' });
   const begin = async (timeControl?: string) => {
-    // Access, then the unfinished game limit, then today's allowance.
+    if (unfinished.isLoading() || allowance.isLoading()) return;
     const decision = [
       beginDecision(),
       unfinishedDecision(),
@@ -170,14 +169,9 @@ export function useMultiplayerControls(data: MultiplayerData) {
     });
   return {
     ...useMoves(data, run),
-    /**
-     * The game to return to in place of seeking, when the unfinished game
-     * limit (`unfinished-game-limit.dmn`, its offer) keeps the person from
-     * seeking; `null` while they may seek.
-     */
     returnInstead: unfinished.returnInstead,
-    /** How many matched games are left today, once few are. */
     matchedGamesLeft: allowance.left,
+    loading: () => unfinished.isLoading() || allowance.isLoading(),
     begin,
     stop,
     chooseSetup: (setup: string) =>
@@ -194,7 +188,6 @@ export function useMultiplayerControls(data: MultiplayerData) {
     offerRematch: onGame(offerMultiplayerRematchMutation),
     acceptRematch: onGame(acceptMultiplayerRematchMutation),
     declineRematch: onGame(declineMultiplayerRematchMutation),
-    /** Silent: the server decides whether the deadline really passed. */
     settle: async (gameId: string) => {
       if (!data.participant()) return;
       await client.mutate(settleMultiplayerClockMutation, {

@@ -1,7 +1,6 @@
 import { MULTI_APP_ACTOR_FRAME } from '@pkgs/ui-testing-solid-dom-shared-ts/snapshot-frame';
 import { layoutDomTree } from './dom-tree-layout';
 
-/** A layout-less host performs layout on observation, as a browser does. */
 export function createLayoutSynchronizer(container: () => HTMLElement | null) {
   let watched: HTMLElement | null = null;
   let dirty = true;

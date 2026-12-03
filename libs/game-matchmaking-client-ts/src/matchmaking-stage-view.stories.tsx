@@ -31,38 +31,6 @@ type Story = StoryObj<typeof meta>;
 export const Matched: Story = {};
 
 /**
- * An opponent was just found: the versus card covers the board for its
- * count, and a press skips to the board.
- */
-export const Versus: Story = {
-  args: {
-    overlay: { kind: 'versus', count: 3 },
-    game: { ...STORY_GAME, leave: 'abort', moves: storyMoves(0) },
-  },
-  render: (args) =>
-    renderStory({ shown: 0, announcement: { title: 'Your turn.' } })(args),
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    const card = await canvas.findByTestId('multiplayer-versus');
-    await userEvent.click(
-      within(card).getByRole('button', { name: 'Start now' })
-    );
-    await expect(args.onOverlay).toHaveBeenCalledWith({ type: 'skip' });
-    await expect(canvas.queryByTestId('multiplayer-versus')).toBeNull();
-  },
-};
-
-/** The versus card as it opens, still: the count at three. */
-export const VersusCount: Story = {
-  args: {
-    overlay: { kind: 'versus', count: 3 },
-    game: { ...STORY_GAME, leave: 'abort', moves: storyMoves(0) },
-  },
-  render: (args) =>
-    renderStory({ shown: 0, announcement: { title: 'Your turn.' } })(args),
-};
-
-/**
  * A long name beside the turn and the side played: the name is cut short on
  * its one line, the seat keeps its height and the board its full width.
  */
@@ -78,10 +46,7 @@ export const LongName: Story = {
 export const DrawOffered: Story = {
   render: (args) =>
     renderStory({
-      announcement: {
-        title: 'Your turn.',
-        detail: 'Bob offered you a multiplayer draw.',
-      },
+      announcement: { title: 'Bob offered you a draw.', answer: true },
     })(args),
   args: { game: { ...STORY_GAME, draw: 'answer' } },
 };
@@ -102,13 +67,21 @@ export const WithoutTurns: Story = {
 export const Watching: Story = {
   render: (args) =>
     renderStory({
-      announcement: { title: 'Watching multiplayer Connect Four.' },
+      watching: true,
+      announcement: { title: "You're watching. alice to move." },
     })(args),
   args: { game: { ...STORY_GAME, leave: null, draw: 'none' } },
 };
 
 /** Offline: commands wait for the connection; an accepted game stays here. */
-export const Offline: Story = { args: { online: false } };
+export const Offline: Story = {
+  args: { online: false },
+  render: (args) =>
+    renderStory({
+      offline: true,
+      announcement: { title: "Your move, once you're back online." },
+    })(args),
+};
 
 /** A move was refused: the reason sits above the board. */
 export const CommandRefused: Story = {

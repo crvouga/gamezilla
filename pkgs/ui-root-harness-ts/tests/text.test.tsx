@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';

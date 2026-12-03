@@ -1,0 +1,4 @@
+{
+  "summary": "The release policy the runtime specs read still looked for Release's deploy-verify job and the deploy-fleet job that needed it, both removed when Release became one versioned Worker deploy with Verify PR as its only check. Every release scenario then saw a release that does not wait for a passing check and a release check that another release could replace. The policy now reads the real gate: Release ships only main, the main ruleset admits a change only through a pull request whose required Verify PR check passed, and Verify PR runs per pull request outside Release's concurrency group.",
+  "regressionTest": "libs/runtime-harness-ts/tests/environment-release-policy.test.ts"
+}

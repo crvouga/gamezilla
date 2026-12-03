@@ -7,13 +7,15 @@ import {
   openProfileEdit,
   setUsername,
 } from '@libs/profile-harness-ts/profile-actions';
-import { readProfileTabUsername } from '@libs/profile-harness-ts/profile-ui-reads';
+import {
+  nameEveryoneSeesOf,
+  readProfileTabUsername,
+} from '@libs/profile-harness-ts/profile-ui-reads';
 import { searchUsername } from '@libs/search-harness-ts/search-actions';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { addFriend } from './friends-actions';
 import { pendingRequestStored } from './relationship-reads';
 
-/** The username `actor` claims in this run. */
 export function actorUsernameOf(
   s: ProductHarness,
   actor: string
@@ -28,9 +30,6 @@ export async function prepareNamedFriend(
   if ((await harness.read(signedInAccountOf, actor)) === null)
     await harness.apply(signInWithGoogle, actor);
   await harness.apply(backToTabs, actor);
-  // regression: named-friend-offline-profile-read
-  // On a shared stack the name carries the run's tag: another scenario's
-  // Alice may already hold the bare one.
   const username = await harness.read(actorUsernameOf, actor);
   if ((await harness.read(readProfileTabUsername, actor)) !== username) {
     await harness.apply(openProfileEdit, actor);
@@ -43,8 +42,14 @@ export async function setupFriendRequest(
   from: string,
   to: string
 ): Promise<void> {
-  await prepareNamedFriend(harness, from);
-  await prepareNamedFriend(harness, to);
+  for (const actor of [from, to]) {
+    await prepareNamedFriend(harness, actor);
+    const username = await harness.read(actorUsernameOf, actor);
+    await harness.until((s) => nameEveryoneSeesOf(s, actor), {
+      pred: (sharedName) => sharedName === username,
+      maxMs: 10_000,
+    });
+  }
   await harness.apply(searchUsername, from, to);
   await harness.apply(addFriend, from, to);
   await harness.until((s) => pendingRequestStored(s, from, to));

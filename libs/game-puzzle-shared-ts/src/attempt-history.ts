@@ -16,7 +16,6 @@ export function currentAttemptState(history: AttemptHistory): string {
   return state;
 }
 
-/** Every state from the first entry to `through`, replayed through the game's rules. */
 export function attemptHistoryStates(args: {
   readonly game: PuzzleContent;
   readonly definition: string;
@@ -41,7 +40,6 @@ export function attemptHistoryStates(args: {
   return states;
 }
 
-/** Replays from the nearest kept state at or before `index`: at most one keyframe interval. */
 function attemptStateAt(args: {
   readonly game: PuzzleContent;
   readonly definition: string;
@@ -61,7 +59,6 @@ function attemptStateAt(args: {
   return state ?? null;
 }
 
-/** Accepted actions from the starting position to the cursor: a playtest's record. */
 export function attemptHistoryActions(
   history: AttemptHistory
 ): readonly string[] {
@@ -70,7 +67,6 @@ export function attemptHistoryActions(
     .flatMap((entry) => (entry.action === null ? [] : [entry.action]));
 }
 
-/** Canonical: a state at the first entry, every keyframe, and the cursor. */
 function compact(history: AttemptHistory, cursorState: string): AttemptHistory {
   return {
     cursor: history.cursor,

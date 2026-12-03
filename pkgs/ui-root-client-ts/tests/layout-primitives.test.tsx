@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * The closed layout primitives: token props in, classes out, and nothing a
- * caller could use to paint around them.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import {
@@ -24,7 +18,7 @@ import {
 } from '@pkgs/ui-root-shared-ts/token-names';
 import { surfaceToneColor } from '@pkgs/ui-root-shared-ts/tones';
 import { render } from '@solidjs/testing-library';
-import { createSignal, For } from 'solid-js';
+import { createSignal, For, flush } from 'solid-js';
 
 function classes(testId: string): readonly string[] {
   const element = document.querySelector(`[data-testid="${testId}"]`);
@@ -144,6 +138,7 @@ describe('Stack', () => {
     ));
     expect(classes('r')).toEqual(['box', 'gap-ui-xs']);
     setWide(true);
+    flush();
     expect(classes('r')).toEqual(['box', 'gap-ui-xl', 'hidden']);
     expect(
       document.querySelector('[data-testid="r"]')?.hasAttribute('hidden')
@@ -219,6 +214,7 @@ describe('Surface', () => {
       'box',
       'flex-row',
       'p-ui-md',
+      'wellTrack',
       'bg-surface-muted',
       'rounded-control',
       'border',

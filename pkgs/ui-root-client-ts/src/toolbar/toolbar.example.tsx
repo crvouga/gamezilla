@@ -1,23 +1,21 @@
-/** @jsxImportSource solid-js */
-
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { PlayIcon, PlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Toolbar } from '@pkgs/ui-root-client-ts/toolbar';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
 function Actions(): JSX.Element {
   return (
     <>
-      <IconButton label="Run all" size={28}>
-        <PlayIcon size={14} />
+      <IconButton label="Run all" size="xs">
+        <PlayIcon size="sm" />
       </IconButton>
-      <IconButton label="Add cell" size={28}>
-        <PlusIcon size={14} />
+      <IconButton label="Add cell" size="xs">
+        <PlusIcon size="sm" />
       </IconButton>
     </>
   );
@@ -41,12 +39,12 @@ export default function ToolbarExample(): JSX.Element {
           </Surface>
         </Surface>
       </ExampleSection>
-      <ExampleSection title="Regular, surface tone, hairline on top">
+      <ExampleSection title="Regular, panel, hairline on top">
         <Surface border radius="card" overflow="hidden">
           <Surface padding="lg">
             <P variant="caption">{'Pane content'}</P>
           </Surface>
-          <Toolbar edge="top" tone="surface" density="regular" justify="end">
+          <Toolbar edge="top" kind="panel" density="regular" justify="end">
             <Actions />
           </Toolbar>
         </Surface>

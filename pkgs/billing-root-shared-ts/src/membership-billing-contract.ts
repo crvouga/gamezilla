@@ -1,72 +1,19 @@
-/**
- * The membership port's contract, as a test suite every implementation runs.
- *
- * Every provider — Stripe, Paddle, the mock — is the same kind of thing to the app: an
- * adapter it hands a checkout, a portal and a callback to. This suite is how
- * that stays true — each adapter package calls
- * {@link describeMembershipBillingContract} with a harness over its own
- * provider's wire, and the assertions are identical for all of them.
- */
 import { describe, expect, test } from 'bun:test';
 import type { ContractSituation } from './contract-fixtures';
 import {
   CONTRACT_EXPECTED,
-  CONTRACT_OFFER,
   CONTRACT_PERIOD_END_MS,
   CONTRACT_SITUATIONS,
 } from './contract-fixtures';
+import type { StartCheckoutResult } from './membership';
 import type {
-  MembershipBilling,
-  ReadCallbackInput,
-  StartCheckoutResult,
-} from './membership';
+  ContractCallbackKind,
+  ContractSignature,
+  ContractSubscription,
+  MembershipBillingContractHarness,
+} from './membership-contract-harness';
+import { describeListing } from './membership-listing-contract';
 import { isMembershipProviderId } from './providers';
-
-/** One subscription as the harness's provider will report it. */
-export type ContractSubscription = {
-  readonly id: string;
-  readonly customerId: string;
-  /** An offer price key, or `null` for a price outside the offer. */
-  readonly priceKey: string | null;
-  readonly situation: ContractSituation;
-};
-
-/** How the harness signs a callback. */
-export type ContractSignature =
-  | 'valid'
-  | 'missing'
-  | 'wrong_secret'
-  | 'tampered'
-  | 'stale';
-
-export type ContractCallbackKind =
-  | 'subscription_changed'
-  | 'subscription_ended'
-  | 'subscription_paused'
-  | 'subscription_resumed'
-  | 'unrelated';
-
-/** A provider, as far as the contract needs to drive one. */
-export type MembershipBillingContractHarness = {
-  /** The adapter under test, configured with {@link CONTRACT_OFFER}. */
-  readonly billing: MembershipBilling;
-  /** Make the provider's API report `subscription` from now on. */
-  setSubscription(subscription: ContractSubscription): void;
-  /**
-   * Make every provider API call fail with a server error (`true`) or answer
-   * again (`false`) — an outage, not a missing object.
-   */
-  setUnavailable(unavailable: boolean): void;
-  /**
-   * The callback the provider would deliver about subscription `id` right
-   * now, carrying a snapshot of its current state.
-   */
-  callback(args: {
-    readonly subscriptionId: string;
-    readonly kind: ContractCallbackKind;
-    readonly signature: ContractSignature;
-  }): Promise<ReadCallbackInput>;
-};
 
 const RETURN_URL = 'https://app.test/more/billing';
 
@@ -103,7 +50,6 @@ async function changeOf(
   return result;
 }
 
-/** The checkout a start opened (or handed back); fails on any other answer. */
 function opened(result: StartCheckoutResult) {
   if (result.kind !== 'checkout') {
     throw new Error(`expected a checkout, got ${result.kind}`);
@@ -156,7 +102,6 @@ function describeSessions(
   });
 }
 
-/** A customer has at most one checkout that can take a payment. */
 function describeOneCheckout(
   open: () => Promise<MembershipBillingContractHarness>
 ): void {
@@ -215,7 +160,6 @@ function describeOneCheckout(
   });
 }
 
-/** Before checkouts move to another provider, this one closes its own. */
 function describeClosingCheckouts(
   open: () => Promise<MembershipBillingContractHarness>
 ): void {
@@ -261,6 +205,70 @@ function describeClosingCheckouts(
     harness.setUnavailable(true);
     await expect(
       harness.billing.closeCheckouts(first.customerId)
+    ).rejects.toThrow();
+  });
+}
+
+function describeLiveMembership(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
+  test('a customer with a live membership reads it without any notification', async () => {
+    const harness = await open();
+    const first = await harness.billing.startCheckout(
+      checkoutInput('acct-1', null)
+    );
+    harness.setSubscription({
+      ...SUBSCRIPTION,
+      id: 'sub_paid_unannounced',
+      customerId: first.customerId,
+      situation: 'trialing',
+    });
+    expect(
+      await harness.billing.readLiveMembership(first.customerId)
+    ).toMatchObject({
+      provider: harness.billing.provider,
+      customerId: first.customerId,
+      subscriptionId: 'sub_paid_unannounced',
+      membership: CONTRACT_EXPECTED.trialing,
+    });
+  });
+
+  test('a customer whose membership ended reads none', async () => {
+    const harness = await open();
+    const first = await harness.billing.startCheckout(
+      checkoutInput('acct-1', null)
+    );
+    harness.setSubscription({
+      ...SUBSCRIPTION,
+      id: 'sub_over',
+      customerId: first.customerId,
+      situation: 'ended_at_period_end',
+    });
+    expect(
+      await harness.billing.readLiveMembership(first.customerId)
+    ).toBeNull();
+  });
+
+  test('reading a live membership leaves the open checkout in place', async () => {
+    const { billing } = await open();
+    const first = opened(
+      await billing.startCheckout(checkoutInput('acct-1', null))
+    );
+    expect(await billing.readLiveMembership(first.customerId)).toBeNull();
+    const again = opened(
+      await billing.startCheckout(checkoutInput('acct-1', first.customerId))
+    );
+    expect(again.url).toBe(first.url);
+  });
+
+  test('reading a live membership at an unreachable provider throws', async () => {
+    const harness = await open();
+    const first = await harness.billing.startCheckout(
+      checkoutInput('acct-1', null)
+    );
+    harness.setUnavailable(true);
+    await expect(
+      harness.billing.readLiveMembership(first.customerId)
     ).rejects.toThrow();
   });
 }
@@ -317,7 +325,6 @@ function describeProjection(
   for (const situation of CONTRACT_SITUATIONS) {
     const reason = unreachable[situation];
     if (reason !== undefined) {
-      // Declared by name, with a reason, rather than silently left out.
       test(`${situation} cannot arise: ${reason}`, () => {
         expect(reason.trim().length).toBeGreaterThan(0);
       });
@@ -401,8 +408,6 @@ function describeDelivery(
   });
 
   test('an ended callback is final even when a re-read still reads live', async () => {
-    // Deletion is terminal at every provider; a read that disagrees lags.
-    // Failing closed ends access rather than trusting it.
     const harness = await open();
     const change = await changeOf(
       harness,
@@ -484,20 +489,10 @@ function describeRecheck(
   });
 }
 
-/**
- * Situations a provider's object model cannot express, each with the reason
- * (Paddle creates a subscription only once its first payment settles, so it
- * never holds an incomplete one). Every situation not named here must map.
- */
 export type ContractUnreachable = Readonly<
   Partial<Record<ContractSituation, string>>
 >;
 
-/**
- * Registers the whole contract for one implementation. `open` builds a fresh
- * harness (and provider state) per test, with its adapter configured with
- * {@link CONTRACT_OFFER} and its clock at {@link CONTRACT_NOW_MS}.
- */
 export function describeMembershipBillingContract(
   name: string,
   open: () => Promise<MembershipBillingContractHarness>,
@@ -508,10 +503,12 @@ export function describeMembershipBillingContract(
     describe('one checkout at a time', () => describeOneCheckout(open));
     describe('closing checkouts before a switch', () =>
       describeClosingCheckouts(open));
+    describe('reading a live membership', () => describeLiveMembership(open));
     describe('authenticity', () => describeAuthenticity(open));
     describe('projection', () =>
       describeProjection(open, options.unreachable ?? {}));
     describe('delivery', () => describeDelivery(open));
     describe('re-check', () => describeRecheck(open));
+    describe('listing live memberships', () => describeListing(open));
   });
 }

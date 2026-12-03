@@ -1,4 +1,4 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { FilePicker } from '@pkgs/ui-root-client-ts/file-picker';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
@@ -7,10 +7,11 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import { createEffect, type JSX, on, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createEffect, Show } from 'solid-js';
 import type {
   CatalogueLoadCopy,
   CatalogueSourceUpload,
@@ -31,7 +32,6 @@ export type CatalogueLoadSourceViewProps = {
   readonly onDone: () => void;
 };
 
-/** The upload under way: how far it is, and the one way to stop it. */
 function SourceUpload(props: {
   upload: CatalogueSourceUpload;
   sourceName: string;
@@ -39,6 +39,7 @@ function SourceUpload(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const format = useCatalogueFormat();
+  const percent = () => Math.floor(props.upload.progress * 100);
   return (
     <>
       <StackVertical role="status" testId="puzzle-source-saving">
@@ -48,51 +49,60 @@ function SourceUpload(props: {
           dataSet={{ testid: 'puzzle-source-progress' }}
           description={
             <Trans>
-              {format.count(props.upload.puzzles)} puzzles uploaded so far. Keep
-              this screen open until the upload finishes.
+              {format.count(percent())}% of the {props.sourceName} is uploaded
+              so far. Keep this screen open until the upload finishes.
             </Trans>
           }
         />
       </StackVertical>
-      <StackHorizontal wrap gap="md">
-        <Button
-          title={t`Stop uploading`}
-          intent="danger"
-          variant="outline"
-          onClick={() => props.onAskStop()}
-          dataSet={{ testid: 'puzzle-load-stop' }}
-        />
-      </StackHorizontal>
+      <Show when={props.upload.stoppable}>
+        <StackHorizontal wrap gap="md">
+          <Button
+            title={t`Stop uploading`}
+            intent="danger"
+            variant="outline"
+            onClick={() => props.onAskStop()}
+            dataSet={{ testid: 'puzzle-load-stop' }}
+          />
+        </StackHorizontal>
+      </Show>
     </>
   );
 }
 
-/** No file is saved: choose one and upload it. */
 function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   const { t } = useLingui();
+  const FileLabel = dynamic(() => props.copy.fileLabel);
+  const FileHint = dynamic(() => props.copy.fileHint);
   const save = useMutationButton({
     operation: () => props.onSave(),
     get disabled() {
       return props.source.status !== 'chosen' || props.link === 'offline';
     },
     labels: {
-      idle: t`Upload ${props.copy.sourceName}`,
-      loading: t`Uploading ${props.copy.sourceName}…`,
-      success: t`${props.copy.sourceName} uploaded`,
-      error: t`Try uploading again`,
+      get idle() {
+        return t`Upload ${props.copy.sourceName}`;
+      },
+      get loading() {
+        return t`Uploading ${props.copy.sourceName}…`;
+      },
+      get success() {
+        return t`${props.copy.sourceName} uploaded`;
+      },
+      get error() {
+        return t`Try uploading again`;
+      },
     },
   });
-  // Another file is another attempt: the button forgets the last outcome.
   createEffect(
-    on(
-      () => props.source.chosen,
-      () => save.reset(),
-      { defer: true }
-    )
+    () => props.source.chosen,
+    () => {
+      save.reset();
+    },
+    { defer: true }
   );
   return (
     <>
-      {/* Once the upload is done the place moves on to the saved file. */}
       <Show when={save.feedback() !== 'success'}>
         <Notice dataSet={{ testid: 'puzzle-source-missing' }}>
           <Show
@@ -112,16 +122,12 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
         </Notice>
       </Show>
       <FilePicker
-        label={<Dynamic component={props.copy.fileLabel} />}
+        label={<FileLabel />}
         accept={props.copy.fileAccept}
         chooseLabel={t`Choose file`}
         emptyLabel={t`No file chosen`}
         fileName={props.source.chosen}
-        hint={
-          props.source.chosen === null ? (
-            <Dynamic component={props.copy.fileHint} />
-          ) : undefined
-        }
+        hint={props.source.chosen === null ? <FileHint /> : undefined}
         onSelect={(file) => props.onSelectFile(file)}
         dataSet={{ testid: 'puzzle-load-file' }}
         fileDataSet={{ testid: 'puzzle-source-chosen' }}
@@ -135,15 +141,10 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   );
 }
 
-/** No file is saved: the place asks for one, and its picker names the choice. */
 function choosingFile(source: CatalogueSourceView): boolean {
   return source.status === 'missing' || source.status === 'chosen';
 }
 
-/**
- * The saved file, by name; a chosen one too while the picker is not shown
- * (it is uploading, or being checked for).
- */
 function SourceFiles(props: {
   source: CatalogueSourceView;
   sourceName: string;
@@ -186,14 +187,12 @@ function SourceFiles(props: {
   );
 }
 
-/** What the last check says, before anything can be done about the file. */
 function SourceCheck(props: CatalogueLoadSourceViewProps): JSX.Element {
   return (
     <>
       <Show
         when={props.source.status === 'unknown' && props.link === 'offline'}
       >
-        {/* The screen's offline notice says why; this says what waits. */}
         <P
           variant="caption"
           tone="secondary"
@@ -243,22 +242,26 @@ export function CatalogueLoadSourceView(
       <SourceCheck {...props} />
       <SourceFiles source={props.source} sourceName={props.copy.sourceName} />
       <Show when={status() === 'saved'}>
-        <Notice tone="success" dataSet={{ testid: 'puzzle-source-ready' }}>
-          <Show
-            when={props.link === 'offline'}
-            fallback={
+        <SuccessState
+          variant="compact"
+          dataSet={{ testid: 'puzzle-source-ready' }}
+          title={
+            <Show
+              when={props.link === 'offline'}
+              fallback={
+                <Trans>
+                  The {props.copy.sourceName} is saved. Go back to start loading
+                  its puzzles.
+                </Trans>
+              }
+            >
               <Trans>
-                The {props.copy.sourceName} is saved. Go back to start loading
-                its puzzles.
+                The {props.copy.sourceName} is saved. Loading its puzzles can
+                start once you are back online.
               </Trans>
-            }
-          >
-            <Trans>
-              The {props.copy.sourceName} is saved. Loading its puzzles can
-              start once you are back online.
-            </Trans>
-          </Show>
-        </Notice>
+            </Show>
+          }
+        />
         <Button
           title={t`Back to loading`}
           intent={props.link === 'offline' ? 'neutral' : 'primary'}

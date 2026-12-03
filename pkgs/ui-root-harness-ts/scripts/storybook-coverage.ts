@@ -1,4 +1,4 @@
-// @io-wall-ok — deterministic coverage report composition root
+// @io-wall-ok filesystem process
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -153,8 +153,6 @@ function componentEntry(path: string, ast: ts.SourceFile, name: string) {
     (node) => ts.isFunctionDeclaration(node) && node.name?.text === name
   );
   const docs = documentation(ast, declaration);
-  // Product libraries catalogue their presentational screens; their other
-  // exports are inventoried for discovery but need no story of their own.
   const required = path.startsWith('pkgs/') || name.endsWith('ScreenView');
   if (required && !coverage.length && !name.endsWith('Provider'))
     errors.push(
@@ -184,7 +182,6 @@ function componentEntry(path: string, ast: ts.SourceFile, name: string) {
     documented: docs,
   };
 }
-/** Compound exports share their module's documented contract. */
 function documentation(
   ast: ts.SourceFile,
   declaration: ts.Node | undefined
@@ -246,12 +243,16 @@ for (const story of stories) {
 }
 for (const ref of references) {
   if (isStorybookSource(ref.path)) continue;
-  if (ref.originalModule.includes('/ui-root-client-ts/src/'))
+  const internalPackage =
+    /\/(ui-root|game-ui|game-board-ui|space-ui)-client-ts\/src\//.exec(
+      ref.originalModule
+    )?.[1];
+  if (internalPackage !== undefined)
     errors.push(
-      `${ref.path}: use the supported public @pkgs/ui-root-client-ts module exports`
+      `${ref.path}: use the supported public @pkgs/${internalPackage}-client-ts module exports`
     );
   if (
-    /^@pkgs\/(ui-root|ui-devtools|chess-board-root|assistant|collab-ui|feedback)-client-ts\/[^/]+\//.test(
+    /^@pkgs\/(ui-root|ui-catalog|ui-devtools|chess-board-root|assistant|collab-ui|feedback)-client-ts\/[^/]+\//.test(
       ref.originalModule
     )
   )
@@ -267,9 +268,6 @@ for (const ref of references) {
       `${ref.path}: ${ref.module} leaks preview infrastructure into production`
     );
 }
-// Stories are never compared against stored pictures of themselves: such
-// references need re-authoring after every intended change and fail for
-// reasons a reader cannot see. A committed reference is refused.
 for (const file of [...packageFiles, ...libraryFiles])
   if (file.includes('/baselines/') && file.endsWith('.png'))
     errors.push(

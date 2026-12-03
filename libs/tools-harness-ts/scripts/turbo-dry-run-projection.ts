@@ -1,3 +1,4 @@
+import { posix } from 'node:path';
 import { JsonValues } from './json-values';
 
 export type DryRunTask = {
@@ -12,6 +13,7 @@ export type DryRunTask = {
   readonly resolvedTaskDefinition?:
     | { readonly cache?: boolean | undefined }
     | undefined;
+  readonly readsChange?: boolean;
 };
 
 export type GlobalCacheInputs = {
@@ -25,17 +27,22 @@ export type TurboDryRun = {
   readonly globalCacheInputs?: GlobalCacheInputs | undefined;
 };
 
-/** Discard per-task input inventories before reading the next task. */
-export function projectTurboDryRun(chunks: Iterable<string>): TurboDryRun {
+export function projectTurboDryRun(
+  chunks: Iterable<string>,
+  changedPaths?: readonly string[]
+): TurboDryRun {
   const source = new JsonValues(chunks);
   try {
-    return readDryRun(source);
+    return readDryRun(source, changedPaths);
   } finally {
     source.close();
   }
 }
 
-function readDryRun(source: JsonValues): TurboDryRun {
+function readDryRun(
+  source: JsonValues,
+  changedPaths: readonly string[] | undefined
+): TurboDryRun {
   source.consume('{');
   let tasks: DryRunTask[] | undefined;
   let globalCacheInputs: GlobalCacheInputs | undefined;
@@ -49,7 +56,10 @@ function readDryRun(source: JsonValues): TurboDryRun {
     if (key === 'tasks') {
       if (tasks !== undefined)
         throw new Error('turbo --dry=json: duplicate tasks');
-      tasks = readTasks(source);
+      tasks = readTasks(
+        source,
+        changedPaths === undefined ? undefined : new Set(changedPaths)
+      );
     } else if (key === 'globalCacheInputs') {
       globalCacheInputs = JSON.parse(source.value()) as GlobalCacheInputs;
     } else JSON.parse(source.value());
@@ -63,13 +73,18 @@ function readDryRun(source: JsonValues): TurboDryRun {
   return { tasks, globalCacheInputs };
 }
 
-function readTasks(source: JsonValues): DryRunTask[] {
+function readTasks(
+  source: JsonValues,
+  changedPaths: ReadonlySet<string> | undefined
+): DryRunTask[] {
   source.consume('[');
   const tasks: DryRunTask[] = [];
   let first = true;
   while (source.peek() !== ']') {
     if (!first) source.consume(',');
-    const task = JSON.parse(source.value()) as DryRunTask;
+    const task = JSON.parse(source.value()) as DryRunTask & {
+      readonly inputs?: unknown;
+    };
     tasks.push({
       taskId: task.taskId,
       hash: task.hash,
@@ -89,9 +104,23 @@ function readTasks(source: JsonValues): DryRunTask[] {
           : {
               cache: task.resolvedTaskDefinition.cache,
             },
+      ...(changedPaths === undefined
+        ? {}
+        : { readsChange: readsAny(task, changedPaths) }),
     });
     first = false;
   }
   source.consume(']');
   return tasks;
+}
+
+function readsAny(
+  task: { readonly directory: string; readonly inputs?: unknown },
+  paths: ReadonlySet<string>
+): boolean {
+  const inputs = task.inputs;
+  if (typeof inputs !== 'object' || inputs === null) return false;
+  return Object.keys(inputs).some((input) =>
+    paths.has(posix.join(task.directory, input))
+  );
 }

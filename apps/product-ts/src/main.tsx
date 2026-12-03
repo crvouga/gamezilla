@@ -1,11 +1,10 @@
-// @io-wall-ok — browser composition root
-/**
- * Web entry: builds the wall `ClientEnv` from browser APIs, creates the
- * client and mounts `client.App`. The harness is not part of the
- * application: it is a site of its own (`apps/harness-ts`).
- */
+// @io-wall-ok clock network
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
+import {
+  BrowserOpening,
+  useBrowserOpening,
+} from '@libs/app-root-client-ts/browser-opening';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
@@ -14,13 +13,14 @@ import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
 import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transport';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
-import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
+import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import '@pkgs/tailwind-shared-ts/tailwind.css';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/tokens.css';
 import '@pkgs/ui-root-client-ts/hosts.css';
-import { type JSX, onCleanup } from 'solid-js';
-import { render } from 'solid-js/web';
+import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
+import type { JSX } from '@solidjs/web';
+import { onCleanup } from 'solid-js';
 import './polyfill-entry';
 import './styles.css';
 
@@ -34,11 +34,18 @@ function AppBoot(): JSX.Element {
     room: wallSpaceRoomTransport,
     offline,
   });
+  const opening = useBrowserOpening();
   bootBrowserObservability({
     monotonicNow: monotonicClock.now,
     env,
     offline,
     timeOriginMs: performance.timeOrigin,
+    startWhen: (start) =>
+      opening === null
+        ? start()
+        : opening.afterReveal(() => {
+            wallTimers.setTimeout(start, 0);
+          }),
   });
   const client = createClient(env, {
     subs: APP_SUB_CLIENTS,
@@ -58,4 +65,12 @@ function AppBoot(): JSX.Element {
 }
 
 root.replaceChildren();
-render(() => <AppBoot />, root);
+const dispose = renderApplication(
+  () => (
+    <BrowserOpening root={root} timers={wallTimers}>
+      <AppBoot />
+    </BrowserOpening>
+  ),
+  root
+);
+if (import.meta.hot) import.meta.hot.dispose(dispose);

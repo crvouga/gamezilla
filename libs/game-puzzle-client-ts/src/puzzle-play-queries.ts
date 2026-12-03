@@ -2,16 +2,13 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { PuzzleInteractionRow } from '@libs/game-puzzle-shared-ts/interaction-entities';
 import { puzzleNamespaceCondition } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngineInstance,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   type Accessor,
   createEffect,
   createMemo,
-  mergeProps,
-  onCleanup,
+  merge,
   untrack,
 } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
@@ -70,10 +67,8 @@ type PuzzleEntityRow = {
   readonly themes: unknown;
 };
 
-/** Match sync hydrate limit so Elo folds see full attempt history. */
 const INTERACTION_HISTORY_LIMIT = 5000;
 
-/** Registered query name for a single puzzle row (watchers outside the band). */
 const PUZZLE_BY_ID_QUERY_NAME = 'chessPuzzleById';
 
 export type PuzzleEntityView = {
@@ -82,12 +77,17 @@ export type PuzzleEntityView = {
   rating: number;
   ratingDeviation: number;
   themes: readonly string[];
+  isLoading: boolean;
 };
 
 function puzzleEntityView(
-  row: Accessor<PuzzleEntityRow | null>
+  row: Accessor<PuzzleEntityRow | null>,
+  isLoading: Accessor<boolean>
 ): PuzzleEntityView {
   return {
+    get isLoading() {
+      return isLoading();
+    },
     get fen() {
       return row()?.fen ?? '';
     },
@@ -106,34 +106,26 @@ function puzzleEntityView(
   };
 }
 
-/**
- * A watcher whose rating band does not contain the host's puzzle has no local
- * row; hydrate that one puzzle by id so the board can render.
- *
- * One subscription per id: `row` is read untracked on purpose. The hydrate
- * this effect starts writes the row locally, which is a table change, which
- * re-runs the caller's query. Tracking `row` here would then unsubscribe and
- * resubscribe on that change — and for a row the query can never return (a
- * retired puzzle is a tombstone, so `deleted_at IS NULL` stays empty) that
- * loop never ends and the whole client wedges.
- */
 function useHydratePuzzleById(
   puzzleId: Accessor<string>,
-  row: Accessor<PuzzleEntityRow | null>
+  row: Accessor<PuzzleEntityRow | null>,
+  isLoading: Accessor<boolean>
 ): void {
   const sync = useSyncEngineInstance();
-  createEffect(() => {
-    const id = puzzleId();
-    if (id.length === 0 || untrack(row) !== null) return;
-    const handle = sync.subscribeQueries([
-      { name: PUZZLE_BY_ID_QUERY_NAME, params: { id } },
-    ]);
-    onCleanup(() => handle.unsubscribe());
-  });
+  createEffect(
+    () => (isLoading() ? '' : puzzleId()),
+    (id) => {
+      if (id.length === 0 || untrack(row) !== null) return;
+      const handle = sync.subscribeQueries([
+        { name: PUZZLE_BY_ID_QUERY_NAME, params: { id } },
+      ]);
+      return () => handle.unsubscribe();
+    }
+  );
 }
 
 export function usePuzzleEntity(puzzleId: Accessor<string>): PuzzleEntityView {
-  const { rows } = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<PuzzleEntityRow>`
     SELECT fen, moves, rating, rating_deviation, themes
     FROM chess_puzzles
@@ -142,21 +134,14 @@ export function usePuzzleEntity(puzzleId: Accessor<string>): PuzzleEntityView {
   `
   );
   const row = (): PuzzleEntityRow | null => rows()[0] ?? null;
-  useHydratePuzzleById(puzzleId, row);
-  return puzzleEntityView(row);
+  useHydratePuzzleById(puzzleId, row, isLoading);
+  return puzzleEntityView(row, isLoading);
 }
 
-/**
- * §34 "puzzle retired / edited after being prefetched": review reads the row
- * the attempt was played against, tombstone included. Retiring a puzzle soft-
- * deletes it, which takes it out of every feed and pick read — but the line
- * the player already attempted is still on that row, and a game-log entry
- * must keep opening rather than turning into a dead end.
- */
 export function useReviewPuzzleEntity(
   puzzleId: Accessor<string>
 ): PuzzleEntityView {
-  const { rows } = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<PuzzleEntityRow>`
     SELECT fen, moves, rating, rating_deviation, themes
     FROM chess_puzzles
@@ -164,11 +149,10 @@ export function useReviewPuzzleEntity(
   `
   );
   const row = (): PuzzleEntityRow | null => rows()[0] ?? null;
-  useHydratePuzzleById(puzzleId, row);
-  return puzzleEntityView(row);
+  useHydratePuzzleById(puzzleId, row, isLoading);
+  return puzzleEntityView(row, isLoading);
 }
 
-/** This actor's interaction rows for one puzzle, plus whether the first read landed. */
 export function usePuzzleInteractions(puzzleId: Accessor<string>): {
   rows: Accessor<PuzzleInteractionRow[]>;
   ready: Accessor<boolean>;
@@ -196,7 +180,10 @@ export function usePuzzleInteractions(puzzleId: Accessor<string>): {
   };
 }
 
-export function usePuzzleAllInteractions(): Accessor<PuzzleInteractionRow[]> {
+export function usePuzzleAllInteractions(): {
+  rows: Accessor<PuzzleInteractionRow[]>;
+  isLoading: Accessor<boolean>;
+} {
   const myId = useMyId();
   const { namespace } = usePuzzleGame();
   const query = () => sql<InteractionSqlRow>`
@@ -214,8 +201,11 @@ export function usePuzzleAllInteractions(): Accessor<PuzzleInteractionRow[]> {
       ORDER BY at DESC
       LIMIT ${INTERACTION_HISTORY_LIMIT}
     `;
-  const { rows } = createQuery(query);
-  return createMemo(() => rows().map(interactionRowFromSql));
+  const { rows, isLoading } = createQuery(query);
+  return {
+    rows: createMemo(() => rows().map(interactionRowFromSql)),
+    isLoading: createMemo(() => myId().length > 0 && isLoading()),
+  };
 }
 
 export function usePuzzleEntityAndInteractions(puzzleId: Accessor<string>): {
@@ -224,12 +214,13 @@ export function usePuzzleEntityAndInteractions(puzzleId: Accessor<string>): {
   rating: number;
   ratingDeviation: number;
   themes: readonly string[];
+  isLoading: boolean;
   interactions: PuzzleInteractionRow[];
   interactionsReady: boolean;
 } {
   const base = usePuzzleEntity(puzzleId);
   const interactions = usePuzzleInteractions(puzzleId);
-  return mergeProps(base, {
+  return merge(base, {
     get interactions() {
       return interactions.rows();
     },

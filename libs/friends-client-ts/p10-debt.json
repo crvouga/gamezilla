@@ -1,0 +1,17 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/friends-client-ts/src/friend-action-pill-buttons.tsx": 1,
+    "libs/friends-client-ts/src/friend-request-decision-modal.tsx": 1,
+    "libs/friends-client-ts/src/friends-list-screen-view.tsx": 1,
+    "libs/friends-client-ts/src/use-friend-user-profile.ts": 1,
+    "libs/friends-client-ts/tests/friend-profile-sync.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/friends-client-ts/src/friend-request-decision-modal.tsx": 1,
+    "libs/friends-client-ts/src/use-friend-requests.ts": 1,
+    "libs/friends-client-ts/src/use-friends-profile-chrome.ts": 1,
+    "libs/friends-client-ts/tests/friend-profile-sync.test.tsx": 1,
+    "libs/friends-client-ts/tests/friendship-status-waits-for-local-data.test.tsx": 1,
+    "libs/friends-client-ts/tests/profile-friends-count-loading.test.tsx": 1
+  }
+}

@@ -16,16 +16,20 @@
   },
   "dependencies": {
     "@libs/game-menu-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@libs/pong-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
-    "@lingui/solid": "catalog:",
-    "@pkgs/sounds-client-ts": "workspace:*",
+    "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/game-board-ui-client-ts": "workspace:*",
+    "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {
     "@libs/game-session-client-ts": "workspace:*",
+    "@libs/profile-shared-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@solidjs/testing-library": "catalog:",
     "@types/bun": "catalog:",

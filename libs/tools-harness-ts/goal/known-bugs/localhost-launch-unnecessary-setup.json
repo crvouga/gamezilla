@@ -1,0 +1,4 @@
+{
+  "summary": "The Localhost action ran external sign-ins and installed infrastructure, model checker and agent tools before starting a stack that only needs Bun and Node.",
+  "regressionTest": "libs/tools-harness-ts/scripts/workspace-run.test.ts"
+}

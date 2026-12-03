@@ -1,0 +1,203 @@
+name: Infra
+
+run-name: "Infra · ${{ github.event_name == 'push' && 'push' || github.event_name == 'schedule' && 'schedule' || 'manual' }}"
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'libs/infra-shared-ts/tofu/**'
+      - 'libs/infra-shared-ts/policy/**'
+      - 'libs/observability-server-ts/src/**'
+      - 'libs/observability-server-ts/scripts/**'
+      - 'libs/observability-server-ts/package.json'
+      - 'libs/product-identity/product-identity.json'
+      - 'pkgs/openslo-shared-ts/src/**'
+      - 'specs/**/*.openslo.yaml'
+      - '.github/workflows/infra.yml'
+  schedule:
+    - cron: '17 9 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      restore-drill:
+        description: Run only the restore drill (restore the newest production backup, check it, remove it)
+        type: boolean
+        default: false
+      abandoned-bootstrap-lock:
+        description: Exact lock UUID from a completed runner; confirm no bootstrap operation is active before recovery
+        type: string
+        required: false
+      abandoned-foundation-lock:
+        description: Exact foundation/prd lock UUID from a completed runner; confirm no foundation operation is active before recovery
+        type: string
+        required: false
+
+env:
+  TURBO_UI: stream
+
+concurrency:
+  group: infra-main
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  infra-repository-policy:
+    name: Repository policy and alerting
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # read administration and encrypted-state credentials through OIDC
+    concurrency:
+      group: repository-policy
+      cancel-in-progress: false
+    env:
+      SECRETS_ENV: shared
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: shared
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Assert administration credential was injected from the secret store
+        run: |
+          if [ -z "${GITHUB_ADMIN_TOKEN:-}" ]; then
+            echo "::error::Add GITHUB_ADMIN_TOKEN to the shared secret-store environment. CI needs repository administration access; the built-in workflow token cannot configure repository protections."
+            exit 1
+          fi
+      - name: Release explicitly identified abandoned bootstrap lock
+        if: ${{ inputs.abandoned-bootstrap-lock != '' }}
+        env:
+          TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-bootstrap-lock }}
+        run: bunx turbo run @libs/infra-server-ts#unlock:repository-policy
+      - name: Apply reviewed repository configuration
+        run: bunx turbo run @libs/infra-server-ts#apply:repository-policy
+      - name: Apply reviewed alert delivery and independent probes
+        run: bunx turbo run @libs/infra-server-ts#apply:alerting
+
+  infra-fleet:
+    name: Shared services
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: shared
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: shared
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Reconcile shared secrets
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts promote
+      - name: Apply the fleet stack
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:fleet
+      - name: Prune secrets that shadow shared ones
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts prune
+
+  infra-production:
+    name: Production foundation and edge
+    needs: [infra-repository-policy, infra-fleet]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Release explicitly identified abandoned foundation lock
+        if: ${{ inputs.abandoned-foundation-lock != '' }}
+        env:
+          TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-foundation-lock }}
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#unlock:foundation
+      - name: Apply the foundation stack
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:foundation
+      - name: Apply the edge stack
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:edge
+
+  infra-restore-drill:
+    name: Restore drill
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.restore-drill)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Restore the newest production backup into its own branch
+        id: restore
+        env:
+          TF_VAR_copy: 'true'
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:restore-drill
+      - name: Check the copy holds what production held
+        id: check
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#verify:restore-drill
+      - name: Remove the copy
+        if: always()
+        env:
+          TF_VAR_copy: 'false'
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:restore-drill
+      - name: Record the drill in Grafana
+        if: ${{ !cancelled() }}
+        env:
+          PASSED: ${{ steps.check.outcome == 'success' }}
+        run: bun run apps/product-ts/scripts/restore-drill-result.ts --env prd --passed "$PASSED"

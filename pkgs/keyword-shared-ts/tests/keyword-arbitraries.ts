@@ -3,7 +3,6 @@ import fc from 'fast-check';
 const LOWER = [...'abcdefghijklmnopqrstuvwxyz'];
 const LOWER_DIGIT = [...'abcdefghijklmnopqrstuvwxyz0123456789'];
 
-/** Single kebab segment matching wire keyword rules (length 2–16 for speed). */
 export const arbKebabSegment = (): fc.Arbitrary<string> =>
   fc
     .tuple(
@@ -24,7 +23,6 @@ export const arbKebabSegment = (): fc.Arbitrary<string> =>
     )
     .map(([head, mid, extra]) => `${head}${mid.join('')}${extra ?? ''}`);
 
-/** Construct a valid `ns.sub/local` keyword (no filter starvation). */
 export const arbNamespacedKeyword = (): fc.Arbitrary<string> =>
   fc
     .tuple(
@@ -33,11 +31,6 @@ export const arbNamespacedKeyword = (): fc.Arbitrary<string> =>
     )
     .map(([ns, local]) => `${ns.join('.')}/${local}`);
 
-/**
- * Characters that sit on every rule's edge: the legal alphabet, the two
- * separators, and near-misses (case, underscore, whitespace, control,
- * non-ASCII, astral).
- */
 const NEAR_MISS_CHARS = [
   'a',
   'b',
@@ -57,13 +50,11 @@ const NEAR_MISS_CHARS = [
   '😀',
 ];
 
-/** Short strings over {@link NEAR_MISS_CHARS}: valid and invalid in about equal measure. */
 export const arbNearMissString = (): fc.Arbitrary<string> =>
   fc
     .array(fc.constantFrom(...NEAR_MISS_CHARS), { maxLength: 14 })
     .map((chars) => chars.join(''));
 
-/** A valid keyword with one character inserted, deleted or replaced. */
 export const arbMutatedKeyword = (): fc.Arbitrary<string> =>
   fc
     .tuple(
@@ -79,14 +70,9 @@ export const arbMutatedKeyword = (): fc.Arbitrary<string> =>
       return `${key.slice(0, i)}${middle}${tail}`;
     });
 
-/** A segment of `length` code units (`kx…`). */
 const segmentOfLength = (length: number): string =>
   `k${'x'.repeat(length - 1)}`;
 
-/**
- * Segment lengths on either side of the 2 and 64 bounds, mostly legal so one
- * out-of-bounds segment is not masked by another.
- */
 const arbBoundarySegment = (legal: readonly number[]): fc.Arbitrary<string> =>
   fc
     .oneof(
@@ -112,17 +98,12 @@ const arbKeywordFrom = (
     )
     .map(([ns, local]) => `${ns.join('.')}/${local}`);
 
-/**
- * Keywords on the caps: few long segments (segment length 63–65, total length
- * past 256) or many short ones (15–17 namespace segments).
- */
 export const arbBoundaryKeyword = (): fc.Arbitrary<string> =>
   fc.oneof(
     arbKeywordFrom([1, 2, 3, 4], [2, 63, 64]),
     arbKeywordFrom([15, 16, 17], [2, 3])
   );
 
-/** Any string worth asking the keyword predicates about. */
 export const arbKeywordCandidate = (): fc.Arbitrary<string> =>
   fc.oneof(
     arbNamespacedKeyword(),

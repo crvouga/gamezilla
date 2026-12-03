@@ -1,22 +1,40 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { LightCyclesRiderCount } from '@libs/light-cycles-shared-ts/light-cycles-config';
+import { lightCyclesCues } from '@libs/light-cycles-shared-ts/light-cycles-cues';
 import {
   lightCyclesDuelShared,
   lightCyclesQuadShared,
   lightCyclesTrioShared,
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import { LightCyclesBoard } from './light-cycles-board';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { decodeLightCycles } from './light-cycles-decode';
 import { lightCyclesFrame } from './light-cycles-frame';
+import { lightCyclesLesson } from './light-cycles-lesson';
 import { riderName } from './light-cycles-view';
+
+const LightCyclesBoardView = deferredComponent(
+  () => import('./light-cycles-board-view'),
+  'LightCyclesBoardView'
+);
+
+function sharedLead(position: string): string | undefined {
+  const state = decodeLightCycles(position);
+  const result = state?.result;
+  if (state === null || result?.winner !== 'draw') return undefined;
+  return result.reason === 'round limit'
+    ? t`All ${state.round} rounds were played, and the most round wins were shared.`
+    : undefined;
+}
 
 const presentation = (name: () => string, riders: LightCyclesRiderCount) => ({
   name,
   goal: () =>
     t`Outlast the other riders. Every trail and the arena's edge crash you.`,
   canFlip: false,
-  Board: LightCyclesBoard,
+  cues: lightCyclesCues,
+  Board: LightCyclesBoardView,
   sideLabel: riderName,
   frame: lightCyclesFrame(riders),
   endingDescription: (reason: string) =>
@@ -25,6 +43,7 @@ const presentation = (name: () => string, riders: LightCyclesRiderCount) => ({
       : reason === 'round limit'
         ? t`The 15th round was played; the rider with the most round wins takes the game.`
         : undefined,
+  rulesDrawDescription: sharedLead,
   endingLabel: (reason: string) =>
     reason === 'target score'
       ? t`target score`
@@ -33,15 +52,6 @@ const presentation = (name: () => string, riders: LightCyclesRiderCount) => ({
         : reason,
 });
 
-const instructions = () => (
-  <Trans>
-    Steer your rider around the arena. Every rider leaves a light trail; the
-    edge and every trail crash a rider. The last rider riding wins the round,
-    and the first to the target score wins the game. Ride against bots, share a
-    device, invite people, or find players.
-  </Trans>
-);
-
 export const lightCyclesDuelClient = defineGameClient({
   shared: lightCyclesDuelShared,
   title: 'Light Cycles Duel',
@@ -49,7 +59,7 @@ export const lightCyclesDuelClient = defineGameClient({
   caption: 'Two riders, one arena of light trails',
   tile: 'trails',
   subtitle: () => <Trans>Outlast your rival on the grid.</Trans>,
-  instructions,
+  lesson: lightCyclesLesson(2),
   presentation: presentation(() => t`Light Cycles Duel`, 2),
 });
 
@@ -60,7 +70,7 @@ export const lightCyclesTrioClient = defineGameClient({
   caption: 'Three riders, one arena of light trails',
   tile: 'trails',
   subtitle: () => <Trans>Be the last of three riders riding.</Trans>,
-  instructions,
+  lesson: lightCyclesLesson(3),
   presentation: presentation(() => t`Light Cycles Trio`, 3),
 });
 
@@ -71,6 +81,6 @@ export const lightCyclesQuadClient = defineGameClient({
   caption: 'Four riders, one arena of light trails',
   tile: 'trails',
   subtitle: () => <Trans>Be the last of four riders riding.</Trans>,
-  instructions,
+  lesson: lightCyclesLesson(4),
   presentation: presentation(() => t`Light Cycles Quad`, 4),
 });

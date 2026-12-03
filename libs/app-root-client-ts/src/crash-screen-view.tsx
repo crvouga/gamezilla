@@ -1,6 +1,4 @@
-/** @jsxImportSource solid-js */
-
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { Collapsible } from '@pkgs/ui-root-client-ts/collapsible';
@@ -16,12 +14,14 @@ import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { CrashCopyButton, type CrashCopyPhase } from './crash-copy-button';
 
-const BUTTON_ICON_SIZE = 16;
+const BUTTON_ICON_SIZE = 'sm';
 
 export type CrashScreenViewProps = {
+  readonly recovery: 'retry' | 'reload';
   /** What broke, in plain text (no stack). */
   readonly message: string;
   /** Telemetry reference people and the team can match, once reported. */
@@ -43,12 +43,11 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
     <StackVertical width="full" gap="lg">
       <Divider />
       <Collapsible title={t`Error details`}>
-        <Surface tone="muted" radius="card" padding="lg" gap="md">
+        <Surface kind="well" padding="lg" gap="md">
           <ScrollView
             maxHeight="sm"
             flushEdge={false}
             role="region"
-            tabIndex={0}
             aria-label={t`Error message`}
           >
             <CodeBlock wrap framed={false}>
@@ -61,7 +60,6 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
   );
 }
 
-/** The crash screen's headline, shared with the copied diagnostic text. */
 export function useCrashTitle(): () => string {
   const { t } = useLingui();
   return () => t`Something went wrong`;
@@ -79,15 +77,24 @@ export function CrashScreenView(props: CrashScreenViewProps): JSX.Element {
     <Main>
       <ScrollView
         grow
-        tone="background"
         flushEdge={false}
         dataSet={{ component: 'RootErrorBoundary' }}
       >
         <ErrorState
           icon={CircleAlertIcon}
           title={title()}
-          body={t`This screen ran into a problem. Anything already saved on this device is kept. Try again, or go to Spaces.`}
-          retry={{ label: t`Try again`, onClick: () => props.onTryAgain() }}
+          body={
+            props.recovery === 'reload'
+              ? t`This screen could not be downloaded. Check your connection, then reload the app to get the current version. Anything already saved on this device is kept.`
+              : t`This screen ran into a problem. Anything already saved on this device is kept. Try again, or go to Spaces.`
+          }
+          retry={{
+            label: props.recovery === 'reload' ? t`Reload app` : t`Try again`,
+            onClick: () =>
+              props.recovery === 'reload'
+                ? props.onReload()
+                : props.onTryAgain(),
+          }}
           secondary={{
             label: t`Go to Spaces`,
             onClick: () => props.onGoToSpaces(),
@@ -102,13 +109,15 @@ export function CrashScreenView(props: CrashScreenViewProps): JSX.Element {
                 )}
               </Show>
               <StackHorizontal wrap align="start" gap="sm">
-                <Button
-                  title={t`Reload app`}
-                  intent="neutral"
-                  variant="ghost"
-                  startIcon={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
-                  onClick={() => props.onReload()}
-                />
+                <Show when={props.recovery === 'retry'}>
+                  <Button
+                    title={t`Reload app`}
+                    intent="neutral"
+                    variant="ghost"
+                    startIcon={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
+                    onClick={() => props.onReload()}
+                  />
+                </Show>
                 <CrashCopyButton
                   phase={props.copyPhase}
                   onCopy={props.onCopy}

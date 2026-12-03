@@ -12,6 +12,7 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type FrameBoardPaint,
   type GameFrame,
@@ -22,15 +23,16 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { createMemo, type JSX } from 'solid-js';
-import { LightCyclesBoard } from './light-cycles-board';
-import { decodeLightCycles } from './light-cycles-board-view';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
+import { decodeLightCycles } from './light-cycles-decode';
 import { riderName, steeringLine } from './light-cycles-view';
 
-/**
- * Each rider's paint: its trail's own, so the marker beside a player's name
- * is the colour of the trail they ride (cyan, orange, violet, white).
- */
+const LightCyclesBoardView = deferredComponent(
+  () => import('./light-cycles-board-view'),
+  'LightCyclesBoardView'
+);
+
 const RIDER_COLORS: Readonly<Record<LightCyclesSeat, FrameBoardPaint>> = {
   white: 'trail-one',
   black: 'trail-two',
@@ -38,26 +40,15 @@ const RIDER_COLORS: Readonly<Record<LightCyclesSeat, FrameBoardPaint>> = {
   blue: 'trail-four',
 };
 
-/** The round wins of the rider on `side`. */
 function roundWins(state: LightCyclesState | null, side: GameSide): number {
   if (state === null) return 0;
   return state.scores[state.seats.indexOf(side as LightCyclesSeat)] ?? 0;
 }
 
-/**
- * The round, the game's line beside a board with no words of its own (the
- * round wins to win are beside the game's name; while the game is played
- * the arena's own line, `steeringLine`, says more).
- */
 function arenaStatus(state: LightCyclesState): string {
   return t`Round ${state.round}`;
 }
 
-/**
- * The person rides from another of their devices: the stage's commands
- * offer to ride from this one. Read from the controls alone, never the
- * position, so the commands are not rebuilt every frame.
- */
 function rideHere(
   controls: GameSimulationControls | undefined
 ): GameFrameAction[] {
@@ -68,6 +59,7 @@ function rideHere(
   return [
     {
       id: 'ride-here',
+      placement: 'session',
       label: t`Ride from this device`,
       enabled: true,
       run: () => claim(),
@@ -75,11 +67,6 @@ function rideHere(
   ];
 }
 
-/**
- * The arena; riding from this device among the stage's commands; and the
- * arena's own line (the round, who rides, a round's winner) for the
- * stage's one status line, reworded only when its words change.
- */
 function lightCyclesBoard(
   props: GameFrameBoardProps,
   readPosition: (position: string) => LightCyclesState | null
@@ -89,13 +76,12 @@ function lightCyclesBoard(
     return state === null ? null : steeringLine(state, props.simulation);
   });
   return {
-    Board: () => LightCyclesBoard(props),
+    Board: () => LightCyclesBoardView(props),
     actions: () => rideHere(props.simulation),
     line,
   };
 }
 
-/** Every frame reader shares one validated snapshot; retain at most one position. */
 function positionReader() {
   let latest: { position: string; state: LightCyclesState | null } | undefined;
   return (position: string): LightCyclesState | null => {
@@ -105,10 +91,6 @@ function positionReader() {
   };
 }
 
-/**
- * Two, three or four riders, each table size its own mode; beside each
- * rider its round wins, out once it has crashed this round.
- */
 export function lightCyclesFrame(
   count: LightCyclesRiderCount
 ): GameFrame<JSX.Element> {
@@ -145,7 +127,6 @@ export function lightCyclesFrame(
         color: RIDER_COLORS[side as LightCyclesSeat],
         mark: LIGHT_CYCLES_RIDERS[side as LightCyclesSeat].mark,
       }),
-      // Short, so a player's name keeps its room on a strip or a chip.
       stat: (position, side) => ({
         label: t`${riderName(side)} wins`,
         value: String(roundWins(readPosition(position), side)),

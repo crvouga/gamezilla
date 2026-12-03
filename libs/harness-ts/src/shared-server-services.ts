@@ -12,11 +12,6 @@ import { createHarnessObjectStore } from './mockingbird-object-store';
 import type { HarnessSql } from './sql-types';
 import { sharedSqlClient } from './sql-types';
 
-/**
- * Services a production fleet shares across API instances. Per-instance copies
- * would hide shared-state bugs (a Kv write on one instance must be visible on
- * the next request, whichever instance the balancer picks).
- */
 export type SharedServerServices = {
   readonly kv: ServerEnv['kv'];
   readonly blob: ServerEnv['blob'];
@@ -26,7 +21,6 @@ export type SharedServerServices = {
   readonly auth: ServerEnv['auth'];
   readonly moderation: ServerEnv['moderation'];
   readonly sqlClient: Awaited<ReturnType<ServerEnv['openSqlClient']>>;
-  /** The vendor emulators behind `blob` and `llm`. */
   readonly emulators: readonly HarnessEmulator[];
 };
 
@@ -57,7 +51,6 @@ export function buildSharedServerServices(args: {
     llm: llm.provider,
     emulators: [objects.emulator, llm.emulator],
     secrets,
-    // The simulated deployment signs in through the in-house IdP.
     auth: args.auth,
     moderation: args.moderation,
     sqlClient: sharedSqlClient(args.serverSql.sqlClient),

@@ -1,9 +1,10 @@
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { SlidersHorizontalIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import {
   feedAccessibleLabel,
   historyFilterLabel,
@@ -12,7 +13,6 @@ import {
 } from './puzzle-feed-words';
 import type { PuzzleFeedSettingsModel } from './puzzle-play-screen-model';
 
-/** Between the facts of the row's one line. */
 const SEPARATOR = ' · ';
 
 export type PuzzleSettingsRowProps = {
@@ -22,12 +22,6 @@ export type PuzzleSettingsRowProps = {
   readonly onOpen: () => void;
 };
 
-/**
- * What the saved feed serves, as one quiet line ("Auto target 1500 ·
- * Unseen · All themes"), then the rated puzzles left today. The filter
- * words paint only once the saved settings are in; until then the line
- * keeps its height, so their arriving cannot move the row.
- */
 function ServedLine(props: PuzzleSettingsRowProps): JSX.Element {
   const themeLabel = (theme: string): string =>
     props.feed.themes?.label(theme) ?? theme;
@@ -56,7 +50,6 @@ function ServedLine(props: PuzzleSettingsRowProps): JSX.Element {
   );
 }
 
-/** The saved feed in one sentence, as the puzzle settings are described. */
 export function savedFeedSpoken(feed: PuzzleFeedSettingsModel): string {
   return feedAccessibleLabel(
     feed.saved,
@@ -80,7 +73,7 @@ export function PuzzleSettingsRow(props: PuzzleSettingsRowProps): JSX.Element {
     <MenuRow
       dataSet={{ testid: 'chess-puzzle-feed-summary' }}
       onClick={() => props.onOpen()}
-      leading={<SlidersHorizontalIcon size={20} color="textSecondary" />}
+      leading={<SlidersHorizontalIcon size="md" tone="secondary" />}
       title={
         <>
           <VisuallyHidden testId="chess-puzzle-feed-description">

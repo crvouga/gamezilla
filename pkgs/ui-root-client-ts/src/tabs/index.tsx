@@ -1,19 +1,24 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import {
   firstEnabledIndex,
   nextRovingIndex,
 } from '@pkgs/ui-root-shared-ts/roving-focus';
-import { createSignal, createUniqueId, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import {
+  Tabs as SdkTabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from '@ui-sdk/solid/tabs';
+import { createSignal, For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import { useLayoutMode } from '../use-layout-mode';
 
 export type TabItem<V extends string = string> = {
   readonly value: V;
   readonly label: string;
-  /** A count or short note after the label (`12`, `New`), as a pill. */
   readonly badge?: string | number | undefined;
   readonly disabled?: boolean | undefined;
 };
@@ -62,7 +67,7 @@ function tabClass(
   equal: boolean
 ): string {
   return spaced([
-    'clickable flex-row items-center justify-center gap-ui-xs transition-colors',
+    'clickable flex-row items-center justify-center gap-ui-xs transition-colors disabled:opacity-disabled disabled:cursor-not-allowed',
     LOOK[variant].tab,
     equal ? 'flex-1' : undefined,
     selected ? 'text-text' : 'text-text-secondary clickableTint',
@@ -85,7 +90,6 @@ function UnderlineRule(props: { selected: boolean }): JSX.Element {
   );
 }
 
-/** The first enabled tab's value: the selection before anyone picks. */
 function firstTabValue<V extends string>(
   items: readonly TabItem<V>[]
 ): V | undefined {
@@ -149,62 +153,61 @@ function onTabKeyDown(tab: HTMLElement, event: KeyboardEvent): void {
 export function Tabs<V extends string = string>(
   props: TabsProps<V>
 ): JSX.Element {
-  const base = `tabs-${createUniqueId()}`;
   const mode = useLayoutMode();
+  const cue = useUiCue();
   const [own, setOwn] = createSignal<V | undefined>();
   const selected = (): V | undefined =>
     props.value ?? own() ?? props.defaultValue ?? firstTabValue(props.items);
   const select = (value: V): void => {
     if (value === selected()) return;
+    cue('tab');
     setOwn(() => value);
     props.onValueChange?.(value);
   };
   const variant = (): TabsVariant => props.variant ?? 'underline';
   const equal = (): boolean =>
     variant() === 'underline' && mode() === 'compact';
-  const tabId = (index: number): string => `${base}-tab-${index}`;
-  const panelId = (index: number): string => `${base}-panel-${index}`;
   return (
-    <div
+    <SdkTabs<V>
+      value={selected() ?? null}
+      onValueChange={(value) => {
+        if (value !== null) select(value);
+      }}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
       class="box"
       data-testid={props.testId}
       data-component={componentId('Tabs')}
       data-variant={variant()}
     >
-      <div
+      <TabsList
         class={LOOK[variant()].list}
-        role="tablist"
         aria-orientation="horizontal"
         aria-label={props['aria-label']}
         aria-labelledby={props['aria-labelledby']}
       >
         <For each={props.items}>
-          {(item, index) => {
+          {(item) => {
             const isSelected = (): boolean => item.value === selected();
             return (
-              <button
-                type="button"
+              <TabsTab
+                value={item.value}
                 class={tabClass(variant(), isSelected(), equal())}
-                id={tabId(index())}
                 data-testid={
                   props.testId === undefined
                     ? undefined
                     : `${props.testId}-${item.value}`
                 }
                 data-component={componentId('Tab')}
-                role="tab"
-                aria-selected={isSelected()}
-                aria-controls={panelId(index())}
-                tabIndex={isSelected() ? 0 : -1}
                 disabled={item.disabled === true}
-                onClick={() => select(item.value)}
+                render={(attrs) => (
+                  <button {...attrs} disabled={item.disabled === true} />
+                )}
                 onKeyDown={(event) => onTabKeyDown(event.currentTarget, event)}
               >
                 <span class="text textLabel whitespace-nowrap">
                   {item.label}
                 </span>
-                {/* A count pill apart from the label, never a number that
-                    reads as one more word of it ("Continue 2"). */}
                 <Show when={item.badge !== undefined}>
                   <span class="box self-center">
                     <Badge
@@ -217,33 +220,31 @@ export function Tabs<V extends string = string>(
                 <Show when={variant() === 'underline'}>
                   <UnderlineRule selected={isSelected()} />
                 </Show>
-              </button>
+              </TabsTab>
             );
           }}
         </For>
-      </div>
+      </TabsList>
       <For each={props.items}>
-        {(item, index) => (
-          <div
+        {(item) => (
+          <TabsPanel
+            keepMounted
+            value={item.value}
             class={spaced([
               'box focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2',
               item.value === selected() ? undefined : 'hidden',
             ])}
-            id={panelId(index())}
             data-component={componentId('TabPanel')}
-            role="tabpanel"
-            aria-labelledby={tabId(index())}
-            tabIndex={0}
-            hidden={item.value !== selected()}
+            tabindex={0}
           >
             <Show
               when={props.keepMounted === true || item.value === selected()}
             >
               {props.children?.(item.value)}
             </Show>
-          </div>
+          </TabsPanel>
         )}
       </For>
-    </div>
+    </SdkTabs>
   );
 }

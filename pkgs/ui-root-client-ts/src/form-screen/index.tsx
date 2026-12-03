@@ -1,5 +1,6 @@
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createUniqueId, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createUniqueId } from 'solid-js';
 import { ContentScreen } from '../content-screen/index';
 import {
   type FormActionsFooterProps,
@@ -14,6 +15,8 @@ export type FormScreenProps = Pick<
   'screenId' | 'breadcrumbs' | 'dataSet'
 > &
   Pick<FormActionsFooterProps, 'submit' | 'cancel'> & {
+    /** Keep a short editor and its actions within the reading measure on desktop. */
+    width?: 'menu' | 'prose' | undefined;
     children: JSX.Element;
   };
 
@@ -42,7 +45,7 @@ export function FormScreen(props: FormScreenProps): JSX.Element {
       <ContentScreen
         screenId={props.screenId}
         breadcrumbs={props.breadcrumbs}
-        width="menu"
+        width={props.width ?? 'menu'}
         dataSet={{ component: 'FormScreen', ...props.dataSet }}
         footer={
           <FormActionsFooterView

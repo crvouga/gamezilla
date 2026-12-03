@@ -73,8 +73,6 @@ function collectEnabled<S>(
       args: undefined,
       sample: undefined,
       pool: true,
-      describe: undefined,
-      report: true,
       act: async () => {
         await advanceTime(ms);
       },
@@ -131,8 +129,6 @@ async function applyPicked<S>(args: {
       if (args.stopOnViolation) return 'stop';
     }
   } catch (e) {
-    // The step that threw is part of the repro — without it `replay` stops one
-    // action short and reports a clean run.
     internal.steps.push({ action: picked.action.name, args: applyArgs });
     args.violations.push({
       error: e instanceof Error ? e.message : String(e),
@@ -142,7 +138,6 @@ async function applyPicked<S>(args: {
   return 'continue';
 }
 
-/** Package-internal — preferred entry is `s.randomActions`. */
 export async function randomActions<S>(
   s: Run<S>,
   opts: RandomActionsOptions<S> = {}

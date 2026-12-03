@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import * as dns from 'node:dns/promises';
 import * as http from 'node:http';
 import * as https from 'node:https';
@@ -10,16 +11,9 @@ export type HealthResult = {
   resolvedIp?: string;
   error?: string;
   body?: string;
-  /** Response `Location` header when present (redirects). */
   location?: string;
 };
 
-/**
- * Response bytes kept for callers that assert on the body. An app shell with
- * its modulepreload list is ~8 KiB and grows with the bundle graph, so the cap
- * sits well above any HTML document we serve — a smaller cap made body checks
- * pass or fail depending on how the edge chunked the response.
- */
 const MAX_BODY_CHARS = 1024 * 1024;
 
 export async function httpProbe(

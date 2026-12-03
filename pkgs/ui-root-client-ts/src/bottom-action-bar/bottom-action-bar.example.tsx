@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { BottomActionBar } from '@pkgs/ui-root-client-ts/bottom-action-bar';
 import type { BottomActionBarItem } from '@pkgs/ui-root-client-ts/bottom-action-bar-types';
 import {
@@ -9,9 +7,8 @@ import {
   SettingsIcon,
   ShareIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 const noop = (): void => undefined;
 
@@ -47,7 +44,6 @@ const ACTIONS_ONLY: readonly BottomActionBarItem[] = [
   },
 ];
 
-/** Built inside the component: `endIcon` is JSX and needs the theme context. */
 function mixedItems(): readonly BottomActionBarItem[] {
   return [
     {
@@ -102,17 +98,16 @@ export default function BottomActionBarExample(): JSX.Element {
         }
       </p>
       <SectionLabel label="Actions only" />
-      <SchemePreview>
-        <BottomActionBar items={ACTIONS_ONLY} />
-      </SchemePreview>
+
+      <BottomActionBar items={ACTIONS_ONLY} />
+
       <SectionLabel label="Mixed" />
-      <SchemePreview>
-        <BottomActionBar items={mixed} />
-      </SchemePreview>
+
+      <BottomActionBar items={mixed} />
+
       <SectionLabel label="Buttons only" />
-      <SchemePreview>
-        <BottomActionBar items={BUTTONS_ONLY} />
-      </SchemePreview>
+
+      <BottomActionBar items={BUTTONS_ONLY} />
     </ExampleRoot>
   );
 }

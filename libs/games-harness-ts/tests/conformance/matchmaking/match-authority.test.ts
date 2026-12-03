@@ -1,12 +1,3 @@
-/**
- * The shared match authority, for every game that offers finding an
- * opponent: one accepted turn at a time, refusals for the wrong person, a
- * refused action, a stale or repeated request and a finished game — none of
- * which changes the game — a rematch that keeps the result, and
- * reconnection to the same match. Moves come from each game's fixtures, so
- * a new game is held to the contract without a copy.
- */
-
 import { expect, test } from 'bun:test';
 import { sendMultiplayerCommand } from '@libs/game-matchmaking-harness-ts/multiplayer-commands';
 import { setMultiplayerConnection } from '@libs/game-matchmaking-harness-ts/multiplayer-connection';
@@ -20,15 +11,12 @@ import { forEveryTurnGame } from '../game-suite';
 import { agreed, command, matched, rematched } from '../match-authority-world';
 
 forEveryTurnGame(import.meta.path, (game) => {
-  // Moves are proposals; the authority plays them with the game's known setups.
   const rules = playedRulesOf(game);
   const victory = game.fixtures.firstSideVictory;
   const opening = victory[0]!;
 
   test('the authority refuses the wrong, repeated, stale and late moves, and a rematch keeps the result', async () => {
-    await using s = await openConformanceHarness(
-      `${game.shared.id}-match-authority`
-    );
+    await using s = await openConformanceHarness();
     const roster = await matched(s, game);
     const people = roster.people;
     let match = roster.match;
@@ -85,9 +73,7 @@ forEveryTurnGame(import.meta.path, (game) => {
   }, 180_000);
 
   test("a refused action changes no participant's game", async () => {
-    await using s = await openConformanceHarness(
-      `${game.shared.id}-match-refused`
-    );
+    await using s = await openConformanceHarness();
     const { match, people } = await matched(s, game);
     for (const [index, refused] of game.fixtures.refusedOpenings.entries())
       expect(
@@ -104,9 +90,7 @@ forEveryTurnGame(import.meta.path, (game) => {
   }, 180_000);
 
   test('a reconnecting participant receives every preceding turn and can play their own', async () => {
-    await using s = await openConformanceHarness(
-      `${game.shared.id}-match-reconnect`
-    );
+    await using s = await openConformanceHarness();
     const { match, people } = await matched(s, game);
     const returning = people[people.length - 1]!;
     await s.apply(setMultiplayerConnection, returning, false);
@@ -143,11 +127,8 @@ forEveryTurnGame(import.meta.path, (game) => {
   }, 180_000);
 
   test('concurrent requests consume a single turn', async () => {
-    await using s = await openConformanceHarness(
-      `${game.shared.id}-concurrent-turn`
-    );
+    await using s = await openConformanceHarness();
     const { match, people } = await matched(s, game);
-    // Two different moves when the game offers them, else one sent twice.
     const choices = [
       opening,
       rules.legal(rules.initial()).find((uci) => uci !== opening) ?? opening,

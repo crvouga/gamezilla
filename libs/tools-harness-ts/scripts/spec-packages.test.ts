@@ -122,7 +122,6 @@ describe('modelTaskProblems', () => {
       `libs/a/package.json: "verify:models:1" must be "${part(1)}"`,
       'libs/a/turbo.json: verify:models:1 inputs must include "$TURBO_ROOT$/specs/b/*.qnt" so a model change re-verifies @libs/a',
     ]);
-    // A part holds at least one model, and a part needs a declared split.
     expect(
       modelTaskProblems(pkg, split, undefined, { ...parts, count: 3 })
     ).toEqual([
@@ -210,7 +209,7 @@ describe('specPackages', () => {
   });
 
   // regression: db-framework-contract-spec-discovery
-  test('unbound database protocols stay in package model tests', () => {
+  test('database index features remain bound after retiring the protocol models', () => {
     expect(packages.map((pkg) => pkg.name)).not.toContain(
       '@pkgs/db-schema-root-harness-ts'
     );
@@ -223,10 +222,7 @@ describe('specPackages', () => {
     const indexing = packages.find(
       (pkg) => pkg.name === '@pkgs/db-indexes-root-harness-ts'
     );
-    expect(indexing?.models).toEqual([
-      'specs/db-indexes/index-interruption.qnt',
-      'specs/db-indexes/index-retirement.qnt',
-    ]);
+    expect(indexing?.models).toEqual([]);
     expect(indexing?.features).toHaveLength(6);
     expect(indexing?.definitions.length).toBeGreaterThan(0);
     expect(indexing?.problems).toEqual([]);
@@ -254,7 +250,6 @@ describe('specPackages', () => {
       for (const path of pkg.objectives) {
         const owned =
           path.endsWith('.openslo.yaml') && inDomain(path, pkg.domains);
-        // A live package also runs every `# live` objective, wherever it sits.
         const borrowed = borrowsLive && liveFiles.has(path);
         expect(owned || borrowed).toBe(true);
       }

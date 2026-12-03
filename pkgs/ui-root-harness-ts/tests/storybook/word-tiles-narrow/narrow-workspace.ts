@@ -8,7 +8,6 @@ import { auditAccessibility, openStory } from '../word-tiles/evidence';
 import { playWord } from '../word-tiles/native-input';
 import { retainEvidence } from '../word-tiles/retained-evidence';
 
-/** Scrollable flow is valid only when the complete target can be brought clear. */
 async function reachable(target: Locator, scroll = true): Promise<void> {
   if (scroll) await target.scrollIntoViewIfNeeded();
   const result = await target.evaluate((element) => {
@@ -25,7 +24,6 @@ async function reachable(target: Locator, scroll = true): Promise<void> {
           return hit !== null && element.contains(hit);
         })
       );
-    // Why it is not clear: its box, each scrolled container and the focus.
     const scrolled = Array.from(doc.querySelectorAll<HTMLElement>('*'))
       .filter((node) => node.scrollTop > 0 || node.scrollLeft > 0)
       .map((node) => ({
@@ -51,18 +49,30 @@ async function reachable(target: Locator, scroll = true): Promise<void> {
 export async function narrowWorkspace(
   page: Page,
   info: TestInfo,
-  fixture: { players: string; theme: string }
+  players: string
 ): Promise<void> {
-  await openStory(page, `${fixture.players}-player-match`, fixture.theme);
-  await reachable(page.getByTestId('custom-game-seat-near'), false);
+  await openStory(page, `${players}-player-match`);
+  await reachable(page.getByTestId('game-session-seat-near'), false);
   await retainEvidence(info, 'local-score-initial.png', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
+  const view = page.getByRole('button', {
+    name: 'Board tools: zoom and find a square',
+    exact: true,
+  });
+  await reachable(view);
+  await view.click();
   await reachable(
-    page.getByRole('button', { name: 'Find a square', exact: true })
+    page
+      .getByRole('dialog', { name: 'Board tools' })
+      .getByRole('button', { name: 'Find a square', exact: true })
   );
-  await reachable(page.getByTestId('custom-game-board-more'));
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Board tools' })).toHaveCount(
+    0
+  );
+  await reachable(page.getByTestId('game-session-board-more'));
   await rackTargets(page, info, 'initial', 7);
   await playWord(page, 'touch', () =>
     rackTargets(page, info, 'after-placement', 4)
@@ -76,7 +86,7 @@ async function rackTargets(
   stage: string,
   count: number
 ): Promise<void> {
-  const rack = page.getByTestId('custom-game-board-rack');
+  const rack = page.getByTestId('game-session-board-rack');
   await reachable(rack);
   const tiles = rack.getByRole('button');
   await expect(tiles).toHaveCount(7);
@@ -111,23 +121,22 @@ async function rackTargets(
   });
 }
 
-/** The opening phone layout needs no scrolling: one rack row, then the whole board. */
 export async function narrowOpeningFits(
   page: Page,
   info: TestInfo,
-  fixture: { players: string; theme: string }
+  players: string
 ): Promise<void> {
-  await openStory(page, `${fixture.players}-player-match`, fixture.theme);
+  await openStory(page, `${players}-player-match`);
   const tops = await page
-    .getByTestId('custom-game-board-rack')
+    .getByTestId('game-session-board-rack')
     .getByRole('button')
     .evaluateAll((tiles) =>
       tiles.map((tile) => Math.round(tile.getBoundingClientRect().top))
     );
   expect(tops).toHaveLength(7);
   expect(new Set(tops).size).toBe(1);
-  await reachable(page.getByTestId('custom-game-seat-near'), false);
-  await reachable(page.getByTestId('custom-game-board-submit'), false);
+  await reachable(page.getByTestId('game-session-seat-near'), false);
+  await reachable(page.getByTestId('game-session-board-submit'), false);
   await reachable(
     page.getByRole('region', { name: 'Scrollable word board' }),
     false

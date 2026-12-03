@@ -16,18 +16,8 @@ type FetchFn = (
 ) => Promise<Response>;
 
 export type TtsClientOptions = {
-  /** Origin of the API Worker, e.g. `https://api.example.com`. No trailing slash. */
   readonly apiUrl: string;
-  /**
-   * Local-first audio cache. The client computes the same SHA-256 cache key
-   * the server uses (`ttsCacheKey({providerId, voice, text, format})`) and
-   * skips the network entirely when {@link ObjectStore.head} reports a hit.
-   * On a miss the audio bytes are downloaded once and `put` into the store
-   * so subsequent calls for the same `(text, voice, format)` triple resolve
-   * to a local URI without hitting the API.
-   */
   readonly objectStore: ObjectStore;
-  /** HTTP transport (inject from Io / HttpClient). */
   readonly fetch: FetchFn;
 };
 
@@ -39,19 +29,6 @@ function trimBaseUrl(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
-/**
- * Cache-first thin fetch wrapper for `POST /tts/synthesize`. Every call
- * computes the SHA-256 cache key locally; when the bound {@link ObjectStore}
- * already has bytes for that key, no network I/O happens — the synthesised
- * response points at a local URI that the audio player can play directly. On a
- * miss the JSON synth call runs, the audio bytes are streamed to the local
- * store, and the returned `url` is rewritten to the local URI so playback
- * never hits the network for the same utterance again.
- *
- * The caller's `fetch` is used verbatim — if you need to attach an
- * `Authorization` header, supply a wrapped fetch (the same pattern
- * `@libs/auth/client/refresh-auth-fetch.ts` uses).
- */
 export class TtsClient {
   private readonly base: string;
   private readonly fetchFn: FetchFn;
@@ -151,13 +128,6 @@ export class TtsClient {
     return { bytes: new Uint8Array(buf), contentType };
   }
 
-  /**
-   * Resolves the server's root-relative `url` (`/tts/audio/<hash>.<ext>`)
-   * against the configured `apiUrl`. The server returns relative URLs
-   * because `wrangler dev` rewrites the request URL to the configured route
-   * domain (e.g. `api.example.com`) — relying on the server-side origin would
-   * break local playback.
-   */
   private absolutize(url: string): string {
     if (url.startsWith('http://') || url.startsWith('https://')) return url;
     const path = url.startsWith('/') ? url : `/${url}`;

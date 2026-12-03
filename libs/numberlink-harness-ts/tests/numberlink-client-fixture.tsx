@@ -10,7 +10,17 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
+
+function settled<Args extends unknown[]>(
+  write: (...args: Args) => void
+): (...args: Args) => void {
+  return (...args) => {
+    write(...args);
+    flush();
+  };
+}
 
 export function renderNumberlink(ui: () => JSX.Element) {
   const time = createHarnessClock();
@@ -18,10 +28,7 @@ export function renderNumberlink(ui: () => JSX.Element) {
   const view = renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <IdProvider createId={() => `new-pair-${++nextId}`} random={() => 0.5}>
-        <ThemeProvider
-          colorScheme="light"
-          fixedLayout={{ width: 390, height: 844 }}
-        >
+        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
           <SurfaceStackProvider>{ui()}</SurfaceStackProvider>
         </ThemeProvider>
       </IdProvider>
@@ -69,12 +76,12 @@ export function playerFixture() {
   });
   board.setPointerCapture = () => {};
   board.releasePointerCapture = () => {};
-  const pointer = (type: string, index: number) =>
+  const pointerAt = (type: string, x: number, y: number) =>
     fireEvent(
       board,
       new PointerEvent(type, {
-        clientX: (index % 3) * 80 + 40,
-        clientY: Math.floor(index / 3) * 80 + 40,
+        clientX: x,
+        clientY: y,
         pointerId: 1,
         button: 0,
         isPrimary: true,
@@ -82,16 +89,19 @@ export function playerFixture() {
         cancelable: true,
       })
     );
+  const pointer = (type: string, index: number) =>
+    pointerAt(type, (index % 3) * 80 + 40, Math.floor(index / 3) * 80 + 40);
   return {
     view,
     board,
     pointer,
+    pointerAt,
     state,
-    setState,
+    setState: settled(setState),
     actions,
-    setDisabled,
+    setDisabled: settled(setDisabled),
     definition,
-    refreshState: () => setState(state()),
+    refreshState: settled(() => setState(state())),
   };
 }
 
@@ -115,5 +125,11 @@ export function editorFixture() {
     if (!parsed.valid) throw new Error('Editor emitted an unreadable draft');
     return parsed.value;
   };
-  return { view, definition, setDefinition, board, changes };
+  return {
+    view,
+    definition,
+    setDefinition: settled(setDefinition),
+    board,
+    changes,
+  };
 }

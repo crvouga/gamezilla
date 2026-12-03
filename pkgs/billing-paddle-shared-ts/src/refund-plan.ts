@@ -1,4 +1,3 @@
-/** Paddle's tax-inclusive adjustment totals, in currency minor units. */
 export type RefundAdjustment = {
   readonly action: string;
   readonly status: string;
@@ -25,7 +24,6 @@ export type RefundPlan =
       }[];
     };
 
-/** A pending refund must settle before another adjustment can be made. */
 export function planPaddleRefund(
   adjustments: readonly RefundAdjustment[],
   lineItems: readonly RefundLineItem[]

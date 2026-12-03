@@ -32,9 +32,7 @@ export async function conflictHost(
 ) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
   let attempts = 0;
   let committed = 0;
   let ids = 0;
@@ -48,8 +46,6 @@ export async function conflictHost(
       db.transaction(async (tx) => {
         const attempt = attempts++;
         const value = await fn(tx);
-        // Model a SERIALIZABLE conflict discovered at commit: the entire
-        // attempt, including its idempotency marker, is rolled back.
         if (attempt < failures.length) throw failures[attempt];
         return value;
       }),

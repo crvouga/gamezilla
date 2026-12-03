@@ -1,8 +1,6 @@
-// @io-wall-ok — browser contract example composition root and measurement clock.
-/** @jsxImportSource solid-js */
+// @io-wall-ok clock timers
 import './styles.css';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import {
   BoardMotionProvider,
@@ -12,10 +10,11 @@ import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
+import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { createRoot, createSignal, Show } from 'solid-js';
-import { render } from 'solid-js/web';
 import { ChessBoardBenchPage } from './chess-board-bench-page';
 import { installMotionPreference } from './motion-preference';
 import { INITIAL } from './positions';
@@ -46,11 +45,11 @@ function exampleMotion() {
   };
 }
 function mount(container: HTMLElement, benchmark = false) {
-  return render(
+  return renderApplication(
     () => (
       <I18nProvider i18n={i18n}>
         <ClockProvider clock={clock} timers={timers}>
-          <ThemeProvider colorScheme="light">
+          <ThemeProvider>
             <AudioPlaybackProvider value={audio.port}>
               <BoardMotionProvider value={exampleMotion()}>
                 <Show
@@ -86,8 +85,13 @@ function tap(square: Square): void {
   const button = host().querySelector<HTMLElement>(`[data-square="${square}"]`);
   if (button === null) throw new Error(`Missing square ${square}`);
   const box = button.getBoundingClientRect();
+  tapAt(box.left + box.width / 2, box.top + box.height / 2);
+}
+
+function tapAt(clientX: number, clientY: number): void {
+  const board = host();
   for (const type of ['pointerdown', 'pointerup'])
-    host().dispatchEvent(
+    board.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
         cancelable: true,
@@ -95,12 +99,11 @@ function tap(square: Square): void {
         pointerType: 'mouse',
         button: 0,
         buttons: type === 'pointerup' ? 0 : 1,
-        clientX: box.left + box.width / 2,
-        clientY: box.top + box.height / 2,
+        clientX,
+        clientY,
       })
     );
 }
-/** Freeze native compositor animations on virtual time, before a paint. */
 function freeze(ms: number): void {
   for (const animation of document.getAnimations()) {
     animation.pause();
@@ -135,6 +138,7 @@ const api = {
     host().focus();
   },
   tap,
+  tapAt,
   move(from: Square, to: Square) {
     tap(from);
     tap(to);
@@ -159,7 +163,7 @@ const api = {
     new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
 };
 declare global {
-  // oxlint-disable-next-line typescript/consistent-type-definitions -- DOM Window augmentation requires interface merging.
+  // oxlint-disable-next-line typescript/consistent-type-definitions
   interface Window {
     boardExample: typeof api;
     boardExampleLoaded: () => void;

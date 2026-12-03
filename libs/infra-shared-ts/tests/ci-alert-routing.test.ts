@@ -1,4 +1,3 @@
-// @io-wall-ok — reads the declarative resources; templates run in process.
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -62,7 +61,7 @@ test('Health runs never notify: their findings arrive as Grafana alerts', () => 
 });
 
 test('the three main workflows record failed completion, including setup failures and timeouts', () => {
-  for (const file of ['deploy', 'verify-nightly', 'verify-pr']) {
+  for (const file of ['deploy', 'verify-nightly', 'verify-full']) {
     for (const conclusion of [
       'failure',
       'timed_out',

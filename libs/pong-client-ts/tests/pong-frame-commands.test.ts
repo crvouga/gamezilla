@@ -1,21 +1,20 @@
 import { expect, test } from 'bun:test';
-import { pongFrame } from '@libs/pong-client-ts/pong-frame';
+import {
+  pongFrame,
+  pongHeldLine,
+  pongSharedLine,
+} from '@libs/pong-client-ts/pong-frame';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
 import { createPongStep } from '@libs/pong-shared-ts/pong-step';
 
-// regression: frame-commands-one-size — Pong, played in real time, showed
-// the turn games' "Offer draw" beside Resign. Each game declares whether
-// its frame offers a draw; Pong does not.
+// regression: frame-commands-one-size
 test('Pong offers no draw by agreement among its commands', () => {
   expect(pongFrame.drawOffers).toBe(false);
 });
 
-// regression: pong-score-shown-twice — on a phone the score showed twice,
-// large in the court's halves and again as "Points" on each player's strip.
-// The points show once: on each player's seat, the opponent's above the
-// court and the person's own below it, never on the court itself.
+// regression: pong-score-shown-twice
 test("Pong's points show once, on each seat", () => {
   const state = initialPongState(pongConfig(), () => 0);
   const position = pongPositionCodec.encode({
@@ -31,13 +30,9 @@ test("Pong's points show once, on each seat", () => {
     label: 'Points',
     value: '5',
   });
-  // The court names nobody: the seats do.
   expect(pongFrame.boardNames).toBeUndefined();
 });
 
-// regression: realtime-stage-arena-moves — the points that win and how to
-// play were a paragraph under the court, which moved what came after it.
-// They are the stage's facts (`First to 11`) and its one line.
 test("Pong's points to win beside its name, and how to play in the stage's one line", () => {
   const config = pongConfig();
   const serving = initialPongState(config, () => 0);
@@ -57,7 +52,6 @@ test("Pong's points to win beside its name, and how to play in the stage's one l
     random: () => 0.5,
   });
   expect(playing.phase).toBe('playing');
-  // The line is the same through serve and rally: it never rewords mid-play.
   expect(
     pongFrame.turnStatus(
       pongPositionCodec.encode(playing),
@@ -66,4 +60,50 @@ test("Pong's points to win beside its name, and how to play in the stage's one l
       () => null
     )
   ).toBe('Drag or use the arrow keys to move your paddle.');
+});
+
+test("Pong's line says why play is held up, and the instructions return after", () => {
+  const position = pongPositionCodec.encode(
+    initialPongState(pongConfig(), () => 0)
+  );
+  const controls = {
+    paused: false,
+    stale: false,
+    sides: ['white'] as const,
+    onInput: () => {},
+    onRelease: () => {},
+  };
+  expect(pongHeldLine(position, { ...controls, stale: true })).toBe(
+    'Reconnecting. Your paddle moves again when the game returns.'
+  );
+  expect(pongHeldLine(position, { ...controls, paused: true })).toBe(
+    'Paused while a player returns.'
+  );
+  expect(pongHeldLine(position, controls)).toBeNull();
+  expect(pongHeldLine(position, undefined)).toBeNull();
+});
+
+test("Pong's line on a shared device speaks to each player", () => {
+  const position = pongPositionCodec.encode(
+    initialPongState(pongConfig(), () => 0)
+  );
+  const shared = {
+    paused: false,
+    stale: false,
+    sides: ['white', 'black'] as const,
+    onInput: () => {},
+    onRelease: () => {},
+  };
+  expect(pongSharedLine(position, shared, true)).toBe(
+    'Each player moves their own paddle: W and S the left, the arrow keys the right.'
+  );
+  expect(pongSharedLine(position, shared, false)).toBe(
+    'Each player drags their own paddle up and down.'
+  );
+  expect(
+    pongSharedLine(position, { ...shared, sides: ['white'] as const }, true)
+  ).toBeNull();
+  expect(pongHeldLine(position, { ...shared, stale: true })).toBe(
+    'Reconnecting. The paddles move again when the game returns.'
+  );
 });

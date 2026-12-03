@@ -9,21 +9,21 @@ import { postgres } from './driver';
 
 export type ReconcilePostgresSchemaOptions = PostgresDriverOptions;
 
-/**
- * Bring Postgres in line with a {@link Schema}: create tables, add columns,
- * backfill, drop non-PK `NOT NULL`, widen `int2`/`int4` integers to `bigint`,
- * drop engine defaults on managed columns, and reconcile package indexes.
- * Never drops a table or column, renames, or changes any other type.
- */
 export async function reconcilePostgresSchema(
   client: SqlClient,
   schema: Schema,
   dbScope: PostgresDbScope,
   options?: ReconcilePostgresSchemaOptions
 ): Promise<void> {
-  const postgresClient = Object.assign(client, {
+  const postgresClient: PostgresSqlClient = {
     dbScope,
-  }) as PostgresSqlClient;
+    connect: () => client.connect(),
+    disconnect: () => client.disconnect(),
+    query: (q) => client.query(q),
+    run: (q) => client.run(q),
+    prepare: (q) => client.prepare(q),
+    transaction: (fn) => client.transaction(fn),
+  };
   await postgres(schema, postgresClient, {
     ...options,
     indexPhase: options?.indexPhase ?? 'inline',

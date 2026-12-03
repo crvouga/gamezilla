@@ -1,14 +1,7 @@
-/**
- * Subsequence fuzzy match with bonuses for contiguous runs and word-start
- * matches. Returns `null` when the query is non-empty and does not match as
- * a subsequence.
- */
-
 export type MatchRange = [number, number];
 
 export type FuzzyMatchResult = {
   score: number;
-  /** Inclusive character index ranges in `text` that matched. */
   ranges: MatchRange[];
 };
 
@@ -22,7 +15,6 @@ function isWordStartIndex(text: string, index: number): boolean {
   return /[\s/_-]/.test(prev);
 }
 
-/** Merge overlapping / adjacent inclusive `[start, end]` ranges. */
 export function mergeRanges(ranges: readonly MatchRange[]): MatchRange[] {
   const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
   const out: MatchRange[] = [];

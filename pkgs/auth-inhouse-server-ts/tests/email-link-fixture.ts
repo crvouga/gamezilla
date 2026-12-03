@@ -13,7 +13,6 @@ import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 export const SECRET = 'email-link-test-secret-0123456789abcdef';
 export const APP_ORIGIN = 'https://app.example';
 export const CALLBACK_URL = `${APP_ORIGIN}/sso-callback`;
-/** The fixture's host mails every address except this domain's. */
 export const UNSERVED_ADDRESS = 'carol@unserved.example';
 
 export type Fabric = 'sqlite' | 'postgres';
@@ -24,7 +23,6 @@ export type SessionJson = {
   readonly user: { readonly id: string; readonly email: string | null };
 };
 
-/** A provider identity as a Google callback would hand it over. */
 export function googleIdentity(
   email: string,
   emailVerified: boolean
@@ -57,8 +55,8 @@ export async function emailLinkFixture(
   options: {
     readonly fabric?: Fabric;
     readonly emailSignIn?: boolean;
-    /** A mail service that is down: accepting, then failing every send. */
     readonly mailDown?: boolean;
+    readonly onProviderTokenReleased?: CreateAuthAppDeps['onProviderTokenReleased'];
   } = {}
 ) {
   const { clock } = createHarnessClock({ startMs: Date.UTC(2026, 0, 1) });
@@ -76,6 +74,9 @@ export async function emailLinkFixture(
     trustedOrigins: [APP_ORIGIN],
     providers: {},
     http: { fetch: () => Promise.reject(new Error('Unexpected egress')) },
+    ...(options.onProviderTokenReleased === undefined
+      ? {}
+      : { onProviderTokenReleased: options.onProviderTokenReleased }),
     ...(options.emailSignIn === false
       ? {}
       : {
@@ -88,7 +89,6 @@ export async function emailLinkFixture(
               : inbox.delivery,
         }),
   };
-  // Two replicas over one database, as two Workers would be.
   const apps = [createAuthApp(deps), createAuthApp(deps)];
   const post = (
     path: string,
@@ -103,7 +103,6 @@ export async function emailLinkFixture(
         body: JSON.stringify(value),
       })
     );
-  /** Ask for a link and return the token mailed for it. */
   const mailedToken = async (
     email: string,
     extra: Record<string, string> = {}
@@ -116,7 +115,6 @@ export async function emailLinkFixture(
     }
     return mail.token;
   };
-  /** Ask for a link and open it: the session it yields. */
   const signIn = async (email: string): Promise<SessionJson> => {
     const res = await post('email/confirm', {
       token: await mailedToken(email),

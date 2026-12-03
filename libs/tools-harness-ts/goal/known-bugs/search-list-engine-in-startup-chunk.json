@@ -1,0 +1,4 @@
+{
+  "summary": "The virtualized list engine behind the people search and notification lists was part of the startup closure although neither list is visible until a search returns or the inbox opens.",
+  "regressionTest": "libs/friends-client-ts/tests/search-results-list.test.tsx"
+}

@@ -2,7 +2,6 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { isOwnedName } from '@pkgs/db-indexes-root-shared-ts/naming';
 import type { IndexDefinition } from '@pkgs/db-indexes-root-shared-ts/types';
 
-/** Same heuristic as `@pkgs/db-schema` postgres emit — Neon pooler wraps in BEGIN. */
 export function isConcurrentlyUnsupportedError(err: unknown): boolean {
   const message = err instanceof Error ? err.message : String(err);
   return /concurrently/i.test(message);

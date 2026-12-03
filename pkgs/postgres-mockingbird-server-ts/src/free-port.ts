@@ -1,12 +1,6 @@
-// @io-wall-ok — probes the host's TCP ports for the cluster process runner.
+// @io-wall-ok network
 import { createServer } from 'node:net';
 
-/**
- * A TCP port nothing on this host listens on, for a throwaway cluster. The
- * contract suites each boot their own cluster, concurrently within one
- * `bun verify` and across worktrees; on the shared default port they bound
- * each other's cluster and hung when it stopped.
- */
 export function freePostgresPort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = createServer();

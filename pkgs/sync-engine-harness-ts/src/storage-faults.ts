@@ -8,7 +8,6 @@ export type LocalStorageTamper =
   | 'corruptQueuedArgs'
   | 'corruptLastHash';
 
-/** Tamper a client's preserved local SQLite (live or last crash bundle). */
 export async function tamperClientLocalStorage(
   k: BootedHarnessKernel,
   clientId: string,

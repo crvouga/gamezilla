@@ -1,11 +1,4 @@
-/**
- * Reads every bounded context's ubiquitous language (`specs/ubiquitous-language.yml`,
- * the shared kernel, and `specs/<domain>/ubiquitous-language.yml`) with the prose of
- * its features and the names of its Quint specs and Alloy structures (sigs
- * and fields, `spec-alloy-names.ts`, verified like Quint names), and holds the
- * specs to it (`@pkgs/gherkin/glossary`). Part of `verify-specs.ts`.
- */
-
+// @io-wall-ok filesystem
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type {
@@ -67,7 +60,6 @@ function filesOf(domain: string, suffix: string): readonly string[] {
     .map((name) => `${SPECS_DIR}/${domain}/${name}`);
 }
 
-/** Every way the specs step outside their bounded context's language. */
 export function languageProblems(
   campaignDomains: ReadonlySet<string> = new Set()
 ): readonly string[] {
@@ -89,7 +81,6 @@ export function languageProblems(
       });
     }
     for (const uri of filesOf(domain, '.qnt')) {
-      // Interpretations derive domain meaning from their declared canonical sources.
       if (campaignDomains.has(domain)) continue;
       quint.push({
         uri,
@@ -113,7 +104,6 @@ export function languageProblems(
   ];
 }
 
-/** Technical words are admitted only when a maintenance context declares them. */
 export function maintenanceVocabulary(): ReadonlyMap<
   string,
   readonly string[]
@@ -134,7 +124,6 @@ export function maintenanceVocabulary(): ReadonlyMap<
   return out;
 }
 
-/** A glossary disambiguates product homonyms such as a game's column. */
 export function productVocabulary(): ReadonlyMap<string, readonly string[]> {
   return new Map(
     domains().map((domain) => {

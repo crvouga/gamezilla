@@ -13,12 +13,11 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 
 test('a refused mutation rolls back its writes without discarding the other batch changes', async () => {
-  // regression: sync-refused-write-left-domain-changes
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
     for (const schema of [syncEngineServerSchema, exampleAppSchema])
-      await reconcileSqliteSchema(db, schema, { ownership: 'declared-only' });
+      await reconcileSqliteSchema(db, schema);
     let id = 0;
     const committed: string[][] = [];
     const app = createSyncApp({

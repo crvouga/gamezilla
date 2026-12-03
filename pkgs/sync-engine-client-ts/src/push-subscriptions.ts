@@ -7,6 +7,7 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { subscribeTables } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
@@ -34,13 +35,6 @@ export type AttachPushOptions = {
     params: unknown,
     ctx: QueryChannelsCtx
   ) => readonly Topic[];
-  /**
-   * Whether the broker can ever grant this person `topic`. A held row names
-   * every topic its change is published to, including other people's; a
-   * broker refuses those on every connect, and a session with one refused
-   * topic never settles. Omitted: every topic a row or query names is
-   * subscribed.
-   */
   readonly canSubscribe?: (topic: Topic, ctx: QueryChannelsCtx) => boolean;
 };
 
@@ -54,9 +48,8 @@ export type PushSubscriptions = {
   readonly topicUnsubs: Map<Topic, () => void>;
   readonly topicToScopes: Map<Topic, Set<string>>;
   readonly pendingTopicPushSeqs: Map<Topic, string>;
-  /** Row-derived topics per scope (live projection after merge). */
+  readonly pendingPeerShows: Map<Topic, Array<(shown: boolean) => void>>;
   readonly scopeRowTopics: Map<string, readonly Topic[]>;
-  /** Tables with `subscribeTopics` — local writes resync held-row topics. */
   readonly subscribeTables: ReadonlySet<string>;
   readonly disposers: Array<() => void>;
   lastTopicKey: string;
@@ -78,6 +71,7 @@ export function createPushSubscriptions(
     topicUnsubs: new Map(),
     topicToScopes: new Map(),
     pendingTopicPushSeqs: new Map(),
+    pendingPeerShows: new Map(),
     scopeRowTopics: new Map(),
     subscribeTables:
       options.topicMap !== undefined
@@ -156,15 +150,25 @@ export function filterScopesByTables(
     if (!scopes.has(sub.scope)) continue;
     const query = bag.options.queryRegistry[sub.name];
     if (query === undefined) continue;
-    // Client never runs defineQuery.run locally, so hydrates stay [] until
-    // eagerly resolved. Unresolved → cannot prove non-overlap; wake the scope
-    // or table-filtered OOB pushes (e.g. outbox notifications) are dropped.
-    if (
-      query.hydrates.length === 0 ||
-      query.hydrates.some((table) => tableSet.has(table))
-    ) {
+    const sources = isResultQuery(query)
+      ? (bag.options.runtime.sourcesOf(sub.scope) ?? query.sources)
+      : query.hydrates;
+    if (sources.length === 0 || sources.some((table) => tableSet.has(table))) {
       out.add(sub.scope);
     }
+  }
+  return out;
+}
+
+export function resultScopesAmong(
+  bag: PushSubscriptions,
+  scopes: ReadonlySet<string>
+): Set<string> {
+  const out = new Set<string>();
+  for (const sub of bag.options.runtime.listActive()) {
+    if (!scopes.has(sub.scope)) continue;
+    const query = bag.options.queryRegistry[sub.name];
+    if (query !== undefined && isResultQuery(query)) out.add(sub.scope);
   }
   return out;
 }

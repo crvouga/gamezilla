@@ -1,8 +1,6 @@
-/** @jsxImportSource solid-js */
+import type { JSX } from '@solidjs/web';
 
-import type { JSX } from 'solid-js';
-
-const googleMark = new URL('./google-g.png', import.meta.url).href;
+import googleMark from '../../assets/brand-logos/google-g.webp?inline';
 
 export type BrandIconSvgProps = {
   size: number;
@@ -16,7 +14,7 @@ export function GoogleBrandLogo(props: BrandIconSvgProps): JSX.Element {
       width={props.size}
       height={props.size}
       alt=""
-      draggable={false}
+      draggable="false"
     />
   );
 }

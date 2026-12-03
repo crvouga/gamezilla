@@ -31,14 +31,11 @@ export const BUSINESS_USAGE_V1 = {
   windows: { dailyDays: 1, weeklyDays: 7, monthlyDays: 30 },
 } as const;
 
-/** DAU/WAU/MAU end at midnight following the requested UTC reporting day.
- * Unknown/synthetic provenance and erased subjects never enter these counts. */
 export function businessUsage(
   events: readonly AnalyticsEvent[],
   input: {
     readonly reportingDayMs: number;
     readonly erasedSubjectIds: ReadonlySet<string>;
-    /** Trusted account classification, including bots in mixed-player games. */
     readonly syntheticSubjectIds: ReadonlySet<string>;
   }
 ) {
@@ -60,8 +57,6 @@ export function businessUsage(
   return { definitionVersion: 1, dau: count(1), wau: count(7), mau: count(30) };
 }
 
-/** Completion is measured on the started-game cohort, as of the window end,
- * so completions of games from another cohort cannot inflate its numerator. */
 export function gameCompletion(
   events: readonly AnalyticsEvent[],
   window: ReportingWindow

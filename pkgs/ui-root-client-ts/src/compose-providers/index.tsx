@@ -1,13 +1,5 @@
-/** @jsxImportSource solid-js */
-
-import {
-  type Component,
-  type JSX,
-  type ParentProps,
-  Show,
-  untrack,
-} from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import type { JSX } from '@solidjs/web';
+import { type Component, type ParentProps, Show, untrack } from 'solid-js';
 
 export type ProviderComponent = Component<ParentProps>;
 
@@ -22,19 +14,17 @@ type NestProps = ParentProps<{
 }>;
 
 function Nest(props: NestProps): JSX.Element {
-  // The provider list is static composition config (like a component tree shape);
-  // only `children` stays reactive.
   const providers = untrack(() => props.providers);
   const index = untrack(() => props.index);
   const Provider = providers[index];
   return (
-    <Show when={Provider} fallback={props.children}>
-      {(component) => (
-        <Dynamic component={component()}>
+    <Show when={Provider} keyed fallback={props.children}>
+      {(Wrap) => (
+        <Wrap>
           <Nest providers={providers} index={index + 1}>
             {props.children}
           </Nest>
-        </Dynamic>
+        </Wrap>
       )}
     </Show>
   );

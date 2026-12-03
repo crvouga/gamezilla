@@ -1,5 +1,3 @@
-/** ProductHarness web bundle — the console mounts `live.App` into the browser document itself. */
-
 type MultiAppSolidDomSessionFactory =
   typeof import('@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session')['createMultiAppSolidDomSession'];
 

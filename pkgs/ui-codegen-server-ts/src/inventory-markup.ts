@@ -1,13 +1,6 @@
-/**
- * Reads what one component module's markup says: the `data-component`
- * names it sets, its roles and ARIA attributes, the DOM events it handles,
- * the `classList` branches that are its states, the keys it compares
- * against, and the defaults it falls back to.
- */
 import ts from 'typescript';
 import type { AttributeFact, MarkupFact } from './inventory-types';
 
-/** `KeyboardEvent.key` values the components compare against. */
 export const KEY_NAMES: ReadonlySet<string> = new Set([
   'Enter',
   'Escape',
@@ -34,11 +27,6 @@ const EQUALITY = new Set([
   ts.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
 
-/**
- * A key name where a key is compared: `e.key === 'Enter'`, `case 'Home':`,
- * a list of keys, or a key map's property (`{ ArrowUp: … }`). A `' '`
- * passed to `join` is not a key.
- */
 export function keyAt(node: ts.Node): string | null {
   const parent = node.parent;
   if (parent === undefined) return null;
@@ -69,7 +57,7 @@ type Collector = {
   domEvents: AttributeFact[];
   dataAttributes: AttributeFact[];
   tabIndex: AttributeFact[];
-  classListStates: AttributeFact[];
+  classStates: AttributeFact[];
   classes: Set<string>;
   testIds: Set<string>;
   keys: Set<string>;
@@ -86,7 +74,7 @@ function emptyCollector(): Collector {
     domEvents: [],
     dataAttributes: [],
     tabIndex: [],
-    classListStates: [],
+    classStates: [],
     classes: new Set(),
     testIds: new Set(),
     keys: new Set(),
@@ -118,7 +106,6 @@ function attributeValue(node: ts.JsxAttribute): string {
   return oneLine(init.getText());
 }
 
-/** Every string literal inside an expression (class names in templates). */
 function stringsIn(node: ts.Node): string[] {
   const out: string[] = [];
   const visit = (n: ts.Node): void => {
@@ -139,20 +126,26 @@ function addClasses(into: Set<string>, texts: readonly string[]): void {
   }
 }
 
-function classListStates(node: ts.JsxAttribute): AttributeFact[] {
+function classStates(node: ts.JsxAttribute): AttributeFact[] {
   const init = node.initializer;
   if (init === undefined || !ts.isJsxExpression(init)) return [];
-  const object = init.expression;
-  if (object === undefined || !ts.isObjectLiteralExpression(object)) return [];
+  const value = init.expression;
+  if (value === undefined) return [];
+  const objects = ts.isArrayLiteralExpression(value)
+    ? value.elements.filter(ts.isObjectLiteralExpression)
+    : ts.isObjectLiteralExpression(value)
+      ? [value]
+      : [];
   const element = tagName(node);
-  return object.properties.flatMap((p) => {
-    if (!ts.isPropertyAssignment(p)) return [];
-    const name = ts.isStringLiteral(p.name) ? p.name.text : p.name.getText();
-    return [{ element, name, value: oneLine(p.initializer.getText()) }];
-  });
+  return objects.flatMap((object) =>
+    object.properties.flatMap((p) => {
+      if (!ts.isPropertyAssignment(p)) return [];
+      const name = ts.isStringLiteral(p.name) ? p.name.text : p.name.getText();
+      return [{ element, name, value: oneLine(p.initializer.getText()) }];
+    })
+  );
 }
 
-/** `dataSet={{ … }}` handed to a component. */
 function onDataSetAttribute(
   node: ts.JsxAttribute,
   element: string,
@@ -179,14 +172,8 @@ function onAttribute(node: ts.JsxAttribute, c: Collector): void {
     c.aria.push(fact);
   } else if (name === 'tabIndex' || name === 'tabindex') {
     c.tabIndex.push(fact);
-  } else if (name === 'classList') {
-    const states = classListStates(node);
-    c.classListStates.push(...states);
-    addClasses(
-      c.classes,
-      states.map((state) => state.name)
-    );
   } else if (name === 'class' && node.initializer !== undefined) {
+    c.classStates.push(...classStates(node));
     addClasses(c.classes, stringsIn(node.initializer));
   } else if (name === 'dataSet') {
     onDataSetAttribute(node, element, c);
@@ -199,8 +186,6 @@ function onAttribute(node: ts.JsxAttribute, c: Collector): void {
   }
 }
 
-/** Document key listeners and `mergeProps` defaults. */
-/** The JSX element a `{...dataAttrs(…)}` spread lands on. */
 function spreadTarget(node: ts.Node): string {
   const spread = node.parent;
   const owner = spread?.parent?.parent;
@@ -215,11 +200,6 @@ function spreadTarget(node: ts.Node): string {
   return '?';
 }
 
-/**
- * `{ intent: …, size: … }` handed to `dataAttrs` or a `dataSet` becomes
- * `data-intent` / `data-size`: the hooks the stylesheets select variants by.
- * `component` is the `data-component` name; `testid` is a test id.
- */
 function onDataSet(
   object: ts.ObjectLiteralExpression,
   element: string,
@@ -256,7 +236,7 @@ function onCall(node: ts.CallExpression, c: Collector): void {
   ) {
     c.globalKeyListeners += 1;
   }
-  if (callee === 'mergeProps' && first !== undefined && second !== undefined) {
+  if (callee === 'merge' && first !== undefined && second !== undefined) {
     if (ts.isObjectLiteralExpression(first)) {
       for (const p of first.properties) {
         if (ts.isPropertyAssignment(p)) {
@@ -267,7 +247,6 @@ function onCall(node: ts.CallExpression, c: Collector): void {
   }
 }
 
-/** `props.size ?? 'md'` → `size: 'md'`. */
 function onBinary(node: ts.BinaryExpression, c: Collector): void {
   if (node.operatorToken.kind !== ts.SyntaxKind.QuestionQuestionToken) return;
   const left = node.left;
@@ -280,10 +259,6 @@ function onBinary(node: ts.BinaryExpression, c: Collector): void {
   }
 }
 
-/**
- * `component: 'EmptyState'` — in `dataAttrs({ … })` or a `dataSet={{ … }}`
- * handed to a primitive, the name lands on `data-component` either way.
- */
 function onProperty(node: ts.PropertyAssignment, c: Collector): void {
   if (
     node.name.getText() === 'component' &&
@@ -315,7 +290,6 @@ function visitNode(node: ts.Node, c: Collector): void {
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
 
-/** What one module's markup says. */
 export function readMarkup(source: ts.SourceFile): MarkupFact {
   const c = emptyCollector();
   const syntax = ts.createSourceFile(
@@ -333,7 +307,7 @@ export function readMarkup(source: ts.SourceFile): MarkupFact {
     domEvents: c.domEvents,
     dataAttributes: c.dataAttributes,
     tabIndex: c.tabIndex,
-    classListStates: c.classListStates,
+    classStates: c.classStates,
     classes: sorted(c.classes),
     testIds: sorted(c.testIds),
     keys: sorted(c.keys),
@@ -343,7 +317,6 @@ export function readMarkup(source: ts.SourceFile): MarkupFact {
   };
 }
 
-/** The key names a plain logic module compares against. */
 export function readKeys(source: ts.SourceFile): string[] {
   const keys = new Set<string>();
   const visit = (node: ts.Node): void => {

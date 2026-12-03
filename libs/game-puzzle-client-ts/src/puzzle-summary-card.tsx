@@ -1,8 +1,9 @@
 import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { type JSX, Show } from 'solid-js';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { PuzzleRatingDelta } from './puzzle-rating-delta';
 
 function SummaryMeta(props: { completion: PuzzleCompletion }): JSX.Element {
@@ -10,7 +11,7 @@ function SummaryMeta(props: { completion: PuzzleCompletion }): JSX.Element {
     <Show when={props.completion.streak > 1}>
       <StackHorizontal>
         <Badge
-          intent="success"
+          intent="reward"
           label={<Trans>{props.completion.streak} puzzle streak</Trans>}
         />
       </StackHorizontal>
@@ -27,7 +28,7 @@ export type PuzzleSummaryCardProps = {
 /** The rating a finished puzzle made, and the streak it kept. */
 export function PuzzleSummaryCard(props: PuzzleSummaryCardProps): JSX.Element {
   return (
-    <StackVertical gap="md" align="center" self="stretch">
+    <StackHorizontal align="center" gap="md" shrink>
       <PuzzleRatingDelta
         ratingBefore={props.completion.ratingBefore}
         ratingAfter={props.completion.ratingAfter}
@@ -35,8 +36,9 @@ export function PuzzleSummaryCard(props: PuzzleSummaryCardProps): JSX.Element {
         displayRating={props.displayRating}
         rated={props.completion.rated}
         provisional={props.provisional}
+        failed={props.completion.outcome === 'failed'}
       />
       <SummaryMeta completion={props.completion} />
-    </StackVertical>
+    </StackHorizontal>
   );
 }

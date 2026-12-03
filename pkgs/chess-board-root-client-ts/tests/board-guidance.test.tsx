@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import { screen } from '@solidjs/testing-library';
+import { readFileSync } from 'node:fs';
+import { fireEvent, screen } from '@solidjs/testing-library';
 import { mountBoard } from './board-fixture';
 
 // regression: chess-check-and-side-guidance
@@ -46,14 +47,14 @@ test('a finished position names checkmate or stalemate, never plain check', () =
 test('touch guidance keeps keyboard grammar behind a discoverable disclosure', () => {
   const board = mountBoard({ showGuidance: true, interactive: true });
   expect(screen.getByText('Tap a piece, then a square.')).toBeTruthy();
-  const summary = screen.getByText('Keyboard controls');
-  const disclosure = summary.closest('details');
-  expect(disclosure?.open).toBe(false);
-  expect(disclosure?.textContent).toContain('Escape to cancel.');
+  const trigger = screen.getByRole('button', { name: 'Keyboard controls' });
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(trigger);
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getByText(/Escape to cancel/)).toBeVisible();
   board.unmount();
 });
 
-// regression: chess-guidance-placement-contract-proof-missing
 test('before placement keeps keyboard guidance ahead of the same playable board', () => {
   const board = mountBoard({
     showGuidance: true,
@@ -63,13 +64,13 @@ test('before placement keeps keyboard guidance ahead of the same playable board'
   });
   try {
     const frame = board.host.closest('[data-component="ChessBoardFrame"]');
-    const help = frame?.parentElement?.querySelector('details');
-    if (!frame || !help)
-      throw new Error('Missing board frame or keyboard help');
+    const help = screen.getByRole('button', { name: 'Keyboard controls' });
+    if (!frame) throw new Error('Missing board frame or keyboard help');
     expect(
       frame.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_PRECEDING
     ).not.toBe(0);
-    help.open = true;
+    fireEvent.click(help);
+    expect(help.getAttribute('aria-expanded')).toBe('true');
     expect(board.host.closest('[data-component="ChessBoardFrame"]')).toBe(
       frame
     );
@@ -77,4 +78,29 @@ test('before placement keeps keyboard guidance ahead of the same playable board'
   } finally {
     board.unmount();
   }
+});
+
+test('keyboard detail keeps only the keyboard disclosure, the coach says the rest', () => {
+  const board = mountBoard({
+    showGuidance: true,
+    interactive: true,
+    guidanceDetail: 'keyboard',
+  });
+  expect(screen.queryByText(/White pieces at the bottom/)).toBeNull();
+  expect(screen.queryByText('Tap a piece, then a square.')).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'Keyboard controls' })
+  ).toBeTruthy();
+  board.unmount();
+});
+
+// regression: chess-keyboard-controls-trigger-under-touch-minimum
+test('the keyboard disclosure is a target taller than its line of text', () => {
+  const css = readFileSync(
+    new URL('../src/chess-board/chess-board.module.css', import.meta.url),
+    'utf8'
+  );
+  const start = css.indexOf('.keyboardTrigger {');
+  const rule = css.slice(start, css.indexOf('}', start));
+  expect(rule).toContain('min-height: var(--ui-control-size-sm)');
 });

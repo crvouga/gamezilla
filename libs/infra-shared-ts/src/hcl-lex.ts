@@ -1,10 +1,3 @@
-/**
- * Tokens for the HCL subset OpenTofu configuration uses: identifiers,
- * numbers, quoted and heredoc templates, punctuation and significant
- * newlines. Newlines inside `(` and `[` are not significant (HCL rule), so
- * the parser never sees them there.
- */
-
 export type TemplatePart =
   | string
   | { readonly source: string; readonly line: number };
@@ -96,7 +89,6 @@ function skipTrivia(s: State): boolean {
   return false;
 }
 
-/** Index just past the `}` closing an interpolation opened before `start`. */
 function interpolationEnd(src: string, start: number): number {
   let depth = 1;
   let i = start;
@@ -116,7 +108,6 @@ function interpolationEnd(src: string, start: number): number {
   return src.length;
 }
 
-/** Index just past the `"` closing a quoted template that starts at `start`. */
 function quotedEnd(src: string, start: number): number {
   let i = start;
   while (i < src.length) {
@@ -165,7 +156,6 @@ function unescape(raw: string): string {
   return out;
 }
 
-/** Split template body text into literal runs and `${ … }` sources. */
 function templateParts(body: string, firstLine: number): TemplatePart[] {
   const parts: TemplatePart[] = [];
   let literal = '';

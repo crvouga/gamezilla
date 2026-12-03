@@ -1,8 +1,9 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans } from '@lingui/solid/macro';
+import type { SyntheticPopulationEventView } from '@libs/synthetic-population-shared-ts/population-views';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
-import { type JSX, Show } from 'solid-js';
-import type { SyntheticPopulationEventView } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { SyntheticPopulationEventsTable } from './synthetic-population-events-table';
 import { panelCrumbs, useRefreshAction } from './synthetic-population-frame';

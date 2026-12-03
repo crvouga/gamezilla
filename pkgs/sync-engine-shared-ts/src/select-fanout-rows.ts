@@ -10,12 +10,6 @@ function assertTableName(table: string): void {
   assert.ok(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table), `bad table: ${table}`);
 }
 
-/**
- * Post-replay SELECT of affected domain rows for push fanout.
- *
- * This is the **only** legal source of fanout `rows` payloads — never derive
- * row images from mutation args. Includes `deleted_at` (no live filter).
- */
 export async function selectFanoutRows(
   db: SqlClient,
   affected: Readonly<Record<string, readonly string[]>>
@@ -42,7 +36,6 @@ export async function selectFanoutRows(
   return out;
 }
 
-/** Merge id maps from multiple mutations (union per table). */
 export function mergeAffectedRows(
   parts: readonly Readonly<Record<string, readonly string[]>>[]
 ): Record<string, string[]> {
@@ -74,15 +67,6 @@ export function fanoutRowsWithinCap(
   return true;
 }
 
-/**
- * The row images a mutation batch's push carries, or `undefined` when its
- * readers must read again through their own queries instead. Images are a
- * push's whole news: a reader that applies them does not refetch. So a
- * table written without post-images (no `RETURNING`, so neither images nor
- * ids) makes every image partial, and sending the rest would drop that
- * table's change: a private Battleship setup written beside its game's
- * public row never reached its owner's devices.
- */
 export async function fanoutRowsForCapture(
   db: SqlClient,
   capture: {

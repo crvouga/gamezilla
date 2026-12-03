@@ -1,5 +1,3 @@
-// Runtime flags belong after run/test. Leading flags stay in front of that
-// subcommand; native CLI commands inherit stamps without runtime flags.
 const NATIVE_COMMANDS = new Set([
   'x',
   'install',
@@ -18,7 +16,6 @@ const NATIVE_COMMANDS = new Set([
   'completions',
 ]);
 
-// These consume the next argv entry, so a later `run` or `test` is still the subcommand.
 const VALUED_FLAGS = new Set([
   '--bunfig',
   '--conditions',

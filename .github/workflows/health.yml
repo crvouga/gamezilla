@@ -1,67 +1,13 @@
 name: Health
 
-# Run title, identical shape in every workflow (enforced by
-# libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
-#   <Workflow> · <trigger>
 run-name: "Health · ${{ github.event_name == 'schedule' && 'schedule' || 'manual' }}"
 
-# Health: is the deployment good? `bun health` dispatches this workflow.
-# Each job runs `bun run health:local` (`@apps/product-ts#health`, turbo
-# `health` with `--only`, so nothing is deployed):
-# every Gherkin scenario in specs/health/ and specs/journeys/ against
-# the resources a secrets env points at — Postgres, R2, EMQX, Grafana Cloud,
-# vendor credentials, the Workers, DNS and TLS — plus the critical user
-# journeys, driven in a real browser (the runner's preinstalled Chrome)
-# against the production web client. The Release workflow runs the same
-# probes as its last step (`//#deploy` → `health`); this schedule catches drift in
-# between (expired tokens, revoked keys, a dead Railway service).
-#
-# One job per environment in libs/infra-shared-ts/tofu/envs/<env>.tfvars.json
-# (health:matrix reads them — libs/infra-shared-ts/scripts/workflow-env-matrix.ts — from
-# a job with no secrets); adding an env file needs no edit here. On `main`, envs
-# with `protection: "production"` run in the GitHub `production` environment and
-# keep their critical-journey evidence on failure. Scenarios only production
-# can run (`HOST_LIMITS` in apps/product-ts/scripts/health.ts) skip elsewhere.
-#
-# Every health run records each live feature's verdict as one sample of
-# synthetic.check.result in Grafana Cloud (apps/product-ts/scripts/health.ts),
-# so the team's checks are objectives' evidence wherever they run.
-#
-# On main, health:objectives checks each environment's service level objectives
-# (the `# live` files in specs/, `health:objectives` in @apps/product-ts): that the
-# team's checks (these runs and Grafana Synthetic Monitoring's every minute) find
-# the app answering, and that the requests people really make succeed and are
-# answered quickly, all read from Grafana Cloud's Prometheus API with the
-# environment's read secrets. Each objective is judged over its last
-# 7 days and by its burn-rate alert policies; a policy that fires fails this
-# job with the environment, objective file, owner, runbook and `bun obs`
-# command in the log, which is how an alert reaches people while no Grafana
-# instance is active
-# (libs/observability-server-ts/README.md, "Service level objectives"). Objectives
-# never run inside `health`, which gates every deploy: a bad month must not
-# block a fix. Branch Health runs verify current probes without attaching that
-# historical deficit to the fix's PR. Scheduled and manual main runs retain the
-# objective.
-#
-# Then health:objectives turns every failing objective into one work item per
-# environment (libs/observability-server-ts/scripts/health-alerts.ts): the
-# numbers, the objective file, the runbook, and the evidence its `bun obs`
-# query finds with this job's credentials. They go to the job summary, the
-# job log (where `bun alerts` reads them with nothing but gh) and the CI
-# artifact `health-alerts-<run id>`. That step never decides the job: the
-# objectives step does.
-
-# Least privilege: read the code and run metadata. Jobs that read secrets or
-# AWS add the OIDC token they trust.
 permissions:
-  contents: read # check out the code
+  contents: read
   actions: read # read run state (gh run list, job metadata)
 
 on:
   schedule:
-    # Daily (was hourly). Uptime monitoring should move to an external
-    # monitor (Grafana Synthetic Monitoring already probes every minute), not
-    # an Actions cron: hourly runs here were flagged as Actions abuse.
     - cron: '41 6 * * *'
   workflow_dispatch:
     inputs:
@@ -69,6 +15,10 @@ on:
         description: Optional live feature path to investigate (empty runs every feature)
         type: string
         default: ''
+      capture_steps:
+        description: Save browser screenshots after each step of the selected feature
+        type: boolean
+        default: false
 
 env:
   TURBO_UI: stream
@@ -77,10 +27,9 @@ concurrency:
   group: health
   cancel-in-progress: false
 
-# Every job runs on a GitHub-hosted `ubuntu-24.04` runner, and every `run:` step is bash.
 defaults:
   run:
-    shell: bash
+    shell: ci-budget-shell {0}  # zizmor: ignore[misfeature]
 
 jobs:
   health-repository-policy:
@@ -90,7 +39,8 @@ jobs:
     timeout-minutes: 20
     environment: production
     permissions:
-      contents: read # check out the reviewed repository configuration
+      actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
+      contents: read
       id-token: write # read administration and encrypted-state credentials through OIDC
     concurrency:
       group: repository-policy
@@ -99,16 +49,61 @@ jobs:
       SECRETS_ENV: shared
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
     steps:
+      - &budget
+        name: Check remaining workflow time
+        id: budget
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_SECONDS: '2340'
+        run: |
+          set -euo pipefail
+          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at; }
+          created=$(read_created) || {
+            status=$?
+            (( status == 124 )) || exit "$status"
+            created=$(read_created)
+          }
+          created_epoch=$(date -d "$created" +%s)
+          deadline=$(( created_epoch + STAGE_SECONDS ))
+          remaining=$(( deadline - $(date +%s) ))
+          if (( remaining <= 0 )); then
+            message="Verification incomplete at job admission: $(( STAGE_SECONDS - remaining ))s elapsed since workflow creation (budget: ${STAGE_SECONDS}s)."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "CI_STAGE_DEADLINE=$deadline" >> "$GITHUB_ENV"
+          echo "utc_day=$(( created_epoch / 86400 ))" >> "$GITHUB_OUTPUT"
+          echo "minutes=$(( (remaining + 59) / 60 ))" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/ci-budget"
+          cat > "$RUNNER_TEMP/ci-budget/ci-budget-shell" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          remaining=$(( CI_STAGE_DEADLINE - $(date +%s) ))
+          if (( remaining <= 1 )); then
+            echo "::error::The workflow deadline expired."
+            exit 124
+          fi
+          exec timeout --kill-after=1 "$(( remaining - 1 ))" bash --noprofile --norc -eo pipefail "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ci-budget/ci-budget-shell"
+          echo "$RUNNER_TEMP/ci-budget" >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
           secrets-environment: shared
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Sweep runs past their stage ceiling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun libs/tools-harness-ts/scripts/ci-watchdog-cli.ts --sweep
       - name: Assert administration credential was injected from the secret store
         run: |
           if [ -z "${GITHUB_ADMIN_TOKEN:-}" ]; then
@@ -119,114 +114,131 @@ jobs:
         run: bunx turbo run @libs/infra-server-ts#drift:repository-policy
       - name: Detect alert delivery and probe configuration drift
         run: bunx turbo run @libs/infra-server-ts#drift:alerting
+      - name: Detect shared services drift through OpenTofu
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#drift:fleet
 
   health-cleanup:
     name: health:cleanup
-    needs: health-matrix
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    environment: production
     permissions:
+      actions: read # read workflow creation time
       contents: write # delete stale report branches
       pull-requests: read # keep branches that have an open pull request
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
     concurrency:
-      group: reports-cleanup
+      group: branch-maintenance
       cancel-in-progress: false
-    strategy:
-      matrix:
-        include:
-          - env: ${{ fromJSON(needs.health-matrix.outputs.all)[0] }}
-    environment: ${{ github.ref == 'refs/heads/main' && contains(fromJSON(needs.health-matrix.outputs.production), matrix.env) && 'production' || '' }}
     env:
-      SECRETS_ENV: ${{ matrix.env }}
+      SECRETS_ENV: prd
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
           tools: bun gh
-          secrets-environment: ${{ matrix.env }}
+          secrets-environment: prd
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      - name: Remove unused branches and stale reports
-        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/harness-ts/scripts/report-cleanup.ts --apply --branches
+      - name: Remove unused branches
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/harness-ts/scripts/branch-maintenance.ts --apply
 
-  health-matrix:
-    name: health:matrix
+  health-idle:
+    name: health:idle
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      production: ${{ steps.envs.outputs.production }}
-      all: ${{ steps.envs.outputs.all }}
       idle: ${{ steps.deploying.outputs.idle }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *budget
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: ./.github/actions/setup
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mise.toml
+            libs/tools-harness-ts/scripts/health-admission.ts
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
         with:
-          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          product-identity-mode: configured
-
-      - name: envs
-        id: envs
-        run: bun run libs/infra-shared-ts/scripts/workflow-env-matrix.ts >> "$GITHUB_OUTPUT"
-
-      # Release and Health run the same journeys, as the same synthetic
-      # accounts, against the same environment, and both plan the same
-      # OpenTofu state. Run together they take each other's matches and
-      # state lock, and a deploy fails for what the other was doing. A
-      # scheduled check yields to a deploy under way; the next one runs.
-      # Release waits out a check that is already running (deploy.yml).
+          version: 2026.9.13
+          install_args: bun
+          cache_key_prefix: mise-watchdog-v1
       - name: deploying
         id: deploying
         env:
           GH_TOKEN: ${{ github.token }}
           GH_EVENT: ${{ github.event_name }}
-        run: |
-          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml \
-            --json status --jq '[.[] | select(.status != "completed")] | length')
-          if [ "$GH_EVENT" = "schedule" ] && [ "$active" != "0" ]; then
-            echo "A deploy is under way ($active run(s)); this scheduled check yields to it." >> "$GITHUB_STEP_SUMMARY"
-            echo "idle=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "idle=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: bun libs/tools-harness-ts/scripts/health-admission.ts
 
-  health-env:
-    name: health:${{ matrix.env }}
-    needs: health-matrix
-    if: needs.health-matrix.outputs.all != '[]' && needs.health-matrix.outputs.idle == 'true'
+  health-reconcile:
+    name: health:reconcile
+    needs: [health-prd]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      actions: write # read Release and watched runs, and request a Release of main when production is behind it
+      contents: read
+      issues: write # report failed runs no completion event reported, and an absent Verify Nightly
+      id-token: write # mint the OIDC token Infisical trusts (production deployment history)
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - *budget
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
+        with:
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          tools: bun gh
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Release main when production is behind it
+        env:
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun libs/infra-server-ts/scripts/production-catch-up.ts
+      - name: Report failed runs and an absent Verify Nightly that no event reported
+        if: ${{ !cancelled() }}
+        env:
+          CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
+        run: bun libs/tools-harness-ts/scripts/ci-run-sweep.ts
+
+  health-prd:
+    name: health:prd
+    needs: health-idle
+    if: needs.health-idle.outputs.idle == 'true'
     runs-on: ubuntu-24.04
     permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      actions: read # read workflow creation time
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: 40
-    # No GitHub environment ('') for a standard env. Only `main` may enter the
-    # `production` environment (its deployment branch policy), so a branch run
-    # checks a production env without it: the read-only Health role trusts a
-    # branch, and the deploy role trusts only `production` and `main`.
-    environment: ${{ github.ref == 'refs/heads/main' && contains(fromJSON(needs.health-matrix.outputs.production), matrix.env) && 'production' || '' }}
-    strategy:
-      # One unhealthy environment should not cancel (and hide) another's probes.
-      fail-fast: false
-      matrix:
-        env: ${{ fromJSON(needs.health-matrix.outputs.all) }}
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || '' }}
     env:
       HEALTH_SPEC: ${{ inputs.spec || '' }}
-      SECRETS_ENV: ${{ matrix.env }}
+      JOURNEY_CAPTURE_STEPS: ${{ inputs.spec && inputs.capture_steps && '1' || '0' }}
+      SECRETS_ENV: prd
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
-      # Health refreshes the declared AWS resources but must never mutate them.
-      AWS_ROLE_ARN: ${{ vars.AWS_HEALTH_ROLE_ARN }}
     steps:
+      - *budget
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -234,31 +246,23 @@ jobs:
 
       - id: setup
         uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          secrets-environment: ${{ matrix.env }}
+          secrets-environment: prd
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
 
-
-      - name: health:${{ matrix.env }}
-        # Above `HEALTH_RUN_DEADLINE_SECONDS` (libs/tools-harness-ts/scripts/verify-budget.ts)
-        # on purpose: turbo-ci-run hits its own deadline first and names the
-        # probe that hung, instead of GitHub cancelling the job silently.
+      - name: health:prd
         timeout-minutes: 33
-        # One task: streamed, full output keeps the scenario in progress
-        # visible when the deadline stops it. turbo-ci-run defaults to
-        # errors-only, which prints nothing for a task killed at the deadline.
         env:
           TURBO_LOG_ORDER: stream
           TURBO_OUTPUT_LOGS: full
         run: bun run health:local
 
-      # Critical journeys (specs/journeys/, apps/product-ts/tests/steps/live-world.ts)
-      # save a screenshot, the page HTML and the browser console per failure.
       - name: Upload critical journey evidence
-        if: failure()
+        if: ${{ failure() || (!cancelled() && inputs.spec && inputs.capture_steps) }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: critical-journeys-${{ github.run_id }}-${{ env.SECRETS_ENV }}
@@ -268,42 +272,41 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # One job for every env, not a matrix. Runs after the checks (whatever
-  # their result) so this run's checks count too.
   health-objectives:
     name: health:objectives
-    needs: [health-matrix, health-env]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.health-matrix.outputs.all != '[]' }}
+    needs: [health-prd]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      actions: read # measure workflow creation to verdict
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts
     env:
-      ENVS: ${{ needs.health-matrix.outputs.all }}
+      SECRETS_ENV: prd
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
     steps:
+      - *budget
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
 
-      # Every env is checked even when one misses its objectives.
       - name: health:objectives
-        run: |
-          status=0
-          for env in $(bun -p 'JSON.parse(process.env.ENVS).join("\n")'); do
-            SECRETS_ENV="$env" bun run --filter @apps/product-ts health:objectives || status=1
-          done
-          exit "$status"
+        run: bun run --filter @apps/product-ts health:objectives
 
-      # One work item per failing objective per environment, with the evidence
-      # its read-only `bun obs` query finds. Never decides the job.
+      - name: Check CI stage duration ceilings
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun libs/tools-harness-ts/scripts/ci-duration.ts
+
       - name: Collect alert evidence
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -322,34 +325,30 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # The run's verdict where people look: the job summary, the one open
-  # "Health is failing on main" issue (opened on the first red run, closed by
-  # the next green one), and `ci.workflow.result` in every environment's
-  # Grafana, whose alert pages until Health on main is green again
-  # (libs/tools-harness-ts/scripts/ci-workflow-alert.ts). A run that yielded
-  # to a Release under way skipped its checks, which is not red.
   health-verdict:
     name: health:verdict
-    needs: [health-repository-policy, health-matrix, health-env, health-objectives]
+    needs: [health-repository-policy, health-idle, health-reconcile, health-prd, health-objectives]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read # check out the code
+      actions: read # read workflow creation time
+      contents: read
       issues: write # open, update or close the Health issue
       id-token: write # mint the OIDC token Infisical trusts (Grafana metrics credentials)
     env:
       CI_WORKFLOW: Health
       CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
-      ENVS: ${{ needs.health-matrix.outputs.all }}
       GH_TOKEN: ${{ github.token }}
       NEEDS: ${{ toJSON(needs) }}
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
     steps:
+      - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
@@ -357,11 +356,10 @@ jobs:
       - name: File the Health issue
         id: verdict
         run: bun run libs/tools-harness-ts/scripts/ci-workflow-alert.ts
-      # A run that yielded to a Release checked nothing: no sample.
       - name: Record the verdict in Grafana
-        if: ${{ needs.health-matrix.outputs.idle == 'true' }}
+        if: ${{ needs.health-idle.outputs.idle == 'true' }}
         env:
           PASSED: ${{ steps.verdict.outputs.passed }}
         run: >-
           bun run apps/product-ts/scripts/ci-workflow-result.ts --workflow health
-          --passed "$PASSED" --envs "$ENVS"
+          --passed "$PASSED" --envs '["prd"]'

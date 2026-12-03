@@ -1,7 +1,6 @@
 import type { BoardArrow } from '@pkgs/chess-board-core-shared-ts/types';
 import type { readAnnotationDom } from './annotation-dom';
 
-/** Partition actual paint using the board's actual latest personal-arrow callback. */
 export function partitionArrows(
   arrows: ReturnType<typeof readAnnotationDom>['arrows'],
   reported: readonly BoardArrow[]

@@ -1,4 +1,3 @@
-// @io-wall-ok — stream compressed archives and separate verdicts from rendered evidence.
 import { join, resolve } from 'node:path';
 import { evidenceTar } from './verify-evidence-archive';
 

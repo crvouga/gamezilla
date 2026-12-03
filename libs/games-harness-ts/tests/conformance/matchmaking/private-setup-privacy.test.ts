@@ -1,9 +1,3 @@
-/**
- * In a matched game of every game with private setups, each person's
- * device holds their own setup alone, read from every row it keeps, through
- * pairing, both setups chosen and play: the opponent's never reaches it.
- */
-
 import { expect, test } from 'bun:test';
 import {
   multiplayerCommandReply,
@@ -19,9 +13,7 @@ forEveryTurnGame(
   import.meta.path,
   (game) => {
     test("each person's device holds their own setup and never the opponent's", async () => {
-      await using s = await openConformanceHarness(
-        `${game.shared.id}-matched-private-setup`
-      );
+      await using s = await openConformanceHarness();
       const setups = game.fixtures.setups;
       if (setups === undefined)
         throw new Error(`${game.label} names no setups`);

@@ -16,24 +16,15 @@ import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gamesHeldTo, openConformanceHarness } from '../conformance-world';
 
-/**
- * The time, in `game`, from the second person seeking an opponent at the
- * same match choice (the game's default, a clock only where it offers
- * clocks) until both see their one matched game ready to play: unplayed,
- * with the first side to move where the game takes turns.
- */
 async function gameReadyTime(game: HarnessGame, endMs: number) {
   const matchmaking = game.shared.registration.capabilities.matchmaking;
   if (matchmaking === undefined)
     throw new Error(`${game.label} offers no finding an opponent`);
-  // regression: games-bindings-assume-clocked-turn-games
   const choice = defaultMatchChoice(matchmaking);
   const rules = createTurnGames([game.shared.registration]);
   const turns =
     rules.turnsForPosition(rules.forControl(choice).initial()) !== undefined;
-  await using s = await openConformanceHarness(
-    `matched-game-ready-objective-${game.shared.id}`
-  );
+  await using s = await openConformanceHarness();
   for (const actor of ['alice', 'bob']) {
     await s.apply(signInWithGoogle, actor);
     await s.apply(givenGameSpace, actor);

@@ -5,13 +5,16 @@ import {
   collectEvidence,
 } from '@libs/observability-server-ts/alert-evidence';
 import {
+  type AlertEvidence,
   evidenceArgs,
   redact,
   traceArgs,
+  traceMessages,
 } from '@libs/observability-server-ts/alert-work-items';
 import {
   decodeLogBlock,
   encodeLogBlock,
+  renderEvidence,
   renderWorkItems,
 } from '@libs/observability-server-ts/alert-work-items-render';
 import type { ObjectiveFailure } from '@pkgs/openslo-shared-ts/failure';
@@ -90,8 +93,6 @@ const devPage = failure({
 const LEAKED = {
   url: 'postgresql://obs_read:hunter2-supersecret@db.example/neondb',
   bearer: 'Bearer abcdefghijklmnopqrstuvwxyz0123456789',
-  // Assembled at run time so the secret scanner never meets a
-  // credential-shaped literal in the source.
   jwt: ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0In0', 'c2lnbmF0dXJl'].join(
     '.'
   ),
@@ -154,7 +155,6 @@ function traceJson(message: string): string {
   });
 }
 
-/** A fake `bun obs`: the search, then each opened trace. */
 function fakeObs(
   calls: (readonly string[])[]
 ): (args: readonly string[]) => ObsOutcome {
@@ -173,16 +173,64 @@ function fakeObs(
 
 function documentFor(failures: readonly ObjectiveFailure[]) {
   const calls: (readonly string[])[] = [];
+  const progress: AlertEvidence[] = [];
   const doc = buildWorkItemsDocument({
     failures,
     environments: ['dev', 'prd'],
     generatedAt: '2026-11-09T12:00:00.000Z',
-    ports: { obs: fakeObs(calls), nowMs: () => NOW, deadlineMs: NOW + 1 },
+    ports: {
+      obs: fakeObs(calls),
+      report: (evidence) => progress.push(evidence),
+      nowMs: () => NOW,
+      deadlineMs: NOW + 1,
+    },
   });
-  return { doc, calls };
+  return { doc, calls, progress };
 }
 
 describe('work items', () => {
+  // regression: health-evidence-repeats-identical-queries
+  test('objectives share identical evidence queries without sharing environments or batches', () => {
+    const failures = [missed, { ...missed, slo: 'another-promise' }, devPage];
+    for (let batch = 0; batch < 2; batch += 1) {
+      const { doc, calls, progress } = documentFor(failures);
+      expect(doc.items).toHaveLength(3);
+      expect(
+        doc.items.every((item) => item.evidence.status === 'collected')
+      ).toBe(true);
+      expect(calls).toHaveLength(8);
+      expect(new Set(calls.map((args) => JSON.stringify(args))).size).toBe(8);
+      expect(progress).toHaveLength(12);
+    }
+  });
+
+  // regression: health-alert-evidence-lost-on-cancel
+  test('search evidence is published before an interrupted trace lookup', () => {
+    const progress: AlertEvidence[] = [];
+    const ports = {
+      obs: (args: readonly string[]): ObsOutcome => {
+        if (args[0] === 'trace') throw new Error('job interrupted');
+        return { code: 0, stdout: SEARCH, stderr: '' };
+      },
+      nowMs: () => NOW,
+      deadlineMs: NOW + 60_000,
+      report: (evidence: AlertEvidence) => progress.push(evidence),
+    };
+    const interrupted = {
+      ...missed,
+      response: {
+        owner: 'games',
+        runbook: RUNBOOK,
+        command: 'bun obs errors --since 3d --source prod --env prd',
+      },
+    };
+    expect(() => collectEvidence([interrupted], ports)).toThrow(
+      'job interrupted'
+    );
+    expect(progress[0]?.traces[0]?.traceId).toBe('a'.repeat(32));
+    expect(progress[0]?.messages).toEqual([]);
+  });
+
   test('one per failing objective per environment, pages first, each naming its environment and file', () => {
     const { doc } = documentFor([missed, dailyBurn, devPage]);
     expect(doc.items.map((i) => i.id)).toEqual([
@@ -255,15 +303,19 @@ describe('work items', () => {
       'GET /health',
     ]);
     expect(evidence.messages[0]).toEqual({
-      message: 'deadlock detected',
+      message: 'deadlock detected — at db.query',
       count: 2,
     });
     expect(evidence.traces[0]?.traceId).toBe('a'.repeat(32));
   });
 
   test('no secret or address the telemetry carries reaches the item, its JSON or its Markdown', () => {
-    const { doc } = documentFor([missed]);
-    const outputs = [JSON.stringify(doc), renderWorkItems(doc)];
+    const { doc, progress } = documentFor([missed]);
+    const outputs = [
+      JSON.stringify(doc),
+      renderWorkItems(doc),
+      ...progress.map((evidence) => renderEvidence(evidence).join('\n')),
+    ];
     for (const output of outputs) {
       for (const leaked of [
         'hunter2-supersecret',
@@ -275,12 +327,54 @@ describe('work items', () => {
         expect(output).not.toContain(leaked);
     }
     expect(doc.items[0]!.evidence.messages.map((m) => m.message)).toContain(
-      'connect failed for postgresql://***@db.example/neondb (Bearer ***) user <email> ***'
+      'connect failed for postgresql://***@db.example/neondb (Bearer ***) user <email> *** — at db.query'
     );
+  });
+
+  test('a failing statement is named by the spans above it, its operation and its table', () => {
+    const conflict = 'could not serialize access due to concurrent update';
+    const span = (
+      spanId: string,
+      parentSpanId: string | undefined,
+      name: string,
+      attributes: Record<string, string> = {}
+    ) => ({
+      traceId: 'x',
+      spanId,
+      ...(parentSpanId === undefined ? {} : { parentSpanId }),
+      name,
+      startTimeMs: NOW,
+      durationMs: 5,
+      status: name === 'worker.fetch' ? 'ok' : 'error',
+      statusMessage: conflict,
+      attributes,
+    });
+    const trace = JSON.stringify({
+      format: 'obs/v1',
+      data: {
+        traceId: 'x',
+        spans: [
+          span('1', undefined, 'worker.fetch'),
+          span('2', '1', 'outbox-claim'),
+          span('3', '2', 'db.transaction'),
+          span('4', '3', 'db.query', {
+            'db.operation.name': 'UPDATE',
+            'db.query.text':
+              'UPDATE outbox_deliveries\n   SET claimed_until = $1 WHERE id IN ($2)',
+          }),
+        ],
+      },
+    });
+    expect(traceMessages([trace])).toEqual([
+      `${conflict} — at worker.fetch › outbox-claim`,
+      `${conflict} — at worker.fetch › outbox-claim › db.transaction`,
+      `${conflict} — at worker.fetch › outbox-claim › db.transaction › db.query (UPDATE outbox_deliveries: UPDATE outbox_deliveries SET claimed_until = $1 WHERE id IN ($2))`,
+    ]);
   });
 
   test('a query that cannot run says why and never throws', () => {
     const stopped = collectEvidence([missed], {
+      report: () => undefined,
       obs: () => ({
         code: 3,
         stdout: '',
@@ -294,6 +388,7 @@ describe('work items', () => {
       'bun obs exited 3: store unreachable: postgresql://***@db.example/neondb'
     );
     const late = collectEvidence([missed], {
+      report: () => undefined,
       obs: () => {
         throw new Error('must not run');
       },
@@ -302,6 +397,7 @@ describe('work items', () => {
     });
     expect(late.status).toBe('skipped');
     const silent = collectEvidence([{ ...missed, response: null }], {
+      report: () => undefined,
       obs: () => ({ code: 0, stdout: SEARCH, stderr: '' }),
       nowMs: () => NOW,
       deadlineMs: NOW + 1,

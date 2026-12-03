@@ -1,11 +1,3 @@
-/**
- * A guest's puzzles of the day, as the daily-limit scenarios set them up,
- * never include the puzzle a scenario names: Solo count knows three
- * puzzles, so its feed served a guest the game's known puzzle a third of
- * the time, and the puzzle link to it then opened a puzzle already played
- * — unrated, with no puzzle start used.
- */
-
 import { expect, test } from 'bun:test';
 import {
   gameSystem,
@@ -39,7 +31,7 @@ const KNOWN = theKnownPuzzle(SOLO_COUNT_GAME).record.id;
 
 // regression: puzzle-guest-day-plays-linked-puzzle
 test('a guest who has played 18 Solo count puzzles today opens the link to the known puzzle as a first attempt', async () => {
-  await using s = await openGameHarness(SYSTEM, 'puzzle-link-guest-day');
+  await using s = await openGameHarness(SYSTEM);
   await s.apply(createSpace, 'bob');
   await s.apply(startUnnamedPuzzle, 'bob', GAME_ID);
   expect(await s.read(readPuzzleOnBoard, 'bob')).not.toBe(KNOWN);

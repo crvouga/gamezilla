@@ -30,15 +30,13 @@ function plan(address: string, actions: readonly string[]): PlanJson {
   };
 }
 
-test('an existing CI identity can be recovered without an AWS login', () => {
+test('an existing CI identity can be recovered with state credentials alone', () => {
   // regression: ci-identity-recovery-requires-aws-session
   const { env, missing } = ciIdentityRecoveryEnvironment(SECRETS, PATHS);
   expect(missing).toEqual([]);
   expect(env['AWS_ACCESS_KEY_ID']).toBe('state-id');
   expect(env['AWS_SECRET_ACCESS_KEY']).toBe('state-secret');
   expect(env['TF_VAR_state_passphrase']).toBe('pass');
-  expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
-  expect(env['TF_VAR_aws_secret_access_key']).toBeUndefined();
   const args = ciIdentityRecoveryPlanArgs(PATHS);
   expect(args).toContain('-chdir=/tofu/stacks/bootstrap');
   expect(args).toContain('-target=module.ci_identity');
@@ -50,32 +48,20 @@ test('an existing CI identity can be recovered without an AWS login', () => {
   ).toEqual([]);
 });
 
-test('recovery requires every state credential and ignores account credentials', () => {
+test('recovery requires every state credential', () => {
   assertProperty(
     'state credentials cannot silently fall back',
-    fc.property(
-      fc.subarray(Object.keys(SECRETS)),
-      fc.string(),
-      (keys, accountKey) => {
-        const secrets = Object.fromEntries(
-          keys.map((key) => [key, SECRETS[key as keyof typeof SECRETS]])
-        );
-        const { env, missing } = ciIdentityRecoveryEnvironment(
-          {
-            ...secrets,
-            AWS_ACCOUNT_ACCESS_KEY_ID: accountKey,
-            AWS_ACCOUNT_SECRET_ACCESS_KEY: accountKey,
-          },
-          PATHS
-        );
-        expect([...missing].sort()).toEqual(
-          Object.keys(SECRETS)
-            .filter((key) => !keys.includes(key))
-            .sort()
-        );
-        expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
-      }
-    )
+    fc.property(fc.subarray(Object.keys(SECRETS)), (keys) => {
+      const secrets = Object.fromEntries(
+        keys.map((key) => [key, SECRETS[key as keyof typeof SECRETS]])
+      );
+      const { missing } = ciIdentityRecoveryEnvironment(secrets, PATHS);
+      expect([...missing].sort()).toEqual(
+        Object.keys(SECRETS)
+          .filter((key) => !keys.includes(key))
+          .sort()
+      );
+    })
   );
 });
 
@@ -106,7 +92,6 @@ test('recovery refuses modifications outside the CI identity', () => {
     'the rest of bootstrap is outside the repair scope',
     fc.property(
       fc.constantFrom(
-        'module.aws_ci.aws_iam_role.deploy',
         'module.repository.github_repository.this',
         'module.state.cloudflare_r2_bucket.this'
       ),

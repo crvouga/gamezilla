@@ -1,16 +1,4 @@
-/**
- * Rules that accompany the objectives' burn rates, generated from the same
- * objective files and indicator catalog. OpenSLO's alert conditions are
- * burn rates only, so these are documented companions
- * (`libs/observability-server-ts/README.md`, "Service level objectives"):
- *
- * - **low traffic**: while too few events arrive for a burn rate, the bad
- *   ones are counted instead, so a person meeting a failure is never
- *   waiting for traffic to grow;
- * - **certificates**: the certificate the checks are shown, before it
- *   expires.
- */
-
+import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
 import {
   ENVIRONMENT_PLACEHOLDER,
@@ -32,13 +20,13 @@ import {
 } from './slo-alerts';
 import {
   badCount,
+  budgetRemainingExpression,
   scopeClauses,
   sliceLabel,
   windowQueries,
 } from './slo-promql';
 import { PROBE_CERT_EXPIRY_METRIC, PROBE_CHECKS } from './synthetic-monitoring';
 
-/** What every rule about one objective (or none) leaves out of the generic shape. */
 function blank(): Pick<
   AlertRule,
   | 'slo'
@@ -58,10 +46,6 @@ function blank(): Pick<
   };
 }
 
-/**
- * Absolute bad-event counts notify at any traffic volume. Each slice is
- * judged independently, alongside the ratio-based burn policies.
- */
 export function failureCountRules(
   docs: readonly OpenSloDoc[]
 ): readonly AlertRule[] {
@@ -109,13 +93,53 @@ export function failureCountRules(
   });
 }
 
+export function budgetSpentRules(
+  docs: readonly OpenSloDoc[]
+): readonly AlertRule[] {
+  return metricBackedSlos(docs).flatMap((slo): AlertRule[] => {
+    const indicator = metricIndicatorOf(slo);
+    const target = alertedObjective(slo).target;
+    if (indicator.evidence !== 'people' || target >= 1) return [];
+    const by = sliceLabel(indicator);
+    const window = slo.timeWindow.duration;
+    const queries = windowQueries({
+      indicator,
+      window,
+      environment: ENVIRONMENT_PLACEHOLDER,
+      by,
+    });
+    const name = slo.displayName ?? slo.name;
+    const lookback = exploreLookback(window);
+    const severity = 'warning';
+    return [
+      {
+        ...blank(),
+        key: ruleKey(`budget-spent:${slo.name}`),
+        name: `${name}: error budget spent over ${window}`,
+        expr: `(${budgetRemainingExpression({ queries, target })} < 0)`,
+        for: '0s',
+        severity,
+        owner: indicator.owner,
+        tier: String(tierOf(slo)),
+        route: routeOf(severity, tierOf(slo)),
+        capability: slo.service,
+        covers: slo.name,
+        slice_label: by ?? '',
+        summary: `More of the events ${name} is judged by were bad over the last ${window} than its target allows. This judges the whole window at any volume, so it fires even when too few people used the app for a burn rate to mean anything.`,
+        runbook_url: runbookFor(slo.name),
+        investigate_command: investigationCommand({
+          indicator,
+          lookback: window,
+        }),
+        logs_path: logsPath(lookback),
+        traces_path: tracesPath(lookback),
+      },
+    ];
+  });
+}
+
 const DAY_SECONDS = 86_400;
 
-/**
- * The certificate the checks are shown, before it expires: a push two
- * weeks out, a page three days out. An expired certificate is an outage for
- * everyone, and nothing else would see it coming.
- */
 export function certificateRules(): readonly AlertRule[] {
   const metric = emittedMetric(PROBE_CERT_EXPIRY_METRIC.name);
   if (metric.series.kind !== 'gauge')

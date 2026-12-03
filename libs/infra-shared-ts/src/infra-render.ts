@@ -1,10 +1,3 @@
-/**
- * The infrastructure map as one self-contained HTML page: inline logos,
- * inline SVG graphs, no scripts and no network. Everything on it comes from
- * the model, which comes from the OpenTofu configuration, so regenerating it
- * is the only way it changes.
- */
-
 import { providerLogoOfTitle, providerTitle } from './infra-kinds';
 import type { EnvModel, InfraModel, StackModel } from './infra-model-types';
 import { logoSprite, logoTile } from './infra-render-logo';
@@ -16,11 +9,14 @@ import {
   renderStackOverview,
 } from './infra-render-sections';
 import { PAGE_STYLE } from './infra-render-style';
+import { SYSTEM_STYLE } from './infra-render-style-system';
+import { renderSystem } from './infra-render-system';
 import { esc, plural, slug } from './infra-render-text';
+import type { SystemOverview } from './infra-system';
 
 export type RenderOptions = {
-  /** A digest of the OpenTofu sources, shown so a stale page is visible. */
   readonly digest: string;
+  readonly system: SystemOverview;
 };
 
 const LEGEND = `<div class="legend"><span><i></i>module or resource</span><span><i class="s"></i>holds data (never deleted by an ordinary apply)</span><span><i class="d"></i>data source or outside OpenTofu</span><span>arrows run from what is produced to what uses it</span></div>`;
@@ -137,7 +133,7 @@ export function renderInfraMap(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(model.project)} infrastructure map</title>
-<style>${PAGE_STYLE}${envStyle(model.envs)}</style>
+<style>${PAGE_STYLE}${SYSTEM_STYLE}${envStyle(model.envs)}</style>
 </head>
 <body>
 ${logoSprite()}
@@ -147,11 +143,13 @@ ${logoSprite()}
 <div class="summary">${summary(model)}</div>
 </div></header>
 <nav class="nav"><div class="wrap">
-<a href="#global">Global</a><a href="#providers">Providers</a><a href="#retired">Retired</a>
+<a href="#overview">Overview</a><a href="#global">Global</a><a href="#providers">Providers</a><a href="#retired">Retired</a>
 ${envSwitch(model.envs)}
 </div></nav>
 <main><div class="wrap">
 ${diagnostics(model)}
+<section id="overview"><h2>System overview</h2><p class="sub">Everything on one page: the workflows that change infrastructure, the global stacks, and each environment from its foundation through the Worker to the hostnames people reach. Every panel and row links to its detail below.</p>
+${renderSystem(options.system)}</section>
 ${model.envs.map(envSection).join('\n')}
 <section id="global">
 <h2>Global stacks</h2><p class="sub">Applied once for the whole project, not per environment.</p>
@@ -164,7 +162,7 @@ ${renderProviders(model)}</section>
 ${removed === '' ? '' : `<section id="retired"><h2>Retired</h2><p class="sub">Resources OpenTofu was told to stop managing (<code>removed</code> blocks). Forgotten ones may still exist at the provider.</p>${removed}</section>`}
 </div></main>
 <footer><div class="wrap">
-<p>Source digest <code>${esc(options.digest)}</code> over ${plural(model.sourceCount, 'file')} under <code>libs/infra-shared-ts</code>. Names, counts, links and arrows are all evaluated from that source.</p>
+<p>Source digest <code>${esc(options.digest)}</code> over ${plural(model.sourceCount, 'file')} under <code>libs/infra-shared-ts</code>, the workflows in <code>.github/workflows</code> and <code>${esc(options.system.workerFile)}</code>. Names, counts, links and arrows are all evaluated from that source.</p>
 <p>Brand marks are trademarks of their owners and appear only to identify the services in use. Artwork is from SVG Logos and Simple Icons (CC0) and selfh.st/icons (CC BY 4.0).</p>
 </div></footer>
 </body>

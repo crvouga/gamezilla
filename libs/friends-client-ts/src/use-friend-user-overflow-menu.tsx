@@ -1,8 +1,7 @@
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@lingui/solid/macro';
-import type { Accessor } from 'solid-js';
-import { createMemo } from 'solid-js';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { type Accessor, createMemo } from 'solid-js';
 
 type FriendUserMenuAction = {
   readonly id: string;
@@ -29,8 +28,6 @@ export function useFriendUserOverflowMenu(
       endsGroup: true,
       dataSet: { testid: Handles.friendBlock(user) },
     };
-    // Anyone can be blocked — a stranger who keeps asking most of all. Once
-    // blocked, the profile's Unblock pill is the only action left.
     if (status() === 'blocked_by_me' || status() === 'blocked_by_them') {
       return [];
     }

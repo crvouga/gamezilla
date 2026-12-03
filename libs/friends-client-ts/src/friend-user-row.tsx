@@ -6,6 +6,7 @@ import {
 } from '@libs/moderation-shared-ts/display';
 import type { AppModeration } from '@libs/moderation-shared-ts/policy';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import {
   HighlightedText,
   rangesOfMatch,
@@ -14,7 +15,7 @@ import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 
@@ -40,11 +41,11 @@ export type FriendUserRowProps = {
   /** DST handle for the pressable identity, when not a friends-list row. */
   readonly pressTestID?: string | undefined;
   /** The face's size. Default 44; a list of bare names uses a smaller one. */
-  readonly avatarSize?: number | undefined;
+  readonly avatarSize?: AvatarSizeName | undefined;
 };
 
-const AVATAR_SIZE = 44;
-const DISCLOSURE_SIZE = 20;
+const AVATAR_SIZE = 'md';
+const DISCLOSURE_SIZE = 'md';
 
 /**
  * The chevron at a row's end that says the row opens the person: a row's
@@ -52,7 +53,7 @@ const DISCLOSURE_SIZE = 20;
  * button and a chevron side by side.
  */
 export function FriendRowDisclosure(): JSX.Element {
-  return <ChevronRightIcon size={DISCLOSURE_SIZE} color="icon" />;
+  return <ChevronRightIcon size={DISCLOSURE_SIZE} />;
 }
 
 function profileLabel(
@@ -63,7 +64,6 @@ function profileLabel(
   return label.length > 0 ? label : profile.userId.slice(0, 8);
 }
 
-/** The name, with where a typed search matched emphasised. */
 function FriendUserRowName(props: {
   readonly label: string;
   readonly highlight: string | undefined;
@@ -95,7 +95,7 @@ function FriendUserRowIdentity(props: {
   readonly profile: FriendProfile;
   readonly highlight?: string | undefined;
   readonly subtitle?: JSX.Element;
-  readonly avatarSize?: number | undefined;
+  readonly avatarSize?: AvatarSizeName | undefined;
 }): JSX.Element {
   const moderation = useModeration();
   const label = createMemo(() => profileLabel(moderation(), props.profile));
@@ -154,14 +154,13 @@ export function FriendUserRow(props: FriendUserRowProps): JSX.Element {
     >
       {(onPress) => (
         <StackHorizontal align="center" gap="sm" paddingY="sm" self="stretch">
-          {/* The handle marks what a person presses, so a driver's tap lands. */}
           <Pressable
             onPress={() => onPress()()}
             direction="horizontal"
             align="center"
             gap="sm"
             grow
-            radius="control"
+            shape="control"
             testId={rowTestID()}
           >
             <FriendUserRowIdentity

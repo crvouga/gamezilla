@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { createAsync } from '@pkgs/async-root-client-ts/solid';
 import { render, screen, waitFor } from '@solidjs/testing-library';

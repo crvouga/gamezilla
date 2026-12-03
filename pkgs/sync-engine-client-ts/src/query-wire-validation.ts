@@ -1,6 +1,5 @@
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-/** Byzantine / operating: bad wire shape — throw for onError + retry, never assert. */
 export function validateWireQueryBatch(
   responses: unknown,
   expectedLength: number

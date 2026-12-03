@@ -1,27 +1,21 @@
-/** @jsxImportSource solid-js */
-/**
- * A game's puzzle board mounted alone inside the app's providers a board
- * may read (translations, clock, theme, audio and sounds preference), as the
- * platform's puzzle screens mount it, driven by a DOM driver. A suite module
- * of its own because the conformance planner loads suites without the JSX
- * transform.
- */
-
 import type {
   PuzzleBoardMarks,
   PuzzleBoardProps,
 } from '@libs/game-puzzle-client-ts/puzzle-client';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import {
   AudioPlaybackProvider,
   SoundsPreferenceProvider,
 } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import {
+  type ThemeLayout,
+  ThemeProvider,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import type { SolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 
@@ -36,11 +30,11 @@ export type MountedBoardProps = Partial<PuzzleBoardProps> & {
   readonly position: string;
 };
 
-/** A driver over `game`'s puzzle board, reporting its moves to `played`. */
 export function puzzleBoardDriver(
   game: TurnHarnessGame,
   props: MountedBoardProps,
-  played: string[]
+  played: string[],
+  layout?: ThemeLayout
 ): SolidDomDriver {
   const part = game.client.puzzles;
   if (part === undefined) throw new Error(`${game.label} has no puzzle board`);
@@ -56,7 +50,7 @@ export function puzzleBoardDriver(
       createRoot: () => () => (
         <I18nProvider i18n={i18n}>
           <ClockProvider clock={time.clock} timers={time.timers}>
-            <ThemeProvider colorScheme="light">
+            <ThemeProvider {...(layout && { fixedLayout: layout })}>
               <AudioPlaybackProvider value={createInMemoryAudioPlaybackPort()}>
                 <SoundsPreferenceProvider>
                   <part.Board

@@ -4,9 +4,7 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 export type SyntheticDevicePorts = {
   readonly http: HttpClient;
   readonly apiOrigin: string;
-  /** The runner's synthetic-monitor credential; it never reaches the page. */
   readonly token: string;
-  /** Evaluate a script in the device's page. */
   readonly evaluate: (script: string) => Promise<unknown>;
   readonly now: () => number;
   readonly sleep: (ms: number) => Promise<void>;
@@ -16,11 +14,6 @@ export type SyntheticDevicePorts = {
 const READ_DEVICE_ID = `localStorage.getItem('deviceId')`;
 const POLL_MS = 250;
 
-/**
- * Mark the anonymous account of the open device synthetic. The app binds its
- * install to an account in the background after the first paint, so wait for
- * that binding; a device left unmarked fails here, before it publishes.
- */
 export async function markLiveDeviceSynthetic(
   ports: SyntheticDevicePorts
 ): Promise<void> {

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import type {
   Notification,
   NotificationFilter,
@@ -8,14 +6,21 @@ import type {
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@lingui/solid/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Loading, Show } from 'solid-js';
 import type { InboxChoiceFailure } from './inbox-choice-failure';
 import { InboxChoiceFailureNotice } from './inbox-choice-failure-notice';
 import { NotificationsFilterBar } from './notifications-filter-bar';
-import { NotificationsList } from './notifications-list';
+
+const NotificationsList = deferredComponent(
+  () => import('./notifications-list'),
+  'NotificationsList'
+);
 
 export type NotificationsScreenViewProps = {
   /** The inbox under the current filter, grouped by day. */
@@ -35,11 +40,6 @@ export type NotificationsScreenViewProps = {
   readonly onMarkAllRead: () => void;
 };
 
-/**
- * Mark all read, while anything is unread: in the header, beside the title,
- * so the filter chips keep a row of their own on a phone instead of
- * pushing it onto an orphaned line of its own.
- */
 function useMarkAllReadAction(
   props: NotificationsScreenViewProps,
   hasUnread: () => boolean
@@ -49,7 +49,6 @@ function useMarkAllReadAction(
     hasUnread()
       ? [
           {
-            // Words, not a glyph: a double check alone does not say what it does.
             type: 'default',
             label: t`Mark all read`,
             loading: props.markingAllRead,
@@ -86,12 +85,14 @@ function InboxView(props: NotificationsScreenViewProps): JSX.Element {
         </>
       }
     >
-      <NotificationsList
-        sections={props.sections}
-        isLoading={props.isLoading}
-        filter={props.filter}
-        renderCard={props.renderCard}
-      />
+      <Loading fallback={<LoadingState variant="compact" />}>
+        <NotificationsList
+          sections={props.sections}
+          isLoading={props.isLoading}
+          filter={props.filter}
+          renderCard={props.renderCard}
+        />
+      </Loading>
     </CollectionScreen>
   );
 }
@@ -118,7 +119,7 @@ export function NotificationsScreenView(
           screenId="notifications"
           breadcrumbs={[{ name: t`Notifications` }]}
         >
-          <DenialSurfaceView denial={denial()} variant="compact" />
+          <DenialSurfaceView denial={denial()} />
         </CollectionScreen>
       )}
     </Show>

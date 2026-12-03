@@ -15,7 +15,6 @@ const CURRENT = {
 };
 
 test('current-copy publication state does not mistake optimistic or older data for success', () => {
-  // Modeled identity cases complement the literal PublishPending screenshots.
   const pending = {
     mutationId: 'publish-a',
     status: 'pending' as const,

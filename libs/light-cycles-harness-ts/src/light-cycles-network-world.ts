@@ -1,9 +1,13 @@
-import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-fixture';
+import {
+  simulationRoomFixture,
+  simulationRoomGame,
+  simulationRoomResult,
+} from '@libs/game-session-harness-ts/simulation-room-fixture';
 import { connectSimulationRoomFixture } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import {
   type SimulationSnapshotPayload,
   SimulationStateChanged,
-} from '@libs/game-session-shared-ts/simulation-messages';
+} from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { LightCyclesSeat } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import { lightCyclesQuadShared } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
@@ -28,7 +32,6 @@ import { LightCyclesWireTap } from './light-cycles-wire-tap';
 
 export const LIGHT_CYCLES_SPECTATOR = 'erin';
 export const LIGHT_CYCLES_LATE_SPECTATOR = 'frank';
-/** Signed in to the room but neither a member nor a rider. */
 export const LIGHT_CYCLES_INTRUDER = 'mallory';
 export type LightCyclesPeerId =
   | LightCyclesRiderId
@@ -44,20 +47,16 @@ export type LightCyclesView = {
 export type LightCyclesPeer = {
   readonly id: LightCyclesPeerId;
   readonly seat: LightCyclesSeat | null;
-  readonly connection: ReturnType<typeof connectSimulationRoomFixture>;
-  /** The newest snapshot this device's replica accepted. */
+  connection: ReturnType<typeof connectSimulationRoomFixture> | null;
   processed: SimulationSnapshotPayload | null;
   view: LightCyclesView | null;
-  /** Recently presented positions, newest last. */
   readonly presented: string[];
   dropped: boolean;
 };
 
-/** A rider's person away from the room, bounded by the authority ticks seen. */
 export type LightCyclesAbsence = {
   readonly seat: LightCyclesSeat;
   readonly leftAtMs: number;
-  /** Newest published tick before the person left, and when it was sent. */
   readonly tickBefore: number;
   readonly tickBeforeAtMs: number;
   returnedAtMs: number | null;
@@ -78,19 +77,15 @@ export type LightCyclesWorld = {
   readonly peers: Map<LightCyclesPeerId, LightCyclesPeer>;
   readonly absences: LightCyclesAbsence[];
   readonly forged: ForgedCommand[];
-  /** Connection ids a person's device stopped using. */
   readonly retired: { readonly identity: string; readonly id: string }[];
   readonly stalls: { readonly fromMs: number; readonly toMs: number }[];
   readonly links: Map<string, RoomNetEffect>;
-  /** Frames the harness injects; they are not authority publications. */
   readonly injected: WeakSet<object>;
   readonly errors: string[];
 };
 
-/** Forged commands carry sequences no device's replica ever reaches. */
 export const FORGED_SEQUENCE_BASE = 1_000_000;
 
-/** The replica's own acceptance rule, observed from the same signals. */
 function observeProcessed(
   world: LightCyclesWorld,
   peer: LightCyclesPeer,
@@ -144,7 +139,6 @@ function observeView(
   if (peer.presented.length > 32) peer.presented.shift();
 }
 
-/** One device: a room client with the production presentation adapter. */
 export async function addLightCyclesPeer(
   world: LightCyclesWorld,
   id: LightCyclesPeerId
@@ -156,7 +150,7 @@ export async function addLightCyclesPeer(
   const peer: LightCyclesPeer = {
     id,
     seat: seatOf(id),
-    connection: null as never,
+    connection: null,
     processed: null,
     view: null,
     presented: [],
@@ -165,23 +159,38 @@ export async function addLightCyclesPeer(
   session.onDispose(
     room.subscribeSignal((message) => observeProcessed(world, peer, message))
   );
-  (peer as { connection: LightCyclesPeer['connection'] }).connection =
-    connectSimulationRoomFixture(lightCyclesQuadShared, {
+  const present = () => {
+    const snapshot = room.getSnapshot();
+    if (simulationRoomGame(snapshot)?.status !== 'active') {
+      peer.connection?.dispose();
+      peer.connection = null;
+      const result = simulationRoomResult(snapshot);
+      if (result === null) peer.view = null;
+      else
+        observeView(world, peer, {
+          position: result.position,
+          paused: false,
+          stale: false,
+        });
+      return;
+    }
+    peer.connection ??= connectSimulationRoomFixture(lightCyclesQuadShared, {
       owner: id,
       room,
       clock: session.ports.clock,
-      // Presentation frames run on the device, never on the stalled authority host.
       timers: session.ports.timers,
       createId: session.ports.createId,
       changed: (view) => observeView(world, peer, view),
       failed: (error) => world.errors.push(`${id} failed: ${String(error)}`),
     });
-  session.onDispose(peer.connection.dispose);
+  };
+  present();
+  session.onDispose(room.subscribe(present));
+  session.onDispose(() => peer.connection?.dispose());
   world.peers.set(id, peer);
   return peer;
 }
 
-/** Real room server, clients, transport, session and authority on virtual time. */
 export async function createLightCyclesWorld(
   session: Session
 ): Promise<LightCyclesWorld> {
@@ -217,7 +226,6 @@ export async function createLightCyclesWorld(
     ),
     topic: 'space:light-cycles-network',
   });
-  // The room kit is bound to the host session; the system owns this one.
   session.onDispose(kit.dispose);
   (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
   const world: LightCyclesWorld = {

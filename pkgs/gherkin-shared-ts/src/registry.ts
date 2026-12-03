@@ -1,9 +1,4 @@
-/**
- * Step definitions and parameter types, matched with Cucumber Expressions.
- * One registry per process (module-global, like cucumber-js), filled by the
- * `tests/steps/**` modules a package's steps entry imports.
- */
-
+// @io-wall-ok dynamic
 import {
   CucumberExpression,
   ParameterType,
@@ -13,7 +8,6 @@ import { lastSegment } from '@pkgs/os-shared-ts/slash-path';
 
 export type StepKind = 'Given' | 'When' | 'Then' | 'Step';
 
-/** Step body: the scenario's world first, then the expression's arguments. */
 export type StepBody<W> = (world: W, ...args: never[]) => unknown;
 type AnyStepBody = (world: unknown, ...args: unknown[]) => unknown;
 
@@ -22,9 +16,7 @@ export type StepDefinition = {
   readonly text: string;
   readonly expression: CucumberExpression;
   readonly body: AnyStepBody;
-  /** `file:line` of the definition, for failure output. */
   readonly location: string;
-  /** Declared with {@link pending}: matches, but running it fails. */
   readonly pending: boolean;
 };
 
@@ -40,48 +32,27 @@ export type ScenarioContext = {
   readonly featureUri: string;
   readonly featureName: string;
   readonly scenarioName: string;
-  /** 1-based line of the scenario in its feature. */
   readonly scenarioLine: number;
   readonly tags: readonly string[];
-  /** Stable id for the scenario (`<feature-stem>.<scenario-slug>`). */
   readonly testId: string;
-  /** The variant this run is for, when the host runs the scenario per variant. */
   readonly variant?: ScenarioVariant | undefined;
 };
 
-/**
- * One of the subjects a host runs a scenario for: the scenario runs once per
- * variant, each in a fresh world, and fails naming every variant that failed.
- * A spec never names its variants; the host derives them beside its bindings.
- */
 export type ScenarioVariant = {
-  /** Stable id, part of the world's test id. */
   readonly id: string;
-  /** Shown in failures and reports. */
   readonly label: string;
 };
 
-/**
- * The variants of a scenario, or `null` to run it once. An empty list means
- * no registered subject offers what the scenario shows: it is not run.
- */
 export type ScenarioVariants = (
   ctx: ScenarioContext
 ) => readonly ScenarioVariant[] | null;
 
 export type WorldLifecycle<W> = {
-  /** Select a dedicated host for these scenarios; unmatched scenarios use the default host. */
   readonly matches?: (ctx: ScenarioContext) => boolean;
   readonly create: (ctx: ScenarioContext) => Promise<W>;
   readonly dispose: (world: W) => Promise<void>;
-  /** Calls the world made so far (e.g. harness calls), newest last — for reports. */
   readonly calls?: (world: W) => readonly string[];
-  /**
-   * A step failed: capture evidence (a screenshot, the page) before
-   * {@link dispose} cleans up. Its own failure never hides the step's.
-   */
   readonly failed?: (world: W, cause: unknown) => Promise<void>;
-  /** Run one scenario step as a labelled step of the world's report. */
   readonly record?: <T>(
     world: W,
     step: { readonly keyword: string; readonly text: string },
@@ -127,10 +98,6 @@ function registry(): Registry {
 
 const PENDING = Symbol.for('gherkin.pending');
 
-/**
- * A step whose behavior is not implemented yet. It matches (so the feature is
- * not "undefined") but running it fails, and the spec check reports it.
- */
 export function pending(reason: string): StepBody<unknown> {
   const body = () => {
     throw new Error(`pending step: ${reason}`);
@@ -144,13 +111,6 @@ function isPending(body: unknown): boolean {
 
 const HOST_LIMIT = Symbol.for('gherkin.host-limit');
 
-/**
- * What a step throws when the host running the scenario cannot do what the
- * step asks (a harness limit, e.g. a live browser cannot cut its own
- * connection), after proving that it indeed cannot. The scenario ends there
- * and passes; the steps after it are reported skipped. Not for product
- * failures.
- */
 export function hostLimit(reason: string): Error {
   return Object.assign(new Error(`host limit: ${reason}`), {
     [HOST_LIMIT]: true,
@@ -161,12 +121,6 @@ export function isHostLimit(error: unknown): boolean {
   return typeof error === 'object' && error !== null && HOST_LIMIT in error;
 }
 
-/**
- * `file:line` of the first frame of `at` outside this module. Reading a
- * stack as text makes the engine work out source positions for the whole
- * script, which in a large bundle stalls the page; an error only holds its
- * frames until then, so the caller captures one and reads it here on demand.
- */
 function callerLocation(at: Error): string {
   const stack = at.stack ?? '';
   const frames = stack.split('\n').slice(1);
@@ -193,7 +147,6 @@ function toParameterType(spec: ParameterTypeSpec): ParameterType<unknown> {
   );
 }
 
-/** A standalone registry from pure specs — what the static spec check uses. */
 export function parameterTypeRegistryFrom(
   specs: readonly ParameterTypeSpec[]
 ): ParameterTypeRegistry {
@@ -240,7 +193,6 @@ export type StepDefiners<W> = {
   readonly Step: StepDefiner<W>;
 };
 
-/** Step definers bound to a world type. A harness exports these once. */
 export function stepsFor<W>(): StepDefiners<W> {
   const definer =
     (kind: StepKind): StepDefiner<W> =>
@@ -260,7 +212,6 @@ export function setWorld<W>(lifecycle: WorldLifecycle<W>): void {
   else registry().scopedWorlds.push(next);
 }
 
-/** Run scenarios once per variant `variants` returns for them. Call once. */
 export function defineScenarioVariants(variants: ScenarioVariants): void {
   const reg = registry();
   if (reg.variants !== null)
@@ -268,7 +219,6 @@ export function defineScenarioVariants(variants: ScenarioVariants): void {
   reg.variants = variants;
 }
 
-/** The variants `ctx` runs for, or `null` to run it once. */
 export function scenarioVariants(
   ctx: ScenarioContext
 ): readonly ScenarioVariant[] | null {
@@ -302,7 +252,6 @@ export function parameterTypeSpecs(): readonly ParameterTypeSpec[] {
   return registry().parameterSpecs;
 }
 
-/** Match one step text against `definitions` (default: the registry). */
 export function matchStep(
   text: string,
   definitions: readonly StepDefinition[] = stepDefinitions()

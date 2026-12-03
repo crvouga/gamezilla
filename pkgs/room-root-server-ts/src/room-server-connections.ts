@@ -4,6 +4,7 @@ import {
   type RoomConnection,
   rejectedFrame,
 } from '@pkgs/room-root-shared-ts/room-server-types';
+import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import {
   ROOM_ERROR_TYPE,
   type RoomActor,
@@ -20,6 +21,11 @@ export function addRoomConnection(
     id: connection.id,
   });
   crash.ok(actor.id.length > 0, 'RoomActor.id must be non-empty', { actor });
+  crash.ok(
+    !isReservedRoomIdentity(actor.id),
+    'RoomActor.id is reserved for the room itself and cannot be a connection',
+    { actor }
+  );
   crash.ok(actor.clientId.length > 0, 'RoomActor.clientId must be non-empty', {
     actor,
   });
@@ -94,12 +100,6 @@ export function participatingRoster(
     .map((connection) => connection.actor);
 }
 
-/**
- * Who a live session (a real-time game the room itself runs) sees as
- * present: everyone whose connection reads the room's history. A connection
- * that depends on the room's authority for its writes is still here for a
- * game the room keeps running while that authority is away.
- */
 export function liveRoster(
   connections: ReadonlyMap<string, RoomConnection>
 ): readonly RoomActor[] {
@@ -109,7 +109,6 @@ export function liveRoster(
     .map((connection) => connection.actor);
 }
 
-/** A live session's signal from a connection that cannot read the room is refused. */
 export function refuseLiveSignal(
   connection: RoomConnection,
   connections: ReadonlyMap<string, RoomConnection>,
@@ -119,7 +118,6 @@ export function refuseLiveSignal(
   return refuseConnectionCommand(connection, connections, commandId);
 }
 
-/** Only participating identities change presence; previews and extra tabs do not. */
 export function changedPresence(
   previous: string,
   roster: readonly RoomActor[]

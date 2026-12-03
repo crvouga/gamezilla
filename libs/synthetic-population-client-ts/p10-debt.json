@@ -1,0 +1,15 @@
+{
+  "P10-1-RECURSION": {
+    "libs/synthetic-population-client-ts/src/synthetic-user-statechart.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/synthetic-population-client-ts/src/sub-client.ts": 1,
+    "libs/synthetic-population-client-ts/src/synthetic-population-workers-screen-view.tsx": 2,
+    "libs/synthetic-population-client-ts/src/synthetic-user-dom.tsx": 1,
+    "libs/synthetic-population-client-ts/src/synthetic-user-replay-screen-view.tsx": 1,
+    "libs/synthetic-population-client-ts/src/synthetic-users-screen-view.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/synthetic-population-client-ts/src/synthetic-user-statechart.tsx": 2
+  }
+}

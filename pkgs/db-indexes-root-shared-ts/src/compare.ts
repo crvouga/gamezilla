@@ -1,9 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * Locale-stable ASCII/byte-wise name compare for deterministic plans.
- * Never use bare localeCompare() — env locale can reorder non-ASCII.
- */
 export function compareNames(a: string, b: string): number {
   assert.ok(typeof a === 'string', 'compareNames: a must be string');
   assert.ok(typeof b === 'string', 'compareNames: b must be string');

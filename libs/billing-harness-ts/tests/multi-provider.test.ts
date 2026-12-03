@@ -1,21 +1,8 @@
-/**
- * The billing routes over two real providers at once: the production Stripe
- * and Paddle adapters — Stripe in test mode, simulated
- * (`@pkgs/billing-stripe/harness`), Paddle against its fake REST origin —
- * behind the real billing routes and a real SQLite database. Only the vendors
- * are simulated, at their wire.
- *
- * These are the wire and storage contracts of running two providers: which
- * callback path verifies which provider's deliveries, where a checkout mints
- * a customer, which customer links a provider's news is matched against, and
- * that the server refuses a second membership even when a stale screen asks.
- * What a person sees when the team switches payment provider is specified in
- * `specs/billing/payment-provider-switch.feature` and `.qnt`.
- */
 import { describe, expect, test } from 'bun:test';
 import { ExternalAccountRepository } from '@libs/auth-shared-ts/external-account-repository';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { BillingApp } from '@libs/billing-server-ts/billing-app';
+import { checkoutExecutor } from '@libs/billing-server-ts/checkout-executor';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { FakePaddle } from '@pkgs/billing-paddle-harness-ts/fake-paddle';
@@ -27,11 +14,14 @@ import { createStripeMembershipBilling } from '@pkgs/billing-stripe-server-ts/st
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { OperationFault } from '@pkgs/sync-engine-server-ts/operation-errors';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { Hono } from 'hono';
+import { clientConfigFixture } from './client-config-fixture';
 
 const NOW = Date.parse('2026-09-21T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -39,7 +29,6 @@ const RETURN = 'https://app.test/more/billing';
 
 type ProviderId = 'stripe' | 'paddle';
 
-/** Two fake vendors, their production adapters, and the routes over both. */
 class TwoProviders {
   readonly stripe = new StripeTestMode({ nowMs: NOW });
   readonly paddle = new FakePaddle();
@@ -70,7 +59,6 @@ class TwoProviders {
     };
   }
 
-  /** The API as configured right now: `configured`, one taking checkouts. */
   private app(configured: readonly ProviderId[]): Hono {
     const inner = new BillingApp({
       getSqlClient: () => this.db,
@@ -78,11 +66,6 @@ class TwoProviders {
         all: configured.map((id) => this.adapters[id]),
         checkout: this.checkoutAt,
       }),
-      requireAuth: (_sql, request) =>
-        Promise.resolve({
-          accountId: request.headers.get('x-account') ?? '',
-          deviceId: 'device',
-        }),
       createId: () => {
         this.seq += 1;
         return `id-${String(this.seq)}`;
@@ -106,18 +89,45 @@ class TwoProviders {
   }
 
   async checkout(accountId: string): Promise<number> {
-    const res = await this.app(['stripe', 'paddle']).request(
-      '/billing/checkout',
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-account': accountId,
+    const executor = checkoutExecutor({
+      billing: createMembershipProviders({
+        all: [this.adapters.stripe, this.adapters.paddle],
+        checkout: this.checkoutAt,
+      }),
+      notifier: () => () => Promise.resolve(),
+    });
+    try {
+      await executor.execute(
+        {
+          db: this.db,
+          sql: this.db,
+          blobs: {
+            open: () => Promise.reject(new Error('no blobs')),
+            bytes: () => Promise.reject(new Error('no blobs')),
+          },
+          env: {
+            actorId: accountId,
+            deviceId: 'device',
+            accountId,
+            isAnon: false,
+            now: () => new Date(NOW),
+          },
+          operation: {
+            id: `checkout-${accountId}`,
+            attempt: 1,
+            idempotencyKey: `checkout-${accountId}`,
+            step: (key, effect) => effect.run(`checkout-${accountId}:${key}`),
+          },
         },
-        body: JSON.stringify({ returnUrl: RETURN }),
-      }
-    );
-    return res.status;
+        { returnUrl: RETURN }
+      );
+      return 200;
+    } catch (error) {
+      if (!(error instanceof OperationFault)) throw error;
+      const { failure } = error;
+      if (failure.kind !== 'rejected') throw error;
+      return failure.code === 'provider_unavailable' ? 503 : 409;
+    }
   }
 
   async deliver(
@@ -146,7 +156,6 @@ class TwoProviders {
     return rows.length;
   }
 
-  /** The provider completes a checkout and says so. */
   async joinAt(
     provider: ProviderId,
     accountId: string,
@@ -243,10 +252,10 @@ async function openTwoProviders(): Promise<TwoProviders> {
     registerTables([
       ...AUTH_TABLES,
       ...BILLING_TABLES,
-      outboxEvents,
-      outboxDeliveries,
-    ]),
-    { ownership: 'declared-only' }
+      ...OUTBOX_TABLES,
+      syncEngineExternalEvents,
+      clientConfigFixture,
+    ])
   );
   const two = new TwoProviders(db);
   await two.stripe.seedPrices(
@@ -289,9 +298,6 @@ describe('checkout across providers', () => {
     expect(await two.customerOf('ada', 'stripe')).toBe(atStripe);
     const customers = await two.stripe.stripe.customers.list();
     expect(customers.data.map((c) => c.id)).toEqual([atStripe]);
-    // The first checkout there was closed when Paddle opened one, so it can
-    // never be paid alongside it; the new checkout is the same customer's.
-    // regression: billing-provider-switch-leaves-old-checkout-payable
     const checkouts = await two.stripe.stripe.checkout.sessions.list();
     expect(checkouts.data.map((c) => [c.customer, c.status])).toEqual([
       [atStripe, 'open'],
@@ -325,8 +331,6 @@ describe('deliveries reach only their own provider', () => {
     await two.checkout('ada');
     const adaAtStripe = await two.customerOf('ada', 'stripe');
     if (adaAtStripe === null) throw new Error('ada has no Stripe customer');
-    // Paddle reports a subscription whose customer id happens to equal
-    // Ada's Stripe customer id. It is not Ada's.
     await two.set('paddle', 'sub_collide', adaAtStripe, 'active');
     expect(await two.announce('paddle', 'sub_collide')).toBe(200);
     expect(await two.membershipRows('ada')).toBe(0);

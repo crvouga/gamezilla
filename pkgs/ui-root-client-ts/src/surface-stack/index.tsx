@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { SURFACE_STACK_BASE } from '@pkgs/ui-root-shared-ts/constants';
 import type {
@@ -7,17 +5,15 @@ import type {
   SurfaceStackStore,
 } from '@pkgs/ui-root-shared-ts/surface-stack-store';
 import { createSurfaceStackStore } from '@pkgs/ui-root-shared-ts/surface-stack-store';
+import { type JSX, Portal } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
-  createEffect,
+  createRenderEffect,
   createSignal,
-  type JSX,
-  onCleanup,
   Show,
   useContext,
 } from 'solid-js';
-import { Portal } from 'solid-js/web';
 import type { PortalHostFrame } from '../portal-host-frame';
 import { createHostFrame, ZERO_PORTAL_HOST_FRAME } from '../portal-host-frame';
 
@@ -53,7 +49,7 @@ export function SurfaceStackProvider(
     frame: createHostFrame(root),
   };
   return (
-    <SurfaceStackContext.Provider value={api}>
+    <SurfaceStackContext value={api}>
       <div
         class="box flex-1 min-w-0 w-full max-w-full relative"
         data-component="SurfaceStackRoot"
@@ -62,14 +58,13 @@ export function SurfaceStackProvider(
       >
         {props.children}
         <div
-          class="box absolute inset-0"
-          classList={{ boxNone: true }}
+          class={['box absolute inset-0', { boxNone: true }]}
           data-component="SurfaceStackHost"
           style={{ 'z-index': SURFACE_STACK_BASE }}
           ref={setHost}
         />
       </div>
-    </SurfaceStackContext.Provider>
+    </SurfaceStackContext>
   );
 }
 
@@ -93,7 +88,6 @@ export function useSurfaceStackHostFrame(): Accessor<PortalHostFrame> {
   );
 }
 
-/** Static string or accessor (surface ids are usually fixed per component). */
 export type SurfaceId = string | Accessor<string>;
 
 function readId(id: SurfaceId): string {
@@ -114,26 +108,27 @@ export type SurfaceStackSlotState = {
   readonly zIndex: Accessor<number>;
 };
 
-/**
- * Registers `id` while `visible()`; unregisters on hide / dispose. Throws when
- * a visible slot has no provider (surfaces must never silently render inline).
- */
 export function useSurfaceStackSlot(
   id: SurfaceId,
   visible: Accessor<boolean>
 ): SurfaceStackSlotState {
   const api = useSurfaceStackOptional();
-  createEffect(() => {
-    if (!visible()) return;
-    if (api === null) {
-      throw new Error(
-        'useSurfaceStackSlot: SurfaceStackProvider missing — wrap with AppUiPortals'
-      );
+  createRenderEffect(
+    () => {
+      if (!visible()) return undefined;
+      if (api === null) {
+        throw new Error(
+          'useSurfaceStackSlot: SurfaceStackProvider missing — wrap with AppUiPortals'
+        );
+      }
+      return { store: api.store, id: readId(id) };
+    },
+    (shown) => {
+      if (shown === undefined) return undefined;
+      shown.store.register(shown.id);
+      return () => shown.store.unregister(shown.id);
     }
-    const current = readId(id);
-    api.store.register(current);
-    onCleanup(() => api.store.unregister(current));
-  });
+  );
   const isTop = useIsTopSurface(id);
   return {
     isTop: () => visible() && isTop(),
@@ -163,8 +158,7 @@ export function SurfaceStackSlot(props: SurfaceStackSlotProps): JSX.Element {
       {(host) => (
         <Portal mount={host()}>
           <div
-            class="box absolute inset-0"
-            classList={{ boxNone: true }}
+            class={['box absolute inset-0', { boxNone: true }]}
             data-component="SurfaceStackLayer"
             data-surface={props.id}
             style={{ 'z-index': slot.zIndex() }}

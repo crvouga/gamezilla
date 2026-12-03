@@ -33,8 +33,6 @@ export async function recordPaymentEvidence(
   const now = new Date(nowMs).toISOString();
   for (const payment of payments) {
     const eraseBy = paymentEraseBy(payment.paidAtMs);
-    // regression: expired-payment-evidence-replay
-    // A provider reread includes old charges after their evidence was erased.
     if (Date.parse(eraseBy) <= nowMs) {
       const retained = await tx.query(sql<{ id: string }>`
         UPDATE billing_payment_evidence SET refunded_minor = ${payment.refundedMinor}, updated_at = ${now}
@@ -60,10 +58,8 @@ export async function recordPaymentEvidence(
     }).send({
       id: eventId,
       message: paymentRetentionEnded({ paymentId: payment.id }),
+      availableAt: new Date(eraseBy),
     });
-    await tx.run(
-      sql`UPDATE outbox_events SET available_at = ${eraseBy} WHERE id = ${eventId}`
-    );
     await recordPaymentTelemetry(tx, provider, payment, nowMs);
   }
 }

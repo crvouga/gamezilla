@@ -30,13 +30,11 @@ import {
 import { arrangeRoundWins } from '@libs/light-cycles-harness-ts/light-cycles-round-actions';
 import { endRoundDrawn } from '@libs/light-cycles-harness-ts/light-cycles-round-over';
 
-/** A countdown lasts 3 seconds: a rider waiting is seen waiting within it. */
 const COUNTDOWN_MS = 3000;
-/** The time a person's device takes to show the game it has just opened. */
 const CAUGHT_UP_MS = 5000;
 
 Given(
-  '{actor} has a Light Cycles {lightCyclesMode} custom game with every rider ready',
+  '{actor} has a Light Cycles {lightCyclesMode} game session with every rider ready',
   (w, _host: string, count: LightCyclesCount) =>
     w.s.apply(establishEveryRiderReady, count)
 );

@@ -1,0 +1,37 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/hearts-harness-ts/src/hearts-actions.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/hearts-harness-ts/tests/steps/hearts-world.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/hearts-harness-ts/src/hearts-actions.ts": 1,
+    "libs/hearts-harness-ts/src/hearts-lines.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/hearts-harness-ts/src/hearts-actions.ts": 1,
+    "libs/hearts-harness-ts/src/hearts-deal-draws.ts": 3,
+    "libs/hearts-harness-ts/src/hearts-lines.ts": 2,
+    "libs/hearts-harness-ts/src/hearts-table-shown.ts": 10,
+    "libs/hearts-harness-ts/src/hearts-tables.ts": 2,
+    "libs/hearts-harness-ts/tests/hearts-tables.test.ts": 3,
+    "libs/hearts-harness-ts/tests/steps/hearts-accessibility.steps.ts": 10,
+    "libs/hearts-harness-ts/tests/steps/hearts-away.steps.ts": 1,
+    "libs/hearts-harness-ts/tests/steps/hearts-passing.steps.ts": 1,
+    "libs/hearts-harness-ts/tests/steps/hearts-scoring.steps.ts": 4,
+    "libs/hearts-harness-ts/tests/steps/hearts-seating.steps.ts": 5,
+    "libs/hearts-harness-ts/tests/steps/hearts-tricks.steps.ts": 3,
+    "libs/hearts-harness-ts/tests/steps/hearts-world.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/hearts-harness-ts/src/hearts-tables.ts": 3,
+    "libs/hearts-harness-ts/tests/hearts-people-mode.test.ts": 1,
+    "libs/hearts-harness-ts/tests/hearts-tables.test.ts": 1,
+    "libs/hearts-harness-ts/tests/steps/hearts-away.steps.ts": 1,
+    "libs/hearts-harness-ts/tests/steps/hearts-passing.steps.ts": 1,
+    "libs/hearts-harness-ts/tests/steps/hearts-seating.steps.ts": 3,
+    "libs/hearts-harness-ts/tests/steps/hearts-tricks.steps.ts": 2,
+    "libs/hearts-harness-ts/tests/steps/hearts-world.ts": 3
+  }
+}

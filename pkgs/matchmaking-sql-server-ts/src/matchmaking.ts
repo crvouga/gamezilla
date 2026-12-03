@@ -1,11 +1,3 @@
-/**
- * SQL-backed {@link Matchmaking} adapter (SQLite + Postgres).
- *
- * Construct with `new MatchmakingImplSql({ sqlClient, schema, tuning })`.
- * Boot always runs {@link installPostgresSqliteCompat} (no-op on SQLite)
- * then portable {@link migrate} — callers never declare a dialect.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { createMatchmakingApp } from '@pkgs/matchmaking-root-server-ts/app';
 import { MatchmakingSchemaDriftError } from '@pkgs/matchmaking-root-shared-ts/errors';
@@ -162,7 +154,6 @@ export class MatchmakingImplSql implements Matchmaking {
 
   async tick(opts?: TickOptions): Promise<TickResult> {
     await this.ensureBooted();
-    // Pool and owner rows coordinate concurrent replicas in the shared database.
     const drained = await this.matchmaker.runMatchPassesAcrossPartitions(
       MatchmakingImplSql.buildFanOpts(opts)
     );

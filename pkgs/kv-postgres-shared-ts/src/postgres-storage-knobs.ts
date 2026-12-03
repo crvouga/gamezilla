@@ -1,4 +1,4 @@
-// @sql-vendor-ok — UNLOGGED / fillfactor migrate knobs are Postgres-only.
+// @sql-vendor-ok
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { KV_TABLE as TABLE } from '@pkgs/kv-root-shared-ts/tables';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
@@ -25,9 +25,6 @@ function errorCode(error: unknown): string {
 function isUnsupportedStorageOptimization(error: unknown): boolean {
   const code = errorCode(error);
   if (code === '0A000') return true;
-  // The wire server copies the engine. A Database constructed from the package
-  // entry throws a PostgresError the server does not recognize, so unsupported
-  // DDL arrives as XX000 with the engine's "is not supported" message.
   if (
     code === 'XX000' &&
     error instanceof Error &&
@@ -102,10 +99,6 @@ export type KvStorageOptimizationOptions = {
   readonly allowTemporarilyUnavailableTable?: boolean;
 };
 
-/**
- * Brings an existing kv table up to the Redis-style optimized layout.
- * Post-reconcile only — not expressible in defineTable.
- */
 export async function applyKvStorageOptimizations(
   sqlClient: SqlClient,
   log: Logger,
@@ -136,7 +129,6 @@ export async function applyKvStorageOptimizations(
   });
   if (valueStorage === 'table-unavailable') return;
 
-  // Compare oids. Mockingbird accepts the regnamespace cast and rejects oid = regnamespace.
   const rows = await sqlClient.query(sql<{ relpersistence: string }>`
     SELECT relpersistence FROM pg_class
      WHERE relname = ${TABLE} AND relnamespace = current_schema()::regnamespace::oid`);

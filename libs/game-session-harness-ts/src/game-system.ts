@@ -10,7 +10,10 @@ import {
 } from '@libs/game-matchmaking-harness-ts/multiplayer-setups';
 import { withOpponentSearchCleanup } from '@libs/game-matchmaking-harness-ts/opponent-search-cleanup';
 import { OPPONENT_SEEKING_ACTIONS } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
+import { PUZZLE_CATALOGUE_SUB } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-sub';
+import { createPuzzleCatalogueClient } from '@libs/game-puzzle-client-ts/puzzle-catalogue-client';
 import { createPuzzleLinkClient } from '@libs/game-puzzle-client-ts/puzzle-link-client';
+import { catalogueLoadServers } from '@libs/game-puzzle-server-ts/catalogue-load-server';
 import { GAME_PUZZLE_SERVER } from '@libs/game-puzzle-shared-ts/puzzle-sub-server';
 import { seedStarterContent } from '@libs/game-puzzle-shared-ts/starter-content';
 import { gamePuzzleSubs } from '@libs/game-puzzle-shared-ts/sub';
@@ -23,43 +26,34 @@ import { openHarness } from '@libs/harness-ts/open-harness';
 import type { HarnessSlice } from '@libs/harness-ts/slices';
 import { composeHarnessSlices } from '@libs/harness-ts/slices';
 import { NOTIFICATIONS_HARNESS_SLICE } from '@libs/notifications-harness-ts/notifications-harness-slice';
+import {
+  ADMINISTRATION_PATH,
+  PUZZLE_CATALOGUE_PATH,
+} from '@libs/observatory-shared-ts/observatory-routes';
 import { PROFILE_HARNESS_SLICE } from '@libs/profile-harness-ts/profile-harness-slice';
 import { SEARCH_HARNESS_SLICE } from '@libs/search-harness-ts/search-harness-slice';
 import { spacesHarnessSlice } from '@libs/spaces-harness-ts/spaces-harness-slice';
 import {
   createTurnGames,
   prepareTurnGames,
+  type TurnGames,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { customGameBotRoomNode } from './custom-game-bots';
 import { GAME_SESSION_HARNESS_ACTIONS } from './game-session-actions';
+import { gameSessionBotRoomNode } from './game-session-bots';
 import type { HarnessGame } from './harness-game';
 import { assertHarnessGame, isTurnHarnessGame } from './harness-game';
 import { registerHarnessGames } from './harness-game-of';
 import { seedKnownPuzzles } from './known-puzzle-catalogue';
 
-/** When a world's starter content was published: before any scenario begins. */
 const STARTER_SEEDED_AT = Date.UTC(2026, 0, 1);
 
 export type GameSystemOptions = {
-  /** Replaces a game's own slice (a richer seed for its own suites). */
   readonly slices?: readonly HarnessSlice[];
-  /**
-   * The puzzle catalogue holds each game's known puzzles and nothing else,
-   * in place of the content a game's own slice seeds: a world whose every
-   * puzzle a scenario knows in advance.
-   */
   readonly knownPuzzles?: boolean;
-  /** Further subs a suite plays the games beside (the synthetic population). */
   readonly beside?: readonly HarnessSlice[];
   readonly product?: Parameters<typeof defineProductSystem>[1];
 };
 
-/**
- * The world every game suite runs in: the spaces a game is played in, the
- * people and friends around it, the shared custom-game, opponent and history
- * sessions, and exactly the `games` given, registered as production
- * registers them. No game is named here; a game's own sub arrives with it.
- */
 export function gameSystem(
   name: string,
   games: readonly HarnessGame[],
@@ -82,7 +76,7 @@ export function gameSystem(
   const composition = composeHarnessSlices(name, [
     ACCOUNT_PRIVACY_HARNESS_SLICE,
     PROFILE_HARNESS_SLICE,
-    { ...spaces, roomNode: customGameBotRoomNode(spaces.roomNode) },
+    { ...spaces, roomNode: gameSessionBotRoomNode(spaces.roomNode) },
     FRIENDS_HARNESS_SLICE,
     NOTIFICATIONS_HARNESS_SLICE,
     SEARCH_HARNESS_SLICE,
@@ -120,7 +114,6 @@ export function gameSystem(
               turnGames,
               games.filter(isTurnHarnessGame)
             );
-          // Every game's starter puzzles, as a deploy publishes them.
           await prepareTurnGames(turnGames);
           await sqlClient.transaction((tx) =>
             seedStarterContent(
@@ -132,6 +125,7 @@ export function gameSystem(
         },
       })
     ),
+    catalogueSlice(turnGames, games),
     BILLING_HARNESS_SLICE,
     ...(options.beside ?? []),
   ]);
@@ -155,11 +149,28 @@ export function gameSystem(
   return defineProductSystem(composition, options.product);
 }
 
-/** Open a world of `system`, ending any search a scenario left waiting. */
+function catalogueSlice(
+  turnGames: TurnGames,
+  games: readonly HarnessGame[]
+): HarnessSlice {
+  const [server] = catalogueLoadServers(turnGames);
+  return {
+    name: 'puzzle-catalogue',
+    client: createPuzzleCatalogueClient({
+      path: PUZZLE_CATALOGUE_PATH,
+      administration: ADMINISTRATION_PATH,
+      turnGames,
+      clients: games.map((game) => game.client),
+    }),
+    ...(server === undefined
+      ? {}
+      : { sub: PUZZLE_CATALOGUE_SUB, server: () => server }),
+  };
+}
+
 export async function openGameHarness(
   system: ReturnType<typeof gameSystem>,
-  testId: string,
   options?: OpenHarnessOptions
 ): Promise<OpenHarness> {
-  return withOpponentSearchCleanup(await openHarness(system, testId, options));
+  return withOpponentSearchCleanup(await openHarness(system, options));
 }

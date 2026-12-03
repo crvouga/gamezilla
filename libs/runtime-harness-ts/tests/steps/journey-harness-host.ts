@@ -1,10 +1,3 @@
-/**
- * The critical journeys' host in the harness: one actor on the full
- * composition, every gesture applied as a scenario action (pumped virtual
- * time). A guest is a second actor. Each scenario opens a fresh harness,
- * so nothing needs undoing.
- */
-
 import { restartApp, spawnActor } from '@libs/harness-ts/actions';
 import {
   actorUi,
@@ -13,7 +6,9 @@ import {
 } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
+import { openSettings } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import { appScreenPaths } from '@libs/runtime-harness-ts/app-screen-paths';
 import { setWorkOfflineFromCurrentPlace } from '@libs/runtime-harness-ts/app-settings';
 import { harnessJourneyBrowser } from '@libs/runtime-harness-ts/harness-journey-browser';
 import { confirmSignedIn } from '@libs/runtime-harness-ts/journey-gestures';
@@ -23,6 +18,7 @@ import type {
   JourneyHost,
 } from '@libs/runtime-harness-ts/journey-types';
 import { spaceLinkFromLocation } from '@libs/runtime-harness-ts/journey-types';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { harnessJourneyPeerDevice } from './journey-peer-device';
 
 const HOST = 'alice';
@@ -30,14 +26,11 @@ const GUEST = 'guest';
 
 const journeyGestures = scenarioAction({
   name: 'journeyGestures',
-  describe: (_actorId: string, name: string, _gestures: JourneyGestures) =>
-    name,
   act: async (s, actorId: string, _name: string, gestures: JourneyGestures) => {
     await gestures(await actorUi(s, actorId));
   },
 });
 
-/** A parked actor's screen reads as empty until their tree is in front. */
 const focusActor = scenarioAction({
   name: 'focusActor',
   act: async (s, actorId: string) => {
@@ -79,8 +72,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
     );
   };
   const act = async (name: string, gestures: JourneyGestures) => {
-    // The guest's last gesture parks Alice. An instant visibility check then
-    // reads her game as gone and the journey tries to host another space.
     await w.s.apply(focusActor, HOST);
     await w.s.apply(journeyGestures, HOST, name, gestures);
   };
@@ -95,7 +86,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
     get browser() {
       return browser;
     },
-    // The harness runs the test build: the puzzle board carries its answers.
     showsPuzzleAnswers: true,
     open: async (access) => {
       if (access === 'anonymous') {
@@ -104,10 +94,23 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
         return;
       }
       await w.s.apply(signInWithGoogle, HOST);
-      // The production runner's post-sign-in check, proven on the harness's session.
       await act('confirmSignedIn', confirmSignedIn);
       await readBrowser();
     },
+    openAndChooseSettings: async () => {
+      const returning = await w.s.read((s) => s.actors.has(HOST));
+      if (returning) await w.s.apply(restartApp, HOST);
+      else await w.s.apply(spawnActor, HOST);
+      await w.s.apply(openSettings, HOST);
+      const settingsVisible = await w.s.read(async (s) =>
+        (await actorUi(s, HOST)).get(Handles.settingsSound).isVisible()
+      );
+      return { kind: 'simulated', settingsVisible };
+    },
+    reopenEachScreen: async () => ({
+      kind: 'simulated',
+      screens: appScreenPaths(),
+    }),
     act,
     peerDevice: harnessJourneyPeerDevice(w, {
       current: () => guestId,
@@ -136,7 +139,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
     openLink: (link) => w.s.apply(openActorLink, HOST, link),
     openGuest: (link) => w.s.apply(openActorLink, guestId, link),
     offline: async () => {
-      // regression: journey-offline-live-browser-capability
       await w.s.apply(setWorkOfflineFromCurrentPlace, HOST, true);
       await w.s.advanceTime(1000);
     },

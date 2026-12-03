@@ -1,13 +1,12 @@
 import type { ServiceContext } from './dev-services';
 
-/** A fixed startup plan; no listener, environment file or database is opened. */
 export const DEVELOPMENT_PLAN: ServiceContext['plan'] = {
   options: {
     instanceId: 'dev',
     apiNodes: 2,
     syntheticPopulationWorkers: 1,
+    skipLocalSeed: false,
     withS3: true,
-    withMqtt: true,
     observabilityBackend: 'native',
     withWeb: true,
     webPort: 5428,
@@ -30,8 +29,6 @@ export const DEVELOPMENT_PLAN: ServiceContext['plan'] = {
     postgres: 53438,
     openAi: 53439,
     s3: 53440,
-    mqtt: 53441,
-    mqttWs: 53442,
     web: 5428,
     observability: { collector: 53445, tempo: 53446, grafana: 53447 },
     apiNodes: [53448, 53449],

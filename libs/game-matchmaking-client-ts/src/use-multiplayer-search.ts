@@ -1,5 +1,6 @@
 import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import {
   useGamePresentation,
   useTurnGames,
@@ -11,12 +12,9 @@ import { timeControlText } from './time-control-name';
 import type { MultiplayerSearchRow } from './use-multiplayer-data';
 import { useOfflineSince } from './use-offline-since';
 
-/**
- * The search under way as `MultiplayerWaiting` shows it, ticking each
- * second it looks; `null` while there is no waiting search.
- */
 export function useMultiplayerSearch(
-  search: Accessor<MultiplayerSearchRow | null>
+  search: Accessor<MultiplayerSearchRow | null>,
+  motif: Accessor<GameTileMotif>
 ): Accessor<MultiplayerSearchView | null> {
   const offlineSince = useOfflineSince();
   const rules = useTurnGames();
@@ -31,18 +29,23 @@ export function useMultiplayerSearch(
       const at = offlineSince() ?? now;
       return Math.max(0, Math.floor((at - (joinedAt() ?? at)) / 1000));
     },
-    (value) =>
-      offlineSince() === null && waiting() !== null
-        ? (joinedAt() ?? 0) + (value + 1) * 1000
-        : null
+    (value) => {
+      const start = joinedAt();
+      return offlineSince() === null && start !== null
+        ? start + (value + 1) * 1000
+        : null;
+    }
   );
   return createMemo(() => {
     const row = waiting();
     if (row === null) return null;
     const game = rules.forControl(row.time_control ?? '');
+    const shown = presentation(game.initial());
     return {
       players: gameSides(game).length,
-      gameName: presentation(game.initial()).name(),
+      gameName: shown.name(),
+      motif: motif(),
+      goal: shown.goal?.(),
       timeControl:
         timeControlOf(row.time_control) === null
           ? null

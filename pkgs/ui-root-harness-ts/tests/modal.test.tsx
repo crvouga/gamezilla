@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
@@ -15,8 +13,9 @@ import { ModalRoot } from '@pkgs/ui-root-client-ts/modal-root';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import type { ModalSize } from '@pkgs/ui-root-shared-ts/modal-size';
 import { fireEvent, screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { createSignal, type JSX } from 'solid-js';
+import { createSignal, Errored, flush } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 function Dialog(props: {
@@ -76,12 +75,13 @@ describe('ModalRoot', () => {
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(screen.getByRole('button', { name: 'OK Settings' })).toHaveFocus();
+    expect(dialog).toHaveFocus();
     expect(
       dialog.closest('[data-component="SurfaceStackHost"]')
     ).not.toBeNull();
 
     setOpen(false);
+    flush();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(trigger).toHaveFocus();
   });
@@ -101,10 +101,10 @@ describe('ModalRoot', () => {
     ));
     fireEvent.click(mustQuery('[data-component="ModalScrim"]'));
     expect(onClose).toHaveBeenCalledTimes(1);
-    // Clicking inside the content never dismisses.
     fireEvent.click(mustQuery('[data-component="ModalContent"]'));
     expect(onClose).toHaveBeenCalledTimes(1);
     setDismiss(false);
+    flush();
     fireEvent.click(mustQuery('[data-component="ModalScrim"]'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -131,20 +131,31 @@ describe('ModalRoot', () => {
       </SurfaceStackProvider>
     ));
     expect(screen.getAllByRole('dialog')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'OK Second' })).toHaveFocus();
+    expect(screen.getByRole('dialog', { name: 'Second' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(closeSecond).toHaveBeenCalledTimes(1);
     expect(closeFirst).not.toHaveBeenCalled();
 
     setSecond(false);
+    flush();
     await user.keyboard('{Escape}');
     expect(closeFirst).toHaveBeenCalledTimes(1);
   });
 
   test('throws when a visible modal has no SurfaceStackProvider', () => {
-    expect(() =>
-      renderUi(() => <Dialog visible onRequestClose={() => {}} title="Lost" />)
-    ).toThrow(/SurfaceStackProvider missing/);
+    const thrown: { message: string | null } = { message: null };
+    renderUi(() => (
+      <Errored
+        fallback={(error) => {
+          const caught: unknown = error();
+          thrown.message = caught instanceof Error ? caught.message : null;
+          return null;
+        }}
+      >
+        <Dialog visible onRequestClose={() => {}} title="Lost" />
+      </Errored>
+    ));
+    expect(thrown.message).toMatch(/SurfaceStackProvider missing/);
   });
 });
 
@@ -163,7 +174,6 @@ describe('ModalContent', () => {
     );
     expect(cssOf(screen.getByTestId('s'))).toContain('max-width:360px');
     expect(cssOf(screen.getByTestId('m'))).toContain('max-width:440px');
-    // large (720) clamps to 600 - 2 * 16 margin.
     expect(cssOf(screen.getByTestId('l'))).toContain('max-width:568px');
     expect(cssOf(screen.getByTestId('f'))).toContain('max-width:568px');
     expect(cssOf(screen.getByTestId('m'))).toContain('max-height:468px');
@@ -193,7 +203,6 @@ describe('ModalContent', () => {
     expect(screen.getByTestId('footer').className).toMatch(/\bitems-stretch\b/);
     compact.unmount();
     renderUi(footer, { width: 1200, height: 800 });
-    // Primary first in tab order, drawn rightmost.
     expect(screen.getByTestId('footer').className).toMatch(
       /\bflex-row-reverse\b/
     );
@@ -260,14 +269,16 @@ describe('ConfirmationModal', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     setSubmitting(true);
+    flush();
     expect(confirm).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    // Escape is swallowed while submitting.
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     setSubmitting(false);
+    flush();
     setError('Still in use');
+    flush();
     expect(screen.getByText('Still in use')).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(2);

@@ -4,18 +4,23 @@ import type {
 } from '@libs/game-puzzle-shared-ts/content-types';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameSessionLayout } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import {
+  EditorStageScreen,
+  type EditorStageScreenProps,
+} from '@pkgs/ui-root-client-ts/editor-stage-screen';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Show, Switch } from 'solid-js';
-import { ContentAuthorHubView } from './content-author-hub-view';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
+import { ContentAuthorActions } from './content-author-actions';
 import {
   ContentAuthorBoardView,
   ContentAuthorCopiesView,
@@ -26,19 +31,11 @@ import {
 import type { ContentBuilderStanding } from './content-builder-standing';
 import type { ContentBuilderPlace } from './content-places';
 
-/**
- * `loading`: the library is still being read; `gone`: the document is not
- * (or no longer) in it; `missing`: its working copy has not reached this
- * device; `ready`: the builder.
- */
 export type ContentAuthorStatus = 'loading' | 'gone' | 'missing' | 'ready';
 
-/** Where the working copy's last save stands. */
 export type ContentDraftSave = {
   readonly saving: boolean;
-  /** Edits that still need to be saved. */
   readonly dirty: boolean;
-  /** Why the last save failed; the edits stay on screen. */
   readonly error: string | null;
 };
 
@@ -58,7 +55,7 @@ export type ContentAuthorScreenViewProps = {
   readonly metadataDisabled: boolean;
   /** The builder is busy (saving, adopting a copy, a pack change). */
   readonly disabled: boolean;
-  /** The small screen shown: the hub of steps, or one of the steps. */
+  /** The small screen shown: the board, or one of the steps behind it. */
   readonly place: ContentBuilderPlace;
   readonly onOpen: (place: ContentBuilderPlace) => void;
   /** Where the draft stands on its way to being published. */
@@ -97,12 +94,10 @@ export type ContentAuthorScreenViewProps = {
   readonly onOpenWaiting?: (() => void) | undefined;
   readonly onViewPublication?: (() => void) | undefined;
   readonly onReturnToLibrary: () => void;
+  /** Leaves the builder for wherever it was opened from. */
+  readonly onLeave: () => void;
 };
 
-/**
- * Where the working copy's last save stands, one quiet line under the
- * draft's title on every place: the builder's one live region.
- */
 function SaveLine(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -116,10 +111,6 @@ function SaveLine(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * What needs the author first, on every place: a failed save, a
- * conflicting copy, a refused publication.
- */
 function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -144,7 +135,7 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
                   Another device saved a different copy of this draft. Choose
                   the copy to keep working from before publishing.
                 </Trans>
-                <Show when={props.place.screen !== 'builder'}>
+                <Show when={props.place.screen !== 'board'}>
                   <StackHorizontal>
                     <Button
                       title={t`Open draft copies`}
@@ -166,7 +157,6 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
           </Show>
         </Notice>
       </Show>
-      {/* On the publish screen the refusal is said once, with its fix. */}
       <Show when={!(props.place.screen === 'publish' && props.refused)}>
         {props.refusal}
       </Show>
@@ -174,13 +164,11 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/** What the place is, said before the save line under the draft's title. */
 function usePlaceName(props: ContentAuthorScreenViewProps): () => string {
   const { t } = useLingui();
   return () => {
     const pack = props.kind === 'pack';
     return {
-      builder: pack ? t`Pack builder` : t`Puzzle builder`,
       details: t`Details`,
       board: pack ? t`Puzzles` : t`Board`,
       preview: t`Preview`,
@@ -190,13 +178,9 @@ function usePlaceName(props: ContentAuthorScreenViewProps): () => string {
   };
 }
 
-/** The one small screen `place` names. */
 function AuthorPlace(props: ContentAuthorScreenViewProps): JSX.Element {
   return (
     <Switch>
-      <Match when={props.place.screen === 'builder'}>
-        <ContentAuthorHubView view={props} />
-      </Match>
       <Match when={props.place.screen === 'details'}>
         <ContentAuthorDetailsView view={props} />
       </Match>
@@ -216,16 +200,69 @@ function AuthorPlace(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/** The board and the preview are stages; every other place is a menu column. */
 function isStage(screen: ContentBuilderPlace['screen']): boolean {
-  return screen === 'board' || screen === 'preview';
+  return screen === 'preview';
 }
 
-/**
- * The builder's shell around one place: the draft's title and its save
- * line, then what needs the author first, then the place. Each place is
- * its own screen, so opening one starts at its top with focus on it.
- */
+function BoardStatus(props: ContentAuthorScreenViewProps): JSX.Element {
+  const name = usePlaceName(props);
+  return (
+    <>
+      <Text variant="inherit" testId="content-author-stage-step">
+        {name()}
+      </Text>
+      {' · '}
+      <SaveLine {...props} />
+      <Show when={props.kind === 'puzzle' && props.playable === false}>
+        {' · '}
+        <Text
+          variant="inherit"
+          tone="warning"
+          testId="content-author-board-unplayable"
+        >
+          <Trans>Cannot be played yet. Fix the board.</Trans>
+        </Text>
+      </Show>
+    </>
+  );
+}
+
+function BoardShell(props: {
+  view: ContentAuthorScreenViewProps;
+  dataSet: EditorStageScreenProps['dataSet'];
+  title: JSX.Element;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <EditorStageScreen
+      screenId="puzzle-pack-builder-board"
+      dataSet={props.dataSet}
+      back={{
+        label: t`Back`,
+        onPress: () => props.view.onLeave(),
+        testId: 'content-author-leave',
+      }}
+      title={props.title}
+      settings={{
+        label: t`Details`,
+        onPress: () => props.view.onOpen({ screen: 'details' }),
+        testId: 'content-author-open-details',
+      }}
+      notices={<AuthorNotices {...props.view} />}
+      status={<BoardStatus {...props.view} />}
+      commandsLabel={t`Building commands`}
+      commands={
+        <StackVertical gap="sm">
+          {props.view.history}
+          <ContentAuthorActions view={props.view} />
+        </StackVertical>
+      }
+    >
+      <AuthorPlace {...props.view} />
+    </EditorStageScreen>
+  );
+}
+
 function AuthorShell(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const name = usePlaceName(props);
@@ -251,40 +288,45 @@ function AuthorShell(props: ContentAuthorScreenViewProps): JSX.Element {
     <Show when={props.place.screen} keyed>
       {(screen) => (
         <Show
-          when={isStage(screen)}
+          when={screen !== 'board'}
           fallback={
-            <EmbeddedScreen
-              screenId={
-                screen === 'builder'
-                  ? 'puzzle-pack-builder'
-                  : `puzzle-pack-builder-${screen}`
-              }
+            <BoardShell view={props} dataSet={dataSet()} title={title()} />
+          }
+        >
+          <Show
+            when={isStage(screen)}
+            fallback={
+              <EmbeddedScreen
+                screenId={`puzzle-pack-builder-${screen}`}
+                dataSet={dataSet()}
+                title={title()}
+                subtitle={subtitle()}
+              >
+                <AuthorNotices {...props} />
+                <AuthorPlace {...props} />
+              </EmbeddedScreen>
+            }
+          >
+            <GameScreen
+              screenId={`puzzle-pack-builder-${screen}`}
               dataSet={dataSet()}
               title={title()}
               subtitle={subtitle()}
             >
-              <AuthorNotices {...props} />
-              <AuthorPlace {...props} />
-            </EmbeddedScreen>
-          }
-        >
-          <GameScreen
-            screenId={`puzzle-pack-builder-${screen}`}
-            dataSet={dataSet()}
-            title={title()}
-            subtitle={subtitle()}
-          >
-            <GameSessionLayout notices={<AuthorNotices {...props} />} workspace>
-              <AuthorPlace {...props} />
-            </GameSessionLayout>
-          </GameScreen>
+              <GameSessionLayout
+                notices={<AuthorNotices {...props} />}
+                workspace
+              >
+                <AuthorPlace {...props} />
+              </GameSessionLayout>
+            </GameScreen>
+          </Show>
         </Show>
       )}
     </Show>
   );
 }
 
-/** The way back to the puzzles from a builder that cannot open. */
 function ReturnToPuzzles(props: {
   onReturnToLibrary: () => void;
 }): JSX.Element {
@@ -300,7 +342,6 @@ function ReturnToPuzzles(props: {
   );
 }
 
-/** The draft cannot be shown: why, and the way back to the puzzles. */
 function AuthorUnavailable(props: {
   gone: boolean;
   onReturnToLibrary: () => void;
@@ -328,11 +369,12 @@ function AuthorUnavailable(props: {
 
 /**
  * The puzzle or pack builder, presentational, as small screens under one
- * shell. `builder` is the hub: one row per step with where it stands
- * (Details, Board or Puzzles, Preview, Check and publish, Draft copies)
- * and the one next step as its filled command. `details` is the form for
- * the title, description and difficulty; `board` the game's editor or the
- * pack's puzzles with undo and redo; `preview` the draft as a solver sees
+ * shell. `board` is the builder itself, laid out as a puzzle is played: the
+ * game's editor or the pack's puzzles as the screen, headed by the way
+ * back, the title and the details, one status line over it, and a bar
+ * under it with undo and redo, a preview, the draft copies and the one next
+ * step toward publishing. `details` is the form for the title, description
+ * and difficulty; `preview` the draft as a solver sees
  * it; `publish` playtesting, validating and publishing; `copies` the kept
  * draft copies. The shell shows on every place: the draft's title, its
  * save line, a failed save, a conflicting copy, a refused publication, and

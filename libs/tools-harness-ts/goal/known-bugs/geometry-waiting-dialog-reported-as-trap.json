@@ -1,0 +1,4 @@
+{
+  "summary": "A dialog that is busy finishing what the person asked (the handoff to the payment provider, an accepted friend request still being answered) holds only a spinner or disabled buttons until the operation settles, and the story geometry check reported it as a dialog with nothing to press. A dialog that holds something marked busy is waiting on its own result; a dialog with nothing busy and nothing to press is still reported.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-audit.test.ts"
+}

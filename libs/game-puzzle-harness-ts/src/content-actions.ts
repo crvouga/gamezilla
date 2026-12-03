@@ -18,7 +18,6 @@ export function contentClient(s: ContentHarness, id: string): HarnessClient {
   return client;
 }
 
-/** Record actual caller results, including the publication's document scope. */
 export function recordContentResult(
   s: ContentHarness,
   clientId: string,

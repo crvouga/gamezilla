@@ -10,12 +10,12 @@ import {
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { frameSwatch } from '@libs/game-session-client-ts/game-frame-look';
 import { useClipboard } from '@pkgs/device-client-ts/solid';
+import type { GameSeatLook } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameSeatLook } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 import { type Accessor, createMemo } from 'solid-js';
 import type {
   MultiplayerConfirm,
@@ -25,16 +25,12 @@ import type {
   MultiplayerOffer,
   MultiplayerRecordView,
 } from './multiplayer-game-view';
+import { timeControlText } from './time-control-name';
 import type { MultiplayerControlsModel } from './use-multiplayer-controls';
 import type { MultiplayerData } from './use-multiplayer-data';
 import type { OwnBoard } from './use-own-board';
 import { useShownName } from './use-shown-name';
 
-/**
- * What a game that is over with a result offers to keep: its game record,
- * naming the people as the person copying sees them now, and its final
- * position. An unfinished or aborted game offers neither.
- */
 function useGameRecord(
   game: Accessor<MultiplayerGame | null>
 ): Accessor<MultiplayerRecordView | null> {
@@ -55,7 +51,6 @@ function useGameRecord(
   });
 }
 
-/** An offer made by another person of the game waits for this one. */
 function offeredTo(
   game: MultiplayerGame,
   myId: string,
@@ -69,10 +64,6 @@ function offerOf(open: boolean, offered: boolean): MultiplayerOffer {
   return offered ? 'answer' : 'offer';
 }
 
-/**
- * The moves and the position this device shows, each move beside the look
- * of the seat that made it.
- */
 function movesOf(
   view: OwnBoard,
   lookOf: (ply: number) => GameSeatLook | undefined
@@ -85,11 +76,6 @@ function movesOf(
   };
 }
 
-/**
- * The matched game as `MatchmakingScreenView` shows it: which commands its
- * state allows this person, its moves and what it offers to keep. `null`
- * without a game.
- */
 export function useMultiplayerGameView(
   data: MultiplayerData,
   view: OwnBoard
@@ -109,6 +95,8 @@ export function useMultiplayerGameView(
       : data.execution()?.started === true;
     const leave: MultiplayerConfirm = started ? 'resign' : 'abort';
     return {
+      timeControl: timeControlText(game.time_control) || undefined,
+      target: presentation(game.fen).frame.target?.(game.fen),
       players: multiplayerPeople(game).length,
       leave: ongoing ? leave : null,
       draw: offerOf(ongoing, offeredTo(game, data.myId(), game.draw_offer_by)),
@@ -138,7 +126,6 @@ export function useMultiplayerGameView(
   });
 }
 
-/** The matched game's commands, wired to matchmaking and this device's board. */
 export function useMultiplayerGameCommands(
   controls: MultiplayerControlsModel,
   view: OwnBoard,

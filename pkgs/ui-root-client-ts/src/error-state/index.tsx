@@ -1,20 +1,10 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssGap, cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
-import {
-  type Accessor,
-  createEffect,
-  createSignal,
-  type JSX,
-  onCleanup,
-  Show,
-} from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
 import { Button } from '../button/index';
 import { BUTTON_SIZES, type ButtonSize } from '../button-parts/index';
 import type { IconComponent } from '../create-icon/index';
@@ -23,6 +13,7 @@ import type { StateBlockVariant } from '../state-block/index';
 import { StateBlock, StateBlockIcon } from '../state-block/index';
 
 export type ErrorStateRetry = {
+  agentConfirm?: string | undefined;
   dataSet?: ComponentDataSet | undefined;
   label?: JSX.Element | undefined;
   onClick: () => void;
@@ -31,27 +22,35 @@ export type ErrorStateRetry = {
 export type ErrorStateSecondary = {
   label: JSX.Element;
   onClick: () => void;
-  /** DOM `data-*` identifiers for the button (a test handle). */
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Injected clipboard sink (never a bare `navigator.clipboard`). */
 export type ErrorStateCopy = (text: string) => Promise<void>;
 
-export type ErrorStateProps = {
+export type ErrorStateRecovery =
+  | {
+      /** The retry action: the primary recovery. Label defaults to "Retry". */
+      retry: ErrorStateRetry;
+      /** Optional second recovery. Outline, never a second primary. */
+      secondary?: ErrorStateSecondary | undefined;
+    }
+  | {
+      retry?: undefined;
+      /** The only recovery when retrying cannot help (a missing item, a denial). */
+      secondary: ErrorStateSecondary;
+    };
+
+export type ErrorStateProps = ErrorStateRecovery & {
   /** Defaults to the X mark from the design-system icon set. */
   icon?: IconComponent | undefined;
   /** What broke, in sentence case and without an exclamation mark. */
   title: JSX.Element;
   /**
    * What to do next (and, where it helps, the detail of what failed).
-   * Required: a failure always comes with a way forward.
+   * A failure always comes with a way forward: `retry` or `secondary` is
+   * required by the type.
    */
   body: JSX.Element;
-  /** The retry action: the primary recovery. Label defaults to "Retry". */
-  retry?: ErrorStateRetry | undefined;
-  /** Optional second recovery. Outline, never a second primary. */
-  secondary?: ErrorStateSecondary | undefined;
   /** Extra detail under the actions (a disclosure, a trace). */
   details?: JSX.Element | undefined;
   /** Clipboard sink; when provided (and body is text) a "Copy error" button shows. */
@@ -62,7 +61,6 @@ export type ErrorStateProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** The band is a fixed-height slot, so its insets are pinned as lengths. */
 const BAND_PAD = 12;
 
 export type ErrorStateLayout = StateBlockVariant | 'band';
@@ -76,7 +74,6 @@ function nodeToCopyString(node: JSX.Element): string | null {
   return null;
 }
 
-/** Build clipboard text from stringifiable title + body; null when body is not. */
 export function errorCopyText(
   title: JSX.Element,
   body: JSX.Element | undefined
@@ -95,10 +92,10 @@ function ErrorCopyButton(props: {
   const { t } = useLingui();
   const timers = useTimers();
   const [copied, setCopied] = createSignal(false);
-  createEffect(() => {
-    if (!copied()) return;
+  createEffect(copied, (isCopied) => {
+    if (!isCopied) return undefined;
     const id = timers.setTimeout(() => setCopied(false), ERROR_COPIED_RESET_MS);
-    onCleanup(() => timers.clearTimeout(id));
+    return () => timers.clearTimeout(id);
   });
   const onCopy = async (): Promise<void> => {
     try {
@@ -111,6 +108,7 @@ function ErrorCopyButton(props: {
   return (
     <Button
       title={copied() ? t`Copied` : t`Copy error`}
+      cue="copy"
       intent="neutral"
       variant="outline"
       size="sm"
@@ -134,19 +132,20 @@ function needsErrorCatalog(
 
 function ErrorActionRow(props: {
   align: 'center' | 'start';
-  /** Drop the extra top margin when the parent already gaps its rows. */
   flush?: boolean | undefined;
   children: JSX.Element;
 }): JSX.Element {
   return (
     <div
-      class="box flex-row flex-wrap items-center gap-2"
-      classList={{
-        'justify-center': props.align === 'center',
-        'justify-start': props.align === 'start',
-        'mt-2': props.flush !== true && props.align === 'center',
-        'mt-1': props.flush !== true && props.align === 'start',
-      }}
+      class={[
+        'box flex-row flex-wrap items-center gap-2',
+        {
+          'justify-center': props.align === 'center',
+          'justify-start': props.align === 'start',
+          'mt-2': props.flush !== true && props.align === 'center',
+          'mt-1': props.flush !== true && props.align === 'start',
+        },
+      ]}
     >
       {props.children}
     </div>
@@ -154,6 +153,7 @@ function ErrorActionRow(props: {
 }
 
 function PrimaryRecovery(props: {
+  agentConfirm?: string | undefined;
   dataSet?: ComponentDataSet | undefined;
   label: JSX.Element;
   onClick: () => void;
@@ -162,7 +162,9 @@ function PrimaryRecovery(props: {
   return (
     <Button
       dataSet={props.dataSet}
+      agentConfirm={props.agentConfirm}
       title={props.label}
+      cue="retry"
       intent="primary"
       size={props.size}
       onClick={() => props.onClick()}
@@ -206,6 +208,7 @@ function SpecifiedErrorActions(props: ErrorActionProps): JSX.Element {
         <Show when={props.retry?.label !== undefined}>
           <PrimaryRecovery
             dataSet={props.retry?.dataSet}
+            agentConfirm={props.retry?.agentConfirm}
             label={props.retry?.label ?? ''}
             onClick={() => props.retry?.onClick()}
             size={props.size}
@@ -238,6 +241,7 @@ function CatalogErrorActions(props: ErrorActionProps): JSX.Element {
           {(retry) => (
             <PrimaryRecovery
               dataSet={retry().dataSet}
+              agentConfirm={retry().agentConfirm}
               label={retry().label ?? t`Retry`}
               onClick={() => retry().onClick()}
               size={props.size}
@@ -304,6 +308,7 @@ function ErrorStateFill(props: ErrorStateProps): JSX.Element {
 }
 
 function ErrorStateCompact(props: ErrorStateProps): JSX.Element {
+  const StateIcon = dynamic(() => props.icon ?? XIcon);
   return (
     <div
       class="box flex-row items-start gap-3 px-4 py-3 bg-destructive-surface rounded-control"
@@ -311,11 +316,7 @@ function ErrorStateCompact(props: ErrorStateProps): JSX.Element {
       role="alert"
     >
       <div class="box h-6 shrink-0 justify-center">
-        <Dynamic
-          component={props.icon ?? XIcon}
-          size={iconSize.md}
-          color="destructive"
-        />
+        <StateIcon size="md" tone="destructive" />
       </div>
       <div class="box flex-1 min-w-0 gap-1">
         <p class="text textBodyBold text-destructive">{props.title}</p>
@@ -334,7 +335,6 @@ function ErrorStateCompact(props: ErrorStateProps): JSX.Element {
   );
 }
 
-/** Fills a fixed-height parent. The copy clips; the retry stays in the band. */
 function ErrorStateBand(props: ErrorStateProps): JSX.Element {
   return (
     <div
@@ -379,6 +379,7 @@ function ErrorStateBand(props: ErrorStateProps): JSX.Element {
 }
 
 function BandMessage(props: ErrorStateProps): JSX.Element {
+  const StateIcon = dynamic(() => props.icon ?? XIcon);
   return (
     <div
       class="box w-full min-h-0 items-center gap-2 overflow-hidden"
@@ -390,11 +391,7 @@ function BandMessage(props: ErrorStateProps): JSX.Element {
         overflow: 'hidden',
       }}
     >
-      <Dynamic
-        component={props.icon ?? XIcon}
-        size={iconSize.md}
-        color="destructive"
-      />
+      <StateIcon size="md" tone="destructive" />
       <p class="text textBodyBold text-center line-clamp-2 w-full">
         {props.title}
       </p>

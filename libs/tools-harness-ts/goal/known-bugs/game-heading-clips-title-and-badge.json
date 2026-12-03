@@ -1,0 +1,4 @@
+{
+  "summary": "A numbered puzzle's heading was a fixed 40px tall row that centred its overflow, so a title that wrapped to two lines beside the pack position and figures pushed the \"2 of 32\" badge up under the top bar. The heading now grows to hold what it carries and the title stays on one line.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/phone-puzzle-layout-css.test.ts"
+}

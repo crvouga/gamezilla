@@ -1,5 +1,4 @@
-/** @jsxImportSource solid-js */
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { GamesBootstrapFromPluginsProps } from './games-bootstrap-from-plugins';
 import { GamesBootstrapFromPlugins } from './games-bootstrap-from-plugins';
 

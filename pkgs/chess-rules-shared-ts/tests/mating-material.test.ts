@@ -13,7 +13,6 @@ function sideMaterial(letters: readonly string[]): string {
     .join('+');
 }
 
-/** `K+N v K+Q+Q`: White's pieces, then Black's, read off the FEN. */
 function materialOf(fen: string): string {
   const letters = [...(fen.split(' ')[0] ?? '')].filter((c) =>
     /[a-z]/i.test(c)
@@ -29,7 +28,6 @@ function swapCase(text: string): string {
     .join('');
 }
 
-/** The same position with the colours swapped (board flipped top to bottom). */
 function mirrored(fen: string): string {
   const [placement = '', turn] = fen.split(' ');
   const flipped = placement.split('/').reverse().map(swapCase).join('/');
@@ -50,7 +48,6 @@ type Row = readonly [
   black: boolean,
 ];
 
-/** c1 and f8 are dark squares; f1, c8 and b3 are light. */
 const TABLE: readonly Row[] = [
   ['K v K', '', '4k3/8/8/8/8/8/8/4K3 w - - 0 1', false, false],
   ['K+N v K', '', '4k3/8/8/8/8/8/8/1N2K3 w - - 0 1', false, false],
@@ -131,10 +128,6 @@ describe('canCheckmate by material (FIDE 6.9)', () => {
   });
 });
 
-/**
- * Every "can" answer for a side with only knights and bishops, proven by a
- * legal position with exactly that material in which White has checkmated.
- */
 const MATES: readonly (readonly [material: string, fen: string])[] = [
   ['K+N v K+R', 'kr6/2N5/K7/8/8/8/8/8 b - - 0 1'],
   ['K+N v K+B', 'kb6/8/KN6/8/8/8/8/8 b - - 0 1'],
@@ -179,11 +172,6 @@ describe('canCheckmate: each minor-piece "can" has a mate to show for it', () =>
   });
 });
 
-/**
- * Sparse starts for random play: two that trade down into every kind of
- * material, then near misses where the side that cannot mate already stands
- * as close to one as its material allows.
- */
 const WALK_STARTS = [
   '1nb1k1q1/8/8/8/8/8/8/1NB1K1Q1 w - - 0 1',
   '2b1k1n1/8/8/8/8/8/8/1N2KB2 w - - 0 1',
@@ -195,10 +183,6 @@ const WALK_STARTS = [
   'k7/1b6/1K6/8/8/8/8/5B2 w - - 0 1',
 ] as const;
 
-/**
- * Random legal play. Material never grows back without a pawn, so a side that
- * cannot checkmate stays that way, and never has a mating move (SAN `#`).
- */
 function walkWithoutImpossibleMate(start: string, picks: readonly number[]) {
   const chess = new Chess(start);
   const cannot = { w: false, b: false };

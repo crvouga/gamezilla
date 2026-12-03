@@ -1,5 +1,9 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { slider } from '@ui-sdk/core/slider';
+import { usePrimitive } from '@ui-sdk/solid/primitive';
+import { omit } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 import styles from './range-control.module.css';
 
 export type RangeControlProps = {
@@ -33,15 +37,55 @@ export type RangeControlProps = {
   dataSet?: ComponentDataSet;
 };
 
+function useSliderCues(props: RangeControlProps): {
+  readonly input: (value: number) => void;
+  readonly commit: () => void;
+} {
+  const cue = useUiCue();
+  let lastTicked: number | undefined;
+  let adjusting = false;
+  return {
+    input: (value) => {
+      if (value !== lastTicked) {
+        lastTicked = value;
+        adjusting = true;
+        cue('tick');
+      }
+      props.onInput(value);
+    },
+    commit: () => {
+      if (adjusting) {
+        adjusting = false;
+        cue('commit');
+      }
+      props.onCommit?.();
+    },
+  };
+}
+
 /** Native keyboard and pointer seeking with the shared control size and palette. */
 export function RangeControl(props: RangeControlProps) {
+  const { input, commit } = useSliderCues(props);
+  const control = usePrimitive(slider, () => ({
+    value: props.value,
+    min: props.min,
+    max: Math.max(props.min, props.max),
+    step: props.step ?? 1,
+    orientation: props.orientation ?? 'horizontal',
+    disabled: props.disabled === true,
+    onValueChange: (value) => {
+      if (typeof value === 'number') input(value);
+    },
+    onValueCommit: commit,
+  }));
+  const native = omit(control.slot('root'), 'role');
   return (
     <input
-      {...dataAttrs({ component: 'RangeControl', ...props.dataSet })}
+      {...native}
       class={
         props.orientation === 'vertical'
           ? `box accent-tint bg-transparent cursor-pointer ${styles['vertical']}`
-          : 'box w-full min-h-11 accent-tint bg-transparent cursor-pointer'
+          : `box w-full min-h-11 accent-tint bg-transparent cursor-pointer ${styles['horizontal']}`
       }
       aria-orientation={props.orientation}
       data-paddle={props.orientation === 'vertical' ? props.paddle : undefined}
@@ -50,6 +94,7 @@ export function RangeControl(props: RangeControlProps) {
           ? 'true'
           : undefined
       }
+      {...dataAttrs({ component: 'RangeControl', ...props.dataSet })}
       type="range"
       aria-label={props.label}
       aria-valuetext={props.valueText}
@@ -58,8 +103,8 @@ export function RangeControl(props: RangeControlProps) {
       value={props.value}
       step={props.step ?? 1}
       disabled={props.disabled}
-      onInput={(event) => props.onInput(event.currentTarget.valueAsNumber)}
-      onChange={() => props.onCommit?.()}
+      onInput={(event) => input(event.currentTarget.valueAsNumber)}
+      onChange={commit}
     />
   );
 }

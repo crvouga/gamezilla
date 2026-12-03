@@ -1,13 +1,4 @@
-/**
- * Name the turbo tasks still running when the run deadline kills turbo.
- *
- * The deadline SIGKILLs the turbo process group, so turbo itself prints
- * nothing and writes no run summary; with `errors-only` output a killed Verification
- * run otherwise says only "deadline reached", and nobody can tell a wedged
- * task from a run that simply had too much to do. This snapshots the process
- * tree just before the kill: every process whose parent is the turbo binary
- * is one running task, and its working directory is the package it runs in.
- */
+// @io-wall-ok filesystem process
 import { execFileSync } from 'node:child_process';
 import { readlinkSync } from 'node:fs';
 import { relative } from 'node:path';
@@ -16,7 +7,6 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 export type PsRow = {
   readonly pid: number;
   readonly ppid: number;
-  /** `ps` `etime`: `[[dd-]hh:]mm:ss`. */
   readonly elapsed: string;
   readonly command: string;
 };
@@ -27,7 +17,6 @@ export type RunningTask = {
   readonly command: string;
 };
 
-/** Parse `ps -axo pid=,ppid=,etime=,command=`. */
 export function parsePs(output: string): PsRow[] {
   const rows: PsRow[] = [];
   for (const line of output.split('\n')) {
@@ -43,15 +32,10 @@ export function parsePs(output: string): PsRow[] {
   return rows;
 }
 
-/** The turbo Go binary (not the npm shim that spawned it). */
 function isTurboRun(command: string): boolean {
   return /(^|\/)turbo(\s|$)/.test(command) && /\srun(\s|$)/.test(command);
 }
 
-/**
- * Tasks running under `rootPid` (the process turbo-ci-run spawned): the
- * children of the turbo binary somewhere beneath it.
- */
 export function runningTasks(
   rows: readonly PsRow[],
   rootPid: number
@@ -67,7 +51,6 @@ export function runningTasks(
   const queue: PsRow[] = root === undefined ? [] : [root];
   for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
     const kids = children.get(next.pid) ?? [];
-    // The npm shim is also `turbo run`; only the innermost one runs tasks.
     const innermostTurbo =
       isTurboRun(next.command) && !kids.some((kid) => isTurboRun(kid.command));
     if (innermostTurbo) {
@@ -101,10 +84,6 @@ export function formatRunningTasks(
   ].join('\n');
 }
 
-/**
- * Working directory of `pid` relative to `repoRoot`, or `null` when the
- * platform will not say (`/proc` on Linux, `lsof` on macOS).
- */
 function cwdOf(pid: number, repoRoot: string): string | null {
   let cwd: string | null = null;
   try {
@@ -127,7 +106,6 @@ function cwdOf(pid: number, repoRoot: string): string | null {
   return rel === '' ? '//' : rel;
 }
 
-/** Snapshot and describe the tasks under `rootPid`; never throws. */
 export function describeRunningTasks(
   rootPid: number,
   repoRoot: string

@@ -1,27 +1,26 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { openSpaceDetail } from './space-routes';
 import { useFriendLiveSpace } from './use-friend-live-space';
 import { useLiveSpaceTitles } from './use-live-space-titles';
 import { useIsSpaceOpenLocally } from './use-open-space-session-ids';
 
-const STATUS_DOT_SIZE = 8;
+const STATUS_DOT_SIZE = 'sm';
 
-/** The live space a friend is in, as their status line names it. */
 export type FriendLiveSpaceSummary = {
   readonly hosting: boolean;
   /** The space's own name, when it has one (not the "<host>'s space" default). */
   readonly title?: string | null | undefined;
 };
 
-/** "Hosting Friday game night", "In a space": what the friend is doing. */
 function FriendLiveSpaceWhat(props: FriendLiveSpaceSummary): JSX.Element {
   const { t } = useLingui();
   return (
@@ -60,7 +59,6 @@ export function FriendLiveSpaceStatusView(
   );
 }
 
-/** What pressing a friend's live space does: go in, or back in. */
 export type FriendLiveSpaceAction = 'join' | 'open';
 
 /**
@@ -102,13 +100,13 @@ export function FriendLiveSpaceJoinView(props: {
 export function FriendLiveSpaceStatus(props: {
   readonly hostAccountId: string;
 }): JSX.Element {
-  const live = useFriendLiveSpace(() => props.hostAccountId);
+  const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
-    <Show when={live()?.spaceId} keyed>
+    <Show when={friend.live()?.spaceId} keyed>
       {(spaceId) => (
         <FriendLiveSpaceStatusFor
           spaceId={spaceId}
-          hosting={live()?.hosting ?? false}
+          hosting={friend.live()?.hosting ?? false}
         />
       )}
     </Show>
@@ -119,12 +117,17 @@ function FriendLiveSpaceStatusFor(props: {
   readonly spaceId: string;
   readonly hosting: boolean;
 }): JSX.Element {
-  const titles = useLiveSpaceTitles();
+  const live = useLiveSpaceTitles();
   return (
-    <FriendLiveSpaceStatusView
-      hosting={props.hosting}
-      title={titles().get(props.spaceId) ?? null}
-    />
+    <Show
+      when={!live.isLoading()}
+      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+    >
+      <FriendLiveSpaceStatusView
+        hosting={props.hosting}
+        title={live.titles().get(props.spaceId) ?? null}
+      />
+    </Show>
   );
 }
 
@@ -133,7 +136,7 @@ function FriendLiveSpaceJoinFor(props: {
   readonly hostAccountId: string;
 }): JSX.Element {
   const router = useRouter();
-  const isOpen = useIsSpaceOpenLocally(props.spaceId);
+  const isOpen = useIsSpaceOpenLocally(() => props.spaceId);
   return (
     <FriendLiveSpaceJoinView
       action={isOpen() ? 'open' : 'join'}
@@ -151,15 +154,20 @@ export function FriendLiveSpaceJoin(props: {
   readonly hostAccountId: string;
   readonly fallback?: JSX.Element;
 }): JSX.Element {
-  const live = useFriendLiveSpace(() => props.hostAccountId);
+  const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
-    <Show when={live()?.spaceId} keyed fallback={props.fallback}>
-      {(spaceId) => (
-        <FriendLiveSpaceJoinFor
-          spaceId={spaceId}
-          hostAccountId={props.hostAccountId}
-        />
-      )}
+    <Show
+      when={!friend.isLoading()}
+      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+    >
+      <Show when={friend.live()?.spaceId} keyed fallback={props.fallback}>
+        {(spaceId) => (
+          <FriendLiveSpaceJoinFor
+            spaceId={spaceId}
+            hostAccountId={props.hostAccountId}
+          />
+        )}
+      </Show>
     </Show>
   );
 }

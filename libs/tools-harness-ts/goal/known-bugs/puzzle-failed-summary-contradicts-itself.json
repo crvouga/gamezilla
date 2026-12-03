@@ -1,0 +1,4 @@
+{
+  "summary": "A chess puzzle line finished after a wrong move, a retry and two hints showed a Failed header beside the coach's \"Puzzle solved. Well played.\", a success-green +1 rating change and a live announcement of a plain solve, while the explanation of the failed attempt sat in a visually hidden box. The coach, the rating change, the announcement and the explanation each read the board's solved status rather than the attempt's recorded failed outcome. They now tell that one outcome, and the explanation is readable.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-failed-summary.test.tsx"
+}

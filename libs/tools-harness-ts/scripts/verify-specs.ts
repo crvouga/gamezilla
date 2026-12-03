@@ -1,29 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI gate entry (`bun run spec:verify`, `@libs/tools-harness-ts#ci:specs`).
-/**
- * The spec gate: `specs/` holds only spec kinds that run (`spec-kinds.ts`),
- * every `specs/<domain>/*.qnt` Quint model, `*.dmn` decision table, `*.als`
- * structure and `*.openslo.yaml` objective has exactly one binding, every `specs/<domain>/*.feature` scenario binds to exactly one step
- * definition, no definition is unused or pending, every scenario carries its
- * `@domain`, step text says intent (no UI mechanics, implementation words or
- * narrator), every scenario ends in an outcome with its context first, and
- * no scenario has a BDD smell (`@pkgs/gherkin/smells`: a
- * long script, several events, acting after a Then outside journeys,
- * architecture words, a feature without a why), every Quint aggregate has
- * the offline-first shape (`model-shape.ts`), and every spec speaks its
- * bounded context's ubiquitous language (`spec-glossary.ts`: no avoided
- * synonym, no other context's term unless borrowed, every Quint name and
- * Alloy sig and field a glossary term, cross-context imports only of published events), and
- * nothing in specs/ but its rulebook points at code (`spec-decoupling.ts`, D1: no file path,
- * workspace package, source file, or tag outside the traceability allow-list),
- * and no spec package walks its harness at random outside a Quint replay
- * (`behavior-tests.ts`).
- * Near-duplicate wording is a
- * warning; `--strict-duplicates` makes it fail.
- *
- * Static: it parses features and reads `tests/steps/**` as text, so it runs
- * in well under a second and needs no harness.
- */
+// @io-wall-ok filesystem process
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SPEC_PARAMETER_TYPES } from '@libs/harness-ts/spec-parameter-types';
@@ -49,7 +25,6 @@ import {
 
 const strictDuplicates = process.argv.includes('--strict-duplicates');
 
-/** The thresholds `specs/README.md` (§ The gate) states for a brief scenario. */
 const SMELLS = {
   maxSteps: 8,
   maxActions: 3,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — one process tree and filesystem snapshot per local Verify.
+// @io-wall-ok clock timers filesystem process environment
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -66,12 +66,10 @@ async function runSnapshot(
   const store = join(source, '.cache/verify-artifacts');
   const cache = join(root, '.turbo/cache');
   restoreVerifyArtifacts(store, cache);
-  // Never restore outputs into the caller; archive evidence after the runner exits.
   const temporary = join(dirname(root), 'tmp');
   mkdirSync(temporary, { recursive: true });
   const env = {
     ...localVerifyEnv(process.env),
-    // Verification always uses its neutral fixture, never deployment settings.
     PRODUCT_IDENTITY_JSON: undefined,
     PRODUCT_IDENTITY_MODE: 'fixture',
     TMPDIR: temporary,
@@ -80,7 +78,6 @@ async function runSnapshot(
     PWD: root,
     INIT_CWD: root,
     TURBO_CACHE_DIR: join(root, '.turbo/cache'),
-    // Started from a task (`bun fc`), this verification's own runs stream into its pane.
     ...(process.env['TURBO_HASH'] === undefined ? {} : { TURBO_UI: 'false' }),
     MISE_TRUSTED_CONFIG_PATHS: [root, process.env['MISE_TRUSTED_CONFIG_PATHS']]
       .filter(Boolean)

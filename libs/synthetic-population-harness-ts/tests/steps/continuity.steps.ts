@@ -13,9 +13,6 @@ import { recallContinuity, rememberContinuity } from './continuity-memo';
 Given(
   'the Synthetic User {string} has a finished {string} game',
   async (w, name: string, game: string) => {
-    // regression: finished-game-fixture-observes-unsettled-result
-    // regression: synthetic-game-fixture-runs-before-position
-    // regression: multiplayer-snapshot-one-millisecond-focus
     await w.s.apply(givenFinishedSyntheticGame, name, game);
   }
 );
@@ -29,8 +26,6 @@ When(
 Then(
   'the Synthetic User {string} keeps its account and username',
   async (w, _name: string) => {
-    // regression: synthetic-population-browser-device-fencing
-    // regression: browser-reopening-deletes-device-storage
     const before = recallContinuity(w);
     const after = await w.s.read(syntheticContinuity);
     expect(after.account).toBe(before.account);
@@ -60,7 +55,6 @@ Then(
     const before = recallContinuity(w);
     const after = await w.s.read(syntheticGameShown, before.board.position);
     expect(after.board.gameId).toBe(before.board.gameId);
-    // regression: pong-synthetic-finished-result-reopening
     expect(['white', 'black', 'draw']).toContain(before.board.outcome ?? '');
     expect(after.board.outcome).toBe(before.board.outcome);
     expect(after.board.reason).toBe(before.board.reason);

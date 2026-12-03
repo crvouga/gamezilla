@@ -1,10 +1,3 @@
-/**
- * A fake Paddle Billing REST origin that answers from memory — the endpoints
- * the adapter and `reconcilePaddleOffer` call, in Paddle's wire shapes and
- * envelopes (bearer auth, `{ data, meta }`, `{ error }`, cursor pagination,
- * 409 on a duplicate customer email). It signs webhooks with Paddle's own
- * scheme, so a test drives the production adapter exactly as Paddle would.
- */
 import { signPaddlePayload } from '@pkgs/billing-paddle-shared-ts/signature';
 import type {
   PaddleCustomer,
@@ -18,19 +11,16 @@ import {
   PADDLE_SIGNATURE_HEADER,
 } from '@pkgs/billing-paddle-shared-ts/wire';
 
-/** One subscription, in Paddle's words. */
 export type FakePaddleSubscription = {
   readonly id: string;
   readonly customerId: string;
-  /** A Paddle status: `trialing`, `active`, `past_due`, `paused`, `canceled`. */
   readonly status: string;
-  /** Period end (epoch ms); `null` as Paddle reports paused / canceled ones. */
   readonly periodEndMs: number | null;
   readonly scheduledChange: 'cancel' | 'pause' | null;
   readonly canceledAtMs: number | null;
   readonly pausedAtMs: number | null;
-  /** The price's `catalog_price_id` custom data; `null` for a foreign price. */
   readonly catalogPriceId: string | null;
+  readonly accountId?: string;
 };
 
 export type FakePaddleTransaction = {
@@ -38,7 +28,6 @@ export type FakePaddleTransaction = {
   readonly customerId: string | null;
   readonly priceId: string;
   readonly customData: Readonly<Record<string, unknown>> | null;
-  /** `ready` (its checkout can take a payment) until a test settles it. */
   readonly status: string;
 };
 
@@ -78,7 +67,6 @@ export class FakePaddle {
   readonly notificationSettings = new Map<string, PaddleNotificationSetting>();
   private readonly subscriptions = new Map<string, FakePaddleSubscription>();
   private seq = 0;
-  /** While true every call fails with a 500. */
   down = false;
 
   constructor(
@@ -100,7 +88,6 @@ export class FakePaddle {
     return this.subscriptions.get(id);
   }
 
-  /** Seeds an active price carrying `catalogPriceId` (what a reconcile creates). */
   seedPrice(catalogPriceId: string): PaddlePrice {
     const price: PaddlePrice = {
       id: this.nextId('pri'),
@@ -147,7 +134,10 @@ export class FakePaddle {
       id: s.id,
       status: s.status,
       customer_id: s.customerId,
-      custom_data: null,
+      custom_data:
+        s.accountId === undefined
+          ? null
+          : { [PADDLE_CUSTOM_DATA.accountId]: s.accountId },
       current_billing_period:
         s.periodEndMs === null
           ? null
@@ -171,11 +161,19 @@ export class FakePaddle {
     };
   }
 
-  private page<T>(url: URL, all: readonly T[], idOf: (t: T) => string) {
+  private page<T>(url: URL, listed: readonly T[], idOf: (t: T) => string) {
     const perPage = Number(url.searchParams.get('per_page') ?? PAGE_DEFAULT);
     const after = url.searchParams.get('after');
+    const byId = url.searchParams.get('order_by') === 'id[ASC]';
+    const all = byId
+      ? [...listed].sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1))
+      : listed;
     const start =
-      after === null ? 0 : all.findIndex((item) => idOf(item) === after) + 1;
+      after === null
+        ? 0
+        : byId
+          ? all.filter((item) => idOf(item) <= after).length
+          : all.findIndex((item) => idOf(item) === after) + 1;
     const data = all.slice(start, start + perPage);
     const hasMore = start + perPage < all.length;
     const last = data[data.length - 1];
@@ -189,7 +187,6 @@ export class FakePaddle {
           per_page: perPage,
           has_more: hasMore,
           estimated_total: all.length,
-          // Paddle answers with its own origin; clients must not follow it.
           next: `https://api.paddle.com${next.pathname}${next.search}`,
         },
       },
@@ -243,7 +240,6 @@ export class FakePaddle {
     return ok(this.transactionJson(id), 201);
   }
 
-  /** Paddle lets a `draft` or `ready` transaction be canceled, nothing else. */
   private updateTransaction(id: string, body: Json): Response {
     const index = this.transactions.findIndex((t) => t.id === id);
     const found = this.transactions[index];
@@ -262,7 +258,6 @@ export class FakePaddle {
     };
   }
 
-  /** `?customer_id=` and a comma-separated `?status=`, as Paddle filters. */
   private listFilter(url: URL) {
     const customerId = url.searchParams.get('customer_id');
     const statuses = url.searchParams.get('status')?.split(',') ?? null;
@@ -271,7 +266,6 @@ export class FakePaddle {
       (statuses === null || statuses.includes(item.status));
   }
 
-  /** `GET /transactions` and `GET /subscriptions`, filtered. */
   private lists(method: string, url: URL): Response | null {
     if (method !== 'GET') return null;
     if (url.pathname === '/transactions') return this.listTransactions(url);
@@ -451,10 +445,6 @@ export class FakePaddle {
     return this.route(init?.method ?? 'GET', url, body);
   };
 
-  /**
-   * The webhook Paddle would deliver now about subscription `id`, carrying a
-   * snapshot of it. `secret` and `timestampS` default to a valid signature.
-   */
   webhook(args: {
     readonly eventType: string;
     readonly subscriptionId: string;

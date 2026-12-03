@@ -9,19 +9,13 @@ import type { HarnessFaultOptions } from './faults';
 import type { ClientTraffic, HarnessTraffic } from './traffic';
 import { clientForHop } from './traffic';
 
-/**
- * Sync-domain network: hold/faults keyed by node + {@link HarnessTraffic}.
- * Mechanics (delay/loss/dup/partition/hold queues) live in `@pkgs/harness-root-shared-ts`.
- */
 export type SyncNetwork = {
   readonly register: (id: EndpointId, deliver: Deliver) => void;
   readonly unregister: (id: EndpointId) => void;
-  /** Schedule delivery (fire-and-forget). Drops when partitioned / lost. */
   readonly send: (from: EndpointId, to: EndpointId, payload: unknown) => void;
   readonly partition: (a: EndpointId, b: EndpointId) => void;
   readonly restoreNetwork: (a: EndpointId, b: EndpointId) => void;
   readonly restoreAllNetwork: () => void;
-  /** SyncHarnessRuntime default fault profile (fallback when no per-node override). */
   readonly setDefaultFaults: (faults: HarnessFaultOptions) => void;
   readonly faults: () => HarnessFaultOptions;
   readonly hold: (nodeId: string, traffic: HarnessTraffic) => void;
@@ -46,12 +40,10 @@ export type SyncNetwork = {
   readonly heldSummary: () => readonly string[];
 };
 
-/** Opaque key: `nodeId\\0traffic` — never parsed by the kernel. */
 export function syncNetKey(nodeId: string, traffic: HarnessTraffic): FlowKey {
   return `${nodeId}\0${traffic}`;
 }
 
-/** Map sync fault field names → kernel profile. */
 export function toKernelFaults(f: HarnessFaultOptions) {
   return {
     latencyMeanMs: f.latencyMeanMs,
@@ -64,7 +56,6 @@ export function toKernelFaults(f: HarnessFaultOptions) {
   };
 }
 
-/** Map kernel profile → sync fault field names. */
 export function fromKernelFaults(
   p: ReturnType<KernelNetwork['faults']>
 ): HarnessFaultOptions {
@@ -156,10 +147,6 @@ function clearNodeOverrides(
   }
 }
 
-/**
- * Adapt a framework-owned `@pkgs/harness-root-shared-ts` network kernel to the sync-domain
- * traffic-keyed surface. Framework systems pass `ctx.network`.
- */
 export function wrapHarnessNetwork(
   kernel: KernelNetwork,
   initialFaults?: HarnessFaultOptions

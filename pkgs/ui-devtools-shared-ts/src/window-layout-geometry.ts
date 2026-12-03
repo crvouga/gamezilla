@@ -1,13 +1,3 @@
-/**
- * Where a window layout puts things, as fractions of the area it fills.
- *
- * The renderer positions every window, divider and panel from these
- * rectangles instead of nesting elements like the tree, so a panel's element
- * never moves in the document when the layout changes. Drop targets and
- * neighbours are read from the same rectangles, which is what keeps the
- * pointer, the keyboard and a script in agreement.
- */
-
 import {
   sumSizes,
   WINDOW_MIN_SHARE,
@@ -19,7 +9,6 @@ import {
   type WindowSplitDirection,
 } from './window-layout';
 
-/** A rectangle in fractions (0..1) of the window manager's area. */
 export type WindowRect = {
   readonly left: number;
   readonly top: number;
@@ -31,14 +20,10 @@ export type WindowFrame = { readonly id: string; readonly rect: WindowRect };
 
 export type WindowSeparatorFrame = {
   readonly split: string;
-  /** The divider sits after child `index`. */
   readonly index: number;
   readonly direction: WindowSplitDirection;
-  /** The dividing line: zero wide in a `row`, zero high in a `column`. */
   readonly rect: WindowRect;
-  /** How much of the area the split spans along its direction. */
   readonly extent: number;
-  /** Share of the split before the divider, in percent, with its limits. */
   readonly value: number;
   readonly min: number;
   readonly max: number;
@@ -116,10 +101,6 @@ function place(
   }
 }
 
-/**
- * The rectangle of every visible window and divider. A maximized window is
- * the only one, over the whole area, with no dividers.
- */
 export function windowFrames(layout: WindowLayout): WindowFrames {
   if (layout.root === null) return { windows: [], separators: [] };
   if (layout.maximized !== null)
@@ -135,7 +116,6 @@ function overlap(a: readonly [number, number], b: readonly [number, number]) {
   return Math.min(a[0] + a[1], b[0] + b[1]) - Math.max(a[0], b[0]);
 }
 
-/** How much of `other` borders `rect` on `edge`; zero or less when it does not. */
 function borderShared(
   rect: WindowRect,
   other: WindowRect,
@@ -154,7 +134,6 @@ function borderShared(
     : overlap([rect.left, rect.width], [other.left, other.width]);
 }
 
-/** The window that borders `window` on `edge`, sharing the most of that edge. */
 export function windowNeighbor(
   layout: WindowLayout,
   window: string,
@@ -173,17 +152,14 @@ export function windowNeighbor(
   return best?.id ?? null;
 }
 
-/** Where in a window a dragged panel lands. */
 export type WindowDropZone = 'tabs' | 'center' | WindowEdge;
 
 export type WindowDropTarget = {
   readonly window: string;
   readonly zone: WindowDropZone;
-  /** What the drop would cover: half the window for an edge, else all of it. */
   readonly rect: WindowRect;
 };
 
-/** A window's outer quarter on each side splits it; the middle joins its tabs. */
 export const WINDOW_EDGE_ZONE = 0.25;
 
 function halfRect(rect: WindowRect, edge: WindowEdge): WindowRect {
@@ -212,10 +188,6 @@ function zoneAt(
   return distance[nearest] < WINDOW_EDGE_ZONE ? nearest : 'center';
 }
 
-/**
- * The drop target under `point` (fractions of the area). `tabBarHeight` is
- * the height of a window's tab bar as a fraction of the area.
- */
 export function windowDropTarget(args: {
   readonly frames: readonly WindowFrame[];
   readonly point: { readonly x: number; readonly y: number };
@@ -241,10 +213,9 @@ export function windowDropTarget(args: {
   };
 }
 
-/** The command a drop makes: join a tab bar, or split on an edge. */
 export function windowDropCommand(
   panel: string,
-  target: WindowDropTarget,
+  target: Pick<WindowDropTarget, 'window' | 'zone'>,
   index?: number
 ): WindowLayoutCommand {
   if (target.zone === 'tabs')

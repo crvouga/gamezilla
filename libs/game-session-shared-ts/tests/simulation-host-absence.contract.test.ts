@@ -1,13 +1,11 @@
 import { expect, test } from 'bun:test';
-import { SubmitSimulationInput } from '@libs/game-session-shared-ts/simulation-messages';
+import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { arenaCodec, arenaGame } from './reference-arena-game';
 import { liveSessionRoom } from './reference-live-session-room';
 import { requestState } from './reference-simulation-room';
 
 test("a continuing arena keeps running for everyone when the space's host is the one who drops", async () => {
   // regression: simulation-host-absence-retires-everyone
-  // Alice hosts the space (her connection is its authority); Bob's and
-  // Carol's connections depend on it. Her absence is one rider's absence.
   const rig = await liveSessionRoom(false, arenaGame);
   try {
     const alice = await rig.connect('alice');

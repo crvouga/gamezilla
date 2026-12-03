@@ -1,4 +1,3 @@
-// @io-wall-ok — reads the committed live features to compare with the check vocabulary.
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +11,6 @@ import {
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
 import { REPO_ROOT } from './specs';
 
-/** What a health run runs: every feature of the live domains and every `@synthetic` one. */
 function liveFeatures(): readonly string[] {
   const manifest = JSON.parse(
     readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
@@ -37,10 +35,31 @@ function liveFeatures(): readonly string[] {
 describe('the check names', () => {
   // regression: game-start-journeys-missing-health-indicators
   // regression: hearts-first-trick-unnamed-health-check
+  // regression: chess-history-unnamed-health-check
+  // regression: health-every-screen-opening-unnamed-check
   test('name exactly the features a health run runs', () => {
     const named = liveFeatures().map(checkOfFeature);
     expect(named).not.toContain(null);
     expect([...named].sort()).toEqual([...SYNTHETIC_CHECKS].sort());
+  });
+
+  // regression: space-return-journeys-unnamed-health-checks
+  test('report both space recovery journeys by name', () => {
+    expect(
+      checkResults([
+        {
+          featureUri: 'specs/journeys/return-to-quoridor.feature',
+          statuses: ['pass'],
+        },
+        {
+          featureUri: 'specs/journeys/recover-game-session.feature',
+          statuses: ['fail'],
+        },
+      ])
+    ).toEqual([
+      { check: 'journeys.return-to-quoridor', passed: true },
+      { check: 'journeys.recover-game-session', passed: false },
+    ]);
   });
 
   test('read a feature path, and nothing else', () => {
@@ -51,6 +70,18 @@ describe('the check names', () => {
 });
 
 describe("a run's results", () => {
+  // regression: game-back-journey-unnamed-health-check
+  test('records the result of leaving a Quoridor board and returning to the space', () => {
+    expect(
+      checkResults([
+        {
+          featureUri: 'specs/journeys/back-from-quoridor.feature',
+          statuses: ['pass'],
+        },
+      ])
+    ).toEqual([{ check: 'journeys.back-from-quoridor', passed: true }]);
+  });
+
   test('pass a feature only when it decided scenarios and all of them passed', () => {
     expect(
       checkResults([

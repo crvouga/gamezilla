@@ -1,53 +1,40 @@
-import SessionProvider from './session-provider';
-import SpaceScreen from './space';
-import { SpaceMiniplayer } from './space-miniplayer';
-import SpacesScreen from './spaces';
-/** @jsxImportSource solid-js */
-/**
- * What spaces contributes to a client app: the lobby and space screens, the
- * Spaces tab, the miniplayer dock, and the providers a space needs — the game
- * module registry above the sync gate, and the open-room / modal context
- * inside it.
- */
-
 import type { SubClient } from '@libs/sub-client-ts/client';
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@lingui/solid/macro';
-import { Gamepad2Icon } from '@pkgs/ui-root-client-ts/icons';
-import type { JSX } from 'solid-js';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
+import type { JSX } from '@solidjs/web';
 import type { GameRegistry } from './games-provider';
 import { AppGamesProvider } from './games-provider';
+import SessionProvider from './session-provider';
 import {
   createSpaceAdmissionsInFlight,
   SpaceAdmissionsInFlightContext,
 } from './space-admissions-in-flight';
+import { SpaceMiniplayer } from './space-miniplayer';
+import SpacesScreen from './spaces';
 
-/** Read inside the tab memo, so the label follows the active locale. */
 function spacesTabLabel(): string {
   const { t } = useLingui();
   return t`Spaces`;
 }
 
-/**
- * The composition root injects the game-plugin registry: games depend
- * on spaces, so spaces cannot import them.
- */
+const SpaceScreen = deferredComponent(() => import('./space'));
+
 export function createSpacesClient(options: {
   readonly registry: GameRegistry;
 }): SubClient {
   function SpacesChrome(props: {
     readonly children: JSX.Element;
   }): JSX.Element {
-    // Once per client, above the session remounts: a space created just
-    // before a remount is still waited on by the room that opens after it.
     const admissions = createSpaceAdmissionsInFlight();
     return (
-      <SpaceAdmissionsInFlightContext.Provider value={admissions}>
+      <SpaceAdmissionsInFlightContext value={admissions}>
         <AppGamesProvider registry={options.registry}>
           {props.children}
         </AppGamesProvider>
-      </SpaceAdmissionsInFlightContext.Provider>
+      </SpaceAdmissionsInFlightContext>
     );
   }
   return defineSubClient({
@@ -60,9 +47,10 @@ export function createSpacesClient(options: {
       {
         name: 'Spaces',
         href: '/',
+        alsoActiveUnder: ['/space'],
         order: 0,
         label: spacesTabLabel,
-        Icon: Gamepad2Icon,
+        Icon: GamesArt,
         testID: Handles.tabSpaces,
       },
     ],

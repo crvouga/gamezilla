@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import {
   createSecureStorageItem,
@@ -8,7 +6,8 @@ import {
 import type { SecureStorage } from '@pkgs/secure-storage-root-shared-ts/interface';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { render, screen, waitFor } from '@solidjs/testing-library';
-import { type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { untrack } from 'solid-js';
 
 function createMemoryStorage(
   initial: Record<string, string> = {}
@@ -28,7 +27,6 @@ function createMemoryStorage(
 }
 
 function Item(props: { readonly storageKey: string }): JSX.Element {
-  // The key is fixed for the component's lifetime (mirrors useSecureStorageItem).
   const item = createSecureStorageItem(untrack(() => props.storageKey));
   return (
     <output>

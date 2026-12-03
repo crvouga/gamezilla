@@ -21,7 +21,7 @@ function readProfileCard(row: Record<string, unknown>): ProfileCard | null {
 }
 
 export class ProfileReadRepository {
-  constructor(private readonly tx: SqlTx) {}
+  constructor(private readonly tx: Pick<SqlTx, 'query'>) {}
 
   async readCardById(profileId: string): Promise<ProfileCard | null> {
     const rows = await this.tx.query(sql<Record<string, unknown>>`

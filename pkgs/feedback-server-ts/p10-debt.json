@@ -1,0 +1,20 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/feedback-server-ts/src/bounded-body.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/feedback-server-ts/tests/github.test.ts": 1,
+    "pkgs/feedback-server-ts/tests/intake.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/feedback-server-ts/scripts/reports.ts": 1,
+    "pkgs/feedback-server-ts/src/bug-report-intake.ts": 1,
+    "pkgs/feedback-server-ts/src/github-bug-report-records.ts": 2,
+    "pkgs/feedback-server-ts/src/issue-body.ts": 1,
+    "pkgs/feedback-server-ts/src/object-store-bug-reports.ts": 1,
+    "pkgs/feedback-server-ts/src/vite-handler.ts": 1,
+    "pkgs/feedback-server-ts/src/vite.ts": 1,
+    "pkgs/feedback-server-ts/tests/github.test.ts": 1,
+    "pkgs/feedback-server-ts/tests/intake.test.ts": 2
+  }
+}

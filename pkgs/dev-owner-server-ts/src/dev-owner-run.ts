@@ -1,4 +1,4 @@
-// @io-wall-ok — existing finite-run supervisors register their workers with the same ownership ledger.
+// @io-wall-ok filesystem process environment
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { gcDevOwner } from './dev-owner-gc';

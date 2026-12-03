@@ -1,5 +1,7 @@
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
-import type { JSX } from 'solid-js';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { useProfileColumn } from './use-profile-column';
@@ -7,7 +9,7 @@ import { useProfileColumn } from './use-profile-column';
 export type UserProfileAvatarProps = {
   /** Profile entity id (account or install id). `null` renders nothing. */
   profileId: string | null;
-  size: number;
+  size: AvatarSizeName;
   /** The name shown beside the face; its initials stand in for a missing picture. */
   name?: string | null | undefined;
   vividBackdrop?: boolean | undefined;
@@ -36,18 +38,20 @@ export function UserProfileAvatar(props: UserProfileAvatarProps): JSX.Element {
 function UserProfileAvatarInner(props: {
   profileId: string;
   name: string | null | undefined;
-  size: number;
+  size: AvatarSizeName;
   vividBackdrop: boolean;
 }): JSX.Element {
   const raw = useProfileColumn(() => props.profileId, 'avatarConfig');
-  const avatarConfig = createMemo(() => parseAvatarConfig(raw()));
+  const avatarConfig = createMemo(() => parseAvatarConfig(raw.value()));
   return (
-    <DeviceAvatar
-      avatarConfig={avatarConfig()}
-      seedFallback={props.profileId}
-      name={props.name}
-      size={props.size}
-      vividBackdrop={props.vividBackdrop}
-    />
+    <Show when={!raw.isLoading()} fallback={<Spinner size="sm" />}>
+      <DeviceAvatar
+        avatarConfig={avatarConfig()}
+        seedFallback={props.profileId}
+        name={props.name}
+        size={props.size}
+        vividBackdrop={props.vividBackdrop}
+      />
+    </Show>
   );
 }

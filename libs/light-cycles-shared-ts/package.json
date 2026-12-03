@@ -19,6 +19,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@libs/game-simulation-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",

@@ -1,14 +1,18 @@
-/* The ring turns in twelve discrete 30° steps per revolution (one per petal,
-   `ACTIVITY_PETALS`), so the bright petal hops from slot to slot and the
-   opacity steps around the ring; it never rotates smoothly, which keeps the
-   petals crisp at small sizes. One second per revolution (`ACTIVITY_REVOLUTION_MS`).
-   Phase is shared across instances through a negative `animation-delay`
-   computed from the injected clock (see `SpinnerProvider`). */
+.socket {
+  background-image: var(--ui-finish-slot);
+  box-shadow: var(--ui-elev-inset);
+  contain: layout paint style;
+}
+
+:global(button[aria-busy="true"]) .socket {
+  background-image: none;
+  box-shadow: none;
+}
 
 .petals {
   display: block;
   flex-shrink: 0;
-  animation: ui-activity-step 1000ms steps(12, end) infinite;
+  animation: ui-activity-step 1000ms steps(8, end) infinite;
 }
 
 @keyframes ui-activity-step {
@@ -20,10 +24,12 @@
   }
 }
 
-/* Reduced motion: the ring holds still. The fading petals still read as
-   "working", without anything moving. */
 @media (prefers-reduced-motion: reduce) {
   .petals {
     animation: none;
   }
+}
+
+:global([data-reduced-motion="true"]) .petals {
+  animation: none;
 }

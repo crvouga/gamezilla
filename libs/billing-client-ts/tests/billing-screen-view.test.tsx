@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * The billing screen rendered for every caller × membership row × billing
- * switch × customer link: exactly the controls, notice and status the view
- * model decided, and nothing else.
- */
 import { describe, expect, mock, test } from 'bun:test';
 import type { BillingActions } from '@libs/billing-client-ts/billing-plan-actions';
 import {
@@ -15,11 +9,12 @@ import { buildBillingView } from '@libs/billing-client-ts/billing-view-model';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { AppRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import type { RowKind } from './billing-matrix';
@@ -46,17 +41,16 @@ function renderView(view: BillingView, actions: BillingActions = NO_ACTIONS) {
   return render(() => (
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={harness.clock} timers={harness.timers}>
-        <ThemeProvider
-          colorScheme="light"
-          fixedLayout={{ width: 1024, height: 768 }}
-        >
-          <BillingScreenBody
-            view={view}
-            offer={PLUS_MEMBERSHIP_OFFER}
-            locale="en-US"
-            formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
-            actions={actions}
-          />
+        <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>
+          <SurfaceStackProvider>
+            <BillingScreenBody
+              view={view}
+              offer={PLUS_MEMBERSHIP_OFFER}
+              locale="en-US"
+              formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
+              actions={actions}
+            />
+          </SurfaceStackProvider>
         </ThemeProvider>
       </ClockProvider>
     </I18nProvider>
@@ -67,7 +61,6 @@ function present(testId: string): boolean {
   return screen.queryByTestId(testId) !== null;
 }
 
-/** The status line's date and the current plan, as machine-readable marks. */
 function expectMarkers(view: BillingView, status: HTMLElement): void {
   expect(status.getAttribute('data-period-end')).toBe(
     view.periodEndMs === null ? null : new Date(view.periodEndMs).toISOString()
@@ -172,7 +165,6 @@ describe('billing screen: actions', () => {
   });
 });
 
-/** A router that never navigates: the layout only needs one to exist. */
 const STILL_ROUTER: AppRouter = {
   push: () => undefined,
   replace: () => undefined,
@@ -189,18 +181,17 @@ describe('billing screen layout', () => {
     render(() => (
       <I18nProvider i18n={i18n}>
         <ClockProvider clock={harness.clock} timers={harness.timers}>
-          <ThemeProvider
-            colorScheme="light"
-            fixedLayout={{ width: 390, height: 640 }}
-          >
+          <ThemeProvider fixedLayout={{ width: 390, height: 640 }}>
             <StaticAppRouterProvider router={STILL_ROUTER}>
-              <BillingScreenView
-                view={view}
-                offer={PLUS_MEMBERSHIP_OFFER}
-                locale="en-US"
-                formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
-                actions={NO_ACTIONS}
-              />
+              <SurfaceStackProvider>
+                <BillingScreenView
+                  view={view}
+                  offer={PLUS_MEMBERSHIP_OFFER}
+                  locale="en-US"
+                  formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
+                  actions={NO_ACTIONS}
+                />
+              </SurfaceStackProvider>
             </StaticAppRouterProvider>
           </ThemeProvider>
         </ClockProvider>

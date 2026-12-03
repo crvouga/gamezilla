@@ -4,7 +4,7 @@ import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import type { FriendUserPresence } from './friend-user-screen-content';
 import {
@@ -23,7 +23,6 @@ import {
 import { useFriendshipStatus } from './use-friendship-status';
 import { useRemoveFriend } from './use-remove-friend';
 
-/** Loading, unreachable (never synced), withdrawn, or shown. */
 function useFriendUserPresence(
   userProfile: ReturnType<typeof useFriendUserProfile>
 ): () => FriendUserPresence {
@@ -65,9 +64,9 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
   });
   return (
     <FriendUserScreenView
-      presence={presence()}
+      presence={status() === null ? 'loading' : presence()}
       profile={userProfile.profile()}
-      status={status()}
+      status={status() ?? 'none'}
       requestOutcome={requestOutcome()}
       actions={actions.mutations}
       addFailureCode={actions.addFailureCode()}

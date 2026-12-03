@@ -1,8 +1,9 @@
 import { useConfigService } from '@libs/auth-client-ts/config-service-context';
 import { useClientRequestAuth } from '@libs/auth-client-ts/use-client-request-auth';
-import { useCurrentAccountId } from '@libs/auth-client-ts/use-current-account-id';
+import { useAccountIdRead } from '@libs/auth-client-ts/use-current-account-id';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import { clientAuthHeaders } from '@libs/auth-shared-ts/client-request-auth';
+import type { LiveHeartbeat } from '@libs/observatory-shared-ts/live-session';
 import {
   LIVE_FRAME_INTERVAL_MS,
   LIVE_HEARTBEAT_MS,
@@ -10,32 +11,27 @@ import {
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useThemeHost } from '@pkgs/ui-root-client-ts/theme-context';
-import {
-  createEffect,
-  createSignal,
-  type JSX,
-  on,
-  onCleanup,
-  untrack,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, onCleanup, untrack } from 'solid-js';
 import { createLiveReport } from './live-report-client';
 import { useLiveActivity } from './use-live-activity';
 
-/** Whether one of this account's watch rows names this device, still running. */
-function useWatchedHere(): () => boolean {
-  const accountId = useCurrentAccountId();
+function useWatchedHere(): () => boolean | null {
+  const account = useAccountIdRead();
   const deviceId = useDeviceId();
   const clock = useClock();
-  const watches = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<{
       watched_until: string | null;
     }>`SELECT watched_until FROM population_live_watches
-      WHERE account_id = ${accountId() ?? ''} AND device_id = ${deviceId()} AND deleted_at IS NULL`
+      WHERE account_id = ${account.value() ?? ''} AND device_id = ${deviceId()} AND deleted_at IS NULL`
   );
   return () => {
-    const until = watches.rows()[0]?.watched_until;
+    if (!account.isHydrated() || deviceId().length === 0 || isLoading())
+      return null;
+    const until = rows()[0]?.watched_until;
     return until != null && new Date(until).getTime() > clock.now();
   };
 }
@@ -46,20 +42,14 @@ function useLiveReportClient() {
   const http = useHttpClient();
   const host = useThemeHost();
   return createLiveReport({
-    root: host,
+    root: () => untrack(host),
     baseUrl: config.getApiUrl(),
     fetch: http.fetch,
-    headers: () => clientAuthHeaders(auth),
-    secrets: () => [auth.sessionToken ?? ''],
+    headers: () => untrack(() => clientAuthHeaders(auth)),
+    secrets: () => untrack(() => [auth.sessionToken ?? '']),
   });
 }
 
-/**
- * Tells the server, on a heartbeat and whenever it moves, that this app is
- * online now and where; while someone watches it live, also sends what its
- * screen shows about once a second. Only this app's own data leaves it, and
- * never what was typed or marked private.
- */
 function useLiveSessionReport(): void {
   const report = useLiveReportClient();
   const activity = useLiveActivity();
@@ -69,28 +59,30 @@ function useLiveSessionReport(): void {
   const [watched, setWatched] = createSignal(false);
   let beat: unknown;
   let generation = 0;
-  const heartbeat = async () => {
+  const heartbeat = async (doing: LiveHeartbeat) => {
     timers.clearTimeout(beat);
     generation += 1;
     const mine = generation;
-    const answer = await report.heartbeat(untrack(activity));
+    const answer = await report.heartbeat(doing);
     if (mine !== generation) return;
     if (answer !== null) setWatched(answer.watched);
-    beat = timers.setTimeout(() => void heartbeat(), LIVE_HEARTBEAT_MS);
+    beat = timers.setTimeout(() => void heartbeat(doing), LIVE_HEARTBEAT_MS);
   };
-  createEffect(on(activity, () => void heartbeat()));
-  createEffect(() => {
-    if (watchedHere()) setWatched(true);
+  createEffect(activity, (doing) => {
+    if (doing !== null) void heartbeat(doing);
   });
-  createEffect(() => {
-    if (!watched()) return;
+  createEffect(watchedHere, (here) => {
+    if (here === true) setWatched(true);
+  });
+  createEffect(watched, (on) => {
+    if (!on) return;
     const id = timers.setInterval(() => {
       void report.frame(clock.now()).then((kept) => {
-        if (kept === false && !watchedHere()) setWatched(false);
+        if (kept === false && watchedHere() === false) setWatched(false);
       });
     }, LIVE_FRAME_INTERVAL_MS);
     void report.frame(clock.now());
-    onCleanup(() => timers.clearInterval(id));
+    return () => timers.clearInterval(id);
   });
   const leave = () => report.end();
   globalThis.addEventListener?.('pagehide', leave);

@@ -5,20 +5,23 @@ import {
   sameCell,
   squareName,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import { Trans, useLingui } from '@lingui/solid/macro';
 import {
   CellGridBoard,
   type CellGridCell,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import {
   CellGridPalette,
   type CellGridPaletteItem,
-} from '@pkgs/ui-root-client-ts/cell-grid-palette';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import { cellOf, squareLabel } from './sokoban-board-view';
 import { SokobanSizeControls } from './sokoban-size-controls';
 import {
@@ -30,7 +33,6 @@ import { useSokobanWords } from './use-sokoban-words';
 
 type Editor = ReturnType<typeof useSokobanEditor>;
 
-/** What a square shows: its piece's glyph and the token it is drawn as. */
 function pieceOf(
   board: SokobanBoard,
   index: number
@@ -43,12 +45,10 @@ function pieceOf(
     return square === 'goal'
       ? { glyph: '▣', identity: 'two' }
       : { glyph: '▢', identity: 'one' };
-  // A wall is drawn by its fill (the board's `occupied` tone), not a glyph.
   if (square === 'goal') return { glyph: '', identity: 'four' };
   return { glyph: square === 'outside' ? '·' : '', identity: undefined };
 }
 
-/** What each tool lays down, drawn as the board draws that square. */
 const SWATCHES: Readonly<
   Record<SokobanTool, Omit<CellGridPaletteItem<SokobanTool>, 'key' | 'label'>>
 > = {
@@ -62,10 +62,6 @@ const SWATCHES: Readonly<
   erase: { tone: 'open', glyph: '✕' },
 };
 
-/**
- * One tool at a time, as one segmented picker: squares to lay down, then
- * the pieces to place or take away, each a swatch of what it lays down.
- */
 function ToolPalette(props: { editor: Editor; disabled: boolean }) {
   const { t } = useLingui();
   const names = (): Readonly<Record<SokobanTool, string>> => ({
@@ -126,9 +122,13 @@ function Feedback(props: { editor: Editor; board: SokobanBoard }) {
       <Show
         when={corrections().length > 0}
         fallback={
-          <Notice tone="success" dataSet={{ testid: 'sokoban-ready' }}>
-            <Trans>Nothing to correct. Playtest the board to prove it.</Trans>
-          </Notice>
+          <SuccessState
+            variant="compact"
+            dataSet={{ testid: 'sokoban-ready' }}
+            title={
+              <Trans>Nothing to correct. Playtest the board to prove it.</Trans>
+            }
+          />
         }
       >
         <Notice tone="warning" dataSet={{ testid: 'sokoban-corrections' }}>
@@ -160,8 +160,6 @@ function Board(props: {
     );
   const rows = () =>
     Array.from({ length: props.board.height }, (_, y) => String(y + 1));
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
   const cells = createMemo((): readonly CellGridCell[] =>
     props.board.squares.map((square, index) => ({
       id: squareName(cellOf(props.board, index)),
@@ -193,24 +191,28 @@ function Board(props: {
 
 /** The shared builder owns saving, undo, validation, playtesting and publication. */
 export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
+  const { t } = useLingui();
   const editor = useSokobanEditor(props);
   return (
     <Show
       when={editor.board()}
       fallback={
-        <Notice tone="error">
-          <Trans>
-            This board cannot be opened. Choose an earlier saved draft to keep
-            building.
-          </Trans>
-        </Notice>
+        <StackVertical gap="sm" align="start">
+          <Notice tone="error">
+            <Trans>This board cannot be opened.</Trans>
+          </Notice>
+          <Show when={props.onChooseCopy}>
+            {(choose) => (
+              <Button
+                title={t`Choose saved draft`}
+                onClick={() => choose()()}
+              />
+            )}
+          </Show>
+        </StackVertical>
       }
     >
       {(board) => (
-        // The tools, used on every press, sit beside the board when there
-        // is room and head it on a phone, so the whole board is in view
-        // under them. The size, set once, follows with how to use the
-        // tools and what to correct: beside the board, or after it.
         <EditorWorkbench
           tools={<ToolPalette editor={editor} disabled={props.disabled} />}
           canvas={
@@ -218,6 +220,7 @@ export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
           }
           notes={
             <>
+              <Feedback editor={editor} board={board()} />
               <SokobanSizeControls
                 board={board()}
                 disabled={props.disabled}
@@ -229,7 +232,6 @@ export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
                   any piece on them; erasing makes plain floor.
                 </Trans>
               </P>
-              <Feedback editor={editor} board={board()} />
             </>
           }
         />

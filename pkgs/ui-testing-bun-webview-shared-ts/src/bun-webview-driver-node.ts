@@ -1,7 +1,4 @@
-// @io-wall-ok — host adapter polls with wall clock / timers (like waitUntil).
-/**
- * Locator node for {@link BunWebviewDriver} — CSS `[data-testid]` chains.
- */
+// @io-wall-ok clock timers platform
 
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';
@@ -16,7 +13,10 @@ import type {
   WaitState,
   WaitTextCondition,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
-import { isWaitTextCondition } from '@pkgs/ui-testing-root-shared-ts/driver';
+import {
+  isWaitTextCondition,
+  waitTextMatches,
+} from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   runExpectHidden,
   runExpectText,
@@ -24,7 +24,7 @@ import {
 } from '@pkgs/ui-testing-root-shared-ts/driver-expect';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import { formatTestIdPath } from '@pkgs/ui-testing-root-shared-ts/format';
-import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
+import type { DriverKey, KeyPhase } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { DRIVER_KEY_TO_DOM } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { TimeoutError } from '@pkgs/ui-testing-root-shared-ts/timeout-error';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
@@ -33,22 +33,11 @@ import { pressBrowserKey } from './browser-key';
 import type { BunWebviewHost } from './bun-webview-host';
 import { nativeClick } from './native-click';
 import { diagnosePress } from './press-diagnosis';
-import { trackPressVisibility } from './track-press-visibility';
+import { pressableTargetScript } from './pressable-target';
 import { visibilityScript } from './visibility-script';
 
-/**
- * Page-side predicate: `el` is an `<input>` / `<textarea>`. Not `'value' in
- * el` — every `<button>` has a `value` too (`""` unless set).
- */
 const IS_TEXT_FIELD = `(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)`;
 
-/**
- * Page-side function: the text a person sees in `node`. Skips the branches
- * the Solid DOM driver's `collectVisibleText` skips (`hidden`, `inert`,
- * `aria-hidden="true"`, `display:none`, `visibility:hidden`), so a button's
- * width-lock spacer does not read as part of its label ("Save Saved").
- * Blocks and `<br>` separate words, as `innerText` does.
- */
 const VISIBLE_TEXT = `function visibleText(node) {
   let out = '';
   for (const child of node.childNodes) {
@@ -64,21 +53,10 @@ const VISIBLE_TEXT = `function visibleText(node) {
   return out;
 }`;
 
-/**
- * Page-side expression for the text field under selector `sel`: the matched
- * node when it is one, else its first `<input>` / `<textarea>` — a
- * design-system `TextInput` puts its test id on the wrapper, like the Solid
- * DOM driver's `findTextField`.
- */
 function textFieldExpr(sel: string): string {
   return `(function(){ const el = document.querySelector(${sel}); if (!el) return null; return ${IS_TEXT_FIELD} ? el : el.querySelector('input, textarea'); })()`;
 }
 
-/**
- * Page-side drag: `pointerdown` on the element under `start`, `pointermove`
- * to `mid` and `end`, `pointerup` at `end`; each with its compat mouse event.
- * A secondary drag also opens the context menu on press (macOS / Linux).
- */
 const DISPATCH_DRAG = `function (pts) {
   var target = document.elementFromPoint(pts.start.x, pts.start.y);
   if (!target) return;
@@ -110,6 +88,8 @@ function cssPath(path: readonly string[]): string {
   return path.map((id) => `[data-testid=${JSON.stringify(id)}]`).join(' ');
 }
 
+let nextPressId = 0;
+
 export class BunWebviewDriverNode implements DriverNode {
   readonly expect: DriverNode['expect'] = {
     visible: (options) => runExpectVisible(this, options),
@@ -129,42 +109,27 @@ export class BunWebviewDriverNode implements DriverNode {
   async tap(options?: UiWaitOptions): Promise<void> {
     await this.waitVisible(options);
     const view = await this.view();
+    const pressId = ++nextPressId;
     const target = await view.evaluate(
-      pressableTargetScript(cssPath(this.path))
+      pressableTargetScript(cssPath(this.path), pressId)
     );
     if (typeof target === 'string') {
-      // A trusted click can arrive even when WebKit suppresses pointerup
-      // during a physical chord. Repeating that delivered button click
-      // would activate a menu twice; coordinate gestures still await pointers.
       try {
-        // Keep the selected element, not coordinates that a late notice can
-        // move. Bun resolves its current bounds when sending trusted input.
-        await trackPressVisibility(view, target, () =>
-          nativeClick(view, target, 'primary', 'click')
-        );
+        await nativeClick(view, target, 'primary', 'click');
       } catch (error) {
         throw new UiTestError(
-          `${String(error)}; ${await diagnosePress(view, target, wallTimers)}`,
+          `${String(error)}; ${await diagnosePress(view, target, this.host.timers, pressId)}`,
           { cause: error }
         );
-      } finally {
-        await view
-          .evaluate(
-            `document.querySelector(${JSON.stringify(target)})?.removeAttribute('data-ui-testing-press-target')`
-          )
-          .catch(() => undefined);
       }
       return;
     }
-    // Nothing pressable yet: the selector click waits for actionability.
-    // Its timeout names no cause, so say whether the element kept moving
-    // or what covers it.
     const selector = cssPath(this.path);
     try {
       await view.click(selector);
     } catch (error) {
       throw new UiTestError(
-        `${String(error)}; ${await diagnosePress(view, selector, wallTimers)}`,
+        `${String(error)}; ${await diagnosePress(view, selector, this.host.timers)}`,
         { cause: error }
       );
     }
@@ -176,16 +141,9 @@ export class BunWebviewDriverNode implements DriverNode {
     const box = await this.requireBox();
     const x = box.x + box.width * position.xRatio;
     const y = box.y + box.height * position.yRatio;
-    // Native click: trusted pointerdown / mousedown / pointerup / mouseup /
-    // click at the point, exactly what a person's tap delivers.
     await nativeClick(await this.view(), { x, y }, options?.button);
   }
 
-  /**
-   * Press at `from`, move through the midpoint, release at `to`: the same
-   * PointerEvent (+ compat mouse) stream as the Solid DOM driver, dispatched
-   * on the element under each point. `Bun.WebView` has no native drag.
-   */
   async drag(
     from: TapPosition,
     to: TapPosition,
@@ -241,11 +199,12 @@ export class BunWebviewDriverNode implements DriverNode {
     );
   }
 
-  async key(key: DriverKey): Promise<void> {
+  async key(key: DriverKey, phase?: KeyPhase): Promise<void> {
     await pressBrowserKey(
       await this.view(),
       DRIVER_KEY_TO_DOM[key],
-      cssPath(this.path)
+      cssPath(this.path),
+      phase
     );
   }
 
@@ -268,7 +227,10 @@ export class BunWebviewDriverNode implements DriverNode {
     try {
       await waitUntil(
         async () => {
-          if (state === 'visible' && options?.visibleOr !== undefined) {
+          if (
+            (state === 'visible' || state === 'hidden') &&
+            options?.visibleOr !== undefined
+          ) {
             const parent = this.path.slice(0, -1);
             const paths = [
               this.path,
@@ -276,20 +238,27 @@ export class BunWebviewDriverNode implements DriverNode {
             ];
             const selectors = paths.map(cssPath);
             const view = await this.host.resolveView(selectors.join(', '));
-            return (await view.evaluate(visibilityScript(selectors))) === true;
+            return (
+              (await view.evaluate(
+                visibilityScript(
+                  selectors,
+                  state,
+                  this.host.drawnBoxes === true
+                )
+              )) === true
+            );
           }
           if (isWaitTextCondition(state)) {
             const text = await this.text().catch(() => null);
-            if (text === null) return false;
-            return state.exact === false
-              ? text.includes(state.text)
-              : text.trim() === state.text;
+            return waitTextMatches(
+              state.exact === false ? text : (text?.trim() ?? null),
+              state
+            );
           }
           const visible = await this.isVisible();
           if (state !== 'enabled')
             return state === 'visible' ? visible : !visible;
           if (!visible) return false;
-          // Keep nullable DOM flags on the page and return one coherent boolean.
           const enabled = await (await this.view()).evaluate(
             `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); return el !== null && (${controlIsEnabled.toString()})(el.getAttribute('disabled'), el.getAttribute('aria-disabled')); })()`
           );
@@ -309,10 +278,13 @@ export class BunWebviewDriverNode implements DriverNode {
   }
 
   async isVisible(): Promise<boolean> {
-    const result = await (await this.view()).evaluate(
-      visibilityScript([cssPath(this.path)])
+    const expression = visibilityScript(
+      [cssPath(this.path)],
+      'visible',
+      this.host.drawnBoxes === true
     );
-    return result === true;
+    if (this.host.readVisibility) return this.host.readVisibility(expression);
+    return (await (await this.view()).evaluate(expression)) === true;
   }
 
   async text(): Promise<string | null> {
@@ -362,41 +334,6 @@ export class BunWebviewDriverNode implements DriverNode {
     }
     return box;
   }
-}
-
-/**
- * The match a person could press: shown, scrolled into view, and on top at
- * its centre. Stacked screens keep earlier screens mounted underneath, so the
- * first match in document order is often covered.
- */
-function pressableTargetScript(selector: string): string {
-  return `(async function(){
-    var all = document.querySelectorAll(${JSON.stringify(selector)});
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i];
-      var style = getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden') continue;
-      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-      var previous = null;
-      for (var frame = 0; frame < 18; frame++) {
-        await new Promise(requestAnimationFrame);
-        var r = el.getBoundingClientRect();
-        var stable = previous !== null && previous.left === r.left && previous.top === r.top && previous.width === r.width && previous.height === r.height;
-        previous = { left: r.left, top: r.top, width: r.width, height: r.height };
-        if (!stable || r.width === 0 || r.height === 0) continue;
-        var x = r.left + r.width / 2;
-        var y = r.top + r.height / 2;
-        var hit = document.elementFromPoint(x, y);
-        if (hit !== null && (hit === el || el.contains(hit))) {
-          if (all.length === 1) return ${JSON.stringify(selector)};
-          var id = window.__uiTestingPressTargetId = (window.__uiTestingPressTargetId || 0) + 1;
-          el.setAttribute('data-ui-testing-press-target', String(id));
-          return '[data-ui-testing-press-target="' + id + '"]';
-        }
-      }
-    }
-    return null;
-  })()`;
 }
 
 function scrollDelta(

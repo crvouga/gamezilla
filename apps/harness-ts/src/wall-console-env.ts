@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random
 import { i18n } from '@libs/app-root-shared-ts/i18n';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
@@ -8,7 +8,6 @@ import { openEmulatorGateway } from './emulator-gateway';
 import { openNotificationsEmulator } from './notifications-emulator';
 import type { ConsoleEnv } from './root-app';
 
-/** Wall services for the console, never for the actors' in-process HTTP. */
 export function wallConsoleEnv(): ConsoleEnv {
   const http = createGlobalHttpClient();
   const snapshotStore = createBrowserObjectStore({

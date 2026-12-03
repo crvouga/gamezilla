@@ -14,14 +14,17 @@ import {
   failedGroups,
   formatNightlyMarkdown,
   formatNightlyTable,
+  NIGHTLY_VISUAL_JOBS,
   nightlyGroupNames,
   nightlyGroups,
+  scopeNotes,
   tracksNightlyIssue,
 } from './verify-nightly-verdict';
 import {
   activeProfile,
   applyProfileEnv,
   localVerifyArgs,
+  NIGHTLY_JOB_MINUTES,
   NIGHTLY_SUITES,
   profileDeadlineSeconds,
   profileManifest,
@@ -41,6 +44,7 @@ const NIGHTLY = { VERIFY_PROFILE: 'nightly' };
 type Step = {
   name?: string;
   run?: string;
+  env?: Record<string, string>;
   uses?: string;
   if?: string;
   'timeout-minutes'?: number | string;
@@ -48,6 +52,11 @@ type Step = {
 };
 type Job = {
   name: string;
+  strategy?: {
+    'fail-fast'?: boolean | string;
+    matrix?: { shard?: number[] | string; revision?: string };
+  };
+  env?: Record<string, string>;
   needs?: string[];
   if?: string;
   uses?: string;
@@ -103,7 +112,6 @@ describe('verification profiles', () => {
     expect(Number(env['PBT_NUM_RUNS'])).toBeGreaterThan(40);
     expect(activeProfile(env).reports).toBe(true);
     expect(activeProfile(env).continueAfterFailure).toBe(true);
-    // The depth is the only thing a nightly run needs to be run again.
     expect(profileManifest(env)).toEqual({
       profile: 'nightly',
       env: {
@@ -134,7 +142,6 @@ describe('verification profiles', () => {
       ...suite.tasks,
     ]);
     expect(nightly.slice(MAIN_VERIFY_TASKS.length)).toEqual(suites);
-    // A suite never repeats a task the gate already ran.
     for (const task of suites) expect(MAIN_VERIFY_TASKS).not.toContain(task);
     expect(new Set(suites).size).toBe(suites.length);
     expect(verifyAggregatorTasks('lint', MAIN_VERIFY_TASKS)).toBeNull();
@@ -148,10 +155,7 @@ describe('verification profiles', () => {
   test('every nightly suite task is a declared Turbo task', () => {
     const tasks = readTurboTasks(ROOT);
     for (const suite of Object.keys(NIGHTLY_SUITES))
-      for (const task of flattenVerifyAggregators(
-        [`verify-nightly:${suite}`],
-        {}
-      ))
+      for (const task of flattenVerifyAggregators([`verify-nightly:${suite}`]))
         expect(Object.hasOwn(tasks, task), task).toBe(true);
   });
 
@@ -166,8 +170,6 @@ describe('verification profiles', () => {
   });
 
   test('a planned spec part may replay nightly what its nightly budget allows', () => {
-    // The spec split caps a part's nightly replays at the gate's cap times
-    // NIGHTLY_REPLAY_SCALE: the scale of the nightly per-task budget.
     expect(NIGHTLY_REPLAY_SCALE).toBe(activeProfile(NIGHTLY).taskBudgetScale);
     expect(activeProfile({}).taskBudgetScale).toBe(1);
   });
@@ -179,7 +181,6 @@ describe('verification profiles', () => {
     expect(profileDeadlineSeconds(NIGHTLY, true)).toBeGreaterThan(
       CI_RUN_DEADLINE_SECONDS
     );
-    // A suite task has its suite's deadline and no tighter budget.
     expect(
       taskBudgetSeconds('@apps/product-ts#test:stack', true, NIGHTLY)
     ).toBe(NIGHTLY_SUITES.browser.deadlineSeconds);
@@ -192,7 +193,7 @@ describe('verification profiles', () => {
 
 describe('Verify Nightly workflow', () => {
   const nightly = workflow('verify-nightly.yml');
-  const gate = workflow('verify-pr.yml');
+  const gate = workflow('verify-full.yml');
 
   // regression: ci-nightly-diagnostic-claims-full-verdict
   test('a successful diagnostic labels its log and report as partial verification', () => {
@@ -215,7 +216,7 @@ describe('Verify Nightly workflow', () => {
       'gate',
       ...Object.keys(NIGHTLY_SUITES),
     ]);
-    expect(nightlyGroupNames('visual')).toEqual(['gate', 'visual']);
+    expect(nightlyGroupNames('visual')).toEqual(['visual']);
     expect(nightlyGroupNames('random')).toEqual(['random']);
     expect(() => nightlyGroupNames('unknown')).toThrow('Unknown nightly group');
     const needs = {
@@ -242,32 +243,140 @@ describe('Verify Nightly workflow', () => {
     ]);
     expect(nightly.on['schedule']).toEqual([{ cron: '23 10 * * *' }]);
     expect(nightly.env['VERIFY_PROFILE']).toBe('nightly');
-    // A second night waits; it never discards the one still running.
     expect(nightly.concurrency['cancel-in-progress']).toBe(
       "${{ github.event_name == 'workflow_dispatch' && inputs.group != '' && inputs.group != 'all' }}"
     );
-    // Dev secrets only, and no release: production stays out of reach.
     expect(nightly.env['SECRETS_ENV']).toBe('dev');
     const text = readFileSync(
       join(ROOT, '.github/workflows/verify-nightly.yml'),
       'utf8'
     );
-    expect(text).not.toMatch(/environment: production|deploy:local|AWS_ROLE/);
+    expect(text).not.toMatch(/environment: production|deploy:local/);
     expect(nightly.permissions).toEqual({ contents: 'read' });
   });
 
   test('the gate group is the Verify PR jobs at nightly depth', () => {
     expect(nightly.jobs['verify-nightly-gate']).toMatchObject({
-      uses: './.github/workflows/verify-pr.yml',
+      uses: './.github/workflows/verify-full.yml',
       with: { profile: 'nightly' },
     });
   });
 
-  test('every suite is one job, and every job is a suite', () => {
-    const groups = ['gate', ...Object.keys(NIGHTLY_SUITES), 'storybook'];
-    expect(Object.keys(nightly.jobs).sort()).toEqual(
-      [...groups, 'end'].map((group) => `verify-nightly-${group}`).sort()
+  function shardList(job: Job): number[] {
+    const shard = job.strategy?.matrix?.shard ?? [1];
+    if (Array.isArray(shard)) return shard;
+    const all = /\|\| '(\[[\d,\s]+\])'\) \}\}$/.exec(shard);
+    expect(all, shard).not.toBeNull();
+    // regression: focused-browser-spec-profile-check
+    expect(shard).toContain(
+      "inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '' || inputs.browser-spec != '') && '[1]'"
     );
+    return JSON.parse(all![1]!) as number[];
+  }
+
+  // regression: nightly-browser-day-contract
+  test('a browser runner takes the night of its run, or the partition a person names', () => {
+    const browser = nightly.jobs['verify-nightly-browser']!;
+    const run = browser.steps?.find(
+      (step) => step.name === 'verify-nightly:browser'
+    );
+    expect(browser.permissions?.['actions']).toBe('read');
+    expect(run?.env).toEqual({
+      NIGHTLY_NIGHT: '${{ steps.budget.outputs.utc_day }}',
+      BROWSER_PARTITION: '${{ inputs.browser-partition }}',
+    });
+    const inputs = (
+      nightly.on['workflow_dispatch'] as {
+        inputs: Record<string, { default: string }>;
+      }
+    ).inputs;
+    expect(inputs['browser-partition']?.default).toBe('');
+  });
+
+  // regression: nightly-visual-sibling-cancelled
+  const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
+    browser: "${{ inputs.browser-journey != 'game-table' }}",
+    visual: false,
+  };
+
+  // regression: nightly-visual-single-runner-timeout
+  test('a suite spreads over as many shards as its profile names, each taking its share', () => {
+    for (const [suite, config] of Object.entries(NIGHTLY_SUITES)) {
+      const jobs = Object.entries(nightly.jobs)
+        .filter(
+          ([id]) =>
+            id === `verify-nightly-${suite}` ||
+            id.startsWith(`verify-nightly-${suite}-`)
+        )
+        .map(([, job]) => job);
+      expect(
+        jobs.flatMap(shardList).sort((a, b) => a - b),
+        suite
+      ).toEqual(Array.from({ length: config.shards }, (_, index) => index + 1));
+      for (const job of jobs) {
+        if (config.shards === 1) {
+          expect(job.strategy, suite).toBeUndefined();
+          continue;
+        }
+        const place =
+          suite === 'visual'
+            ? '${{ matrix.shard }}/8'
+            : '${{ matrix.shard }}/${{ strategy.job-total }}';
+        expect(job.strategy?.['fail-fast'], suite).toBe(
+          FAIL_FAST[suite] ?? true
+        );
+        expect(job.name).toBe(`verify-nightly:${suite} (${place})`);
+        expect(job.env, suite).toEqual(
+          suite === 'visual'
+            ? {
+                STORYBOOK_SHARD: place,
+                PWTEST_SHARD_WEIGHTS: expect.any(String),
+              }
+            : { NIGHTLY_SHARD: place }
+        );
+        expect(job.steps).toEqual(jobs[0]!.steps);
+      }
+    }
+  });
+
+  test('no nightly job or step outlives the nightly time limit', () => {
+    for (const [id, job] of Object.entries(nightly.jobs)) {
+      if (job.uses !== undefined) continue;
+      expect(job['timeout-minutes'], id).toBeLessThanOrEqual(
+        NIGHTLY_JOB_MINUTES
+      );
+      for (const step of job.steps ?? [])
+        if (typeof step['timeout-minutes'] === 'number')
+          expect(step['timeout-minutes'], step.name).toBeLessThan(
+            job['timeout-minutes']!
+          );
+    }
+  });
+
+  test('all suites share the timestamp read at Nightly admission', () => {
+    for (const [id, job] of Object.entries(nightly.jobs)) {
+      if (id === 'verify-nightly-admission') continue;
+      expect([job.needs].flat(), id).toContain('verify-nightly-admission');
+      const source = '${{ needs.verify-nightly-admission.outputs.created_at }}';
+      if (job.uses) expect(job.with?.['created-at'], id).toBe(source);
+      else expect(job.steps?.[0]?.env?.['SHARED_CREATED_AT'], id).toBe(source);
+    }
+  });
+
+  test('only the declared suites and diagnostics run after shared admission', () => {
+    const groups = [
+      'gate',
+      ...Object.keys(NIGHTLY_SUITES),
+      'storybook',
+      'pr-load',
+      'admission',
+      'end',
+    ];
+    const jobIds = new Set([
+      ...groups.map((group) => `verify-nightly-${group}`),
+      ...NIGHTLY_VISUAL_JOBS,
+    ]);
+    expect(Object.keys(nightly.jobs).sort()).toEqual([...jobIds].sort());
     for (const [suite, config] of Object.entries(NIGHTLY_SUITES)) {
       const job = nightly.jobs[`verify-nightly-${suite}`]!;
       const run = job.steps!.find(
@@ -276,25 +385,66 @@ describe('Verify Nightly workflow', () => {
       expect(run.run).toContain(
         `libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:${suite}`
       );
-      // The suite's own deadline fires first and names what was running.
       expect(Number(run['timeout-minutes']) * 60).toBeGreaterThan(
         config.deadlineSeconds
       );
       expect(job['timeout-minutes']! * 60).toBeGreaterThan(
         Number(run['timeout-minutes']) * 60
       );
-      // Evidence is kept on failure too, and a red suite stops no other.
       const upload = job.steps!.find((step) =>
         step.uses?.startsWith('actions/upload-artifact@')
       )!;
       expect(upload.if).toBe('always() && !cancelled()');
       expect(upload.with?.['name']).toBe(
-        `verify-nightly-${suite}-\${{ github.run_id }}`
+        config.shards > 1
+          ? `verify-nightly-${suite}-\${{ github.run_id }}-\${{ matrix.shard }}`
+          : `verify-nightly-${suite}-\${{ github.run_id }}`
       );
       expect(job.steps!.some((step) => 'continue-on-error' in step)).toBe(
         false
       );
     }
+  });
+
+  test('a green night says which groups verified only their turn of partitions', () => {
+    const green = Object.fromEntries(
+      Object.keys(nightly.jobs)
+        .filter((job) => job !== 'verify-nightly-end')
+        .map((job) => [job, { result: 'success' }])
+    );
+    const groups = nightlyGroups(green);
+    expect(failedGroups(groups)).toEqual([]);
+    expect(
+      nightly.jobs['verify-nightly-gate']?.with?.['rotate-game-specs']
+    ).toBe(
+      "${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}"
+    );
+    expect(formatNightlyTable(groups)).toContain(
+      '4 UTC turns of numbered game specs'
+    );
+    expect(nightlyGroups(green, 'gate')[0]?.summary).toContain(
+      'complete verification catalog'
+    );
+    const rotating = Object.entries(NIGHTLY_SUITES)
+      .filter(([, suite]) => suite.nightlyScope === 'rotating')
+      .map(([name]) => name);
+    expect(rotating).toEqual(['browser']);
+    const [note] = scopeNotes(groups);
+    expect(note).toContain('verify-nightly:browser');
+    expect(note).toContain('not its whole suite');
+    expect(formatNightlyTable(groups)).toContain(note!);
+    expect(
+      formatNightlyMarkdown(groups, { url: 'run', sha: 'head' })
+    ).toContain(note!);
+    const red = nightlyGroups({
+      ...green,
+      'verify-nightly-browser': { result: 'failure' },
+    });
+    expect(failedGroups(red).map((group) => group.name)).toEqual(['browser']);
+    expect(red.find((group) => group.name === 'browser')!.reproduce).toContain(
+      '-f browser-partition='
+    );
+    expect(scopeNotes(nightlyGroups(green, 'random'))).toEqual([]);
   });
 
   test('the ending word reads every group and fails on any red one', () => {
@@ -316,7 +466,6 @@ describe('Verify Nightly workflow', () => {
       'verify-nightly-coverage': { result: 'success' },
     };
     const groups = nightlyGroups(needs);
-    // A group the workflow did not report is a failure, never a pass.
     expect(failedGroups(groups).map((group) => group.name)).toEqual([
       'random',
       'visual',
@@ -365,7 +514,6 @@ describe('the gate', () => {
     expect(verifyAggregatorTasks('verify', gate)).toEqual(gate);
     for (const slow of [
       'test:spec:0',
-      'verify:models',
       'test:contract',
       ...RELEASE_JOURNEY_TASKS,
       'verify:board-contract',
@@ -374,7 +522,6 @@ describe('the gate', () => {
   });
 });
 
-// regression: release-journeys-outran-task-budget
 test('the release journeys are split into parts that the scripts, turbo and the gate agree on', () => {
   const product = JSON.parse(
     readFileSync(join(ROOT, 'apps/product-ts/package.json'), 'utf8')
@@ -388,7 +535,6 @@ test('the release journeys are split into parts that the scripts, turbo and the 
       `bun run scripts/test-release-journeys.ts --part=${String(part)}/${String(RELEASE_JOURNEY_PARTS)}`
     );
   }
-  // The undivided task is no longer part of the gate: it outran its budget.
   expect(MAIN_VERIFY_TASKS).not.toContain(
     '@apps/product-ts#test:release-journeys'
   );

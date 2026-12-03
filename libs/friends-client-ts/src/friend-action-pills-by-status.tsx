@@ -1,8 +1,8 @@
 import type { FriendActionMutations } from '@libs/friends-shared-ts/friend-action-types';
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import type { Accessor, JSX } from 'solid-js';
-import { createMemo } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo } from 'solid-js';
 import { renderFriendActionPillsForStatus } from './friend-action-status-renderers';
 
 export function FriendActionPillsForStatus(props: {
@@ -19,9 +19,6 @@ export function FriendActionPillsForStatus(props: {
     props.onChanged?.();
   };
 
-  // Re-render pills whenever status (or username) changes. A one-shot
-  // Show fallback stayed on "Add friend" after send succeeded because
-  // none → pending_outgoing keeps `when={blocked_by_them}` false.
   const view = createMemo(() => {
     const status = props.status;
     const pills = renderFriendActionPillsForStatus({

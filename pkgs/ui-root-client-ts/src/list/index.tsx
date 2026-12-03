@@ -1,14 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import {
-  createMemo,
-  For,
-  type JSX,
-  children as resolveChildren,
-  Show,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createMemo, For, children as resolveChildren, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type ListProps = {
   children: JSX.Element;
@@ -46,8 +41,10 @@ export function List(props: ListProps): JSX.Element {
   );
   return (
     <ul
-      class="panel m-0 p-0 list-none"
-      classList={{ panelPlain: props.separator === false }}
+      class={[
+        'panel m-0 p-0 list-none',
+        { panelPlain: props.separator === false },
+      ]}
       {...dataAttrs({ component: 'List', ...props.dataSet })}
     >
       <For each={items()}>{(child) => <li class="panelItem">{child}</li>}</For>
@@ -82,7 +79,6 @@ function ListItemContent(props: {
           {props.leading}
         </div>
       </Show>
-      {/* The text column draws the hairline above the item (`.panelRule`). */}
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
         <div class="box flex-1 min-w-0 items-start">
           <p class="text textLabel line-clamp-1 max-w-full">{props.title}</p>
@@ -103,6 +99,7 @@ function selectedClass(selected: boolean): string {
 }
 
 export function ListItem(props: ListItemProps): JSX.Element {
+  const cue = useUiCue();
   const content = (): JSX.Element => (
     <ListItemContent
       title={props.title}
@@ -118,22 +115,25 @@ export function ListItem(props: ListItemProps): JSX.Element {
         <div
           class={`box ${selectedClass(props.selected === true)}`}
           {...dataAttrs({ component: 'ListItem', ...props.dataSet })}
-          aria-selected={props.selected === true ? true : undefined}
+          aria-selected={props.selected === true ? 'true' : undefined}
         >
           {content()}
         </div>
       }
     >
       {(onClick) => (
-        <button
+        <SdkButton
           class={`clickable clickableTint items-stretch w-full ${selectedClass(props.selected === true)}`}
           {...dataAttrs({ component: 'ListItem', ...props.dataSet })}
           type="button"
-          onClick={() => onClick()()}
-          aria-pressed={props.selected === true ? true : undefined}
+          onClick={() => {
+            cue('press');
+            onClick()();
+          }}
+          aria-pressed={props.selected === true ? 'true' : undefined}
         >
           {content()}
-        </button>
+        </SdkButton>
       )}
     </Show>
   );

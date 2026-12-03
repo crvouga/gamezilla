@@ -1,9 +1,3 @@
-/**
- * An SLI's `spec`: a `ratioMetric` (good or bad events over total) or a
- * `thresholdMetric` (one value per sample). Metric sources are product words:
- * they need a `type` and a non-empty `spec`, and are otherwise opaque.
- */
-
 import type { MetricSource, RatioMetric, Sli, ThresholdMetric } from './model';
 import type { Cursor, Mapping } from './parse-fields';
 import {
@@ -16,7 +10,6 @@ import {
   report,
 } from './parse-fields';
 
-/** A whole SLI (`metadata` + `spec`), declared or inline. */
 export function readSli(
   at: Cursor,
   input: { readonly from: Mapping; readonly inline: boolean }
@@ -85,7 +78,6 @@ function readRatio(at: Cursor, spec: Mapping): RatioMetric | null {
   return { kind: 'ratio', counter, good, bad, total };
 }
 
-/** `ratioMetric.<field>: { metricSource: … }`. */
 function readHeldSource(
   at: Cursor,
   ratio: Mapping,

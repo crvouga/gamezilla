@@ -1,4 +1,3 @@
-// @io-wall-ok — browser verification adapter; all requests stay on the static server
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -12,19 +11,21 @@ const index = JSON.parse(
     'utf8'
   )
 ) as { entries: Record<string, Entry> };
+const pinnedExamples = new Set([
+  'primitives-sparkline--states dark',
+  'product-cardtable--states dark',
+  'product-bug-report--describe-and-send dark',
+  'screens-matchmaking-result--open-moves dark',
+  'screens-puzzles-result--unrated dark',
+  'screens-puzzles-import--open-source dark-1440',
+]);
 for (const story of Object.values(index.entries).filter(
   (e) => e.type === 'story'
 )) {
   for (const scenario of visualScenarios(story)) {
-    // This exact matrix entry is registered literally below.
-    if (
-      story.id === 'primitives-sparkline--states' &&
-      scenario.theme === 'dark' &&
-      scenario.width === 390
-    )
-      continue;
-    const { theme, suffix } = scenario;
-    test(`${story.id} ${theme}${suffix}`, async ({ page }) => {
+    const { suffix } = scenario;
+    if (pinnedExamples.has(`${story.id} dark${suffix}`)) continue;
+    test(`${story.id} dark${suffix}`, async ({ page }) => {
       await verifyStoryScenario(page, story.id, scenario);
     });
   }
@@ -35,26 +36,69 @@ test('primitives-sparkline--states dark', async ({ page }) => {
   const story = index.entries['primitives-sparkline--states'];
   if (!story) throw new Error('Missing Sparkline states story');
   const scenario = visualScenarios(story).find(
-    (candidate) => candidate.theme === 'dark' && candidate.width === 390
+    (candidate) => candidate.width === 390
   );
   if (!scenario) throw new Error('Missing Sparkline dark 390px scenario');
   await verifyStoryScenario(page, 'primitives-sparkline--states', scenario);
 });
 
-async function verifyBoardRegression(
-  page: Page,
-  id: string,
-  width: number,
-  theme = 'light'
-) {
+async function verifyBoardRegression(page: Page, id: string, width: number) {
   const story = index.entries[id];
   if (!story) throw new Error(`Missing regression story: ${id}`);
-  const scenario = visualScenarios(story).find(
-    (item) => item.theme === theme && item.width === width
-  );
+  const scenario = visualScenarios(story).find((item) => item.width === width);
   if (!scenario) throw new Error(`Missing regression viewport: ${width}`);
   await verifyStoryScenario(page, id, scenario);
 }
+
+// regression: desktop-puzzle-import-story-loses-screen
+test('screens-puzzles-import--open-source dark-1440', async ({ page }) => {
+  await verifyBoardRegression(
+    page,
+    'screens-puzzles-import--open-source',
+    1440
+  );
+  await expect(page.getByTestId('puzzle-source-saved')).toBeVisible();
+  await expect(page.locator('[data-component="AppBar"]')).toHaveCount(0);
+});
+
+// regression: matchmaking-result-story-closed-record
+test('screens-matchmaking-result--open-moves dark', async ({ page }, info) => {
+  await verifyBoardRegression(
+    page,
+    'screens-matchmaking-result--open-moves',
+    390
+  );
+  await page.getByRole('button', { name: 'Game record', exact: true }).click();
+  const record = page.getByRole('dialog', { name: 'Game record', exact: true });
+  await expect(
+    record.getByTestId('multiplayer-copy-final-position')
+  ).toBeVisible();
+  await page.screenshot({ path: info.outputPath('finished-game-record.png') });
+});
+
+test('storybook integration: product-bug-report--describe-and-send dark', async ({
+  page,
+}, info) => {
+  await verifyBoardRegression(
+    page,
+    'product-bug-report--describe-and-send',
+    390
+  );
+  await expect(
+    page.getByRole('textbox', { name: 'What happened?' })
+  ).toHaveValue('It froze');
+  await page.screenshot({
+    path: info.outputPath('feedback-draft.png'),
+    fullPage: true,
+  });
+});
+
+// regression: puzzle-result-details-inaccessible-by-keyboard
+test('storybook integration: screens-puzzles-result--unrated dark', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-puzzles-result--unrated', 390);
+});
 
 // regression: quoridor-pawn-prominence-and-identity
 test('screens-games-quoridor-classic--pawn-identity-and-keyboard regression quoridor-pawn-prominence-and-identity', async ({
@@ -90,10 +134,10 @@ test('screens-games-numberlink-puzzle--complete-with-keyboard regression numberl
 });
 
 // regression: mode-card-words-squeezed-without-picture
-test('screens-custom-games-home--no-game regression mode-card-words-squeezed-without-picture', async ({
+test('screens-game-sessions-home--no-game regression mode-card-words-squeezed-without-picture', async ({
   page,
 }) => {
-  await verifyBoardRegression(page, 'screens-custom-games-home--no-game', 390);
+  await verifyBoardRegression(page, 'screens-game-sessions-home--no-game', 390);
 });
 
 // regression: light-cycles-player-facts-overflow
@@ -147,8 +191,7 @@ test('games-cellgridboard-boundary-contrast--open-water regression battleship-da
   await verifyBoardRegression(
     page,
     'games-cellgridboard-boundary-contrast--open-water',
-    390,
-    'dark'
+    390
   );
 });
 
@@ -410,17 +453,16 @@ test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blan
 });
 
 // regression: shared-board-four-seat-wrapped-name-height
-test('screens-custom-games-stage-board-priority--four-players regression shared-board-four-seat-wrapped-name-height', async ({
+test('screens-game-sessions-stage-board-priority--four-players regression shared-board-four-seat-wrapped-name-height', async ({
   page,
 }) => {
   await verifyBoardRegression(
     page,
-    'screens-custom-games-stage-board-priority--four-players',
+    'screens-game-sessions-stage-board-priority--four-players',
     390
   );
 });
 
-// regression: battleship-default-precision-loses-whole-field
 test('screens-games-battleship-board--correct-target-before-firing regression battleship-default-precision-loses-whole-field', async ({
   page,
 }) => {
@@ -442,7 +484,6 @@ test('screens-games-battleship-board--your-turn regression battleship-target-con
   );
 });
 
-// regression: word-tiles-phone-precision-default
 test('screens-games-word-tiles-board--your-turn regression word-tiles-phone-precision-default', async ({
   page,
 }) => {
@@ -453,7 +494,6 @@ test('screens-games-word-tiles-board--your-turn regression word-tiles-phone-prec
   );
 });
 
-// regression: word-tiles-map-fine-target-detour
 test('screens-games-word-tiles-puzzle--ready regression word-tiles-map-fine-target-detour', async ({
   page,
 }) => {
@@ -464,7 +504,6 @@ test('screens-games-word-tiles-puzzle--ready regression word-tiles-map-fine-targ
   );
 });
 
-// regression: word-tiles-blank-direct-letter-entry
 test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blank-direct-letter-entry', async ({
   page,
 }) => {
@@ -475,7 +514,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blan
   );
 });
 
-// regression: word-tiles-blank-duplicate-instruction
 test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blank-duplicate-instruction', async ({
   page,
 }) => {
@@ -486,7 +524,7 @@ test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blan
   );
 });
 
-// regression: battleship-phone-placement-default
+// regression: battleship-overview-detached-coordinates
 test('screens-games-battleship-setup--empty regression battleship-phone-placement-default', async ({
   page,
 }) => {
@@ -596,7 +634,6 @@ test('screens-games-quoridor-classic--opening regression quoridor-competing-cell
   );
 });
 
-// regression: quoridor-split-wall-editing
 test('screens-games-quoridor-classic--rotate-wall-preview regression quoridor-split-wall-editing', async ({
   page,
 }) => {
@@ -607,7 +644,6 @@ test('screens-games-quoridor-classic--rotate-wall-preview regression quoridor-sp
   );
 });
 
-// regression: quoridor-split-wall-editing
 test('screens-games-quoridor-hill--recover-wall-placement regression quoridor-split-wall-editing', async ({
   page,
 }) => {
@@ -618,7 +654,6 @@ test('screens-games-quoridor-hill--recover-wall-placement regression quoridor-sp
   );
 });
 
-// regression: quoridor-wall-start-wording
 test('screens-games-quoridor-classic--precise-coordinates regression quoridor-wall-start-wording', async ({
   page,
 }) => {
@@ -629,7 +664,6 @@ test('screens-games-quoridor-classic--precise-coordinates regression quoridor-wa
   );
 });
 
-// regression: quoridor-wall-start-wording
 test('screens-games-quoridor-hill--precise-coordinates regression quoridor-wall-start-wording', async ({
   page,
 }) => {
@@ -640,7 +674,6 @@ test('screens-games-quoridor-hill--precise-coordinates regression quoridor-wall-
   );
 });
 
-// regression: quoridor-finished-editing-clutter
 test('screens-games-quoridor-hill--reach-the-hill regression quoridor-finished-editing-clutter', async ({
   page,
 }) => {
@@ -651,7 +684,6 @@ test('screens-games-quoridor-hill--reach-the-hill regression quoridor-finished-e
   );
 });
 
-// regression: quoridor-finished-editing-clutter
 test('screens-games-quoridor-classic--reach-opposite-edge regression quoridor-finished-editing-clutter', async ({
   page,
 }) => {
@@ -662,7 +694,6 @@ test('screens-games-quoridor-classic--reach-opposite-edge regression quoridor-fi
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 test('screens-games-word-tiles-board--assign-a-blank 390 regression word-tiles-blank-assignment-context', async ({
   page,
 }) => {
@@ -673,7 +704,6 @@ test('screens-games-word-tiles-board--assign-a-blank 390 regression word-tiles-b
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 // regression: round8-word-tiles-desktop-workspace-overflow
 test('screens-games-word-tiles-board--assign-a-blank 1440 regression word-tiles-blank-assignment-context', async ({
   page,
@@ -685,7 +715,6 @@ test('screens-games-word-tiles-board--assign-a-blank 1440 regression word-tiles-
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-blank-assignment-context', async ({
   page,
 }) => {
@@ -696,7 +725,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 test('screens-games-word-tiles-puzzle--enlarged-blank 1440 regression word-tiles-blank-assignment-context', async ({
   page,
 }) => {
@@ -707,7 +735,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 1440 regression word-tiles
   );
 });
 
-// regression: word-tiles-region-purpose-hidden
 test('screens-games-word-tiles-board--enlarged-coordinates 390 regression word-tiles-region-purpose-hidden', async ({
   page,
 }) => {
@@ -718,7 +745,6 @@ test('screens-games-word-tiles-board--enlarged-coordinates 390 regression word-t
   );
 });
 
-// regression: word-tiles-puzzle-preview-shortfall
 test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-puzzle-preview-shortfall', async ({
   page,
 }) => {
@@ -729,7 +755,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-
   );
 });
 
-// regression: battleship-round8-spatial-placement
 test('screens-games-battleship-setup--spatial-region-selection 390 regression battleship-round8-spatial-placement', async ({
   page,
 }) => {
@@ -740,7 +765,6 @@ test('screens-games-battleship-setup--spatial-region-selection 390 regression ba
   );
 });
 
-// regression: battleship-round8-spatial-placement
 test('screens-games-battleship-setup--spatial-region-selection 1440 regression battleship-round8-spatial-placement', async ({
   page,
 }) => {
@@ -840,6 +864,66 @@ test('screens-games-light-cycles-stage--quad-steering regression round8-quad-des
   await verifyBoardRegression(
     page,
     'screens-games-light-cycles-stage--quad-steering',
+    1440
+  );
+});
+
+// regression: profile-leaderboard-retry-shell-buttons
+test('profile-match-leaderboard--failed retry with app shell', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'profile-match-leaderboard--failed', 1440);
+  await expect(page.getByTestId('profile-match-leaderboard')).toBeVisible();
+  await expect(page.getByTestId('tab-spaces')).toBeVisible();
+});
+
+// regression: game-result-close-overlaps-first-action
+test('screens-games-battleship-board--won 390 regression game-result-close-overlaps-first-action', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-games-battleship-board--won', 390);
+});
+
+// regression: battleship-setup-story-unscrollable
+test('screens-games-battleship-setup--empty 390 regression battleship-setup-story-unscrollable', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-battleship-setup--empty',
+    390
+  );
+});
+
+// regression: light-cycles-camera-picker-under-inspection-surface
+test('screens-games-light-cycles-stage--watching 390 regression light-cycles-camera-picker-under-inspection-surface', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--watching',
+    390
+  );
+});
+
+// regression: toast-dismiss-clipped-by-short-alert
+test('templates-matchmaking-game--fixed-stage-notice 1440 regression toast-dismiss-clipped-by-short-alert', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'templates-matchmaking-game--fixed-stage-notice',
+    1440
+  );
+});
+
+// regression: word-tiles-workspace-cells-under-touch-size
+test('games-word-tiles-workspace--in-play 1440 regression word-tiles-workspace-cells-under-touch-size', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'games-word-tiles-workspace--in-play',
     1440
   );
 });

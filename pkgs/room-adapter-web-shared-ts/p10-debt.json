@@ -1,0 +1,23 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/room-adapter-web-shared-ts/src/websocket-transport.ts": 4
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/room-adapter-web-shared-ts/src/websocket-transport.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/room-adapter-web-shared-ts/src/websocket-transport.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-adapter-web-shared-ts/tests/client-storage.test.ts": 1,
+    "pkgs/room-adapter-web-shared-ts/tests/websocket-round-trip.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-adapter-web-shared-ts/src/client-storage.ts": 4,
+    "pkgs/room-adapter-web-shared-ts/src/heartbeat.ts": 1,
+    "pkgs/room-adapter-web-shared-ts/src/websocket-transport.ts": 1,
+    "pkgs/room-adapter-web-shared-ts/tests/client-storage.test.ts": 2,
+    "pkgs/room-adapter-web-shared-ts/tests/reference-websocket.ts": 1,
+    "pkgs/room-adapter-web-shared-ts/tests/websocket-teardown.test.ts": 1
+  }
+}

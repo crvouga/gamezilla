@@ -1,11 +1,18 @@
 import { z } from 'zod';
 import {
+  isNumberlinkNotation,
+  parseNumberlinkNotation,
+} from './numberlink-notation';
+import { definitionOfNotation } from './numberlink-notation-definition';
+import {
+  accept,
   cellKey,
   inBounds,
   type NumberlinkDefinition,
   type NumberlinkIssue,
   PAIR_COLORS,
   type Validation,
+  wasAccepted,
 } from './numberlink-types';
 
 const cellSchema = z
@@ -30,20 +37,28 @@ export const numberlinkDefinitionSchema = z
   })
   .strict();
 
-/** Editable content may be unfinished; publication uses the complete definition validator. */
 export const numberlinkDraftSchema = numberlinkDefinitionSchema.extend({
   pairs: z.array(pairSchema.extend({ label: z.string().max(8) })).max(200),
 });
 
+function decodeNotation(text: string): Validation<NumberlinkDefinition> {
+  const notation = parseNumberlinkNotation(text);
+  if (!notation.valid) return notation;
+  const board = definitionOfNotation(notation.value);
+  return board.valid ? validateNumberlinkDefinition(board.value) : board;
+}
+
 export function decodeNumberlinkDraft(
   text: string
 ): Validation<NumberlinkDefinition> {
+  if (isNumberlinkNotation(text)) {
+    const board = decodeNotation(text);
+    if (board.valid) return board;
+  }
   try {
     const parsed = numberlinkDraftSchema.safeParse(JSON.parse(text));
     if (parsed.success) return { valid: true, value: parsed.data };
-  } catch {
-    /* The saved draft stays untouched when it cannot be read. */
-  }
+  } catch {}
   return {
     valid: false,
     issues: [
@@ -97,10 +112,11 @@ function endpointIssues(definition: NumberlinkDefinition): NumberlinkIssue[] {
   return issues;
 }
 
-/** Structural validity alone does not claim that a puzzle has a solution. */
 export function validateNumberlinkDefinition(
   input: unknown
 ): Validation<NumberlinkDefinition> {
+  if (wasAccepted(input))
+    return { valid: true, value: input as NumberlinkDefinition };
   const parsed = numberlinkDefinitionSchema.safeParse(input);
   if (!parsed.success)
     return {
@@ -112,13 +128,14 @@ export function validateNumberlinkDefinition(
     };
   const issues = endpointIssues(parsed.data);
   return issues.length === 0
-    ? { valid: true, value: parsed.data }
+    ? { valid: true, value: accept(parsed.data) }
     : { valid: false, issues };
 }
 
 export function decodeNumberlinkDefinition(
   text: string
 ): Validation<NumberlinkDefinition> {
+  if (isNumberlinkNotation(text)) return decodeNotation(text);
   try {
     return validateNumberlinkDefinition(JSON.parse(text));
   } catch {

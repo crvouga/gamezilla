@@ -1,19 +1,24 @@
+// @io-wall-ok locale
 import type { OnlineNowFilter } from '@libs/observatory-shared-ts/live-session';
-import { OBSERVATORY_PATH } from '@libs/observatory-shared-ts/observatory-routes';
+import {
+  ADMINISTRATION_PATH,
+  OBSERVATORY_PATH,
+} from '@libs/observatory-shared-ts/observatory-routes';
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { DataTable } from '@pkgs/ui-root-client-ts/data-table';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { type Accessor, createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo, Show } from 'solid-js';
 import { useLiveLabels } from './live-labels';
-import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
 export type OnlineNowScreenViewProps = {
@@ -27,7 +32,7 @@ export type OnlineNowScreenViewProps = {
    * The latest list read; kept on screen while the next one loads and when
    * a later read fails, so what was known stays in view.
    */
-  readonly entries: readonly OnlineNowEntryView[] | undefined;
+  readonly entries: readonly OnlineNowEntry[] | undefined;
   /** A read is under way: the loading state without a list, else refreshing. */
   readonly loading: boolean;
   /** The last read failed; offers a retry, above the last list if there is one. */
@@ -40,17 +45,15 @@ export type OnlineNowScreenViewProps = {
   readonly onRetry: () => void;
 };
 
-/** Whether the entry's name holds what was typed. */
-function matches(entry: OnlineNowEntryView, search: string): boolean {
+function matches(entry: OnlineNowEntry, search: string): boolean {
   return entry.username.toLowerCase().includes(search.trim().toLowerCase());
 }
 
-/** The row's key and handle: its name, as a harness or a link names it. */
-function rowKey(entry: OnlineNowEntryView): string {
+function rowKey(entry: OnlineNowEntry): string {
   return entry.username || entry.sessionId;
 }
 
-function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
+function NameCell(props: { entry: OnlineNowEntry }): JSX.Element {
   const { t } = useLingui();
   return (
     <StackHorizontal gap="sm" align="center">
@@ -58,7 +61,7 @@ function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
         avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
         seedFallback={props.entry.accountId}
         name={props.entry.username}
-        size={32}
+        size="sm"
       />
       <P variant="rowTitle" lines={1}>
         <Text variant="inherit" wrap="break">
@@ -69,7 +72,7 @@ function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
   );
 }
 
-function KindCell(props: { entry: OnlineNowEntryView }): JSX.Element {
+function KindCell(props: { entry: OnlineNowEntry }): JSX.Element {
   const { t } = useLingui();
   const labels = useLiveLabels();
   return (
@@ -86,7 +89,7 @@ function KindCell(props: { entry: OnlineNowEntryView }): JSX.Element {
   );
 }
 
-function useColumns(): Accessor<readonly TableColumn<OnlineNowEntryView>[]> {
+function useColumns(): Accessor<readonly TableColumn<OnlineNowEntry>[]> {
   const { t, i18n } = useLingui();
   const labels = useLiveLabels();
   const time = (atMs: number) =>
@@ -140,7 +143,7 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
     return shown === undefined ? undefined : t`${shown} online now`;
   };
   return (
-    <DataTable<OnlineNowEntryView, OnlineNowFilter>
+    <DataTable<OnlineNowEntry, OnlineNowFilter>
       caption={t`Online now`}
       count={count()}
       columns={columns()}
@@ -229,8 +232,7 @@ export function OnlineNowScreenView(
           screenId="online-now"
           width="list"
           breadcrumbs={[
-            { name: <Trans>Profile</Trans>, href: '/profile' },
-            { name: <Trans>Settings</Trans>, href: '/more' },
+            { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
             { name: <Trans>User Observatory</Trans>, href: OBSERVATORY_PATH },
             { name: <Trans>Online now</Trans> },
           ]}

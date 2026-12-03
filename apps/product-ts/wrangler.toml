@@ -1,5 +1,3 @@
-# `{namespace}` resolves from the product identity when libs/infra renders
-# this file.
 name = "{namespace}"
 main = "src/worker.ts"
 compatibility_date = "2026-09-21"
@@ -7,33 +5,24 @@ compatibility_flags = ["nodejs_compat", "no_handle_cross_request_promise_resolut
 workers_dev = false
 preview_urls = false
 
-# One application version owns assets, API, schedules and rooms. Static
-# requests bypass compute; API navigation must never fall through to the SPA.
-# Env-agnostic: the deployed name comes from libs/infra (render-wrangler) and
-# the apex / www hostnames from the OpenTofu edge stack.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-not_found_handling = "single-page-application"
-run_worker_first = ["/api", "/api/*"]
+not_found_handling = "none"
+run_worker_first = ["/api", "/api/*", "/robots.txt"]
 
 [[durable_objects.bindings]]
 name = "ROOM"
 class_name = "RoomServerDurableObject"
 
-# The single metrics writer: every isolate hands it what it counted, and it
-# alone exports, so stored series do not multiply by isolate.
 [[durable_objects.bindings]]
-name = "METRIC_AGGREGATE"
-class_name = "MetricAggregateDurableObject"
+name = "PUBSUB_HUB"
+class_name = "PubSubHubDurableObject"
 
-# Fresh/local environments create rooms. Release replaces this initial
-# migration with a transfer when an existing room namespace needs adopting.
 [[migrations]]
 tag = "v1-app-room"
 new_sqlite_classes = ["RoomServerDurableObject"]
 
-# Release fills these ordered steps only for an explicitly pinned conflict.
 [[migrations]]
 tag = "v2-app-room-archive"
 
@@ -44,8 +33,15 @@ tag = "v3-app-room-transfer"
 tag = "v4-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
 
+[[migrations]]
+tag = "v5-app-pubsub-hub"
+new_sqlite_classes = ["PubSubHubDurableObject"]
+
+[[migrations]]
+tag = "v6-app-metric-aggregate-deleted"
+deleted_classes = ["MetricAggregateDurableObject"]
+
 [triggers]
-# Replace the stalled production registration without changing its cadence.
 crons = ["* * * * *"]
 
 [observability.traces]

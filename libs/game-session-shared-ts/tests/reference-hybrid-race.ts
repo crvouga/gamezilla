@@ -9,7 +9,6 @@ import {
   simulationOptions,
 } from './reference-simulation';
 
-/** The framework's counting race, with discrete token advances and live elapsed distance. */
 const schema = z
   .object({
     distance: z.number(),
@@ -62,7 +61,8 @@ export const hybridRaceGame = defineGame({
   rules: turns,
   turnAutomation: { choose: () => 'advance-token', perform: async () => {} },
   capabilities: {
-    'custom-games': { bots: { difficulties: [] } },
+    'vs-human': {},
+    'vs-bot': { bots: { difficulties: [] } },
     history: { record: (position) => position },
     matchmaking: {
       namespace: 'counting-race/',

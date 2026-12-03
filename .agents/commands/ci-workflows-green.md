@@ -1,5 +1,5 @@
 ---
-description: Drive every CI workflow — Verify PR, Verify Nightly, Release, Health — to green from one PR, in a loop; survey what is red, fix root causes, push, re-verify, repeat
+description: Drive every CI workflow — Verify PR, Verify Nightly, Release, Infra, Health — to green from one PR, in a loop; survey what is red, fix root causes, push, re-verify, repeat
 ---
 
 # /ci-workflows-green
@@ -10,8 +10,9 @@ Get all four workflows green, and do it in **one pull request** on the current b
 | --- | --- | --- |
 | **Verify PR** (`.github/workflows/verify-pr.yml`) | the code is bad | every gate on every PR; `bun verify` runs the same gate on this machine |
 | **Verify Nightly** (`.github/workflows/verify-nightly.yml`) | deeper verification of `main` found something | every night on `main`; `bun verify-nightly <group>` runs a group on this machine. Never a merge requirement |
-| **Release** (`.github/workflows/deploy.yml`) | releasing `main` fails | every merge to `main`, and `bun deploy` by hand (full verification, then every env) |
-| **Health** (`.github/workflows/health.yml`) | the live release is bad | hourly, and `bun health` dispatches it |
+| **Release** (`.github/workflows/deploy.yml`) | releasing `main` fails | every merge to `main`, and `bun deploy` by hand (build, migrate, versioned Worker deploy, smoke check, automatic rollback; no verification) |
+| **Infra** (`.github/workflows/infra.yml`) | an OpenTofu apply fails | merges touching `libs/infra-shared-ts/tofu/**` or the plan policy, and dispatch |
+| **Health** (`.github/workflows/health.yml`) | the live release is bad | daily, and `bun health` dispatches it |
 
 Release runs only from `main`; Health also accepts branch dispatches. Release changes ship from `main`, so a fix for them reaches CI only after the
 PR merges. The PR auto-merges once Verification is green (`gh pr merge --auto --squash`). The loop therefore ends with a green Verification
@@ -64,8 +65,8 @@ Use a focused check for the repair loop and confirm the affected workflow afterw
 | --- | --- |
 | Verify PR (any shard) | `bunx turbo run <task> --filter=<pkg>` or the focused regression for the failure; use hosted logs and the [`ci-green`](../skills/ci-green/SKILL.md) workflow to diagnose it. Artifact, permission and shard failures require their actual workflow path, not just a local full suite |
 | Verify Nightly (a group) | `bun verify-nightly <group>` at the commit the run names, with the seed its log printed; pin what it found as a regression so `bun verify` replays it |
-| Release, a gate leaf | the same leaf. `//#deploy` runs every `//#verify` leaf first |
-| Release, infrastructure or release | a GitHub Actions rehearsal on the branch, reusing the dev job and release lock; AWS trust may block a branch infrastructure apply |
+| Release | `bun run deploy:local` reruns it against the `SECRETS_ENV` loaded; it builds, migrates, uploads and smoke-checks, so read the failed step's log first. Release verifies nothing, so a gate failure belongs to Verify PR |
+| Infra | the failed apply's plan in the run log; fix the stack or the policy on a PR, then dispatch `infra.yml` on `main` |
 | Health | `bun health` dispatches the branch workflow and its read-only probes |
 
 Fix the root cause the repo's way (see `AGENTS.md`):
@@ -89,7 +90,7 @@ All fixes go on the **current branch** and its single PR. Never open a second PR
 "the release part".
 
 ```bash
-git push                                 # hosted Verify PR runs four tasks; for the full gate: gh workflow run verify-pr.yml --ref <branch>
+git push                                 # hosted Verify PR runs four tasks; for the full gate: gh workflow run verify-nightly.yml -f group=gate --ref <branch>
 bun run git-sync --message "fix(scope): …"   # commit and push; the PR's Verify runs every gate
 ```
 
@@ -111,12 +112,11 @@ Stop and report instead of looping when either of these happens:
 
 ## 5. After the PR merges
 
-The merge is the release: the push to `main` starts Release, which runs full verification
-first, then every environment. Watch that run; `bun deploy` re-dispatches it on
-`origin/main` only when asked to release again. Do not start a second Release while one is
-still going. If `deploy:verify` is red, fix every failure its `verify:end` summary lists
-in one batch on a new PR. Then `bun health` runs Health without waiting for
-the hourly schedule:
+The merge is the release: the push to `main` starts Release, which ships production in one
+job. Watch that run; `bun deploy` re-dispatches it on `origin/main` only when asked to
+release again. Do not start a second Release while one is still going. If its smoke check
+rolled the Worker back, fix the cause on a new PR. Then `bun health` runs Health without
+waiting for the daily schedule:
 
 ```bash
 gh run view <deploy-run-id> --json status,conclusion,jobs

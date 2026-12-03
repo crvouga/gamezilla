@@ -13,7 +13,6 @@ function tests(text: string): UnaryTest {
   return parsed.value;
 }
 
-/** Which of `values` the test matches. */
 function matched(text: string, values: readonly FeelValue[]): FeelValue[] {
   const test = tests(text);
   return values.filter((v) => matches(test, v));

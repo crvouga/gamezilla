@@ -1,11 +1,3 @@
-/**
- * "Offline == online": a model of people writing on 2–3 devices that drop
- * off the network, restart and come back, while one fault profile's
- * adversary strikes between commands. After the final heal every device
- * must hold what an always-online reference run of the same writes holds,
- * and every write the person was told was saved must be applied or refused.
- */
-
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import fc from 'fast-check';
 import type { FaultProfileName } from './fault-profiles';
@@ -18,19 +10,16 @@ import { addClient, online } from './regression-actions';
 import { netSet, restart } from './regression-random-faults-actions';
 import type { SyncHarness } from './scenario-system';
 
-/** Devices and whose they are: the tablet is alice's second device. */
 export const MODEL_DEVICES = [
   { id: 'phone', actorId: 'alice' },
   { id: 'laptop', actorId: 'bob' },
   { id: 'tablet', actorId: 'alice' },
 ] as const;
 
-/** A write the person made, in the order they made it. */
 export type ModelWrite = WorkloadStep & { readonly kind: 'append' | 'refused' };
 
 export type ConvergenceModel = {
   readonly devices: readonly string[];
-  /** Devices currently cut off, and whether the app was told. */
   readonly offline: Map<string, 'signal' | 'silent'>;
   readonly writes: ModelWrite[];
 };
@@ -39,9 +28,9 @@ export type ConvergenceReal = {
   readonly scenario: FaultScenario;
 };
 
-type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
+export type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
 
-function deviceOf(model: ConvergenceModel, device: number): string {
+export function deviceOf(model: ConvergenceModel, device: number): string {
   return model.devices[device % model.devices.length]!;
 }
 
@@ -57,7 +46,7 @@ async function write(
   await performWorkloadStep(s, model.devices, step, { n, ledger });
 }
 
-function writeCmd(step: ModelWrite): Cmd {
+export function writeCmd(step: ModelWrite): Cmd {
   return {
     check: () => true,
     run: (m, r) => write(m, r, step),
@@ -96,7 +85,6 @@ function restartCmd(device: number): Cmd {
     async run(m, r) {
       const id = deviceOf(m, device);
       await r.scenario.s.apply(restart, id, { preserveLocalDb: true });
-      // A restarted app asks the device again: it is still cut off.
       const mode = m.offline.get(id);
       if (mode !== undefined) await cutOff(r.scenario.s, id, mode);
     },
@@ -115,7 +103,7 @@ function waitCmd(ms: number): Cmd {
   };
 }
 
-async function cutOff(
+export async function cutOff(
   s: Run<SyncHarness>,
   id: string,
   mode: 'signal' | 'silent'
@@ -126,7 +114,6 @@ async function cutOff(
 
 const MAX_WAIT_MS = 30_000;
 
-/** Commands over `devices` devices (indices wrap, so shrinking stays valid). */
 export function arbConvergenceCommands(
   devices: number
 ): fc.Arbitrary<Iterable<Cmd>> {
@@ -148,7 +135,7 @@ export function arbConvergenceCommands(
   );
 }
 
-async function openModelDevices(
+export async function openModelDevices(
   s: Run<SyncHarness>,
   count: number
 ): Promise<string[]> {
@@ -159,7 +146,6 @@ async function openModelDevices(
   return devices.map((d) => d.id);
 }
 
-/** Run the commands on a network with `profile`'s faults, then heal. */
 export async function runConvergenceModel(args: {
   readonly profile: FaultProfileName;
   readonly seed: number;
@@ -186,7 +172,6 @@ export async function runConvergenceModel(args: {
   return { outcome, writes };
 }
 
-/** The same writes, in the same order, on a reliable always-online network. */
 export async function runOnlineReference(args: {
   readonly seed: number;
   readonly devices: number;
@@ -206,11 +191,6 @@ export async function runOnlineReference(args: {
 
 const PIECE = /<[^>]+>/g;
 
-/**
- * A node's notes as id → sorted pieces. Appends from devices that were
- * offline land in upload order, not typing order, so order is not part of
- * the converged state; which pieces each note holds is.
- */
 export function normalizeNotes(
   notes: Readonly<Record<string, string>>
 ): Record<string, string[]> {
@@ -221,7 +201,6 @@ export function normalizeNotes(
   return out;
 }
 
-/** Nodes whose converged notes differ from the reference server's. */
 export function divergentNodes(
   actual: FaultSweepOutcome,
   reference: FaultSweepOutcome

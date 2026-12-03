@@ -1,0 +1,4 @@
+{
+  "summary": "Release 46243610762 failed loading the production Vite config because lingui-macro imported ./stack-trace-any-object without the .ts extension. Bun resolved it, while Node native ESM rejected it with ERR_MODULE_NOT_FOUND. Keep the relative extension and exercise the public plugin through Node.",
+  "regressionTest": "pkgs/vite-workspace-resolver-server-ts/tests/lingui-node-import.test.ts"
+}

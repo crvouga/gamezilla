@@ -6,11 +6,11 @@ import type {
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import type { FriendRequestOutcome } from './friend-request-feedback-view';
 import { FriendUserDangerModals } from './friend-user-danger-modals';
@@ -22,7 +22,6 @@ import {
 import { useFriendUserOverflowMenu } from './use-friend-user-overflow-menu';
 import { friendUserBreadcrumbName } from './use-friend-user-profile';
 
-/** Which confirm-first danger action is asking, if any. */
 export type FriendUserConfirming = 'remove' | 'block' | null;
 
 export type FriendUserScreenViewProps = {
@@ -53,7 +52,6 @@ export type FriendUserScreenViewProps = {
   readonly onBlock: () => Promise<void>;
 };
 
-/** Remove friend / Block, in the header overflow, once the profile is shown. */
 function useHeaderActions(props: FriendUserScreenViewProps) {
   const menuActions = useFriendUserOverflowMenu(
     () => props.status,

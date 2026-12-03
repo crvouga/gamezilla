@@ -1,7 +1,5 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComboboxKeyEvent } from '@pkgs/ui-root-shared-ts/combobox-key-nav';
 import type {
   ComboboxOption,
@@ -10,12 +8,13 @@ import type {
 } from '@pkgs/ui-root-shared-ts/combobox-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { VirtualListViewport } from '@pkgs/ui-root-shared-ts/virtual-list-types';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ComboboxList, comboboxOptionId } from '../combobox-list/index';
 import { ComboboxSearch } from '../combobox-search/index';
-import { ErrorState } from '../error-state/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalButton, ModalFooter } from '../modal-parts/index';
+import { Notice } from '../notice/index';
 
 export type ComboboxBodyProps<T extends ComboboxValue> = {
   query: string;
@@ -68,11 +67,9 @@ function ComboboxOptions<T extends ComboboxValue>(
     >
       <div class="box gap-2 flex-1 min-h-0 shrink">
         <Show when={hasError()}>
-          <ErrorState
-            variant="compact"
-            title={t`Failed to load`}
-            body={props.error}
-          />
+          <Notice tone="error">
+            {t`Failed to load`}. {props.error}
+          </Notice>
         </Show>
         <Show
           when={props.options.length > 0}

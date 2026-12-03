@@ -1,6 +1,9 @@
-// @io-wall-ok — browser profiling is diagnostic, never product timing.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import {
+  summarizeLongTasks,
+  traceWindow,
+} from '../../../storybook/long-task-trace';
 import {
   prepareSokobanMoves,
   runSokobanMoves,
@@ -35,13 +38,12 @@ function summarize(profile: CpuProfile) {
     .map(([name, micros]) => ({ name, ms: micros / 1000 }));
 }
 
-// Profiling is a separate trial: its overhead must not alter timing verdicts.
 test.use({ viewport: { width: 320, height: 740 }, trace: 'off', video: 'off' });
 
 test('storybook integration: Sokoban maximum close view CPU profile at 4x for diagnosis', async ({
   page,
 }, info) => {
-  await openSokoban(page, 'puzzle--maximum-board', 'light');
+  await openSokoban(page, 'puzzle--maximum-board');
   const board = page.getByTestId('sokoban-board');
   await page.getByRole('button', { name: 'Look closer' }).click();
   await expect(board.getByRole('img')).toHaveCount(36);
@@ -66,6 +68,16 @@ test('storybook integration: Sokoban maximum close view CPU profile at 4x for di
       profile: CpuProfile;
     };
     await counts(page, 26, 6);
+    const trace = await traceWindow(cdp, () =>
+      runSokobanMoves(page, walking(26), moves.readAfterFrame)
+    );
+    await counts(page, 46, 6);
+    process.stdout.write(
+      `SOKOBAN_LONG_TASKS ${JSON.stringify({
+        test: info.title,
+        tasks: summarizeLongTasks(trace),
+      })}\n`
+    );
     await mkdir(info.outputDir, { recursive: true });
     const path = info.outputPath('sokoban-close-view.cpuprofile');
     await writeFile(path, JSON.stringify(profile));

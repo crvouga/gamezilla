@@ -1,23 +1,32 @@
 import { parseCell } from '@libs/word-tiles-shared-ts/word-tiles-board';
 import type { WordTilesPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { t } from '@lingui/core/macro';
-import type { GameFrameBoardSession } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
-import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
-import { TileRack } from '@pkgs/ui-root-client-ts/tile-rack';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
+import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import {
   WordTileActions,
   WordTileWorkbench,
   WordTileWorkspace,
-} from '@pkgs/ui-root-client-ts/word-tile-workbench';
-import { createMemo, type JSX, Show } from 'solid-js';
+} from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
+import type { GameFrameBoardSession } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { P } from '@pkgs/ui-root-client-ts/text';
+import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createUniqueId, Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import { wordTilesActions } from './word-tiles-actions';
-import { assignBlank, pressCell, pressTile } from './word-tiles-candidate';
+import {
+  assignBlank,
+  dropTile,
+  pressCell,
+  pressChangesCandidate,
+  pressTile,
+} from './word-tiles-candidate';
 import {
   boardCells,
   COLUMN_LABELS,
@@ -33,23 +42,26 @@ import {
 } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
 
-/** The board and, for a seat, its rack; a watcher is told racks stay private. */
 function SeatBoard(props: {
   draft: WordTilesDraft;
   position: WordTilesPosition;
   random: () => number;
 }): JSX.Element {
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
+  const boardId = createUniqueId();
   const cells = createMemo(() =>
-    boardCells(props.position, props.draft.candidate(), props.draft.editable())
+    boardCells(
+      props.position,
+      props.draft.candidate(),
+      props.draft.editable(),
+      props.draft.props.lastAction
+    )
   );
   const tiles = createMemo(() =>
     rackTiles(props.draft.candidate(), props.draft.editable())
   );
-  // A function, so each branch mounts its own board.
   const board = (): JSX.Element => (
     <WordTileBoard
+      dropBoardId={boardId}
       measure="compact"
       label={t`Word board, fifteen columns and fifteen rows`}
       testId={props.draft.props.testId}
@@ -57,6 +69,12 @@ function SeatBoard(props: {
       rowLabels={ROW_LABELS}
       cells={cells()}
       squareText={squareText}
+      canActivate={(id) => {
+        const cell = parseCell(id);
+        return (
+          cell !== null && pressChangesCandidate(props.draft.candidate(), cell)
+        );
+      }}
       onActivate={(id) => {
         const cell = parseCell(id);
         if (cell !== null) props.draft.update((c) => pressCell(c, cell));
@@ -64,27 +82,58 @@ function SeatBoard(props: {
     />
   );
   return (
+    <>
+      <LexiconRecovery draft={props.draft} />
+      <SeatWorkspace
+        boardId={boardId}
+        draft={props.draft}
+        position={props.position}
+        random={props.random}
+        tiles={tiles()}
+        board={board}
+      />
+    </>
+  );
+}
+
+function SeatWorkspace(props: {
+  boardId: string;
+  draft: WordTilesDraft;
+  position: WordTilesPosition;
+  random: () => number;
+  tiles: ReturnType<typeof rackTiles>;
+  board: () => JSX.Element;
+}): JSX.Element {
+  return (
     <Show
       when={props.draft.props.hand !== null}
       fallback={
         <WordTileWorkspace
           finished={props.position.ended !== null}
-          notice={<LexiconRecovery draft={props.draft} />}
           rack={
             <P tone="secondary">{t`Racks stay private to their players.`}</P>
           }
-          board={board()}
+          board={props.board()}
         />
       }
     >
       <WordTileWorkspace
         finished={props.position.ended !== null}
-        notice={<LexiconRecovery draft={props.draft} />}
         rack={
           <TileRack
+            placement={
+              props.draft.editable() &&
+              props.draft.candidate().exchange === null
+                ? {
+                    boardId: props.boardId,
+                    place: (id, square) =>
+                      props.draft.update((c) => dropTile(c, id, square)),
+                  }
+                : undefined
+            }
             label={t`Your rack`}
             testId={`${props.draft.props.testId}-rack`}
-            tiles={tiles()}
+            tiles={props.tiles}
             onActivate={(id) =>
               props.draft.update((c) => pressTile(c, Number(id)))
             }
@@ -100,7 +149,7 @@ function SeatBoard(props: {
             <DraftControls draft={props.draft} position={props.position} />
           </WordTileWorkbench>
         }
-        board={board()}
+        board={props.board()}
       />
     </Show>
   );
@@ -135,11 +184,6 @@ function DraftBoard(props: {
   );
 }
 
-/**
- * Under the board, for a seat: the letter its blank plays, what the draft
- * would score (or why it cannot be played), and loading the word list again
- * when it would not load.
- */
 function DraftControls(props: {
   draft: WordTilesDraft;
   position: WordTilesPosition;
@@ -187,10 +231,6 @@ function DraftControls(props: {
   );
 }
 
-/**
- * Off turn, an empty draft says the player may plan ahead, in the same
- * reserved status line, so the board does not move when the turn passes.
- */
 function waitingPreview(
   draft: WordTilesDraft,
   preview: WordTilesPreview
@@ -209,16 +249,11 @@ function waitingPreview(
 
 type WordTilesSession = Required<GameFrameBoardSession<JSX.Element>>;
 
-/** What a seat's session reads besides its board props: its word list and shuffle. */
 export type WordTilesSessionInputs = {
   readonly lexicon: WordTilesDraft['lexicon'];
   readonly random: () => number;
 };
 
-/**
- * One seat's Word Tiles session: rack, draft actions, preview and blank chooser
- * stay together above the board. The frame receives no duplicate actions.
- */
 export function createWordTilesSession(
   props: GameBoardProps,
   inputs: WordTilesSessionInputs
@@ -261,15 +296,21 @@ export function WordTilesBoardView(
 
 function LexiconRecovery(props: { draft: WordTilesDraft }): JSX.Element {
   return (
-    <Show when={props.draft.lexicon.state().status === 'unavailable'}>
-      <P role="status">{t`The word list could not load. Your draft is kept. Reload it to preview words, or play for the game to check them.`}</P>
-      <Button
-        title={t`Reload word list`}
-        variant="outline"
-        dataSet={{ testid: `${props.draft.props.testId}-lexicon-retry` }}
-        onClick={props.draft.lexicon.retry}
-      />
-    </Show>
+    <ToastStack placement="top" persistent>
+      <Show when={props.draft.lexicon.state().status === 'unavailable'}>
+        <Notice tone="warning">
+          <P role="status">{t`The word list could not load. Your draft is kept. Reload it to preview words, or play for the game to check them.`}</P>
+          <StackHorizontal gap="sm">
+            <Button
+              title={t`Reload word list`}
+              variant="outline"
+              dataSet={{ testid: `${props.draft.props.testId}-lexicon-retry` }}
+              onClick={props.draft.lexicon.retry}
+            />
+          </StackHorizontal>
+        </Notice>
+      </Show>
+    </ToastStack>
   );
 }
 

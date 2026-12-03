@@ -1,10 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Production-capable performance HUD as a thin top banner (FPS / INP / long
- * tasks). Portals into the in-flow banner host so it pushes app content.
- * Tap to expand secondary metrics; "Hide" turns the preference off.
- */
-
 import type { PerfSnapshot } from '@libs/app-root-shared-ts/types';
 import { InFlowBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';
@@ -12,7 +5,8 @@ import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { usePerfHudPreference } from './perf-hud-preference';
 import { createPerfSnapshot } from './perf-sampler-context';
 

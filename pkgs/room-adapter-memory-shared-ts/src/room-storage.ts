@@ -23,7 +23,6 @@ export type RoomStorageTopicSnapshot = {
   readonly lastSeq: number;
   readonly entries: readonly LogEntry[];
   readonly dedupSize: number;
-  /** Full dedup map when captured via {@link InMemoryRoomStorage.exportTopic}. */
   readonly dedup?: Readonly<Record<string, CommandDedupOutcome>>;
 };
 
@@ -33,10 +32,6 @@ export type RoomStorageTopicReplace = {
   readonly dedup: Readonly<Record<string, CommandDedupOutcome>>;
 };
 
-/**
- * Volatile per-process {@link RoomStorage} for tests and the loopback
- * testkit. Not safe across isolates or restarts.
- */
 export class InMemoryRoomStorage implements RoomStorage {
   private readonly topics = new Map<string, TopicState>();
 
@@ -79,7 +74,6 @@ export class InMemoryRoomStorage implements RoomStorage {
     return s;
   }
 
-  /** Topics that have been touched (events or dedup). */
   listTopics(): readonly string[] {
     return [...this.topics.keys()];
   }
@@ -97,7 +91,6 @@ export class InMemoryRoomStorage implements RoomStorage {
     };
   }
 
-  /** Full topic export including dedup entries (for product-harness snapshots). */
   exportTopic(topic: string): RoomStorageTopicSnapshot | null {
     const s = this.topics.get(topic);
     if (s === undefined) return null;
@@ -114,7 +107,6 @@ export class InMemoryRoomStorage implements RoomStorage {
     };
   }
 
-  /** Replace topic state atomically (snapshot restore). */
   replaceTopic(topic: string, next: RoomStorageTopicReplace): void {
     const dedup = new Map<string, CommandDedupOutcome>();
     for (const [k, v] of Object.entries(next.dedup)) {
@@ -147,9 +139,15 @@ export class InMemoryRoomStorage implements RoomStorage {
     return true;
   }
 
-  async loadEventsAfter(topic: string, afterSeq: number): Promise<LogEntry[]> {
-    const s = this.getOrCreate(topic);
-    return s.entries.filter((e) => e.seq > afterSeq);
+  async loadEventsAfter(
+    topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
+    const after = this.getOrCreate(topic).entries.filter(
+      (e) => e.seq > afterSeq
+    );
+    return limit === undefined ? after : after.slice(0, limit);
   }
 
   async getLastSeq(topic: string): Promise<number> {
@@ -164,7 +162,10 @@ export class InMemoryRoomStorage implements RoomStorage {
     newEntries: LogEntry[]
   ): Promise<void> {
     const s = this.getOrCreate(topic);
-    if (s.dedup.has(commandId)) return;
+    const decided = s.dedup.get(commandId);
+    if (decided?.kind === 'committed') return;
+    if (decided !== undefined)
+      throw new Error(`commitCommand: ${commandId} was already refused`);
     const last = s.entries[s.entries.length - 1]?.seq ?? 0;
     let expect = last + 1;
     for (const e of newEntries) {

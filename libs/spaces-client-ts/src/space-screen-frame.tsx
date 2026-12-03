@@ -1,10 +1,15 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSetAppFrameHeader } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Loading, Show } from 'solid-js';
 import { SpaceScreenNotice, useSpaceScreenChrome } from './space-screen-chrome';
 import { SpaceShellClaimFrame } from './space-shell-claim';
+
+function StageLoading(): JSX.Element {
+  return <LoadingState dataSet={{ testid: Handles.spaceLoading }} />;
+}
 
 /**
  * The space-level wrapper of every screen in a space: it renders inside the
@@ -19,8 +24,9 @@ import { SpaceShellClaimFrame } from './space-shell-claim';
  * space's name is plain text beside back). A game board sizes itself to
  * that room, so the stage never scrolls.
  *
- * While the space is still being reached the stage shows its loading state
- * under the space's own rows, never over the whole screen. The space draws
+ * While the space is still being reached, or the code of a screen in it is
+ * still arriving, the stage shows its loading state under the space's own
+ * rows, never over the whole screen. The space draws
  * its own top row, so the app's wide header steps aside for it.
  */
 export function SpaceScreenFrame(props: {
@@ -30,14 +36,16 @@ export function SpaceScreenFrame(props: {
   useSetAppFrameHeader(false);
   return (
     <SpaceShellClaimFrame
-      shell={(content) => (
+      shell={(Content) => (
         <SpaceShell
           spaceName={chrome.spaceName}
           title={chrome.title}
           role={chrome.role}
           onBack={chrome.onBack}
           backLabel={chrome.backLabel}
-          menu={chrome.menu}
+          onMembers={chrome.onMembers}
+          onSettings={chrome.onSettings}
+          onMinimize={chrome.onMinimize}
           onLeave={chrome.onLeave}
           onEnd={chrome.onEnd}
           notice={<SpaceScreenNotice />}
@@ -45,15 +53,12 @@ export function SpaceScreenFrame(props: {
           nameAs="context"
           stage="fixed"
         >
-          {content}
+          <Content />
         </SpaceShell>
       )}
     >
-      <Show
-        when={chrome.status === 'ready'}
-        fallback={<LoadingState dataSet={{ testid: Handles.spaceLoading }} />}
-      >
-        {props.children}
+      <Show when={chrome.status === 'ready'} fallback={<StageLoading />}>
+        <Loading fallback={<StageLoading />}>{props.children}</Loading>
       </Show>
     </SpaceShellClaimFrame>
   );

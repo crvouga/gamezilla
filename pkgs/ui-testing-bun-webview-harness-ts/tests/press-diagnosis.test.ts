@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
@@ -11,7 +12,6 @@ afterAll(() => GlobalRegistrator.unregister());
 const TIMEOUT =
   'timeout waiting for \'[data-testid="space-end"]\' to be actionable';
 
-/** Tap `space-end` while the page reports `boxes` for it and `hit` at its centre. */
 async function tapFailure(
   boxes: () => DOMRect,
   hit: (end: Element) => Element

@@ -1,10 +1,9 @@
-// @io-wall-ok — specialized cleanup shares checkout stamps and process identities with GC.
+// @io-wall-ok filesystem process environment platform
 import { realpathSync } from 'node:fs';
 import { processSnapshot } from './dev-owner-state';
 
 export type KillEsbuildServicesOptions = {
   readonly commandIncludes: string;
-  /** Host platform; injectable so the Windows branch is testable anywhere. */
   readonly platform?: NodeJS.Platform;
 };
 
@@ -26,17 +25,9 @@ function collect(
     );
     try {
       process.kill(row.pid, 'SIGKILL');
-    } catch {
-      /* exited */
-    }
+    } catch {}
   }
 }
-/**
- * Orphaned esbuild services are a POSIX artifact: a dead parent reparents its
- * `esbuild --service` child to pid 1, and the cleanup finds it with `ps`.
- * Windows has neither reparenting to pid 1 nor `ps`, so there is nothing to
- * collect and the snapshot would only fail.
- */
 function posixHost(options: KillEsbuildServicesOptions): boolean {
   return (options.platform ?? process.platform) !== 'win32';
 }

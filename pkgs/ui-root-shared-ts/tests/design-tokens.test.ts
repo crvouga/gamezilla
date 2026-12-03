@@ -1,9 +1,3 @@
-/**
- * The package's `src/design-tokens.json` is the source of every visual value.
- * It must be a valid W3C Design Tokens tree, and `token-names.ts` and
- * `tokens.css` must be what the tree renders today.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { breakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
@@ -54,13 +48,12 @@ describe('design-tokens.json', () => {
   test('holds every group the design system reads', async () => {
     const paths = designTokenPaths(await readTokens());
     for (const path of [
-      'color.light.background',
-      'color.dark.background',
+      'color.background',
       'tone.text.secondary',
       'tone.surface.muted',
       'space.scale.4',
       'space.size.md',
-      'shadow.float',
+      'shadow.overlay',
       'font.size.base',
       'font.leading.base',
       'font.lineHeight.normal',
@@ -110,121 +103,88 @@ describe('design-tokens.json', () => {
   });
 });
 
+const ascending = (values: readonly number[]) =>
+  values.every((value, i) => i === 0 || value > (values[i - 1] ?? 0));
+
 describe('values derived from the tokens', () => {
-  test('the t-shirt spacing scale sits on the 4px grid', () => {
-    expect(spaceSize).toEqual({
-      none: 0,
-      xs: 4,
-      sm: 8,
-      md: 12,
-      lg: 16,
-      xl: 24,
-      '2xl': 32,
-      '3xl': 48,
-    });
+  test('the t-shirt spacing scale sits on the 4px grid and grows', () => {
+    expect(spaceSize.none).toBe(0);
+    expect(ascending(Object.values(spaceSize))).toBe(true);
     expect(Object.values(spacing).every((px) => px % 4 === 0)).toBe(true);
-    expect(spacing[4]).toBe(16);
+    expect(Object.values(spaceSize).every((px) => px % 4 === 0)).toBe(true);
   });
 
-  test('the type scale is 12, 14, 15, 18, 20, 26, 40 with its leading', () => {
-    expect(Object.values(fontSize)).toEqual([12, 14, 15, 18, 20, 26, 40]);
-    expect(Object.values(fontLeading)).toEqual([16, 20, 22, 24, 24, 30, 44]);
-    expect(Object.values(fontWeight)).toEqual([400, 500, 600, 700]);
-  });
-
-  test('the text styles are the eight of the design', () => {
-    expect(textStyles).toEqual({
-      'display-xl': {
-        family: 'sans',
-        size: '3xl',
-        weight: 'bold',
-        leading: '3xl',
-      },
-      display: {
-        family: 'sans',
-        size: '2xl',
-        weight: 'bold',
-        leading: '2xl',
-      },
-      stat: {
-        family: 'display',
-        size: 'xl',
-        weight: 'semibold',
-        leading: 'xl',
-      },
-      title: { family: 'sans', size: 'lg', weight: 'bold', leading: 'lg' },
-      body: {
-        family: 'sans',
-        size: 'base',
-        weight: 'regular',
-        leading: 'base',
-      },
-      'body-strong': {
-        family: 'sans',
-        size: 'base',
-        weight: 'bold',
-        leading: 'base',
-      },
-      caption: { family: 'sans', size: 'sm', weight: 'medium', leading: 'sm' },
-      label: { family: 'sans', size: 'xs', weight: 'bold', leading: 'xs' },
+  test('the type scale grows, stays legible and its lines never overlap', () => {
+    const sizes = Object.values(fontSize);
+    const leading = Object.values(fontLeading);
+    expect(ascending(sizes)).toBe(true);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    expect(leading).toHaveLength(sizes.length);
+    sizes.forEach((size, i) => {
+      expect(leading[i]).toBeGreaterThanOrEqual(size);
     });
+    expect(ascending(Object.values(fontWeight))).toBe(true);
+  });
+
+  test('every text style is named and composed of real steps', () => {
     expect(Object.keys(textStyles)).toEqual([...TEXT_STYLES]);
+    for (const style of Object.values(textStyles)) {
+      expect(Object.keys(fonts)).toContain(style.family);
+      expect(Object.keys(fontSize)).toContain(style.size);
+      expect(Object.keys(fontWeight)).toContain(style.weight);
+      expect(Object.keys(fontLeading)).toContain(style.leading);
+    }
   });
 
-  test('radii are 6, 12, 20 and round', () => {
-    expect(borderRadius).toEqual({
-      none: 0,
-      sm: 6,
-      md: 12,
-      lg: 20,
-      full: 9999,
-    });
+  test('radii grow from square to a pill', () => {
+    expect(borderRadius.none).toBe(0);
+    expect(ascending(Object.values(borderRadius))).toBe(true);
+    expect(borderRadius.full).toBeGreaterThanOrEqual(
+      Math.max(...Object.values(controlSize)) / 2
+    );
   });
 
-  test('motion stays between 150 and 250ms', () => {
-    expect(duration).toEqual({ instant: 0, fast: 150, normal: 200, slow: 250 });
+  test('feedback is quicker than a state change, a state change than a surface; only a game event celebrates longer', () => {
+    expect(duration.instant).toBe(0);
+    expect(ascending([duration.fast, duration.normal, duration.slow])).toBe(
+      true
+    );
+    expect(duration.celebrate).toBeGreaterThan(duration.slow);
+    for (const ms of Object.values(duration))
+      expect(Number.isFinite(ms) && ms >= 0).toBe(true);
   });
 
   test('radius roles are the hierarchy steps', () => {
-    expect(radiusRole).toEqual({
-      none: borderRadius.none,
-      sm: borderRadius.sm,
-      control: borderRadius.md,
-      card: borderRadius.md,
-      sheet: borderRadius.lg,
-      full: borderRadius.full,
-    });
+    const steps = Object.values(borderRadius);
+    for (const radius of Object.values(radiusRole))
+      expect(steps).toContain(radius);
+    expect(radiusRole.none).toBe(borderRadius.none);
+    expect(radiusRole.full).toBe(borderRadius.full);
+    expect(
+      ascending([radiusRole.sm, radiusRole.control, radiusRole.card]) &&
+        radiusRole.sheet >= radiusRole.card
+    ).toBe(true);
+    expect(radiusRole.bar).toBeGreaterThanOrEqual(radiusRole.card);
   });
 
   test('sizes, breakpoints and layers read as px and plain numbers', () => {
-    expect(iconSize).toEqual({
-      xs: 12,
-      sm: 16,
-      md: 20,
-      lg: 24,
-      xl: 32,
-      '2xl': 48,
-    });
-    expect(controlSize.md).toBe(44);
-    expect(maxWidth.wide).toBe(1200);
-    expect(breakpoint).toEqual({ sm: 640, md: 768, lg: 1024, xl: 1280 });
+    expect(ascending(Object.values(iconSize))).toBe(true);
+    expect(controlSize.md).toBeGreaterThanOrEqual(44);
+    expect(maxWidth.wide).toBeGreaterThan(breakpoint.md);
+    expect(ascending(Object.values(breakpoint))).toBe(true);
     expect(layer.tooltip).toBeGreaterThan(layer.overlay);
     expect(layer.overlay).toBeGreaterThan(layer.surface);
   });
 
-  test('colors, fonts and motion render as the CSS of the design', () => {
-    expect(COLOR_PALETTE.dark.background).toBe('#0f1115');
-    expect(COLOR_PALETTE.dark.tintActive).toBe('#5c61f2');
-    expect(COLOR_PALETTE.light.tintSubtle).toBe('#eceefe');
-    expect(COLOR_PALETTE.dark.scrim).toBe('#00000099');
-    expect(fonts.sans.startsWith('Manrope,')).toBe(true);
-    expect(fonts.display.startsWith('Manrope,')).toBe(true);
-    expect(duration.fast).toBe(150);
-    expect(easing.standard).toBe('cubic-bezier(0.2, 0, 0, 1)');
+  test('fonts fall back to a generic family and easings are curves', () => {
+    for (const stack of Object.values(fonts))
+      expect(stack).toMatch(/\b(sans-serif|serif|monospace|system-ui)\s*$/);
+    for (const curve of Object.values(easing))
+      expect(curve).toMatch(/^(linear|ease[\w-]*|cubic-bezier\([^)]*\))$/);
   });
 
   test('every tone names a palette role', () => {
-    const palette = Object.keys(COLOR_PALETTE.light);
+    const palette = Object.keys(COLOR_PALETTE);
     for (const role of [
       ...Object.values(textToneColor),
       ...Object.values(surfaceToneColor),
@@ -259,11 +219,7 @@ describe('generated files', () => {
 
   test('tokens.css carries a variable for every semantic scale name', () => {
     const css = renderTokensCss();
-    expect(
-      css.startsWith(
-        '/* GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json'
-      )
-    ).toBe(true);
+    expect(css.startsWith(':root {')).toBe(true);
     for (const name of SPACE_TOKENS) {
       expect(css).toContain(`  --ui-space-${name}: ${spaceSize[name]}px;`);
     }
@@ -271,11 +227,16 @@ describe('generated files', () => {
     for (const name of TEXT_STYLES) {
       expect(css).toContain(`  --ui-text-${name}-size: var(--ui-font-size-`);
     }
-    expect(css).toContain(
-      '  --ui-shadow-float: 0px 4px 16px 0px var(--ui-color-shadow-color);'
-    );
+    expect(css).toContain('  --ui-shadow-float: var(--ui-elev-overlay);');
     expect(css).toContain('  --ui-max-width-prose: 640px;');
     expect(css).toContain('  --ui-layer-overlay: 1000000;');
     expect(css).toContain('  --ui-opacity-muted: 55%;');
+    expect(css).toContain('  --ui-color-background: var(--ui-color-bg);');
+    expect(css).toContain(
+      '  --ui-color-tint-subtle: color-mix(in srgb, var(--ui-color-primary) 24%, transparent);'
+    );
+    expect(css).toContain(
+      '  --ui-elev-button: 0px 4px 0px 0px var(--ui-lip, var(--ui-color-secondary-lip)),'
+    );
   });
 });

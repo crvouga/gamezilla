@@ -1,11 +1,12 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
-import { BoardFit } from '@pkgs/ui-root-client-ts/board-fit';
+import { BoardFit } from '@pkgs/game-ui-client-ts/board-fit';
+import { PuzzleScreen } from '@pkgs/game-ui-client-ts/puzzle-screen';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { createMeasure } from '@pkgs/ui-root-client-ts/measure';
-import { PuzzleScreen } from '@pkgs/ui-root-client-ts/puzzle-screen';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { createEffect, type JSX, on, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, Show } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { PuzzleStatusLine } from './puzzle-status-line';
 
@@ -14,6 +15,9 @@ export type PuzzleBoardFrameProps = {
   readonly view: PuzzleStageScreenViewProps;
   /** Above the status line (a watcher's allowance). */
   readonly lead?: JSX.Element;
+  readonly positionNotice?: JSX.Element;
+  /** The puzzle's state in one line, over the board under the coaching. */
+  readonly info?: JSX.Element;
   /** What is done about the puzzle, under the board. */
   readonly actions?: JSX.Element;
   /** The line played, and what follows it. */
@@ -29,22 +33,16 @@ export type PuzzleBoardFrameProps = {
 export function PuzzleBoardFrame(props: PuzzleBoardFrameProps): JSX.Element {
   const boardMeasure = createMeasure();
   const boardReveal = createScrollTarget();
-  // A width-sized board scrolls with the screen, and Retry sits under the
-  // wrong move's longer coaching: reaching it can scroll the board's top
-  // away. Retry puts the position back to play on, so the board comes back
-  // into view with it.
   createEffect(
-    on(
-      () => props.view.status,
-      (status, before) => {
-        if (before === 'wrong' && status !== 'wrong')
-          boardReveal.scrollIntoView({
-            behavior: 'instant',
-            block: 'nearest',
-            scope: 'scroller',
-          });
-      }
-    )
+    () => props.view.status,
+    (status, before) => {
+      if (before === 'wrong' && status !== 'wrong')
+        boardReveal.scrollIntoView({
+          behavior: 'instant',
+          block: 'nearest',
+          scope: 'scroller',
+        });
+    }
   );
   return (
     <PuzzleScreen
@@ -56,8 +54,10 @@ export function PuzzleBoardFrame(props: PuzzleBoardFrameProps): JSX.Element {
         <>
           {props.lead}
           <PuzzleStatusLine {...props.view} />
+          {props.positionNotice}
         </>
       }
+      info={props.info ?? true}
       legend={props.view.legend}
       actions={props.actions}
       timeline={props.timeline}
@@ -76,7 +76,7 @@ export function PuzzleBoardFrame(props: PuzzleBoardFrameProps): JSX.Element {
           scrollTarget={boardReveal.target}
           testId={Handles.chessPuzzleBoardFrame}
         >
-          {props.view.board?.(boardMeasure.width())}
+          {props.view.board?.(boardMeasure.width)}
         </StackVertical>
       </Show>
     </PuzzleScreen>

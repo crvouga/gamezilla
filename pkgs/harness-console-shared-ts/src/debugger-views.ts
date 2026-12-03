@@ -1,8 +1,3 @@
-/**
- * Debugger view ids for harness chrome.
- * URL aliases: html → ui, sqlite → db, logs → events.
- */
-
 import type { HarnessChromeKind } from './node';
 import { coerceHarnessChromeKind } from './node';
 

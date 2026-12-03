@@ -5,7 +5,6 @@ import {
 } from './profile-ui-reads';
 
 const REFUSAL_FACES: Readonly<Record<string, string>> = {
-  // regression: username-limits-not-stated
   'it is shorter than 3 characters': 'Username needs at least 3 characters',
   'it is longer than 32 characters': 'Username can have at most 32 characters',
   'it contains characters other than letters, numbers and _':
@@ -15,7 +14,6 @@ const REFUSAL_FACES: Readonly<Record<string, string>> = {
   'another person already has that name': 'Username is taken',
 };
 
-/** The editor explains the specified reason for refusing the saved draft. */
 export async function usernameRefusalShown(
   s: ProductHarness,
   actorId: string,

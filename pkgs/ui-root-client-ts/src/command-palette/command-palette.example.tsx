@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { CommandPalette } from '@pkgs/ui-root-client-ts/command-palette';
 import { CommandPaletteTrigger } from '@pkgs/ui-root-client-ts/command-palette-trigger';
@@ -11,7 +10,8 @@ import {
   WifiIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { RegisterCommand } from '@pkgs/ui-root-client-ts/register-command';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
@@ -79,11 +79,6 @@ function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
   );
 }
 
-/**
- * Self-contained showcase: in-memory registry, no global shortcuts (avoids
- * conflicting with the app-level palette when nested under another provider).
- * Timers come from the ambient `ClockProvider` mounted by the host app.
- */
 export default function CommandPaletteExample(): JSX.Element {
   const [count, setCount] = createSignal(0);
   return (

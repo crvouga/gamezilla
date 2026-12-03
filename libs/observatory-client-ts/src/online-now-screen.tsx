@@ -10,35 +10,45 @@ import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import { enumKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { createEffect, createResource, createSignal, type JSX } from 'solid-js';
-import { type OnlineNowEntryView, useObservatoryApi } from './observatory-api';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { OnlineNowScreenView } from './online-now-screen-view';
-import { resourceValue } from './resource-value';
-import {
-  PRESENCE_CHANGES,
-  useObservatoryUpdates,
-  useRefreshWithoutUpdates,
-} from './use-observatory-updates';
+import { useOnlineNow } from './use-online-now';
 
-/** Without live updates, the list is read again this often. */
-const REFRESH_MS = 5_000;
-
-/** Who this device last chose to show online now. */
 const FILTER_KEY = asKeyword('observatory.online-now/filter');
 const FILTER_CODEC = enumKvCodec<OnlineNowFilter>(
   asKeyword('observatory.online-now/value'),
   ONLINE_NOW_FILTERS
 );
 
-/**
- * Whoever is online now, wired: reads the list per filter and again
- * whenever someone arrives, moves or leaves (or every few seconds where no
- * live updates are configured), and renders `OnlineNowScreenView`. The
- * filter is this device's remembered choice, so leaving Online now and
- * coming back shows what was chosen; the list is read once it is known.
- */
+type OnlineNowRowsProps = {
+  readonly filter: OnlineNowFilter;
+  readonly search: string;
+  readonly canWatch: boolean;
+  readonly onFilterChange: (filter: OnlineNowFilter) => void;
+  readonly onSearchChange: (search: string) => void;
+  readonly onWatch: (sessionId: string) => void;
+};
+
+function OnlineNowRows(props: OnlineNowRowsProps): JSX.Element {
+  const list = useOnlineNow(() => props.filter);
+  return (
+    <OnlineNowScreenView
+      filter={props.filter}
+      search={props.search}
+      entries={list.entries()}
+      loading={list.loading()}
+      failed={list.failed()}
+      canWatch={props.canWatch}
+      onFilterChange={props.onFilterChange}
+      onSearchChange={props.onSearchChange}
+      onWatch={props.onWatch}
+      onRetry={list.retry}
+    />
+  );
+}
+
 function OnlineNowContent(): JSX.Element {
-  const api = useObservatoryApi();
   const router = useRouter();
   const watch = useCan(PERMISSION.observatoryWatch);
   const [filterKnown, setFilterKnown] = createSignal(false);
@@ -49,33 +59,34 @@ function OnlineNowContent(): JSX.Element {
     onHydrated: () => setFilterKnown(true),
   });
   const [search, setSearch] = createSignal('');
-  const [list, { refetch }] = createResource(
-    () => (filterKnown() ? filter() : undefined),
-    (value) => api.onlineNow(value)
-  );
-  // The last list read stays in view when a later read fails.
-  const [shown, setShown] = createSignal<readonly OnlineNowEntryView[]>();
-  createEffect(() => {
-    const entries = resourceValue(list)?.entries;
-    if (entries !== undefined) setShown(entries);
-  });
-  useObservatoryUpdates(() => refetch(), PRESENCE_CHANGES);
-  useRefreshWithoutUpdates(() => refetch(), REFRESH_MS);
+  const onWatch = (id: string) => router.push(liveWatchPath(id));
   return (
-    <OnlineNowScreenView
-      filter={filter()}
-      search={search()}
-      entries={shown()}
-      loading={list.loading}
-      failed={Boolean(list.error)}
-      canWatch={watch()}
-      onFilterChange={(next) => setFilter(next)}
-      onSearchChange={setSearch}
-      onWatch={(id) => router.push(liveWatchPath(id))}
-      onRetry={() => {
-        void refetch();
-      }}
-    />
+    <Show
+      when={filterKnown()}
+      fallback={
+        <OnlineNowScreenView
+          filter={filter()}
+          search={search()}
+          entries={undefined}
+          loading={true}
+          failed={false}
+          canWatch={watch()}
+          onFilterChange={(next) => setFilter(next)}
+          onSearchChange={setSearch}
+          onWatch={onWatch}
+          onRetry={() => undefined}
+        />
+      }
+    >
+      <OnlineNowRows
+        filter={filter()}
+        search={search()}
+        canWatch={watch()}
+        onFilterChange={(next) => setFilter(next)}
+        onSearchChange={setSearch}
+        onWatch={onWatch}
+      />
+    </Show>
   );
 }
 

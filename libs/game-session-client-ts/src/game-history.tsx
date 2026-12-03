@@ -14,8 +14,8 @@ import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { createMemo, createSignal, type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import { frameSwatch } from './game-frame-look';
 import type { FramePeople } from './game-frame-view-types';
 import {
@@ -43,11 +43,6 @@ function historyPlayer(participant: GameHistoryRecord['participants'][number]) {
   };
 }
 
-/**
- * Who made each move. Seats in rotation move in seat order from the first;
- * a game that names the next side itself (a trick's winner leads) or deals
- * hands names no mover, so its record numbers every move alone.
- */
 function useReplayMoves() {
   const rules = useTurnGames();
   const presentation = useGamePresentation();
@@ -71,18 +66,15 @@ function useReplayMoves() {
   };
 }
 
-/** Replays one finished game on the game's own board, read-only. */
 function RecordReview(props: {
   record: GameHistoryRecord;
   onBack: () => void;
 }): JSX.Element {
-  const [ply, setPly] = createSignal(props.record.moves.length);
+  const [ply, setPly] = createSignal(untrack(() => props.record.moves.length));
   const presentation = useGamePresentation();
   const replayMoves = useReplayMoves();
   const myId = useMyId();
   const game = () => presentation(props.record.position);
-  // A game with a private setup faces the viewer's side, showing only their
-  // own setup; every other game's review faces the first side as before.
   const side = () =>
     props.record.participants.find(
       (participant) => participant.person === myId()
@@ -103,6 +95,7 @@ function RecordReview(props: {
     }))
   );
   const replay = createMemo(() => replayMoves(props.record));
+  const Board = dynamic(() => presentation(position()).Board);
   return (
     <>
       <DefineBackButton onPress={props.onBack} label={t`Game history`} />
@@ -119,8 +112,7 @@ function RecordReview(props: {
         onSeek={setPly}
         onBack={props.onBack}
         board={
-          <Dynamic
-            component={presentation(position()).Board}
+          <Board
             position={position()}
             orientation={side()}
             interactive={false}
@@ -132,7 +124,6 @@ function RecordReview(props: {
             hand={props.record.hand}
             committed={[]}
             commitment={null}
-            steadyStatus
           />
         }
       />
@@ -155,7 +146,6 @@ function AllowedGameHistory(props: {
       const outcome = recordOutcome(record, myId());
       return {
         id: record.id,
-        // An unfilled place of a cancelled set-up is nobody to name.
         players: record.participants
           .filter(
             (participant) =>
@@ -166,7 +156,6 @@ function AllowedGameHistory(props: {
           )
           .map(historyPlayer),
         outcome,
-        // A watched game's row says who won and when; how is left to the replay.
         label:
           outcome === null && record.result === 'won'
             ? ''
@@ -222,7 +211,7 @@ export function GameHistory(props: {
   const space = useSpaceRoomSessionId();
   const decision = useSpaceDecision(
     () => space() ?? '',
-    PERMISSION.gameCustomWatch
+    PERMISSION.gameSessionWatch
   );
   return (
     <DecisionGate

@@ -1,0 +1,17 @@
+import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { PaddleCourt } from './index';
+import Example from './paddle-court.example';
+
+const meta = {
+  id: 'components-inputs-paddlecourt',
+  title: 'Organisms/Games/Pong/Court',
+  component: PaddleCourt,
+  tags: ['autodocs'],
+} satisfies Meta;
+export default meta;
+
+export const States: StoryObj = {
+  tags: ['viewport-responsive'],
+  parameters: { controls: { disable: true } },
+  render: () => <Example />,
+};

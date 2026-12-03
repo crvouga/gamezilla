@@ -1,7 +1,6 @@
 import type { PermissionPolicy } from '@pkgs/permissions-shared-ts/policy';
 import { definePolicy } from '@pkgs/permissions-shared-ts/policy';
 import type { QuotaGrant } from '@pkgs/permissions-shared-ts/quota-window';
-import { OPERATOR_PERMISSIONS } from './operator-permission-policy';
 import type {
   AppLimit,
   AppPermission,
@@ -9,32 +8,30 @@ import type {
 } from './permission-catalog';
 import { ACTION, LIMIT, PERMISSION, ROLE } from './permission-catalog';
 
-/** Published id of the shipped policy; carried on every decision. */
-export const PERMISSION_POLICY_VERSION = '2026-11-23.1';
+export const PERMISSION_POLICY_VERSION = '2026-11-26.1';
+
+export const ADMIN_PERMISSIONS = [
+  PERMISSION.adminAccess,
+  PERMISSION.puzzlesManage,
+  PERMISSION.observatoryView,
+  PERMISSION.observatoryWatch,
+  PERMISSION.syntheticPopulationView,
+  PERMISSION.syntheticPopulationInspect,
+  PERMISSION.syntheticPopulationConfigure,
+  PERMISSION.syntheticPopulationControl,
+  PERMISSION.syntheticPopulationReplay,
+] as const;
 
 const UNLIMITED: QuotaGrant = { limit: null, window: 'day' };
 
-/**
- * Pre-existing product config: an anonymous subject may start 20 rated
- * puzzles per UTC day (no user timezone is stored, so the boundary is UTC).
- */
 const ANONYMOUS_RATED: QuotaGrant = {
   limit: 20,
   window: 'day',
   resetBoundary: 'utcMidnight',
 };
 
-/**
- * How many matched games a guest may begin per UTC day, across every game
- * offering them (`specs/games/daily-matched-game-limit.dmn`): enough to feel
- * the product before the invitation to sign in. Accounts have no such limit.
- */
 export const GUEST_MATCHED_GAMES_PER_DAY = 10;
 
-/**
- * A guest is told how many matched games remain today only once this many or
- * fewer do, so a guest with plenty left is never nagged.
- */
 export const MATCHED_GAMES_LEFT_SHOWN_AT = 3;
 
 const ANONYMOUS_MATCHED: QuotaGrant = {
@@ -43,12 +40,9 @@ const ANONYMOUS_MATCHED: QuotaGrant = {
   resetBoundary: 'utcMidnight',
 };
 
-/**
- * What only an account may do. Anonymous subjects are denied these with
- * `requires_account`, so every surface that asks gets the same unlock (the
- * policy's `signup` CTA) without knowing why it was denied.
- */
 const ACCOUNT_ONLY: readonly AppPermission[] = [
+  PERMISSION.adminAccess,
+  PERMISSION.puzzlesManage,
   PERMISSION.friendsUse,
   PERMISSION.peopleSearch,
   PERMISSION.notificationsReceive,
@@ -57,13 +51,8 @@ const ACCOUNT_ONLY: readonly AppPermission[] = [
   PERMISSION.billingSubscribe,
   PERMISSION.billingManage,
   PERMISSION.puzzlesCustomizeFeed,
-  PERMISSION.puzzlesManage,
 ];
 
-/**
- * Off while the deployment has no membership provider: no plans, no checkout
- * and no portal (there is no provider to open one at).
- */
 const BILLING_OFFER: readonly AppPermission[] = [
   PERMISSION.billingView,
   PERMISSION.billingSubscribe,
@@ -86,7 +75,6 @@ const PRIVACY_UNLOCK = {
   },
 } as const;
 
-/** Finding an opponent and playing the matched game: guests and accounts alike. */
 const MATCHMAKING_PERMISSIONS: readonly AppPermission[] = [
   PERMISSION.matchmakingUse,
   PERMISSION.matchmakingView,
@@ -110,26 +98,6 @@ const ACCOUNT_PERMISSIONS: readonly AppPermission[] = [
   PERMISSION.spacesJoin,
 ];
 
-/**
- * Shipped policy (the fallback when no `permission_policy` row is synced).
- * The baseline offers everyone the billing plans (restricted while payments
- * are off). Guests and free accounts host one live space at a
- * time, Plus members any number (`spaces:hosted`, decided with `decideLimit`
- * against the live spaces the actor hosts; reaching it invites to Plus). The
- * quotas are the anonymous rated-puzzle and matched-game quotas; because
- * quotas merge to the maximum, `puzzle.rated.solve` and `game.matched.start`
- * live on the fact-matched roles (anonymous: 20/day and 10/day, accounts:
- * unlimited), never on the baseline. Plan roles are listed explicitly — no inheritance — and their
- * `when` predicates are exclusive. Both list `billing:subscribe`: a paid
- * account whose membership ended keeps paid access through grace and may
- * start again at once. While a membership is live (it still renews) a second
- * checkout is not offered — a restriction, so the grace case keeps the grant.
- *
- * Restrictions carry what used to be sub code: account-only actions deny
- * anonymous subjects with `requires_account`, the membership offer and portal
- * are off everywhere while the deployment has no provider (`billing: 'off'`),
- * and a live membership is not offered another (`subscription: 'live'`).
- */
 export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
   AppPolicyKey,
   AppLimit
@@ -186,10 +154,6 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         [ACTION.matchedGameStart]: UNLIMITED,
       },
     },
-    [ROLE.puzzleManager]: {
-      when: { accountId: [] },
-      permissions: [PERMISSION.puzzlesManage],
-    },
     [ROLE.puzzleAuthor]: {
       permissions: [
         PERMISSION.puzzlesEditContent,
@@ -200,18 +164,18 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
     [ROLE.puzzlePlayer]: {
       permissions: [PERMISSION.puzzlesEditAttempt],
     },
-    [ROLE.syntheticPopulationOperator]: {
-      when: { accountId: [] },
-      permissions: [...OPERATOR_PERMISSIONS],
+    [ROLE.admin]: {
+      when: { auth: 'verified', accountId: [] },
+      permissions: [...ADMIN_PERMISSIONS],
     },
     [ROLE.spaceMember]: {
       permissions: [
         PERMISSION.spacesLeave,
-        PERMISSION.gameCustomJoin,
-        PERMISSION.gameCustomWatch,
+        PERMISSION.gameSessionJoin,
+        PERMISSION.gameSessionWatch,
         PERMISSION.gameMultiplayerWatch,
-        PERMISSION.gameCustomPlay,
-        PERMISSION.gameCustomCancel,
+        PERMISSION.gameSessionPlay,
+        PERMISSION.gameSessionCancel,
       ],
     },
     [ROLE.spaceHost]: {
@@ -221,11 +185,11 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         PERMISSION.spacesEnd,
         PERMISSION.spacesManageMembers,
         PERMISSION.spacesSelectGame,
-        PERMISSION.gameCustomCreate,
-        PERMISSION.gameCustomConfigure,
-        PERMISSION.gameCustomInvite,
-        PERMISSION.gameCustomBot,
-        PERMISSION.gameCustomStart,
+        PERMISSION.gameSessionCreate,
+        PERMISSION.gameSessionConfigure,
+        PERMISSION.gameSessionInvite,
+        PERMISSION.gameSessionBot,
+        PERMISSION.gameSessionStart,
       ],
     },
   },
@@ -279,16 +243,15 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
     [PERMISSION.profileExportData]: PRIVACY_UNLOCK,
     [LIMIT.unfinishedMultiplayerGames]: {
       limit_reached: { titleKey: 'unlock.multiplayer.finish.title' },
-      // A participant of an active Custom Game finishes it first.
-      restricted: { titleKey: 'unlock.custom-game.finish.title' },
+      restricted: { titleKey: 'unlock.game-session.finish.title' },
     },
     [PERMISSION.puzzlesCustomizeFeed]: SIGN_UP_UNLOCK,
+    [PERMISSION.adminAccess]: SIGN_UP_UNLOCK,
     [PERMISSION.puzzlesManage]: {
       ...SIGN_UP_UNLOCK,
       not_granted: { titleKey: 'unlock.puzzle-management.title' },
     },
     [LIMIT.hostedSpaces]: {
-      // Guests and free accounts alike: hosting more is what Plus is for.
       limit_reached: {
         titleKey: 'unlock.hosted-spaces.title',
         bodyKey: 'unlock.hosted-spaces.body',
@@ -299,7 +262,6 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       quota_exhausted: {
         titleKey: 'unlock.matched.keep-playing.title',
         bodyKey: 'unlock.matched.keep-playing.body',
-        // Only guests have a matched game allowance: signing in lifts it.
         ctaTarget: 'signup',
         secondaryCta: 'wait_for_reset',
       },
@@ -308,8 +270,6 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       quota_exhausted: {
         titleKey: 'unlock.rated.limit.title',
         bodyKey: 'unlock.rated.limit.body',
-        // Only guests have a rated quota, and a free account is unlimited:
-        // signing in, not a plan, is what lifts the limit.
         ctaTarget: 'signup',
         secondaryCta: 'wait_for_reset',
       },
@@ -317,17 +277,16 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
   },
 });
 
-/** The policy materialized for one environment's puzzle-management team. */
-export function permissionPolicyForPuzzleManagers(
+export function permissionPolicyForAdmins(
   accountIds: readonly string[]
 ): PermissionPolicy<AppPolicyKey, AppLimit> {
   return definePolicy<AppPolicyKey, AppLimit>({
     ...DEFAULT_PERMISSION_POLICY,
     roles: {
       ...DEFAULT_PERMISSION_POLICY.roles,
-      [ROLE.puzzleManager]: {
-        when: { accountId: [...new Set(accountIds)].sort() },
-        permissions: [PERMISSION.puzzlesManage],
+      [ROLE.admin]: {
+        when: { auth: 'verified', accountId: [...new Set(accountIds)].sort() },
+        permissions: [...ADMIN_PERMISSIONS],
       },
     },
   });

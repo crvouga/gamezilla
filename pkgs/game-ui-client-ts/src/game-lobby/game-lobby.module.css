@@ -1,0 +1,158 @@
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  min-width: 0;
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-card);
+}
+.modeWords {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.eyebrow {
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.summary {
+  color: var(--ui-color-text-secondary);
+}
+.facts {
+  display: flex;
+  margin: 0;
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-color-surface-muted);
+  background-image: var(--ui-finish-slot);
+  box-shadow: var(--ui-elev-inset);
+}
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--ui-space-3);
+}
+.fact + .fact {
+  border-inline-start: 1px solid var(--ui-color-border);
+}
+.fact > dt {
+  color: var(--ui-color-text-secondary);
+}
+.factValue {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.opponent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-card);
+}
+.opponentHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+.opponentFace {
+  display: flex;
+  flex: none;
+}
+.opponentWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.opponentWords[data-inline="true"] {
+  flex: none;
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: var(--ui-space-3);
+}
+.opponentCaption {
+  color: var(--ui-color-text-secondary);
+}
+.dock {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  min-width: 0;
+  padding-block: var(--ui-space-3)
+    calc(var(--ui-space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ui-color-border);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+}
+.dock[data-inset="true"] {
+  padding-inline: var(--ui-space-4);
+}
+.dock[data-inset="false"] {
+  justify-content: flex-start;
+}
+.dockColumn {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  max-width: 720px;
+}
+.dockStatus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  text-align: center;
+}
+.dockActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.dockActions > * {
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+}
+.screen[data-wide="true"] > :first-child {
+  flex: 0 1 auto;
+}
+.screen[data-wide="true"] > .dock {
+  padding-block: var(--ui-space-2) var(--ui-space-6);
+  border-top: 0;
+  background: none;
+}
+
+.screen [data-component="ScrollViewContent"] > p,
+.screen [data-component="ScrollViewContent"] > [data-component] > p {
+  padding-inline: var(--ui-space-4);
+}
+
+.screen:has(> .dock) [data-component="ScrollViewContent"] {
+  padding-bottom: var(--ui-space-4);
+}

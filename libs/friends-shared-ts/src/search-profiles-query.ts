@@ -15,13 +15,6 @@ import { z } from 'zod';
 
 type SearchStamp = { readonly at: number; readonly query: string };
 
-/**
- * Stamps per clock function, then per viewer. Each sync app passes one stable
- * `env.now`, so two harnesses in one process do not share a budget. A module
- * map keyed only by account id did: quint traces mint the same ids.
- * Repeating a name already counted in the window is free: the screen refetches
- * that name, and an empty answer there would say the person does not exist.
- */
 const rateBuckets = new WeakMap<() => Date, Map<string, SearchStamp[]>>();
 
 function isRateLimited(
@@ -60,8 +53,6 @@ export const searchProfiles = defineQuery({
   sampleParams: { query: 'a' },
   limit: USER_SEARCH_MAX_RESULTS,
   entryChannel: false,
-  // Only callers the permission system lets search people get results
-  // (guests are asked to make an account first).
   authorize: queryRequires(PERMISSION.peopleSearch),
   async run(ctx, { query }) {
     const viewerId = ctx.env.actorId;
@@ -76,7 +67,6 @@ export const searchProfiles = defineQuery({
       );
     }
     const likeQuery = usernamePrefix(query);
-    // Active blocks govern discovery; profile tombstones still reach allowed viewers.
     const rows = await ctx.db.query(sql`
       SELECT
         p.id, p.created_at, p.username, p.avatar_config,

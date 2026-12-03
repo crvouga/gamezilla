@@ -1,7 +1,4 @@
-import type {
-  Checkpoint,
-  SyntheticPopulationConfig,
-} from '@libs/synthetic-population-shared-ts/config';
+import type { Checkpoint } from '@libs/synthetic-population-shared-ts/config';
 import {
   type Persona,
   personaSchema,
@@ -31,7 +28,6 @@ export type UserRecord = {
   last_error: string | null;
   inspection_requested_at: string | null;
   inspection: unknown;
-  /** Who the Synthetic User is as a player; `null` for a row from before personas. */
   persona: Persona | null;
   created_at: string;
   updated_at: string;
@@ -63,10 +59,6 @@ export type Lease = {
   generation: number;
   expiresAt: string;
 };
-export type ConfigurationRecord = {
-  value: SyntheticPopulationConfig | string;
-  revision: number;
-};
 export const workerHeartbeatSchema = z.object({
   workerId: z.string().uuid(),
   version: z.string().min(1).max(128),
@@ -90,7 +82,6 @@ export function isoAt(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-/** The persisted persona, or `null` when the row predates personas or is damaged. */
 export function personaOf(value: unknown): Persona | null {
   let decoded: unknown;
   try {

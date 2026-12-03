@@ -1,5 +1,4 @@
-// @io-wall-ok — runs TLC from the pinned checker distribution and writes its config.
-/** Temporal properties require a complete finite state graph, including cycles. */
+// @io-wall-ok filesystem environment
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +15,6 @@ import { runTemporalChecker } from './temporal-checker';
 export type TemporalOptions = {
   readonly specPath: string;
   readonly properties: readonly string[];
-  /** Check safety throughout the same complete graph as progress. */
   readonly invariants?: readonly string[];
   readonly outDir: string;
   readonly timeoutMs: number;
@@ -31,7 +29,6 @@ export type TemporalResult =
     }
   | { readonly ok: false; readonly output: string };
 
-/** Private temporal definitions are assumptions, rather than obligations. */
 export function modelTemporalProperties(source: string): readonly string[] {
   return quintNames(source)
     .declarations.filter(
@@ -96,8 +93,6 @@ async function checkTemporalCase(input: {
     options,
     apalacheHome,
     env: verifyEnv({
-      // The compiler and TLC JVM share the throughput collector; TLC's
-      // heap and worker count are pinned by the owned checker launcher.
       env: {
         ...process.env,
         JVM_GC_ARGS: '-XX:+UseParallelGC -Xmx2048m -Xms2048m',

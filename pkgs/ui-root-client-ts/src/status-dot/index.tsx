@@ -1,15 +1,8 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-/**
- * What the dot says. `unread` is the accent dot that marks something new
- * the person has not opened yet (an inbox item); it sits before the words
- * it marks and is named, never hue alone.
- */
 export type StatusDotStatus =
   | 'online'
   | 'offline'
@@ -25,15 +18,34 @@ export type StatusDotProps = {
    * person's arrows and suggestions. Wins over `status`.
    */
   color?: string | undefined;
-  /** Diameter in pixels. Defaults to 10. */
-  size?: number | undefined;
+  /** Diameter: a named step. Defaults to `md` (10). */
+  size?: StatusDotSize | StatusDotPixels | undefined;
   /** Accessible name; omitted dots are decorative (`aria-hidden`). */
   label?: string | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DEFAULT_SIZE = 10;
+export const STATUS_DOT_SIZES = {
+  xs: 6,
+  sm: 8,
+  md: 10,
+  lg: 12,
+} as const;
+
+export type StatusDotSize = keyof typeof STATUS_DOT_SIZES;
+
+declare const dotPixelBrand: unique symbol;
+
+export type StatusDotPixels = number & { readonly [dotPixelBrand]: true };
+
+export function statusDotPixels(value: number): StatusDotPixels {
+  return value as StatusDotPixels;
+}
+
+function dotEdge(size: StatusDotProps['size']): number {
+  return typeof size === 'number' ? size : STATUS_DOT_SIZES[size ?? 'md'];
+}
 
 /**
  * `StatusDot` -- small colored circle indicating a status.
@@ -41,11 +53,11 @@ const DEFAULT_SIZE = 10;
  * @example
  * ```tsx
  * <StatusDot status="online" />
- * <StatusDot status="offline" size={12} />
+ * <StatusDot status="offline" size="lg" />
  * ```
  */
 export function StatusDot(props: StatusDotProps): JSX.Element {
-  const size = () => props.size ?? DEFAULT_SIZE;
+  const size = () => dotEdge(props.size);
   return (
     <span
       class="statusDot inline-block shrink-0 rounded-full"
@@ -61,7 +73,7 @@ export function StatusDot(props: StatusDotProps): JSX.Element {
       }}
       role={props.label === undefined ? undefined : 'img'}
       aria-label={props.label}
-      aria-hidden={props.label === undefined ? true : undefined}
+      aria-hidden={props.label === undefined ? 'true' : undefined}
     />
   );
 }

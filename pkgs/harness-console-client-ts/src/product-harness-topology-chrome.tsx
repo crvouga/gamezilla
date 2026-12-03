@@ -6,11 +6,12 @@ import { MonitorIcon, ServerIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { createEffect, createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { InspectorRow } from './inspector-row';
+import { createLiveReading } from './live-reading';
 
-const ICON_SIZE = 32;
-const GLYPH_SIZE = 16;
+const ICON_SIZE = 'sm';
+const GLYPH_SIZE = 'sm';
 
 type NodeRow = {
   readonly id: string;
@@ -28,9 +29,9 @@ function NodeRowView(props: {
       leading={
         <Show
           when={props.row.kind === 'client'}
-          fallback={<ServerIcon size={GLYPH_SIZE} color="icon" />}
+          fallback={<ServerIcon size={GLYPH_SIZE} />}
         >
-          <MonitorIcon size={GLYPH_SIZE} color="icon" />
+          <MonitorIcon size={GLYPH_SIZE} />
         </Show>
       }
       trailing={
@@ -40,7 +41,7 @@ function NodeRowView(props: {
           disabled={props.busy}
           onClick={() => props.onRemove(props.row)}
         >
-          <XIcon size={GLYPH_SIZE} color="icon" />
+          <XIcon size={GLYPH_SIZE} />
         </IconButton>
       }
     />
@@ -48,11 +49,10 @@ function NodeRowView(props: {
 }
 
 function useTopologyRows(session: () => ProductHarnessSession) {
-  const [rows, setRows] = createSignal<readonly NodeRow[]>([]);
-  createEffect(() => {
+  return createLiveReading(() => {
     const live = session();
-    const refresh = () => {
-      setRows([
+    return {
+      read: (): readonly NodeRow[] => [
         ...[...live.clients.keys()].map((id) => ({
           id,
           kind: 'client' as const,
@@ -61,21 +61,12 @@ function useTopologyRows(session: () => ProductHarnessSession) {
           id,
           kind: 'server' as const,
         })),
-      ]);
+      ],
+      subscribe: (listener) => live.subscribe(listener),
     };
-    refresh();
-    onCleanup(live.subscribe(refresh));
   });
-  return rows;
 }
 
-/**
- * Add and remove clients and API instances while the harness runs, down to
- * none of either. With no client, the harness's own app is all there is to
- * show. With no API instance the balancer has nothing behind it, and every
- * client's request fails as one to a server that is not there, until an
- * instance is added. The balancer and pub/sub are one of each and stay.
- */
 export function ProductHarnessTopologySurface(props: {
   readonly session: ProductHarnessSession;
   readonly open: boolean;

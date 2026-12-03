@@ -1,16 +1,28 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import type { BrandIconName } from '../brand-icon-registry';
-import { BRAND_ICON_REGISTRY } from '../brand-icon-registry';
+import type { IconSizeToken } from '@pkgs/ui-root-shared-ts/token-names';
+import { dynamic, type JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
+import {
+  AppleBrandLogo,
+  type BrandIconSvgProps,
+  DevIdpBrandLogo,
+  GoogleBrandLogo,
+} from '../brand-logos/index';
+import { iconEdge } from '../create-icon/index';
+
+const BRAND_ICON_REGISTRY = {
+  google: GoogleBrandLogo,
+  apple: AppleBrandLogo,
+  dev: DevIdpBrandLogo,
+} as const satisfies Record<string, Component<BrandIconSvgProps>>;
+
+export type BrandIconName = keyof typeof BRAND_ICON_REGISTRY;
 
 export type BrandIconProps = {
   name: BrandIconName;
-  /** Square size in pixels. Defaults to 20. */
-  size?: number | undefined;
+  /** Square size: an icon step. Defaults to `md` (20). */
+  size?: IconSizeToken | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
 
@@ -19,10 +31,11 @@ export type BrandIconProps = {
  *
  * @example
  * ```tsx
- * <BrandIcon name="google" size={20} />
+ * <BrandIcon name="google" size="md" />
  * ```
  */
 export function BrandIcon(props: BrandIconProps): JSX.Element {
+  const Logo = dynamic(() => BRAND_ICON_REGISTRY[props.name]);
   return (
     <span
       class="box inline-flex items-center justify-center"
@@ -32,10 +45,7 @@ export function BrandIcon(props: BrandIconProps): JSX.Element {
         ...props.dataSet,
       })}
     >
-      <Dynamic
-        component={BRAND_ICON_REGISTRY[props.name]}
-        size={props.size ?? 20}
-      />
+      <Logo size={iconEdge(props.size ?? 'md')} />
     </span>
   );
 }

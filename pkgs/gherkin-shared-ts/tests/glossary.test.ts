@@ -189,6 +189,106 @@ describe('glossary files', () => {
 });
 
 describe('ubiquitous language', () => {
+  // regression: glossary-overlapping-approved-phrases
+  test('overlapping approved phrases cover every word while a bare avoided word stays forbidden', () => {
+    const play = glossary('play', {
+      context: 'Play',
+      purpose: 'Games between people.',
+      terms: [
+        { term: 'another game', definition: 'A different game.' },
+        { term: 'game session', definition: 'One game being played.' },
+        { term: 'attempt', definition: 'One try.', avoid: ['session'] },
+      ],
+    });
+    const features = [
+      prose(
+        'specs/play/creation.feature',
+        `Feature: Creating games
+  Rule: Creating another game session keeps an unfinished one
+  Rule: A bare session is refused
+`
+      ),
+      // regression: glossary-wrapped-approved-phrase
+      prose(
+        'specs/play/wrapped.feature',
+        `Feature: Keeping a rating
+  It holds for every game that offers puzzles as well as game
+  sessions.
+
+  A bare session is refused.
+  Scenario: Steps stay separate
+    Given game
+    Then session
+`
+      ),
+    ];
+    expect(
+      checkLanguage({
+        kernel: { ...KERNEL, terms: [] },
+        glossaries: new Map([['play', play]]),
+        features,
+        quint: [],
+      })
+    ).toEqual([
+      'specs/play/creation.feature:3: "session" — say "attempt" (the glossary avoids "session")',
+      'specs/play/wrapped.feature:5: "session" — say "attempt" (the glossary avoids "session")',
+      'specs/play/wrapped.feature:8: "session" — say "attempt" (the glossary avoids "session")',
+    ]);
+  });
+
+  // regression: glossary-mask-joins-split-phrase
+  test('blanking an approved word never joins its neighbours into a foreign term', () => {
+    const identity = glossary('identity', {
+      context: 'Identity',
+      purpose: 'Who a person is.',
+      terms: [
+        { term: 'sign in', definition: 'Prove who you are.', published: true },
+      ],
+    });
+    const auth = glossary('auth', {
+      context: 'Auth',
+      purpose: 'Outside accounts.',
+      terms: [
+        { term: 'sign in', from: 'identity' },
+        { term: 'people', definition: 'Everyone using the app.' },
+      ],
+    });
+    const runtime = glossary('runtime', {
+      context: 'Runtime',
+      purpose: 'The app itself.',
+      terms: [{ term: 'people', definition: 'Everyone using the app.' }],
+    });
+    const features = [
+      prose(
+        'specs/auth/sign-in.feature',
+        `Feature: Signing in
+  Rule: Google lets the app sign people in
+`
+      ),
+      prose(
+        'specs/runtime/reach.feature',
+        `Feature: Reaching the app
+  Rule: The app can sign people in
+  Rule: The app can sign in
+`
+      ),
+    ];
+    expect(
+      checkLanguage({
+        kernel: { ...KERNEL, terms: [] },
+        glossaries: new Map([
+          ['identity', identity],
+          ['auth', auth],
+          ['runtime', runtime],
+        ]),
+        features,
+        quint: [],
+      })
+    ).toEqual([
+      'specs/runtime/reach.feature:3: "sign in" is identity\'s term; borrow it in specs/runtime/ubiquitous-language.yml (term: sign in, from: identity) or define this context\'s own',
+    ]);
+  });
+
   test('specs in their own language, with a borrowed term, pass', () => {
     const features = [
       prose(

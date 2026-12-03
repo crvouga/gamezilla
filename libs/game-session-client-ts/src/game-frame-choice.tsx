@@ -1,19 +1,14 @@
+import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
-import { type Accessor, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createSignal, Show } from 'solid-js';
 
-/**
- * A place's choices, sent one at a time: which one is on its way, and the
- * step taken once the room accepts it. A refused choice stays on the
- * place; the frame's notice says why.
- */
 export type FrameChoices = {
-  /** The id of the choice being sent; `null` when none is. */
   readonly pending: Accessor<string | null>;
   readonly choose: (id: string, operation: () => Promise<void>) => void;
 };
 
-/** `accepted` runs after a choice the room took (returning to the lobby). */
 export function createFrameChoices(accepted: () => void): FrameChoices {
   const [pending, setPending] = createSignal<string | null>(null);
   return {
@@ -38,7 +33,7 @@ export function createFrameChoices(accepted: () => void): FrameChoices {
  */
 export function FrameChoiceRow(props: {
   readonly choices: FrameChoices;
-  /** The choice's handle (`custom-game-white-bot`). */
+  /** The choice's handle (`game-session-white-bot`). */
   readonly id: string;
   /** What tells this choice from others sharing its handle (a person); the handle when absent. */
   readonly choice?: string | undefined;
@@ -49,6 +44,10 @@ export function FrameChoiceRow(props: {
   readonly selected?: boolean | undefined;
   readonly tone?: 'destructive' | undefined;
   readonly disabled?: boolean | undefined;
+  /** The choice opens a next step (a game, a setup): a chevron says so. */
+  readonly navigates?: boolean | undefined;
+  /** What a press does, marked at the row's end (a `MenuRowActionMark`). */
+  readonly mark?: JSX.Element | undefined;
   readonly operation: () => Promise<void>;
 }): JSX.Element {
   const key = (): string => props.choice ?? props.id;
@@ -62,7 +61,14 @@ export function FrameChoiceRow(props: {
       tone={props.tone}
       hideChevron
       trailing={
-        <Show when={sending()}>
+        <Show
+          when={sending()}
+          fallback={
+            <Show when={props.navigates === true} fallback={props.mark}>
+              <ChevronRightIcon size="md" />
+            </Show>
+          }
+        >
           <Spinner size="sm" />
         </Show>
       }

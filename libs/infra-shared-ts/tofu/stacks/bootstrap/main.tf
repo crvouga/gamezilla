@@ -16,8 +16,6 @@ module "state" {
   bucket     = var.state.bucket
 }
 
-# STATEFUL: the account-wide credentials every environment imports (the
-# fleet stack creates each environment and its import of this one).
 resource "infisical_project_environment" "shared" {
   project_id = var.infisical.project_id
   slug       = var.infisical.shared_env
@@ -28,9 +26,6 @@ resource "infisical_project_environment" "shared" {
   }
 }
 
-# Per-environment secrets environments moved to the fleet stack (it adopts
-# them by id), and the per-environment copies of the state credential gave
-# way to the one below: forget, never delete.
 removed {
   from = infisical_project_environment.this
   lifecycle {
@@ -45,11 +40,6 @@ removed {
   }
 }
 
-# The state credential, once, in the shared environment.
-#
-# Write-only (never in state). Its version must only ever grow, so it is a
-# plan-time stamp frozen until the value's digest changes (see the secrets
-# module for the full rationale).
 resource "terraform_data" "state_shared_version" {
   for_each = toset(local.state_secret_names)
 
@@ -88,29 +78,16 @@ module "ci_identity" {
   oidc_audience = "https://github.com/${var.github.owner}"
 }
 
-module "aws_ci" {
-  source                = "../../modules/aws-ci-identity"
-  project               = var.project
-  github_subject_prefix = local.github_subject_prefix
-}
-
 module "repository" {
-  source                = "../../modules/repository"
-  name                  = var.github.repo
-  owner_is_organization = var.github.owner_is_organization
-  settings              = var.github.settings
-  environments          = var.github.environments
-  # Release's production deploy and main's Health checks; the AWS deploy role
-  # trusts this environment's OIDC subject.
+  source                 = "../../modules/repository"
+  name                   = var.github.repo
+  owner_is_organization  = var.github.owner_is_organization
+  settings               = var.github.settings
+  environments           = var.github.environments
   main_only_environments = ["production"]
   variables = {
     SECRETS_IDENTITY_ID = module.ci_identity.identity_id
     SECRETS_PROJECT_ID  = var.infisical.project_slug
-    AWS_ROLE_ARN        = module.aws_ci.role_arn
-    AWS_HEALTH_ROLE_ARN = module.aws_ci.health_role_arn
-    # Set by the same apply that lets the read-only AWS role trust pull
-    # requests: until then Verify PR cannot plan the foundation stack.
-    INFRA_PLAN_ON_PULL_REQUEST = "true"
   }
 }
 

@@ -1,0 +1,4 @@
+{
+  "summary": "A paid membership the app never recorded (checkout return interrupted, webhook lost, customer link written without a subscription row, or no customer link at all) was found only if the person opened the billing screen, because every background path re-read only memberships already projected. Fixed with a recurring discovery scan on the cron outbox drain that pages through each provider's live memberships (MembershipBilling.listLiveMemberships), resumes from a persisted cursor, and reconciles anything missing or stale through the same entry point callbacks use, linking the customer from the account the checkout tagged when no link exists.",
+  "regressionTest": "libs/billing-server-ts/tests/membership-discovery.test.ts"
+}

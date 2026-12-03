@@ -1,234 +1,318 @@
-/** @jsxImportSource solid-js */
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-
-/**
- * `ThemeTokens` -- visual inventory of every design-system token: color
- * swatches (per scheme), radius, spacing, elevation, and motion previews.
- *
- * Used in the explorer to make token drift instantly visible.
- */
-
-import { useThemeTokens } from '@pkgs/ui-root-client-ts/theme-context';
-import type { ColorTokens } from '@pkgs/ui-root-shared-ts/colors-types';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Chip } from '@pkgs/ui-root-client-ts/chip';
+import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
+import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Switch } from '@pkgs/ui-root-client-ts/switch';
+import { COLOR_REFERENCES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
+import {
+  COLOR_TOKEN_NAMES,
+  colorValue,
+  kebab,
+  materialVariables,
+} from '@pkgs/ui-root-shared-ts/document-palette';
 import { duration, easing } from '@pkgs/ui-root-shared-ts/motion';
-import type {
-  BorderRadiusKey,
-  ElevationLevel,
-} from '@pkgs/ui-root-shared-ts/scale';
-import { borderRadius, spacing } from '@pkgs/ui-root-shared-ts/scale';
-import { For, type JSX } from 'solid-js';
+import { radiusRole, spaceSize } from '@pkgs/ui-root-shared-ts/scale';
+import {
+  SURFACE_ROLES,
+  type SurfaceRoleName,
+} from '@pkgs/ui-root-shared-ts/shadows';
+import { textStyles } from '@pkgs/ui-root-shared-ts/typography';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For, onCleanup } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
+import { ExampleSection } from '../../storybook/fixtures/example-section';
 
-type ColorGroup = {
+const GAME = /^(game|board|player|path|monogram)/;
+
+const COLOR_GROUPS: readonly {
   title: string;
-  tokens: readonly (keyof ColorTokens)[];
-};
-
-const COLOR_GROUPS: readonly ColorGroup[] = [
+  names: readonly ColorTokenName[];
+}[] = [
   {
-    title: 'Surfaces',
-    tokens: [
-      'background',
-      'surface',
-      'surfaceMuted',
-      'surfaceElevated',
-      'surfaceOverlay',
-    ],
-  },
-  { title: 'Foreground', tokens: ['text', 'textSecondary', 'icon'] },
-  {
-    title: 'Brand / interactive',
-    tokens: ['tint', 'tintHover', 'tintActive', 'tintSubtle'],
+    title: 'Primitives (edit these to retheme)',
+    names: COLOR_TOKEN_NAMES.filter(
+      (name) => COLOR_REFERENCES[name] === undefined && !GAME.test(name)
+    ),
   },
   {
-    title: 'On-color foregrounds',
-    tokens: ['onPrimary', 'onDestructive', 'onSuccess', 'onWarning', 'onInfo'],
+    title: 'Roles (each reads a primitive)',
+    names: COLOR_TOKEN_NAMES.filter(
+      (name) => COLOR_REFERENCES[name] !== undefined && !GAME.test(name)
+    ),
   },
   {
-    title: 'Overlays',
-    tokens: ['interactiveHover', 'interactivePress', 'scrim'],
+    title: 'Boards, seats and paths',
+    names: COLOR_TOKEN_NAMES.filter((name) => GAME.test(name)),
   },
-  { title: 'Borders / focus', tokens: ['border', 'outline', 'focusRing'] },
-  {
-    title: 'Semantic',
-    tokens: [
-      'destructive',
-      'destructiveSurface',
-      'success',
-      'successSurface',
-      'warning',
-      'warningSurface',
-      'info',
-      'infoSurface',
-    ],
-  },
-  { title: 'States / shadow', tokens: ['disabled', 'shadowColor'] },
 ];
 
-const ELEVATION_LEVELS: readonly ElevationLevel[] = [0, 1, 2, 3, 4, 5];
-const RADIUS_KEYS = Object.keys(borderRadius) as BorderRadiusKey[];
-const SPACING_ENTRIES = Object.entries(spacing).map(([key, value]) => ({
-  key,
-  value,
-}));
-const DURATIONS = Object.entries(duration);
-const EASINGS = Object.entries(easing);
+const MATERIALS = materialVariables().map(([name]) => name);
+const FINISHES = MATERIALS.filter((name) => name.startsWith('--ui-finish-'));
+const ELEVATIONS = MATERIALS.filter((name) => name.startsWith('--ui-elev-'));
+const DROPS = MATERIALS.filter((name) => name.startsWith('--ui-drop-'));
 
 export default function ThemeTokensExample(): JSX.Element {
   return (
     <ExampleRoot gap="xl">
-      <SectionTitle title="Colors" />
-      <SchemePreview>
-        <ColorGroups />
-      </SchemePreview>
-
-      <SectionTitle title="Radius" />
-      <SchemePreview>
-        <RadiusRow />
-      </SchemePreview>
-
-      <SectionTitle title="Spacing" />
-      <SchemePreview>
-        <SpacingRow />
-      </SchemePreview>
-
-      <SectionTitle title="Elevation" />
-      <SchemePreview>
-        <ElevationRow />
-      </SchemePreview>
-
-      <SectionTitle title="Motion" />
-      <SchemePreview>
-        <MotionRow />
-      </SchemePreview>
+      <For each={COLOR_GROUPS}>
+        {(group) => (
+          <Section title={group.title}>
+            <For each={group.names}>
+              {(name) => <ColorSwatch name={name} />}
+            </For>
+          </Section>
+        )}
+      </For>
+      <Section title="Surface roles (the physical model)">
+        <For each={Object.entries(SURFACE_ROLES)}>
+          {([name, role]) => (
+            <RoleSample name={name as SurfaceRoleName} role={role} />
+          )}
+        </For>
+      </Section>
+      <Section title="Finishes (--ui-finish-*)">
+        <For each={FINISHES}>
+          {(name) => (
+            <Sample name={name} style={{ background: `var(${name})` }} />
+          )}
+        </For>
+      </Section>
+      <Section title="Elevations (--ui-elev-*, --ui-drop-*)">
+        <For each={ELEVATIONS}>
+          {(name) => (
+            <Sample name={name} style={{ 'box-shadow': `var(${name})` }} />
+          )}
+        </For>
+        <For each={DROPS}>
+          {(name) => <Sample name={name} style={{ filter: `var(${name})` }} />}
+        </For>
+      </Section>
+      <TypeStyles />
+      <Scales />
     </ExampleRoot>
   );
 }
 
-function SectionTitle(props: { title: string }): JSX.Element {
-  return <h1 class="text textTitle mt-4 mb-2 text-text">{props.title}</h1>;
-}
-
-function ColorGroups(): JSX.Element {
+function Section(props: { title: string; children: JSX.Element }): JSX.Element {
   return (
-    <div class="box gap-4">
-      <For each={COLOR_GROUPS}>
-        {(group) => (
-          <div class="box gap-2">
-            <label class="text textLabel text-text-secondary">
-              {group.title}
-            </label>
-            <div class="box flex-row flex-wrap gap-2">
-              <For each={group.tokens}>
-                {(token) => <ColorSwatch token={token} />}
-              </For>
-            </div>
-          </div>
-        )}
-      </For>
-    </div>
+    <section class="box gap-3">
+      <h2 class="text textHeading">{props.title}</h2>
+      <div class="box flex-row flex-wrap gap-3">{props.children}</div>
+    </section>
   );
 }
 
-function ColorSwatch(props: { token: keyof ColorTokens }): JSX.Element {
-  const theme = useThemeTokens();
-  const value = () => theme.colors[props.token];
+function ColorSwatch(props: { name: ColorTokenName }): JSX.Element {
+  const variable = () => `--ui-color-${kebab(props.name)}`;
   return (
-    <div class="box w-33 rounded-control border border-solid border-border overflow-hidden">
-      <div class="box h-14" style={{ 'background-color': value() }} />
-      <div class="box px-2 py-1 bg-surface">
-        <p class="text textCaption line-clamp-1 text-text">{props.token}</p>
-        <p class="text textCaption line-clamp-1 text-text-secondary">
-          {value()}
-        </p>
+    <div class="card w-40 p-0 overflow-hidden" data-token={variable()}>
+      <div class="box h-12" style={{ background: `var(${variable()})` }} />
+      <div class="box px-2 py-1">
+        <p class="text textCaption line-clamp-1">{props.name}</p>
+        <p class="text textFootnote line-clamp-1">{colorValue(props.name)}</p>
       </div>
     </div>
   );
 }
 
-function RadiusRow(): JSX.Element {
+function RoleSample(props: {
+  name: SurfaceRoleName;
+  role: (typeof SURFACE_ROLES)[SurfaceRoleName];
+}): JSX.Element {
+  const finish = () => props.role.finishes[0];
+  const elevation = () => props.role.elevations[0];
   return (
-    <div class="box flex-row gap-3 flex-wrap">
-      <For each={RADIUS_KEYS}>{(k) => <RadiusSample radiusKey={k} />}</For>
-    </div>
-  );
-}
-
-function RadiusSample(props: { radiusKey: BorderRadiusKey }): JSX.Element {
-  const value = () => borderRadius[props.radiusKey];
-  const display = () => (value() === 9999 ? 'full' : `${value()}px`);
-  return (
-    <div class="box items-center gap-1">
+    <div
+      class="box w-40 gap-2 items-center"
+      data-token={`surface-role-${props.name}`}
+    >
       <div
-        class="box w-16 h-16 bg-tint-subtle border border-solid border-tint"
+        class="box w-24 h-16 rounded-card"
         style={{
-          'border-radius': value() === 9999 ? '9999px' : cssPx(value()),
+          background: `var(--ui-finish-${finish()}) var(--ui-color-surface)`,
+          'box-shadow':
+            elevation() === undefined
+              ? 'none'
+              : `var(--ui-elev-${elevation()})`,
         }}
       />
-      <p class="text textCaption text-text-secondary">{props.radiusKey}</p>
-      <p class="text textCaption text-text-secondary">{display()}</p>
+      <p class="text textFootnote line-clamp-1">{props.name}</p>
+      <p class="text textFootnote">{props.role.summary}</p>
     </div>
   );
 }
 
-function SpacingRow(): JSX.Element {
+function Sample(props: {
+  name: string;
+  style: JSX.CSSProperties;
+}): JSX.Element {
   return (
-    <div class="box gap-2">
-      <For each={SPACING_ENTRIES}>
-        {(entry) => (
-          <div class="box flex-row items-center gap-2">
-            <p class="text textCaption text-text-secondary w-8">{entry.key}</p>
-            <div
-              class="box h-3 bg-tint rounded-sm"
-              style={{ width: cssPx(Math.max(entry.value, 1)) }}
+    <div class="box w-40 gap-2 items-center" data-token={props.name}>
+      <div
+        class="box w-24 h-16 rounded-card bg-surface-elevated"
+        style={props.style}
+      />
+      <p class="text textFootnote line-clamp-1">{props.name}</p>
+    </div>
+  );
+}
+
+function TypeStyles(): JSX.Element {
+  return (
+    <section class="box gap-3">
+      <h2 class="text textHeading">Type styles</h2>
+      <For each={Object.keys(textStyles)}>
+        {(style) => (
+          <div class="box gap-1" data-token={`--ui-text-${style}`}>
+            <p
+              class="text"
+              style={{
+                'font-family': `var(--ui-text-${style}-family)`,
+                'font-size': `var(--ui-text-${style}-size)`,
+                'font-weight': `var(--ui-text-${style}-weight)`,
+                'line-height': `var(--ui-text-${style}-leading)`,
+                'font-variant-numeric': 'tabular-nums',
+              }}
+            >
+              {`${style} · Pick a game 0123456789`}
+            </p>
+          </div>
+        )}
+      </For>
+    </section>
+  );
+}
+
+function Scales(): JSX.Element {
+  return (
+    <>
+      <Section title="Radius roles">
+        <For each={Object.entries(radiusRole)}>
+          {([name, px]) => (
+            <Sample
+              name={`--ui-radius-${name} · ${px}px`}
+              style={{ 'border-radius': `var(--ui-radius-${name})` }}
             />
-            <p class="text textCaption text-text-secondary">{`${entry.value}px`}</p>
-          </div>
-        )}
-      </For>
-    </div>
+          )}
+        </For>
+      </Section>
+      <Section title="Spacing">
+        <For each={Object.entries(spaceSize)}>
+          {([name, px]) => (
+            <div class="box gap-1" data-token={`--ui-space-${name}`}>
+              <div
+                class="box h-3 bg-tint rounded-full"
+                style={{ width: `var(--ui-space-${name})` }}
+              />
+              <p class="text textFootnote">{`${name} · ${px}px`}</p>
+            </div>
+          )}
+        </For>
+      </Section>
+      <Section title="Motion">
+        <For each={[...Object.entries(duration), ...Object.entries(easing)]}>
+          {([name, value]) => (
+            <p class="text textCaption">{`${name}: ${String(value)}`}</p>
+          )}
+        </For>
+      </Section>
+    </>
   );
 }
 
-function ElevationRow(): JSX.Element {
+type Palette = 'violet' | 'mint' | 'coral';
+
+const PRIMITIVES = [
+  'primary',
+  'primary-face',
+  'primary-deep',
+  'primary-lip',
+  'primary-glow',
+  'toggle-on',
+] as const;
+
+const PALETTES: Readonly<
+  Record<Exclude<Palette, 'violet'>, Readonly<Record<string, string>>>
+> = {
+  mint: {
+    primary: 'mint',
+    'primary-face': 'mint-top',
+    'primary-deep': 'mint',
+    'primary-lip': 'mint-lip',
+    'primary-glow': 'mint-top',
+    'toggle-on': 'mint-lip',
+  },
+  coral: {
+    primary: 'coral',
+    'primary-face': 'coral-top',
+    'primary-deep': 'coral',
+    'primary-lip': 'coral-lip',
+    'primary-glow': 'coral-top',
+    'toggle-on': 'coral-lip',
+  },
+};
+
+function applyPalette(palette: Palette): () => void {
+  const root = document.documentElement.style;
+  const clear = () => {
+    for (const name of PRIMITIVES) root.removeProperty(`--ui-color-${name}`);
+  };
+  clear();
+  if (palette !== 'violet') {
+    for (const name of PRIMITIVES)
+      root.setProperty(
+        `--ui-color-${name}`,
+        `var(--ui-color-${PALETTES[palette][name]})`
+      );
+  }
+  return clear;
+}
+
+export function RethemeExample(): JSX.Element {
+  const [palette, setPalette] = createSignal<Palette>('violet');
+  const [on, setOn] = createSignal(true);
+  const [chip, setChip] = createSignal(true);
+  createEffect(palette, (chosen) => applyPalette(chosen));
+  onCleanup(() => applyPalette('violet'));
   return (
-    <div class="box flex-row gap-3 flex-wrap">
-      <For each={ELEVATION_LEVELS}>
-        {(level) => (
-          <div class="box items-center gap-1">
-            <div
-              class={`box w-22 h-16 rounded-control bg-elevation-${level}`}
+    <ExampleRoot gap="xl">
+      <ExampleSection title="Edit six primitives; every role follows">
+        <SegmentedControl
+          aria-label="Palette"
+          segments={[
+            { key: 'violet', label: 'Violet (tokens)' },
+            { key: 'mint', label: 'Mint' },
+            { key: 'coral', label: 'Coral' },
+          ]}
+          selected={palette()}
+          onSelect={setPalette}
+          dataSet={{ testid: 'retheme-palette' }}
+        />
+      </ExampleSection>
+      <ExampleSection title="Components reading the primary roles">
+        <StackVertical gap="lg">
+          <StackHorizontal gap="sm" align="center" wrap>
+            <Button title="Play now" intent="primary" />
+            <Button title="Claim" intent="reward" />
+            <Button title="Settings" intent="neutral" />
+            <Button title="Learn more" intent="primary" variant="ghost" />
+          </StackHorizontal>
+          <StackHorizontal gap="md" align="center" wrap>
+            <Switch value={on()} onValueChange={setOn} label="Sounds" />
+            <Chip
+              label="Ranked"
+              selected={chip()}
+              onClick={() => setChip(!chip())}
             />
-            <p class="text textCaption text-text-secondary">{`level ${level}`}</p>
-          </div>
-        )}
-      </For>
-    </div>
-  );
-}
-
-function MotionRow(): JSX.Element {
-  return (
-    <div class="box gap-2">
-      <label class="text textLabel text-text-secondary">{'Durations'}</label>
-      <For each={DURATIONS}>
-        {([k, v]) => (
-          <div class="box flex-row items-center gap-2">
-            <p class="text textCaption text-text w-20">{k}</p>
-            <p class="text textCaption text-text-secondary">{`${v}ms`}</p>
-          </div>
-        )}
-      </For>
-      <label class="text textLabel text-text-secondary mt-2">{'Easings'}</label>
-      <For each={EASINGS}>
-        {([k, v]) => (
-          <div class="box flex-row gap-2">
-            <p class="text textCaption text-text w-20">{k}</p>
-            <p class="text textCaption line-clamp-1 text-text-secondary">{v}</p>
-          </div>
-        )}
-      </For>
-    </div>
+            <Badge label="Your turn" />
+            <Badge label="3" tone="solid" size="sm" />
+          </StackHorizontal>
+          <ProgressBar label="Season pass" progress={0.62} />
+        </StackVertical>
+      </ExampleSection>
+    </ExampleRoot>
   );
 }

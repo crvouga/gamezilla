@@ -42,11 +42,9 @@ import {
 } from './hearts-pass-journey.example';
 import { renderHeartsTable } from './hearts-table.example';
 
-/** One fixed deal: every story sees the same thirteen cards per seat. */
 const DEAL = dealFrom(shufflerFrom([7, 11, 13, 17]));
 const LEADER = twoOfClubsSeat(DEAL);
 
-/** The cards `seat` holds in `hands`. */
 function heldBy(
   hands: readonly (readonly Card[])[],
   seat: number
@@ -54,10 +52,6 @@ function heldBy(
   return hands[seat] ?? [];
 }
 
-/**
- * The fourth deal (cards are held, nobody passes) after `count` cards, each
- * seat playing its first legal card, and what every seat still holds.
- */
 function playing(count: number): {
   readonly position: HeartsPosition;
   readonly hands: readonly (readonly Card[])[];
@@ -84,7 +78,6 @@ function playing(count: number): {
   return { position, hands };
 }
 
-/** The side to play in `table`, and the cards it holds. */
 function seatToMove(table: ReturnType<typeof playing>): {
   readonly side: GameSide;
   readonly hand: string;
@@ -97,10 +90,8 @@ function seatToMove(table: ReturnType<typeof playing>): {
   };
 }
 
-/** Mid-trick on the fifth trick: someone has led, two follow. */
 const MID_TRICK = playing(18);
 const TO_MOVE = seatToMove(MID_TRICK);
-/** The seat after the one to move: it waits its turn. */
 const WAITING = sideOfSeat(seatAfter(seatOfSide(TO_MOVE.side), 1));
 const TRICK_TAKEN = playing(20);
 const SOUTH_HAND = writeCards(heldBy(DEAL.hands, 0));
@@ -124,7 +115,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The first deal opens with every seat choosing three cards to pass left. */
-// regression: hearts-initial-deal-action-outside-viewport
 export const Passing: Story = {
   play: async ({ canvasElement }) => checkInitialHeartsDeal(canvasElement),
 };
@@ -146,8 +136,6 @@ export const YourTurnToPlay: Story = {
     hand: TO_MOVE.hand,
   },
   parameters: { table: { turn: TO_MOVE.side } satisfies GameTableStory },
-  // regression: hearts-phone-trick-seat-mismatch
-  // regression: hearts-legal-card-selection-emphasis
   play: async ({ canvasElement }) => {
     await canvasElement.ownerDocument.fonts.ready;
     checkHeartsSeatRows(canvasElement);
@@ -169,20 +157,19 @@ export const YourTurnToPlay: Story = {
       (card) => card.getAttribute('data-refused') === 'true'
     );
     if (!legal || !refused) throw new Error('Expected legal and refused cards');
-    // regression: hearts-unavailable-cards-subtle
     await expect(getComputedStyle(refused).boxShadow).toBe('none');
     await expect(getComputedStyle(legal).boxShadow).not.toBe('none');
     await expect(legal).not.toHaveAttribute('aria-pressed', 'true');
-    await expect(
-      getComputedStyle(refused, '::after').backgroundImage
-    ).toContain('repeating-linear-gradient');
-    const marker = refused.querySelector('[aria-hidden="true"]:last-child');
-    if (!marker) throw new Error('Missing unavailable marker');
-    await expect(marker.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-      16
+    await expect(Number(getComputedStyle(refused).opacity)).toBeLessThan(1);
+    await expect(getComputedStyle(refused).borderStyle).toBe('solid');
+    await expect(refused.textContent).not.toContain('×');
+    await expect(getComputedStyle(legal).borderColor).not.toBe(
+      getComputedStyle(refused).borderColor
     );
-    await expect(getComputedStyle(legal).borderStyle).toBe('solid');
-    await expect(getComputedStyle(refused).borderStyle).toBe('dashed');
+    const trickCard = canvasElement.querySelector('[data-testid$="-played"]');
+    const rank = trickCard?.firstElementChild;
+    if (!rank) throw new Error('Expected a card on the trick');
+    await expect(getComputedStyle(rank, '::after').display).toBe('none');
   },
 };
 
@@ -204,16 +191,18 @@ export const TrickTaken: Story = {
     hand: writeCards(heldBy(TRICK_TAKEN.hands, 0)),
     interactive: false,
   },
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    checkHeartsSeatRows(canvasElement);
+  },
 };
 
 /** A seated player whose cards have not arrived is told so, not shown an empty hand. */
-// regression: hearts-phone-side-name-fragments
 export const CardsOnTheirWay: Story = {
   args: { hand: null },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     for (const name of ['jordan_plays', 'robin_42']) {
-      // The space's people row names them too; this is the name beside the table.
       const [label, ...others] = (await canvas.findAllByText(name)).filter(
         (found) => found.getAttribute('aria-hidden') !== 'true'
       );
@@ -255,22 +244,19 @@ export const GameOver: Story = {
   parameters: {
     table: {
       ending: { winner: 'red', reason: 'lowest score' },
-      // A finished game keeps its record: the final deal's cards as played.
       moves: playing(52).position.plays.map(cardLabel),
     } satisfies GameTableStory,
   },
 };
 
-/** The three cards to pass, chosen in the story's hand. */
 const PASSED = heldBy(DEAL.hands, 0).slice(0, 3);
 
-/** Chooses the three cards to pass, as a person taps them. */
 async function chooseThree(canvasElement: HTMLElement): Promise<void> {
   await checkInitialHeartsDeal(canvasElement);
   const canvas = within(canvasElement);
   for (const card of PASSED)
     await userEvent.click(
-      await canvas.findByTestId(`custom-game-board-card-${card}`)
+      await canvas.findByTestId(`game-session-board-card-${card}`)
     );
   await checkInitialHeartsDeal(canvasElement);
 }
@@ -283,7 +269,7 @@ export const PassThreeCards: Story = {
   play: async ({ args, canvasElement }) => {
     await chooseThree(canvasElement);
     const pass = await within(canvasElement).findByTestId(
-      'custom-game-board-pass'
+      'game-session-board-pass'
     );
     await expect(pass).toBeEnabled();
     await expect(pass).toHaveAttribute('data-variant', 'solid');
@@ -296,7 +282,7 @@ export const PassSending: Story = {
   play: async ({ args, canvasElement }) => {
     await chooseThree(canvasElement);
     await userEvent.click(
-      await within(canvasElement).findByTestId('custom-game-board-pass')
+      await within(canvasElement).findByTestId('game-session-board-pass')
     );
     await expect(args.onAction).toHaveBeenCalledWith(writeCards(PASSED));
   },
@@ -355,18 +341,18 @@ export const CompleteTrick: Story = {
       )[0];
       if (card === undefined) throw new Error('No legal card');
       await userEvent.click(
-        await canvas.findByTestId(`custom-game-board-card-${card}`)
+        await canvas.findByTestId(`game-session-board-card-${card}`)
       );
-      await expect(canvas.getByTestId('custom-game-board')).toHaveAttribute(
+      await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
         'data-position',
         encodeHearts(playing(count + 1).position)
       );
       await expect(
-        canvas.queryByTestId(`custom-game-board-card-${card}`)
+        canvas.queryByTestId(`game-session-board-card-${card}`)
       ).toBeNull();
     }
     await expect(
-      canvas.getByTestId('custom-game-board-center')
+      canvas.getByTestId('game-session-board-center')
     ).toHaveTextContent('took the trick');
   },
 };
@@ -395,18 +381,18 @@ export const PassAcknowledged: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await chooseThree(canvasElement);
-    await userEvent.click(await canvas.findByTestId('custom-game-board-pass'));
-    await expect(canvas.queryByTestId('custom-game-board-pass')).toBeNull();
+    await userEvent.click(await canvas.findByTestId('game-session-board-pass'));
+    await expect(canvas.queryByTestId('game-session-board-pass')).toBeNull();
     for (const card of PASSED) {
       await expect(
-        canvas.getByTestId(`custom-game-board-card-${card}`)
+        canvas.getByTestId(`game-session-board-card-${card}`)
       ).toHaveAttribute('aria-pressed', 'true');
       await expect(
-        canvas.getByTestId(`custom-game-board-card-${card}`)
+        canvas.getByTestId(`game-session-board-card-${card}`)
       ).toHaveAttribute('aria-disabled', 'true');
     }
     await expect(
-      canvas.getByTestId('custom-game-board-center')
+      canvas.getByTestId('game-session-board-center')
     ).toHaveTextContent('Waiting for every player to pass');
   },
 };
@@ -417,7 +403,7 @@ export const PassThroughFirstTrick: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const initial = canvas
-      .getByTestId('custom-game-board-hand')
+      .getByTestId('game-session-board-hand')
       .querySelectorAll('button');
     await expect(initial).toHaveLength(13);
     assertHeartsHandBounds(
@@ -428,7 +414,7 @@ export const PassThroughFirstTrick: Story = {
       }
     );
     await chooseThree(canvasElement);
-    await userEvent.click(canvas.getByTestId('custom-game-board-pass'));
+    await userEvent.click(canvas.getByTestId('game-session-board-pass'));
     const hands = receivedHands(PASSED);
     let position: HeartsPosition = {
       ...INITIAL_HEARTS,
@@ -444,7 +430,7 @@ export const PassThroughFirstTrick: Story = {
       await expect(tableBounds.top).toBeGreaterThanOrEqual(0);
       await expect(tableBounds.bottom).toBeLessThanOrEqual(window.innerHeight);
       const buttons = canvas
-        .getByTestId('custom-game-board-hand')
+        .getByTestId('game-session-board-hand')
         .querySelectorAll('button');
       await expect(buttons).toHaveLength(journeyValue(hands[seat]).length);
       assertHeartsHandBounds(
@@ -456,17 +442,17 @@ export const PassThroughFirstTrick: Story = {
       );
       for (const card of journeyValue(hands[seat]))
         await expect(
-          canvas.getByTestId(`custom-game-board-card-${card}`)
+          canvas.getByTestId(`game-session-board-card-${card}`)
         ).toBeVisible();
       const card = journeyValue(
         legalCards(position, seat, journeyValue(hands[seat]))[0]
       );
       await userEvent.click(
-        canvas.getByTestId(`custom-game-board-card-${card}`)
+        canvas.getByTestId(`game-session-board-card-${card}`)
       );
       hands[seat] = journeyValue(hands[seat]).filter((held) => held !== card);
       position = { ...position, plays: [...position.plays, card] };
-      await expect(canvas.getByTestId('custom-game-board')).toHaveAttribute(
+      await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
         'data-position',
         encodeHearts(position)
       );
@@ -474,7 +460,7 @@ export const PassThroughFirstTrick: Story = {
         const identity = journeyValue(
           ['avery', 'jordan_plays', 'morgan', 'robin_42'][index]
         );
-        const plate = canvas.getByTestId(`custom-game-board-seat-${side}`);
+        const plate = canvas.getByTestId(`game-session-board-seat-${side}`);
         await expect(plate).toHaveTextContent(identity);
         await expect(
           plate.querySelectorAll('[data-component="GameTableSeat"]')
@@ -482,7 +468,16 @@ export const PassThroughFirstTrick: Story = {
       }
     }
     await expect(
-      canvas.getByTestId('custom-game-board-center')
+      canvas.getByTestId('game-session-board-center')
     ).toHaveTextContent('took the trick');
+  },
+};
+
+/** The queen is worth thirteen in this trick, distinct from the match score. */
+export const QueenTaken: Story = {
+  args: {
+    position: 'hearts:4:play:10,20,30,40:0:2C3C4C5CQSKSAS2S:-',
+    hand: null,
+    interactive: false,
   },
 };

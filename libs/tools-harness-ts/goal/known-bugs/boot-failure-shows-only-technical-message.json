@@ -1,0 +1,4 @@
+{
+  "summary": "When the local database failed to open the screen showed only the engine's message ('RPC timed out for op \"connect\"') under 'Could not start local database'. It now says in plain words that the app could not open its saved data, that reloading keeps local data, and keeps the technical reason after them.",
+  "regressionTest": "libs/app-root-client-ts/tests/boot-recovery-actions.test.tsx"
+}

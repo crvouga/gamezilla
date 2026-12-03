@@ -1,4 +1,4 @@
-// @io-wall-ok — live environment verify: bounded read-only CLI subprocess groups.
+// @io-wall-ok process environment
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { boundedOperation } from '@libs/infra-shared-ts/bounded-operation';
@@ -9,10 +9,8 @@ import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 const SCRIPT = join(import.meta.dirname, 'tofu.ts');
 const STACK_TIMEOUT_MS = 6 * 60 * 1000;
-/** Time for OpenTofu to release a state lock after SIGINT before SIGKILL. */
 const STOP_GRACE_MS = 5_000;
 
-/** Both stacks must have no diff and pass the existing stateful-resource policy. */
 export async function verifyDeclaredEnvironment(): Promise<void> {
   for (const stack of ENV_STACKS) {
     const label = `drift ${stack}/${process.env['SECRETS_ENV'] ?? 'unset'}`;
@@ -41,8 +39,6 @@ function runStack(stack: Stack, signal: AbortSignal): Promise<number> {
   });
   let killTimer: unknown;
   const stop = () => {
-    // Interrupt first so OpenTofu can release its lock; kill leftovers after.
-    // Drift also plans with `-lock=false`, so a hard kill cannot abandon state.
     try {
       process.kill(-child.pid!, DRIFT_STOP_SIGNALS[0]);
     } catch {}

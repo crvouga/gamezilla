@@ -16,11 +16,15 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@babel/core": "catalog:",
+    "@lingui/babel-plugin-lingui-macro": "catalog:",
+    "@lingui/conf": "catalog:",
     "@pkgs/fs-server-ts": "workspace:*",
     "@pkgs/os-shared-ts": "workspace:*",
     "vite": "catalog:"
   },
   "devDependencies": {
+    "@types/babel__core": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:"

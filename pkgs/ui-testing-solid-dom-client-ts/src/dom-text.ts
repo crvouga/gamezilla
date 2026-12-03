@@ -9,15 +9,10 @@ export function isTextField(
   );
 }
 
-/** Collapse whitespace runs and trim, like rendered inline text. */
 export function normalizeText(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
-/**
- * The field a node stands for: itself, or its single `<input>` / `<textarea>`
- * descendant (design-system `TextInput` puts `data-testid` on its wrapper).
- */
 export function fieldOf(
   element: Element
 ): HTMLInputElement | HTMLTextAreaElement | null {
@@ -27,10 +22,6 @@ export function fieldOf(
   return only !== undefined && isTextField(only) ? only : null;
 }
 
-/**
- * Displayed text of a node: field `value`, else visible subtree text, else
- * `aria-label`; `null` when nothing is readable.
- */
 export function readDomText(element: Element): string | null {
   const field = fieldOf(element);
   if (field !== null) return field.value;
@@ -39,13 +30,4 @@ export function readDomText(element: Element): string | null {
   const label = element.getAttribute('aria-label');
   if (label !== null && label.length > 0) return label;
   return null;
-}
-
-export function textMatches(
-  actual: string | null,
-  expected: string,
-  exact: boolean
-): boolean {
-  if (exact) return actual === expected;
-  return actual?.includes(expected) ?? false;
 }

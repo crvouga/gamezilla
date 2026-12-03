@@ -47,10 +47,6 @@ test('the Find gates retain their existing first refusal and space policy', asyn
       { presence: 'host', unfinished: true, control: 'invalid' },
       'CHESS_TIME_CONTROL_NOT_OFFERED',
     ],
-    // The unfinished game limit is the server's to refuse, so the refusal
-    // stays with the device and offers the way back to the game
-    // (specs/games/unfinished-game-return.feature); a screen asks the same
-    // decision before it sends.
     [{ presence: 'host', unfinished: true }, null],
   ] as const)
     expect((await localFind(input)).code).toBe(code);

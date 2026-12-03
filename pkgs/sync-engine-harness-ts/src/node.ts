@@ -9,9 +9,7 @@ import type { BootedHarnessKernel } from './types';
 export type SkewEffect = Disposable & { restore(): void };
 
 export type HarnessNode = {
-  /** Immediate crash. */
   crash(): Promise<void>;
-  /** Arm a boundary crash; dispose un-arms. */
   crash(opts: { readonly at: HarnessCrashEvent }): SkewEffect;
   restart(opts?: RestartClientOpts): Promise<HarnessClient | undefined>;
   auth(status: HarnessAuthStatus): void;

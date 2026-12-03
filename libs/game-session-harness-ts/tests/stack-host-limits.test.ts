@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { privacyTimePasses } from '@libs/account-privacy-harness-ts/privacy-actions';
-import { playCustomGameHistory } from '@libs/game-session-harness-ts/custom-game-history';
+import { playGameSessionHistory } from '@libs/game-session-harness-ts/game-session-history';
 import { attemptHostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
 import { queueRoomDraws } from '@libs/game-session-harness-ts/room-draws';
 import {
@@ -9,7 +9,6 @@ import {
 } from '@libs/game-session-harness-ts/simulation-fixtures';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 
-/** A harness attached to a separately booted stack, on a wall clock. */
 function stackHarness() {
   return {
     session: {
@@ -31,6 +30,11 @@ function outcomeOf(run: () => unknown): Promise<unknown> {
 }
 
 describe('what a stack host cannot do ends the scenario as a host limit', () => {
+  // regression: under-way-game-room-deal
+  test('a game with no prescribed draws leaves the deal to the stack room', () => {
+    expect(() => queueRoomDraws(stackHarness(), [])).not.toThrow();
+  });
+
   // regression: stack-room-draws-ignored
   test("the stack room's random draws cannot be chosen from the test process", async () => {
     const outcome = await outcomeOf(() =>
@@ -50,7 +54,7 @@ describe('what a stack host cannot do ends the scenario as a host limit', () => 
   // regression: stack-history-has-no-room
   test("a history's moves cannot be sent to the stack room from the test process", async () => {
     const outcome = await outcomeOf(() =>
-      playCustomGameHistory.act(stackHarness(), {
+      playGameSessionHistory.act(stackHarness(), {
         spaceId: 'space-1',
         white: 'alice',
         black: 'bob',

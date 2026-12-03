@@ -10,7 +10,6 @@ import {
   timeControlOf,
 } from './time-control';
 
-/** A real offered match, with a rating pool and an optional turn clock. */
 export type MatchChoice = {
   readonly id: string;
   readonly ratingPool: MultiplayerRatingPool;
@@ -37,7 +36,6 @@ export function defaultMatchChoice(matched: MatchmakingCapability): string {
   );
 }
 
-/** Timing is advertised independently of how the game executes. */
 export function offeredMatchChoices(rules: TurnGames): readonly MatchChoice[] {
   return rules.games.flatMap((game) => {
     const matched = game.capabilities.matchmaking;

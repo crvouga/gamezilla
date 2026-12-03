@@ -67,10 +67,6 @@ export function validatePaddleCheckoutUrlValue(
   return Promise.resolve();
 }
 
-/**
- * Secret definitions for the infra registry. All optional: a deployment bills
- * through Paddle only when `PADDLE_API_KEY` is set.
- */
 export const billingPaddleSecretDefs: readonly MembershipProviderSecretDef[] = [
   {
     name: PaddleSecretKeys.apiKey,

@@ -1,4 +1,6 @@
 import type {
+  AttachmentFile,
+  BugReportFiles,
   BugReportSubject,
   BugReportSubmission,
   DebugEvent,
@@ -15,39 +17,42 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 export type DraftScreenshot = {
   readonly id: string;
   readonly contentType: string;
-  /** Taken by the app when the bug report opened, not added by the person. */
   readonly auto: boolean;
 };
 
+export type DraftAttachment = {
+  readonly id: string;
+  readonly name: string;
+  readonly contentType: string;
+  readonly size: number;
+};
+
 export type Draft = {
-  /** Fixed before sending, so a report sent twice is still one report. */
   readonly reportId: string;
   description: string;
   screenshots: DraftScreenshot[];
-  /** The person removed a screenshot: opening the bug report again takes no new one. */
+  attachments: DraftAttachment[];
   screenshotRemoved?: boolean;
-  /** The debug info kept before the bug report was opened. */
   events: readonly DebugEvent[];
-  /** The one thing on the screen it is about, when the person reported a bug about one. */
   subject?: BugReportSubject;
+};
+
+type StoredDraft = Omit<Draft, 'attachments'> & {
+  attachments?: DraftAttachment[];
 };
 
 export type KeptBugReport = {
   readonly submission: BugReportSubmission;
-  readonly pictures: readonly ScreenshotFile[];
+  readonly files: BugReportFiles;
 };
+
+type KeptAttachmentDescription = Pick<AttachmentFile, 'name' | 'contentType'>;
 
 export type ShakePreference = 'on' | 'off';
 
 const JSON_TYPE = 'application/json';
-/** Wide enough that the order kept bug reports were sent in is the order of their names. */
 const TURN_DIGITS = 12;
 
-/**
- * Everything bug reporting keeps on the device: the draft, bug reports
- * waiting to be sent, and the debug info of the last visit. Reading never
- * fails: a device that lost or cannot keep any of it starts afresh.
- */
 export class BugReportStorage {
   constructor(
     private readonly store: ObjectStore,
@@ -76,13 +81,14 @@ export class BugReportStorage {
   }
 
   async loadDraft(): Promise<Draft> {
-    const draft = await this.readJson<Draft>('draft.json');
+    const draft = await this.readJson<StoredDraft>('draft.json');
     return draft && typeof draft.reportId === 'string'
-      ? draft
+      ? { ...draft, attachments: draft.attachments ?? [] }
       : {
           reportId: this.createId(),
           description: '',
           screenshots: [],
+          attachments: [],
           events: [],
         };
   }
@@ -91,12 +97,12 @@ export class BugReportStorage {
     return this.writeJson('draft.json', draft).catch(() => undefined);
   }
 
-  /** Forgets the draft and its pictures; the next bug report starts empty. */
   async clearDraft(draft: Draft): Promise<Draft> {
     await this.store
       .deleteMany([
         'draft.json',
         ...draft.screenshots.map((screenshot) => `pictures/${screenshot.id}`),
+        ...draft.attachments.map((attachment) => `files/${attachment.id}`),
       ])
       .catch(() => undefined);
     return this.loadDraft();
@@ -124,22 +130,55 @@ export class BugReportStorage {
     return bytes ? { contentType: screenshot.contentType, bytes } : null;
   }
 
-  /** Keeps a bug report that could not be sent, to send it later, after those kept before it. */
-  async keep(kept: KeptBugReport): Promise<void> {
+  putAttachment(id: string, bytes: Uint8Array): Promise<void> {
+    return this.store.put(`files/${id}`, bytes, 'application/octet-stream');
+  }
+
+  deleteAttachment(id: string): Promise<void> {
+    return this.store.delete(`files/${id}`).catch(() => undefined);
+  }
+
+  async readAttachment(
+    attachment: DraftAttachment
+  ): Promise<AttachmentFile | null> {
+    const bytes = await readObjectBytes(
+      this.store,
+      `files/${attachment.id}`
+    ).catch(() => null);
+    return bytes
+      ? { name: attachment.name, contentType: attachment.contentType, bytes }
+      : null;
+  }
+
+  async keep(kept: KeptBugReport): Promise<string> {
     const last = (await this.waitingIds()).at(-1);
     const turn = last === undefined ? 1 : Number.parseInt(last, 10) + 1;
     const folder = `waiting/${String(turn).padStart(TURN_DIGITS, '0')}-${kept.submission.id}`;
-    for (const [index, picture] of kept.pictures.entries())
+    for (const [index, picture] of kept.files.pictures.entries())
       await this.store.put(
         `${folder}/pictures/${index}`,
         picture.bytes,
         picture.contentType
       );
-    // Written last: a bug report is waiting only once all of it is kept.
+    for (const [index, file] of kept.files.attachments.entries())
+      await this.store.put(
+        `${folder}/attachments/${index}`,
+        file.bytes,
+        'application/octet-stream'
+      );
+    await this.writeJson(
+      `${folder}/attachments.json`,
+      kept.files.attachments.map(
+        ({ name, contentType }): KeptAttachmentDescription => ({
+          name,
+          contentType,
+        })
+      )
+    );
     await this.writeJson(`${folder}/report.json`, kept.submission);
+    return folder.slice('waiting/'.length);
   }
 
-  /** The bug reports kept to send, in the order they were sent. */
   async waitingIds(): Promise<readonly string[]> {
     const keys = await this.store.listKeys('waiting/').catch(() => []);
     return keys
@@ -163,7 +202,28 @@ export class BugReportStorage {
           bytes: await readBytes(object.body),
         });
     }
-    return { submission, pictures };
+    return {
+      submission,
+      files: { pictures, attachments: await this.readKeptAttachments(folder) },
+    };
+  }
+
+  private async readKeptAttachments(
+    folder: string
+  ): Promise<readonly AttachmentFile[]> {
+    const described =
+      (await this.readJson<readonly KeptAttachmentDescription[]>(
+        `${folder}/attachments.json`
+      )) ?? [];
+    const attachments: AttachmentFile[] = [];
+    for (const [index, description] of described.entries()) {
+      const bytes = await readObjectBytes(
+        this.store,
+        `${folder}/attachments/${index}`
+      ).catch(() => null);
+      if (bytes) attachments.push({ ...description, bytes });
+    }
+    return attachments;
   }
 
   async dropWaiting(id: string): Promise<void> {

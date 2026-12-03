@@ -1,11 +1,16 @@
 import { expect, userEvent, within } from 'storybook/test';
 
-/** Geometry is sampled before any input can scroll a control into view. */
 export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  const board = await canvas.findByTestId('custom-game-board');
-  const tools = canvas.getByTestId('custom-game-board-tools');
-  const picker = canvas.getByTestId('custom-game-board-precise-target');
+  const board = await canvas.findByTestId('game-session-board');
+  const coordinates = canvas.queryByTestId('game-session-board-coordinates');
+  if (coordinates) {
+    await expectQuoridorTargetVisible(board);
+    await expectQuoridorTargetVisible(coordinates);
+    return;
+  }
+  const tools = canvas.getByTestId('game-session-board-tools');
+  const picker = canvas.getByTestId('game-session-board-precise-target');
   const boardRect = board.getBoundingClientRect();
   await expect(tools.getBoundingClientRect().top).toBeGreaterThanOrEqual(
     boardRect.bottom
@@ -16,7 +21,12 @@ export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
   await expect(
     picker.getBoundingClientRect().top - tools.getBoundingClientRect().bottom
   ).toBeLessThanOrEqual(44);
-  for (const element of [board, picker, ...tools.querySelectorAll('button')])
+  for (const element of [
+    board,
+    picker,
+    canvas.getByRole('button', { name: 'Done' }),
+    ...tools.querySelectorAll('button'),
+  ])
     await expectQuoridorTargetVisible(element);
 }
 
@@ -50,39 +60,41 @@ export async function expectQuoridorTargetVisible(element: Element) {
       style.overflowY !== 'visible' &&
       (rect.top < bounds.top || rect.bottom > bounds.bottom)
     )
-      failures.push('vertically clipped');
+      failures.push(
+        `vertically clipped by ${parent.dataset['component'] ?? parent.tagName}: target ${rect.top}..${rect.bottom}, ancestor ${bounds.top}..${bounds.bottom}, overflow ${style.overflowY}`
+      );
   }
   await expect(
     failures,
-    element.getAttribute('data-testid') ?? element.tagName
+    `${element.getAttribute('data-testid') ?? element.tagName}: ${JSON.stringify(failures)}`
   ).toEqual([]);
 }
 
-/** Uses the production picker and asserts its actual option size before selection. */
 export async function chooseQuoridorCoordinate(
   canvasElement: HTMLElement,
   coordinate: string
 ) {
   const canvas = within(canvasElement);
   await expectQuoridorWorkingArea(canvasElement);
-  await userEvent.click(canvas.getByTestId('custom-game-board-precise-target'));
+  await userEvent.click(
+    canvas.getByTestId('game-session-board-precise-target')
+  );
   const document = within(canvasElement.ownerDocument.body);
   const search = document.queryByRole('searchbox');
   if (search) await userEvent.type(search, coordinate);
   const option = await document.findByTestId(
-    `custom-game-board-precise-${coordinate}`
+    `game-session-board-precise-${coordinate}`
   );
   await expectQuoridorTargetVisible(option);
   await userEvent.click(option);
 }
 
-/** Goals use small corner diamonds; only physical walls use straight edges. */
 export async function expectQuoridorGoalMarker(
   canvasElement: HTMLElement,
   cell: string
 ) {
   const goal = within(canvasElement).getByTestId(
-    `custom-game-board-action-${cell}`
+    `game-session-board-action-${cell}`
   );
   const view = goal.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
@@ -98,12 +110,10 @@ export async function expectQuoridorGoalMarker(
   );
 }
 
-/** Literal opening cells: a8 is quiet, e2 is legal, a9 names the goal. */
-// regression: quoridor-competing-cell-chrome
 export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  const quiet = canvas.getByTestId('custom-game-board-action-a8');
-  const legal = canvas.getByTestId('custom-game-board-action-e2');
+  const quiet = canvas.getByTestId('game-session-board-action-a8');
+  const legal = canvas.getByTestId('game-session-board-action-e2');
   const view = quiet.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
   const style = view.getComputedStyle(quiet);
@@ -124,11 +134,6 @@ export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
   await expectQuoridorGoalMarker(canvasElement, 'a9');
 }
 
-/**
- * On tablet and desktop the board is centred in its column and uses the
- * room the first view allows; phones keep their own measure.
- */
-// regression: quoridor-tablet-board-undersized
 export async function expectQuoridorBoardUsesColumn(
   canvasElement: HTMLElement
 ) {
@@ -136,10 +141,11 @@ export async function expectQuoridorBoardUsesColumn(
   if (!view) throw new Error('The story requires a browser window');
   if (view.innerWidth < 700 || view.innerHeight < 1000) return;
   const canvas = within(canvasElement);
-  const board = canvas.getByTestId('custom-game-board').getBoundingClientRect();
-  const column = canvas
-    .getByTestId('custom-game-board-tools')
-    .parentElement?.getBoundingClientRect();
+  const grid = canvas.getByTestId('game-session-board');
+  const board = grid.getBoundingClientRect();
+  const column = grid
+    .closest('[data-quoridor-surface]')
+    ?.parentElement?.getBoundingClientRect();
   if (!column) throw new Error('The board column is missing');
   await expect(board.width).toBeGreaterThanOrEqual(440);
   await expect(
@@ -147,8 +153,6 @@ export async function expectQuoridorBoardUsesColumn(
   ).toBeLessThanOrEqual(2);
 }
 
-/** Each pawn's ink stays readable against its own square in every app theme. */
-// regression: quoridor-pawn-ink-vanishes-in-dark-theme
 export async function expectQuoridorPawnInk(
   canvasElement: HTMLElement,
   cells: readonly string[]
@@ -157,16 +161,14 @@ export async function expectQuoridorPawnInk(
   if (!view) throw new Error('The story requires a browser window');
   for (const cell of cells) {
     const pawn = within(canvasElement).getByTestId(
-      `custom-game-board-action-${cell}`
+      `game-session-board-action-${cell}`
     );
-    // The first painted ancestor is the square behind the glyph.
     let ground: Element | null = pawn;
     let background = '';
     while (ground && (background === '' || background.endsWith(', 0)'))) {
       background = view.getComputedStyle(ground).backgroundColor;
       ground = ground.parentElement;
     }
-    // A translucent square would blend with the board; measure only opaque grounds.
     await expect(background, `${cell} square is opaque`).not.toMatch(
       /rgba\(.*, 0?\.\d+\)$/
     );

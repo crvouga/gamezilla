@@ -1,20 +1,5 @@
-/**
- * `specs/spaces/hosting-limit.dmn` against the permission system:
- *
- * - application decision — the kernel's counted-limit decision for the
- *   case's person (facts from the product's resolver) holding the case's
- *   number of open spaces;
- * - server enforcement — the real create-space mutation, replayed as the
- *   server replays it (authorize hook, then the body's hosting-limit check)
- *   against a server database where the person hosts that many open spaces:
- *   allowed opens the space, refused changes nothing and says why;
- * - client gating — the device's own create: the mutation client applying
- *   create-space locally over the device's synced spaces (what the create
- *   button does), refused locally with the same reason.
- */
-
+import { hostingLimitApplicationLayer } from '@libs/permissions-harness-ts/application';
 import { clientGatingLayer } from '@libs/permissions-harness-ts/client';
-import { hostingLimitApplicationLayer } from '@libs/permissions-shared-ts/application';
 import type { ReasonWords } from '@libs/permissions-shared-ts/reasons';
 import { HOSTING_LIMIT_REASONS } from '@libs/permissions-shared-ts/reasons';
 import {
@@ -41,7 +26,6 @@ function refusedWith(code: string, words: ReasonWords) {
   };
 }
 
-/** The create button's press: the device applies create-space locally. */
 function createOnDevice() {
   const client = useMutationClient();
   return async () => {

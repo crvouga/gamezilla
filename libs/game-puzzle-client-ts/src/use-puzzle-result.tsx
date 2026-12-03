@@ -1,7 +1,8 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import { derivePuzzleRatingChange } from '@libs/game-puzzle-shared-ts/rating-change';
-import { type Accessor, createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo, Show } from 'solid-js';
 import { usePuzzleInteractions } from './puzzle-play-queries';
 import type {
   PuzzleResultModel,
@@ -15,7 +16,6 @@ import { usePuzzleRatingFeedback } from './use-puzzle-rating-feedback';
 
 const noopRating = (): void => {};
 
-/** This play's rating change, from the synced ledger and interactions. */
 function usePuzzleShownRatingChange(
   puzzleId: Accessor<string>
 ): Accessor<PuzzleShownRatingChange> {
@@ -25,21 +25,17 @@ function usePuzzleShownRatingChange(
     derivePuzzleRatingChange({
       puzzleId: puzzleId(),
       interactions: interactions.rows(),
-      ratingEvents: events(),
+      ratingEvents: events.events(),
     })
   );
   return () => {
+    if (events.isLoading() || !interactions.ready()) return null;
     const current = change();
     if (current.kind === 'unrated') return 'unrated';
     return current.kind === 'rated' ? current.delta : null;
   };
 }
 
-/**
- * How the attempt on the board went, for its result: the rated outcome
- * once the ledger has it, the puzzle's own rating and themes, and what the
- * attempt did to the rating (or that it is a repeat and cannot).
- */
 export function usePuzzleResult(p: PuzzlePlayerChromeModel): {
   readonly model: Accessor<PuzzleResultModel>;
   readonly ratingChange: Accessor<PuzzleShownRatingChange>;
@@ -57,7 +53,6 @@ export function usePuzzleResult(p: PuzzlePlayerChromeModel): {
   return { model, ratingChange };
 }
 
-/** One feedback cue per distinct rated outcome, a late rating included. */
 function RatingFeedback(props: {
   readonly completion: Accessor<PuzzleCompletion>;
   readonly enabled: Accessor<boolean>;
@@ -80,12 +75,12 @@ function RatingFeedback(props: {
 export function PuzzleResultFeedback(props: {
   readonly model: PuzzlePlayerChromeModel;
 }): JSX.Element {
-  const enabled = createMemo((wasSolving: boolean) => {
+  const enabled = createMemo<boolean>((wasSolving) => {
     const status = props.model.status();
     return status === 'loading' || status === 'idle'
       ? false
-      : status === 'solving' || wasSolving;
-  }, false);
+      : status === 'solving' || wasSolving === true;
+  });
   return (
     <Show when={props.model.completion()}>
       {(current) => <RatingFeedback completion={current} enabled={enabled} />}

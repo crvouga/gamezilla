@@ -172,7 +172,6 @@ describe('broker-core', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    // Age past the reap window, then keep b alive with a heartbeat.
     timers.advance(16_000);
     broker.handleMessage('b', {
       id: 'h1',
@@ -185,6 +184,48 @@ describe('broker-core', () => {
     expect(broker.getSlot('db1')?.ownerPortId).toBe('b');
     const become = bInbox.find((m) => 'op' in m && m.op === 'becomeOwner');
     expect(become).toBeDefined();
+  });
+
+  test('a silent page that still holds its liveness lock keeps the database', async () => {
+    const timers = mockTimers();
+    const gone = new Map<string, () => void>();
+    const broker = createBrokerCore(timers, (lock, onGone) => {
+      gone.set(lock, onGone);
+      return true;
+    });
+    const backgroundInbox: BrokerToTabMessage[] = [];
+    const foregroundInbox: BrokerToTabMessage[] = [];
+    broker.attachPort(mockPort('background', backgroundInbox));
+    broker.attachPort(mockPort('foreground', foregroundInbox));
+    broker.handleMessage('background', {
+      id: 'c1',
+      dbName: 'db1',
+      op: 'connect',
+      payload: { liveness: 'page:1' },
+    });
+    broker.handleMessage('foreground', {
+      id: 'c2',
+      dbName: 'db1',
+      op: 'connect',
+      payload: { liveness: 'page:2' },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    timers.advance(60_000);
+    broker.tickHeartbeatReaper();
+
+    expect(broker.getSlot('db1')?.ownerPortId).toBe('background');
+    expect(
+      foregroundInbox.some((m) => 'op' in m && m.op === 'becomeOwner')
+    ).toBe(false);
+
+    gone.get('page:1')?.();
+
+    expect(broker.getSlot('db1')?.ownerPortId).toBe('foreground');
+    expect(
+      foregroundInbox.some((m) => 'op' in m && m.op === 'becomeOwner')
+    ).toBe(true);
   });
 
   test('force-release-all waits for owner releaseOwner ack before clearing', async () => {
@@ -211,7 +252,6 @@ describe('broker-core', () => {
       (m) => 'op' in m && m.op === 'releaseOwner'
     ) as { id: string; op: string };
     expect(release).toBeDefined();
-    // Slots stay until the owner finishes closeAsync (ack).
     expect(broker.getSlot('db1')).toBeDefined();
     expect(
       resetInbox.find((m) => 'ok' in m && m.id === 'force-release-all')
@@ -377,7 +417,6 @@ describe('broker-core', () => {
       payload: { sql: 'SELECT 1', values: [] },
     });
     broker.forceReleaseAll();
-    // Proxies are rejected immediately; slots clear after owner ack / timeout.
     const res = proxyInbox.find((m) => 'ok' in m && m.id === 'q1') as {
       ok: false;
       error: { code?: string };

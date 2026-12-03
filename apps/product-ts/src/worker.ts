@@ -1,18 +1,17 @@
-import api from '@apps/server-ts/server';
+import api from '@apps/product-api-ts/server';
 import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';
 import type {
   ExecutionContext,
   ExportedHandler,
 } from '@libs/app-root-shared-ts/worker-handler';
+import { type AssetFetcher, serveAsset } from './asset-fallback';
 
-export {
-  MetricAggregateDurableObject,
-  RoomServerDurableObject,
-} from '@apps/server-ts/room';
+export { PubSubHubDurableObject } from '@apps/product-api-ts/pubsub-hub';
+export { RoomServerDurableObject } from '@apps/product-api-ts/room';
 export { RoomStorageArchive } from './room-storage-archive';
 
 export type AppWorkerEnv = ApiWorkerEnv & {
-  readonly ASSETS: { fetch(request: Request): Promise<Response> };
+  readonly ASSETS: AssetFetcher;
 };
 
 export default {
@@ -25,7 +24,14 @@ export default {
     if (path === '/api' || path.startsWith('/api/')) {
       return api.fetch(request, env, ctx);
     }
-    return env.ASSETS.fetch(request);
+    if (path === '/robots.txt') {
+      return Promise.resolve(
+        new Response('User-agent: *\nAllow: /\n', {
+          headers: { 'content-type': 'text/plain; charset=utf-8' },
+        })
+      );
+    }
+    return serveAsset(request, env.ASSETS);
   },
   scheduled: api.scheduled,
 } satisfies ExportedHandler<AppWorkerEnv>;

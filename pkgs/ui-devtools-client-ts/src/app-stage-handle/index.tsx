@@ -1,59 +1,41 @@
-/** @jsxImportSource solid-js */
-/**
- * The handle of an `AppStage`: the one small button that floats over the
- * view on show, and switches to the next. Renders inside one.
- */
-
 import { ArrowLeftRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import styles from '../app-stage/app-stage.module.css';
+import { type StagePosition, StageSwitcher } from './stage-switcher';
 
-/** The button's diameter, in px. */
 export const APP_STAGE_HANDLE_SIZE = 44;
-/** Room kept between the button and the edges it rests against, in px. */
 const EDGE = 10;
-/** How far a press may wander and still be a tap, in px. */
 const TAP_SLOP = 8;
 type Point = { readonly x: number; readonly y: number };
-
-/** Where the button rests: against a side, some way down it. */
-type Rest = {
-  readonly side: 'left' | 'right';
-  /** The top of the button, as a share of the room it can move in. */
-  readonly down: number;
-};
 
 type Press = {
   readonly pointer: number;
   readonly from: Point;
-  /** Where in the button the press landed. */
   readonly grab: Point;
   moved: boolean;
 };
 
-/** Clear of the app's tab bar and its floating action, where a thumb reaches. */
-const START: Rest = { side: 'right', down: 0.62 };
+const START: StagePosition = { side: 'right', down: 0.62 };
 
 function clamp(value: number, low: number, high: number): number {
   return Math.min(Math.max(value, low), Math.max(low, high));
 }
 
 type Place = {
+  readonly position: () => StagePosition;
+  readonly move: (position: StagePosition) => void;
   readonly dragging: () => boolean;
   readonly style: () => JSX.CSSProperties;
-  /** Follow the pointer, which grabbed the button at `grab`. */
   readonly drag: (event: PointerEvent, grab: Point) => void;
-  /** Come to rest against the nearer side. */
   readonly settle: () => void;
 };
 
-/** Where the button is: at rest against a side, or under the pointer. */
 function createPlace(button: () => HTMLButtonElement | undefined): Place {
-  const [rest, setRest] = createSignal<Rest>(START);
+  const [rest, setRest] = createSignal<StagePosition>(START);
   const [dragged, setDragged] = createSignal<Point | null>(null);
   const room = (): { readonly width: number; readonly height: number } => {
-    // The stage itself: the handle is its direct child.
     const parent = button()?.parentElement;
     return {
       width: (parent?.clientWidth ?? 0) - APP_STAGE_HANDLE_SIZE,
@@ -61,7 +43,13 @@ function createPlace(button: () => HTMLButtonElement | undefined): Place {
     };
   };
   const size = `${String(APP_STAGE_HANDLE_SIZE)}px`;
+  const move = (position: StagePosition): void => {
+    setRest(position);
+    setDragged(null);
+  };
   return {
+    position: rest,
+    move,
     dragging: () => dragged() !== null,
     drag: (event, grab) => {
       const parent = button()?.parentElement?.getBoundingClientRect();
@@ -76,11 +64,10 @@ function createPlace(button: () => HTMLButtonElement | undefined): Place {
       const at = dragged();
       if (at === null) return;
       const { width, height } = room();
-      setRest({
+      move({
         side: at.x < width / 2 ? 'left' : 'right',
         down: height <= 0 ? START.down : clamp(at.y / height, 0, 1),
       });
-      setDragged(null);
     },
     style: () => {
       const at = dragged();
@@ -96,7 +83,6 @@ function createPlace(button: () => HTMLButtonElement | undefined): Place {
         width: size,
         height: size,
         [where.side]: `${String(EDGE)}px`,
-        // Its share of the room, held off the top and bottom edges.
         top: `clamp(${String(EDGE)}px, calc((100% - ${size}) * ${String(where.down)}), calc(100% - ${size} - ${String(EDGE)}px))`,
       };
     },
@@ -110,7 +96,6 @@ type Gesture = {
   readonly onPointerCancel: () => void;
 };
 
-/** One press read as a tap or a drag, however long it is held. */
 function createGesture(args: {
   readonly button: () => HTMLButtonElement | undefined;
   readonly place: Place;
@@ -175,7 +160,14 @@ export function AppStageHandle(props: AppStageHandleProps): JSX.Element {
     if (!event.repeat) props.onTap();
   };
   return (
-    <button
+    <StageSwitcher
+      side={place.position().side}
+      percentFromTop={place.position().down * 100}
+      onMove={place.move}
+      onPress={(_, details) => {
+        if (details.source === 'agent' || details.source === 'virtual')
+          props.onTap();
+      }}
       ref={(element) => {
         button = element;
       }}
@@ -188,16 +180,13 @@ export function AppStageHandle(props: AppStageHandleProps): JSX.Element {
         'stage-part': 'handle',
         dragging: String(place.dragging()),
       })}
-      // The press and the drag are both the pointer's; the click a pointer
-      // also makes would switch a second time.
-      onClick={(event) => event.preventDefault()}
       onPointerDown={gesture.onPointerDown}
       onPointerMove={gesture.onPointerMove}
       onPointerUp={gesture.onPointerUp}
       onPointerCancel={gesture.onPointerCancel}
       onKeyDown={onKeyDown}
     >
-      <ArrowLeftRightIcon size={18} color="icon" />
-    </button>
+      <ArrowLeftRightIcon size="md" />
+    </StageSwitcher>
   );
 }

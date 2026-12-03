@@ -2,14 +2,28 @@
 Feature: Ride against bots or find players for a mode
   When Alice wants a game of Light Cycles, she wants bots or other people to ride against in the mode she picks, so she can play with or without anyone else and with or without a connection.
 
-  Rule: Any rider can be a bot, always shown as a bot with its level, and the bots are chosen before the game starts
+  Rule: Bots ride only in practice, where every rider but the practising person's is a bot
 
-    Background:
-      Given Alice has created a Light Cycles Trio custom game
+    Scenario: Practice gives every other rider a bot
+      When Alice starts Light Cycles Trio practice against a medium bot
+      Then Alice sees Nova shown as a medium bot
+
+    Scenario: Nobody steers a rider a bot rides
+      Given Alice's Light Cycles Trio practice is under way with a hard bot riding Nova
+      When Alice steers Nova up
+      Then Alice cannot steer Nova because a bot rides it
+
+    Scenario: A bot cannot ride in a game session with people
+      Given Alice has created a Light Cycles Trio game session
+      When Alice chooses a hard bot to ride Nova
+      Then Alice cannot choose a bot to ride Nova
+
+  Rule: In practice the bots' levels are chosen before the game starts, and each bot is shown as a bot with its level
 
     Scenario Outline: A bot of each level rides Nova
+      Given Alice is setting up Light Cycles Trio practice
       When Alice chooses a <level> bot to ride Nova
-      Then everyone in the space sees Nova shown as a <level> bot
+      Then Alice sees Nova shown as a <level> bot
 
       Examples:
         | level  |
@@ -18,25 +32,14 @@ Feature: Ride against bots or find players for a mode
         | hard   |
 
     Scenario Outline: The bots cannot change once the game has started
-      Given the Light Cycles game is <stage>
+      Given Alice's Light Cycles Trio practice is <stage>
       When Alice chooses a hard bot to ride Nova
-      Then Alice is told the bots cannot change once the game has started
+      Then Nova is still shown as a medium bot
 
       Examples:
-        | stage      |
-        | under way  |
-        | finished   |
-        | called off |
-
-    Scenario: Only the creator chooses the bots
-      Given Bob rides Ember in Alice's custom game
-      When Bob chooses a hard bot to ride Nova
-      Then Bob is told only the creator chooses the bots
-
-    Scenario: Nobody steers a rider a bot rides
-      Given Alice has started the custom game with Alice riding Comet and a hard bot riding Nova
-      When Alice steers Nova up
-      Then Alice cannot steer Nova because a bot rides it
+        | stage     |
+        | under way |
+        | finished  |
 
   Rule: A bot steers its rider, and the rider crashes, by the same rules as a person's rider
 
@@ -47,6 +50,7 @@ Feature: Ride against bots or find players for a mode
       When the bot steers Ember
       Then Ember's next step is up, down or left
 
+    @regression:device-arena-recovery-after-clean-close
     Scenario: A boxed-in bot rider crashes like any rider
       Given trails cover column 19, row 10, column 20, row 9 and column 20, row 11
       When the riders take their next step
@@ -66,6 +70,7 @@ Feature: Ride against bots or find players for a mode
       Then Comet is at column 35, row 14 heading right
       And Alice can steer Comet
 
+    @regression:game-session-navigation-offline-or-watching
     Scenario: Practice reaches a victory without a connection
       Given Alice is offline
       And Alice's Light Cycles Duel practice has Comet on 2 round wins against a hard bot with a target score of 3
@@ -89,12 +94,12 @@ Feature: Ride against bots or find players for a mode
       Then Alice cannot steer Comet from her other device because her practice stays on her first device
       And Alice can steer Comet
 
-  Rule: Light Cycles is offered once and its mode is chosen among its choices; each mode has its own custom games and its own finding players
+  Rule: People choose how many ride when they set up a game session or find players
 
-    Scenario: Each mode can be picked as a space's game
+    Scenario: Everyone in the space sees the mode the host chooses for a game session
       Given Bob has joined Alice's space
-      When Alice picks Light Cycles Trio as the space's game
-      Then Alice and Bob are offered Light Cycles Trio's custom games and finding players
+      When Alice chooses Light Cycles Trio for a game session
+      Then Alice and Bob see Light Cycles Trio chosen for the game session
 
     Scenario: People finding players for the same mode ride together
       Given Alice, Bob and Carol are finding players for Light Cycles Trio

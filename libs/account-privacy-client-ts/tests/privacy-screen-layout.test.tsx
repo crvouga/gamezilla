@@ -1,14 +1,9 @@
-/** @jsxImportSource solid-js */
-/**
- * The account privacy screen sits under Profile: its breadcrumb leads back
- * to the profile tab, never to Spaces.
- */
 import { describe, expect, mock, test } from 'bun:test';
 import { PrivacyScreenLayout } from '@libs/account-privacy-client-ts/privacy-screen-layout';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { AppRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -31,10 +26,7 @@ describe('account privacy breadcrumb', () => {
     render(() => (
       <I18nProvider i18n={i18n}>
         <ClockProvider clock={harness.clock} timers={harness.timers}>
-          <ThemeProvider
-            colorScheme="light"
-            fixedLayout={{ width: 1024, height: 768 }}
-          >
+          <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>
             <StaticAppRouterProvider router={router}>
               <PrivacyScreenLayout>{null}</PrivacyScreenLayout>
             </StaticAppRouterProvider>

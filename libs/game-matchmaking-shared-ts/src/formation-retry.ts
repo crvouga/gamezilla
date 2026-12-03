@@ -4,19 +4,10 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { GAME_PLATFORM_NAMESPACE } from './durable-names';
 import { OpponentRequested } from './opponent-requested';
 
-/** How soon a pool with people still waiting is paired again. */
 export const FORMATION_RETRY_MS = 5_000;
 
-/**
- * Every formation retry's outbox id starts with this, in the platform's
- * durable namespace, followed by the retry's slot.
- */
 export const FORMATION_RETRY_EVENT_PREFIX = `${GAME_PLATFORM_NAMESPACE}.opponent-requested:retry:`;
 
-/**
- * Ranges grow while people wait, so a pool that still has waiting people
- * is paired again shortly, even if nobody new asks.
- */
 export async function scheduleFormationRetry(
   tx: SqlTx,
   nowMs: number

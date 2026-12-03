@@ -2,8 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "preserve",
-    "jsxImportSource": "solid-js"
+    "jsxImportSource": "@solidjs/web"
   },
-  "include": ["./scripts/**/*.ts", "./scripts/**/*.tsx"],
+  "include": ["./scripts/**/*.ts", "./scripts/**/*.tsx", "./tests/**/*.ts"],
   "exclude": ["node_modules"]
 }

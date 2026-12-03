@@ -1,8 +1,12 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 
-/** Report actual clipping, including the nested game scroller and outer host. */
 async function clippedFinalCells(page: Page): Promise<string[]> {
-  return page.getByTestId('custom-game-board').evaluate((board) => {
+  return page.getByTestId('game-session-board').evaluate((board) => {
     const cells = board.querySelectorAll<HTMLElement>(
       '[data-cell="0"], [data-cell="1"], [data-cell="2"], [data-cell="3"], [data-cell="4"], [data-cell="5"], [data-cell="6"], [data-winning="true"]'
     );
@@ -47,21 +51,14 @@ async function clippedFinalCells(page: Page): Promise<string[]> {
 }
 
 async function capture(page: Page, info: TestInfo, name: string) {
-  await info.attach(name, {
-    body: await page.screenshot({ animations: 'disabled' }),
-    contentType: 'image/png',
-  });
+  const path = info.outputPath(`${name}.png`);
+  await page.screenshot({ path, animations: 'disabled' });
+  await info.attach(name, { path, contentType: 'image/png' });
 }
 
-/**
- * The whole final board and its winning line show in the first view, and
- * stay shown while the keyboard scrolls the screen to its end and back:
- * the stage holds the board in place instead of letting it scroll away.
- */
 export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
-  // The result place of the custom game (`custom-game-result`).
-  const scroller = page.locator('[data-screen^="custom-game"]');
-  const board = page.getByTestId('custom-game-board');
+  const scroller = page.locator('[data-screen^="game-session"]');
+  const board = page.getByTestId('game-session-board');
   await expect(scroller).toHaveCount(1);
   expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
   expect(
@@ -91,7 +88,33 @@ export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
   await expect
     .poll(() => scroller.evaluate((element) => element.scrollTop))
     .toBe(0);
-  await expect(page.getByTestId('custom-game-rematch')).toBeInViewport({
+  await expect(page.getByTestId('game-session-rematch')).toBeInViewport({
     ratio: 1,
   });
+}
+
+export async function expectActionBelowBoard(action: Locator, board: Locator) {
+  const actionBox = await action.boundingBox();
+  const boardBox = await board.boundingBox();
+  if (!actionBox || !boardBox) throw new Error('Missing board or action');
+  const bottom = boardBox.y + boardBox.height;
+  if (actionBox.y >= bottom) return;
+  const geometry = await board.evaluate((rack) => {
+    const rows = [];
+    for (let node: Element | null = rack; node; node = node.parentElement) {
+      const box = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      rows.push({
+        role: node.getAttribute('data-component') ?? node.className,
+        y: box.y,
+        width: box.width,
+        height: box.height,
+        room: style.getPropertyValue('--game-board-room'),
+        fitted: style.getPropertyValue('--game-stage-room'),
+      });
+      if (node.hasAttribute('data-game-fixed')) break;
+    }
+    return rows;
+  });
+  expect(actionBox.y, JSON.stringify(geometry)).toBeGreaterThanOrEqual(bottom);
 }

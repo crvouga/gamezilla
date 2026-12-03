@@ -20,7 +20,6 @@ import {
   lightCyclesQuadClient,
 } from './light-cycles-game-client';
 
-/** Reach a mode's countdown or opening trails through its production simulation. */
 function position(riders: 2 | 4, ticks: number): string {
   const config = lightCyclesConfig();
   const step = createLightCyclesStep(config);
@@ -35,7 +34,6 @@ function position(riders: 2 | 4, ticks: number): string {
   return lightCyclesPositionCodec(riders).encode(state);
 }
 
-/** Each variant supplies its actual title, seats and frame around the silent board. */
 function renderMode(riders: 2 | 4) {
   const client = riders === 2 ? lightCyclesDuelClient : lightCyclesQuadClient;
   const presentation = client.presentation;

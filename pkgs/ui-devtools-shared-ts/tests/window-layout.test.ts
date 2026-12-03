@@ -27,7 +27,6 @@ function run(
   return commands.reduce(applyWindowLayoutCommand, layout);
 }
 
-/** `w1[a*,b] | w2[c*]` — windows in reading order, `*` on the visible tab. */
 function shape(layout: WindowLayout): string {
   return windowGroups(layout)
     .map(

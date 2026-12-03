@@ -1,22 +1,4 @@
-// @io-wall-ok — runs `quint verify` against an Apalache server of its own and cleans up after both.
-/**
- * Model-check a Quint model: `quint verify` with Apalache, the bounded model
- * checker, over every behavior of the model up to `maxSteps` steps — every
- * action, every value it can draw, every interleaving — requiring each
- * invariant in every state it reaches. Where `simulate` samples a few runs,
- * this is exhaustive up to the bound: an invariant a run could break within
- * it is refuted with a counterexample.
- *
- * Apalache is the one pinned in `mise.toml`, never a download (see
- * `./apalache`). Each check starts its own Apalache server on a free port, in
- * its own process tree, with `outDir` as its working directory (so
- * `_apalache-out/` lands there), and Quint connects to it; both trees are
- * killed when Quint exits, when the deadline passes and when this process
- * exits or is interrupted, so no server outlives its check (`./run-quint`).
- *
- * The verdict is a function of the model, the invariants and the bound:
- * Apalache's search is symbolic (SMT), not seeded.
- */
+// @io-wall-ok filesystem environment
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,33 +21,19 @@ import type { PhaseSelection, VerifyPhase } from './verify-phases';
 import { selectVerifyPhase, verifyPhases } from './verify-phases';
 
 export type VerifyOptions = {
-  /** Absolute path of the `.qnt` model. */
   readonly specPath: string;
-  /** The `val`s to require in every reachable state (`invFriendsBothWays`, …). */
   readonly invariants: readonly string[];
-  /** Steps after `init` the checker explores, at most. */
   readonly maxSteps: number;
-  /** Prove this candidate initially, under every step, and as implying every invariant. */
   readonly inductiveInvariant?: string;
-  /** Opt into fresh solver phases, without rechecking the assumed initial candidate. */
   readonly separateInduction?: boolean;
-  /** Preserve every induction case, sharing a solver phase across this many. */
   readonly inductionCaseGroupSize?: number;
-  /** Opt into independent bounded phases without changing targets or bounds. */
   readonly boundedInvariantGroupSize?: number;
-  /** Apalache's working directory and QUINT_HOME (emptied first). */
   readonly outDir: string;
-  /** Kill the check (Quint and its Apalache server) after this long. */
   readonly timeoutMs: number;
-  /** Opt into array-encoded maps for models supported by that encoding. */
   readonly encoding?: 'fun-arrays';
-  /** Solver scheduling only; both modes check every reachable successor. */
   readonly invariantMode?: 'before' | 'after';
-  /** Translate Boolean conjunctions/disjunctions lazily; preserve their meaning. */
   readonly shortCircuit?: boolean;
-  /** Use concrete inference for models that have no polymorphic operators. */
   readonly inferPolymorphicTypes?: boolean;
-  /** Run these phases of a split proof. The count must match the model. */
   readonly phase?: PhaseSelection;
 };
 
@@ -73,7 +41,6 @@ export type VerifyResult =
   | {
       readonly ok: true;
       readonly durationMs: number;
-      /** Invariants this run proved. A phase proves its own share. */
       readonly invariants: readonly string[];
     }
   | { readonly ok: false; readonly output: string };
@@ -282,8 +249,6 @@ function verifyConfig(options: VerifyOptions, phase: VerifyPhase): string {
       ...(options.shortCircuit === undefined
         ? {}
         : { 'rewriter.shortCircuit': options.shortCircuit }),
-      // Initialization already proved the candidate. Its reflexive check
-      // under that same assumption adds no obligation to preservation.
       ...(phase.name === 'preservation'
         ? { 'search.invariantFilter': '1->.*' }
         : {}),
@@ -300,10 +265,6 @@ function verifyConfig(options: VerifyOptions, phase: VerifyPhase): string {
   );
   return path;
 }
-/**
- * Lines that say nothing about the model: the Apalache server's log
- * (`… I@09:12:03.123`), its banner and a protobuf warning of its own.
- */
 const NOISE = [
   /\s[DIWE]@\d\d:\d\d:\d\d\.\d+$/,
   /^# /,
@@ -312,15 +273,9 @@ const NOISE = [
   /com\.google\.protobuf|^WARNING: Vulnerable protobuf|^As of 2022\/09\/29/,
 ];
 
-/**
- * Quint's verdict, without the Apalache server's pass-by-pass log. The JVM
- * ends lines with `\r\n` on Windows, so lines split on either ending.
- */
 export function verdict(output: string): string {
   const at = output.indexOf('An example execution:');
   if (at >= 0) return output.slice(at).trim();
-  // An opaque RPC failure can follow the server's actual exception. Keep
-  // that existing diagnostic instead of retaining only the client stack.
   if (/\bINTERNAL:/.test(output)) return output.trim();
   return tail(
     output

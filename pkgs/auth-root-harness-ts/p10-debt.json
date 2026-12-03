@@ -1,0 +1,18 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/auth-root-harness-ts/src/account-flows.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/auth-root-harness-ts/src/nodes.ts": 1,
+    "pkgs/auth-root-harness-ts/tests/email-link-harness.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/auth-root-harness-ts/src/relying-party.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/auth-root-harness-ts/src/actor.ts": 1,
+    "pkgs/auth-root-harness-ts/src/email-link-actions.ts": 1,
+    "pkgs/auth-root-harness-ts/src/providers.ts": 1,
+    "pkgs/auth-root-harness-ts/tests/provider-failures.test.ts": 1
+  }
+}

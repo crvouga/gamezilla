@@ -1,0 +1,195 @@
+import { t } from '@lingui/core/macro';
+import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
+import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { type JSX, Portal } from '@solidjs/web';
+import {
+  type Accessor,
+  children,
+  createContext,
+  createEffect,
+  createMemo,
+  createSignal,
+  Show,
+  untrack,
+  useContext,
+} from 'solid-js';
+import { useAppFrameDockedPill } from '../app-frame-chrome/index';
+import { CloseIconButton } from '../close-icon-button/index';
+import { createPresence, endingStyleAttr } from '../presence';
+import styles from './toast-stack.module.css';
+
+export type ToastPlacement =
+  | 'dialog'
+  | 'top'
+  | 'bottom'
+  | 'above-commands'
+  | 'above-actions';
+
+export type ToastStackProps = {
+  /**
+   * The alerts showing now (`Notice`s, a compact `ErrorState`): what comes
+   * and goes (the connection, the host away, a refused change). Empty
+   * draws nothing.
+   */
+  children?: JSX.Element | undefined;
+  /**
+   * Where the stack floats on a phone: `bottom` (default), above the
+   * screen's own bottom chrome, clear of a page's title and its content's
+   * head; `above-commands`, above a game's command bar; `above-actions`,
+   * above a tab bar and a floating command (a lobby's New space) or a
+   * lobby's docked commands; `top`, under the top bar; `dialog`, at the
+   * bottom safe area so the dialog's header stays usable. Wide windows put
+   * alerts at the right edge and keep the game's command bar clear.
+   */
+  placement?: ToastPlacement | undefined;
+  /**
+   * The alerts last exactly as long as their cause (no connection, the host
+   * offline) and are the page's only word on it: no close, so the reason
+   * never disappears while it still holds.
+   */
+  persistent?: boolean | undefined;
+  dataSet?: ComponentDataSet | undefined;
+};
+
+function hostedPlacement(
+  placement: ToastPlacement
+): 'top' | 'dialog' | 'bottom' {
+  return placement === 'top' || placement === 'dialog' ? placement : 'bottom';
+}
+
+function toastHost(placement: ToastPlacement): HTMLElement {
+  const anchor = hostedPlacement(placement);
+  const found = document.querySelector<HTMLElement>(
+    `[data-toast-host="${anchor}"]`
+  );
+  if (found !== null) return found;
+  const host = document.createElement('div');
+  host.className = styles['host'] ?? '';
+  host.dataset['toastHost'] = anchor;
+  host.dataset['placement'] = anchor;
+  document.body.append(host);
+  return host;
+}
+
+function alertsKey(nodes: readonly unknown[]): string {
+  return nodes
+    .map((node) => (node instanceof Node ? (node.textContent ?? '') : ''))
+    .join('\n');
+}
+
+/**
+ * `ToastStack` -- the one place a temporary alert shows: floating cards
+ * over the screen, outside the page's flow, so the page (a game board above
+ * all) never moves or resizes when an alert comes or goes. Stacks with the same
+ * anchor (the top, the bottom, over a dialog) share one host, so two alerts
+ * at once follow each other and never lie over each other. Each alert keeps
+ * its own words, tone and way forward (a `Notice`'s action, an
+ * `ErrorState`'s retry); the stack's close puts the alerts away until one
+ * changes; an alert that dismisses itself (a `Notice` with `onDismiss`)
+ * takes the stack's close away, so one alert never shows two. Above every
+ * dialog's scrim. An outcome that ends a phase (a game
+ * over) is a dialog instead; a control's own result stays on the control.
+ *
+ * @example
+ * ```tsx
+ * <ToastStack>
+ *   <Show when={hostAway()}><Notice tone="info">…</Notice></Show>
+ * </ToastStack>
+ * ```
+ */
+export function ToastStack(props: ToastStackProps): JSX.Element {
+  const nested = useContext(InStack);
+  const ownDismissal = createAlertDismissalClaims();
+  return (
+    <Show when={!nested} fallback={props.children}>
+      <InStack value={true}>
+        <AlertDismissalContext value={ownDismissal}>
+          <StackBody {...props} ownDismissal={ownDismissal} />
+        </AlertDismissalContext>
+      </InStack>
+    </Show>
+  );
+}
+
+const InStack = createContext(false);
+
+export function useInToastStack(): boolean {
+  return useContext(InStack);
+}
+
+type AlertDismissalClaims = {
+  readonly claimed: Accessor<boolean>;
+  readonly claim: () => () => void;
+};
+
+function createAlertDismissalClaims(): AlertDismissalClaims {
+  const [count, setCount] = createSignal(0);
+  return {
+    claimed: () => count() > 0,
+    claim: () => {
+      setCount((current) => current + 1);
+      return () => setCount((current) => current - 1);
+    },
+  };
+}
+
+const AlertDismissalContext = createContext<AlertDismissalClaims | null>(null);
+
+export function useClaimAlertDismissal(
+  hasOwnDismissal: Accessor<boolean>
+): void {
+  const claims = useContext(AlertDismissalContext);
+  createEffect(hasOwnDismissal, (own) => (own ? claims?.claim() : undefined));
+}
+
+function StackBody(
+  props: ToastStackProps & { readonly ownDismissal: AlertDismissalClaims }
+): JSX.Element {
+  const resolved = children(() => props.children);
+  const nodes = createMemo(() =>
+    resolved.toArray().filter((node) => node !== null && node !== undefined)
+  );
+  const key = createMemo(() => alertsKey(nodes()));
+  const [dismissed, setDismissed] = createSignal<string | null>(null);
+  createEffect(key, (now) => {
+    if (now !== untrack(dismissed)) setDismissed(null);
+  });
+  const shown = (): boolean => nodes().length > 0 && dismissed() !== key();
+  const held = createMemo((prev: readonly unknown[] | undefined) =>
+    nodes().length > 0 ? nodes() : (prev ?? [])
+  );
+  const presence = createPresence(shown);
+  const dockedPill = useAppFrameDockedPill();
+  return (
+    <Show when={presence.mounted()}>
+      <Portal mount={toastHost(props.placement ?? 'bottom')}>
+        <div
+          class={styles['stack']}
+          role="region"
+          aria-label={t`Alerts`}
+          aria-live="polite"
+          data-placement={props.placement ?? 'bottom'}
+          data-docked-pill={dockedPill() ? '' : undefined}
+          {...dataAttrs({ component: 'ToastStack', ...props.dataSet })}
+          ref={presence.ref}
+          data-ending-style={endingStyleAttr(presence.ending())}
+          inert={presence.ending()}
+        >
+          <div class={styles['item']}>
+            {held()}
+            <Show
+              when={props.persistent !== true && !props.ownDismissal.claimed()}
+            >
+              <span class={styles['close']}>
+                <CloseIconButton
+                  onClick={() => setDismissed(key())}
+                  dataSet={{ testid: 'toast-dismiss' }}
+                />
+              </span>
+            </Show>
+          </div>
+        </div>
+      </Portal>
+    </Show>
+  );
+}

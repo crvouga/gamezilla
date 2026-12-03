@@ -1,0 +1,4 @@
+{
+  "summary": "Choosing Play Bots opened a screen that was empty but for one button, whose set-up then made the lone person say they were ready before they could start: six presses to play a bot, and two more after every rematch.",
+  "regressionTest": "libs/games-harness-ts/tests/bot-game-start.test.ts"
+}

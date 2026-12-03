@@ -4,9 +4,8 @@ import {
   readContentLibrary,
 } from '@libs/game-puzzle-shared-ts/content-library';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
-import { fireEvent } from '@solidjs/testing-library';
 import { contentClient } from './content-actions';
-import { openLibraryEntry } from './content-screen-places';
+import { openContentSection, openLibraryEntry } from './content-screen-places';
 import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
@@ -18,6 +17,7 @@ export const startPublishedThroughScreen = defineAction({
     const db = contentClient(s, clientId).db;
     let revisionId = '';
     try {
+      await openContentSection(contentWait(s), view, 'play');
       await waitForContent(s, async () => {
         const edition = discoverContent(
           await readContentLibrary(db),
@@ -27,24 +27,11 @@ export const startPublishedThroughScreen = defineAction({
         revisionId = edition.id;
         return true;
       });
-      // Published puzzles are listed on the library's Browse screen.
       await openLibraryEntry(
         contentWait(s),
         view,
         `content-published-${revisionId}`
       );
-      await waitForContent(s, () =>
-        Promise.resolve(
-          view
-            .queryByTestId('content-start-attempt')
-            ?.hasAttribute('disabled') === false
-        )
-      );
-      fireEvent.click(view.getByTestId('content-start-attempt'));
-      await waitForContent(s, () =>
-        Promise.resolve(view.queryByTestId('content-continue-attempt') !== null)
-      );
-      fireEvent.click(view.getByTestId('content-continue-attempt'));
       await waitForContent(s, () =>
         Promise.resolve(view.queryByTestId('counting-step-two') !== null)
       );

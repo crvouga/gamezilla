@@ -2,9 +2,6 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
-    "verify:models": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/puzzles/*.qnt"]
-    },
     "test:spec:0": {
       "inputs": ["$TURBO_EXTENDS$"]
     },
@@ -23,6 +20,7 @@
         "@libs/auth-shared-ts#src",
         "@libs/billing-shared-ts#src",
         "@libs/game-puzzle-client-ts#src",
+        "@libs/game-puzzle-server-ts#src",
         "@libs/game-puzzle-shared-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-harness-ts#src",

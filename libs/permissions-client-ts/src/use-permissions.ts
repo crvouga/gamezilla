@@ -27,33 +27,27 @@ import type {
 } from '@pkgs/permissions-shared-ts/policy';
 import { policyVersionOf } from '@pkgs/permissions-shared-ts/policy';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { usePermissionPolicy } from './use-permission-policy';
-import { usePermissionSubject } from './use-permission-subject';
+import type { Accessor } from 'solid-js';
+import { usePermissionInputs } from './use-permission-subject';
 import { usePrivacyDecision } from './use-privacy-decision';
 
-/** The single client permission API (§22.5). Reads are reactive. */
 export type Permissions = {
-  /** Decision for doing `action` now (a quota: consuming one more unit). */
+  readonly isLoading: Accessor<boolean>;
   readonly can: (action: AppPolicyKey) => Decision;
-  /** Units left in the current window; `null` = unlimited / not metered. */
   readonly remaining: (quota: AppQuota) => number | null;
-  /** Optimistic local consume; the server replay is authoritative. */
   readonly consume: (
     quota: AppQuota,
     idempotencyKey: string,
     amount?: number
   ) => Promise<Decision>;
-  /** `can` + run `onDenied(decision)` when denied; returns `allowed`. */
   readonly gate: (
     action: AppPolicyKey,
     onDenied: (decision: Decision) => void
   ) => boolean;
-  /** Per-action UI treatment from config. */
   readonly treatment: (action: AppPolicyKey) => UiTreatment;
-  /** Config entry a denial's `unlockRef` points at. */
   readonly unlock: (decision: Decision) => UnlockEntry | undefined;
 };
 
@@ -69,37 +63,41 @@ function isDenialMeta(meta: unknown): meta is QuotaDenialMeta {
   return typeof decision === 'object' && decision !== null;
 }
 
-/**
- * The caller's permissions from local synced state only: the policy row,
- * facts and the consumption ledger. Nothing else in the client reads them.
- */
-export function usePermissions(): Permissions {
-  const policy = usePermissionPolicy();
-  const subject = usePermissionSubject();
-  const privacyDecision = usePrivacyDecision();
-  const clock = useClock();
-  const myId = useMyId();
-  const signedIn = useIsSignedIn();
-  const createId = useCreateId();
-  const mutationClient = useMutationClient();
-  const ledger = createQuery(
+function useQuotaLedger(myId: Accessor<string>): {
+  readonly usedIn: (quota: string, startMs: number) => number;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const { rows, isLoading } = createQuery(
     () => sql<LedgerRow>`
     SELECT quota, amount, consumed_at
     FROM permissions_quota_ledger
     WHERE owner_id = ${myId()} AND deleted_at IS NULL
   `
   );
-
   const usedIn = (quota: string, startMs: number): number =>
     unitsSince(
-      ledger.rows().filter((row) => row.quota === quota),
+      rows().filter((row) => row.quota === quota),
       startMs
     );
+  return { usedIn, isLoading };
+}
+
+export function usePermissions(): Permissions {
+  const { policy, subject, isLoading: inputsLoading } = usePermissionInputs();
+  const privacyDecision = usePrivacyDecision();
+  const clock = useClock();
+  const myId = useMyId();
+  const signedIn = useIsSignedIn();
+  const createId = useCreateId();
+  const mutationClient = useMutationClient();
+  const ledger = useQuotaLedger(myId);
+  const isLoading = (): boolean => inputsLoading() || ledger.isLoading();
 
   const quotaDecision = (quota: AppQuota, amount: number): Decision => {
     const nowMs = clock.now();
     const window = quotaWindowOf(policy(), subject(), quota, { nowMs });
-    const used = window === undefined ? 0 : usedIn(quota, window.startMs);
+    const used =
+      window === undefined ? 0 : ledger.usedIn(quota, window.startMs);
     return decideQuota(policy(), subject(), quota, { used, nowMs, amount });
   };
 
@@ -150,8 +148,10 @@ export function usePermissions(): Permissions {
   };
 
   return {
+    isLoading,
     can,
-    remaining: (quota) => quotaDecision(quota, 0).remaining ?? null,
+    remaining: (quota) =>
+      isLoading() ? null : (quotaDecision(quota, 0).remaining ?? null),
     consume,
     gate: (action, onDenied) => {
       const decision = can(action);

@@ -1,11 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { useContentEdgePadding } from '../content-edge-padding/index';
 import { flexContainerClass, spaced } from '../layout-classes';
 import type { Align } from '../layout-props';
 import { SCREEN_MAX_WIDTH, type ScreenMeasure } from '../screen-measure';
+import { useScrollRestoration } from '../scroll';
 import type { ScrollFrameProps } from '../scroll-frame';
 import { scrollFlush, scrollFrameClass, scrollHandlers } from '../scroll-frame';
 import type { SpacingProps } from '../space-classes';
@@ -28,6 +28,12 @@ export type ScrollViewProps = ScrollFrameProps &
     measureAlign?: 'start' | 'center' | undefined;
     /** Scroll along the x axis instead. */
     horizontal?: boolean | undefined;
+    /**
+     * Remember this scroller's position for the screen it is on, and put it
+     * back when a person returns by going back. The screen's main scroller
+     * sets this; `ScreenBase` and `ScreenBodyScrollView` already do.
+     */
+    restorePosition?: boolean | undefined;
     /** Hide the scrollbar (still scrollable). */
     hideScrollbar?: boolean | undefined;
     children?: JSX.Element | undefined;
@@ -45,7 +51,7 @@ function measureClass(
  * `ScrollView` -- overflow-auto scroller with a flex content container.
  *
  * The scroller takes the layout item props (`grow`, `self`, `width`,
- * `height`, `maxWidth`, `minHeight`), a `maxHeight` cap and a surface `tone`;
+ * `height`, `maxWidth`, `minHeight`), a `maxHeight` cap and a surface `kind`;
  * the content takes the spacing props (`gap`, `padding*`), `align` and
  * `fill`, and a screen `measure` (on the leading edge, or centered with
  * `measureAlign="center"`). Inside a padded shell the scroller bleeds under
@@ -54,6 +60,9 @@ function measureClass(
  */
 export function ScrollView(props: ScrollViewProps): JSX.Element {
   const edge = useContentEdgePadding();
+  const restoration = useScrollRestoration(
+    () => props.restorePosition === true
+  );
   const flush = () => scrollFlush(edge, props);
   const scrollerClass = () =>
     spaced([
@@ -72,22 +81,28 @@ export function ScrollView(props: ScrollViewProps): JSX.Element {
       props.fill === true ? 'grow' : undefined,
       measureClass(props.measure, props.measureAlign),
     ]);
-  // The measure is a CSS width, not a token class: a dynamic value.
   const contentStyle = (): JSX.CSSProperties | undefined =>
     props.measure === undefined
       ? undefined
       : { 'max-width': SCREEN_MAX_WIDTH[props.measure] };
   const scroller = (
     <div
-      ref={props.ref}
+      ref={(el) => {
+        props.ref?.(el);
+        restoration.ref(el);
+      }}
       class={scrollerClass()}
       {...componentDataAttrs('ScrollView', props.dataSet)}
       id={props.id}
       role={props.role}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
-      tabIndex={props.tabIndex ?? 0}
+      tabindex={props.tabIndex ?? 0}
       {...scrollHandlers(props)}
+      onScroll={(event) => {
+        props.onScroll?.(event);
+        restoration.onScroll(event);
+      }}
     >
       <div
         class={contentClass()}

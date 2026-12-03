@@ -1,0 +1,4 @@
+{
+  "summary": "Play a Friend opened on an empty screen whose one button, Open table, said nothing of what a table is or what happens next; Play Bots already says what it is and what its command does.",
+  "regressionTest": "libs/game-session-client-ts/tests/play-friend-entry.test.tsx"
+}

@@ -1,22 +1,37 @@
-// @io-wall-ok — each device owns a process and therefore a Chrome profile.
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { browserProcessChannel } from './browser-process-channel';
-import { type BrowserCall, remoteBrowserDriver } from './remote-browser-driver';
+import type { ScreencastFrame } from './chrome-screencast';
+import {
+  type BrowserCall,
+  type BrowserDocument,
+  documentControls,
+  remoteBrowserDriver,
+} from './remote-browser-driver';
 
 export type BrowserDeviceOptions = {
-  readonly webOrigin: string;
+  readonly initialUrl: string;
   readonly actorId?: string;
   readonly dataStore: { readonly directory: string };
 };
+
+function remoteScreencast(rpc: <T>(call: BrowserCall) => Promise<T>) {
+  const call = <T>(method: 'start' | 'stop') =>
+    rpc<T>({ target: 'screencast', path: [], method, args: [] });
+  return {
+    start: () => call<void>('start'),
+    stop: () => call<readonly ScreencastFrame[]>('stop'),
+  };
+}
 
 async function openBrowserTab<Open>(
   channel: ReturnType<typeof browserProcessChannel<Open>>,
   open: Open,
   dispose: () => Promise<void>
 ) {
-  const rpc = <T>(call: BrowserCall) => channel.request<T>({ call });
+  const rpc = <T>(call: BrowserCall, timeoutMs?: number) =>
+    channel.request<T>({ call }, timeoutMs);
   const raw = remoteBrowserDriver(rpc);
   let closed = false;
   const close = async (): Promise<void> => {
@@ -36,9 +51,24 @@ async function openBrowserTab<Open>(
   }
   return {
     driver: { ...raw, close },
+    screencast: remoteScreencast(rpc),
     console: channel.consoleLines,
     network: channel.networkLines,
     view: {
+      documentControls: (remainingMs: () => number) =>
+        documentControls(<T>(call: BrowserCall) => rpc<T>(call, remainingMs())),
+      readyDocument: (timeoutMs: number) =>
+        rpc<BrowserDocument | null>(
+          { target: 'view', path: [], method: 'readyDocument', args: [] },
+          timeoutMs
+        ),
+      loadedUrl: () =>
+        rpc<string>({
+          target: 'view',
+          path: [],
+          method: 'loadedUrl',
+          args: [],
+        }),
       navigate: (url: string) =>
         rpc<void>({
           target: 'view',
@@ -82,7 +112,6 @@ async function openBrowserTab<Open>(
   };
 }
 
-/** A short-lived deployed-app device owns its transport and tab together. */
 export function connectIsolatedBrowser<Open>(
   open: Open,
   process: IsolatedWorker
@@ -91,7 +120,6 @@ export function connectIsolatedBrowser<Open>(
   return openBrowserTab(channel, open, channel.close);
 }
 
-/** One device process survives app/tab restarts until its storage owner closes it. */
 export function createIsolatedBrowserProcess(
   spawn: () => IsolatedWorker = () =>
     createIsolatedProcess(new URL('./native-browser-boot.ts', import.meta.url))

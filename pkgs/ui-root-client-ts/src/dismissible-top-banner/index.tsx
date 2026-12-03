@@ -1,26 +1,23 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
+import { dynamic, type JSX, Portal } from '@solidjs/web';
 import {
   createContext,
   createEffect,
   createSignal,
-  type JSX,
   Show,
   useContext,
 } from 'solid-js';
-import { Dynamic, Portal } from 'solid-js/web';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
 
 export type DismissibleBannerPosition = 'top' | 'bottom';
 
-/** Surface tint for the banner sheet. */
 export type DismissibleBannerTone = 'paper' | 'warning' | 'info';
 
 type PortalApi = {
@@ -53,7 +50,7 @@ export function DismissibleBannerPortalProvider(
     host: (position) => (position === 'top' ? topHost() : bottomHost()),
   };
   return (
-    <DismissibleBannerPortalContext.Provider value={api}>
+    <DismissibleBannerPortalContext value={api}>
       <div
         class="box flex-1 min-h-0 min-w-0"
         data-component="DismissibleBannerPortalRoot"
@@ -72,7 +69,7 @@ export function DismissibleBannerPortalProvider(
           ref={setBottomHost}
         />
       </div>
-    </DismissibleBannerPortalContext.Provider>
+    </DismissibleBannerPortalContext>
   );
 }
 
@@ -116,9 +113,12 @@ export function InFlowBanner(props: InFlowBannerProps): JSX.Element {
   const position = (): DismissibleBannerPosition => props.position ?? 'top';
   const visible = (): boolean => props.visible ?? true;
 
-  createEffect(() => {
-    if (portal === null && visible()) throw new Error(MISSING_PORTAL_MSG);
-  });
+  createEffect(
+    () => portal === null && visible(),
+    (unhosted) => {
+      if (unhosted) throw new Error(MISSING_PORTAL_MSG);
+    }
+  );
 
   return (
     <Show when={portal?.host(position())}>
@@ -160,7 +160,6 @@ export type DismissibleBannerProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Copy on a status wash takes the wash's hue; paper keeps the text tiers. */
 function toneTextClass(tone: DismissibleBannerTone): Record<string, boolean> {
   return {
     'text-warning': tone === 'warning',
@@ -179,11 +178,11 @@ function DismissibleBannerPromptBody(props: {
   return (
     <div class="box flex-1 min-w-0 flex-row items-center gap-2 flex-wrap">
       <div class="box flex-1 min-w-0">
-        <p class="text textBodyBold" classList={toneTextClass(props.tone)}>
+        <p class={['text textBodyBold', toneTextClass(props.tone)]}>
           {props.title}
         </p>
         <Show when={props.subtitle !== undefined && props.subtitle !== null}>
-          <p class="text textCaption" classList={toneTextClass(props.tone)}>
+          <p class={['text textCaption', toneTextClass(props.tone)]}>
             {props.subtitle}
           </p>
         </Show>
@@ -222,7 +221,6 @@ const TONE: Record<DismissibleBannerTone, BannerToneSpec> = {
   info: { surface: 'bg-info-surface', icon: InfoIcon, iconColor: 'info' },
 };
 
-/** A full-bleed sheet: hairline on the content side, safe area on the edge. */
 function sheetClass(
   position: DismissibleBannerPosition,
   tone: DismissibleBannerTone
@@ -235,15 +233,13 @@ function sheetClass(
 }
 
 function BannerToneIcon(props: { tone: DismissibleBannerTone }): JSX.Element {
+  const ToneIcon = dynamic(() => TONE[props.tone].icon);
   return (
     <Show when={TONE[props.tone].icon}>
-      {(icon) => (
-        <Dynamic
-          component={icon()}
-          size={iconSize.md}
-          color={TONE[props.tone].iconColor}
-        />
-      )}
+      <ToneIcon
+        size={iconPixels(iconSize.md)}
+        color={TONE[props.tone].iconColor}
+      />
     </Show>
   );
 }
@@ -258,7 +254,6 @@ function DismissibleBannerFrame(
   const { t } = useLingui();
   return (
     <div class={sheetClass(props.position, props.tone)}>
-      {/* Content follows the wide column's measure and 16px gutter. */}
       <div class="box w-full max-w-ui-space mx-auto flex-row items-center gap-3 py-1 pl-4 pr-2">
         <BannerToneIcon tone={props.tone} />
         <DismissibleBannerPromptBody
@@ -276,7 +271,7 @@ function DismissibleBannerFrame(
           tooltip="none"
           dataSet={{ component: 'DismissibleBannerDismiss' }}
         >
-          <XIcon size={iconSize.md} color="icon" />
+          <XIcon size="md" />
         </IconButton>
       </div>
     </div>

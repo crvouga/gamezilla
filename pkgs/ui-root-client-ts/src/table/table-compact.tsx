@@ -1,15 +1,15 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import { createUniqueId, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createUniqueId, For, Show } from 'solid-js';
 import { ChipGroup } from '../chip-group/index';
 import { IconButton } from '../icon-button/index';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import {
   nextSort,
-  onRowKeyDown,
   PRESSABLE_ROW,
   rowTestId,
   type TableColumn,
@@ -52,7 +52,11 @@ function CompactRow<R>(props: {
   table: TableBodyProps<R>;
   row: R;
 }): JSX.Element {
-  const press = (): void => props.table.onRowPress?.(props.row);
+  const cue = useUiCue();
+  const press = (): void => {
+    cue('press');
+    props.table.onRowPress?.(props.row);
+  };
   const pressable = (): boolean => props.table.onRowPress !== undefined;
   return (
     <li
@@ -69,26 +73,18 @@ function CompactRow<R>(props: {
           </div>
         }
       >
-        <div
+        <SdkButton
           class={spaced(['box px-ui-lg py-ui-md min-h-11', PRESSABLE_ROW])}
-          role="button"
-          tabIndex={0}
           aria-label={props.table.rowLabel?.(props.row)}
           onClick={press}
-          onKeyDown={(event) => onRowKeyDown(event, press)}
         >
           <CompactFields columns={props.table.columns} row={props.row} />
-        </div>
+        </SdkButton>
       </Show>
     </li>
   );
 }
 
-/**
- * On a phone there are no column headers to press, so a sortable table
- * offers its order as chips (one per sortable column) and a button that
- * flips the direction.
- */
 function CompactSort<R>(props: {
   columns: readonly TableColumn<R>[];
   sort: TableSort | undefined;
@@ -118,11 +114,8 @@ function CompactSort<R>(props: {
               label={descending() ? t`Sort ascending` : t`Sort descending`}
               onClick={() => props.onSort(nextSort(sort(), sort().key))}
             >
-              <Show
-                when={descending()}
-                fallback={<ChevronUpIcon size={20} color="icon" />}
-              >
-                <ChevronDownIcon size={20} color="icon" />
+              <Show when={descending()} fallback={<ChevronUpIcon size="md" />}>
+                <ChevronDownIcon size="md" />
               </Show>
             </IconButton>
           )}

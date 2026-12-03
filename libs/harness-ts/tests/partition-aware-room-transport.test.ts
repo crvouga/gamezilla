@@ -1,8 +1,3 @@
-/**
- * The harness's room connection must behave like a socket on a real network: a
- * partition drops it (the server forgets the person — nobody lingers), frames
- * sent meanwhile are lost, and healing reconnects once — nobody appears twice.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   partitionAwareRoomTransport,
@@ -166,7 +161,6 @@ describe('partition-aware room transport', () => {
       open: () => {
         opened += 1;
         const conn = fakeConnection(server, opened);
-        // The first reconnect (connection #2) is refused by the host.
         return opened === 2
           ? { ...conn, connect: () => Promise.reject(new Error('refused')) }
           : conn;

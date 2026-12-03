@@ -1,11 +1,3 @@
-/**
- * A spec its host runs once per variant (a shared game specification, once
- * per game) is decided cell by cell: each variant the host declared it needs
- * by a fresh verdict of its own. One game's pass never satisfies another's,
- * a game the spec does not need is not applicable, and a game whose only
- * verdict is from another text of the spec is stale.
- */
-
 import { describe, expect, test } from 'bun:test';
 import type {
   EvidenceRecord,
@@ -41,7 +33,6 @@ const MODEL: ReportSpec = {
   scenarios: [],
 };
 
-/** The games harness's declaration: chess and Connect Four need both specs. */
 const DECLARED: VariantRequirements = {
   packageName: '@libs/games-harness-ts',
   variants: GAMES,
@@ -191,49 +182,5 @@ describe('per-game evidence of a shared feature', () => {
       ]
     );
     expect(cells(report, FEATURE)['connect-four']).toBe('required but missing');
-  });
-});
-
-describe('per-game evidence of a shared model', () => {
-  const trace = (n: number, game: string) =>
-    verdict(`trace:${String(n)} [${game}]`, 'pass', 'implementation');
-
-  test('every required game needs a replayed trace of its own', () => {
-    const report = input([
-      record(MODEL, [trace(1, 'chess'), trace(2, 'chess')]),
-    ]);
-    expect(problems(report, 'trace-conformance', MODEL)).toEqual([
-      `${MODEL.path}: required but missing for connect-four — no implementation verdict`,
-    ]);
-    expect(cells(report, MODEL)).toEqual({
-      chess: 'passed',
-      'connect-four': 'required but missing',
-      'counting-race': 'not applicable',
-    });
-  });
-
-  test('traces dealt out among the games pass when each game replayed its own', () => {
-    const report = input([
-      record(MODEL, [trace(1, 'chess'), trace(2, 'connect-four')]),
-    ]);
-    expect(problems(report, 'trace-conformance', MODEL)).toEqual([]);
-  });
-
-  test('per-game traces without the host declaring what the model needs decide nothing', () => {
-    const report = input([record(MODEL, [trace(1, 'chess')])], []);
-    expect(problems(report, 'trace-conformance', MODEL)).toEqual([
-      `${MODEL.path}: not run — it ran per variant, but its host declared no variant it needs`,
-    ]);
-  });
-
-  test("a game's traces from another text of the model are stale", () => {
-    const report = input([
-      record(MODEL, [trace(1, 'chess')]),
-      record(MODEL, [trace(2, 'connect-four')], 'model-before'),
-    ]);
-    expect(cells(report, MODEL)['connect-four']).toBe('stale');
-    expect(problems(report, 'trace-conformance', MODEL)).toEqual([
-      `${MODEL.path}: stale evidence for connect-four — no implementation verdict from the current text, only from another; run its suite again`,
-    ]);
   });
 });

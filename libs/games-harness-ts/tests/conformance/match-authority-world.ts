@@ -17,7 +17,6 @@ import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'];
 
-/** The real search and formation path fills exactly the declared roster. */
 export async function matched(s: OpenHarness, game: TurnHarnessGame) {
   const sides = gameSides(game.shared.turnGame.rules);
   const people = PEOPLE.slice(0, sides.length);
@@ -56,7 +55,6 @@ export async function command(
   return (await s.read(multiplayerCommandReply, actor))!.result.ok;
 }
 
-/** Every participant's ordinary synchronized query holds the same accepted game. */
 export async function agreed(
   s: OpenHarness,
   people: readonly string[],
@@ -76,7 +74,6 @@ export async function agreed(
   return first;
 }
 
-/** A unanimous rematch rotates each person one declared seat and retains the result. */
 export async function rematched(
   s: OpenHarness,
   people: readonly string[],

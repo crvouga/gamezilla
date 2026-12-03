@@ -35,7 +35,6 @@ afterAll(async () => {
   trace.disable();
 });
 
-/** A page whose clock, probe timer and visibility the test drives. */
 function page() {
   const state = { nowMs: START_MS, visibility: 'visible' };
   let probe: (() => void) | null = null;
@@ -63,7 +62,6 @@ function page() {
   return {
     remove,
     watching: () => probe !== null,
-    /** The probe runs after `ms`: on time, or late when the page was held. */
     probeAfter(ms: number) {
       state.nowMs += ms;
       probe?.();

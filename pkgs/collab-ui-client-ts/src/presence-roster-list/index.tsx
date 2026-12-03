@@ -1,46 +1,37 @@
-/**
- * Roster list: one row per connected client.
- */
-
-import type { ParticipantColor } from '@pkgs/collab-root-shared-ts/participant-color';
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 
 import { ParticipantColorRing } from '../participant-color-ring/index';
 
 export type PresenceRosterRow = {
   readonly client: RoomActor;
-  /** Who this is — a name, never a raw id. */
   readonly title: JSX.Element;
   readonly subtitle?: LocalizedString;
   readonly isYou?: boolean;
   readonly isThisTab?: boolean;
   readonly isHost?: boolean;
+  readonly idle?: boolean;
   readonly badges?: JSX.Element;
-  /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   readonly dataSet?: Record<string, string> | undefined;
 };
 
 export type PresenceRosterListProps = {
   rows: readonly PresenceRosterRow[];
-  colorForParticipant: (participantId: string) => ParticipantColor | string;
-  renderAvatar: (actor: RoomActor, size: number) => JSX.Element;
+  colorForParticipant: (participantId: string) => string;
+  renderAvatar: (actor: RoomActor, size: AvatarSizeName) => JSX.Element;
   dataSet?: ComponentDataSet;
 };
 
-function resolveColor(
-  colorForParticipant: PresenceRosterListProps['colorForParticipant'],
-  participantId: string
-): string {
-  const c = colorForParticipant(participantId);
-  return typeof c === 'string' ? c : c.css;
-}
-
+/**
+ * Roster list: one row per connected client.
+ */
 export function PresenceRosterList(
   props: PresenceRosterListProps
 ): JSX.Element {
@@ -54,13 +45,16 @@ export function PresenceRosterList(
             leading={
               <div class="box flex-row gap-2 items-center">
                 <ParticipantColorRing
-                  color={resolveColor(props.colorForParticipant, row.client.id)}
+                  color={props.colorForParticipant(row.client.id)}
                   size={40}
                   borderWidth={2}
                 >
-                  {props.renderAvatar(row.client, 36)}
+                  {props.renderAvatar(row.client, 'sm')}
                 </ParticipantColorRing>
-                <StatusDot status="online" size={8} />
+                <StatusDot
+                  status={row.idle === true ? 'warning' : 'online'}
+                  size="sm"
+                />
               </div>
             }
             trailing={row.badges}

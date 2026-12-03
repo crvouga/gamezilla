@@ -1,32 +1,3 @@
-import {
-  SYNC_PERFORMANCE_TARGETS,
-  SYNC_TARGET_METRIC,
-} from '@pkgs/observability-root-shared-ts/metric-contract';
-import { STANDARD_BURN_TIERS } from '@pkgs/openslo-shared-ts/alert-policy';
-import { emittedMetric } from './emitted-metrics';
-import { README_URL } from './slo-alerts';
-/**
- * The alert rules Grafana evaluates, generated from the objective files, the
- * indicator catalog and the pipeline-health definitions, and written to
- * `alert-rules.generated.json` for OpenTofu to read. Nothing in that file is
- * written by hand: `bun run libs/observability-server-ts/scripts/slo-generate.ts`
- * rewrites it, and a test fails while it differs from this generator.
- *
- * An expression carries `__ENVIRONMENT__`, which OpenTofu replaces with the
- * environment it is applying, so one file serves every environment that
- * shares the metrics stack. Links are paths on the Grafana instance; OpenTofu
- * prefixes its URL and, for an objective, the address of its Grafana SLO.
- *
- * Three kinds of rule:
- *
- * - each objective's burn-rate policies (`slo` set), routed by tier and
- *   judged slice by slice (one alert per failing route group, check or
- *   probe);
- * - their companions (`companion-alerts`): failure counts and certificate
- *   expiry;
- * - the telemetry pipeline's own health (`pipeline-alerts`).
- */
-
 import type { AlertBundle } from '@pkgs/openslo-shared-ts/alert-policy';
 import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import { budgetSpent } from '@pkgs/openslo-shared-ts/burn-rate';
@@ -46,7 +17,11 @@ import {
 import type { AlertRule } from './alert-rule';
 import { percent, ruleKey } from './alert-rule';
 import { ciWorkflowAlerts } from './ci-workflow-alerts';
-import { certificateRules, failureCountRules } from './companion-alerts';
+import {
+  budgetSpentRules,
+  certificateRules,
+  failureCountRules,
+} from './companion-alerts';
 import { evidenceFreshnessRules } from './evidence-freshness';
 import { integrityRules } from './integrity-alerts';
 import { PIPELINE_ALERTS } from './pipeline-alerts';
@@ -70,7 +45,6 @@ import {
 } from './slo-promql';
 
 export type AlertRuleGroup = {
-  /** `fast` is evaluated every minute, `slow` every five. */
   readonly key: 'fast' | 'slow';
   readonly name: string;
   readonly interval_seconds: number;
@@ -107,8 +81,6 @@ function ruleFor(input: {
   const { slo, indicator, policy, conditions } = input;
   const objective = alertedObjective(slo);
   const longest = longestOf(conditions);
-  // Judged slice by slice: one failing route group, check or probe burns on
-  // its own and cannot hide inside a healthy total.
   const by = sliceLabel(indicator);
   const queriesOver = (window: string) =>
     windowQueries({
@@ -161,7 +133,6 @@ function ruleFor(input: {
   };
 }
 
-/** How long a firing expression must keep holding: longer for slower, quieter alerts. */
 function holdFor(
   policy: AlertPolicy,
   severity: 'critical' | 'warning',
@@ -171,7 +142,6 @@ function holdFor(
   return isFast(policy) ? (indicator.fastBurnHold ?? '2m') : '5m';
 }
 
-/** The fast burn is judged every minute; slower tiers look back hours or days. */
 function isFast(policy: AlertPolicy): boolean {
   return policy.name.endsWith('-fast-burn');
 }
@@ -184,15 +154,13 @@ export function generateAlertRules(
     ...PIPELINE_ALERTS,
     ...ciWorkflowAlerts(),
     ...integrityRules(docs),
-    ...syncPerformanceAlerts(),
     ...certificateRules(),
     ...failureCountRules(docs),
     ...evidenceFreshnessRules(docs),
   ];
-  const slow: AlertRule[] = [];
+  const slow: AlertRule[] = [...budgetSpentRules(docs)];
   for (const slo of metricBackedSlos(docs)) {
     const indicator = metricIndicatorOf(slo);
-    // By label, not name: one objective's name can begin another's.
     for (const policy of bundle.policies.filter((p) =>
       p.labels['slo']?.includes(slo.name)
     )) {
@@ -224,70 +192,4 @@ export function generateAlertRules(
 
 export function renderAlertRules(artifact: AlertRuleArtifact): string {
   return `${JSON.stringify(artifact, null, 2)}\n`;
-}
-
-/** Engineering target alerts. These never assert a measured population SLO. */
-function rule(name: string, expr: string, critical: boolean): AlertRule {
-  return {
-    key: ruleKey(name),
-    name,
-    expr,
-    for: '2m',
-    severity: critical ? 'critical' : 'warning',
-    owner: 'sync-engine',
-    slo: '',
-    tier: '0',
-    route: critical ? 'page' : 'push',
-    capability: 'sync-engine',
-    covers: '',
-    slice_label: '',
-    summary:
-      'Sync diagnostic target violation. Inspect environment, build and workload before inferring population performance.',
-    runbook_url: `${README_URL.split('#')[0]}#sync-performance-targets`,
-    investigate_command: 'bun obs slow --source prod --since 1h',
-    logs_path: logsPath('1h'),
-    traces_path: tracesPath('1h'),
-    budget_spent: '',
-    burn_threshold: 0,
-    budget_expr: '',
-  };
-}
-
-export function syncPerformanceAlerts(): readonly AlertRule[] {
-  const series = emittedMetric(SYNC_TARGET_METRIC.name).series;
-  if (series.kind !== 'counter')
-    throw new Error('Sync target metric must be a counter');
-  return SYNC_PERFORMANCE_TARGETS.flatMap((target) => {
-    const cohort =
-      target.stage === 'database' || target.stage === 'delivery'
-        ? 'server'
-        : 'foreground';
-    const selector = `deployment_environment_name="__ENVIRONMENT__",app_sync_target="${target.id}",app_sync_cohort="${cohort}"`;
-    const total = (window: string) =>
-      `sum(increase(${series.total}{${selector},app_outcome!="unknown"}[${window}]))`;
-    const bad = (window: string) =>
-      `(sum(increase(${series.total}{${selector},app_outcome="bad"}[${window}])) or vector(0))`;
-    const burn = (window: string) =>
-      `(${bad(window)} / ${total(window)} / ${1 - target.share})`;
-    const policies = STANDARD_BURN_TIERS.map((tier) =>
-      rule(
-        `sync-${target.id}-${tier.name}`,
-        `(${burn(tier.longWindow)} >= ${tier.factor}) and (${burn(tier.shortWindow)} >= ${tier.factor}) and (${total(tier.shortWindow)} >= 20)`,
-        tier.severity === 'page'
-      )
-    );
-    return [
-      ...policies,
-      rule(
-        `sync-${target.id}-uncertain-evidence`,
-        `sum(increase(${series.total}{${selector},app_outcome="unknown"}[30m])) > 0`,
-        false
-      ),
-      rule(
-        `sync-${target.id}-low-traffic`,
-        `${bad('30m')} >= 3 and ${total('30m')} < 20`,
-        false
-      ),
-    ];
-  });
 }

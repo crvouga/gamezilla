@@ -29,6 +29,7 @@ async function image() {
     .buffer();
 }
 
+// regression: chess-board-shadow-partial-raster
 test('equivalent parent updates and orientation round trips preserve the raster', async () => {
   await act('window.boardExample.reset({size: 319.5, showCoordinates: false})');
   const original = await image();
@@ -69,7 +70,6 @@ test('real layout, piece centers and pointer targets agree after embedding and z
         expect(actual.squares).toHaveLength(64);
         expect(actual.misses).toEqual([]);
         for (const piece of actual.pieces) {
-          // Browser layout quantizes tracks to 1/64 CSS px. Two edges can differ by one unit.
           expect(
             Math.abs(piece.dx),
             JSON.stringify({ width, orientation, scale, piece })
@@ -78,7 +78,7 @@ test('real layout, piece centers and pointer targets agree after embedding and z
             Math.abs(piece.dy),
             JSON.stringify({ width, orientation, scale, piece })
           ).toBeLessThanOrEqual(scale / 32);
-          expect(piece.image).toStartWith('url("data:image/svg+xml,');
+          expect(piece.hasSvg).toBe(true);
         }
       }
     }

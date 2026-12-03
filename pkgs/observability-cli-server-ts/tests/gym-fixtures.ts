@@ -24,11 +24,9 @@ export const GYM_IDS = {
   failingTest: '70000000000000000000000000000007',
 } as const;
 
-/** One evening of a synthetic person: a crash before sign-in, then use. */
 export const GYM_PERSON = {
   name: 'Gym Person',
   userId: 'gym-user-1',
-  /** 05:00 MST is 12:00 UTC, the gym's start. */
   at: '5:00am MST',
   ids: {
     crash: '80000000000000000000000000000001',

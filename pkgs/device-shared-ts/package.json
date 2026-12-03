@@ -15,6 +15,7 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*"
   },
   "devDependencies": {

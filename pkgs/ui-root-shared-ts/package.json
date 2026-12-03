@@ -19,12 +19,11 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@dicebear/collection": "catalog:",
-    "@dicebear/core": "catalog:",
     "@pkgs/colors-shared-ts": "workspace:*",
     "@pkgs/i18n-shared-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/kv-root-shared-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {
@@ -33,5 +32,9 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/component-id.ts": "Reads the build flag that keeps component ids in the DOM.",
+    "src/match.ts": "Reads the browser platform to pick the shortcut modifier."
+  }
 }

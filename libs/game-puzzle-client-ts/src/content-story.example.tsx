@@ -1,9 +1,6 @@
-/**
- * Story-only stand-ins for the smart widgets the content screen views take
- * as slots: a tiny counting game's player and editor (the harness's example
- * content game), and the buttons each smart control shows at rest.
- */
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
+import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { PlusIcon, RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -11,14 +8,13 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import {
   ContentPackEditorView,
   ContentPackItemRow,
 } from './content-pack-editor-view';
 
-/** A counting puzzle's draft body: reach the target in steps of one or two. */
 export const COUNTING_BODY: ContentBody = {
   title: 'Count to seven',
   description: 'Reach seven exactly, one or two steps at a time.',
@@ -26,7 +22,6 @@ export const COUNTING_BODY: ContentBody = {
   definition: 'target:7',
 };
 
-/** The counting game's player on a saved state. */
 export function StoryCountingPlayer(props: {
   state: string;
   disabled?: boolean;
@@ -40,13 +35,8 @@ export function StoryCountingPlayer(props: {
   );
 }
 
-/** Squares to a row in a counting puzzle's preview track. */
 const TRACK_COLUMNS = 4;
 
-/**
- * The counting game's board preview: a track of squares from zero to the
- * target, the counter at the start and the target ringed at the end.
- */
 export function StoryCountingPreview(props: {
   definition: string;
 }): JSX.Element {
@@ -70,7 +60,6 @@ export function StoryCountingPreview(props: {
   );
 }
 
-/** The counting game's editor for its target. */
 export function StoryCountingEditor(props: {
   target: string;
   disabled?: boolean;
@@ -79,14 +68,13 @@ export function StoryCountingEditor(props: {
     <TextInput
       label="Target"
       value={props.target}
-      maxLength={1}
+      maxlength={1}
       disabled={props.disabled}
       onChangeText={() => undefined}
     />
   );
 }
 
-/** Undo / redo of the session's draft edits, at rest. */
 export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
   return (
     <>
@@ -95,7 +83,7 @@ export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
         intent="neutral"
         variant="ghost"
         size="sm"
-        startIcon={<UndoIcon size={16} />}
+        startIcon={<UndoIcon size="sm" />}
         disabled={props.disabled}
       />
       <Button
@@ -103,18 +91,16 @@ export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
         intent="neutral"
         variant="ghost"
         size="sm"
-        startIcon={<RedoIcon size={16} />}
+        startIcon={<RedoIcon size="sm" />}
         disabled
       />
     </>
   );
 }
 
-/** Starting a private playtest, at rest; filled when it is the next step. */
 export function StoryPlaytest(props: {
   disabled?: boolean;
   next?: boolean;
-  /** A finished playtest proves the copy: offered again. */
   again?: boolean;
 }): JSX.Element {
   return (
@@ -132,7 +118,6 @@ export function StoryPlaytest(props: {
   );
 }
 
-/** Start or continue an attempt at a published puzzle, at rest. */
 export function StoryStartAttempt(props: {
   continuing?: boolean;
   disabled?: boolean;
@@ -153,22 +138,45 @@ export function StoryStartAttempt(props: {
   );
 }
 
-/** A pack's puzzles and the person's progress through them. */
-export function StoryPackOverview(): JSX.Element {
+export function StoryPackOverview(props: {
+  numbered?: boolean | undefined;
+}): JSX.Element {
   return (
     <StackVertical gap="lg">
-      <P role="status">1 of 3 puzzles completed</P>
-      <Button title="Continue Count to seven" fullWidth />
-      <MenuSection title="Choose any puzzle">
-        <MenuRow title="Count to five" value="Completed" />
-        <MenuRow title="Count to seven" value="In progress" />
-        <MenuRow title="Count to nine" value="Unplayed" />
-      </MenuSection>
+      <P role="status">
+        {props.numbered
+          ? '3 of 12 puzzles completed'
+          : '1 of 3 puzzles completed'}
+      </P>
+      <Button
+        title={props.numbered ? 'Play Dock 04' : 'Continue Count to seven'}
+        fullWidth
+      />
+      <Show
+        when={props.numbered}
+        fallback={
+          <MenuSection title="Choose any puzzle">
+            <MenuRow title="Count to five" value="Completed" />
+            <MenuRow title="Count to seven" value="In progress" />
+            <MenuRow title="Count to nine" value="Unplayed" />
+          </MenuSection>
+        }
+      >
+        <PuzzleGrid
+          label="Puzzles in this pack"
+          tiles={Array.from({ length: 12 }, (_, index) => ({
+            key: `dock-${index + 1}`,
+            number: index + 1,
+            label: `Dock ${index + 1}`,
+            state: index < 3 ? 'solved' : index === 3 ? 'current' : 'open',
+            onPress: () => undefined,
+          }))}
+        />
+      </Show>
     </StackVertical>
   );
 }
 
-/** The puzzles a pack builder story's pack holds, in order. */
 const PACK_PUZZLES = [
   {
     id: 'puzzle-count-to-five',
@@ -190,15 +198,10 @@ const PACK_PUZZLES = [
   },
 ] as const;
 
-/** A counting puzzle's board, as a builder row's thumbnail. */
 function countingPreview(definition: string): JSX.Element {
   return <StoryCountingPreview definition={definition} />;
 }
 
-/**
- * The pack builder's stage on the real view: the pack's puzzles with their
- * tools, published puzzles to add, and a new puzzle to create in it.
- */
 export function StoryPackEditor(props: { disabled?: boolean }): JSX.Element {
   return (
     <ContentPackEditorView
@@ -209,6 +212,7 @@ export function StoryPackEditor(props: { disabled?: boolean }): JSX.Element {
           {(puzzle, index) => (
             <ContentPackItemRow
               id={puzzle.id}
+              position={index() + 1}
               title={puzzle.title}
               caption={puzzle.caption}
               status={puzzle.status}
@@ -241,7 +245,7 @@ export function StoryPackEditor(props: { disabled?: boolean }): JSX.Element {
             title="Create puzzle in this pack"
             intent="neutral"
             variant="outline"
-            startIcon={<PlusIcon size={20} />}
+            startIcon={<PlusIcon size="md" />}
             disabled={props.disabled}
           />
         </StackVertical>
@@ -250,7 +254,6 @@ export function StoryPackEditor(props: { disabled?: boolean }): JSX.Element {
   );
 }
 
-/** An attempt's undo, redo and restart, at rest. */
 export function StoryAttemptControls(props: {
   disabled?: boolean;
 }): JSX.Element {
@@ -281,7 +284,6 @@ export function StoryAttemptControls(props: {
   );
 }
 
-/** An attempt's kept positions, the current one marked. */
 export function StoryKeptPositions(): JSX.Element {
   return (
     <MenuSection

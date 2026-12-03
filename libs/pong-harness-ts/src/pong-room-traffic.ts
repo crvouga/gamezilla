@@ -1,7 +1,7 @@
 import {
   SimulationStateChanged,
   SubmitSimulationInput,
-} from '@libs/game-session-shared-ts/simulation-messages';
+} from '@libs/game-simulation-shared-ts/simulation-messages';
 import {
   ROOM_SERVER_ENDPOINT,
   type RoomServerIngress,
@@ -14,7 +14,6 @@ import type {
 type Tally = { frames: number; bytes: number; maxFrameBytes: number };
 const empty = (): Tally => ({ frames: 0, bytes: 0, maxFrameBytes: 0 });
 
-/** UTF8 JSON wire bytes, excluding the harness routing wrapper and network framing. */
 export class PongRoomTraffic {
   private uplink = empty();
   private downlink = empty();

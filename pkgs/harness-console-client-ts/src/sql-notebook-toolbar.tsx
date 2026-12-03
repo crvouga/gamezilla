@@ -5,7 +5,8 @@ import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Toolbar } from '@pkgs/ui-root-client-ts/toolbar';
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
 import type { SqlDialect } from './sql-dialect';
 
@@ -18,7 +19,7 @@ export function SqlNotebookToolbar(props: {
   readonly onExport: () => void;
 }): JSX.Element {
   return (
-    <Toolbar tone="surface" aria-label="SQL notebook">
+    <Toolbar kind="panel" aria-label="SQL notebook">
       <StackHorizontal grow>
         <P variant="footnote" lines={1}>
           {`SQL notebook · ${props.dialect()} · debug writes bypass sync mutations`}
@@ -26,22 +27,22 @@ export function SqlNotebookToolbar(props: {
       </StackHorizontal>
       <IconButton
         label="Run all"
-        size={28}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onRunAll()}
       >
-        <PlayIcon size={14} color="icon" />
+        <PlayIcon size="sm" />
       </IconButton>
       <IconButton
         label="Add cell"
-        size={28}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onAddCell()}
       >
-        <PlusIcon size={14} color="icon" />
+        <PlusIcon size="sm" />
       </IconButton>
       <OverflowMenuButton
-        size={28}
+        size="xs"
         header={{ title: 'Notebook' }}
         aria-label={asLocalized('Notebook menu')}
         actions={[

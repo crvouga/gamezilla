@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import { SuggestionList } from '@pkgs/ui-root-client-ts/suggestion-list';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 

@@ -1,0 +1,73 @@
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  padding-block: var(--ui-space-2);
+  text-align: center;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-2);
+}
+.item {
+  display: flex;
+  min-width: 0;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--ui-space-4);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--ui-space-3) var(--ui-space-6);
+  border: var(--ui-space-hairline) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-raised);
+  box-shadow: var(--ui-elev-button);
+  color: var(--ui-color-text);
+  text-align: start;
+  transition:
+    border-color var(--ui-duration-fast) var(--ui-easing-standard),
+    box-shadow var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}
+.tile:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+.tile:active {
+  box-shadow: var(--ui-elev-button-pressed);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    border-color: var(--ui-color-outline);
+  }
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chevron {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  --ui-on-icon: var(--ui-color-text-secondary);
+}
+@media (max-width: 767px) {
+  .tile {
+    gap: var(--ui-space-3);
+    padding-inline: var(--ui-space-4);
+  }
+}

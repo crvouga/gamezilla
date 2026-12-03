@@ -20,23 +20,34 @@ describe('lingui catalog scope', () => {
   test('underCatalogSource matches files inside a source dir only', () => {
     expect(underCatalogSource('libs/spaces-client-ts/src/x.tsx')).toBe(true);
     expect(underCatalogSource('libs/spaces-extra/src/x.tsx')).toBe(false);
-    expect(underCatalogSource('apps/server-ts/src/api.ts')).toBe(false);
+    expect(underCatalogSource('apps/product-api-ts/src/api.ts')).toBe(false);
   });
 
   test('macrosOutsideCatalog lists macro files the extractor would skip', () => {
     expect(
       macrosOutsideCatalog([
         { path: 'libs/spaces-client-ts/src/spaces-screen.tsx', text: MACRO },
-        { path: 'apps/server-ts/src/untranslated.tsx', text: MACRO },
-        { path: 'apps/server-ts/src/plain.ts', text: 'export {};' },
-        { path: 'apps/server-ts/tests/fixture.test.tsx', text: MACRO },
+        { path: 'apps/product-api-ts/src/untranslated.tsx', text: MACRO },
+        { path: 'apps/product-api-ts/src/plain.ts', text: 'export {};' },
+        { path: 'apps/product-api-ts/tests/fixture.test.tsx', text: MACRO },
       ])
-    ).toEqual(['apps/server-ts/src/untranslated.tsx']);
+    ).toEqual(['apps/product-api-ts/src/untranslated.tsx']);
   });
 
+  // regression: practice-tour-catalog-registration
   test('the catalog sources are sorted, so new packages do not all append to one line', () => {
     expect([...LINGUI_CATALOG_SOURCES]).toEqual(
       [...LINGUI_CATALOG_SOURCES].sort()
+    );
+  });
+
+  // regression: practice-tour-catalog-registration
+  test('practice tour source changes invalidate translation verification', () => {
+    const source = 'libs/how-to-play-client-ts/src';
+    expect(LINGUI_CATALOG_SOURCES).toContain(source);
+    const tasks = readTurboTasks(REPO_ROOT);
+    expect(tasks['@libs/tools-harness-ts#ci:i18n']?.inputs).toContain(
+      `$TURBO_ROOT$/${source}/**/*.{ts,tsx}`
     );
   });
 
@@ -58,7 +69,6 @@ describe('lingui catalog scope', () => {
     });
   }
 
-  // regression: gate-inputs-name-missing-files
   test('ci:i18n hashes the config files the gate reads', () => {
     const inputs =
       readTurboTasks(REPO_ROOT)['@libs/tools-harness-ts#ci:i18n']?.inputs ?? [];
@@ -67,7 +77,6 @@ describe('lingui catalog scope', () => {
   });
 
   test('the extracted catalog is never committed', () => {
-    // regression: committed-lingui-catalog-merge-conflicts
     const ignore = readFileSync(join(REPO_ROOT, '.gitignore'), 'utf8');
     expect(ignore).toContain('libs/app-root-shared-ts/locales/*/messages.po');
   });

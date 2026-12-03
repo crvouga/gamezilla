@@ -1,7 +1,8 @@
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import {
   ContentAttemptRestart,
   type ContentAttemptRestartTools,
@@ -14,12 +15,15 @@ export function ContentAttemptControls(props: {
   writer: ReturnType<typeof useContentAttemptChange>;
   restart: ContentAttemptRestartTools;
   progress: { complete: boolean; canUndo: boolean; canRedo: boolean } | null;
-  /** The puzzle itself cannot be read: no command here can help. */
+  /**
+   * The puzzle itself cannot be read: no command here can help. A change
+   * still being saved locks nothing: commands queue behind it.
+   */
   unreadable: boolean;
 }): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
-  const locked = () => props.writer.pending() || props.unreadable;
+  const locked = () => props.unreadable;
   return (
     <StackHorizontal gap="sm" wrap shrink>
       <Show when={game.content.history === 'snapshots'}>
@@ -27,7 +31,7 @@ export function ContentAttemptControls(props: {
           title={t`Undo`}
           intent="neutral"
           variant="outline"
-          size="sm"
+          size="md"
           disabled={locked() || !props.progress?.canUndo}
           onClick={() => props.writer.execute({ kind: 'undo' })}
           dataSet={{ testid: 'content-undo' }}
@@ -36,7 +40,7 @@ export function ContentAttemptControls(props: {
           title={t`Redo`}
           intent="neutral"
           variant="outline"
-          size="sm"
+          size="md"
           disabled={locked() || !props.progress?.canRedo}
           onClick={() => props.writer.execute({ kind: 'redo' })}
           dataSet={{ testid: 'content-redo' }}

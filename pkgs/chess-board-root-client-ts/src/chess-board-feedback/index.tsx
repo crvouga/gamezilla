@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Cell-feedback badges (checks, x marks, annotation glyphs) drawn in the
- * board-unit SVG layer.
- */
-
 import { chessBoardLayerTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
   BoardOrientation,
@@ -27,7 +21,8 @@ import {
   glyphStyle,
   TEXT_GLYPH,
 } from '@pkgs/chess-board-root-shared-ts/feedback-badge';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import styles from '../chess-board/chess-board.module.css';
 import { PaintToken } from '../paint-token/index';
 import { FeedbackOutline } from './outline';
@@ -59,69 +54,73 @@ function FeedbackMark(props: {
       opacity={opacity()}
       transform={`translate(${fmtUnits(props.badge.cx)} ${fmtUnits(props.badge.cy)})`}
     >
-      <PaintToken
-        kind="feedback"
-        detail={props.badge.feedback.kind}
-        at={props.badge.square}
-      />
-      <circle
-        r={BADGE_RADIUS}
-        fill={color()}
-        stroke={props.theme.lightSquare}
-        stroke-width={BADGE_RING_WIDTH}
-      />
-      <Show when={path()}>
-        {(d) => (
-          <path
-            d={d()}
-            transform={`translate(${-BADGE_RADIUS} ${-BADGE_RADIUS}) scale(${scale})`}
-            fill={
-              glyphStyle(props.badge.feedback.kind) === 'fill'
-                ? props.theme.lightSquare
-                : 'none'
-            }
-            stroke={
-              glyphStyle(props.badge.feedback.kind) === 'stroke'
-                ? props.theme.lightSquare
-                : 'none'
-            }
-            stroke-width={10}
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        )}
-      </Show>
-      <Show when={text()}>
-        {(label) => (
-          <text
-            text-anchor="middle"
-            dominant-baseline="central"
-            fill={props.theme.lightSquare}
-            font-size={String(BADGE_FONT_SIZE)}
-            font-weight={700}
-            textLength={
-              props.badge.feedback.label === undefined
-                ? undefined
-                : BADGE_RADIUS * 1.6
-            }
-            lengthAdjust="spacingAndGlyphs"
-          >
-            {label()}
-          </text>
-        )}
-      </Show>
+      <g class={styles['badgeMotion']} data-kind={props.badge.feedback.kind}>
+        <PaintToken
+          kind="feedback"
+          detail={props.badge.feedback.kind}
+          at={props.badge.square}
+        />
+        <circle
+          r={BADGE_RADIUS}
+          fill={color()}
+          stroke={props.theme.lightSquare}
+          stroke-width={BADGE_RING_WIDTH}
+        />
+        <Show when={path()}>
+          {(d) => (
+            <path
+              d={d()}
+              transform={`translate(${-BADGE_RADIUS} ${-BADGE_RADIUS}) scale(${scale})`}
+              fill={
+                glyphStyle(props.badge.feedback.kind) === 'fill'
+                  ? props.theme.lightSquare
+                  : 'none'
+              }
+              stroke={
+                glyphStyle(props.badge.feedback.kind) === 'stroke'
+                  ? props.theme.lightSquare
+                  : 'none'
+              }
+              stroke-width={10}
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          )}
+        </Show>
+        <Show when={text()}>
+          {(label) => (
+            <text
+              text-anchor="middle"
+              dominant-baseline="central"
+              fill={props.theme.lightSquare}
+              font-size={String(BADGE_FONT_SIZE)}
+              font-weight={700}
+              textLength={
+                props.badge.feedback.label === undefined
+                  ? undefined
+                  : BADGE_RADIUS * 1.6
+              }
+              lengthAdjust="spacingAndGlyphs"
+            >
+              {label()}
+            </text>
+          )}
+        </Show>
+      </g>
     </g>
   );
 }
 
+/**
+ * Cell-feedback badges (checks, x marks, annotation glyphs) drawn in the
+ * board-unit SVG layer.
+ */
 export function ChessBoardFeedback(
   props: ChessBoardFeedbackProps
 ): JSX.Element {
   const badges = createMemo(() =>
     feedbackBadges(props.cellFeedback, props.orientation)
   );
-  // No badges, no layer: an empty full-board SVG above the pieces would
-  // still be composited over every sliding piece.
   return (
     <Show when={badges().length > 0}>
       <svg

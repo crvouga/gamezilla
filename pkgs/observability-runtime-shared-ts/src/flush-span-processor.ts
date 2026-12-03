@@ -6,7 +6,6 @@ import type {
 } from '@opentelemetry/sdk-trace-base';
 import { FlushExportQueue } from './flush-export-queue';
 
-/** A Worker has no timer or collector connections until its explicit flush. */
 export class FlushSpanProcessor implements SpanProcessor {
   private readonly queue: FlushExportQueue<ReadableSpan>;
 

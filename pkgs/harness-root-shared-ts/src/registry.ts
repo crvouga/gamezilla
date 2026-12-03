@@ -1,13 +1,6 @@
-/**
- * System registry — the part of a `System` the script / walk / explore
- * runtime needs. Lives apart from `define-system.ts` so the runtime never
- * imports the module that (lazily) imports the runtime.
- */
-
 import type { Awaitable } from './awaitable';
 import type { RuntimeDef } from './define-runtime';
 import { isRuntimeDef } from './define-runtime';
-import type { CatalogSnapshot } from './define-snapshot';
 import type { CatalogAction, CatalogProperty, SYSTEM_TAG } from './effect';
 import type { Gen } from './gen';
 import type { Ports, Runtime, Session } from './runtime-types';
@@ -23,16 +16,13 @@ export type SystemRuntimeEntry = {
   readonly create: () => Awaitable<Runtime<Ports>>;
 };
 
-/** Package-internal catalogs hung on the system instance. */
 export type SystemRegistry<S> = {
   readonly actions: CatalogAction<S>[];
   readonly properties: CatalogProperty<S>[];
-  readonly snapshots: CatalogSnapshot<S>[];
   readonly runtimeEntries: readonly SystemRuntimeEntry[];
   readonly defaultRuntimeName: string;
 };
 
-/** Declaration surface; `System` adds `run` / `explore` / `replay`. */
 export type SystemCore<S, Args = void> = {
   readonly [SYSTEM_TAG]: true;
   readonly name: string;
@@ -66,13 +56,8 @@ export function poolActions<S>(
   return getSystemRegistry(system).actions.filter((a) => a.pool !== false);
 }
 
-/** A walk / explore slice: registered action names or action objects. */
 export type ActionSlice<S> = readonly (string | CatalogAction<S>)[];
 
-/**
- * Resolve a slice to catalog actions. Names look up the registry (any
- * registered action, including `pool: false`); objects pass through.
- */
 export function resolveActions<S>(
   system: SystemCore<S, unknown>,
   slice: ActionSlice<S> | undefined
@@ -91,7 +76,6 @@ export function resolveActions<S>(
   });
 }
 
-/** Runtime pick: registered name, or an inline RuntimeDef. */
 export type RuntimeOption = string | RuntimeDef;
 
 export type ResolvedRuntime = {

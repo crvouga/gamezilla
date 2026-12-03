@@ -3,11 +3,6 @@ import type { SignInOptions } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { useAuthClientPort } from './auth-client-provider';
 
-/**
- * Hosted sign-in via {@link AuthClientPort.signIn}. A sign-in whose address
- * matched another account rejects with `AuthLinkRequiredError`; finish it by
- * signing in again with `{ pendingLink }`, or with `createSeparateAccount`.
- */
 export function useSignIn(): {
   signInWith: (
     provider: OauthProviderId,

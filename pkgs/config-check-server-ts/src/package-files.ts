@@ -1,11 +1,4 @@
-// @io-wall-ok — reads one package's own files for its cached checks.
-/**
- * A package and the files that are its own, exactly as the task runner hashes
- * them: tracked plus untracked-but-not-ignored, under the package root.
- *
- * Every check script starts here, from its working directory, so a check
- * reads the package it runs in and nothing else.
- */
+// @io-wall-ok filesystem process
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,17 +18,13 @@ export type PackageManifest = {
 };
 
 export type CheckedPackage = {
-  /** Absolute repository root. */
   readonly root: string;
-  /** Repository-relative package directory, e.g. `libs/auth-client-ts`. */
   readonly dir: string;
   readonly kind: PackageKind;
   readonly manifest: PackageManifest;
-  /** Package-relative paths of the package's own files. */
   readonly files: readonly string[];
 };
 
-/** The directory holding the workspace root manifest, searching up from `from`. */
 export function findRepoRoot(from: string): string {
   let dir = resolve(from);
   for (;;) {
@@ -68,7 +57,6 @@ function listFiles(root: string, dir: string): readonly string[] {
     .map((path) => path.slice(dir.length + 1));
 }
 
-/** The package whose directory is `cwd`. Throws anywhere else. */
 export function readCheckedPackage(cwd: string): CheckedPackage {
   const root = findRepoRoot(cwd);
   const dir = slashPath(relative(root, resolve(cwd)));
@@ -86,7 +74,6 @@ export function readCheckedPackage(cwd: string): CheckedPackage {
   };
 }
 
-/** Text of one of the package's own files. */
 export function readPackageFile(pkg: CheckedPackage, path: string): string {
   return readFileSync(join(pkg.root, pkg.dir, path), 'utf8');
 }

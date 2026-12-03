@@ -5,14 +5,13 @@ import {
 import type { SignInOptions } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createEffect,
   createMemo,
   createSignal,
-  type JSX,
-  on,
   useContext,
 } from 'solid-js';
 import { useConfigService } from './config-service-context';
@@ -56,7 +55,6 @@ export function AuthModalsProvider(props: {
   });
 
   const signOutConfirm = useSignOutConfirmationModal({
-    // Stay on the current screen — UI reacts to signed-out state.
     signOut,
     signOutConfirmOpen,
     openSignOutConfirmBase: () => setSignOutConfirmOpen(true),
@@ -73,7 +71,7 @@ export function AuthModalsProvider(props: {
   };
 
   return (
-    <Ctx.Provider value={value}>
+    <Ctx value={value}>
       {props.children}
       <SignInModal
         visible={connection.visible()}
@@ -87,15 +85,10 @@ export function AuthModalsProvider(props: {
         onError={connection.onError}
       />
       {signOutConfirm.modal}
-    </Ctx.Provider>
+    </Ctx>
   );
 }
 
-/**
- * Derives the {@link SignInModal} props from config + the durable pending
- * marker, and auto-opens the modal (into its loading state) when a sign-in was
- * in flight before an OAuth redirect unloaded the page.
- */
 function useSignInModalConnection(args: {
   signInModalOpen: Accessor<boolean>;
   openSignInModal: () => void;
@@ -109,13 +102,11 @@ function useSignInModalConnection(args: {
   const resumePending = createMemo(() => isHydrated() && pending() !== null);
 
   createEffect(
-    on(
-      resumePending,
-      (value) => {
-        if (value) args.openSignInModal();
-      },
-      { defer: true }
-    )
+    () => resumePending(),
+    (value) => {
+      if (value) args.openSignInModal();
+    },
+    { defer: true }
   );
 
   const onError = (err: Error) => {
@@ -158,18 +149,9 @@ function useSignInModalConnection(args: {
 }
 
 export function useAuthModals(): AuthModals {
-  const v = useContext(Ctx);
-  if (v === undefined) {
-    throw new Error(
-      'useAuthModals: AuthModalsProvider missing — wrap with AppProviders'
-    );
-  }
-  return v;
+  return useContext(Ctx);
 }
 
-/**
- * Convenience hook for sign-in trigger UI: returns `{ open, close }`.
- */
 export function useSignInModal(): {
   open: () => void;
   close: () => void;
@@ -183,7 +165,6 @@ export function useSignInModal(): {
   };
 }
 
-/** Convenience hook for sign-out trigger UI. */
 export function useSignOutModal(): {
   open: () => void;
   close: () => void;

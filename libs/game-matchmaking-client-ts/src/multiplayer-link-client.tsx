@@ -1,12 +1,32 @@
 import { MULTIPLAYER_LINK_ROUTE } from '@libs/game-matchmaking-shared-ts/multiplayer-link';
+import { ProfileScreenSlotsProvider } from '@libs/profile-client-ts/profile-screen-slots';
 import { SpaceOfferProvider } from '@libs/spaces-client-ts/space-offer-context';
 import { defineSubClient } from '@libs/sub-client-ts/client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
-import { type JSX, Show } from 'solid-js';
-import { MultiplayerLinkScreen } from './multiplayer-link-screen';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { MultiplayerLinkScreenView } from './multiplayer-link-screen-view';
 import { ReturnToGameDock, ReturnToGameInSpace } from './return-to-game-offer';
+
+const MultiplayerLinkScreen = deferredComponent(
+  () => import('./multiplayer-link-screen'),
+  'MultiplayerLinkScreen'
+);
+
+const ProfileMatchActivity = deferredComponent(
+  () => import('./profile-match-activity'),
+  'ProfileMatchActivity'
+);
+const ProfileMatchLeaderboard = deferredComponent(
+  () => import('./profile-match-leaderboard'),
+  'ProfileMatchLeaderboard'
+);
+const matchProfile = {
+  matchActivity: () => <ProfileMatchActivity />,
+  leaderboard: () => <ProfileMatchLeaderboard />,
+};
 
 function RegisteredGameLink(props: { rules: TurnGames }): JSX.Element {
   const params = useLocalSearchParams<{ gameId?: string }>();
@@ -32,11 +52,6 @@ function RegisteredGameLink(props: { rules: TurnGames }): JSX.Element {
     </Show>
   );
 }
-/**
- * One route keeps existing game links stable and admits only games offering
- * matchmaking. The way back to an unfinished game, custom or matched, rides
- * along: docked above the tabs, and offered over every space.
- */
 export function createMultiplayerLinkClient(rules: TurnGames) {
   return defineSubClient({
     name: 'multiplayer-link',
@@ -48,7 +63,9 @@ export function createMultiplayerLinkClient(rules: TurnGames) {
     ],
     chrome: (props) => (
       <SpaceOfferProvider offer={ReturnToGameInSpace}>
-        {props.children}
+        <ProfileScreenSlotsProvider value={matchProfile}>
+          {props.children}
+        </ProfileScreenSlotsProvider>
       </SpaceOfferProvider>
     ),
     tabsDock: ReturnToGameDock,

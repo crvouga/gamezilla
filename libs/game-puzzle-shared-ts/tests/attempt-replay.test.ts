@@ -36,7 +36,6 @@ test('replaying a pending position restores its head after an earlier snapshot p
       (await readContentAttempt(f.db, 'attempt'))!,
       'one'
     );
-    // A snapshot upserts the server's earlier head; absent immutable positions stay kept locally.
     await f.db.run(
       sql`UPDATE puzzle_content_attempts SET current_position_id = ${'start'} WHERE id = ${'attempt'}`
     );

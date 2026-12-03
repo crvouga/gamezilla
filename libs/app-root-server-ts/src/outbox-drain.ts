@@ -1,11 +1,15 @@
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { accountMutationEnv } from '@libs/auth-shared-ts/account-mutation-env';
-import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import { SpanStatusCode } from '@opentelemetry/api';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
+import {
+  createServiceRecorder,
+  type ServiceRecorder,
+} from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { beginSyncMeasurement } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { observeSync, withSpan } from '@pkgs/observability-root-shared-ts/span';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
@@ -34,11 +38,11 @@ import {
   observeOutboxReadyAge,
 } from './outbox-health';
 import { outboxNotificationPlan } from './outbox-notification-plan';
+import {
+  type OutboxServiceTargets,
+  outboxServiceTargets,
+} from './outbox-service-targets';
 
-/**
- * One span per delivery: a consumer that fails is retried rather than thrown,
- * so without this a failing consumer leaves no trace of which one it was.
- */
 const observeOutboxDelivery: ObserveDelivery = (info, run) =>
   withSpan(
     'outbox.deliver',
@@ -65,7 +69,6 @@ const observeOutboxDelivery: ObserveDelivery = (info, run) =>
 let registry: OutboxConsumerRegistry | null = null;
 const topicMaps = new WeakMap<OutboxConsumerRegistry, TopicMap>();
 
-/** Telemetry delivery belongs to the background drain, never gameplay latency. */
 export function requestOutboxRegistry(
   all: OutboxConsumerRegistry
 ): OutboxConsumerRegistry {
@@ -84,11 +87,6 @@ export function requestOutboxRegistry(
   return requests;
 }
 
-/**
- * The consumers the composed subs registered. Set once while the server
- * is built, because a delivery can be drained from any request and the
- * request has no idea which subs this app runs.
- */
 export function setOutboxConsumerRegistry(
   next: OutboxConsumerRegistry,
   topicMap: TopicMap
@@ -113,23 +111,23 @@ type DrainAndNotifyArgs = {
   readonly objectStore: ObjectStore;
   readonly consumerRegistry?: OutboxConsumerRegistry;
   readonly eventIds?: readonly string[];
-  /** Durable authenticated mutation families, including pending descendants. */
   readonly causationIds?: readonly string[];
-  /** Complete types of the scoped input events, expanded with captured children. */
   readonly eventTypes?: readonly string[];
+  readonly reconcileSinceMs?: number;
   readonly topicMap?: TopicMap;
   readonly nextCheckpoint?: () => string;
   readonly maxPasses?: number;
   readonly limit?: number;
+  readonly service?: ServiceRecorder;
 };
 
-/** Drain bounded causal passes, publishing each committed result before the next pass. */
 export async function drainAndNotifyOutbox(
   args: DrainAndNotifyArgs
 ): Promise<number> {
   if (args.causationIds?.length === 0) return 0;
   const consumers = args.consumerRegistry ?? getOutboxConsumerRegistry();
   const passArgs = withComposedTopicMap(args, consumers);
+  const targets = drainServiceTargets(args);
   const eventIds =
     args.eventIds === undefined ? undefined : new Set(args.eventIds);
   if (eventIds?.size === 0) return 0;
@@ -143,7 +141,8 @@ export async function drainAndNotifyOutbox(
       eventTypes === undefined
         ? consumers
         : consumersForEvents(consumers, eventTypes),
-      eventIds === undefined ? undefined : [...eventIds]
+      eventIds === undefined ? undefined : [...eventIds],
+      targets
     );
     const result = await drainOutbox(capture.deps);
     processed += result.processed;
@@ -154,13 +153,19 @@ export async function drainAndNotifyOutbox(
     eventTypes = extendEventTypes(eventTypes, captured.eventTypes);
     if (result.processed === 0) break;
     if (pass + 1 >= maxPasses) break;
-    // Captured appends retain the next pass, even if their savepoint rolled back.
     const eventWrites = capture.attempted.some((part) =>
       part.getCapture().tables.includes('outbox_events')
     );
     if (!eventWrites && !(await hasDueOutboxWork(capture.deps))) break;
   }
   return processed;
+}
+
+function drainServiceTargets(args: DrainAndNotifyArgs): OutboxServiceTargets {
+  return outboxServiceTargets(
+    args.service ?? createServiceRecorder(),
+    args.clock
+  );
 }
 
 function withComposedTopicMap(
@@ -171,15 +176,20 @@ function withComposedTopicMap(
   return topicMap === undefined ? args : { ...args, topicMap };
 }
 
-/** Only successful handlers' images survive their savepoints and may be published. */
 function capturedPass(
   args: DrainAndNotifyArgs,
   registry: OutboxConsumerRegistry,
-  eventIds: readonly string[] | undefined
+  eventIds: readonly string[] | undefined,
+  targets: OutboxServiceTargets
 ) {
   const attempted: ReturnType<typeof wrapMutationDb>[] = [];
   const committed: ReturnType<typeof wrapMutationDb>[] = [];
-  let pending: ReturnType<typeof wrapMutationDb> | undefined;
+  let pending:
+    | {
+        readonly capture: ReturnType<typeof wrapMutationDb> | undefined;
+        readonly dueAtMs: number | null;
+      }
+    | undefined;
   let notified = 0;
   const deps: DrainOutboxDeps = {
     db: args.db,
@@ -199,12 +209,15 @@ function capturedPass(
       observeOutboxReadyAge(
         eligibleAtMs === null ? 0 : args.clock.now() - eligibleAtMs
       ),
+    observeClaimed: targets.claimed,
     afterDelivery: async (result) => {
-      // Handler success precedes COMMIT, which may still lose a database race.
-      if (result.processed > 0 && pending !== undefined)
-        committed.push(pending);
+      if (result.processed > 0 && pending?.capture !== undefined) {
+        committed.push(pending.capture);
+        targets.noticesDelivered(pending.dueAtMs, pending.capture.getCapture());
+      }
       pending = undefined;
       countExhaustedOutboxDeliveries(result.exhausted);
+      targets.finished(result);
       await notifyCommittedPass(
         args,
         registry,
@@ -214,11 +227,10 @@ function capturedPass(
       notified = committed.length;
     },
     observeDelivery: (info, run) => {
-      // The drain constructs this handler's wrapper immediately before observing it.
       const capture = attempted.at(-1);
       return observeOutboxDelivery(info, async () => {
         const result = await run();
-        if (result.ok) pending = capture;
+        if (result.ok) pending = { capture, dueAtMs: info.dueAtMs };
         return result;
       });
     },
@@ -227,6 +239,9 @@ function capturedPass(
     ...(args.causationIds === undefined
       ? {}
       : { causationIds: args.causationIds }),
+    ...(args.reconcileSinceMs === undefined
+      ? {}
+      : { reconcileSinceMs: args.reconcileSinceMs }),
     wrapConsumerTx: (tx) => {
       const wrapped = wrapMutationDb(tx, accountMutationEnv('', args));
       attempted.push(wrapped);
@@ -254,14 +269,7 @@ async function notifyCommittedPass(
   });
   if (plan.topics.length === 0) return;
   const pubsub =
-    args.pubsub ??
-    (store === undefined
-      ? undefined
-      : await new HttpPubSubFromSecretStore(
-          store.secretStore,
-          args.clock.now,
-          store.http
-        ).get());
+    args.pubsub ?? (store === undefined ? undefined : serverPubSub());
   if (pubsub == null) {
     return;
   }
@@ -269,8 +277,6 @@ async function notifyCommittedPass(
     pubsub,
     sql: args.db,
     topics: plan.topics,
-    // Row images require the same ordering fence as query snapshots. Hosts
-    // without that clock keep invalidation-only pushes.
     ...(plan.rowsByTopic === undefined || args.nextCheckpoint === undefined
       ? {}
       : { rowsByTopic: plan.rowsByTopic }),

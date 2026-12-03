@@ -22,19 +22,21 @@ export type UseConsoleNavResult = {
   ) => void;
 };
 
-/** Property-shaped reactive state; URL is authoritative for back/forward. */
 export function useConsoleNav(): UseConsoleNavResult {
-  const [state, setState] = createSignal(
-    parseConsoleNav(readConsoleNavSearch())
-  );
+  let current = parseConsoleNav(readConsoleNavSearch());
+  const [state, setState] = createSignal(current);
+  const commit = (next: ConsoleNavState): void => {
+    current = next;
+    setState(next);
+  };
   writeConsoleNavUrl(
-    buildConsoleSearch(state(), readConsoleNavSearch()),
-    state(),
+    buildConsoleSearch(current, readConsoleNavSearch()),
+    current,
     'replace'
   );
   onCleanup(
     subscribeConsoleNavPopState(() => {
-      setState(parseConsoleNav(readConsoleNavSearch()));
+      commit(parseConsoleNav(readConsoleNavSearch()));
     })
   );
   return {
@@ -42,17 +44,15 @@ export function useConsoleNav(): UseConsoleNavResult {
       return state();
     },
     patch(partial, mode = 'push') {
-      const next = applyConsoleNavPatch(state(), partial);
-      if (consoleNavEqual(state(), next)) return;
-      // A view change hands the keyboard back; a change of panel keeps the
-      // control it was made from focused.
+      const next = applyConsoleNavPatch(current, partial);
+      if (consoleNavEqual(current, next)) return;
       if (partial.pane !== undefined) releaseConsoleFocus();
       writeConsoleNavUrl(
         buildConsoleSearch(next, readConsoleNavSearch()),
         next,
         mode
       );
-      setState(next);
+      commit(next);
     },
   };
 }

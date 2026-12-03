@@ -44,7 +44,6 @@ export type Assignment = {
   deviceId: string;
   username: string;
   email: string;
-  /** The user already has an account: this session restores it. */
   registered: boolean;
   checkpoint: unknown;
   config: SyntheticPopulationConfig;
@@ -57,12 +56,6 @@ export class SyntheticPopulationController {
     private readonly ports: SyntheticPopulationPorts
   ) {}
 
-  /**
-   * A worker's heartbeat. It also keeps the Synthetic Population as large as
-   * the desired synthetic population: each missing Synthetic User arrives
-   * with a persona of its own, among the `games` the worker plays (a worker
-   * that offers none leaves provisioning to its claims).
-   */
   async heartbeat(value: WorkerHeartbeat, games: readonly string[] = []) {
     if (games.length > 0) await this.ensurePopulation(games);
     const now = isoAt(this.ports.clock.now());
@@ -77,7 +70,6 @@ export class SyntheticPopulationController {
     await this.db.transaction(async (tx) => {
       const repo = new SyntheticPopulationRepository(tx, this.ports);
       await repo.initialize();
-      // The same row lock as admission: one provisioning pass at a time.
       await tx.run(
         sql`UPDATE population_config SET revision = revision WHERE id = ${'default'}`
       );
@@ -88,7 +80,6 @@ export class SyntheticPopulationController {
     });
   }
 
-  /** A new Synthetic User with a persona of its own that fits the population. */
   private async provision(
     tx: SqlTx,
     games: readonly string[]
@@ -116,17 +107,12 @@ export class SyntheticPopulationController {
     };
   }
 
-  /**
-   * The first waiting Synthetic User whose daily schedule has it online now,
-   * its persona upgraded in place if it was stored before personas.
-   */
   private async scheduled(
     tx: SqlTx,
     games: readonly string[],
     unreachable: readonly string[]
   ): Promise<(AssignmentRow & { personality: Persona }) | null> {
     const now = isoAt(this.ports.clock.now());
-    // The one kept away longest first; then the longest-standing member.
     const candidates = await tx.query(
       sql<AssignmentRow>`SELECT id, username, email, checkpoint, account_id, paused, personality FROM population_users WHERE paused = ${false} AND deleted_at IS NULL AND (worker_id IS NULL OR lease_until <= ${now}) ORDER BY (kept_away_since IS NULL), kept_away_since, created_at, id LIMIT 1000`
     );
@@ -150,12 +136,6 @@ export class SyntheticPopulationController {
     return null;
   }
 
-  /**
-   * `games` are the games the worker's Synthetic Users can play, by
-   * registered game id; `unreachable` are the Synthetic Users whose devices
-   * on this worker have no connection: they are passed over, keeping their
-   * place among those kept away.
-   */
   async claim(
     workerId: string,
     games: readonly string[] = [],
@@ -172,8 +152,6 @@ export class SyntheticPopulationController {
         return claimed;
       });
     } catch (error) {
-      // A competing claim committed first. The transaction was rolled back;
-      // this worker remains unassigned until its next ordinary claim cycle.
       if (
         typeof error === 'object' &&
         error !== null &&
@@ -205,8 +183,6 @@ export class SyntheticPopulationController {
     const { games, unreachable } = asked;
     const repo = new SyntheticPopulationRepository(tx, this.ports);
     await repo.initialize();
-    // A portable row lock serializes capacity and desired-population admission.
-    // The lease itself still uses CAS: workers never depend on replica indices.
     await tx.run(
       sql`UPDATE population_config SET revision = revision WHERE id = ${'default'}`
     );
@@ -232,8 +208,6 @@ export class SyntheticPopulationController {
         Math.min(worker.capacity, config.capacityPerWorker)
     )
       return null;
-    // Only a Synthetic User whose daily schedule has it online now comes
-    // online; a population smaller than desired gains a newcomer.
     const user =
       (await this.scheduled(tx, games, unreachable)) ??
       ((await populationPersonas(tx)).length < config.desired
@@ -260,7 +234,6 @@ export class SyntheticPopulationController {
   }
 }
 
-/** The personas the Synthetic Population has, for a newcomer to fit among. */
 async function populationPersonas(
   tx: SqlTx
 ): Promise<PersonaContext['population'][number][]> {
@@ -270,18 +243,12 @@ async function populationPersonas(
       personality: unknown;
     }>`SELECT username, personality FROM population_users WHERE deleted_at IS NULL ORDER BY created_at, id LIMIT 10000`
   );
-  // A row stored before personas still holds its username.
   return rows.map((row) => ({
     ...parsePersona(jsonValue(row.personality)),
     username: row.username,
   }));
 }
 
-/**
- * The Synthetic Users online now, in admission order. One whose daily
- * schedule is over is only finishing its ongoing game: it does not count
- * towards the desired synthetic population.
- */
 export async function onlineNow(
   tx: SqlTx,
   nowMs: number

@@ -1,16 +1,4 @@
-// @io-wall-ok — runs the Alloy CLI (a JVM child process) and reads its receipt from disk.
-/**
- * Run Alloy 6 on a model's text: `java -jar alloy.jar exec -t json`, which
- * runs every `check` and `run` in the file (or those `command` matches, a
- * glob) and writes `receipt.json` (which commands ran, which found an
- * instance, the model's sigs) beside each instance as Alloy prints it. The jar is `ALLOY_JAR`, else the one mise
- * pins (`mise where http:alloy`); java is `JAVA_HOME/bin/java`, else mise's
- * pinned JVM, else `java` on `PATH`. The solver (SAT4J) is deterministic, so a verdict
- * is a function of the model text.
- *
- * A JVM starts in about a second: batch every command of a model, and every
- * snapshot of an adapter, into one call.
- */
+// @io-wall-ok filesystem process environment
 
 import { spawnSync } from 'node:child_process';
 import {
@@ -30,7 +18,6 @@ import { modelSigs } from '@pkgs/alloy-shared-ts/sigs';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { javaCommand } from './java-command';
 
-/** Longer than any model or snapshot batch should take, even on a loaded CI box. */
 export const ALLOY_TIMEOUT_MS = 120_000;
 
 const INSTALL_HINT =
@@ -74,23 +61,15 @@ function resolveJava(): string {
   );
 }
 
-/** The java binary and Alloy jar the engine runs, resolved once. */
 export function alloyToolchain(): Toolchain {
   toolchain ??= { jar: resolveJar(), java: resolveJava() };
   return toolchain;
 }
 
 export type ExecAlloyOptions = {
-  /** The model text (with any snapshot predicates appended). */
   readonly source: string;
-  /** File stem the source is written as; Alloy's messages name it. */
   readonly name: string;
-  /**
-   * Where the `.als` and Alloy's output go, kept for inspection. Default: a
-   * fresh directory under the OS temp dir, removed afterwards.
-   */
   readonly workDir?: string;
-  /** Run only the commands this glob matches (`snapshot_*`). Default: all. */
   readonly command?: string;
 };
 
@@ -99,7 +78,6 @@ export type ExecAlloyResult = {
   readonly sigs: readonly SigInfo[];
 };
 
-/** Alloy's error text without the Java stack frames under it. */
 function alloyMessage(stderr: string): string {
   return stderr
     .split('\n')
@@ -108,7 +86,6 @@ function alloyMessage(stderr: string): string {
     .trim();
 }
 
-/** Alloy prints each instance it found as `<command>-solution-0.txt`. */
 function withInstance(command: CommandResult, outDir: string): CommandResult {
   const file = join(outDir, `${command.name}-solution-0.txt`);
   if (!command.sat || !existsSync(file)) return command;
@@ -166,11 +143,6 @@ function runJvm(options: ExecAlloyOptions, dir: string): ExecAlloyResult {
   };
 }
 
-/**
- * Write the source, run Alloy on it once, and return each command's result
- * and the model's sigs. Throws with Alloy's own message on a syntax or type
- * error, or when any command could not be solved.
- */
 export function execAlloy(options: ExecAlloyOptions): ExecAlloyResult {
   if (options.workDir !== undefined) {
     mkdirSync(options.workDir, { recursive: true });
@@ -186,11 +158,6 @@ export function execAlloy(options: ExecAlloyOptions): ExecAlloyResult {
 
 const PROBE = 'alloy_sigs_probe';
 
-/**
- * The model's sigs without running any of its commands: one JVM on the model
- * plus an empty probe command. Use the sigs {@link execAlloy} already
- * returned when the model has been checked.
- */
 export function probeSigs(options: {
   readonly source: string;
   readonly name: string;

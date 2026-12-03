@@ -1,11 +1,3 @@
-// @io-wall-ok — reads the fixture objective file.
-/**
- * Strategy § 21: the objective check must detect realistic degradation.
- * The fixture product with seeded faults — slower delivery, an error burst,
- * a broken adapter — must make the comparison the bridge runs report the
- * objective it breaks, and only that one.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

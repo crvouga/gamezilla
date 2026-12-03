@@ -1,8 +1,27 @@
-/** @jsxImportSource solid-js */
-
+import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Toggle } from '@ui-sdk/solid/toggle';
+import { Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
+
+export const CHIP_CLASS =
+  'clickable clickableTint hitTarget chip self-start flex-row items-center justify-center gap-2';
+
+export function ChipFace(props: {
+  label: JSX.Element;
+  startIcon?: JSX.Element;
+}) {
+  return (
+    <>
+      <Show when={props.startIcon !== undefined}>
+        <div class="box h-4 items-center justify-center">{props.startIcon}</div>
+      </Show>
+      <span class="text textLabel line-clamp-1">{props.label}</span>
+    </>
+  );
+}
 
 export type ChipProps = {
   label: JSX.Element;
@@ -27,11 +46,11 @@ export type ChipProps = {
 /**
  * `Chip` -- compact tag / filter / choice element.
  *
- * A 32px tag with fully rounded ends (`skin.css` `.chip`), 14px semibold, with a
+ * A 32px tag with control corners (`skin.css` `.chip`), caption-size semibold, with a
  * 44px hit area (`.hitTarget`):
  *   - Unselected is transparent inside the 3:1 `outline` edge with an ink
  *     label; on hover the edge darkens to the secondary ink.
- *   - Selected is the soft neutral: `tint-subtle` fill, `primary-strong` edge,
+ *   - Selected is the selected tint: `tint-subtle` fill, `primary-strong` edge,
  *     `on-primary-soft` label.
  *
  * Hover / press tint from the `.clickableTint` overlay, the keyboard focus
@@ -40,25 +59,26 @@ export type ChipProps = {
  * single-choice `ChipGroup` is a `radio` with `aria-checked`.
  */
 export function Chip(props: ChipProps): JSX.Element {
+  const cue = useUiCue();
   const selected = (): boolean => props.selected === true;
   const role = (): 'button' | 'radio' => props.role ?? 'button';
   return (
-    <button
-      class="clickable clickableTint hitTarget chip self-start flex-row items-center justify-center gap-2"
+    <Toggle
+      class={CHIP_CLASS}
       {...dataAttrs({ component: 'Chip', ...props.dataSet })}
-      type="button"
+      pressed={selected()}
       role={role()}
-      aria-pressed={role() === 'button' ? selected() : undefined}
-      aria-checked={role() === 'radio' ? selected() : undefined}
-      tabIndex={props.tabStop === false ? -1 : undefined}
-      onClick={() => props.onClick?.()}
+      aria-pressed={role() === 'button' ? ariaBoolean(selected()) : undefined}
+      aria-checked={role() === 'radio' ? ariaBoolean(selected()) : undefined}
+      tabindex={props.tabStop === false ? -1 : undefined}
+      onPressedChange={() => {
+        cue('pick');
+        props.onClick?.();
+      }}
       onKeyDown={(event) => props.onKeyDown?.(event)}
       disabled={props.disabled === true}
     >
-      <Show when={props.startIcon !== undefined}>
-        <div class="box h-4 items-center justify-center">{props.startIcon}</div>
-      </Show>
-      <span class="text textLabel line-clamp-1">{props.label}</span>
-    </button>
+      <ChipFace label={props.label} startIcon={props.startIcon} />
+    </Toggle>
   );
 }

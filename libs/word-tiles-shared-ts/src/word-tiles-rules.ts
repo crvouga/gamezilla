@@ -45,7 +45,6 @@ import {
   type WordTilesSeatCount,
 } from './word-tiles-ruleset';
 
-/** Why a game ended, as its result names it. */
 export const WORD_TILES_REASONS = {
   out: 'rack emptied',
   scoreless: 'six scoreless turns',
@@ -91,7 +90,6 @@ function played(
   };
 }
 
-/** Bounded example proposals for the shared laws and drivers. */
 function exampleProposals(position: string, hand: string): readonly string[] {
   const decoded = decodePosition(position);
   const rack = parseHand(hand);
@@ -106,8 +104,9 @@ function exampleProposals(position: string, hand: string): readonly string[] {
     rack,
     trie: requireLexicon(decoded.lexicon).trie,
     budget: 2_000,
+    maxMoves: 4,
   });
-  for (const move of search.moves.slice(0, 4))
+  for (const move of search.moves)
     examples.push(formatProposal({ kind: 'place', tiles: move.tiles }));
   return examples;
 }
@@ -133,7 +132,6 @@ export const wordTilesHands: DealtHandsRules = {
   proposals: exampleProposals,
 };
 
-/** Every word list a stored match may name, loaded once. */
 async function prepareWordTiles(): Promise<void> {
   await loadLexicon(DEFAULT_LEXICON_KEY);
 }
@@ -146,10 +144,14 @@ export function createWordTilesRules(seats: WordTilesSeatCount): GameRules {
     const moves: RecordedMove[] = [];
     for (const action of actions.slice(0, ply)) {
       const next = played(position, action, history);
-      // An accepted history replays in full; anything else is not one.
       if (next === null)
         throw new Error(`Word Tiles cannot replay ${action} at ${position}`);
-      moves.push({ label: next.label, before: position, after: next.position });
+      moves.push({
+        action,
+        label: next.label,
+        before: position,
+        after: next.position,
+      });
       position = next.position;
       history = next.history;
     }
@@ -178,12 +180,9 @@ export function createWordTilesRules(seats: WordTilesSeatCount): GameRules {
           };
     },
     replay: (actions, ply) => replayed(actions, ply).position,
-    // Every hand may pass; placing and exchanging name the hand's own tiles.
     legal: (position) =>
       decodePosition(position)?.ended === null ? ['pass'] : [],
     canWin: (position) => decodePosition(position)?.ended === null,
-    // The accepted actions, or else the history that records them (matched
-    // games keep only the history).
     moves: (_position, history, actions) => {
       const recorded =
         actions.length > 0 || history === '' ? actions : history.split(' ');
@@ -214,7 +213,6 @@ export const wordTilesBots: GameBots = {
   },
 };
 
-/** The game record: its rules and word list, the people, the result and every action. */
 export function wordTilesRecord(
   position: string,
   history: string,
@@ -235,7 +233,6 @@ export function wordTilesRecord(
   });
 }
 
-/** Seats are told apart by their tile colour. */
 export function wordTilesSideLabel(side: GameSide): string {
   return { white: 'Amber', black: 'Teal', red: 'Violet', blue: 'Coral' }[side];
 }

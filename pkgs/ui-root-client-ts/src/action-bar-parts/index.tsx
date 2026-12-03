@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { For, type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Match, Show, Switch } from 'solid-js';
 import { ActionBarIconButton } from '../action-bar-icon-button/index';
 import { ActionBarLabeledControl } from '../action-bar-labeled-control/index';
 import type {
@@ -13,7 +12,8 @@ import type {
 } from '../action-bar-logic';
 import { actionBarGlyphSize, isActionBarAvatarItem } from '../action-bar-logic';
 import { Button } from '../button/index';
-import { IconButton } from '../icon-button/index';
+import { iconPixels } from '../create-icon/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { EllipsisIcon } from '../icons';
 
 export type ActionBarOverflowTriggerSpec =
@@ -42,7 +42,7 @@ function ActionBarAvatarItemButton(props: {
       fallback={
         <IconButton
           variant={props.item.plate === 'faces' ? 'faces' : 'avatar'}
-          size={props.buttonSize}
+          size={iconButtonPixels(props.buttonSize)}
           label={props.item.label}
           onClick={onClick}
           tooltip="hover"
@@ -76,6 +76,8 @@ export function ActionBarOverflowTrigger(props: {
   buttonSize: number;
   onOpen: () => void;
   setTrigger: (el: HTMLElement) => void;
+  /** Reports the trigger's box to the bar's width budget. */
+  track: () => (el: HTMLElement) => void;
   open: boolean;
   overflowTrigger?: ActionBarOverflowTriggerSpec;
   showInlineLabels?: boolean | undefined;
@@ -86,22 +88,19 @@ export function ActionBarOverflowTrigger(props: {
   const moreLabel = (): string => t`More`;
   const slotWidth = (): number => props.slotWidth ?? props.buttonSize;
   const iconSize = (): number => actionBarGlyphSize(props.buttonSize);
-  // ⋯: more of this bar's actions, never the app's navigation (≡).
   const menuIcon = (): JSX.Element => (
-    <EllipsisIcon size={iconSize()} color="icon" />
+    <EllipsisIcon size={iconPixels(iconSize())} />
   );
   return (
-    // `dataSet` (the caller's handle) goes on the control a person presses,
-    // not this wrapper: a tap on the wrapper reaches no click handler.
     <div
       class="box"
       {...dataAttrs({ component: 'ActionBarOverflowTrigger' })}
-      ref={props.setTrigger}
+      ref={[props.setTrigger, props.track()]}
     >
       <Switch
         fallback={
           <IconButton
-            size={props.buttonSize}
+            size={iconButtonPixels(props.buttonSize)}
             onClick={props.onOpen}
             label={moreLabel()}
             tooltip="hover"
@@ -117,7 +116,7 @@ export function ActionBarOverflowTrigger(props: {
           {(trigger) => (
             <IconButton
               variant="avatar"
-              size={props.buttonSize}
+              size={iconButtonPixels(props.buttonSize)}
               onClick={props.onOpen}
               label={trigger().label}
               aria-label={trigger().label}
@@ -177,8 +176,7 @@ function ActionBarInlineItem(props: {
   );
 }
 
-/** Reports a rendered inline element's box to the bar's width budget. */
-export type ActionBarTrack = (id: string, el: HTMLElement) => void;
+export type ActionBarTrack = (id: string) => (el: HTMLElement) => void;
 
 export function ActionBarIconItems(props: {
   items: readonly ActionBarItem[];
@@ -192,7 +190,7 @@ export function ActionBarIconItems(props: {
   return (
     <For each={props.items}>
       {(item) => (
-        <div class="box" ref={(el) => props.track(item.id, el)}>
+        <div class="box" ref={props.track(item.id)}>
           <ActionBarInlineItem
             item={item}
             buttonSize={props.buttonSize}
@@ -212,7 +210,7 @@ export function ActionBarTextItems(props: {
   return (
     <For each={props.actions}>
       {(action) => (
-        <div class="box" ref={(el) => props.track(action.id, el)}>
+        <div class="box" ref={props.track(action.id)}>
           <Button
             title={action.label}
             onClick={action.onClick}

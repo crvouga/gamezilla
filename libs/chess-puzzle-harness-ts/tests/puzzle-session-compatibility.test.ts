@@ -1,18 +1,3 @@
-/**
- * A chess puzzle room recorded before puzzles were a platform capability
- * (the chess-owned puzzle room of commit e9b95ed69) replays unchanged
- * through the platform's puzzle session that chess's registration now
- * installs: every command — as its stored and sent names spell it — is
- * answered with the same events or the same refusal, and leaves the same
- * puzzle room state, attribute for attribute.
- *
- * `fixtures/rooms/puzzle-session-log.json` is that recording: starts (an
- * unreadable position included), hints, a revealed solution move, wrong,
- * illegal and upper-case moves, a transposition, an alternative mate,
- * castling entered as king-onto-rook, stepping and seeking, showing the
- * solution, skipping, suggestions, reclaiming and clearing.
- */
-
 import { expect, test } from 'bun:test';
 import { createChessModule } from '@libs/chess-puzzle-harness-ts/chess-module';
 import { HARNESS_CHESS_FIXTURES_DIR } from '@libs/chess-puzzle-harness-ts/chess-puzzles';
@@ -36,7 +21,6 @@ const recording = (await Bun.file(
   readonly log: readonly RecordedStep[];
 };
 
-/** The puzzle session's slice of the room: its durable attribute keys. */
 function puzzleSlice(state: RoomState): RoomState {
   return Object.fromEntries(
     Object.entries(state)

@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** Publishing reads as one sequence of steps with one next action. */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   ContentAuthorScreenView,
@@ -11,12 +8,14 @@ import {
   type ContentPublicationControlsViewProps,
 } from '@libs/game-puzzle-client-ts/content-publication-controls-view';
 import type { ContentPublicationCopyState } from '@libs/game-puzzle-client-ts/content-publication-copy-state';
+import { PublicationSteps } from '@libs/game-puzzle-client-ts/content-publication-steps';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -31,9 +30,7 @@ function mount(
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider colorScheme="dark" fixedLayout={size}>
-        {ui()}
-      </ThemeProvider>
+      <ThemeProvider fixedLayout={size}>{ui()}</ThemeProvider>
     </ClockProvider>
   ));
 }
@@ -67,14 +64,12 @@ function publication(
   );
 }
 
-/** Each step's key-free state, in the order the track reads. */
 function states(): (string | null)[] {
   return [
     ...screen.getByTestId('content-publication-steps').querySelectorAll('li'),
   ].map((step) => step.getAttribute('data-state'));
 }
 
-/** The filled action over the track, outside it. */
 function lead(): HTMLElement {
   const track = screen.getByTestId('content-publication-steps');
   const solid = [
@@ -86,11 +81,7 @@ function lead(): HTMLElement {
   return only;
 }
 
-// regression: builder-publish-states-scattered — where a draft stood was
-// spread over a proof phrase, a check phrase and a hint, with three
-// buttons beside them, so publishing read as a scatter of states. It is
-// now one track of steps in order (playtest, validate, publish), each
-// marked done, next or later, under one line naming the next step.
+// regression: builder-publish-states-scattered
 test("a puzzle's steps read in order, each marked done, next or later", () => {
   mount(() => publication({ proven: true }));
   const track = screen.getByTestId('content-publication-steps');
@@ -106,11 +97,7 @@ test("a puzzle's steps read in order, each marked done, next or later", () => {
   );
 });
 
-// regression: builder-no-dominant-next-action — the next step's action
-// sat inside the track among the others, so publishing read as three
-// equal steps to work out (and a pack's next step had no action at all).
-// The next step's action now leads, filled, over the track, outside it,
-// with the line saying why beside it.
+// regression: builder-no-dominant-next-action
 test('the next step leads, filled, over the steps', () => {
   mount(() => publication({ proven: true }));
   expect(lead()).toBe(screen.getByTestId('content-validate'));
@@ -122,11 +109,7 @@ test('the next step leads, filled, over the steps', () => {
   expect(follows(status, track)).toBe(true);
 });
 
-// regression: builder-wide-lead-cut-at-fold — wide, the line naming the
-// next step sat on a row of its own over the lead action, so under the
-// Sokoban editor's board the filled action was cut by the window's foot.
-// The lead and the line saying why now share one row (the line wraps
-// under the action where the row is narrow).
+// regression: builder-wide-lead-cut-at-fold
 test('the lead action and the line saying why share one row', () => {
   mount(() => publication({ proven: true }));
   const status = screen.getByTestId('content-publication-status');
@@ -141,15 +124,8 @@ test('a checked, proven puzzle has Publish as its one next step', () => {
   expect(lead()).toBe(screen.getByTestId('content-publish'));
 });
 
-// regression: builder-locked-steps-look-enabled — before the playtest,
-// Validate and Publish were full-contrast outlined buttons beside the
-// filled step, so a step that could not happen yet looked ready. A step
-// that waits is now locked: muted, behind a lock, saying so, and still
-// pressable, so pressing Publish says what is missing.
-// regression: builder-stepper-hard-to-parse — each waiting step also said
-// what it waited on ("Validate After the playtest · Publish After
-// validation"), so the track read as one run-on line. Each step now reads
-// as number, name and state, one row each: "2 Validate … Locked".
+// regression: builder-locked-steps-look-enabled
+// regression: builder-stepper-hard-to-parse
 test('steps that wait are locked, say so in a word, and still press', async () => {
   let published = 0;
   mount(() =>
@@ -180,12 +156,7 @@ test('steps that wait are locked, say so in a word, and still press', async () =
   expect(published).toBe(1);
 });
 
-// regression: pack-builder-blocker-unnamed — a pack with a puzzle still a
-// draft said "Not checked yet. Validate, then publish." with Validate
-// filled, though the pack could not publish until that puzzle was. Its
-// first step is now publishing its puzzles, counted in the next-step
-// line, and its lead names and opens that puzzle; the pack's own steps
-// are locked.
+// regression: pack-builder-blocker-unnamed
 test('a pack waits on its draft puzzles first, names them, and opens the first', () => {
   let opened = 0;
   mount(() =>
@@ -202,16 +173,12 @@ test('a pack waits on its draft puzzles first, names them, and opens the first',
   expect(screen.getByTestId('content-pack-puzzles-step').textContent).toBe(
     '1Publish puzzlesNext'
   );
-  // regression: pack-publish-dependency-exposed — the line explained the
-  // rule ("A pack holds only published puzzles, so Count to nine comes
-  // first") instead of where the pack stood. It now says it plainly.
+  // regression: pack-publish-dependency-exposed
   expect(screen.getByTestId('content-publication-status').textContent).toBe(
     '1 puzzle is still a draft. Publish it, then the pack.'
   );
   expect(lead()).toBe(screen.getByTestId('content-open-waiting'));
-  // regression: pack-lead-awkward-wording — the lead read "Open Count to
-  // nine to publish it", then "Publish Count to nine first". It now names
-  // the one thing to do, in plain words.
+  // regression: pack-lead-awkward-wording
   expect(lead().textContent).toBe('Finish Count to nine');
   fireEvent.click(lead());
   expect(opened).toBe(1);
@@ -271,55 +238,42 @@ function builder(
       onChangeBody={() => undefined}
       onSaveAgain={() => undefined}
       onReturnToLibrary={() => undefined}
+      onLeave={() => undefined}
       {...overrides}
     />
   );
 }
 
-// regression: builder-phone-next-step-below-fold — on a phone the
-// builder's playtest and publishing started below the board, the tools and
-// the board's size, outside the first screen, with nothing near the top
-// saying they were there.
-// regression: builder-phone-next-action-quiet — then a quiet link near
-// the top only named the next step and scrolled to it.
-// regression: builder-phone-publish-card-buries-stage — then the publish
-// step was an unnumbered card between "1 · Details" and "2 · Board", so
-// the steps read out of order and the board started under the fold. The
-// builder's hub now holds no board at all: its steps in order and, filled,
-// the one next step, which opens the publish screen where the step is
-// taken. Phone and desktop show the same screens.
+// regression: builder-phone-next-step-below-fold
+// regression: builder-phone-next-action-quiet
+// regression: builder-phone-publish-card-buries-stage
 for (const [size, name] of [
   [PHONE, 'a phone'],
   [DESKTOP, 'a desktop'],
 ] as const)
-  test(`on ${name} the hub's one filled command is the next step, and it opens the publish screen`, () => {
+  test(`on ${name} the board's one filled command is the next step, and it opens the publish screen`, () => {
     const opened: string[] = [];
     mount(
       () =>
         builder({
-          place: { screen: 'builder' },
+          place: { screen: 'board' },
           onOpen: (place) => opened.push(place.screen),
         }),
       size
     );
-    expect(screen.queryByTestId('editor')).toBeNull();
     expect(screen.queryByTestId('content-author-publish')).toBeNull();
-    const next = screen.getByTestId('content-author-next');
+    const next = screen.getByTestId('content-open-publish');
     expect(next.getAttribute('data-variant')).toBe('solid');
-    expect(next.textContent).toBe('Next: playtest');
+    expect(next.textContent).toBe('Playtest');
     expect(
       document.querySelectorAll(
         '[data-component="Button"][data-variant="solid"]'
       )
     ).toHaveLength(1);
-    // It follows the steps it continues, in the flow, never in the title row.
     expect(
-      screen.getByTestId('content-author-steps').compareDocumentPosition(next) &
+      screen.getByTestId('editor').compareDocumentPosition(next) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(
-      document.querySelector('[data-component="ScreenIntroActions"]')
-    ).toBeNull();
     fireEvent.click(next);
     expect(opened).toEqual(['publish']);
   });
@@ -347,7 +301,6 @@ for (const [size, name] of [
   });
 
 // regression: publication-current-copy-status-ambiguous
-// State inputs match the existing PublishPending/Published fixtures.
 test('pending becomes an edition then an edited draft without duplicate publication leads', () => {
   const [state, setState] = createSignal<ContentPublicationCopyState>({
     kind: 'pending',
@@ -380,6 +333,7 @@ test('pending becomes an edition then an edited draft without duplicate publicat
     screen.queryByText('Ready: publish to share it with everyone who plays.')
   ).toBeNull();
   setState({ kind: 'edition', current: true });
+  flush();
   expect(screen.getByTestId('content-publish')).toHaveTextContent(
     'Publish again'
   );
@@ -390,6 +344,7 @@ test('pending becomes an edition then an edited draft without duplicate publicat
     'Published'
   );
   setState({ kind: 'draft' });
+  flush();
   expect(screen.getByTestId('content-publish')).toHaveTextContent('Publish');
   expect(screen.getAllByTestId('content-view-publication')).toHaveLength(1);
 });
@@ -432,6 +387,7 @@ test('receipt hydration is explicit and does not announce optimistic publication
     'Checking publication'
   );
   setState({ kind: 'pending', connection: 'offline' });
+  flush();
   expect(screen.getByTestId('content-publish')).toBeEnabled();
   expect(screen.getByTestId('content-publication-status')).toHaveTextContent(
     'Waiting for connection'
@@ -520,12 +476,12 @@ test('the next step for a draft the game cannot play does not promise correction
 
 // regression: builder-preview-open-while-unplayable
 test('Preview waits while the game cannot play the draft', () => {
-  mount(() => builder({ place: { screen: 'builder' }, previewable: false }));
+  mount(() => builder({ place: { screen: 'board' }, previewable: false }));
   expect(screen.getByTestId('content-preview').hasAttribute('disabled')).toBe(
     true
   );
   cleanup();
-  mount(() => builder({ place: { screen: 'builder' } }));
+  mount(() => builder({ place: { screen: 'board' } }));
   expect(screen.getByTestId('content-preview').hasAttribute('disabled')).toBe(
     false
   );
@@ -549,9 +505,6 @@ test('withdrawing only asks: the confirmation belongs to the shell', () => {
   expect(screen.queryByTestId('content-withdraw-confirm')).toBeNull();
 });
 
-// regression: builder-fix-first-lead-disabled — a draft the game could not
-// play led with a disabled "Start playtest"; the action that unblocks it
-// (the board) was nowhere on the screen. Fixing the board now leads.
 test('a draft the game cannot play leads with fixing its board', () => {
   const fixed: string[] = [];
   mount(() =>
@@ -562,9 +515,6 @@ test('a draft the game cannot play leads with fixing its board', () => {
   expect(fixed).toEqual(['board']);
 });
 
-// regression: builder-finding-no-way-to-fix — a failed check said what was
-// wrong but offered only Validate again, so the author had to find the
-// details or the board on their own.
 test('a failed check offers the details and the board, where it is fixed', () => {
   const fixed: string[] = [];
   mount(() =>
@@ -582,9 +532,6 @@ test('a failed check offers the details and the board, where it is fixed', () =>
   expect(fixed).toEqual(['details', 'board']);
 });
 
-// regression: builder-publish-denial-in-marker-column — a denial took the
-// Publish step's name slot and was pulled into the numbered column. It is
-// now said under the step's name, inside its column.
 test('a publish denial is said under the Publish step, not as its name', () => {
   mount(() =>
     publication({
@@ -605,9 +552,6 @@ test('a publish denial is said under the Publish step, not as its name', () => {
   expect(steps[2]?.textContent).toContain('Publish');
 });
 
-// regression: builder-refused-reads-ready — after the server refused a
-// publication the screen still said "Ready" with Publish filled and no way
-// to the fix. It now says it was refused and offers the details and board.
 test('a refused publication names the correction first, then publishing again', () => {
   const fixed: string[] = [];
   mount(() =>
@@ -618,7 +562,6 @@ test('a refused publication names the correction first, then publishing again', 
       onFix: (where) => fixed.push(where),
     })
   );
-  // The refusal's notice says why; the line does not repeat it.
   expect(screen.queryByTestId('content-publication-status')).toBeNull();
   expect(screen.getByTestId('content-refusal-fixes').textContent).toContain(
     'Publishing did not go ahead. Your draft is kept. Correct the draft, then publish again.'
@@ -630,10 +573,6 @@ test('a refused publication names the correction first, then publishing again', 
   expect(fixed).toEqual(['board']);
 });
 
-// regression: builder-check-failed-validate-leads — after a failed check
-// Validate led while the finding pointed at the board, so the author
-// re-ran the check instead of fixing it. The place it points to leads,
-// and Validate again waits beside its step.
 test('a failed check leads with the place that fixes it, then Validate again', () => {
   const fixed: string[] = [];
   mount(() =>
@@ -654,10 +593,6 @@ test('a failed check leads with the place that fixes it, then Validate again', (
   expect(fixed).toEqual(['board']);
 });
 
-// regression: builder-refused-retry-outweighs-fix — after a refusal the
-// filled Publish again outweighed the correction. A refusal that names its
-// finding now says why, leads with the place that corrects it, and keeps
-// Publish again on its step.
 test('a refusal naming its finding says why and leads with its correction', () => {
   mount(() =>
     publication({
@@ -677,11 +612,38 @@ test('a refusal naming its finding says why and leads with its correction', () =
     ...screen.getByTestId('content-publication-steps').querySelectorAll('li'),
   ];
   expect(steps[2]?.contains(screen.getByTestId('content-publish'))).toBe(true);
-  // One word for the hold, matching its lock.
   expect(steps[2]?.textContent).toBe('3Publish againLocked');
   expect(steps[2]?.getAttribute('data-state')).toBe('upcoming');
-  // Held until the board is corrected, yet it still says what is missing.
   expect(screen.getByTestId('content-publish').getAttribute('data-face')).toBe(
     'locked'
   );
+});
+
+// regression: publication-lead-redrawn-mid-press
+test('the leading playtest stays the same button while the steps update', () => {
+  const [playable, setPlayable] = createSignal<boolean | undefined>(undefined);
+  let drawn = 0;
+  mount(() => (
+    <PublicationSteps
+      kind="puzzle"
+      validation="unchecked"
+      proven={false}
+      waitingOn={[]}
+      next="playtest"
+      progress={undefined}
+      playable={playable()}
+      onFix={() => undefined}
+      playtest={(lead) => {
+        if (lead) drawn += 1;
+        return <button type="button" data-testid={`playtest-${lead}`} />;
+      }}
+      validate={() => <button type="button" />}
+      publish={() => <button type="button" />}
+    />
+  ));
+  const button = screen.getByTestId('playtest-true');
+  setPlayable(true);
+  flush();
+  expect(screen.getByTestId('playtest-true')).toBe(button);
+  expect(drawn).toBe(1);
 });

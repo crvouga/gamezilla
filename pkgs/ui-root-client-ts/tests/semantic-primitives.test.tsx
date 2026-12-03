@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Text, headings, landmarks, lists and the small semantic hosts: the element
- * is the meaning, the props are tokens.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';
@@ -356,10 +350,7 @@ describe('small hosts', () => {
 
   test('Icon draws a held icon at a token size', () => {
     const view = render(() => (
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 320, height: 480 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 320, height: 480 }}>
         <Icon icon={ClockIcon} size="sm" label="Clock" />
       </ThemeProvider>
     ));

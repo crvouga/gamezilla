@@ -20,9 +20,5 @@ function wrap(def: MembershipProviderSecretDef): Secret {
   });
 }
 
-/**
- * Every billing provider's secrets, from the shared provider list — names
- * and validation owned by each provider package, none of them required.
- */
 export const BILLING_VENDOR_SECRETS: readonly Secret[] =
   MEMBERSHIP_PROVIDER_MODULES.flatMap((module) => module.secrets).map(wrap);

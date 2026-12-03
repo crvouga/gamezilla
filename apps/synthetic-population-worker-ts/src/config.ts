@@ -15,7 +15,6 @@ const environment = z.object({
   DEPLOYMENT_ENVIRONMENT: z.string().optional(),
   PORT: z.coerce.number().int().min(0).max(65_535).default(8080),
 });
-/** Local sessions cannot accidentally target a deployed application. */
 export function readWorkerEnvironment(
   input: Readonly<Record<string, string | undefined>>
 ) {

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
 import { FormActionsFooter } from '@pkgs/ui-root-client-ts/form-actions-footer';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
@@ -7,9 +5,9 @@ import { BellIcon, SearchIcon, ShareIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ScreenBase } from '@pkgs/ui-root-client-ts/screen-base';
 import { TopBar } from '@pkgs/ui-root-client-ts/top-bar';
 import { TopBarTitle } from '@pkgs/ui-root-client-ts/top-bar-title';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 const noop = (): void => undefined;
 
@@ -47,10 +45,9 @@ function Actions(): JSX.Element {
   );
 }
 
-/** Every top bar shape a screen can have, drawn in place. */
 function TopBarVariants(): JSX.Element {
   return (
-    <SchemePreview>
+    <>
       <SectionLabel label="Root screen: title and an action, at rest" />
       <TopBar
         safeAreaTop={false}
@@ -78,7 +75,7 @@ function TopBarVariants(): JSX.Element {
         }
         trailing={<Actions />}
       />
-    </SchemePreview>
+    </>
   );
 }
 

@@ -1,12 +1,3 @@
-// @io-wall-ok — the element the notification screens are drawn into.
-/**
- * The notifications the simulated vendors deliver, on the screens their
- * recipients would read them on: a phone's messages and lock screen, a mail
- * inbox, a team chat. It is Mockingbird's notification harness, running in
- * this page over the emulators it can read (an SMS, email, push or chat
- * vendor's), and it only reads them.
- */
-
 import type { HarnessEmulator } from '@libs/harness-ts/emulators';
 import type {
   ProductHarnessEmulator,
@@ -16,7 +7,6 @@ import type {
 export const NOTIFICATIONS_EMULATOR_ID = 'notifications';
 export const NOTIFICATIONS_EMULATOR_TITLE = 'Notifications';
 
-/** The vendors the notification harness reads, by the emulator's id. */
 const NOTIFYING_SERVICES = [
   'twilio',
   'resend',
@@ -36,7 +26,6 @@ type NotifyingEmulator = {
   readonly service: NotifyingService;
 };
 
-/** The emulators that deliver something to a person, as the harness takes them. */
 export function notifyingEmulators(
   emulators: readonly HarnessEmulator[]
 ): Record<string, NotifyingEmulator> {
@@ -52,12 +41,6 @@ export function notifyingEmulators(
   return found;
 }
 
-/**
- * The notification screens, as an element that fills the room it is given,
- * reading the emulators there are when it opens. The harness and its
- * screens are loaded then, not before: no page pays for them that never
- * looks.
- */
 export function openNotificationsEmulator(
   emulators: () => readonly HarnessEmulator[]
 ): ProductHarnessEmulatorElement & { readonly element: HTMLElement } {
@@ -99,10 +82,6 @@ export function openNotificationsEmulator(
   };
 }
 
-/**
- * The emulators a session shows: each vendor's, with its dashboard's
- * address, then the notification screens where the page can open them.
- */
 export function sessionEmulators(args: {
   readonly harness: { emulators(): readonly HarnessEmulator[] };
   readonly emulatorDashboardUrl: (emulator: string) => string | null;

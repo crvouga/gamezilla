@@ -1,0 +1,4 @@
+{
+  "summary": "After the first Lingui macro transform, Babel wraps Error.prepareStackTrace around Bun's built-in formatter, which throws \"First argument must be an Error object\" for objects that only inherit from Error. Vite's bundled follow-redirects builds such error types when Vite loads, so importing Vite after a transform in the same process failed (vite-workspace-resolver tests, whenever bun ran the Lingui test before the Vite ones) and a dev-server proxy redirect error would have thrown a TypeError. The Lingui plugin now installs a formatter that Babel wraps instead, which formats any object.",
+  "regressionTest": "pkgs/vite-workspace-resolver-server-ts/tests/lingui-macro.test.ts"
+}

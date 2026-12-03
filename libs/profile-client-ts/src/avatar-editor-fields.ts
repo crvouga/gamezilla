@@ -1,23 +1,25 @@
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { SchemaField } from '@libs/profile-shared-ts/dicebear-schema';
 import { getFieldsByTab } from '@libs/profile-shared-ts/dicebear-schema';
-import type { StyleKey } from '@libs/profile-shared-ts/dicebear-styles';
-import { isStyleKey } from '@libs/profile-shared-ts/dicebear-styles';
+import type {
+  AvatarStyle,
+  StyleKey,
+} from '@libs/profile-shared-ts/dicebear-styles';
+import { styleKeyOrDefault } from '@libs/profile-shared-ts/dicebear-styles';
 
 export type AvatarEnumField = Extract<SchemaField, { kind: 'enum' }>;
 export type AvatarColorField = Extract<SchemaField, { kind: 'color' }>;
 
-/** The draft's style, or the default look when it names none we know. */
 export function avatarStyleKey(draft: AvatarConfig): StyleKey {
-  return isStyleKey(draft.style) ? draft.style : 'funEmoji';
+  return styleKeyOrDefault(draft.style);
 }
 
-/** The trait pickers and background color pickers a style offers. */
-export function avatarEditorFields(styleKey: StyleKey): {
+export function avatarEditorFields(style: AvatarStyle | undefined): {
   readonly featureEnums: AvatarEnumField[];
   readonly colorFields: AvatarColorField[];
 } {
-  const byTab = getFieldsByTab(styleKey);
+  if (style === undefined) return { featureEnums: [], colorFields: [] };
+  const byTab = getFieldsByTab(style);
   return {
     featureEnums: byTab.features.filter(
       (f): f is AvatarEnumField => f.kind === 'enum'

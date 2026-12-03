@@ -20,7 +20,6 @@ const memberships = [
   { id: 'm3', space_id: 'live', user_id: 'friend' },
 ];
 
-// regression: mqtt-ended-space-rooms-never-granted
 test('a person subscribes to the rooms of live spaces only', () => {
   expect(
     topicsFromHeldRows({

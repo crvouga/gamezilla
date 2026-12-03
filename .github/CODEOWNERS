@@ -1,7 +1,3 @@
-# Every path needs the owner's review when a ruleset requires code-owner
-# review. CI, secrets plumbing and infrastructure are listed on their own so
-# they stay owned if the default ever changes: a change there can reach
-# production credentials.
 *                                @crvouga
 /.github/                        @crvouga
 /libs/infra-shared-ts/           @crvouga
@@ -11,3 +7,16 @@
 /pkgs/secret-provider-server-ts/ @crvouga
 /.gitleaks.toml                  @crvouga
 /LICENSE                         @crvouga
+/libs/tools-harness-ts/ci-budgets.json @crvouga
+/libs/tools-harness-ts/scripts/ci-budget*.ts @crvouga
+/libs/tools-harness-ts/scripts/ci-watchdog*.ts @crvouga
+/libs/tools-harness-ts/scripts/deployment-capacity*.ts @crvouga
+/libs/tools-harness-ts/scripts/workflow-budget-policy*.ts @crvouga
+/docs/CI_BUDGETS.md @crvouga
+/libs/tools-harness-ts/scripts/p10-*.ts @crvouga
+/libs/tools-harness-ts/scripts/lint-package.ts @crvouga
+/libs/tools-harness-ts/p10-coverage.json @crvouga
+/biome.json @crvouga
+/oxlint.config.mts @crvouga
+/tsconfig.base.json @crvouga
+/docs/POWER_OF_10.md @crvouga

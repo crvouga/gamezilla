@@ -1,9 +1,3 @@
-/**
- * §23 ingest bookkeeping shared by every seed path: validate each record,
- * count rejections per reason, and split a batch into rows to insert versus
- * duplicates (same id already loaded, or same position + solution under a
- * different id).
- */
 import { validatePuzzleRecord } from '@libs/chess-puzzle-shared-ts/puzzle-records';
 import type { PuzzleRejectionReason } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
 import { PUZZLE_REJECTION_REASONS } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
@@ -36,11 +30,6 @@ export type PuzzleBatchPartition = {
   readonly duplicatePosition: number;
 };
 
-/**
- * Splits `rows` against keys already stored (`existing`) and earlier rows of
- * the same batch. An id match wins over a position match (a re-run of the
- * same source is not a content duplicate).
- */
 export function partitionPuzzleBatch(
   rows: readonly CatalogueRow[],
   existing: readonly ExistingPuzzleKey[]
@@ -70,13 +59,11 @@ export function partitionPuzzleBatch(
   return { novel, duplicateId, duplicatePosition };
 }
 
-/** Per-reason counts of skipped rows plus accepted / inserted totals. */
 export class PuzzleIngestTally {
   #accepted = 0;
   #inserted = 0;
   readonly #skipped = new Map<PuzzleSkipReason, number>();
 
-  /** Validates one CSV / stored record; the table row, or null when rejected. */
   accept(record: Readonly<Record<string, unknown>>): CatalogueRow | null {
     const result = validatePuzzleRecord(record);
     if (!result.ok) {
@@ -101,7 +88,6 @@ export class PuzzleIngestTally {
     return this.#inserted;
   }
 
-  /** Every skip reason with its count (zeros included, stable order). */
   skipped(): Readonly<Record<PuzzleSkipReason, number>> {
     const out = {} as Record<PuzzleSkipReason, number>;
     for (const reason of [

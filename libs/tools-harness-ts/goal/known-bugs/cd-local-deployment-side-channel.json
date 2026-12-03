@@ -1,0 +1,4 @@
+{
+  "summary": "The application deployment and rollback entrypoints accepted local execution with production credentials, bypassing the main-only Release workflow and its audit trail.",
+  "regressionTest": "libs/infra-server-ts/tests/release-context.test.ts"
+}

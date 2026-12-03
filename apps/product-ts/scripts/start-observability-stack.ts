@@ -1,4 +1,4 @@
-// @io-wall-ok — tools composition root owns local listeners and optional Docker.
+// @io-wall-ok clock timers network filesystem process environment
 
 import type { ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -18,21 +18,15 @@ const LGTM_IMAGE = 'grafana/otel-lgtm:0.30.0';
 const MAX_OTLP_BODY_BYTES = 5 * 1024 * 1024;
 
 export type ObservabilityStack = {
-  /** Exact OTLP/HTTP trace endpoint consumed by every application runtime. */
   readonly collectorUrl: string;
-  /** Exact OTLP/HTTP logs endpoint. Same collector, logs signal. */
   readonly logsUrl: string;
-  /** Exact OTLP/HTTP metrics endpoint. Same collector, metrics signal. */
   readonly metricsUrl: string;
-  /** Native NDJSON source consumed directly by `bun obs`. */
   readonly traceDir: string | null;
-  /** Optional Tempo query origin when the LGTM backend was requested. */
   readonly tempoUrl: string | null;
   readonly grafanaUrl: string | null;
   stop(): Promise<void>;
 };
 
-/** The native collector binds only `collector`; LGTM publishes all three. */
 export type ObservabilityPorts = {
   readonly collector: number;
   readonly tempo: number;
@@ -101,7 +95,6 @@ function isSignalDocument(
   return Array.isArray((value as Record<string, unknown>)[field]);
 }
 
-/** Fast, dependency-free OTLP/HTTP JSON receiver for normal local development. */
 async function startNativeCollector(
   dataDir: string,
   ports: ObservabilityPorts | undefined,
@@ -233,13 +226,11 @@ function lgtmArgs(args: {
   ];
 }
 
-/** Optional full Grafana + Tempo UI for developers who explicitly request it. */
 async function startLgtmCollector(args: {
   readonly instanceId: string;
   readonly dataDir: string;
   readonly ports?: ObservabilityPorts | undefined;
 }): Promise<ObservabilityStack> {
-  // The planned collector port belongs to the durable local gateway.
   const collectorPort = reservePort();
   const tempoPort = portFor(args.ports?.tempo);
   const grafanaPort = portFor(args.ports?.grafana);
@@ -292,7 +283,6 @@ export async function startObservabilityStack(args: {
   readonly backend: Exclude<ObservabilityBackend, 'off'>;
   readonly instanceId: string;
   readonly dataDir: string;
-  /** Planned ports; without them each listener asks the OS for its own. */
   readonly ports?: ObservabilityPorts | undefined;
 }): Promise<ObservabilityStack> {
   const upstream =

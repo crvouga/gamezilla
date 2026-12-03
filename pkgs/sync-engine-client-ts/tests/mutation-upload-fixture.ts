@@ -29,7 +29,6 @@ export async function queueWith(args: readonly string[]) {
   return db;
 }
 
-/** Runs the queue on virtual time until nothing is left to upload. */
 export async function drain(
   db: Awaited<ReturnType<typeof queueWith>>,
   postBatch: (
@@ -49,7 +48,6 @@ export async function drain(
   });
   queue.start();
   for (let step = 0; step < 200; step += 1) {
-    // Let the queue reach its next wait before virtual time moves on.
     for (let turn = 0; turn < 50; turn += 1) await Promise.resolve();
     clock.advance(100);
     const left = await db.query(

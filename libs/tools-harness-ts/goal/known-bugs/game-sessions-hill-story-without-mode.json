@@ -1,0 +1,4 @@
+{
+  "summary": "When play against people got its own entry screen, the Game sessions King of the Hill story dropped its mode context, so it showed neither the chosen King of the Hill mode nor the seats its browser check still looked for (seats only appear once the table is open). The story again provides the mode, asserts King of the Hill is checked beside Open table, and the check looks for the entry screen's command.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/game-mode-setup/integration.checks.ts"
+}

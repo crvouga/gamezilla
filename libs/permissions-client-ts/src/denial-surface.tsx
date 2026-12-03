@@ -2,7 +2,8 @@ import { useClock } from '@pkgs/clock-client-ts/solid';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { ClockIcon, KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
-import { type Accessor, createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo } from 'solid-js';
 import { DenialSurfaceView, type DenialView } from './denial-surface-view';
 import { useUnlock } from './unlock';
 import { denialReasonTitle, resetsInLabel, unlockCopy } from './unlock-copy';
@@ -21,17 +22,12 @@ type DenialContent = {
   readonly icon: () => IconComponent;
   readonly title: () => string;
   readonly body: () => string | undefined;
-  /** The configured way forward, or undefined when the denial unlocks nothing. */
   readonly action: () =>
     | { readonly label: string; readonly run: () => void }
     | undefined;
   readonly dataSet: () => Record<string, string>;
 };
 
-/**
- * Resolves a `Decision` to what every denial surface shows: its `unlockRef`'s
- * config copy, the CTA, and the handles a spec reads.
- */
 function useDenialContent(props: {
   readonly decision: Decision;
   readonly icon?: IconComponent | undefined;
@@ -70,11 +66,6 @@ function useDenialContent(props: {
   };
 }
 
-/**
- * A `Decision` resolved to plain view data, tracking policy and clock. The
- * only resolver: `DenialSurface`, `DenialModal` and `DecisionGate` use it so
- * views (`DenialSurfaceView`, `DenialModalView`) stay plain data.
- */
 export function useDenialView(props: {
   readonly decision: Decision;
   readonly icon?: IconComponent | undefined;

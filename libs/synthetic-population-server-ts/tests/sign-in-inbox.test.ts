@@ -4,14 +4,25 @@ import {
   SignInInbox,
   syntheticPopulationSignInMail,
 } from '@libs/synthetic-population-server-ts/sign-in-inbox';
-import { createSyntheticPopulationRoutes } from '@libs/synthetic-population-server-ts/synthetic-population-routes';
 import { createSyntheticPopulationWorkerRoutes } from '@libs/synthetic-population-server-ts/worker-routes';
+import { replaySyntheticUser } from '@libs/synthetic-population-shared-ts/population-operations';
+import {
+  syntheticPopulationDirectory,
+  syntheticPopulationOverview,
+  syntheticPopulationUser,
+  syntheticPopulationUserEvents,
+} from '@libs/synthetic-population-shared-ts/population-queries';
 import {
   isSyntheticAddress,
   SYNTHETIC_ADDRESS_DOMAIN,
 } from '@libs/synthetic-population-shared-ts/synthetic-address';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { Hono } from 'hono';
+import {
+  ADMIN,
+  grantAdministration,
+  populationEngine,
+} from './population-engine';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
 type Fixture = Awaited<ReturnType<typeof syntheticPopulationFixture>>;
@@ -89,7 +100,6 @@ test('only Synthetic User addresses are ever accepted for a sign-in link', async
     ]) {
       expect(mail.accepts(address)).toBe(false);
       expect(isSyntheticAddress(address)).toBe(false);
-      // Even a host that ignored `accepts` could not make the inbox keep it.
       await mail.deliver({
         email: address,
         link: link('person'),
@@ -140,7 +150,6 @@ test('the leased worker takes the newest link once and the row keeps no link', a
       link: link('newest'),
       expiresAt: f.clock.now() + LINK_TTL_MS,
     });
-    // The superseded mail is already unreadable, before anything is taken.
     expect((await storedMail(f)).map((row) => row.link)).toEqual([
       null,
       link('newest'),
@@ -202,7 +211,6 @@ test('a worker reads only the inbox of the Synthetic User it holds the lease for
       expiresAt: f.clock.now() + LINK_TTL_MS,
     });
     const app = workerRoutes(f, async () => undefined);
-    // Another worker naming Cedar, a stale generation, and its own lease.
     for (const lease of [
       { ...cedar.lease, workerId: birch.lease.workerId },
       { ...cedar.lease, generation: cedar.lease.generation + 1 },
@@ -215,7 +223,6 @@ test('a worker reads only the inbox of the Synthetic User it holds the lease for
     expect((await storedMail(f)).map((row) => row.link)).toEqual([
       link('cedar'),
     ]);
-    // A lease that ran out reads nothing, and the mail stays for the next owner.
     f.clock.advance(cedar.config.leaseMs);
     expect(await takeOver(app, cedar.lease)).toMatchObject({ status: 409 });
     expect((await storedMail(f)).map((row) => row.link)).toEqual([
@@ -272,8 +279,8 @@ test('the inbox RPC rejects an unauthenticated caller before reading any mail', 
   }
 });
 
-test('no administrative RPC reads the inbox, whatever the operator may do', async () => {
-  const f = await syntheticPopulationFixture();
+test('no administrative read exposes the inbox, whatever the operator may do', async () => {
+  const f = await syntheticPopulationFixture(1, { engine: true });
   try {
     const assignment = (await f.controller.claim(f.workers[0]!))!;
     await new SignInInbox(f.db, f.ports).deliver({
@@ -281,32 +288,17 @@ test('no administrative RPC reads the inbox, whatever the operator may do', asyn
       link: link('operator-proof'),
       expiresAt: f.clock.now() + LINK_TTL_MS,
     });
-    const admin = createSyntheticPopulationRoutes({
-      getDb: () => f.db,
-      ports: f.ports,
-      subscriptionCredentials: async () => ({
-        username: 'jwt',
-        password: 'scoped',
-        expiresAt: f.clock.now(),
-      }),
-      authorize: async () => f.createId(),
-    });
-    const base = `/users/${assignment.lease.userId}`;
-    const requests = [
-      { path: '/' },
-      { path: '/users' },
-      { path: '/workers' },
-      { path: base },
-      { path: `${base}/events` },
-      { path: `${base}/replay`, method: 'POST' },
-      { path: '/take-sign-in-link', method: 'POST' },
-      { path: `${base}/sign-in-link` },
+    await grantAdministration(f, [ADMIN.accountId]);
+    const engine = populationEngine(f, ADMIN);
+    const userId = assignment.lease.userId;
+    const reads = [
+      await engine.read(syntheticPopulationOverview, {}),
+      await engine.read(syntheticPopulationDirectory, { q: '', cursor: null }),
+      await engine.read(syntheticPopulationUser, { id: userId }),
+      await engine.read(syntheticPopulationUserEvents, { id: userId }),
     ];
-    for (const input of requests) {
-      const response = await admin.request(input.path, {
-        method: input.method ?? 'GET',
-      });
-      const text = await response.text();
+    const replayed = await engine.run(replaySyntheticUser, { userId });
+    for (const text of [JSON.stringify(reads), JSON.stringify(replayed)]) {
       expect(text).not.toContain('email_link=');
       expect(text).not.toContain(assignment.email);
     }

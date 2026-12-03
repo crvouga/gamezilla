@@ -1,12 +1,3 @@
-/**
- * Finding an opponent, for every game offering it: the Find control
- * commits a search in the game's own clock namespace, an accepted request
- * reaches its owner through ordinary sync, a waiting search gets the shared
- * expanding-range retry, the search and the lineup show every detail apart,
- * and the clocks are announced by the game's own side names. Each test pins
- * the literal input of a bug the shared session once had.
- */
-
 import { expect, test } from 'bun:test';
 import {
   awaitGameMatch,
@@ -37,7 +28,6 @@ import { actorHtml } from '@libs/harness-ts/observations';
 import { openConformanceHarness } from '../../conformance-world';
 import { forEveryTurnGame } from '../game-suite';
 
-/** The game's clock namespace (`''` or `<id>/`), from its definition. */
 function namespace(game: TurnHarnessGame): string {
   const matchmaking = game.shared.registration.capabilities.matchmaking;
   if (matchmaking === undefined)
@@ -45,7 +35,6 @@ function namespace(game: TurnHarnessGame): string {
   return matchmaking.namespace;
 }
 
-/** How the game names a side to a person. */
 function sideName(game: TurnHarnessGame, side: 'white' | 'black'): string {
   const presentation = game.client.presentation;
   if (presentation === undefined)
@@ -61,7 +50,7 @@ forEveryTurnGame(
 
     // regression: game-session-ui-rules-port-missing
     test('the fresh Find control commits its namespaced search through the injected UI rules port', async () => {
-      await using s = await openConformanceHarness(`${id}-find-ui-rules-port`);
+      await using s = await openConformanceHarness();
       await s.apply(seekGameOpponent, 'alice', id);
       const view = await s.until(
         (world) => opponentSearchView(world, 'alice'),
@@ -73,9 +62,8 @@ forEveryTurnGame(
       expect(view.waiting).toBe(true);
     }, 120_000);
 
-    // regression: chess-search-keyword-namespace
     test('a literal accepted opponent request reaches its owner through ordinary sync', async () => {
-      await using s = await openConformanceHarness(`${id}-accepted-request`);
+      await using s = await openConformanceHarness();
       await s.apply(signInWithGoogle, 'alice');
       await s.apply(givenGameSpace, 'alice');
       await s.apply(givenOpponentSearch, 'alice', at('5+0'), 'request-1');
@@ -94,7 +82,7 @@ forEveryTurnGame(
     // regression: shared-formation-retry-chess-pool-only
     // regression: formation-retry-observation-consumes-time
     test('a waiting opponent receives the shared expanding-range retry', async () => {
-      await using s = await openConformanceHarness(`${id}-formation-retry`);
+      await using s = await openConformanceHarness();
       await s.apply(seekGameOpponent, 'alice', id);
       await s.apply(retryWaitingOpponents);
       const deadline = await s.read(async (state) => {
@@ -112,7 +100,7 @@ forEveryTurnGame(
 
     // regression: game-ui-matchmaking-fields
     test('a 40-second search and a 3+2 lineup expose all their visible details', async () => {
-      await using s = await openConformanceHarness(`${id}-match-details`);
+      await using s = await openConformanceHarness();
       await s.apply(signInWithGoogle, 'alice');
       await s.apply(givenGameSpace, 'alice');
       await s.apply(givenOpponentSearch, 'alice', at('5+0'));
@@ -147,7 +135,7 @@ forEveryTurnGame(
 
     // regression: shared-clock-spoken-chess-colours
     test("the clocks are announced by the game's own side names", async () => {
-      await using s = await openConformanceHarness(`${id}-spoken-clocks`);
+      await using s = await openConformanceHarness();
       await s.apply(seekGameOpponent, 'alice', id);
       await s.apply(seekGameOpponent, 'bob', id);
       await s.apply(pairGameOpponents, 'alice', true);

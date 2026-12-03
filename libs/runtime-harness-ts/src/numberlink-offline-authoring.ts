@@ -21,10 +21,9 @@ export async function reopenOfflineNumberlinkDraft(
   draft: JourneyPackDraft
 ): Promise<void> {
   await host.reopen();
-  await openNumberlinkSpace(host, link);
+  await openNumberlinkSpace(host, link, 'build');
   await host.act('reopenOfflineNumberlinkAuthoring', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
-    await ui.get('content-offline').expect.visible(device);
     await contentTap(device, `content-draft-${draft.documentId}`);
     await observeJourneyPackDraft(device, draft);
     await leaveContentStage(device);
@@ -40,7 +39,6 @@ export async function reopenOfflineNumberlinkDraft(
   });
 }
 
-/** Publishing after reconnection proves the offline authoring reached another person's device. */
 export async function publishOfflineNumberlinkDraft(
   host: JourneyHost,
   draft: JourneyPackDraft

@@ -1,4 +1,4 @@
-// @io-wall-ok — benchmark entry point; wall time measures real work, never drives product behavior.
+// @io-wall-ok clock process platform
 import { openPerformanceFixture } from '@pkgs/sync-engine-harness-ts/sync-performance-fixture';
 
 const fixture = await openPerformanceFixture();

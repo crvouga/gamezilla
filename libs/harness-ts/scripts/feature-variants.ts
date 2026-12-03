@@ -1,4 +1,4 @@
-// @io-wall-ok — reads a suite's generated scenario expansion plan.
+// @io-wall-ok filesystem
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { SLICE_SCENARIOS, type SpecUnit, specWeight } from './spec-parts';
@@ -6,7 +6,6 @@ import { SLICE_SCENARIOS, type SpecUnit, specWeight } from './spec-parts';
 export const FEATURE_VARIANTS_PATH = '.cache/feature-variants.json';
 export type FeatureVariants = Readonly<Record<string, number>>;
 
-/** Suites opt in by owning the generator; missing output must never undercount. */
 export function readFeatureVariants(
   packageDir: string
 ): FeatureVariants | null {
@@ -25,7 +24,6 @@ export function readFeatureVariants(
   return JSON.parse(readFileSync(path, 'utf8')) as FeatureVariants;
 }
 
-/** Every source scenario stays intact, with all of its registered variants. */
 export function variantFeatureUnits(
   path: string,
   source: string,

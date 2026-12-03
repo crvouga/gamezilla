@@ -3,7 +3,6 @@ import { GAME_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 
 const MODES = ['light-cycles', 'light-cycles-3', 'light-cycles-4'];
 
-/** Independent reader of an exported Light Cycles record, with no invented turn history. */
 export function readLightCyclesRecord(
   record: string
 ): Omit<ReadGameRecord, 'moves'> {

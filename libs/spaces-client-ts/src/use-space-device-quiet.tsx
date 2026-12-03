@@ -6,12 +6,13 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { ActivityRegion } from '@pkgs/ui-root-client-ts/activity-region';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createEffect,
-  type JSX,
   onCleanup,
+  untrack,
   useContext,
 } from 'solid-js';
 import { SpaceProbe } from './space-probe';
@@ -22,14 +23,12 @@ import {
   useSpaceRoomSelector,
 } from './use-space-room-selector';
 
-/** Two minutes with nothing done is idle. One minute is not. */
 const QUIET_MS = 120_000;
 
 const ClearQuietContext = createContext<Accessor<(() => void) | null>>(
   () => null
 );
 
-/** Opening presence counts as doing something, so the person is not idle. */
 export function useClearSpaceQuiet(): () => void {
   const clear = useContext(ClearQuietContext);
   return () => clear()?.();
@@ -50,13 +49,12 @@ export function SpaceQuietHost(props: {
   const pending = {
     current: null as ReturnType<typeof timers.setTimeout> | null,
   };
-  const wasOnline = { current: engine.status().online };
 
   const mark = (quiet: boolean): void => {
-    const id = clientId();
+    const id = untrack(clientId);
     if (id === null || id.length === 0) return;
     noteSpaceQuiet(id, quiet);
-    if ((quietMarks()[id] === true) === quiet) return;
+    if ((untrack(quietMarks)[id] === true) === quiet) return;
     dispatch(MarkQuiet({ clientId: id, quiet }));
   };
 
@@ -70,23 +68,21 @@ export function SpaceQuietHost(props: {
     arm();
   };
 
-  createEffect(() => {
-    const id = clientId();
+  createEffect(clientId, (id) => {
     if (id === null || id.length === 0) return;
     arm();
-    onCleanup(
-      registerSpaceQuiet(id, (quiet) => {
-        if (quiet) mark(true);
-        else poke();
-      })
-    );
+    return registerSpaceQuiet(id, (quiet) => {
+      if (quiet) mark(true);
+      else poke();
+    });
   });
 
-  createEffect(() => {
-    const online = engine.status().online;
-    if (online && !wasOnline.current) poke();
-    wasOnline.current = online;
-  });
+  createEffect(
+    () => engine.status().online,
+    (online, wasOnline) => {
+      if (online && wasOnline === false) poke();
+    }
+  );
 
   onCleanup(() => {
     if (pending.current !== null) timers.clearTimeout(pending.current);
@@ -94,13 +90,13 @@ export function SpaceQuietHost(props: {
   });
 
   return (
-    <ClearQuietContext.Provider value={() => poke}>
+    <ClearQuietContext value={() => poke}>
       <ActivityRegion grow onActivity={poke}>
         <SpaceProbe testId={Handles.spaceQuietClient}>
           {clientId() ?? ''}
         </SpaceProbe>
         {props.children}
       </ActivityRegion>
-    </ClearQuietContext.Provider>
+    </ClearQuietContext>
   );
 }

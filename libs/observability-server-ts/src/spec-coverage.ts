@@ -1,21 +1,3 @@
-/**
- * Which live checks stand behind each bounded context in `specs/`, so that
- * no alert can mean every context works in production. A context is watched
- * by every check named after it (`<context>.<feature>`, or the journey
- * `journeys.<context>-<…>`), so a game needs no entry here; any other
- * context with a `.feature` file is named here exactly once:
- *
- * - `watched`: the Health checks that exercise it in production. Each is
- *   counted by an objective's indicator, so its failure, or its silence
- *   (`evidence-freshness.ts`), alerts.
- * - `exempt`: nothing a person does reaches it in production, and why its
- *   failure still cannot go unnoticed.
- * - `unwatched`: a person depends on it in production but no live check
- *   exercises it yet. The list only shrinks (`tests/spec-coverage.test.ts`
- *   pins it): while it is not empty, no alert does not yet mean everything
- *   works, and `bun obs` / the README say which contexts are blind.
- */
-
 import type { SyntheticCheck } from './synthetic-checks';
 import { SYNTHETIC_CHECKS } from './synthetic-checks';
 
@@ -30,10 +12,12 @@ const watched = (...checks: SyntheticCheck[]): ContextCoverage => ({
 });
 
 const GAME_JOURNEYS: readonly SyntheticCheck[] = [
+  'journeys.back-from-quoridor',
   'journeys.battleship-game',
+  'journeys.chess-puzzle-history',
   'journeys.connect-four-game',
   'journeys.critical-journeys',
-  'journeys.custom-game',
+  'journeys.game-session',
   'journeys.hearts-first-trick',
   'journeys.hearts-start',
   'journeys.light-cycles-start',
@@ -41,23 +25,26 @@ const GAME_JOURNEYS: readonly SyntheticCheck[] = [
   'journeys.numberlink-packs',
   'journeys.pong-game',
   'journeys.quoridor-game',
+  'journeys.recover-game-session',
+  'journeys.return-to-quoridor',
   'journeys.sokoban-packs',
   'journeys.word-tiles-start',
 ];
 
-/** Every bounded context in `specs/` that has behavior (`.feature` files). */
 export const SPEC_COVERAGE: Readonly<Record<string, ContextCoverage>> = {
   auth: watched('auth.sign-in', 'journeys.critical-journeys'),
   billing: watched('billing.payments', 'journeys.critical-journeys'),
   chess: watched(
+    'journeys.chess-puzzle-history',
     'journeys.critical-journeys',
     'journeys.multiplayer-game',
-    'journeys.custom-game'
+    'journeys.game-session'
   ),
   'chess-board': watched(
+    'journeys.chess-puzzle-history',
     'journeys.critical-journeys',
     'journeys.multiplayer-game',
-    'journeys.custom-game'
+    'journeys.game-session'
   ),
   'db-indexes': {
     kind: 'exempt',
@@ -84,6 +71,7 @@ export const SPEC_COVERAGE: Readonly<Record<string, ContextCoverage>> = {
     why: 'Signing in, changing an avatar and finding a person are checked live; deleting an account and exporting personal data within their deadlines are not.',
   },
   puzzles: watched(
+    'journeys.chess-puzzle-history',
     'journeys.critical-journeys',
     'journeys.numberlink-packs',
     'journeys.sokoban-packs'
@@ -106,7 +94,8 @@ export const SPEC_COVERAGE: Readonly<Record<string, ContextCoverage>> = {
   spaces: watched(
     'spaces.spaces',
     'spaces.live-updates',
-    'journeys.join-and-offline'
+    'journeys.join-and-offline',
+    'journeys.return-to-quoridor'
   ),
   'sync-engine': watched(
     'journeys.join-and-offline',
@@ -118,7 +107,6 @@ export const SPEC_COVERAGE: Readonly<Record<string, ContextCoverage>> = {
   },
 };
 
-/** The checks named after `context`: its own features and its journeys. */
 export function derivedChecks(context: string): readonly SyntheticCheck[] {
   return SYNTHETIC_CHECKS.filter(
     (check) =>
@@ -127,7 +115,6 @@ export function derivedChecks(context: string): readonly SyntheticCheck[] {
   );
 }
 
-/** Contexts a person depends on that no live check exercises yet. */
 export function unwatchedContexts(): readonly string[] {
   return Object.entries(SPEC_COVERAGE)
     .filter(([, coverage]) => coverage.kind === 'unwatched')
@@ -135,11 +122,6 @@ export function unwatchedContexts(): readonly string[] {
     .sort();
 }
 
-/**
- * Everything wrong between `contexts` (the folders of `specs/` that hold a
- * `.feature`) and the coverage map, given the checks the live objectives'
- * indicators count.
- */
 export function specCoverageIssues(input: {
   readonly contexts: readonly string[];
   readonly countedChecks: ReadonlySet<string>;

@@ -1,0 +1,4 @@
+{
+  "summary": "@libs/harness-ts/preload set the product-harness test timeout (240 s) with setDefaultTimeout, but bun applies a preload's setDefaultTimeout to the first test file of a run only. Every later file in a harness package's `bun test` kept bun's 5 s default, so product-world tests that take a few seconds failed under load: 'a synthetic population scenario leaves nobody waiting for a chess opponent' (5.2 s) and 'a disconnected ready fleet does not open a disabled ship picker' (5.06 s) in Verify Nightly. Harness test scripts now pass --timeout 240000, and lint requires it of every script that loads the preload.",
+  "regressionTest": "libs/tools-harness-ts/scripts/test-scripts.test.ts"
+}

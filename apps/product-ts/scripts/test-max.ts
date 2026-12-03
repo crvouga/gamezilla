@@ -1,4 +1,4 @@
-// @io-wall-ok — real-mode bun-webview: serve the web bundle, then every spec suite
+// @io-wall-ok clock timers network process environment
 import { runSpecSuites } from './spec-suites';
 
 process.env['HARNESS_MODE'] = 'real';
@@ -18,9 +18,7 @@ async function waitForHttp(url: string, timeoutMs = 60_000): Promise<void> {
     try {
       const res = await fetch(url);
       if (res.ok || res.status < 500) return;
-    } catch {
-      // not up yet
-    }
+    } catch {}
     await Bun.sleep(200);
   }
   throw new Error(`timed out waiting for ${url}`);

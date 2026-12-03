@@ -1,25 +1,18 @@
-/** @jsxImportSource solid-js */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { BugIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { Surface } from '@pkgs/ui-root-client-ts/surface';
-import { createSignal, type JSX, Match, Switch } from 'solid-js';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Match, Switch } from 'solid-js';
 
-/**
- * Why the local database could not start: it hung past the watchdog
- * (`stuck`), another tab stopped sharing it (`otherTab`), or the open failed
- * outright (`failed`, told with its own message).
- */
 export type LocalDatabaseBootErrorKind = 'stuck' | 'otherTab' | 'failed';
 
 export type LocalDatabaseBootErrorScreenViewProps = {
   readonly kind: LocalDatabaseBootErrorKind;
-  /** The open error's message, shown as the body when `kind` is `failed`. */
+  /** The open error's message, shown after the plain-words body when `kind` is `failed`. */
   readonly message: string;
   readonly onReload: () => void;
   readonly onReset: () => Promise<void>;
@@ -47,7 +40,17 @@ function BootErrorBody(
   props: Pick<LocalDatabaseBootErrorScreenViewProps, 'kind' | 'message'>
 ): JSX.Element {
   return (
-    <Switch fallback={props.message}>
+    <Switch
+      fallback={
+        <>
+          <Trans>
+            The app could not open its saved data on this device. Reload to try
+            again; reloading keeps your local data.
+          </Trans>{' '}
+          {props.message}
+        </>
+      }
+    >
       <Match when={props.kind === 'stuck'}>
         <Trans>
           The app could not open its saved data. Close other tabs running this
@@ -77,7 +80,7 @@ export function LocalDatabaseBootErrorScreenView(
   const { t } = useLingui();
   const [confirmReset, setConfirmReset] = createSignal(false);
   return (
-    <Surface tone="background" grow align="center" justify="center">
+    <StackVertical grow align="center" justify="center">
       <ErrorState
         dataSet={{ component: 'LocalDatabaseBootErrorScreen' }}
         title={<BootErrorTitle kind={props.kind} />}
@@ -100,7 +103,7 @@ export function LocalDatabaseBootErrorScreenView(
               title={t`Report a bug`}
               intent="neutral"
               variant="ghost"
-              startIcon={<BugIcon size={16} />}
+              startIcon={<BugIcon size="sm" />}
               onClick={() => props.onReportBug()}
             />
           </StackHorizontal>
@@ -119,6 +122,6 @@ export function LocalDatabaseBootErrorScreenView(
         successBody={t`Reload the app to continue.`}
         errorTitle={t`Could not reset local data`}
       />
-    </Surface>
+    </StackVertical>
   );
 }

@@ -15,11 +15,6 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/no-sync-engine-terminology.grit": [
     "**/libs/app-root-shared-ts/src/**/*.{ts,tsx}"
   ],
-  "plugin:./libs/tools-harness-ts/biome-plugins/no-pubsub-emqx-imports.grit": [
-    "!**/libs/app-root-shared-ts/src/query-auth.ts",
-    "!**/libs/app-root-shared-ts/src/upload-rejection-metrics.ts",
-    "!**/libs/app-root-shared-ts/src/emqx-url-holder.ts"
-  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/import-auth-vendor.grit": [
     "!**/libs/app-root-shared-ts/src/auth-client-storage.ts"
   ],

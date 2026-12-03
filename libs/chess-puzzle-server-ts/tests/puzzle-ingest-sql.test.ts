@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { ChessPuzzleLoadFileSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-load-file-seeder';
 import { PuzzleValidationReport } from '@libs/chess-puzzle-server-ts/puzzle-validation-report';
 import { validatePuzzleTable } from '@libs/chess-puzzle-server-ts/puzzle-validation-sources';
-import { CHESS_TABLES } from '@libs/chess-sub-shared-ts/chess-tables';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -26,9 +25,7 @@ const CSV = [
   `dupPos,${FEN.replace(' 1 32', ' 0 50')},d2c3 d4g1,1300,90,100,10,mate,,`,
   `odd,${FEN},d2c3,1275,112,100,43,mate,,`,
   `illegal,${FEN},d2c3 g1g2,1275,112,100,43,mate,,`,
-  // Castles in the line without the castling right in the position.
   'noCastle,r3k3/8/8/8/8/8/8/R3K2R b q - 0 1,a8b8 e1g1,1250,90,100,50,endgame,,',
-  // Seven ranks: not a position at all.
   'badFen,8/8/8/8/8/8/8 w - - 0 1,e2e4 e7e5,1250,90,100,50,opening,,',
 ].join('\n');
 
@@ -37,13 +34,7 @@ let idSeq = 0;
 async function openDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(
-    db,
-    registerTables([...GAME_PUZZLE_SUB.tables, ...CHESS_TABLES]),
-    {
-      ownership: 'declared-only',
-    }
-  );
+  await reconcileSqliteSchema(db, registerTables([...GAME_PUZZLE_SUB.tables]));
   return db;
 }
 

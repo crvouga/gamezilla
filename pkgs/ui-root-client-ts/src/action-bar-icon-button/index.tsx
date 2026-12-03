@@ -1,13 +1,12 @@
-/** @jsxImportSource solid-js */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { createSignal, type JSX, onCleanup, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import { ActionBarLabeledControl } from '../action-bar-labeled-control/index';
 import type { ActionBarIconItem } from '../action-bar-logic';
 import { actionBarGlyphSize } from '../action-bar-logic';
 import type { IconComponent } from '../create-icon/index';
-import { IconButton } from '../icon-button/index';
+import { iconPixels } from '../create-icon/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { CircleCheckIcon } from '../icons';
 
 export const ACTION_BAR_FEEDBACK_RESET_MS = 2000;
@@ -61,6 +60,7 @@ export function ActionBarIconButton(
     props.item.disabled === true || props.item.loading === true;
   const presentation = (): IconPresentation =>
     resolveIconPresentation(props.item, success());
+  const Glyph = dynamic(() => presentation().icon);
 
   const onClick = (): void => {
     const item = props.item;
@@ -78,9 +78,8 @@ export function ActionBarIconButton(
 
   const glyph = (): JSX.Element => (
     <div class="box items-center justify-center">
-      <Dynamic
-        component={presentation().icon}
-        size={actionBarGlyphSize(props.buttonSize)}
+      <Glyph
+        size={iconPixels(actionBarGlyphSize(props.buttonSize))}
         color={presentation().color}
       />
     </div>
@@ -91,7 +90,7 @@ export function ActionBarIconButton(
       when={props.showInlineLabel}
       fallback={
         <IconButton
-          size={props.buttonSize}
+          size={iconButtonPixels(props.buttonSize)}
           label={presentation().tooltipLabel}
           onClick={onClick}
           tooltip="hover"

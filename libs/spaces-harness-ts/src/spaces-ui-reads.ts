@@ -6,9 +6,7 @@ import { actorHtml, bringToFront } from '@libs/harness-ts/observations';
 import { otherDevice } from '@libs/harness-ts/other-device';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { offeredInSpaceMenu, spaceNameInMenu } from './space-menu-ui-reads';
 
-/** Each person's own retained space, including changes made offline. */
 export async function openSpaceHosts(
   s: ProductHarness,
   people: readonly string[]
@@ -29,7 +27,6 @@ export async function openSpaceHosts(
   return hosts;
 }
 
-/** A parked phone's screen reads as empty until its tree is in front. */
 async function frontUi(s: ProductHarness, actorId: string) {
   await bringToFront(s, actorId);
   return actorUi(s, actorId);
@@ -48,7 +45,6 @@ export async function lobbyCardVisible(
   }
 }
 
-/** The actual lobby card for the shared link, independent of cached names. */
 export async function lobbySpaceCardVisible(
   s: ProductHarness,
   actorId: string,
@@ -98,7 +94,6 @@ export async function spaceMemberVisible(
   }
 }
 
-/** The name a connected person's row shows in the space's presence. */
 export function spaceMemberName(
   s: ProductHarness,
   actorId: string,
@@ -121,10 +116,6 @@ export async function spacePresenceCount(
   }
 }
 
-/**
- * The link the actor's open space is at (`/space/<id>`) — what its Copy link
- * button hands out — or `null` outside a space.
- */
 export async function readSpaceLink(
   s: ProductHarness,
   actorId: string
@@ -135,10 +126,6 @@ export async function readSpaceLink(
   return /^\/space\/[^/?#]+/.exec(path)?.[0] ?? null;
 }
 
-/**
- * People connected to the space, as the members sheet counts them (its
- * hidden count probe), or `null` while the sheet is closed.
- */
 export async function readSpacePresenceCount(
   s: ProductHarness,
   actorId: string
@@ -154,7 +141,6 @@ export async function readSpacePresenceCount(
   }
 }
 
-/** The actor's app says the space they were in has ended. */
 export async function spaceEndedShown(
   s: ProductHarness,
   actorId: string
@@ -167,7 +153,6 @@ export async function spaceEndedShown(
   }
 }
 
-/** The actor's app offers to join a space. */
 export async function joinOffered(
   s: ProductHarness,
   actorId: string
@@ -207,7 +192,6 @@ async function textOf(
   }
 }
 
-/** A lobby card or a saved space offers the way back into a space. */
 export async function returnToSpaceOffered(
   s: ProductHarness,
   actorId: string
@@ -221,7 +205,6 @@ export async function returnToSpaceOffered(
   );
 }
 
-/** The other device is on the same open space as this one. */
 export async function otherDeviceInSameSpace(
   s: ProductHarness,
   actorId: string
@@ -231,10 +214,6 @@ export async function otherDeviceInSameSpace(
   return here !== null && here === there;
 }
 
-/**
- * The person is invited to Plus after reaching the hosting limit.
- * The device that tried to host another space is the one that says so.
- */
 export async function hostingLimitShown(
   s: ProductHarness,
   actorId: string
@@ -245,7 +224,6 @@ export async function hostingLimitShown(
   return shows(s, phone, Handles.spacesHostingLimit);
 }
 
-/** The actor's app explains why joining needs a connection. */
 export function spacesNeedConnectionShown(
   s: ProductHarness,
   actorId: string
@@ -253,7 +231,6 @@ export function spacesNeedConnectionShown(
   return shows(s, actorId, Handles.spacesNeedConnection);
 }
 
-/** The space explicitly says its host is offline. */
 export function spaceHostOfflineShown(
   s: ProductHarness,
   actorId: string
@@ -261,30 +238,24 @@ export function spaceHostOfflineShown(
   return shows(s, actorId, Handles.spaceHostOffline);
 }
 
-/**
- * A joined person can remove their own account's membership: Leave on the
- * screen (a link's join prompt, a guest's top row) or in the space's settings.
- */
-export async function leaveOffered(
+export function leaveOffered(
   s: ProductHarness,
   actorId: string
 ): Promise<boolean> {
-  if (await shows(s, actorId, Handles.spaceLeave)) return true;
-  return offeredInSpaceMenu(s, actorId, Handles.spaceLeave);
+  return shows(s, actorId, Handles.spaceLeave);
 }
 
-/** A refused join stays available as an explicit retry. */
 export async function joinRetryOffered(
   s: ProductHarness,
   actorId: string
 ): Promise<boolean> {
+  const ui = await actorUi(s, actorId);
+  const join = ui.get(Handles.spaceJoin);
   return (
-    (await textOf(s, actorId, Handles.spaceJoin))?.includes("Couldn't join") ??
-    false
+    (await join.isVisible()) && (await join.attribute('disabled')) === null
   );
 }
 
-/** How many live spaces the actor's Spaces screen says they host. */
 export async function hostedSpaceCount(
   s: ProductHarness,
   actorId: string
@@ -294,7 +265,6 @@ export async function hostedSpaceCount(
   return Number.isFinite(n) ? n : 0;
 }
 
-/** The actor's app says the space behind a link cannot be found. */
 export function spaceNotFoundShown(
   s: ProductHarness,
   actorId: string
@@ -302,7 +272,6 @@ export function spaceNotFoundShown(
   return shows(s, actorId, Handles.spaceNotFound);
 }
 
-/** The actor's app offers the way back to Spaces from a dead link or a space it can't reach. */
 export async function backToSpacesOffered(
   s: ProductHarness,
   actorId: string
@@ -315,7 +284,6 @@ export async function backToSpacesOffered(
   );
 }
 
-/** The actor's app says the space can't be reached right now. */
 export function spaceUnreachableShown(
   s: ProductHarness,
   actorId: string
@@ -323,7 +291,6 @@ export function spaceUnreachableShown(
   return shows(s, actorId, Handles.spaceUnreachable);
 }
 
-/** The actor's app offers to try reaching the space again. */
 export function spaceRetryOffered(
   s: ProductHarness,
   actorId: string
@@ -331,19 +298,13 @@ export function spaceRetryOffered(
   return shows(s, actorId, Handles.spaceUnreachableRetry);
 }
 
-/**
- * The name the actor's open space goes by, or `null` outside a space. The
- * top bar says what the screen is; the space's name heads its menu.
- */
-export async function spaceNameShown(
+export function spaceNameShown(
   s: ProductHarness,
   actorId: string
 ): Promise<string | null> {
-  await bringToFront(s, actorId);
-  return await spaceNameInMenu(s, actorId);
+  return textOf(s, actorId, Handles.spaceName);
 }
 
-/** What the actor's lobby card for `hostUsername`'s space reads. */
 export function lobbyCardText(
   s: ProductHarness,
   actorId: string,
@@ -352,7 +313,6 @@ export function lobbyCardText(
   return textOf(s, actorId, Handles.spaceCard(hostUsername));
 }
 
-/** The actor's rename dialog says the name they typed is not allowed. */
 export function spaceNameRefusalShown(
   s: ProductHarness,
   actorId: string
@@ -360,19 +320,21 @@ export function spaceNameRefusalShown(
   return shows(s, actorId, Handles.spaceRenameNotAllowed);
 }
 
-/** The actor's open space menu offers to rename the space. */
-export function renameOffered(
+export async function renameOffered(
   s: ProductHarness,
   actorId: string
 ): Promise<boolean> {
-  return shows(s, actorId, Handles.spaceRename);
+  const ui = await frontUi(s, actorId);
+  const settings = ui.get(Handles.spaceSettings);
+  if (!(await settings.isVisible())) return false;
+  await settings.tap();
+  const close = ui.get(Handles.spaceMembersClose);
+  await close.expect.visible();
+  const offered = await ui.get(Handles.spaceRename).isVisible();
+  await close.tap();
+  return offered;
 }
 
-/**
- * The username a space's lobby card is labelled with (its host's), from the
- * actor's synced copy of the space at `link` (`/space/<id>`): what resolves
- * the card's handle when the host is a guest with a generated name.
- */
 export async function localSpaceHostUsername(
   s: ProductHarness,
   actorId: string,

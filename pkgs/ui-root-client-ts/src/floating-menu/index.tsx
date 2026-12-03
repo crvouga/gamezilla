@@ -1,17 +1,15 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import { nextMenuItemIndex } from '@pkgs/ui-root-shared-ts/floating-menu-keyboard';
+import type { JSX } from '@solidjs/web';
+import { Popover, PopoverContent } from '@ui-sdk/solid/popover';
 import {
   createEffect,
   createMemo,
   createSignal,
   createUniqueId,
   For,
-  type JSX,
-  onCleanup,
   Show,
 } from 'solid-js';
 import type {
@@ -31,24 +29,24 @@ import type {
   FloatingMenuPosition,
 } from '../floating-menu-position';
 import { computeFloatingMenuPosition } from '../floating-menu-position';
+import { moveFocus } from '../move-focus';
 import { OnColorReset } from '../on-color-context/index';
 import type { LayoutRect } from '../portal-host-frame';
 import { measureHostFrame, windowRectToHostLocal } from '../portal-host-frame';
+import { createPresence, endingStyleAttr } from '../presence';
 import {
   SurfaceStackSlot,
   useIsTopSurface,
   useSurfaceStackHostFrame,
 } from '../surface-stack/index';
-import { useThemeLayout } from '../theme-context/index';
+import { useThemeLayout, useUiCue } from '../theme-context/index';
 
 export const FLOATING_MENU_DEFAULT_WIDTH = 260;
 
-/** Dispatched by harness layout synthesis when an element's box is installed. */
 const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
 
 const NO_INSETS: FloatingMenuInsets = { top: 0, bottom: 0 };
 
-/** Window-space rect, or the trigger element (measured when the menu opens). */
 export type FloatingMenuAnchor = LayoutRect | HTMLElement | null;
 
 export type FloatingMenuProps = {
@@ -88,25 +86,26 @@ function menuItems(host: HTMLElement): HTMLElement[] {
   return Array.from(nodes);
 }
 
-/** Focus first item on open, restore the trigger on close, Escape when top. */
 function useMenuFocus(
   host: () => HTMLElement | undefined,
   active: () => boolean,
   onClose: () => void
 ): void {
-  createEffect(() => {
+  createEffect(createMemo(active), (isActive) => {
     const el = host();
-    if (!active() || el === undefined) return;
+    if (!isActive || el === undefined) return undefined;
     const previous =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    (menuItems(el)[0] ?? el).focus();
+    moveFocus(menuItems(el)[0] ?? el);
     const unsubscribe = pushEscapeDismissHandler(onClose);
-    onCleanup(() => {
+    return () => {
       unsubscribe();
-      previous?.focus();
-    });
+      const now = document.activeElement;
+      if (now === null || now === document.body || el.contains(now))
+        moveFocus(previous);
+    };
   });
 }
 
@@ -147,16 +146,14 @@ function FloatingMenuPanel(props: {
   active: boolean;
   onClose: () => void;
 }): JSX.Element {
+  const cue = useUiCue();
   let hostEl: HTMLElement | undefined;
   useMenuFocus(
     () => hostEl,
     () => props.active,
     () => props.onClose()
   );
-  const onSelect = (row: FloatingMenuItemRow): void => {
-    row.onClick?.();
-    props.onClose();
-  };
+
   return (
     <div
       class="box absolute z-1"
@@ -168,29 +165,50 @@ function FloatingMenuPanel(props: {
       {...dataAttrs({ component: 'FloatingMenuPanel' })}
     >
       <OnColorReset>
-        <div
-          class="box surfaceEnter rounded-card border border-border py-2 bg-surface-overlay shadow-float"
-          ref={(el) => {
-            hostEl = el;
+        <Popover
+          defaultOpen
+          modal={false}
+          dismissible={false}
+          onOpenChange={(open) => {
+            if (!open && props.active) props.onClose();
           }}
-          role="menu"
-          aria-label={props.label}
-          tabIndex={-1}
-          onKeyDown={(ev) => onMenuKeyDown(ev.currentTarget, ev)}
         >
-          <Show when={props.content.header}>
-            {(header) => <FloatingMenuHeader header={header()} />}
-          </Show>
-          <For each={props.content.rows.map((row) => row.id)}>
-            {(id) => (
-              <StableFloatingMenuRow
-                id={id}
-                rows={props.content.rows}
-                onSelect={onSelect}
-              />
-            )}
-          </For>
-        </div>
+          <PopoverContent
+            inline
+            initialFocus="none"
+            render={(attrs) => <div {...attrs} role="menu" />}
+            finalFocus="none"
+            class="box surfaceEnter rounded-card border border-border py-2 bg-surface-overlay shadow-float"
+            ref={(el) => {
+              hostEl = el;
+            }}
+            aria-label={props.label}
+            tabindex={-1}
+            onKeyDown={(ev) => onMenuKeyDown(ev.currentTarget, ev)}
+          >
+            <Show when={props.content.header}>
+              {(header) => <FloatingMenuHeader header={header()} />}
+            </Show>
+            <For each={props.content.rows.map((row) => row.id)}>
+              {(id) => (
+                <StableFloatingMenuRow
+                  id={id}
+                  rows={props.content.rows}
+                  onSelect={(row) => {
+                    cue(
+                      row.cue ??
+                        (row.tone === 'destructive'
+                          ? 'press-destructive'
+                          : 'pick')
+                    );
+                    row.onClick?.();
+                    props.onClose();
+                  }}
+                />
+              )}
+            </For>
+          </PopoverContent>
+        </Popover>
         <Show when={props.notice}>
           {(notice) => (
             <p
@@ -212,7 +230,9 @@ function FloatingMenuPanel(props: {
  *
  * Floats above the content without dimming it: the `surface-overlay` fill,
  * one hairline, the card radius (12) and the one `shadow-float`. It fades in
- * and settles over 250ms (`.surfaceEnter`); reduced motion shows it at once.
+ * and settles 4px over 150ms (`.surfaceEnter`) and fades back out on close,
+ * held at its last spot by {@link createPresence}; reduced motion shows and
+ * hides it at once.
  *
  * Content is prop-driven via {@link FloatingMenuContent}. The anchor is a
  * window-space rect (or the trigger element, measured on open) converted to
@@ -231,26 +251,34 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
   const isTop = useIsTopSurface(surfaceId);
   const hostFrame = useSurfaceStackHostFrame();
   const layout = useThemeLayout();
-  // Remeasure when harness layout synthesis updates the trigger box.
   const [layoutEpoch, setLayoutEpoch] = createSignal(0);
-  createEffect(() => {
-    if (!props.open) return;
+  const openAnchor = (): Element | undefined => {
     const anchor = props.anchor;
-    if (!(anchor instanceof Element)) return;
+    return props.open && anchor instanceof Element ? anchor : undefined;
+  };
+  createEffect(openAnchor, (anchor) => {
+    if (anchor === undefined) return undefined;
     const bump = (): void => {
       setLayoutEpoch((n) => n + 1);
     };
     anchor.addEventListener(ELEMENT_LAYOUT_EVENT, bump);
-    onCleanup(() => anchor.removeEventListener(ELEMENT_LAYOUT_EVENT, bump));
+    return () => anchor.removeEventListener(ELEMENT_LAYOUT_EVENT, bump);
   });
-  // Measure on open (and when layoutEpoch bumps); a menu that outlives its
-  // trigger keeps its last spot until the next open.
   const localAnchor = createMemo((): LayoutRect | null => {
     layoutEpoch();
     if (!props.open) return null;
     const rect = resolveAnchorRect(props.anchor);
     return rect === null ? null : windowRectToHostLocal(rect, hostFrame());
   });
+  const heldAnchor = createMemo(
+    (prev: LayoutRect | null | undefined): LayoutRect | null =>
+      localAnchor() ?? prev ?? null
+  );
+  const presence = createPresence(() => localAnchor() !== null, {
+    open: 'menu-open',
+  });
+  const shownAnchor = (): LayoutRect | null =>
+    presence.mounted() ? heldAnchor() : null;
   const width = (): number => props.width ?? FLOATING_MENU_DEFAULT_WIDTH;
   const position = (anchor: LayoutRect): FloatingMenuPosition => {
     const host = hostFrame();
@@ -267,12 +295,15 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
     });
   };
   return (
-    <Show when={localAnchor()}>
+    <Show when={shownAnchor()}>
       {(anchor) => (
         <SurfaceStackSlot id={surfaceId()} visible>
           <div
             class="box absolute inset-0 flex-1"
             {...dataAttrs({ component: 'FloatingMenu', ...props.dataSet })}
+            ref={presence.ref}
+            data-ending-style={endingStyleAttr(presence.ending())}
+            inert={presence.ending()}
           >
             <div
               class="box absolute inset-0 bg-transparent"
@@ -286,7 +317,7 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
               content={props.content}
               label={props.label}
               notice={props.notice}
-              active={isTop()}
+              active={isTop() && !presence.ending()}
               onClose={props.onClose}
             />
           </div>

@@ -1,10 +1,29 @@
 import { expect, fireEvent, userEvent, within } from 'storybook/test';
 import { numberlinkGeometry } from './numberlink-geometry.example';
 
-/** Synthetic touch events exercise production hit testing; capture itself needs a trusted browser pointer. */
+async function drawCoalescedTurn(
+  board: HTMLElement,
+  point: (cell: number) => PointerEventInit
+) {
+  await fireEvent.pointerDown(board, point(0));
+  await expect(
+    board
+      .querySelector('[data-cell="13"]')
+      ?.querySelector('[data-tracing="true"]')
+  ).toBeVisible();
+  const move = new PointerEvent('pointermove', {
+    ...point(13),
+    bubbles: true,
+  });
+  Object.defineProperty(move, 'getCoalescedEvents', {
+    value: () => [new PointerEvent('pointermove', point(3))],
+  });
+  await fireEvent(board, move);
+  await fireEvent.pointerUp(board, point(13));
+}
+
 export async function recoverWithPointer(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  // regression: numberlink-recovery-displaces-undo
   const undoTop = await numberlinkGeometry(canvasElement);
   const board = canvas.getByTestId('numberlink-board');
   const capture = board.setPointerCapture;
@@ -34,16 +53,6 @@ export async function recoverWithPointer(canvasElement: HTMLElement) {
     else await fireEvent.pointerUp(board, point(end));
   };
   try {
-    // regression: numberlink-phone-path-recovery-undiscoverable
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Drawing and keyboard help' })
-    );
-    await expect(
-      canvas.getByText(/Start again at an endpoint to redraw/)
-    ).toBeInTheDocument();
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Drawing and keyboard help' })
-    );
     await draw([0, 1, 2], true);
     await expect(
       canvas.getByRole('button', { name: 'B1: empty' })
@@ -55,7 +64,7 @@ export async function recoverWithPointer(canvasElement: HTMLElement) {
     await expect(
       canvas.getByRole('button', { name: 'C1: empty' })
     ).toBeInTheDocument();
-    await draw([0, 1, 2, 3, 8, 13]);
+    await drawCoalescedTurn(board, point);
     await expect(
       canvas.getByRole('button', { name: 'A1: endpoint 1, connected' })
     ).toBeInTheDocument();

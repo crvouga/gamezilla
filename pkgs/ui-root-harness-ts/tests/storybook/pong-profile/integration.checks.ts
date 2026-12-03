@@ -1,4 +1,3 @@
-// @io-wall-ok — hosted CPU profile of real-time play, printed to the job log.
 import { test } from '@playwright/test';
 import { openPong } from '../pong-overhaul/evidence';
 import { logSummary } from '../pong-overhaul/log-evidence';
@@ -14,13 +13,11 @@ type ProfileNode = {
   children?: number[];
 };
 
-// Where a live rally's main-thread time goes on a 4x-throttled phone, by
-// function and by source file, so per-frame cost is attributed from the run.
 test('storybook integration: pong-overhaul live rally main-thread profile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openPong(page, 'live-rally', 'light');
+  await openPong(page, 'live-rally');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await cdp.send('Profiler.enable');

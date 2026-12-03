@@ -1,16 +1,3 @@
-/**
- * Which source trees the one Lingui catalog is extracted from.
- *
- * Only packages that use a Lingui macro are listed, so the root `@libs/tools-harness-ts#ci:i18n`
- * task hashes those trees and nothing else — a change to a package with no
- * translatable text never reruns it. A package that starts using a macro
- * without being listed would ship hashed ids in production; every package's
- * `lint` verifies its own files against this list (`lint-package.ts`), and
- * the inputs of `turbo.json`'s `//#task:i18n:compile` (which extracts the
- * catalog) and `@libs/tools-harness-ts#ci:i18n` are kept equal to it by a test.
- * Keep it sorted (a test enforces it): new packages then land in different
- * places instead of all appending to the same line.
- */
 export const LINGUI_CATALOG_SOURCES = [
   'libs/account-privacy-client-ts/src',
   'libs/app-config-client-ts/src',
@@ -28,6 +15,7 @@ export const LINGUI_CATALOG_SOURCES = [
   'libs/game-puzzle-client-ts/src',
   'libs/game-session-client-ts/src',
   'libs/hearts-client-ts/src',
+  'libs/how-to-play-client-ts/src',
   'libs/light-cycles-client-ts/src',
   'libs/notifications-client-ts/src',
   'libs/numberlink-client-ts/src',
@@ -42,15 +30,17 @@ export const LINGUI_CATALOG_SOURCES = [
   'libs/synthetic-population-client-ts/src',
   'libs/word-tiles-client-ts/src',
   'pkgs/chess-board-root-client-ts/src',
+  'pkgs/game-board-ui-client-ts/src',
+  'pkgs/game-ui-client-ts/src',
+  'pkgs/space-ui-client-ts/src',
+  'pkgs/ui-catalog-client-ts/src',
   'pkgs/ui-devtools-client-ts/src',
   'pkgs/ui-root-client-ts/src',
 ] as const;
 
-/** A Lingui macro import: the only thing the extractor reads. */
 export const LINGUI_MACRO_IMPORT =
-  /from\s+['"]@lingui\/(?:core|solid)\/macro['"]/;
+  /^import\s+(?!type\b)[^;]*?from\s+['"](?:@lingui\/core|@pkgs\/lingui-solid-client-ts)\/macro['"]/m;
 
-/** Test files never reach the catalog (`lingui.config.ts` excludes them). */
 const TEST_FILE = /(^|\/)(?:tests|stories)\/|\.test\.tsx?$/;
 
 export function underCatalogSource(
@@ -60,10 +50,6 @@ export function underCatalogSource(
   return sources.some((dir) => relFile.startsWith(`${dir}/`));
 }
 
-/**
- * Repo-relative files (with their text) that import a Lingui macro from
- * outside every catalog source — the files the extractor would skip.
- */
 export function macrosOutsideCatalog(
   files: readonly { readonly path: string; readonly text: string }[],
   sources: readonly string[] = LINGUI_CATALOG_SOURCES

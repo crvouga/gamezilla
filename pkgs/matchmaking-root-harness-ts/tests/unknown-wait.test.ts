@@ -1,8 +1,3 @@
-/**
- * Port contract for a participant id nobody ever joined with: status finds
- * nothing, and leaving or updating formulas reports that nothing changed.
- */
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   leave,
@@ -21,7 +16,6 @@ import type {
   UpdateFormulasResult,
 } from '@pkgs/matchmaking-root-shared-ts/types';
 
-/** A participant id nobody ever joined with. */
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 
 describe('a participant id nobody joined with', () => {

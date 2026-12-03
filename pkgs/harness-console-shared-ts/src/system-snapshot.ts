@@ -1,8 +1,3 @@
-/**
- * Portable logical system snapshot — one JSON file per committed test fixture.
- * SQL slices use {@link SqlDataDump}; schema comes from migrate / seed only.
- */
-
 import type { SqlDataDump } from '@pkgs/sql-client-root-shared-ts/types';
 import type { HarnessCheckpointRoomDump } from './checkpoint';
 

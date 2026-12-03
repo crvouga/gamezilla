@@ -7,7 +7,6 @@ import {
   CI_RUN_DEADLINE_SECONDS,
   DEFAULT_RUN_DEADLINE_SECONDS,
   DEFAULT_TASK_BUDGET_SECONDS,
-  DEPLOY_RUN_DEADLINE_SECONDS,
   findBudgetOverruns,
   formatBudgetOverruns,
   gateExitCode,
@@ -85,32 +84,8 @@ describe('taskBudgetSeconds', () => {
       ).toBe(300);
   });
 
-  test('split multiplayer proofs retain their existing allowance', () => {
-    // regression: multiplayer-bounded-proof-timeout
-    const withinAllowance = Array.from({ length: 16 }, () => 419);
-    const summary = {
-      tasks: withinAllowance.map((seconds, index) =>
-        task(`@libs/games-harness-ts#verify:models:10:${index}`, seconds)
-      ),
-    };
-    expect(findBudgetOverruns(summary, false, {})).toEqual([]);
-    expect(
-      findBudgetOverruns(
-        { tasks: [task('@libs/games-harness-ts#verify:models:10:2', 421)] },
-        false,
-        {}
-      )
-    ).toEqual([
-      {
-        taskId: '@libs/games-harness-ts#verify:models:10:2',
-        seconds: 421,
-        budgetSeconds: 420,
-      },
-    ]);
-  });
-
   // regression: games-spec-part-two-exceeds-task-budget
-  test('the hashed custom-game-away part keeps its measured allowance', () => {
+  test('the hashed game-session-away part keeps its measured allowance', () => {
     const taskId = '@libs/games-harness-ts#test:spec:2';
     expect(taskBudgetSeconds(taskId, false, {})).toBe(420);
     expect(taskBudgetSeconds(taskId, true, {})).toBe(840);
@@ -136,47 +111,29 @@ describe('taskBudgetSeconds', () => {
 });
 
 describe('resolveRunDeadlineSeconds', () => {
-  // regression: release-wording-renames-deadline-option
-  // Display wording is Release; the typed deadline option remains isDeploy.
-  test('verification and release have different ceilings', () => {
-    const opts = { slowRunner: false };
-    expect(resolveRunDeadlineSeconds({}, { ...opts, isDeploy: false })).toBe(
+  test('verification has the default ceiling', () => {
+    expect(resolveRunDeadlineSeconds({}, { slowRunner: false })).toBe(
       DEFAULT_RUN_DEADLINE_SECONDS
-    );
-    expect(resolveRunDeadlineSeconds({}, { ...opts, isDeploy: true })).toBe(
-      DEPLOY_RUN_DEADLINE_SECONDS
     );
   });
 
   test('CI gets its own absolute ceiling, never a scaled one', () => {
-    // Scaling the run deadline by the runner multiplier is what let a wedged
-    // Verify run sit for 90 minutes. The multiplier is for per-task budgets.
-    expect(
-      resolveRunDeadlineSeconds({}, { isDeploy: false, slowRunner: true })
-    ).toBe(CI_RUN_DEADLINE_SECONDS);
-  });
-
-  test('release is not scaled either', () => {
-    expect(
-      resolveRunDeadlineSeconds({}, { isDeploy: true, slowRunner: true })
-    ).toBe(DEPLOY_RUN_DEADLINE_SECONDS);
+    expect(resolveRunDeadlineSeconds({}, { slowRunner: true })).toBe(
+      CI_RUN_DEADLINE_SECONDS
+    );
   });
 
   // regression: health-timeout-hides-hung-probe
   test.each([
-    ['verify-pr.yml', 'verify', CI_RUN_DEADLINE_SECONDS],
-    ['health.yml', 'health:${{ matrix.env }}', HEALTH_RUN_DEADLINE_SECONDS],
+    ['verify-full.yml', 'verify', CI_RUN_DEADLINE_SECONDS],
+    ['health.yml', 'health:prd', HEALTH_RUN_DEADLINE_SECONDS],
   ])(
     'the CI deadline fires before the %s step timeout',
     (file, name, deadline) => {
-      // Otherwise GitHub kills the job first and nobody learns which task hung.
       const workflow = readFileSync(
         join(import.meta.dirname, '../../../.github/workflows', file),
         'utf8'
       );
-      // Only the step's own keys: stop at the next step (`- …`). The gate's
-      // step names both profiles' timeouts; the `pr` one is the default read
-      // here, and `verify-profile.test.ts` holds the nightly one.
       const step = new RegExp(
         `- name: ${RegExp.escape(name)}\\n(?:(?!\\s*- ).*\\n)*?\\s+timeout-minutes:\\s*(?:\\$\\{\\{ inputs\\.profile == 'nightly' && \\d+ \\|\\| )?(\\d+)`
       ).exec(workflow);
@@ -187,7 +144,7 @@ describe('resolveRunDeadlineSeconds', () => {
 
   // regression: health-outgrew-ci-deadline
   test('standalone Health has its own ceiling, above its slow-runner budget', () => {
-    const options = { isDeploy: false, isHealth: true, slowRunner: true };
+    const options = { isHealth: true, slowRunner: true };
     expect(resolveRunDeadlineSeconds({}, options)).toBe(
       HEALTH_RUN_DEADLINE_SECONDS
     );
@@ -199,7 +156,7 @@ describe('resolveRunDeadlineSeconds', () => {
   test('release verification installs Chrome without apt dependency upgrades', () => {
     const workflow = Bun.YAML.parse(
       readFileSync(
-        join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+        join(import.meta.dirname, '../../../.github/workflows/verify-full.yml'),
         'utf8'
       )
     ) as {
@@ -230,7 +187,6 @@ describe('resolveRunDeadlineSeconds', () => {
     // regression: verify-chrome-apt-stalls-pr-gate
     expect(renderer).not.toMatch(/apt-get|install-dependencies: true/);
     // regression: windows-chrome-installer-needs-pwsh
-    // mise unpacks the pinned Chrome on every OS; no installer action.
     expect(renderer).toContain('mise install http:chrome-for-testing');
     expect(renderer).not.toContain('setup-chrome');
   });
@@ -240,17 +196,8 @@ describe('resolveRunDeadlineSeconds', () => {
     expect(slowCiRunner(true, WARM_RUNNER_MIN_CPUS - 1)).toBe(true);
     expect(slowCiRunner(true, WARM_RUNNER_MIN_CPUS)).toBe(false);
     expect(
-      resolveRunDeadlineSeconds(
-        {},
-        { isDeploy: false, slowRunner: false, warmRunner: true }
-      )
+      resolveRunDeadlineSeconds({}, { slowRunner: false, warmRunner: true })
     ).toBe(WARM_RUN_DEADLINE_SECONDS);
-    expect(
-      resolveRunDeadlineSeconds(
-        {},
-        { isDeploy: true, slowRunner: false, warmRunner: true }
-      )
-    ).toBe(DEPLOY_RUN_DEADLINE_SECONDS);
   });
 
   test('a deadline still fails the gate when turbo exits after the flush', () => {
@@ -259,7 +206,6 @@ describe('resolveRunDeadlineSeconds', () => {
         deadlineHit: true,
         signal: null,
         code: 0,
-        published: true,
       })
     ).toBe(124);
     expect(
@@ -267,7 +213,6 @@ describe('resolveRunDeadlineSeconds', () => {
         deadlineHit: false,
         signal: 'SIGTERM',
         code: 0,
-        published: true,
       })
     ).toBe(124);
     expect(
@@ -275,7 +220,6 @@ describe('resolveRunDeadlineSeconds', () => {
         deadlineHit: false,
         signal: null,
         code: 0,
-        published: true,
       })
     ).toBe(0);
     expect(
@@ -283,7 +227,6 @@ describe('resolveRunDeadlineSeconds', () => {
         deadlineHit: false,
         signal: null,
         code: null,
-        published: false,
       })
     ).toBe(1);
   });
@@ -292,7 +235,7 @@ describe('resolveRunDeadlineSeconds', () => {
     expect(
       resolveRunDeadlineSeconds(
         { [RUN_DEADLINE_ENV]: '90' },
-        { isDeploy: false, slowRunner: true }
+        { slowRunner: true }
       )
     ).toBe(90);
   });
@@ -302,7 +245,7 @@ describe('resolveRunDeadlineSeconds', () => {
       expect(
         resolveRunDeadlineSeconds(
           { [RUN_DEADLINE_ENV]: value },
-          { isDeploy: false, slowRunner: false }
+          { slowRunner: false }
         )
       ).toBe(DEFAULT_RUN_DEADLINE_SECONDS);
     }

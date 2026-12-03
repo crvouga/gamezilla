@@ -1,9 +1,4 @@
-/** @jsxImportSource solid-js */
-/**
- * A person's own profile says who they are with facts this device knows,
- * beside a small picture: never a hero-sized face echoing the header's.
- */
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, mock, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
@@ -28,8 +23,8 @@ const router: AppRouter = {
 };
 
 const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 900 };
 
-/** Time stands still for the screen's clock. */
 const STILL = {
   clock: { now: () => Date.parse('2024-01-01T00:00:00.000Z') },
   timers: {
@@ -40,13 +35,17 @@ const STILL = {
   },
 };
 
-function mountProfile(friends: boolean): HTMLElement {
+function mountProfile(
+  friends: boolean,
+  onChangeAvatar = () => {},
+  viewport = PHONE
+): HTMLElement {
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
-      <ThemeProvider colorScheme="light" fixedLayout={PHONE}>
+      <ThemeProvider fixedLayout={viewport}>
         <SurfaceStackProvider>
           <StaticAppRouterProvider router={router}>
-            <TestViewportProvider value={PHONE}>
+            <TestViewportProvider value={viewport}>
               <ModerationProvider rules={shippedModerationRules()}>
                 <ProfileScreenView
                   status="ready"
@@ -58,6 +57,7 @@ function mountProfile(friends: boolean): HTMLElement {
                       <span data-testid={Handles.profileFriendsCount}>11</span>
                     ) : undefined
                   }
+                  onChangeAvatar={onChangeAvatar}
                   onEditProfile={() => undefined}
                   onOpenSettings={() => undefined}
                   onChooseUsername={() => undefined}
@@ -72,6 +72,16 @@ function mountProfile(friends: boolean): HTMLElement {
   ));
   return container;
 }
+
+// regression: profile-quick-actions-space-navigation
+test('profile quick actions open the avatar editor and omit space browsing', () => {
+  const changeAvatar = mock(() => {});
+  mountProfile(true, changeAvatar);
+  expect(screen.queryByRole('button', { name: 'Browse spaces' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Quick actions' })).toBeNull();
+  screen.getByRole('button', { name: 'Change avatar' }).click();
+  expect(changeAvatar).toHaveBeenCalledTimes(1);
+});
 
 // regression: profile-identity-holds-no-facts
 test('the identity shows how many friends and when they joined', () => {
@@ -99,7 +109,15 @@ test('on a phone the picture is small, beside the name, not a hero', () => {
     '[data-component="ProfileIdentity"] [data-component="Avatar"]'
   ) as HTMLElement | null;
   expect(avatar).not.toBeNull();
-  expect(avatar?.style.width).toBe('64px');
+  expect(avatar?.style.width).toBe('56px');
+});
+
+test('on a desktop the picture is large, overlapping the identity banner', () => {
+  const container = mountProfile(true, () => {}, DESKTOP);
+  const avatar = container.querySelector(
+    '[data-component="ProfileIdentity"] [data-component="Avatar"]'
+  ) as HTMLElement | null;
+  expect(avatar?.style.width).toBe('96px');
 });
 
 // regression: profile-joined-date-outweighs-name
@@ -109,4 +127,13 @@ test('the joined date is a quiet caption, not a stat beside the friends count', 
   const strip = facts.querySelector('[data-component="MetricStrip"]');
   expect(strip?.textContent ?? '').not.toContain('November 2023');
   expect(facts.textContent).toContain('Joined November 2023');
+});
+
+// regression: profile-change-avatar-button-cut-off
+test('the picture itself is the change-avatar control, with no separate button to clip', () => {
+  mountProfile(true);
+  const changes = screen.getAllByRole('button', { name: 'Change avatar' });
+  expect(changes).toHaveLength(1);
+  expect(changes[0]?.querySelector('[data-component="Avatar"]')).not.toBeNull();
+  expect(changes[0]?.textContent).toBe('');
 });

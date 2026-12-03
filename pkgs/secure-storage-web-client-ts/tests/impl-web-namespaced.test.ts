@@ -1,9 +1,3 @@
-/**
- * Mirrors product-harness `dumpProductHarnessClientDurable` / restore: namespaced web
- * secure storage + namespaced Kv must round-trip through a localStorage dump
- * including account identity alongside its session capability.
- */
-
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 
 import { asKeyword, asKeywordRecord } from '@pkgs/keyword-shared-ts/keyword';

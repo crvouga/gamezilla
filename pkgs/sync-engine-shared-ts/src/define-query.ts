@@ -1,16 +1,71 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
-import type { QueryCtx, QueryDef, QueryDefInput } from './queries-types';
+import type {
+  QueryContract,
+  QueryCtx,
+  QueryDef,
+  QueryDefInput,
+  ReadableQueryDef,
+} from './queries-types';
 import { DEFAULT_QUERY_LIMIT } from './queries-types';
+import type { ResultQueryDef, ResultQueryInput } from './result-query';
+import {
+  DEFAULT_RESULT_BYTES,
+  DEFAULT_RESULT_STALE_AFTER_MS,
+  resultLimitsAreValid,
+} from './result-query';
 import { emptyObjectSchema, parseStandardSchema } from './standard-schema';
 import type { QueryRow } from './v2';
 
-/**
- * Register a query. `hydrates` is derived from `run` return keys on first
- * execution. `limit` defaults to {@link DEFAULT_QUERY_LIMIT}.
- */
+export function defineQuery<
+  const N extends string,
+  P = Record<string, never>,
+  R = unknown,
+>(q: ResultQueryInput<N, P, R>): ResultQueryDef<N, P, R>;
+export function defineQuery<
+  P = Record<string, never>,
+  Row extends Record<string, unknown> = Record<string, unknown>,
+>(
+  q: QueryDefInput<P, Row> & {
+    readonly read: NonNullable<QueryDef<P, Row>['read']>;
+  }
+): ReadableQueryDef<P, Row>;
 export function defineQuery<P = Record<string, never>>(
   q: QueryDefInput<P>
-): QueryDef<P> {
+): QueryDef<P>;
+export function defineQuery(
+  q: QueryDefInput<unknown> | ResultQueryInput<string, unknown, unknown>
+): QueryContract {
+  if ('result' in q) return defineResultQuery(q);
+  return defineEntityQuery(q);
+}
+
+function defineResultQuery<N extends string, P, R>(
+  q: ResultQueryInput<N, P, R>
+): ResultQueryDef<N, P, R> {
+  const def: ResultQueryDef<N, P, R> = {
+    storage: 'result',
+    authority: 'server',
+    name: q.name,
+    version: q.version ?? 1,
+    params:
+      q.params ??
+      (emptyObjectSchema as unknown as NonNullable<typeof q.params>),
+    result: q.result,
+    retention: q.retention ?? 'opportunistic',
+    staleAfterMs: q.staleAfterMs ?? DEFAULT_RESULT_STALE_AFTER_MS,
+    maxBytes: q.maxBytes ?? DEFAULT_RESULT_BYTES,
+    sources: [...(q.sources ?? [])].sort(),
+    ...(q.sampleParams === undefined ? {} : { sampleParams: q.sampleParams }),
+    ...(q.period === undefined ? {} : { period: q.period }),
+    ...(q.prewarm === undefined ? {} : { prewarm: q.prewarm }),
+    ...(q.entryChannel === undefined ? {} : { entryChannel: q.entryChannel }),
+  };
+  const invalid = resultLimitsAreValid(def);
+  assert.ok(invalid === null, invalid ?? '');
+  return def;
+}
+
+function defineEntityQuery<P>(q: QueryDefInput<P>): QueryDef<P> {
   const limitIsDefault = q.limit === undefined;
   const limit = q.limit ?? DEFAULT_QUERY_LIMIT;
   assert.ok(
@@ -25,6 +80,8 @@ export function defineQuery<P = Record<string, never>>(
 
   const def: QueryDef<P> = {
     ...q,
+    storage: 'entities',
+    authority: 'server',
     limit,
     limitIsDefault,
     params: baseParams,
@@ -64,9 +121,8 @@ const resolveStubCtx: QueryCtx = {
   },
 };
 
-/** Resolve boot/workload stub params: `{}` then optional `sampleParams`. */
 export async function resolveQueryStubParams(
-  query: QueryDef<unknown>
+  query: QueryContract
 ): Promise<unknown> {
   const paramsSchema = query.params ?? emptyObjectSchema;
   const empty = await parseStandardSchema(paramsSchema, {});
@@ -80,10 +136,6 @@ export async function resolveQueryStubParams(
   );
 }
 
-/**
- * Force-resolve `hydrates` by executing `run` against an empty stub DB.
- * Used by channel-exhaustiveness CI (no authoring `hydrates` field).
- */
 export async function resolveQueryHydrates(
   query: QueryDef<unknown>
 ): Promise<readonly string[]> {
@@ -93,7 +145,6 @@ export async function resolveQueryHydrates(
   return query.hydrates;
 }
 
-/** An intentional, temporary refusal of one query; never a transport outage. */
 export class RetryableQueryError extends Error {
   constructor(
     readonly code: string,

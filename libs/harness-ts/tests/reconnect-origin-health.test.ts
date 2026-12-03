@@ -15,7 +15,7 @@ async function flush(): Promise<void> {
   for (let turn = 0; turn < 20; turn++) await Promise.resolve();
 }
 
-// regression: harness-reconnect-origin-health — puzzle trace 46, seed 0x67932.
+// regression: harness-reconnect-origin-health
 // regression: harness-reconnect-stale-fabric-fixture
 test.each(['one', 'all'] as const)(
   'reconnecting %s wakes an offline boot before its backed-off probe',

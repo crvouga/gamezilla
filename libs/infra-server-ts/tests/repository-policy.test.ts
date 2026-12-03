@@ -18,8 +18,6 @@ const actions = readFileSync(
 const imports = readFileSync(join(TOFU, 'stacks/bootstrap/imports.tf'), 'utf8');
 
 // regression: repository-ruleset-solo-approval
-// regression: repository-policy-codeql-count
-// regression: repository-policy-codeql-language-registry
 test('main requires verified PRs without approvals a solo maintainer cannot give and refuses deletion and force-pushes', () => {
   expect(repository).toMatch(/resource "github_repository_ruleset" "main"/);
   for (const rule of [
@@ -38,14 +36,11 @@ test('main requires verified PRs without approvals a solo maintainer cannot give
   expect(repository).toMatch(/dismiss_stale_reviews_on_push\s*=\s*true/);
   expect(repository).toMatch(/required_review_thread_resolution\s*=\s*true/);
   expect(repository).toMatch(/\brequired_status_checks\s*\{/);
-  // Concurrent agent branches merge without first catching up to main.
-  expect(repository).toMatch(
-    /strict_required_status_checks_policy\s*=\s*false/
-  );
+  // regression: cd-stale-trunk-verdict
+  expect(repository).toMatch(/strict_required_status_checks_policy\s*=\s*true/);
   expect(repository).toContain(
-    'for_each = { for check in local.ruleset_checks'
+    'for_each = { for check in local.required_checks'
   );
-  expect(repository).toContain('check if !try(check.outage_tolerant, false)');
   expect(repository).toContain(
     'integration_id = required_check.value.integration_id'
   );
@@ -55,53 +50,33 @@ test('main requires verified PRs without approvals a solo maintainer cannot give
       JSON.parse(readFileSync(join(directory, file), 'utf8')) as {
         readonly context: string;
         readonly integration_id: number;
-        readonly outage_tolerant?: boolean;
       }
   );
-  // regression: codeql-bundle-download-504 — enforced by verify:end instead.
-  expect(checks.sort((a, b) => a.context.localeCompare(b.context))).toEqual([
-    {
-      context: 'Analyze (actions)',
-      integration_id: 15368,
-      outage_tolerant: true,
-    },
-    {
-      context: 'Analyze (c-cpp)',
-      integration_id: 15368,
-      outage_tolerant: true,
-    },
-    {
-      context: 'Analyze (javascript-typescript)',
-      integration_id: 15368,
-      outage_tolerant: true,
-    },
-    {
-      context: 'Analyze (python)',
-      integration_id: 15368,
-      outage_tolerant: true,
-    },
-    {
-      context: 'Analyze (swift)',
-      integration_id: 15368,
-      outage_tolerant: true,
-    },
-    { context: 'CodeQL', integration_id: 57789, outage_tolerant: true },
+  expect(
+    [...checks].sort((a, b) => a.context.localeCompare(b.context))
+  ).toEqual([
+    { context: 'budget:guard', integration_id: 15368 },
     { context: 'verify:end', integration_id: 15368 },
-    { context: 'verify:start', integration_id: 15368 },
   ]);
-  expect(new Set(checks.map((check) => check.context)).size).toBe(
-    checks.length
-  );
-  // The only bypass: repository admins, and only through a pull request.
+  expect(repository).not.toContain('required_code_scanning {');
   const bypasses = [...repository.matchAll(/bypass_actors\s*\{([^}]*)\}/g)].map(
     (match) => match[1]?.replace(/\s+/g, ' ').trim()
   );
   expect(bypasses).toEqual([
-    'actor_id = 5 actor_type = "RepositoryRole" bypass_mode = "pull_request"',
     'actor_id = 5 actor_type = "RepositoryRole" bypass_mode = "always"',
   ]);
   expect(repository).toMatch(/allowed_merge_methods\s*=\s*\["squash"\]/);
   expect(repository).not.toMatch(/resource "github_branch_protection"/);
+});
+
+// regression: cd-admin-verification-bypass
+test('main has no bypass actor and deployment environments cannot bypass protection', () => {
+  const main = repository
+    .split('resource "github_repository_ruleset" "main"')[1]
+    ?.split('resource "github_repository_ruleset"')[0];
+  expect(main).toBeDefined();
+  expect(main).not.toMatch(/bypass_actors\s*\{/);
+  expect(actions).toMatch(/can_admins_bypass\s*=\s*false/);
 });
 
 test('squash-only linear history and disposable heads remain compatible with main protection', () => {
@@ -114,8 +89,6 @@ test('squash-only linear history and disposable heads remain compatible with mai
 
 // regression: disabled-squash-settings-drift
 test('squash and disabled merge-commit metadata match the values GitHub retains', () => {
-  // GitHub retains PR_TITLE / PR_BODY while a method is disabled. Provider
-  // defaults COMMIT_OR_PR_TITLE / COMMIT_MESSAGES otherwise drift forever.
   expect(repository).toMatch(/squash_merge_commit_title\s*=\s*"PR_TITLE"/);
   expect(repository).toMatch(/squash_merge_commit_message\s*=\s*"PR_BODY"/);
   expect(repository).toMatch(/merge_commit_title\s*=\s*"PR_TITLE"/);
@@ -124,8 +97,6 @@ test('squash and disabled merge-commit metadata match the values GitHub retains'
 
 // regression: repository-policy-refuses-auto-merge
 test('the declared merge settings pass the bootstrap repository policy', () => {
-  // Literal failing input: main.tf set allow_auto_merge = true while
-  // git-hygiene.rego still required false, so Release's apply was refused.
   const setting = (name: string): boolean => {
     const value = repository.match(
       new RegExp(`\\b${name}\\s*=\\s*(true|false)`)
@@ -183,9 +154,6 @@ test('only descriptive metadata may drift without a plan', () => {
 
 // regression: bootstrap-user-owned-forking
 test('repository ownership controls whether allow_forking is sent', () => {
-  // Literal failing input: plan `allow_forking = true -> false` on the
-  // source repository, then PATCH /repos/<owner>/<repo> 422
-  // "Allow forks setting can only be changed on org-owned private repositories".
   expect(GLOBAL.github.owner_is_organization).toBe(false);
   expect(GLOBAL.github.settings.allow_forking).toBe(false);
   expect(repository).toMatch(
@@ -202,9 +170,6 @@ test('repository ownership controls whether allow_forking is sent', () => {
 
 // regression: github-security-unsupported-fields
 test('security configuration excludes fields the pinned provider cannot read or write', () => {
-  // Literal failing inputs: code_security { status = "disabled" } and
-  // secret_scanning_non_provider_patterns { status = "disabled" } both
-  // planned additions forever despite the API already reporting disabled.
   expect(repository).not.toMatch(/\bcode_security\s*\{/);
   expect(repository).not.toMatch(
     /\bsecret_scanning_non_provider_patterns\s*\{/
@@ -213,7 +178,6 @@ test('security configuration excludes fields the pinned provider cannot read or 
   expect(repository).toMatch(/\bsecret_scanning_push_protection\s*\{/);
 });
 
-// regression: public-repository-self-hosted-runner
 test('only main may deploy to production, and a branch Health run stays outside it', () => {
   const bootstrap = readFileSync(
     join(TOFU, 'stacks/bootstrap/main.tf'),
@@ -242,11 +206,8 @@ test('a public repository exposes no wiki or classic projects', () => {
   expect(GLOBAL.github.settings.has_discussions).toBe(false);
 });
 
-// regression: public-repository-self-hosted-runner
 // regression: declared-visibility-publishes-repository
 test('the repository is public only by its own declared edit, and is then scanned for secrets', () => {
-  // Publishing is a deliberate change to `visibility`, never a side effect:
-  // an apply must not make a private repository public.
   expect(['private', 'public']).toContain(GLOBAL.github.settings.visibility);
   for (const setting of ['secret_scanning', 'secret_scanning_push_protection'])
     expect(repository).toMatch(
@@ -281,12 +242,7 @@ test('Actions has read defaults, cannot approve PRs, and existing configuration 
     expect(imports).toContain(`module.repository.${address}`);
   }
   expect(new Set(GLOBAL.global_imports?.github_variables)).toEqual(
-    new Set([
-      'AWS_HEALTH_ROLE_ARN',
-      'AWS_ROLE_ARN',
-      'SECRETS_IDENTITY_ID',
-      'SECRETS_PROJECT_ID',
-    ])
+    new Set(['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
   );
 });
 
@@ -306,12 +262,11 @@ function workflow(name: string): Record<string, PolicyJob> {
   ).jobs;
 }
 
-test('CI applies repository policy before deployment and checks drift without applying', () => {
-  const release = workflow('deploy.yml');
-  const apply = release['deploy-repository-policy'];
+test('CI applies repository policy before production infrastructure and checks drift without applying', () => {
+  const infra = workflow('infra.yml');
+  const apply = infra['infra-repository-policy'];
   const drift = workflow('health.yml')['health-repository-policy'];
-  expect(apply?.needs).toBe('deploy-verify');
-  expect(release['deploy-fleet']?.needs).toContain('deploy-repository-policy');
+  expect(infra['infra-production']?.needs).toContain('infra-repository-policy');
   for (const job of [apply, drift]) {
     expect(job?.environment).toBe('production');
     expect(job?.if).toContain("github.ref == 'refs/heads/main'");
@@ -360,66 +315,50 @@ test('the real required-check registry expression evaluates under OpenTofu', () 
   }
 });
 
-// regression: tofu-plan-abandoned-lock
-test('abandoned-lock recovery shares the policy lock and requires an explicit rehearsal input', () => {
-  const preview = workflow('deploy.yml')['deploy-rehearsal'];
-  expect(preview?.if).toContain('inputs.rehearsal');
-  expect(preview?.concurrency?.group).toBe('repository-policy');
+test('abandoned bootstrap lock recovery shares the policy lock and requires an explicit input', () => {
+  const apply = workflow('infra.yml')['infra-repository-policy'];
+  expect(apply?.concurrency?.group).toBe('repository-policy');
+  const steps = apply?.steps ?? [];
+  const unlockAt = steps.findIndex(
+    (step) =>
+      step.run?.includes('#unlock:repository-policy') &&
+      step.if === "${{ inputs.abandoned-bootstrap-lock != '' }}"
+  );
+  const applyAt = steps.findIndex((step) =>
+    step.run?.includes('#apply:repository-policy')
+  );
+  expect(unlockAt).toBeGreaterThan(-1);
+  expect(applyAt).toBeGreaterThan(unlockAt);
   const text = readFileSync(
-    join(TOFU, '../../../.github/workflows/deploy.yml'),
+    join(TOFU, '../../../.github/workflows/infra.yml'),
     'utf8'
   );
-  expect(text).toContain("if: ${{ inputs.abandoned-bootstrap-lock != '' }}");
   expect(text).toContain(
     'TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-bootstrap-lock }}'
   );
-  expect(
-    preview?.steps?.some((step) =>
-      step.run?.includes('#unlock:repository-policy')
-    )
-  ).toBe(true);
 });
 
-// regression: tofu-foundation-abandoned-lock
-test('abandoned foundation lock recovery is an explicit rehearsal input before the foundation plan', () => {
-  const preview = workflow('deploy.yml')['deploy-rehearsal'];
-  const text = readFileSync(
-    join(TOFU, '../../../.github/workflows/deploy.yml'),
-    'utf8'
+test('abandoned foundation lock recovery is an explicit input before the foundation apply', () => {
+  const steps = workflow('infra.yml')['infra-production']?.steps ?? [];
+  const unlockAt = steps.findIndex(
+    (step) =>
+      step.run?.includes('#unlock:foundation') &&
+      step.if?.includes('abandoned-foundation-lock')
   );
-  expect(text).toContain("if: ${{ inputs.abandoned-foundation-lock != '' }}");
-  expect(text).toContain(
-    'TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-foundation-lock }}'
-  );
-  const steps = preview?.steps ?? [];
-  const unlockAt = steps.findIndex((step) =>
-    step.run?.includes('#unlock:foundation')
-  );
-  const foundationPlanAt = steps.findIndex((step) =>
-    step.run?.includes('@libs/infra-server-ts plan:found' + 'ation')
+  const applyAt = steps.findIndex((step) =>
+    step.run?.includes('#apply:foundation')
   );
   expect(unlockAt).toBeGreaterThan(-1);
-  expect(foundationPlanAt).toBeGreaterThan(unlockAt);
+  expect(applyAt).toBeGreaterThan(unlockAt);
 });
 
-// regression: tofu-foundation-abandoned-lock
-test('abandoned foundation lock recovery also runs on the development release job', () => {
-  const release = workflow('deploy.yml')['deploy-dev'];
-  expect(
-    release?.steps?.some(
-      (step) =>
-        step.run?.includes('#unlock:foundation') &&
-        step.if?.includes('abandoned-foundation-lock')
-    )
-  ).toBe(true);
-});
-
-test('release tags cannot be moved or deleted, and fixed labels are declared one file each', () => {
+// regression: recovery-tag-protection-drift
+test('release and recovery tags cannot be moved or deleted, and fixed labels are declared one file each', () => {
   expect(repository).toMatch(
     /resource "github_repository_ruleset" "release_tags" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/release-\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   expect(repository).toMatch(
-    /resource "github_repository_ruleset" "archive" \{[\s\S]*?include\s*=\s*\["refs\/heads\/archive"\][\s\S]*?deletion\s*=\s*true[\s\S]*?non_fast_forward\s*=\s*true/
+    /resource "github_repository_ruleset" "archive" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/recovery\/\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   const directory = join(TOFU, 'modules/repository/labels');
   const labels = readdirSync(directory).map(
@@ -439,7 +378,6 @@ test('release tags cannot be moved or deleted, and fixed labels are declared one
   ])
     expect(labels.map((label) => label.name)).toContain(name);
   for (const label of labels) expect(label.color).toMatch(/^[0-9a-f]{6}$/);
-  // Dated run labels belong to /overnight, never to the declared set.
   expect(labels.some((label) => /^overnight:\d/.test(label.name))).toBe(false);
   expect(repository).not.toMatch(/resource "github_issue_labels"/);
 });

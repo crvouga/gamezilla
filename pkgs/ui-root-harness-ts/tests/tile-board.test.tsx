@@ -1,16 +1,16 @@
 import { expect, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   TileBoard,
   type TileBoardDirection,
   type TileBoardPiece,
   tileBoardSwipe,
-} from '@pkgs/ui-root-client-ts/tile-board';
+} from '@pkgs/game-board-ui-client-ts/tile-board';
+import TileBoardExample from '@pkgs/game-board-ui-client-ts/tile-board/tile-board.example';
+import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
-import TileBoardExample from '../../ui-root-client-ts/src/tile-board/tile-board.example';
+import { createSignal, flush } from 'solid-js';
 
 const TILES = [
   { terrain: 'open' as const, marked: false, label: 'A1: floor' },
@@ -24,10 +24,7 @@ function mount(disabled = false) {
     { id: 'walker', column: 0, row: 0, glyph: '☻', tone: 'actor' },
   ]);
   const view = render(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <TileBoard
         label="Board"
         testId="board"
@@ -46,10 +43,7 @@ function mount(disabled = false) {
 
 test('a board is compact unless it is the screen hero', () => {
   const view = render(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <TileBoard
         label="Compact"
         testId="compact"
@@ -99,6 +93,7 @@ test('a moved piece keeps its element, and tiles name what they hold', () => {
   const { view, setPieces } = mount();
   const before = view.container.querySelector('[data-piece="walker"]');
   setPieces([{ id: 'walker', column: 1, row: 0, glyph: '☻', tone: 'actor' }]);
+  flush();
   const after = view.container.querySelector('[data-piece="walker"]');
   expect(after).toBe(before);
   expect(after?.getAttribute('style')).toContain('translate(100%, 0%)');
@@ -112,10 +107,7 @@ test('a moved piece keeps its element, and tiles name what they hold', () => {
 
 test('the example passes the accessibility audit', () => {
   const view = render(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <TileBoardExample />
     </ThemeProvider>
   ));

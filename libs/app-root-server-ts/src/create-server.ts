@@ -5,23 +5,20 @@ import {
   createAuthProvider,
 } from '@libs/app-root-shared-ts/auth-provider';
 import { apiCors } from '@libs/app-root-shared-ts/cors';
-import {
-  apiRequestAsyncLocalStorage,
-  requireRequestStore,
-} from '@libs/app-root-shared-ts/request-scope';
-import { ApiSecretName } from '@libs/app-root-shared-ts/secret-names';
+import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import { AuthApiRoutes } from '@libs/auth-server-ts/auth-routes';
-import { ChangedAuthUserResync } from '@libs/auth-server-ts/changed-auth-user-resync';
+import { registerChangedAuthUserConsumer } from '@libs/auth-server-ts/changed-auth-user-consumer';
 import { registerAccountDeletionConsumers } from '@libs/auth-shared-ts/account-deletion-consumers';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
-import { isLocalApiOrigin } from '@libs/auth-shared-ts/local-api-origin';
+import {
+  recordReleasedProviderToken,
+  registerProviderTokenRevocationConsumer,
+} from '@libs/auth-shared-ts/provider-token-revocation';
 import type { AuthContext } from '@libs/auth-shared-ts/types';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
-import { withOperators } from '@libs/permissions-shared-ts/operator-permission-policy';
-import { permissionPolicyForPuzzleManagers } from '@libs/permissions-shared-ts/permission-policy';
-import { setHttpPubSubOverride } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
-import { PubsubSecretName } from '@libs/pubsub-shared-ts/secret-names';
+import { permissionPolicyForAdmins } from '@libs/permissions-shared-ts/permission-policy';
+import { setServerPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import type { ComposedSubServers } from '@libs/sub-shared-ts/compose-server';
 import { SpanStatusCode } from '@opentelemetry/api';
@@ -33,22 +30,25 @@ import { createLlmAppFromBindings } from '@pkgs/llm-openai-server-ts/create-llm-
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { currentCorrelation } from '@pkgs/observability-root-shared-ts/correlation';
 import { activeSpan } from '@pkgs/observability-root-shared-ts/span';
-import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import { createTtsAppFromBindings } from '@pkgs/tts-elevenlabs-server-ts/create-tts-app-from-bindings';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
+import { changedAuthUserOutbox } from './changed-auth-user-outbox';
+import { createExternalEventHost } from './external-event-host';
 import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
 import { setOutboxConsumerRegistry } from './outbox-drain';
-import { createPubSubTokenRoutes } from './pubsub-token-routes';
+import { createPubSubApp } from './pubsub-route';
 import { createRequestDbMiddleware } from './request-db-middleware';
 import {
   createRequestTelemetryMiddleware,
   takeRequestTraceId,
 } from './request-telemetry';
 import { createRoomApp } from './room-route';
+import type { ServerHosts } from './server-hosts';
+import { createServerHosts } from './server-hosts';
 import { createSyncApp } from './sync-app';
 import { registerTelemetryConsumers } from './telemetry-consumers';
 
@@ -177,54 +177,20 @@ async function createLlmAppForServer(env: ServerEnv) {
   return result;
 }
 
-const LOCAL_EMQX_WSS_URL = 'ws://127.0.0.1:8083/mqtt';
-
-async function readOptionalSecretValue(
-  secretStore: SecretStore,
-  name: string
-): Promise<string | null> {
-  const raw = (await secretStore.getOptional(name))?.readSecretValue();
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : null;
+function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
+  return hasPublisher ? `${API_PATH_PREFIX}/pubsub` : null;
 }
 
-async function resolveEmqxWssUrlForClientConfig(args: {
-  readonly secretStore: SecretStore;
-  readonly apiUrlOverride?: string | null;
-}): Promise<string | null> {
-  const apiUrl =
-    args.apiUrlOverride?.trim() ||
-    (await readOptionalSecretValue(args.secretStore, ApiSecretName.apiUrl)) ||
-    '';
-  const configured = await readOptionalSecretValue(
-    args.secretStore,
-    PubsubSecretName.wssUrl
-  );
-  if (configured !== null) return configured;
-  if (apiUrl.length > 0 && isLocalApiOrigin(apiUrl)) {
-    return LOCAL_EMQX_WSS_URL;
-  }
-  return null;
-}
-
-async function buildDesiredClientConfig(args: {
-  readonly secretStore: SecretStore;
+function buildDesiredClientConfig(args: {
   readonly auth: AuthProvider;
   readonly billingConfigured: boolean;
   readonly ttsConfigured: boolean;
   readonly llmConfigured: boolean;
-  readonly apiUrlOverride?: string | null;
-  readonly puzzleManagerAccountIds: readonly string[];
-  readonly syntheticPopulationOperatorAccountIds: readonly string[];
-}): Promise<DesiredClientConfig> {
-  const { auth, secretStore } = args;
-  const emqxWssUrl = await resolveEmqxWssUrlForClientConfig({
-    secretStore,
-    ...(args.apiUrlOverride !== undefined
-      ? { apiUrlOverride: args.apiUrlOverride }
-      : {}),
-  });
+  readonly adminAccountIds: readonly string[];
+  readonly hasPublisher: boolean;
+}): DesiredClientConfig {
+  const { auth } = args;
+  const pubsubUrl = pubsubUrlForClientConfig(args.hasPublisher);
   return {
     google: auth.signInMethods.includes('google'),
     apple: auth.signInMethods.includes('apple'),
@@ -232,11 +198,9 @@ async function buildDesiredClientConfig(args: {
     tts: args.ttsConfigured,
     llm: args.llmConfigured,
     googleWebClientId: null,
-    emqxWssUrl,
-    permissionPolicy: withOperators(
-      permissionPolicyForPuzzleManagers(args.puzzleManagerAccountIds),
-      args.syntheticPopulationOperatorAccountIds
-    ),
+    pubsubUrl,
+    kind: 'complete',
+    permissionPolicy: permissionPolicyForAdmins(args.adminAccountIds),
     billingGracePeriodMs: DEFAULT_BILLING_GRACE_PERIOD_MS,
   };
 }
@@ -244,12 +208,17 @@ async function buildDesiredClientConfig(args: {
 function createSyncAppMount(
   env: ServerEnv,
   app: ComposedSubs,
-  args: CreateServerArgs
+  args: CreateServerArgs,
+  hosts: ServerHosts
 ) {
   return createSyncApp({
     app,
     outboxConsumers: args.servers.outboxConsumers,
     authorizeServerMutation: args.servers.authorizeMutation,
+    queryRunners: args.servers.queryRunners,
+    executors: args.servers.mutationExecutors,
+    timers: env.timers,
+    hosts,
     ...(args.rooms === undefined ? {} : { rooms: args.rooms }),
     now: () => env.clock.now(),
     createId: env.createId,
@@ -258,10 +227,6 @@ function createSyncAppMount(
   });
 }
 
-/**
- * Endpoints the auth service answers on the API's own origin (a self-hosted
- * IdP), handed the raw request. A hosted service has none.
- */
 function mountAuthHandler(
   shell: Hono<ApiHonoEnv<AuthContext>>,
   auth: AuthProvider
@@ -271,10 +236,32 @@ function mountAuthHandler(
   shell.all(`${handler.pathPrefix}/*`, (c) => handler.fetch(c.req.raw));
 }
 
+function mountSubRouters(
+  shell: Hono<ApiHonoEnv<AuthContext>>,
+  args: {
+    readonly env: ServerEnv;
+    readonly auth: AuthProvider;
+    readonly servers: ComposedSubServers;
+  }
+): void {
+  const { env, auth, servers } = args;
+  const subRouters = servers.routers({
+    authServer: auth.server,
+    getSqlClient: () => {
+      const store = apiRequestAsyncLocalStorage.getStore();
+      assert.defined(store, 'sub routes: request store missing');
+      return store.sqlClient;
+    },
+    clock: env.clock,
+    createId: env.createId,
+  });
+  for (const router of subRouters) shell.route('/', router);
+}
+
 function createServerRouter(args: {
   readonly env: ServerEnv;
   readonly auth: AuthProvider;
-  readonly desiredClientConfig: DesiredClientConfig;
+  readonly desiredClientConfig: DesiredClientConfig | null;
   readonly servers: ComposedSubServers;
   readonly tts: Awaited<ReturnType<typeof createTtsAppForServer>>;
   readonly llm: Awaited<ReturnType<typeof createLlmAppForServer>>;
@@ -316,70 +303,46 @@ function createServerRouter(args: {
       ).build()
     )
     .route('/', sync)
-    .route('/', createPubSubTokenRoutes(servers))
+    .route('/', createPubSubApp(servers))
     .route('/', tts.app)
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));
 
-  // Whatever the composed subs contribute, in walk order. The shell
-  // mounts them; it does not know what any of them serves.
-  const subRouters = servers.routers({
-    authServer: auth.server,
-    getSqlClient: () => {
-      const store = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(store, 'sub routes: request store missing');
-      return store.sqlClient;
-    },
-    clock: env.clock,
-    createId: env.createId,
-  });
-  for (const router of subRouters) shell.route('/', router);
+  mountSubRouters(shell, { env, auth, servers });
   return shell.onError(createApiErrorHandler(log, protection !== 'production'));
 }
 
 export type CreateServerArgs = {
+  readonly hosts?: ServerHosts;
+  readonly clientConfigOwner?: 'this-server' | 'external';
   readonly rooms?: import('@pkgs/room-root-shared-ts/room-service').RoomServicePort;
-  /** The folded sub set sync serves: schema, queries, topics, mutations. */
   readonly app: ComposedSubs;
-  /** The same subs' server halves: routes, outbox consumers, topics. */
   readonly servers: ComposedSubServers;
 };
 
-/**
- * The auth service changed a user's sign-in methods without the product
- * asking: mirror them again and push them to the user's devices now, rather
- * than when a device next signs in.
- */
-async function pushChangedAuthUser(
-  auth: AuthProvider,
-  externalUserId: string
-): Promise<void> {
-  const store = requireRequestStore();
-  const accountId = await new ChangedAuthUserResync(
-    store.sqlClient,
-    auth.server,
-    { now: () => store.clock.now(), createId: store.createId }
-  ).resync(externalUserId);
-  if (accountId === null) return;
-  await notifyUserChannels([accountId], 'auth-user-changed');
+function registerAuthConsumers(
+  servers: ComposedSubServers,
+  auth: AuthProvider
+): void {
+  registerAccountDeletionConsumers(servers.outboxConsumers, auth.server);
+  registerChangedAuthUserConsumer(servers.outboxConsumers, auth.server);
+  registerProviderTokenRevocationConsumer(servers.outboxConsumers, auth);
 }
 
-/**
- * Composes the server app from mounted sub-apps (`app.route()`).
- *
- * The shell owns the platform routes — health, auth, sync, pubsub tokens,
- * rooms, matchmaking, the vendor apps — and mounts whatever the composed
- * subs contribute on top. It names no sub, so the same function
- * serves the whole product and a single bounded context under test.
- */
 export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   const log = createAppLogger(env);
   registerTelemetryConsumers(args.servers, env);
   setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
 
-  if (env.events !== null) {
-    setHttpPubSubOverride(env.events);
-  }
+  setServerPubSub(env.events ?? undefined);
+  const hosts = args.hosts ?? createServerHosts();
+  hosts.externalEvents.install(
+    createExternalEventHost({
+      declarations: args.servers.externalEventHandlers,
+      now: () => env.clock.now(),
+      createId: env.createId,
+    })
+  );
 
   const billing = env.billing;
   const [auth, tts, llm, sync] = await Promise.all([
@@ -391,27 +354,34 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
       clock: env.clock,
       createId: env.createId,
       http: { fetch: env.fetch },
-      onUserChanged: pushChangedAuthUser,
+      onUserChanged: changedAuthUserOutbox({
+        outboxConsumers: args.servers.outboxConsumers,
+        clock: env.clock,
+        createId: env.createId,
+      }),
+      onProviderTokenReleased: recordReleasedProviderToken({
+        clock: env.clock,
+        createId: env.createId,
+      }),
     }),
     createTtsAppForServer(env),
     createLlmAppForServer(env),
-    createSyncAppMount(env, args.app, args),
-    // A game's rule data (a word list) loads before a mutation decides.
+    createSyncAppMount(env, args.app, args, hosts),
     prepareTurnGames(args.app.turnGames),
   ]);
 
-  registerAccountDeletionConsumers(args.servers.outboxConsumers, auth.server);
-  const desiredClientConfig = await buildDesiredClientConfig({
-    secretStore: env.secrets,
-    auth,
-    billingConfigured: billing !== null,
-    ttsConfigured: tts.configured,
-    llmConfigured: llm.configured,
-    puzzleManagerAccountIds: env.puzzleManagerAccountIds ?? [],
-    syntheticPopulationOperatorAccountIds:
-      env.syntheticPopulationOperatorAccountIds ?? [],
-    ...(env.serverUrl !== null ? { apiUrlOverride: env.serverUrl } : {}),
-  });
+  registerAuthConsumers(args.servers, auth);
+  const desiredClientConfig =
+    args.clientConfigOwner === 'external'
+      ? null
+      : buildDesiredClientConfig({
+          auth,
+          billingConfigured: billing !== null,
+          ttsConfigured: tts.configured,
+          llmConfigured: llm.configured,
+          adminAccountIds: env.adminAccountIds ?? [],
+          hasPublisher: env.events !== null,
+        });
 
   return new Hono().route(
     API_PATH_PREFIX,

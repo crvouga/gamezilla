@@ -1,22 +1,4 @@
-/**
- * Discovery for the spec gates. Every spec lives in the flat top-level tree
- * `specs/<domain>/` — Gherkin features (`<feature>.feature`), Quint models
- * (`<model>.qnt`), DMN decision tables (`.dmn`), Alloy structures (`.als`)
- * and OpenSLO objectives (`.openslo.yaml`, see `spec-kinds.ts`); a workspace
- * package runs the domains its `package.json`
- * lists in `specDomains` (against the harness, in its `test:spec`) and in
- * `liveDomains` (against a released environment, in its `health`). For each
- * such package: its parsed features, the step definitions its `tests/steps/**`
- * declare (read statically), the step files of other packages its steps entry
- * imports, its models with the bindings its `tests/quint/**` declare, and its
- * decision tables, structures and objectives with their `tests/<kind>/**`
- * bindings. The harness runner (`test-spec.ts`) runs every kind in
- * `specDomains`; a live run (`health`) runs features and objectives in
- * `liveDomains`, plus every `@synthetic` feature and every `# live`
- * objective, so a live package binds those wherever they sit.
- * Shared with `verify-specs.ts`, `spec-catalog.ts` and `spec-run.ts`.
- */
-
+// @io-wall-ok filesystem locale
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, posix, relative, resolve } from 'node:path';
 import { specInputProblems } from '@libs/harness-ts/spec-inputs';
@@ -50,45 +32,22 @@ import { resolvePackageTask } from './turbo-config';
 export const REPO_ROOT = resolve(import.meta.dir, '../../..');
 export const SHARED_STEPS_DIR = 'libs/harness-ts/src';
 export const SPECS_DIR = 'specs';
-/** The specifier prefix a steps entry registers the shared steps with. */
 const SHARED_STEPS_IMPORT = '@libs/harness-ts/platform';
 const TIERS = ['apps', 'libs', 'pkgs'] as const;
-/** The spec runner every `test:spec` and `test:spec:<k>` script calls. */
 const SPEC_RUNNER = 'bun run ../../libs/harness-ts/scripts/test-spec.ts';
-/** The Quint models verification (`verify:models`) of every package with models. */
 export const MODELS_RUNNER =
   'bun run ../../libs/tools-harness-ts/scripts/verify-models.ts';
-/**
- * Most parts one suite may split into: root `turbo.json` defines
- * `test:spec:0` … `test:spec:<MAX_SPEC_PARTS - 1>` and the sharded Verify runs them.
- */
-export const MAX_SPEC_PARTS = 190;
-/**
- * The most parts a package's models verification splits into (`verify:models:<k>`).
- * `turbo.json` declares that many; one part is one runner in the sharded
- * Verification, and a model's proof is the least a part can hold.
- */
+export const MAX_SPEC_PARTS = 192;
 export const MAX_MODEL_PARTS = 22;
 
 export type SpecPackage = PackageSpecs & {
-  /** Repo-relative package directory. */
   readonly dir: string;
-  /** Domains run against the harness (`test:spec`). */
   readonly specDomains: readonly string[];
-  /** Domains run against a released environment (`health`). */
   readonly liveDomains: readonly string[];
-  /** Repo-relative `tests/steps/index.ts`, or null when missing. */
   readonly stepsEntry: string | null;
-  /** Repo-relative paths of the Quint models in this package's domains. */
   readonly models: readonly string[];
-  /** Repo-relative `.dmn` decision tables this package runs (`specDomains`). */
   readonly decisions: readonly string[];
-  /** Repo-relative `.als` structures this package runs (`specDomains`). */
   readonly structures: readonly string[];
-  /**
-   * Repo-relative `.openslo.yaml` objectives this package runs: its domains,
-   * plus every `# live` objective when it has live domains.
-   */
   readonly objectives: readonly string[];
   readonly problems: readonly string[];
 };
@@ -96,35 +55,16 @@ export type SpecPackage = PackageSpecs & {
 type Manifest = {
   readonly name?: string;
   readonly exports?: Record<string, unknown>;
-  /** The `specs/<domain>/` directories this package runs against the harness. */
   readonly specDomains?: readonly string[];
-  /** The `specs/<domain>/` directories this package runs against a release. */
   readonly liveDomains?: readonly string[];
-  /** How many `test:spec:<k>` parts `bun verify` splits the suite into. */
   readonly specParts?: number;
-  /** How many `verify:models:<k>` parts the models verification splits into. */
   readonly modelParts?: number;
-  /**
-   * How many proof phases the package's one model splits into.
-   * `proofGroups` names each task's share (`4`, `0-3,5-11`); without it,
-   * each phase is its own `verify:models:<k>`.
-   */
   readonly proofParts?: number;
   readonly proofGroups?: readonly string[];
-  /**
-   * Model parts whose proof is split further (`verify:models:<part>:<phase>`).
-   * Keys are part indexes.
-   */
   readonly phaseParts?: Readonly<Record<string, number>>;
   readonly scripts?: Readonly<Record<string, string>>;
 };
 
-/**
- * What is wrong with how a package splits its spec suite for `bun verify`:
- * `test:spec:<k>` for every k below `specParts`, each exactly the runner with
- * `--part k/n`, and no other part — the sharded Verify runs the parts, never
- * `test:spec`, so a suite without them would not gate at all.
- */
 export function specPartProblems(
   dir: string,
   manifest: Pick<Manifest, 'specParts' | 'scripts'>
@@ -181,7 +121,6 @@ function listFiles(dir: string, suffix: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Repo-relative paths of every step file under `dir` (recursive). */
 function stepFiles(dir: string): readonly string[] {
   return listFiles(join(REPO_ROOT, dir), '.ts')
     .map((file) => slashPath(relative(REPO_ROOT, file)))
@@ -207,7 +146,6 @@ function readSteps(files: readonly string[]): {
   return { steps, problems };
 }
 
-/** The shared harness definitions, seen by packages whose steps entry imports them. */
 export function sharedSteps(): {
   readonly steps: readonly ExtractedStep[];
   readonly problems: readonly string[];
@@ -224,16 +162,10 @@ function domainSpecPaths(domain: string, suffix: string): readonly string[] {
     .sort();
 }
 
-/** Repo-relative paths of the features in `specs/<domain>/`, flat. */
 export function domainFeaturePaths(domain: string): readonly string[] {
   return domainSpecPaths(domain, '.feature');
 }
 
-/**
- * Repo-relative paths of the Quint models in `specs/<domain>/`, flat. A
- * context's `events.qnt` is its published language — types other contexts
- * import — not a model, so it is never run.
- */
 export function domainModelPaths(domain: string): readonly string[] {
   return domainSpecPaths(domain, '.qnt').filter(
     (path) => !path.endsWith('/events.qnt')
@@ -242,12 +174,6 @@ export function domainModelPaths(domain: string): readonly string[] {
 
 const MODEL_BINDING = /\bmodel:\s*['"]([a-z0-9-]+)['"]/g;
 
-/**
- * Every model has exactly one binding in the package's `tests/quint/**`, and
- * every binding names a model of the package's domains or a package-local
- * model beside it (`tests/quint/<stem>.qnt`) — read statically
- * (`bindQuintModel({ model: '<stem>', … })`), like the step files.
- */
 function modelProblems(
   dir: string,
   models: readonly string[]
@@ -282,8 +208,6 @@ function modelProblems(
     }
   }
   for (const [model, files] of bindings) {
-    // A package-local `@spec-meta` model is test machinery rather than a
-    // product specification. The location gate verifies that distinction.
     if (existsSync(join(REPO_ROOT, quintDir, `${model}.qnt`))) continue;
     if (!stems.has(model)) {
       problems.push(
@@ -294,10 +218,6 @@ function modelProblems(
   return problems;
 }
 
-/**
- * The specs of `kind` a package runs: the harness runner verifies every kind in
- * `specDomains`, a live run only objectives in `liveDomains`.
- */
 function kindSpecs(
   kind: BindingKind,
   specDomains: readonly string[],
@@ -336,7 +256,6 @@ function readFeatures(domains: readonly string[]): readonly SpecFeature[] {
   );
 }
 
-/** Resolve a flat exported step module in its owning harness package. */
 function resolveStepImport(
   specifier: string,
   byName: ReadonlyMap<string, string>,
@@ -395,7 +314,6 @@ function bindingPaths(
   ) as Record<BindingKind['field'], readonly string[]>;
 }
 
-/** Step files a steps entry imports, and whether it pulls in the shared steps. */
 function stepImports(
   stepsEntry: string,
   byName: ReadonlyMap<string, string>,
@@ -431,7 +349,6 @@ function stepImports(
   return { imports, sharedSteps };
 }
 
-/** Every package that runs spec domains (`specDomains` / `liveDomains`), in path order. */
 export function specPackages(): readonly SpecPackage[] {
   const dirs = packageDirs();
   const byName = packageNames(dirs);
@@ -510,14 +427,6 @@ function runnersBy(
   return runners;
 }
 
-/**
- * The `specs/` tree is flat and fully owned: at its root only context
- * directories and the files `spec-kinds.ts` allows, in each bounded context
- * only the spec kinds that have a runner; every domain directory run by some package — by
- * at most one against the harness (`specDomains`) and at most one live
- * (`liveDomains`) — every claimed domain present, and no package keeping a
- * `features/` directory of its own.
- */
 export function specsLayoutProblems(
   packages: readonly SpecPackage[]
 ): readonly string[] {
@@ -603,10 +512,6 @@ export function specsLayoutProblems(
   return out;
 }
 
-/**
- * A live run verifies only features and objectives, so a decision table or
- * structure in a domain no package runs against the harness would never run.
- */
 function unrunKindProblems(
   domain: string,
   harnessRunners: ReadonlyMap<string, readonly string[]>
@@ -634,7 +539,6 @@ function turboTasks(dir: string): TurboTasks {
   );
 }
 
-/** Every part inherits its exact generated spec fingerprint, including model imports. */
 function specPartInputProblems(pkg: SpecPackage): readonly string[] {
   const tasks = turboTasks(pkg.dir);
   const root = turboTasks('');
@@ -656,16 +560,6 @@ function specPartInputProblems(pkg: SpecPackage): readonly string[] {
   ];
 }
 
-/**
- * What is wrong with how a package verifies its Quint models: `verify:models` is
- * exactly {@link MODELS_RUNNER} when the package has models and absent when it
- * has none, and the task hashes the `.qnt` files of every domain holding one,
- * so editing a model re-verifies that package's models and nothing else does.
- *
- * A package whose proofs outlast one runner declares `modelParts` instead:
- * `verify:models:<k>` for every k below it, each the runner with `--part k/n`,
- * and no unsplit `verify:models`.
- */
 type ModelSplit = {
   readonly count: number | undefined;
   readonly proofParts?: number;
@@ -938,7 +832,6 @@ export function modelTaskProblems(
   return out;
 }
 
-/** Definitions of the files a package imports, grouped by owner package name. */
 export function importedSteps(
   pkg: SpecPackage,
   all: readonly SpecPackage[]
@@ -953,11 +846,6 @@ export function importedSteps(
   return out;
 }
 
-/**
- * Definitions in step files some package imports from a package that runs
- * no spec domains (so it is not a spec package), e.g. profile's steps reused
- * by friends before profile had specs.
- */
 export function externalSteps(packages: readonly SpecPackage[]): {
   readonly steps: readonly ExtractedStep[];
   readonly problems: readonly string[];

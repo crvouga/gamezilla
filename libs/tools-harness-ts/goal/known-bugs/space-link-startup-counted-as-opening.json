@@ -1,0 +1,4 @@
+{
+  "summary": "Opening a space link on a browser device that was already open reloads the whole app. The harness counted that startup against the 10-second wait for the invitation, so Join could show up only just before the limit and the step timed out on Opening the space.",
+  "regressionTest": "libs/spaces-harness-ts/tests/space-link-startup.test.ts"
+}

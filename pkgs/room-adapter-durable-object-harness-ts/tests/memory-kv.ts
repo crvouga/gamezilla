@@ -3,7 +3,6 @@ import type {
   DurableObjectKvTransaction,
 } from '@pkgs/room-adapter-durable-object-shared-ts/types';
 
-/** A persistence port with rollback and literal interrupted-write boundaries. */
 export class MemoryKv implements DurableObjectKvStorage {
   values = new Map<string, unknown>();
   interruptAfterEventWrite = false;
@@ -42,15 +41,17 @@ export class MemoryKv implements DurableObjectKvStorage {
   async list<T>(options?: {
     prefix?: string;
     startAfter?: string;
+    limit?: number;
   }): Promise<Map<string, T>> {
+    const ordered = [...this.values]
+      .filter(
+        ([key]) =>
+          (options?.prefix === undefined || key.startsWith(options.prefix)) &&
+          (options?.startAfter === undefined || key > options.startAfter)
+      )
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)) as [string, T][];
     return new Map(
-      [...this.values]
-        .filter(
-          ([key]) =>
-            (options?.prefix === undefined || key.startsWith(options.prefix)) &&
-            (options?.startAfter === undefined || key > options.startAfter)
-        )
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)) as [string, T][]
+      options?.limit === undefined ? ordered : ordered.slice(0, options.limit)
     );
   }
 

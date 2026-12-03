@@ -1,12 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * One canvas and one leading edge on wide layouts: the frame paints the
- * `background` tone edge to edge, every screen starts at the frame column's
- * edge with its title in the same column, menus and collections take the
- * whole column, and only prose keeps a reading measure. Compact hosts wider
- * than a measure (tablets) center it.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
@@ -20,7 +11,7 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { mustQuery, renderUi } from './render';
 
 const WIDE = { width: 1440, height: 900 };
@@ -43,13 +34,13 @@ function classes(selector: string): string {
 
 describe('wide layout canvas and centered measure', () => {
   // regression: wide-layout-canvas-and-centered-measure
-  test('the wide frame paints the background canvas, never the surface well', () => {
+  test('the wide frame leaves its viewport canvas visible edge to edge', () => {
     renderUi(
       framed(() => <p class="text">{'body'}</p>),
       WIDE
     );
     const frame = classes('[data-component="AppFrame"]');
-    expect(frame).toMatch(/\bbg-background\b/);
+    expect(frame).not.toMatch(/\bbg-background\b/);
     expect(frame).not.toMatch(/\bbg-surface\b/);
   });
 
@@ -159,10 +150,29 @@ describe('wide layout canvas and centered measure', () => {
       WIDE
     );
     const actions = mustQuery('[data-component="ScreenBaseHeaderActions"]');
-    expect(actions.className).toMatch(/\bself-end\b/);
     expect(actions.textContent).toContain('Find friends');
     expect(classes('[data-component="ScreenBaseHeader"]')).toMatch(
       /\bitems-end\b/
+    );
+  });
+
+  test('a lone title and its actions share one centered line', () => {
+    renderUi(
+      framed(() => (
+        <MenuScreen
+          screenId="spaces"
+          breadcrumbs={[{ name: 'Spaces' }]}
+          actions={[
+            { type: 'secondary', label: 'New space', onClick: () => {} },
+          ]}
+        >
+          <p class="text">{'rows'}</p>
+        </MenuScreen>
+      )),
+      WIDE
+    );
+    expect(classes('[data-component="ScreenBaseHeader"]')).toMatch(
+      /\bitems-center\b/
     );
   });
 
@@ -186,7 +196,31 @@ describe('wide layout canvas and centered measure', () => {
 
   // regression: wide-layout-canvas-and-centered-measure
   // regression: compact-menus-not-centered
-  test.each([390, 768, 1024, 1440])(
+  test.each([390, 768])(
+    'an embedded menu centers its title and rows at compact width %i',
+    (width) => {
+      renderUi(
+        () => (
+          <MainMenuScreen
+            screenId="games"
+            title="Games"
+            items={[{ key: 'chess', title: 'Chess' }]}
+          />
+        ),
+        { width, height: 900 }
+      );
+      const column = mustQuery('[data-component="ScrollViewContent"]');
+      expect(column.className).toMatch(/\bmx-auto\b/);
+      expect((column as HTMLElement).style.maxWidth).toBe(
+        SCREEN_MAX_WIDTH.menu
+      );
+      expect(column.querySelector('[data-component="ScreenIntro"]')).not.toBe(
+        null
+      );
+    }
+  );
+
+  test.each([1024, 1440])(
     'an embedded menu centers its title and rows at width %i',
     (width) => {
       renderUi(
@@ -211,7 +245,6 @@ describe('wide layout canvas and centered measure', () => {
   );
 
   // regression: compact-menus-not-centered
-  // 1024 and up is the wide layout: the measure keeps the frame column edge.
   test.each([390, 768])(
     'a routed menu centers its column at compact width %i',
     (width) => {

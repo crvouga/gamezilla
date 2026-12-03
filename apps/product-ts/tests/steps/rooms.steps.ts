@@ -1,6 +1,3 @@
-// @io-wall-ok — live health: Cloudflare API, room Durable Object wiring.
-/** `specs/spaces/spaces.feature`. */
-
 import { expect } from 'bun:test';
 import { workerName } from '@libs/infra-shared-ts/wrangler';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';

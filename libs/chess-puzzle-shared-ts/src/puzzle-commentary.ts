@@ -15,6 +15,7 @@ export type CommentaryInput = {
   readonly puzzleId: string;
   readonly fen: string | null;
   readonly status: string;
+  readonly attemptFailed: boolean;
   readonly solveIdx: number;
   readonly layoutKey: number;
   readonly wrongUci: string | null;
@@ -94,6 +95,26 @@ function diagnosis(
   };
 }
 
+function finished(
+  input: CommentaryInput,
+  board: PositionStatus
+): Pick<PuzzleCommentary, 'kind' | 'text'> {
+  const kind = board.isCheckmate ? 'checkmate' : 'solved';
+  if (input.attemptFailed)
+    return {
+      kind,
+      text: board.isCheckmate
+        ? 'Checkmate, but this attempt already counts as failed. Retry to solve it cleanly.'
+        : 'You finished the line, but this attempt already counts as failed. Retry to solve it cleanly.',
+    };
+  return {
+    kind,
+    text: board.isCheckmate
+      ? 'Checkmate! You found a valid finish.'
+      : 'Puzzle solved. Well played.',
+  };
+}
+
 function observation(
   input: CommentaryInput,
   board: PositionStatus
@@ -112,10 +133,7 @@ function observation(
           : 'Watch the opponent’s move, then find your continuation.',
     };
   if (input.status === 'wrong') return diagnosis(input, board);
-  if (input.status === 'solved')
-    return board.isCheckmate
-      ? { kind: 'checkmate', text: 'Checkmate! You found a valid finish.' }
-      : { kind: 'solved', text: 'Puzzle solved. Well played.' };
+  if (input.status === 'solved') return finished(input, board);
   if (input.status === 'revealed')
     return {
       kind: 'revealed',
@@ -178,6 +196,7 @@ export function puzzleCommentary(
       input.puzzleId,
       input.fen,
       input.status,
+      input.attemptFailed,
       input.solveIdx,
       input.layoutKey,
       input.wrongUci,

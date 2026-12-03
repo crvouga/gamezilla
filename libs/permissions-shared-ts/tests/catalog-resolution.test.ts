@@ -19,7 +19,6 @@ import fc from 'fast-check';
 const NOW = Date.parse('2026-09-19T12:00:00.000Z');
 const DAY = 86_400_000;
 
-/** Every fact combination the resolver distinguishes today. */
 const FIXTURES: readonly Facts[] = [
   { auth: 'anonymous', membership: 'none' },
   { auth: 'verified', membership: 'none' },
@@ -61,7 +60,6 @@ describe('catalog resolution under the shipped policy', () => {
         expect(decision.policyVersion).toBe(
           DEFAULT_PERMISSION_POLICY.version ?? ''
         );
-        // Guests have a daily allowance of rated puzzles and matched games.
         const limited = facts['auth'] === 'anonymous';
         expect(decision.remaining !== undefined).toBe(limited);
       }
@@ -82,6 +80,7 @@ describe('catalog resolution under the shipped policy', () => {
           fc.integer({ min: NOW - 30 * DAY, max: NOW + 30 * DAY })
         ),
         cancelAtPeriodEnd: fc.boolean(),
+        verifiedAtMs: fc.constant(null),
       }),
       { nil: null }
     );

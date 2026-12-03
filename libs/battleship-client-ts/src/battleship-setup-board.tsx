@@ -4,18 +4,19 @@ import {
   type ShipId,
 } from '@libs/battleship-shared-ts/battleship-board';
 import { t } from '@lingui/core/macro';
-import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { CellGridBoard } from '@pkgs/ui-root-client-ts/cell-grid-board';
+import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
 import {
   type GameChoice,
   GameChoiceGrid,
-} from '@pkgs/ui-root-client-ts/game-choice-grid';
+} from '@pkgs/game-ui-client-ts/game-choice-grid';
+import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { createSignal, createUniqueId, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, createUniqueId, Show, untrack } from 'solid-js';
 import {
   COLUMN_LABELS,
   orientationName,
@@ -70,7 +71,6 @@ function SetupCommands(props: {
           orientation: props.setup.orientation(),
         }}
       />
-      {/* Offered only for a placed ship: nothing to remove, no Remove. */}
       <Show when={!props.locked && placed()}>
         <Button
           title={t`Remove`}
@@ -82,6 +82,33 @@ function SetupCommands(props: {
         />
       </Show>
     </StackHorizontal>
+  );
+}
+
+function SetupFeedback(props: {
+  setup: SetupController;
+  testId: string;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.setup.refusal()}
+      fallback={
+        <P variant="caption" testId={`${props.testId}-guidance`}>
+          {props.setup.instruction()}
+        </P>
+      }
+    >
+      {(reason) => (
+        <P
+          variant="caption"
+          tone="destructive"
+          role="alert"
+          testId={`${props.testId}-refusal`}
+        >
+          {reason()} {t`Choose another bow cell or rotate, then try again.`}
+        </P>
+      )}
+    </Show>
   );
 }
 
@@ -102,38 +129,18 @@ export function BattleshipSetupBoard(
   const statusId = createUniqueId();
   const phone = createMediaQuery('(max-width: 639px)');
   const [enlarged, setEnlarged] = createSignal(
-    props.initialPlacement === 'enlarged' ||
-      ((props.initialPlacement ?? 'responsive') === 'responsive' && phone())
+    untrack(
+      () =>
+        props.initialPlacement === 'enlarged' ||
+        ((props.initialPlacement ?? 'responsive') === 'responsive' && phone())
+    )
   );
   return (
     <StackVertical gap="md" padding="md" align="center" testId={props.testId}>
-      {/* Locked, the notice below says it once; no second ready line. */}
-      <Show when={!props.locked}>
-        <P
-          id={statusId}
-          variant="label"
-          role="status"
-          aria-live="polite"
-          testId={`${props.testId}-progress`}
-        >
-          {setup.status()}
-        </P>
-      </Show>
       <Show when={props.locked}>
         <Notice dataSet={{ testid: `${props.testId}-locked` }}>
           {t`Your fleet is locked in and can no longer change.`}
         </Notice>
-      </Show>
-      <Show when={!enlarged() && !props.locked}>
-        <GameChoiceGrid
-          label={t`Ships`}
-          choices={shipChoices(setup.draft(), props.testId)}
-          value={setup.selected() ?? ''}
-          onChange={(value) => {
-            if (isShipId(value)) setup.choose(value);
-          }}
-          disabled={props.locked}
-        />
       </Show>
       <SetupPrecision
         setup={setup}
@@ -141,6 +148,30 @@ export function BattleshipSetupBoard(
         testId={props.testId}
         open={enlarged()}
         onOpenChange={setEnlarged}
+        progress={
+          <Show when={!props.locked}>
+            <P
+              id={statusId}
+              variant="label"
+              role="status"
+              aria-live="polite"
+              testId={`${props.testId}-progress`}
+            >
+              {setup.status()}
+            </P>
+          </Show>
+        }
+        choices={
+          <GameChoiceGrid
+            label={t`Ships`}
+            choices={shipChoices(setup.draft(), props.testId)}
+            value={setup.selected() ?? ''}
+            onChange={(value) => {
+              if (isShipId(value)) setup.choose(value);
+            }}
+            disabled={props.locked}
+          />
+        }
         commands={
           <Show when={!props.locked}>
             <SetupCommands
@@ -152,30 +183,15 @@ export function BattleshipSetupBoard(
         }
         feedback={
           <Show when={!props.locked}>
-            <Show
-              when={setup.refusal()}
-              fallback={
-                <P variant="caption" testId={`${props.testId}-guidance`}>
-                  {setup.instruction()}
-                </P>
-              }
-            >
-              {(reason) => (
-                <P
-                  variant="caption"
-                  tone="destructive"
-                  role="alert"
-                  testId={`${props.testId}-refusal`}
-                >
-                  {reason()}{' '}
-                  {t`Choose another bow cell or rotate, then try again.`}
-                </P>
-              )}
-            </Show>
+            <SetupFeedback setup={setup} testId={props.testId} />
           </Show>
         }
         overview={
-          <CellGridBoard
+          <BattleshipNavigableGrid
+            fitLabel={t`Fit board`}
+            passive={enlarged()}
+            pickup={setup.pickup}
+            battleshipSurface="fleet"
             label={t`Your waters`}
             testId={`${props.testId}-grid`}
             cellTestId={(cell) => `${props.testId}-cell-${cell}`}
@@ -183,15 +199,10 @@ export function BattleshipSetupBoard(
             rowLabels={ROW_LABELS}
             cells={setup.cells()}
             describedBy={props.locked ? undefined : statusId}
-            onActivate={(cell) => {
-              if (!enlarged()) setup.place(cell);
-            }}
+            cue="pick"
+            onActivate={enlarged() ? undefined : setup.place}
             onPreview={setup.preview}
-            onCellKey={(key) => {
-              if (key !== 'r' && key !== 'R') return false;
-              setup.rotate();
-              return true;
-            }}
+            onCellKey={setup.rotateKey}
           />
         }
       />

@@ -1,0 +1,34 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/sql-client-root-shared-ts/src/cell-codec.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/sql-client-root-shared-ts/src/cell-codec.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/sql-client-root-shared-ts/src/conflict-retry.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/postgres.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sql-client-root-shared-ts/src/fault-injecting-sql-client.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/sql-client-root-shared-ts/src/failover-sql-client.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sql-client-root-shared-ts/src/cell-codec.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/postgres.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/sqlite.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sql-client-root-shared-ts/src/conflict-retry.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/impl-in-memory.ts": 2,
+    "pkgs/sql-client-root-shared-ts/src/interface.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/local-storage-failure.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/postgres.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/sqlite.ts": 1,
+    "pkgs/sql-client-root-shared-ts/src/transient-conflict.ts": 2,
+    "pkgs/sql-client-root-shared-ts/tests/agnostic-sql.test.ts": 1,
+    "pkgs/sql-client-root-shared-ts/tests/conflict-retry.test.ts": 2
+  }
+}

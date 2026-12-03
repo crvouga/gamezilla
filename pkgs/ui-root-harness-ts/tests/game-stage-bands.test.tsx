@@ -1,81 +1,99 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
-/**
- * A fixed stage keeps every part around its board in a band of its own, so
- * nothing that comes or goes during a game is laid out in the board's flow
- * (the board's pixels are proven by the Storybook stage stability check).
- */
 function stage(
-  overrides: Partial<Parameters<typeof GameSessionLayout>[0]> = {}
+  overrides: Partial<Parameters<typeof FixedGameSession>[0]> = {}
 ): () => JSX.Element {
   return () => (
-    <GameSessionLayout
-      fixedStage
-      actionsBeside
-      actions={<button type="button">{'Resign'}</button>}
-      {...overrides}
-    >
-      <div data-testid="board" />
-    </GameSessionLayout>
+    <SurfaceStackProvider>
+      <FixedGameSession
+        actions={<button type="button">{'Resign'}</button>}
+        {...overrides}
+      >
+        {(information) => (
+          <GameBoardStage information={information} others={<p>Players</p>}>
+            <div data-testid="board" />
+          </GameBoardStage>
+        )}
+      </FixedGameSession>
+    </SurfaceStackProvider>
   );
 }
 
 const layout = () => mustQuery('[data-component="GameSessionLayout"]');
 
 describe('GameSessionLayout fixed stage', () => {
-  test('notices lie over the stage instead of in its flow', () => {
+  test('notices float in the alerts stack, outside the session entirely', () => {
     renderUi(stage({ notices: <p data-testid="offline">{'Offline'}</p> }));
-    const notices = mustQuery('[data-component="GameStageNotices"]');
+    const notices = mustQuery('[data-component="GameSessionNotices"]');
     expect(notices.contains(screen.getByTestId('offline'))).toBe(true);
-    // The session's own rows are only the layout and the notices layer.
+    expect(layout().contains(notices)).toBe(false);
     expect(
       [...layout().children].map((child) =>
-        child.getAttribute('data-component')
+        child.getAttribute('data-game-slot')
       )
-    ).toEqual(['GameStageNotices', 'GameLayout']);
+    ).toEqual(['stage', 'controls']);
   });
 
   test('without notices there is no layer, and nothing else moves', () => {
     renderUi(stage());
     expect(
-      document.querySelector('[data-component="GameStageNotices"]')
+      document.querySelector('[data-component="GameSessionNotices"]')
     ).toBeNull();
     expect(
       [...layout().children].map((child) =>
-        child.getAttribute('data-component')
+        child.getAttribute('data-game-slot')
       )
-    ).toEqual(['GameLayout']);
+    ).toEqual(['stage', 'controls']);
   });
 
-  test('the status band and the line of moves are there before anything fills them', () => {
+  test('the line of moves is there before anything fills it, and the status band only once there is a status', () => {
     renderUi(stage());
     expect(
       document.querySelector('[data-component="GameStageStatus"]')
-    ).not.toBeNull();
-    expect(
-      mustQuery('[data-game-slot="rail"] [data-component="GameStageStrip"]')
-    ).toBeTruthy();
+    ).toBeNull();
+    expect(mustQuery('[data-game-slot="history"]')).toBeTruthy();
   });
 
-  test('the outcome sheet sits with the commands, never in the stage', () => {
+  test('a status gives the stage its band', () => {
+    renderUi(stage({ status: <p data-testid="status">{'Your move'}</p> }));
+    expect(
+      mustQuery('[data-component="GameStageStatus"]').contains(
+        screen.getByTestId('status')
+      )
+    ).toBe(true);
+  });
+
+  test('the outcome is a dialog with the commands in it, and the bar keeps its height', () => {
     renderUi(stage({ sheet: <p data-testid="outcome">{'You win'}</p> }));
-    const sheet = mustQuery('[data-component="GameStageSheet"]');
-    expect(sheet.contains(screen.getByTestId('outcome'))).toBe(true);
-    expect(sheet.closest('[data-game-slot="controls"]')).not.toBeNull();
-    expect(sheet.closest('[data-game-slot="stage"]')).toBeNull();
+    const dialog = screen.getByRole('dialog', { name: 'Game over' });
+    expect(dialog.contains(screen.getByTestId('outcome'))).toBe(true);
+    expect(
+      dialog.contains(screen.getByRole('button', { name: 'Resign' }))
+    ).toBe(true);
+    expect(dialog.closest('[data-game-slot="stage"]')).toBeNull();
+    const controls = mustQuery('[data-game-slot="controls"]');
+    expect(controls.querySelector('button')).toBeNull();
+    fireEvent.click(screen.getByTestId('game-result-close'));
+    expect(screen.queryByRole('dialog', { name: 'Game over' })).toBeNull();
+    expect(
+      controls.contains(screen.getByRole('button', { name: 'Resign' }))
+    ).toBe(true);
+    fireEvent.click(screen.getByTestId('game-show-result'));
+    expect(screen.getByRole('dialog', { name: 'Game over' })).toBeTruthy();
   });
 
   test('the line of moves leads to all of them', () => {
     let pressed = 0;
     renderUi(
       stage({
-        aside: <p>{'1. e4'}</p>,
+        history: <p>{'1. e4'}</p>,
         allMoves: {
           label: 'All moves',
           testId: 'all-moves',
@@ -102,15 +120,17 @@ describe('GameSessionLayout fixed stage', () => {
         ),
       })
     );
-    const before = mustQuery('[data-component="GameLayout"]');
+    const before = mustQuery('[data-game-board-stage]');
     setOffline(true);
-    expect(mustQuery('[data-component="GameLayout"]')).toBe(before);
+    flush();
+    expect(mustQuery('[data-game-board-stage]')).toBe(before);
     expect(
-      document.querySelector('[data-component="GameStageNotices"]')
+      document.querySelector('[data-component="GameSessionNotices"]')
     ).not.toBeNull();
     setOffline(false);
+    flush();
     expect(
-      document.querySelector('[data-component="GameStageNotices"]')
+      document.querySelector('[data-component="GameSessionNotices"]')
     ).toBeNull();
   });
 });

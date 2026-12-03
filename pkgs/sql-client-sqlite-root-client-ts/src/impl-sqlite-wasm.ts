@@ -1,14 +1,4 @@
-/**
- * In-memory SQLite WASM {@link SqlClient} for browser harness clients (product-harness).
- *
- * Uses `@sqlite.org/sqlite-wasm` Memory VFS (`:memory:`) so Alice/Bob can
- * coexist without OPFS locks. Not for product web OPFS paths.
- *
- * Browser: load from `/generated/sqlite-wasm/index.mjs` as a *native* ESM
- * (import.meta.url works). Never value-import the npm package into the classic
- * bundle — classic scripts reject `import.meta`.
- */
-
+// @io-wall-ok dynamic
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type {
   PreparedStatement,
@@ -35,12 +25,11 @@ function isBrowserPlayground(): boolean {
 
 async function importSqlite3Init(): Promise<Sqlite3InitModule> {
   if (isBrowserPlayground()) {
-    // Runtime URL — the bundler must not rewrite this into the classic bundle.
     const href = new URL(
       '/generated/sqlite-wasm/index.mjs',
       window.location.href
     ).href;
-    const mod: unknown = await import(/* webpackIgnore: true */ href);
+    const mod: unknown = await import(href);
     if (typeof mod === 'function') {
       return mod as Sqlite3InitModule;
     }

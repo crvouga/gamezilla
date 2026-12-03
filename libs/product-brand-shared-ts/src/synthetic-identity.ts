@@ -1,8 +1,3 @@
-/**
- * A synthetic brand for rebrand tests: same namespace and external ids,
- * another name and domain. Anything that still shows the real brand under it
- * spells the brand by hand instead of reading the identity.
- */
 import {
   PRODUCT,
   type ProductIdentity,

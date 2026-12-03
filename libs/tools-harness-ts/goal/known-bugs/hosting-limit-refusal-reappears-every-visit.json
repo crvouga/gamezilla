@@ -1,0 +1,4 @@
+{
+  "summary": "A new space refused for the hosting limit was told by the hosting invitation and then again on every later visit as 'Your new space wasn't created -- This request was not saved. Check the current details before trying again.', because the lobby notice listed the refusal and only the stack's close hid it without acknowledging it. The lobby no longer lists a refusal the hosting invitation already told.",
+  "regressionTest": "libs/app-root-client-ts/tests/refused-change-notice.test.tsx"
+}

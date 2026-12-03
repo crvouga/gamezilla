@@ -62,7 +62,8 @@ async function snapshotOf(rows: number) {
   });
   const body = (await res.json()) as { responses: QueryResponse[] };
   const [response] = body.responses;
-  if (response?.status !== 'ok') throw new Error('expected ok');
+  if (response?.status !== 'ok' || !('tables' in response))
+    throw new Error('expected an entity snapshot');
   return { ids: response.tables['notes']?.map((row) => row['id']), clips };
 }
 

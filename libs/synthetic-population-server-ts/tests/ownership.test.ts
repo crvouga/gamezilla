@@ -18,7 +18,7 @@ test('simultaneous claims admit one exclusive identity within desired capacity',
     const assigned = claims.filter((claim) => claim !== null);
     expect(assigned).toHaveLength(1);
     expect(await f.repo.users()).toHaveLength(1);
-    expect((await f.admin.overview()).online).toBe(1);
+    expect((await f.repo.counts()).online).toBe(1);
   } finally {
     await f.db.disconnect();
   }

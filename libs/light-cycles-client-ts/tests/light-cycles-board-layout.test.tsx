@@ -1,5 +1,3 @@
-/** Light Cycles' arena on a wide screen and a phone: how to steer, and the scores once. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,8 +6,8 @@ import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-con
 import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
 
@@ -25,7 +23,7 @@ function mount(
   sides: readonly GameSide[] = ['white']
 ): void {
   renderWithI18n(() => (
-    <ThemeProvider colorScheme="dark" fixedLayout={{ width, height: 900 }}>
+    <ThemeProvider fixedLayout={{ width, height: 900 }}>
       <LightCyclesBoardView
         position={position}
         orientation="white"
@@ -50,8 +48,7 @@ function mount(
   ));
 }
 
-// regression: light-cycles-pad-on-desktop — a wide screen drew the phone's
-// direction pad under a long paragraph, running off the window's foot.
+// regression: light-cycles-pad-on-desktop
 // regression: light-cycles-desktop-input-undiscoverable
 test('wide: no direction pad, one line on steering by keys', () => {
   mount(1440);
@@ -81,8 +78,7 @@ test('compact layouts explain keyboard focus and both shared rider mappings', ()
   ).toContain('arrow keys or W, A, S and D');
 });
 
-// regression: light-cycles-scores-twice — every rider's round wins showed
-// over the arena as well as on each player's strip.
+// regression: light-cycles-scores-twice
 test('the scores and the round are said to a listener, not drawn over the arena again', () => {
   mount(1440);
   for (const id of ['arena-score-white', 'arena-round']) {
@@ -93,13 +89,8 @@ test('the scores and the round are said to a listener, not drawn over the arena 
   }
 });
 
-// regression: light-cycles-pad-off-screen — on a phone the 64px direction
-// pad (about 230px with its rider's name over it) ran past the bottom of
-// the screen under the arena. One rider's pad is a compact thumb pad, its
-// rider already named above the arena.
-// regression: light-cycles-pad-beside-hint — that pad then sat beside the
-// steering line, off to one side of the arena. It now sits right under the
-// arena, centred where the thumb is, and how to steer follows it.
+// regression: light-cycles-pad-off-screen
+// regression: light-cycles-pad-beside-hint
 test('phone: one rider steers from a compact pad right under the arena', () => {
   mount(390);
   const pad = screen.getByTestId('arena-white-pad');
@@ -110,18 +101,13 @@ test('phone: one rider steers from a compact pad right under the arena', () => {
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   expect(follows(arena, pad)).toBe(true);
   expect(follows(pad, hint)).toBe(true);
-  // Its own centred row, never sharing one with the line.
   const row = pad.closest('[data-component="StackHorizontal"]');
   expect(row?.contains(hint)).toBe(false);
   expect(row?.className).toContain('justify-center');
   expect(pad.parentElement?.textContent).not.toContain('Comet');
 });
 
-// regression: light-cycles-phone-pad-outweighs-arena — on a phone the
-// three-row direction pad stood about as tall as the arena's free space
-// under it, and each rider's head was a 12–16px disc whose letter could
-// hardly be read. The pad is the arrow keys' T, a row shorter, every
-// button still 44px; a phone draws each head 1.4 times larger.
+// regression: light-cycles-phone-pad-outweighs-arena
 test("phone: the pad is the arrow keys' T and the riders' heads are drawn larger", () => {
   mount(390);
   const pad = screen.getByTestId('arena-white-pad');
@@ -144,7 +130,7 @@ test("phone: the pad is the arrow keys' T and the riders' heads are drawn larger
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/ui-root-client-ts/src/direction-pad/direction-pad.module.css'
+      '../../../pkgs/game-board-ui-client-ts/src/direction-pad/direction-pad.module.css'
     ),
     'utf8'
   );
@@ -154,40 +140,41 @@ test("phone: the pad is the arrow keys' T and the riders' heads are drawn larger
   );
 });
 
-// regression: light-cycles-arena-double-frame — the arena's walls sat
-// inside a dark rounded card a cell and a half wider on every side, so the
-// arena read as letterboxed in a second frame. The card is gone: the ground
-// is drawn inside the walls, the walls are the one frame, and the room
-// around them for a head at the edge hangs outside the arena's box.
+// regression: light-cycles-arena-double-frame
 test('the arena has one frame: its walls, flush with the column', () => {
-  mount(1440);
+  mount(1440, POSITION, []);
   const arena = screen.getByTestId('arena-arena');
   const drawing = screen.getByTestId('arena-arena-drawing');
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/ui-root-client-ts/src/trail-arena/trail-arena.module.css'
+      '../../../pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
     ),
     'utf8'
   );
   const rule = (selector: string): string => {
-    const open = css.indexOf('{', css.indexOf(`${selector} {`));
+    const open = css.indexOf('{', css.indexOf(`\n${selector} {`));
     return css.slice(open + 1, css.indexOf('}', open));
   };
   expect(css).toMatch(/\.arena \{[^}]*background:\s*none;/);
-  expect(rule('.ground')).toMatch(/fill:\s*var\(--ui-color-background\);/);
-  expect(drawing.style.width).not.toBe('100%');
-  expect(drawing.style.margin.startsWith('-')).toBe(true);
+  expect(rule('.drawing')).toMatch(/width:\s*100%;/);
+  const [ground, , wall] = drawing.querySelectorAll(':scope > rect');
+  expect(ground).toBeDefined();
+  expect(ground?.getAttribute('fill')).toMatch(/^url\(#trail-arena-.+-deck\)$/);
+  expect(wall).toBeDefined();
+  for (const attribute of ['x', 'y', 'width', 'height', 'rx'])
+    expect(wall?.getAttribute(attribute)).toBe(ground?.getAttribute(attribute));
+  const viewBox = drawing.getAttribute('viewBox')?.split(' ').map(Number);
+  expect(viewBox?.[0]).toBeLessThan(Number(wall?.getAttribute('x')));
+  expect(viewBox?.[1]).toBeLessThan(Number(wall?.getAttribute('y')));
   expect(arena.contains(drawing)).toBe(true);
 });
 
-// regression: light-cycles-marker-unmatched — a trail paint's swatch is
-// drawn in the very token its rider's trail is drawn in.
 test("a trail paint's swatch matches its rider's trail token", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/ui-root-client-ts/src/trail-arena/trail-arena.module.css'
+      '../../../pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
     ),
     'utf8'
   );
@@ -225,9 +212,7 @@ test('the literal unreadable trio position offers existing app version recovery'
   expect(screen.queryByRole('application')).toBeNull();
 });
 
-// regression: light-cycles-unreadable-recovery-outweighed-by-resign — the
-// way back was a bare text link under the error, so the red Resign below
-// it carried the screen's weight.
+// regression: light-cycles-unreadable-recovery-outweighed-by-resign
 test('the unreadable position leads with its recovery on a warning surface', () => {
   mount(390, 'light-cycles-3:not-a-position');
   const link = screen.getByRole('link', { name: 'Check app version' });
@@ -239,4 +224,26 @@ test('the unreadable position leads with its recovery on a warning surface', () 
     expect(
       link.compareDocumentPosition(resign) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+});
+
+// regression: light-cycles-wide-keys-resize-arena
+test('wide: the steering keys keep their room when this device steers no rider', () => {
+  mount(1440);
+  const steering = screen.getByTestId('arena-steering-keys');
+  expect(steering.getAttribute('data-concealed')).toBeNull();
+  cleanup();
+  mount(1440, POSITION, []);
+  const idle = screen.getByTestId('arena-steering-keys');
+  expect(idle.getAttribute('data-concealed')).toBe('true');
+  expect(idle.getAttribute('aria-hidden')).toBe('true');
+  const css = readFileSync(
+    join(
+      import.meta.dirname,
+      '../../../pkgs/ui-root-client-ts/src/key-hints/key-hints.module.css'
+    ),
+    'utf8'
+  );
+  expect(css).toMatch(
+    /\.hints\[data-concealed="true"\] \{\s*visibility: hidden;\s*\}/
+  );
 });

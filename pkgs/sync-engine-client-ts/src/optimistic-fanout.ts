@@ -1,8 +1,12 @@
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
-import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import type {
+  Mutation,
+  MutationEnv,
+} from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { partitionFanoutRowsByTopic } from '@pkgs/sync-engine-shared-ts/partition-fanout-rows';
 import { filterPublishableImages } from '@pkgs/sync-engine-shared-ts/row-image-guard';
 import { fanoutRowsWithinCap } from '@pkgs/sync-engine-shared-ts/select-fanout-rows';
@@ -13,7 +17,6 @@ import {
 } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 
-/** Cap queued outbound optimistic publishes (Tiger bound). */
 const MAX_OUTBOUND_LIVE = 256;
 
 export type OptimisticFanoutPayload = {
@@ -35,11 +38,6 @@ export type BuildOptimisticFanoutArgs = {
   readonly topicMap?: TopicMap;
 };
 
-/**
- * Build optimistic topic+payload pairs from a local write capture.
- * Row images are partitioned per topic so device-private tables do not
- * ride along on a sibling table's user wake.
- */
 export async function buildOptimisticFanout(
   args: BuildOptimisticFanoutArgs
 ): Promise<readonly OutboundLiveItem[]> {
@@ -107,10 +105,6 @@ export type PublishOptimisticFanoutArgs = BuildOptimisticFanoutArgs & {
   readonly pubsub: PubSub;
 };
 
-/**
- * Lossy peer-visible hint: publish local row images over MQTT immediately
- * after a successful local mutate, without waiting for server replay.
- */
 export async function publishOptimisticFanout(
   args: PublishOptimisticFanoutArgs
 ): Promise<void> {
@@ -126,7 +120,6 @@ export type OutboundLiveBuffer = {
   readonly clear: () => void;
 };
 
-/** In-memory queue of optimistic publishes to flush when pubsub reconnects. */
 export function createOutboundLiveBuffer(): OutboundLiveBuffer {
   const queue: OutboundLiveItem[] = [];
   return {
@@ -145,4 +138,44 @@ export function createOutboundLiveBuffer(): OutboundLiveBuffer {
       queue.length = 0;
     },
   };
+}
+
+export function relayLocalMutationFanout(args: {
+  readonly mutation: Mutation<unknown>;
+  readonly capture: WriteCaptureSnapshot;
+  readonly push:
+    | { readonly rowImageFanout?: boolean; readonly topicMap?: TopicMap }
+    | undefined;
+  readonly db: SqlClient;
+  readonly env: MutationEnv;
+  readonly pubsub: PubSub | null;
+  readonly outbound: OutboundLiveBuffer | null;
+  readonly onError: (error: unknown) => void;
+}): void {
+  if (
+    args.mutation.pendingUx === 'pending' ||
+    args.mutation.pendingUx === 'local'
+  )
+    return;
+  if (args.push === undefined || args.push.rowImageFanout !== true) return;
+  const topicMap = withFrameworkTopicMap(args.push.topicMap);
+  const fanoutArgs = {
+    db: args.db,
+    env: args.env,
+    capture: args.capture,
+    ...(topicMap !== undefined ? { topicMap } : {}),
+  };
+  const { pubsub, outbound } = args;
+  if (pubsub !== null && pubsub.status() === 'connected') {
+    void publishOptimisticFanout({ pubsub, ...fanoutArgs }).catch(args.onError);
+    return;
+  }
+  if (outbound === null) return;
+  void buildOptimisticFanout(fanoutArgs)
+    .then((items) => {
+      if (items.length === 0 || pubsub === null) return;
+      outbound.enqueue(items);
+      return outbound.flush(pubsub);
+    })
+    .catch(args.onError);
 }

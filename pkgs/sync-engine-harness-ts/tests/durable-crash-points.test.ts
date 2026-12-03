@@ -1,10 +1,3 @@
-/**
- * The client dies at every durable boundary of a day of offline use — just
- * before and just after each commit — and is reopened from the same storage.
- * After sync, every write is applied exactly once or explicitly refused,
- * nothing the person was told was saved (or could see) vanishes, and nothing
- * lands twice.
- */
 import { expect, test } from 'bun:test';
 import {
   CRASH_MOMENTS,
@@ -40,7 +33,6 @@ test('a crash at any durable boundary loses and doubles no write', async () => {
       row.points += 1;
       if (result.violations.length > 0) row.failed += 1;
       perStep.set(key, row);
-      // The replay must die exactly where the recording said the boundary is.
       if (result.verdict?.crash?.boundary.index !== boundary.index) {
         failures.push(`${String(boundary.index)} ${when}: did not crash there`);
       }
@@ -49,7 +41,6 @@ test('a crash at any durable boundary loses and doubles no write', async () => {
       }
     }
   }
-  // Evidence for reviewers: one line per durable step and crash moment.
   for (const [key, row] of perStep) {
     process.stdout.write(
       `crash-points | ${key} | ${String(row.points)} | ${String(row.failed)}\n`

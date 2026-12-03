@@ -5,10 +5,8 @@ import {
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CAT_AND_TOE } from './word-tiles-board-view.example';
-import {
-  initialWordTilesPuzzle,
-  WordTilesPuzzleEditorView,
-} from './word-tiles-puzzle-editor';
+import { WordTilesPuzzleEditorView } from './word-tiles-puzzle-editor';
+import { initialWordTilesPuzzle } from './word-tiles-puzzle-turn-status';
 
 const INITIAL = initialWordTilesPuzzle();
 const read = readPuzzle(INITIAL);
@@ -21,8 +19,16 @@ const meta = {
   title: 'Screens/Space/Boards/Word Tiles/Puzzle editor',
   component: WordTilesPuzzleEditorView,
   tags: ['autodocs'],
-  parameters: { appRouter: true, controls: { exclude: ['onChange'] } },
-  args: { definition: INITIAL, disabled: false, onChange: fn() },
+  parameters: {
+    appRouter: true,
+    controls: { exclude: ['onChange', 'onChooseCopy'] },
+  },
+  args: {
+    definition: INITIAL,
+    disabled: false,
+    onChange: fn(),
+    onChooseCopy: fn(),
+  },
 } satisfies Meta<typeof WordTilesPuzzleEditorView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -38,5 +44,8 @@ export const Disabled: Story = {
   args: { definition: WITH_WORDS, disabled: true },
 };
 
-/** A draft this app cannot read points at an earlier saved copy. */
+/**
+ * A draft this app cannot read points at an earlier saved copy, and opens
+ * the draft's kept copies from right beside the message.
+ */
 export const Unreadable: Story = { args: { definition: 'not a puzzle' } };

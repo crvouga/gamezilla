@@ -31,3 +31,11 @@ Feature: Edit a profile
       Given Alice has saved an avatar with seed "kept-seed" and style "Bottts"
       When Alice changes the avatar seed to "discarded-seed" and leaves without saving
       Then Alice's saved avatar has seed "kept-seed"
+
+  Rule: A person can change their avatar directly from their profile
+
+    Scenario: Closing the avatar shortcut returns to the profile
+      Given Alice is a guest
+      When Alice opens the avatar shortcut on their profile
+      And Alice closes the avatar editor without a change
+      Then Alice is back on their own profile

@@ -1,10 +1,8 @@
-/** A browser hop, including a document handoff that starts a fresh GET. */
 export type OauthNavigation = {
   readonly url: URL;
   readonly preserveMethod: boolean;
 };
 
-/** Follow redirects and the immediate HTML refresh used by OAuth callbacks. */
 export function oauthNavigation(
   response: Response,
   requestUrl: string

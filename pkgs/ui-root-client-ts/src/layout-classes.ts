@@ -1,10 +1,3 @@
-/**
- * Class lookups for the layout prop vocabulary in `layout-props.ts`. Each map
- * is a literal table keyed by the prop's union, so the stylesheet scanner
- * sees every class and the type checker sees every missing key.
- * Design-system internal.
- */
-
 import type {
   MaxWidthToken,
   RadiusToken,
@@ -76,6 +69,7 @@ const RADIUS: Readonly<Record<RadiusToken, string>> = {
   control: 'rounded-control',
   card: 'rounded-card',
   sheet: 'rounded-sheet',
+  bar: 'rounded-bar',
   full: 'rounded-full',
 };
 
@@ -93,7 +87,6 @@ const SURFACE: Readonly<Record<SurfaceTone, string>> = {
   transparent: 'bg-transparent',
 };
 
-/** Space-joined `parts`, skipping the unset ones. */
 export function spaced(parts: readonly (string | undefined)[]): string {
   return parts.filter((part) => part !== undefined && part !== '').join(' ');
 }
@@ -108,6 +101,35 @@ export function radiusClass(radius: RadiusToken | undefined): string {
 
 export function surfaceClass(tone: SurfaceTone): string {
   return SURFACE[tone];
+}
+
+export type CornerShape = 'control' | 'card' | 'chip' | 'round';
+
+const SHAPE_RADIUS: Readonly<Record<CornerShape, RadiusToken>> = {
+  control: 'control',
+  card: 'card',
+  chip: 'sm',
+  round: 'full',
+};
+
+export function shapeClass(shape: CornerShape | undefined): string {
+  return shape === undefined ? '' : RADIUS[SHAPE_RADIUS[shape]];
+}
+
+export type RegionKind = 'canvas' | 'panel' | 'well';
+
+const REGION: Readonly<Record<RegionKind, SurfaceTone>> = {
+  canvas: 'background',
+  panel: 'surface',
+  well: 'muted',
+};
+
+export function regionClass(
+  kind: RegionKind | undefined,
+  tone: SurfaceTone | undefined
+): string | undefined {
+  const resolved = kind === undefined ? tone : REGION[kind];
+  return resolved === undefined ? undefined : SURFACE[resolved];
 }
 
 export function flexItemClass(item: FlexItemProps): string {

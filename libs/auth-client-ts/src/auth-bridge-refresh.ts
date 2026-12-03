@@ -1,7 +1,3 @@
-/**
- * AuthBridge helpers: identity refresh + anon ensure with retries.
- */
-
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import { ensureAnonAuth } from '@libs/auth-shared-ts/ensure-anon-auth-fetch';
 import {
@@ -39,21 +35,8 @@ export type AuthBridgeRefreshDeps = {
   lastSyncedTokenRef: { current: string | null };
   inFlightRef: { current: boolean };
   pendingTokenRef: { current: string | null };
-  /**
-   * The token of a sign-in whose account is not ready yet. It is not the
-   * session until `/identity/refresh` binds its account: the device stays
-   * the guest it was, and shows it, until then.
-   */
   signingInTokenRef: { current: string | null };
-  /**
-   * Set while the person is signing out from this device (here, or
-   * everywhere from here): the sign-out that follows is theirs, not news.
-   */
   signOutIntentRef: { current: boolean };
-  /**
-   * Changes the account's local data still had to share, counted before the
-   * device leaves it (`null` when it cannot tell).
-   */
   countUnshared?: ((accountId: string) => Promise<number | null>) | undefined;
   waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
 };
@@ -80,8 +63,6 @@ export class AuthBridgeRefresh {
     if (this.wantedToken() !== token) return;
     this.deps.signingInTokenRef.current = null;
     const session = this.session();
-    // Both flip in memory in this tick, the account first: nothing ever shows
-    // the sign-in over the guest's data, or the guest's data as signed in.
     await Promise.all([
       writeSecureStorageItem(
         this.deps.store,
@@ -134,8 +115,6 @@ export class AuthBridgeRefresh {
         externalUserId,
       });
     } catch (e) {
-      // Dead bearer → clear + anon rebind is expected recovery (cold storage /
-      // expired JWT). Keep non-auth failures as errors.
       if (isUnauthorizedRefreshError(e)) {
         this.deps.log.warn('auth/refresh unauthorized; rotating to anon', {
           error: e instanceof Error ? e.message : String(e),
@@ -146,9 +125,6 @@ export class AuthBridgeRefresh {
         });
         return;
       }
-      // The origin is unavailable until the first health probe lands, so a
-      // saved session's refresh at boot fails here by design. Session
-      // revalidation retries it once the connection is back.
       if (e instanceof HttpNetworkError) {
         this.deps.log.info('auth/refresh deferred; connection unavailable');
         return;
@@ -162,10 +138,6 @@ export class AuthBridgeRefresh {
     }
   }
 
-  /**
-   * Cold start with no session token: persist a local account id immediately
-   * so SQLite can open, then reconcile with `/identity/anon/ensure`.
-   */
   async bindLocalAccountThenEnsure(): Promise<void> {
     if (this.session().readToken() !== null) return;
     const previous = readStoredAccountId(this.deps.store);
@@ -183,11 +155,6 @@ export class AuthBridgeRefresh {
     });
   }
 
-  /**
-   * `endedElsewhere`: the device's own session ended (signed out everywhere,
-   * or lapsed). Unless the person asked for it from here, they are told, with
-   * how many changes it had not shared — those are not kept.
-   */
   async handleSignedOut(args?: {
     readonly rotateAccount?: boolean;
     readonly endedElsewhere?: boolean;
@@ -263,19 +230,10 @@ export class AuthBridgeRefresh {
     }
   }
 
-  /**
-   * The token the device wants as its session: a sign-in still finishing,
-   * else the saved one. A refresh for any other token is stale.
-   */
   private wantedToken(): string | null {
     return this.deps.signingInTokenRef.current ?? this.session().readToken();
   }
 
-  /**
-   * `/identity/refresh` for `token`. A sign-in still finishing waits out a
-   * lost connection and tries again, so it is never silently dropped;
-   * `null` when a sign-out or a newer sign-in replaced it meanwhile.
-   */
   private async refreshAccountId(token: string): Promise<string | null> {
     while (true) {
       try {
@@ -292,7 +250,7 @@ export class AuthBridgeRefresh {
         const retry =
           e instanceof HttpNetworkError &&
           waitUntilAvailable !== undefined &&
-          this.deps.signingInTokenRef.current === token;
+          this.wantedToken() === token;
         if (!retry) throw e;
         await waitUntilAvailable();
         if (this.wantedToken() !== token) return null;

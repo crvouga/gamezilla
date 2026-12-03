@@ -13,7 +13,6 @@ import type { ContentDocument, ContentDraft } from './content-types';
 
 export type ContentDraftCheck = {
   readonly validation: PuzzleValidation;
-  /** Replayed evidence the check relied on, to keep with the draft. */
   readonly evidence: PuzzleEvidence | null;
 };
 
@@ -47,7 +46,6 @@ async function referencedEvidence(
   });
 }
 
-/** Always called again during publication; a saved valid flag is never authority. */
 export async function validateContentDraft(
   ctx: ContentMutationCtx,
   doc: ContentDocument,

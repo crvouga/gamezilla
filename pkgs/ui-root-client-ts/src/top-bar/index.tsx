@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 export type TopBarCenterAlign = 'start' | 'center' | 'end';
 export type TopBarCenterPosition = 'absolute' | 'flex';
@@ -31,9 +30,6 @@ const ALIGN_CLASS: Record<TopBarCenterAlign, string> = {
   end: 'justify-end',
 };
 
-// Side slots / overlay are pointer-transparent via the `.boxNone` class (its
-// `> *` rule re-enables children) rather than inline `pointer-events:none`,
-// which children would inherit.
 const SIDE_SLOT_CLASS =
   'boxNone flex-1 flex-row items-center gap-2 min-w-0 z-3';
 
@@ -42,16 +38,6 @@ type SlotsProps = Pick<
   'leading' | 'center' | 'trailing' | 'centerAlign' | 'centerPosition'
 >;
 
-/**
- * In flow, the trailing content is laid out as items of the row itself (no
- * wrapper), so the room is shared in one place. The center's basis is its
- * title's own width and it takes any room left over. When the row is short,
- * an `ActionBar` in the trailing content gives up room first (it shrinks
- * far faster, collapsing into its More menu) and only then does the title
- * shrink and end in an ellipsis, so a collapsed bar never holds empty room
- * a title needs. Leading and fixed trailing controls never shrink, so
- * nothing overlaps.
- */
 function FlexLayout(props: SlotsProps): JSX.Element {
   return (
     <>
@@ -61,10 +47,12 @@ function FlexLayout(props: SlotsProps): JSX.Element {
         </div>
       </Show>
       <div
-        class="box grow shrink basis-auto min-w-0 flex-row items-center"
-        classList={{
-          [ALIGN_CLASS[props.centerAlign ?? 'start']]: true,
-        }}
+        class={[
+          'box grow shrink basis-auto min-w-0 flex-row items-center',
+          {
+            [ALIGN_CLASS[props.centerAlign ?? 'start']]: true,
+          },
+        ]}
       >
         {props.center}
       </div>
@@ -79,8 +67,10 @@ function AbsoluteCenterLayout(props: SlotsProps): JSX.Element {
       <div class={`box justify-start ${SIDE_SLOT_CLASS}`}>{props.leading}</div>
       <div class={`box justify-end ${SIDE_SLOT_CLASS}`}>{props.trailing}</div>
       <div
-        class="box absolute inset-0 flex-row items-center justify-center z-2 px-12"
-        classList={{ boxNone: true }}
+        class={[
+          'box absolute inset-0 flex-row items-center justify-center z-2 px-12',
+          { boxNone: true },
+        ]}
       >
         <div class="box min-w-0 max-w-full">{props.center}</div>
       </div>
@@ -114,12 +104,14 @@ export function TopBar(props: TopBarProps): JSX.Element {
     props.centerPosition !== 'flex';
   return (
     <header
-      class="box shrink-0 bg-background border-b"
-      classList={{
-        safeTop: props.safeAreaTop !== false,
-        'border-border': props.divider !== false,
-        'border-transparent': props.divider === false,
-      }}
+      class={[
+        'box shrink-0 border-b',
+        {
+          safeTop: props.safeAreaTop !== false,
+          'border-border': props.divider !== false,
+          'border-transparent': props.divider === false,
+        },
+      ]}
       {...dataAttrs({
         component: 'TopBar',
         divider: props.divider === false ? 'none' : 'hairline',

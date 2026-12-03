@@ -23,7 +23,6 @@ export function decode(position: string): RaceState | null {
   }
 }
 
-/** The same counting-race example, with enough track for a bounded network campaign. */
 export const networkRace = defineGame({
   rules: {
     id: 'counting-race',
@@ -72,6 +71,7 @@ export const networkRace = defineGame({
     }
   ),
   capabilities: {
-    'custom-games': { bots: { difficulties: ['easy', 'medium', 'hard'] } },
+    'vs-human': {},
+    'vs-bot': { bots: { difficulties: ['easy', 'medium', 'hard'] } },
   },
 });

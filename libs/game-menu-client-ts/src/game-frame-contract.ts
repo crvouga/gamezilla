@@ -15,13 +15,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { GAME_SIDES, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * What `defineGameClient` checks of a game's frame before the game is
- * offered: a player count its rules seat, a mode named for every other
- * count it offers, options whose defaults its rules accept and read back,
- * and seats told apart.
- */
-
 const isSeatCount = (count: unknown): count is number =>
   typeof count === 'number' &&
   Number.isInteger(count) &&
@@ -76,7 +69,6 @@ function assertPlayers(id: string, players: GamePlayers, seated: number): void {
   assertModes(id, players);
 }
 
-/** The values an option offers, for checking each against the rules. */
 function optionValues(option: GameOptionGroup): readonly unknown[] {
   if (option.kind === 'choice') return option.options.map(({ value }) => value);
   return [option.min, option.default, option.max];
@@ -99,7 +91,6 @@ function assertOptionShape(id: string, option: GameOptionGroup): void {
     throw new Error(`${where}'s default is not one of its choices`);
 }
 
-/** Each value the option offers is accepted by the rules and read back. */
 function assertOptionRoundTrip(
   id: string,
   option: GameOptionGroup,
@@ -141,7 +132,6 @@ function assertOptions(
   }
 }
 
-/** A board paint a seat may take instead of a player color. */
 function isBoardPaint(color: unknown): color is FrameBoardPaint {
   return FRAME_BOARD_PAINTS.some((paint) => paint === color);
 }
@@ -167,7 +157,6 @@ function assertLooks(
     throw new Error(`${id}: two seats share one look — give each its own`);
 }
 
-/** A game's frame agrees with its rules (see above). */
 export function assertFrame(
   id: string,
   rules: GamePositionRules,
@@ -183,7 +172,6 @@ export function assertFrame(
   assertLooks(id, frame.seats.look, sides);
 }
 
-/** Puzzle content names each figure the frame shows beside the player. */
 export function assertContentFrame(
   id: string,
   content: PuzzleContentClient
@@ -200,17 +188,12 @@ export function assertContentFrame(
     throw new Error(`${id}: puzzleContent.frame.controls must be a component`);
 }
 
-/** What the registry check reads of one client. */
 type ModeClient = {
   readonly id: string;
   readonly family?: string;
   readonly presentation?: { readonly frame: GameFrame<unknown> };
 };
 
-/**
- * Every mode a game names for a player count is a registered game of the
- * same family that seats that count and names the same modes.
- */
 export function assertGameModes(
   registry: string,
   clients: readonly ModeClient[]

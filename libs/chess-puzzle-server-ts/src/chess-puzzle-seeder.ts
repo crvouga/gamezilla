@@ -1,57 +1,10 @@
-/**
- * Load Lichess puzzle CSV into Postgres (`chess.puzzle` entities) via a
- * tightly-scoped fast-path that bypasses the generic entity store write
- * read-modify-write loop on `snapshots`. Idempotent: content-addressed
- * `patchId` per row; `INSERT … ON CONFLICT DO NOTHING` skips unchanged
- * rows on both `patches` *and* `snapshots`.
- *
- * Why a fast path: the generic write does
- *   1. INSERT into patches (batched)
- *   2. recursive-CTE re-read of those same patches
- *   3. UPSERT into snapshots (DO UPDATE → dead-tuple churn even for fresh rows)
- *   4. extra round-trip per batch to persist the resume cursor
- * For 2.65M Lichess puzzles that's ~530 batches × every step → multi-GB WAL
- * surge that managed Postgres PITR pins as billable storage even after VACUUM.
- *
- * For a fresh seed every puzzle is its own root patch (`parent_id = null`),
- * the snapshot value equals that patch's user attributes, and the patch id
- * is content-addressed → we can write `patches` and `snapshots` in a
- * single transaction with two batched portable `INSERT … VALUES` bulk writes
- * using `ON CONFLICT DO NOTHING` on both tables. The patch row is still
- * written so sync semantics remain intact for downstream clients.
- *
- * The seed assumes the `patches` and `snapshots` tables and the
- * `pdb_idx_chess_puzzle__*` declarative indexes already exist. Run the
- * standard migration step first (`bun run db:migrate`)
- * before invoking this script on a fresh database. Keeping migrations out
- * of the seed lets `@libs/chess` stay independent of `@libs/server-app`
- * and avoids a workspace-level dependency cycle.
- *
- * Connection model: the seed opens **exactly one** TCP session to Postgres
- * via `pg.Client` (not `pg.Pool`). The seed loop is fully serial — one
- * batch transaction at a time with awaited `CHECKPOINT` / `VACUUM` /
- * progress-write statements between batches — so a pool only adds idle
- * connections that count against the host's `max_connections` budget
- * without speeding anything up. PgBouncer-fronted endpoints work too as
- * long as they run in **session pooling** mode (transaction mode breaks
- * `SET …` statements that need to persist across the seed's batches).
- *
- * Dev (secrets env `dev`, local `@pkgs/postgres-mockingbird-server-ts` or resolved DATABASE_URL):
- *   SECRETS_ENV=dev bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run --filter @libs/chess-puzzle-server-ts seed:puzzles
- *
- * Production (secrets env `prd`, `DATABASE_URL` → Postgres):
- *   SECRETS_ENV=prd bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run --filter @libs/chess-puzzle-server-ts seed:puzzles
- *
- * Options: `--profile auto|fast|managed` (default `auto`), `--source`,
- *   `--cache-dir`, `--batch-size`, `--limit`, `--no-resume`, `--dry-run`,
- *   `--pace-ms`, `--checkpoint-every`, `--progress-every`, `--defer-indexes`,
- *   `--no-defer-indexes`, `--rebuild-indexes`, `--json`,
- *   `--pretty` / `--no-pretty` (TTY progress styling).
- * Profiles pick batch size / throttling; explicit flags override the preset.
- */
-
 import { join } from 'node:path';
-import { CHESS_PUZZLE_LOAD_ENTITY_ID } from '@libs/chess-puzzle-shared-ts/chess-puzzle-entities';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
+import {
+  type CatalogueLoadProgress,
+  readCatalogueLoadProgress,
+  recordCatalogueLoadProgress,
+} from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-progress';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
@@ -60,7 +13,6 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
-import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { Cli } from './cli';
 import { parseCli } from './cli';
@@ -95,10 +47,13 @@ type StreamRowState = {
   lastProgressBatchIdx: number;
 };
 
-type PuzzleLoadPriorState = {
-  sourceEtag: string | null;
-  cursor: string | null;
-  finishedAt: string | null;
+const CHESS_PUZZLE_NAMESPACE =
+  chessGameShared.turnGame.capabilities.puzzles?.namespace ?? '';
+
+const NO_PRIOR_PROGRESS: CatalogueLoadProgress = {
+  sourceEtag: null,
+  cursor: null,
+  finishedAt: null,
 };
 
 export type ChessPuzzleSeederStores = {
@@ -168,19 +123,6 @@ export class ChessPuzzleSeeder {
     await this.#runSeed(resolved, reporter, log);
   }
 
-  /**
-   * Open exactly one TCP session to Postgres for the entire seed run.
-   *
-   * - `keepAlive: true` + a 10s initial probe keeps long-running idle stretches
-   *   (e.g. parsing a chunk of CSV between batches) from being silently
-   *   killed by load-balancers / NAT timers in front of managed Postgres.
-   * - `application_name=seed:puzzles` makes this session easy to spot in
-   *   `pg_stat_activity` and the provider's connection dashboard.
-   *
-   * Pools (`pg.Pool`) are intentionally not used: the seed loop is fully
-   * serial, so a pool only adds idle connections that count against the
-   * primary's `max_connections` budget without any throughput benefit.
-   */
   async #createSqlClient(databaseUrl: string): Promise<{ db: SqlClient }> {
     const { sqlClient } = await openPgClient({
       connectionString: databaseUrl,
@@ -192,43 +134,6 @@ export class ChessPuzzleSeeder {
       },
     });
     return { db: sqlClient };
-  }
-
-  async #readLoadRow(db: SqlClient): Promise<{
-    source_etag: string | null;
-    cursor: string | null;
-    finished_at: string | null;
-  } | null> {
-    const rows = await db.query(
-      sql<{
-        source_etag: string | null;
-        cursor: string | null;
-        finished_at: string | null;
-      }>`
-        SELECT source_etag, cursor, finished_at
-        FROM chess_puzzle_load
-        WHERE id = ${CHESS_PUZZLE_LOAD_ENTITY_ID}
-        LIMIT 1
-      `
-    );
-    return rows[0] ?? null;
-  }
-
-  #loadStateFromRow(
-    row: {
-      source_etag: string | null;
-      cursor: string | null;
-      finished_at: string | null;
-    } | null
-  ): PuzzleLoadPriorState {
-    if (row === null) {
-      return { sourceEtag: null, cursor: null, finishedAt: null };
-    }
-    return {
-      sourceEtag: row.source_etag,
-      cursor: row.cursor,
-      finishedAt: row.finished_at,
-    };
   }
 
   #iterateProgressOptions(
@@ -243,19 +148,27 @@ export class ChessPuzzleSeeder {
   }
 
   async #persistResumeCursor(args: {
-    fastPath: PuzzleSeedFastPath;
+    db: SqlClient;
     state: SeedStats;
     sourceEtag: string;
   }): Promise<void> {
-    const { fastPath, state, sourceEtag } = args;
+    const { db, state, sourceEtag } = args;
     if (state.lastPuzzleId === null) return;
-    await fastPath.writeLoadProgressFast({
-      loadId: CHESS_PUZZLE_LOAD_ENTITY_ID,
+    await this.#recordProgress(db, {
       sourceEtag,
       cursor: state.lastPuzzleId,
       finishedAt: null,
-      createId: this.#createId,
-      now: this.#clock.now,
+    });
+  }
+
+  async #recordProgress(
+    db: SqlClient,
+    progress: CatalogueLoadProgress & { readonly sourceEtag: string }
+  ): Promise<void> {
+    await recordCatalogueLoadProgress(db, {
+      namespace: CHESS_PUZZLE_NAMESPACE,
+      progress,
+      at: new Date(this.#clock.now()).toISOString(),
     });
   }
 
@@ -345,7 +258,7 @@ export class ChessPuzzleSeeder {
       ctx.profile.progressEvery
     ) {
       await this.#persistResumeCursor({
-        fastPath: ctx.fastPath,
+        db: ctx.db,
         state: rowState.state,
         sourceEtag: ctx.resolved.etag,
       });
@@ -414,7 +327,7 @@ export class ChessPuzzleSeeder {
       now: this.#clock.now,
     });
     await this.#persistResumeCursor({
-      fastPath: ctx.fastPath,
+      db: ctx.db,
       state: rowState.state,
       sourceEtag: ctx.resolved.etag,
     });
@@ -424,7 +337,7 @@ export class ChessPuzzleSeeder {
   #maybeReportAlreadyComplete(args: {
     cli: Cli;
     resolved: ResolvedSource;
-    prior: PuzzleLoadPriorState;
+    prior: CatalogueLoadProgress;
     reporter: PuzzleSeedReporter;
   }): boolean {
     const { cli, resolved, prior, reporter } = args;
@@ -442,7 +355,7 @@ export class ChessPuzzleSeeder {
   #resolveResumeCursor(args: {
     cli: Cli;
     resolved: ResolvedSource;
-    prior: PuzzleLoadPriorState;
+    prior: CatalogueLoadProgress;
     reporter: PuzzleSeedReporter;
   }): string | null {
     const { cli, resolved, prior, reporter } = args;
@@ -464,7 +377,7 @@ export class ChessPuzzleSeeder {
     log: Logger;
     db: SqlClient;
     fastPath: PuzzleSeedFastPath;
-    prior: PuzzleLoadPriorState;
+    prior: CatalogueLoadProgress;
   }): Promise<void> {
     const { cli, profile, resolved, reporter, db, fastPath, prior } = args;
     const resumeCursor = this.#resolveResumeCursor({
@@ -483,13 +396,10 @@ export class ChessPuzzleSeeder {
       log: args.log,
       resumeCursor,
     });
-    await fastPath.writeLoadProgressFast({
-      loadId: CHESS_PUZZLE_LOAD_ENTITY_ID,
+    await this.#recordProgress(db, {
       sourceEtag: resolved.etag,
       cursor: stats.lastPuzzleId,
       finishedAt: new Date(this.#clock.now()).toISOString(),
-      createId: this.#createId,
-      now: this.#clock.now,
     });
     await fastPath.runFinalMaintenance({
       reporter,
@@ -515,7 +425,7 @@ export class ChessPuzzleSeeder {
   ): Promise<void> {
     const cli = this.#cli;
     reporter.phase('Connect database (single TCP session)', {
-      note: 'Schema (chess_puzzles + chess_puzzle_load) must already exist; run `bun run db:migrate` first on a fresh database.',
+      note: 'Schema (the puzzle catalogue and its load) must already exist; run `bun run db:migrate` first on a fresh database.',
     });
     const { databaseUrl } = await resolveToolingDatabaseUrl({
       configStore: this.#stores.configStore,
@@ -541,7 +451,9 @@ export class ChessPuzzleSeeder {
         deferIndexes: profile.deferIndexes,
         rebuildIndexes: profile.rebuildIndexes,
       });
-      const prior = this.#loadStateFromRow(await this.#readLoadRow(sqlClient));
+      const prior =
+        (await readCatalogueLoadProgress(sqlClient, CHESS_PUZZLE_NAMESPACE)) ??
+        NO_PRIOR_PROGRESS;
       if (
         this.#maybeReportAlreadyComplete({ cli, resolved, prior, reporter })
       ) {

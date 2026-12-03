@@ -16,22 +16,13 @@ export type InteractionRecorderArgs = {
   status: Accessor<PuzzlePlayStatus | 'loading'>;
   solveIdx: Accessor<number>;
   interactions: Accessor<readonly PuzzleInteractionRow[]>;
-  /** The per-puzzle interaction read has landed (restore decisions wait for it). */
   interactionsReady: Accessor<boolean>;
-  /**
-   * Only the member driving the shared board owns the attempt. Spectators in
-   * the same space watch the room status change but must not be rated for it.
-   */
   canRecord: Accessor<boolean>;
   attemptKey: Accessor<string | null>;
 };
 
 type Ref<T> = { current: T };
 
-/**
- * Writes `started` once per room attempt — unless this puzzle already has a
- * pending play (a reload / return restores it: no second start, §5).
- */
 function useRecordStarted(args: {
   recorder: InteractionRecorderArgs;
   myId: Accessor<string>;
@@ -39,25 +30,92 @@ function useRecordStarted(args: {
   append: () => void;
 }): void {
   const handledRef: Ref<string | null> = { current: null };
-  createEffect(() => {
-    const r = args.recorder;
-    const key = args.attemptKey();
-    if (key === null || !r.canRecord() || args.myId().length === 0) return;
-    if (!r.interactionsReady() || r.status() === 'loading') return;
-    if (handledRef.current === key) return;
-    handledRef.current = key;
-    if (r.status() !== PUZZLE_PLAY_STATUS.solving) return;
-    if (hasPendingPlay(untrack(r.interactions), untrack(r.puzzleId))) return;
-    args.append();
-  });
+  const r = args.recorder;
+  createEffect(
+    () => {
+      const key = args.attemptKey();
+      if (key === null || !r.canRecord() || args.myId().length === 0)
+        return null;
+      if (!r.interactionsReady() || r.status() === 'loading') return null;
+      return { key, solving: r.status() === PUZZLE_PLAY_STATUS.solving };
+    },
+    (attempt) => {
+      if (attempt === null || handledRef.current === attempt.key) return;
+      handledRef.current = attempt.key;
+      if (!attempt.solving) return;
+      untrack(() => {
+        if (!hasPendingPlay(r.interactions(), r.puzzleId())) args.append();
+      });
+    }
+  );
 }
 
-/**
- * Mirrors room status transitions into this actor's append-only interaction
- * log. Writes are local-first mutations; a rejected write is logged with the
- * puzzle id so the rating gap is diagnosable instead of a silent no-op. The
- * rated outcome is written at most once per attempt (§5).
- */
+function useRecordMoves(args: {
+  recorder: InteractionRecorderArgs;
+  myId: Accessor<string>;
+  append: Parameters<
+    typeof syncInteractionForRoomStatus
+  >[0]['appendInteraction'];
+}): (uci: string) => void {
+  const r = args.recorder;
+  const prevStatusRef: Ref<PuzzlePlayStatus | 'loading' | null> = {
+    current: null,
+  };
+  const prevSolveIdxRef: Ref<number | null> = { current: null };
+  const lastUciRef: Ref<string | null> = { current: null };
+  type Seen = {
+    readonly puzzleId: string;
+    readonly status: PuzzlePlayStatus | 'loading';
+    readonly canRecord: boolean;
+    readonly myId: string;
+    readonly solveIdx: number;
+  };
+  const syncStatus = (now: Seen): void => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = now.status;
+    if (now.canRecord)
+      syncInteractionForRoomStatus({
+        prev,
+        status: now.status,
+        myId: now.myId,
+        solveIdx: now.solveIdx,
+        prevSolveIdx: prevSolveIdxRef.current,
+        lastUci: lastUciRef.current,
+        appendInteraction: args.append,
+      });
+    lastUciRef.current = null;
+  };
+  createEffect(
+    (): Seen => ({
+      puzzleId: r.puzzleId(),
+      status: r.status(),
+      canRecord: r.canRecord(),
+      myId: args.myId(),
+      solveIdx: r.solveIdx(),
+    }),
+    (now, before) => {
+      if (before?.puzzleId !== now.puzzleId) {
+        prevStatusRef.current = null;
+        prevSolveIdxRef.current = null;
+        lastUciRef.current = null;
+      }
+      const moved =
+        before === undefined ||
+        before.status !== now.status ||
+        before.canRecord !== now.canRecord ||
+        before.myId !== now.myId ||
+        before.solveIdx !== now.solveIdx;
+      if (moved) untrack(() => syncStatus(now));
+      if (before?.solveIdx !== now.solveIdx)
+        prevSolveIdxRef.current = now.solveIdx;
+    }
+  );
+
+  return (uci) => {
+    lastUciRef.current = uci;
+  };
+}
+
 export function usePuzzleInteractionRecorder(args: InteractionRecorderArgs): {
   appendUsedHint: () => Promise<void>;
   setLastAction: (uci: string) => void;
@@ -79,21 +137,9 @@ export function usePuzzleInteractionRecorder(args: InteractionRecorderArgs): {
     });
   };
 
-  const prevStatusRef: Ref<PuzzlePlayStatus | 'loading' | null> = {
-    current: null,
-  };
-  const prevSolveIdxRef: Ref<number | null> = { current: null };
-  const lastUciRef: Ref<string | null> = { current: null };
   const attemptKey = (): string | null => {
     return args.attemptKey();
   };
-
-  createEffect(() => {
-    void args.puzzleId();
-    prevStatusRef.current = null;
-    prevSolveIdxRef.current = null;
-    lastUciRef.current = null;
-  });
 
   useRecordStarted({
     recorder: args,
@@ -106,34 +152,13 @@ export function usePuzzleInteractionRecorder(args: InteractionRecorderArgs): {
     },
   });
 
-  createEffect(() => {
-    const prev = prevStatusRef.current;
-    prevStatusRef.current = args.status();
-    if (!args.canRecord()) {
-      lastUciRef.current = null;
-      return;
-    }
-    syncInteractionForRoomStatus({
-      prev,
-      status: args.status(),
-      myId: myId(),
-      solveIdx: args.solveIdx(),
-      prevSolveIdx: prevSolveIdxRef.current,
-      lastUci: lastUciRef.current,
-      appendInteraction: (kind, extra) => {
-        appendInteraction(kind, extra).catch(reportWriteFailure(kind));
-      },
-    });
-    lastUciRef.current = null;
+  const setLastAction = useRecordMoves({
+    recorder: args,
+    myId,
+    append: (kind, extra) => {
+      appendInteraction(kind, extra).catch(reportWriteFailure(kind));
+    },
   });
-
-  createEffect(() => {
-    prevSolveIdxRef.current = args.solveIdx();
-  });
-
-  const setLastAction = (uci: string): void => {
-    lastUciRef.current = uci;
-  };
 
   const appendUsedHint = async (): Promise<void> => {
     if (!args.canRecord()) return;

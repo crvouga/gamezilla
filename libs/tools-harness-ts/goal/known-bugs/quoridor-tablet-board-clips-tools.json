@@ -1,0 +1,4 @@
+{
+  "summary": "At 768x1024 the Quoridor wall-commit control ended at 960.09375px while its scrolling region ended at 960px. Nine intrinsically square grid rows accumulated fractional rounding beyond the board width. Give the board a square outer frame with rows sharing that fixed height, so its controls stay within the reserved room.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/quoridor-tool-room.test.ts"
+}

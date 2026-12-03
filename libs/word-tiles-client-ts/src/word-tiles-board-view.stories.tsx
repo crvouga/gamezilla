@@ -26,6 +26,7 @@ import {
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
 import { checkEnlargedCoordinates } from './word-tiles-coordinate.example';
+import { findAndPlace } from './word-tiles-find-square.example';
 import { wordTilesFrame } from './word-tiles-frame';
 import { wordTilesGameClient } from './word-tiles-game-client';
 import {
@@ -35,15 +36,13 @@ import {
 } from './word-tiles-geometry.example';
 import { matchJourney } from './word-tiles-match-journey.example';
 import { expectPrecisionDefault } from './word-tiles-precision.example';
+import { enlargeBoard } from './word-tiles-view.example';
 
-/** A position from a new two-seat game, with `changes`. */
 function table(changes: Partial<WordTilesPosition> = {}): string {
   return encodePosition({ ...newPosition(2, STORY_LEXICON_KEY), ...changes });
 }
 
-/** C, A, T, a blank, E, S and Q: the tile ids of the person's rack. */
 const RACK = '11,0,82,98,25,77,69';
-/** O, E, R, T, I, N and a blank. */
 const LATER_RACK = '59,17,70,80,36,53,99';
 const MID_GAME = table({
   board: CAT_AND_TOE,
@@ -51,11 +50,6 @@ const MID_GAME = table({
   bag: 81,
 });
 
-/**
- * The frame around the board, its session made with the story's word list
- * and shuffle as the real board's are made with the loaded list and the
- * app's random.
- */
 function renderTable(
   args: WordTilesBoardViewProps & { readonly moves?: readonly string[] },
   context: { readonly parameters: Readonly<Record<string, unknown>> }
@@ -83,7 +77,6 @@ function renderTable(
         get turn() {
           return seatSides(seats)[decodePosition(args.position)?.turn ?? 0];
         },
-        // A live journey records each accepted move; fixed stories keep theirs.
         get moves() {
           return (
             args.moves ??
@@ -122,7 +115,7 @@ type Story = StoryObj<typeof meta>;
 export const Opening: Story = {
   play: async ({ canvasElement }) => {
     await checkInitialWordWorkspace(canvasElement);
-    await expectPrecisionDefault(canvasElement, 'custom-game-board');
+    await expectPrecisionDefault(canvasElement, 'game-session-board');
   },
 };
 
@@ -141,14 +134,23 @@ export const ThreePlayerMatch: Story = {
 export const FourPlayerMatch: Story = {
   args: { position: encodePosition(newPosition(4, STORY_LEXICON_KEY)) },
   render: (args, context) => renderTable(matchJourney(args), context),
+  play: async ({ canvasElement }) =>
+    findAndPlace(canvasElement, 'game-session-board'),
 };
 
 /** Mid-game on the person's turn: words on the board, a fresh rack. */
 export const YourTurn: Story = {
-  args: { position: MID_GAME, hand: LATER_RACK },
+  args: { position: MID_GAME, hand: LATER_RACK, lastAction: 'play:i9O.i10E' },
   play: async ({ canvasElement }) => {
+    const board = within(canvasElement);
+    await expect(
+      board.getByTestId('game-session-board-cell-i9')
+    ).toHaveAccessibleName(/last move/);
+    await expect(
+      board.getByTestId('game-session-board-cell-i8')
+    ).toHaveAccessibleName(/committed$/);
     await checkInitialWordWorkspace(canvasElement);
-    await expectPrecisionDefault(canvasElement, 'custom-game-board');
+    await expectPrecisionDefault(canvasElement, 'game-session-board');
   },
 };
 
@@ -235,7 +237,6 @@ export const GameOver: Story = {
 export const Unreadable: Story = {
   args: { position: 'wt2|not-a-position', hand: null },
   play: async ({ canvasElement }) => {
-    // regression: word-tiles-unreadable-no-recovery
     const reload = within(canvasElement).getByRole('link', {
       name: 'Check app version',
     });
@@ -254,14 +255,14 @@ export const PlaceAWord: Story = {
       ['82', 'i8'],
     ] as const) {
       await userEvent.click(
-        await canvas.findByTestId(`custom-game-board-rack-${tile}`)
+        await canvas.findByTestId(`game-session-board-rack-${tile}`)
       );
       await userEvent.click(
-        await canvas.findByTestId(`custom-game-board-cell-${cell}`)
+        await canvas.findByTestId(`game-session-board-cell-${cell}`)
       );
     }
     await expect(
-      await canvas.findByTestId('custom-game-board-status')
+      await canvas.findByTestId('game-session-board-status')
     ).toHaveTextContent('CAT 5 × 2 = 10 points');
   },
 };
@@ -277,14 +278,14 @@ export const CheckingWords: Story = {
       ['82', 'i8'],
     ] as const) {
       await userEvent.click(
-        await canvas.findByTestId(`custom-game-board-rack-${tile}`)
+        await canvas.findByTestId(`game-session-board-rack-${tile}`)
       );
       await userEvent.click(
-        await canvas.findByTestId(`custom-game-board-cell-${cell}`)
+        await canvas.findByTestId(`game-session-board-cell-${cell}`)
       );
     }
     await expect(
-      await canvas.findByTestId('custom-game-board-status')
+      await canvas.findByTestId('game-session-board-status')
     ).toHaveTextContent('CAT 5 × 2 = 10 points · checking words…');
   },
 };
@@ -293,23 +294,23 @@ export const CheckingWords: Story = {
 export const RecallAndRestore: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const cell = await canvas.findByTestId('custom-game-board-cell-h8');
+    const cell = await canvas.findByTestId('game-session-board-cell-h8');
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-rack-11')
+      await canvas.findByTestId('game-session-board-rack-11')
     );
     await userEvent.click(cell);
     await expect(cell).toHaveAttribute('data-state', 'tentative');
     await expect(cell).toHaveAccessibleName('C 3, h8, your tentative tile');
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-recall')
+      await canvas.findByTestId('game-session-board-recall')
     );
     await expect(cell).toHaveAttribute('data-state', 'empty');
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
-    await userEvent.click(await canvas.findByTestId('custom-game-board-undo'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await userEvent.click(await canvas.findByTestId('game-session-board-undo'));
     await expect(cell).toHaveAttribute('data-state', 'tentative');
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
-    await userEvent.click(await canvas.findByTestId('custom-game-board-redo'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await userEvent.click(await canvas.findByTestId('game-session-board-redo'));
     await expect(cell).toHaveAttribute('data-state', 'empty');
   },
 };
@@ -320,17 +321,19 @@ export const AssignABlank: Story = {
     const canvas = within(canvasElement);
     await checkInitialWordWorkspace(canvasElement);
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-rack-98')
+      await canvas.findByTestId('game-session-board-rack-98')
     );
-    const cell = await canvas.findByTestId('custom-game-board-cell-h8');
+    const cell = await canvas.findByTestId('game-session-board-cell-h8');
     await userEvent.click(cell);
-    await expectBlankTargets(canvasElement, 'custom-game-board');
+    await expectBlankTargets(canvasElement, 'game-session-board');
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-blank-E')
+      await canvas.findByTestId('game-session-board-blank-E')
     );
     await expect(cell).toHaveAccessibleName(
       'E 0, h8, your tentative blank as E'
     );
+    const letter = within(cell).getByText('E', { exact: true });
+    await expect(letter).toHaveStyle({ textDecorationLine: 'underline' });
     await expect(cell).toHaveAttribute('data-state', 'tentative');
   },
 };
@@ -340,61 +343,57 @@ export const RecoverAndSubmit: Story = {
   args: { lexicon: { status: 'unavailable', reason: 'offline' } },
   render: (args, context) => renderTable(matchJourney(args), context),
   play: async ({ canvasElement }) => {
-    // regression: word-tiles-retry-retained-accepted-draft
     const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
     await expect(
-      canvas.getByTestId('custom-game-board-lexicon-retry')
+      await page.findByTestId('game-session-board-lexicon-retry')
     ).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Enlarge board' })
-    );
+    await enlargeBoard(canvasElement);
     for (const [tile, cell] of [
       ['11', 'g8'],
       ['0', 'h8'],
       ['82', 'i8'],
     ]) {
       await userEvent.click(
-        canvas.getByTestId(`custom-game-board-rack-${tile}`)
+        canvas.getByTestId(`game-session-board-rack-${tile}`)
       );
       await userEvent.click(
-        canvas.getByTestId(`custom-game-board-cell-${cell}`)
+        canvas.getByTestId(`game-session-board-cell-${cell}`)
       );
     }
     await expect(
-      canvas.getByText(
+      page.getByText(
         /Reload it to preview words, or play for the game to check them/
       )
     ).toBeVisible();
-    // The local list is optional: the game authority still checks submitted words.
-    await expect(canvas.getByTestId('custom-game-board-submit')).toBeEnabled();
+    await expect(canvas.getByTestId('game-session-board-submit')).toBeEnabled();
     await expect(canvas.getByText(/checked when you play/)).toBeVisible();
     await checkCatStatusGeometry(canvasElement);
-    await userEvent.click(
-      canvas.getByTestId('custom-game-board-lexicon-retry')
-    );
+    await userEvent.click(page.getByTestId('game-session-board-lexicon-retry'));
     await expect(
-      canvas.getByTestId('custom-game-board-cell-h8')
+      canvas.getByTestId('game-session-board-cell-h8')
     ).toHaveAttribute('data-state', 'tentative');
-    await userEvent.click(canvas.getByTestId('custom-game-board-submit'));
+    await userEvent.click(canvas.getByTestId('game-session-board-submit'));
     await expect(
-      canvas.getByTestId('custom-game-board-cell-h8')
-    ).toHaveAttribute('data-state', 'committed');
+      canvas.getByTestId('game-session-board-cell-h8')
+    ).toHaveAttribute('data-state', 'recent');
     await expect(
-      canvas.queryByTestId('custom-game-board-rack-11')
+      canvas.queryByTestId('game-session-board-rack-11')
     ).not.toBeInTheDocument();
-    await expect(canvas.getByTestId('custom-game-board-submit')).toBeDisabled();
     await expect(
-      within(canvas.getByTestId('custom-game-white')).getByText('10', {
+      canvas.getByTestId('game-session-board-submit')
+    ).toBeDisabled();
+    await expect(
+      within(canvas.getByTestId('game-session-white')).getByText('10', {
         exact: true,
       })
     ).toBeVisible();
-    // regression: word-tiles-turn-line-seat-colour
     await waitFor(() =>
-      expect(canvas.getByTestId('custom-game-status')).toHaveTextContent(
+      expect(canvas.getByTestId('game-session-status')).toHaveTextContent(
         'jordan_plays to play'
       )
     );
-    await expect(canvas.getByTestId('custom-game-black')).toHaveAttribute(
+    await expect(canvas.getByTestId('game-session-black')).toHaveAttribute(
       'aria-current',
       'step'
     );
@@ -408,16 +407,16 @@ export const AcceptedPass: Story = {
   render: (args, context) => renderTable(matchJourney(args), context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
-    await userEvent.click(canvas.getByTestId('custom-game-board-pass'));
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
-    await expect(canvas.getByTestId('custom-game-board-pass')).toBeDisabled();
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await userEvent.click(canvas.getByTestId('game-session-board-pass'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await expect(canvas.getByTestId('game-session-board-pass')).toBeDisabled();
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await expect(
-      canvas.getByTestId('custom-game-board-cell-h8')
+      canvas.getByTestId('game-session-board-cell-h8')
     ).toHaveAttribute('data-state', 'empty');
     await expect(
-      canvas.getByTestId('custom-game-board-rack-11')
+      canvas.getByTestId('game-session-board-rack-11')
     ).toBeInTheDocument();
   },
 };
@@ -426,29 +425,31 @@ export const AcceptedExchange: Story = {
   render: (args, context) => renderTable(matchJourney(args), context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
-    await userEvent.click(canvas.getByTestId('custom-game-board-exchange'));
-    await userEvent.click(canvas.getByTestId('custom-game-board-rack-11'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await userEvent.click(canvas.getByTestId('game-session-board-exchange'));
+    await userEvent.click(canvas.getByTestId('game-session-board-rack-11'));
     await expect(
-      canvas.queryByTestId('custom-game-board-submit')
+      canvas.queryByTestId('game-session-board-submit')
     ).not.toBeInTheDocument();
     await checkExchangeGeometry(canvasElement);
     await userEvent.click(
-      canvas.getByTestId('custom-game-board-exchange-confirm')
+      canvas.getByTestId('game-session-board-exchange-confirm')
     );
     await expect(
-      canvas.queryByTestId('custom-game-board-rack-11')
+      canvas.queryByTestId('game-session-board-rack-11')
     ).not.toBeInTheDocument();
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
-    await expect(canvas.getByTestId('custom-game-board-pass')).toBeDisabled();
-    await userEvent.click(canvas.getByTestId('custom-game-board-more'));
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
+    await expect(canvas.getByTestId('game-session-board-pass')).toBeDisabled();
+    await userEvent.click(canvas.getByTestId('game-session-board-more'));
     await expect(
-      canvas.queryByTestId('custom-game-board-exchange-confirm')
+      canvas.queryByTestId('game-session-board-exchange-confirm')
     ).not.toBeInTheDocument();
     await expect(
-      canvas.queryByTestId('custom-game-board-exchange-cancel')
+      canvas.queryByTestId('game-session-board-exchange-cancel')
     ).not.toBeInTheDocument();
-    await expect(canvas.getByTestId('custom-game-board-submit')).toBeDisabled();
+    await expect(
+      canvas.getByTestId('game-session-board-submit')
+    ).toBeDisabled();
   },
 };
 

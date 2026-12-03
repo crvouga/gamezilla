@@ -4,15 +4,10 @@ import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
 import { columnIdent } from './sql-map-ident';
 import { SQL_MAP_LIST_SEP } from './sql-map-list-sep';
 
-/**
- * Context passed to registered sql-map op/fn compilers.
- * Always use {@link SqlMapCompileCtx.compileExpr} for nested expressions.
- */
 export type SqlMapCompileCtx = {
   readonly compileExpr: (e: unknown, columnPos?: boolean) => Sql;
 };
 
-/** Compiler for a registered operator or function. */
 export type SqlMapOpCompiler = (
   args: readonly unknown[],
   ctx: SqlMapCompileCtx
@@ -23,7 +18,6 @@ const fns = new Map<string, SqlMapOpCompiler>();
 const casts = new Set<string>();
 const collations = new Set<string>();
 
-/** Snapshot of built-in names so {@link resetSqlMapRegistry} can restore them. */
 let builtinsRegistered = false;
 const builtinOps = new Set<string>();
 const builtinFns = new Set<string>();
@@ -38,10 +32,6 @@ function normalizeName(name: string, what: string): string {
   return name.toLowerCase();
 }
 
-/**
- * Register (or replace) a sql-map operator / keyword op.
- * Names are matched case-insensitively.
- */
 export function registerSqlMapOp(
   name: string,
   compile: SqlMapOpCompiler
@@ -53,12 +43,6 @@ export function registerSqlMapOp(
   }
 }
 
-/**
- * Register a SQL function. When `compile` is omitted, emits `NAME(args…)`
- * with args compiled in column position (strings → identifiers).
- *
- * Dotted names like `cron.schedule` are allowed (validated via {@link columnIdent}).
- */
 export function registerSqlMapFn(
   name: string,
   compile?: SqlMapOpCompiler
@@ -70,9 +54,6 @@ export function registerSqlMapFn(
   }
 }
 
-/**
- * Allowlist a cast target type (`expr::type`).
- */
 export function registerSqlMapCast(type: string): void {
   const key = normalizeName(type, 'cast');
   assert.ok(/^[a-z][a-z0-9_]*$/.test(key), 'sqlMap: invalid cast type', {
@@ -84,9 +65,6 @@ export function registerSqlMapCast(type: string): void {
   }
 }
 
-/**
- * Allowlist an ORDER BY COLLATE name (e.g. `NOCASE`).
- */
 export function registerSqlMapCollation(name: string): void {
   const key = normalizeName(name, 'collation');
   assert.ok(/^[a-z][a-z0-9_]*$/.test(key), 'sqlMap: invalid collation', {
@@ -98,7 +76,6 @@ export function registerSqlMapCollation(name: string): void {
   }
 }
 
-/** Mark that built-in registration has finished (for reset bookkeeping). */
 export function markSqlMapBuiltinsRegistered(): void {
   builtinsRegistered = true;
 }
@@ -124,9 +101,6 @@ export function isRegisteredSqlMapHead(name: string): boolean {
   return ops.has(key) || fns.has(key);
 }
 
-/**
- * Remove non-builtin registrations (keeps built-ins). For tests.
- */
 export function resetSqlMapRegistry(): void {
   for (const key of [...ops.keys()]) {
     if (!builtinOps.has(key)) {
@@ -164,7 +138,6 @@ function defaultFnCompiler(name: string): SqlMapOpCompiler {
 }
 
 function renderFnName(name: string): string {
-  // Validate path segments (e.g. cron.schedule).
   columnIdent(name);
   return name
     .split('.')

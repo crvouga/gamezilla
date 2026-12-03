@@ -1,9 +1,3 @@
-/**
- * `useActionBarController` -- Solid state for `ActionBar`: menu open/close,
- * container / end-slot measurement, and the derived inline vs overflow
- * partition (framework-free math in `action-bar-logic.ts`).
- */
-
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import type {
   ActionBarAlign,
@@ -22,15 +16,17 @@ import {
   resolveCombinedOverflow,
 } from './action-bar-logic';
 import { collectOverflowActions } from './action-bar-overflow';
-import { createElementWidth } from './create-element-width';
-import { createKeyedWidths, type KeyedWidths } from './create-keyed-widths';
+import {
+  createElementWidth,
+  createKeyedWidths,
+  type KeyedWidths,
+} from './create-keyed-widths';
 import type { OverflowMenuAction } from './overflow-menu-button/index';
 import type { AnchoredMenuController } from './use-anchored-menu';
 import { useAnchoredMenu } from './use-anchored-menu';
 
 const DEFAULT_BUTTON_SIZE = 36;
 
-/** Inline slots are never narrower than the 44px hit target. */
 const MIN_SLOT_WIDTH = 44;
 
 export type ActionBarControllerInput = {
@@ -43,7 +39,6 @@ export type ActionBarControllerInput = {
   gap?: number | undefined;
   slotWidth?: number | undefined;
   showInlineLabels?: boolean | undefined;
-  /** `never` items hold their room: the bar's row-mates give way first. */
   holdPinned?: boolean | undefined;
 };
 
@@ -60,7 +55,6 @@ export function resolveActionBarProps(
   input: ActionBarControllerInput
 ): ResolvedActionBarProps {
   const buttonSize = input.buttonSize ?? DEFAULT_BUTTON_SIZE;
-  // An icon-only control is its hit target wide; a labeled one is `slotWidth`.
   const labeled =
     input.showInlineLabels === true ? (input.slotWidth ?? buttonSize) : 0;
   return {
@@ -79,7 +73,6 @@ export type ActionBarLayout = {
   overflowActions: OverflowMenuAction[];
 };
 
-/** Key for the More trigger in the measured widths. */
 export const ACTION_BAR_MORE_KEY = 'more';
 
 function computeLayout(args: {
@@ -117,12 +110,10 @@ function computeLayout(args: {
   };
 }
 
-/** Key for an icon item in the measured widths. */
 export function itemKey(id: string): string {
   return `item:${id}`;
 }
 
-/** Key for a text action in the measured widths. */
 export function textKey(id: string): string {
   return `text:${id}`;
 }
@@ -134,7 +125,6 @@ function moreWidth(
   return widths.width(ACTION_BAR_MORE_KEY) ?? resolved.slotWidth;
 }
 
-/** Width of inline text actions; their separator is reserved by the caller. */
 function textRowWidth(
   widths: KeyedWidths,
   inlineText: readonly ActionBarTextAction[],
@@ -145,10 +135,6 @@ function textRowWidth(
   return row;
 }
 
-/**
- * Width of the bar with every action inline (the More trigger only for
- * `always` items): the room it asks for before anything collapses.
- */
 function naturalWidth(args: {
   items: readonly ActionBarItem[];
   resolved: ResolvedActionBarProps;
@@ -171,18 +157,11 @@ export type ActionBarController = {
   resolved: Accessor<ResolvedActionBarProps>;
   layout: Accessor<ActionBarLayout>;
   hasContent: Accessor<boolean>;
-  /** True when the bar measures itself (overflow !== 'never'). */
   measures: Accessor<boolean>;
   setContainer: (el: HTMLElement) => void;
   setEndSlot: (el: HTMLElement) => void;
-  /** Measured widths of inline items, text actions and the More trigger. */
   widths: KeyedWidths;
-  /** Room the bar asks for with every action inline. */
   naturalWidth: Accessor<number>;
-  /**
-   * Room the bar never gives up: the More trigger, and its `never` items
-   * too when it holds them (`holdPinned`).
-   */
   minWidth: Accessor<number>;
 };
 
@@ -201,8 +180,6 @@ export function useActionBarController(
     input.hasEndSlot && endSlotWidth() > 0
       ? endSlotWidth() + resolved().gap
       : 0;
-  // A lone text-only overflow action is rendered inline by computeLayout.
-  // Reserve that same content rather than the empty pre-combination partition.
   const textPartition = () => {
     const text = partitionTextActions(
       resolved().textActions,

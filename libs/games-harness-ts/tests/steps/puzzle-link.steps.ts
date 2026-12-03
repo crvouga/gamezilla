@@ -1,9 +1,3 @@
-/**
- * Puzzle links to puzzles of the run's game: sharing the link to the puzzle
- * on the board, and opening someone's link — that exact puzzle on the
- * board, in its game, rated only on a first attempt, or why it cannot open.
- */
-
 import { expect } from 'bun:test';
 import {
   isPuzzleLinkUnavailableVisible,
@@ -34,7 +28,6 @@ import {
 const sharedLinkKey = (actor: Actor) => `puzzle-link:${actor}`;
 const earlierLinkKey = (actor: Actor) => `puzzle-link-before:${actor}`;
 
-/** Share the link to the puzzle on `actor`'s board; the link shared. */
 async function share(w: HarnessWorld, actor: Actor): Promise<string> {
   await focusPuzzle(w, actor);
   await w.s.apply(sharePuzzleLink, actor);
@@ -51,7 +44,6 @@ function sharedLink(w: HarnessWorld, sharer: Actor): string {
   );
 }
 
-/** Until `actor`'s board shows the game's known puzzle, noted as theirs. */
 async function untilKnownPuzzleOnBoard(
   w: HarnessWorld,
   actor: Actor
@@ -64,8 +56,6 @@ async function untilKnownPuzzleOnBoard(
   });
   await trackPuzzle(w, actor);
 }
-
-// ----------------------------------------------------------------- sharing
 
 When('{actor} shares a puzzle link', async (w, actor: Actor) => {
   if (w.memo.has(sharedLinkKey(actor)))
@@ -84,8 +74,6 @@ Given(
 Given(
   "{actor} has shared a puzzle link to the game's known puzzle",
   async (w, actor: Actor) => {
-    // The known puzzle reaches the sharer's board the way any one puzzle
-    // does, whoever they are: from its puzzle link.
     await w.s.apply(focusActor, actor);
     await w.s.apply(
       openPuzzleLink,
@@ -120,8 +108,6 @@ Then('{actor} has the same puzzle link as before', (w, actor: Actor) => {
   );
 });
 
-// ----------------------------------------------------------------- opening
-
 When(
   "{actor} opens {actor}'s puzzle link",
   async (w, opener: Actor, sharer: Actor) => {
@@ -135,7 +121,6 @@ Given(
   async (w, opener: Actor, sharer: Actor) => {
     await w.s.apply(focusActor, opener);
     await w.s.apply(openPuzzleLink, opener, sharedLink(w, sharer));
-    // Precondition guard: the linked puzzle is on the opener's board.
     await untilKnownPuzzleOnBoard(w, opener);
   }
 );
@@ -168,7 +153,6 @@ Then(
 Given(
   "{actor} has never played the game's known puzzle",
   async (w, actor: Actor) => {
-    // Precondition guard: nothing on the device records an attempt at it.
     expect(
       await w.s.read(
         hasPlayedPuzzle,

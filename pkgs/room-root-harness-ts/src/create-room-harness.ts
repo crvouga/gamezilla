@@ -132,7 +132,6 @@ function wireBoundaryCrash<
   k.onBoundaryCrash = (clientKey) => {
     const slot = k.slots.get(clientKey);
     if (slot === undefined || slot.crashed) return;
-    // Sync: next dispatch must see room === null (no race with void crashClient).
     crashClientSync(k, slot);
   };
 }
@@ -150,7 +149,6 @@ async function createRoomKernel<
   const storage = args.storage ?? new InMemoryRoomStorage();
   const serverQueue = new SerialQueue();
   const boundary = createRoomEdgeFaultController();
-  // Holder so schedule wake can see the kernel before assignment completes.
   const holder: { k: RoomKernel<S, C, E> | null } = { k: null };
   const schedule = createTimerScheduleStack({
     clock: deps.clock,
@@ -269,9 +267,7 @@ async function serverCrashImpl<
     if (slot.connectionId.length > 0) {
       try {
         k.server.unregisterConnection(slot.connectionId);
-      } catch {
-        // Server may already be half-torn; ignore.
-      }
+      } catch {}
       slot.connectionId = '';
     }
     slot.transport?.softDisconnect();
@@ -318,7 +314,6 @@ async function recreateKitServer<
       await softReconnectClient(k, slot);
       continue;
     }
-    // Already had a live connection id (rare) — re-register on the new server.
     const transport = slot.transport;
     k.server.registerConnection(
       slot.connectionId,
@@ -416,7 +411,6 @@ async function ensureKitClientConnected<
     await restartClient(k, slot);
     return;
   }
-  // Soft cycle so a welcome is resent after restoreNetwork (e.g. takeOver under down).
   await softDisconnectClient(k, slot);
   await softReconnectClient(k, slot);
 }
@@ -437,10 +431,6 @@ async function reviveKit<
   });
 }
 
-/**
- * Boot the multi-client kit room from a DST session.
- * Clients are added explicitly via {@link RoomHarnessRuntime.addClient}.
- */
 export async function createRoomHarnessRuntime<
   S extends RoomState,
   C extends RoomCommandPayload,

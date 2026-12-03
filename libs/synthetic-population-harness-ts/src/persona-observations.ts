@@ -1,9 +1,3 @@
-/**
- * The Synthetic Population's personas as an authorized person sees them in
- * the Synthetic Population panel: each Synthetic User row on their screen,
- * with the persona the panel's directory shows for it.
- */
-
 import { GAME_AUTOMATIONS } from '@libs/game-catalog-shared-ts/game-automations';
 import { HARNESS_GAMES } from '@libs/games-harness-ts/harness-games';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
@@ -31,18 +25,15 @@ import {
 export type PersonaSeen = {
   readonly username: string;
   readonly persona: Persona | null;
-  /** The persona's favorite games the directory row itself shows. */
   readonly favoriteGamesShown: readonly string[];
 };
 
-/** A registered game's name, as the game menu and the panel show it. */
 function gameName(id: string): string {
   return (
     HARNESS_GAMES.find((game) => game.client.id === id)?.client.title ?? id
   );
 }
 
-/** The favorite games a row's favorite games cell names, of those the persona has. */
 function favoriteGamesIn(listed: string, persona: Persona | null): string[] {
   if (persona === null) return [];
   return persona.favoriteGames.filter((game) =>
@@ -50,14 +41,12 @@ function favoriteGamesIn(listed: string, persona: Persona | null): string[] {
   );
 }
 
-/** Every Synthetic User row the person's Synthetic Users table shows, with its persona. */
 export async function personasSeen(
   s: ProductHarness,
   actor: string
 ): Promise<PersonaSeen[]> {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
-  // The person opens the Synthetic Users table afresh, to see it as it is now.
   await s.actors.get(actor)!.openLink(SYNTHETIC_USERS_PATH);
   await s.actors.get(actor)!.openLink(SYNTHETIC_USER_DIRECTORY_PATH);
   await s.session.waitForIdle();
@@ -85,7 +74,6 @@ export async function personasSeen(
   return seen;
 }
 
-/** Whether a persona has everything a persona has: an avatar, a home region, favorite games… */
 export function personaComplete(seen: Pick<PersonaSeen, 'persona'>): boolean {
   const persona = seen.persona;
   return (
@@ -98,7 +86,6 @@ export function personaComplete(seen: Pick<PersonaSeen, 'persona'>): boolean {
   );
 }
 
-/** The Synthetic Population has `count` Synthetic Users, provisioned as a deployed worker does. */
 export const givenSyntheticPopulationOf = scenarioAction({
   name: 'givenSyntheticPopulationOf',
   act: async (s, count: number) => {
@@ -107,12 +94,10 @@ export const givenSyntheticPopulationOf = scenarioAction({
   },
 });
 
-/** The registered games Synthetic Users play, by id. */
 export function offeredGameIds(): string[] {
   return GAME_AUTOMATIONS.map((game) => game.rules.id);
 }
 
-/** Every Synthetic User's username, as the Synthetic Population panel's directory lists them. */
 export async function populationUsernames(
   s: ProductHarness
 ): Promise<string[]> {
@@ -123,10 +108,8 @@ export async function populationUsernames(
   return directory.users.map((user) => user.username);
 }
 
-/** Each Synthetic User's persona as first seen, so a persona that ever changes shows. */
 const firstSeen = new WeakMap<ProductHarness, Map<string, string>>();
 
-/** The Synthetic Population as its panel lists it, as the personas model names it. */
 export async function observePersonaPopulation(s: ProductHarness) {
   const first = firstSeen.get(s) ?? new Map<string, string>();
   firstSeen.set(s, first);
@@ -162,10 +145,6 @@ export async function observePersonaPopulation(s: ProductHarness) {
   };
 }
 
-/**
- * One of the Synthetic Users closes its app and opens it again: a worker
- * brings it online, then lets it go.
- */
 export const reopenSomeSyntheticApp = scenarioAction({
   name: 'reopenSomeSyntheticApp',
   act: async (s) => {

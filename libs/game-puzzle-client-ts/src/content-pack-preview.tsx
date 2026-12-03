@@ -1,30 +1,28 @@
 import { workingContentDraft } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { ArrowLeftIcon } from '@pkgs/ui-root-client-ts/icons';
+import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import { useContentLibraryState } from './content-library-context';
 import { ContentPreview } from './content-preview';
 
-/** One of a pack's puzzles, as its preview lists it. */
 export type ContentPackPreviewItem = {
   readonly id: string;
-  /** Empty when the puzzle can no longer be read. */
   readonly title: string;
   readonly published: boolean;
 };
 
-/** The puzzle being previewed: where it sits in the pack, and its board. */
 export type ContentPackPreviewed = {
   readonly title: string;
-  /** Its place in the pack, from 1. */
   readonly position: number;
   readonly board: JSX.Element;
 };
@@ -51,6 +49,7 @@ export function ContentPackPreviewView(props: {
             when={props.items.length > 0}
             fallback={
               <EmptyState
+                icon={PuzzleArt}
                 variant="compact"
                 title={t`This pack has no puzzles yet`}
                 body={t`Open Puzzles to add a published puzzle or create a new draft.`}
@@ -100,7 +99,7 @@ export function ContentPackPreviewView(props: {
                 title={t`Back to the pack`}
                 intent="neutral"
                 variant="outline"
-                startIcon={<ArrowLeftIcon size={16} />}
+                startIcon={<ArrowLeftIcon size="sm" />}
                 onClick={() => props.onBack()}
                 dataSet={{ testid: 'content-preview-back' }}
               />

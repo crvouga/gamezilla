@@ -8,9 +8,7 @@ import { SecretMissingError } from './secret-missing-error';
 import { wrapSecret, wrapSecretOptional } from './wrap-secret';
 
 export type CachingSecretStoreOptions = {
-  /** Time-to-live for successfully resolved values, in ms. */
   ttlMs: number;
-  /** Injectable clock (composition-root {@link Io}.clock.now). */
   now: () => number;
 };
 
@@ -22,32 +20,6 @@ type PendingBatch = {
   readonly signal: AbortSignal | undefined;
 };
 
-/**
- * Wraps a {@link SecretStore}: caches successful `getRequired` / `getOptional`
- * results per key until TTL. Thrown errors are never cached.
- *
- * Coalescing — concurrent cache misses fold into a single upstream call:
- *  - **Single-flight per key**: when a fetch for `name` is already in flight,
- *    new misses for the same `name` await the in-flight promise instead of
- *    firing a duplicate request.
- *  - **Microtask batch**: all misses scheduled in the same microtask join one
- *    {@link SecretStore.getOptionalMany} round-trip.
- *
- * This protects against cold-cache request bursts that would otherwise fan
- * out into a secret store 429 storm: a single inbound request loading N secrets
- * sequentially still costs N upstream calls, but M parallel inbound requests
- * each loading the same N secrets cost N (not M*N) calls in steady state and
- * exactly N calls during a cold start.
- *
- * The cache stores raw `string` values internally; results are re-wrapped into
- * {@link SecretString} at the public read boundary so cache hits do not bypass
- * redaction.
- *
- * Pass `{ force: true }` on a read to bypass the cache for one call (the
- * freshly-fetched value is still written back to the cache). This is the
- * escape hatch for self-healing paths — e.g. after a secret rotation,
- * re-read under `force` so a new value propagates without restarting.
- */
 export class CachingSecretStore implements SecretStore {
   private readonly inner: SecretStore;
   private readonly ttlMs: number;
@@ -62,7 +34,6 @@ export class CachingSecretStore implements SecretStore {
     this.now = options.now;
   }
 
-  /** Testing: drop all cached entries. */
   clearCacheForTests(): void {
     this.cache.clear();
   }
@@ -83,11 +54,6 @@ export class CachingSecretStore implements SecretStore {
     this.cache.set(name, { value, expiresAt: this.now() + this.ttlMs });
   }
 
-  /**
-   * Returns the open batch (creating one + scheduling a microtask flush when
-   * none is open). Subsequent calls in the same tick fold into that batch's
-   * `names` set so a single upstream `getOptionalMany` resolves them all.
-   */
   private getOrStartBatch(signal: AbortSignal | undefined): PendingBatch {
     if (this.currentBatch !== null) {
       return this.currentBatch;
@@ -119,11 +85,6 @@ export class CachingSecretStore implements SecretStore {
     return batch;
   }
 
-  /**
-   * Single-flight wrapper around the batched upstream fetch. Concurrent
-   * callers for the same `name` share the same promise — both within the
-   * current microtask batch and across batches still in flight.
-   */
   private fetchCoalesced(
     name: string,
     init?: SecretStoreGetInit
@@ -220,10 +181,6 @@ export class CachingSecretStore implements SecretStore {
     return out;
   }
 
-  /**
-   * Forwards to the inner store, then invalidates the cached read for `name`
-   * on success so the next read observes the just-written value.
-   */
   async setSecret(
     name: string,
     value: string,

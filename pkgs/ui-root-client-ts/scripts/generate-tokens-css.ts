@@ -1,13 +1,10 @@
-// @io-wall-ok — generator script (composition root); writes the generated token files
-/**
- * Projects `@pkgs/ui-root-shared-ts`'s `src/design-tokens.json` into CSS custom
- * properties, TypeScript token-name unions and a resolved `tokens.json` for
- * other clients and design tools. `--check` writes nothing and
- * fails when any projection is stale.
- */
+// @io-wall-ok filesystem process
 import path from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { parseCssColor } from '@pkgs/ui-root-shared-ts/css-color';
 import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
+import { kebab } from '@pkgs/ui-root-shared-ts/document-palette';
 import { renderTokenNamesTs } from '@pkgs/ui-root-shared-ts/render-token-names';
 import { renderTokensJson } from '@pkgs/ui-root-shared-ts/render-tokens-json';
 
@@ -23,7 +20,41 @@ async function read(file: string): Promise<string> {
   return (await handle.exists()) ? await handle.text() : '';
 }
 
+function appleColorSet(
+  role: 'background' | 'surface' | 'surfaceElevated' | 'text'
+) {
+  const value = parseCssColor(COLOR_PALETTE[role]);
+  if (!value) throw new Error(`Invalid color for ${role}`);
+  const colors = [
+    {
+      idiom: 'universal',
+      color: {
+        'color-space': 'srgb',
+        components: {
+          red: String(value.r),
+          green: String(value.g),
+          blue: String(value.b),
+          alpha: String(value.a),
+        },
+      },
+    },
+  ];
+  return {
+    file: path.join(
+      REPO,
+      'apps/product-client-swift/src/assets.xcassets',
+      `table-${kebab(role)}.colorset`,
+      'Contents.json'
+    ),
+    text: `${JSON.stringify({ info: { author: 'xcode', version: 1 }, colors }, null, 2)}\n`,
+  };
+}
+
 const OUTPUTS: readonly { readonly file: string; readonly text: string }[] = [
+  appleColorSet('background'),
+  appleColorSet('surface'),
+  appleColorSet('surfaceElevated'),
+  appleColorSet('text'),
   { file: path.join(PKG, 'src', 'tokens.css'), text: renderTokensCss() },
   { file: path.join(PKG, 'src', 'tokens.json'), text: renderTokensJson() },
   {

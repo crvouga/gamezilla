@@ -1,4 +1,7 @@
-import { readAttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
+import {
+  attemptContinuations,
+  readAttemptLibrary,
+} from '@libs/game-puzzle-shared-ts/attempt-library';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { fireEvent } from '@solidjs/testing-library';
@@ -9,7 +12,6 @@ import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
 
-/** Deliver position rows before the independent current-attempt query. */
 function delayedHeads(engine: SyncEngine) {
   let held = false;
   const listeners = new Set<() => void>();
@@ -70,7 +72,6 @@ export const observeAttemptAdoption = defineAction({
       );
       delivery.hold();
       fireEvent.click(button());
-      // The saved positions are listed where the attempt stands: its progress.
       await openContentPlace(wait, view, 'progress');
       await waitForContent(s, async () => {
         const library = await readAttemptLibrary(client.db);
@@ -82,19 +83,19 @@ export const observeAttemptAdoption = defineAction({
           ) && view.queryAllByText(/Saved position/).length >= 2
         );
       });
-      // Back on the board (by the screen's own command: the host's Back
-      // waits for the save still in flight), the player still waits for the
-      // attempt's head.
       fireEvent.click(view.getByTestId('content-return-board'));
-      s.notices.set('attempt-waits-for-head', String(button().disabled));
-      delivery.release();
-      await waitForContent(s, () => Promise.resolve(!button().disabled));
+      s.notices.set('attempt-plays-ahead-of-head', String(!button().disabled));
       fireEvent.click(button());
+      delivery.release();
       await openContentPlace(wait, view, 'progress');
       await waitForContent(s, () =>
         Promise.resolve(view.queryByText('Completion saved') !== null)
       );
-      s.notices.set('attempt-continued-from-saved-head', 'true');
+      const library = await readAttemptLibrary(client.db);
+      s.notices.set(
+        'attempt-continued-from-saved-head',
+        String(attemptContinuations(library, selection.attemptId).length === 1)
+      );
     } finally {
       delivery.release();
       view.unmount();

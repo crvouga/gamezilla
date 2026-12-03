@@ -1,0 +1,4 @@
+{
+  "summary": "The public identity validator rejected an SVG file ending in a newline, stopping Verify PR before its checks ran.",
+  "regressionTest": "libs/product-identity-shared-ts/tests/product-identity.test.ts"
+}

@@ -1,15 +1,14 @@
-/** @jsxImportSource solid-js */
-
 import type { PerfSnapshot } from '@libs/app-root-shared-ts/types';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GaugeIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 function LiveMetrics(props: { readonly snap: PerfSnapshot }): JSX.Element {
   const { t } = useLingui();
@@ -57,6 +56,10 @@ export function PerformanceSettingsScreenView(
       breadcrumbs={[
         { name: <Trans>Profile</Trans>, href: '/profile' },
         { name: <Trans>Settings</Trans>, href: '/more' },
+        {
+          name: <Trans>Connection status</Trans>,
+          href: '/more/troubleshooting',
+        },
         { name: <Trans>Performance</Trans> },
       ]}
     >
@@ -71,7 +74,7 @@ export function PerformanceSettingsScreenView(
         <MenuRow
           title={t`Performance monitor`}
           caption={props.enabled ? t`On` : t`Off`}
-          leading={<GaugeIcon size={ROW_ICON_SIZE} color="icon" />}
+          leading={<GaugeIcon size={ROW_ICON_SIZE} />}
           trailing={
             <Switch
               value={props.enabled}

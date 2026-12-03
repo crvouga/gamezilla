@@ -15,11 +15,6 @@ import fc from 'fast-check';
 
 const SEED = 20240908;
 
-/**
- * Glickman, "Example of the Glicko-2 system" (glicko.pdf): a player rated
- * 1500 / 200 / 0.06 with τ = 0.5 plays three opponents and ends on
- * 1464.06 / 151.52 / 0.05999.
- */
 const PAPER_PLAYER: Glicko2Rating = {
   rating: 1500,
   rd: 200,
@@ -33,8 +28,6 @@ const PAPER_RESULTS: readonly Glicko2Result[] = [
 ];
 
 describe('glicko2 worked example', () => {
-  // The paper prints μ′ / φ′ rounded to four decimals, so its 1464.06 /
-  // 151.52 differ from full-precision arithmetic in the third decimal.
   test('reproduces the published rating period', () => {
     const next = glicko2Update(PAPER_PLAYER, PAPER_RESULTS, { tau: 0.5 });
     expect(next.rating).toBeCloseTo(1464.06, 1);
@@ -42,7 +35,6 @@ describe('glicko2 worked example', () => {
     expect(next.volatility).toBeCloseTo(0.05999, 4);
   });
 
-  /** Full-precision regression vector for the same period (float drift guard). */
   test('the worked example is stable to five decimals', () => {
     const next = glicko2Update(PAPER_PLAYER, PAPER_RESULTS, { tau: 0.5 });
     expect(next.rating.toFixed(5)).toBe('1464.05067');
@@ -51,7 +43,6 @@ describe('glicko2 worked example', () => {
   });
 
   test('expected score matches the paper g/E values', () => {
-    // E against the 1400/30 opponent in the worked example is 0.639.
     const e = glicko2ExpectedScore(PAPER_PLAYER, {
       rating: 1400,
       rd: 30,
@@ -120,11 +111,6 @@ describe('glicko2 properties', () => {
     );
   });
 
-  /**
-   * Against a comparably rated opponent a game always leaves the player more
-   * certain than the same period sat out. (A huge upset may do the opposite:
-   * that is what volatility is for.)
-   */
   test('a near-rated game leaves the player more certain than sitting out', () => {
     assertProperty(
       'a near-rated game leaves the player more certain than sitting out',
@@ -174,9 +160,7 @@ describe('glicko2 properties', () => {
       ]);
       rd.push(player.rd);
     }
-    // Scoring 50% against 1800 puts the player at 1800.
     expect(Math.abs(player.rating - 1800)).toBeLessThan(120);
-    // RD converges: the last step moves it far less than the first.
     const firstDrop = GLICKO2_DEFAULT_RD - (rd[0] ?? 0);
     const lastDrop = (rd[rd.length - 2] ?? 0) - (rd[rd.length - 1] ?? 0);
     expect(lastDrop).toBeLessThan(firstDrop);

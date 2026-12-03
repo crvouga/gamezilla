@@ -1,9 +1,9 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createLeaderTransport } from '@pkgs/sql-client-sqlite-web-client-ts/db-host-leader';
 
 // regression: sqlite-leader-lock-arrives-after-page-unload
-// regression: sqlite-released-page-starts-new-owner
 test('a Web Lock granted after unload cannot create a leader or retain the lock', async () => {
   const previousNavigator = Object.getOwnPropertyDescriptor(
     globalThis,

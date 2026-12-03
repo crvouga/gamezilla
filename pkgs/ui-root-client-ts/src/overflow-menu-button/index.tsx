@@ -1,14 +1,15 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { FloatingMenu } from '../floating-menu/index';
 import type { FloatingMenuPlacement } from '../floating-menu-position';
-import { IconButton } from '../icon-button/index';
+import { IconButton, type IconButtonSize } from '../icon-button/index';
 import { EllipsisIcon, MenuIcon } from '../icons';
+import type { UiCue } from '../theme-context/index';
 import type { TooltipPlacement } from '../tooltip/index';
 import type { AnchoredMenuController } from '../use-anchored-menu';
 import { useAnchoredMenu } from '../use-anchored-menu';
@@ -16,23 +17,26 @@ import styles from './overflow-menu-button.module.css';
 
 export const OVERFLOW_MENU_DEFAULT_WIDTH = 280;
 
+export const OVERFLOW_MENU_WIDTHS = {
+  sm: 200,
+  md: 220,
+  lg: 280,
+} as const;
+
+export type OverflowMenuWidth = keyof typeof OVERFLOW_MENU_WIDTHS;
+
 export type OverflowMenuAction = {
-  /** Stable id used for the row key + a11y. */
   id: string;
   label: JSX.Element;
-  /** Secondary line under the label (e.g. email). */
   subtitle?: JSX.Element | undefined;
-  /** Defaults to the ellipsis icon when omitted. */
   icon?: IconComponent | undefined;
-  /** When set, replaces the icon glyph in the menu row (e.g. avatar). */
   leading?: JSX.Element | undefined;
   onClick: () => void;
   trailing?: JSX.Element | undefined;
   disabled?: boolean | undefined;
-  /** When true, inserts a divider row after this action. */
   endsGroup?: boolean | undefined;
-  /** `destructive` paints the row red (end, leave, delete). */
   tone?: 'default' | 'destructive' | undefined;
+  cue?: UiCue | undefined;
   'aria-label'?: string | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -41,7 +45,6 @@ export type OverflowMenuHeader = {
   title: JSX.Element;
   subtitle?: JSX.Element | undefined;
   avatar?: JSX.Element | undefined;
-  /** Status chip on its own row under the title (e.g. a plan tier). */
   badge?: JSX.Element | undefined;
 };
 
@@ -57,18 +60,17 @@ export type OverflowMenuContentRow =
       trailing?: JSX.Element | undefined;
       disabled?: boolean | undefined;
       tone?: 'default' | 'destructive' | undefined;
+      cue?: UiCue | undefined;
       'aria-label'?: string | undefined;
       dataSet?: ComponentDataSet | undefined;
     }
   | { type: 'divider'; id: string };
 
 export type OverflowMenuContent = {
-  /** Optional panel header; `ActionBar` overflow menus omit it. */
   header?: OverflowMenuHeader | undefined;
   rows: readonly OverflowMenuContentRow[];
 };
 
-/** What `renderMenu` receives: open state, anchor, content, and geometry. */
 export type OverflowMenuRenderProps = {
   open: boolean;
   onClose: () => void;
@@ -87,7 +89,7 @@ export type OverflowMenuButtonProps = {
    */
   header?: OverflowMenuHeader | undefined;
   /** Trigger diameter in px. Defaults to 40. Ignored when `trigger` is set. */
-  size?: number | undefined;
+  size?: IconButtonSize | undefined;
   /** Trigger icon. Defaults to the hamburger `MenuIcon`. Ignored when `trigger`. */
   icon?: IconComponent | undefined;
   /**
@@ -97,14 +99,13 @@ export type OverflowMenuButtonProps = {
   trigger?: JSX.Element | undefined;
   /**
    * A short visible word beside the icon (`Move`), drawn as an outlined
-   * pill, for a menu whose purpose an icon alone does not say. Ignored
-   * when `trigger`.
+   * pill. Ignored with a custom face.
    */
   label?: string | undefined;
   /** Trigger accessible name. */
   'aria-label': string;
-  /** Width of the dropdown panel in px. */
-  width?: number | undefined;
+  /** Width of the dropdown panel: a named step. Defaults to `lg`. */
+  width?: OverflowMenuWidth | undefined;
   /** Static menu placement. Defaults to `bottom-end`. */
   placement?: FloatingMenuPlacement | undefined;
   /**
@@ -122,13 +123,11 @@ export type OverflowMenuButtonProps = {
 
 const DEFAULT_ACTION_ICON = EllipsisIcon;
 
-/** The trigger glyph on the icon scale: 24 on the 40px disc, smaller below. */
-function triggerIconSize(size: number): number {
-  if (size >= 40) return 24;
-  return size >= 32 ? 20 : 16;
+function triggerIconSize(size: IconButtonSize): number {
+  if (size === 'md' || size === 'lg') return 24;
+  return size === 'sm' ? 20 : 16;
 }
 
-/** Pure: turn `actions` into menu rows, closing the menu before each `onClick`. */
 export function buildOverflowMenuContent(
   actions: readonly OverflowMenuAction[],
   onClose: () => void,
@@ -150,6 +149,7 @@ export function buildOverflowMenuContent(
       trailing: a.trailing,
       disabled: a.disabled,
       tone: a.tone,
+      cue: a.cue,
       'aria-label': a['aria-label'],
       dataSet: a.dataSet,
     });
@@ -160,7 +160,6 @@ export function buildOverflowMenuContent(
   return header === undefined ? { rows } : { header, rows };
 }
 
-/** Default `renderMenu`: a {@link FloatingMenu} anchored to the trigger. */
 export function renderDefaultOverflowMenu(
   menu: OverflowMenuRenderProps
 ): JSX.Element {
@@ -176,14 +175,14 @@ export function renderDefaultOverflowMenu(
   );
 }
 
-/** A labelled trigger's face: its icon and its word in an outlined pill. */
 function LabelledFace(props: {
   icon: IconComponent;
   label: string;
 }): JSX.Element {
+  const FaceIcon = dynamic(() => props.icon);
   return (
     <span class={styles['labelled']}>
-      <Dynamic component={props.icon} size={16} color="icon" />
+      <FaceIcon size="sm" />
       <span class="text textLabel">{props.label}</span>
     </span>
   );
@@ -191,7 +190,7 @@ function LabelledFace(props: {
 
 function TriggerFace(props: {
   menu: AnchoredMenuController;
-  size: number;
+  size: IconButtonSize;
   icon: IconComponent;
   trigger: JSX.Element | undefined;
   'aria-label': string;
@@ -199,6 +198,7 @@ function TriggerFace(props: {
   onOpen: () => void;
   dataSet: ComponentDataSet | undefined;
 }): JSX.Element {
+  const TriggerIcon = dynamic(() => props.icon);
   return (
     <Show
       when={props.trigger !== undefined}
@@ -206,6 +206,7 @@ function TriggerFace(props: {
         <IconButton
           size={props.size}
           onClick={props.onOpen}
+          cue="none"
           label={props['aria-label']}
           aria-label={props['aria-label']}
           aria-haspopup="menu"
@@ -213,25 +214,21 @@ function TriggerFace(props: {
           tooltipPlacement={props.tooltipPlacement}
           dataSet={props.dataSet}
         >
-          <Dynamic
-            component={props.icon}
-            size={triggerIconSize(props.size)}
-            color="icon"
-          />
+          <TriggerIcon size={iconPixels(triggerIconSize(props.size))} />
         </IconButton>
       }
     >
-      <button
+      <SdkButton
         class="clickable clickableTint rounded-full overflow-hidden"
         {...dataAttrs(props.dataSet)}
         type="button"
         onClick={() => props.onOpen()}
         aria-label={props['aria-label']}
         aria-haspopup="menu"
-        aria-expanded={props.menu.open()}
+        aria-expanded={props.menu.open() ? 'true' : 'false'}
       >
         {props.trigger}
-      </button>
+      </SdkButton>
     </Show>
   );
 }
@@ -271,17 +268,14 @@ export function OverflowMenuButton(
   const renderMenu = () => props.renderMenu ?? renderDefaultOverflowMenu;
   return (
     <Show when={props.actions.length > 0}>
-      {/* A custom trigger (a face and a name) gives up width to its row, so
-          a long name truncates instead of running past its container. */}
       <div
-        class="box"
-        classList={{ 'shrink max-w-full': props.trigger !== undefined }}
+        class={['box', { 'shrink max-w-full': props.trigger !== undefined }]}
         data-component="OverflowMenuButton"
         ref={menu.setTrigger}
       >
         <TriggerFace
           menu={menu}
-          size={props.size ?? 40}
+          size={props.size ?? 'md'}
           icon={props.icon ?? MenuIcon}
           trigger={
             props.trigger ??
@@ -306,7 +300,7 @@ export function OverflowMenuButton(
           return menu.anchor();
         },
         get width() {
-          return props.width ?? OVERFLOW_MENU_DEFAULT_WIDTH;
+          return OVERFLOW_MENU_WIDTHS[props.width ?? 'lg'];
         },
         get content() {
           return content();

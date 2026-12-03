@@ -60,7 +60,6 @@ function realmObserver(ports: RealmMeasurementPorts, state: RealmMeasurements) {
   };
 }
 
-/** Observe lifecycle messages only; no DOM, credential or identity is retained. */
 export function instrumentRealm(ports: RealmMeasurementPorts) {
   return (realm: IsolatedWorker): IsolatedWorker => {
     const state: RealmMeasurements = {

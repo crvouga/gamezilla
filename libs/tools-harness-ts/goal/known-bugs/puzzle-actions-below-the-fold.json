@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone a chess puzzle's Retry, Hint and Skip commands sat after the board and its notes and scrolled off the screen. They now stay docked at the bottom while the board scrolls.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/phone-puzzle-layout-css.test.ts"
+}

@@ -9,32 +9,27 @@ import {
 export async function startJourneyAttempt(
   device: ContentJourneyDevice
 ): Promise<string> {
-  await contentTap(device, 'content-start-attempt');
-  await contentTap(device, 'content-continue-attempt');
+  await device.ui
+    .get('content-attempt')
+    .wait('visible', { ...device, visibleOr: ['content-start-attempt'] });
+  if (!(await device.ui.get('content-attempt').isVisible())) {
+    await contentTap(device, 'content-start-attempt');
+    await contentTap(device, 'content-continue-attempt');
+  }
   return contentAttribute(device, 'content-attempt', 'data-attemptid');
 }
 
-/**
- * Reopens a saved attempt from the library: one to continue from its
- * Continue screen, a `solved` one from its Solved screen.
- */
 export async function openJourneyAttempt(
   device: ContentJourneyDevice,
-  id: string,
-  list: 'unfinished' | 'solved' = 'unfinished'
+  id: string
 ): Promise<void> {
-  await contentTap(
-    device,
-    `content-attempt-${id}`,
-    list === 'solved' ? 'solved' : 'continue'
-  );
+  await contentTap(device, `content-attempt-${id}`);
   if (
     (await contentAttribute(device, 'content-attempt', 'data-attemptid')) !== id
   )
     throw new Error('The saved attempt did not reopen at its own identity');
 }
 
-/** The board's own status line says the last move is kept. */
 export async function waitForJourneyPosition(
   device: ContentJourneyDevice
 ): Promise<void> {
@@ -43,10 +38,6 @@ export async function waitForJourneyPosition(
     .expect.text('Progress saved on this device.', { ...device, exact: false });
 }
 
-/**
- * Reads the attempt's completion record on its progress screen, then
- * returns to the board.
- */
 export async function expectJourneyCompletion(
   device: ContentJourneyDevice,
   text: string
@@ -61,6 +52,6 @@ export async function restartJourneyAttempt(
   await contentTap(device, 'content-restart');
   await contentTap(device, 'content-restart-confirm');
   await contentTap(device, 'content-restart-dismiss');
-  await contentTap(device, 'content-open-restart');
+  await device.ui.get('content-restart-dismiss').wait('hidden', device);
   return contentAttribute(device, 'content-attempt', 'data-attemptid');
 }

@@ -2,15 +2,6 @@
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
   "extends": ["//"],
   "tasks": {
-    "verify:synthetic-population-foundation": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/**",
-        "$TURBO_ROOT$/mise.toml"
-      ],
-      "outputs": [],
-      "outputLogs": "errors-only"
-    },
     "src": {
       "dependsOn": [
         "@libs/app-root-client-ts#src",
@@ -38,10 +29,6 @@
         "@pkgs/ui-testing-solid-dom-client-ts#src",
         "@pkgs/uuid-shared-ts#src"
       ]
-    },
-    "deploy": {
-      "cache": false,
-      "dependsOn": ["@libs/infra-server-ts#apply:edge"]
     }
   }
 }

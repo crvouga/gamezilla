@@ -10,7 +10,6 @@ import {
   withContentFixture,
 } from './content-fixture';
 
-// regression: puzzle-publication-retry-blocked-by-refused-edition
 test.each(['rivers-first', 'rivers-corrected'])(
   'a refused optimistic edition does not reserve the next publication for %s',
   async (draftId) =>
@@ -28,7 +27,6 @@ test.each(['rivers-first', 'rivers-corrected'])(
         definition,
       });
       await publishContentFixture(fixture, 'rivers');
-      // The sync engine retains optimistic inserts as tombstones when refused.
       await db.transaction(async (tx) => {
         await tx.run(
           sql`UPDATE puzzle_content_revisions SET deleted_at = ${'1970-01-01T00:00:01.000Z'} WHERE document_id = ${'rivers'}`

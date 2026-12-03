@@ -1,5 +1,4 @@
 {
-  "$comment": "Solid lint scope, read by oxlint.config.mts and lint-package.ts. dirs/files: full Solid oxlint (solid + a11y + type-aware). reactivityDirs: product libs get core reactivity rules. noDestructureDirs: spaces/chess get solid/no-destructure only (Accessor-passing ratchet is a follow-up).",
   "dirs": [
     "libs/game-puzzle-harness-ts/src",
     "pkgs/chess-board-root-client-ts/src",
@@ -9,6 +8,7 @@
     "pkgs/chess-board-root-shared-ts/tests",
     "pkgs/chess-board-root-harness-ts/tests",
     "pkgs/llm-root-client-ts/src",
+    "pkgs/lingui-solid-client-ts/src",
     "pkgs/solid-context-client-ts/src",
     "pkgs/solid-context-client-ts/tests",
     "pkgs/ui-testing-solid-dom-client-ts/src",
@@ -16,11 +16,21 @@
     "pkgs/ui-testing-solid-dom-shared-ts/tests",
     "pkgs/ui-testing-solid-dom-client-ts/tests",
     "pkgs/ui-root-shared-ts/src",
+    "pkgs/game-ui-client-ts/src",
+    "pkgs/game-ui-client-ts",
+    "pkgs/game-ui-client-ts/tests",
+    "pkgs/game-board-ui-client-ts/src",
+    "pkgs/game-board-ui-client-ts",
+    "pkgs/game-board-ui-client-ts/tests",
+    "pkgs/space-ui-client-ts/src",
+    "pkgs/space-ui-client-ts",
+    "pkgs/space-ui-client-ts/tests",
     "pkgs/ui-root-client-ts/src",
     "pkgs/ui-root-client-ts",
     "pkgs/ui-root-client-ts/tests",
     "pkgs/ui-root-harness-ts/tests",
     "pkgs/ui-root-shared-ts/tests",
+    "pkgs/ui-catalog-client-ts/src",
     "pkgs/ui-devtools-client-ts/src",
     "pkgs/ui-devtools-shared-ts/src",
     "pkgs/ui-devtools-client-ts/tests",
@@ -38,10 +48,11 @@
     "libs/hearts-client-ts/src",
     "libs/numberlink-client-ts/src",
     "libs/sokoban-client-ts/src",
-    "libs/game-menu-client-ts/src"
+    "libs/game-menu-client-ts/src",
+    "libs/how-to-play-client-ts/src"
   ],
   "files": [
-    "apps/client-ts/src/main.tsx",
+    "apps/product-client-ts/src/main.tsx",
     "apps/harness-ts/src/developer-checkpoints.ts",
     "apps/harness-ts/src/developer-notebook.ts",
     "apps/harness-ts/src/developer-release.ts",
@@ -118,7 +129,6 @@
     "libs/app-root-client-ts/src/perf-sampler-context.tsx",
     "libs/app-root-client-ts/src/performance-screen.tsx",
     "libs/app-root-client-ts/src/product-app.tsx",
-    "libs/app-root-client-ts/src/register-service-worker.ts",
     "libs/app-root-client-ts/src/resolve-connectivity-status.ts",
     "libs/app-root-client-ts/src/root-error-boundary.tsx",
     "libs/app-root-client-ts/src/route-stub.tsx",
@@ -189,6 +199,7 @@
     "pkgs/sql-client-root-client-ts/src/solid.tsx",
     "pkgs/sync-engine-client-ts/src/mutation-client-context.tsx",
     "pkgs/sync-engine-client-ts/src/mutation-client-provider.tsx",
+    "pkgs/sync-engine-client-ts/src/create-query.ts",
     "pkgs/sync-engine-client-ts/src/sync-engine-context.tsx",
     "pkgs/sync-engine-client-ts/tests/solid-bindings.test.tsx",
     "pkgs/tts-root-client-ts/src/solid.tsx",
@@ -268,7 +279,8 @@
     "libs/hearts-client-ts/src",
     "libs/numberlink-client-ts/src",
     "libs/sokoban-client-ts/src",
-    "libs/game-menu-client-ts/src"
+    "libs/game-menu-client-ts/src",
+    "libs/how-to-play-client-ts/src"
   ],
   "noDestructureDirs": [
     "libs/spaces-shared-ts/src",
@@ -282,7 +294,7 @@
     "libs/chess-puzzle-shared-ts/src",
     "libs/game-puzzle-shared-ts/src",
     "libs/chess-root-shared-ts/src",
-    "libs/chess-sub-shared-ts/src",
+    "libs/chess-game-shared-ts/src",
     "libs/game-matchmaking-client-ts/src",
     "libs/game-session-client-ts/src",
     "libs/chess-root-server-ts/src",
@@ -296,6 +308,7 @@
     "libs/hearts-client-ts/src",
     "libs/numberlink-client-ts/src",
     "libs/sokoban-client-ts/src",
-    "libs/game-menu-client-ts/src"
+    "libs/game-menu-client-ts/src",
+    "libs/how-to-play-client-ts/src"
   ]
 }

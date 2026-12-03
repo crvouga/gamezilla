@@ -1,9 +1,7 @@
-/** @jsxImportSource solid-js */
-
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { Surface } from '@pkgs/ui-root-client-ts/surface';
-import type { JSX } from 'solid-js';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import type { JSX } from '@solidjs/web';
 
 /**
  * `/sso-callback`, presentational: the one state a person sees while a hosted
@@ -12,8 +10,8 @@ import type { JSX } from 'solid-js';
  */
 export function SsoCallbackScreenView(): JSX.Element {
   return (
-    <Surface tone="background" grow align="center" justify="center">
+    <StackVertical grow align="center" justify="center">
       <LoadingState caption={<Trans>Signing in…</Trans>} />
-    </Surface>
+    </StackVertical>
   );
 }

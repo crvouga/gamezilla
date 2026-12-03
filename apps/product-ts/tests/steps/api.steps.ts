@@ -1,22 +1,15 @@
-// @io-wall-ok — live health: the environment's API Worker, DNS and TLS.
-/** `specs/runtime/reaching-the-app.feature`, `serving-people.feature` and `specs/auth/sign-in.feature`. */
+// @io-wall-ok clock timers network
 
 import { expect } from 'bun:test';
 import { resolve4, resolve6 } from 'node:dns/promises';
 import { connect } from 'node:tls';
-import {
-  authRelayOrigin,
-  envHostnames,
-  envOrigins,
-} from '@libs/infra-shared-ts/env-file';
-import { ENV_FILES } from '@libs/infra-shared-ts/envs';
-import { httpProbe } from '@libs/secrets-server-ts/http-probe';
+import { envHostnames } from '@libs/infra-shared-ts/env-file';
 import { waitForHttp } from '@libs/secrets-server-ts/wait-for-http';
+import { googleRedirectUri } from '@libs/secrets-shared-ts/google-oauth-client';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { Then, WARMUP_MS, When } from './define';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GOOGLE_CALLBACK_PATH = '/api/auth/callback/google';
 const SIGN_IN_ANSWER = 'sign-in-answer';
 
 async function addresses(host: string): Promise<string[]> {
@@ -39,7 +32,6 @@ function certificateValidTo(host: string): Promise<number> {
   });
 }
 
-/** `application/health+json` body of `/api/health/ready`. */
 type ReadinessJson = {
   readonly status?: string;
   readonly checks?: Record<
@@ -48,7 +40,6 @@ type ReadinessJson = {
   >;
 };
 
-/** `name: output` for every readiness check that did not pass. */
 function failingChecks(body: ReadinessJson): string[] {
   const failing: string[] = [];
   for (const [name, results] of Object.entries(body.checks ?? {})) {
@@ -103,11 +94,6 @@ Then('everything the app needs to answer people is ready', async (w) => {
   expect(body.status).toBe('pass');
 });
 
-/**
- * A browser on www posts the one-time code to `/api/auth/session`. An unknown
- * code is refused, but the refusal must still be readable cross-origin — a
- * missing `Access-Control-Allow-Origin` silently breaks every sign-in.
- */
 When('a person on the web finishes signing in', async (w) => {
   const res = await w.http.fetch(`${w.origins.api}/api/auth/session`, {
     method: 'POST',
@@ -136,8 +122,6 @@ Then(
     const result = await waitForHttp(launch, {
       label: 'Google OAuth launch',
       maxWaitMs: WARMUP_MS,
-      // 404 = Google disabled, 400 = www untrusted, 503 = worker misconfigured:
-      // all are final answers, not warmup.
       accept: (r) =>
         r.status !== undefined &&
         r.status > 0 &&
@@ -151,33 +135,7 @@ Then(
     const authorize = new URL(result.location ?? '');
     expect(authorize.hostname).toBe('accounts.google.com');
     expect(authorize.searchParams.get('redirect_uri')).toBe(
-      `${authRelayOrigin()}${GOOGLE_CALLBACK_PATH}`
+      googleRedirectUri(w.env)
     );
-    expect(
-      authorize.searchParams.get('state')?.startsWith(`${w.env.env}.`)
-    ).toBe(true);
-  }
-);
-
-/**
- * The relay (`apps/auth-relay-ts`) is global and redeploys in the Release
- * workflow's fleet job, before any environment, so every environment can
- * prove it forwards each other environment's callbacks home.
- */
-Then(
-  'Google sign-ins started in any other environment return to that environment',
-  async (w) => {
-    const others = Object.values(ENV_FILES).filter((o) => o.env !== w.env.env);
-    for (const other of others) {
-      const query = `?state=${other.env}.health&code=health`;
-      const result = await httpProbe(
-        `${authRelayOrigin()}${GOOGLE_CALLBACK_PATH}${query}`,
-        15_000
-      );
-      expect(result.status, `relay to ${other.env}`).toBe(302);
-      expect(result.location).toBe(
-        `${envOrigins(other).api}${GOOGLE_CALLBACK_PATH}${query}`
-      );
-    }
   }
 );

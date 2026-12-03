@@ -1,13 +1,7 @@
-// @io-wall-ok — browser evidence adapter, never imported by product code.
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe, { type AxeResults } from 'axe-core';
 
-export async function openBattleStory(
-  page: Page,
-  id: string,
-  theme: string,
-  info?: TestInfo
-) {
+export async function openBattleStory(page: Page, id: string, info?: TestInfo) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/*', (route) =>
@@ -15,28 +9,19 @@ export async function openBattleStory(
       ? route.continue()
       : route.abort()
   );
-  // Storybook overhead, not the board: the highlight addon rescans the root
-  // (querySelectorAll('*') + getComputedStyle) on every DOM mutation.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
     ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
   });
-  await page.goto(
-    // `motion:system`: the browser decides, so videos and timings include the
-    // board's real transitions instead of the preview's forced reduced motion.
-    `/iframe.html?id=${id}&viewMode=story&globals=theme:${theme};motion:system`
-  );
-  // Ready, or failed in its play: either way the boxes are worth recording.
+  await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=motion:system`);
   await page
     .locator(
       '#storybook-root[data-story-ready="true"], #storybook-root[data-story-status="error"]'
     )
     .waitFor({ state: 'attached' });
-  // Recorded before the play verdict, so an overflow failure shows its boxes.
   if (info) {
     const layout = await captureBattleLayout(page, info);
-    // The log carries the boxes too: retained artifacts need bucket access.
     if (layout.storyError !== null)
       throw new Error(`${layout.storyError}\n${JSON.stringify(layout)}`);
   }
@@ -50,7 +35,6 @@ export async function openBattleStory(
   );
   await page.evaluate(() => document.fonts.ready);
   await settleMotion(page);
-  // The preview forwards every keydown to the manager; the iframe has none.
   await page.evaluate(() => {
     window.onkeydown = null;
   });
@@ -84,10 +68,8 @@ export async function captureBattleEvidence(page: Page, info: TestInfo) {
   ).toEqual([]);
 }
 
-/** Per-cell ids repeat 100 times per board; the probe keeps the surfaces. */
 const CELL_ID = /-(target|aim|own|area|setup|place)-[a-j]?\d+$/i;
 
-/** Boxes of the board's surfaces and the frame around them, in CSS pixels. */
 export async function captureBattleLayout(page: Page, info: TestInfo) {
   const layout = await page.evaluate((cellPattern) => {
     const cell = new RegExp(cellPattern, 'i');
@@ -121,11 +103,6 @@ export async function captureBattleLayout(page: Page, info: TestInfo) {
   return layout;
 }
 
-/**
- * Zero violations is not contrast coverage: count what axe could not decide,
- * by rule and reason, and for undecided contrast record what covers the
- * node's centre and its computed colours (bounded to 12 nodes).
- */
 async function incompleteSummary(page: Page, results: AxeResults) {
   const reasons: Record<string, number> = {};
   const targets: string[] = [];
@@ -178,11 +155,6 @@ async function incompleteSummary(page: Page, results: AxeResults) {
   };
 }
 
-/**
- * Captures run with the browser's own motion, so an entrance (a result card
- * sliding in) may still move the layout when a check measures it. Waits for
- * every finite animation; endless ones (a busy spinner) never settle.
- */
 export async function settleMotion(page: Page) {
   await page.evaluate(() =>
     Promise.all(

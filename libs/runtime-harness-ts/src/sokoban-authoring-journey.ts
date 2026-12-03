@@ -1,5 +1,6 @@
 import { authorJourneyPuzzle } from '@libs/game-puzzle-harness-ts/content-journey-authoring';
 import {
+  type ContentJourneySection,
   leaveContentStage,
   type PublishedJourneyContent,
 } from '@libs/game-puzzle-harness-ts/content-journey-device';
@@ -11,17 +12,16 @@ import {
 } from '@libs/game-puzzle-harness-ts/content-journey-pack';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openContentLibrary } from './content-library-navigation';
 import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
 import type { JourneyAccess, JourneyHost } from './journey-types';
 
 export const openSokobanLibrary = (
-  ui: Parameters<typeof openContentLibrary>[0]
-) => openContentLibrary(ui, 'sokoban');
+  ui: Parameters<typeof openContentLibrary>[0],
+  section: ContentJourneySection
+) => openContentLibrary(ui, 'sokoban', section);
 
-/** Builds, playtests and publishes one Sokoban puzzle through the app's builder. */
 async function authorSokobanPuzzle(
   host: JourneyHost,
   name: string,
@@ -49,7 +49,6 @@ export type SokobanAuthoring = {
   readonly owned: string[];
 };
 
-/** A fresh device opens the app and builds its first Sokoban puzzle. */
 export async function beginSokobanAuthoring(
   host: JourneyHost
 ): Promise<SokobanAuthoring> {
@@ -61,15 +60,13 @@ export async function beginSokobanAuthoring(
     await withdrawJourneyPublications({
       device: { ui, timeoutMs: JOURNEY_WAIT_MS },
       documentIds: owned,
-      backId: Handles.navBack,
     });
   });
   await hostDeferringEnd({ journey: host });
-  await host.act('openSokoban', openSokobanLibrary);
+  await host.act('openSokoban', (ui) => openSokobanLibrary(ui, 'build'));
   return { first: await authorSokobanPuzzle(host, 'Lift', owned), owned };
 }
 
-/** Another puzzle, then a pack listing it before the first one, opened by the other person. */
 export async function publishSokobanPack(
   host: JourneyHost,
   authoring: SokobanAuthoring,
@@ -102,7 +99,7 @@ export async function publishSokobanPack(
   peerLink = await host.peerDevice.spaceLink();
   const pack = published;
   await host.actAsGuest('discoverSokobanPack', async (ui) => {
-    await openSokobanLibrary(ui);
+    await openSokobanLibrary(ui, 'play');
     await discoverJourneyContent(
       { ui, timeoutMs: JOURNEY_WAIT_MS },
       pack.revisionId

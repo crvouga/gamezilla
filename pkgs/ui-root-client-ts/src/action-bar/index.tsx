@@ -1,9 +1,8 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type {
   ActionBarAlign,
   ActionBarItem,
@@ -33,7 +32,6 @@ import {
   useActionBarController,
 } from '../use-action-bar-controller';
 
-/** How much faster a measuring bar gives up room than its row-mates. */
 const ACTION_BAR_SHRINK = 1_000_000;
 
 export type ActionBarProps = {
@@ -95,7 +93,7 @@ function ActionBarItemsRow(props: {
   const text = (): JSX.Element => (
     <ActionBarTextItems
       actions={props.bar.layout().inlineText}
-      track={(id, el) => props.bar.widths.track(textKey(id), el)}
+      track={(id) => props.bar.widths.track(textKey(id))}
     />
   );
   return (
@@ -109,17 +107,15 @@ function ActionBarItemsRow(props: {
         buttonSize={props.bar.resolved().buttonSize}
         showInlineLabels={props.showInlineLabels}
         slotWidth={props.bar.resolved().slotWidth}
-        track={(id, el) => props.bar.widths.track(itemKey(id), el)}
+        track={(id) => props.bar.widths.track(itemKey(id))}
       />
       <Show when={props.textPlacement === 'end'}>{text()}</Show>
       <Show when={props.bar.layout().overflowActions.length > 0}>
         <ActionBarOverflowTrigger
           buttonSize={props.bar.resolved().buttonSize}
           onOpen={onOpen}
-          setTrigger={(el) => {
-            props.bar.menu.setTrigger(el);
-            props.bar.widths.track(ACTION_BAR_MORE_KEY, el);
-          }}
+          setTrigger={(el) => props.bar.menu.setTrigger(el)}
+          track={() => props.bar.widths.track(ACTION_BAR_MORE_KEY)}
           open={props.bar.menu.open()}
           overflowTrigger={props.overflowTrigger}
           showInlineLabels={props.showInlineLabels}
@@ -137,7 +133,6 @@ function ActionBarMenu(props: {
   renderMenu: ((menu: OverflowMenuRenderProps) => JSX.Element) | undefined;
 }): JSX.Element {
   const renderMenu = () => props.renderMenu ?? renderDefaultOverflowMenu;
-  // Getter-backed so the menu re-renders rows / open state without remounting.
   const menu: OverflowMenuRenderProps = {
     get open() {
       return props.bar.menu.open();
@@ -219,12 +214,6 @@ export function ActionBar(props: ActionBarProps): JSX.Element {
         class="box flex-row items-center"
         {...dataAttrs({ component: 'ActionBar', ...props.dataSet })}
         style={{
-          // A measuring bar asks for its full row and gives room up before
-          // its row-mates do, down to the More trigger. Shrink is weighted
-          // by width, so the weight must be large enough that a title beside
-          // it loses less than a layout unit (1/64px) — a fraction of a
-          // pixel is enough to wrap a clamped title's last word. Its size
-          // never depends on what it renders, so collapsing is stable.
           ...(bar.measures()
             ? {
                 width: cssPx(bar.naturalWidth()),

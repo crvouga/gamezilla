@@ -22,22 +22,25 @@ export const DEFAULT_SYNTHETIC_POPULATION_CONFIG: SyntheticPopulationConfig = {
   revision: 0,
 };
 
-export const syntheticPopulationCommandSchema = z.object({
-  operationId: z.string().uuid(),
-  command: z.enum(['pause', 'resume', 'restart', 'inspect']),
-});
-export type SyntheticPopulationCommand = z.infer<
-  typeof syntheticPopulationCommandSchema
->;
+export const SYNTHETIC_CONTROL_COMMANDS = [
+  'pause',
+  'resume',
+  'restart',
+] as const;
+export const SYNTHETIC_USER_COMMANDS = [
+  ...SYNTHETIC_CONTROL_COMMANDS,
+  'inspect',
+] as const;
+export type SyntheticPopulationCommand = {
+  readonly operationId: string;
+  readonly command: (typeof SYNTHETIC_USER_COMMANDS)[number];
+};
 
-/** A command for every Synthetic User at once. */
-export const syntheticPopulationBulkCommandSchema = z.object({
-  operationId: z.string().uuid(),
-  command: z.enum(['pause-all', 'resume-all']),
-});
-export type SyntheticPopulationBulkCommand = z.infer<
-  typeof syntheticPopulationBulkCommandSchema
->;
+export const SYNTHETIC_BULK_COMMANDS = ['pause-all', 'resume-all'] as const;
+export type SyntheticPopulationBulkCommand = {
+  readonly operationId: string;
+  readonly command: (typeof SYNTHETIC_BULK_COMMANDS)[number];
+};
 
 export const activitySchema = z.enum([
   'offline',
@@ -53,7 +56,6 @@ export const activitySchema = z.enum([
 ]);
 export type Activity = z.infer<typeof activitySchema>;
 
-/** No live DOM, auth token or reactive state belongs in a durable checkpoint. */
 export const checkpointSchema = z.object({
   schemaVersion: z.literal(1),
   activity: activitySchema,

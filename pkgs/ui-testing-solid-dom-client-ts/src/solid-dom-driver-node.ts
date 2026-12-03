@@ -11,7 +11,10 @@ import type {
   WaitState,
   WaitTextCondition,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
-import { isWaitTextCondition } from '@pkgs/ui-testing-root-shared-ts/driver';
+import {
+  isWaitTextCondition,
+  waitTextMatches,
+} from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   runExpectHidden,
   runExpectText,
@@ -19,18 +22,17 @@ import {
 } from '@pkgs/ui-testing-root-shared-ts/driver-expect';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import { formatTestIdPath } from '@pkgs/ui-testing-root-shared-ts/format';
-import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
+import type { DriverKey, KeyPhase } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { DRIVER_KEY_TO_DOM } from '@pkgs/ui-testing-root-shared-ts/keys';
 import type {
   HostNode,
   RenderedApp,
 } from '@pkgs/ui-testing-root-shared-ts/render-adapter';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
-import { textMatches } from './dom-text';
 import type { WaitPump } from './dom-wait';
 import { waitForDom } from './dom-wait';
+import { dispatchSettled } from './settle';
 
-/** What a node needs from its driver: the app port, waiting inputs, focus. */
 export type SolidDomNodeHost = {
   readonly clock: Clock;
   readonly pump: WaitPump;
@@ -42,7 +44,6 @@ export type SolidDomNodeHost = {
 
 const DEFAULT_SCROLL_AMOUNT = 100;
 
-/** Locator node for the solid-dom driver — resolves a testId path at action time. */
 export class SolidDomDriverNode implements DriverNode {
   readonly expect: DriverNode['expect'] = {
     visible: (options) => runExpectVisible(this, options),
@@ -112,14 +113,14 @@ export class SolidDomDriverNode implements DriverNode {
       configurable: true,
       value: [selected],
     });
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+    dispatchSettled(input, new Event('change', { bubbles: true }));
   }
 
-  async key(key: DriverKey): Promise<void> {
+  async key(key: DriverKey, phase?: KeyPhase): Promise<void> {
     await this.host.activate();
     await this.host
       .requireApp()
-      .pressKey(DRIVER_KEY_TO_DOM[key], this.requireElement());
+      .pressKey(DRIVER_KEY_TO_DOM[key], this.requireElement(), phase);
   }
 
   async scroll(
@@ -146,7 +147,7 @@ export class SolidDomDriverNode implements DriverNode {
     await this.waitUntil(
       () =>
         this.matchesState(state) ||
-        (state === 'visible' &&
+        (state !== 'enabled' &&
           (options?.visibleOr ?? []).some((id) =>
             new SolidDomDriverNode(this.host, [
               ...this.path.slice(0, -1),
@@ -158,10 +159,6 @@ export class SolidDomDriverNode implements DriverNode {
     );
   }
 
-  /**
-   * A parked actor's tree is detached, so a read focuses that screen first.
-   * A checkpoint may have parked it since the last action on it.
-   */
   async isVisible(): Promise<boolean> {
     await this.host.activate();
     return this.visibleNow();
@@ -195,7 +192,6 @@ export class SolidDomDriverNode implements DriverNode {
     return this.host.requireApp().isVisible(element);
   }
 
-  /** Resolved host node for the path, or `null` when any segment misses. */
   private queryElement(): HostNode {
     const app = this.host.requireApp();
     const [first, ...rest] = this.path;
@@ -238,7 +234,8 @@ export class SolidDomDriverNode implements DriverNode {
     const verb = exact ? 'equals' : 'contains';
     const where = formatTestIdPath(this.path);
     const description =
-      options?.description ?? `text ${verb} "${state.text}" on ${where}`;
+      options?.description ??
+      `text ${verb} ${JSON.stringify(state.text)} on ${where}`;
     let lastActual: string | null = null;
     const readText = (): string | null => {
       const element = this.queryElement();
@@ -248,14 +245,14 @@ export class SolidDomDriverNode implements DriverNode {
       await this.waitUntil(
         () => {
           lastActual = readText();
-          return textMatches(lastActual, state.text, exact);
+          return waitTextMatches(lastActual, state);
         },
         description,
         options?.timeoutMs
       );
     } catch (error) {
       throw new UiTestError(
-        `Expected text ${verb} "${state.text}" on ${where}, got ${JSON.stringify(lastActual)}`,
+        `Expected text ${verb} ${JSON.stringify(state.text)} on ${where}, got ${JSON.stringify(lastActual)}`,
         { cause: error }
       );
     }

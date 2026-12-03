@@ -18,7 +18,6 @@ type Ports = {
   readonly contributions: readonly AccountPrivacyContribution[];
 };
 
-/** Preserved copies have one reader and never feed account or promotion flows. */
 export class LegalPreservation {
   constructor(
     private readonly db: SqlClient,

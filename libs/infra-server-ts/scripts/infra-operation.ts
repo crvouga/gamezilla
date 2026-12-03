@@ -1,4 +1,3 @@
-// @io-wall-ok — infrastructure CLI operation deadlines and progress diagnostics.
 import { boundedOperation } from '@libs/infra-shared-ts/bounded-operation';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 

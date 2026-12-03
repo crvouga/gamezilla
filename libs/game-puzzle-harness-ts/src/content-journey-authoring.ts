@@ -20,7 +20,7 @@ export async function createJourneyDraft(
   title: string
 ): Promise<string> {
   await contentTap(device, `content-create-${kind}`);
-  await contentTap(device, 'content-open-created-draft');
+  await device.ui.get('content-author').expect.visible(device);
   const id = await contentAttribute(
     device,
     'content-author',
@@ -30,7 +30,6 @@ export async function createJourneyDraft(
   return id;
 }
 
-/** Fills the builder's details screen, then returns to its hub. */
 export async function editJourneyMetadata(
   device: ContentJourneyDevice,
   kind: 'puzzle' | 'pack',
@@ -47,7 +46,6 @@ export async function editJourneyMetadata(
   await showContentHome(device);
 }
 
-/** Validates and publishes on the builder's publish screen, then opens the edition. */
 export async function publishJourneyDraft(
   device: ContentJourneyDevice,
   title: string
@@ -58,8 +56,6 @@ export async function publishJourneyDraft(
   await device.ui
     .get('content-publish')
     .expect.text('Publication saved', { ...device, exact: false });
-  // Saving queues the publication; the previous edition remains viewable until
-  // this copy is confirmed and the document read names its new revision.
   await contentExpectText(
     device,
     'content-publication-status',
@@ -85,7 +81,6 @@ export async function publishJourneyDraft(
   };
 }
 
-/** All creation, editing, preview and playtesting use the shipped controls. */
 export async function authorJourneyPuzzle(args: {
   device: ContentJourneyDevice;
   title: string;
@@ -107,6 +102,6 @@ export async function authorJourneyPuzzle(args: {
     'Playtest solved'
   );
   await leaveContentStage(args.device);
-  await contentTap(args.device, `content-draft-${id}`);
+  await args.device.ui.get('content-author').expect.visible(args.device);
   return publishJourneyDraft(args.device, args.title);
 }

@@ -1,10 +1,3 @@
-/**
- * Static references an expression makes: `var.x`, `local.y`,
- * `module.m.out`, `aws_iam_role.r.arn`, `data.t.n.attr`. A reference keeps
- * only the leading run of plain attribute names, which is all an address
- * needs; index keys and iteration variables are not references.
- */
-
 import type { Block, Body, Expr } from './hcl-ast';
 
 export type Ref = { readonly root: string; readonly path: readonly string[] };
@@ -102,14 +95,12 @@ function bodyRefsInto(body: Body, bound: Bound, out: Ref[]): void {
   for (const block of body.blocks) blockRefs(block, bound, out);
 }
 
-/** Every reference in a block body, `lifecycle` excluded. */
 export function bodyRefs(body: Body): Ref[] {
   const out: Ref[] = [];
   bodyRefsInto(body, new Set(['each', 'count', 'self']), out);
   return out;
 }
 
-/** `module.a.b.c["k"]` → "module.a.b.c": the address a reference names. */
 export function addressOf(expr: Expr): string | null {
   const chain = unwind(expr);
   if (chain === null) return null;

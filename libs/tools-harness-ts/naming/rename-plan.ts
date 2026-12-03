@@ -1,19 +1,8 @@
-/**
- * Rename plan for the naming codemod — pure, no I/O.
- *
- * Every file whose path (any segment) breaks the convention maps to its
- * converted path; renamed directories therefore expand to one entry per file
- * beneath them. `dirs` carries the directory-level view for references that
- * name a directory rather than a file.
- */
 import { convertPath } from './naming-rules';
 
 export interface RenamePlan {
-  /** Old file path → new file path (only paths that change). */
   readonly files: ReadonlyMap<string, string>;
-  /** Old directory path → new directory path (only directories that change). */
   readonly dirs: ReadonlyMap<string, string>;
-  /** Human-readable collision descriptions; the plan must not be applied if non-empty. */
   readonly collisions: readonly string[];
 }
 
@@ -66,10 +55,6 @@ function findCollisions(
   return collisions;
 }
 
-/**
- * @param paths every repo-relative file path (tracked + untracked, not ignored)
- * @param prefixes limit renames to these path prefixes (empty = whole repo)
- */
 export function planRenames(
   paths: readonly string[],
   prefixes: readonly string[] = []
@@ -86,10 +71,6 @@ export function planRenames(
   return { files, dirs, collisions: findCollisions(paths, files) };
 }
 
-/**
- * Where an old path (file, directory, or anything under a renamed directory)
- * ends up after the plan is applied.
- */
 export function mapPath(plan: RenamePlan, path: string): string {
   const file = plan.files.get(path);
   if (file !== undefined) return file;

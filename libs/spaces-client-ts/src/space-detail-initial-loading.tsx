@@ -1,6 +1,6 @@
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { closeSpaceDetail } from './space-routes';
 import { SpaceScreenChromeProvider } from './space-screen-chrome';
 import { SpaceScreenFrame } from './space-screen-frame';
@@ -20,13 +20,10 @@ export function SpaceDetailInitialLoading(
   props: SpaceDetailInitialLoadingProps
 ): JSX.Element {
   const router = useRouter();
-  const noop = (): void => {};
   const sessionUi: SpaceSessionUiValue = {
     get spaceId() {
       return props.spaceId;
     },
-    onRequestEnd: noop,
-    onRequestLeave: noop,
     onPressHome: () => closeSpaceDetail(router),
   };
 

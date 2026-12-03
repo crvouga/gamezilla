@@ -3,13 +3,14 @@ import {
   GameResultHeadline,
   type GameStandingRow,
   GameStandings,
-} from '@pkgs/ui-root-client-ts/game-result';
+} from '@pkgs/game-ui-client-ts/game-result';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import { FrameHolderAvatar } from './game-frame-people';
 import type { FramePeople, FrameResult } from './game-frame-view-types';
 
-const STANDING_AVATAR_SIZE = 32;
+const STANDING_AVATAR_SIZE = 'sm';
 
 /**
  * Final standings below the board or in its rail: every player in finishing
@@ -19,11 +20,19 @@ export function FrameResultView(props: {
   readonly result: FrameResult;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
+  const tied = (): boolean => {
+    const standings = props.result.standings;
+    return (
+      standings.length > 1 &&
+      standings.every((standing) => standing.place === standings[0]?.place)
+    );
+  };
   const rows = createMemo((): readonly GameStandingRow[] =>
     props.result.standings.map((standing) => ({
       id: standing.id,
       place: standing.place,
-      name: standing.name,
+      ordinal: tied() ? t`Tied` : undefined,
+      name: standing.you ? t`You` : standing.name,
       score: standing.score,
       you: standing.you,
       testId: standing.testId,
@@ -45,7 +54,7 @@ export function FrameResultView(props: {
     }))
   );
   return (
-    <StackVertical gap="md" testId="custom-game-result">
+    <StackVertical gap="md" testId="game-session-result">
       <GameStandings
         aria-label={t`Standings`}
         scoreLabel={props.result.scoreLabel}
@@ -63,7 +72,7 @@ export function FrameResultHeadlineView(props: {
     <GameResultHeadline
       title={props.result.headline}
       caption={props.result.note ?? undefined}
-      dataSet={{ testid: 'custom-game-result-headline' }}
+      dataSet={{ testid: 'game-session-result-headline' }}
     />
   );
 }

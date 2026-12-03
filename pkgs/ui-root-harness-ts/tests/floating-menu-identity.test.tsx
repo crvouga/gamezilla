@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { expect, mock, test } from 'bun:test';
 import { FloatingMenu } from '@pkgs/ui-root-client-ts/floating-menu';
 import type { FloatingMenuContent } from '@pkgs/ui-root-client-ts/floating-menu-content';

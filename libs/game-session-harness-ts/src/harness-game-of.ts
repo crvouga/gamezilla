@@ -1,6 +1,10 @@
 import type { HarnessComposition } from '@libs/harness-ts/composition';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  createTurnGames,
+  type GameSide,
+  type TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   type HarnessGame,
   isTurnHarnessGame,
@@ -9,7 +13,6 @@ import {
 
 const registered = new WeakMap<HarnessComposition, readonly HarnessGame[]>();
 
-/** Remember which games a composition registers (`gameSystem` only). */
 export function registerHarnessGames(
   composition: HarnessComposition,
   games: readonly HarnessGame[]
@@ -17,7 +20,12 @@ export function registerHarnessGames(
   registered.set(composition, games);
 }
 
-/** The registered game whose rules recognize `position`, in the world `s` runs. */
+export function registeredHarnessGames(
+  s: ProductHarness
+): readonly HarnessGame[] {
+  return registered.get(s.harness.composition) ?? [];
+}
+
 export function harnessGameAt(
   s: ProductHarness,
   position: string
@@ -32,10 +40,6 @@ export function harnessGameAt(
   return game;
 }
 
-/**
- * The known setup `side` readies with in a game of `position` with private
- * setups (`fixtures.setups`), or `undefined` for any other game.
- */
 export function knownSetupAt(
   s: ProductHarness,
   position: string,
@@ -45,7 +49,6 @@ export function knownSetupAt(
   return isTurnHarnessGame(game) ? game.fixtures.setups?.[side] : undefined;
 }
 
-/** The registered game `id` of the world `s` runs, by its id. */
 export function harnessGameOf(s: ProductHarness, id: string): HarnessGame {
   const game = registered
     .get(s.harness.composition)
@@ -55,7 +58,6 @@ export function harnessGameOf(s: ProductHarness, id: string): HarnessGame {
   return game;
 }
 
-/** A caller that plays discrete actions must request an actual turn capability. */
 export function turnHarnessGameAt(
   s: ProductHarness,
   position: string
@@ -74,4 +76,12 @@ export function turnHarnessGameOf(
   if (!isTurnHarnessGame(game))
     throw new Error(`${game.label} has no discrete turns`);
   return game;
+}
+
+export function harnessTurnGames(s: ProductHarness): TurnGames {
+  return createTurnGames(
+    (registered.get(s.harness.composition) ?? [])
+      .filter(isTurnHarnessGame)
+      .map((game) => game.shared.registration)
+  );
 }

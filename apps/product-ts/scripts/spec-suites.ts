@@ -1,11 +1,4 @@
-// @io-wall-ok — CLI helper: find and run every package's spec suite.
-/**
- * The spec suites live with the subs they exercise (`libs/<sub>/tests/harness`)
- * and the whole-app one with the composition root. The live-browser runners
- * (`test:max`, `test:stack`) drive all of them, one package at a time: each
- * package's `test:spec` is the same harness runner, so a suite runs the same
- * way here as in `bun verify`, only on the `bun-webview` host.
- */
+// @io-wall-ok filesystem process
 
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -15,7 +8,6 @@ import { specProcessExit } from './spec-process';
 
 export const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-/** Repo-relative dirs of every package that declares `test:spec`. */
 export function specPackageDirs(): string[] {
   const dirs: string[] = [];
   for (const tier of ['apps', 'libs', 'pkgs']) {
@@ -32,12 +24,6 @@ export function specPackageDirs(): string[] {
   return dirs.sort();
 }
 
-/**
- * Run `test:spec` with `env` in every package, or — when `args` name
- * repo-relative spec paths (`libs/runtime/tests/harness/critical-journeys.test.tsx`) —
- * only in the packages that own them, each given its own paths. Flags pass to
- * every run. The first failure's code, else 0.
- */
 export async function runSpecSuites(
   env: NodeJS.ProcessEnv,
   args: readonly string[]
@@ -87,7 +73,6 @@ function owningPackage(
   return owners.length === 1 ? owners[0] : undefined;
 }
 
-/** Await the child without starving the stack's in-process service listeners. */
 export function runSpecProcess(
   dir: string,
   env: NodeJS.ProcessEnv,

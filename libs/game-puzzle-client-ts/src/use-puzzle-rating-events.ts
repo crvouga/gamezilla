@@ -7,24 +7,21 @@ import type {
 } from '@libs/game-puzzle-shared-ts/rating-event';
 import { ratingEventFromSql } from '@libs/game-puzzle-shared-ts/rating-event';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 
-/** Match the sync hydrate limit so the graph sees the whole ledger. */
 const RATING_EVENT_LIMIT = 5000;
 
-/**
- * §8 rating ledger for the signed-in player: one row per puzzle that has
- * ever moved their rating. Server-authoritative — the client reads it, it
- * never recomputes it.
- */
-export function usePuzzleRatingEvents(): Accessor<
-  readonly PuzzleRatingEvent[]
-> {
+export type PuzzleRatingEventsRead = {
+  readonly events: Accessor<readonly PuzzleRatingEvent[]>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function usePuzzleRatingEvents(): PuzzleRatingEventsRead {
   const myId = useMyId();
   const { namespace } = usePuzzleGame();
-  const { rows } = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<PuzzleRatingEventSqlRow>`
       SELECT
         puzzle_id,
@@ -44,15 +41,21 @@ export function usePuzzleRatingEvents(): Accessor<
       LIMIT ${RATING_EVENT_LIMIT}
     `
   );
-  return createMemo(() => rows().map(ratingEventFromSql));
+  return {
+    events: createMemo(() => rows().map(ratingEventFromSql)),
+    isLoading: createMemo(() => myId().length > 0 && isLoading()),
+  };
 }
 
-/** Whether this puzzle has already moved the player's rating (§9 unrated). */
-export function useIsPuzzleAlreadyRated(
-  puzzleId: Accessor<string>
-): Accessor<boolean> {
-  const events = usePuzzleRatingEvents();
-  return createMemo(() =>
-    events().some((event) => event.puzzleId === puzzleId())
-  );
+export function useIsPuzzleAlreadyRated(puzzleId: Accessor<string>): {
+  readonly rated: Accessor<boolean>;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const { events, isLoading } = usePuzzleRatingEvents();
+  return {
+    rated: createMemo(() =>
+      events().some((event) => event.puzzleId === puzzleId())
+    ),
+    isLoading,
+  };
 }

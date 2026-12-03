@@ -1,4 +1,5 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import type { SyntheticPopulationEventView } from '@libs/synthetic-population-shared-ts/population-views';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { DataTable } from '@pkgs/ui-root-client-ts/data-table';
 import {
@@ -10,8 +11,8 @@ import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { createSignal, type JSX, Show } from 'solid-js';
-import type { SyntheticPopulationEventView } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { useMomentLabel } from './synthetic-user-labels';
 
 export type SyntheticPopulationEventsTableProps = {
@@ -22,7 +23,6 @@ export type SyntheticPopulationEventsTableProps = {
   readonly onRetry: () => void;
 };
 
-/** One event's correlation and context, read-only, over the table. */
 function EventDetail(props: {
   event: SyntheticPopulationEventView | null;
   onClose: () => void;

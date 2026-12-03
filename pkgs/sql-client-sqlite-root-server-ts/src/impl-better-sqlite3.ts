@@ -1,8 +1,3 @@
-/**
- * better-sqlite3 for Jest / Node product simulations. Bun-native tests use
- * {@link SqlClientImplBunSqlite}; web apps use the `@pkgs/sql-client-sqlite-web` client.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type {
   PreparedStatement,
@@ -13,10 +8,6 @@ import { applySqliteConnectionPragmas } from '@pkgs/sql-client-sqlite-root-share
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import BetterSqlite3 from 'better-sqlite3';
 
-/**
- * better-sqlite3 rejects `boolean` / `undefined`. Domain SQL binds JS booleans
- * for INTEGER columns (e.g. `join_announced`); coerce at the engine boundary.
- */
 function toBetterSqliteBinds(values: readonly Value[]): unknown[] {
   return values.map((value) => {
     if (value === undefined) return null;
@@ -48,22 +39,18 @@ export class SqlClientImplBetterSqlite implements SqlClient {
     return new SqlClientImplBetterSqlite(new BetterSqlite3(databasePath));
   }
 
-  /** Ephemeral in-memory DB (harness / Jest clients). */
   static openMemory(): SqlClientImplBetterSqlite {
     return new SqlClientImplBetterSqlite(new BetterSqlite3(':memory:'));
   }
 
-  /** Restore from a prior {@link serializeBytes} image. */
   static openFromBytes(bytes: Uint8Array): SqlClientImplBetterSqlite {
     return new SqlClientImplBetterSqlite(new BetterSqlite3(Buffer.from(bytes)));
   }
 
-  /** Native sqlite image for DST frame dumps (`Database.serialize()`). */
   serializeBytes(): Uint8Array {
     return new Uint8Array(this.db.serialize());
   }
 
-  /** Replace live contents from a serialize image (keeps this handle). */
   importBytes(bytes: Uint8Array): void {
     this.db.close();
     this.db = new BetterSqlite3(Buffer.from(bytes));

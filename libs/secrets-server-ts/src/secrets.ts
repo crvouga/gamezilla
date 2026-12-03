@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { activeEnvFile } from '@libs/secrets-shared-ts/secret';
 import { SECRETS } from './registry';
 import { exportSecretsMapLive, fetchSecret } from './secrets-io';
@@ -32,12 +33,6 @@ export async function loadSecretsIntoEnv(): Promise<
   return results;
 }
 
-/**
- * Overwrite `process.env` with the secret store's live value of every
- * registry secret. `secrets-run` injects values once at process start;
- * provision steps later in the same deploy may rotate them (EMQX credentials,
- * Grafana tokens), so Worker deploys refresh before pushing bindings.
- */
 export async function refreshSecretsIntoEnv(): Promise<void> {
   const live = await exportSecretsMapLive(activeEnvFile().env);
   for (const { name } of SECRETS) {

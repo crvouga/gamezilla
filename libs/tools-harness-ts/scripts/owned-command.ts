@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — arbitrary long-lived commands use the checkout's existing boot supervisor.
+// @io-wall-ok process
 import { join } from 'node:path';
 import { enterDevOwner } from '@pkgs/dev-owner-server-ts/dev-owner-entry';
 import { superviseDev } from '@pkgs/dev-owner-server-ts/dev-owner-supervisor';

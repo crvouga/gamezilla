@@ -1,11 +1,3 @@
-/**
- * The checks that keep objectives, the indicator catalog, the instruments
- * the server emits and the queries built on them in step. Each returns the
- * problems it finds, as sentences that say what to change; none returns
- * anything when all is well. Tests run them over the real files, so drift is
- * a failed build instead of an empty graph in production.
- */
-
 import { HISTOGRAM_BOUNDARIES } from '@pkgs/observability-root-shared-ts/metric-contract';
 import {
   alertedObjective,
@@ -29,16 +21,12 @@ import type { Indicator, Matcher, MetricIndicator } from './slo-indicators';
 import { INDICATORS, isSampled, metricIndicators } from './slo-indicators';
 import { bucketLabel } from './slo-promql';
 
-/** An objective file as the checks see it. */
 export type ObjectiveFile = {
-  /** Repo-relative path, for messages. */
   readonly path: string;
-  /** Measured against a deployment (its first line is `# live`). */
   readonly live: boolean;
   readonly doc: OpenSloDoc;
 };
 
-/** Everything wrong between the live objective files and the catalog. */
 export function catalogIssues(
   files: readonly ObjectiveFile[]
 ): readonly string[] {
@@ -68,7 +56,6 @@ export function catalogIssues(
   return issues;
 }
 
-/** A live file's indicators must be in the catalog; a harness file's must not. */
 function bindingIssues(file: ObjectiveFile): readonly string[] {
   const issues: string[] = [];
   for (const slo of file.doc.slos) {
@@ -87,7 +74,6 @@ function bindingIssues(file: ObjectiveFile): readonly string[] {
   return issues;
 }
 
-/** Whether one indicator's instrument, labels and bound really exist. */
 export function indicatorIssues(indicator: MetricIndicator): readonly string[] {
   const issues: string[] = [];
   const found = EMITTED_METRICS.find(
@@ -165,7 +151,6 @@ function matcherIssues(
     );
 }
 
-/** A latency bound that is not a bucket edge would silently count the wrong thing. */
 function boundIssues(
   sli: string,
   seconds: number,
@@ -190,7 +175,6 @@ function boundIssues(
   return issues;
 }
 
-/** Each metric-backed SLO must be alertable: one objective, counted, page and ticket. */
 function policyIssues(file: ObjectiveFile): readonly string[] {
   const issues: string[] = [];
   for (const slo of file.doc.slos) {
@@ -223,7 +207,7 @@ function policyIssues(file: ObjectiveFile): readonly string[] {
         `${where} must be budgeted by Timeslices: each sample is one run of a check`
       );
     }
-    alertedObjective(slo);
+    if (alertedObjective(slo).target === 1) continue;
     const tiers = tiersFor(slo);
     for (const issue of bundleIssues(slo, standardAlerts({ slo, tiers }))) {
       issues.push(`${where}: ${issue}`);
@@ -232,7 +216,6 @@ function policyIssues(file: ObjectiveFile): readonly string[] {
   return issues;
 }
 
-/** What a generated or hand-kept rule must carry to be actionable. */
 export function ruleIssues(rules: readonly AlertRule[]): readonly string[] {
   const issues: string[] = [];
   const keys = rules.map((r) => r.key);
@@ -263,20 +246,14 @@ export function ruleIssues(rules: readonly AlertRule[]): readonly string[] {
   return issues;
 }
 
-/** A label matcher whose value names the environment being applied. */
 const ENVIRONMENT_MATCHER = new RegExp(
   `[a-z_]+=~?"[^"]*${ENVIRONMENT_PLACEHOLDER}[^"]*"`
 );
 
 const SELECTOR = /([a-zA-Z_:][a-zA-Z0-9_:]*)\{([^}]*)\}/g;
 const MATCH = /([a-zA-Z_][a-zA-Z0-9_]*)\s*(=~|!~|!=|=)\s*"([^"]*)"/g;
-/** Series the scrape itself adds; not emitted by the server. */
 const BACKEND_SERIES = new Set(['target_info', 'up']);
 
-/**
- * Every metric a PromQL expression selects must be a series the server emits,
- * with only labels and values that series can carry.
- */
 export function expressionIssues(expr: string): readonly string[] {
   const issues: string[] = [];
   const known = emittedSeriesNames();
@@ -296,11 +273,6 @@ export function expressionIssues(expr: string): readonly string[] {
 
 const GROUPING = /\b(?:by|without)\s*\(([^)]*)\)/g;
 
-/**
- * Every label an expression splits by must be one the series it reads
- * carry: a misspelt `by (…)` label would quietly fold every slice into one,
- * and a failing slice would hide inside the total again.
- */
 function groupingProblems(
   expr: string,
   selected: readonly string[]

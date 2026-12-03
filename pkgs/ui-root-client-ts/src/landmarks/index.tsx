@@ -1,36 +1,5 @@
-/** @jsxImportSource solid-js */
-/**
- * Landmarks -- `Nav`, `Main`, `Section`, `Article`, `Aside`, `Header`,
- * `Footer`. Each adds the element's meaning and nothing else: it renders
- * with `display: contents`, so it has no box and its children lay out in the
- * nearest layout ancestor as if the landmark were not there.
- *
- * Meaning and layout are separate components. Wrap a stack in a landmark, or
- * a landmark in a stack; never ask one component for both.
- *
- * - Name a landmark that appears more than once on a screen (`aria-label`,
- *   or `aria-labelledby` pointing at its heading). A `Section` is a landmark
- *   only when it is named.
- * - One `Main` per screen.
- * - A landmark has no box, so it cannot take focus, be scrolled to or be
- *   measured; give those handles to the stack inside it.
- *
- * @example
- * ```tsx
- * <Nav aria-label={t`Sections`}>
- *   <StackHorizontal gap="sm">…</StackHorizontal>
- * </Nav>
- * <Section aria-labelledby="friends-title">
- *   <StackVertical gap="md">
- *     <H2 id="friends-title">{t`Friends`}</H2>
- *     …
- *   </StackVertical>
- * </Section>
- * ```
- */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type LandmarkProps = {
   children?: JSX.Element | undefined;

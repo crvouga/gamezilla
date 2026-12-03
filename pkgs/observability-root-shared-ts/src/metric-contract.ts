@@ -8,6 +8,9 @@ export const METRIC_DIMENSION_KEYS = [
   'app.sync.stage',
   'app.sync.cohort',
   'app.sync.target',
+  'app.experience.target',
+  'app.platform',
+  'app.service.target',
   'http.request.method',
   'app.http.status_class',
   'app.http.route_group',
@@ -20,48 +23,24 @@ export const METRIC_DIMENSION_KEYS = [
   'app.synthetic.check',
 ] as const;
 
-/**
- * Where the SDK cuts every histogram, in the instrument's own unit (seconds
- * for durations). A latency objective can only count "at most X" when X is
- * one of these, so the runtime and the objectives read the same list.
- * Every bound is one more stored series per label combination per writer,
- * so the list holds only the bounds an objective reads: 0.25 to 2.5 s for
- * requests, 5 and 10 s for bug reports.
- */
 export const HISTOGRAM_BOUNDARIES: readonly number[] = [
   0.25, 0.5, 1, 2.5, 5, 10,
 ];
 
-/** The most label combinations one instrument may produce. */
 export const SERIES_BUDGET = 256;
 
 export type MetricContract = {
   readonly name: string;
   readonly description: string;
   readonly unit: string;
-  /**
-   * A gauge is one reading per sample (a probe's 1 or 0), read by counting
-   * and summing its samples over a window rather than by `increase`.
-   */
   readonly type: 'counter' | 'histogram' | 'gauge';
-  /** Finite vocabularies only; identifiers can never become metric labels. */
   readonly dimensions: Readonly<Record<string, readonly string[]>>;
-  /**
-   * Stamp every point with the runtime's `deployment.environment.name`, so an
-   * alert selects the environment on the series itself, without a join on
-   * the writer's resource information.
-   */
   readonly environmentScoped?: boolean;
 };
 
 const DIMENSION_VALUE = /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$/;
 let metricEnvironment = 'local';
 
-/**
- * The environment `environmentScoped` metrics report. The telemetry runtime
- * that installs the global meter provider sets it once; a name a label cannot
- * carry reports as `unknown` rather than failing the runtime's boot.
- */
 export function setMetricEnvironment(environment: string): void {
   metricEnvironment = DIMENSION_VALUE.test(environment)
     ? environment
@@ -134,7 +113,6 @@ function validDimensions(
   );
 }
 
-/** Proposed engineering targets, not measurements or claims of compliance. */
 export const SYNC_PERFORMANCE_TARGETS = [
   { id: 'local-write-fast', stage: 'local-write', ms: 50, share: 0.95 },
   { id: 'local-write-tail', stage: 'local-write', ms: 100, share: 0.99 },
@@ -178,7 +156,6 @@ export const SYNC_PERFORMANCE_STAGES = [
   'outbox-commit',
 ] as const;
 export type SyncPerformanceStage = (typeof SYNC_PERFORMANCE_STAGES)[number];
-export const SYNC_TARGET_WINDOW = '28d';
 
 export const SYNC_COHORTS = [
   'foreground',
@@ -197,7 +174,6 @@ type RecordMetric = (
   dimensions: Readonly<Record<string, string>>
 ) => boolean;
 
-/** An unfinished operation consumes its target budget at the deadline, exactly once. */
 export function startSyncMeasurement(args: {
   readonly stage: SyncPerformanceStage;
   readonly cohort: SyncCohort;
@@ -246,12 +222,6 @@ export function startSyncMeasurement(args: {
   };
 }
 
-/**
- * The only sync metric emitted. Every browser page and server isolate writes
- * its own series, so a per-stage duration histogram or started counter would
- * multiply the stored series past the metrics plan; objectives and dashboards
- * read only this.
- */
 export const SYNC_TARGET_METRIC: MetricContract = {
   name: 'sync.work.target',
   description:
@@ -266,7 +236,6 @@ export const SYNC_TARGET_METRIC: MetricContract = {
   },
 };
 
-/** Install only at a telemetry composition root with an injected monotonic clock. */
 let recorder: ReturnType<typeof createRecorder> | undefined;
 type MeasurementOptions = {
   readonly timers?: MeasurementTimers;
@@ -348,20 +317,17 @@ export function beginSyncMeasurement(
   return recorder?.begin(stage, elapsedBeforeStartMs) ?? (() => undefined);
 }
 
-/** Capture before asynchronous workload qualification, retaining the original cohort. */
 export function captureSyncMeasurement(): (
   stage: SyncPerformanceStage
 ) => (success: boolean) => void {
   return recorder?.capture() ?? (() => () => undefined);
 }
-/** Missing provenance or clock evidence must never become a good SLO observation. */
 export function recordUnknownSyncMeasurement(
   stage: SyncPerformanceStage
 ): void {
   recorder?.unknown(stage);
 }
 
-/** Optional observers must not add database work when telemetry is disabled. */
 export function syncPerformanceEnabled(): boolean {
   return recorder !== undefined;
 }

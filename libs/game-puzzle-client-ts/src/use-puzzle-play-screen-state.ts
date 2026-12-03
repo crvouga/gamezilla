@@ -28,7 +28,6 @@ import {
 } from '@pkgs/ui-root-client-ts/app-router';
 import {
   type Accessor,
-  batch,
   createEffect,
   createMemo,
   createSignal,
@@ -54,17 +53,14 @@ export type PuzzlePlayScreenModel = {
   backToRoot: () => void;
   activePuzzleId: Accessor<string | null>;
   pickState: Accessor<PuzzlePickState>;
-  /** Watching the host's puzzle; owns no picker and no controls. */
   isSpectator: Accessor<boolean>;
   attemptSeed: Accessor<number>;
   readyGeneration: Accessor<number>;
   startNonce: Accessor<number>;
   onRequestNext: () => void;
   reselectActivePuzzleFromFeed: () => void;
-  /** Drop history / theme filters, then re-pick from the widened feed. */
   includeAllPuzzles: () => void;
   testLoadingStatus: Accessor<PuzzleTestLoadingStatusProps>;
-  /** Why the last start was denied (renders the denial surface). */
   startDenial: Accessor<Decision | null>;
 };
 
@@ -74,12 +70,7 @@ type PuzzlePlacement = {
   readyGeneration: Accessor<number>;
   startNonce: Accessor<number>;
   onRequestNext: () => void;
-  /**
-   * Put `puzzleId` (from a puzzle link) on the board as a new attempt,
-   * unless it is there already and not `over`.
-   */
   requestLinked: (puzzleId: string, over: boolean) => void;
-  /** A linked puzzle could not start (its denial is the gate's). */
   linkedDenied: Accessor<boolean>;
   next: ReturnType<typeof useNextPuzzleId>;
 };
@@ -100,31 +91,27 @@ type PlacementCommit = {
   readonly clearRoomPuzzle: () => void;
 };
 
-/** Apply one placement decision: arm a rated start, resume, or drop. */
 function applyPlacement(args: PlacementCommit): void {
   const { decision, seed } = args;
   if (decision.kind === 'place' && decision.armStart) {
     if (args.gatedSeedRef.current === seed) return;
     args.gatedSeedRef.current = seed;
-    // An unrated repeat uses no rated-puzzle start.
     const start = untrack(() => args.alreadyRated(decision.puzzleId))
       ? Promise.resolve(true)
       : args.gate.start(decision.puzzleId);
     void start.then((allowed) => {
       if (args.attemptSeed() !== seed) return;
-      batch(() => {
-        const wasLinked = decision.puzzleId === untrack(args.linked);
-        if (wasLinked) args.setLinked(null);
-        args.setLinkedDenied(wasLinked && !allowed);
-        if (allowed) {
-          args.setActivePuzzleId(decision.puzzleId);
-          args.commitAttempt(seed, true);
-          return;
-        }
-        args.placedAttemptRef.current = seed;
-        args.setActivePuzzleId(null);
-        args.clearRoomPuzzle();
-      });
+      const wasLinked = decision.puzzleId === untrack(args.linked);
+      if (wasLinked) args.setLinked(null);
+      args.setLinkedDenied(wasLinked && !allowed);
+      if (allowed) {
+        args.setActivePuzzleId(decision.puzzleId);
+        args.commitAttempt(seed, true);
+        return;
+      }
+      args.placedAttemptRef.current = seed;
+      args.setActivePuzzleId(null);
+      args.clearRoomPuzzle();
     });
     return;
   }
@@ -139,11 +126,6 @@ function applyPlacement(args: PlacementCommit): void {
   }
 }
 
-/**
- * Owns which puzzle is on screen. The room's puzzle id wins for spectators
- * and rejoins, including a finished attempt; the local picker fills the slot
- * after the person moves on or edits the feed.
- */
 type PuzzlePlacementInput = {
   myId: Accessor<string>;
   roomPuzzleId: Accessor<string | null>;
@@ -154,9 +136,51 @@ type PuzzlePlacementInput = {
   poolReady: Accessor<boolean>;
   canPick: Accessor<boolean>;
   gate: RatedStartGate;
-  /** Clears a finished puzzle when the next start is denied. */
   clearRoomPuzzle: () => void;
 };
+
+type PlacementFacts = Omit<
+  Parameters<typeof decidePuzzlePlacement>[0],
+  'placedSeed'
+>;
+type PlacementBoard = Omit<PlacementCommit, 'seed' | 'decision'>;
+
+function placementFacts(
+  args: PuzzlePlacementInput,
+  state: {
+    recordReady: Accessor<boolean>;
+    active: Accessor<string | null>;
+    seed: Accessor<number>;
+    next: ReturnType<typeof useNextPuzzleId>;
+    linked: Accessor<string | null>;
+    ratingsLoading: Accessor<boolean>;
+  }
+): PlacementFacts | null {
+  if (!args.roomReady() || state.ratingsLoading()) return null;
+  if (args.roomFinished() && !args.seenAttempt() && !state.recordReady())
+    return null;
+  return {
+    active: state.active(),
+    seed: state.seed(),
+    nextId: state.next.puzzleId(),
+    room: args.roomPuzzleId(),
+    nextLoading: state.next.loading(),
+    canPick: args.canPick(),
+    linked: state.linked(),
+    roomResumable: args.roomResumable(),
+  };
+}
+
+function placeFrom(facts: PlacementFacts, board: PlacementBoard): void {
+  applyPlacement({
+    ...board,
+    seed: facts.seed,
+    decision: decidePuzzlePlacement({
+      ...facts,
+      placedSeed: board.placedAttemptRef.current,
+    }),
+  });
+}
 
 function useAdvanceFinishedPuzzle(
   args: PuzzlePlacementInput,
@@ -168,24 +192,27 @@ function useAdvanceFinishedPuzzle(
     setAttemptSeed: Setter<number>;
   }
 ): void {
-  createEffect(() => {
-    if (
-      !args.roomReady() ||
-      !state.recorded() ||
-      !args.canPick() ||
-      !args.roomFinished() ||
-      args.seenAttempt()
-    )
-      return;
-    if (state.activePuzzleId() !== null || state.attemptSeed() !== 0) return;
-    const finished = args.roomPuzzleId();
-    if (finished === null) return;
-    batch(() => {
+  createEffect(
+    () => {
+      if (
+        !args.roomReady() ||
+        !state.recorded() ||
+        !args.canPick() ||
+        !args.roomFinished() ||
+        args.seenAttempt()
+      )
+        return null;
+      if (state.activePuzzleId() !== null || state.attemptSeed() !== 0)
+        return null;
+      return args.roomPuzzleId();
+    },
+    (finished) => {
+      if (finished === null) return;
       state.setAvoidFinishedId(finished);
-      args.clearRoomPuzzle();
+      untrack(args.clearRoomPuzzle);
       state.setAttemptSeed((seed) => seed + 1);
-    });
-  });
+    }
+  );
 }
 
 function createLinkedPuzzleRequest(state: {
@@ -199,18 +226,22 @@ function createLinkedPuzzleRequest(state: {
     const onBoard = untrack(state.activePuzzleId) === puzzleId;
     if (onBoard && !over) return;
     state.clearRoomPuzzle();
-    batch(() => {
-      if (onBoard) state.setActivePuzzleId(null);
-      state.setLinked(puzzleId);
-      state.setAttemptSeed((seed) => seed + 1);
-    });
+    if (onBoard) state.setActivePuzzleId(null);
+    state.setLinked(puzzleId);
+    state.setAttemptSeed((seed) => seed + 1);
   };
 }
 
-function useAlreadyRatedPuzzle(): (puzzleId: string) => boolean {
-  const ratingEvents = usePuzzleRatingEvents();
-  return (puzzleId) =>
-    ratingEvents().some((event) => event.puzzleId === puzzleId);
+function useAlreadyRatedPuzzle(): {
+  readonly alreadyRated: (puzzleId: string) => boolean;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const { events, isLoading } = usePuzzleRatingEvents();
+  return {
+    alreadyRated: (puzzleId) =>
+      events().some((event) => event.puzzleId === puzzleId),
+    isLoading,
+  };
 }
 
 function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
@@ -219,14 +250,13 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   const [avoidFinishedId, setAvoidFinishedId] = createSignal<string | null>(
     null
   );
-  const alreadyRated = useAlreadyRatedPuzzle();
+  const { alreadyRated, isLoading: ratingsLoading } = useAlreadyRatedPuzzle();
   const resultRecord = usePuzzleResultRecorded(args.roomPuzzleId);
   const [linkedDenied, setLinkedDenied] = createSignal(false);
   const [attemptSeed, setAttemptSeed] = createSignal(0);
   const [readyGeneration, setReadyGeneration] = createSignal(0);
   const [startNonce, setStartNonce] = createSignal(0);
   const placedAttemptRef: { current: number } = { current: 0 };
-  /** Seed whose start is being consumed / was denied: never re-consumed. */
   const gatedSeedRef: { current: number | null } = { current: null };
 
   const commitAttempt = (seed: number, armStart: boolean): void => {
@@ -250,36 +280,33 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
     setAttemptSeed,
   });
 
-  createEffect(() => {
-    if (!args.roomReady()) return;
-    if (args.roomFinished() && !args.seenAttempt() && !resultRecord.ready())
-      return;
-    applyPlacement({
-      seed: attemptSeed(),
-      decision: decidePuzzlePlacement({
-        active: activePuzzleId(),
-        seed: attemptSeed(),
-        nextId: next.puzzleId(),
-        room: args.roomPuzzleId(),
-        nextLoading: next.loading(),
-        placedSeed: placedAttemptRef.current,
-        canPick: args.canPick(),
-        linked: linked(),
-        roomResumable: args.roomResumable(),
+  const board: PlacementBoard = {
+    gatedSeedRef,
+    placedAttemptRef,
+    alreadyRated,
+    gate: args.gate,
+    attemptSeed,
+    linked,
+    setLinked,
+    setLinkedDenied,
+    setActivePuzzleId,
+    commitAttempt,
+    clearRoomPuzzle: args.clearRoomPuzzle,
+  };
+  createEffect(
+    () =>
+      placementFacts(args, {
+        recordReady: resultRecord.ready,
+        active: activePuzzleId,
+        seed: attemptSeed,
+        next,
+        linked,
+        ratingsLoading,
       }),
-      gatedSeedRef,
-      placedAttemptRef,
-      alreadyRated,
-      gate: args.gate,
-      attemptSeed,
-      linked,
-      setLinked,
-      setLinkedDenied,
-      setActivePuzzleId,
-      commitAttempt,
-      clearRoomPuzzle: args.clearRoomPuzzle,
-    });
-  });
+    (facts) => {
+      if (facts !== null) untrack(() => placeFrom(facts, board));
+    }
+  );
 
   return {
     activePuzzleId,
@@ -299,27 +326,19 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   };
 }
 
-/**
- * A linked puzzle the day's allowance cannot start runs the denial's way
- * forward at once (signing in, for a guest), as the policy names it.
- */
 function useUnlockDeniedLink(args: {
   linkedDenied: Accessor<boolean>;
   denial: Accessor<Decision | null>;
 }): void {
   const unlock = useUnlock();
-  createEffect(() => {
-    const denial = args.denial();
-    if (!args.linkedDenied() || denial === null) return;
-    untrack(() => unlock.run(denial));
-  });
+  createEffect(
+    () => (args.linkedDenied() ? args.denial() : null),
+    (denial) => {
+      if (denial !== null) untrack(() => unlock.run(denial));
+    }
+  );
 }
 
-/**
- * A space opened from a puzzle link (`?puzzle=<id>`) puts that puzzle on the
- * driver's board, then drops the request from the address so moving on
- * serves the feed again and reopening the link changes nothing.
- */
 function useLinkedPuzzleRequest(args: {
   canPick: Accessor<boolean>;
   activePuzzleId: Accessor<string | null>;
@@ -330,24 +349,31 @@ function useLinkedPuzzleRequest(args: {
   const pathname = usePathname();
   const router = useRouter();
   const requested = { current: null as string | null };
-  createEffect(() => {
-    const linked = params()[LINKED_PUZZLE_PARAM];
-    if (linked === undefined || linked.length === 0 || !args.canPick()) return;
-    if (requested.current !== linked) {
-      requested.current = linked;
-      untrack(() =>
-        args.requestLinked(linked, isFinishedPuzzleStatus(args.roomStatus()))
-      );
+  createEffect(
+    () => {
+      const linked = params()[LINKED_PUZZLE_PARAM];
+      if (linked === undefined || linked.length === 0 || !args.canPick())
+        return null;
+      return {
+        linked,
+        placed:
+          args.activePuzzleId() === linked &&
+          args.roomStatus() !== PUZZLE_PLAY_STATUS.idle,
+      };
+    },
+    (request) => {
+      if (request === null) return;
+      if (requested.current !== request.linked) {
+        requested.current = request.linked;
+        const over = untrack(() => isFinishedPuzzleStatus(args.roomStatus()));
+        untrack(() => args.requestLinked(request.linked, over));
+        if (over) return;
+      }
+      if (request.placed) untrack(() => router.replace(pathname()));
     }
-    if (
-      args.activePuzzleId() === linked &&
-      args.roomStatus() !== PUZZLE_PLAY_STATUS.idle
-    )
-      untrack(() => router.replace(pathname()));
-  });
+  );
 }
 
-/** Puzzle links: place the linked puzzle, and unlock a denied one. */
 function useLinkedPuzzles(args: {
   canPick: Accessor<boolean>;
   placement: PuzzlePlacement;
@@ -447,7 +473,7 @@ export function usePuzzlePlayScreenState(): PuzzlePlayScreenModel {
 
   const alreadyRated = useIsPuzzleAlreadyRated(
     () => placement.activePuzzleId() ?? ''
-  );
+  ).rated;
   const testLoadingStatus = createMemo<PuzzleTestLoadingStatusProps>(() => ({
     myId: myId(),
     nextId: next.puzzleId(),

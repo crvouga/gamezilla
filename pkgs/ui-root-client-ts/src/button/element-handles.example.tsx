@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
 import { createMeasure } from '@pkgs/ui-root-client-ts/measure';
@@ -10,7 +8,8 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { createEffect, createSignal, For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import {
   ExampleSection,
@@ -48,7 +47,7 @@ function FocusExample(): JSX.Element {
         onChangeText={setName}
         label="Name"
       />
-      <Pressable focusTarget={region.target} padding="md" radius="control">
+      <Pressable focusTarget={region.target} padding="md" shape="control">
         <P variant="label">{'A pressable region'}</P>
       </Pressable>
       <StackHorizontal gap="sm">
@@ -67,8 +66,7 @@ function FocusExample(): JSX.Element {
 function ScrollExample(): JSX.Element {
   const [selected, setSelected] = createSignal(0);
   const current = createScrollTarget();
-  createEffect(() => {
-    selected();
+  createEffect(selected, () => {
     current.scrollIntoView({ inline: 'center', block: 'nearest' });
   });
   return (

@@ -1,16 +1,15 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { AnimatedSpeakerWaves } from '../animated-speaker-waves/index';
+import { iconPixels } from '../create-icon/index';
 import { Volume2Icon, VolumeXIcon } from '../icons';
 import { useThemeTokens } from '../theme-context/index';
 
-/** Padding around the icon, scaled to size for visual balance. */
 const PADDING_RATIO = 0.25;
 const DEFAULT_SIZE = 16;
 
@@ -69,7 +68,6 @@ export function SoundIndicator(props: SoundIndicatorProps): JSX.Element {
   return (
     <span
       class="box inline-flex rounded-full items-center justify-center"
-      {...dataAttrs({ component: 'SoundIndicator', ...props.dataSet })}
       style={{
         'background-color': backgroundColor(),
         padding: cssPx(Math.round(size() * PADDING_RATIO)),
@@ -77,15 +75,18 @@ export function SoundIndicator(props: SoundIndicatorProps): JSX.Element {
       role="status"
       aria-label={stateLabel()}
       data-state={props.state}
+      {...dataAttrs({ component: 'SoundIndicator', ...props.dataSet })}
     >
       <Show
         when={props.state === 'playing'}
         fallback={
           <Show
             when={muted()}
-            fallback={<Volume2Icon size={size()} color={iconColor()} />}
+            fallback={
+              <Volume2Icon size={iconPixels(size())} color={iconColor()} />
+            }
           >
-            <VolumeXIcon size={size()} color={iconColor()} />
+            <VolumeXIcon size={iconPixels(size())} color={iconColor()} />
           </Show>
         }
       >

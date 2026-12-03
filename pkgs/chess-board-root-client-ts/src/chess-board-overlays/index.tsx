@@ -1,18 +1,11 @@
-/** @jsxImportSource solid-js */
-/**
- * Promotion overlay + test probe for {@link ChessBoardView}. The probe (a
- * chess.js parse + JSON of the whole board state) exists only in dev / test
- * builds, so production pays nothing for it.
- */
-
 import type { ChessBoardProbeInteraction } from '@pkgs/chess-board-core-shared-ts/probe';
 import {
-  buildChessBoardProbe,
   chessBoardProbeTestId,
+  probeForBoardPosition,
 } from '@pkgs/chess-board-core-shared-ts/probe';
 import { COMPONENT_IDS_ENABLED } from '@pkgs/ui-root-shared-ts/component-id';
-import type { Accessor, JSX } from 'solid-js';
-import { createMemo, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo, Show } from 'solid-js';
 
 import styles from '../chess-board/chess-board.module.css';
 import type { BoardController } from '../chess-board-controller';
@@ -42,15 +35,12 @@ function ChessBoardProbe(args: {
   readonly boardTestId: Accessor<string>;
   readonly size: number | undefined;
 }): JSX.Element {
-  const probeJson = createMemo(() =>
-    JSON.stringify(
-      buildChessBoardProbe({
-        fen: args.ctrl.model.game().fen,
-        size: (args.ctrl.boardPx() || args.size) ?? 0,
-        orientation: args.ctrl.orientation(),
-        interaction: probeInteraction(args.ctrl),
-      })
-    )
+  const position = createMemo(() =>
+    probeForBoardPosition({
+      fen: args.ctrl.model.game().fen,
+      size: (args.ctrl.boardPx() || args.size) ?? 0,
+      orientation: args.ctrl.orientation(),
+    })
   );
   return (
     <div
@@ -58,11 +48,16 @@ function ChessBoardProbe(args: {
       data-testid={chessBoardProbeTestId(args.boardTestId())}
       aria-hidden="true"
     >
-      {probeJson()}
+      {JSON.stringify(position()(probeInteraction(args.ctrl)))}
     </div>
   );
 }
 
+/**
+ * Promotion overlay + test probe for {@link ChessBoardView}. The probe (a
+ * chess.js parse + JSON of the whole board state) exists only in dev / test
+ * builds, so production pays nothing for it.
+ */
 export function ChessBoardOverlays(args: {
   readonly ctrl: BoardController;
   readonly boardTestId: Accessor<string>;

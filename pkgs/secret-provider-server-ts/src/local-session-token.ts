@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { capture } from '@pkgs/os-server-ts/command';
 import {
@@ -7,7 +8,6 @@ import {
 import { resolveInfisicalEndpoint } from '@pkgs/secret-provider-shared-ts/resolve-endpoint';
 import { resolveSecretsScope } from '@pkgs/secrets-config-server-ts/secrets-scope';
 
-/** The local provider token comes from this project's session, never the global login. */
 export async function localSessionToken(
   configStore: ObjectStore,
   repoRoot: string

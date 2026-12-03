@@ -1,40 +1,36 @@
-import type { CustomGameInput } from '@libs/game-session-shared-ts/custom-game-choice';
+import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
+import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
   GameFrameAction,
   GameFrameBoardProps,
   GameFrameBoardSession,
 } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameActionItem } from '@pkgs/ui-root-client-ts/game-action-bar';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createMemo,
   createSignal,
-  type JSX,
   Show,
   untrack,
 } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import { customGameCanMove } from './custom-game-can-move';
-import { useSeatNames } from './custom-game-status';
 import { frameTable } from './game-frame-table';
 import type { FrameStatus } from './game-frame-view-types';
-import type { CustomGameReview } from './use-custom-game-review';
-import type { CustomGameScreenModel } from './use-custom-game-screen';
+import { gameSessionCanMove } from './game-session-can-move';
+import { useSeatNames } from './game-session-status';
+import type { GameSessionReview } from './use-game-session-review';
+import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** The board's test id; the board's own actions are `${BOARD_TEST_ID}-${id}`. */
-export const BOARD_TEST_ID = 'custom-game-board';
+export const BOARD_TEST_ID = 'game-session-board';
 
-/**
- * The board's gesture as a choice: while every side commits it is this
- * side's own commitment; otherwise it is a move.
- */
 function gestureChoice(
-  model: CustomGameScreenModel,
+  model: GameSessionScreenModel,
   action: string
-): CustomGameInput {
+): GameSessionInput {
   const game = model.current();
   const ply = game?.moves.length ?? 0;
   const side = model.mySide();
@@ -43,12 +39,24 @@ function gestureChoice(
     : { operation: 'move', uci: action, ply };
 }
 
-/** The board the frame mounts, its position and whether the person may move. */
+export function gameSessionDrawToAnswer(
+  model: GameSessionScreenModel
+): boolean {
+  const game = model.current();
+  if (game === null || model.mySide() === null || !model.canPlay())
+    return false;
+  const offer = game.drawOfferedBy;
+  return (
+    offer !== '' &&
+    offer !== model.myId() &&
+    !game.drawAcceptedBy.includes(model.myId())
+  );
+}
+
 export type FrameBoard = {
   readonly session: Accessor<GameFrameBoardSession<JSX.Element> | null>;
   readonly position: Accessor<string>;
   readonly interactive: Accessor<boolean>;
-  /** The side the board is drawn from: the person's own, else the first. */
   readonly orientation: Accessor<GameSide>;
 };
 
@@ -56,20 +64,14 @@ type BoardState = {
   readonly position: Accessor<string>;
   readonly interactive: Accessor<boolean>;
   readonly orientation: Accessor<GameSide>;
-  /** Bumped when a gesture is refused, so the board returns to the position. */
   readonly syncKey: Accessor<number>;
+  readonly arrival: Accessor<GameArrival | null>;
   readonly onAction: (action: string) => void;
 };
 
-/**
- * What the game's board is given, read live: the shared board props, the
- * person's side (`null` while watching) and every seat with its look. The
- * hand, private setup and commitments are the live game's; an earlier
- * position reviewed shows without them.
- */
 function useFrameBoardProps(
-  model: CustomGameScreenModel,
-  review: CustomGameReview,
+  model: GameSessionScreenModel,
+  review: GameSessionReview,
   state: BoardState
 ): GameFrameBoardProps {
   const sounds = useSoundsPreference();
@@ -99,6 +101,9 @@ function useFrameBoardProps(
     get syncKey() {
       return state.syncKey();
     },
+    get arrival() {
+      return state.arrival();
+    },
     onAction: state.onAction,
     testId: BOARD_TEST_ID,
     get setup() {
@@ -112,6 +117,9 @@ function useFrameBoardProps(
     },
     get commitment() {
       return live() ? model.ownCommitment() : null;
+    },
+    get drawToAnswer() {
+      return live() && gameSessionDrawToAnswer(model);
     },
     get viewer() {
       return model.mySide();
@@ -129,16 +137,13 @@ function useFrameBoardProps(
   };
 }
 
-/**
- * Mounts the game's board through its frame (`frame.createBoard`): once per
- * game, with props read live, so the board, its actions and its controls
- * share one session. A refused gesture resets the board to the position.
- */
 export function useFrameBoard(
-  model: CustomGameScreenModel,
-  review: CustomGameReview
+  model: GameSessionScreenModel,
+  review: GameSessionReview,
+  arrival: Accessor<GameArrival | null>
 ): FrameBoard {
   const presentation = useGamePresentation();
+  const cues = useGameCuePort();
   const simulation = model.simulation;
   const [reset, setReset] = createSignal(0);
   const position = createMemo(() =>
@@ -146,7 +151,7 @@ export function useFrameBoard(
       ? (simulation.position() ?? review.fen())
       : review.fen()
   );
-  const interactive = createMemo(() => customGameCanMove(model, review));
+  const interactive = createMemo(() => gameSessionCanMove(model, review));
   const orientation = createMemo(
     () =>
       frameTable(model.current()?.sides ?? [], model.mySide()).near ?? 'white'
@@ -156,8 +161,10 @@ export function useFrameBoard(
     interactive,
     orientation,
     syncKey: reset,
+    arrival,
     onAction: (action) => {
       void model.choose(gestureChoice(model, action)).catch(() => {
+        cues.play('refused');
         setReset((value) => value + 1);
       });
     },
@@ -173,18 +180,20 @@ export function useFrameBoard(
   return { session, position, interactive, orientation };
 }
 
-/**
- * A board's own actions as an action bar shows them, each `${testId}-${id}`
- * after the board's test id. Matched games use it too.
- */
 export function frameActionItems(
   actions: readonly GameFrameAction[],
-  testId: string,
-  placement: 'before-board' | 'after-board' = 'after-board'
-): readonly GameActionItem[] {
-  return actions
-    .filter((action) => (action.placement ?? 'after-board') === placement)
-    .map((action) => ({
+  testId: string
+) {
+  const boardActions: GameActionItem[] = [];
+  const leadingBoardActions: GameActionItem[] = [];
+  const sessionActions: GameActionItem[] = [];
+  const groups = {
+    'after-board': boardActions,
+    'before-board': leadingBoardActions,
+    session: sessionActions,
+  };
+  for (const action of actions) {
+    groups[action.placement ?? 'after-board'].push({
       id: action.id,
       label: action.label,
       testId: `${testId}-${action.id}`,
@@ -192,18 +201,11 @@ export function frameActionItems(
       disabled: !action.enabled,
       emphasis: action.emphasis,
       pressed: action.pressed,
-    }));
+    });
+  }
+  return { boardActions, leadingBoardActions, sessionActions };
 }
 
-/**
- * The game's one line with the board's own words about live play, when it
- * has some (`GameFrameBoardSession.line`): a game played in real time says
- * there what its arena shows (a round, who rides, a round's winner), so
- * nothing written around the arena can move it. Only while the game is
- * played (`playing`): a game over, called off or not yet begun says so in
- * its own words. The line is reworded only when the board's words change,
- * never every frame.
- */
 export function useBoardLineStatus(
   status: Accessor<FrameStatus | null>,
   board: FrameBoard,
@@ -227,9 +229,9 @@ export function FrameBoardMount(props: { board: FrameBoard }): JSX.Element {
     <Show when={props.board.session()} keyed>
       {(session) => (
         <>
-          <Dynamic component={session.Board} />
-          <Show when={session.controls}>
-            {(controls) => <Dynamic component={controls()} />}
+          <session.Board />
+          <Show when={session.controls} keyed>
+            {(Controls) => <Controls />}
           </Show>
         </>
       )}

@@ -1,9 +1,5 @@
 import type { SolveStatus } from './solve-status';
 
-/**
- * Everything the puzzle header can say. The first block is the shell (no
- * puzzle placed yet); the second is the live attempt.
- */
 export type PuzzleStatusKind =
   | 'loading'
   | 'empty'
@@ -15,7 +11,6 @@ export type PuzzleStatusKind =
   | 'skipped'
   | 'solved';
 
-/** Live status → header kind. Side to move is a separate caption. */
 export function puzzleStatusKindFromState(args: {
   orientation?: 'white' | 'black';
   status: SolveStatus;

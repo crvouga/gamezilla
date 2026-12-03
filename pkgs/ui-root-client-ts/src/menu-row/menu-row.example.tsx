@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge, HostBadge } from '@pkgs/ui-root-client-ts/badge';
 import {
@@ -7,16 +5,17 @@ import {
   EllipsisIcon,
   SettingsIcon,
   UserIcon,
+  UserPlusIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuRow, MenuRowActionMark } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
-import { createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, Show } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 const noop = (): void => undefined;
 
@@ -39,19 +38,18 @@ function SettingsSections(): JSX.Element {
       >
         <MenuRow
           title="Profile"
-          leading={<UserIcon size={24} color="icon" />}
+          leading={<UserIcon size="lg" />}
           onClick={() => setTapped('Profile')}
         />
         <MenuRow
           title="Notifications"
-          leading={<BellIcon size={24} color="icon" />}
+          leading={<BellIcon size="lg" />}
           trailing={<Badge label="3" intent="destructive" size="sm" />}
           onClick={() => setTapped('Notifications')}
         />
         <MenuRow
           title="Settings"
-          leading={<SettingsIcon size={24} color="icon" />}
-          value="Dark"
+          leading={<SettingsIcon size="lg" />}
           onClick={() => setTapped('Settings')}
         />
       </MenuSection>
@@ -102,7 +100,6 @@ function StatesSection(): JSX.Element {
   );
 }
 
-/** A disclosure row shows or hides the rows after it, in the same panel. */
 function DisclosureSection(): JSX.Element {
   const [open, setOpen] = createSignal(false);
   return (
@@ -126,42 +123,52 @@ function PeopleSection(): JSX.Element {
       <MenuRow
         title="Jane Doe"
         caption="jane@example.com"
-        leading={<Avatar you initials="JD" size={40} />}
+        leading={<Avatar you initials="JD" size="md" />}
         trailing={<HostBadge size="sm" />}
         onClick={noop}
       />
       <MenuRow
         title="Maximiliana Alexandrovna Konstantinopolskaya-Featherstonehaugh"
         caption="A long name ends in an ellipsis; the hairline still starts at the text column past the avatar"
-        leading={<Avatar kind="guest" size={40} />}
+        leading={<Avatar kind="guest" size="md" />}
         onClick={noop}
       />
       <MenuRow
         title="Stockfish"
-        leading={<Avatar kind="bot" size={40} />}
+        leading={<Avatar kind="bot" size="md" />}
         value="Bot (hard)"
       />
       <MenuRow
         title="Open seat"
-        leading={<Avatar kind="emptySeat" size={40} />}
+        leading={<Avatar kind="emptySeat" size="md" />}
+        onClick={noop}
+      />
+      <MenuRow
+        title="jordan_plays"
+        caption="A press acts at once: the mark says what it does"
+        leading={<Avatar initials="JP" size="lg" />}
+        trailing={<MenuRowActionMark icon={UserPlusIcon} />}
+        onClick={noop}
+      />
+      <MenuRow
+        title="morgan"
+        caption="The one row a list leads with takes the action fill"
+        leading={<Avatar initials="M" size="lg" />}
+        trailing={<MenuRowActionMark icon={UserPlusIcon} tone="primary" />}
         onClick={noop}
       />
     </MenuSection>
   );
 }
 
-/**
- * A row that opens something, with a "…" menu of its own beside it: two
- * controls on one hairline, neither inside the other.
- */
 function AccessorySection(): JSX.Element {
   const [tapped, setTapped] = createSignal<string | null>(null);
   const more = (title: string): JSX.Element => (
     <OverflowMenuButton
       aria-label={`More for ${title}`}
       icon={EllipsisIcon}
-      size={32}
-      width={220}
+      size="sm"
+      width="md"
       actions={[
         {
           id: 'remove',
@@ -217,9 +224,9 @@ export default function MenuRowExample(): JSX.Element {
           'Rows live in a raised panel under a section label. Hover, press, keyboard focus and disabled each show; the hairline starts at the text column, past any leading icon or avatar.'
         }
       </p>
-      <SchemePreview>
-        <SettingsSections />
-      </SchemePreview>
+
+      <SettingsSections />
+
       <StatesSection />
       <DisclosureSection />
       <PeopleSection />

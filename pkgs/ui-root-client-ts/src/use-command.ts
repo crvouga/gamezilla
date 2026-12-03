@@ -8,7 +8,6 @@ export type UseCommandResult = {
   exists: Accessor<boolean>;
 };
 
-/** Reactive handle to one registered command by id. */
 export function useCommand(id: string): UseCommandResult {
   const reg = useCommandRegistry();
   return {

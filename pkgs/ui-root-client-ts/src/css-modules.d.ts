@@ -3,5 +3,9 @@ declare module '*.module.css' {
   export default classes;
 }
 
-/** A plain stylesheet, imported for its side effect (`mount.tsx`). */
 declare module '*.css';
+
+declare module '*?inline' {
+  const dataUrl: string;
+  export default dataUrl;
+}

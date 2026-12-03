@@ -20,7 +20,7 @@ Both web Vite configurations enable `artifactProtection` from
 `@pkgs/vite-workspace-resolver-server-ts/artifact-protection`. Builds add:
 
 - A stable opaque origin identifier and a content digest to emitted JavaScript.
-- An origin meta tag and `noindex, nofollow, nosnippet` to built HTML.
+- An origin meta tag on built HTML. Built pages stay indexable; `noindex` is not added.
 - `artifact-provenance.json`, with SHA-256 hashes of the Vite output bundle.
 - Disabled source maps.
 
@@ -48,6 +48,18 @@ evaluate source similarity and the evidence before issuing a takedown.
 
 ## Discovery and indexing
 
+Keep the repository public for GitHub Actions standard hosted-runner access.
+Public visibility does not require an open-source license. Larger runners and
+other metered services can still incur charges. See
+[GitHub Actions billing](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions).
+This trade-off leaves the source searchable and downloadable. Confidential
+source requires a private repository, with its included Actions allowance or
+paid usage beyond that allowance.
+
+The managed repository configuration leaves the homepage empty to avoid a
+direct product-domain link. Keep the description and topics empty too.
+For a public repository, `allow_forking` cannot prevent GitHub forks.
+
 The production identity is already external `PRODUCT_IDENTITY_JSON`; follow
 [BRANDING.md](BRANDING.md). Keep real identity inputs and generated outputs out
 of git. Technical namespaces, bundle IDs and auth identifiers can carry persisted
@@ -58,9 +70,8 @@ the headers, robots policy and search index for repository pages. A repository
 root robots.txt would not control those pages. Do not block crawling of a page
 whose noindex directive you need a search engine to read; see
 [Google's noindex guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
-Noncompliant crawlers can ignore every directive. This change also suppresses
-indexing of the built product HTML; reconsider that setting before a public
-marketing launch.
+Noncompliant crawlers can ignore every directive. Built product HTML is
+indexable so the public site can appear in search results.
 
 Review repository description, topics, homepage, profile pins, public Pages,
 Storybook deployments, package registries, social links and release assets for
@@ -82,7 +93,7 @@ issue text, screenshots and third-party caches can retain associations.
    changes in GitHub Actions before applying. Coordinate OIDC trust changes so
    the new repository name can still obtain its deployment credentials.
 5. Update every checkout's origin and dependent integration after the rename.
-   Run `bun verify` and the hosted release rehearsal against the new identity;
+   Run `bun verify` and a hosted Health dispatch against the new identity;
    confirm authenticated deployment through the automated gates.
 6. Audit public metadata again. Renames retain Git history and GitHub redirects;
    they do not erase the former name. Never claim the result is undiscoverable.

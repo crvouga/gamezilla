@@ -2,14 +2,6 @@ import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * `obs_read` is created by `planetscale_postgres_branch_role.obs_read` in
- * libs/infra-shared-ts/tofu/modules/database. The login name PlanetScale issues may carry a
- * suffix, in which case this grant is skipped and `pg_read_all_data` still
- * covers SELECT. Foundation apply runs before reconcile, so the role exists
- * here on a deployed environment and is absent on a local database. Tables
- * are granted only after they exist.
- */
 const OBS_READ_ROLE = 'obs_read';
 
 type PresentRow = { readonly present: boolean | string };

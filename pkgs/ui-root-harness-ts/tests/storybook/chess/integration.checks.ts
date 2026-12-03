@@ -4,6 +4,7 @@ import {
   capturePromotion,
 } from './assistive-evidence';
 import {
+  boardGeometry,
   captureChessState,
   measureChessInput,
   openChessStory,
@@ -13,16 +14,26 @@ import { measureChessFrame } from './frame-performance';
 
 test.use({ video: 'on', trace: 'on', hasTouch: true });
 
-// regression: chess-tablet-recovery-guidance-collapse
+// regression: wide-chess-puzzle-dock-clips-first-rank
+test('a 1280x800 chess puzzle keeps the first rank above the action dock', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openChessStory(page, 'screens-games-chess-puzzle--solving');
+  const king = await page
+    .getByRole('button', { name: /^e1, White king/ })
+    .boundingBox();
+  const hint = await page.getByRole('button', { name: /^Hint/ }).boundingBox();
+  if (!king || !hint)
+    throw new Error('Expected the first rank and puzzle controls');
+  expect(king.y + king.height).toBeLessThanOrEqual(hint.y);
+});
+
 test('storybook integration: chess tablet recovery keeps every square anchored', async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 768, height: 900 });
-  await openChessStory(
-    page,
-    'screens-games-chess-puzzle--wrong-move-recovery',
-    'light'
-  );
+  await openChessStory(page, 'screens-games-chess-puzzle--wrong-move-recovery');
   await captureChessState(page, info, 'tablet-recovery');
 });
 
@@ -31,13 +42,7 @@ test('storybook integration: chess puzzle 320x640 Retry brings the whole board b
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  // The story reaches Retry below the fold, then requires every square
-  // unclipped by the scrolling screen after it.
-  await openChessStory(
-    page,
-    'screens-games-chess-puzzle--wrong-move-recovery',
-    'light'
-  );
+  await openChessStory(page, 'screens-games-chess-puzzle--wrong-move-recovery');
   const board = await page
     .locator('[data-component="ChessBoard"]')
     .boundingBox();
@@ -45,12 +50,13 @@ test('storybook integration: chess puzzle 320x640 Retry brings the whole board b
   expect(board.y).toBeGreaterThanOrEqual(0);
 });
 
+// regression: chess-puzzle-dock-clips-ranks
 // regression: chess-puzzle-board-below-short-landscape-fold
 test('storybook integration: chess puzzle 844x390 shows every square beside its actions', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  await openChessStory(page, 'screens-games-chess-puzzle--solving', 'light');
+  await openChessStory(page, 'screens-games-chess-puzzle--solving');
   const board = await page
     .locator('[data-component="ChessBoard"]')
     .boundingBox();
@@ -69,16 +75,12 @@ test('storybook integration: chess puzzle 844x390 shows every square beside its 
 });
 
 // regression: chess-puzzle-guidance-below-short-landscape-fold
+// regression: chess-landscape-keyboard-help-hidden
 test('storybook integration: chess puzzle 844x390 opens keyboard help with every square in view', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  // The story opens Keyboard controls and asserts every square stays in view.
-  await openChessStory(
-    page,
-    'screens-games-chess-puzzle--keyboard-help',
-    'light'
-  );
+  await openChessStory(page, 'screens-games-chess-puzzle--keyboard-help');
   const summary = await page.getByText('Keyboard controls').boundingBox();
   if (!summary) throw new Error('Missing Keyboard controls');
   expect(summary.y + summary.height).toBeLessThanOrEqual(390);
@@ -89,7 +91,7 @@ test('storybook integration: chess puzzle 768x900 keeps Hint and Skip in the fir
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 900 });
-  await openChessStory(page, 'screens-games-chess-puzzle--solving', 'light');
+  await openChessStory(page, 'screens-games-chess-puzzle--solving');
   for (const name of [/^Hint/, /^Skip puzzle/]) {
     const action = await page.getByRole('button', { name }).boundingBox();
     if (!action) throw new Error(`Missing action ${String(name)}`);
@@ -100,14 +102,12 @@ test('storybook integration: chess puzzle 768x900 keeps Hint and Skip in the fir
   expect(cell.width).toBeGreaterThanOrEqual(40);
 });
 
-/** Keyboard, mouse drag and touch moves, with the timing samples first. */
 async function inputJourney(
   page: Page,
   info: TestInfo,
-  theme: string,
   motion: 'reduced' | 'system' = 'reduced'
 ) {
-  await openChessStory(page, 'product-chessboard--initial', theme, motion);
+  await openChessStory(page, 'product-chessboard--initial', motion);
   if (motion === 'reduced')
     await expect(
       page.locator('[data-component="ThemeProvider"]').first()
@@ -167,7 +167,6 @@ const states = [
   'product-chessboard--endgame',
 ] as const;
 
-// Small phone, phone, tablet, desktop and a short landscape phone.
 const sizes = [
   { width: 320, height: 640 },
   { width: 390, height: 900 },
@@ -176,66 +175,108 @@ const sizes = [
   { width: 844, height: 390 },
 ] as const;
 
+// regression: chess-320-framed-board-input
+test('chess keeps a playable surface inside the 320px phone frame', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openChessStory(page, 'screens-games-chess-board--opening');
+  const width = await page
+    .locator('[data-component="ChessBoard"]')
+    .evaluate((board) => board.clientWidth);
+  expect(width).toBeGreaterThanOrEqual(196);
+});
+
 for (const { width, height } of sizes) {
-  for (const theme of ['light', 'dark']) {
-    test.describe(`chess ${width} ${theme}`, () => {
-      test.use({ viewport: { width, height } });
+  test.describe(`chess ${width} dark`, () => {
+    test.use({ viewport: { width, height } });
 
-      if (height === 900)
-        test('storybook integration: chess full game screen timing', async ({
-          page,
-        }, info) => {
-          await measureChessFrame(page, info, theme);
-        });
-
-      test('storybook integration: chess assistive activation evidence', async ({
+    if (height === 900)
+      test('storybook integration: chess full game screen timing', async ({
         page,
       }, info) => {
-        await captureAssistiveActivation(page, info, theme);
+        await measureChessFrame(page, info);
       });
 
-      test('storybook integration: chess promotion and cancellation evidence', async ({
-        page,
-      }, info) => {
-        await capturePromotion(page, info, theme);
-      });
-
-      for (const id of states) {
-        test(`storybook integration: ${id} evidence`, async ({
-          page,
-        }, info) => {
-          const errors: string[] = [];
-          page.on('pageerror', (error) => errors.push(error.message));
-          await openChessStory(page, id, theme);
-          await captureChessState(page, info, id);
-          expect(errors).toEqual([]);
-        });
-      }
-
-      test('storybook integration: chess mouse touch keyboard and timing', async ({
-        page,
-      }, info) => {
-        await inputJourney(page, info, theme);
-      });
-    });
-  }
-}
-
-// Animated moves: every other capture runs with reduced motion.
-for (const theme of ['light', 'dark']) {
-  test.describe(`chess 390 ${theme} motion`, () => {
-    test.use({
-      viewport: { width: 390, height: 900 },
-      contextOptions: { reducedMotion: 'no-preference' },
-    });
-    test('storybook integration: chess input journey with motion', async ({
+    test('storybook integration: chess assistive activation evidence', async ({
       page,
     }, info) => {
-      await inputJourney(page, info, theme, 'system');
-      // The story must render with motion, not the preview's reduced default.
-      await expect(
-        page.locator('[data-component="ThemeProvider"]').first()
-      ).not.toHaveAttribute('data-reduced-motion', 'true');
+      await captureAssistiveActivation(page, info);
+    });
+
+    test('storybook integration: chess promotion and cancellation evidence', async ({
+      page,
+    }, info) => {
+      await capturePromotion(page, info);
+    });
+
+    // regression: chess-puzzle-dock-clips-ranks
+    for (const id of states) {
+      test(`storybook integration: ${id} evidence`, async ({ page }, info) => {
+        const errors: string[] = [];
+        page.on('pageerror', (error) => errors.push(error.message));
+        await openChessStory(page, id);
+        await captureChessState(page, info, id);
+        expect(errors).toEqual([]);
+      });
+    }
+
+    test('storybook integration: chess mouse touch keyboard and timing', async ({
+      page,
+    }, info) => {
+      await inputJourney(page, info);
     });
   });
 }
+
+test.describe(`chess 390 dark motion`, () => {
+  test.use({
+    viewport: { width: 390, height: 900 },
+    contextOptions: { reducedMotion: 'no-preference' },
+  });
+  test('storybook integration: chess input journey with motion', async ({
+    page,
+  }, info) => {
+    await inputJourney(page, info, 'system');
+    await expect(
+      page.locator('[data-component="ThemeProvider"]').first()
+    ).not.toHaveAttribute('data-reduced-motion', 'true');
+  });
+});
+
+// regression: mobile-chess-stage-obscures-home-rank
+test('the offline phone board accepts taps on all four corners above its commands', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 414, height: 706 });
+  await openChessStory(page, 'screens-games-chess-board--offline-mobile');
+  await expect(page.getByText(/Your local game can continue/)).toBeInViewport({
+    ratio: 1,
+  });
+  for (const corner of ['a1', 'h1', 'a8', 'h8']) {
+    const square = page.locator(`[data-square="${corner}"]`);
+    await expect(square)
+      .toBeInViewport({ ratio: 1 })
+      .catch(async (cause) => {
+        throw new Error(
+          `chess-geometry ${JSON.stringify(await boardGeometry(page))}`,
+          { cause }
+        );
+      });
+    await expect
+      .poll(() =>
+        square.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          return element
+            .closest('[data-component="ChessBoard"]')
+            ?.contains(
+              document.elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2
+              )
+            );
+        })
+      )
+      .toBe(true);
+  }
+});

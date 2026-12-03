@@ -1,18 +1,16 @@
 import { ActionNotice } from '@pkgs/ui-root-client-ts/action-notice';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
-/** What a resolved denial shows: copy and the configured way forward. */
 export type DenialView = {
   readonly icon: IconComponent;
   readonly title: string;
   readonly body?: string | undefined;
-  /** The way forward, or undefined when the denial unlocks nothing. */
   readonly action?:
     | { readonly label: string; readonly onPress: () => void }
     | undefined;
-  /** Spec handles: `testid`, `reason` and `policyVersion`. */
   readonly dataSet: Readonly<Record<string, string>>;
 };
 

@@ -1,11 +1,10 @@
-/** @jsxImportSource solid-js */
-
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { RADIUS_TOKENS } from '@pkgs/ui-root-shared-ts/token-names';
-import { createSignal, For, type JSX } from 'solid-js';
+import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
@@ -24,7 +23,7 @@ function Kinds(): JSX.Element {
           gap="sm"
           paddingX="lg"
           minHeight="row"
-          radius="control"
+          shape="control"
         >
           <P variant="label">{'Press me'}</P>
           <Text variant="caption" numeral>
@@ -33,7 +32,7 @@ function Kinds(): JSX.Element {
         </Pressable>
       </ExampleSection>
       <ExampleSection title="link: href, and href with onPress">
-        <Pressable href="#games" paddingX="lg" paddingY="md" radius="control">
+        <Pressable href="#games" paddingX="lg" paddingY="md" shape="control">
           <P variant="label">{'A real link'}</P>
         </Pressable>
         <Pressable
@@ -41,16 +40,16 @@ function Kinds(): JSX.Element {
           onPress={() => setCount((n) => n + 1)}
           paddingX="lg"
           paddingY="md"
-          radius="control"
+          shape="control"
         >
           <P variant="label">{'A link handled in place'}</P>
         </Pressable>
       </ExampleSection>
       <ExampleSection title="tint false, disabled, disabled link">
-        <Pressable tint={false} paddingX="lg" paddingY="md" radius="control">
+        <Pressable tint={false} paddingX="lg" paddingY="md" shape="control">
           <P variant="label">{'No tint'}</P>
         </Pressable>
-        <Pressable disabled paddingX="lg" paddingY="md" radius="control">
+        <Pressable disabled paddingX="lg" paddingY="md" shape="control">
           <P variant="label">{'Disabled'}</P>
         </Pressable>
         <Pressable
@@ -58,7 +57,7 @@ function Kinds(): JSX.Element {
           disabled
           paddingX="lg"
           paddingY="md"
-          radius="control"
+          shape="control"
         >
           <P variant="label">{'Disabled link'}</P>
         </Pressable>
@@ -76,7 +75,7 @@ function States(): JSX.Element {
         <Pressable
           pressed={pressed()}
           onPress={() => setPressed((on) => !on)}
-          radius="full"
+          shape="round"
           self="start"
         >
           <Surface
@@ -98,7 +97,7 @@ function States(): JSX.Element {
               <Pressable
                 selected={tab() === name}
                 onPress={() => setTab(name)}
-                radius="control"
+                shape="control"
                 grow
               >
                 <Surface
@@ -115,7 +114,7 @@ function States(): JSX.Element {
         </StackHorizontal>
       </ExampleSection>
       <ExampleSection title="current page, aria-expanded with aria-controls and aria-haspopup">
-        <Pressable href="#here" current="page" paddingY="sm" radius="control">
+        <Pressable href="#here" current="page" paddingY="sm" shape="control">
           <P variant="label">{'The current page'}</P>
         </Pressable>
         <Pressable
@@ -124,7 +123,7 @@ function States(): JSX.Element {
           aria-haspopup="menu"
           onPress={() => setPressed((on) => !on)}
           paddingY="sm"
-          radius="control"
+          shape="control"
         >
           <P variant="label">{'Opens a menu'}</P>
         </Pressable>
@@ -133,22 +132,30 @@ function States(): JSX.Element {
   );
 }
 
+const SHAPES = ['control', 'card', 'chip', 'round'] as const;
+const SHAPE_RADIUS: Readonly<Record<(typeof SHAPES)[number], RadiusToken>> = {
+  control: 'control',
+  card: 'card',
+  chip: 'sm',
+  round: 'full',
+};
+
 function Layout(): JSX.Element {
   return (
     <>
-      <ExampleSection title="radius: the focus ring and the tint follow it">
+      <ExampleSection title="shape: the focus ring and the tint follow it">
         <StackHorizontal gap="sm" wrap>
-          <For each={RADIUS_TOKENS}>
-            {(radius) => (
-              <Pressable radius={radius}>
+          <For each={SHAPES}>
+            {(shape) => (
+              <Pressable shape={shape}>
                 <Surface
                   tone="muted"
-                  radius={radius}
+                  radius={SHAPE_RADIUS[shape]}
                   paddingX="lg"
                   paddingY="md"
                 >
                   <Text variant="caption" tone="default">
-                    {radius}
+                    {shape}
                   </Text>
                 </Surface>
               </Pressable>
@@ -158,7 +165,7 @@ function Layout(): JSX.Element {
       </ExampleSection>
       <ExampleSection title="vertical, grow, tabStop false, aria-label">
         <StackHorizontal gap="sm">
-          <Pressable grow gap="xs" padding="md" radius="control">
+          <Pressable grow gap="xs" padding="md" shape="control">
             <P variant="label">{'Vertical'}</P>
             <P variant="caption">{'Two lines, one target'}</P>
           </Pressable>
@@ -166,7 +173,7 @@ function Layout(): JSX.Element {
             tabStop={false}
             aria-label="Not in the tab order"
             padding="md"
-            radius="control"
+            shape="control"
           >
             <P variant="caption">{'tabStop false'}</P>
           </Pressable>

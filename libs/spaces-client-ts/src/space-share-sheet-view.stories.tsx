@@ -1,15 +1,19 @@
-import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { RemoveSpacePersonModalView } from './remove-space-person-modal-view';
+import { useRemoveSpacePersonStep } from './remove-space-person-step';
+import type { SharingExampleProps } from './space-management.example';
+import { SharingExample } from './space-management.example';
 import { withSpaceScreenBehind } from './space-screen-behind.example';
 import type { SpaceAddition } from './space-share-add-people-view';
 import { SpaceShareAddPeopleView } from './space-share-add-people-view';
-import type { SpaceShareSheetViewProps } from './space-share-sheet-view';
-import { SpaceShareSheetView } from './space-share-sheet-view';
+import { SpaceSharingPanel } from './space-sharing-panel';
 import { AVERY, JORDAN, MORGAN, PLAYBOT } from './spaces-story.example';
+
+const onPickPerson = fn();
 
 function addPeople(
   addition: SpaceAddition,
@@ -23,25 +27,34 @@ function addPeople(
       searching={false}
       addition={addition}
       searchDenied={denied?.()}
-      onPick={fn()}
+      onPick={onPickPerson}
       onRetry={fn()}
     />
   );
 }
 
-/** Slots are built at render time, inside the story's providers. */
 function withSlots(
-  args: SpaceShareSheetViewProps,
+  args: SharingExampleProps,
   slots: {
     readonly addPeople?: () => JSX.Element;
-    readonly overlay?: () => JSX.Element;
   }
 ): JSX.Element {
+  return <SharingExample {...args} addPeople={slots.addPeople?.()} />;
+}
+
+function RemovingJordan(props: {
+  readonly args: SharingExampleProps;
+}): JSX.Element {
+  const removal = useRemoveSpacePersonStep({
+    name: JORDAN.name,
+    onClose: fn(),
+    operation: fn(() => Promise.resolve()),
+  });
   return (
-    <SpaceShareSheetView
-      {...args}
-      addPeople={slots.addPeople?.()}
-      overlay={slots.overlay?.()}
+    <SharingExample
+      {...props.args}
+      addPeople={addPeople({ status: 'idle' })}
+      removal={removal}
     />
   );
 }
@@ -49,26 +62,26 @@ function withSlots(
 const meta = {
   id: 'screens-spaces-share',
   title: 'Screens/Space/Manage/Share',
-  component: SpaceShareSheetView,
+  component: SpaceSharingPanel,
   tags: ['autodocs'],
   decorators: [withSpaceScreenBehind],
   parameters: {
     appRouter: true,
-    controls: { exclude: ['people', 'addPeople', 'overlay'] },
+    controls: { exclude: ['people', 'addPeople', 'removal'] },
   },
   args: {
-    open: true,
     onClose: fn(),
     onCopyLink: fn(() => Promise.resolve()),
     canManage: true,
     peopleStatus: 'ready',
     people: [AVERY, JORDAN, PLAYBOT],
     hostId: AVERY.id,
+    viewerId: AVERY.id,
     onRemovePerson: fn(),
   },
   render: (args) =>
     withSlots(args, { addPeople: () => addPeople({ status: 'idle' }) }),
-} satisfies Meta<typeof SpaceShareSheetView>;
+} satisfies Meta<SharingExampleProps>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -77,8 +90,29 @@ export const Host: Story = {};
 
 /** A guest: the link and who has access, nothing to manage. */
 export const Guest: Story = {
-  args: { canManage: false },
+  args: { canManage: false, viewerId: JORDAN.id },
+  parameters: { spaceBehind: 'guest' },
   render: (args) => withSlots(args, {}),
+};
+
+/** J5 as a guest: Copy link copies the space's link and says it did. */
+export const GuestCopiesLink: Story = {
+  args: { canManage: false, viewerId: JORDAN.id },
+  parameters: { spaceBehind: 'guest' },
+  render: (args) => withSlots(args, {}),
+  play: async ({ args, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const sheet = await body.findByRole('dialog', {
+      name: 'People in this space',
+    });
+    await userEvent.click(
+      within(sheet).getByRole('button', { name: 'Copy link' })
+    );
+    await expect(args.onCopyLink).toHaveBeenCalledTimes(1);
+    await expect(
+      await within(sheet).findByRole('button', { name: /Copied/ })
+    ).toBeVisible();
+  },
 };
 
 /** People with access are still being read. */
@@ -86,15 +120,29 @@ export const Loading: Story = {
   args: { peopleStatus: 'loading', people: [] },
 };
 
-/** Nobody added yet: the list points at the link. */
-export const Empty: Story = { args: { people: [] } };
+/** Nobody added yet: the host's own row, and the list points at the link. */
+export const Empty: Story = { args: { people: [AVERY] } };
 
-/** An addition went through: who was added and what they do next. */
+/** An addition went through: who was added, now in the list, and what they do next. */
 export const Added: Story = {
+  args: { people: [AVERY, JORDAN, PLAYBOT, MORGAN] },
   render: (args) =>
     withSlots(args, {
       addPeople: () => addPeople({ status: 'success', name: 'morgan' }),
     }),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const toast = await body.findByRole('region', { name: 'Alerts' });
+    const close = await body.findByTestId(Handles.spaceShareClose);
+    const alertBox = toast.getBoundingClientRect();
+    const closeBox = close.getBoundingClientRect();
+    await expect(
+      alertBox.top >= closeBox.bottom ||
+        alertBox.bottom <= closeBox.top ||
+        alertBox.left >= closeBox.right ||
+        alertBox.right <= closeBox.left
+    ).toBe(true);
+  },
 };
 
 /** An addition was refused: why, with a safe retry. */
@@ -104,7 +152,9 @@ export const AddFailed: Story = {
       addPeople: () =>
         addPeople({
           status: 'error',
-          message: 'This space is full. Remove someone first.',
+          name: 'morgan',
+          message:
+            "Couldn't reach the server. Check your connection and try again.",
         }),
     }),
 };
@@ -115,29 +165,36 @@ export const SearchDenied: Story = {
     withSlots(args, {
       addPeople: () =>
         addPeople({ status: 'idle' }, () => (
-          <EmptyState
+          <DenialSurfaceView
             variant="compact"
-            icon={KeyRoundIcon}
-            title="Sign in to find people"
-            body="Searching people needs an account."
+            denial={{
+              icon: KeyRoundIcon,
+              title: 'Sign in to find people',
+              body: 'Searching people needs an account. Copy the link to invite anyone now.',
+              action: { label: 'Sign in', onPress: fn() },
+              dataSet: {
+                testid: 'permission-denial',
+                reason: 'requires_account',
+              },
+            }}
           />
         )),
     }),
 };
 
-/** Remove asks first; the confirm sits over the sheet. */
+/** Remove asks first, in the Share dialog itself: one title, one close. */
 export const RemoveConfirm: Story = {
-  render: (args) =>
-    withSlots(args, {
-      addPeople: () => addPeople({ status: 'idle' }),
-      overlay: () => (
-        <RemoveSpacePersonModalView
-          name={JORDAN.name}
-          onClose={fn()}
-          operation={fn(() => Promise.resolve())}
-        />
-      ),
-    }),
+  render: (args) => <RemovingJordan args={args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole('dialog', { name: 'Remove person?' });
+    await expect(
+      within(dialog).getByTestId(Handles.spaceRemoveConfirm)
+    ).toBeVisible();
+    await expect(
+      body.queryByRole('dialog', { name: 'People in this space' })
+    ).toBeNull();
+  },
 };
 
 /** Remove on a guest's row asks the host to confirm. */
@@ -148,5 +205,20 @@ export const PressRemove: Story = {
       await canvas.findByTestId(`space-remove-person-${JORDAN.id}`)
     );
     await expect(args.onRemovePerson).toHaveBeenCalledWith(JORDAN);
+  },
+};
+
+/** J5: the host searches a friend and picks them; they are added. */
+export const AddFriend: Story = {
+  render: (args) =>
+    withSlots(args, { addPeople: () => addPeople({ status: 'idle' }) }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId(Handles.spaceAddTrigger));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByTestId(Handles.spaceAddPerson(MORGAN.id))
+    );
+    await expect(onPickPerson).toHaveBeenCalled();
   },
 };

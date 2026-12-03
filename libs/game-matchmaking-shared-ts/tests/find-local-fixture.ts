@@ -27,6 +27,7 @@ const billing = defineTable({
     status: 'text',
     current_period_end: 'timestamp',
     cancel_at_period_end: 'boolean',
+    confirmed_at: 'timestamp',
   },
 });
 
@@ -42,7 +43,6 @@ export async function localFind(input: FindLocalCase) {
   const db = await openConformanceDb([
     ...MULTIPLAYER_TABLES,
     ...SPACES_TABLES,
-    // Who searches: a Synthetic User searches at a waiting person's level.
     ...PROFILE_TABLES,
     billing,
     matchmakingActivePartitions,

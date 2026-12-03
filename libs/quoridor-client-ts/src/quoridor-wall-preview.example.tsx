@@ -4,11 +4,10 @@ import {
   expectQuoridorWorkingArea,
 } from './quoridor-precision.example';
 
-/** Check native geometry before an input can scroll the board or its controls. */
 export async function expectQuoridorSpatialArea(canvasElement: HTMLElement) {
   await expectQuoridorWorkingArea(canvasElement);
   const canvas = within(canvasElement);
-  const board = canvas.getByTestId('custom-game-board');
+  const board = canvas.getByTestId('game-session-board');
   const view = canvasElement.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
   const minimum =
@@ -16,16 +15,11 @@ export async function expectQuoridorSpatialArea(canvasElement: HTMLElement) {
   await expect(board.getBoundingClientRect().width).toBeGreaterThanOrEqual(
     minimum
   );
+  if (canvas.queryByTestId('game-session-board-coordinates')) return;
   for (const name of ['Horizontal wall', 'Vertical wall'])
     await expect(canvas.getByRole('button', { name })).toHaveTextContent(name);
 }
 
-/**
- * A legal proposal is four solid accent edges. A refused one is only its
- * dashed edges that do not sit on an existing wall, and every committed
- * wall stays drawn solid, so the cause of the refusal remains visible.
- */
-// regression: quoridor-refused-wall-hides-its-cause
 export async function expectQuoridorWallPreview(
   canvasElement: HTMLElement,
   options: { readonly refused?: boolean } = {}
@@ -36,13 +30,13 @@ export async function expectQuoridorWallPreview(
   await expectQuoridorSpatialArea(canvasElement);
   for (const id of ['wall-commit', 'wall-cancel'])
     await expectQuoridorTargetVisible(
-      canvas.getByTestId(`custom-game-board-${id}`)
+      canvas.getByTestId(`game-session-board-${id}`)
     );
   const sides = ['top', 'right', 'bottom', 'left'] as const;
   const marked = (kind: 'edge' | 'preview-edge') =>
     [
       ...canvasElement.querySelectorAll(
-        '[data-testid^="custom-game-board-action-"]'
+        '[data-testid^="game-session-board-action-"]'
       ),
     ].flatMap((cell) =>
       sides

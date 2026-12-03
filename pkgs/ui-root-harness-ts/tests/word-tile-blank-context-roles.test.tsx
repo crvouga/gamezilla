@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
-import type { WordTileBoardCell } from '@pkgs/ui-root-client-ts/word-tile-board';
-import { WordTileBlankContext } from '@pkgs/ui-root-client-ts/word-tile-workbench';
+import type { WordTileBoardCell } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { WordTileBlankContext } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 
 function cells(): readonly WordTileBoardCell[] {
   return Array.from({ length: 225 }, (_, index) => {
@@ -33,7 +33,6 @@ test('each nearby square around a blank is announced by its label', () => {
   });
   const squares = Array.from(group.children);
   expect(squares).toHaveLength(21);
-  // aria-label only counts on an element with a role.
   expect(squares.every((square) => square.getAttribute('role') === 'img')).toBe(
     true
   );

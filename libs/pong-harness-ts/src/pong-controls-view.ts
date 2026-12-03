@@ -10,7 +10,6 @@ export async function pongBoardId(s: ProductHarness, actor: string) {
     : PONG_BOARD;
 }
 
-/** A visible empty move pane still offers its controls; absence of the court is not a pass. */
 export async function pongMoveListOffered(
   s: ProductHarness,
   actor = 'alice'
@@ -19,11 +18,9 @@ export async function pongMoveListOffered(
   if (!(await ui.get(await pongBoardId(s, actor)).isVisible()))
     throw new Error('No Pong court is shown');
   for (const id of [
-    'custom-game-review-back',
-    'custom-game-review-forward',
-    'custom-game-review-ply',
-    // A matched game lists its moves beside the board and steps through
-    // them on a place of their own.
+    'game-session-review-back',
+    'game-session-review-forward',
+    'game-session-review-ply',
     'multiplayer-move-list',
     'multiplayer-moves',
   ])
@@ -31,7 +28,6 @@ export async function pongMoveListOffered(
   return false;
 }
 
-/** Enabled controls are the paddles this device can actually guide. */
 export async function pongControlledPaddles(
   s: ProductHarness,
   actor = 'alice',

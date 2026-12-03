@@ -1,9 +1,15 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createUniqueId, type JSX, Show } from 'solid-js';
+import { dynamic, type JSX } from '@solidjs/web';
+import {
+  createNumberInputController,
+  NumberInput,
+  NumberInputDecrement,
+  NumberInputIncrement,
+} from '@ui-sdk/solid/number-input';
+import { createUniqueId, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type NumberStepperProps = {
   label: string;
@@ -19,7 +25,6 @@ export type NumberStepperProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Pure clamp-and-step used by the buttons and arrow keys. */
 export function stepValue(
   value: number,
   delta: number,
@@ -29,7 +34,6 @@ export function stepValue(
   return Math.min(max, Math.max(min, value + delta));
 }
 
-/** Which bound the value sits on, if any (pure). */
 export function stepperBound(
   value: number,
   min: number,
@@ -40,7 +44,6 @@ export function stepperBound(
   return null;
 }
 
-/** Child DOM ids derived from the stepper's `dataSet.testid` (spec). */
 export function stepperPartTestId(
   testId: string | undefined,
   part: 'decrease' | 'increase' | 'value'
@@ -48,7 +51,6 @@ export function stepperPartTestId(
   return testId === undefined ? undefined : `${testId}-${part}`;
 }
 
-/** Space-separated ids, or `undefined` when there are none (pure). */
 export function describedByIds(
   ...ids: readonly (string | undefined)[]
 ): string | undefined {
@@ -56,7 +58,6 @@ export function describedByIds(
   return present.length === 0 ? undefined : present.join(' ');
 }
 
-/** 20px minus / plus drawn in the current color, like the checkbox glyph. */
 function StepperGlyph(props: { plus: boolean }): JSX.Element {
   return (
     <svg class="size-5" viewBox="0 0 20 20" aria-hidden="true">
@@ -72,28 +73,33 @@ function StepperGlyph(props: { plus: boolean }): JSX.Element {
 }
 
 function StepperButton(props: {
-  onClick: () => void;
+  controlId: string;
   disabled: boolean;
   'aria-label': string;
   'aria-describedby': string | undefined;
   plus: boolean;
   testId: string | undefined;
 }): JSX.Element {
+  const Step = dynamic(() =>
+    props.plus ? NumberInputIncrement : NumberInputDecrement
+  );
   return (
-    <button
-      class="clickable clickableTint size-11 shrink-0 items-center justify-center rounded-full border border-outline text-text"
-      classList={{ 'cursor-not-allowed': props.disabled }}
+    <Step
+      render={(part) => <button {...part} aria-controls={props.controlId} />}
+      class={[
+        'clickable clickableTint size-11 shrink-0 items-center justify-center rounded-full border border-outline text-text',
+        { 'opacity-disabled cursor-not-allowed': props.disabled },
+      ]}
       data-component="NumberStepperButton"
       data-testid={props.testId}
       type="button"
-      onClick={() => props.onClick()}
       disabled={props.disabled}
       aria-label={props['aria-label']}
       aria-describedby={props['aria-describedby']}
-      tabIndex={-1}
+      tabindex={-1}
     >
       <StepperGlyph plus={props.plus} />
-    </button>
+    </Step>
   );
 }
 
@@ -129,24 +135,14 @@ function useStepperModel(props: NumberStepperProps) {
     if (at === 'max') return t`${props.label} is at its maximum, ${props.max}`;
     return undefined;
   };
-  const change = (delta: number): void => {
-    if (off()) return;
-    const next = stepValue(props.value, delta, props.min, props.max);
-    if (next !== props.value) props.onChange(next);
-  };
-  const jump = (to: 'min' | 'max'): void => {
-    if (off()) return;
-    const target = to === 'min' ? props.min : props.max;
-    if (target !== props.value) props.onChange(target);
-  };
-  return { step, off, bound, reason, change, jump };
+  return { step, off, bound, reason };
 }
 
 /**
  * `NumberStepper` -- a labeled count with minus / plus controls (a player
  * count, a board size, a rating).
  *
- * - The value is the `stat` type style (Manrope, tabular figures), in a
+ * - The value is the `stat` type style (Nunito Sans, tabular figures), in a
  *   `role="spinbutton"` cell with `aria-valuenow` / `min` / `max`. It is the
  *   one tab stop: the arrow keys step it, Home and End jump to the bounds.
  * - Minus and plus are 44px round secondary controls (transparent, the 3:1
@@ -159,22 +155,41 @@ function useStepperModel(props: NumberStepperProps) {
  */
 export function NumberStepper(props: NumberStepperProps): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const model = useStepperModel(props);
+  const controller = createNumberInputController();
+  const controlId = `stepper-value-${createUniqueId()}`;
   const reasonId = `stepper-bound-${createUniqueId()}`;
   const describedBy = (at: 'min' | 'max'): string | undefined =>
     model.bound() === at ? reasonId : undefined;
   const testId = (part: 'decrease' | 'increase' | 'value') =>
     stepperPartTestId(props.dataSet?.['testid'], part);
   return (
-    <div
-      class="box flex-row items-center justify-between gap-3 py-1"
-      classList={{ 'opacity-disabled': model.off() }}
+    <NumberInput
+      value={props.value}
+      step={props.step ?? 1}
+      min={props.min}
+      max={props.max}
+      aria-label={props.label}
+      disabled={model.off()}
+      controller={controller}
+      onValueChange={(value, details) => {
+        if (model.off()) details.cancel();
+        else if (value !== null && value !== props.value) {
+          cue(value > props.value ? 'step-up' : 'step-down');
+          props.onChange(value);
+        }
+      }}
+      class={[
+        'box flex-row items-center justify-between gap-3 py-1',
+        { 'opacity-disabled': model.off() },
+      ]}
       {...dataAttrs({ component: 'NumberStepper', ...props.dataSet })}
     >
       <span class="text textLabel flex-1">{props.label}</span>
       <div class="box flex-row items-center gap-2">
         <StepperButton
-          onClick={() => model.change(-model.step())}
+          controlId={controlId}
           disabled={model.off() || props.value <= props.min}
           aria-label={t`Decrease ${props.label}`}
           aria-describedby={describedBy('min')}
@@ -184,8 +199,9 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
         <div
           class="text textStat min-w-12 text-center"
           role="spinbutton"
+          id={controlId}
           data-testid={testId('value')}
-          tabIndex={model.off() ? -1 : 0}
+          tabindex={model.off() ? -1 : 0}
           aria-label={props.label}
           aria-valuenow={props.value}
           aria-valuemin={props.min}
@@ -194,15 +210,20 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
             model.bound() === null ? undefined : reasonId,
             props['aria-describedby']
           )}
-          aria-disabled={model.off() ? true : undefined}
+          aria-disabled={model.off() ? 'true' : undefined}
           onKeyDown={(event) =>
-            onSpinKeyDown(event, model.change, model.jump, model.step())
+            onSpinKeyDown(
+              event,
+              (delta) => controller.setValue(props.value + delta),
+              (at) => controller.setValue(props[at]),
+              model.step()
+            )
           }
         >
           {String(props.value)}
         </div>
         <StepperButton
-          onClick={() => model.change(model.step())}
+          controlId={controlId}
           disabled={model.off() || props.value >= props.max}
           aria-label={t`Increase ${props.label}`}
           aria-describedby={describedBy('max')}
@@ -217,6 +238,6 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
           </span>
         )}
       </Show>
-    </div>
+    </NumberInput>
   );
 }

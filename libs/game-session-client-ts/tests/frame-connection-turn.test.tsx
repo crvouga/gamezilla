@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
-import { useFrameStatus } from '@libs/game-session-client-ts/custom-game-status';
 import type { FrameBoard } from '@libs/game-session-client-ts/game-frame-play';
 import type {
   FramePlay,
   FrameStatus,
 } from '@libs/game-session-client-ts/game-frame-view-types';
+import { useFrameStatus } from '@libs/game-session-client-ts/game-session-status';
 import { useFramePlay } from '@libs/game-session-client-ts/use-frame-play';
 import { frameSeatDeciding } from '@libs/game-session-client-ts/use-frame-seats';
 import type { Accessor } from 'solid-js';
@@ -33,10 +33,7 @@ function mount(fixture: ReturnType<typeof pendingFrameModel>) {
   return { play: () => play(), status: () => status() };
 }
 
-// regression: frame-offline-claims-your-move — with the connection needed
-// or the viewer's move waiting for it, the frame still said "Your move" (a
-// deciding seat, own-turn emphasis) and offered Resign and Offer draw,
-// which cannot reach the other player.
+// regression: frame-offline-claims-your-move
 test('while the connection is needed or a move waits, nothing claims the move or offers resign or draw', () => {
   const fixture = pendingFrameModel();
   const frame = mount(fixture);
@@ -51,12 +48,10 @@ test('while the connection is needed or a move waits, nothing claims the move or
     expect(frame.status()?.emphasis).toBe('neutral');
     expect(frame.play().canResign).toBe(false);
     expect(frame.play().canOfferDraw).toBe(false);
-    // The other seat's turn is unaffected.
     expect(frameSeatDeciding(fixture.initial, 'black', fixture.model)).toBe(
       false
     );
   }
-  // A local game that can go on offline is not held; online restores all.
   for (const free of ['offline-local', 'online'] as const) {
     fixture.setConnection(free);
     expect(deciding()).toBe(true);

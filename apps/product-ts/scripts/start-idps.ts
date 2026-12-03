@@ -1,11 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * The stack's two simulated identity providers — Google and Apple
- * (`@crvouga/mockingbird-service-oauth` on each one's wire profile), each on
- * its own port with its own state — and the API bindings that point the
- * Worker at them.
- */
+// @io-wall-ok random
 
 import type { Account } from '@crvouga/mockingbird-service-oauth';
 import { createServer } from '@crvouga/mockingbird-service-oauth/server';
@@ -24,14 +17,12 @@ const APPLE_CLIENT_ID = 'dev.localhost-stack.signin';
 const APPLE_TEAM_ID = 'STACKTEAM1';
 const APPLE_KEY_ID = 'STACKKEY01';
 
-/** Who a fresh stack's providers know, so the chooser has a list worth reading. */
 const GOOGLE_ACCOUNTS = ['alice', 'bob', 'chris', 'dan', 'ed', 'fred'].map(
   (handle) => `${handle}@gmail.com`
 );
 const APPLE_ACCOUNTS = [
   'alice@icloud.com',
   'bob@icloud.com',
-  // The same person as Google's `chris`: sign in with both to link.
   'chris@gmail.com',
   'dan@icloud.com',
 ];
@@ -59,11 +50,9 @@ export type StackIdps = {
   readonly google: IdpServer;
   readonly apple: IdpServer;
   readonly adminIdentities: readonly LocalAdminIdentity[];
-  /** Worker bindings for both providers. */
   readonly apiEnv: Readonly<Record<string, string>>;
 };
 
-/** Apple keeps its own file beside Google's: `idp.sqlite` → `idp.apple.sqlite`. */
 function appleState(state: IdpState): IdpState {
   if (state.path === null) return state;
   const path = state.path.endsWith('.sqlite')
@@ -78,7 +67,6 @@ function storageOf(state: IdpState) {
     : { sqlite: mockingbirdSqliteFile(state.path) };
 }
 
-/** The P-256 pair the API signs its Apple client secret with. */
 export async function createAppleClientKeys(): Promise<{
   readonly privateJwk: JsonWebKey;
   readonly publicJwk: JsonWebKey;
@@ -97,19 +85,15 @@ export async function createAppleClientKeys(): Promise<{
   return { privateJwk, publicJwk };
 }
 
-/**
- * Boot both providers. The Apple one holds the public half of a key minted
- * here; the API nodes get the private half to sign their client secret with,
- * exactly as a developer's downloaded `.p8` key splits between Apple and them.
- */
 export async function startStackIdps(args: {
   readonly apiOrigin: string;
   readonly ports: { readonly google: number; readonly apple: number };
   readonly state: IdpState;
 }): Promise<StackIdps> {
   const keys = await createAppleClientKeys();
-  const callback = (provider: 'google' | 'apple'): string =>
-    `${args.apiOrigin}/api/auth/callback/${provider}`;
+  const callbackUris = (provider: 'google' | 'apple') => [
+    `${args.apiOrigin}/api/auth/callback/${provider}`,
+  ];
   const origin = (port: number): string => `http://127.0.0.1:${String(port)}`;
   const started = await Promise.allSettled([
     createServer({
@@ -123,7 +107,7 @@ export async function startStackIdps(args: {
           id: GOOGLE_CLIENT_ID,
           name: PRODUCT_NAME,
           secret: GOOGLE_CLIENT_SECRET,
-          redirectUris: [callback('google')],
+          redirectUris: callbackUris('google'),
         },
       ],
     }),
@@ -138,7 +122,7 @@ export async function startStackIdps(args: {
         {
           id: APPLE_CLIENT_ID,
           name: PRODUCT_NAME,
-          redirectUris: [callback('apple')],
+          redirectUris: callbackUris('apple'),
           apple: {
             teamId: APPLE_TEAM_ID,
             keyId: APPLE_KEY_ID,

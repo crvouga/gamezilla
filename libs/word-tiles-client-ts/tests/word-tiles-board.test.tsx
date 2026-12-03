@@ -24,7 +24,7 @@ function board(hand: string | null, interactive = true, position = START) {
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
       <IdProvider createId={() => 'id'} random={() => 0.5}>
-        <ThemeProvider colorScheme="light">
+        <ThemeProvider>
           <SurfaceStackProvider>
             <WordTilesBoard
               position={position}
@@ -102,7 +102,7 @@ test('the board, its actions and its controls share one draft', () => {
   const view = render(() => (
     <ClockProvider clock={clock} timers={timers}>
       <IdProvider createId={() => 'id'} random={() => 0.5}>
-        <ThemeProvider colorScheme="light">
+        <ThemeProvider>
           {(() => {
             const session = createWordTilesBoard({
               position: START,
@@ -110,7 +110,7 @@ test('the board, its actions and its controls share one draft', () => {
               interactive: true,
               sound: false,
               syncKey: 0,
-              testId: 'custom-game-board',
+              testId: 'game-session-board',
               setup: null,
               hand: '11,0,82,98,25,77,69',
               committed: [],
@@ -128,26 +128,26 @@ test('the board, its actions and its controls share one draft', () => {
       </IdProvider>
     </ClockProvider>
   ));
-  fireEvent.click(view.getByTestId('custom-game-board-more'));
+  fireEvent.click(view.getByTestId('game-session-board-more'));
   expect(
-    view.getByTestId('custom-game-board-recall').hasAttribute('disabled')
+    view.getByTestId('game-session-board-recall').hasAttribute('disabled')
   ).toBe(true);
-  fireEvent.click(view.getByTestId('custom-game-board-rack-11'));
-  fireEvent.click(view.getByTestId('custom-game-board-cell-h8'));
+  fireEvent.click(view.getByTestId('game-session-board-rack-11'));
+  fireEvent.click(view.getByTestId('game-session-board-cell-h8'));
   expect(
-    view.getByTestId('custom-game-board-recall').hasAttribute('disabled')
+    view.getByTestId('game-session-board-recall').hasAttribute('disabled')
   ).toBe(false);
-  expect(view.getByTestId('custom-game-board-preview')).not.toBeNull();
-  fireEvent.click(view.getByTestId('custom-game-board-recall'));
+  expect(view.getByTestId('game-session-board-preview')).not.toBeNull();
+  fireEvent.click(view.getByTestId('game-session-board-recall'));
   expect(
-    view.getByTestId('custom-game-board-cell-h8').getAttribute('data-state')
+    view.getByTestId('game-session-board-cell-h8').getAttribute('data-state')
   ).not.toBe('tentative');
-  fireEvent.click(view.getByTestId('custom-game-board-more'));
-  fireEvent.click(view.getByTestId('custom-game-board-exchange'));
-  expect(view.getByTestId('custom-game-board-exchange-cancel')).not.toBeNull();
-  fireEvent.click(view.getByTestId('custom-game-board-rack-11'));
-  expect(view.queryByTestId('custom-game-board-submit')).toBeNull();
-  fireEvent.click(view.getByTestId('custom-game-board-exchange-confirm'));
+  fireEvent.click(view.getByTestId('game-session-board-more'));
+  fireEvent.click(view.getByTestId('game-session-board-exchange'));
+  expect(view.getByTestId('game-session-board-exchange-cancel')).not.toBeNull();
+  fireEvent.click(view.getByTestId('game-session-board-rack-11'));
+  expect(view.queryByTestId('game-session-board-submit')).toBeNull();
+  fireEvent.click(view.getByTestId('game-session-board-exchange-confirm'));
   expect(actions).toEqual(['swap:11']);
 });
 
@@ -159,7 +159,7 @@ test('passing is available through more actions', () => {
 });
 
 // regression: word-tiles-separated-turn-controls
-test('CAT editing and exchange share the rack work area before the grid', () => {
+test('CAT editing and exchange share the rack work area after the grid', () => {
   const { view } = board('11,0,82,98,25,77,69');
   const work = view
     .getByTestId('wt-submit')
@@ -175,7 +175,7 @@ test('CAT editing and exchange share the rack work area before the grid', () => 
   ]) {
     expect(work?.contains(view.getByTestId(`wt-${action}`))).toBe(true);
   }
-  expect(work?.compareDocumentPosition(view.getByTestId('wt'))).toBe(4);
+  expect(work?.compareDocumentPosition(view.getByTestId('wt'))).toBe(2);
 });
 
 // regression: word-tiles-unreadable-no-recovery
@@ -215,7 +215,6 @@ test('literal CAT rack keeps primary exposed and secondary tools discoverable wi
   expect(document.activeElement).toBe(more);
 });
 
-// regression: word-tiles-blank-assignment-context
 test('opening match h8 blank keeps scores and neighbors, cancels only the blank and restores focus', () => {
   const { view, actions } = board('11,0,82,98,25,77,69');
   fireEvent.click(view.getByTestId('wt-rack-11'));
@@ -250,7 +249,6 @@ test('opening match h8 blank keeps scores and neighbors, cancels only the blank 
   fireEvent.keyDown(view.getByTestId('wt-blank-A'), { key: 'a' });
   expect(document.activeElement).toBe(square);
   expect(square.getAttribute('aria-label')).toContain('blank as A');
-  // CAT is a word whether or not an earlier test loaded the word list.
   fireEvent.click(view.getByTestId('wt-rack-82'));
   fireEvent.click(view.getByTestId('wt-cell-i8'));
   fireEvent.click(view.getByTestId('wt-submit'));

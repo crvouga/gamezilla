@@ -1,0 +1,4 @@
+{
+  "summary": "The crash screen's Long message details story asserted the disclosed error message was visible right after opening it. Since disclosure bodies fade in (#966), the body keeps its transparent starting style until a frame passes, so on a slow runner the story failed with 'Received element is not visible' (Verify Nightly 46345125515, visual shard 5, screens-shell-crash--long-message-details dark).",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/shell/integration.checks.ts"
+}

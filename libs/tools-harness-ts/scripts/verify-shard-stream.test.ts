@@ -74,11 +74,7 @@ test.each([
   }
 );
 
-// regression: verify-uncached-dependency-reported-as-timeout — the gate's
-// `storybook:coverage` (`cache: false`) finished in seconds, but with no
-// cache artifact the stream kept it "running" while its dependent
-// `ci:storybook` ran, then reported it over its 2400s budget and stopped
-// the shard.
+// regression: verify-uncached-dependency-reported-as-timeout
 test('an uncached task is complete once a task depending on it starts', () => {
   let now = 0;
   const logs: string[] = [];
@@ -113,4 +109,17 @@ test('an uncached task is complete once a task depending on it starts', () => {
   ]);
   now = 2_401_000;
   expect(stream.tick()).not.toContain(coverage.taskId);
+});
+
+test('the hosted shard retains named production-browser passes on success', () => {
+  const taskId = '@apps/product-ts#test:release-journeys:1';
+  const text =
+    'production-browser PASS abc123 specs/runtime/reopen-sokoban-position.feature scenario:Alice saves her refused step';
+  const logs: string[] = [];
+  const stream = taskStream([{ ...TASK, taskId }], (line) => logs.push(line), {
+    now: () => 0,
+    completed: () => false,
+  });
+  stream(JSON.stringify({ source: taskId, level: 'stdout', text }));
+  expect(logs).toEqual([text]);
 });

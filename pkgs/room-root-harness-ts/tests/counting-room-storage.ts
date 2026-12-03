@@ -1,9 +1,18 @@
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 import { MemoryRoomStorage } from './memory-room-storage';
 
-/** Engine storage with read counters and strict append sequencing. */
 export class CountingRoomStorage extends MemoryRoomStorage {
   lastSeqReads = 0;
+  readonly loadRequests: { afterSeq: number; limit: number | undefined }[] = [];
+
+  override async loadEventsAfter(
+    topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
+    this.loadRequests.push({ afterSeq, limit });
+    return super.loadEventsAfter(topic, afterSeq, limit);
+  }
 
   override async getLastSeq(): Promise<number> {
     this.lastSeqReads += 1;

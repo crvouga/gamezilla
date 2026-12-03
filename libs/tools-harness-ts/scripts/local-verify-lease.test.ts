@@ -9,7 +9,6 @@ import {
   openLocalVerifyLease,
 } from './local-verify-lease';
 
-// regression: local-verify-worktree-memory-contention
 test('independent connections share admission and closing an owner recovers its lock', () => {
   const home = mkdtempSync(join(tmpdir(), 'local-verify-lease-'));
   const path = localVerifyLeasePath(home);
@@ -22,7 +21,6 @@ test('independent connections share admission and closing an owner recovers its 
     expect(c.tryAcquire()).toBe(false);
     b.close();
     expect(c.tryAcquire()).toBe(false);
-    // Closing a connection releases the same OS lock as process death.
     a.close();
     expect(c.tryAcquire()).toBe(true);
     c.close();
@@ -41,7 +39,6 @@ test('independent connections share admission and closing an owner recovers its 
 });
 
 test('the lease location depends on the user home, not checkout or TMPDIR', () => {
-  // A native path: SQLite opens it on the host OS.
   expect(localVerifyLeasePath('/user')).toBe(
     join('/user', '.cache', NAMESPACE, 'local-verify.sqlite')
   );

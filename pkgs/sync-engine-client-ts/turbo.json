@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@pkgs/assert-root-shared-ts#src",
+        "@pkgs/async-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/db-schema-sqlite-shared-ts#src",
@@ -16,7 +17,9 @@
         "@pkgs/solid-context-client-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
+        "@pkgs/sync-engine-results-shared-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
+        "@pkgs/sync-engine-snapshots-client-ts#src",
         "@pkgs/uuid-shared-ts#src"
       ]
     }

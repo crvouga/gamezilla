@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { Button } from '../button/index';
 import { StackHorizontal } from '../stack/index';
@@ -6,7 +6,6 @@ import { Surface } from '../surface/index';
 import { P } from '../text/index';
 import { EditorWorkbench } from './index';
 
-/** A canvas stand-in, a row of tools beside it and a note under them. */
 export default function EditorWorkbenchExample(): JSX.Element {
   return (
     <ExampleRoot>

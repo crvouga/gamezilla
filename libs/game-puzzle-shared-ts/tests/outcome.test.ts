@@ -68,9 +68,6 @@ describe('the play outcome (§5: the first one, once)', () => {
     expect(deriveOutcomeScore([row('started'), row('abandoned')])).toBe(0);
   });
 
-  // §8: the rated outcome is the play's first one. Which attempt the rating
-  // mutation accepts is the ledger's job (tests/puzzle-session/rating.test.ts
-  // and the product rating scenario); here we pin the score it is handed.
   test('a later row of the same play never changes the rated score', () => {
     const play = [
       row('started'),

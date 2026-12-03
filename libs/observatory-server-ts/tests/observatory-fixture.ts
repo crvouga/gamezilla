@@ -1,7 +1,11 @@
+import { listOnlineNow } from '@libs/observatory-server-ts/online-now-list';
 import type {
   ObservatoryPorts,
+  SyntheticPopulationPort,
+  SyntheticPopulationPortFactory,
   SyntheticUserOfAccount,
 } from '@libs/observatory-server-ts/ports';
+import type { OnlineNowFilter } from '@libs/observatory-shared-ts/live-session';
 import { OBSERVATORY_TABLES } from '@libs/observatory-shared-ts/tables';
 import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -10,10 +14,30 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
-/**
- * A User Observatory over its own tables, with a Synthetic Population that
- * knows the accounts `syntheticUsers` names and records each watch started.
- */
+export function testPopulation() {
+  const syntheticUsers = new Map<string, SyntheticUserOfAccount>();
+  const watchesStarted: Record<string, string>[] = [];
+  const port: SyntheticPopulationPort = {
+    syntheticUsersOf: async (_tx, accountIds) =>
+      new Map(
+        accountIds.flatMap((id) => {
+          const user = syntheticUsers.get(id);
+          return user === undefined ? [] : [[id, user] as const];
+        })
+      ),
+    recordWatchStarted: async (_tx, watch) => {
+      watchesStarted.push({ ...watch });
+    },
+  };
+  const factory: SyntheticPopulationPortFactory = () => port;
+  return {
+    port,
+    factory,
+    syntheticUsers,
+    watchesStarted: () => [...watchesStarted],
+  };
+}
+
 export async function observatoryFixture() {
   const { clock } = createHarnessClock({ startMs: Date.UTC(2026, 0, 1) });
   const { createId } = createHarnessIds(213);
@@ -25,32 +49,17 @@ export async function observatoryFixture() {
     db,
     registerTables([...OBSERVATORY_TABLES, ...PROFILE_TABLES])
   );
-  const syntheticUsers = new Map<string, SyntheticUserOfAccount>();
-  const watchesStarted: Record<string, string>[] = [];
+  const population = testPopulation();
   const notices: string[] = [];
   const ports: ObservatoryPorts = {
     clock,
     createId,
-    population: {
-      syntheticUsersOf: async (_tx, accountIds) =>
-        new Map(
-          accountIds.flatMap((id) => {
-            const user = syntheticUsers.get(id);
-            return user === undefined ? [] : [[id, user] as const];
-          })
-        ),
-      recordWatchStarted: async (_tx, watch) => {
-        watchesStarted.push({ ...watch });
-      },
-    },
+    population: population.port,
     presenceChanged: async () => {
       notices.push('presence');
     },
-    frameChanged: async (sessionId) => {
-      notices.push(`frame:${sessionId}`);
-    },
-    wakeAccount: async (accountId) => {
-      notices.push(`wake:${accountId}`);
+    frameChanged: async () => {
+      notices.push('frame');
     },
   };
   return {
@@ -58,8 +67,11 @@ export async function observatoryFixture() {
     clock,
     createId,
     ports,
-    syntheticUsers,
-    watchesStarted: () => [...watchesStarted],
+    populationFactory: population.factory,
+    syntheticUsers: population.syntheticUsers,
+    onlineNow: (filter: OnlineNowFilter = 'everyone') =>
+      listOnlineNow(db, population.port, { nowMs: clock.now(), filter }),
+    watchesStarted: population.watchesStarted,
     notices: () => [...notices],
   };
 }

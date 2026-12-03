@@ -1,0 +1,79 @@
+import { expect, test } from 'bun:test';
+import {
+  durationReport,
+  WORKFLOW_DURATION_SECONDS,
+  type WorkflowRun,
+} from './ci-duration';
+
+function run(
+  conclusion: string | null,
+  seconds: number,
+  status = 'completed',
+  startSeconds = 0
+): WorkflowRun {
+  const stamp = (value: number) =>
+    new Date(Date.UTC(2026, 10, 30, 0, 0, value)).toISOString();
+  return {
+    event: 'pull_request',
+    conclusion,
+    status,
+    created_at: stamp(startSeconds),
+    updated_at: stamp(startSeconds + seconds),
+    html_url: 'https://example.test/run',
+  };
+}
+
+// regression: cd-duration-omits-failures
+test('duration reports count failures, cancellations and incomplete runs beside successful p95', () => {
+  const { lines } = durationReport(
+    'Verify PR',
+    [
+      run('success', 10),
+      run('success', 20),
+      run('failure', 1),
+      run('cancelled', 2),
+      run('skipped', 3),
+      run(null, 0, 'queued'),
+    ],
+    new Date(Date.UTC(2026, 10, 30, 0, 0, 30))
+  );
+  const output = lines.join('\n');
+  expect(output).toContain('successful p95: 20s (n=2)');
+  expect(output).toContain(
+    '2 successful, 1 failed, 1 cancelled, 1 skipped, 1 incomplete'
+  );
+});
+
+test('duration ceilings come from the budget file and a high p95 warns before a breach', () => {
+  expect(WORKFLOW_DURATION_SECONDS['Verify PR']).toEqual([
+    'verify-pr.yml',
+    60,
+    120,
+  ]);
+  expect(WORKFLOW_DURATION_SECONDS['Release']).toEqual([
+    'deploy.yml',
+    180,
+    300,
+  ]);
+  const { lines, missed } = durationReport(
+    'Verify PR',
+    [run('success', 110), run('success', 115)],
+    new Date(Date.UTC(2026, 10, 30, 0, 3, 0))
+  );
+  const output = lines.join('\n');
+  expect(missed).toBe(0);
+  expect(output).toContain('successful max: 115s (n=2)');
+  expect(output).toContain(
+    '::warning::Verify PR p95 115s is above 80% of its 120s ceiling'
+  );
+});
+
+test('a run over its ceiling is listed and fails the report', () => {
+  const { lines, missed } = durationReport(
+    'Verify PR',
+    [run('success', 130)],
+    new Date(Date.UTC(2026, 10, 30, 0, 3, 0))
+  );
+  expect(missed).toBe(1);
+  expect(lines.at(-1)).toBe('https://example.test/run (130s, success)');
+});

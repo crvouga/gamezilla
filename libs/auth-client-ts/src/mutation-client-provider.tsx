@@ -7,7 +7,8 @@ import type {
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { type JSX, type ParentProps, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type ParentProps, untrack } from 'solid-js';
 
 import { useRulesAuth } from './use-rules-auth';
 
@@ -22,31 +23,26 @@ export function MutationClientProvider(
   const clock = useClock();
   const createId = useCreateId();
   const moderation = useModeration();
-  // Live env view: stable identity (bootstrap `ensure*` effects never re-fire)
-  // while identity fields resolve at mutate time — signing in upgrades the
-  // anon user in place, so a mount-time snapshot would pin `isAnon: true`
-  // forever and misreport the actor's tier.
   const env: MutationEnv = {
     get actorId() {
-      return auth.userId;
+      return untrack(() => auth.userId);
     },
     get deviceId() {
-      return auth.deviceId;
+      return untrack(() => auth.deviceId);
     },
     get accountId() {
-      return auth.accountId;
+      return untrack(() => auth.accountId);
     },
     get isAnon() {
-      return auth.isAnon;
+      return untrack(() => auth.isAnon);
     },
     now: () => new Date(clock.now()),
     createId,
     get turnGames() {
-      return props.turnGames;
+      return untrack(() => props.turnGames);
     },
-    // The device's rules as they stand when the write is made.
     get contentRules() {
-      return moderation();
+      return untrack(moderation);
     },
   };
   const ids = untrack(() => ({ clientId: auth.deviceId }));

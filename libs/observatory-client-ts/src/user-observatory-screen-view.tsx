@@ -1,10 +1,13 @@
+import { ADMINISTRATION_PATH } from '@libs/observatory-shared-ts/observatory-routes';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
-import { BotIcon, RadioIcon } from '@pkgs/ui-root-client-ts/icons';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { AutomationArt, StatsArt } from '@pkgs/ui-root-client-ts/illustration';
+
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ObservatoryDenial } from './observatory-denial';
 
 export type UserObservatoryScreenViewProps = {
@@ -25,14 +28,13 @@ function UserObservatoryLinks(
     <MenuScreen
       screenId="user-observatory"
       breadcrumbs={[
-        { name: <Trans>Profile</Trans>, href: '/profile' },
-        { name: <Trans>Settings</Trans>, href: '/more' },
+        { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
         { name: <Trans>User Observatory</Trans> },
       ]}
     >
       <MenuSection title={<Trans>Using the app</Trans>}>
         <MenuRow
-          leading={<RadioIcon size={20} color="icon" />}
+          leading={<StatsArt />}
           title={t`Online now`}
           caption={t`Everyone using the app now, people and Synthetic Users, and watching them live`}
           onClick={() => props.onOpenOnlineNow()}
@@ -42,7 +44,7 @@ function UserObservatoryLinks(
       <Show when={props.canOpenSyntheticUsers}>
         <MenuSection title={<Trans>Synthetic Population</Trans>}>
           <MenuRow
-            leading={<BotIcon size={20} color="icon" />}
+            leading={<AutomationArt />}
             title={t`Synthetic Population`}
             caption={t`The Synthetic Users, their workers, events and the desired synthetic population`}
             onClick={() => props.onOpenSyntheticUsers()}

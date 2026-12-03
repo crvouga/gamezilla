@@ -3,7 +3,6 @@ import type { PlanOptions, Stack, TofuPaths } from './tofu-command';
 import { planArgs, tofuCredentialEnvironment } from './tofu-command';
 
 const TARGET = { stack: 'bootstrap' as const, env: null };
-/** Variables depend on cloud identity resources, so CI deliberately leaves them to bootstrap. */
 export const REPOSITORY_POLICY_TARGETS = [
   'module.repository.github_repository.this',
   'module.repository.github_branch_default.main',
@@ -36,7 +35,6 @@ export function repositoryPolicyPlanArgs(
   ];
 }
 
-/** Only GitHub and encrypted state are in this provider graph. */
 export function repositoryPolicyEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths
@@ -47,23 +45,34 @@ export function repositoryPolicyEnvironment(
     AWS_SECRET_ACCESS_KEY: 'TOFU_STATE_SECRET_ACCESS_KEY',
     GITHUB_TOKEN: 'GITHUB_ADMIN_TOKEN',
   });
-  // Required by the bootstrap variable schema, unused by the selected graph.
   result.env['TF_VAR_infisical_token'] = '';
   return result;
 }
 
-/** Targeting is not a security boundary: independently inspect the saved plan. */
+function inScope(address: string): boolean {
+  return REPOSITORY_POLICY_TARGETS.some(
+    (target) => address === target || address.startsWith(`${target}[`)
+  );
+}
+
+export function repositoryPolicyRetirementDenials(
+  movedFrom: readonly string[]
+): readonly string[] {
+  return movedFrom
+    .filter((address) => !inScope(address))
+    .map(
+      (address) =>
+        `${address}: repository policy cannot retire a move outside its GitHub-only scope`
+    );
+}
+
 export function repositoryPolicyDenials(plan: PlanJson): readonly string[] {
   return (plan.resource_changes ?? []).flatMap((resource) => {
     if (resource.mode !== 'managed') return [];
     const actions = resource.change.actions;
     if (actions.length === 1 && actions[0] === 'no-op') return [];
-    const inScope = REPOSITORY_POLICY_TARGETS.some(
-      (target) =>
-        resource.address === target || resource.address.startsWith(`${target}[`)
-    );
     if (
-      inScope &&
+      inScope(resource.address) &&
       actions.length === 1 &&
       ['create', 'update'].includes(actions[0] ?? '')
     )

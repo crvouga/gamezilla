@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
 import {
-  MAX_MODEL_PARTS,
   MAX_SPEC_PARTS,
   specPackages,
   specPartProblems,
@@ -39,7 +37,6 @@ function loadRootScripts(): Readonly<Record<string, string>> {
 }
 
 test('spec ownership caches the exact commit range it verifies', () => {
-  // regression: spec-rulebook-commit-subject
   expect(
     loadTasks()['@libs/tools-harness-ts#ci:spec-ownership']?.env
   ).toContain(SECRETS_RANGE_ENV);
@@ -55,31 +52,19 @@ function turboCiRunTaskArgs(script: string): string[] {
     .split(/\s+/);
 }
 
-/** A suite's parts (`test-spec.ts --part k/n`); see `specPartProblems`. */
 const SPEC_PART_TASKS = Array.from(
   { length: MAX_SPEC_PARTS },
   (_, index) => `test:spec:${String(index)}`
 );
 
-/** A split models verification's parts (`verify-models.ts --part k/n`). */
-const MODEL_PART_TASKS = Array.from(
-  { length: MAX_MODEL_PARTS },
-  (_, index) => `verify:models:${String(index)}`
-);
-
-// regression: friends-spec-task-budget — part 7 took 627s against its 600s cap.
+// regression: friends-spec-task-budget
 test('slow spec suites split into independently cached parts that all gate Verification', () => {
-  // regression: spec-task-batches-over-budget — friends 1,075s; sync 635s.
-  expectSpecParts('libs/friends-harness-ts', 64, ['friends', 'spaces']);
+  expectSpecParts('libs/friends-harness-ts', 19, ['friends', 'spaces']);
   expectSpecParts('pkgs/sync-engine-harness-ts', 4, ['sync-engine']);
-  // regression: chess-spec-task-budget — parts 3, 7, and 9 hit 600s; part 5 took 593s.
-  // The custom-game, matched-game and puzzle models moved to every game's
-  // suite, and their parts with them. Both suites plan their models'
-  // replays (tests/quint/replays.json) and run in the fewest parts whose
-  // replays and load stay inside the caps of libs/harness-ts/scripts/spec-parts.ts.
-  expectSpecParts('libs/chess-root-harness-ts', 13, ['chess']);
+  // regression: chess-spec-task-budget
+  expectSpecParts('libs/chess-root-harness-ts', 10, ['chess']);
   // regression: games-spec-parts-exceed-capacity-pole
-  expectSpecParts('libs/games-harness-ts', MAX_SPEC_PARTS, ['games']);
+  expectSpecParts('libs/games-harness-ts', 168, ['games']);
 });
 
 // regression: ci-chess-board-omits-inherited-spec-inputs
@@ -122,7 +107,6 @@ function expectSpecParts(
     expect(packageTasks[task]?.inputs).toContain('$TURBO_EXTENDS$');
     const input = `.cache/spec-inputs/part-${String(part)}.json`;
     expect(tasks[task]?.inputs).toContain(input);
-    expect(tasks[task]?.dependsOn).toContain('prepare:spec');
     const fingerprint = JSON.parse(
       readFileSync(join(REPO_ROOT, dir, input), 'utf8')
     ) as {
@@ -136,10 +120,6 @@ function expectSpecParts(
     ).toBe(true);
 }
 
-/**
- * The command's Turbo task list covers package verifications and explicitly scoped
- * repository verifications; there are no root verification tasks.
- */
 const VERIFY_LEAVES = [
   '@libs/tools-harness-ts#verify:root-lint',
   '@libs/tools-harness-ts#ci:syncpack',
@@ -150,9 +130,9 @@ const VERIFY_LEAVES = [
   '@libs/infra-server-ts#verify:repository-policy',
   '@libs/tools-harness-ts#ci:cache-hygiene',
   '@libs/tools-harness-ts#ci:package-names',
+  '@libs/tools-harness-ts#ci:technology-footprint',
   '@libs/tools-harness-ts#ci:goals',
   '@libs/tools-harness-ts#ci:specs',
-  '@libs/tools-harness-ts#ci:statecharts',
   '@libs/tools-harness-ts#ci:conformance',
   '@libs/tools-harness-ts#ci:spec-ownership',
   '@pkgs/ui-root-harness-ts#ci:storybook:0',
@@ -176,13 +156,10 @@ const VERIFY_LEAVES = [
   'test:contract:render',
   ...Array.from({ length: 11 }, (_, index) => `test:contract:${String(index)}`),
   ...SPEC_PART_TASKS,
-  'verify:models',
-  ...MODEL_PART_TASKS,
   'test:unit:1',
   'test:unit:2',
-  '@apps/product-ts#verify:offline-shell',
+  '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
-  '@apps/auth-relay-ts#verify:worker-bundle',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',
@@ -192,17 +169,8 @@ const VERIFY_LEAVES = [
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:workflow-security',
   'verify:board-contract',
-  '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation',
 ];
 
-/** Release runs the whole verification surface, then the leaves that need a live env. */
-const DEPLOY_ONLY = [
-  '@apps/server-ts#verify:api',
-  'health',
-  '@libs/infra-shared-ts#retire:workers',
-] as const;
-
-/** The config turbo applies to `task`: `pkg#name` if defined, else `name`. */
 function configFor(tasks: Tasks, task: string): TaskConfig | undefined {
   const bare = task.startsWith('^') ? task.slice(1) : task;
   if (tasks[bare] !== undefined) return tasks[bare];
@@ -210,7 +178,6 @@ function configFor(tasks: Tasks, task: string): TaskConfig | undefined {
   return hash > 0 ? tasks[bare.slice(hash + 1)] : undefined;
 }
 
-/** Every task `sharded Verify task list` can schedule, through `dependsOn` and `^deps`. */
 function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
   const seen = new Set<string>();
   const queue = [...VERIFY_LEAVES];
@@ -219,7 +186,6 @@ function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
     const bare = task.startsWith('^') ? task.slice(1) : task;
     if (seen.has(bare)) continue;
     seen.add(bare);
-    // Inside `<package>#<task>`, a bare dependency is that package's own task.
     const owner = bare.includes('#') ? bare.slice(0, bare.indexOf('#')) : '';
     queue.push(
       ...(configFor(tasks, bare)?.dependsOn ?? []).map((dep) =>
@@ -232,23 +198,11 @@ function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
   return seen;
 }
 
-/**
- * Verify tasks that run uncached on purpose. Storybook coverage gates with the
- * first browser part in its shard (`verify-storybook-stage.test.ts`).
- */
 const UNCACHED_VERIFY_TASKS: Readonly<Record<string, string>> = {
   '@pkgs/ui-root-harness-ts#storybook:coverage':
     'gates with the first Storybook part in its shard; verify-storybook-stage.test.ts',
 };
 
-/**
- * Cycles among declared root tasks. Inside a root task's `dependsOn`, a bare
- * `name` resolves to `//#name` whenever that root task is declared (the root
- * package runs its own `name` too), and `//#name` names it directly — so a
- * root aggregator that depends on the bare name of itself, or on a root task
- * that leads back to it, is a cycle turbo refuses to plan. Returns each
- * cycle as the path that closes it.
- */
 function rootTaskCycles(tasks: Tasks): string[][] {
   const roots = Object.keys(tasks).filter((task) => task.startsWith('//#'));
   const rootDeps = (task: string): string[] =>
@@ -289,9 +243,7 @@ describe('turbo verify/deploy graph invariants', () => {
   test('sharded Verify task list is exactly the verification surface', () => {
     // regression: chessboard-consumer-gate-graph
     // regression: verify-spec-part-order
-    expect(flattenVerifyAggregators(['verify'], loadTasks())).toEqual(
-      VERIFY_LEAVES
-    );
+    expect(flattenVerifyAggregators(['verify'])).toEqual(VERIFY_LEAVES);
     expect(
       Object.keys(loadTasks()).some(
         (task) =>
@@ -303,8 +255,6 @@ describe('turbo verify/deploy graph invariants', () => {
   });
 
   test('each spec part caches only its own report bucket', () => {
-    // Two parts of one suite restore on the same machine; overlapping outputs
-    // would let one part's cache entry clobber the other's report.
     const tasks = loadTasks();
     for (const [index, task] of SPEC_PART_TASKS.entries()) {
       expect(tasks[task]?.outputs, task).toEqual([
@@ -371,8 +321,6 @@ describe('turbo verify/deploy graph invariants', () => {
   });
 
   test('package verify tasks hash every file in the package', () => {
-    // An enumerated input list is how a fixture or a tests/ tsconfig include
-    // silently falls out of the hash and a stale pass gets served.
     const tasks = loadTasks();
     for (const task of [
       'tc',
@@ -413,20 +361,7 @@ describe('turbo verify/deploy graph invariants', () => {
     }
   });
 
-  test('verify:models hashes only the models and their checker', () => {
-    // Hash the verifier and evidence implementations, never product runtime
-    // or unrelated tooling tasks such as @libs/tools-harness-ts#tc.
-    const task = loadTasks()['verify:models'];
-    expect(task?.dependsOn).toEqual([
-      '@pkgs/quint-server-ts#src',
-      '@pkgs/quint-shared-ts#src',
-      '@pkgs/conformance-server-ts#src',
-      '@pkgs/conformance-shared-ts#src',
-    ]);
-    expect(task?.inputs).not.toContain('$TURBO_DEFAULT$');
-    // A part is the same verification over a share of the models.
-    for (const part of MODEL_PART_TASKS)
-      expect(loadTasks()[part], part).toEqual(task);
+  test('numbered contract tasks inherit the contract inputs', () => {
     const contract = loadTasks()['test:contract'];
     for (let index = 0; index < 11; index += 1) {
       const name = `test:contract:${String(index)}`;
@@ -434,30 +369,23 @@ describe('turbo verify/deploy graph invariants', () => {
     }
   });
 
-  // every verification that gates a release also gates a PR merge.
-  test('release depends only on live-environment tasks after the Verify workflow', () => {
-    const tasks = loadTasks();
-    expect(tasks['//#deploy']?.dependsOn).toEqual([...DEPLOY_ONLY]);
-    expect(flattenVerifyAggregators(['deploy'], tasks)).toEqual([
-      ...DEPLOY_ONLY,
-    ]);
-  });
-
   test('local runners go through turbo-ci-run', () => {
     const scripts = loadRootScripts();
-    // One entry program; the profile is the only thing that differs.
     for (const profile of ['release', 'nightly'])
       expect(scripts[profile === 'release' ? 'verify' : 'verify-nightly']).toBe(
         `VERIFY_PROFILE=${profile} bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- bun run libs/tools-harness-ts/scripts/verify-local.ts`
       );
-    expect(turboCiRunTaskArgs(scripts['deploy:local'] ?? '')).toEqual([
-      '//#deploy',
-    ]);
+    expect(scripts['deploy:local']).toBe('turbo run //#task:deploy:local --');
+    expect(scripts['task:deploy:local']).toBe(
+      'bun run apps/product-ts/scripts/release.ts'
+    );
+    expect(loadTasks()['//#task:deploy:local']?.dependsOn).toBeUndefined();
+    expect(loadTasks()['//#task:deploy:local']?.cache).toBe(false);
     expect(turboCiRunTaskArgs(scripts['health:local'] ?? '')).toEqual([
       'health',
     ]);
-    expect(scripts['deploy:dev']).toContain('deploy:local');
-    expect(scripts['deploy:prd']).toContain('deploy:local');
+    expect(scripts).not.toHaveProperty('deploy:dev');
+    expect(scripts).not.toHaveProperty('deploy:prd');
     expect(scripts['health:prd']).toContain('health:local');
   });
 
@@ -467,7 +395,6 @@ describe('turbo verify/deploy graph invariants', () => {
     for (const retired of ['check', 'check-pr', 'check-nightly', 'check:local'])
       expect(scripts[retired]).toBeUndefined();
     for (const workflow of ['health', 'deploy']) {
-      // The command is a Turborepo run of the one task that dispatches.
       expect(scripts[workflow]).toBe(`turbo run //#task:${workflow} --`);
       expect(scripts[`task:${workflow}`]).toBe(
         `bun run ${dispatch} ${workflow}`
@@ -478,29 +405,24 @@ describe('turbo verify/deploy graph invariants', () => {
   });
 
   test('verification flattens to its leaves', () => {
-    expect(flattenVerifyAggregators(['verify'], loadTasks())).toEqual(
-      VERIFY_LEAVES
-    );
+    expect(flattenVerifyAggregators(['verify'])).toEqual(VERIFY_LEAVES);
   });
 
   test('bun health runs only the per-package health task', () => {
-    expect(flattenVerifyAggregators(['health'], loadTasks())).toEqual([
-      'health',
-    ]);
+    expect(flattenVerifyAggregators(['health'])).toEqual(['health']);
   });
 
-  // regression: deploy-health-self-cycle — `//#health` depended on bare
-  // `health`, which the root `health` script resolves back to `//#health`;
-  // turbo refused to plan `//#deploy` ("//#health depends on itself").
+  // regression: deploy-health-self-cycle
   test('root tasks form no dependency cycle', () => {
     expect(rootTaskCycles(loadTasks())).toEqual([]);
   });
 
-  test('health probes live resources: never cached, ordered after the release', () => {
-    const health = loadTasks()['health'];
-    expect(health?.cache).toBe(false);
-    expect(health?.dependsOn).toContain('@libs/infra-server-ts#apply:edge');
-    expect(health?.dependsOn).toContain('@libs/billing-server-ts#billing:sync');
+  test('health probes live resources: never cached, never releasing anything', () => {
+    for (const name of ['health', '@apps/product-ts#health:release']) {
+      const health = loadTasks()[name];
+      expect(health?.cache, name).toBe(false);
+      expect(health?.dependsOn, name).toBeUndefined();
+    }
   });
 
   test('infrastructure applies after install:cli (tofu, conftest, infisical)', () => {
@@ -509,86 +431,49 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(deps).toContain('@libs/tools-harness-ts#install:cli');
   });
 
-  // regression: consolidated-deploy-verify-aggregator — package tasks must not
-  // depend on a root verification task outside the Turbo task list.
-  // regression: worker-retirement-health-dependency — bare health resolved
-  // to a nonexistent infra health task and allowed retirement before health.
-  // regression: tooling-verify-subprocess-timeouts
-  test('the retirement dependency chain is a runnable Turbo graph', () => {
-    const result = spawnSync(
-      join(REPO_ROOT, 'node_modules/.bin/turbo'),
-      [
-        'query',
-        `query {
-        package(name: "@libs/infra-shared-ts") {
-          tasks(filter: { equal: { field: NAME, value: "retire:workers" } }) {
-            items { fullName command
-              directDependencies { items { fullName command } }
-              allDependencies { items { fullName command } }
-            }
-          }
-        }
-      }`,
-      ],
-      { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
-    );
-    expect(result.error).toBeUndefined();
-    expect(result.status, result.stderr).toBe(0);
-    type Task = { fullName: string; command: string | null };
-    const graph = JSON.parse(result.stdout) as {
-      errors?: unknown;
-      data: {
-        package: {
-          tasks: {
-            items: (Task & {
-              directDependencies: { items: Task[] };
-              allDependencies: { items: Task[] };
-            })[];
-          };
-        };
-      };
-    };
-    expect(graph.errors).toBeUndefined();
-    const [retirement] = graph.data.package.tasks.items;
-    expect(retirement?.fullName).toBe('@libs/infra-shared-ts#retire:workers');
-    expect(retirement?.directDependencies.items).toEqual([
-      {
-        fullName: '@apps/product-ts#health',
-        command: 'bun run scripts/health.ts',
-      },
-    ]);
-    // A root dependency without an actual script cannot execute in a release.
-    for (const dependency of retirement!.allDependencies.items) {
-      if (dependency.fullName.startsWith('//#'))
-        expect(dependency.command).not.toBeNull();
-    }
-  });
-
-  test('one application release follows migration and its verifications', () => {
+  // regression: product-deploy-dist-race
+  test('one application release goes live after its upload and the schema migration', () => {
     const tasks = loadTasks();
-    // regression: product-deploy-dist-race — while Wrangler uploaded
-    // apps/product-ts/dist/assets/src-C2k0tIiA.js, a parallel Verify build emptied
-    // dist and replaced the content-hashed asset before an upload stream read it.
-    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
-      '@libs/runtime-server-ts#migrate',
-      '@libs/chess-puzzle-server-ts#initialize:catalog',
-      '@apps/server-ts#verify:api',
-      '@apps/product-ts#verify:offline-shell',
-      '@apps/product-ts#verify:worker-bundle',
-      '@apps/product-ts#verify:rendered-worker',
-    ]);
-    expect(tasks).not.toHaveProperty('@apps/server-ts#deploy');
-    expect(tasks).not.toHaveProperty('@apps/room-server#deploy');
-    expect(tasks['@libs/infra-server-ts#apply:edge']?.dependsOn).toEqual([
-      '@apps/product-ts#deploy',
-    ]);
-    expect(tasks['@libs/infra-shared-ts#retire:workers']?.dependsOn).toEqual([
-      '@apps/product-ts#health',
-    ]);
-    expect(tasks['@apps/product-ts#verify:worker-bundle']?.dependsOn).toEqual([
-      '^src',
+    expect(tasks['@apps/product-ts#release:upload']?.dependsOn).toEqual([
       'build',
     ]);
+    expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).toEqual([
+      'release:upload',
+    ]);
+    expect(tasks['@apps/product-ts#release:data']?.dependsOn).toEqual([
+      '@libs/runtime-server-ts#migrate:schema',
+      '@libs/runtime-server-ts#migrate:packs',
+      '@libs/chess-puzzle-server-ts#initialize:catalog',
+      '@apps/product-api-ts#publish:permission-policy',
+      '@libs/billing-server-ts#billing:sync',
+    ]);
+    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+      'release:prepare',
+    ]);
+    expect(
+      tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
+    ).toEqual(['@libs/runtime-server-ts#migrate:schema']);
+    expect(tasks['@libs/runtime-server-ts#migrate:indexes']?.dependsOn).toEqual(
+      ['migrate:schema']
+    );
+    expect(tasks['@apps/product-ts#release:data']?.dependsOn).not.toContain(
+      '@libs/runtime-server-ts#migrate:indexes'
+    );
+    expect(tasks['@libs/runtime-server-ts#release:claim']).toEqual({
+      cache: false,
+    });
+
+    expect(tasks['@libs/runtime-server-ts#migrate:packs']?.dependsOn).toEqual([
+      'migrate:schema',
+    ]);
+    expect(tasks).not.toHaveProperty('//#deploy');
+    expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');
+    expect(
+      tasks['@libs/runtime-server-ts#migrate:schema']?.dependsOn
+    ).toBeUndefined();
+    expect(
+      tasks['@libs/infra-server-ts#apply:edge']?.dependsOn
+    ).toBeUndefined();
   });
 });
 

@@ -1,12 +1,14 @@
 import type { LiveFrame } from '@libs/observatory-shared-ts/live-session';
 import {
+  ADMINISTRATION_PATH,
   OBSERVATORY_PATH,
   ONLINE_NOW_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge, LiveBadge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
@@ -15,24 +17,24 @@ import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SlidersHorizontalIcon } from '@pkgs/ui-root-client-ts/icons';
+import { DeviceArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { ScreenMirror } from '@pkgs/ui-root-client-ts/screen-mirror';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import { useLiveLabels } from './live-labels';
-import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
-/** Where a live watch is. */
 export type LiveWatchState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'failed' }
   | {
       readonly kind: 'watching';
-      readonly entry: OnlineNowEntryView;
+      readonly entry: OnlineNowEntry;
       readonly frame: LiveFrame | null;
     }
   | { readonly kind: 'offline'; readonly username: string | null };
@@ -50,27 +52,21 @@ export type LiveWatchScreenViewProps = {
   readonly onBack: () => void;
 };
 
-/**
- * Who is being watched, compact above (or, on a desktop, beside) their
- * screen: their face and name over what they are doing, then a tag each
- * for a person or a Synthetic User, paused, and their place in the app; a
- * Synthetic User's control panel under them.
- */
 function WatchedHeader(props: {
-  entry: OnlineNowEntryView;
+  entry: OnlineNowEntry;
   canControl: boolean;
   onControlPanel: (syntheticUserId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
   const labels = useLiveLabels();
   return (
-    <Surface tone="surface" radius="card" border padding="lg" gap="md">
+    <Surface kind="panel" padding="lg" gap="md">
       <StackHorizontal gap="md" align="center">
         <DeviceAvatar
           avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
           seedFallback={props.entry.accountId}
           name={props.entry.username}
-          size={48}
+          size="lg"
         />
         <StackVertical gap="xs" grow shrink>
           <H2 size="subtitle">
@@ -119,7 +115,6 @@ function WatchedHeader(props: {
   );
 }
 
-/** That their screen is live, and when its picture last changed. */
 function LiveIndicator(props: { frame: LiveFrame }): JSX.Element {
   const { t } = useLingui();
   const updated = useRelativeTimeLabel(() =>
@@ -137,9 +132,8 @@ function LiveIndicator(props: { frame: LiveFrame }): JSX.Element {
   );
 }
 
-/** Their screen as they see it, at their device's shape, once it arrives. */
 function WatchedScreen(props: {
-  entry: OnlineNowEntryView;
+  entry: OnlineNowEntry;
   frame: LiveFrame | null;
 }): JSX.Element {
   const { t } = useLingui();
@@ -169,7 +163,7 @@ function WatchedScreen(props: {
 
 function Watching(
   props: LiveWatchScreenViewProps & {
-    entry: OnlineNowEntryView;
+    entry: OnlineNowEntry;
     frame: LiveFrame | null;
   }
 ): JSX.Element {
@@ -211,6 +205,7 @@ function LiveWatchBody(props: LiveWatchScreenViewProps): JSX.Element {
       <Match when={props.state.kind === 'offline' ? props.state : null} keyed>
         {(state) => (
           <EmptyState
+            icon={DeviceArt}
             variant="compact"
             title={
               state.username === null
@@ -250,8 +245,7 @@ export function LiveWatchScreenView(
           screenId="live-watch"
           width="list"
           breadcrumbs={[
-            { name: <Trans>Profile</Trans>, href: '/profile' },
-            { name: <Trans>Settings</Trans>, href: '/more' },
+            { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
             {
               name: <Trans>User Observatory</Trans>,
               href: OBSERVATORY_PATH,

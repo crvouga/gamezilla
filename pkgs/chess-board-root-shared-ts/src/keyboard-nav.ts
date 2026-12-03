@@ -1,8 +1,3 @@
-/**
- * Arrow-key focus movement across the 8×8 square grid, in *display* space so
- * "up" always moves toward the top of the screen whatever the orientation.
- */
-
 import {
   squareToXY,
   xyToSquare,
@@ -25,7 +20,6 @@ export function isArrowKey(key: string): key is ArrowKey {
   return key in KEY_DELTAS;
 }
 
-/** Neighbour of `square` in the arrow direction, or null at the board edge. */
 export function moveCursor(
   square: Square,
   key: ArrowKey,
@@ -39,7 +33,6 @@ export function moveCursor(
   return xyToSquare(col + 0.5, row + 0.5, 8, orientation);
 }
 
-/** Bottom-left square from the viewer's side: the natural keyboard start. */
 export function defaultCursorSquare(orientation: BoardOrientation): Square {
   return orientation === 'white' ? 'a1' : 'h8';
 }

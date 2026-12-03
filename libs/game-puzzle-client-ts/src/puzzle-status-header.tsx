@@ -1,9 +1,9 @@
 import type { PuzzleStatusKind } from '@libs/game-puzzle-shared-ts/status-kind';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { PuzzleStatusIcon } from './puzzle-status-icons';
 
@@ -32,11 +32,6 @@ function statusLabel(kind: PuzzleStatusKind): JSX.Element | null {
   }
 }
 
-/**
- * §5 prompt once the setup move has played: the solver's side is to move,
- * in the board's own words; the coach beside it adds the one hint worth
- * saying, so the two never repeat each other.
- */
 function yourTurnLabel(side: string, correct: boolean): JSX.Element {
   return correct ? (
     <Trans>Correct · {side} to move</Trans>
@@ -59,6 +54,16 @@ export type PuzzleStatusHeaderProps = {
    * says so in the success colour instead of the plain accent.
    */
   correct?: boolean | undefined;
+  /**
+   * Solved only after a wrong move: the line leads with that, in the
+   * failed mark, never a plain "Solved" over a failed attempt.
+   */
+  solvedLate?: boolean | undefined;
+  /**
+   * A wrong move with Retry still open: the line says what happened, not
+   * that the attempt is over ("Failed" waits for the result).
+   */
+  retryOpen?: boolean | undefined;
   /** Right-aligned slot, e.g. the puzzle clock. */
   trailing?: JSX.Element;
 };
@@ -66,9 +71,6 @@ export type PuzzleStatusHeaderProps = {
 export function PuzzleStatusHeader(
   props: PuzzleStatusHeaderProps
 ): JSX.Element {
-  // The row is as tall as its content: a prompt that wraps grows it rather
-  // than overlapping the coach's message below. Three lines keep the whole
-  // prompt beside the clock in the narrow panel beside a wide board.
   return (
     <StackHorizontal
       align="center"
@@ -78,7 +80,13 @@ export function PuzzleStatusHeader(
       testId="chess-puzzle-status-row"
     >
       <Show when={!props.solutionShown}>
-        <PuzzleStatusIcon kind={props.kind} />
+        <PuzzleStatusIcon
+          kind={
+            props.solvedLate === true && props.kind === 'solved'
+              ? 'failed'
+              : props.kind
+          }
+        />
       </Show>
       <StackVertical grow>
         <P variant="label" lines={3} testId="chess-puzzle-status-label">
@@ -91,13 +99,15 @@ export function PuzzleStatusHeader(
             fallback={
               props.solutionShown ? (
                 <Trans>Solution shown</Trans>
+              ) : props.solvedLate === true && props.kind === 'solved' ? (
+                <Trans>Failed</Trans>
+              ) : props.retryOpen === true && props.kind === 'failed' ? (
+                <Trans>Wrong move</Trans>
               ) : (
                 statusLabel(props.kind)
               )
             }
           >
-            {/* The solver's turn in the accent pill the game screens put on
-                the seat to move, right above (or beside) the board. */}
             {(side) => (
               <Badge
                 intent={props.correct === true ? 'success' : 'brand'}

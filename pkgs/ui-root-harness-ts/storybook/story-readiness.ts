@@ -8,14 +8,12 @@ import {
 
 type Phase = { storyId: string; newPhase: string };
 
-/** Wait for native play completion, including when args rerender during play. */
 export function trackStoryReadiness(
   canvas: HTMLElement,
   storyId: string,
   channel: Pick<Channel, 'on' | 'off'>
 ): () => void {
   let playing = false;
-  // The initial loading phase precedes mounting this decorator.
   let inFlight = 1;
   canvas.removeAttribute('data-story-ready');
   canvas.removeAttribute('data-story-status');

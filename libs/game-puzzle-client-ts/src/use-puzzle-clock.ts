@@ -9,17 +9,10 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  onCleanup,
 } from 'solid-js';
 
 const TICK_MS = 250;
 
-/**
- * Synced stopwatch for the live attempt. The anchors come from the room's
- * server-stamped times; only the tick reads the injected client clock, so
- * every viewer shows (nearly) the same number and the harness shows the same one
- * exactly.
- */
 export function usePuzzleClock(args: {
   readonly status: Accessor<PuzzlePlayStatus | 'loading'>;
   readonly startedAtMs: Accessor<number | null>;
@@ -30,18 +23,20 @@ export function usePuzzleClock(args: {
 } {
   const clock = useClock();
   const timers = useTimers();
-  const [nowMs, setNowMs] = createSignal(clock.now());
   const running = createMemo(
     () =>
       isPuzzleClockRunning(args.status()) &&
       args.startedAtMs() !== null &&
       args.endedAtMs() === null
   );
-  createEffect(() => {
-    setNowMs(clock.now());
-    if (!running()) return;
+  const [nowMs, setNowMs] = createSignal((): number => {
+    running();
+    return clock.now();
+  });
+  createEffect(running, (ticking) => {
+    if (!ticking) return;
     const handle = timers.setInterval(() => setNowMs(clock.now()), TICK_MS);
-    onCleanup(() => timers.clearInterval(handle));
+    return () => timers.clearInterval(handle);
   });
   return {
     elapsedMs: createMemo(() =>

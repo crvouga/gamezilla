@@ -1,6 +1,4 @@
-/** @jsxImportSource solid-js */
-
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { LayoutProps } from '../layout-host/index';
 import { LayoutHost } from '../layout-host/index';
 import type { Direction } from '../layout-props';

@@ -1,18 +1,12 @@
-/**
- * Who plays Hearts and how a Hearts game begins and begins again: four
- * people, or people and bots, seated and ready; the start that deals every
- * hand; the game's choices; and the rematch.
- */
-
 import { expect } from 'bun:test';
-import { operateCustomGame } from '@libs/game-session-harness-ts/custom-game-controls';
-import { configureCustomGameChoice } from '@libs/game-session-harness-ts/custom-game-ui';
 import {
   goBackInGame,
   offeredGameChoices,
   openGameChoice,
   pickGame,
 } from '@libs/game-session-harness-ts/game-navigation';
+import { operateGameSession } from '@libs/game-session-harness-ts/game-session-controls';
+import { configureGameSessionChoice } from '@libs/game-session-harness-ts/game-session-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import {
@@ -48,35 +42,30 @@ function seatsNamed(
 }
 
 Given(
-  '{actor}, {actor}, {actor} and {actor} are ready for a custom game of Hearts as {heartsSeat}, {heartsSeat}, {heartsSeat} and {heartsSeat}',
+  '{actor}, {actor}, {actor} and {actor} are ready for a game session of Hearts as {heartsSeat}, {heartsSeat}, {heartsSeat} and {heartsSeat}',
   async (w, ...named: string[]) => {
     plan(w, { seats: seatsNamed(named), active: false });
     await table(w);
   }
 );
-// The table is set up once the Givens after this one have said how far it has gone.
 Given(
   '{actor}, {actor}, {actor} and {actor} are playing Hearts as {heartsSeat}, {heartsSeat}, {heartsSeat} and {heartsSeat}',
   (w, ...named: string[]) => plan(w, { seats: seatsNamed(named) })
 );
 Given(
-  '{actor} and {actor} are ready for a custom game of Hearts as {heartsSeat} and {heartsSeat}, with bots as {heartsSeat} and {heartsSeat}',
-  async (w, ...named: string[]) => {
-    const [first, second, mine, theirs, bot, other] = named;
+  '{actor} is ready for a game session of Hearts as {heartsSeat} against three bots',
+  async (w, actor: string, side: GameSide) => {
     plan(w, {
-      seats: {
-        [mine as GameSide]: first,
-        [theirs as GameSide]: second,
-        [bot as GameSide]: 'bot',
-        [other as GameSide]: 'bot',
-      },
+      seats: Object.fromEntries(
+        SIDES.map((each) => [each, each === side ? actor : 'bot'])
+      ),
       active: false,
     });
     await table(w);
   }
 );
 Given(
-  '{actor} is {heartsSeat} in a Hearts custom game against three bots',
+  '{actor} is {heartsSeat} in a Hearts game session against three bots',
   async (w, actor: string, side: GameSide) => {
     plan(w, {
       seats: Object.fromEntries(
@@ -102,12 +91,14 @@ Given(
   }
 );
 Given(
-  '{actor} has asked for a rematch and all four people are ready for the custom game',
+  '{actor} has asked for a rematch and all four people are ready for the game session',
   async (w, actor: string) => {
     await table(w);
-    await w.s.apply(configureCustomGameChoice, actor, { operation: 'rematch' });
+    await w.s.apply(configureGameSessionChoice, actor, {
+      operation: 'rematch',
+    });
     for (const person of people(w))
-      await w.s.apply(configureCustomGameChoice, person, {
+      await w.s.apply(configureGameSessionChoice, person, {
         operation: 'ready',
       });
     await remember(w);
@@ -117,12 +108,12 @@ Given("Hearts is the game of {actor}'s space", async (w, actor: string) => {
   await w.s.apply(signInWithGoogle, actor);
   await w.s.apply(createSpace, actor);
   await w.s.apply(pickGame, actor, 'hearts');
-  await w.s.apply(openGameChoice, actor, 'custom-game');
+  await w.s.apply(openGameChoice, actor, 'vs-human');
 });
 
-When('{actor} starts the custom game', async (w, actor: string) => {
+When('{actor} starts the game session', async (w, actor: string) => {
   await table(w);
-  await w.s.apply(operateCustomGame, actor, { operation: 'start' });
+  await w.s.apply(operateGameSession, actor, { operation: 'start' });
 });
 When('{actor} plays her/his last card', async (w, actor: string) => {
   await table(w);
@@ -130,7 +121,7 @@ When('{actor} plays her/his last card', async (w, actor: string) => {
 });
 When('{actor} asks for a rematch', async (w, actor: string) => {
   await table(w);
-  await w.s.apply(operateCustomGame, actor, { operation: 'rematch' });
+  await w.s.apply(operateGameSession, actor, { operation: 'rematch' });
 });
 When("{actor} opens the game's choices", async (w, actor: string) => {
   await w.s.apply(goBackInGame, actor);
@@ -156,21 +147,16 @@ Then('each player holds 13 cards', async (w) => {
   }
 });
 Then(
-  '{actor} and {actor} see {heartsSeat} and {heartsSeat} shown as bots',
-  async (w, ...named: string[]) => {
-    const [first, second, bot, other] = named as Four<string>;
-    for (const person of [first, second]) {
-      const game = (await sees(w, person)).screen.current;
-      expect(game?.[bot as GameSide].kind).toBe('bot');
-      expect(game?.[other as GameSide].kind).toBe('bot');
-    }
+  '{actor} sees {heartsSeat}, {heartsSeat} and {heartsSeat} shown as bots',
+  async (w, person: string, ...bots: GameSide[]) => {
+    const game = (await sees(w, person)).screen.current;
+    for (const side of bots) expect(game?.[side].kind).toBe('bot');
   }
 );
 Then(
   'every player has played 13 cards and the first deal is scored',
   async (w) => {
     const before = remembered(w, people(w)[0]!).screen.current?.moves.length;
-    // The first deal's pass, then its 52 cards.
     const view = await seesOnce(
       w,
       people(w)[0]!,
@@ -189,8 +175,8 @@ Then('the second deal is dealt, passing to the right', async (w) => {
   expect(held(view)).toHaveLength(13);
   for (const side of SIDES) expect(cardsHeldBy(view, side)).toBe(13);
 });
-Then('{actor} is offered custom games of Hearts', async (w, actor: string) => {
-  expect(await w.s.read(offeredGameChoices, actor)).toContain('custom-game');
+Then('{actor} is offered game sessions of Hearts', async (w, actor: string) => {
+  expect(await w.s.read(offeredGameChoices, actor)).toContain('vs-human');
 });
 Then('pairing people up is not offered for Hearts', async (w) => {
   expect(await w.s.read(offeredGameChoices, 'alice')).not.toContain(

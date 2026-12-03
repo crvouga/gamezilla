@@ -1,6 +1,4 @@
-/** @jsxImportSource solid-js */
-
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { FloatingActionClearance } from '../floating-action-clearance/index';
 import type { ScrollViewProps } from '../scroll-view/index';
 import { ScrollView } from '../scroll-view/index';
@@ -29,6 +27,7 @@ export function ScreenBodyScrollView(
       <ScrollView
         {...props}
         grow
+        restorePosition
         dataSet={{ component: 'ScreenBodyScrollView', ...props.dataSet }}
       >
         {props.children}

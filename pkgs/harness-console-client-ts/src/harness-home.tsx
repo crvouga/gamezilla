@@ -11,13 +11,12 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { harnessNodeIcon } from './node-chrome';
 
-/** A surface the harness app opens to set the world up. */
 export type HarnessHomeTool = 'nodes' | 'snapshots' | 'commands';
 
-/** A view the harness app opens: an instance's panel or an emulator's dashboard. */
 export type HarnessHomeView = {
   readonly id: string;
   readonly title: string;
@@ -31,18 +30,15 @@ function ViewRow(props: {
   return (
     <MenuRow
       title={props.view.title}
-      leading={<props.icon size={18} color="icon" />}
+      leading={<props.icon size="md" />}
       dataSet={{ 'harness-part': 'home-view', 'view-id': props.view.id }}
       onClick={() => props.onShow(props.view.id)}
     />
   );
 }
 
-/** Navigation within the Instances surface of the preview. */
 export function HarnessHome(props: {
-  /** Every running instance, along the request path. */
   readonly panels: readonly HarnessPanelRef[];
-  /** The vendor emulators that have a dashboard to show. */
   readonly emulators: readonly HarnessHomeView[];
   readonly onShow: (view: string) => void;
   readonly onOpen: (tool: HarnessHomeTool) => void;
@@ -85,21 +81,21 @@ export function HarnessHome(props: {
         <MenuRow
           title="Add or remove instances"
           caption="Clients and servers, down to none of either"
-          leading={<ServerIcon size={18} color="icon" />}
+          leading={<ServerIcon size="md" />}
           dataSet={{ 'harness-part': 'home-tool', tool: 'nodes' }}
           onClick={() => props.onOpen('nodes')}
         />
         <MenuRow
           title="Snapshots"
           caption="Save this world, or go back to a saved one"
-          leading={<SaveIcon size={18} color="icon" />}
+          leading={<SaveIcon size="md" />}
           dataSet={{ 'harness-part': 'home-tool', tool: 'snapshots' }}
           onClick={() => props.onOpen('snapshots')}
         />
         <MenuRow
           title="Commands"
-          caption="Crash, restart and partition instances, the clock, appearance"
-          leading={<SearchIcon size={18} color="icon" />}
+          caption="Crash, restart and partition instances, and the clock"
+          leading={<SearchIcon size="md" />}
           dataSet={{ 'harness-part': 'home-tool', tool: 'commands' }}
           onClick={() => props.onOpen('commands')}
         />

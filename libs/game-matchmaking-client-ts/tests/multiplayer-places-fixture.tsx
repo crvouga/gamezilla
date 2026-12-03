@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** `MatchmakingScreenView` moved by its own place machine, for tests. */
-
 import { mock } from 'bun:test';
 import {
   MatchmakingScreenView,
@@ -10,7 +7,6 @@ import type {
   MultiplayerGameCommands,
   MultiplayerGameView,
 } from '@libs/game-matchmaking-client-ts/multiplayer-game-view';
-import { multiplayerOverlayPhase } from '@libs/game-matchmaking-client-ts/multiplayer-overlay-view';
 import {
   MULTIPLAYER_PLACES,
   type MultiplayerPlace,
@@ -20,16 +16,14 @@ import { useMultiplayerPlaces } from '@libs/game-matchmaking-client-ts/use-multi
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { NO_STAGE_OVERLAY } from '@pkgs/turn-game-client-ts/stage-overlay';
-import { useStageOverlay } from '@pkgs/turn-game-client-ts/use-stage-overlay';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createSignal, flush } from 'solid-js';
 
 const accepted = () => mock(() => Promise.resolve());
 
-/** A two-player game in play, as the person to move may act on it. */
 export const GAME: MultiplayerGameView = {
   players: 2,
   leave: 'resign',
@@ -48,7 +42,6 @@ export const GAME: MultiplayerGameView = {
   record: null,
 };
 
-/** The same game over with a result. */
 export const FINISHED: MultiplayerGameView = {
   ...GAME,
   leave: null,
@@ -94,7 +87,13 @@ function base(): Omit<
     find: { players: 2, timed: false, timeControl: '5+0' },
     onChooseTimeControl: mock(() => undefined),
     onFind: accepted(),
-    search: { players: 2, gameName: 'Chess', timeControl: '5+0', seconds: 3 },
+    search: {
+      players: 2,
+      gameName: 'Chess',
+      motif: 'checkered',
+      timeControl: '5+0',
+      seconds: 3,
+    },
     onStop: accepted(),
     ratings: [{ pool: 'game', rating: 1512, games: 7 }],
     game: GAME,
@@ -103,13 +102,6 @@ function base(): Omit<
     manyPlayers: false,
     onConfirm: accepted(),
     onCloseConfirm: mock(() => undefined),
-    overlay: NO_STAGE_OVERLAY,
-    onOverlay: mock(() => undefined),
-    versus: {
-      others: [{ id: 'black', name: 'Bob', avatar: null, caption: 'Yellow' }],
-      own: [{ id: 'white', name: 'alice', avatar: null, caption: 'Red' }],
-      clock: '5 min',
-    },
     result: {
       tone: 'won',
       title: 'You won the multiplayer game.',
@@ -118,11 +110,6 @@ function base(): Omit<
   };
 }
 
-/**
- * Mount the view in `stage`, on its home or on `open`, at a window `width`.
- * The returned handle changes the stage and the view's arguments, as the
- * data would, and reads the place shown.
- */
 export function mountPlaces(options: {
   readonly stage: MultiplayerStage;
   readonly open?: Exclude<MultiplayerPlace['screen'], 'ratings'>;
@@ -133,21 +120,18 @@ export function mountPlaces(options: {
   const [stage, setStage] = createSignal(options.stage);
   const [props, setProps] = createSignal({ ...base(), ...options.props });
   const [chosen, setChosen] = createSignal<string | null>(null);
-  let overlay: ReturnType<typeof useStageOverlay>['overlay'] = () =>
-    NO_STAGE_OVERLAY;
   let place: () => MultiplayerPlace = () => MULTIPLAYER_PLACES.home.idle;
   let back: () => boolean = () => false;
   function Places(): JSX.Element {
     const nav = useMultiplayerPlaces(stage, () =>
       props().commands.returnToCurrent()
     );
-    // The board's overlay is the stage's own machine, on the harness clock.
-    const over = useStageOverlay(
-      () => multiplayerOverlayPhase(stage()),
-      time.timers
+    createEffect(
+      () => options.open,
+      (open) => {
+        if (open !== undefined) nav.open({ screen: open });
+      }
     );
-    overlay = over.overlay;
-    if (options.open !== undefined) nav.open({ screen: options.open });
     place = nav.place;
     back = nav.back;
     return (
@@ -162,10 +146,9 @@ export function mountPlaces(options: {
         onChooseTimeControl={setChosen}
         onOpen={nav.open}
         onBack={() => nav.back()}
-        overlay={over.overlay()}
-        onOverlay={over.send}
-        board={(card) => (
-          <GameBoardStage overlay={card}>
+        board={(slots) => (
+          <GameBoardStage information={slots.information}>
+            {slots.setup}
             <p data-testid="slot-board">board</p>
           </GameBoardStage>
         )}
@@ -176,27 +159,30 @@ export function mountPlaces(options: {
   }
   const view = renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: options.width ?? 390, height: 900 }}
-      >
+      <ThemeProvider fixedLayout={{ width: options.width ?? 390, height: 900 }}>
         <SurfaceStackProvider>
           <Places />
         </SurfaceStackProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
+  flush();
   return {
     ...view,
     props,
     place: () => place().screen,
-    /** The bar's Back: false from a stage's home, where it leaves. */
-    back: () => back(),
-    /** What lies over the board. */
-    overlay: () => overlay(),
-    /** The harness clock the versus card counts on. */
-    time,
-    setStage,
-    set: (next: Overrides) => setProps((current) => ({ ...current, ...next })),
+    back: () => {
+      const went = back();
+      flush();
+      return went;
+    },
+    setStage: (next: MultiplayerStage) => {
+      setStage(next);
+      flush();
+    },
+    set: (next: Overrides) => {
+      setProps((current) => ({ ...current, ...next }));
+      flush();
+    },
   };
 }

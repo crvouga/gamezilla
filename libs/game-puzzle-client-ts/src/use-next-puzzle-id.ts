@@ -9,10 +9,8 @@ import {
   puzzleSelectionHalfWindow,
   resolvePuzzlePickOffset,
 } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 import { useEffectivePuzzleRating } from './use-effective-puzzle-rating';
@@ -54,27 +52,28 @@ function usePuzzleCandidateQueries(args: {
     ownerId: args.myId,
     themes: args.themes,
     currentPuzzleId: args.currentPuzzleId,
-    // Only the "hide played puzzles" feed over every theme comes round to
-    // played puzzles; every other history filter serves attempted puzzles
-    // on its own terms, and a chosen theme with nothing unplayed left is an
-    // empty feed until played puzzles are included.
     enabled: () =>
       args.historyFilter() === 'neverSeen' && args.themes().length === 0,
   });
   return { banded, fallback, exhausted };
 }
 
-/** Local rows in the active rating window (not the whole catalog). */
-function useLocalPuzzleTotal(rating: Accessor<number>): Accessor<number> {
+function useLocalPuzzleTotal(rating: Accessor<number>): {
+  readonly total: Accessor<number>;
+  readonly isLoading: Accessor<boolean>;
+} {
   const { namespace } = usePuzzleGame();
-  const { rows } = createQuery(() =>
+  const { rows, isLoading } = createQuery(() =>
     buildPuzzleBandCountSql({
       namespace,
       rating: rating(),
       halfWindow: PUZZLE_NEXT_MAX_BAND,
     })
   );
-  return createMemo(() => Number(rows()[0]?.value ?? 0));
+  return {
+    total: createMemo(() => Number(rows()[0]?.value ?? 0)),
+    isLoading,
+  };
 }
 
 export function useNextPuzzleId(args: {
@@ -84,7 +83,6 @@ export function useNextPuzzleId(args: {
 }): {
   puzzleId: Accessor<string | null>;
   rating: Accessor<number>;
-  /** §9 half-window the pick used (widens with the player's RD). */
   halfWindow: Accessor<number>;
   source: Accessor<PuzzlePickSource | null>;
   loading: Accessor<boolean>;
@@ -95,10 +93,12 @@ export function useNextPuzzleId(args: {
   const myId = useMyId();
   const { status } = useSyncEngine();
   const [config] = usePuzzleFeedConfig();
-  const rating = useEffectivePuzzleRating();
-  const { profileRd } = usePuzzleProfileRatings(myId);
+  const { rating, isLoading: ratingLoading } = useEffectivePuzzleRating();
+  const { profileRd, isLoading: profileLoading } =
+    usePuzzleProfileRatings(myId);
   const halfWindow = createMemo(() => puzzleSelectionHalfWindow(profileRd()));
-  const localPuzzleTotal = useLocalPuzzleTotal(rating);
+  const { total: localPuzzleTotal, isLoading: totalLoading } =
+    useLocalPuzzleTotal(rating);
   const pickOffset = createMemo(() =>
     resolvePuzzlePickOffset(args.seed(), localPuzzleTotal())
   );
@@ -121,20 +121,24 @@ export function useNextPuzzleId(args: {
     })
   );
   const puzzleId = createMemo(() => pick().puzzleId);
-  const loading = createMemo(() =>
-    computeNextPuzzleLoading({
-      myId: myId(),
-      banded: { rows: banded.rows(), isLoading: banded.isLoading() },
-      fallback: { rows: fallback.rows(), isLoading: fallback.isLoading() },
-      exhausted: {
-        rows: exhausted.rows(),
-        isLoading: exhausted.isLoading(),
-      },
-      puzzleId: puzzleId(),
-      localPuzzleTotal: localPuzzleTotal(),
-      poolReady: args.poolReady(),
-      online: status().online,
-    })
+  const loading = createMemo(
+    () =>
+      ratingLoading() ||
+      profileLoading() ||
+      totalLoading() ||
+      computeNextPuzzleLoading({
+        myId: myId(),
+        banded: { rows: banded.rows(), isLoading: banded.isLoading() },
+        fallback: { rows: fallback.rows(), isLoading: fallback.isLoading() },
+        exhausted: {
+          rows: exhausted.rows(),
+          isLoading: exhausted.isLoading(),
+        },
+        puzzleId: puzzleId(),
+        localPuzzleTotal: localPuzzleTotal(),
+        poolReady: args.poolReady(),
+        online: status().online,
+      })
   );
 
   return {

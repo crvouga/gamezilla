@@ -9,9 +9,9 @@ import {
   readDeploymentProtection,
 } from '@libs/app-root-shared-ts/env';
 import {
-  authRelayOrigin,
   envOrigins,
   isProductionEnv,
+  oauthCallbackOrigin,
   parseEnvFile,
 } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
@@ -34,20 +34,31 @@ import {
 } from '@libs/infra-shared-ts/wrangler';
 import { IDENTITY_PLACEHOLDERS } from '@libs/product-identity-shared-ts/identity-placeholders';
 import { getApiWorkerSecrets } from '@libs/secrets-server-ts/registry';
+import { workerSecretPayload } from '@libs/secrets-server-ts/worker-secrets';
 import { INHOUSE_AUTH_SECRET } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
-import { workerSecretPayload } from '../scripts/worker-secrets';
 
 const base = Bun.TOML.parse(
   readFileSync(join(import.meta.dirname, '../wrangler.toml'), 'utf8')
 ) as WranglerConfig;
 
-/** The step that creates the deployment's single metrics writer. */
 const METRIC_AGGREGATE = {
   tag: 'v4-app-metric-aggregate',
   new_sqlite_classes: ['MetricAggregateDurableObject'],
 };
+
+const PUBSUB_HUB = {
+  tag: 'v5-app-pubsub-hub',
+  new_sqlite_classes: ['PubSubHubDurableObject'],
+};
+
+const METRIC_AGGREGATE_DELETED = {
+  tag: 'v6-app-metric-aggregate-deleted',
+  deleted_classes: ['MetricAggregateDurableObject'],
+};
+
+const LATER_STEPS = [METRIC_AGGREGATE, PUBSUB_HUB, METRIC_AGGREGATE_DELETED];
 
 describe('wrangler.toml', () => {
   test('replica endpoints follow its declared hosts regardless of copied vars', () => {
@@ -61,7 +72,6 @@ describe('wrangler.toml', () => {
               apex: `${label}.example.test`,
               web: `web-${label}.example.test`,
               api: `api-${label}.example.test`,
-              broker: `broker-${label}.example.test`,
             },
           },
           'replica endpoint property'
@@ -77,9 +87,6 @@ describe('wrangler.toml', () => {
         expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(
           `https://${label}.example.test`
         );
-        expect(vars['EMQX_WSS_URL']).toBe(
-          `wss://broker-${label}.example.test/mqtt`
-        );
       })
     );
   });
@@ -89,12 +96,10 @@ describe('wrangler.toml', () => {
       getApiWorkerSecrets().map((entry) => [entry.name, 'fixture-value'])
     );
     copied['API_URL'] = 'https://dev-api.stale.example';
-    copied['EMQX_WSS_URL'] = 'wss://obsolete-broker.stale.example/mqtt';
     const stale = {
       ...base,
       vars: {
         API_URL: copied['API_URL'],
-        EMQX_WSS_URL: copied['EMQX_WSS_URL'],
         WEB_CLIENT_ORIGIN: 'https://obsolete-client.stale.example',
       },
     };
@@ -105,11 +110,9 @@ describe('wrangler.toml', () => {
         string
       >;
       expect(vars['API_URL']).toBe(envOrigins(env).api);
-      expect(vars['EMQX_WSS_URL']).toBe(`wss://${env.hosts.broker}/mqtt`);
       expect(vars['WEB_CLIENT_ORIGIN']).toBe(envOrigins(env).web);
       expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(envOrigins(env).apex);
       expect(secrets['API_URL']).toBeUndefined();
-      expect(secrets['EMQX_WSS_URL']).toBeUndefined();
       expect(secrets['SECRETS_ENV']).toBe(env.env);
     }
   });
@@ -135,7 +138,6 @@ describe('wrangler.toml', () => {
       )
     ).toThrow('placement');
   });
-  // regression: deploy-dev-duplicate-room-namespaces
   test('renders the ordered retention and transfer steps for the pinned dev conflict', () => {
     const dev = ENV_FILES['dev'];
     if (dev === undefined) throw new Error('Development environment missing');
@@ -152,8 +154,7 @@ describe('wrangler.toml', () => {
     const rendered = renderWranglerConfig(base, dev, {
       roomMigrations: migrations,
     });
-    // The room history is rendered whole; later steps follow it.
-    expect(rendered['migrations']).toEqual([...migrations, METRIC_AGGREGATE]);
+    expect(rendered['migrations']).toEqual([...migrations, ...LATER_STEPS]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,
       renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
@@ -200,8 +201,22 @@ describe('wrangler.toml', () => {
       ]);
     }
   });
-  test('never deletes a Durable Object class', () => {
+  test('deletes no Durable Object class whose storage holds data', () => {
     expect(deletedDurableObjectClasses(base)).toEqual([]);
+    const env = Object.values(ENV_FILES)[0];
+    if (env === undefined) throw new Error('No environment');
+    expect(() =>
+      renderWranglerConfig(
+        {
+          ...base,
+          migrations: [
+            ...(base['migrations'] as readonly unknown[]),
+            { tag: 'v7-drop-rooms', deleted_classes: [ROOM_CLASS] },
+          ],
+        },
+        env
+      )
+    ).toThrow('never allowed');
   });
 
   // regression: production-cron-registration-stalled
@@ -213,8 +228,8 @@ describe('wrangler.toml', () => {
       expect(rendered['assets']).toEqual({
         directory: '../dist',
         binding: 'ASSETS',
-        not_found_handling: 'single-page-application',
-        run_worker_first: ['/api', '/api/*'],
+        not_found_handling: 'none',
+        run_worker_first: ['/api', '/api/*', '/robots.txt'],
       });
       expect(rendered['triggers']).toEqual({ crons: ['* * * * *'] });
       expect(rendered['durable_objects']).toEqual({
@@ -224,16 +239,15 @@ describe('wrangler.toml', () => {
             class_name: 'RoomServerDurableObject',
           },
           {
-            name: 'METRIC_AGGREGATE',
-            class_name: 'MetricAggregateDurableObject',
+            name: 'PUBSUB_HUB',
+            class_name: 'PubSubHubDurableObject',
           },
         ],
       });
     }
   });
 
-  test('every environment creates the single metrics writer after the room history, whatever that history is', () => {
-    const created = METRIC_AGGREGATE;
+  test('every environment creates the live-update hub and deletes the retired metrics writer after the room history, whatever that history is', () => {
     for (const env of Object.values(ENV_FILES)) {
       const histories = [env.worker.name, env.worker.transfer_rooms_from].map(
         (script) =>
@@ -245,12 +259,12 @@ describe('wrangler.toml', () => {
         const rendered = renderWranglerConfig(base, env, {
           roomMigrations: history,
         })['migrations'] as readonly { tag: string }[];
-        expect(rendered.at(-1)).toEqual(created);
+        expect(rendered.slice(-3)).toEqual(LATER_STEPS);
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
           ROOM_ARCHIVE_TAG,
           ROOM_TRANSFER_TAG,
-          created.tag,
+          ...LATER_STEPS.map((migration) => migration.tag),
         ]);
       }
     }
@@ -297,7 +311,7 @@ describe('wrangler.toml', () => {
     ).toThrow(/production" or "standard/);
   });
 
-  test('boots every environment with its web origin and the shared OAuth relay', () => {
+  test('boots every environment with its web origin and its OAuth callback origin', () => {
     for (const env of Object.values(ENV_FILES)) {
       const vars = renderWranglerConfig(base, env)['vars'] as Record<
         string,
@@ -306,9 +320,8 @@ describe('wrangler.toml', () => {
       expect(vars[WEB_CLIENT_ORIGIN_BINDING]).toBe(envOrigins(env).web);
       expect(vars[BILLING_PROVIDER_BINDING]).toBe(env.billing.provider);
       expect(vars[INHOUSE_AUTH_SECRET.oauthCallbackOrigin]).toBe(
-        authRelayOrigin()
+        oauthCallbackOrigin(env)
       );
-      expect(vars[INHOUSE_AUTH_SECRET.oauthStateTag]).toBe(env.env);
     }
   });
 

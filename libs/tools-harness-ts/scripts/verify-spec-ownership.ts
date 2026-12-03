@@ -1,20 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI gate entry (`@libs/tools-harness-ts#ci:spec-ownership`).
-/**
- * Every spec — any file under `specs/` (features, Quint models, DMN decision
- * tables, Alloy structures, OpenSLO objectives, the ubiquitous languages, the
- * conformance manifest `specs/conformance.yaml` and the rulebook
- * `specs/README.md`) and any `.feature` file anywhere — belongs to the spec
- * writer. An implementer never edits a spec, so a commit that touches one is a spec commit and nothing else: its
- * subject starts with `spec:` (or `spec(scope):`) or the Conventional Commit
- * equivalent `docs(specs):` (except the rulebook, which requires `spec:`), and it changes only specs
- * and docs (root or package `docs/*.md` and historical generated catalogs). A commit that mixes a spec change with
- * code is refused — the roles cannot be told apart in it.
- *
- *   verify-spec-ownership.ts             commits in PR_BASE..PR_HEAD (CI) or
- *                                       origin/main..HEAD (local)
- *   verify-spec-ownership.ts --staged    the index
- */
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
@@ -28,8 +13,6 @@ export type Commit = {
 
 const SPEC_FILE = /\.feature$|^specs\//;
 const SPEC_SUBJECT = /^(?:spec(\([^)]*\))?|docs\(specs\))!?:/;
-/** What a spec commit may touch besides specs. */
-// Catalogs are now gitignored, but older commits still contain generated docs.
 const SPEC_SIDE_FILES = [
   /^docs\/.*\.md$/,
   /^(?:apps|libs|pkgs)\/[^/]+\/docs\/.*\.md$/,
@@ -44,7 +27,6 @@ function isSpecSideFile(path: string): boolean {
   return SPEC_SIDE_FILES.some((rule) => rule.test(path));
 }
 
-/** Every rule the commits break; empty when clean. */
 export function ownershipViolations(
   commits: readonly Commit[]
 ): readonly string[] {
@@ -80,7 +62,6 @@ export function ownershipViolations(
   return out;
 }
 
-/** The index as one pseudo-commit: mixing is refused before it is committed. */
 export function stagedViolations(files: readonly string[]): readonly string[] {
   const specs = files.filter(isSpecFile);
   const other = files.filter((f) => !isSpecFile(f) && !isSpecSideFile(f));
@@ -92,7 +73,6 @@ export function stagedViolations(files: readonly string[]): readonly string[] {
   return [];
 }
 
-/** Parent commits own automatic spec merges; validate authored resolutions. */
 export function mergeStagedViolations(
   staged: readonly string[],
   changedFromIncoming: readonly string[],
@@ -117,7 +97,6 @@ function changedPaths(ref: string): readonly string[] {
     .filter(Boolean);
 }
 
-/** Older merge strategies lack AUTO_MERGE; retain the parent-only guard. */
 function automaticMergeChanges(): readonly string[] | undefined {
   const result = spawnSync(
     'git',

@@ -5,7 +5,6 @@ import { defineTable } from './define-table';
 import { registerTables } from './register-tables';
 import type { Schema } from './types';
 
-/** One dialect the shared contract matrix runs against. */
 export type DbSchemaContractFactory = {
   readonly name: string;
   readonly dialect: 'postgres' | 'sqlite';
@@ -16,10 +15,6 @@ export type DbSchemaContractFactory = {
   }>;
 };
 
-/**
- * Shared contract suite for both dialects. Call from a `describe` block so a
- * behaviour is pinned once and asserted on Postgres and SQLite.
- */
 export function runDbSchemaContractTests(
   factory: DbSchemaContractFactory
 ): void {
@@ -156,7 +151,7 @@ function registerTolerantClientTests(factory: DbSchemaContractFactory): void {
 }
 
 function registerRetiredColumnTests(factory: DbSchemaContractFactory): void {
-  test('retired column: postgres keeps it, sqlite drops it on rebuild', async () => {
+  test('retired column: every dialect keeps it and its data', async () => {
     const { client, reconcile, close } = await factory.open();
     try {
       const v1 = registerTables([
@@ -181,28 +176,12 @@ function registerRetiredColumnTests(factory: DbSchemaContractFactory): void {
         }),
       ]);
       await reconcile(v2);
-      if (factory.dialect === 'postgres') {
-        const rows = await client.query<{ old_field: string }>(
-          raw<{ old_field: string }>(
-            `SELECT old_field FROM notes WHERE id = '1'`
-          )
-        );
-        expect(rows[0]?.old_field).toBe('gone');
-        return;
-      }
-      const rows = await client.query<{ body: string }>(
-        raw<{ body: string }>(`SELECT body FROM notes WHERE id = '1'`)
+      const rows = await client.query<{ body: string; old_field: string }>(
+        raw<{ body: string; old_field: string }>(
+          `SELECT body, old_field FROM notes WHERE id = '1'`
+        )
       );
-      expect(rows[0]?.body).toBe('hi');
-      let readThrew = false;
-      try {
-        await client.query(
-          raw<{ x: string }>(`SELECT old_field AS x FROM notes`)
-        );
-      } catch {
-        readThrew = true;
-      }
-      expect(readThrew).toBe(true);
+      expect(rows[0]).toEqual({ body: 'hi', old_field: 'gone' });
     } finally {
       await close();
     }

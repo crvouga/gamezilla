@@ -1,4 +1,3 @@
-// @io-wall-ok — adversarial Node fixture owns real OS lifecycles.
 const { spawn } = require('node:child_process');
 const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');

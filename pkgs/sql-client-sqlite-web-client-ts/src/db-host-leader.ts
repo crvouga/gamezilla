@@ -1,3 +1,4 @@
+// @io-wall-ok network platform
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type {
   OwnerRuntime,
@@ -24,7 +25,6 @@ import {
 export type LeaderTransport = {
   connect: () => Promise<ConnectResult>;
   disconnect: () => Promise<void>;
-  /** The page is going away: free the store and the owner lock now. */
   leaveOnUnload: () => void;
   request: <O extends RpcOp>(
     op: O,
@@ -321,9 +321,6 @@ class LeaderTransportImpl implements LeaderTransport {
   }
 }
 
-/**
- * Web Lock + BroadcastChannel leader election when SharedWorker is unavailable.
- */
 export function createLeaderTransport(args: {
   readonly dbName: string;
   readonly timers: Timers;

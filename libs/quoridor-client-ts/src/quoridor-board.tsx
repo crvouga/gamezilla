@@ -1,40 +1,50 @@
 import {
   decodeQuoridor,
   type Quoridor,
+  quoridorCellName,
   quoridorMustPass,
   wallRefusal,
 } from '@libs/quoridor-shared-ts/quoridor';
 import { t } from '@lingui/core/macro';
+import { CellGridBoard } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import {
+  type BoardZoom,
+  createBoardZoom,
+  QuoridorSurface,
+} from '@pkgs/quoridor-board-client-ts/surface';
 import type {
   GameFrameAction,
   GameFrameBoardSession,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { CellGridBoard } from '@pkgs/ui-root-client-ts/cell-grid-board';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
+import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
+import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
+import type { JSX } from '@solidjs/web';
 import {
-  type Accessor,
   createEffect,
   createMemo,
   createSignal,
-  type JSX,
-  on,
+  onSettled,
   Show,
 } from 'solid-js';
-import {
-  type QuoridorTool,
-  quoridorBoardCells,
-  quoridorBoundary,
-  quoridorPlayerName,
-  quoridorWallMessage,
-} from './quoridor-board-cells';
+import type { QuoridorTool } from './quoridor-board-cells';
 import {
   QuoridorBoardTools,
   QuoridorTargetPicker,
 } from './quoridor-board-tools';
+import {
+  type BoardViewProps,
+  createBoardSelection,
+} from './quoridor-selection';
+import { createQuoridorTransition } from './quoridor-transition';
 
 const TOOLS: readonly QuoridorTool[] = ['move', 'h', 'v'];
 
@@ -43,107 +53,39 @@ function toolLabel(tool: QuoridorTool): string {
   return tool === 'h' ? t`Horizontal wall` : t`Vertical wall`;
 }
 
-type BoardState = {
-  readonly game: Accessor<Quoridor>;
-  readonly tool: Accessor<QuoridorTool>;
-  readonly refusal: Accessor<string>;
-  readonly actions: Accessor<readonly GameFrameAction[]>;
-  readonly setRefusal: (message: string) => void;
-  readonly setTool: (tool: QuoridorTool) => void;
-};
-
-type BoardViewProps = GameBoardProps & { readonly state: BoardState };
-
-function createBoardSelection(props: BoardViewProps) {
-  const game = (): Quoridor => props.state.game();
-  const tool = (): QuoridorTool => props.state.tool();
-  const [preview, setPreview] = createSignal<string | null>(null);
-  const [chosen, setChosen] = createSignal<{
-    cell: string;
-    position: string;
-  } | null>(null);
-  const cancel = () => {
-    setChosen(null);
-    setPreview(null);
-  };
-  createEffect(on([() => props.position, () => props.syncKey], cancel));
-  createEffect(() => {
-    if (tool() === 'move') cancel();
-  });
-  const selected = () => {
-    const value = chosen();
-    return tool() !== 'move' && value?.position === props.position
-      ? value.cell
-      : null;
-  };
-  const previewAction = () =>
-    !props.interactive ||
-    (selected() ?? preview()) === null ||
-    tool() === 'move'
-      ? null
-      : `${selected() ?? preview()}${tool()}`;
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
-  const cells = createMemo(() =>
-    quoridorBoardCells(game(), tool(), props.interactive, previewAction())
-  );
-  const message = () => {
-    if (game().winner !== null)
-      return t`Game finished. Use the game controls to review earlier moves.`;
-    if (!props.interactive)
-      return t`Waiting for ${quoridorPlayerName(game(), game().turn)} to move. This board is read-only.`;
-    if (quoridorMustPass(game()))
-      return t`No legal move or wall. Pass to continue.`;
-    const action = previewAction();
-    if (action !== null)
-      return `${quoridorBoundary(action)}. ${quoridorWallMessage(wallRefusal(game(), action), game().mode)}`;
-    // A host refusal explains the last attempt; it outranks standing guidance.
-    const refused = props.state.refusal();
-    if (refused !== '') return refused;
-    return (game().remaining[game().turn] ?? 0) === 0
-      ? quoridorWallMessage('no-walls', game().mode)
-      : '';
-  };
-  const activate = (cell: string): void => {
-    const action = tool() === 'move' ? cell : `${cell}${tool()}`;
-    if (tool() !== 'move') {
-      setChosen({ cell, position: props.position });
-      return;
-    }
-    props.state.setRefusal('');
-    setPreview(null);
-    props.onAction(action);
-  };
-  const commit = () => {
-    const action = `${selected()}${tool()}`;
-    if (wallRefusal(game(), action) !== null) return;
-    cancel();
-    props.state.setRefusal('');
-    // The wall is spent: the next turn starts with the pawn tool.
-    props.state.setTool('move');
-    props.onAction(action);
-  };
-  return { cells, selected, message, activate, setPreview, cancel, commit };
-}
-
-function QuoridorBoardView(props: BoardViewProps): JSX.Element {
-  const game = (): Quoridor => props.state.game();
-  const tool = (): QuoridorTool => props.state.tool();
-  const selection = createBoardSelection(props);
-  // Cancel and Place wall leave the page; focus lands on the active tool instead.
-  const toolFocus = createFocusTarget();
-  const [refocus, setRefocus] = createSignal(false);
-  createEffect(() => {
-    if (refocus() && toolFocus.focus()) setRefocus(false);
-  });
+function PlayingSurface(
+  props: BoardViewProps & {
+    precise: boolean;
+    selection: ReturnType<typeof createBoardSelection>;
+    zoom: BoardZoom;
+  }
+): JSX.Element {
+  const cue = useUiCue();
+  const game = () => props.state.game();
+  const tool = () => props.state.tool();
+  const transition = createQuoridorTransition(game);
   return (
-    <StackVertical gap="xs">
-      <Show when={game().winner === null && quoridorMustPass(game())}>
-        <QuoridorBoardTools
-          testId={props.testId}
-          actions={props.state.actions()}
-        />
-      </Show>
+    <QuoridorSurface
+      revision={props.position}
+      syncKey={props.syncKey}
+      tool={tool()}
+      direct={!props.precise}
+      transition={transition().move}
+      onWallPreview={props.selection.setDirectPreview}
+      onWall={props.selection.chooseWall}
+      onIllegalPawn={() => props.state.setRefusal(t`Move to a marked square.`)}
+      pawn={quoridorCellName(game().pawns[game().turn] ?? 0)}
+      interactive={
+        props.interactive && game().winner === null && !quoridorMustPass(game())
+      }
+      onPreview={props.selection.setPreview}
+      onDrop={(cell) => {
+        if (tool() !== 'move') cue('choose');
+        props.selection.activate(cell);
+      }}
+      onMagnify={() => cue('tick')}
+      zoom={props.zoom}
+    >
       <CellGridBoard
         boardTheme="quoridor"
         fill
@@ -152,83 +94,207 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
         testId={props.testId}
         columnLabels={['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']}
         rowLabels={['9', '8', '7', '6', '5', '4', '3', '2', '1']}
-        cells={selection.cells()}
+        cells={props.selection.cells()}
         cellTestId={(cell) =>
           `${props.testId}-action-${cell}${tool() === 'move' ? '' : tool()}`
         }
-        onActivate={selection.activate}
-        onPreview={selection.setPreview}
+        cue={tool() === 'move' ? 'none' : 'choose'}
+        onActivate={props.selection.activate}
+        onPreview={props.selection.setPreview}
         onCellKey={(key) => {
           if (key !== 'Escape') return false;
-          selection.cancel();
+          props.selection.cancel();
           return true;
         }}
       />
-      <Show
-        when={
-          props.interactive &&
-          game().winner === null &&
-          !quoridorMustPass(game())
-        }
+    </QuoridorSurface>
+  );
+}
+
+function ZoomButton(props: { testId: string; zoom: BoardZoom }): JSX.Element {
+  return (
+    <IconButton
+      size="lg"
+      label={props.zoom.zoomed() ? t`Fit board` : t`Magnify board`}
+      tooltip="default"
+      cue="none"
+      onClick={() => props.zoom.toggle()}
+      dataSet={{ testid: `${props.testId}-zoom` }}
+    >
+      <Show when={props.zoom.zoomed()} fallback={<Maximize2Icon size="md" />}>
+        <Minimize2Icon size="md" />
+      </Show>
+    </IconButton>
+  );
+}
+
+type BoardControls = {
+  board: BoardViewProps;
+  selection: ReturnType<typeof createBoardSelection>;
+  zoom: BoardZoom;
+  setPrecise: (precise: boolean) => void;
+  toolFocus: ReturnType<typeof createFocusTarget>;
+  setRefocus: (refocus: boolean) => void;
+};
+
+function PreciseControls(props: BoardControls): JSX.Element {
+  return (
+    <>
+      <QuoridorBoardTools
+        testId={props.board.testId}
+        actions={props.board.state.actions()}
+        focusTarget={props.toolFocus.target}
+        lead={<ZoomButton testId={props.board.testId} zoom={props.zoom} />}
+      />
+      <QuoridorTargetPicker
+        testId={props.board.testId}
+        tool={props.board.state.tool()}
+        cells={props.selection.cells()}
+        selected={props.selection.selected()?.slice(0, 2) ?? null}
+        onActivate={props.selection.activate}
+        onClose={() => {
+          props.selection.cancel();
+          props.board.state.setTool('move');
+          props.setPrecise(false);
+          props.setRefocus(true);
+        }}
+      />
+    </>
+  );
+}
+
+function CoordinatesEntry(props: BoardControls): JSX.Element {
+  return (
+    <StackHorizontal gap="xs" align="center">
+      <ZoomButton testId={props.board.testId} zoom={props.zoom} />
+      <Button
+        title={t`Coordinates`}
+        variant="ghost"
+        focusTarget={props.toolFocus.target}
+        dataSet={{ testid: `${props.board.testId}-coordinates` }}
+        onClick={() => {
+          props.selection.cancel();
+          props.setPrecise(true);
+          props.setRefocus(true);
+        }}
+      />
+    </StackHorizontal>
+  );
+}
+
+function BoardFooter(props: BoardControls & { precise: boolean }): JSX.Element {
+  const game = (): Quoridor => props.board.state.game();
+  const playing = (): boolean =>
+    props.board.interactive &&
+    game().winner === null &&
+    !quoridorMustPass(game());
+  return (
+    <Show
+      when={playing()}
+      fallback={
+        <StackHorizontal>
+          <ZoomButton testId={props.board.testId} zoom={props.zoom} />
+        </StackHorizontal>
+      }
+    >
+      <Show when={props.precise} fallback={<CoordinatesEntry {...props} />}>
+        <PreciseControls {...props} />
+      </Show>
+    </Show>
+  );
+}
+
+function BoardNotes(props: BoardControls & { precise: boolean }): JSX.Element {
+  const game = (): Quoridor => props.board.state.game();
+  const selected = (): string | null => props.selection.selected();
+  return (
+    <>
+      <Show when={selected() !== null && props.board.interactive}>
+        <WallConfirmation
+          testId={props.board.testId}
+          enabled={wallRefusal(game(), selected() ?? '') === null}
+          reveal={props.precise}
+          cancel={() => {
+            props.selection.cancel();
+            props.setRefocus(true);
+          }}
+          commit={() => {
+            props.selection.commit();
+            props.setRefocus(true);
+          }}
+        />
+      </Show>
+      <QuoridorRefusalToast
+        testId={props.board.testId}
+        reason={props.selection.refusal()}
+      />
+      <P
+        id={`${props.board.testId}-wall-status`}
+        role="status"
+        dataSet={{ testid: `${props.board.testId}-wall-status` }}
       >
+        {props.selection.message() ||
+          (props.precise
+            ? toolGuidance(props.board.state.tool())
+            : t`Tap a marked square to move or a gap to place a wall.`)}
+      </P>
+    </>
+  );
+}
+
+function QuoridorBoardView(props: BoardViewProps): JSX.Element {
+  const game = (): Quoridor => props.state.game();
+  const selection = createBoardSelection(props);
+  const zoom = createBoardZoom();
+  const [precise, setPrecise] = createSignal(false);
+  const toolFocus = createFocusTarget();
+  const [refocus, setRefocus] = createSignal(false);
+  createEffect(
+    () => refocus() && toolFocus.mounted(),
+    (ready) => {
+      if (ready && toolFocus.focus({ preventScroll: true })) setRefocus(false);
+    }
+  );
+  const controls: BoardControls = {
+    board: props,
+    selection,
+    zoom,
+    setPrecise,
+    toolFocus,
+    setRefocus,
+  };
+  return (
+    <StackVertical gap="xs" dataSet={{ 'quoridor-mode': game().mode }}>
+      <Show when={game().winner === null && quoridorMustPass(game())}>
         <QuoridorBoardTools
           testId={props.testId}
           actions={props.state.actions()}
-          focusTarget={toolFocus.target}
-        />
-        <QuoridorTargetPicker
-          testId={props.testId}
-          tool={tool()}
-          cells={selection.cells()}
-          selected={selection.selected()}
-          onActivate={selection.activate}
         />
       </Show>
-      <Show when={selection.selected() !== null && props.interactive}>
-        <WallConfirmation
-          testId={props.testId}
-          enabled={
-            wallRefusal(game(), `${selection.selected()}${tool()}`) === null
-          }
-          cancel={() => {
-            selection.cancel();
-            setRefocus(true);
-          }}
-          commit={() => {
-            selection.commit();
-            setRefocus(true);
-          }}
-        />
-      </Show>
-      <P
-        id={`${props.testId}-wall-status`}
-        role="status"
-        dataSet={{ testid: `${props.testId}-wall-status` }}
-      >
-        {selection.message() || toolGuidance(tool())}
-      </P>
+      <PlayingSurface
+        {...props}
+        selection={selection}
+        precise={precise()}
+        zoom={zoom}
+      />
+      <BoardFooter {...controls} precise={precise()} />
+      <BoardNotes {...controls} precise={precise()} />
     </StackVertical>
   );
 }
 
-/** Board-local tools keep mode, precise target selection and confirmation together. */
 export function createQuoridorBoard(
   props: GameBoardProps
 ): GameFrameBoardSession<JSX.Element> {
   const game = createMemo(() => decodeQuoridor(props.position));
-  const [tool, setTool] = createSignal<QuoridorTool>('move');
-  const [refusal, setRefusal] = createSignal('');
-  // Each new position starts a fresh turn with the pawn tool, never a leftover wall tool.
-  createEffect(
-    on(
-      () => props.position,
-      () => {
-        setTool('move');
-        setRefusal('');
-      },
-      { defer: true }
-    )
-  );
+  const [tool, setTool] = createSignal((): QuoridorTool => {
+    game();
+    return 'move';
+  });
+  const [refusal, setRefusal] = createSignal(() => {
+    game();
+    return '';
+  });
   const live = (): boolean => props.interactive && game().winner === null;
   const toolActions = (): readonly GameFrameAction[] =>
     TOOLS.map((each) => ({
@@ -251,7 +317,7 @@ export function createQuoridorBoard(
     enabled: props.interactive,
     run: () => props.onAction('pass'),
   });
-  const state: BoardState = {
+  const state: BoardViewProps['state'] = {
     game,
     tool,
     refusal,
@@ -273,24 +339,62 @@ export function QuoridorBoard(props: GameBoardProps): JSX.Element {
 function WallConfirmation(props: {
   testId: string;
   enabled: boolean;
+  reveal: boolean;
   cancel: () => void;
   commit: () => void;
 }): JSX.Element {
+  const reveal = createScrollTarget();
+  onSettled(() => {
+    if (props.reveal)
+      reveal.scrollIntoView({
+        behavior: 'instant',
+        block: 'nearest',
+        scope: 'scroller',
+      });
+  });
   return (
-    <StackHorizontal gap="sm" wrap>
+    <StackHorizontal
+      gap="sm"
+      wrap
+      scrollTarget={reveal.target}
+      dataSet={{
+        component: 'QuoridorWallConfirmation',
+        'quoridor-confirmation': 'true',
+      }}
+    >
       <Button
         title={t`Place wall`}
+        size="sm"
         disabled={!props.enabled}
         dataSet={{ testid: `${props.testId}-wall-commit` }}
         onClick={props.commit}
       />
       <Button
         title={t`Cancel`}
+        size="sm"
         variant="outline"
         dataSet={{ testid: `${props.testId}-wall-cancel` }}
         onClick={props.cancel}
       />
     </StackHorizontal>
+  );
+}
+
+function QuoridorRefusalToast(props: {
+  testId: string;
+  reason: string;
+}): JSX.Element {
+  return (
+    <ToastStack placement="above-commands">
+      <Show when={props.reason !== ''}>
+        <Notice
+          tone="warning"
+          dataSet={{ testid: `${props.testId}-wall-refusal` }}
+        >
+          {props.reason}
+        </Notice>
+      </Show>
+    </ToastStack>
   );
 }
 

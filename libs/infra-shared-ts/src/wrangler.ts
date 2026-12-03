@@ -1,36 +1,19 @@
-/**
- * Env-agnostic `wrangler.toml` + one environment → the config wrangler
- * deploys with. The committed TOML holds only code config (entry point,
- * compatibility, Durable Object classes and migrations, crons); the Worker's
- * name comes from the environment file, and public hostnames belong to the OpenTofu
- * edge stack — never to wrangler.
- *
- * The rendered file is written to `<app>/.cache/`, one directory below the
- * TOML, so relative paths are re-rooted by one level. The TOML spells no
- * product name: `{namespace}` / `{domain}` / `{brand}` in it resolve from
- * the product identity here.
- */
-
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';
 import type { EnvFile } from './env-file';
-import { apiWorkerVars, authRelayTargets } from './env-file';
-import { ENV_FILES } from './envs';
+import { apiWorkerVars } from './env-file';
 import { GLOBAL } from './global';
-import type { RoomMigration } from './worker-lifecycle';
+import {
+  DISPOSABLE_DURABLE_OBJECT_CLASSES,
+  type RoomMigration,
+} from './worker-lifecycle';
 
 export type WranglerConfig = Record<string, unknown>;
 
-/**
- * Ids of resources OpenTofu created for the environment that a Worker binds
- * (read from the secrets store at deploy time: foundation writes them).
- */
 export type WorkerResources = {
-  /** The API Worker's Postgres connection (`modules/database` Hyperdrive). */
   readonly hyperdriveId?: string;
   readonly roomMigrations?: readonly RoomMigration[];
 };
 
-/** The API Worker's binding name for Hyperdrive (`ApiWorkerEnv.HYPERDRIVE`). */
 export const HYPERDRIVE_BINDING = 'HYPERDRIVE';
 
 type Migration = {
@@ -55,21 +38,15 @@ function rerootedAssets(assets: unknown): unknown {
     : record;
 }
 
-/**
- * Durable Object migrations may add or rename classes, never delete one: a
- * deleted class takes every object's storage with it.
- */
 export function deletedDurableObjectClasses(
   base: WranglerConfig
 ): readonly string[] {
   const migrations = (base['migrations'] ?? []) as readonly Migration[];
-  return migrations.flatMap((m) => m.deleted_classes ?? []);
+  return migrations
+    .flatMap((m) => m.deleted_classes ?? [])
+    .filter((name) => !DISPOSABLE_DURABLE_OBJECT_CLASSES.has(name));
 }
 
-/**
- * The cloud region each PlanetScale region runs in. Add a region here when the
- * database moves; an unlisted one fails the render rather than guessing.
- */
 const DATABASE_CLOUD_REGION: Readonly<Record<string, string>> = {
   'us-east': 'aws:us-east-1',
   'us-west': 'aws:us-west-2',
@@ -77,13 +54,6 @@ const DATABASE_CLOUD_REGION: Readonly<Record<string, string>> = {
   'eu-central': 'aws:eu-central-1',
 };
 
-/**
- * Where the API Worker runs. A request sends dozens of statements to Postgres,
- * each a round trip through Hyperdrive, and Cloudflare otherwise runs the
- * Worker wherever the caller enters its network: a request from the other side
- * of the continent pays that distance on every statement. Placing the Worker
- * beside the database pays it once per request.
- */
 export function databasePlacement(databaseRegion: string): {
   readonly region: string;
 } {
@@ -125,11 +95,6 @@ export function renderWranglerConfig(
   const rendered: WranglerConfig = {
     ...base,
     name: workerName(env),
-    // Absent in local `wrangler dev`: tells deployed telemetry which
-    // environment it is (every environment shares one trace stack), and the
-    // runtime whether it is production — read from the env file's
-    // `protection`, never inferred from the environment's name. Absent means
-    // non-production.
     vars: {
       ...((base['vars'] as Record<string, string> | undefined) ?? {}),
       DEPLOYMENT_ENVIRONMENT: env.env,
@@ -161,49 +126,4 @@ export function renderWranglerConfig(
     );
   }
   return rendered;
-}
-
-/**
- * The global OAuth callback relay (`apps/auth-relay-ts`): one Worker for every
- * environment, named in `global.tfvars.json`, forwarding to every env file.
- */
-export function renderAuthRelayWranglerConfig(
-  committed: WranglerConfig
-): WranglerConfig {
-  const base = resolveIdentityPlaceholders(committed);
-  assertEnvAgnostic(base);
-  const rendered: WranglerConfig = {
-    ...base,
-    name: GLOBAL.auth_relay.worker,
-    vars: {
-      ...((base['vars'] as Record<string, string> | undefined) ?? {}),
-      OAUTH_RELAY_TARGETS: JSON.stringify(
-        authRelayTargets(Object.values(ENV_FILES))
-      ),
-    },
-  };
-  if (typeof base['main'] === 'string') rendered['main'] = reroot(base['main']);
-  return rendered;
-}
-
-/**
- * The static Storybook site (`apps/storybook-ts`): one assets-only Worker,
- * named in `global.tfvars.json`, serving the canonical Storybook build.
- * The fleet stack binds its hostname.
- */
-export function renderStorybookWranglerConfig(
-  committed: WranglerConfig
-): WranglerConfig {
-  const base = resolveIdentityPlaceholders(committed);
-  assertEnvAgnostic(base);
-  if ('main' in base) {
-    throw new Error(
-      'The Storybook site is assets-only: its wrangler.toml must not set main.'
-    );
-  }
-  return {
-    ...base,
-    name: GLOBAL.storybook.worker,
-    assets: rerootedAssets(base['assets']),
-  };
 }

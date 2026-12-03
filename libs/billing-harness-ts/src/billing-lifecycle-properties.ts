@@ -1,16 +1,3 @@
-/**
- * Standing properties of the membership lifecycle, checked after every
- * lifecycle stimulus (`billing-lifecycle-stimuli.ts`):
- *
- * - the server's projection agrees with every subscription the provider holds
- *   for the payer (status, price, cancel flag);
- * - an account has at most one membership that is not over;
- * - every signed-in device that can reach the server holds exactly the
- *   server's rows (offline devices converge once back);
- * - the tier each device shows is what billing's membership reading makes
- *   of that device's own rows at the harness clock.
- */
-
 import {
   governingRow,
   rowGrantsMembership,
@@ -18,7 +5,7 @@ import {
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf, actorLocalSql } from '@libs/harness-ts/identity';
-import { actorIds, partitioned } from '@libs/harness-ts/observations';
+import { actorIds } from '@libs/harness-ts/observations';
 import { membershipStatusOf } from '@pkgs/billing-stripe-shared-ts/membership-status';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import type { CheckpointAction } from '@pkgs/harness-root-shared-ts/effect';
@@ -28,6 +15,7 @@ import { readLastSyncedAtMs } from '@pkgs/sync-engine-client-ts/last-synced';
 import {
   BILLING_PAYER,
   BILLING_SECOND_DEVICE,
+  billingDeviceOffline,
   billingStimulus,
 } from './billing-lifecycle-stimuli';
 import { subscriptionsEverywhere } from './billing-provider-driver';
@@ -35,10 +23,6 @@ import { billingTier } from './billing-reads';
 
 const DEFAULT_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * Checked after each lifecycle stimulus; the setup before the first (sign-in,
- * spawning the second device) passes through states these do not describe.
- */
 function walkStep(action: CheckpointAction): boolean {
   return billingStimulus.is(action);
 }
@@ -49,13 +33,13 @@ type Row = {
   readonly price_key: string | null;
   readonly current_period_end: string | null;
   readonly cancel_at_period_end: number | boolean | null;
+  readonly confirmed_at: string | null;
 };
 
 function flag(value: Row['cancel_at_period_end']): boolean {
   return value === true || value === 1;
 }
 
-/** Rows as comparable values, keyed and sorted by subscription id. */
 function canonical(rows: readonly Row[]): readonly string[] {
   return rows
     .map((row) =>
@@ -75,7 +59,7 @@ function canonical(rows: readonly Row[]): readonly string[] {
 async function rowsIn(db: SqlTx, accountId: string): Promise<readonly Row[]> {
   return await db.query(sql<Row>`
     SELECT provider_subscription_id, status, price_key, current_period_end,
-      cancel_at_period_end
+      cancel_at_period_end, confirmed_at
     FROM billing_subscriptions
     WHERE account_id = ${accountId} AND deleted_at IS NULL`);
 }
@@ -84,7 +68,6 @@ async function payerAccount(s: ProductHarness): Promise<string | null> {
   return await accountIdOf(s, BILLING_PAYER);
 }
 
-/** The second device signs in with the payer's address, so it is their account. */
 async function deviceAccount(
   s: ProductHarness,
   actorId: string
@@ -113,7 +96,6 @@ export const billingServerAgreesWithProvider = defineProperty({
     const accountId = await payerAccount(s);
     if (accountId === null || s.harness.billing === null) return;
     const server = await rowsIn(s.harness.serverSql.sqlClient, accountId);
-    // Never checked out anywhere: nothing at a provider to agree with.
     const everywhere = await subscriptionsEverywhere(s, accountId);
     for (const sub of everywhere.flatMap((at) => at.subscriptions)) {
       const row = server.find((r) => r.provider_subscription_id === sub.id);
@@ -162,10 +144,6 @@ export const billingOneLiveMembership = defineProperty({
   },
 });
 
-function offline(s: ProductHarness, actorId: string): boolean {
-  return partitioned(s).some((pair) => pair.split('|').includes(actorId));
-}
-
 export const billingDevicesConverge = defineProperty({
   name: 'billingDevicesConverge',
   check: async (
@@ -177,7 +155,12 @@ export const billingDevicesConverge = defineProperty({
     for (const actorId of actorIds(s)) {
       const accountId = await deviceAccount(s, actorId);
       const local = actorLocalSql(s, actorId);
-      if (accountId === null || local === null || offline(s, actorId)) continue;
+      if (
+        accountId === null ||
+        local === null ||
+        (await billingDeviceOffline(s, actorId))
+      )
+        continue;
       const server = canonical(
         await rowsIn(s.harness.serverSql.sqlClient, accountId)
       );

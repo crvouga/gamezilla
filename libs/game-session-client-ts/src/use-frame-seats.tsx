@@ -1,10 +1,11 @@
 import type {
-  CustomGame,
-  CustomGameParticipant,
-  CustomGameSide,
-} from '@libs/game-session-shared-ts/custom-game-state';
-import { CUSTOM_GAME_SIDES } from '@libs/game-session-shared-ts/custom-game-state';
+  GameSession,
+  GameSessionParticipant,
+  GameSessionSide,
+} from '@libs/game-session-shared-ts/game-session-state';
+import { GAME_SESSION_SIDES } from '@libs/game-session-shared-ts/game-session-state';
 import { t } from '@lingui/core/macro';
+import type { GamePlayerState } from '@pkgs/game-ui-client-ts/game-player-parts';
 import {
   useGamePresentation,
   useTurnGames,
@@ -12,32 +13,31 @@ import {
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import type { GameSeatStat } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GamePlayerState } from '@pkgs/ui-root-client-ts/game-player-parts';
 import { type Accessor, createMemo } from 'solid-js';
-import { useBotLevel } from './custom-game-person';
-import {
-  frameViewerHeld,
-  usePersonName,
-  useSeatNames,
-  useSideClocks,
-} from './custom-game-status';
 import { frameSwatch } from './game-frame-look';
 import type { FrameBoard } from './game-frame-play';
 import { useFramePlayerPress } from './game-frame-player-press';
 import { frameTable, sameTable } from './game-frame-table';
 import type {
   FrameHolder,
+  FrameInvitee,
   FramePlaySeat,
   FrameSeat,
   FrameSeatChoices,
   FrameSetupSeat,
   FrameTable,
 } from './game-frame-view-types';
-import type { CustomGameScreenModel } from './use-custom-game-screen';
+import { useBotLevel } from './game-session-person';
+import {
+  frameViewerHeld,
+  usePersonName,
+  useSeatNames,
+  useSideClocks,
+} from './game-session-status';
+import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** A participant as the frame names its holder. */
 export function holderOf(
-  participant: CustomGameParticipant,
+  participant: GameSessionParticipant,
   level: BotDifficulty | undefined
 ): FrameHolder {
   switch (participant.kind) {
@@ -51,15 +51,11 @@ export function holderOf(
   }
 }
 
-/**
- * Whether `side` decides now: its turn, or its secret choice still open.
- * The viewer's own seat stops deciding while their choice is being sent.
- */
 export function frameSeatDeciding(
-  game: CustomGame,
-  side: CustomGameSide,
+  game: GameSession,
+  side: GameSessionSide,
   model: Pick<
-    CustomGameScreenModel,
+    GameSessionScreenModel,
     'mySide' | 'submitting' | 'connected' | 'waiting' | 'canSubmit'
   >
 ): boolean {
@@ -71,16 +67,15 @@ export function frameSeatDeciding(
     : game.turn === side;
 }
 
-/** One seat's identity, read live: who, their look, side and clock. */
-function useFrameSeat(model: CustomGameScreenModel) {
+function useFrameSeat(model: GameSessionScreenModel) {
   const presentation = useGamePresentation();
   const gameSideLabel = useGameSideLabel();
   const names = useSeatNames(model);
   const clocks = useSideClocks(model);
   const levels = Object.fromEntries(
-    CUSTOM_GAME_SIDES.map((side) => [side, useBotLevel({ model, side })])
-  ) as Record<CustomGameSide, () => BotDifficulty | undefined>;
-  return (game: CustomGame, side: CustomGameSide): FrameSeat => ({
+    GAME_SESSION_SIDES.map((side) => [side, useBotLevel({ model, side })])
+  ) as Record<GameSessionSide, () => BotDifficulty | undefined>;
+  return (game: GameSession, side: GameSessionSide): FrameSeat => ({
     side,
     sideLabel: gameSideLabel(game.fen, side),
     holder: holderOf(game[side], levels[side]()),
@@ -90,11 +85,10 @@ function useFrameSeat(model: CustomGameScreenModel) {
   });
 }
 
-/** Out of play in the position, or a person away right now. */
 function seatState(
-  model: CustomGameScreenModel,
+  model: GameSessionScreenModel,
   out: boolean,
-  participant: CustomGameParticipant
+  participant: GameSessionParticipant
 ): GamePlayerState | null {
   if (out) return { kind: 'out', label: t`Out` };
   return participant.kind === 'person' &&
@@ -103,13 +97,12 @@ function seatState(
     : null;
 }
 
-/** What one seat shows of the position the board shows. */
 type SeatReading = {
   readonly stat: GameSeatStat | null;
   readonly out: boolean;
   readonly facts: readonly string[];
 };
-type SeatReadings = Readonly<Partial<Record<CustomGameSide, SeatReading>>>;
+type SeatReadings = Readonly<Partial<Record<GameSessionSide, SeatReading>>>;
 
 const NO_READINGS: SeatReadings = {};
 
@@ -124,7 +117,7 @@ function sameReading(a: SeatReading, b: SeatReading): boolean {
 }
 
 function sameReadings(a: SeatReadings, b: SeatReadings): boolean {
-  return CUSTOM_GAME_SIDES.every((side) => {
+  return GAME_SESSION_SIDES.every((side) => {
     const one = a[side];
     const other = b[side];
     return one === undefined || other === undefined
@@ -133,14 +126,8 @@ function sameReadings(a: SeatReadings, b: SeatReadings): boolean {
   });
 }
 
-/**
- * Each seat's figure, facts and whether it is out, in the position the
- * board shows, changing only when one of them does: a game played in real
- * time shows a new position every display frame, while its seats change
- * only with the score, so the seats are not rebuilt every frame.
- */
 function useSeatReadings(
-  model: CustomGameScreenModel,
+  model: GameSessionScreenModel,
   board: FrameBoard
 ): Accessor<SeatReadings> {
   const presentation = useGamePresentation();
@@ -161,18 +148,12 @@ function useSeatReadings(
         ])
       );
     },
-    NO_READINGS,
     { equals: sameReadings }
   );
 }
 
-/**
- * The seats around the board while the game is played, in the position
- * the board shows: the other seats above, the viewer's own (or the first,
- * for a watcher) nearest them.
- */
 export function useFrameTable(
-  model: CustomGameScreenModel,
+  model: GameSessionScreenModel,
   board: FrameBoard
 ): Accessor<FrameTable> {
   const presentation = useGamePresentation();
@@ -181,10 +162,12 @@ export function useFrameTable(
   const readings = useSeatReadings(model, board);
   const layout = createMemo(
     () => frameTable(model.current()?.sides ?? [], model.mySide()),
-    undefined,
     { equals: sameTable }
   );
-  const playSeat = (game: CustomGame, side: CustomGameSide): FramePlaySeat => {
+  const playSeat = (
+    game: GameSession,
+    side: GameSessionSide
+  ): FramePlaySeat => {
     const reading = readings()[side];
     const participant = game[side];
     return {
@@ -224,20 +207,21 @@ export function useFrameTable(
   });
 }
 
-/** What the host may put in a seat; `null` when they may not change it. */
-function useSeatChoices(model: CustomGameScreenModel) {
+function useSeatChoices(model: GameSessionScreenModel) {
   const rules = useTurnGames();
-  return (game: CustomGame, side: CustomGameSide): FrameSeatChoices | null => {
+  return (
+    game: GameSession,
+    side: GameSessionSide
+  ): FrameSeatChoices | null => {
     if (!model.canConfigure()) return null;
-    const custom = rules.capability(
-      rules.forPosition(game.fen).id,
-      'custom-games'
-    );
+    const id = rules.forPosition(game.fen).id;
     const bot = model.canBot() && game[side].kind === 'bot';
     return {
-      localPlayers: custom?.localPlayers === true,
+      localPlayers: rules.capability(id, 'vs-human')?.localPlayers === true,
       bots: model.canBot(),
-      difficulties: bot ? (custom?.bots.difficulties ?? []) : [],
+      difficulties: bot
+        ? (rules.capability(id, 'vs-bot')?.bots.difficulties ?? [])
+        : [],
       difficulty: game.difficulty[side],
       invitees: model.canInvite()
         ? model.members().map((person) => ({
@@ -250,16 +234,28 @@ function useSeatChoices(model: CustomGameScreenModel) {
   };
 }
 
-/** Every seat while the game is set up, each with its choices. */
+export function useFrameOpponents(
+  model: GameSessionScreenModel
+): Accessor<readonly FrameInvitee[] | null> {
+  return createMemo(() => {
+    if (!model.canCreate() || !model.canInvite()) return null;
+    const me = model.myId();
+    return model
+      .members()
+      .filter((person) => person !== me)
+      .map((person) => ({ person, plainName: '', disabled: false }));
+  });
+}
+
 export function useFrameSetupSeats(
-  model: CustomGameScreenModel
+  model: GameSessionScreenModel
 ): Accessor<readonly FrameSetupSeat[]> {
   const seat = useFrameSeat(model);
   const choices = useSeatChoices(model);
   const inviterName = usePersonName(() => model.current()?.creator ?? '');
   const setupSeat = (
-    game: CustomGame,
-    side: CustomGameSide
+    game: GameSession,
+    side: GameSessionSide
   ): FrameSetupSeat => {
     const holder = game[side];
     const mine = holder.person === model.myId();
@@ -268,8 +264,6 @@ export function useFrameSetupSeats(
       host: holder.kind === 'person' && holder.person === game.creator,
       visiting: model.mySide() === side && !model.canConfigure(),
       own: model.mySide() === side,
-      // A bot or a guest on this device is ready by itself, as the start
-      // rule counts it; only a person gets ready.
       ready:
         holder.kind === 'bot' ||
         holder.kind === 'local' ||

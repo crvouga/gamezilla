@@ -1,3 +1,4 @@
+// @io-wall-ok clock process
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -15,7 +16,6 @@ for (let i = 0; i < 1_000_000; i++) {
   const query = sql<void>`this is ${'the'} query: ${i}, ${subQuery}`;
   queries.push(query);
 
-  // Compute properties for perf testing.
   query.sql;
   query.text;
   query.values;

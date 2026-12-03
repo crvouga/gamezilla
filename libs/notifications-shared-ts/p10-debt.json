@@ -1,0 +1,6 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "libs/notifications-shared-ts/src/payload-schema.ts": 4,
+    "libs/notifications-shared-ts/src/row-mapper.ts": 1
+  }
+}

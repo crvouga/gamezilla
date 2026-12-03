@@ -1,59 +1,91 @@
+import {
+  type ContentJourneySection,
+  openContentSection,
+} from '@libs/game-puzzle-harness-ts/content-journey-device';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { JOURNEY_WAIT_MS, tap } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 
-/** A puzzle game's shared library, from wherever space navigation left the app. */
+const RESTORED = [
+  'content-library',
+  'content-author',
+  'content-attempt',
+  'content-edition',
+] as const;
+
+const GAME_OPEN = [Handles.gameChoices, ...RESTORED] as const;
+
 export async function openContentLibrary(
   ui: Driver,
-  gameId: string
+  gameId: string,
+  section: ContentJourneySection
 ): Promise<void> {
-  await ui.get('content-create-puzzle').wait('visible', {
+  await ui.get(Handles.gameMenu(gameId)).wait('visible', {
     timeoutMs: JOURNEY_WAIT_MS,
-    description: `${gameId} library or game choice after space navigation`,
-    visibleOr: [Handles.gameMenu(gameId), Handles.gameChoice('puzzle-library')],
+    description: `${gameId} menu or its choices after space navigation`,
+    visibleOr: [...GAME_OPEN],
   });
-  if (await ui.get('content-create-puzzle').isVisible()) return;
-  if (!(await ui.get(Handles.gameChoice('puzzle-library')).isVisible()))
-    await tapOrObserveLibrary(ui, Handles.gameMenu(gameId));
-  // Selecting the game can coincide with hydration restoring its saved library.
-  // Observe that destination before sending a gesture to the replaced menu.
-  await ui.get('content-create-puzzle').wait('visible', {
-    timeoutMs: JOURNEY_WAIT_MS,
-    visibleOr: [Handles.gameChoice('puzzle-library')],
-  });
-  if (!(await ui.get('content-create-puzzle').isVisible()))
-    await tapOrObserveLibrary(ui, Handles.gameChoice('puzzle-library'));
+  if (!(await anyVisible(ui, GAME_OPEN)))
+    await tapOrObserve(ui, Handles.gameMenu(gameId), GAME_OPEN);
+  const choice = Handles.gameChoice(SECTION_SCREEN[section]);
+  const mark = SECTION_MARK[section];
   await ui
-    .get('content-create-puzzle')
-    .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
+    .get(mark)
+    .wait('visible', { timeoutMs: JOURNEY_WAIT_MS, visibleOr: [choice] })
+    .catch(() => undefined);
+  if (!(await ui.get(mark).isVisible()) && (await ui.get(choice).isVisible()))
+    await tapOrObserve(ui, choice, [mark, ...RESTORED]);
+  await openContentSection({ ui, timeoutMs: JOURNEY_WAIT_MS }, section);
 }
 
-/** Hydration may replace either menu before its requested tap reaches it. */
-async function tapOrObserveLibrary(ui: Driver, target: string): Promise<void> {
+const SECTION_SCREEN: Record<ContentJourneySection, string> = {
+  play: 'puzzle-library',
+  build: 'puzzle-build',
+  history: 'puzzle-history',
+};
+
+const SECTION_MARK: Record<ContentJourneySection, string> = {
+  play: 'content-play-packs',
+  build: 'content-library-mine',
+  history: 'content-library-history',
+};
+
+async function anyVisible(
+  ui: Driver,
+  ids: readonly string[]
+): Promise<boolean> {
+  for (const id of ids) if (await ui.get(id).isVisible()) return true;
+  return false;
+}
+
+async function tapOrObserve(
+  ui: Driver,
+  target: string,
+  destinations: readonly [string, ...string[]]
+): Promise<void> {
   try {
     await tap(ui, target);
   } catch (error) {
-    // Observe the restored destination without sending another click. If
-    // restoration never arrives, preserve the original gesture failure.
+    const [first, ...others] = destinations;
     try {
       await ui
-        .get('content-create-puzzle')
-        .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
+        .get(first)
+        .wait('visible', { timeoutMs: JOURNEY_WAIT_MS, visibleOr: others });
     } catch {
       throw error;
     }
   }
 }
 
-/** Open saved work after the space's restored game choice has settled. */
 export async function openContentSpace(
   host: Pick<JourneyHost, 'openLink' | 'act'>,
   link: string,
-  gameId: string
+  gameId: string,
+  section: ContentJourneySection
 ): Promise<void> {
   await host.openLink(link);
-  await host.act(`open-${gameId}-library-after-space-navigation`, (ui) =>
-    openContentLibrary(ui, gameId)
+  await host.act(`open-${gameId}-${section}-after-space-navigation`, (ui) =>
+    openContentLibrary(ui, gameId, section)
   );
 }

@@ -39,9 +39,9 @@ metadata:
     tier: "0"
 spec:
   description: >-
-    People can play games from start to finish. At least 99.99% of eligible outcomes meet
-    this promise over the last seven days. Every failed check counts;
-    missing evidence cannot establish that the promise is kept.
+    People can play games from start to finish. Every check over the last seven days passes; the team's
+    checks run once a day, so one failed check breaks the promise.
+    A check that did not run is not a pass.
   service: games
   indicatorRef: game-journeys-passing
   timeWindow:
@@ -49,7 +49,7 @@ spec:
       isRolling: true
   budgetingMethod: Timeslices
   objectives:
-    - displayName: At least 99.99% meet this promise
-      target: 0.9999
+    - displayName: Every check passes
+      target: 1
       timeSliceTarget: 1
       timeSliceWindow: 1h

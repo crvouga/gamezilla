@@ -1,16 +1,12 @@
-/**
- * When the server last answered this device's queries. A full merge stamps
- * the scope's `last_active_at`; an answer that nothing changed stamps it too
- * (without waking any query), so the stamp survives a restart and says how
- * long the device has gone without confirming what it holds.
- */
-
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  SqlClient,
+  SqlTx,
+} from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { confirmSnapshot } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
 
-/** Stamp `scopeHash` as confirmed by the server at `now`. */
 export async function stampScopeConfirmed(
-  db: Pick<SqlClient, 'run'>,
+  db: SqlTx,
   scopeHash: string,
   now: Date
 ): Promise<void> {
@@ -20,9 +16,9 @@ export async function stampScopeConfirmed(
     WHERE scope_hash = ${scopeHash}
       AND deleted_at IS NULL
   `);
+  await confirmSnapshot(db, scopeHash, now.toISOString());
 }
 
-/** The latest confirmation any live scope recorded (epoch ms), or `null`. */
 export async function readLastSyncedAtMs(
   db: Pick<SqlClient, 'query'>
 ): Promise<number | null> {
@@ -35,4 +31,16 @@ export async function readLastSyncedAtMs(
   if (at === null) return null;
   const ms = Date.parse(at);
   return Number.isFinite(ms) ? ms : null;
+}
+
+export async function seedLastSyncedAt(args: {
+  readonly db: Pick<SqlClient, 'query'>;
+  readonly known: () => number | null;
+  readonly apply: (lastSyncedAtMs: number) => void;
+}): Promise<void> {
+  const stored = await readLastSyncedAtMs(args.db).catch(() => null);
+  if (stored === null) return;
+  const known = args.known();
+  if (known !== null && known >= stored) return;
+  args.apply(stored);
 }

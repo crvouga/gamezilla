@@ -19,11 +19,6 @@ function isLiveAttempt(state: RoomState): boolean {
   );
 }
 
-/**
- * "Show solution" (§6): jump the room to the end of the line. Clients play
- * the skipped plies out with animation (opponent stager) before review; the
- * attempt's outcome (a fail unless already resolved) is the recorder's job.
- */
 export function handleShowSolution(
   state: RoomState,
   ctx: GameCommandContext,
@@ -82,7 +77,6 @@ export function handleShowSolution(
   };
 }
 
-/** Host abandons the live attempt without solving it (terminal; a loss unless already resolved). */
 export function handleSkip(
   state: RoomState,
   ctx: GameCommandContext

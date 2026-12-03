@@ -35,15 +35,10 @@ import {
   expectQuoridorWallPreview,
 } from './quoridor-wall-preview.example';
 
-/** The King of the Hill position after `actions`, South first, then clockwise. */
 function hill(actions: readonly string[]): string {
   return encodeQuoridor(replayQuoridor('hill', actions));
 }
 
-/**
- * Every wall placed and South boxed in: no move and no wall is legal, so
- * South may only pass.
- */
 const BLOCKED = [
   'e2',
   'a4',
@@ -78,7 +73,6 @@ const BLOCKED = [
   'd1h',
   'a5v',
 ];
-/** South climbs to the hill while the others step away from it. */
 const SOUTH_TAKES_THE_HILL = 'e2 a4 e8 i6 e3 a3 d8 i7 e4 a2 c8 i8 e5'.split(
   ' '
 );
@@ -87,9 +81,6 @@ const meta = {
   id: 'screens-games-quoridor-hill',
   title: 'Screens/Space/Boards/Quoridor/King of the Hill',
   component: QuoridorBoard,
-  // A desktop capture is the 1440x900 desktop window, where the board's
-  // spatial checks (a 440px board, 44px squares) hold with every tool in
-  // view; a phone-height desktop frame would cut the board to fit.
   tags: ['autodocs', 'viewport-native-height'],
   render: (args, context) =>
     renderGameTable(
@@ -124,7 +115,6 @@ export const MustPass: Story = {
   args: { position: hill(BLOCKED) },
   parameters: { table: { moves: BLOCKED } satisfies GameTableStory },
   play: async ({ canvasElement }) => {
-    // regression: quoridor-hill-forced-pass-clipped
     await expectHillPassVisible(canvasElement);
   },
 };
@@ -163,7 +153,6 @@ export const Lost: Story = {
   },
 };
 
-/** Every accepted action goes through the production rules and paints a new position. */
 const renderHillJourney: NonNullable<Story['render']> = quoridorJourney({
   presentation: quoridorHillGameClient.presentation,
   sides: QUORIDOR_SIDES,
@@ -196,31 +185,30 @@ export const PassAndContinue: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // regression: quoridor-hill-forced-pass-clipped
     const pass = await expectHillPassVisible(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     pass.focus({ preventScroll: true });
     await expect(pass).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect(
-      canvas.queryByTestId('custom-game-board-action-pass')
+      canvas.queryByTestId('game-session-board-action-pass')
     ).not.toBeInTheDocument();
     await expect(
-      await canvas.findByTestId('custom-game-board-action-e5')
+      await canvas.findByTestId('game-session-board-action-e5')
     ).toBeEnabled();
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-action-e5')
+      await canvas.findByTestId('game-session-board-action-e5')
     );
     await expect(
-      await canvas.findByTestId('custom-game-board-action-e5')
+      await canvas.findByTestId('game-session-board-action-e5')
     ).toHaveAccessibleName(/West gold diamond/);
     await expect(
-      canvas.getByTestId('custom-game-board-action-e5')
+      canvas.getByTestId('game-session-board-action-e5')
     ).toHaveTextContent('◆');
     await expect(
-      canvas.getByTestId('custom-game-board-action-e5')
+      canvas.getByTestId('game-session-board-action-e5')
     ).not.toHaveTextContent('★');
   },
 };
@@ -230,6 +218,7 @@ export const FourPlayerRound: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     for (const [square, pawn] of [
@@ -241,37 +230,36 @@ export const FourPlayerRound: Story = {
       await expectQuoridorSpatialArea(canvasElement);
       await expectHillDestinationVisible(canvasElement);
       await userEvent.click(
-        await canvas.findByTestId(`custom-game-board-action-${square}`)
+        await canvas.findByTestId(`game-session-board-action-${square}`)
       );
       await expect(
-        await canvas.findByTestId(`custom-game-board-action-${square}`)
+        await canvas.findByTestId(`game-session-board-action-${square}`)
       ).toHaveAccessibleName(new RegExp(pawn));
     }
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-mode-h')
+      await canvas.findByTestId('game-session-board-mode-h')
     );
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-action-e5h')
+      await canvas.findByTestId('game-session-board-action-e5h')
     );
     await expect(
-      await canvas.findByTestId('custom-game-board-wall-status')
+      await canvas.findByTestId('game-session-board-wall-status')
     ).toHaveTextContent(/Preview only. Place wall to confirm/);
-    // regression: quoridor-hill-four-seat-confirm-below-fold
     await expectQuoridorWallPreview(canvasElement);
-    await userEvent.click(canvas.getByTestId('custom-game-board-wall-cancel'));
+    await userEvent.click(canvas.getByTestId('game-session-board-wall-cancel'));
     await expect(
-      canvas.queryByTestId('custom-game-board-wall-cancel')
+      canvas.queryByTestId('game-session-board-wall-cancel')
     ).not.toBeInTheDocument();
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-action-e5h')
+      await canvas.findByTestId('game-session-board-action-e5h')
     );
     await expectQuoridorWallPreview(canvasElement);
     await expectQuoridorTargetVisible(
-      canvas.getByTestId('custom-game-board-wall-commit')
+      canvas.getByTestId('game-session-board-wall-commit')
     );
-    await userEvent.click(canvas.getByTestId('custom-game-board-wall-commit'));
+    await userEvent.click(canvas.getByTestId('game-session-board-wall-commit'));
     await expect(
-      await canvas.findByTestId('custom-game-board-action-a3')
+      await canvas.findByTestId('game-session-board-action-a3')
     ).toBeEnabled();
     const moves = canvasElement.querySelectorAll<HTMLElement>(
       '[data-component="GameMoveList"] button'
@@ -300,48 +288,57 @@ export const ReachTheHill: Story = {
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-action-e5')
+      await canvas.findByTestId('game-session-board-action-e5')
     );
     await expect(
-      await canvas.findByTestId('custom-game-board-action-e5')
+      await canvas.findByTestId('game-session-board-action-e5')
     ).toHaveAccessibleName(/South red circle/);
     await expect(
-      canvas.getByTestId('custom-game-board-action-e5')
+      canvas.getByTestId('game-session-board-action-e5')
     ).toHaveTextContent('●');
     await expect(
-      canvas.getByTestId('custom-game-board-action-e5')
+      canvas.getByTestId('game-session-board-action-e5')
     ).not.toHaveTextContent('★');
-    await expect(await canvas.findByText('avery wins')).toBeVisible();
+    await expect(await canvas.findByText('avery won')).toBeVisible();
     await expect(
-      canvas.queryByTestId('custom-game-board-tools')
+      canvas.queryByTestId('game-session-board-tools')
     ).not.toBeInTheDocument();
   },
 };
 
-/** An overlapping wall is refused; a different anchor completes the turn. */
+/**
+ * An overlapping wall is refused; a different anchor recovers it, its wall
+ * shown and ready to place (placing a wall is `FourPlayerRound`'s turn).
+ */
 export const RecoverWallPlacement: Story = {
   args: { position: hill(['e5h']) },
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
     await expectQuoridorSpatialArea(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     await userEvent.click(
-      await canvas.findByTestId('custom-game-board-mode-h')
+      await canvas.findByTestId('game-session-board-mode-h')
     );
     await chooseQuoridorCoordinate(canvasElement, 'e5');
     await expect(
-      await canvas.findByTestId('custom-game-board-wall-status')
+      await canvas.findByTestId('game-session-board-wall-status')
     ).toHaveTextContent(/overlaps/);
     await expectQuoridorWallPreview(canvasElement, { refused: true });
     await chooseQuoridorCoordinate(canvasElement, 'a1');
     await expectQuoridorWallPreview(canvasElement);
-    await expectQuoridorTargetVisible(
-      canvas.getByTestId('custom-game-board-wall-commit')
-    );
-    await userEvent.click(canvas.getByTestId('custom-game-board-wall-commit'));
     await expect(
-      await canvas.findByTestId('custom-game-board-action-e8')
+      canvas.getByTestId('game-session-board-wall-status')
+    ).not.toHaveTextContent(/overlaps/);
+    await expectQuoridorTargetVisible(
+      canvas.getByTestId('game-session-board-wall-commit')
+    );
+    await expect(
+      canvas.getByTestId('game-session-board-wall-commit')
     ).toBeEnabled();
   },
 };
+
+/** A live opening position for native pawn, wall and navigation gestures. */
+export const DirectManipulation: Story = { render: renderHillJourney };

@@ -4,7 +4,6 @@ import type {
 } from '@libs/game-puzzle-shared-ts/content-types';
 import type { MutationFeedback } from '@pkgs/sync-engine-client-ts/mutation-status';
 
-/** Presentation of this working copy, not a permission or validation decision. */
 export type ContentPublicationCopyState =
   | { readonly kind: 'draft' }
   | { readonly kind: 'reading' }
@@ -18,7 +17,6 @@ export function contentPublicationCopyState(input: {
   >;
   readonly draftId: string;
   readonly dirty: boolean;
-  /** Must be scoped to BOTH documentId and draftId by useMutationFeedback. */
   readonly feedback: MutationFeedback | null | undefined;
   readonly revisions: readonly Pick<
     ContentRevision,
@@ -26,7 +24,6 @@ export function contentPublicationCopyState(input: {
   >[];
   readonly online: boolean;
 }): ContentPublicationCopyState {
-  // Saving these edits creates another draft ID; an older edition cannot be its receipt.
   if (input.dirty) return { kind: 'draft' };
   if (input.feedback === undefined) return { kind: 'reading' };
   if (input.feedback?.status === 'pending')

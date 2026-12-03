@@ -1,31 +1,35 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
-import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
+
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 import { FriendsProfileRoute } from './friends-profile-routes';
 import { useFriends } from './use-friends';
 import { useFriendsProfileNavigation } from './use-friends-profile-chrome';
 
-const FACE_SIZE = 28;
+const FACE_SIZE = 'sm';
 const FACES_SHOWN = 4;
 
 /**
  * How many friends, as the number the profile's identity shows beside the
  * name ("Friends 11"): the friends sub owns the count, the profile its
- * place.
+ * place. Until this device has read its friends the number is unknown,
+ * so it shows a placeholder rather than a wrong "0".
  */
 export function ProfileFriendsCount(): JSX.Element {
-  // Keep the store object — destructuring `friends` snapshots the array once
-  // in Solid and freezes the count at the first paint (often 0).
   const friendsState = useFriends();
   return (
-    <Text variant="stat" numeral testId={Handles.profileFriendsCount}>
-      {String(friendsState.friends().length)}
-    </Text>
+    <Show when={!friendsState.isLoading()} fallback={<Spinner size="sm" />}>
+      <Text variant="stat" numeral testId={Handles.profileFriendsCount}>
+        {String(friendsState.friends().length)}
+      </Text>
+    </Show>
   );
 }
 
@@ -38,10 +42,9 @@ export function ProfileFriendsStats(): JSX.Element {
   const navigate = useFriendsProfileNavigation();
   const friendsState = useFriends();
 
-  // A bare row: the profile groups it with Find friends in one panel.
   return (
     <MenuRow
-      leading={<UsersIcon size={20} color="icon" />}
+      leading={<FriendsArt />}
       title={<Trans>All friends</Trans>}
       value={
         <Show when={friendsState.friends().length > 0}>

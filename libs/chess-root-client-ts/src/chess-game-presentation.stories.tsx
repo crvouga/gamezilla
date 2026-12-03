@@ -11,11 +11,9 @@ import { withChessBoardContext } from './chess-board-story.example';
 import { ChessGameBoard, chessPresentation } from './chess-game-presentation';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-/** The Italian Game after 3...Bc5: White to move. */
 const ITALIAN =
   'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
 const ITALIAN_MOVES = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'];
-/** A quiet Giuoco Piano after 7...a6: both castled, White to move. */
 const GIUOCO =
   'r1bq1rk1/1pp2ppp/p1np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQR1K1 w - - 0 8';
 const GIUOCO_MOVES = [
@@ -29,15 +27,11 @@ const GIUOCO_MOVES = [
   'Re1',
   'a6',
 ];
-/** After 3.Bb5+: Black's king is in check. */
 const CHECK = 'rnbqkbnr/ppp2ppp/8/1B1pp3/4P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 3';
-/** The fool's mate: White is checkmated on move two. */
 const FOOLS_MATE =
   'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
 const FOOLS_MATE_MOVES = ['f3', 'e5', 'g4', 'Qh4#'];
-/** Black to move has no legal move and is not in check. */
 const STALEMATE = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';
-/** Two bare kings: neither side can checkmate. */
 const BARE_KINGS = '8/8/4k3/8/8/3K4/8/8 w - - 0 60';
 
 const meta = {
@@ -94,6 +88,27 @@ export const YourTurn: Story = {
 export const EarlyGame: Story = {
   args: { position: ITALIAN, lastAction: 'f8c5' },
   parameters: { table: { turn: 'white', moves: ITALIAN_MOVES } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const [name, side, mark] of [
+      ['Bc4', 'White', '○'],
+      ['Bc5', 'Black', '●'],
+    ] as const) {
+      const move = canvas.getByRole('button', {
+        name: new RegExp(name + ', ' + side),
+      });
+      await expect(move.previousElementSibling).toHaveTextContent(mark);
+      const swatch = canvas.getByRole('img', { name: side });
+      await expect(swatch).toHaveTextContent(mark);
+      const player = swatch.nextElementSibling;
+      if (!player) throw new Error('Missing player beside side marker');
+      const ink = document.createRange();
+      ink.selectNodeContents(swatch);
+      await expect(ink.getBoundingClientRect().right).toBeLessThan(
+        player.getBoundingClientRect().left
+      );
+    }
+  },
 };
 
 /** Black's side, board turned, while White decides. */
@@ -214,8 +229,6 @@ export const PromotionChoice: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'Promote pawn' })
     ).toBeVisible();
-    // regression: chess-promotion-silhouette-only
-    // Measure before userEvent.click can scroll a hidden choice into view.
     for (const name of ['Queen', 'Rook', 'Bishop', 'Knight']) {
       const choice = canvas.getByRole('button', { name });
       await expect(choice).toHaveTextContent(name);
@@ -234,5 +247,15 @@ export const PromotionChoice: Story = {
     await expect(
       canvas.getByRole('button', { name: 'a7, empty' })
     ).toBeVisible();
+  },
+};
+
+export const OfflineMobile: Story = {
+  args: {
+    position: 'rnbqkbnr/ppp1pppp/3p4/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2',
+    lastAction: 'd7d6',
+  },
+  parameters: {
+    table: { turn: 'white', moves: ['d4', 'd6'], connection: 'offline-local' },
   },
 };

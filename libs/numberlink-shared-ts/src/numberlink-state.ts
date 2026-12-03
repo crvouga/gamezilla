@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { validateNumberlinkDefinition } from './numberlink-definition';
 import { endpointOwners, pathIssues } from './numberlink-path-validation';
 import {
+  accept,
+  cellKey,
   type NumberlinkAction,
   type NumberlinkDefinition,
   type NumberlinkIssue,
@@ -9,6 +11,7 @@ import {
   type NumberlinkState,
   sameCell,
   type Validation,
+  wasAccepted,
 } from './numberlink-types';
 
 const cellSchema = z
@@ -35,6 +38,8 @@ export function validateNumberlinkState(
 ): Validation<NumberlinkState> {
   const board = validateNumberlinkDefinition(definition);
   if (!board.valid) return board;
+  if (wasAccepted(input, board.value))
+    return { valid: true, value: input as NumberlinkState };
   const parsed = numberlinkStateSchema.safeParse(input);
   if (!parsed.success)
     return {
@@ -77,7 +82,7 @@ export function validateNumberlinkState(
     seen.add(path.pairId);
   }
   return issues.length === 0
-    ? { valid: true, value: parsed.data }
+    ? { valid: true, value: accept(parsed.data, board.value) }
     : { valid: false, issues };
 }
 
@@ -114,7 +119,21 @@ export function numberlinkComplete(
   );
 }
 
-/** Reject a whole invalid gesture without changing any other path. */
+export function cutPaths(
+  paths: readonly NumberlinkPath[],
+  action: NumberlinkAction
+): readonly NumberlinkPath[] {
+  const drawn = new Set(action.cells.map(cellKey));
+  return paths.flatMap((path): readonly NumberlinkPath[] => {
+    if (path.pairId === action.pairId) return [];
+    const cut = path.cells.findIndex((cell) => drawn.has(cellKey(cell)));
+    if (cut < 0) return [path];
+    return cut > 1
+      ? [{ pairId: path.pairId, cells: path.cells.slice(0, cut) }]
+      : [];
+  });
+}
+
 export function applyNumberlinkAction(
   definition: NumberlinkDefinition,
   state: NumberlinkState,
@@ -129,9 +148,7 @@ export function applyNumberlinkAction(
         { code: 'unknown_pair', message: 'Choose a pair on this board.' },
       ],
     };
-  const remaining = current.value.paths.filter(
-    (path) => path.pairId !== action.pairId
-  );
+  const remaining = cutPaths(current.value.paths, action);
   const paths: readonly NumberlinkPath[] =
     action.cells.length === 0
       ? remaining

@@ -1,8 +1,3 @@
-/**
- * Validates a wire key before any remote object-store I/O. Every S3 command
- * for the shared bucket must pass this gate so projects cannot clobber
- * each other's prefixes.
- */
 export function assertRemoteObjectKey(key: string, namespace: string): void {
   if (key.length === 0) {
     throw new Error('Remote object key must be non-empty');
@@ -26,10 +21,6 @@ export function assertRemoteObjectKey(key: string, namespace: string): void {
   }
 }
 
-/**
- * Validates a logical key before {@link ObjectStoreWithPrefix} scopes it under
- * a namespace or sub prefix.
- */
 export function assertLogicalObjectKey(key: string): void {
   if (key.length === 0) {
     throw new Error('Object store key must be non-empty');

@@ -1,27 +1,25 @@
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
-import { type JSX, Show } from 'solid-js';
-import type { FramePlaceProps } from './custom-game-screen-view';
-import { FrameFacts, FrameStage } from './custom-game-stage-view';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { FrameMovesCard } from './game-frame-moves-view';
-import { FrameOutcomeCard } from './game-frame-overlay-view';
-import { FrameNoticesView } from './game-frame-shell';
-import { FrameStatusView } from './game-frame-status-view';
+import { FrameOutcomeCard } from './game-frame-outcome-card';
+import { FrameStage } from './game-frame-stage';
+import {
+  FrameConnectionNotice,
+  FrameErrorView,
+  FrameStatusView,
+} from './game-frame-status-view';
+import { FrameFacts } from './game-session-board-layout';
+import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/**
- * What comes next once the game is over. Someone who played (or may set up
- * the next game) is offered the rematch, the one filled command, and a new
- * game with other choices; a player who may not start one, and someone
- * watching, go back to the space. Anyone
- * may step through the moves or open the space's history.
- */
 function NextActions(props: Props): JSX.Element {
   return (
     <GameActionBar aria-label={t`What next`} items={[]} width="content">
@@ -32,36 +30,63 @@ function NextActions(props: Props): JSX.Element {
             title={<Trans>Back to the space</Trans>}
             variant="solid"
             onClick={() => props.onBack()}
-            dataSet={{ testid: 'custom-game-back' }}
+            dataSet={{ testid: 'game-session-back' }}
           />
         }
       >
         <Show
           when={props.next.canCreate}
           fallback={
-            // A player who may not start the next game still has a way on:
-            // the card says the host starts the rematch.
             <Button
-              title={<Trans>Leave</Trans>}
-              aria-label={t`Leave the game, back to the space`}
-              variant="outline"
-              intent="neutral"
+              title={<Trans>Back to the space</Trans>}
+              variant="solid"
               onClick={() => props.onBack()}
-              dataSet={{ testid: 'custom-game-back' }}
+              dataSet={{ testid: 'game-session-back' }}
             />
           }
         >
-          <GameActionButton
-            title={<Trans>Rematch</Trans>}
-            variant="solid"
-            dataSet={{ testid: 'custom-game-rematch' }}
-            operation={() => props.onChoose({ operation: 'rematch' })}
-          />
-          <GameActionButton
-            title={<Trans>New game</Trans>}
-            dataSet={{ testid: 'custom-game-new' }}
-            operation={() => props.onChoose({ operation: 'create' })}
-          />
+          <Show
+            when={props.phase === 'cancelled'}
+            fallback={
+              <>
+                <GameActionButton
+                  title={
+                    <Show
+                      when={props.error !== ''}
+                      fallback={<Trans>Rematch</Trans>}
+                    >
+                      <Trans>Retry rematch</Trans>
+                    </Show>
+                  }
+                  variant="solid"
+                  dataSet={{ testid: 'game-session-rematch' }}
+                  operation={() => props.onChoose({ operation: 'rematch' })}
+                />
+                <GameActionButton
+                  title={<Trans>New game</Trans>}
+                  variant="outline"
+                  dataSet={{ testid: 'game-session-new' }}
+                  operation={() =>
+                    props.onChoose({ operation: 'create', mode: props.mode })
+                  }
+                />
+              </>
+            }
+          >
+            <GameActionButton
+              title={<Trans>New game</Trans>}
+              variant="solid"
+              dataSet={{ testid: 'game-session-new' }}
+              operation={() =>
+                props.onChoose({ operation: 'create', mode: props.mode })
+              }
+            />
+            <GameActionButton
+              title={<Trans>Rematch</Trans>}
+              dataSet={{ testid: 'game-session-rematch' }}
+              operation={() => props.onChoose({ operation: 'rematch' })}
+            />
+          </Show>
         </Show>
       </Show>
       <Show when={props.next.reviewable}>
@@ -74,7 +99,7 @@ function NextActions(props: Props): JSX.Element {
             props.onSeek(0);
             props.onOpen({ screen: 'moves' });
           }}
-          dataSet={{ testid: 'custom-game-review-start' }}
+          dataSet={{ testid: 'game-session-review-start' }}
         />
       </Show>
       <Show when={props.record?.history}>
@@ -84,7 +109,7 @@ function NextActions(props: Props): JSX.Element {
           variant="outline"
           intent="neutral"
           onClick={() => props.onOpenHistory()}
-          dataSet={{ testid: 'custom-game-history-stats' }}
+          dataSet={{ testid: 'game-session-history-stats' }}
         />
       </Show>
     </GameActionBar>
@@ -97,37 +122,40 @@ function NextActions(props: Props): JSX.Element {
  * a card that says what happened and every player's finish
  * (`FrameOutcomeCard`), then what to do next in the bar.
  */
-export function FrameResultPlace(props: Props): JSX.Element {
+export function FrameResultPlace(
+  props: Props & { readonly confirming: boolean }
+): JSX.Element {
   return (
     <GameScreen
-      screenId="custom-game-result"
+      screenId="game-session-result"
       title={props.title}
       compactInset={props.table.compactInset}
       facts={<FrameFacts {...props} />}
     >
-      <GameSessionLayout
+      <FixedGameSession
         dataSet={{
-          component: 'CustomGameContent',
-          testid: 'custom-game-content',
+          component: 'GameSessionContent',
+          testid: 'game-session-content',
           phase: props.phase,
           place: props.place.screen,
         }}
         notices={
-          <FrameNoticesView connection={props.connection} error={props.error} />
+          <>
+            <FrameConnectionNotice connection={props.connection} afterGame />
+            <FrameErrorView text={props.error} line />
+          </>
         }
-        boardFocus
-        actionsBeside
-        fixedStage={props.boardWorkspace !== true}
-        // The card says how the game ended over the stage's foot (heading
-        // the rail beside a wide board), so the final board keeps the live
-        // board's place; a listener hears it from the frame's own line.
-        sheet={<FrameOutcomeCard {...props} />}
+        sheet={
+          <Show when={!props.confirming}>
+            <FrameOutcomeCard {...props} />
+          </Show>
+        }
         status={<FrameStatusView status={props.status} spokenOnly />}
         actions={<NextActions {...props} />}
-        aside={<FrameMovesCard {...props} listOnly />}
+        history={<FrameMovesCard {...props} />}
       >
-        <FrameStage {...props} />
-      </GameSessionLayout>
+        {(information) => <FrameStage {...props} information={information} />}
+      </FixedGameSession>
     </GameScreen>
   );
 }

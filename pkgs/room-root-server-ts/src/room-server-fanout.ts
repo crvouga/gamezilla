@@ -22,10 +22,8 @@ import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 
 type Sender = (payload: unknown) => void;
 
-/** The entries as one connection may receive them (private events withheld). */
 export type EntryView = (entries: readonly LogEntry[]) => readonly LogEntry[];
 
-/** The entries as `conn`'s actor may read them under `module`'s audience. */
 export function viewOf<E extends RoomEvent>(
   module: RoomAudience<E>,
   conn: RoomConnection
@@ -34,17 +32,11 @@ export function viewOf<E extends RoomEvent>(
     entriesFor(module, entries as readonly LogEntry<E>[], conn.actor.id);
 }
 
-/**
- * A commit reaches every reader in one shared frame, unless it holds a
- * private event: then each reading connection gets its own copy, withheld
- * for it before it is serialized.
- */
 export function sendCommitted<E extends RoomEvent>(args: {
   readonly connections: Map<string, RoomConnection>;
   readonly module: RoomAudience<E>;
   readonly commandId: string;
   readonly entries: readonly LogEntry<E>[];
-  /** Whether a connection reads the room's history at all. */
   readonly reads: (connection: RoomConnection) => boolean;
 }): void {
   const frame = (entries: readonly LogEntry[]) => ({
@@ -64,7 +56,6 @@ export function sendCommitted<E extends RoomEvent>(args: {
   );
 }
 
-/** Waiting connections receive availability without replacing retained history. */
 export async function sendConnectionWelcome(args: {
   readonly connection: RoomConnection;
   readonly storage: RoomStorage;
@@ -106,10 +97,6 @@ export async function sendConnectionWelcome(args: {
   });
 }
 
-/**
- * Single-snapshot welcome: load events once, tip from batch (or the server's
- * cached tip only when empty). Caps entries; client re-syncs for the rest.
- */
 export async function sendWelcomeFrame(args: {
   readonly storage: RoomStorage;
   readonly topic: string;
@@ -120,17 +107,16 @@ export async function sendWelcomeFrame(args: {
   readonly view: EntryView;
 }): Promise<void> {
   try {
-    const all = await args.storage.loadEventsAfter(args.topic, args.fromSeq);
-    const tip = all.length > 0 ? all[all.length - 1]!.seq : await args.tip();
-    const entries =
-      all.length > MAX_WELCOME_ENTRIES_PER_FRAME
-        ? all.slice(0, MAX_WELCOME_ENTRIES_PER_FRAME)
-        : all;
+    const entries = await args.storage.loadEventsAfter(
+      args.topic,
+      args.fromSeq,
+      MAX_WELCOME_ENTRIES_PER_FRAME
+    );
     args.send({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.welcome,
       fromSeq: args.fromSeq,
-      lastSeq: tip,
+      lastSeq: await args.tip(),
       entries: args.view(entries),
     });
     args.send({
@@ -151,10 +137,6 @@ export async function sendWelcomeFrame(args: {
   }
 }
 
-/**
- * Fan-out of ONE frame object to every connection (adapters may memoize its
- * serialization per object); drop sockets whose `send` throws (never swallow).
- */
 export function broadcastToConnections<
   T extends { readonly id: string; readonly send: Sender },
 >(
@@ -165,10 +147,6 @@ export function broadcastToConnections<
   sendToEachConnection(connections, () => payload, accepts);
 }
 
-/**
- * One frame per connection, for entries some reader may not see: each
- * connection's copy withholds what it may not read before it is sent.
- */
 export function sendToEachConnection<
   T extends { readonly id: string; readonly send: Sender },
 >(

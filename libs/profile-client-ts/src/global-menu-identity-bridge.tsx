@@ -1,15 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Publishes the signed-in person's name and face into the shell's global
- * menu. Mounts inside the sync tree, because it reads profile rows; the shell
- * chrome that renders the menu sits above the local-database gate and only
- * ever sees the published values.
- *
- * The shell is told how to draw the face, not what it is made of — profile
- * owns avatar configs, and a shell composed without profile simply shows the
- * default glyph.
- */
-
 import {
   BOOT_GLOBAL_MENU_IDENTITY,
   useGlobalMenuIdentityPublisher,
@@ -18,11 +6,11 @@ import { useSessionAccountEmail } from '@libs/auth-client-ts/use-current-user';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createEffect,
   createMemo,
-  type JSX,
   onCleanup,
   Show,
 } from 'solid-js';
@@ -34,34 +22,40 @@ function PublishIdentity(props: {
   readonly profileId: string | null;
   readonly username: Accessor<string | null>;
   readonly avatarConfigRaw: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
 }): JSX.Element {
   const publish = useGlobalMenuIdentityPublisher();
   const moderation = useModeration();
-  const email = useSessionAccountEmail();
+  const sessionEmail = useSessionAccountEmail();
   const avatarConfig = createMemo(() =>
     parseAvatarConfig(props.avatarConfigRaw())
   );
-  // The face is a render thunk, and it reads the config where it renders —
-  // inside the menu — rather than closing over the value at publish time. The
-  // avatar then follows an edit without this effect having to republish.
-  createEffect(() => {
-    const profileId = props.profileId;
-    const username = props.username();
-    publish({
-      usernameLabel:
-        profileId === null
-          ? null
-          : usernameLabel(moderation(), username, profileId),
-      email: email(),
-      avatar: (size) => (
-        <DeviceAvatar
-          avatarConfig={avatarConfig()}
-          seedFallback={props.profileId ?? 'guest'}
-          size={size}
-        />
-      ),
-    });
-  });
+  createEffect(
+    () => {
+      const profileId = props.profileId;
+      return {
+        known: !props.isLoading() && !sessionEmail.isLoading(),
+        usernameLabel:
+          profileId === null
+            ? null
+            : usernameLabel(moderation(), props.username(), profileId),
+        email: sessionEmail.email(),
+      };
+    },
+    ({ known, ...identity }) => {
+      if (!known) return;
+      publish({
+        ...identity,
+        avatar: (size) => (
+          <DeviceAvatar
+            avatarConfig={avatarConfig()}
+            seedFallback={props.profileId ?? 'guest'}
+            size={size}
+          />
+        ),
+      });
+    }
+  );
   onCleanup(() => publish(BOOT_GLOBAL_MENU_IDENTITY));
   return null;
 }
@@ -77,8 +71,9 @@ function PublishFromProfile(props: {
   return (
     <PublishIdentity
       profileId={props.profileId}
-      username={username}
-      avatarConfigRaw={avatarConfigRaw}
+      username={username.value}
+      avatarConfigRaw={avatarConfigRaw.value}
+      isLoading={() => username.isLoading() || avatarConfigRaw.isLoading()}
     />
   );
 }
@@ -98,6 +93,7 @@ export function GlobalMenuIdentityLiveBridge(props: {
             profileId={null}
             username={() => null}
             avatarConfigRaw={() => null}
+            isLoading={() => false}
           />
         }
       >

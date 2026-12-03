@@ -5,10 +5,8 @@ import { Task } from '@pkgs/task-dag-shared-ts/task';
 import { TaskRunner } from '@pkgs/task-dag-shared-ts/task-runner';
 import fc from 'fast-check';
 
-/** Directed graph over nodes `0..n-1`; `deps[i]` lists what node `i` depends on. */
 type Graph = { readonly n: number; readonly deps: readonly number[][] };
 
-/** Any digraph (self-loops and cycles allowed). */
 const arbGraph = (): fc.Arbitrary<Graph> =>
   fc.integer({ min: 1, max: 7 }).chain((n) =>
     fc
@@ -19,14 +17,12 @@ const arbGraph = (): fc.Arbitrary<Graph> =>
       .map((deps) => ({ n, deps }))
   );
 
-/** Acyclic digraph: node `i` only depends on nodes `< i`. */
 const arbDag = (): fc.Arbitrary<Graph> =>
   arbGraph().map((g) => ({
     n: g.n,
     deps: g.deps.map((ds, i) => ds.filter((d) => d < i)),
   }));
 
-/** Reference model: Kahn's algorithm — acyclic iff every node gets peeled. */
 function hasCycleModel(g: Graph): boolean {
   const remaining = new Set(Array.from({ length: g.n }, (_, i) => i));
   let progressed = true;
@@ -42,7 +38,6 @@ function hasCycleModel(g: Graph): boolean {
   return remaining.size > 0;
 }
 
-/** Transitive dependencies of `i` (excluding `i`), for a DAG. */
 function ancestors(g: Graph, i: number): Set<number> {
   const out = new Set<number>();
   const stack = [...g.deps[i]!];
@@ -64,7 +59,6 @@ type Harness = {
   readonly log: string[];
 };
 
-/** Build tasks that log `start:i` / `end:i`, yield `delays[i]` microtasks, and fail when `failing` has them. */
 function buildTasks(
   g: Graph,
   delays: readonly number[],

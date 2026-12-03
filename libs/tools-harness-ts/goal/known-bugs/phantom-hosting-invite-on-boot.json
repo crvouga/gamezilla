@@ -1,0 +1,4 @@
+{
+  "summary": "Every time the app opened it invited a free account hosting no space to get Plus to host more spaces. A create the server once refused at the hosting limit stays recorded on the device, and since that space never existed it could never count as ended, so the app kept finding the person over their limit. The app now finds someone over their hosting limit only while they still host a live space.",
+  "regressionTest": "libs/spaces-client-ts/tests/hosting-over-limit.test.ts"
+}

@@ -1,26 +1,19 @@
-import { Trans } from '@lingui/solid/macro';
+import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
-import { SpectatorIndicator } from '@pkgs/ui-root-client-ts/spectator-indicator';
-import { type JSX, Show } from 'solid-js';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { PuzzleClockLabel } from './puzzle-clock-label';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { PuzzleStatusHeader } from './puzzle-status-header';
-
-/** The coach's face: small, so its words keep the line beside the board. */
-const AVATAR_SIZE = 40;
 
 function formatSignedDelta(delta: number): string {
   return delta > 0 ? `+${delta}` : String(delta);
 }
 
-/**
- * What ends the status line: what the attempt did to the rating once that
- * is decided (a wrong move already has), or that it cannot move it (a
- * repeat, §9); then the clock, and the mark of someone watching.
- */
 function StatusLineTrailing(props: PuzzleStageScreenViewProps): JSX.Element {
-  // A finished puzzle's rated summary says the change itself.
   const change = (): number | null =>
     typeof props.ratingChange === 'number' &&
     !(props.place.screen === 'result' && props.result.completion !== null)
@@ -60,6 +53,8 @@ export function PuzzleStatusLine(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   const handles = () => props.coach.handles;
+  const mode = useLayoutMode();
+  const compact = (): boolean => mode() === 'compact';
   return (
     <SpeakingAvatar
       message={props.coach.message}
@@ -76,11 +71,16 @@ export function PuzzleStatusLine(
           solutionShown={props.status === 'revealed'}
           solverSide={props.solverSide ?? null}
           correct={props.correct}
+          retryOpen={props.status === 'wrong'}
+          solvedLate={
+            props.status === 'solved' &&
+            props.result.completion?.outcome === 'failed'
+          }
           trailing={<StatusLineTrailing {...props} />}
         />
       }
-      numberOfLines={2}
-      avatarSize={AVATAR_SIZE}
+      numberOfLines={compact() ? 1 : 2}
+      fixedHeight={compact()}
     />
   );
 }

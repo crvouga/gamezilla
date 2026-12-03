@@ -1,15 +1,18 @@
+import type { GameCues } from './game-cue';
 import type { GameFrame } from './game-frame';
 import type { GameSide } from './game-rules';
 export type GameSimulationControls = {
   readonly paused: boolean;
   readonly stale: boolean;
   readonly sides: readonly GameSide[];
-  /** This person's sides that another of their devices steers now. */
   readonly elsewhere?: readonly GameSide[];
-  /** Steer those sides from this device instead, where the game allows it. */
   readonly claim?: () => void;
   readonly onInput: (side: GameSide, input: unknown) => void;
   readonly onRelease: () => void;
+};
+export type GameArrival = {
+  readonly before: string;
+  readonly after: string;
 };
 export type GameBoardProps = {
   readonly simulation?: GameSimulationControls | undefined;
@@ -46,14 +49,13 @@ export type GameBoardProps = {
   readonly committed: readonly GameSide[];
   readonly commitment: string | null;
   /**
-   * Keep the room the board's status line takes in every position, the
-   * finished one included, so a replay stepping into and out of the final
-   * position never resizes the board. Absent: a finished board takes that
-   * room back, as at the end of a live game.
+   * A draw offered to the viewer waits for their answer. Their move still
+   * declines it, so the board stays playable, but a board that prompts the
+   * next move says the answer comes first rather than only to move.
    */
-  readonly steadyStatus?: boolean | undefined;
+  readonly drawToAnswer?: boolean | undefined;
+  readonly arrival?: GameArrival | null | undefined;
 };
-/** A side arranging its private setup: the game's own setup board. */
 export type GameSetupBoardProps = {
   /** The arrangement so far, as the game writes it; `''` before anything is placed. */
   readonly setup: string;
@@ -65,34 +67,18 @@ export type GameSetupBoardProps = {
 };
 export type GamePresentation<View = unknown> = {
   readonly name: () => string;
-  /**
-   * How the game is won, in one plain sentence (`Line up four discs in a
-   * row before your opponent does.`): said under the game's name where a
-   * game is set up, so someone invited to it knows what they sit down to.
-   */
   readonly goal?: () => string;
   readonly canFlip: boolean;
   readonly id: string;
   readonly Board: (props: GameBoardProps) => View;
-  /** Exactly for a game with private setups: where a side arranges its setup. */
   readonly SetupBoard?: (props: GameSetupBoardProps) => View;
   readonly sideLabel: (side: GameSide) => string;
-  /** What the shared frame around the board shows of the game, as data. */
   readonly frame: GameFrame<View>;
   readonly endingDescription: (reason: string) => string | undefined;
+  readonly rulesDrawDescription?: (position: string) => string | undefined;
   readonly timeoutDrawDescription?: (flagged: GameSide) => string;
   readonly endingLabel: (reason: string) => string;
-  /**
-   * What a person is told when the game's own rules refuse their choice
-   * (`must follow suit`), for a refusal reason the game itself gave; absent
-   * or `undefined` for a reason only the platform words.
-   */
   readonly refusalDescription?: (reason: string) => string | undefined;
-  /**
-   * The word that names every move once in the record (`Column`), for a
-   * game whose notation alone is a bare number; absent when the notation
-   * reads on its own (`e4`). The moves themselves stay as the game writes
-   * them.
-   */
   readonly moveHeading?: () => string;
+  readonly cues: GameCues;
 };

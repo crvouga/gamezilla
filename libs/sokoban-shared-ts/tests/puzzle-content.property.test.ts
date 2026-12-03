@@ -12,6 +12,7 @@ import {
   encodeSokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-position';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
+import { sokobanSeedPacks } from '@libs/sokoban-shared-ts/sokoban-seed-packs';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
@@ -30,19 +31,25 @@ import {
 
 const { rules } = sokobanPuzzleContent;
 
-test('the content registers as the sokoban game with its starter pack', () => {
-  expect(() =>
-    assertPuzzleContent('sokoban', sokobanPuzzleContent)
-  ).not.toThrow();
-  expect(sokobanGameShared.id).toBe('sokoban');
-  expect(sokobanGameShared.puzzleContent).toBe(sokobanPuzzleContent);
-  expect(sokobanPuzzleContent).toMatchObject({
-    rulesVersion: 1,
-    history: 'snapshots',
-  });
-  expect(sokobanPuzzleContent.solver).toBeUndefined();
-  expect(sokobanPuzzleContent.bundledPacks).toEqual([sokobanStarterPack]);
-});
+const REPLAY_EVERY_SHIPPED_WITNESS_MS = 60_000;
+
+test(
+  'the content registers as the sokoban game with its starter pack',
+  () => {
+    expect(() =>
+      assertPuzzleContent('sokoban', sokobanPuzzleContent, sokobanSeedPacks)
+    ).not.toThrow();
+    expect(sokobanGameShared.id).toBe('sokoban');
+    expect(sokobanGameShared.puzzleContent).toBe(sokobanPuzzleContent);
+    expect(sokobanPuzzleContent).toMatchObject({
+      rulesVersion: 1,
+      history: 'snapshots',
+    });
+    expect(sokobanPuzzleContent.solver).toBeUndefined();
+    expect(sokobanSeedPacks[0]).toBe(sokobanStarterPack);
+  },
+  REPLAY_EVERY_SHIPPED_WITNESS_MS
+);
 
 test('the starter pack is four distinct original puzzles with stable ids', () => {
   expect(sokobanStarterPack).toMatchObject({
@@ -106,7 +113,6 @@ test('a witness is no proof for a board edited after it', () => {
     const end = decodeSokobanPosition(board, replay.evidence.state);
     if (!end.valid) throw new Error('starter end unreadable');
     const goal = end.value.crates[0]!;
-    // Moving a goal to plain floor changes no move, only where crates belong.
     const spare = board.squares.indexOf('floor');
     const erased = eraseSokobanSquare(board, goal);
     if (!erased.valid) throw new Error('erase refused');

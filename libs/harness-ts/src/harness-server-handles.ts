@@ -9,7 +9,6 @@ function primaryServer(servers: HarnessServerNodes): HarnessServerNode {
   return node;
 }
 
-/** The API instances: spawn, drop and read them, and the primary's ports. */
 export function serverHandles(
   servers: HarnessServerNodes,
   net: Pick<HarnessNet, 'restart'>
@@ -19,7 +18,7 @@ export function serverHandles(
   | 'dropServer'
   | 'serverIds'
   | 'serverEnv'
-  | 'setPuzzleManagers'
+  | 'setAdminAccounts'
   | 'drainServerFetch'
   | 'outboxConsumers'
   | 'authorizeServerMutation'
@@ -27,19 +26,18 @@ export function serverHandles(
   return {
     async spawnServer(id) {
       const node = await servers.spawn(id);
-      // A respawned instance must not stay marked down from a prior crash.
       net.restart(node.id);
       return node.app;
     },
     dropServer: (id) => servers.drop(id),
     serverIds: () => servers.ids(),
     serverEnv: (id) => servers.get(id)?.env,
-    async setPuzzleManagers(accountIds) {
+    async setAdminAccounts(accountIds) {
       for (const id of servers.ids()) {
         const env = await servers.ensureEnv(id);
-        Object.assign(env, { puzzleManagerAccountIds: [...accountIds] });
+        Object.assign(env, { adminAccountIds: [...accountIds] });
         Object.assign(servers.get(id)?.env ?? {}, {
-          puzzleManagerAccountIds: [...accountIds],
+          adminAccountIds: [...accountIds],
         });
       }
     },

@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { passMatchedGameTime } from '@libs/game-matchmaking-harness-ts/matched-game-wait';
 import {
   acceptedMoves,
   bothBoards,
@@ -6,7 +7,6 @@ import {
   resignation,
   winner,
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
-import { passMultiplayerTime } from '@libs/game-matchmaking-harness-ts/multiplayer-time';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import {
   abortedAt,
@@ -48,7 +48,7 @@ Given(
   '{actor} made her first move {int} seconds into her new matched game with {actor}',
   async (w, first: string, seconds: number, second: string) => {
     await pairedAt(w, first, second);
-    await w.s.apply(passMultiplayerTime, seconds * SECOND_MS);
+    await passMatchedGameTime(w, seconds * SECOND_MS);
     await acceptedMoves(w, [firstMoveOf(w, first)]);
   }
 );
@@ -72,7 +72,7 @@ Given(
 );
 
 When('{int} second(s) pass(es)', async (w, seconds: number) => {
-  await w.s.apply(passMultiplayerTime, seconds * SECOND_MS);
+  await passMatchedGameTime(w, seconds * SECOND_MS);
 });
 When('{actor} resigns the matched game', async (w, actor: string) => {
   await resignation(w, actor);

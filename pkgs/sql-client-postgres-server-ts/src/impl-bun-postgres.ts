@@ -38,11 +38,6 @@ export class SqlClientImplBunPostgres implements PostgresSqlClient {
             startupOptions(connection, dbScope)
           )
         : connection;
-    // Bun does not apply every libpq startup option, and a server that resolves
-    // names while a transaction block is still setting its path can describe a
-    // query's rows against the old path. The startup parameter below gives each
-    // connection the schema before its first query; a transaction still pins the
-    // same backend that executes the query, including behind poolers.
     this.client = createClient(sql, { pinSearchPathEachQuery: true, dbScope });
   }
 
@@ -80,11 +75,6 @@ export class SqlClientImplBunPostgres implements PostgresSqlClient {
   }
 }
 
-/**
- * Sends `search_path` as a startup parameter by name, which Bun applies where
- * it ignores the URL's `options`. Pooler endpoints reject startup parameters,
- * so they rely on the per-query pin alone.
- */
 function startupOptions(
   connection: string | URL,
   dbScope: PostgresDbScope
@@ -98,7 +88,6 @@ type BunPinnedQueryArgs = {
   readonly options: BunClientOptions;
   readonly querySql: string;
   readonly params?: readonly unknown[] | undefined;
-  /** Bundled SET+SQL is run-only; queries need BEGIN/SET LOCAL for row results. */
   readonly mode: 'query' | 'run';
 };
 
@@ -153,10 +142,6 @@ function createClient(sql: BunSql, options: BunClientOptions): SqlClient {
   const unpinned = { ...options, pinSearchPathEachQuery: false };
   return {
     connect: () => Promise.resolve(),
-    // Bounded timeout: Bun's `sql.close()` with no argument waits for all
-    // pooled queries to drain, which can keep the event loop alive on CI
-    // and hang the process after work completes. 5s is plenty for an idle
-    // pool; anything longer indicates stuck handles we would kill anyway.
     disconnect: () => sql.close({ timeout: 5 }),
     prepare: <T extends Record<string, unknown>>(
       query: Sql<T>
@@ -198,8 +183,6 @@ function createClient(sql: BunSql, options: BunClientOptions): SqlClient {
         (conn, text, vals) => bunRunStatement(conn, text, vals)
       ),
     transaction: async (fn) =>
-      // `BEGIN ISOLATION LEVEL SERIALIZABLE`, as the pg drivers open theirs:
-      // the level is fixed with the transaction, one statement sooner.
       sql.begin('ISOLATION LEVEL SERIALIZABLE', async (tx) => {
         const conn = tx as unknown as BunSql;
         if (options.pinSearchPathEachQuery) {

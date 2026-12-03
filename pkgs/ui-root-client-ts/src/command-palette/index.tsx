@@ -1,18 +1,17 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   clampPaletteSelection,
   nextPaletteSelection,
 } from '@pkgs/ui-root-shared-ts/command-palette-keyboard';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { MODAL_CONTENT_MARGIN_STEP } from '@pkgs/ui-root-shared-ts/modal-size';
+import type { JSX } from '@solidjs/web';
+import { command } from '@ui-sdk/core/command';
+import { createParts } from '@ui-sdk/solid/primitive';
 import {
   createEffect,
   createMemo,
   createUniqueId,
-  type JSX,
-  on,
   Show,
   untrack,
 } from 'solid-js';
@@ -29,8 +28,14 @@ import type { CommandRegistryContextValue } from '../command-registry-context/in
 import { useCommandRegistry } from '../command-registry-context/index';
 import { ModalContent } from '../modal-content/index';
 import { ModalRoot } from '../modal-root/index';
-import { ProgressBar } from '../progress-bar/index';
+import { Spinner } from '../spinner/index';
+import { useUiCue } from '../theme-context/index';
+import { isCommandEnabled } from '../types';
 
+const { Root: Command, Status: CommandStatus } = createParts(command, {
+  root: 'div',
+  status: 'div',
+});
 const TOP_INSET_STEP = 12;
 
 export type CommandPaletteProps = {
@@ -57,15 +62,11 @@ function createPaletteModel(
     buildPaletteRows(reg.commands(), reg.query(), reg.historyIds())
   );
   const items = createMemo(() => selectableRows(rows().rows));
-  // Reset selection when the query changes; clamp when the row set shrinks.
-  createEffect(on(reg.query, () => reg.setSelectedIndex(0), { defer: true }));
   createEffect(
-    on(
-      () => rows().selectableCount,
-      (count) => {
-        reg.setSelectedIndex((prev) => clampPaletteSelection(prev, count));
-      }
-    )
+    () => rows().selectableCount,
+    (count) => {
+      reg.setSelectedIndex((prev) => clampPaletteSelection(prev, count));
+    }
   );
   const activeId = (): string | undefined => {
     const item = items()[reg.selectedIndex()];
@@ -102,18 +103,44 @@ function PaletteCard(props: {
   footerLegend: JSX.Element | undefined;
   inputDataSet: ComponentDataSet | undefined;
 }): JSX.Element {
-  // Static per palette instance: the registry context and its derived model.
   const reg = untrack(() => props.reg);
   const model = untrack(() => props.model);
   const running = (): boolean => reg.runningId() !== null;
+  const cue = useUiCue();
+  const { t } = useLingui();
+  const commands = createMemo(() =>
+    model.items().map(({ command }) => ({
+      value: command.id,
+      label: command.title,
+      disabled: running() || !isCommandEnabled(command),
+    }))
+  );
   return (
-    <div
+    <Command
+      items={commands()}
+      aria-label={t`Available commands`}
+      query={reg.query()}
+      onQueryChange={reg.setQuery}
+      value={commands()[reg.selectedIndex()]?.value ?? null}
+      onValueChange={(value) => {
+        const index = commands().findIndex((item) => item.value === value);
+        if (index >= 0) reg.setSelectedIndex(index);
+      }}
+      filter={false}
+      autoHighlight={false}
+      onAction={(id) => {
+        if (running()) return undefined;
+        cue('pick');
+        return reg.invoke(id);
+      }}
       class="box rounded-sheet border border-border overflow-hidden bg-surface-overlay"
       data-component="CommandPaletteCard"
     >
-      <Show when={running()} fallback={<div class="box h-1" />}>
-        <ProgressBar size="sm" />
-      </Show>
+      <div class="box h-4 items-center">
+        <Show when={running()}>
+          <Spinner size="sm" />
+        </Show>
+      </div>
       <div class="box px-3 py-2">
         <CommandPaletteInput
           value={reg.query()}
@@ -138,12 +165,17 @@ function PaletteCard(props: {
           getError={reg.getError}
           onSelectIndex={reg.setSelectedIndex}
           onActivate={(id) => {
-            if (!running()) void reg.invoke(id);
+            if (running()) return;
+            cue('pick');
+            void reg.invoke(id);
           }}
         />
       </Show>
+      <CommandStatus class="sr-only">
+        {reg.query() === '' ? '' : t`Matching commands: ${commands().length}`}
+      </CommandStatus>
       <CommandPaletteHint legend={props.footerLegend} />
-    </div>
+    </Command>
   );
 }
 
@@ -175,8 +207,10 @@ export function CommandPalette(props: CommandPaletteProps): JSX.Element {
           onClick={() => reg.close()}
         />
         <div
-          class="box absolute inset-0 items-center justify-start"
-          classList={{ boxNone: true }}
+          class={[
+            'box absolute inset-0 items-center justify-start',
+            { boxNone: true },
+          ]}
           style={{
             'padding-top': `${TOP_INSET_STEP * 4}px`,
             'padding-left': `${MODAL_CONTENT_MARGIN_STEP * 4}px`,

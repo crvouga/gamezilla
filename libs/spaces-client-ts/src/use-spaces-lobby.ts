@@ -7,10 +7,8 @@ import { useOpenSpaceSessionIds } from './use-open-space-session-ids';
 import { useSpaceCardData } from './use-space-card-data';
 
 export type SpacesLobbyRead = {
-  /** Ready once the hosted count and the list of spaces have both hydrated. */
   readonly status: Accessor<SpacesLobbyStatus>;
   readonly hostedCount: Accessor<number>;
-  /** Live spaces, open-on-this-device first; ended spaces drop out. */
   readonly spaces: Accessor<readonly SpaceCardData[]>;
 };
 
@@ -25,7 +23,6 @@ function sortCurrentSpacesFirst(
   });
 }
 
-/** What {@link SpacesLobbyView} shows, read from local data. */
 export function useSpacesLobby(): SpacesLobbyRead {
   const hosted = useHostedSpaceCount();
   const joinable = useJoinableLiveSpaceIds();
@@ -38,12 +35,21 @@ export function useSpacesLobby(): SpacesLobbyRead {
   );
   return {
     status: () =>
-      hosted.isLoading() || joinable.isLoading() ? 'loading' : 'ready',
+      hosted.isLoading() ||
+      joinable.isLoading() ||
+      open.isLoading() ||
+      cards().some((card) => card().loading)
+        ? 'loading'
+        : 'ready',
     hostedCount: hosted.count,
     spaces: createMemo(() =>
       cards()
         .map((card) => card())
         .filter((card) => !card.ended)
+        .map((card) => ({
+          ...card,
+          hostedByViewer: joinable.hostedIds().has(card.spaceId),
+        }))
     ),
   };
 }

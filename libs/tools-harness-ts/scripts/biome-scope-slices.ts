@@ -1,28 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — derives the shared Biome config and each package's scope slice (`biome-scope-slices`).
-/**
- * Which part of `biome.json` can change one package's `lint`.
- *
- * `biome.json` is one file, and a `lint` task that lists it as an input reruns
- * in every package whenever any line changes. Most of its lines are scope
- * lists: about three quarters of the `includes` entries of its plugins name
- * one package's directory (`**\/pkgs/<name>/src/**`), and a line for package
- * A cannot change what Biome reports about package B. Adding a package, or
- * putting one under a rule, was nonetheless a full miss of the lint corpus.
- *
- * `biome.json` stays the one file people edit and the one Biome reads. This
- * module derives two things from it, committed so Turborepo can hash them:
- *
- * - `biome.shared.json`: `biome.json` without those per-package entries. Every
- *   package's `lint` lists it, so a rule, a plugin or a repository-wide scope
- *   still reruns lint everywhere.
- * - `<package>/biome-scope.json`: the entries that name that package, verbatim
- *   and in place. It is one of the package's own files, so only that package's
- *   `lint` sees an edit to it.
- *
- * `bun run libs/tools-harness-ts/scripts/biome-scope-slices.ts` rewrites them
- * after an edit to `biome.json`; `biome-scope-slices.test.ts` fails on drift.
- */
+// @io-wall-ok filesystem process
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -41,7 +18,6 @@ type BiomeConfig = {
   [key: string]: Json;
 };
 
-/** Where the entries of one `includes` list sit in `biome.json`. */
 export type Slice = Record<string, string[]>;
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -51,7 +27,6 @@ export const SHARED_FILE = 'biome.shared.json';
 
 const OWNER = /^!{0,2}(?:\*\*\/)?((?:apps|libs|pkgs)\/[a-z0-9-]+)\//;
 
-/** The `includes` lists of a config, keyed by a stable name. */
 function includeLists(config: BiomeConfig): Map<string, string[]> {
   const lists = new Map<string, string[]>();
   if (config.files?.includes) lists.set('files', config.files.includes);
@@ -95,7 +70,6 @@ export function splitBiomeConfig(
   return { shared, slices };
 }
 
-/** The reverse: every entry in the lists of `biome.json`, sorted per list. */
 export function mergedLists(
   shared: BiomeConfig,
   slices: ReadonlyMap<string, Slice>
@@ -149,7 +123,6 @@ export function deriveFromBiomeJson(): Derived {
   };
 }
 
-/** Files that differ from what `biome.json` derives, as repo-relative paths. */
 export function sliceDrift(derived: Derived = deriveFromBiomeJson()): string[] {
   const drift: string[] = [];
   const same = (path: string, expected: unknown): boolean =>
@@ -165,7 +138,6 @@ export function sliceDrift(derived: Derived = deriveFromBiomeJson()): string[] {
   return drift;
 }
 
-/** Rewrite `biome.shared.json` and every slice that has drifted; how many. */
 export function syncBiomeSlices(): number {
   const derived = deriveFromBiomeJson();
   const drift = sliceDrift(derived);

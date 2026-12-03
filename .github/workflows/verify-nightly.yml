@@ -1,61 +1,42 @@
 name: Verify Nightly
 
-# Run title, identical shape in every workflow (enforced by
-# libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
-#   <Workflow> · <trigger>
 run-name: "Verify Nightly · ${{ github.event_name == 'schedule' && 'schedule' || inputs.group && inputs.group != 'all' && format('diagnostic {0}', inputs.group) || 'manual' }}"
 
-# Verify Nightly is the comprehensive run: everything the merge gate runs, at a
-# deeper budget, plus the suites too slow or too exploratory to block a merge.
-# It never gates a merge or a deploy, and no pull request waits for it.
-# `bun verify-nightly` runs the same profile on a laptop.
-#
-# One profile decides what differs from Verify PR — the tasks, their depth,
-# their budgets and whether reports are kept
-# (`libs/tools-harness-ts/scripts/verify-profile.ts`). No test exists only here: a suite
-# below is an existing task, and whatever it finds is pinned as a regression
-# in the suite that found it, which puts it in the merge gate.
-#
-#   verify-nightly:gate         the whole Verify PR gate through the same
-#                              sharded jobs, replaying every drawn trace of
-#                              every Quint model and five times the property
-#                              runs. Reports are published and kept.
-#   verify-nightly:random       property runs on fresh seeds, the determinism
-#                              fuzz and the scripted mutants.
-#   verify-nightly:browser      every spec suite in real browsers against a
-#                              booted localhost stack.
-#   verify-nightly:visual       UI quality of every recorded product state,
-#                              judged on the corpus the gate job produced.
-#   verify-nightly:coverage     coverage of the unit suites.
-#   verify-nightly:performance  hot-path benchmarks.
-#   verify-nightly:end          one verdict over every group. A red group never
-#                              stops another; any red group fails the run and
-#                              opens or updates the `verify-nightly` issue.
-#
-# It runs on the newest commit of `main` every night (a schedule always runs
-# the default branch) and by hand: "Run workflow", or
-# `gh workflow run verify-nightly.yml --ref <branch>` to rehearse a branch.
-#
-# Every group keeps its log, its seeds and its evidence as GitHub Actions
-# artifacts for three days, on failure too. Each runs with dev secrets only; nothing here reads a
-# production secret or deploys.
-
 permissions:
-  contents: read # check out the code
+  contents: read
 
 on:
   schedule:
-    # GitHub cron is UTC: 10:23 is 03:23 MST (04:23 MDT), while the team sleeps.
     - cron: '23 10 * * *'
   workflow_dispatch:
     inputs:
       group:
         description: Diagnostic group, or all for comprehensive verification
         type: choice
-        options: [all, gate, random, browser, visual, coverage, performance, storybook]
+        options: [all, gate, random, browser, visual, coverage, performance, storybook, pr-load]
         default: all
+      pr-load-revisions:
+        description: JSON array of distinct merged commit SHAs for a PR throughput diagnostic
+        type: string
+        default: '[]'
       storybook-pattern:
         description: Optional story-id regex for explicit Storybook diagnostics; empty runs every state
+        type: string
+        default: ''
+      browser-journey:
+        description: Journey feature path, boot-time for opening checks, or game-table for all product journeys on phone and desktop
+        type: string
+        default: ''
+      browser-partition:
+        description: Optional browser partition number to run alone on one runner, as a night's job summary names it (browser group)
+        type: string
+        default: ''
+      browser-spec:
+        description: Optional single feature path to verify on one browser runner (browser group)
+        type: string
+        default: ''
+      browser-scenario:
+        description: Optional scenario name pattern within browser-spec (browser group)
         type: string
         default: ''
       storybook-evidence-run:
@@ -73,60 +54,121 @@ env:
   SECRETS_ENV: dev
   SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
 
-# One nightly run per ref; a second waits rather than discarding a night.
 concurrency:
   group: verify-nightly-${{ github.ref }}-${{ inputs.group || 'all' }}-${{ inputs.storybook-evidence-run || 'verify' }}
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && inputs.group != '' && inputs.group != 'all' }}
 
-# Every job runs on a GitHub-hosted `ubuntu-24.04` runner, and every `run:` step is bash.
 defaults:
   run:
-    shell: bash
-
+    shell: ci-budget-shell {0}  # zizmor: ignore[misfeature]
 
 jobs:
-  verify-nightly-gate:
-    name: verify-nightly:gate
-    if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'gate' || inputs.group == 'visual' }}
+  verify-nightly-admission:
+    name: verify-nightly:admission
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
     permissions:
-      contents: read # check out the code
+      actions: read # read the workflow creation time before the Nightly matrix starts
+    outputs:
+      created_at: ${{ steps.timestamp.outputs.created_at }}
+    steps:
+      - id: timestamp
+        name: Read the workflow creation timestamp
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          created=$(timeout 45 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          [[ "$created" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+          echo "created_at=$created" >> "$GITHUB_OUTPUT"
+
+  verify-nightly-gate:
+    needs: verify-nightly-admission
+    name: verify-nightly:gate
+    if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'gate' }}
+    permissions:
+      contents: read
       actions: write # delegated verify:end reads run state and deletes this run's transfer artifacts
-      checks: read # delegated PR verification reads check results
-      statuses: read # delegated PR verification reads commit statuses
-      id-token: write # mint the OIDC token Infisical and AWS trust
-    uses: ./.github/workflows/verify-pr.yml
+      id-token: write # mint the OIDC token Infisical trusts
+    uses: ./.github/workflows/verify-full.yml
     with:
       profile: nightly
+      rotate-game-specs: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}
+      visual-matrix: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}
+      created-at: ${{ needs.verify-nightly-admission.outputs.created_at }}
+      shards: 5
+      concurrency: 3
 
   verify-nightly-random:
-    name: verify-nightly:random
+    needs: verify-nightly-admission
+    name: verify-nightly:random (${{ matrix.shard }}/${{ strategy.job-total }})
     if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'random' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts
+      actions: read # read the workflow creation time
     steps:
-      # Steps every suite job shares (the checkout, the toolchain with dev
-      # secrets, and the pinned renderer further down) are written once and
-      # aliased, the way Release shares its deploy steps.
+      - &budget
+        name: Check remaining workflow time
+        id: budget
+        shell: bash
+        env:
+          SHARED_CREATED_AT: ${{ needs.verify-nightly-admission.outputs.created_at }}
+          STAGE_SECONDS: '2340'
+        run: |
+          set -euo pipefail
+          created=${SHARED_CREATED_AT:?Missing workflow creation timestamp}
+          created_epoch=$(date -d "$created" +%s)
+          deadline=$(( created_epoch + STAGE_SECONDS ))
+          remaining=$(( deadline - $(date +%s) ))
+          if (( remaining <= 0 )); then
+            message="Verification incomplete at job admission: $(( STAGE_SECONDS - remaining ))s elapsed since workflow creation (budget: ${STAGE_SECONDS}s)."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "CI_STAGE_DEADLINE=$deadline" >> "$GITHUB_ENV"
+          echo "utc_day=$(( created_epoch / 86400 ))" >> "$GITHUB_OUTPUT"
+          echo "minutes=$(( (remaining + 59) / 60 ))" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/ci-budget"
+          cat > "$RUNNER_TEMP/ci-budget/ci-budget-shell" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          remaining=$(( CI_STAGE_DEADLINE - $(date +%s) ))
+          if (( remaining <= 1 )); then
+            echo "::error::The workflow deadline expired."
+            exit 124
+          fi
+          exec timeout --kill-after=1 "$(( remaining - 1 ))" bash --noprofile --norc -eo pipefail "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ci-budget/ci-budget-shell"
+          echo "$RUNNER_TEMP/ci-budget" >> "$GITHUB_PATH"
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - &setup
-        uses: ./.github/actions/setup
+          filter: blob:none
+      - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
+          tools: bun node conftest opentofu
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           secrets-environment: dev
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      # The log holds every seed drawn and the replay command of a failure;
-      # `apps/product-ts/.cache/randomized/` keeps the seeds as files.
       - name: verify-nightly:random
-        timeout-minutes: 170
-        # Each suite owns its own CPU worker pool; do not multiply those pools.
+        timeout-minutes: 40
         env:
           TURBO_CONCURRENCY: '1'
           PBT_CONCURRENCY: '1'
@@ -135,7 +177,7 @@ jobs:
         if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: verify-nightly-random-${{ github.run_id }}
+          name: verify-nightly-random-${{ github.run_id }}-${{ matrix.shard }}
           path: |
             apps/product-ts/.cache/randomized
             .turbo/runs/*.json
@@ -143,57 +185,115 @@ jobs:
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
 
   verify-nightly-browser:
-    name: verify-nightly:browser
+    needs: verify-nightly-admission
+    name: verify-nightly:browser (${{ matrix.shard }}/${{ strategy.job-total }})
     if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'browser' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 45
+    strategy:
+      fail-fast: ${{ inputs.browser-journey != 'game-table' }}
+      matrix:
+        shard: ${{ fromJSON(inputs.group == 'browser' && inputs.browser-journey == 'game-table' && '[1, 2, 3, 4, 5, 6, 7, 8]' || inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '' || inputs.browser-spec != '') && '[1]' || '[1, 2, 3, 4]') }}
+    env:
+      NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts
+      actions: read # read the workflow creation time
     steps:
+      - *budget
       - *checkout
-      - *setup
+      - &setup
+        uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
+        with:
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          secrets-environment: dev
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
       - &renderer
         uses: ./.github/actions/visual-renderer
         timeout-minutes: 2
       - name: verify-nightly:browser
-        timeout-minutes: 320
+        if: ${{ inputs.group != 'browser' || (!inputs.browser-journey && !inputs.browser-spec) }}
+        timeout-minutes: 40
+        env:
+          BROWSER_PARTITION: ${{ inputs.browser-partition }}
+          NIGHTLY_NIGHT: ${{ steps.budget.outputs.utc_day }}
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:browser
-      # Step timelines, screenshots, recordings and traces of every scenario.
+      - name: Verify requested browser feature
+        if: ${{ inputs.group == 'browser' && inputs.browser-spec != '' }}
+        timeout-minutes: 40
+        env:
+          BROWSER_SPEC: ${{ inputs.browser-spec }}
+          BROWSER_SCENARIO: ${{ inputs.browser-scenario }}
+          BROWSER_JOURNEY: ${{ inputs.browser-journey }}
+          BROWSER_PARTITION: ${{ inputs.browser-partition }}
+        run: |
+          [[ -z "$BROWSER_JOURNEY" && -z "$BROWSER_PARTITION" ]]
+          [[ "$BROWSER_SPEC" =~ ^specs/[a-z0-9-]+/[a-z0-9-]+\.feature$ && -f "$BROWSER_SPEC" ]]
+          args=(-- "$BROWSER_SPEC")
+          if [[ -n "$BROWSER_SCENARIO" ]]; then args+=(-t "$BROWSER_SCENARIO"); fi
+          bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bunx turbo run test:stack --filter=@apps/product-ts -- "${args[@]}"
+      - name: Capture requested production browser journeys
+        if: ${{ inputs.group == 'browser' && inputs.browser-journey != '' }}
+        timeout-minutes: 40
+        env:
+          BROWSER_JOURNEY: ${{ inputs.browser-journey }}
+          JOURNEY_CAPTURE_STEPS: '1'
+          JOURNEY_CAPTURE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          if [[ "$BROWSER_JOURNEY" == game-table ]]; then
+            shard=${NIGHTLY_SHARD%/*}
+            export JOURNEY_CAPTURE_VIEWPORT=phone
+            if ((shard > 4)); then export JOURNEY_CAPTURE_VIEWPORT=desktop; fi
+            journeys=(--game-table "--part=$(((shard - 1) % 4))/4")
+          elif [[ "$BROWSER_JOURNEY" == boot-time ]]; then
+            journeys=(specs/journeys/first-opening.feature specs/journeys/reopening.feature)
+          else
+            [[ "$BROWSER_JOURNEY" =~ ^specs/(journeys/[a-z0-9-]+|billing/open-provider-pages)\.feature$ ]]
+            journeys=("$BROWSER_JOURNEY")
+          fi
+          bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bunx turbo run test:release-journeys --filter=@apps/product-ts -- "${journeys[@]}"
       - name: Retain browser reports and traces
         if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: verify-nightly-browser-${{ github.run_id }}
+          name: verify-nightly-browser-${{ github.run_id }}-${{ matrix.shard }}
           path: |
             .turbo/runs/*.json
             apps/*/.cache/harness-report
+            apps/product-ts/.cache/stack-shard
+            apps/product-ts/.cache/critical-journeys/release-*/*/steps
             libs/*/.cache/harness-report
             pkgs/*/.cache/harness-report
           retention-days: 3
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
 
-  # A focused, manual browser diagnostic in the shared baseline environment.
-  # Authoring is explicit; the ordinary nightly and PR gates never update PNGs.
-  # pkgs/ui-root-harness-ts/README.md documents artifact review and application.
   verify-nightly-storybook:
+    needs: verify-nightly-admission
     name: verify-nightly:storybook
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.group == 'storybook' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       STORYBOOK_PATTERN: ${{ inputs.storybook-pattern }}
       STORYBOOK_EVIDENCE_RUN: ${{ inputs.storybook-evidence-run }}
       STORYBOOK_EVIDENCE_PUBLIC_KEY: ${{ inputs.storybook-evidence-key }}
     permissions:
-      contents: read # check out the code
+      contents: read
       actions: read # export a retained run's Storybook artifact
       id-token: write # mint the OIDC token Infisical trusts
     steps:
+      - *budget
       - *checkout
       - *setup
       - name: Prepare Storybook renderer
@@ -204,6 +304,8 @@ jobs:
         run: bunx turbo run lint tc test ci:goals --filter=@libs/tools-harness-ts --concurrency=1
       - name: Export retained Storybook evidence only
         if: ${{ inputs.storybook-evidence-run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bun run libs/tools-harness-ts/scripts/storybook-evidence.ts --export
       - name: Build canonical Storybook
         if: ${{ !inputs.storybook-evidence-run }}
@@ -224,68 +326,135 @@ jobs:
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
 
-  # Judges the snapshots the gate job's spec parts recorded, restored from
-  # the remote cache, so it waits for that job and runs whatever its result.
   verify-nightly-visual:
-    name: verify-nightly:visual
-    needs: [verify-nightly-gate]
-    if: ${{ always() && !cancelled() && (github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'visual') }}
+    needs: verify-nightly-admission
+    name: &visual-name verify-nightly:visual (${{ matrix.shard }}/8)
+    if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'visual' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
-    steps:
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [1, 8]
+    env: &visual-env
+      STORYBOOK_SHARD: ${{ matrix.shard }}/8
+      PWTEST_SHARD_WEIGHTS: '9:12:14:13:9:12:5:6'
+    permissions: &visual-permissions
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts # mint the OIDC token Infisical trusts
+      actions: read # read the workflow creation time # read the workflow creation time # read the workflow creation time # read the workflow creation time # read the workflow creation time
+    steps: &visual-steps
+      - *budget
       - *checkout
-      # Judging every recorded state replays every spec part's cached
-      # report (frames and page snapshots) next to the visual model; once
-      # every part passed, that filled the runner's disk (ENOSPC, Verify
-      # Nightly run 43088243094). The runner's preinstalled toolchains this
-      # job never uses make room first.
-      - name: Free runner disk for the recorded states
-        run: |
-          set -euo pipefail
-          df -h /
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
       - *setup
       - *renderer
-      # The pinned model is larger than the remote cache's artifact limit.
-      - name: Prepare the visual model
-        timeout-minutes: 20
-        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @apps/product-ts#prepare:ui-quality-model
       - name: verify-nightly:visual
-        timeout-minutes: 150
+        timeout-minutes: 40
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:visual
-      # Scores, failing screenshots and context clips.
-      - name: Retain the visual report
+      - name: Retain the run summaries
         if: always() && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: verify-nightly-visual-${{ github.run_id }}
-          path: |
-            .turbo/runs/*.json
-            apps/product-ts/.cache/ui-quality
-            apps/product-ts/.cache/harness-report/ui-quality
+          name: verify-nightly-visual-${{ github.run_id }}-${{ matrix.shard }}
+          path: .turbo/runs/*.json
           retention-days: 3
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Retain desktop Pong failure evidence
+        if: failure() && !cancelled()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pong-rendering-${{ github.run_id }}-${{ matrix.shard }}
+          overwrite: true
+          path: pkgs/ui-root-harness-ts/.cache/storybook-test-results/pong-live*1440*/**
+          retention-days: 3
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
+
+  verify-nightly-visual-after-performance:
+    needs: [verify-nightly-admission, verify-nightly-performance]
+    name: *visual-name
+    if: &visual-continuation ${{ !cancelled() && needs.verify-nightly-admission.result == 'success' && (github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'visual') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [7, 5]
+    env: *visual-env
+    permissions: *visual-permissions
+    steps: *visual-steps
+
+  verify-nightly-visual-after-random:
+    needs: [verify-nightly-admission, verify-nightly-random]
+    name: *visual-name
+    if: *visual-continuation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [2]
+    env: *visual-env
+    permissions: *visual-permissions
+    steps: *visual-steps
+
+  verify-nightly-visual-after-browser:
+    needs: &visual-after-browser [verify-nightly-admission, verify-nightly-browser]
+    name: *visual-name
+    if: *visual-continuation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [3, 4]
+    env: *visual-env
+    permissions: *visual-permissions
+    steps: *visual-steps
+
+  verify-nightly-visual-after-browser-single:
+    needs: *visual-after-browser
+    name: *visual-name
+    if: *visual-continuation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [6]
+    env: *visual-env
+    permissions: *visual-permissions
+    steps: *visual-steps
 
   verify-nightly-coverage:
+    needs: verify-nightly-admission
     name: verify-nightly:coverage
     if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'coverage' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 45
     permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts
+      actions: read # read the workflow creation time
     steps:
+      - *budget
       - *checkout
       - *setup
       - name: verify-nightly:coverage
-        timeout-minutes: 110
+        timeout-minutes: 40
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:coverage
       - name: Retain the coverage report
         if: always() && !cancelled()
@@ -294,27 +463,31 @@ jobs:
           name: verify-nightly-coverage-${{ github.run_id }}
           path: |
             .cache/coverage
+            .cache/architecture/*.json
             .turbo/runs/*.json
           retention-days: 3
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
 
   verify-nightly-performance:
+    needs: verify-nightly-admission
     name: verify-nightly:performance
     if: ${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' || inputs.group == 'performance' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      contents: read
+      id-token: write # mint the OIDC token Infisical trusts
+      actions: read # read the workflow creation time
     steps:
+      - *budget
       - *checkout
       - *setup
-      # The log is the result: each benchmark prints its own measurements,
-      # and nothing else in this step prints, so the log is kept as a file.
       - name: verify-nightly:performance
-        timeout-minutes: 50
+        timeout-minutes: 40
         env:
           TURBO_OUTPUT_LOGS: full
         run: |
@@ -333,26 +506,88 @@ jobs:
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
 
-  # The ending word. Every group ran to its own result; any group that did
-  # not succeed fails the night, and the failure is filed where people look.
+  verify-nightly-pr-load:
+    needs: verify-nightly-admission
+    name: verify-nightly:pr-load (${{ matrix.revision }})
+    if: github.event_name == 'workflow_dispatch' && inputs.group == 'pr-load'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # access the verification cache through dev OIDC
+      actions: read # read the workflow creation time
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(inputs.pr-load-revisions || '[]') }}
+    env:
+      REVISION: ${{ matrix.revision }}
+      VERIFY_CI_STAGE: pr
+      VERIFY_PROFILE: release
+      VERIFY_DEADLINE_SECONDS: '1500'
+      GH_EVENT: pull_request
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - *budget
+      - *checkout
+      - name: Select a merged workload
+        run: |
+          set -euo pipefail
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$REVISION" origin/main
+          cp libs/tools-harness-ts/scripts/ci-stage.ts "$RUNNER_TEMP/pr-tasks.ts"
+          cp libs/tools-harness-ts/scripts/pr-load.ts "$RUNNER_TEMP/pr-load.ts"
+          git switch --detach "$REVISION"
+      - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
+        with:
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          tools: bun node gh opentofu gitleaks actionlint
+          secrets-environment: dev
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Execute PR checks
+        run: bun "$RUNNER_TEMP/pr-load.ts"
+      - name: Retain measurements
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-load-${{ matrix.revision }}
+          path: .cache/pr-load/metrics.json
+          overwrite: true
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Confirm completion within the workflow deadline
+        run: 'true'
+
   verify-nightly-end:
     name: ${{ inputs.group && inputs.group != 'all' && 'verify-nightly:diagnostic' || 'verify-nightly:end' }}
     needs:
+      - verify-nightly-admission
       - verify-nightly-gate
       - verify-nightly-random
       - verify-nightly-browser
       - verify-nightly-visual
+      - verify-nightly-visual-after-performance
+      - verify-nightly-visual-after-random
+      - verify-nightly-visual-after-browser
+      - verify-nightly-visual-after-browser-single
       - verify-nightly-coverage
       - verify-nightly-performance
       - verify-nightly-storybook
+      - verify-nightly-pr-load
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read # check out the code
+      contents: read
       issues: write # open or update the Verify Nightly issue
       id-token: write # mint the OIDC token Infisical trusts (Grafana metrics credentials)
+      actions: read # read the workflow creation time
     env:
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
       GH_TOKEN: ${{ github.token }}
@@ -361,19 +596,18 @@ jobs:
       NIGHTLY_GROUP: ${{ github.event_name == 'schedule' && 'all' || inputs.group || 'all' }}
       STORYBOOK_EVIDENCE_RUN: ${{ inputs.storybook-evidence-run }}
     steps:
+      - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           tools: bun gh infisical
       - name: verify-nightly:end
         id: verdict
         run: bun run libs/tools-harness-ts/scripts/verify-nightly-verdict.ts
-      # The same verdict in every environment's Grafana: its alert pages
-      # until a complete night on main is green again. Diagnostics and
-      # branch rehearsals record nothing.
       - name: Record the verdict in Grafana
         env:
           PASSED: ${{ steps.verdict.outputs.passed }}
@@ -381,4 +615,6 @@ jobs:
         run: >-
           bun run apps/product-ts/scripts/ci-workflow-result.ts --workflow verify-nightly
           --passed "$PASSED"
-          --envs "$(bun run libs/infra-shared-ts/scripts/workflow-env-matrix.ts | sed -n 's/^all=//p')"
+          --envs '["prd"]'
+      - name: Confirm completion within the workflow deadline
+        run: 'true'

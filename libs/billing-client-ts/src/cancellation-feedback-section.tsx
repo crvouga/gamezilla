@@ -8,12 +8,12 @@ import { shareCancellationFeedbackMutation } from '@libs/billing-shared-ts/share
 import { useCan } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import { createMemo, type JSX, Show } from 'solid-js';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { CancellationFeedbackForm } from './cancellation-feedback-form';
 import { useFeedbackDelivery } from './use-feedback-delivery';
 
@@ -27,11 +27,6 @@ type FeedbackQueryRow = {
   comment: string | null;
 };
 
-/**
- * Feedback is about the membership that decides what the person has now: a
- * newer live membership (a resubscribe, another provider) is not canceled,
- * so an older cancellation is no longer asked about.
- */
 function canceledGoverning(
   rows: readonly FeedbackQueryRow[]
 ): FeedbackQueryRow | null {
@@ -49,7 +44,7 @@ export function CancellationFeedbackSection(): JSX.Element {
   const canManage = useCan(PERMISSION.billingManage);
   const engine = useSyncEngine();
   const mutations = useMutationClient();
-  const query = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<FeedbackQueryRow>`
     SELECT membership.id, membership.status, membership.current_period_end,
       membership.cancel_at_period_end, membership.canceled_at,
@@ -61,9 +56,10 @@ export function CancellationFeedbackSection(): JSX.Element {
     ORDER BY membership.updated_at DESC LIMIT 50
   `
   );
-  const row = createMemo(() => canceledGoverning(query.rows()));
+  const row = createMemo(() => canceledGoverning(rows()));
   const delivery = useFeedbackDelivery(() => row()?.id ?? '');
   const saved = (): CancellationFeedback | null => {
+    if (delivery.isLoading()) return null;
     const rejected = delivery.rejectedAnswer();
     if (rejected !== null) return rejected;
     const current = row();
@@ -85,7 +81,11 @@ export function CancellationFeedbackSection(): JSX.Element {
       );
   };
   return (
-    <Show when={canManage() && row()?.id} keyed>
+    <Show
+      when={canManage() && !isLoading() && row()?.id}
+      keyed
+      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+    >
       {(id) => (
         <CancellationFeedbackForm
           saved={saved()}

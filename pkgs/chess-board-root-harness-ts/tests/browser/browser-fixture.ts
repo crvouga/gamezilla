@@ -1,4 +1,3 @@
-// @io-wall-ok — browser conformance runner: serves a compiled example, never the development app.
 import { resolve } from 'node:path';
 import { build, preview } from 'vite';
 

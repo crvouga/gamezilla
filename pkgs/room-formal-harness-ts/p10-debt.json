@@ -1,0 +1,39 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/room-formal-harness-ts/src/adversarial-actions.ts": 1,
+    "pkgs/room-formal-harness-ts/src/assurance-case.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/room-formal-harness-ts/src/formal-tools.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/room-formal-harness-ts/src/adversarial-actions.ts": 1,
+    "pkgs/room-formal-harness-ts/tests/assurance-case.test.ts": 1,
+    "pkgs/room-formal-harness-ts/tests/resource-budgets.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/room-formal-harness-ts/scripts/formal-nightly.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-formal-harness-ts/scripts/formal-nightly.ts": 1,
+    "pkgs/room-formal-harness-ts/scripts/room-latency.ts": 1,
+    "pkgs/room-formal-harness-ts/src/adversarial-actions.ts": 3,
+    "pkgs/room-formal-harness-ts/src/adversarial-world.ts": 3,
+    "pkgs/room-formal-harness-ts/src/formal-tools.ts": 3,
+    "pkgs/room-formal-harness-ts/tests/assurance-case.test.ts": 2,
+    "pkgs/room-formal-harness-ts/tests/formal-tla.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-formal-harness-ts/scripts/formal-nightly.ts": 2,
+    "pkgs/room-formal-harness-ts/src/adversarial-actions.ts": 1,
+    "pkgs/room-formal-harness-ts/src/adversarial-invariants.ts": 5,
+    "pkgs/room-formal-harness-ts/src/assurance-case.ts": 2,
+    "pkgs/room-formal-harness-ts/src/golden-log.ts": 1,
+    "pkgs/room-formal-harness-ts/src/storage-conformance.ts": 6,
+    "pkgs/room-formal-harness-ts/src/transactional-kv.ts": 2,
+    "pkgs/room-formal-harness-ts/tests/assurance-case.test.ts": 2,
+    "pkgs/room-formal-harness-ts/tests/formal-lean.test.ts": 1,
+    "pkgs/room-formal-harness-ts/tests/formal-tla.test.ts": 2,
+    "pkgs/room-formal-harness-ts/tests/resource-budgets.test.ts": 1
+  }
+}

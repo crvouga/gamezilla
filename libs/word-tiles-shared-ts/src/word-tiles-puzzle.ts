@@ -26,22 +26,6 @@ import {
 import { RULESET } from './word-tiles-ruleset';
 import { BLANK, TILE_KINDS, TILES } from './word-tiles-tiles';
 
-/**
- * One-move challenges: "use this rack to score at least N points in one
- * move". A definition pins the board, the rack, the target, the ruleset and
- * the lexicon; there is no opponent, bag, refill or turn. Each placement is
- * judged and scored against the frozen board by the game's own placement
- * rules and pinned word list, and the latest placement is the attempt: the
- * puzzle is solved exactly when one placement meets the target, so lower
- * scores never add up. The target is a threshold, not a claim of the best
- * possible score.
- *
- * Definition: `{"v":1,"ruleset","lexicon","board","rack","target"}` — the
- * board as in positions (`.`, `A`–`Z`, a blank as `a`–`z`), the rack as up
- * to seven of `A`–`Z` and `?`. Action: `play:h8=0.i8=6E`, a cell and a rack
- * index per tile (a blank's letter after it). State:
- * `{"v":1,"played","score"}`.
- */
 export type WordTilesPuzzle = {
   readonly ruleset: string;
   readonly lexicon: string;
@@ -82,7 +66,6 @@ export function encodePuzzle(puzzle: WordTilesPuzzle): string {
   });
 }
 
-/** The definition as written, before its board and words are checked (for editors and previews). */
 export function readPuzzle(text: string): Decoded<WordTilesPuzzle> {
   return shapeOf(text);
 }
@@ -125,7 +108,6 @@ function shapeOf(text: string): Decoded<WordTilesPuzzle> {
   };
 }
 
-/** Whether the board and rack together fit inside one physical tile set. */
 function withinInventory(puzzle: WordTilesPuzzle): boolean {
   const used = new Map<string, number>();
   const add = (symbol: string) => used.set(symbol, (used.get(symbol) ?? 0) + 1);
@@ -135,7 +117,6 @@ function withinInventory(puzzle: WordTilesPuzzle): boolean {
   return TILE_KINDS.every((kind) => (used.get(kind.symbol) ?? 0) <= kind.count);
 }
 
-/** Every tile reachable from the centre through orthogonal neighbours. */
 function connectedThroughCentre(board: string): boolean {
   if (!isOccupied(board, CENTER_CELL)) return false;
   const seen = new Set([CENTER_CELL]);
@@ -149,7 +130,6 @@ function connectedThroughCentre(board: string): boolean {
   return [...board].every((cell, at) => cell === '.' || seen.has(at));
 }
 
-/** The board's words not in the list (`null` while the list has not loaded). */
 function boardUnknownWords(puzzle: WordTilesPuzzle): readonly string[] | null {
   const lexicon = loadedLexicon(puzzle.lexicon);
   if (lexicon === null) return null;
@@ -165,7 +145,6 @@ function boardUnknownWords(puzzle: WordTilesPuzzle): readonly string[] | null {
   return [...words].filter((word) => !lexicon.has(word));
 }
 
-/** A complete, playable definition, or why it is not one. */
 export function decodePuzzle(text: string): Decoded<WordTilesPuzzle> {
   const shape = shapeOf(text);
   if (!shape.valid) return shape;
@@ -205,6 +184,8 @@ function encodeState(state: PuzzleState): string {
   return JSON.stringify({ v: 1, played: state.played, score: state.score });
 }
 
+export const INITIAL_WORD_TILES_PUZZLE_STATE = encodeState(EMPTY_STATE);
+
 function decodeState(text: string): PuzzleState | null {
   const raw = parseJson(text);
   if (raw === null || raw['v'] !== 1) return null;
@@ -215,11 +196,6 @@ function decodeState(text: string): PuzzleState | null {
     : null;
 }
 
-/**
- * Distinct physical tiles standing for a puzzle rack's letters, by rack
- * index (a puzzle has no bag: these only let the game's move search and
- * candidate editing name the rack's tiles).
- */
 export function rackTileIds(rack: string): readonly number[] {
   const taken = new Set<number>();
   return [...rack].map((symbol) => {
@@ -230,7 +206,6 @@ export function rackTileIds(rack: string): readonly number[] {
   });
 }
 
-/** The letters a placement action puts down, from the rack it names, or `null`. */
 export function placementOf(
   puzzle: WordTilesPuzzle,
   action: string
@@ -263,7 +238,6 @@ export function placementOf(
     : null;
 }
 
-/** The score of `action` against the frozen board, or why it is not a move. */
 export function scorePlacement(
   puzzle: WordTilesPuzzle,
   action: string
@@ -315,7 +289,6 @@ function apply(
     : { accepted: false, issues: scored.issues };
 }
 
-/** Solved exactly when the latest placement, re-scored now, meets the target. */
 function complete(definition: string, state: string): boolean {
   const puzzle = decodePuzzle(definition);
   const progress = decodeState(state);
@@ -324,7 +297,6 @@ function complete(definition: string, state: string): boolean {
   return scored.valid && scored.value >= puzzle.value.target;
 }
 
-/** Search for a placement meeting the target, within a fixed budget. */
 function solve(definition: string): PuzzleSolution {
   const decoded = decodePuzzle(definition);
   if (!decoded.valid) return { status: 'invalid', issues: decoded.issues };
@@ -353,11 +325,6 @@ function solve(definition: string): PuzzleSolution {
   };
 }
 
-/**
- * Publication needs a witness: a completed attempt (an author's playtest)
- * whose placement the publishing authority scores again against this exact
- * definition; without one, a bounded search may find one.
- */
 function validatePublication(
   definition: string,
   evidence?: PuzzleEvidence
@@ -408,7 +375,7 @@ export const wordTilesPuzzleContent: PuzzleContent = {
     initial: (definition) => {
       const puzzle = decodePuzzle(definition);
       return puzzle.valid
-        ? { accepted: true, state: encodeState(EMPTY_STATE) }
+        ? { accepted: true, state: INITIAL_WORD_TILES_PUZZLE_STATE }
         : { accepted: false, issues: puzzle.issues };
     },
     validateState: (definition, state) => {
@@ -441,7 +408,6 @@ export const wordTilesPuzzleContent: PuzzleContent = {
   },
 };
 
-/** A state's latest placement and score, for players and editors. */
 export function puzzleProgress(state: string): PuzzleState {
   return decodeState(state) ?? EMPTY_STATE;
 }

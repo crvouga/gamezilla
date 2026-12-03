@@ -66,8 +66,6 @@ export function createBusinessEventDelivery(
   };
 }
 
-/** An acknowledged export fails the delivery, not the already committed domain
- * operation. A lost acknowledgement can redeliver; analytics deduplicate event.id. */
 export function createEventDelivery(input: {
   readonly contract: EventContract;
   readonly message: MessageTag<PendingTelemetryEvent>;

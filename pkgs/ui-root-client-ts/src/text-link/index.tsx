@@ -1,17 +1,14 @@
-/** @jsxImportSource solid-js */
-
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import ArrowUpRight from 'lucide-solid/icons/arrow-up-right';
-import { type JSX, Show } from 'solid-js';
-import { createIcon } from '../create-icon/index';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { Icon } from '../icon/index';
+import { ArrowUpRightIcon } from '../icons';
 import { spaced } from '../layout-classes';
+import { LinkHost } from '../link-host';
+import { useUiCue } from '../theme-context/index';
 import { VisuallyHidden } from '../visually-hidden/index';
 
-const ArrowUpRightIcon = createIcon(ArrowUpRight);
-
-/** `inline` inside a sentence; `standalone` on its own line. */
 export type TextLinkVariant = 'inline' | 'standalone';
 
 export type TextLinkTone = 'tint' | 'default' | 'secondary' | 'destructive';
@@ -55,7 +52,6 @@ function linkClass(link: TextLinkProps): string {
   ]);
 }
 
-/** A click the browser should keep: new tab, new window. */
 function isModifiedClick(event: MouseEvent): boolean {
   return (
     event.button !== 0 ||
@@ -94,9 +90,10 @@ function isModifiedClick(event: MouseEvent): boolean {
  * ```
  */
 export function TextLink(props: TextLinkProps): JSX.Element {
+  const cue = useUiCue();
   const external = (): boolean => props.external === true;
   return (
-    <a
+    <LinkHost
       class={linkClass(props)}
       href={props.href}
       target={external() ? '_blank' : undefined}
@@ -107,7 +104,9 @@ export function TextLink(props: TextLinkProps): JSX.Element {
       data-variant={props.variant ?? 'inline'}
       aria-label={props['aria-label']}
       onClick={(event) => {
-        if (props.onPress === undefined || isModifiedClick(event)) return;
+        if (isModifiedClick(event)) return;
+        cue('forward');
+        if (props.onPress === undefined) return;
         event.preventDefault();
         props.onPress();
       }}
@@ -121,6 +120,6 @@ export function TextLink(props: TextLinkProps): JSX.Element {
           <Trans>(opens in a new tab)</Trans>
         </VisuallyHidden>
       </Show>
-    </a>
+    </LinkHost>
   );
 }

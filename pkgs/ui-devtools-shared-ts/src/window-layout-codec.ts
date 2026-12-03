@@ -1,13 +1,3 @@
-/**
- * A window layout as one short string, for a URL, a saved preference or a
- * script. Window and split ids are not part of it: a parsed layout numbers
- * them in reading order, so the same string always gives the same ids.
- *
- * The text is JSON. A window is `{"t":[panel ids],"a":active index}`, a split
- * is `{"d":"r"|"c","c":[children],"s":[weights]}`, and the layout is
- * `{"r":root,"f":focused panel,"m":true when maximized}`.
- */
-
 import {
   applyWindowLayoutCommand,
   createWindowLayout,
@@ -68,7 +58,6 @@ function strings(value: unknown): readonly string[] | null {
 
 type Unpacked = {
   readonly spec: WindowLayoutSpec;
-  /** The visible panel of each window that is not its first tab. */
   readonly active: readonly string[];
 };
 
@@ -107,7 +96,6 @@ function unpack(value: unknown, depth: number): Unpacked | null {
   return { spec: tabs, active: active === undefined ? [] : [active] };
 }
 
-/** The layout `text` describes, or `null` when it is not a layout. */
 export function parseWindowLayout(text: string): WindowLayout | null {
   let parsed: unknown;
   try {

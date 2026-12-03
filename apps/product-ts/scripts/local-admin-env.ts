@@ -1,4 +1,4 @@
-// @io-wall-ok — localhost stack composition root.
+// @io-wall-ok random
 import { assertNonProdDatabaseUrl } from '@libs/db-shared-ts/database-url-policy';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
@@ -7,7 +7,6 @@ import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import type { LocalAdminIdentity } from './local-admin-accounts';
 import { LocalAdminSeeder } from './local-admin-seeder';
 
-/** Seed before API boot so every node publishes the same local permission policy. */
 export async function localAdminEnv(
   databaseUrl: string,
   identities: readonly LocalAdminIdentity[]
@@ -37,7 +36,7 @@ export async function localAdminEnv(
         now: wallClock.now,
       }),
     });
-    return { PUZZLE_MANAGER_ACCOUNT_IDS: JSON.stringify(seeder.accountIds) };
+    return { ADMIN_ACCOUNT_IDS: JSON.stringify(seeder.accountIds) };
   } finally {
     await pool.end();
   }

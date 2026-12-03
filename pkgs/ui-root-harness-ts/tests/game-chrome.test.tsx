@@ -1,13 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { GameChoiceGrid } from '@pkgs/ui-root-client-ts/game-choice-grid';
-import { GameClock } from '@pkgs/ui-root-client-ts/game-clock';
-import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
-import { screen } from '@solidjs/testing-library';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
+import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { screen, within } from '@solidjs/testing-library';
 import { mustQuery, renderUi } from './render';
 
 describe('Game chrome', () => {
@@ -28,7 +26,7 @@ describe('Game chrome', () => {
     expect(document.querySelector('[data-testid="nav-back"]')).toBeNull();
   });
 
-  test('the others sit above the board, then the turn, then your own strip', () => {
+  test('the others, then the turn, then your own strip, all above the board', () => {
     renderUi(() => (
       <GameBoardStage
         others={<GamePlayerBar name="Atlas" dataSet={{ testid: 'far' }} />}
@@ -40,9 +38,9 @@ describe('Game chrome', () => {
     ));
     const order = [...mustQuery('[data-component="GameBoardStage"]').children];
     expect(order[0]).toBe(screen.getByTestId('far'));
-    expect(order[1]?.contains(screen.getByTestId('board'))).toBe(true);
-    expect(order[2]).toBe(mustQuery('[data-component="GameTurnPill"]'));
-    expect(order[3]).toBe(screen.getByTestId('near'));
+    expect(order[1]).toBe(mustQuery('[data-component="GameTurnPill"]'));
+    expect(order[2]).toBe(screen.getByTestId('near'));
+    expect(order[3]?.contains(screen.getByTestId('board'))).toBe(true);
   });
 
   test('a stage without seats or a turn is the board alone', () => {
@@ -74,8 +72,8 @@ describe('Game chrome', () => {
         dataSet={{ testid: 'words' }}
       />
     ));
-    const words = screen.getByRole('status');
-    expect(words).toBe(screen.getByTestId('words'));
+    const words = screen.getByTestId('words');
+    expect(words).toHaveRole('status');
     expect(words).toHaveAttribute('aria-live', 'polite');
     expect(words).toHaveTextContent('Your turn.Make your first move');
     expect(words.contains(screen.getByTestId('fact'))).toBe(false);
@@ -93,16 +91,16 @@ describe('Game chrome', () => {
         title="Choose three cards to pass to the left. Nobody has passed yet."
       />
     ));
-    // Every box keeps its size unless it says `shrink`; the words' box did
-    // not, so on a phone a long line ran past the pill's edge.
     const box = mustQuery('[data-component="GameTurnPillBody"]');
     expect(box.className).toContain('shrink');
     expect(box.className).not.toContain('shrink-0');
   });
 
   test('a turn pill that is not live is no status region', () => {
-    renderUi(() => <GameTurnPill title="Erin to move." tone="success" />);
-    expect(screen.queryByRole('status')).toBeNull();
+    const { container } = renderUi(() => (
+      <GameTurnPill title="Erin to move." tone="success" />
+    ));
+    expect(within(container).queryByRole('status')).toBeNull();
     const pill = mustQuery('[data-component="GameTurnPill"]');
     expect(pill).toHaveAttribute('data-emphasis', 'neutral');
     expect(pill).toHaveAttribute('data-tone', 'success');

@@ -1,8 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type ModalBackdropProps = {
   /** Fired on click outside the content (when `dismissOnBackdrop`). */
@@ -17,13 +15,13 @@ export type ModalBackdropProps = {
 /**
  * `ModalBackdrop` -- semi-transparent scrim that dismisses on click outside.
  *
- * Uses the active `scrim` token so light and dark schemes both get a
- * scene-appropriate backdrop. The centering layer is pointer-transparent
+ * The centering layer is pointer-transparent
  * (`.boxNone`) so clicks beside the content reach the scrim; the scrim itself
  * is a non-focusable, `aria-hidden` layer -- keyboard users dismiss with
  * Escape through the surrounding {@link FocusTrap}.
  *
- * The scrim fades in over 200ms (`.scrimEnter`); the content keeps the
+ * The scrim fades in over 200ms (`.scrimEnter`) and out over 150ms as the
+ * modal closes; the content keeps the
  * 16px modal margin (`MODAL_CONTENT_MARGIN_STEP`, `p-4`) from every edge.
  *
  * Relies on a sized ancestor (the {@link ModalRoot} focus trap fills the
@@ -45,8 +43,10 @@ export function ModalBackdrop(props: ModalBackdropProps): JSX.Element {
         onClick={onScrimClick}
       />
       <div
-        class="box flex-1 w-full h-full justify-center items-center p-4"
-        classList={{ boxNone: true }}
+        class={[
+          'box flex-1 w-full h-full justify-center items-center p-4',
+          { boxNone: true },
+        ]}
       >
         {props.children}
       </div>

@@ -1,25 +1,12 @@
-/**
- * Probe: a puzzle with no opponent. One person counts on by one, two or three and
- * solves a puzzle by reaching seven in the moves it allows; nobody replies.
- * Only the first side ever moves. Offers puzzles only.
- * Staying put is a legal action, but never advances the solution.
- *
- * Every move of a puzzle's line is the solver's. The shared suites consume
- * the same checked adapter as a game author supplies.
- */
-
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
-import type {
-  PuzzleBoardProps,
-  PuzzleFeedback,
-} from '@libs/game-puzzle-client-ts/puzzle-client';
+import type { PuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-client';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
+import { extraPuzzleRating } from '@libs/game-session-harness-ts/known-puzzles';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   createAudioPlayer,
   createPlayFromStartHandles,
-  useSoundsPreference,
 } from '@pkgs/sounds-client-ts/solid';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type {
@@ -27,7 +14,8 @@ import type {
   PuzzlesCapability,
 } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { TurnGameCapabilities } from '@pkgs/turn-game-shared-ts/game-rules';
-import { createEffect, For, on } from 'solid-js';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
+import { createEffect, For, untrack } from 'solid-js';
 import { countRules } from './count-rules';
 import { probeAutomation, probePresentation } from './probe-parts';
 
@@ -43,8 +31,6 @@ export const SOLO_COUNT_RULES = countRules({
 const CELLS = ['0', '1', '2', '3', '4', '5', '6', '7'];
 const SOUNDS = {
   move: soundAssetUrls['gameplay.move'],
-  right: soundAssetUrls['gameplay.checkpoint'],
-  wrong: soundAssetUrls['gameplay.invalidMove'],
   end: soundAssetUrls['gameplay.victory'],
 };
 
@@ -54,15 +40,13 @@ function PuzzleBoard(props: PuzzleBoardProps) {
     end: createAudioPlayer(SOUNDS.end),
   });
   createEffect(
-    on(
-      () => props.position,
-      (position, before) => {
-        if (!props.sound || position === before) return;
-        handles.move.play();
-        if (position === 'solo-count:7w') handles.end.play();
-      },
-      { defer: true }
-    )
+    () => props.position,
+    (position, before) => {
+      if (!untrack(() => props.sound) || position === before) return;
+      handles.move.play();
+      if (position === 'solo-count:7w') handles.end.play();
+    },
+    { defer: true }
   );
   const mark = (cell: string) =>
     [
@@ -90,35 +74,18 @@ function PuzzleBoard(props: PuzzleBoardProps) {
       </ol>
       <For each={['one', 'two', 'three', 'stay', 'four']}>
         {(action) => (
-          <button
+          <Pressable
             type="button"
-            data-testid={`${props.testId}-${action}`}
+            testId={`${props.testId}-${action}`}
             disabled={!props.interactive || props.mode !== 'play'}
-            onClick={() => props.onAction(action)}
+            onPress={() => props.onAction(action)}
           >
             {action}
-          </button>
+          </Pressable>
         )}
       </For>
     </div>
   );
-}
-
-function useFeedback(): PuzzleFeedback {
-  const preference = useSoundsPreference();
-  const handles = createPlayFromStartHandles({
-    right: createAudioPlayer(SOUNDS.right),
-    wrong: createAudioPlayer(SOUNDS.wrong),
-  });
-  const play = (cue: 'right' | 'wrong') => {
-    if (!preference.muted()) handles[cue].play();
-  };
-  return {
-    onCorrectMove: () => play('right'),
-    onWrongMove: () => play('wrong'),
-    onSolved: () => {},
-    onRatingComplete: () => {},
-  };
 }
 
 const PUZZLES: PuzzlesCapability = {
@@ -163,7 +130,6 @@ const record = (
   themes: ['short'],
 });
 
-/** From three, two and two reach seven: both moves the solver's. */
 const TWO_TWOS: PuzzleFixture = {
   record: record('two-twos', 'solo-count:3w', ['two', 'two']),
   solverSide: 'white',
@@ -194,7 +160,6 @@ const ONE_TWO: PuzzleFixture = {
   wonAnotherWay: { at: 0, action: 'three' },
 };
 
-/** Authored arithmetic, independent of the platform judge and puzzle engine. */
 function morePuzzles(): readonly PuzzleFixture[] {
   const steps = { one: 1, two: 2, three: 3 };
   const lines: string[][] = [];
@@ -210,7 +175,10 @@ function morePuzzles(): readonly PuzzleFixture[] {
   return lines.slice(0, 30).map((line, index) => {
     let count = 0;
     return {
-      record: record(`more-${index}`, 'solo-count:0w', line),
+      record: {
+        ...record(`more-${index}`, 'solo-count:0w', line),
+        rating: extraPuzzleRating(index),
+      },
       solverSide: 'white',
       solution: line,
       labels: line.map((action) => {
@@ -245,7 +213,6 @@ export const SOLO_COUNT_GAME = assertHarnessGame({
     }),
     puzzles: {
       Board: PuzzleBoard,
-      useFeedback,
       themes: {
         choices: ['short', 'long'],
         label: (theme) => (theme === 'short' ? 'Short' : 'Long'),
@@ -263,8 +230,6 @@ export const SOLO_COUNT_GAME = assertHarnessGame({
   },
   puzzleSounds: {
     [SOUNDS.move]: 'move',
-    [SOUNDS.right]: 'correct move',
-    [SOUNDS.wrong]: 'wrong move',
     [SOUNDS.end]: 'end',
   },
 });

@@ -1,13 +1,10 @@
-/** @jsxImportSource solid-js */
-/**
- * The billing screen's in-between states: a membership not known yet, a
- * paid checkout whose membership has not shown, a trial's last day, the last
- * day of paid access, and why opening checkout failed.
- */
 import { describe, expect, test } from 'bun:test';
 import type { BillingActions } from '@libs/billing-client-ts/billing-plan-actions';
 import { BillingRequestError } from '@libs/billing-client-ts/billing-request-error';
-import { BillingScreenBody } from '@libs/billing-client-ts/billing-screen-view';
+import {
+  BillingScreenBody,
+  BillingScreenView,
+} from '@libs/billing-client-ts/billing-screen-view';
 import type {
   BillingView,
   BillingViewInput,
@@ -17,12 +14,14 @@ import {
   buildBillingView,
   CHECKOUT_CONFIRMING_MS,
 } from '@libs/billing-client-ts/billing-view-model';
+import { PlusWelcomeModal } from '@libs/billing-client-ts/plus-welcome-modal';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { DAY, inputFor, NOW, PERIOD_END, row } from './billing-matrix';
@@ -42,17 +41,16 @@ function renderView(view: BillingView, actions: BillingActions = NO_ACTIONS) {
   return render(() => (
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={harness.clock} timers={harness.timers}>
-        <ThemeProvider
-          colorScheme="light"
-          fixedLayout={{ width: 1024, height: 768 }}
-        >
-          <BillingScreenBody
-            view={view}
-            offer={PLUS_MEMBERSHIP_OFFER}
-            locale="en-US"
-            formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
-            actions={actions}
-          />
+        <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>
+          <SurfaceStackProvider>
+            <BillingScreenBody
+              view={view}
+              offer={PLUS_MEMBERSHIP_OFFER}
+              locale="en-US"
+              formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
+              actions={actions}
+            />
+          </SurfaceStackProvider>
         </ThemeProvider>
       </ClockProvider>
     </I18nProvider>
@@ -102,7 +100,6 @@ describe('billing screen: before the membership is known', () => {
 });
 
 describe('billing screen: back from paying at checkout', () => {
-  // regression: billing-checkout-return-shows-no-membership
   test('before the membership shows, the payment is being confirmed and no second checkout is offered', () => {
     const view = buildBillingView(account({ checkoutReturnedAtMs: NOW }));
     expect(view.state).toBe('none');
@@ -160,6 +157,46 @@ describe('billing screen: back from paying at checkout', () => {
   });
 });
 
+describe('billing screen: welcome to Plus', () => {
+  test('a new membership welcomes the person once, then stays dismissed', () => {
+    let open = true;
+    const harness = createHarnessClock();
+    const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
+    const view = buildBillingView(account({ row: row('trialing') }));
+    render(() => (
+      <I18nProvider i18n={i18n}>
+        <ClockProvider clock={harness.clock} timers={harness.timers}>
+          <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>
+            <SurfaceStackProvider>
+              <BillingScreenView
+                view={view}
+                offer={PLUS_MEMBERSHIP_OFFER}
+                locale="en-US"
+                formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
+                actions={NO_ACTIONS}
+                welcome={
+                  <PlusWelcomeModal
+                    open={open}
+                    onClose={() => {
+                      open = false;
+                    }}
+                  />
+                }
+              />
+            </SurfaceStackProvider>
+          </ThemeProvider>
+        </ClockProvider>
+      </I18nProvider>
+    ));
+    expect(
+      screen.getByTestId(Handles.billingPlusWelcome).textContent
+    ).toContain('Welcome to Plus');
+    fireEvent.click(screen.getByTestId(Handles.billingPlusWelcomeContinue));
+    expect(open).toBe(false);
+    cleanup();
+  });
+});
+
 describe('billing screen: the free trial', () => {
   // regression: billing-trial-days-left-plural
   test('a trial with one day left says "1 day left"', () => {
@@ -185,7 +222,6 @@ describe('billing screen: the last day of paid access', () => {
   const accessEnd = Date.parse(PERIOD_END) + GRACE_MS;
   const accessDay = new Date(accessEnd).toISOString().slice(0, 10);
 
-  // regression: billing-access-date-omits-grace
   test('a canceled membership keeps paid access through grace, and says so', () => {
     const view = buildBillingView(
       account({ row: row('active', true), graceMs: GRACE_MS })
@@ -255,7 +291,6 @@ describe('billing screen: why opening checkout failed', () => {
     return await screen.findByTestId(Handles.billingActionFailure);
   }
 
-  // regression: billing-checkout-failure-generic-copy
   test('an unreachable payment provider says nothing was charged and to try again', async () => {
     const failure = await failedWith(
       new BillingRequestError(
@@ -266,6 +301,17 @@ describe('billing screen: why opening checkout failed', () => {
     expect(failure.getAttribute('data-failure')).toBe('provider_unavailable');
     expect(failure.textContent).toContain("can't be reached right now");
     expect(failure.textContent).toContain('Nothing was charged');
+    cleanup();
+  });
+
+  test('an expired payment page offers a fresh one instead of a stale link', async () => {
+    const failure = await failedWith(
+      new BillingRequestError('expired', 'billing startCheckout expired')
+    );
+    expect(failure.getAttribute('data-failure')).toBe('expired');
+    expect(failure.textContent).toContain('timed out before it opened');
+    expect(failure.textContent).toContain('Nothing was charged');
+    expect(failure.textContent).toContain('Try again');
     cleanup();
   });
 
@@ -280,14 +326,69 @@ describe('billing screen: why opening checkout failed', () => {
     cleanup();
   });
 
-  test('any other failure keeps the plain retry face', async () => {
+  // regression: billing-checkout-failure-no-recovery
+  test('an unexpected failure explains the handoff and offers recovery', async () => {
     renderView(buildBillingView(account({})), {
       ...NO_ACTIONS,
       subscribe: () => Promise.reject(new Error('boom')),
     });
     fireEvent.click(screen.getByTestId(Handles.billingSubscribe));
-    await screen.findByText("Couldn't open checkout");
-    expect(screen.queryByTestId(Handles.billingActionFailure)).toBeNull();
+    await screen.findByTestId(Handles.billingActionFailure);
+    expect(
+      screen.getByTestId(Handles.billingActionFailure).textContent
+    ).toContain('Try again');
+    expect(screen.getByRole('button', { name: 'Report a bug' })).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Back to billing' })
+    ).toBeDefined();
     cleanup();
+  });
+});
+
+describe('billing handoff isolation', () => {
+  // regression: billing-checkout-failure-no-recovery
+  test('a pending checkout owns focus and cannot be dismissed with Escape', async () => {
+    const pending = Promise.withResolvers<void>();
+    renderView(buildBillingView(account({})), {
+      ...NO_ACTIONS,
+      subscribe: () => pending.promise,
+    });
+    fireEvent.click(screen.getByTestId(Handles.billingSubscribe));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    pending.reject(new Error('connection lost'));
+    await screen.findByRole('button', { name: 'Try again' });
+    fireEvent.click(screen.getByRole('button', { name: 'Back to billing' }));
+    cleanup();
+  });
+
+  // regression: billing-checkout-failure-no-recovery
+  test('an unexpected portal failure can be retried and reported', async () => {
+    let attempts = 0;
+    let reports = 0;
+    const reported = (): void => {
+      reports += 1;
+    };
+    document.addEventListener('bug-report:open', reported);
+    try {
+      renderView(buildBillingView(account({ row: row('active') })), {
+        ...NO_ACTIONS,
+        manage: () => {
+          attempts += 1;
+          return Promise.reject(new Error('connection lost'));
+        },
+      });
+      fireEvent.click(screen.getByTestId(Handles.billingManage));
+      fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+      await screen.findByRole('button', { name: 'Report a bug' });
+      expect(attempts).toBe(2);
+      fireEvent.click(screen.getByRole('button', { name: 'Report a bug' }));
+      expect(reports).toBe(1);
+    } finally {
+      document.removeEventListener('bug-report:open', reported);
+      cleanup();
+    }
   });
 });

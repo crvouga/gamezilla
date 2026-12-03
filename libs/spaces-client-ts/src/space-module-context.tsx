@@ -1,6 +1,6 @@
 import type { SpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type SpaceRoomModule = SpaceModule;
 
@@ -35,15 +35,10 @@ export function SpaceModuleProvider(
   );
 }
 
-/**
- * Read the composed `SpaceModule` from context. Crashes if no provider is
- * mounted -- the composition root is required to wire one.
- */
 export function useSpaceModule(): SpaceRoomModule {
   return SpaceModuleContext.use();
 }
 
-/** The composed `SpaceModule`, or `undefined` outside a provider. */
 export function useOptionalSpaceModule(): SpaceRoomModule | undefined {
   return SpaceModuleContext.useOptional();
 }

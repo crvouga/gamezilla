@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { CardTable } from '@pkgs/ui-root-client-ts/card-table';
+import { CardTable } from '@pkgs/game-board-ui-client-ts/card-table';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
@@ -35,7 +35,9 @@ test('a refused nine of diamonds explains follow suit before activation and neve
   expect(view.getByText(reason, { selector: 'span' })).toBeTruthy();
   const card = view.getByTestId('9D');
   expect(card.title).toBe(reason);
-  expect(card.textContent).toContain('×');
+  expect(
+    card.getAttribute('aria-disabled') ?? card.getAttribute('disabled')
+  ).not.toBeNull();
   fireEvent.click(card);
   expect(played).toEqual([]);
   expect(view.getByTestId('availability-refusal').textContent).toBe(reason);

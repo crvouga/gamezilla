@@ -1,0 +1,4 @@
+{
+  "summary": "Storybook replaced VITE_TEST_HOOKS with boolean true although component IDs require the string 1, leaving the ScrollView locator absent in modal browser checks.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/modal-overflow/integration.checks.ts"
+}

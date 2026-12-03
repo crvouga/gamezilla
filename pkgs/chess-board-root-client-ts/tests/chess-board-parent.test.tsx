@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { Move } from '@pkgs/chess-board-core-shared-ts/types';
@@ -9,7 +7,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createEffect, createSignal } from 'solid-js';
+import { createEffect, createSignal, flush } from 'solid-js';
 
 import { BOARD_PX, centerOf, noopAudio } from './board-fixture';
 
@@ -19,23 +17,18 @@ afterEach(() => {
   unmount = undefined;
 });
 
-/**
- * A parent that, inside `onMove`, updates its own state and relies on its
- * own effect having run — what a real screen does (the puzzle screen records
- * the outcome that way).
- */
 function mountParent() {
   const { clock, timers } = createHarnessClock();
   const [last, setLast] = createSignal<string | null>(null);
   let seenByEffect: string | null = null;
   const inOnMove: (string | null)[] = [];
   const result = renderWithI18n(() => {
-    createEffect(() => {
-      seenByEffect = last();
+    createEffect(last, (value) => {
+      seenByEffect = value;
     });
     return (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider colorScheme="light">
+        <ThemeProvider>
           <AudioPlaybackProvider value={noopAudio()}>
             <BoardMotionProvider
               value={{
@@ -51,6 +44,7 @@ function mountParent() {
                 dataSet={{ testid: 'parent-board' }}
                 onMove={(m: Move) => {
                   setLast(`${m.from}${m.to}`);
+                  flush();
                   inOnMove.push(seenByEffect);
                 }}
               />
@@ -84,9 +78,7 @@ function mountParent() {
   return { host, pointer, inOnMove };
 }
 
-// regression: chess-board-batched-onmove — gestures were wrapped in Solid
-// `batch` for one reactive flush, which also deferred the parent's effects
-// inside `onMove`; the puzzle screen's offline outcome was never recorded.
+// regression: chess-board-batched-onmove
 describe("the parent's onMove runs with its own effects", () => {
   test('after a drag-and-drop', () => {
     const board = mountParent();
@@ -111,7 +103,6 @@ describe("the parent's onMove runs with its own effects", () => {
       board.host.dispatchEvent(
         new KeyboardEvent('keydown', { key: k, bubbles: true })
       );
-    // Cursor starts on a1: walk to b1, pick up, walk to c3, drop.
     key('ArrowRight');
     key('Enter');
     key('ArrowRight');

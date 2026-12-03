@@ -29,11 +29,6 @@ function pairColourBalance(
   return row.white_id === ownerId ? 1 : row.black_id === ownerId ? -1 : 0;
 }
 
-/**
- * When the person's matched games that got under way began: every seat, any
- * game, an abort before it was under way left out. The device reads the same
- * from its synced copy, so both count the daily matched game limit alike.
- */
 export function begunGamesSql(ownerId: string) {
   return sql<{
     created_at: unknown;
@@ -53,17 +48,11 @@ export class MultiplayerGameRepository {
     return rows.length;
   }
 
-  /**
-   * When each matched game the person sat in began, in every game, over or
-   * not, leaving out one aborted before it was under way: the daily matched
-   * game limit counts today's.
-   */
   async begunAt(ownerId: string): Promise<readonly unknown[]> {
     const rows = await this.tx.query(begunGamesSql(ownerId));
     return rows.map((row) => row.created_at);
   }
 
-  /** Read the complete candidate roster's history while its owner locks are held. */
   async matchmakingFacts(
     ownerIds: readonly string[]
   ): Promise<ReadonlyMap<string, MultiplayerOwnerFacts>> {
@@ -137,11 +126,6 @@ export class MultiplayerGameRepository {
     return game;
   }
 
-  /**
-   * Writes the game's new state. A game that just ended frees every participant
-   * for matchmaking, and a finished one moves every participant's rating for its speed
-   * once; an unfinished one keeps a deadline for the scheduled sweep.
-   */
   async save(
     before: MultiplayerGame,
     after: MultiplayerGame,

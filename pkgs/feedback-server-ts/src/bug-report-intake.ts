@@ -1,27 +1,31 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import {
+  attachmentName,
+  attachmentType,
   DAILY_BUG_REPORT_LIMIT,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
   pictureType,
   readBugReportSubmission,
 } from '@pkgs/feedback-shared-ts/bug-report';
 import type {
+  Attachment,
+  AttachmentFile,
   BugReport,
+  BugReportFiles,
   BugReportStore,
   BugReportSubmission,
   Screenshot,
 } from '@pkgs/feedback-shared-ts/types';
 
-/** Every device together, a day: a backstop against one sender posing as many. */
 export const DAILY_BUG_REPORT_CEILING = 500;
 
 export type IntakeOptions = {
   readonly store: BugReportStore;
   readonly clock: Clock;
-  /** Where this report's pictures and JSON are read back, without a trailing slash. */
   readonly reportsUrl: string;
-  /** Told why a bug report could not be received, so the team hears of it. */
   readonly onFailure?: (error: unknown) => void;
 };
 
@@ -32,6 +36,7 @@ export type IntakeOutcome =
 type Picture = { readonly contentType: string; readonly bytes: Uint8Array };
 
 const JSON_TYPE = 'application/json';
+const STORED_ATTACHMENT_TYPE = 'application/octet-stream';
 
 async function readPictures(form: FormData): Promise<readonly Picture[]> {
   const files = form.getAll('screenshot');
@@ -41,7 +46,6 @@ async function readPictures(form: FormData): Promise<readonly Picture[]> {
     if (typeof file === 'string' || file.size > MAX_SCREENSHOT_BYTES)
       throw new Error('Invalid screenshot');
     const bytes = new Uint8Array(await file.arrayBuffer());
-    // Told from the bytes: what a sender calls a file is only its word.
     const contentType = pictureType(bytes);
     if (contentType === null) throw new Error('Invalid screenshot');
     pictures.push({ contentType, bytes });
@@ -49,18 +53,38 @@ async function readPictures(form: FormData): Promise<readonly Picture[]> {
   return pictures;
 }
 
+async function readAttachments(
+  form: FormData
+): Promise<readonly AttachmentFile[]> {
+  const files = form.getAll('attachment');
+  if (files.length > MAX_ATTACHMENTS) throw new Error('Too many attachments');
+  const attachments: AttachmentFile[] = [];
+  for (const file of files) {
+    if (typeof file === 'string' || file.size > MAX_ATTACHMENT_BYTES)
+      throw new Error('Invalid attachment');
+    attachments.push({
+      name: attachmentName(file.name),
+      contentType: attachmentType(file.type),
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    });
+  }
+  return attachments;
+}
+
 async function readSubmission(
   form: FormData
-): Promise<{ submission: BugReportSubmission; pictures: readonly Picture[] }> {
+): Promise<{ submission: BugReportSubmission; files: BugReportFiles }> {
   const report = form.get('report');
   if (typeof report !== 'string') throw new Error('Missing bug report');
   return {
     submission: readBugReportSubmission(JSON.parse(report)),
-    pictures: await readPictures(form),
+    files: {
+      pictures: await readPictures(form),
+      attachments: await readAttachments(form),
+    },
   };
 }
 
-/** The device a report kept but never recorded came from, if any. */
 async function keptSender(
   store: BugReportStore,
   id: string
@@ -106,10 +130,33 @@ async function storePictures(
   return screenshots;
 }
 
+async function storeAttachments(
+  options: IntakeOptions,
+  id: string,
+  files: readonly AttachmentFile[]
+): Promise<readonly Attachment[]> {
+  const attachments: Attachment[] = [];
+  for (const [index, file] of files.entries()) {
+    await options.store.attachments.put(
+      id,
+      `attachments/${index + 1}`,
+      file.bytes,
+      STORED_ATTACHMENT_TYPE
+    );
+    attachments.push({
+      name: file.name,
+      contentType: file.contentType,
+      size: file.bytes.byteLength,
+      url: `${options.reportsUrl}/${id}/attachments/${index + 1}`,
+    });
+  }
+  return attachments;
+}
+
 async function receive(
   options: IntakeOptions,
   submission: BugReportSubmission,
-  pictures: readonly Picture[]
+  files: BugReportFiles
 ): Promise<IntakeOutcome> {
   const { store } = options;
   const received = await alreadyReceived(store, submission);
@@ -122,7 +169,12 @@ async function receive(
     return { status: 503, error: 'Bug reports cannot be received right now' };
   const report: BugReport = {
     ...submission,
-    screenshots: await storePictures(options, submission.id, pictures),
+    screenshots: await storePictures(options, submission.id, files.pictures),
+    attachments: await storeAttachments(
+      options,
+      submission.id,
+      files.attachments
+    ),
   };
   await store.attachments.put(
     report.id,
@@ -134,10 +186,6 @@ async function receive(
   return { status: 201, id: report.id };
 }
 
-/**
- * Takes a bug report in and makes it an issue exactly once: a report sent
- * again, because its sender never heard back, gets the first answer.
- */
 export function createBugReportIntake(options: IntakeOptions) {
   const receiving = new Map<string, Promise<IntakeOutcome>>();
   return async (form: FormData): Promise<IntakeOutcome> => {
@@ -150,7 +198,7 @@ export function createBugReportIntake(options: IntakeOptions) {
     const { id } = input.submission;
     const inFlight = receiving.get(id);
     if (inFlight) return inFlight;
-    const outcome = receive(options, input.submission, input.pictures)
+    const outcome = receive(options, input.submission, input.files)
       .catch((error: unknown): IntakeOutcome => {
         options.onFailure?.(error);
         return {

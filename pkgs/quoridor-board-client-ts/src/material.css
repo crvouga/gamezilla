@@ -1,0 +1,18 @@
+[data-board-theme="quoridor"][data-fill] {
+  background-color: var(--ui-color-game-quoridor-muted);
+  background-image: var(--ui-finish-quoridor-timber);
+  box-shadow: var(--ui-elev-bevel), var(--ui-elev-card);
+}
+[data-board-theme="quoridor"][data-fill] [data-cell]:not([data-goal="true"]) {
+  background-image: var(--ui-finish-quoridor-sand);
+  box-shadow: var(--ui-elev-bevel);
+}
+[data-board-theme="quoridor"][data-fill] [data-tone="occupied"] > span {
+  filter: var(--ui-drop-piece);
+}
+[data-board-theme="quoridor"][data-fill] [data-edge-top="true"] {
+  border-top-color: var(--ui-color-game-quoridor-muted);
+}
+[data-board-theme="quoridor"][data-fill] [data-edge-left="true"] {
+  border-left-color: var(--ui-color-game-quoridor-muted);
+}

@@ -1,24 +1,4 @@
-/**
- * Run a Quint model under `bun test`: one `describe` per model with, before
- * any trace reaches the product, a test that the model type checks; then one
- * `test` per trace Quint draws from it, one that
- * fails when the traces never take a bound action, and (with a fingerprint)
- * one that a trace replayed twice ends the same. A host that varies the model
- * (`defineTraceVariants`: one variant per game it holds for, say) replays it
- * per variant, each run its own test in a fresh world named `[<label>]`
- * with its own verdict: every variant replays the traces that take every
- * bound action, its regressions and the determinism check, and the rest of
- * an exploring run's traces are dealt out among the variants in turn. Every trace is drawn and
- * judged; the ones replayed are the selection of
- * `@pkgs/quint-shared-ts/replay-budget` — by default the fewest that take every
- * bound action, and all of them when the run explores
- * (`QUINT_REPLAY_TRACES=all`). Every decided obligation is recorded as
- * evidence in the report bucket (`./model-evidence`). The
- * runner-generated stub (`.cache/spec/<name>.qnt.test.ts`) imports the
- * package's quint entry (which registers the world and the bindings) and
- * calls {@link runQuintModel}.
- */
-
+// @io-wall-ok filesystem
 import { describe, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -64,37 +44,11 @@ import { traceTimeout } from './wall-io';
 
 export type RunModelOptions = {
   readonly packageName: string;
-  /** Absolute path of the `.qnt` model. */
   readonly specPath: string;
-  /** Repo-relative path, as reported (`specs/spaces/space-hosting.qnt`). */
   readonly specUri: string;
-  /**
-   * The package's report bucket; traces land in `quint/<model>/`, the model
-   * evidence in `evidence/`.
-   */
   readonly reportDir: string;
-  /**
-   * Replay only every `count`-th trace from `index`, so one model's traces
-   * run as several test files in parallel; a varied model deals out every
-   * run of its traces, pinned histories and determinism check instead
-   * (`runInSlice`). Every slice draws the same traces (the draw is a function
-   * of the model and the seed) and writes its summary to its own
-   * `quint/<model>@<k>of<n>/`; slice 0 alone keeps the trace files there, and
-   * also runs the model-wide tests.
-   */
   readonly slice?: { readonly index: number; readonly count: number };
-  /**
-   * The most drawn traces replayed through the product; infinite replays
-   * them all. Default: the run's (`QUINT_REPLAY_TRACES`), which without a
-   * value is the smallest selection that takes every bound action.
-   */
   readonly replayTraces?: number;
-  /**
-   * The replays the package's spec parts were sized for
-   * (`tests/quint/replays.json`); `null` when the package plans its models'
-   * replays but not this one's. Slice 0 fails when the draw on the plan's
-   * seed replays otherwise, so a part's load never silently outgrows it.
-   */
   readonly replayPlan?: ReplayPlan | null;
 };
 
@@ -109,7 +63,6 @@ function boundModel(model: string): Binding | Error {
   }
 }
 
-/** Register the model's checks and traces with `bun test`. Call at module top level. */
 export function runQuintModel(options: RunModelOptions): void {
   const model = basename(options.specPath, '.qnt');
   const slice = options.slice ?? { index: 0, count: 1 };
@@ -202,7 +155,6 @@ function registerInstances(input: {
   }
 }
 
-/** The drawn traces' tests: what is replayed, for which runs, in this slice. */
 function registerReplays(input: {
   readonly options: RunModelOptions;
   readonly model: string;
@@ -210,7 +162,6 @@ function registerReplays(input: {
   readonly binding: Binding;
   readonly record: RecordObligation;
   readonly outDir: string;
-  /** The file of the model's tests this run registers. */
   readonly slice: TraceSlice;
   readonly runs: readonly TraceRun[];
 }): void {
@@ -224,8 +175,6 @@ function registerReplays(input: {
   writeSummary(input.outDir, options, drawn, replayed);
   const runs = input.runs;
   const cover = replayCover(drawn.traces, Object.keys(binding.actions));
-  // Run `run` of test `test` (the traces, the pinned histories, then the
-  // determinism check) is this slice's to register.
   const mine = (test: number, run: TraceRun): boolean =>
     runInSlice(test, runs.indexOf(run), runs.length, slice);
   const registration = {
@@ -240,7 +189,6 @@ function registerReplays(input: {
   if (first) registerModelWide(registration);
   registerDeterminism({
     ...registration,
-    // An unvaried model checks it with the draw as a whole, in slice 0.
     mine: (run) =>
       runs.length <= 1
         ? first
@@ -266,17 +214,10 @@ type Registration = {
   readonly drawn: Drawn;
   readonly binding: Binding;
   readonly record: RecordObligation;
-  /** Positions in the draw this run replays through the product. */
   readonly replayed: ReadonlySet<number>;
-  /** The model's runs: one, or one per variant. */
   readonly runs: readonly TraceRun[];
 };
 
-/**
- * The longest drawn trace; the first drawn on a tie. A replay budget does not
- * move it: the determinism obligation is decided on the trace an exploring
- * run decides it on, so a run's budget never changes that verdict.
- */
 function longestTrace(input: Registration) {
   const traces = input.drawn.traces;
   let at = 0;
@@ -289,7 +230,6 @@ function longestTrace(input: Registration) {
   };
 }
 
-/** Slice 0's tests about the draw as a whole. */
 function registerModelWide(input: Registration): void {
   const { model, drawn, binding, record } = input;
   const draw = `${String(drawn.traces.length)} traces, seed ${drawn.seed}`;
@@ -323,7 +263,6 @@ function registerModelWide(input: Registration): void {
     }));
 }
 
-/** The committed plan describes this draw, unless the run drew another seed. */
 function registerPlanCheck(options: RunModelOptions, actual: ReplayPlan): void {
   const planned = options.replayPlan;
   if (planned !== null && planned !== undefined && planned.seed !== actual.seed)
@@ -337,10 +276,8 @@ function registerPlanCheck(options: RunModelOptions, actual: ReplayPlan): void {
   });
 }
 
-/** Each run's determinism check: the longest trace replayed twice alike. */
 function registerDeterminism(
   input: Registration & {
-    /** Whether `run`'s check belongs to this slice. */
     readonly mine: (run: TraceRun) => boolean;
   }
 ): void {
@@ -376,9 +313,7 @@ function registerDeterminism(
 
 function registerTraces(
   input: Registration & {
-    /** Whether `run` of trace `i` (0-based) belongs to this slice. */
     readonly mine: (i: number, run: TraceRun) => boolean;
-    /** The runs trace `i` is replayed for. */
     readonly runsOf: (i: number) => readonly TraceRun[];
   }
 ): void {
@@ -448,7 +383,6 @@ function writeSummary(
         seed: drawn.seed,
         invariants: drawn.invariants,
         traces: drawn.traces.map((trace) => trace.states.map(describeStep)),
-        // 1-based, as the trace tests are named.
         replayed: [...replayed].sort((a, b) => a - b).map((i) => i + 1),
       },
       null,

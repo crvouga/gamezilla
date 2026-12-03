@@ -31,7 +31,6 @@ export type OwnerRuntime = {
   readonly dbName: string;
   open: () => Promise<void>;
   close: () => Promise<void>;
-  /** Drop the store's handles synchronously ({@link SqlOwner.release}). */
   release: () => void;
   getClient: () => SqlClient;
   handleRequest: (request: RpcRequest) => Promise<RpcResponse>;
@@ -43,19 +42,12 @@ export type OwnerRuntime = {
 export type CreateOwnerRuntimeArgs = {
   readonly dbName: string;
   readonly timers: Timers;
-  /** Receives open-retry warnings. */
   readonly logger: Logger;
-  /** Override backing owner (tests / DST). Default: dedicated WASM worker. */
   readonly createOwner?: (args: { readonly dbName: string }) => SqlOwner;
-  /** Post-open migrate (sync-engine). Wipe-worthy failures recover in-process. */
   readonly migrate?: (client: SqlClient) => Promise<void>;
   readonly sqliteWorkerUrl?: string;
 };
 
-/**
- * Owner-runtime factory as a transport sees it: the client closes over every
- * other {@link CreateOwnerRuntimeArgs} field (logger, migrate, owner).
- */
 export type TransportOwnerRuntimeFactory = (args: {
   readonly dbName: string;
   readonly timers: Timers;
@@ -85,7 +77,6 @@ function createBypassClient(owner: SqlClient): SqlClient {
   return owner;
 }
 
-/** Optional byte-image capabilities a {@link SqlOwner} client may expose. */
 type ClientBytesPort = {
   exportDatabaseBytes?: () => Uint8Array;
   exportDatabaseBytesAsync?: () => Promise<Uint8Array>;
@@ -187,9 +178,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
     this.activeTx = null;
     try {
       await tx.client.run(sqlFromWire({ sql: 'ROLLBACK', values: [] }));
-    } catch {
-      // already rolled back / closed
-    }
+    } catch {}
     tx.rejectGate(error);
     this.txGate = null;
   }
@@ -350,10 +339,6 @@ class OwnerRuntimeImpl implements OwnerRuntime {
   }
 }
 
-/**
- * Owner-tab runtime: opens via {@link SqlOwner} with in-process wipe recovery
- * (never navigates / reloads). Serializes transactions and serves broker RPC.
- */
 export function createOwnerRuntime(args: CreateOwnerRuntimeArgs): OwnerRuntime {
   return new OwnerRuntimeImpl(args);
 }

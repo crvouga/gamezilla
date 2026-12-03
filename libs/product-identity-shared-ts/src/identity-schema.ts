@@ -1,4 +1,3 @@
-/** Validated external identity configuration; safe to load before generation. */
 import { z } from 'zod';
 
 const domain = z
@@ -18,7 +17,10 @@ export const productIdentitySchema = z
         themeColor: color,
         backgroundColor: color,
         securityContact: z.string().regex(/^(mailto:|https:\/\/)/),
-        markSvg: z.string().regex(/^<svg[\s>][\s\S]*<\/svg>$/),
+        markSvg: z
+          .string()
+          .trim()
+          .regex(/^<svg[\s>][\s\S]*<\/svg>$/),
       })
       .strict(),
     technical: z
@@ -41,7 +43,6 @@ export const productIdentitySchema = z
 
 export type ProductIdentity = z.infer<typeof productIdentitySchema>;
 
-/** Parses an identity document, naming the field that breaks the schema. */
 export function parseProductIdentity(value: unknown): ProductIdentity {
   const result = productIdentitySchema.safeParse(value);
   if (!result.success)

@@ -5,7 +5,6 @@ import { visibilityScript } from '@pkgs/ui-testing-bun-webview-shared-ts/visibil
 
 beforeAll(() => {
   GlobalRegistrator.register();
-  // Happy DOM omits the browser's user-agent rule for the hidden attribute.
   const style = document.createElement('style');
   style.textContent = '[hidden] { display: none; }';
   document.head.append(style);

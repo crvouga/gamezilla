@@ -25,7 +25,6 @@ test('on-demand DOM inspection excludes sign-in links, tokens, private controls 
     'cedar-secret-15-characters',
     'alice@example.com',
     'Private account data',
-    // The link pasted into the sign-in form is an input value: never inspected.
     'email_link',
   ])
     expect(serialized).not.toContain(secret);

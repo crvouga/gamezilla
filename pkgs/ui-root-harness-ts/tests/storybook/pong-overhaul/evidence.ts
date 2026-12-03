@@ -1,14 +1,11 @@
-// @io-wall-ok — browser evidence adapter; all navigation stays on the test server.
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 import { contrastDiagnostic } from './contrast-diagnostic';
 import { logScreenshot, logSummary } from './log-evidence';
 
-export async function openPong(page: Page, state: string, theme: string) {
+export async function openPong(page: Page, state: string) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  // Storybook's highlight addon rescans every element's computed style on each
-  // DOM change in the story; no player's page runs it, so it stays off here.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
@@ -20,7 +17,7 @@ export async function openPong(page: Page, state: string, theme: string) {
       : route.abort()
   );
   await page.goto(
-    `/iframe.html?id=screens-games-pong-stage--${state}&viewMode=story&globals=theme:${theme}`
+    `/iframe.html?id=screens-games-pong-stage--${state}&viewMode=story&globals=motion:system`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',

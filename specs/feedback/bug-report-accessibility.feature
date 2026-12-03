@@ -10,6 +10,7 @@ Feature: Report a bug with the keyboard alone and by listening
     Background:
       Given Alice is using the keyboard alone
 
+    @regression:feedback-dialog-host-focus
     Scenario: A person using the keyboard alone opens a bug report
       When Alice chooses to report a bug
       Then Alice has one bug report open
@@ -45,7 +46,7 @@ Feature: Report a bug with the keyboard alone and by listening
       When Alice closes the bug report
       Then Alice's keyboard is back where it was before Alice opened the bug report
 
-  Rule: Listening describes a bug report's controls, its screenshots and what became of it
+  Rule: Listening describes a bug report's controls, its screenshots, its attachments and what became of it
     No counter-example: what a person hears is part of the bug report; nothing a person does takes it away.
 
     Background:
@@ -59,6 +60,11 @@ Feature: Report a bug with the keyboard alone and by listening
       Given Alice has opened a bug report
       When Alice adds a picture
       Then Alice hears that the bug report has 2 screenshots
+
+    Scenario: Someone listening hears how many attachments a bug report has
+      Given Alice has opened a bug report
+      When Alice adds a video
+      Then Alice hears that the bug report has 1 attachment
 
     Scenario: Someone listening hears that the team has the bug report
       Given Alice has described the bug as "The board froze after a move"

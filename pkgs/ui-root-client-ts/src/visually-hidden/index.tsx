@@ -1,7 +1,10 @@
-/** @jsxImportSource solid-js */
-
-import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
+import {
+  type ComponentDataSet,
+  componentId,
+  dataAttrs,
+} from '@pkgs/ui-root-shared-ts/component-id';
+import type { JSX } from '@solidjs/web';
 
 export type VisuallyHiddenProps = {
   /** Text content. */
@@ -9,6 +12,7 @@ export type VisuallyHiddenProps = {
   id?: string | undefined;
   /** Rendered as `data-testid`. */
   testId?: string | undefined;
+  readonly dataSet?: ComponentDataSet | undefined;
   /** `status` and `alert` announce changes to the content. */
   role?: 'status' | 'alert' | undefined;
   'aria-live'?: 'off' | 'polite' | 'assertive' | undefined;
@@ -36,9 +40,10 @@ export function VisuallyHidden(props: VisuallyHiddenProps): JSX.Element {
       id={props.id}
       data-testid={props.testId}
       data-component={componentId('VisuallyHidden')}
+      {...dataAttrs(props.dataSet)}
       role={props.role}
       aria-live={props['aria-live']}
-      aria-atomic={props['aria-atomic']}
+      aria-atomic={ariaBoolean(props['aria-atomic'])}
     >
       {props.children}
     </span>

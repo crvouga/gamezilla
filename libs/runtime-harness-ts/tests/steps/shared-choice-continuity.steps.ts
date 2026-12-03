@@ -4,14 +4,14 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import { chooseTheme } from '@libs/runtime-harness-ts/app-settings';
+import { turnSoundsOff } from '@libs/runtime-harness-ts/app-settings';
 import { layoutPlaceAndPreferences } from '@libs/runtime-harness-ts/device-layout';
 import {
   attemptSharedChoice,
   prepareSharedChoice,
+  sharedChoiceAvailability,
   sharedChoiceCanBePutAside,
   sharedChoiceLink,
-  sharedChoiceOffered,
 } from '@libs/runtime-harness-ts/shared-choice-continuity';
 import {
   askToJoinWithoutAnswer,
@@ -19,7 +19,7 @@ import {
 } from '@libs/spaces-harness-ts/space-join-interruption';
 
 async function previewChoice(w: HarnessWorld, actor: Actor): Promise<string> {
-  await w.s.apply(chooseTheme, actor, 'dark');
+  await w.s.apply(turnSoundsOff, actor);
   await w.s.apply(backToTabs, actor);
   w.memo.set(
     'place-preferences',
@@ -66,13 +66,18 @@ Given(
     await previewChoice(w, actor);
     await cutConnection(w, actor);
     await w.s.apply(attemptSharedChoice, actor);
+    await w.s.until((s) => sharedChoiceAvailability(s, actor), {
+      pred: (state) => state.phase === 'error',
+    });
   }
 );
 
 Then(
   '{actor} is offered to make that choice again',
   async (w, actor: Actor) => {
-    expect(await w.s.read(sharedChoiceOffered, actor)).toBe(true);
+    await w.s.until((s) => sharedChoiceAvailability(s, actor), {
+      pred: (state) => state.offered,
+    });
   }
 );
 

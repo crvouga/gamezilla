@@ -9,7 +9,6 @@ export class LeaseRepository {
     private readonly ports: SyntheticPopulationPorts
   ) {}
 
-  /** CAS includes expiry and generation. An expired owner cannot renew itself. */
   async acquire(
     userId: string,
     workerId: string,
@@ -53,7 +52,6 @@ export class LeaseRepository {
     return rows.length === 1;
   }
 
-  /** The runtime must close its application before calling this method. */
   async release(lease: Omit<Lease, 'expiresAt'>): Promise<boolean> {
     const rows = await this.tx.query(
       sql<{

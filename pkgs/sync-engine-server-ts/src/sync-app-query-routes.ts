@@ -1,5 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 
@@ -13,12 +14,15 @@ import { parseQueryBatchBody } from './parse-batch-body';
 import type { SyncSqlVariables } from './resolve-request-sql';
 import { resolveRequestSql } from './resolve-request-sql';
 import { type QueryTruncation, runQuery } from './run-query';
+import type { ComposedQueryEnv } from './run-result-query';
 import type { SyncAppAuth } from './sync-app-auth';
 import { assertSyncProtocol } from './sync-protocol-gate';
 
 type RunQueryDeps = {
   readonly db: SqlClient;
   readonly registry: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
+  readonly composed?: ComposedQueryEnv;
   readonly auth: SyncAppAuth & { readonly now: () => Date };
   readonly nextCheckpoint: () => string;
   readonly strictQueryLimits?: boolean;
@@ -32,6 +36,8 @@ async function runOne(deps: RunQueryDeps, body: QueryBatchItem) {
       params: body.params,
       ...(body.lastHash !== undefined ? { lastHash: body.lastHash } : {}),
       ...(body.checkpoint !== undefined ? { checkpoint: body.checkpoint } : {}),
+      ...(body.version !== undefined ? { version: body.version } : {}),
+      ...(body.period !== undefined ? { period: body.period } : {}),
     });
   } catch (error) {
     if (
@@ -47,12 +53,36 @@ async function runOne(deps: RunQueryDeps, body: QueryBatchItem) {
   }
 }
 
+function isComposed(deps: RunQueryDeps, item: QueryBatchItem): boolean {
+  return deps.runners?.[item.name]?.compose !== undefined;
+}
+
+async function runBatch(
+  deps: RunQueryDeps,
+  items: readonly QueryBatchItem[]
+): Promise<Awaited<ReturnType<typeof runOne>>[]> {
+  const responses = new Array<Awaited<ReturnType<typeof runOne>>>(items.length);
+  const composed: (readonly [number, QueryBatchItem])[] = [];
+  for (const [index, item] of items.entries()) {
+    if (isComposed(deps, item)) composed.push([index, item]);
+    else responses[index] = await runOne(deps, item);
+  }
+  await Promise.all(
+    composed.map(async ([index, item]) => {
+      responses[index] = await runOne(deps, item);
+    })
+  );
+  return responses;
+}
+
 export type MountQueryRoutesDeps = {
   readonly resolveAuth: (
     request: Request
   ) => Promise<SyncAppAuth | AuthErrorBody>;
   readonly getSql: () => SqlClient;
   readonly queries: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
+  readonly composed?: ComposedQueryEnv;
   readonly nextCheckpoint: () => string;
   readonly now: () => number;
   readonly strictQueryLimits?: boolean;
@@ -63,12 +93,8 @@ export function mountQueryRoutes(
   app: Hono<{ Variables: SyncSqlVariables }>,
   deps: MountQueryRoutesDeps
 ): void {
-  // One function per app. People search buckets its rate limit by `env.now`,
-  // so harnesses that share a process do not share a budget.
   const now = (): Date => new Date(deps.now());
   app.post('/query', syncBodyCap(MAX_QUERY_BODY_BYTES), async (c) => {
-    // Capture before awaits — Hono vars are request-pinned; ALS getSql can race
-    // under stack ALS when concurrent requests overlap.
     const db = resolveRequestSql(c, deps.getSql);
     const protocolErr = assertSyncProtocol(c.req.raw);
     if (protocolErr !== null) return c.json(protocolErr, 401);
@@ -83,6 +109,8 @@ export function mountQueryRoutes(
     const runDeps: RunQueryDeps = {
       db,
       registry: deps.queries,
+      ...(deps.runners === undefined ? {} : { runners: deps.runners }),
+      ...(deps.composed === undefined ? {} : { composed: deps.composed }),
       auth: { ...auth, now },
       nextCheckpoint: deps.nextCheckpoint,
       ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),
@@ -90,10 +118,7 @@ export function mountQueryRoutes(
         ? {}
         : { onTruncated: deps.onQueryTruncated }),
     };
-    const responses = [];
-    for (const item of parsed.queries) {
-      responses.push(await runOne(runDeps, item));
-    }
+    const responses = await runBatch(runDeps, parsed.queries);
     assert.equals(
       responses.length,
       parsed.queries.length,

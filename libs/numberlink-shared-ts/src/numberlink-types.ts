@@ -1,4 +1,3 @@
-/** Coordinates are counted from zero at the top-left, independent of display. */
 export type Cell = { readonly x: number; readonly y: number };
 
 export const PAIR_COLORS = [
@@ -22,7 +21,6 @@ export type NumberlinkDefinition = {
   readonly format: 1;
   readonly width: number;
   readonly height: number;
-  /** The conventional game fills the board; the other variant is explicit. */
   readonly coverage: 'all' | 'pairs';
   readonly pairs: readonly EndpointPair[];
 };
@@ -33,7 +31,6 @@ export type NumberlinkPath = {
 };
 export type NumberlinkState = { readonly paths: readonly NumberlinkPath[] };
 
-/** A whole gesture replaces one path atomically; an empty path removes it. */
 export type NumberlinkAction = {
   readonly pairId: string;
   readonly cells: readonly Cell[];
@@ -76,4 +73,25 @@ export function neighbors(board: NumberlinkDefinition, cell: Cell): Cell[] {
     { x: cell.x, y: cell.y - 1 },
     { x: cell.x, y: cell.y + 1 },
   ].filter((candidate) => inBounds(board, candidate));
+}
+
+const accepted = new WeakMap<object, object>();
+const BOARD = Object.freeze({});
+
+function freezeDeep<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) freezeDeep(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export function accept<T extends object>(value: T, board?: object): T {
+  accepted.set(freezeDeep(value), board ?? BOARD);
+  return value;
+}
+
+export function wasAccepted(value: unknown, board?: object): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  return accepted.get(value) === (board ?? BOARD);
 }

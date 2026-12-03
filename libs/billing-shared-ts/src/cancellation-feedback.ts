@@ -1,4 +1,3 @@
-/** Person-supplied feedback is personal data, never accounting evidence. */
 export const CANCELLATION_REASONS = [
   '',
   'price',

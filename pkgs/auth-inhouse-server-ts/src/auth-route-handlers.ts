@@ -57,7 +57,6 @@ export function readStringField(raw: unknown, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** The signed-in user behind the request's bearer, or `null`. */
 export async function bearerUserId(
   c: Context,
   deps: CreateAuthAppDeps
@@ -68,7 +67,6 @@ export async function bearerUserId(
   return found?.user.id ?? null;
 }
 
-/** Mint a session for `userId` and answer the way `/auth/session` does. */
 export async function respondWithSession(
   c: Context,
   deps: CreateAuthAppDeps,
@@ -136,7 +134,6 @@ export async function handleSignOut(
   return c.json({ ok: true }, 200);
 }
 
-/** Revoke every session the user holds, on every device. */
 export async function handleSignOutAll(
   c: Context,
   ctx: AuthAppCtx

@@ -1,0 +1,4 @@
+{
+  "summary": "Opening a puzzle attempt that had not reached an offline device showed a blank \"Not available\" key screen, because the permission check ran against an attempt with no owner and denied it before the screen could say the puzzle is not on this device. The check now waits for the attempt, and an offline device says the puzzle has not reached it.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-attempt-status.test.ts"
+}

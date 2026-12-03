@@ -1,29 +1,5 @@
-/**
- * Scrolling a component into view without a DOM `ref`.
- *
- * A screen creates a target, hands `target` to the component that should be
- * revealed through its `scrollTarget` prop, and calls `scrollIntoView()`.
- *
- * ```tsx
- * const current = createScrollTarget();
- * createEffect(() => {
- *   selectedIndex();
- *   current.scrollIntoView({ inline: 'center', block: 'nearest' });
- * });
- * <For each={moves()}>
- *   {(move, index) => (
- *     <StackHorizontal scrollTarget={index() === selectedIndex() ? current.target : undefined}>
- *       …
- *     </StackHorizontal>
- *   )}
- * </For>
- * ```
- *
- * `scrollIntoView()` reads the attachment reactively: inside `createEffect`
- * it runs again when the target moves to another component, so the newly
- * selected item is revealed without timing code.
- */
-
+import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
+import { type Accessor, createContext, onCleanup, useContext } from 'solid-js';
 import type { ElementHandle } from './element-handle';
 import { createElementHandle } from './element-handle';
 
@@ -32,25 +8,14 @@ export type ScrollTarget = ElementHandle<'scroll'>;
 export type ScrollEdge = 'start' | 'center' | 'end' | 'nearest';
 
 export type ScrollIntoViewOptions = {
-  /** `smooth` (default) animates; `instant` jumps. */
   readonly behavior?: 'smooth' | 'instant' | undefined;
-  /** Vertical alignment in the scroller. Default `nearest`. */
   readonly block?: ScrollEdge | undefined;
-  /** Horizontal alignment in the scroller. Default `nearest`. */
   readonly inline?: ScrollEdge | undefined;
-  /**
-   * `page` (default): the browser's own reveal, which scrolls every
-   * scrolling ancestor, the page included. `scroller`: only the nearest
-   * ancestor that scrolls (a strip of moves) moves, so revealing an item
-   * in a sideways strip never shifts the page itself. Here an axis
-   * without an alignment (`block`, `inline`) does not move at all.
-   */
   readonly scope?: 'page' | 'scroller' | undefined;
 };
 
 type Axis = 'x' | 'y';
 
-/** The nearest ancestor of `element` that scrolls along `axis`. */
 function nearestScroller(element: HTMLElement, axis: Axis): HTMLElement | null {
   for (let at = element.parentElement; at !== null; at = at.parentElement) {
     const style = getComputedStyle(at);
@@ -64,7 +29,6 @@ function nearestScroller(element: HTMLElement, axis: Axis): HTMLElement | null {
   return null;
 }
 
-/** Where `scroller` must scroll along `axis` to put `element` at `edge`. */
 function alignedOffset(
   element: HTMLElement,
   scroller: HTMLElement,
@@ -86,7 +50,6 @@ function alignedOffset(
   return null;
 }
 
-/** Reveal `element` by moving only the ancestors that scroll it. */
 function revealInScroller(
   element: HTMLElement,
   options: ScrollIntoViewOptions | undefined
@@ -102,7 +65,6 @@ function revealInScroller(
     const offset = alignedOffset(element, scroller, axis, edge);
     if (offset === null) continue;
     const to = Math.max(0, offset);
-    // Some headless DOMs mount elements without `scrollTo`.
     const host: { scrollTo?: HTMLElement['scrollTo'] } = scroller;
     if (host.scrollTo === undefined) {
       if (axis === 'x') scroller.scrollLeft = to;
@@ -115,9 +77,7 @@ function revealInScroller(
 }
 
 export type ScrollHandle = {
-  /** Give to exactly one component's `scrollTarget` prop. */
   readonly target: ScrollTarget;
-  /** Reveal the target. `false` while no component holds it. */
   readonly scrollIntoView: (options?: ScrollIntoViewOptions) => boolean;
 };
 
@@ -126,13 +86,12 @@ export function createScrollTarget(): ScrollHandle {
   return {
     target: source.handle,
     scrollIntoView(options) {
-      const element = source.element();
+      const element = source.current();
       if (element === undefined) return false;
       if (options?.scope === 'scroller') {
         revealInScroller(element, options);
         return true;
       }
-      // Some headless DOMs mount elements without `scrollIntoView`.
       const host: { scrollIntoView?: HTMLElement['scrollIntoView'] } = element;
       if (host.scrollIntoView === undefined) return false;
       element.scrollIntoView({
@@ -141,6 +100,106 @@ export function createScrollTarget(): ScrollHandle {
         inline: options?.inline ?? 'nearest',
       });
       return true;
+    },
+  };
+}
+
+export const ScreenKeyContext = createContext<Accessor<string> | null>(null);
+
+export function useScreenKey(): Accessor<string> | undefined {
+  return useContext(ScreenKeyContext) ?? undefined;
+}
+
+export const REMEMBERED_SCREEN_SCROLLS = 24;
+
+export type ScrollMemory = {
+  readonly remember: (screen: string, top: number) => void;
+  readonly recall: (screen: string) => number;
+  readonly forget: (screen: string) => void;
+};
+
+export function createScrollMemory(capacity: number): ScrollMemory {
+  const positions = createBoundedCache<string, number>(capacity);
+  return {
+    remember: (screen, top) => {
+      if (top > 0) positions.set(screen, top);
+      else positions.delete(screen);
+    },
+    recall: (screen) => positions.peek(screen) ?? 0,
+    forget: (screen) => {
+      positions.delete(screen);
+    },
+  };
+}
+
+export const screenScrollMemory = createScrollMemory(REMEMBERED_SCREEN_SCROLLS);
+
+const USER_INPUT_EVENTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
+
+export type ScrollRestoration = {
+  readonly ref: (scroller: HTMLElement) => void;
+  readonly onScroll: (event: Event) => void;
+};
+
+function settleAt(
+  scroller: HTMLElement,
+  top: number,
+  arrived: () => void
+): () => void {
+  const reached = (): boolean => {
+    scroller.scrollTop = top;
+    return Math.abs(scroller.scrollTop - top) <= 1;
+  };
+  if (reached()) {
+    arrived();
+    return () => undefined;
+  }
+  const content = scroller.firstElementChild;
+  const observer =
+    typeof ResizeObserver === 'undefined' || content === null
+      ? undefined
+      : new ResizeObserver(() => {
+          if (reached()) arrived();
+        });
+  if (content !== null) observer?.observe(content);
+  const giveUp = (): void => arrived();
+  for (const name of USER_INPUT_EVENTS) {
+    scroller.addEventListener(name, giveUp, { once: true, passive: true });
+  }
+  return () => {
+    observer?.disconnect();
+    for (const name of USER_INPUT_EVENTS) {
+      scroller.removeEventListener(name, giveUp);
+    }
+  };
+}
+
+export function useScrollRestoration(
+  enabled: Accessor<boolean>
+): ScrollRestoration {
+  const screen = useScreenKey();
+  let restoring = false;
+  let key: string | undefined;
+  let stop = (): void => undefined;
+  onCleanup(() => stop());
+  return {
+    ref: (scroller) => {
+      key = enabled() ? screen?.() : undefined;
+      if (key === undefined) return;
+      const target = screenScrollMemory.recall(key);
+      if (target <= 0) return;
+      restoring = true;
+      stop = settleAt(scroller, target, () => {
+        restoring = false;
+        queueMicrotask(stop);
+      });
+    },
+    onScroll: (event) => {
+      if (key === undefined || restoring) return;
+      const scroller = event.currentTarget;
+      if (scroller instanceof HTMLElement) {
+        screenScrollMemory.remember(key, scroller.scrollTop);
+      }
     },
   };
 }

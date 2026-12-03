@@ -1,0 +1,21 @@
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+// regression: quoridor-tablet-board-clips-tools
+test('the Quoridor board leaves each tool row a control and its gap', () => {
+  const css = readFileSync(
+    join(
+      import.meta.dirname,
+      '../../game-board-ui-client-ts/src/cell-grid-board/cell-grid-board-quoridor.module.css'
+    ),
+    'utf8'
+  ).replace(/\s+/g, ' ');
+  for (const rows of [2, 4])
+    expect(css).toContain(
+      `--under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * ${rows});`
+    );
+  expect(css).toContain(
+    'calc(100cqb - var(--quoridor-tool-room, var(--under)))'
+  );
+});

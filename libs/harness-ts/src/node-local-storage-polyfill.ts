@@ -1,7 +1,4 @@
-/**
- * In-memory localStorage for Node/Jest so namespaced harness client KV/auth dump/restore works.
- */
-
+// @io-wall-ok storage dynamic
 type StorageEntry = {
   readonly map: Map<string, string>;
 };
@@ -45,7 +42,6 @@ function makeStorage(kind: 'local' | 'session'): Storage {
 
 let installed = false;
 
-/** Install process-wide localStorage/sessionStorage when missing (Jest / Node harness). */
 export function ensureNodeLocalStoragePolyfill(): void {
   if (installed) return;
   if (typeof globalThis.localStorage === 'undefined') {
@@ -65,7 +61,6 @@ export function ensureNodeLocalStoragePolyfill(): void {
   installed = true;
 }
 
-/** Drop all polyfilled storage (test teardown). */
 export function clearNodeLocalStoragePolyfill(): void {
   for (const entry of stores.values()) {
     entry.map.clear();

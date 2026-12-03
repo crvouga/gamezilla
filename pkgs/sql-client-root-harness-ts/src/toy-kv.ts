@@ -5,7 +5,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { SqlClientWebState } from './types';
 
-/** `user_version = epoch * STRIDE + migrationIndex`, same shape as product. */
 export const VERSION_STRIDE = 1_000;
 
 const toyKvTable = defineTable({
@@ -27,10 +26,6 @@ export async function readUserVersion(client: SqlClient): Promise<number> {
   return Number(rows[0]?.user_version ?? 0);
 }
 
-/**
- * Toy domain schema. A higher wanted epoch drops the table exactly like the
- * product schema-epoch reset, so harness `expected` must be cleared with it.
- */
 export async function migrateToyKv(
   client: SqlClient,
   state: SqlClientWebState
@@ -41,9 +36,7 @@ export async function migrateToyKv(
     await client.run(raw('DROP TABLE IF EXISTS toy_kv'));
     state.expected.clear();
   }
-  await reconcileSqliteSchema(client, toyKvSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(client, toyKvSchema);
   await client.run(raw(`PRAGMA user_version = ${epoch * VERSION_STRIDE + 1}`));
   state.appliedEpoch = epoch;
 }

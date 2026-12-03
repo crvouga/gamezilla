@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 import type { HarnessConsoleNav } from '../src/debugger-chrome';
 import {
   type HarnessViewSession,
   useHarnessView,
 } from '../src/use-harness-view';
 
-/** A session whose nodes the test changes, and a host that keeps `show`. */
 function world(start: string | null = null) {
   const clients = new Map<string, unknown>([
     ['alice', {}],
@@ -68,6 +67,7 @@ describe('useHarnessView', () => {
       'events',
     ]);
     w.setShow('server:server-a');
+    flush();
     expect(view.shown()?.id).toBe('server:server-a');
   });
 
@@ -75,6 +75,7 @@ describe('useHarnessView', () => {
     const w = world();
     const view = mounted(() => useHarnessView(w.session, w.nav));
     view.show('client:alice');
+    flush();
     expect(w.writes).toEqual([]);
   });
 
@@ -83,9 +84,12 @@ describe('useHarnessView', () => {
     const view = mounted(() => useHarnessView(w.session, w.nav));
     expect(view.shown()?.id).toBe('client:bob');
     w.change((clients) => clients.delete('bob'));
+    flush();
     expect(view.shown()?.id).toBe('client:alice');
     w.change((clients) => clients.set('carol', {}));
+    flush();
     view.show('client:carol');
+    flush();
     expect(view.shown()?.id).toBe('client:carol');
   });
 
@@ -93,6 +97,7 @@ describe('useHarnessView', () => {
     const w = world('client:bob');
     const view = mounted(() => useHarnessView(w.session, w.nav));
     w.change((clients) => clients.clear());
+    flush();
     expect(view.shownId()).toBe('harness');
   });
 });

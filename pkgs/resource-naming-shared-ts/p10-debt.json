@@ -1,0 +1,11 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/resource-naming-shared-ts/src/resource-name.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/resource-naming-shared-ts/src/resource-name.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/resource-naming-shared-ts/tests/resource-name.test.ts": 1
+  }
+}

@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
@@ -70,7 +71,6 @@ async function lateShift(args: {
     evaluate: async (script: string) => runInThisContext(script),
     click: async () => {
       clicks++;
-      // The late offline banner changes layout after the locator already scrolled.
       top = args.top;
       covered = args.cover === true;
       let previousTop: number | null = null;

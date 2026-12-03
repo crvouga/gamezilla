@@ -1,7 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 
 export type StatusIconSlotProps = {
@@ -34,7 +33,7 @@ export function StatusIconSlot(props: StatusIconSlotProps): JSX.Element {
     >
       <Show when={props.shown}>
         <span role="status" title={props.label} data-testid={props.testId}>
-          <props.icon size={20} color="icon" />
+          <props.icon size="md" />
           <span class="sr-only">{props.label}</span>
         </span>
       </Show>

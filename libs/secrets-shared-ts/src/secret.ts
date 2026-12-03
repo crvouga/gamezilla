@@ -1,19 +1,10 @@
-/**
- * Every secret the app needs. Registry lives in {@link ./registry}.
- *
- * A secret is either entered by a person (`bun run secrets:seed`) or written
- * by OpenTofu (`managedBy: 'tofu'` — generated once or derived from a
- * resource; see `libs/infra-shared-ts/tofu/stacks/foundation/secrets.json`).
- */
-
+// @io-wall-ok environment
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
 
 export type SecretInput = {
-  /** The environment the value is for (production-ness is its `protection`). */
   readonly env: EnvFile;
   readonly secretValue: string;
-  /** All values already fetched for this env — for cross-secret checks. */
   readonly secrets: ReadonlyMap<string, string>;
 };
 
@@ -21,12 +12,7 @@ export type SecretConfig = {
   readonly name: string;
   readonly hint: string;
   readonly optional?: boolean;
-  /** Include in wrangler secret bulk + `.dev.vars` worker payload. */
   readonly pushToApiWorker?: boolean;
-  /**
-   * `tofu`: written by `@libs/infra#apply:foundation` (never by a person);
-   * `bun run secrets:seed` skips it unless named explicitly.
-   */
   readonly managedBy?: 'tofu';
   validate(input: SecretInput): Promise<void>;
 };
@@ -49,7 +35,6 @@ export class Secret {
   }
 }
 
-/** Run {@link Secret.validate}; return error message or null (setup / legacy). */
 export async function validateSecretOrError(
   secret: Secret,
   input: SecretInput
@@ -90,10 +75,6 @@ export function requireHttpsUrl(value: string, label?: string): void {
   }
 }
 
-/**
- * The environment `SECRETS_ENV` names (default `dev`). Any environment with a
- * `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json` is valid; anything else throws.
- */
 export function activeEnvFile(): EnvFile {
   return envFile((process.env['SECRETS_ENV'] ?? 'dev').trim());
 }

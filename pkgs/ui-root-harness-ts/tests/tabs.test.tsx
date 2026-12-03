@@ -1,12 +1,10 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import type { TabItem } from '@pkgs/ui-root-client-ts/tabs';
 import { Tabs } from '@pkgs/ui-root-client-ts/tabs';
 import { screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
 const ITEMS: readonly TabItem[] = [
@@ -47,8 +45,7 @@ describe('Tabs', () => {
     }
     expect(panelText()).toBe('games panel');
     expect(screen.getByTestId('profile-friends').textContent).toBe('Friends');
-    // regression: tab-count-reads-as-label — the count was bare quiet text
-    // after the label ("Continue 2"), read as part of it. It is a pill.
+    // regression: tab-count-reads-as-label
     const count = screen
       .getByTestId('profile-games')
       .querySelector('[data-component="Badge"]');
@@ -107,6 +104,7 @@ describe('Tabs', () => {
     ));
     expect(panelText()).toBe('friends panel');
     setValue('about');
+    flush();
     expect(panelText()).toBe('about panel');
     await user.click(screen.getByRole('tab', { name: /Games/ }));
     expect(screen.getByRole('tab', { name: /Games/ })).toHaveAttribute(

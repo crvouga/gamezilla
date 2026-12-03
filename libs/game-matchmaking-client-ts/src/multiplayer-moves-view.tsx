@@ -1,10 +1,13 @@
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
+import {
+  FixedGameSession,
+  StageDetails,
+} from '@pkgs/game-ui-client-ts/game-session-layout';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ArrowKeyGroup } from '@pkgs/ui-root-client-ts/arrow-key-group';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CopyToClipboardField } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
-import { GameActions, GameSection } from '@pkgs/ui-root-client-ts/game-section';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -17,7 +20,9 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
+import type { MultiplayerBoardSlot } from './matchmaking-screen-view';
 import type {
   MultiplayerGameCommands,
   MultiplayerGameView,
@@ -33,7 +38,7 @@ import {
 type MovesProps = MultiplayerPlaceFrame & {
   readonly title: string;
   /** The seats around the board on the position chosen here. */
-  readonly board: JSX.Element;
+  readonly board: MultiplayerBoardSlot | undefined;
   /** The line that says where the game stands. */
   readonly status: JSX.Element;
   readonly game: MultiplayerGameView;
@@ -45,11 +50,6 @@ type StepsProps = {
   readonly commands: MultiplayerGameCommands;
 };
 
-/**
- * Says the board shows an earlier position, and which: it is for reviewing
- * only, and one step returns to the game as it really stands. A listener
- * hears it when it appears and whenever the position changes.
- */
 function Reviewing(props: StepsProps): JSX.Element {
   return (
     <Show when={props.moves.reviewing}>
@@ -92,9 +92,6 @@ function Reviewing(props: StepsProps): JSX.Element {
   );
 }
 
-// Each label is short for the eye; a listener also hears where it leads.
-
-/** To either end of the game. */
 function ReviewEnds(props: StepsProps): JSX.Element {
   return (
     <>
@@ -131,7 +128,6 @@ function ReviewEnds(props: StepsProps): JSX.Element {
   );
 }
 
-/** One move back or forward through the positions of the game. */
 function ReviewSteps(props: StepsProps): JSX.Element {
   return (
     <>
@@ -167,7 +163,6 @@ function ReviewSteps(props: StepsProps): JSX.Element {
   );
 }
 
-/** A game that is over with a result can be kept: its record and final position. */
 function GameRecord(props: {
   readonly record: MultiplayerRecordView;
   readonly copy: (text: string) => Promise<void>;
@@ -195,14 +190,9 @@ function GameRecord(props: {
   );
 }
 
-/**
- * The move list and its steps. With the keyboard, the left and right
- * arrows step through the moves while this region has focus.
- */
 function MoveSteps(
   props: StepsProps & {
     readonly flip: MultiplayerGameView['flip'];
-    readonly players: number;
   }
 ): JSX.Element {
   return (
@@ -212,11 +202,6 @@ function MoveSteps(
       onNext={props.commands.stepForward}
       testId="multiplayer-moves"
     >
-      <MultiplayerMoveList
-        moves={props.moves}
-        perTurn={props.players}
-        onChoose={props.commands.chooseMove}
-      />
       <GameActions>
         <ReviewEnds {...props} />
         <ReviewSteps {...props} />
@@ -249,9 +234,8 @@ function MoveSteps(
 export function MultiplayerMovesView(props: MovesProps): JSX.Element {
   return (
     <MultiplayerStagePlace {...props} title={props.title}>
-      <GameSessionLayout
+      <FixedGameSession
         notices={props.notices}
-        actionsBeside
         status={
           <>
             {props.status}
@@ -262,40 +246,43 @@ export function MultiplayerMovesView(props: MovesProps): JSX.Element {
             </Show>
           </>
         }
-        aside={
-          <GameSection
-            title={
-              <Show
-                when={props.game.moves !== null}
-                fallback={<Trans>Game record</Trans>}
-              >
-                <Trans>Moves</Trans>
-              </Show>
-            }
-            fill
-            footer={
-              <Show when={props.game.record}>
-                {(record) => (
-                  <GameRecord record={record()} copy={props.commands.copy} />
-                )}
-              </Show>
-            }
-          >
+        history={
+          <>
             <Show when={props.game.moves}>
               {(moves) => (
-                <MoveSteps
+                <MultiplayerMoveList
                   moves={moves()}
-                  commands={props.commands}
-                  flip={props.game.flip}
-                  players={props.game.players}
+                  perTurn={props.game.players}
+                  onChoose={props.commands.chooseMove}
                 />
               )}
             </Show>
-          </GameSection>
+            <Show when={props.game.record}>
+              {(record) => (
+                <StageDetails
+                  label={t`Game record`}
+                  testId="multiplayer-open-record"
+                >
+                  <GameRecord record={record()} copy={props.commands.copy} />
+                </StageDetails>
+              )}
+            </Show>
+          </>
+        }
+        actions={
+          <Show when={props.game.moves}>
+            {(moves) => (
+              <MoveSteps
+                moves={moves()}
+                commands={props.commands}
+                flip={props.game.flip}
+              />
+            )}
+          </Show>
         }
       >
-        {props.board}
-      </GameSessionLayout>
+        {(information) => props.board?.({ information }) ?? information}
+      </FixedGameSession>
     </MultiplayerStagePlace>
   );
 }

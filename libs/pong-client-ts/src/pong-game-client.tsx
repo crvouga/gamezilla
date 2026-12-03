@@ -1,9 +1,13 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
+import { pongCues } from '@libs/pong-shared-ts/pong-cues';
 import { pongGameShared } from '@libs/pong-shared-ts/pong-game';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import { PongBoard } from './pong-board';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { pongFrame } from './pong-frame';
+import { pongLesson } from './pong-lesson';
+
+const PongBoard = deferredComponent(() => import('./pong-board'), 'PongBoard');
 
 export const pongGameClient = defineGameClient({
   shared: pongGameShared,
@@ -11,17 +15,12 @@ export const pongGameClient = defineGameClient({
   caption: 'Keep the rally alive with friends or bots',
   tile: 'court',
   subtitle: () => <Trans>Two paddles. One ball. Every return counts.</Trans>,
-  instructions: () => (
-    <Trans>
-      Move your paddle to return the ball. A ball past the other paddle scores a
-      point. Reach the chosen score to win. Play with a bot, share a device,
-      invite someone, or find an opponent.
-    </Trans>
-  ),
+  lesson: pongLesson,
   presentation: {
     name: () => t`Pong`,
     goal: () => t`Get the ball past the other paddle. First to the score wins.`,
     canFlip: false,
+    cues: pongCues,
     Board: PongBoard,
     sideLabel: (side) => (side === 'white' ? t`Left` : t`Right`),
     frame: pongFrame,

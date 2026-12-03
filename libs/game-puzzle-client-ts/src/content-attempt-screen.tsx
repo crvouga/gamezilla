@@ -1,17 +1,27 @@
-import { projectAttemptPosition } from '@libs/game-puzzle-shared-ts/attempt-library';
+import {
+  projectAttemptHistory,
+  projectAttemptPosition,
+} from '@libs/game-puzzle-shared-ts/attempt-library';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { createMemo, type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { dynamic, type JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { ContentAttemptControls } from './content-attempt-controls';
-import { ContentAttemptNext } from './content-attempt-next';
 import {
+  ContentAttemptNext,
+  ContentAttemptNextButton,
+  useNextPuzzle,
+} from './content-attempt-next';
+import {
+  ContentAttemptReplay,
   ContentAttemptRestartConfirm,
   useContentAttemptRestart,
 } from './content-attempt-restart';
+import { contentAttemptStatus } from './content-attempt-status';
 import {
   type ContentGame,
   useContentGame,
@@ -33,6 +43,10 @@ import {
 } from './puzzle-pack-stage-screen-view';
 import { puzzlePlayContext } from './puzzle-play-context';
 import { useContentAttemptChange } from './use-content-attempt-change';
+import {
+  createPlayedAction,
+  useContentAttemptCues,
+} from './use-content-attempt-cues';
 import { useDeniedView } from './use-denied-view';
 
 function summaryOf(
@@ -49,7 +63,6 @@ function summaryOf(
   };
 }
 
-/** Where the attempt's puzzle sits in the pack it is played from. */
 function packPlace(
   attempt: Pick<ContentAttempt, 'source_id' | 'pack_revision_id'>,
   data: ReturnType<typeof useContentLibraryState>
@@ -70,7 +83,6 @@ function packPlace(
   return { title: pack.title, position: index + 1, total: progress.total };
 }
 
-/** Whether the game can read the puzzle content at all. */
 function readable(game: ContentGame, source: ContentBody): boolean {
   return game.content.rules.validateDefinition(source.definition).valid;
 }
@@ -90,7 +102,6 @@ function attemptFigures(
   });
 }
 
-/** A completion of this puzzle is already saved for the person. */
 function savedCompletion(
   data: ReturnType<typeof useContentLibraryState>,
   attempt: ContentAttempt
@@ -102,40 +113,153 @@ function savedCompletion(
     );
 }
 
-/** Where the attempt's saved position stands under this app's rules. */
 function useAttemptStanding(props: {
   attempt: ContentAttempt;
   source: ContentBody;
 }) {
   const game = useContentGame();
   const data = useContentLibraryState();
-  // An edition plays only under the rules it was published with.
+  const writer = useContentAttemptChange(
+    () => props.attempt,
+    () => props.source.definition
+  );
   const rulesChanged = () =>
     props.attempt.rules_version !== game.content.rulesVersion;
-  // A puzzle that cannot be read stays unreadable in a restarted attempt.
   const unreadable = createMemo(() => !readable(game, props.source));
-  const progress = createMemo(() => {
+  const shown = createMemo<{
+    readonly attemptId: string;
+    readonly standing: ReturnType<typeof projectAttemptPosition>;
+    readonly read: boolean;
+  }>((previous) => {
+    const attemptId = props.attempt.id;
+    const expected = writer.expected();
+    if (expected !== null)
+      return {
+        attemptId,
+        read: true,
+        standing: projectAttemptHistory({
+          history: expected,
+          definition: props.source.definition,
+          game: game.content,
+        }),
+      };
     const saved = data
       .play()
       .positions.find(
         (entry) => entry.id === props.attempt.current_position_id
       );
-    return saved === undefined
-      ? null
-      : projectAttemptPosition({
-          position: saved,
-          definition: props.source.definition,
-          game: game.content,
-        });
+    if (saved === undefined)
+      return previous?.attemptId === attemptId
+        ? previous
+        : { attemptId, read: false, standing: null };
+    return {
+      attemptId,
+      read: true,
+      standing: projectAttemptPosition({
+        position: saved,
+        definition: props.source.definition,
+        game: game.content,
+      }),
+    };
   });
-  // The game's own figures for where the attempt stands, by its labels.
+  const progress = () => shown().standing;
+  const read = () => shown().read;
   const figures = createMemo(() =>
     attemptFigures(game, props.source.definition, progress()?.state)
   );
-  return { rulesChanged, unreadable, progress, figures };
+  const next = useNextPuzzle(
+    () => props.attempt,
+    () => progress()?.complete ?? false
+  );
+  return { writer, rulesChanged, unreadable, progress, read, figures, next };
 }
 
-/** One attempt on its small screens, wired to its saved positions and changes. */
+function useAttemptPlay(
+  props: { attempt: ContentAttempt; source: ContentBody },
+  standing: Pick<
+    ReturnType<typeof useAttemptStanding>,
+    'writer' | 'read' | 'progress'
+  >
+): (action: string) => void {
+  const game = useContentGame();
+  const played = createPlayedAction();
+  useContentAttemptCues({
+    shown: () => ({
+      attemptId: props.attempt.id,
+      definition: props.source.definition,
+      read: standing.read(),
+      state: standing.progress()?.state,
+      complete: standing.progress()?.complete ?? false,
+    }),
+    played,
+    cues: game.client.cues,
+  });
+  return (action) => {
+    played.note(action);
+    standing.writer.execute({ kind: 'play', action });
+  };
+}
+
+function AttemptSupport(props: {
+  attempt: ContentAttempt;
+  source: ContentBody;
+  state: string | undefined;
+  disabled: boolean;
+  onAction: (action: string) => void;
+}): JSX.Element {
+  const game = useContentGame();
+  const Support = dynamic(() => game.client.Support);
+  return (
+    <Show when={props.state}>
+      {(state) => (
+        <Support
+          definition={props.source.definition}
+          state={state()}
+          disabled={props.disabled}
+          onAction={props.onAction}
+          context={puzzlePlayContext(props.attempt)}
+        />
+      )}
+    </Show>
+  );
+}
+
+function AttemptConfirms(props: {
+  restart: ReturnType<typeof useContentAttemptRestart>;
+  position: ReturnType<typeof useContentPositionChoice>;
+}): JSX.Element {
+  return (
+    <>
+      <ContentAttemptRestartConfirm tools={props.restart} />
+      <ContentPositionConfirm choice={props.position} />
+    </>
+  );
+}
+
+function AttemptPlayer(props: {
+  attempt: ContentAttempt;
+  source: ContentBody;
+  state: string | undefined;
+  disabled: boolean;
+  onAction: (action: string) => void;
+}): JSX.Element {
+  const game = useContentGame();
+  const Player = dynamic(() => game.client.Player);
+  return (
+    <Show when={props.state}>
+      {(state) => (
+        <Player
+          definition={props.source.definition}
+          state={state()}
+          disabled={props.disabled}
+          onAction={props.onAction}
+          context={puzzlePlayContext(props.attempt)}
+        />
+      )}
+    </Show>
+  );
+}
+
 function AttemptBody(props: {
   attempt: ContentAttempt;
   source: ContentBody;
@@ -143,11 +267,11 @@ function AttemptBody(props: {
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
-  const writer = useContentAttemptChange(() => props.attempt);
   const restart = useContentAttemptRestart(() => props.attempt);
   const position = useContentPositionChoice(() => props.attempt);
-  const { rulesChanged, unreadable, progress, figures } =
+  const { writer, rulesChanged, unreadable, progress, read, figures, next } =
     useAttemptStanding(props);
+  const play = useAttemptPlay(props, { writer, read, progress });
   return (
     <PuzzlePackStageScreenView
       status="ready"
@@ -158,29 +282,30 @@ function AttemptBody(props: {
       attempt={summaryOf(props.attempt, props.source)}
       pack={packPlace(props.attempt, data)}
       playtest={props.attempt.mode === 'playtest'}
-      stageAlign={game.client.frame.stageAlign}
       saving={writer.pending()}
-      changeError={writer.change.error()?.message ?? null}
+      changeError={writer.error()}
       complete={progress()?.complete ?? false}
       solvedBefore={savedCompletion(data, props.attempt)}
       rulesChanged={rulesChanged()}
-      unopenable={progress() === null}
+      unopenable={read() && progress() === null}
       unreadable={unreadable()}
       player={
-        <Show when={progress()}>
-          {(state) => (
-            <Dynamic
-              component={game.client.Player}
-              definition={props.source.definition}
-              state={state().state}
-              disabled={writer.pending() || rulesChanged()}
-              onAction={(action: string) =>
-                writer.execute({ kind: 'play', action })
-              }
-              context={puzzlePlayContext(props.attempt)}
-            />
-          )}
-        </Show>
+        <AttemptPlayer
+          attempt={props.attempt}
+          source={props.source}
+          state={progress()?.state}
+          disabled={rulesChanged()}
+          onAction={play}
+        />
+      }
+      support={
+        <AttemptSupport
+          attempt={props.attempt}
+          source={props.source}
+          state={progress()?.state}
+          disabled={rulesChanged()}
+          onAction={play}
+        />
       }
       wayOn={
         <ContentAttemptNext
@@ -188,6 +313,12 @@ function AttemptBody(props: {
           complete={progress()?.complete ?? false}
         />
       }
+      next={
+        next() === null ? undefined : (
+          <ContentAttemptNextButton attempt={props.attempt} complete />
+        )
+      }
+      replay={<ContentAttemptReplay tools={restart} />}
       controls={
         <ContentAttemptControls
           writer={writer}
@@ -203,12 +334,7 @@ function AttemptBody(props: {
           onSelect={position.select}
         />
       }
-      confirms={
-        <>
-          <ContentAttemptRestartConfirm tools={restart} />
-          <ContentPositionConfirm choice={position} />
-        </>
-      }
+      confirms={<AttemptConfirms restart={restart} position={position} />}
       onRetryChange={writer.retry}
       onReturnToLibrary={() => game.open({ kind: 'library' })}
     />
@@ -219,6 +345,7 @@ function AttemptBody(props: {
 export function ContentAttemptScreen(props: {
   attemptId: string;
 }): JSX.Element {
+  const engine = useSyncEngine();
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
@@ -238,10 +365,9 @@ export function ContentAttemptScreen(props: {
   }));
   const denial = useDeniedView({
     get decision() {
-      return decision();
+      return attempt() === undefined ? null : decision();
     },
   });
-  /** The attempt and what it plays, once it may open. */
   const bodyInput = createMemo(() => {
     const current = attempt();
     const played = source();
@@ -250,11 +376,13 @@ export function ContentAttemptScreen(props: {
       ? null
       : { attempt: current, source: played };
   });
-  const status = (): ContentAttemptStatus => {
-    // An attempt asked for by id may still be on its way.
-    if (attempt() === undefined) return data.isFetching() ? 'loading' : 'gone';
-    return source() === undefined ? 'missing' : 'ready';
-  };
+  const status = (): ContentAttemptStatus =>
+    contentAttemptStatus({
+      attemptOnDevice: attempt() !== undefined,
+      sourceOnDevice: source() !== undefined,
+      fetching: data.isFetching(),
+      online: engine.status().online,
+    });
   return (
     <Show
       when={bodyInput()}

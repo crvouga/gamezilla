@@ -5,12 +5,10 @@ import { persistImage } from './owners';
 import type { SqlClientWebState } from './types';
 import { HARNESS_DB_NAME, nextRpcId, requireBroker, requireTab } from './types';
 
-/** Ownership is read back off the broker slot, so ports only need an id. */
 export function tabPort(tabId: string): BrokerPort {
   return { id: tabId, postMessage: () => undefined };
 }
 
-/** `BrokerCore` resolves `connect` through an internal promise chain. */
 function flushBroker(): Promise<void> {
   return Promise.resolve()
     .then(() => undefined)
@@ -48,10 +46,6 @@ export async function closeAllRuntimes(
   }
 }
 
-/**
- * Converge the system onto the broker's election: exactly one tab holds a live
- * `SqlClient`, everyone else is a proxy — same rule the SharedWorker enforces.
- */
 export async function ensureOwnerClient(
   state: SqlClientWebState
 ): Promise<SqlClient | null> {
@@ -66,8 +60,6 @@ export async function ensureOwnerClient(
     try {
       await tab.runtime.open();
     } catch (error) {
-      // A full store keeps its database; the host runs on a disposable one
-      // until space frees, so this tab simply has no durable cache now.
       if (isSqlOwnerCapacityError(error)) return null;
       throw error;
     }
@@ -109,7 +101,6 @@ export async function disconnectTab(
   await ensureOwnerClient(state);
 }
 
-/** Abrupt tab death, then reload: the port vanishes with no handshake. */
 export async function killTab(
   state: SqlClientWebState,
   tabId: string

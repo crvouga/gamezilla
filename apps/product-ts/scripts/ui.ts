@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers process
 import { basename } from 'node:path';
 
 import type { FileRunResult } from './run-file';
@@ -24,11 +25,6 @@ const ansi = {
   yellow: (s: string) => `\x1b[33m${s}\x1b[0m`,
 };
 
-/**
- * Clip styled text so its visible width (ANSI escapes excluded) never exceeds
- * maxWidth, including the trailing ellipsis. Lines wider than the terminal
- * would soft-wrap onto extra rows and desync the cursor-up redraw math.
- */
 function truncateToWidth(text: string, maxWidth: number): string {
   if (maxWidth <= 1) return text;
   const budget = maxWidth - 1;
@@ -276,7 +272,6 @@ export class PbtSessionUi {
         ? `  ${ansi.dim('last —')}`
         : `  ${ansi.dim('last')} ${ansi.green('✓')} ${ansi.dim(shortName(this.lastCompleted.file))} ${ansi.dim(formatDuration(this.lastCompleted.ms))}`;
 
-    // Clip every line strictly under the terminal width so none soft-wraps.
     const maxWidth = Math.max(20, (process.stdout.columns ?? 80) - 1);
     return [header, progress, active, last].map((line) =>
       truncateToWidth(line, maxWidth)
@@ -285,8 +280,6 @@ export class PbtSessionUi {
 
   private doRender(): void {
     const lines = this.buildLines();
-    // Move to the top of the previous frame, erase it and everything below,
-    // then draw the new frame in one write to avoid flicker.
     const moveUp =
       this.renderLines > 0 ? `\x1b[${String(this.renderLines)}A` : '';
     process.stdout.write(

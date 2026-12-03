@@ -1,0 +1,4 @@
+{
+  "summary": "The annotation observer recognized retired theme hex values only, reporting current green #4ade80 and red #ff8388 as unrecognized and failing three annotation scenarios. Recognize the current green, red and blue palette, retaining independent color-name expectations.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/annotation-color.test.ts"
+}

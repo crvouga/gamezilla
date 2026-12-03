@@ -1,7 +1,7 @@
-/** @jsxImportSource solid-js */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
-import { createSignal, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onSettled } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const TICK_MS = 200;
@@ -11,10 +11,12 @@ function DeterminateDemo(): JSX.Element {
   const timers = useTimers();
   const [progress, setProgress] = createSignal(0);
 
-  const id = timers.setInterval(() => {
-    setProgress((p) => (p >= 1 ? 0 : p + STEP));
-  }, TICK_MS);
-  onCleanup(() => timers.clearInterval(id));
+  onSettled(() => {
+    const id = timers.setInterval(() => {
+      setProgress((p) => (p >= 1 ? 0 : p + STEP));
+    }, TICK_MS);
+    return () => timers.clearInterval(id);
+  });
 
   return (
     <ProgressBar
@@ -30,14 +32,9 @@ export default function ProgressBarExample(): JSX.Element {
     <ExampleRoot>
       <div class="box flex-col gap-6">
         <DeterminateDemo />
-        <ProgressBar
-          label="Preparing file"
-          description="The amount of work is not known yet."
-        />
         <ProgressBar label="Upload complete" progress={1} tone="success" />
         <ProgressBar label="Upload failed" progress={0.6} tone="destructive" />
         <ProgressBar progress={0.3} size="sm" />
-        <ProgressBar size="sm" />
       </div>
     </ExampleRoot>
   );

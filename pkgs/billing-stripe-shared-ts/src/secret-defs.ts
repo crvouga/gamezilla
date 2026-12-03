@@ -57,11 +57,6 @@ export function validateStripeWebhookSecretValue(
   return Promise.resolve();
 }
 
-/**
- * Secret definitions for the deployment's registry. All optional, like every
- * provider's: a deployment bills through Stripe only when
- * `STRIPE_SECRET_KEY` is set.
- */
 export const billingStripeSecretDefs: readonly MembershipProviderSecretDef[] = [
   {
     name: StripeSecretKeys.secretKey,

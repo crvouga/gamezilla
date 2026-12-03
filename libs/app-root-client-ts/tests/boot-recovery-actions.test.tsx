@@ -10,19 +10,23 @@ import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-function mount(onReload: () => void, onReset: () => Promise<void>) {
+function mount(
+  onReload: () => void,
+  onReset: () => Promise<void>,
+  failure: { kind: 'otherTab' | 'failed'; message: string } = {
+    kind: 'otherTab',
+    message: 'E_LEADER_LOST',
+  }
+) {
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <OverlayPortalProvider>
           <SurfaceStackProvider>
             <LocalDatabaseBootErrorScreenView
-              kind="otherTab"
-              message="E_LEADER_LOST"
+              kind={failure.kind}
+              message={failure.message}
               onReload={onReload}
               onReset={onReset}
               onReportBug={() => undefined}
@@ -75,4 +79,18 @@ test('a refused local reset stays visible and can be retried', async () => {
   expect(calls).toBe(1);
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(calls).toBe(2));
+});
+
+test('a local database that failed to open says what happened in plain words and keeps the technical reason after them', () => {
+  // regression: boot-failure-shows-only-technical-message
+  mount(
+    () => undefined,
+    () => Promise.resolve(),
+    { kind: 'failed', message: 'RPC timed out for op "connect"' }
+  );
+  const text = document.body.textContent ?? '';
+  expect(text).toContain('could not open its saved data');
+  expect(text).toContain('reloading keeps your local data');
+  expect(text).toContain('RPC timed out for op "connect"');
+  expect(screen.getByText('Reload app')).toBeTruthy();
 });

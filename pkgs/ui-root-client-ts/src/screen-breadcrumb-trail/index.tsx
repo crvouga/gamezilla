@@ -1,12 +1,13 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createMemo, For, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
 import { splitBreadcrumbTrail } from '../screen-base-logic';
 import type { ScreenBaseBreadcrumb } from '../screen-base-types';
+import { useUiCue } from '../theme-context/index';
 import { useBreadcrumbClick } from '../use-breadcrumb-click';
 import { BreadcrumbPills } from './pills';
 
@@ -19,29 +20,33 @@ export type ScreenBreadcrumbTrailProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const SEPARATOR_SIZE = 16;
+const SEPARATOR_SIZE = 'sm';
 
 function AncestorCrumb(props: {
   crumb: ScreenBaseBreadcrumb;
   onClick: (() => void) | undefined;
   parent: boolean;
 }): JSX.Element {
+  const cue = useUiCue();
   const text = (): JSX.Element => (
     <span class="text textCaption line-clamp-1">{props.crumb.name}</span>
   );
   return (
     <Show when={props.onClick} fallback={text()}>
       {(onClick) => (
-        <button
+        <SdkButton
           class="clickable clickableTint rounded-sm px-1 -mx-1 min-h-6 justify-center"
           data-component="ScreenBreadcrumbLink"
           data-testid={props.parent ? 'nav-back' : undefined}
           type="button"
           role="link"
-          onClick={() => onClick()()}
+          onClick={() => {
+            cue('back');
+            onClick()();
+          }}
         >
           {text()}
-        </button>
+        </SdkButton>
       )}
     </Show>
   );
@@ -94,7 +99,7 @@ export function ScreenBreadcrumbTrail(
                     <Show when={index() < trail().ancestors.length - 1}>
                       <ChevronRightIcon
                         size={SEPARATOR_SIZE}
-                        color="textSecondary"
+                        tone="secondary"
                       />
                     </Show>
                   </div>

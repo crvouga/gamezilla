@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
@@ -8,10 +6,10 @@ import {
   RADIUS_TOKENS,
   SURFACE_TONES,
 } from '@pkgs/ui-root-shared-ts/token-names';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 function Tones(): JSX.Element {
   return (
@@ -93,11 +91,9 @@ function Recipes(): JSX.Element {
 export default function SurfaceExample(): JSX.Element {
   return (
     <ExampleRoot>
-      <SchemePreview>
-        <Tones />
-        <Radii />
-        <Recipes />
-      </SchemePreview>
+      <Tones />
+      <Radii />
+      <Recipes />
     </ExampleRoot>
   );
 }

@@ -1,47 +1,20 @@
-/** @jsxImportSource solid-js */
-
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type {
   NotificationAction,
   NotificationCardActions,
 } from '@libs/notifications-shared-ts/notification-action';
-import { useLingui } from '@lingui/solid/macro';
-import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
-import { isSoundId, Sounds } from '@pkgs/sounds-shared-ts/sound-id';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { notificationActionCue } from './notification-action-cue';
 
-/** A card's one main answer (Join, Accept) or one of its other choices. */
 export type NotificationActionEmphasis = 'primary' | 'secondary';
 
-/** The card's main answer: its first action that does not take something away. */
 export function primaryNotificationActionId(
   actions: readonly NotificationAction[]
 ): string | undefined {
   return actions.find((action) => action.destructive !== true)?.id;
-}
-
-type MutationSoundIds = {
-  readonly success?: SoundId | undefined;
-  readonly error?: SoundId | undefined;
-};
-
-function useMutationPhaseSounds(
-  sounds: () => MutationSoundIds
-): (transition: MutationStateTransition) => void {
-  const engine = useOptionalSoundEngine();
-  return (transition) => {
-    const current = engine?.();
-    if (current === undefined) return;
-    if (transition.to === 'success') {
-      current.play(sounds().success ?? Sounds.feedback.success);
-    } else if (transition.to === 'error') {
-      current.play(sounds().error ?? Sounds.feedback.error);
-    }
-  };
 }
 
 export type NotificationActionButtonProps = {
@@ -61,14 +34,6 @@ export function NotificationActionButton(
   props: NotificationActionButtonProps
 ): JSX.Element {
   const { t } = useLingui();
-  const successSound = (): SoundId | undefined => {
-    const soundKey = props.action.soundKey;
-    return soundKey !== undefined && isSoundId(soundKey) ? soundKey : undefined;
-  };
-  const onPhaseChange = useMutationPhaseSounds(() => ({
-    ...(successSound() !== undefined ? { success: successSound() } : {}),
-    error: Sounds.feedback.error,
-  }));
   const mutation = useMutationButton({
     operation: () =>
       props.actions.performAction(props.interaction.id, props.action.id),
@@ -90,7 +55,9 @@ export function NotificationActionButton(
     get disabled() {
       return props.action.disabled === true;
     },
-    onPhaseChange,
+    get successCue() {
+      return notificationActionCue(props.action);
+    },
   });
 
   return (

@@ -18,7 +18,6 @@ function requestSignal(
   return input instanceof Request ? input.signal : null;
 }
 
-/** HTTP gate that also aborts every request already in flight when closed. */
 export function createOfflineHttp(
   offline: OfflineNetworkController,
   inner: HttpFetch

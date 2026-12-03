@@ -2,10 +2,12 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { QueryRetryNotice } from '@pkgs/sync-engine-shared-ts/define-query';
 
 type Listener = (notice: QueryRetryNotice | null) => void;
-/** Scoped retry notices and their owned wakeups; no global connection changes. */
+type NoticeObserver = (scope: string, notice: QueryRetryNotice | null) => void;
+
 export function createQueryRetryOutcomes(
   timers: Timers,
-  retry: (scope: string) => void
+  retry: (scope: string) => void,
+  observe: NoticeObserver = () => undefined
 ) {
   const notices = new Map<string, QueryRetryNotice>();
   const listeners = new Map<string, Set<Listener>>();
@@ -16,6 +18,7 @@ export function createQueryRetryOutcomes(
     pending.delete(scope);
   };
   const publish = (scope: string, notice: QueryRetryNotice | null): void => {
+    observe(scope, notice);
     for (const listener of listeners.get(scope) ?? []) listener(notice);
   };
   return {

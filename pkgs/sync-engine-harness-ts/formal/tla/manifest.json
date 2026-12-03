@@ -1,0 +1,389 @@
+{
+  "tlc": "apalache-0.56.1 tlc2.TLC",
+  "module": "protocol.tla",
+  "workers": 1,
+  "tlcArguments": ["-deadlock", "-workers", "1"],
+  "checks": [
+    {
+      "id": "safety-single-client-faults",
+      "config": "protocol-safety.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass",
+      "sync": [
+        "SYNC-01",
+        "SYNC-02",
+        "SYNC-03",
+        "SYNC-04",
+        "SYNC-05",
+        "SYNC-06",
+        "SYNC-09",
+        "SYNC-10",
+        "SYNC-11"
+      ],
+      "note": "1 client, 2 mutations, queue 2, batch 2, 2 versions, 1 fault of any kind (loss, disconnect, expiry, deploy, other writer, revoke); 2 faults run nightly"
+    },
+    {
+      "id": "safety-two-clients",
+      "config": "protocol-safety-clients.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass",
+      "sync": [
+        "SYNC-01",
+        "SYNC-02",
+        "SYNC-03",
+        "SYNC-04",
+        "SYNC-05",
+        "SYNC-06",
+        "SYNC-09",
+        "SYNC-10",
+        "SYNC-11"
+      ],
+      "note": "2 clients, 1 mutation each, 1 fault (message loss or another writer); 2 faults and 2 mutations run nightly"
+    },
+    {
+      "id": "safety-watermark-restore",
+      "config": "protocol-safety-watermark.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass",
+      "sync": [
+        "SYNC-01",
+        "SYNC-02",
+        "SYNC-03",
+        "SYNC-04",
+        "SYNC-05",
+        "SYNC-06",
+        "SYNC-09",
+        "SYNC-10",
+        "SYNC-11",
+        "SYNC-13"
+      ],
+      "note": "designed watermark compaction with backup restore; stale answers become explicit unknown outcomes"
+    },
+    {
+      "id": "mutant-ttl-dedup",
+      "config": "protocol-mutant-ttl.cfg",
+      "kind": "mutant",
+      "properties": ["AtMostOnceEffect"],
+      "violates": "AtMostOnceEffect",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "age-based verdict expiry re-applies a retried mutation",
+      "violationMessage": "Invariant AtMostOnceEffect is violated."
+    },
+    {
+      "id": "mutant-expiry-wipes",
+      "config": "protocol-mutant-expirywipes.cfg",
+      "kind": "mutant",
+      "properties": ["AuthExpiryPreservesWork"],
+      "violates": "AuthExpiryPreservesWork",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "credential expiry clears the queue",
+      "violationMessage": "Action property AuthExpiryPreservesWork is violated."
+    },
+    {
+      "id": "liveness-single-client",
+      "config": "protocol-liveness.cfg",
+      "kind": "liveness",
+      "properties": ["TypeOK", "LiveResolved", "LiveConverged"],
+      "expect": "pass",
+      "sync": ["SYNC-12"],
+      "note": "1 client, MaxFaults=1, weak fairness on send/process/respond/receive/merge/reconnect/refresh/auto-upgrade; every saved mutation reaches a client-held verdict and the cache converges"
+    },
+    {
+      "id": "mutant-liveness-no-fairness",
+      "config": "protocol-liveness-mutant-nofairness.cfg",
+      "kind": "mutant",
+      "properties": ["LiveResolved"],
+      "violates": "LiveResolved",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Temporal properties were violated.",
+      "note": "same model without fairness: stuttering forever violates progress, so the liveness result is not vacuous"
+    }
+  ],
+  "nightly": [
+    {
+      "id": "nightly-watermark-three-mutations",
+      "config": "protocol-nightly-watermark.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "nightly-watermark-drop",
+      "config": "protocol-nightly-watermark-drop.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "nightly-keep-deep",
+      "config": "protocol-nightly-keep-deep.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "nightly-liveness-batches",
+      "config": "protocol-nightly-liveness.cfg",
+      "kind": "liveness",
+      "properties": ["TypeOK", "LiveResolved", "LiveConverged"],
+      "expect": "pass"
+    },
+    {
+      "id": "nightly-two-clients-two-mutations",
+      "config": "protocol-nightly-clients-mut2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "mutant-naive-watermark",
+      "config": "protocol-mutant-naivewatermark.cfg",
+      "kind": "mutant",
+      "properties": ["AtMostOnceEffect"],
+      "violates": "AtMostOnceEffect",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "watermark pruning without a per-client seq guard re-applies a delayed duplicate",
+      "violationMessage": "Invariant AtMostOnceEffect is violated."
+    },
+    {
+      "id": "mutant-ack-before-durable",
+      "config": "protocol-mutant-ackbeforedurable.cfg",
+      "kind": "mutant",
+      "properties": ["NoSilentLoss"],
+      "violates": "NoSilentLoss",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "queue entry dropped before the rejection is durable",
+      "violationMessage": "Invariant NoSilentLoss is violated."
+    },
+    {
+      "id": "mutant-non-atomic-verdict",
+      "config": "protocol-mutant-nonatomicverdict.cfg",
+      "kind": "mutant",
+      "properties": ["AtMostOnceEffect"],
+      "violates": "AtMostOnceEffect",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "effect and verdict committed separately, crash between",
+      "violationMessage": "Invariant AtMostOnceEffect is violated."
+    },
+    {
+      "id": "mutant-stale-merge",
+      "config": "protocol-mutant-stalemerge.cfg",
+      "kind": "mutant",
+      "properties": ["NoStaleRegression"],
+      "violates": "NoStaleRegression",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "merge without checkpoint comparison",
+      "violationMessage": "Action property NoStaleRegression is violated."
+    },
+    {
+      "id": "mutant-no-version-gate",
+      "config": "protocol-mutant-noversiongate.cfg",
+      "kind": "mutant",
+      "properties": ["FailClosedVersion"],
+      "violates": "FailClosedVersion",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "unaccepted protocol version still processed",
+      "violationMessage": "Action property FailClosedVersion is violated."
+    },
+    {
+      "id": "mutant-resurrect",
+      "config": "protocol-mutant-resurrect.cfg",
+      "kind": "mutant",
+      "properties": ["NoResurrection"],
+      "violates": "NoResurrection",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "merge skips snapshot tombstones",
+      "violationMessage": "Invariant NoResurrection is violated."
+    },
+    {
+      "id": "witness-unknown-outcome",
+      "config": "protocol-witness-unknown.cfg",
+      "kind": "mutant",
+      "properties": ["NoUnknownOutcome"],
+      "violates": "NoUnknownOutcome",
+      "expect": "violation",
+      "role": "witness",
+      "note": "reachability witness: the stale-answer path is exercised",
+      "violationMessage": "Invariant NoUnknownOutcome is violated."
+    },
+    {
+      "id": "witness-rejection",
+      "config": "protocol-witness-rejected.cfg",
+      "kind": "mutant",
+      "properties": ["NeverRejected"],
+      "violates": "NeverRejected",
+      "expect": "violation",
+      "role": "witness",
+      "note": "reachability witness: legitimate rejections occur",
+      "violationMessage": "Invariant NeverRejected is violated."
+    },
+    {
+      "id": "witness-forgotten",
+      "config": "protocol-witness-forgotten.cfg",
+      "kind": "mutant",
+      "properties": ["NeverForgotten"],
+      "violates": "NeverForgotten",
+      "expect": "violation",
+      "role": "witness",
+      "note": "reachability witness: the specified revocation exit is exercised",
+      "violationMessage": "Invariant NeverForgotten is violated."
+    },
+    {
+      "id": "nightly-keep-faults2",
+      "config": "protocol-nightly-keep-faults2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "nightly-clients-faults2",
+      "config": "protocol-nightly-clients-faults2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    }
+  ],
+  "outcomeReading": {
+    "pass": "exit code 0 and 'Model checking completed. No error has been found.'",
+    "violation": "non-zero exit code and the violationMessage substring in the output",
+    "note": "TLC does not name the property for temporal violations; liveness configs list only the properties under test. Give every parallel TLC run its own -Djava.io.tmpdir and -metadir (TLC unpacks standard modules into the temp directory and parallel runs otherwise race)."
+  }
+}

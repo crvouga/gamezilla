@@ -1,0 +1,34 @@
+projectName: product-monorepo
+stack: vite
+services:
+  aws_s3:
+    declared: true
+  cloudflare:
+    declared: true
+  stripe:
+    declared: true
+checks:
+  seoMeta:
+    enabled: false
+    mainLayout: apps/product-client-ts/index.html
+  envParity:
+    enabled: false
+  healthEndpoint:
+    enabled: true
+    path: /api/health
+  stripeWebhook:
+    enabled: true
+  secrets:
+    enabled: true
+ignore:
+  - structured_data
+  - canonical
+  - og_twitter
+  - robots_txt
+  - sitemap
+  - llms_txt
+  - favicon
+  - error_pages
+  - debug_statements
+  - vulnerability
+  - stripe

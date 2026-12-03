@@ -1,6 +1,7 @@
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import type { useContentDraftSave } from './use-content-draft-save';
 
@@ -8,6 +9,8 @@ import type { useContentDraftSave } from './use-content-draft-save';
 export function ContentAuthorStage(props: {
   writer: ReturnType<typeof useContentDraftSave>;
   disabled: boolean;
+  /** Opens the draft's kept copies. */
+  onChooseCopy: () => void;
 }): JSX.Element {
   const game = useContentGame();
   return (
@@ -30,6 +33,7 @@ export function ContentAuthorStage(props: {
           onChange={(definition) =>
             props.writer.change({ ...props.writer.body(), definition })
           }
+          onChooseCopy={props.onChooseCopy}
         />
       )}
     </Show>

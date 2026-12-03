@@ -1,13 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * The address book for one running stack.
- *
- * Every port in a stack is OS-assigned, so nothing can be hard-coded by a
- * consumer. The manifest is the single published answer to "where is this
- * instance?", written to disk under the instance id so several stacks (and
- * several test runs) coexist without negotiating.
- */
+// @io-wall-ok filesystem
 
 import {
   mkdirSync,
@@ -25,39 +16,26 @@ export const STACK_MANIFEST_ENV = 'LOCALHOST_STACK_MANIFEST';
 export type StackManifest = {
   readonly instanceId: string;
   readonly startedAtMs: number;
-  /** The single API origin: a round-robin balancer, never an instance. */
   readonly apiOrigin: string;
-  /** Instances behind the balancer, in rotation order. */
   readonly apiNodes: readonly {
     readonly id: string;
     readonly origin: string;
   }[];
   readonly webOrigin: string;
-  /** Simulated Google and Apple, each on its own origin with its own state. */
   readonly idpOrigins: {
     readonly google: string;
     readonly apple: string;
   };
-  /** Stripe, simulated, on its own origin with its own state. */
   readonly billingOrigin: string;
   readonly databaseUrl: string;
   readonly s3Endpoint: string | null;
-  readonly mqttWssUrl: string | null;
-  readonly mqttUrl: string | null;
-  /** Exact OTLP/HTTP traces endpoint, including `/v1/traces`. */
   readonly observabilityCollectorUrl: string | null;
-  /** Durable local collector journal (also mirrored to LGTM); null when tracing is off. */
   readonly observabilityTraceDir: string | null;
-  /** Read-only Tempo HTTP query origin. */
   readonly observabilityTempoUrl: string | null;
   readonly observabilityGrafanaUrl: string | null;
   readonly dataDir: string;
 };
 
-/**
- * One instance's data directory, emptied unless the stack was asked to keep
- * its data (`--keep-data`). Diagnostic evidence survives a fresh start.
- */
 export function instanceDataDir(
   repoRoot: string,
   instance: { readonly instanceId: string; readonly keepData: boolean }

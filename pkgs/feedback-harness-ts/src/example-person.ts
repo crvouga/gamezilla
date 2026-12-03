@@ -8,6 +8,7 @@ import {
 import { nextInFocusOrder } from '@pkgs/a11y-shared-ts/focus';
 import { isHiddenFromAt } from '@pkgs/a11y-shared-ts/visibility';
 import {
+  attachmentsText,
   type BugReportNotice,
   DEBUG_INFO_NOTE,
   DESCRIPTION_FULL,
@@ -16,7 +17,10 @@ import {
   screenshotsText,
   waitingText,
 } from '@pkgs/feedback-client-ts/copy';
-import { MAX_SCREENSHOTS } from '@pkgs/feedback-shared-ts/bug-report';
+import {
+  MAX_ATTACHMENTS,
+  MAX_SCREENSHOTS,
+} from '@pkgs/feedback-shared-ts/bug-report';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { ExampleApp } from './example-app';
 
@@ -28,25 +32,25 @@ const NOTICES: readonly BugReportNotice[] = [
   'limit',
   'failed',
   'too-many',
-  'not-a-picture',
+  'too-many-attachments',
   'too-large',
+  'attachment-too-large',
 ];
 const MEGABYTE = 1024 * 1024;
-/** More bug reports than any example keeps waiting. */
 const MOST_WAITING = 100;
-/** Where Alice's fingers rest on the app, in CSS px. */
 const FIRST_FINGER_X = 100;
 const FINGER_APART = 60;
 const FINGER_Y = 300;
-/** Everything said aloud as it changes. */
 const SAID = '[role="status"], [role="alert"], [aria-live]';
 
-/** Something Alice picks from her device to add to a bug report. */
-export type ExamplePicture = {
+export type ExampleFile = {
   readonly contentType: string;
-  /** Left out for the smallest picture there is. */
   readonly megabytes?: number;
 };
+
+const NOT_A_PICTURE = new Uint8Array([
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70,
+]);
 
 function find(testid: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
@@ -64,7 +68,6 @@ function must(testid: string): HTMLElement {
   return node;
 }
 
-/** The control inside a labelled wrapper, or the wrapper when it is the control. */
 function inner(testid: string, selector: string): HTMLElement {
   const node = must(testid);
   const control = node.matches(selector)
@@ -78,7 +81,6 @@ function descriptionField(): HTMLTextAreaElement {
   return inner('bug-report-description', 'textarea') as HTMLTextAreaElement;
 }
 
-/** The control the keyboard is on, or `null` when it is on none. */
 function keyboardOn(): HTMLElement | null {
   const active = document.activeElement;
   return active instanceof HTMLElement && active !== document.body
@@ -86,16 +88,13 @@ function keyboardOn(): HTMLElement | null {
     : null;
 }
 
-/** What is said aloud to someone listening, wherever it is on the page. */
 function said(): string[] {
   return [...document.querySelectorAll(SAID)]
     .filter((region) => !isHiddenFromAt(region))
     .map((region) => region.textContent.trim());
 }
 
-/** What Alice sees of bug reporting, read off the screen. */
 export const screen = {
-  /** The one thing in the app, outside bug reporting, that a listener hears called `name`. */
   named(name: string): HTMLElement {
     const things = [
       ...document.querySelectorAll<HTMLElement>('main button, main input'),
@@ -109,20 +108,21 @@ export const screen = {
     all('bug-report-form').length + all('bug-report-done').length,
   description: (): string => descriptionField().value,
   screenshots: (): number => all('bug-report-screenshot').length,
+  attachments: (): number => all('bug-report-attachment').length,
+  showsWhereToDrop: (): boolean =>
+    find('bug-report-drop-zone')?.hasAttribute('data-dragging') === true,
   notice(): BugReportNotice | null {
     const text = find('bug-report-notice')?.textContent.trim();
     return NOTICES.find((notice) => noticeText(notice) === text) ?? null;
   },
   toldAboutDebugInfo: (): boolean =>
     find('bug-report-debug-info')?.textContent.trim() === DEBUG_INFO_NOTE,
-  /** Whether the shake to report setting shows as on. */
   shakeToReport: (): boolean =>
     inner('shake-setting-switch', '[role="switch"]').getAttribute(
       'aria-checked'
     ) === 'true',
   toldToReportWithoutShaking: (): boolean =>
     find('shake-setting-refused')?.textContent.trim() === SHAKE_REFUSED,
-  /** How many bug reports the device says are waiting to be sent. */
   waiting(): number {
     const text = find('bug-report-waiting')?.textContent.trim();
     if (text === undefined) return 0;
@@ -134,17 +134,15 @@ export const screen = {
     find('bug-report-description-full')?.textContent.trim() ===
     DESCRIPTION_FULL,
   keyboardInBugReport: (): boolean =>
-    find('bug-report')?.contains(keyboardOn()) === true,
+    find('bug-report')?.closest('[role="dialog"]')?.contains(keyboardOn()) ===
+    true,
   keyboardOnDescription: (): boolean => keyboardOn() === descriptionField(),
-  /** Where the keyboard is, as a listener would hear it (`button "Report a bug"`). */
   keyboardPlace(): string | null {
     const control = keyboardOn();
     return control ? describeControl(control) : null;
   },
-  /** Every stop the keyboard should make in the bug report, in the order shown. */
   keyboardStops: (): string[] =>
     keyboardStops(must('bug-report')).map(describeControl),
-  /** Every control of the bug report as a listener hears it, and whatever is wrong with it. */
   heardControls() {
     const report = must('bug-report');
     return {
@@ -156,22 +154,26 @@ export const screen = {
     const heard = said();
     return NOTICES.find((notice) => heard.includes(noticeText(notice))) ?? null;
   },
-  /** How many screenshots a listener is told the bug report has. */
   heardScreenshots(): number | null {
     const heard = said();
     for (let count = 0; count <= MAX_SCREENSHOTS; count++)
-      if (heard.includes(screenshotsText(count))) return count;
+      if (heard.some((text) => text.includes(screenshotsText(count))))
+        return count;
+    return null;
+  },
+  heardAttachments(): number | null {
+    const heard = said();
+    for (let count = 0; count <= MAX_ATTACHMENTS; count++)
+      if (heard.some((text) => text.includes(attachmentsText(count))))
+        return count;
     return null;
   },
 };
 
-/** Alice's hands: everything she does goes through what is on the screen. */
 export function createExamplePerson(session: Session, app: ExampleApp) {
-  /** Whether Alice uses the keyboard alone from now on. */
   let keyboardAlone = false;
   let keyboardBeforeOpening: string | null = null;
   let keyboardVisits: string[] = [];
-  /** What Alice has sent, oldest first. */
   const sent: string[] = [];
 
   function key(type: string, name: string): KeyboardEvent {
@@ -182,7 +184,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       cancelable: true,
     });
   }
-  /** One press of Tab, as a browser handles it. */
   async function pressTab(): Promise<void> {
     const from = keyboardOn() ?? document.body;
     if (from.dispatchEvent(key('keydown', 'Tab'))) {
@@ -193,15 +194,15 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     (keyboardOn() ?? document.body).dispatchEvent(key('keyup', 'Tab'));
     await app.settle();
   }
-  /** Tabs to a control, going round the page at most once. */
   async function tabTo(control: HTMLElement): Promise<void> {
     const lap = document.querySelectorAll('*').length;
-    for (let press = 0; keyboardOn() !== control; press++) {
-      if (press > lap) throw new Error('The keyboard never reached it');
+    for (let press = 0; press <= lap; press++) {
+      if (keyboardOn() === control) return;
       await pressTab();
     }
+    if (keyboardOn() !== control)
+      throw new Error('The keyboard never reached it');
   }
-  /** Chooses a control: a click, or Tab to it and Enter. */
   async function choose(control: HTMLElement): Promise<void> {
     if (keyboardAlone) {
       await tabTo(control);
@@ -212,7 +213,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     } else app.phone.duringPress(() => control.click());
     await app.settle();
   }
-  /** Writes into a field as far as the field lets anyone write. */
   async function write(
     field: HTMLInputElement | HTMLTextAreaElement,
     text: string
@@ -278,18 +278,57 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     await send();
     await press('bug-report-done-close');
   }
-  async function addPicture(picture: ExamplePicture): Promise<void> {
-    const input = must('bug-report-picture') as HTMLInputElement;
+  function exampleFile(file: ExampleFile): File {
+    const picture = file.contentType.startsWith('image/');
+    const start = picture ? app.phone.picture : NOT_A_PICTURE;
     const bytes = new Uint8Array(
-      Math.max(app.phone.picture.length, (picture.megabytes ?? 0) * MEGABYTE)
+      Math.max(start.length, (file.megabytes ?? 0) * MEGABYTE)
     );
-    bytes.set(app.phone.picture);
-    const file = new File([bytes], 'chosen', { type: picture.contentType });
+    bytes.set(start);
+    return new File([bytes], picture ? 'chosen' : 'chosen.bin', {
+      type: file.contentType,
+    });
+  }
+  function dragging(files: readonly File[]): Record<string, unknown> {
+    return {
+      types: ['Files'],
+      items: files.map((file) => ({ kind: 'file', type: file.type })),
+      files,
+    };
+  }
+  function dragEvent(
+    type: string,
+    zone: HTMLElement,
+    files: readonly File[]
+  ): void {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', {
+      value: dragging(files),
+    });
+    zone.dispatchEvent(event);
+  }
+  async function addFiles(files: readonly ExampleFile[]): Promise<void> {
+    const input = must('bug-report-files') as HTMLInputElement;
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: [file],
+      value: files.map(exampleFile),
     });
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    await app.settle();
+  }
+  async function dropFiles(files: readonly ExampleFile[]): Promise<void> {
+    const dropped = files.map(exampleFile);
+    const zone = must('bug-report-drop-zone');
+    dragEvent('dragenter', zone, dropped);
+    dragEvent('drop', zone, dropped);
+    await app.settle();
+  }
+  async function dragFilesOver(file: ExampleFile): Promise<void> {
+    dragEvent('dragenter', must('bug-report-drop-zone'), [exampleFile(file)]);
+    await app.settle();
+  }
+  async function dragFilesAway(file: ExampleFile): Promise<void> {
+    dragEvent('dragleave', must('bug-report-drop-zone'), [exampleFile(file)]);
     await app.settle();
   }
   async function type(text: string): Promise<void> {
@@ -304,14 +343,12 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     note.dispatchEvent(new Event('change', { bubbles: true }));
     await app.settle();
   }
-  /** Leaves the shake to report switch on or off, pressing it only if it is not. */
   async function setShake(on: boolean): Promise<void> {
     const toggle = inner('shake-setting-switch', '[role="switch"]');
     if ((toggle.getAttribute('aria-checked') === 'true') !== on)
       await choose(toggle);
     await app.settle();
   }
-  /** Tells the app which fingers are on it, as a touch screen does. */
   function touch(type: string, on: Touch[], changed: Touch[]): void {
     app.surface().dispatchEvent(
       new TouchEvent(type, {
@@ -323,7 +360,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       })
     );
   }
-  /** Rests fingers on the app without moving them, one landing after another, then lifts them. */
   async function holdFingers(count: number, ms: number): Promise<void> {
     const target = app.surface();
     const fingers = Array.from(
@@ -343,7 +379,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       touch('touchend', fingers.slice(index + 1), [finger]);
     await app.settle();
   }
-  /** Right-clicks the thing the app calls `name` with a mouse, and reports a bug about it. */
   async function reportBugAbout(name: string): Promise<void> {
     const thing = screen.named(name);
     const box = thing.getBoundingClientRect();
@@ -369,7 +404,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     describe,
     send,
     sendSaying,
-    /** The bug reports Alice sent that her device says are still waiting, oldest first. */
     kept: (): readonly string[] =>
       screen.waiting() === 0 ? [] : sent.slice(-screen.waiting()),
     useKeyboardAlone(): void {
@@ -377,7 +411,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     },
     keyboardBeforeOpening: (): string | null => keyboardBeforeOpening,
     keyboardVisits: (): readonly string[] => keyboardVisits,
-    /** Tabs once round the bug report, telling the round from its first control. */
     async moveKeyboardThroughBugReport(): Promise<void> {
       const stops = screen.keyboardStops();
       const visits: string[] = [];
@@ -401,17 +434,18 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       await press('bug-report-discard');
       await press('bug-report-discard-confirm');
     },
-    /** Puts the bug report away, and comes back to it later. */
     async comeBackAfter(ms: number): Promise<void> {
       if (screen.openBugReports() > 0) await press('bug-report-close');
       await session.advanceTime(ms);
       await app.settle();
       await chooseToReport();
     },
-    addPicture,
+    addFiles,
+    dropFiles,
+    dragFilesOver,
+    dragFilesAway,
     type,
     setShake,
-    /** Answers her phone about shaking, having the app ask it where the app offers to. */
     async answerPhoneAboutShaking(allowed: boolean): Promise<void> {
       app.phone.answerMotion(allowed);
       await app.settle();
@@ -423,8 +457,13 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     },
     async haveScreenshots(count: number): Promise<void> {
       if (screen.openBugReports() === 0) await chooseToReport();
-      while (screen.screenshots() < count)
-        await addPicture({ contentType: 'image/png' });
+      for (let step = 0; step < count && screen.screenshots() < count; step++)
+        await addFiles([{ contentType: 'image/png' }]);
+    },
+    async haveAttachments(count: number): Promise<void> {
+      if (screen.openBugReports() === 0) await chooseToReport();
+      for (let step = 0; step < count && screen.attachments() < count; step++)
+        await addFiles([{ contentType: 'video/mp4' }]);
     },
     async wait(ms: number): Promise<void> {
       await session.advanceTime(ms);

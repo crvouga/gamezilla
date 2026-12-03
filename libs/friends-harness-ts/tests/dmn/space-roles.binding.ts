@@ -1,20 +1,5 @@
-/**
- * `specs/spaces/space-roles.dmn` against the permission system. Both layers
- * observe the answer alone: the product refuses "only the host" and "not in
- * the space" the same way (`not_granted`; `SPACE_PERMISSION_DENIED`).
- *
- * - application decision — the kernel's decision for the case's person with
- *   their presence role in the space;
- * - server enforcement — the real operation, against a server database
- *   holding the space (hosted by the person, joined by them, or neither):
- *   the leave, rename, end and member-management mutations replayed as the
- *   server replays them, and the space room's handler for the game choice;
- * - client gating — `useSpaceCan` on the person's device, their presence
- *   read from the synced space rows (the space open on the device).
- */
-
+import { spaceRolesApplicationLayer } from '@libs/permissions-harness-ts/application';
 import { clientGatingLayer } from '@libs/permissions-harness-ts/client';
-import { spaceRolesApplicationLayer } from '@libs/permissions-shared-ts/application';
 import { grantKeyOf } from '@libs/permissions-shared-ts/capabilities';
 import { capabilityOf } from '@libs/permissions-shared-ts/people';
 import type { ServerOperation } from '@libs/permissions-shared-ts/server';

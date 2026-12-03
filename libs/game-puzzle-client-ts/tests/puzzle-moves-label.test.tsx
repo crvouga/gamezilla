@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** The move list's name never shares a shrinking row with its controls. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { PuzzleMoveHistory } from '@libs/game-puzzle-client-ts/puzzle-move-history';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -16,19 +13,12 @@ const PLIES = [
   { plyIndex: 2, solveIdxAfter: 3, label: 'Bxd1', before: 'b' },
 ];
 
-// regression: puzzle-moves-label-wraps — the "Moves" label sat inline
-// beside the step buttons and the move strip in one shrinking row, so it
-// broke mid-word ("Mov / es") and left the strip so little room that the
-// first move chip was clipped ("ке5" for "Nxe5"). The label now heads the
-// strip on a line of its own and never wraps; the strip spans the width.
+// regression: puzzle-moves-label-wraps
 test('the move list is named on its own row, over moves that wrap rather than clip', () => {
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <PuzzleMoveHistory
           plies={PLIES}
           selectedSolveIdx={3}
@@ -52,13 +42,10 @@ test('the move list is named on its own row, over moves that wrap rather than cl
   expect(label.className).toContain('whitespace-nowrap');
   const column = screen.getByTestId('chess-puzzle-moves');
   expect(column.getAttribute('data-component')).toBe('StackVertical');
-  // The name heads the column on a row of its own, over the moves.
   expect(label.parentElement?.parentElement).toBe(column);
   expect(column.firstElementChild?.contains(label)).toBe(true);
   const strip = screen.getByTestId('chess-puzzle-move-history');
   expect(strip.contains(label)).toBe(false);
-  // The moves have the strip to themselves and wrap rather than scroll, so
-  // no chip is ever cut at the strip's edge; the steps head it with its name.
   expect(strip.getAttribute('data-overflow')).toBe('wrap');
   expect(strip.querySelector('[data-component="ScrollView"]')).toBeNull();
   expect(strip.contains(screen.getByTestId('chess-puzzle-move-nav-back'))).toBe(
@@ -71,18 +58,13 @@ test('the move list is named on its own row, over moves that wrap rather than cl
   ).toBe(true);
 });
 
-// regression: move-nav-styles-differ — a puzzle's steps were filled discs
-// while a game's record showed bare glyphs during play. Both use one rule:
-// quiet while the board shows the latest move, plated while reviewing.
+// regression: move-nav-styles-differ
 test("the puzzle's steps are quiet at the latest move and plated while reviewing", () => {
   const plated = (canGoForward: boolean): boolean => {
     const time = createHarnessClock();
     renderWithI18n(() => (
       <ClockProvider clock={time.clock} timers={time.timers}>
-        <ThemeProvider
-          colorScheme="dark"
-          fixedLayout={{ width: 390, height: 844 }}
-        >
+        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
           <PuzzleMoveHistory
             plies={PLIES}
             selectedSolveIdx={canGoForward ? 2 : 3}
@@ -112,10 +94,7 @@ function mountLine(awaiting: boolean): void {
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: 1440, height: 900 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
         <PuzzleMoveHistory
           plies={PLIES.slice(0, 1)}
           selectedSolveIdx={2}
@@ -138,10 +117,7 @@ function mountLine(awaiting: boolean): void {
   ));
 }
 
-// regression: puzzle-move-list-lone-chip — with one move played, the move
-// list was a lone highlighted chip ("4… g6") in an empty row, which read as
-// unfinished. While the solver is to move at the line's end, a dashed
-// "Your move" slot follows the last move, so the line reads as in progress.
+// regression: puzzle-move-list-lone-chip
 test("while the solver is to move, a 'Your move' slot follows the last move", () => {
   mountLine(true);
   const strip = screen.getByTestId('chess-puzzle-move-history');

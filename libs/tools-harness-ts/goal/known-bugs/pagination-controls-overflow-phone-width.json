@@ -1,0 +1,4 @@
+{
+  "summary": "PaginationControls laid its eleven 44px controls in one row that ran past the right edge of a 390px phone, cutting off the End button with no way to scroll to it. The strip now wraps.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/data-display.test.tsx"
+}

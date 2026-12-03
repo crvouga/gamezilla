@@ -9,7 +9,6 @@ import {
   burnExpression,
   numberText,
   sampleSelector,
-  sloRatioQuery,
   windowQueries,
 } from '@libs/observability-server-ts/slo-promql';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -21,7 +20,6 @@ function indicator(sli: string) {
   return found;
 }
 
-/** A counter's count: growth of the series that existed, plus first values of new ones. */
 const count = (selector: string, window: string, sum = 'sum') => {
   const grown = `${sum}(increase(${selector}[${window}]))`;
   const first = `${sum}(min_over_time(${selector}[${window}]) unless min_over_time(${selector}[${window}] offset ${window}))`;
@@ -110,39 +108,6 @@ describe('the queries of a check from outside', () => {
         environment: 'prd',
       })
     ).toThrow('is not a share of samples');
-  });
-});
-
-describe('the ratio a Grafana SLO evaluates', () => {
-  test('groups by the slice, so one failing route group shows apart', () => {
-    expect(
-      sloRatioQuery({
-        indicator: indicator('people-requests-served'),
-        environment: '__ENVIRONMENT__',
-      })
-    ).toBe(
-      '((sum by (app_http_route_group)(rate(http_server_requests_total{deployment_environment_name="__ENVIRONMENT__",app_http_route_group=~"sync|session|room|billing|media|app",app_http_status_class!="5xx"}[$__rate_interval]))) or (sum by (app_http_route_group)(rate(http_server_requests_total{deployment_environment_name="__ENVIRONMENT__",app_http_route_group=~"sync|session|room|billing|media|app"}[$__rate_interval]))) * 0) / (sum by (app_http_route_group)(rate(http_server_requests_total{deployment_environment_name="__ENVIRONMENT__",app_http_route_group=~"sync|session|room|billing|media|app"}[$__rate_interval])))'
-    );
-  });
-
-  test('groups a check from outside by its check', () => {
-    expect(
-      sloRatioQuery({
-        indicator: indicator('game-journeys-passing'),
-        environment: 'prd',
-      })
-    ).toStartWith('((sum by (app_synthetic_check)(sum_over_time(');
-  });
-
-  test('reads a probe duration against its bound, minute by minute', () => {
-    expect(
-      sloRatioQuery({
-        indicator: indicator('outside-pings-answered-within-a-second'),
-        environment: 'prd',
-      })
-    ).toBe(
-      '((sum by (job)(sum_over_time((probe_duration_seconds{job=~"(app-shell|api-ready)-prd"} <= bool 1)[$__rate_interval:1m]))) or (sum by (job)(count_over_time(probe_duration_seconds{job=~"(app-shell|api-ready)-prd"}[$__rate_interval:1m]))) * 0) / (sum by (job)(count_over_time(probe_duration_seconds{job=~"(app-shell|api-ready)-prd"}[$__rate_interval:1m])))'
-    );
   });
 });
 
@@ -239,7 +204,6 @@ describe('every generated query', () => {
 describe('the burn expression', () => {
   test('is the bad share over the share the objective allows', () => {
     const queries = { good: 'G', total: 'T' };
-    // A slice in which nothing was good (G missing) burns at its fastest.
     expect(burnExpression({ queries, target: 0.999 })).toBe(
       '((1 - ((G) or (T) * 0) / (T)) / 0.001)'
     );

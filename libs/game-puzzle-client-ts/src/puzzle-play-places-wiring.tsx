@@ -8,7 +8,9 @@ import {
   type ScreenPlaceNavigation,
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
-import { type Accessor, createMemo, type JSX } from 'solid-js';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo } from 'solid-js';
 import {
   isPuzzleFeedPlace,
   PUZZLE_PLAY_PLACES,
@@ -24,7 +26,6 @@ import { usePuzzleFeedSettings } from './use-puzzle-feed-settings';
 
 const noop = (): void => {};
 
-/** The line of a board with no puzzle on it. */
 export const NO_PUZZLE_LINE: PuzzleLineModel = {
   plies: [],
   selectedSolveIdx: 0,
@@ -39,7 +40,6 @@ export const NO_PUZZLE_LINE: PuzzleLineModel = {
   onSeek: noop,
 };
 
-/** The result of a board with no puzzle on it. */
 export const NO_PUZZLE_RESULT: PuzzleResultModel = {
   completion: null,
   displayRating: 0,
@@ -48,29 +48,23 @@ export const NO_PUZZLE_RESULT: PuzzleResultModel = {
   themes: [],
 };
 
-/** The feed's place on this device, and what its screens need of it. */
 export type PuzzlePlayPlacesWiring = {
   readonly stage: Accessor<PuzzlePlayStage>;
   readonly nav: ScreenPlaceNavigation<PuzzlePlayPlace>;
-  /** One step back; from the stage's home, out to the game's choices. */
   readonly back: () => void;
   readonly feed: Accessor<PuzzleFeedSettingsModel>;
 };
 
-/**
- * The feed's place machine on this device: the place within `stage`, the
- * feed settings its `feed-…` screens edit (a draft kept while any of them
- * shows), and Back. The move the board is on is the room's: leaving the
- * line keeps it, and the board says so until the person returns to the
- * latest move.
- */
 export function usePuzzlePlayPlaces(args: {
   readonly stage: Accessor<PuzzlePlayStage>;
-  /** Leave the puzzles for the game's choices. */
   readonly leave: () => void;
   readonly onFeedConfigApplied: () => void;
 }): PuzzlePlayPlacesWiring {
-  const nav = useScreenPlace(PUZZLE_PLAY_PLACES, args.stage);
+  const nav = useScreenPlace(
+    PUZZLE_PLAY_PLACES,
+    args.stage,
+    useNavigationState('puzzle-play-place')
+  );
   const editing = createMemo(() => isPuzzleFeedPlace(nav.place()));
   const feed = usePuzzleFeedSettings({
     editing,

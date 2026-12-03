@@ -5,7 +5,7 @@ import { SessionAuth } from '@libs/auth-shared-ts/session-middleware';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
@@ -17,7 +17,7 @@ test('stale deletion proof is rejected after the install gains a new anonymous o
   try {
     await reconcileSqliteSchema(
       db,
-      registerTables([...AUTH_TABLES, outboxEvents, outboxDeliveries])
+      registerTables([...AUTH_TABLES, ...OUTBOX_TABLES])
     );
     const ports = createHarnessAdapters({ seed: 47 });
     const users = new AnonUserService(db, ports);

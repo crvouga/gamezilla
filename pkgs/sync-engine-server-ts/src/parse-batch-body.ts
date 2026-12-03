@@ -9,6 +9,8 @@ export type QueryBatchItem = {
   readonly supportsRetryableErrors?: boolean;
   readonly lastHash?: string;
   readonly checkpoint?: string;
+  readonly version?: number;
+  readonly period?: string;
 };
 
 export type QueryBatchBody = {
@@ -53,6 +55,14 @@ function parseQueryItem(value: unknown): QueryBatchItem | null {
   if (!lastHash.ok) return null;
   const checkpoint = optionalString(value['checkpoint']);
   if (!checkpoint.ok) return null;
+  const period = optionalString(value['period']);
+  if (!period.ok) return null;
+  const version = value['version'];
+  if (
+    version !== undefined &&
+    (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
+  )
+    return null;
   const item: QueryBatchItem = {
     name,
     ...(value['supportsRetryableErrors'] === true
@@ -61,11 +71,12 @@ function parseQueryItem(value: unknown): QueryBatchItem | null {
     params: value['params'] === undefined ? {} : value['params'],
     ...(lastHash.value !== undefined ? { lastHash: lastHash.value } : {}),
     ...(checkpoint.value !== undefined ? { checkpoint: checkpoint.value } : {}),
+    ...(version === undefined ? {} : { version }),
+    ...(period.value === undefined ? {} : { period: period.value }),
   };
   return item;
 }
 
-/** Parse POST /query body. Returns null on invalid shape. */
 export function parseQueryBatchBody(value: unknown): QueryBatchBody | null {
   if (!isPlainObject(value)) return null;
   const queries = value['queries'];
@@ -132,7 +143,6 @@ function parseMutationItem(value: unknown): MutationBatchItem | null {
   return { id, name, args, clientId, seq, createdAt, originTraceparent };
 }
 
-/** Parse POST /mutations body. Returns null on invalid shape or oversize batch. */
 export function parseMutationsBatchBody(
   value: unknown
 ): MutationsBatchBody | null {

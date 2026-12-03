@@ -1,11 +1,4 @@
-/**
- * What the chess steps share: the puzzle each actor is on (and the one
- * before it), the puzzles a pass through the pool served, a pool stocked
- * with chosen puzzles, and the common ways into a puzzle. No step
- * definitions here.
- */
-
-import { openPuzzleByTheme } from '@libs/chess-puzzle-harness-ts/chess-actions';
+import { openNamedChessPuzzle } from '@libs/chess-puzzle-harness-ts/chess-actions';
 import { ingestChessPuzzleCsv } from '@libs/chess-puzzle-harness-ts/chess-puzzle-data';
 import { readPuzzleBoardProbe } from '@libs/chess-puzzle-harness-ts/chess-puzzle-solve-ui';
 import type { NamedPuzzle } from '@libs/chess-puzzle-harness-ts/puzzle-fixtures';
@@ -33,14 +26,10 @@ import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { activeSpaceVisible } from '@libs/spaces-harness-ts/spaces-ui-reads';
 
 export const SECOND_MS = 1_000;
-/** Memo key: the puzzles a scenario's pool can serve. */
-export const SERVABLE_KEY = 'servablePuzzles';
-/** Where a step remembers the move a person last tried on a board. */
 export function lastMoveKey(actor: string): string {
   return `lastMove:${actor}`;
 }
 
-/** How long a puzzle screen may take to settle when a step names no time. */
 export const SETTLE_MS = 20_000;
 
 export function required<T>(value: T | null | undefined, what: string): T {
@@ -58,13 +47,10 @@ export function recalledOr<T>(w: HarnessWorld, key: string, fallback: T): T {
   return w.memo.has(key) ? (w.memo.get(key) as T) : fallback;
 }
 
-// ------------------------------------------------------------ the puzzle on
-
 const currentKey = (actor: Actor) => `puzzle:${actor}`;
 const previousKey = (actor: Actor) => `previousPuzzle:${actor}`;
 const LAST_PLAYER = 'lastPlayer';
 
-/** The puzzle on the actor's board right now; fails when there is none. */
 export async function activePuzzle(
   w: HarnessWorld,
   actor: Actor
@@ -75,10 +61,6 @@ export async function activePuzzle(
   );
 }
 
-/**
- * Note the puzzle now on the actor's board as "that puzzle", and the one it
- * replaced as "the one before".
- */
 export async function trackPuzzle(
   w: HarnessWorld,
   actor: Actor
@@ -94,24 +76,18 @@ export async function trackPuzzle(
   return id;
 }
 
-/** "That puzzle": the one the actor was last seen on. */
 export function currentPuzzle(w: HarnessWorld, actor: Actor): string {
   return recalled<string>(w, currentKey(actor));
 }
 
-/** "The one before": the puzzle the last move-on replaced. */
 export function previousPuzzle(w: HarnessWorld, actor: Actor): string | null {
   return recalledOr<string | null>(w, previousKey(actor), null);
 }
 
-/** Whose puzzle a step means when it names no one: the last one tracked. */
 export function lastPlayer(w: HarnessWorld): Actor {
   return recalled<Actor>(w, LAST_PLAYER);
 }
 
-// --------------------------------------------------------- into the puzzle
-
-/** Open puzzles in the actor's space, creating one when they have none. */
 export async function enterPuzzles(
   w: HarnessWorld,
   actor: Actor
@@ -125,10 +101,6 @@ export async function enterPuzzles(
   return trackPuzzle(w, actor);
 }
 
-/**
- * A `Given` that needs a puzzle on the board builds it: open puzzles unless
- * an earlier step already put the actor on one.
- */
 export async function ensureOnPuzzle(
   w: HarnessWorld,
   actor: Actor
@@ -136,7 +108,6 @@ export async function ensureOnPuzzle(
   if (!w.memo.has(currentKey(actor))) await enterPuzzles(w, actor);
 }
 
-/** The puzzle the feed puts on `device`'s board, once there is one. */
 export async function servedPuzzle(
   w: HarnessWorld,
   device: string,
@@ -152,11 +123,8 @@ export async function servedPuzzle(
   );
 }
 
-// ------------------------------------------------------------ stocking
-
 const STOCKED_COUNT = 'stockedPuzzleCount';
 
-/** Stock `puzzles` after any stocked earlier in the scenario; their ids. */
 export async function stock(
   w: HarnessWorld,
   puzzles: readonly StockedPuzzle[]
@@ -167,11 +135,8 @@ export async function stock(
   return puzzles.map((_, i) => stockedPuzzleId(first + i));
 }
 
-// ------------------------------------------------------- the board before
-
 const boardBeforeKey = (actor: Actor) => `boardBefore:${actor}`;
 
-/** Note the position on the actor's board, for "the board is unchanged". */
 export async function rememberBoard(
   w: HarnessWorld,
   actor: Actor
@@ -183,12 +148,10 @@ export async function rememberBoard(
   remember(w, boardBeforeKey(actor), probe.fen);
 }
 
-/** The position {@link rememberBoard} noted on the actor's board. */
 export function boardBefore(w: HarnessWorld, actor: Actor): string {
   return recalled<string>(w, boardBeforeKey(actor));
 }
 
-/** The solver may move: the attempt is live and the board unlocked. */
 export async function waitSolverToMove(
   w: HarnessWorld,
   actor: Actor
@@ -199,7 +162,6 @@ export async function waitSolverToMove(
   });
 }
 
-/** Serve exactly `puzzle`: seed it when needed and narrow the feed to it. */
 export async function enterNamedPuzzle(
   w: HarnessWorld,
   actor: Actor,
@@ -207,11 +169,10 @@ export async function enterNamedPuzzle(
 ): Promise<void> {
   if (puzzle.csv !== null) await w.s.apply(ingestChessPuzzleCsv, puzzle.csv);
   await enterPuzzles(w, actor);
-  await w.s.apply(openPuzzleByTheme, actor, puzzle.theme, puzzle.id);
+  await w.s.apply(openNamedChessPuzzle, actor, puzzle.id);
   await trackPuzzle(w, actor);
 }
 
-/** The stats screen on `device` (an actor or their other device). */
 export async function ensureStatsOpen(
   w: HarnessWorld,
   device: string
@@ -220,7 +181,6 @@ export async function ensureStatsOpen(
   await w.s.apply(showGamePuzzleStats, device, CHESS_GAME_ID);
 }
 
-/** The stats' game log on `device`, for a `Then` reading its rows. */
 export async function ensureGameLogOpen(
   w: HarnessWorld,
   device: string
@@ -229,7 +189,6 @@ export async function ensureGameLogOpen(
   await w.s.apply(openPuzzleStatsPlace, device, 'log');
 }
 
-/** `a1-a5` → `a1a5`. */
 export function uciOf(move: string): string {
   const match = /^([a-h][1-8])-([a-h][1-8])$/.exec(move);
   if (match === null) throw new Error(`not a move: ${move} (expected e2-e4)`);

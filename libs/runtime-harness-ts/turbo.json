@@ -2,8 +2,17 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
-    "verify:models": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/runtime/*.qnt"]
+    "test": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/.github/workflows/deploy.yml",
+        "$TURBO_ROOT$/.github/workflows/verify-pr.yml",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json",
+        "$TURBO_ROOT$/libs/tools-harness-ts/workspace/prepare.sh",
+        "$TURBO_ROOT$/libs/tools-harness-ts/workspace/setup.sh",
+        "$TURBO_ROOT$/specs/journeys/multiplayer-game.feature"
+      ]
     },
     "test:spec:0": {
       "inputs": ["$TURBO_EXTENDS$"]
@@ -33,26 +42,32 @@
       "inputs": ["$TURBO_EXTENDS$"]
     },
     "test:spec:9": {
-      "inputs": ["$TURBO_EXTENDS$"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/.github/workflows/deploy.yml",
+        "$TURBO_ROOT$/.github/workflows/verify-pr.yml",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json",
+        "$TURBO_ROOT$/libs/tools-harness-ts/workspace/prepare.sh",
+        "$TURBO_ROOT$/libs/tools-harness-ts/workspace/setup.sh"
+      ]
     },
     "test:spec:10": {
-      "inputs": ["$TURBO_EXTENDS$"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/.github/workflows/deploy.yml",
+        "$TURBO_ROOT$/.github/workflows/verify-pr.yml",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json"
+      ]
     },
     "test:spec:11": {
-      "inputs": ["$TURBO_EXTENDS$"]
-    },
-    "test:spec:12": {
-      "inputs": ["$TURBO_EXTENDS$"]
-    },
-    "test:spec:13": {
-      "inputs": ["$TURBO_EXTENDS$"]
-    },
-    "test:spec:14": {
       "inputs": ["$TURBO_EXTENDS$"]
     },
     "src": {
       "dependsOn": [
         "@libs/account-privacy-harness-ts#src",
+        "@libs/app-root-client-ts#src",
         "@libs/app-root-shared-ts#src",
         "@libs/battleship-harness-ts#src",
         "@libs/billing-harness-ts#src",
@@ -65,6 +80,7 @@
         "@libs/game-session-harness-ts#src",
         "@libs/games-shared-ts#src",
         "@libs/harness-ts#src",
+        "@libs/hearts-shared-ts#src",
         "@libs/numberlink-harness-ts#src",
         "@libs/pong-harness-ts#src",
         "@libs/profile-harness-ts#src",
@@ -75,6 +91,7 @@
         "@libs/search-harness-ts#src",
         "@libs/sokoban-harness-ts#src",
         "@libs/spaces-harness-ts#src",
+        "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/chess-board-core-shared-ts#src",
         "@pkgs/gherkin-shared-ts#src",

@@ -1,19 +1,20 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type {
   ContentAttemptPack,
   PuzzlePackStageScreenViewProps,
 } from './puzzle-pack-stage-screen-view';
 
-/** Where the attempt stands in the game's own figures, under the pack's bar. */
 function AttemptFigures(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -34,17 +35,24 @@ function AttemptFigures(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** A solved attempt (not a playtest) whose last change is kept. */
 function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
-  return props.complete && props.playtest !== true && !props.saving;
+  return (
+    props.complete &&
+    props.playtest !== true &&
+    !props.saving &&
+    !props.changeError
+  );
 }
 
 /** Where the last change stands: saved, or still being saved. */
 export function ContentAttemptSaveStatus(
-  props: PuzzlePackStageScreenViewProps
+  props: PuzzlePackStageScreenViewProps & {
+    readonly announceOnly?: boolean | undefined;
+  }
 ): JSX.Element {
   const { t } = useLingui();
-  return (
+  const settled = () => props.announceOnly === true;
+  const line = (
     <P
       role="status"
       variant="caption"
@@ -53,12 +61,18 @@ export function ContentAttemptSaveStatus(
     >
       {props.saving
         ? t`Saving your position…`
-        : t`Progress saved on this device.`}
+        : props.changeError
+          ? t`Your previous position is still saved on this device.`
+          : t`Progress saved on this device.`}
     </P>
+  );
+  return (
+    <Show when={settled()} fallback={line}>
+      <VisuallyHidden>{line}</VisuallyHidden>
+    </Show>
   );
 }
 
-/** `Puzzle 3 of 4 in Warehouse basics`, for a puzzle played from a pack. */
 function PackPlace(props: { pack: ContentAttemptPack }): JSX.Element {
   return (
     <Text variant="inherit" testId="puzzle-attempt-pack-place">
@@ -69,7 +83,6 @@ function PackPlace(props: { pack: ContentAttemptPack }): JSX.Element {
   );
 }
 
-/** How far through its pack this puzzle is, as a bar under its place. */
 function PackTrack(props: { pack: ContentAttemptPack }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -82,13 +95,6 @@ function PackTrack(props: { pack: ContentAttemptPack }): JSX.Element {
   );
 }
 
-/**
- * The puzzle panel, what is useful first: its heading says where the
- * puzzle sits in its pack ("Puzzle 3 of 4 in Warehouse basics", or "This
- * puzzle" on its own) over a bar of how far through the pack it is and the
- * pack's way on, then the game's own figures for the attempt, the save
- * status in one short quiet line, a playtest's note and the completion.
- */
 function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -101,6 +107,17 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
       dataSet={{ testid: 'puzzle-attempt-panel' }}
     >
       <Show when={props.pack}>{(pack) => <PackTrack pack={pack()} />}</Show>
+      <Show when={props.attempt.difficulty}>
+        {(difficulty) => (
+          <P
+            variant="caption"
+            tone="secondary"
+            testId="puzzle-attempt-difficulty"
+          >
+            {difficulty()}
+          </P>
+        )}
+      </Show>
       <Show when={(props.pack ?? null) !== null || props.playtest}>
         <StackHorizontal
           gap="sm"
@@ -111,7 +128,6 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
         </StackHorizontal>
       </Show>
       <AttemptFigures {...props} />
-      {/* A saved completion carries the save line in its own notice. */}
       <Show when={!completionSaved(props)}>
         <ContentAttemptSaveStatus {...props} />
       </Show>

@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: a planted person, then the trail the team follows.
-/** `specs/profile/finding-a-person.feature` (skipped with `OBSERVABILITY_ENABLED=0`). */
+// @io-wall-ok clock timers random
 
 import { expect } from 'bun:test';
 import type { PersonPlant } from '@libs/observability-server-ts/person-trouble-document';

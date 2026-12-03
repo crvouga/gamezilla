@@ -1,0 +1,4 @@
+{
+  "summary": "A refused-change notice floated in the alerts stack showed two close buttons: the notice's own Dismiss and the stack's close. An alert that dismisses itself now takes the stack's close away.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/toast-stack.test.tsx"
+}

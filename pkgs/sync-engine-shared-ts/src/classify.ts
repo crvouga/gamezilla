@@ -1,10 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-// The PostgreSQL grammar alone: the package root bundles every dialect's
-// parser (~8x the size) and this module sits on the client boot path.
 import { Parser } from 'node-sql-parser/build/postgresql';
 
-/** Dialects the capture layer must classify identically for the mutation corpus. */
 export type SqlAstDialect = 'postgresql' | 'sqlite';
 
 export type ClassifiedWrite = {
@@ -33,11 +30,6 @@ const parser = new Parser();
 
 type AstNode = Record<string, unknown>;
 
-/**
- * Bare identifiers that node-sql-parser's PostgreSQL grammar treats as
- * keywords (e.g. `at` → AT TIME ZONE). Quote them for classify-only text;
- * the executed SQL is unchanged.
- */
 const RESERVED_IDENT_RE = /\b(at)\b/gi;
 
 function quoteReservedIdents(sqlText: string): string {
@@ -48,7 +40,6 @@ function quoteReservedIdents(sqlText: string): string {
   });
 }
 
-/** Native PostgreSQL markers preserve bound syntax without interpolating values. */
 export function sqlTextForAst(query: Sql<unknown>): string {
   return quoteReservedIdents(query.text);
 }
@@ -144,7 +135,6 @@ function setAssignsDeletedAt(set: unknown): boolean {
   return false;
 }
 
-/** node-sql-parser emits `limit: { value: [] }` when absent — treat empty as no LIMIT. */
 function selectHasLimit(limit: unknown): boolean {
   if (limit === null || limit === undefined) return false;
   const node = asNode(limit);
@@ -229,7 +219,6 @@ function classifyAst(ast: AstNode): ClassifiedStatement {
 
 const AST_CACHE_MAX = 256;
 const MAX_AST_TABLE_WALK_DEPTH = 64;
-/** LRU (Map insertion order): sqlTextForAst → AST root. */
 const astCache = new Map<string, AstNode>();
 
 function touchCache(text: string, node: AstNode): void {
@@ -241,10 +230,6 @@ function touchCache(text: string, node: AstNode): void {
   astCache.set(text, node);
 }
 
-/**
- * Parse mutation/query SQL to an AST node. Cached by {@link sqlTextForAst}
- * (native parameter markers) so repeated templates hit once.
- */
 export function parseSqlAst(query: Sql<unknown>): AstNode | undefined {
   const text = sqlTextForAst(query);
   const hit = astCache.get(text);
@@ -264,10 +249,6 @@ export function parseSqlAst(query: Sql<unknown>): AstNode | undefined {
   }
 }
 
-/**
- * Classify a statement for mutation capture / query enforcement.
- * Parse with PostgreSQL — SQLite dialect rejects ON CONFLICT DO UPDATE.
- */
 export function classify(
   query: Sql<unknown>,
   _dialect: SqlAstDialect = 'postgresql'
@@ -293,7 +274,49 @@ export function classify(
   }
 }
 
-/** True when statement already has a RETURNING clause. */
+function commonTableExpressionNames(node: unknown, out: Set<string>): void {
+  if (Array.isArray(node)) {
+    for (const item of node) commonTableExpressionNames(item, out);
+    return;
+  }
+  const record = asNode(node);
+  if (record === undefined) return;
+  const withClause = record['with'];
+  if (Array.isArray(withClause)) {
+    for (const cte of withClause) {
+      const name = asNode(asNode(cte)?.['name'])?.['value'];
+      if (typeof name === 'string') out.add(name);
+    }
+  }
+  for (const value of Object.values(record))
+    commonTableExpressionNames(value, out);
+}
+
+const TABLE_LIST_ENTRY = /^[a-z]+::[^:]*::(.+)$/;
+
+export function selectSourceTables(
+  query: Sql<unknown>
+): readonly string[] | null {
+  const text = sqlTextForAst(query);
+  const ast = parseSqlAst(query);
+  if (ast === undefined || String(ast['type']).toLowerCase() !== 'select')
+    return null;
+  let entries: string[];
+  try {
+    entries = parser.tableList(text, { database: 'PostgreSQL' });
+  } catch {
+    return null;
+  }
+  const ctes = new Set<string>();
+  commonTableExpressionNames(ast, ctes);
+  const tables = new Set<string>();
+  for (const entry of entries) {
+    const name = TABLE_LIST_ENTRY.exec(entry)?.[1];
+    if (name !== undefined && !ctes.has(name)) tables.add(name);
+  }
+  return [...tables].sort();
+}
+
 export function hasReturningClause(query: Sql<unknown>): boolean {
   return /\bRETURNING\b/i.test(query.sql);
 }

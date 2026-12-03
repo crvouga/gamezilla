@@ -16,6 +16,7 @@ import { acknowledgeWriteRejectionMutation } from '@pkgs/sync-engine-shared-ts/a
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -35,7 +36,6 @@ const UNKNOWN_REFUSED: WriteRefusal = {
   meta: null,
 };
 
-/** The engine's live refusals, driven by the test. */
 function refusalsEngine(initial: readonly WriteRefusal[]) {
   let rows = initial;
   const listeners = new Set<() => void>();
@@ -52,6 +52,7 @@ function refusalsEngine(initial: readonly WriteRefusal[]) {
   const set = (next: readonly WriteRefusal[]): void => {
     rows = next;
     for (const listener of listeners) listener();
+    flush();
   };
   return { engine, set };
 }
@@ -72,33 +73,34 @@ const AVATAR_REFUSED: WriteRefusal = {
   meta: null,
 };
 
-/** The space's notice and the Sync screen's list, side by side. */
-function renderNotices(engine: SyncEngine) {
+function renderNotices(
+  engine: SyncEngine,
+  toldElsewhere: readonly string[] = []
+) {
   const mutate = mock(async () => ({ ok: true as const, mutationId: 'ack' }));
   const client = { mutate } as unknown as MutationClient;
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <SyncEngineProvider value={engine}>
-          <MutationClientContext.Provider value={client}>
+          <MutationClientContext value={client}>
             <StackVertical testId="place-space">
               <RefusedChangeNotice
                 mutations={[
                   'renameSpace',
                   'endSpace',
                   'leaveSpace',
+                  'createSpace',
                   'publishPuzzleContent',
                 ]}
+                toldElsewhere={toldElsewhere}
               />
             </StackVertical>
             <StackVertical testId="place-sync">
               <OtherRefusedChanges />
             </StackVertical>
-          </MutationClientContext.Provider>
+          </MutationClientContext>
         </SyncEngineProvider>
       </ThemeProvider>
     </ClockProvider>
@@ -123,7 +125,6 @@ function dismiss(notice: HTMLElement | undefined): void {
 }
 
 test('a refused change is told inline where it lives, says what and why, and stays until dismissed', () => {
-  // regression: refused-instant-write-silently-undone
   const { engine, set } = refusalsEngine([
     RENAME_REFUSED,
     RENAME_AGAIN_REFUSED,
@@ -138,7 +139,6 @@ test('a refused change is told inline where it lives, says what and why, and sta
   expect(rename?.textContent).toContain('The change was undone.');
   expect(rename?.getAttribute('data-mutation')).toBe('renameSpace');
   expect(rename?.getAttribute('data-code')).toBe('SPACE_TITLE_NOT_ALLOWED');
-  // Told in the space, so not again on Sync; nothing floats over the screen.
   expect(noticesIn('sync')).toHaveLength(0);
   expect(
     document.querySelector('[data-component="DismissibleBanner"]')
@@ -149,19 +149,16 @@ test('a refused change is told inline where it lives, says what and why, and sta
   expect(mutate).toHaveBeenCalledWith(acknowledgeWriteRejectionMutation, {
     mutationId: RENAME_REFUSED.mutationId,
   });
-  // The next one takes its place at once, before the acknowledgement lands.
   expect(noticesIn('space').map((n) => n.textContent ?? '')).toEqual([
     expect.stringContaining('This request was not saved.'),
   ]);
 
   set([RENAME_AGAIN_REFUSED, AVATAR_REFUSED, UNKNOWN_REFUSED]);
   const sync = noticesIn('sync').map((node) => node.textContent ?? '');
-  // An avatar change is told on the profile; only the unknown one is on Sync.
   expect(sync).toEqual([expect.stringContaining("A change wasn't saved")]);
   expect(sync.join(' ')).toContain(
     'This request was not saved. Check the current details before trying again.'
   );
-  // The server's own words are never shown.
   expect(sync.join(' ')).not.toContain('policy denied');
   dismiss(noticesIn('sync')[0]);
   expect(mutate).toHaveBeenLastCalledWith(acknowledgeWriteRejectionMutation, {
@@ -223,5 +220,45 @@ test('publication refusal details select safe local guidance without rendering r
   expect(notice?.textContent).toContain('then choose Publish');
   expect(notice?.textContent).not.toContain('private SQL');
   expect(notice?.textContent).not.toContain('untrusted issue text');
+  expect(noticesIn('sync')).toHaveLength(0);
+});
+
+test('a new space refused because its id belongs to another account says so and what to do next', () => {
+  // regression: new-space-refusal-after-sign-in-says-nothing
+  const { engine } = refusalsEngine([
+    {
+      mutationId: 'create-after-sign-in',
+      mutationName: 'createSpace',
+      code: 'SPACE_TAKEN',
+      message: 'This space already belongs to another account.',
+      meta: null,
+    },
+  ]);
+  const { mutate } = renderNotices(engine);
+  const [notice] = noticesIn('space');
+  expect(notice?.textContent).toContain("Your new space wasn't created");
+  expect(notice?.textContent).toContain('before signing in');
+  expect(notice?.textContent).toContain('start a new space');
+  expect(notice?.textContent).not.toContain('Check the current details');
+  expect(noticesIn('sync')).toHaveLength(0);
+  dismiss(notice);
+  expect(mutate).toHaveBeenCalledWith(acknowledgeWriteRejectionMutation, {
+    mutationId: 'create-after-sign-in',
+  });
+});
+
+test('a new space refused for the hosting limit is told by the invitation, not again as an unexplained notice', () => {
+  // regression: hosting-limit-refusal-reappears-every-visit
+  const { engine } = refusalsEngine([
+    {
+      mutationId: 'create-over-limit',
+      mutationName: 'createSpace',
+      code: 'limit_reached',
+      message: 'Limit reached: hostedSpaces',
+      meta: null,
+    },
+  ]);
+  renderNotices(engine, ['limit_reached']);
+  expect(noticesIn('space')).toHaveLength(0);
   expect(noticesIn('sync')).toHaveLength(0);
 });

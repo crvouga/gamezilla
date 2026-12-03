@@ -1,4 +1,6 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -53,7 +55,6 @@ test('flat client workers produce every asset referenced by the browser', async 
 
 // regression: dev-sqlite-workers-served-as-html
 test('a first dev start in a fresh checkout serves the workers it just emitted', async () => {
-  // An app whose `public/` holds no SQLite asset yet, as in a new worktree.
   const root = mkdtempSync(join(tmpdir(), 'sqlite-web-dev-'));
   const publicDir = join(root, 'public');
   mkdirSync(publicDir);
@@ -77,8 +78,6 @@ test('a first dev start in a fresh checkout serves the workers it just emitted',
     const address = server.httpServer?.address();
     const port =
       typeof address === 'object' && address !== null ? address.port : 0;
-    // The dev server answers an unknown path with `index.html`, and a worker
-    // handed HTML never starts: the app then runs without its real database.
     for (const path of [
       '/sql-workers/db-host-shared-worker.js',
       '/sql-workers/sqlite-worker.js',
@@ -110,4 +109,48 @@ test('the dev server ignores the emitted Windows directories', () => {
     'C:/app/public/sql-workers/**',
     'C:/app/public/generated/sqlite-wasm/**',
   ]);
+});
+
+// regression: release-build-bun-global-under-node
+test('the production Vite build bundles the workers under Node, where Bun is undefined', () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'sqlite-web-node-'));
+  try {
+    const result = spawnSync(
+      'node',
+      [
+        '--input-type=module',
+        '-e',
+        `
+import { runnerImport } from 'vite';
+const { module } = await runnerImport(process.env.ASSETS_MODULE);
+const written = await module.buildSqlWorkers({ repoRoot: process.env.REPO_ROOT, outDir: process.env.OUT_DIR, force: true });
+process.stdout.write(String(written));
+`,
+      ],
+      {
+        cwd: resolve(import.meta.dirname, '..'),
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          ASSETS_MODULE: resolve(
+            import.meta.dirname,
+            '../scripts/sqlite-web-assets.ts'
+          ),
+          REPO_ROOT,
+          OUT_DIR: outDir,
+        },
+      }
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toBe('5');
+    expect(readdirSync(outDir).sort()).toEqual([
+      'db-host-shared-worker.js',
+      'sql-host.html',
+      'sql-host.js',
+      'sqlite-worker.js',
+      'sqlite3.wasm',
+    ]);
+  } finally {
+    removeTree(outDir, { whenLocked: 'leave' });
+  }
 });

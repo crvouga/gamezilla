@@ -104,7 +104,6 @@ export class SessionRuntime {
     const answering = (this.renewal?.waitingOpponents.length ?? 0) > 0;
     this.renewal = value.renewal;
     this.draining = value.draining;
-    // A person newly waiting for it is answered now, not at its usual pace.
     if (!answering && value.renewal.waitingOpponents.length > 0) this.wakeNow();
   }
   private wakeNow(): void {
@@ -200,7 +199,6 @@ export class SessionRuntime {
             controlInterval,
             Math.max(1, this.nextActionAt - this.ports.clock.now())
           );
-    // A Synthetic User thinking about its move moves once it has thought.
     const wake = this.behavior?.nextWakeAt() ?? null;
     const delay =
       wake === null
@@ -346,7 +344,6 @@ export class SessionRuntime {
       },
     });
   }
-  /** Everything this session must never record, report or let be inspected. */
   private secrets(): readonly string[] {
     return [...this.signInLinks.secrets(), this.instance?.token ?? ''];
   }

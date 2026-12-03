@@ -3,7 +3,7 @@ import {
   type SimulationSnapshotPayload,
   SimulationStateChanged,
   SubmitSimulationInput,
-} from '@libs/game-session-shared-ts/simulation-messages';
+} from '@libs/game-simulation-shared-ts/simulation-messages';
 import {
   ROOM_SERVER_ENDPOINT,
   type RoomServerIngress,
@@ -20,7 +20,6 @@ export type WireTally = {
 };
 const empty = (): WireTally => ({ frames: 0, bytes: 0, maxFrameBytes: 0 });
 
-/** One authority publication, as the room handed it to the link. */
 export type Emission = SimulationSnapshotPayload & {
   readonly atMs: number;
   readonly bytes: number;
@@ -50,18 +49,11 @@ function add(tally: WireTally, bytes: number): void {
   tally.maxFrameBytes = Math.max(tally.maxFrameBytes, bytes);
 }
 
-/**
- * Wire observations before faults apply: every authority snapshot, every
- * input a device sends, every refusal, and UTF-8 JSON bytes per connection
- * (the harness routing envelope and framing excluded).
- */
 export class LightCyclesWireTap {
   readonly emissions: Emission[] = [];
   readonly inputs: SentInput[] = [];
   readonly rejections: Rejection[] = [];
-  /** Full welcomes sent to each device; a resync after a gap sends another. */
   readonly welcomes = new Map<string, number>();
-  /** Every connection id each device has sent from. */
   readonly connectionIds = new Map<string, Set<string>>();
   private readonly lastSent = new Map<string, Emission>();
   private readonly byWire = new WeakMap<object, Emission | number>();
@@ -160,7 +152,6 @@ export class LightCyclesWireTap {
     return created;
   }
 
-  /** The newest snapshot the room sent this device's connection. */
   lastSentTo(client: string): Emission | null {
     return this.lastSent.get(client) ?? null;
   }
@@ -169,7 +160,6 @@ export class LightCyclesWireTap {
     return this.emissions.at(-1) ?? null;
   }
 
-  /** Per-connection and fan-out tallies since the last reset. */
   read() {
     return {
       connections: Object.fromEntries(
@@ -185,7 +175,6 @@ export class LightCyclesWireTap {
     };
   }
 
-  /** Restart byte accounting; observed snapshots and inputs are kept. */
   resetTraffic(): void {
     this.traffic = new Map();
     this.snapshots = empty();

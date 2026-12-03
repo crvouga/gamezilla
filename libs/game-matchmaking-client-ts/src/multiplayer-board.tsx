@@ -7,18 +7,22 @@ import {
   multiplayerSideOf,
   multiplayerSides,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, For } from 'solid-js';
 import { MultiplayerFrameBoard } from './multiplayer-frame-board';
 import type { MultiplayerViewer } from './multiplayer-seat';
 import { MultiplayerSeat } from './multiplayer-seat';
 import { MultiplayerStatus } from './multiplayer-status';
 import { useLowOnTime } from './use-low-on-time';
 import type { MatchRoomClient } from './use-match-room';
+import type { SimulationReport } from './use-matched-cues';
 import { useMatchedSimulation } from './use-matched-simulation';
 import { useMultiplayerViewer } from './use-multiplayer-viewer';
 import type { OwnBoard } from './use-own-board';
@@ -33,19 +37,20 @@ type BoardProps = {
   readonly connected: boolean;
   readonly moving: boolean;
   readonly syncKey: number;
+  readonly arrival: GameArrival | null;
   readonly view: OwnBoard;
   readonly onMove: (uci: string) => Promise<void>;
   /** The viewer's own private setup in this game, if it has one. */
   readonly ownSetup: string | null;
   /** The viewer's own dealt hand in this game, if it deals hands. */
   readonly ownHand: string | null;
-  /** What lies over the board: the versus card, the result card. */
-  readonly overlay?: JSX.Element | undefined;
+  readonly preparation?: JSX.Element;
+  readonly information?: JSX.Element;
   /** Hears the board's own words about live play, for the status line. */
   readonly onBoardLine?: ((line: string | null) => void) | undefined;
+  readonly onSimulation?: ((report: SimulationReport) => void) | undefined;
 };
 
-/** Every seat but the one nearest the person, above the board. */
 function OtherSeats(props: {
   readonly game: MultiplayerGame;
   readonly position: string;
@@ -75,7 +80,6 @@ function OtherSeats(props: {
   );
 }
 
-/** What the harness and the tests read of the game from its stage. */
 function gameMark(
   props: BoardProps & { readonly canMove: boolean },
   shown: string
@@ -85,6 +89,7 @@ function gameMark(
     'game-id': props.game.id,
     'can-move': String(props.canMove),
     'board-takes-moves': String(props.canMove && props.view.earlier() === null),
+    daily: String(isDailyTimeControl(props.game.time_control)),
     revision: String(props.game.revision),
     fen: props.game.fen,
     'shown-position': shown,
@@ -93,34 +98,31 @@ function gameMark(
   };
 }
 
-/**
- * The board and the two seats around it, as this device shows them: seen
- * from the person's own side until they flip it, and on the current
- * position until they review an earlier one, which no piece can be moved on.
- */
-function BoardStage(
-  props: BoardProps & {
-    readonly viewer: MultiplayerViewer;
-    /** The person's own side; White's for a watcher. */
-    readonly ownSide: MultiplayerSide;
-    readonly canMove: boolean;
-    readonly simulation: ReturnType<typeof useMatchedSimulation>;
-  }
-): JSX.Element {
-  const shown = () =>
-    props.simulation.position() ?? props.view.earlier()?.fen ?? props.game.fen;
+type StageProps = BoardProps & {
+  readonly viewer: MultiplayerViewer;
+  readonly ownSide: MultiplayerSide;
+  readonly canMove: boolean;
+  readonly simulation: ReturnType<typeof useMatchedSimulation>;
+};
+
+function useStageBoardProps(
+  props: StageProps,
+  nearSide: () => MultiplayerSide
+): GameFrameBoardProps {
   const sounds = useSoundsPreference();
   const presentation = useGamePresentation();
-  // The side nearest the person: their own, until they flip the board.
-  const nearSide = (): MultiplayerSide =>
-    props.view.flipped() ? otherSide(props.ownSide) : props.ownSide;
-  const board: GameFrameBoardProps = {
+  return {
     get position() {
       return (
         props.simulation.position() ??
         props.view.earlier()?.fen ??
         props.game.fen
       );
+    },
+    get lastAction() {
+      return props.simulation.active()
+        ? null
+        : (props.view.moves()[props.view.shownPly() - 1]?.action ?? null);
     },
     get simulation() {
       return props.simulation.active()
@@ -139,6 +141,9 @@ function BoardStage(
     get syncKey() {
       return props.syncKey;
     },
+    get arrival() {
+      return props.arrival;
+    },
     testId: 'multiplayer-board',
     get setup() {
       return props.ownSetup;
@@ -148,6 +153,13 @@ function BoardStage(
     },
     committed: [],
     commitment: null,
+    get drawToAnswer() {
+      return (
+        props.canMove &&
+        Boolean(props.game.draw_offer_by) &&
+        props.game.draw_offer_by !== props.myId
+      );
+    },
     get viewer() {
       return multiplayerSideOf(props.game, props.myId);
     },
@@ -162,9 +174,23 @@ function BoardStage(
       void props.onMove(action);
     },
   };
+}
+
+function BoardStage(props: StageProps): JSX.Element {
+  const shown = () =>
+    props.simulation.position() ?? props.view.earlier()?.fen ?? props.game.fen;
+  const nearSide = (): MultiplayerSide =>
+    props.view.flipped() ? otherSide(props.ownSide) : props.ownSide;
+  const board = useStageBoardProps(props, nearSide);
+  const lookup = useGamePresentation();
+  const presentation = () => lookup(props.game.fen);
   return (
     <GameBoardStage
-      overlay={props.overlay}
+      seatCount={multiplayerSides(props.game).length}
+      workspace={presentation().frame.boardWorkspace}
+      viewportFit={presentation().frame.boardFit}
+      align={presentation().frame.boardAlign}
+      information={props.information}
       dataSet={gameMark(props, shown())}
       others={
         <OtherSeats
@@ -183,11 +209,13 @@ function BoardStage(
           own={nearSide() === props.ownSide}
           near
           viewer={props.viewer}
+          connected={props.connected}
         />
       }
     >
+      {props.preparation}
       <MultiplayerFrameBoard
-        presentation={presentation(props.game.fen)}
+        presentation={presentation()}
         board={board}
         onLine={props.onBoardLine}
       />
@@ -210,6 +238,12 @@ export function MultiplayerBoard(props: BoardProps): JSX.Element {
   const { ownSide, participant, viewer } = useMultiplayerViewer(
     () => props.game,
     () => props.myId
+  );
+  createEffect(
+    () => (simulation.active() ? simulation.position() : null),
+    (position) => {
+      props.onSimulation?.({ gameId: props.game.id, position });
+    }
   );
   const canMove = () =>
     participant() &&

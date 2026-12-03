@@ -3,14 +3,16 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
-import type { CreateLocalSyncEngineOptions } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
+import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import { HARNESS_QUERY_RECONCILE_INTERVAL_MS } from '@pkgs/sync-engine-client-ts/subscription-constants';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import type {
+  CreateLocalSyncEngineOptions,
+  SyncEngine,
+} from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { SyncApiAuthError } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type {
@@ -27,12 +29,12 @@ import type { HarnessHttpClient } from './http-bridge';
 export type HarnessAuthStatus =
   | 'valid'
   | 'expired'
+  | 'refreshUnavailable'
   | 'revoked'
   | 'upgrade_required';
 
 export type HarnessAuthControl = {
   readonly getStatus: () => HarnessAuthStatus;
-  /** Upgrade expired → valid (product getFreshAuthToken stand-in). */
   readonly refreshExpired: () => void;
 };
 
@@ -88,12 +90,6 @@ async function wipeIdentityDb(db: SqlClient): Promise<void> {
   }
 }
 
-/**
- * Wrap postQueries/postMutations:
- * - revoked → SyncApiAuthError (client wipes DB)
- * - upgrade_required → SyncApiAuthError (no wipe; protocol cut)
- * - expired → refresh once then retry (queue survives)
- */
 export function withHarnessAuthRetry<T>(
   auth: HarnessAuthControl | undefined,
   fn: () => Promise<T>
@@ -107,13 +103,20 @@ export function withHarnessAuthRetry<T>(
     if (status === 'upgrade_required') {
       throw new SyncApiAuthError('upgrade_required');
     }
+    if (status === 'refreshUnavailable') {
+      throw new SyncApiAuthError('expired');
+    }
     if (status === 'expired') {
       auth.refreshExpired();
     }
     return fn();
   };
   return run().catch(async (error) => {
-    if (error instanceof SyncApiAuthError && error.reason === 'expired') {
+    if (
+      error instanceof SyncApiAuthError &&
+      error.reason === 'expired' &&
+      auth.getStatus() !== 'refreshUnavailable'
+    ) {
       auth.refreshExpired();
       return fn();
     }
@@ -121,7 +124,6 @@ export function withHarnessAuthRetry<T>(
   });
 }
 
-/** Options bag for {@link createLocalSyncEngine} from harness client args. */
 export async function createEngineFromParts(
   args: CreateEngineOptionsArgs
 ): Promise<SyncEngine> {
@@ -140,13 +142,9 @@ export async function createEngineFromParts(
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
     deleteDatabase: async () => {
-      // Engine disconnects first; wipe while handle may still accept SQL.
-      // In-memory close already drops data — best-effort table drop.
       try {
         await wipeIdentityDb(args.db);
-      } catch {
-        // disconnected / closed — ok for :memory:
-      }
+      } catch {}
     },
     lifecycle: args.lifecycle.lifecycle,
     now: args.now,
@@ -186,7 +184,6 @@ export type CreateMutationSideArgs = {
   readonly engine: SyncEngine;
 };
 
-/** Mutation client wired to wake durable uploads after local apply. */
 export function createMutationSide(
   args: CreateMutationSideArgs
 ): MutationClient {

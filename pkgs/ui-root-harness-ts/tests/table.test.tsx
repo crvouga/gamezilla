@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { Table } from '@pkgs/ui-root-client-ts/table';
@@ -56,7 +54,6 @@ describe('Table', () => {
     ).toEqual(['Ada', '34']);
     expect(headers[1]?.className).toMatch(/\btext-end\b/);
     expect(screen.getByTestId('games-g2').textContent).toBe('Grace51');
-    // Not pressable: rows are not tab stops.
     expect(rows[1]).not.toHaveAttribute('tabindex');
   });
 
@@ -173,7 +170,6 @@ describe('Table', () => {
     );
     const list = screen.getByRole('list', { name: 'Games' });
     const first = nth(within(list).getAllByRole('listitem'), 0);
-    // The primary column is the card's heading, not a label / value pair.
     expect(
       within(first)
         .getAllByRole('term')
@@ -204,6 +200,20 @@ describe('Table', () => {
       'data-pressable',
       'true'
     );
+  });
+
+  // regression: table-sort-header-under-touch-minimum
+  test('wide: a sortable column heading is a target of at least 24px', () => {
+    renderUi(() => (
+      <Table
+        caption="Recent games"
+        columns={[{ ...nth(COLUMNS, 0), sortValue: (g: Game) => g.opponent }]}
+        rows={GAMES}
+        rowKey={(g) => g.id}
+      />
+    ));
+    const heading = screen.getByRole('button', { name: 'Opponent' });
+    expect(heading.className).toMatch(/\bmin-h-(6|7|8|9|10|11)\b/);
   });
 
   test('the empty slot replaces the rows', () => {

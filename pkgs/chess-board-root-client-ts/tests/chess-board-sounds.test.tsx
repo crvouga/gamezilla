@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
@@ -8,11 +6,10 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createSignal, Show } from 'solid-js';
+import { createSignal, flush, Show } from 'solid-js';
 
 import { noopAudio } from './board-fixture';
 
-/** An audio port that counts players created and removed. */
 function countingAudio() {
   const base = noopAudio();
   const counts = { created: 0, removed: 0 };
@@ -41,7 +38,7 @@ describe('board sounds', () => {
     const [third, setThird] = createSignal(true);
     const result = renderWithI18n(() => (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider colorScheme="light">
+        <ThemeProvider>
           <AudioPlaybackProvider value={audio.port}>
             <Show when={first()}>
               <ChessBoard size={160} dataSet={{ testid: 'a' }} />
@@ -59,11 +56,13 @@ describe('board sounds', () => {
     expect(audio.counts).toEqual({ created: 7, removed: 0 });
     setFirst(false);
     setSecond(false);
+    flush();
     expect(audio.counts).toEqual({ created: 7, removed: 0 });
     setThird(false);
+    flush();
     expect(audio.counts).toEqual({ created: 7, removed: 7 });
-    // A board mounted after the last one left gets a fresh bank.
     setFirst(true);
+    flush();
     expect(audio.counts).toEqual({ created: 14, removed: 7 });
     result.unmount();
     expect(audio.counts).toEqual({ created: 14, removed: 14 });

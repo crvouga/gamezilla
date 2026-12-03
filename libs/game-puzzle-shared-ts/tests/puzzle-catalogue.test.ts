@@ -1,14 +1,3 @@
-/**
- * Each game's puzzles in its own share of the one catalogue: a puzzle is
- * admitted only into the namespace of the game that recognises it and as
- * that game validates it, every read of the catalogue sees only the game's
- * namespace — on the device's SQLite and the server's Postgres alike — and
- * a person's rating and feed settings are kept per game.
- *
- * Two registered games: the platform's durable game (the unprefixed
- * namespace, as chess's stored puzzles are) and a second one in `pile/`.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
@@ -166,7 +155,7 @@ const TABLES = registerTables(
 async function openSqlite(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, TABLES, { ownership: 'declared-only' });
+  await reconcileSqliteSchema(db, TABLES);
   return db;
 }
 
@@ -177,7 +166,6 @@ async function openPostgres(): Promise<SqlClient> {
   return sqlClient;
 }
 
-/** One puzzle of each game, then a second of each (a seed and an import). */
 async function writeCatalogue(db: SqlClient): Promise<void> {
   expect(
     await insertNewCatalogueRows(
@@ -194,7 +182,6 @@ async function writeCatalogue(db: SqlClient): Promise<void> {
 
 type CatalogueQuery = typeof chessPuzzlePool | typeof chessPuzzleNearest;
 
-/** The ids a catalogue query returns for `params`, as the server runs it. */
 async function idsOf(
   db: SqlClient,
   query: CatalogueQuery,
@@ -226,7 +213,6 @@ describe.each([
     const db = await open();
     await writeCatalogue(db);
     const band = { ratingMin: 1200, ratingMax: 1599 };
-    // A device that names no namespace reads the durable game's, as before.
     expect(await idsOf(db, chessPuzzlePool, band)).toEqual(['AbC12', 'ZzZ99']);
     expect(
       await idsOf(db, chessPuzzlePool, { ...band, namespace: '' })

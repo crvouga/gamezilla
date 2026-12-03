@@ -1,16 +1,9 @@
-/**
- * Reactive board model: binds the framework-free {@link ChessGame} and
- * {@link BoardInteraction} stores to Solid signals, keeps the local rules
- * instance in sync with the parent-owned `fen` / `fenSyncKey`, sequences move
- * SFX, and derives stable piece rows + the capture ghost for the pieces layer.
- */
-
 import { chessGameRules } from '@pkgs/chess-board-core-shared-ts/board-rules';
 import type { CaptureGhost } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
 import { captureGhostForTransition } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
-import type {
+import {
   ChessGame,
-  ChessGameSnapshot,
+  type ChessGameSnapshot,
 } from '@pkgs/chess-board-core-shared-ts/game';
 import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { BoardInteractionSnapshot } from '@pkgs/chess-board-core-shared-ts/interaction';
@@ -30,6 +23,7 @@ import type {
   Position,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
+import type { ChessBoardArrival } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import {
@@ -37,8 +31,8 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  on,
   onCleanup,
+  untrack,
 } from 'solid-js';
 
 export type ChessBoardModelArgs = {
@@ -47,19 +41,17 @@ export type ChessBoardModelArgs = {
   readonly fenSyncKey: Accessor<number | undefined>;
   readonly interactive: Accessor<boolean>;
   readonly soundEnabled: Accessor<boolean>;
+  readonly endSound: Accessor<boolean>;
+  readonly arrival: Accessor<ChessBoardArrival | null | undefined>;
   readonly orientation: Accessor<BoardOrientation>;
-  /** Pieces slide (motion policy); the capture ghost only covers a slide. */
   readonly animated: Accessor<boolean>;
-  /** Slide duration; capture SFX and the ghost follow it. */
   readonly moveDurationMs: Accessor<number>;
   readonly onMove: (move: Move) => void;
-  /** A gesture tried an illegal move (after the illegal sound). */
   readonly onIllegal: () => void;
   readonly sounds: ChessMoveSoundPlayer & { readonly cancel: () => void };
   readonly timers: Timers;
   readonly premoves: Accessor<boolean>;
   readonly autoPromoteQueen: Accessor<boolean>;
-  /** Seated color for premove ownership (from board orientation). */
   readonly playerColor: Accessor<PieceColor | null>;
 };
 
@@ -82,7 +74,8 @@ function createExternalFenSync(
   let prevKey: number | undefined;
   let seen = false;
   createEffect(
-    on([args.fen, args.fenSyncKey], ([fen, key]) => {
+    () => [args.fen(), args.fenSyncKey()] as const,
+    ([fen, key]) => {
       if (fen === undefined || fen.length === 0) return;
       if (seen && fen === prevFenProp && key === prevKey) return;
       const localFen = args.game.getSnapshot().fen;
@@ -94,9 +87,6 @@ function createExternalFenSync(
       if (result === null) return;
       cancelSound();
       interaction.clear({ retainPremmove: result.moved !== null });
-      // A canonical successor may include confirmation and the opponent reply
-      // in one parent update. Replacements and rejected optimistic moves
-      // have no legal inferred move, so they stay silent and unhighlighted.
       if (result.moved !== null) {
         playMove(result.moved, result);
         interaction.flushPremmove();
@@ -104,7 +94,29 @@ function createExternalFenSync(
       }
       interaction.clear();
       args.game.clearLastMove();
-    })
+    }
+  );
+}
+
+const heardArrivals = new WeakSet<ChessBoardArrival>();
+
+function createArrivalSound(
+  args: ChessBoardModelArgs,
+  playMove: (move: Move, post: PostMoveAudio, slides: boolean) => void
+): void {
+  createEffect(
+    () => [args.arrival(), args.fen()] as const,
+    ([arrival, fen]) => {
+      if (arrival === null || arrival === undefined) return;
+      if (arrival.after !== fen || heardArrivals.has(arrival)) return;
+      heardArrivals.add(arrival);
+      if (args.game.getSnapshot().lastMove !== null) return;
+      const result = new ChessGame(arrival.before).applyExternalFen(
+        arrival.after
+      );
+      if (!result?.moved) return;
+      playMove(result.moved, result, false);
+    }
   );
 }
 
@@ -142,41 +154,51 @@ function createCaptureGhost(
     handle = undefined;
   };
   onCleanup(clear);
+  let shown: CaptureGhost | null = null;
+  const show = (next: CaptureGhost | null): void => {
+    shown = next;
+    setGhost(next);
+  };
   createEffect(
-    on(
-      [() => game().position, args.animated, args.orientation],
-      ([position, slides, facing]) => {
-        if (position === prev && slides === animated && facing === orientation)
-          return;
-        const next = captureGhostForTransition({
-          prev,
-          position,
-          lastMove: game().lastMove,
-          animations:
-            slides && (orientation === undefined || facing === orientation),
-        });
-        const retained =
-          next === null &&
-          ghost() !== null &&
-          slides &&
-          facing === orientation &&
-          game().lastMove !== null &&
-          ownerRemains(owner, position);
-        prev = position;
-        animated = slides;
-        orientation = facing;
-        if (retained) return;
-        clear();
-        setGhost(next);
-        owner = undefined;
-        if (next === null) return;
-        owner = captureOwner(position, game().lastMove);
-        handle = args.timers.setTimeout(() => {
-          handle = undefined;
-          setGhost(null);
-        }, args.moveDurationMs());
-      }
-    )
+    () =>
+      ({
+        snapshot: game(),
+        slides: args.animated(),
+        facing: args.orientation(),
+        durationMs: args.moveDurationMs(),
+      }) as const,
+    ({ snapshot, slides, facing, durationMs }) => {
+      const { position, lastMove } = snapshot;
+      if (position === prev && slides === animated && facing === orientation)
+        return;
+      const next = captureGhostForTransition({
+        prev,
+        position,
+        lastMove,
+        animations:
+          slides && (orientation === undefined || facing === orientation),
+      });
+      const retained =
+        next === null &&
+        shown !== null &&
+        slides &&
+        facing === orientation &&
+        lastMove !== null &&
+        ownerRemains(owner, position);
+      prev = position;
+      animated = slides;
+      orientation = facing;
+      if (retained) return;
+      clear();
+      show(next);
+      owner = undefined;
+      if (next === null) return;
+      owner = captureOwner(position, lastMove);
+      handle = args.timers.setTimeout(() => {
+        handle = undefined;
+        show(null);
+      }, durationMs);
+    }
   );
   return ghost;
 }
@@ -190,18 +212,26 @@ export function createChessBoardModel(
     args.sounds.cancel();
   };
   onCleanup(cancelSound);
-  createEffect(() => {
-    if (!args.soundEnabled()) cancelSound();
-  });
-  const playMove = (move: Move, post: PostMoveAudio): void => {
+  createEffect(
+    () => args.soundEnabled(),
+    (enabled) => {
+      if (!enabled) cancelSound();
+    }
+  );
+  const soundOn = (): boolean => untrack(args.soundEnabled);
+  const playMove = (move: Move, post: PostMoveAudio, slides = true): void => {
     args.sounds.cancel();
-    if (!args.soundEnabled()) return;
-    scheduler.apply(move, post, {
-      captureDelayMs:
-        args.animated() && move.captured !== undefined
-          ? args.moveDurationMs()
-          : 0,
-    });
+    if (!soundOn()) return;
+    scheduler.apply(
+      move,
+      untrack(args.endSound) ? post : { ...post, isGameOver: false },
+      {
+        captureDelayMs:
+          slides && untrack(args.animated) && move.captured !== undefined
+            ? untrack(args.moveDurationMs)
+            : 0,
+      }
+    );
   };
 
   const actions = new BoardInteraction(
@@ -212,31 +242,37 @@ export function createChessBoardModel(
         args.onMove(result.move);
       },
       onIllegal: () => {
-        if (args.soundEnabled()) args.sounds.playIllegal();
+        if (soundOn()) args.sounds.playIllegal();
         args.onIllegal();
       },
     },
-    args.interactive()
+    untrack(args.interactive)
   );
-  createEffect(() => actions.setInteractive(args.interactive()));
-  createEffect(() => actions.setPremovesEnabled(args.premoves()));
-  createEffect(() => actions.setAutoPromoteQueen(args.autoPromoteQueen()));
-  createEffect(() => actions.setPlayerColor(args.playerColor()));
+  createEffect(args.interactive, (value) => {
+    actions.setInteractive(value);
+  });
+  createEffect(args.premoves, (value) => {
+    actions.setPremovesEnabled(value);
+  });
+  createEffect(args.autoPromoteQueen, (value) => {
+    actions.setAutoPromoteQueen(value);
+  });
+  createEffect(args.playerColor, (value) => {
+    actions.setPlayerColor(value);
+  });
 
   const game = createSubscriptionSignal(args.game);
   const interaction = createSubscriptionSignal(actions);
 
   createExternalFenSync(args, actions, playMove, cancelSound);
+  createArrivalSound(args, playMove);
 
-  // Local apply flips the turn — flush if a premove was queued somehow.
   createEffect(
-    on(
-      () => game().turn,
-      () => {
-        actions.flushPremmove();
-      },
-      { defer: true }
-    )
+    () => game().turn,
+    () => {
+      actions.flushPremmove();
+    },
+    { defer: true }
   );
 
   const tracker = createPieceRowsTracker();

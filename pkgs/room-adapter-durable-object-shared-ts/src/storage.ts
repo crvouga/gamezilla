@@ -17,22 +17,10 @@ import type { RoomDoMeta } from './storage-migrate';
 import { migrateLegacyBlobToV3, putEntriesBatched } from './storage-migrate';
 import type { DurableObjectKvStorage } from './types';
 
-/**
- * Room log persisted in a Durable Object's KV `storage` binding.
- *
- * v3 stores one key per event and per dedup outcome (plus a tiny meta key).
- * SQLite-backed DOs cap each string/BLOB/row at 2 MB — the old monolithic
- * `room.do/state-v2*` blob hit that limit on long-lived rooms. On first
- * access, any legacy blob is split into v3 keys and deleted.
- *
- * Pass {@link RoomModuleName} to isolate keys when one DO hosts several
- * modules; omit it to use the unscoped namespace.
- */
 export class DurableObjectRoomStorage implements RoomStorage {
   private readonly ns: RoomDoKeyNs;
   private migratePromise: Promise<void> | null = null;
   private migrated = false;
-  /** Cached `meta.lastSeq`; this storage is the topic's single writer. */
   private lastSeq: number | null = null;
 
   constructor(
@@ -56,11 +44,16 @@ export class DurableObjectRoomStorage implements RoomStorage {
     this.migrated = true;
   }
 
-  async loadEventsAfter(_topic: string, afterSeq: number): Promise<LogEntry[]> {
+  async loadEventsAfter(
+    _topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
     await this.ensureV3();
     const listed = await this.kv.list<LogEntry>({
       prefix: this.ns.eventPrefix,
       startAfter: eventKey(this.ns, afterSeq),
+      ...(limit === undefined ? {} : { limit }),
     });
     return [...listed.values()];
   }
@@ -144,7 +137,12 @@ export class DurableObjectRoomStorage implements RoomStorage {
     newEntries: LogEntry[]
   ): Promise<void> {
     await this.ensureV3();
-    if ((await this.getDedupOutcome(_topic, commandId)) !== null) return;
+    const decided = await this.getDedupOutcome(_topic, commandId);
+    if (decided?.kind === 'committed') return;
+    if (decided !== null)
+      throw new Error(
+        `DurableObjectRoomStorage.commitCommand: ${commandId} was already refused`
+      );
     const prevLast = await this.readLastSeq();
     let expect = prevLast + 1;
     const batch: Record<string, unknown> = {};

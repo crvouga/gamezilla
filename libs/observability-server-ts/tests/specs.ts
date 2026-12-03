@@ -1,6 +1,3 @@
-// @io-wall-ok — reads the committed objective files and generated artifacts.
-/** The repository's objective files, read as the checks and the generator read them. */
-
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseObjectiveFiles } from '@libs/observability-server-ts/objective-files';

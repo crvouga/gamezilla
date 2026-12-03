@@ -1,19 +1,18 @@
-/** @jsxImportSource solid-js */
-
 import type {
   Notification,
   NotificationFilter,
   NotificationSection,
 } from '@libs/notifications-shared-ts/notification';
 import { NEEDS_YOU_SECTION_KEY } from '@libs/notifications-shared-ts/notifications-sections';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { H2, H3 } from '@pkgs/ui-root-client-ts/heading';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { ScreenBodyVirtualList } from '@pkgs/ui-root-client-ts/screen-body-virtual-list';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { VirtualListPanelPlace } from '@pkgs/ui-root-client-ts/virtual-list';
-import { createMemo, type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import { NotificationsEmptyState } from './notifications-empty-state';
 
 type NotificationsListProps = {
@@ -26,36 +25,27 @@ type NotificationsListProps = {
 
 export type ListRow =
   | {
-      /**
-       * One of the inbox's two groups: "Needs you" (with how many) above the
-       * "Activity" timeline.
-       */
       readonly kind: 'group';
       readonly key: string;
       readonly title: JSX.Element;
       readonly count: number | null;
-      /** The first row: no gap above it. */
       readonly leading: boolean;
     }
   | {
       readonly kind: 'header';
       readonly key: string;
       readonly title: JSX.Element;
-      /** The first day, or the first under a group heading: no gap above it. */
       readonly leading: boolean;
-      /** A day inside the Activity group, one level under its heading. */
       readonly nested: boolean;
     }
   | {
       readonly kind: 'item';
       readonly key: string;
       readonly interaction: NotificationSection['items'][number];
-      /** Where the row sits in its day's panel. */
       readonly place: VirtualListPanelPlace;
     }
   | { readonly kind: 'loading'; readonly key: 'loading' };
 
-/** A day's items share one panel: where item `index` of `count` sits. */
 function itemPlace(index: number, count: number): VirtualListPanelPlace {
   if (count === 1) return 'only';
   if (index === 0) return 'first';
@@ -77,12 +67,6 @@ function pushItems(out: ListRow[], section: NotificationSection): void {
   });
 }
 
-/**
- * The inbox as rows. When something needs the person, the inbox is two
- * groups, each with its own heading: "Needs you" first, then the "Activity"
- * timeline, whose days sit one level under it. Otherwise it is the timeline
- * alone, by day.
- */
 export function notificationRows(
   sections: readonly NotificationSection[],
   activityTitle: JSX.Element
@@ -128,11 +112,6 @@ export function notificationRows(
   return out;
 }
 
-/**
- * A group's heading: larger than a day's, with how many need the person. It
- * starts on the screen's own edge, the one the title, the filter chips and
- * the panels start on, so the eye runs straight down the page.
- */
 function GroupHeading(props: {
   readonly title: JSX.Element;
   readonly count: number | null;
@@ -148,8 +127,6 @@ function GroupHeading(props: {
       <H2 size="subtitle">{props.title}</H2>
       <Show when={props.count}>
         {(count) => (
-          // A badge keeps to its own top; held in a box of its own, the
-          // row centres it on the heading's line instead.
           <StackVertical testId="notifications-group-count">
             <Badge
               label={String(count())}
@@ -164,16 +141,11 @@ function GroupHeading(props: {
   );
 }
 
-/** A day's label, a level under the Activity heading when there is one. */
 function DayHeading(props: {
   readonly title: JSX.Element;
   readonly leading: boolean;
   readonly nested: boolean;
 }): JSX.Element {
-  // The label on the screen's edge, under the group heading, a small gap to
-  // its panel, and a tighter gap than a settings section above every day
-  // but the first: the inbox is one running list, so more of it fits on a
-  // phone.
   return (
     <StackVertical
       paddingTop={props.leading ? 'none' : 'lg'}

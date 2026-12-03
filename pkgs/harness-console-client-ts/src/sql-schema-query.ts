@@ -59,11 +59,6 @@ export async function loadColumnNames(
   }
 }
 
-/**
- * Every table's column names, in one read where the database can answer it
- * that way: asking table by table costs a catalogue scan per table, which on
- * the in-tab Postgres stalls the page for the length of the schema.
- */
 export async function loadColumnNamesByTable(
   sqlClient: SqlClient,
   tableNames: readonly string[]
@@ -83,9 +78,7 @@ export async function loadColumnNamesByTable(
       ORDER BY table_name, ordinal_position
     `);
     for (const row of rows) columns[row.tbl]?.push(row.name);
-  } catch {
-    // Tables without columns still complete; the next refresh asks again.
-  }
+  } catch {}
   return columns;
 }
 

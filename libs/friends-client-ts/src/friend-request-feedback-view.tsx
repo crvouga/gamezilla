@@ -1,14 +1,10 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { type JSX, Match, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Switch } from 'solid-js';
 import { friendRequestErrorLabel } from './friend-request-error-label';
 
-/**
- * Where the last friend request to this person stands: still being shared
- * (online or waiting for a connection) or refused with the server's code.
- */
 export type FriendRequestOutcome =
   | { readonly status: 'pending'; readonly online: boolean }
   | { readonly status: 'rejected'; readonly code: string };
@@ -43,12 +39,13 @@ export function FriendRequestFeedbackView(props: {
         when={props.outcome?.status === 'rejected' ? props.outcome : undefined}
       >
         {(rejected) => (
-          <ErrorState
-            variant="compact"
-            title={<Trans>Friend request not sent</Trans>}
-            body={friendRequestErrorLabel(rejected().code)}
+          <Notice
+            tone="error"
             dataSet={{ testid: Handles.friendRequestRefusal }}
-          />
+          >
+            <Trans>Friend request not sent.</Trans>{' '}
+            {friendRequestErrorLabel(rejected().code)}
+          </Notice>
         )}
       </Match>
     </Switch>

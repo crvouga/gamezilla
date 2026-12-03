@@ -1,60 +1,42 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { t } from '@lingui/core/macro';
-import { Plural, Trans } from '@lingui/solid/macro';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge, type BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
-import { ChevronRightIcon, HistoryIcon } from '@pkgs/ui-root-client-ts/icons';
+import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
+import { HistoryArt } from '@pkgs/ui-root-client-ts/illustration';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MainMenuItemRow } from '@pkgs/ui-root-client-ts/main-menu-item-row';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import {
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { FramePersonName } from './game-frame-people';
 import type { FramePeople } from './game-frame-view-types';
 
-/** One player of a finished game: a person, a bot, a guest on this device, or nobody. */
 export type GameHistoryPlayer = {
-  /** The person's id; `''` for anyone else. */
   readonly person: string;
   readonly plainName: string;
   readonly bot: boolean;
   readonly local: boolean;
 };
 
-/** The viewer's result in a finished game they played. */
 export type GameHistoryOutcome = 'won' | 'lost' | 'draw' | 'cancelled';
 
-/** One finished game in the list. */
 export type GameHistoryRow = {
   readonly id: string;
-  /** Who the viewer played: everyone else in the game, or everyone when they only watched. */
   readonly players: readonly GameHistoryPlayer[];
-  /** The viewer's own result; `null` when they did not play in it. */
   readonly outcome: GameHistoryOutcome | null;
-  /**
-   * How it ended, in words: without who won when `outcome` says it ("By
-   * four in a row"), else in full ("Red circle wins by four in a row.").
-   */
   readonly label: string;
-  /** Who won, for a game the viewer only watched; empty for a draw or when they played. */
   readonly winners?: readonly GameHistoryPlayer[] | undefined;
-  /** When it ended, as an ISO instant; `null` when unknown. */
   readonly endedAt: string | null;
 };
 
@@ -78,10 +60,8 @@ export type GameHistoryScreenViewProps = {
 
 type Filter = 'all' | GameHistoryOutcome;
 
-/** Between a caption's facts: held to both, so a line never starts or ends with it. */
 const SEPARATOR = '\u00a0·\u00a0';
 
-/** A list this long gets a filter by result. */
 const FILTER_FROM = 6;
 
 const OUTCOME_INTENT: Readonly<Record<GameHistoryOutcome, BadgeIntent>> = {
@@ -91,7 +71,6 @@ const OUTCOME_INTENT: Readonly<Record<GameHistoryOutcome, BadgeIntent>> = {
   cancelled: 'neutral',
 };
 
-/** An unfilled place in a cancelled configuration is not a bot participant. */
 function HistoryPlayer(props: {
   readonly player: GameHistoryPlayer;
   readonly people?: FramePeople | undefined;
@@ -124,7 +103,6 @@ function HistoryPlayer(props: {
   );
 }
 
-/** Players by name, joined by "vs" (rivals) or "&" (one side). */
 function PlayerNames(props: {
   readonly players: readonly GameHistoryPlayer[];
   readonly join: 'vs' | 'and';
@@ -204,7 +182,6 @@ export function OutcomeBadge(props: {
   );
 }
 
-/** "By four in a row · 2d ago": one short line, the moves left to the replay. */
 function RecordCaption(props: {
   readonly record: GameHistoryRow;
   readonly people?: FramePeople | undefined;
@@ -213,8 +190,6 @@ function RecordCaption(props: {
   const winners = () => props.record.winners ?? [];
   return (
     <>
-      {/* A separator is held to the facts on both sides and "12h ago" stays
-          whole, so a wrapped caption never starts or ends with "·". */}
       <Show when={winners().length > 0}>
         <PlayerNames players={winners()} join="and" people={props.people} />{' '}
         <Trans>won</Trans>
@@ -266,7 +241,7 @@ function RecordRow(props: {
             >
               {(outcome) => <OutcomeBadge outcome={outcome()} />}
             </Show>
-            <ChevronRightIcon size={20} color="icon" />
+            <ChevronRightIcon size="md" />
           </StackHorizontal>
         ),
         dataSet: { testid: 'game-history-record' },
@@ -276,7 +251,6 @@ function RecordRow(props: {
   );
 }
 
-/** All, Won, Lost, Draws: shown once the list is long enough to search. */
 function ResultFilter(props: {
   readonly filter: Filter;
   readonly onFilter: (filter: Filter) => void;
@@ -297,7 +271,6 @@ function ResultFilter(props: {
   );
 }
 
-/** The finished games, or why there are none to show yet. */
 function HistoryRecords(
   props: GameHistoryScreenViewProps & { readonly filter: Filter }
 ): JSX.Element {
@@ -323,19 +296,15 @@ function HistoryRecords(
       }
     >
       <Match when={props.records.length === 0 && props.loading}>
-        <StackVertical gap="sm" testId="game-history-loading">
-          <P variant="caption" tone="secondary" role="status">
-            <Trans>Loading games…</Trans>
-          </P>
-          <Skeleton shape="rect" width="100%" height={64} />
-          <Skeleton shape="rect" width="100%" height={64} />
-          <Skeleton shape="rect" width="100%" height={64} />
-        </StackVertical>
+        <LoadingState
+          variant="compact"
+          dataSet={{ testid: 'game-history-loading' }}
+        />
       </Match>
       <Match when={props.records.length === 0}>
         <EmptyState
           variant="compact"
-          icon={HistoryIcon}
+          icon={HistoryArt}
           title={<Trans>No finished games yet</Trans>}
           body={
             <Trans>
@@ -353,6 +322,7 @@ function HistoryRecords(
       <Match when={shown().length === 0}>
         <EmptyState
           variant="compact"
+          icon={HistoryArt}
           title={<Trans>No games with this result</Trans>}
           body={<Trans>Choose All to see every finished game.</Trans>}
           dataSet={{ testid: 'game-history-filter-empty' }}
@@ -362,7 +332,6 @@ function HistoryRecords(
   );
 }
 
-/** Wins, losses and draws; a dash for each until the games are read. */
 function HistoryStatistics(props: GameHistoryScreenViewProps): JSX.Element {
   const value = (count: number): JSX.Element => (
     <Show when={!props.loading || props.records.length > 0} fallback="–">
@@ -370,7 +339,7 @@ function HistoryStatistics(props: GameHistoryScreenViewProps): JSX.Element {
     </Show>
   );
   return (
-    <Surface tone="surface" radius="card" border padding="md" gap="xs">
+    <Surface kind="panel" padding="md" gap="xs">
       <P variant="caption" tone="secondary">
         <Trans>All games</Trans>
       </P>
@@ -406,7 +375,7 @@ function HistoryStatistics(props: GameHistoryScreenViewProps): JSX.Element {
 
 /**
  * A game's History and stats, presentational: wins, losses and draws, then
- * the finished custom games of the space and the person's matched games,
+ * the finished game sessions of the space and the person's matched games,
  * newest first, each led by the person's own result, with a filter by
  * result once the list is long, and its loading, empty and denied states.
  * `GameHistory` reads them.

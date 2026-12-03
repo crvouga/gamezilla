@@ -1,4 +1,3 @@
-// @io-wall-ok — reports a cache fingerprint without opening a browser session.
 import {
   chromeVersion,
   findChrome,

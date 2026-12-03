@@ -50,13 +50,7 @@ test('storybook integration: Controls updates the production component', async (
     .click();
   await page.getByText('Phone', { exact: true }).click();
   await expect(canvas.locator('html')).toHaveJSProperty('clientWidth', 390);
-  await page
-    .getByRole('button', { name: 'Production color scheme light' })
-    .click();
-  await page.getByText('dark', { exact: true }).click();
-  await expect(
-    canvas.locator('#storybook-root [data-theme="dark"]').first()
-  ).toBeVisible();
+  await expect(canvas.locator('html')).toHaveCSS('color-scheme', 'dark');
   await expect(
     canvas.getByRole('button', { name: 'Publish puzzle' })
   ).toBeVisible();
@@ -115,7 +109,6 @@ test('storybook integration: native banner Controls update the portal and visibi
   await expect(bottom.getByText('A new version is ready')).toBeVisible();
   await canvas.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await expect(canvas.getByText('A new version is ready')).toHaveCount(0);
-  // Reopen through the same native boolean control after the canvas updates args.
   await expect(
     page.getByRole('switch', { name: 'visible', exact: true })
   ).not.toBeChecked();
@@ -126,11 +119,6 @@ test('storybook integration: native banner Controls update the portal and visibi
   await expect(bottom.getByText('A new version is ready')).toBeVisible();
 });
 
-// regression: builder-publish-strip-clips-stage — the publish step was a
-// strip pinned under the scroll area, so in the first view of the pack
-// builder "Create puzzle in this pack" was cut in half by it, and on a
-// phone the strip hid the Sokoban board. Publishing is now a screen of its
-// own: nothing is ever pinned over the board's.
 for (const story of [
   'screens-puzzle-packs-builder-board--pack',
   'screens-games-sokoban-editor--two-crates',
@@ -143,9 +131,7 @@ for (const story of [
       page,
     }) => {
       await page.setViewportSize(size);
-      await page.goto(
-        `/iframe.html?id=${story}&viewMode=story&globals=theme:dark`
-      );
+      await page.goto(`/iframe.html?id=${story}&viewMode=story`);
       await expect
         .poll(() =>
           page.locator('#storybook-root').getAttribute('data-story-ready')
@@ -155,12 +141,6 @@ for (const story of [
       expect(await page.evaluate(builderControlsUncovered)).toEqual([]);
     });
 
-/**
- * On a phone's first screen of the builder's board: the stage's first row
- * (the board's first squares, the pack's first puzzle) is wholly in view,
- * and the screen holds the board alone: publishing and the next action are
- * screens of their own, so neither can come before or over it.
- */
 async function builderPhoneFirstScreen(page: Page) {
   return await page.evaluate(() => {
     const first = document.querySelector(
@@ -179,11 +159,6 @@ async function builderPhoneFirstScreen(page: Page) {
   });
 }
 
-// regression: builder-phone-publish-card-buries-stage — on a phone the
-// unnumbered "Check and publish" card sat between "1 · Details" and
-// "2 · Board", so the board (or the pack's puzzle list) started under the
-// fold and the steps read out of order. The board is now a screen of its
-// own, reached from the builder's hub of steps.
 for (const story of [
   'screens-puzzle-packs-builder-board--pack',
   'screens-games-sokoban-editor--two-crates',
@@ -192,9 +167,7 @@ for (const story of [
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 791 });
-    await page.goto(
-      `/iframe.html?id=${story}&viewMode=story&globals=theme:dark`
-    );
+    await page.goto(`/iframe.html?id=${story}&viewMode=story`);
     await expect
       .poll(() =>
         page.locator('#storybook-root').getAttribute('data-story-ready')
@@ -204,9 +177,8 @@ for (const story of [
     expect(await builderPhoneFirstScreen(page)).toEqual([]);
   });
 
-// regression: storybook-sidebar-compact-viewport
 // regression: storybook-header-compact-viewport
-test('storybook integration: wide header and sidebar entries declare desktop eligibility while compact tabs remain covered', async ({
+test('storybook integration: wide app bar entries declare desktop eligibility while compact tabs remain covered', async ({
   request,
 }) => {
   const response = await request.get('/index.json');
@@ -215,20 +187,18 @@ test('storybook integration: wide header and sidebar entries declare desktop eli
     entries: Record<string, { tags: string[] }>;
   };
   for (const name of [
-    'sidebar-spaces-current',
-    'sidebar-search-current',
-    'sidebar-notifications-current',
-    'sidebar-profile-current',
-    'sidebar-none-current',
     'spaces-current',
     'search-current',
     'notifications-current',
     'profile-current',
+    'none-current',
     'long-labels',
     'select-profile',
-    'with-account-menu',
+    'keyboard-navigation',
+    'live-space',
+    'live-space-reconnecting',
   ]) {
-    const entry = index.entries[`screens-shell-header-island--${name}`];
+    const entry = index.entries[`screens-shell-app-bar--${name}`];
     expect(entry).toBeDefined();
     expect(entry?.tags).toContain('viewport-desktop');
   }
@@ -248,9 +218,7 @@ test('storybook integration: pack 390 and Sokoban 1200 controls remain reachable
     ['screens-games-sokoban-editor--two-crates', 1200, 884],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await page.goto(
-      `/iframe.html?id=${story}&viewMode=story&globals=theme:dark`
-    );
+    await page.goto(`/iframe.html?id=${story}&viewMode=story`);
     await expect(page.locator('#storybook-root')).toHaveAttribute(
       'data-story-ready',
       'true'

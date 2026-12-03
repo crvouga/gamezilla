@@ -5,10 +5,17 @@ import {
   type ShipId,
   shipLength,
 } from '@libs/battleship-shared-ts/battleship-board';
-import type { Orientation } from '@libs/battleship-shared-ts/battleship-fleet';
+import type {
+  Orientation,
+  Placement,
+} from '@libs/battleship-shared-ts/battleship-fleet';
 import { t } from '@lingui/core/macro';
+import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { CellGridCell } from '@pkgs/ui-root-client-ts/cell-grid-board';
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import {
   GLYPHS,
@@ -29,9 +36,12 @@ import {
   unplacedShips,
 } from './battleship-draft';
 
+import { type FleetDrag, pickUpShip } from './battleship-drag';
+import { hullEdges } from './battleship-hull';
+
 export type SetupController = {
+  readonly pickup: (cell: string) => FleetDrag | undefined;
   readonly draft: Accessor<Draft>;
-  /** The ship a cell press places: the one chosen, else the next to place. */
   readonly selected: Accessor<ShipId | null>;
   readonly orientation: Accessor<Orientation>;
   readonly refusal: Accessor<string | null>;
@@ -41,13 +51,13 @@ export type SetupController = {
   readonly choose: (ship: ShipId) => void;
   readonly place: (cell: string) => void;
   readonly rotate: () => void;
+  readonly rotateKey: (key: string) => boolean;
   readonly remove: () => void;
   readonly preview: (cell: string | null) => void;
 };
 type SetupView = {
   readonly draft: Draft;
   readonly selected: ShipId | null;
-  readonly preview: PlacementPreview | null;
   readonly enabled: boolean;
 };
 type SetupState = {
@@ -64,27 +74,33 @@ type SetupActions = Pick<
   'choose' | 'place' | 'rotate' | 'remove'
 >;
 
-function setupGlyph(
-  occupied: boolean,
-  previewed: boolean,
-  valid: boolean
-): string {
-  if (occupied) return GLYPHS.ship;
-  if (!previewed) return '';
-  return valid ? GLYPHS.fits : GLYPHS.refused;
+function previewCells(
+  cells: readonly CellGridCell[],
+  preview: PlacementPreview | null
+): readonly CellGridCell[] {
+  if (!preview) return cells;
+  return cells.map((cell) =>
+    preview.cells.includes(cell.id)
+      ? {
+          ...cell,
+          tone: preview.valid ? cell.tone : 'alert',
+          glyph: preview.valid ? cell.glyph || GLYPHS.fits : GLYPHS.refused,
+          emphasis: preview.valid ? 'preview' : 'refused',
+          previewEdges: hullEdges(preview.cells, cell.id),
+        }
+      : cell
+  );
 }
 function setupCell(cell: string, view: SetupView): CellGridCell {
   const label = cellLabel(cell);
   const occupant = draftShipAt(view.draft, cell);
-  const previewed = view.preview?.cells.includes(cell) === true;
-  const valid = view.preview?.valid === true;
   const name = occupant === null ? '' : shipName(occupant.ship);
   return {
     id: cell,
-    glyph: setupGlyph(occupant !== null, previewed, valid),
+    glyph: occupant ? GLYPHS.ship : '',
     tone: occupant === null ? 'open' : 'occupied',
+    edges: occupant ? hullEdges(occupant.cells, cell) : undefined,
     outlined: occupant !== null && occupant.ship === view.selected,
-    emphasis: previewed ? (valid ? 'preview' : 'refused') : 'none',
     enabled: view.enabled,
     label: occupant === null ? t`${label}: open water` : t`${label}: ${name}`,
   };
@@ -106,14 +122,29 @@ function placementInstruction(
   selected: ShipId | null,
   orientation: Orientation
 ): string {
-  if (selected === null) return t`Choose a placed ship to move or remove it.`;
+  if (selected === null)
+    return t`Drag a ship to move it, or choose it to rotate or remove it.`;
   const name = shipName(selected);
   const length = shipLength(selected);
   const direction = orientationName(orientation);
-  return t`${name}: ${length} cells ${direction}. Tap its first cell to place it; use Rotate to change direction.`;
+  return t`${name}: ${length} cells ${direction}. Tap its first cell to place it or drag to preview placement.`;
 }
 
-/** Commits an accepted change; a refused one only says why. */
+function previewRefusal(
+  draft: Draft,
+  ship: ShipId | null,
+  bow: string | null,
+  orientation: Orientation
+): string | null {
+  if (ship === null || bow === null) return null;
+  const outcome = placeInDraft(draft, ship, { bow, orientation });
+  if (outcome.ok) return null;
+  const reason = refusalText(ship, outcome.refusal);
+  return outcome.refusal.kind === 'overlap'
+    ? t`${reason} That spot is taken: choose another bow cell or rotate.`
+    : t`${reason} Choose another bow cell or rotate.`;
+}
+
 function commit(
   state: SetupState,
   ship: ShipId,
@@ -168,23 +199,41 @@ function setupActions(state: SetupState): SetupActions {
   };
 }
 
-/** The setup board's state: what is chosen, previewed and refused. */
+function placeDragged(
+  state: SetupState,
+  cue: UiCuePort
+): (ship: ShipId, placement: Placement) => void {
+  return (ship, placement) => {
+    if (state.props.locked) return;
+    const placed = commit(
+      state,
+      ship,
+      placeInDraft(state.draft(), ship, placement)
+    );
+    cue(placed ? 'pick' : 'warning');
+    if (placed) state.setChosen(null);
+  };
+}
+
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
+  const cue = useUiCue();
   const draft = createMemo(() => parseDraft(props.setup));
   const [chosen, setChosen] = createSignal<ShipId | null>(null);
   const [orientation, setOrientation] = createSignal<Orientation>('h');
   const [hovered, setHovered] = createSignal<string | null>(null);
   const [refusal, setRefusal] = createSignal<string | null>(null);
-  const selected = () => chosen() ?? unplacedShips(draft())[0] ?? null;
+  const selected = createMemo(
+    () => chosen() ?? unplacedShips(draft())[0] ?? null
+  );
   const placing = createMemo(() => {
     const ship = selected();
     const bow = hovered();
     if (props.locked || ship === null || bow === null) return null;
     return previewPlacement(draft(), ship, { bow, orientation: orientation() });
   });
-  const actions = setupActions({
+  const state: SetupState = {
     props,
     draft,
     selected,
@@ -192,29 +241,56 @@ export function createSetupController(
     setChosen,
     setOrientation,
     setRefusal,
-  });
-  const cells = createMemo(() =>
+  };
+  const actions = setupActions(state);
+  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
+  const chart = createMemo(() =>
     CELLS.map((cell) =>
       setupCell(cell, {
         draft: draft(),
         selected: selected(),
-        preview: placing(),
         enabled: !props.locked && selected() !== null,
       })
     )
   );
+  const cells = createMemo(() => previewCells(chart(), drag() ?? placing()));
   const status = createMemo(() =>
     statusText(draft(), selected(), orientation())
   );
   return {
     ...actions,
+    rotateKey: (key) => {
+      if (key.toLowerCase() !== 'r') return false;
+      if (!props.locked && selected() !== null) cue('tick');
+      actions.rotate();
+      return true;
+    },
+    pickup: (cell) =>
+      props.locked
+        ? undefined
+        : pickUpShip(
+            {
+              draft: draft(),
+              selected: selected(),
+              orientation: orientation(),
+              show: (preview) => {
+                setDrag(preview);
+                if (!preview) setHovered(null);
+              },
+              place: placeDragged(state, cue),
+            },
+            cell
+          ),
     draft,
     selected,
     orientation,
     refusal,
     cells,
     status,
-    instruction: () => placementInstruction(selected(), orientation()),
+    instruction: () =>
+      (!drag() && placing()?.valid === false
+        ? previewRefusal(draft(), selected(), hovered(), orientation())
+        : null) ?? placementInstruction(selected(), orientation()),
     preview: setHovered,
   };
 }

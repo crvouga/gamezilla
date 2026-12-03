@@ -1,3 +1,13 @@
+import {
+  driveSimulation,
+  type SimulationDriverPorts,
+} from '@libs/game-simulation-shared-ts/simulation-driver';
+import type { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
+import {
+  RequestSimulationSnapshot,
+  SimulationStateChanged,
+  SubmitSimulationInput,
+} from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomCommand, RoomError } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
@@ -9,25 +19,13 @@ import type {
   SimulationCodec,
   SimulationInput,
 } from '@pkgs/turn-game-shared-ts/simulation';
-import {
-  driveSimulation,
-  type SimulationDriverPorts,
-} from './simulation-driver';
-import type { FixedStepSimulation } from './simulation-engine';
 import { SimulationInputProcessing } from './simulation-input-processing';
-import {
-  RequestSimulationSnapshot,
-  SimulationStateChanged,
-  SubmitSimulationInput,
-} from './simulation-messages';
 
 export type SimulationAuthorityRules<S, I> = {
   readonly epoch: string;
-  /** Stable game seats mapped to the person controlling them; bots have no human identity. */
   readonly controllers: ReadonlyMap<string, string>;
   readonly codec: SimulationCodec<S>;
   readonly parseInput: (value: unknown) => I | null;
-  /** Held controls by default; discrete commands are scheduled by arrival. */
   readonly input?: SimulationInputPolicy;
   readonly rounds?: SimulationRounds<S, I>;
 };
@@ -36,15 +34,11 @@ export type SimulationAuthorityPorts<S> = Omit<
   SimulationDriverPorts<S>,
   'publish'
 > & {
-  /** The existing RoomServer.publishSignal, never another transport. */
   readonly publish: (message: Message, audience?: readonly string[]) => void;
-  /** Authority receipt to successful application; excludes transport and snapshot wait. */
   readonly inputProcessed: (milliseconds: readonly number[]) => void;
-  /** A refused control, by bounded reason; never a per-player label. */
   readonly inputRefused?: (reason: SimulationInputRefusal) => void;
 };
 
-/** The longest round trip a held control may take and still apply. */
 const HELD_CONTROL_LATE_MS = 250;
 
 export type SimulationInputRefusal =
@@ -57,11 +51,6 @@ export type SimulationInputRefusal =
   | 'future'
   | 'full';
 
-/**
- * Execution adapter hosted by an existing game session's authoritative room.
- * Session creation, membership, results and history stay with that session.
- * A paused/closed execution never accepts movement left over from a connection.
- */
 export class SimulationAuthority<S, I> {
   private readonly driver;
   private revision = 0;
@@ -104,7 +93,6 @@ export class SimulationAuthority<S, I> {
     });
   }
 
-  /** Called by room only after its ordinary permission and session-lifetime gates. */
   receive(command: RoomCommand, identity: string): RoomError | null {
     const receivedAt = this.ports.clock.now();
     if (this.disposed) return this.refuse('this game is no longer running');
@@ -156,11 +144,6 @@ export class SimulationAuthority<S, I> {
     return this.refused(result.reason, `input ${result.reason}`);
   }
 
-  /**
-   * Held controls keep their requested tick inside the engine's lead window.
-   * A command's tick is only its basis: it applies at the next uncommitted
-   * tick in arrival order, so no device chooses when its command takes effect.
-   */
   private schedule(
     input: SimulationInput<I>
   ): SimulationInput<I> | { readonly refusal: RoomError } {
@@ -182,11 +165,6 @@ export class SimulationAuthority<S, I> {
     return { ...input, tick: committed + 1 };
   }
 
-  /**
-   * A held control for a tick already committed outran its device's lead
-   * by the network's round trip: what the player holds now applies at the
-   * next tick. One later than a round trip allows is stale and refused.
-   */
   private held(
     input: SimulationInput<I>,
     committed: number
@@ -220,7 +198,6 @@ export class SimulationAuthority<S, I> {
     );
   }
 
-  /** The game session decides interruption policy; device visibility never calls this. */
   setPaused(paused: boolean): void {
     if (this.disposed || this.paused === paused) return;
     this.paused = paused;
@@ -240,7 +217,6 @@ export class SimulationAuthority<S, I> {
     this.driver.stop();
   }
 
-  /** A resumed connection learns a fresh control fence; delayed old controls cannot reappear. */
   resetInputEpoch(epoch: string): void {
     if (epoch.length === 0 || epoch.length > 256)
       throw new Error('invalid simulation input epoch');

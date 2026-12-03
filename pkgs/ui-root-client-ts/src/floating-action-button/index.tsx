@@ -1,16 +1,20 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createMemo, type JSX, Match, Show, Switch } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import type { ButtonFeedback, ButtonIntent } from '../button-face';
+import { dynamic, type JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createMemo, Match, Show, Switch } from 'solid-js';
+import type {
+  ButtonFeedback,
+  ButtonIntent,
+  ButtonRenderInput,
+} from '../button-face';
 import { buttonInteraction, MUTATION_FEEDBACK_ICONS } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
 import { PlusIcon } from '../icons';
 import { Spinner } from '../spinner/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 
-const FAB_ICON_SIZE = 24;
+const FAB_ICON_SIZE = 'lg';
 
 export type FloatingActionButtonProps = {
   onClick?: (() => void) | undefined;
@@ -21,7 +25,7 @@ export type FloatingActionButtonProps = {
   'aria-label': string;
   icon?: IconComponent | undefined;
   intent?: ButtonIntent | undefined;
-  /** When set, renders an extended pill FAB with icon + label. */
+  /** When set, renders an extended FAB with icon + label. */
   label?: JSX.Element | undefined;
   loadingLabel?: JSX.Element | undefined;
   successLabel?: JSX.Element | undefined;
@@ -65,6 +69,12 @@ function FabContent(props: {
     fabLabelForPhase(props.phase, props.labels);
   const showText = (): boolean =>
     props.labels.label !== undefined && text() !== undefined;
+  const IdleIcon = dynamic(() => props.icon);
+  const FeedbackIcon = dynamic(() =>
+    props.phase === 'success'
+      ? MUTATION_FEEDBACK_ICONS.success
+      : MUTATION_FEEDBACK_ICONS.error
+  );
   return (
     <>
       <Switch>
@@ -72,17 +82,10 @@ function FabContent(props: {
           <Spinner decorative color="current" />
         </Match>
         <Match when={props.phase === 'success' || props.phase === 'error'}>
-          <Dynamic
-            component={
-              props.phase === 'success'
-                ? MUTATION_FEEDBACK_ICONS.success
-                : MUTATION_FEEDBACK_ICONS.error
-            }
-            size={FAB_ICON_SIZE}
-          />
+          <FeedbackIcon size={FAB_ICON_SIZE} />
         </Match>
         <Match when={props.phase === 'idle'}>
-          <Dynamic component={props.icon} size={FAB_ICON_SIZE} />
+          <IdleIcon size={FAB_ICON_SIZE} />
         </Match>
       </Switch>
       <Show when={showText()}>
@@ -92,13 +95,12 @@ function FabContent(props: {
   );
 }
 
-const FAB_CLASS =
-  'items-center justify-center flex-row overflow-hidden rounded-full';
+const FAB_CLASS = 'items-center justify-center flex-row overflow-hidden';
 
 /**
- * `FloatingActionButton` -- round (or extended pill) primary action.
+ * `FloatingActionButton` -- floating primary action.
  *
- * A 52px disc (`--ui-control-size-lg`) or, with `label`, an extended pill:
+ * A 52px disc (`--ui-control-size-lg`) or, with `label`, a wider control:
  * the primary fill with an on-primary 24px icon, and the one soft
  * `shadow-float` because it floats above content (`skin.css` `.fab`).
  *
@@ -110,20 +112,20 @@ const FAB_CLASS =
 export function FloatingActionButton(
   props: FloatingActionButtonProps
 ): JSX.Element {
+  const cue = useUiCue();
   const extended = (): boolean => props.label !== undefined;
-  const state = createMemo(() =>
-    buttonInteraction({
-      intent: props.intent ?? 'primary',
-      variant: 'solid',
-      disabled: props.disabled,
-      loading: props.loading,
-      feedback: props.feedback,
-      onClick: props.onClick,
-      onRetry: props.onRetry,
-    })
-  );
+  const input = (): ButtonRenderInput => ({
+    intent: props.intent ?? 'primary',
+    variant: 'solid',
+    disabled: props.disabled,
+    loading: props.loading,
+    feedback: props.feedback,
+    onClick: props.onClick,
+    onRetry: props.onRetry,
+  });
+  const state = createMemo(() => buttonInteraction(input()));
   return (
-    <button
+    <SdkButton
       class={`clickable clickableTint fab ${FAB_CLASS}`}
       {...dataAttrs({
         component: 'FloatingActionButton',
@@ -134,9 +136,12 @@ export function FloatingActionButton(
         ...props.dataSet,
       })}
       type="button"
-      onClick={() => state().handleClick?.()}
+      onClick={() => {
+        emitCue(cue, state().pressCue);
+        state().handleClick?.();
+      }}
       disabled={state().nonInteractive}
-      aria-busy={state().phase === 'loading' ? true : undefined}
+      aria-busy={state().phase === 'loading' ? 'true' : undefined}
       aria-label={props['aria-label']}
     >
       <div class="box relative z-1 flex-row items-center gap-2">
@@ -159,6 +164,6 @@ export function FloatingActionButton(
           }}
         />
       </div>
-    </button>
+    </SdkButton>
   );
 }

@@ -52,7 +52,6 @@ export async function startStore(
   const inbox = createEmailInboxEmulator({ accepts: exampleAppServes });
   const mail = { available: true };
   let app: Hono | null = null;
-  // The same app with no way to send mail, built the first time it is needed.
   let mailless: Promise<Hono> | null = null;
   let appEgress: HttpClient | null = null;
   const toApp = async (url: string, init?: RequestInit): Promise<Response> => {
@@ -62,7 +61,6 @@ export async function startStore(
     mailless ??= buildExampleApp(sql, ports, appEgress, null);
     return await (await mailless).request(url, init);
   };
-  // The Apple node's notifications go to the auth app; nothing else is routable.
   const idps = await startIdpNodes({
     ports,
     egress: {
@@ -75,7 +73,6 @@ export async function startStore(
       ? await toApp(url, init)
       : await idp.fetch(new Request(url, init));
   };
-  // The auth app's own egress reaches the providers, and only them.
   appEgress = {
     async fetch(input, init) {
       const url = String(input);

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge, HostBadge, LiveBadge } from '@pkgs/ui-root-client-ts/badge';
 import {
@@ -11,15 +9,14 @@ import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
-import { SchemePreview } from '../../storybook/fixtures/scheme-preview';
 
 const noop = (): void => undefined;
 
 function Chevron(): JSX.Element {
-  return <ChevronRightIcon size={20} color="icon" />;
+  return <ChevronRightIcon size="md" />;
 }
 
 function People(): JSX.Element {
@@ -30,26 +27,26 @@ function People(): JSX.Element {
         <ListItem
           title="Jane Doe"
           subtitle="Plays white"
-          leading={<Avatar you initials="JD" size={40} />}
+          leading={<Avatar you initials="JD" size="md" />}
           trailing={<HostBadge size="sm" />}
           onClick={noop}
         />
         <ListItem
           title="Maximiliana Alexandrovna Konstantinopolskaya-Featherstonehaugh"
           subtitle="A name too long for one line ends in an ellipsis, and a subtitle this long is clamped to two lines before it ends in one too"
-          leading={<Avatar kind="guest" size={40} />}
+          leading={<Avatar kind="guest" size="md" />}
           trailing={<Chevron />}
           onClick={noop}
         />
         <ListItem
           title="Stockfish"
           subtitle="Bot (hard)"
-          leading={<Avatar kind="bot" size={40} />}
+          leading={<Avatar kind="bot" size="md" />}
         />
         <ListItem
           title="Open seat"
           subtitle="Anyone in the space can take it"
-          leading={<Avatar kind="emptySeat" size={40} />}
+          leading={<Avatar kind="emptySeat" size="md" />}
           selected
           onClick={noop}
         />
@@ -66,13 +63,13 @@ function Spaces(): JSX.Element {
         <ListItem
           title="Friday blitz"
           subtitle="Chess, five minutes each"
-          leading={<SettingsIcon size={24} color="icon" />}
+          leading={<SettingsIcon size="lg" />}
           trailing={<LiveBadge />}
           onClick={noop}
         />
         <ListItem
           title="Grand final"
-          leading={<BellIcon size={24} color="icon" />}
+          leading={<BellIcon size="lg" />}
           trailing={<StatPill value={12_400} label="watching" />}
         />
         <ListItem
@@ -88,19 +85,17 @@ function Spaces(): JSX.Element {
 export default function ListExample(): JSX.Element {
   return (
     <ExampleRoot>
-      <SchemePreview>
-        <StackVertical gap="xl">
-          <People />
-          <Spaces />
-          <ExampleSection title="separator={false}">
-            <List separator={false}>
-              <ListItem title="Item A" />
-              <ListItem title="Item B" />
-              <ListItem title="Item C" />
-            </List>
-          </ExampleSection>
-        </StackVertical>
-      </SchemePreview>
+      <StackVertical gap="xl">
+        <People />
+        <Spaces />
+        <ExampleSection title="separator={false}">
+          <List separator={false}>
+            <ListItem title="Item A" />
+            <ListItem title="Item B" />
+            <ListItem title="Item C" />
+          </List>
+        </ExampleSection>
+      </StackVertical>
     </ExampleRoot>
   );
 }

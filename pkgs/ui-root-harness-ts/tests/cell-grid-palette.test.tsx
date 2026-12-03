@@ -1,11 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
+import CellGridPaletteExample from '@pkgs/game-board-ui-client-ts/cell-grid-palette/cell-grid-palette.example';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import CellGridPaletteExample from '../../ui-root-client-ts/src/cell-grid-palette/cell-grid-palette.example';
 import { renderUi } from './render';
 
 function tool(name: string): HTMLElement {
@@ -18,8 +16,6 @@ test('the tools are one named group, each a swatch of its square over its name',
   const tools = group.querySelectorAll('[role="radio"]');
   expect(tools).toHaveLength(8);
   const crate = tool('Crate');
-  // The swatch is the board's own cell, in the board's palette, hidden
-  // from listeners: the tool's name is what they hear.
   const swatch = crate.querySelector('[aria-hidden="true"]');
   expect(swatch?.getAttribute('data-board-theme')).toBe('sokoban');
   const cell = swatch?.firstElementChild;
@@ -61,12 +57,11 @@ test('a disabled palette chooses nothing', () => {
   ).toBe('true');
 });
 
-/** The body of the first rule whose selector is exactly `selector`. */
 function paletteRule(selector: string): string {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
+      '../../game-board-ui-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
     ),
     'utf8'
   );
@@ -76,10 +71,7 @@ function paletteRule(selector: string): string {
   return css.slice(open + 1, css.indexOf('}', open));
 }
 
-// regression: sokoban-palette-phone-unlabelled-tools — on a phone the
-// palette was one row of eight bare swatches, only the chosen tool named,
-// so Erase, Lift crate and Outside were told apart by icon alone. Every
-// tile now shows its name at every width.
+// regression: sokoban-palette-phone-unlabelled-tools
 test('every tool shows its name beside no other cue, at every width', () => {
   renderUi(() => <CellGridPaletteExample />, { width: 390, height: 844 });
   const group = screen.getByRole('radiogroup', { name: 'Tool' });
@@ -107,10 +99,7 @@ test('every tool shows its name beside no other cue, at every width', () => {
   expect(paletteRule('.track')).toContain('repeat(4, minmax(0, 1fr))');
 });
 
-// regression: sokoban-palette-ragged-baselines — wide, "Remove crate"
-// wrapped to two lines and bare glyphs stretched their swatches, so the
-// swatches and names sat at different heights from tile to tile. Swatches
-// remain aligned; browser geometry checks cover full labels and equal rows.
+// regression: sokoban-palette-ragged-baselines
 test('wrapped tool labels retain top-aligned, consistently sized swatches', () => {
   expect(paletteRule('.tool')).toMatch(/justify-content:\s*flex-start/);
   const glyph = paletteRule(
@@ -120,15 +109,12 @@ test('wrapped tool labels retain top-aligned, consistently sized swatches', () =
   expect(glyph).toMatch(/font-size:\s*var\(--ui-font-size-xs\)/);
 });
 
-// regression: sokoban-editor-phone-chrome-over-board — on a phone the
-// editor's step heading, then the palette's own "Tool" caption, then two
-// rows of tiles came before the board, so chrome and tools filled most of
-// the screen. Narrow, the group's name is now for listeners only.
+// regression: sokoban-editor-phone-chrome-over-board
 test("narrow, the group's name is for listeners only", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
+      '../../game-board-ui-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
     ),
     'utf8'
   );

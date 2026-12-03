@@ -4,7 +4,6 @@ import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { OPPONENT_TIME_CONTROL_KEY } from './search-config';
 
-/** Project the accepted pairing from its fact and the searches it names. */
 export async function projectFormedOpponentSearches(
   tx: SqlTx,
   args: {

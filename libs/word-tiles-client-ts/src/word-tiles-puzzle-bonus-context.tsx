@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
+import type { WordTileBoardCell } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { WordTileBoardCell } from '@pkgs/ui-root-client-ts/word-tile-board';
 
 function bonusText(cell: WordTileBoardCell): string {
   const description = {

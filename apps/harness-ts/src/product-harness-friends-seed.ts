@@ -1,14 +1,3 @@
-/**
- * What a world nobody has visited before starts with: two people, signed in
- * on a device each, who are already friends.
- *
- * It is made the way a person would make it, only without a screen: each one
- * walks the identity provider's sign-in in their own browser, their device
- * keeps the session the server answers with, and the friendship is the
- * ordinary request and its acceptance. The console then opens each device's
- * app, which starts signed in.
- */
-
 import { createAppBearerTokenStore } from '@libs/app-root-shared-ts/auth-client-storage';
 import {
   DEVICE_ID_KEY,
@@ -33,7 +22,6 @@ import {
   breathingFetch,
 } from './product-harness-breathing-fetch';
 
-/** The two people, by the name each is known by; also their device's id. */
 export const SEEDED_FRIENDS = ['alice', 'bob'] as const;
 
 const CALLBACK_URL = `${HARNESS_SERVER_URL}/sso-callback`;
@@ -41,7 +29,6 @@ const CALLBACK_URL = `${HARNESS_SERVER_URL}/sso-callback`;
 type SignedIn = {
   readonly id: string;
   readonly accountId: string;
-  /** Sends one mutation as this person, from this device. */
   mutate(name: string, args: unknown): Promise<void>;
 };
 
@@ -54,7 +41,6 @@ async function answered(what: string, response: Response): Promise<unknown> {
   return JSON.parse(text) as unknown;
 }
 
-/** The session the server gives for a finished provider sign-in. */
 async function providerSession(
   harness: Harness,
   id: string,
@@ -152,7 +138,6 @@ function mutator(args: {
   };
 }
 
-/** Sign one person in on their own device and leave the device signed in. */
 async function signIn(
   harness: Harness,
   id: string,
@@ -182,12 +167,10 @@ async function signIn(
     token: session.token,
     deviceId,
   });
-  // A new account is given a generated name until the person picks one.
   await mutate('ensureProfile', { username: id });
   return { id, accountId, mutate };
 }
 
-/** Returns the devices to open, in order. */
 export async function seedFriends(
   harness: Harness,
   breathe: Breathe

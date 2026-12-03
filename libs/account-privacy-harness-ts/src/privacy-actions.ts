@@ -19,8 +19,9 @@ import {
   signedInAccountOf,
 } from '@libs/harness-ts/identity';
 import { failNextHarnessObjectWrite } from '@libs/harness-ts/mockingbird-object-store';
-import { partitioned } from '@libs/harness-ts/observations';
+import { partitioned, shownText } from '@libs/harness-ts/observations';
 import { openAccount } from '@libs/harness-ts/shell-actions';
+import { openAccountScreen } from '@libs/harness-ts/sign-in-method-actions';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -43,9 +44,14 @@ export const openPrivacy = scenarioAction({
     await ensureActor(s, actor);
     const handle = s.actors.get(actor);
     if (handle === undefined) throw new Error('Privacy actor missing');
-    await handle.openLink('/profile/privacy');
-    // Opening the screen also serves signed-out people reading a deletion receipt.
-    // The destructive action is permission-gated and is not a readiness marker.
+    if ((await handle.currentPath()) !== '/profile/privacy') {
+      if ((await signedInAccountOf(s, actor)) !== null) {
+        await openAccountScreen(s, handle.ui);
+        await handle.ui.get('account-privacy').tap();
+      } else {
+        await handle.openLink('/profile/privacy');
+      }
+    }
     await handle.ui.get('privacy-deletion-task').expect.visible();
   },
 });
@@ -68,11 +74,8 @@ export const confirmDeletion = scenarioAction({
   act: async (s, actor: string) => {
     await ensureActor(s, actor);
     const ui = await actorUi(s, actor);
-    // A confirmation already open is confirmed as it stands.
     if (!(await ui.get('privacy-delete-confirm').isVisible()))
       await Promise.resolve(reviewDeletion.act(s, actor));
-    // The confirmation opens a moment after the review is chosen; a refusal
-    // shows its explanation in place of the review instead.
     const shown = await pollUntil(
       s,
       async () => {
@@ -94,9 +97,7 @@ export const confirmDeletion = scenarioAction({
           (await ui.get('privacy-delete-denial').isVisible())
         )
           return true;
-        const modal = (await ui.get('privacy-delete-modal').isVisible())
-          ? await ui.get('privacy-delete-modal').text()
-          : null;
+        const modal = await shownText(s, actor, ['privacy-delete-modal']);
         return modal?.includes('failed') || modal?.includes('Try again')
           ? true
           : null;
@@ -127,7 +128,6 @@ export const askForExport = scenarioAction({
   },
 });
 
-/** A policy refusal replaces the action; observe it without inventing a click. */
 async function choosePrivacyControl(
   s: ProductHarness,
   actor: string,
@@ -147,7 +147,6 @@ async function choosePrivacyControl(
   if (available === 'allowed') await ui.get(control).tap();
 }
 
-/** Answer the warning before a ready export is replaced: ask for a new one. */
 export const confirmExportReplacement = scenarioAction({
   name: 'confirmExportReplacement',
   act: async (s, actor: string) => {
@@ -157,10 +156,6 @@ export const confirmExportReplacement = scenarioAction({
   },
 });
 
-/**
- * Ask for an export and see the request through: a ready export's
- * replacement warning is answered by asking for the new one.
- */
 export const requestExport = scenarioAction({
   name: 'requestExport',
   act: async (s, actor: string) => {
@@ -211,11 +206,6 @@ export const runPrivacyJobs = scenarioAction({
   },
 });
 
-/**
- * Minutes go by while a sign-in ages or a confirmation stays open. A host on
- * the wall clock would sit through them for real, past the scenario's
- * deadline, so it ends the scenario at a host limit instead.
- */
 export const proofAges = scenarioAction({
   name: 'proofAges',
   act: async (s, ms: number) => {
@@ -224,7 +214,6 @@ export const proofAges = scenarioAction({
   },
 });
 
-/** Resume the world after an absence; overdue work wakes once, as on a sleeping device. */
 export const privacyTimePasses = scenarioAction({
   name: 'privacyTimePasses',
   act: async (s, ms: number, prepareExports: boolean = true) => {

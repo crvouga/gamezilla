@@ -1,6 +1,6 @@
+// @io-wall-ok process
 import type { SqlCliResult } from './types';
 
-/** Print a {@link SqlCliResult} the way a console REPL would. */
 export function printSqlCliResult(result: SqlCliResult): void {
   switch (result.kind) {
     case 'rows':

@@ -20,14 +20,6 @@ import { decodePosition, type WordTilesPosition } from './word-tiles-position';
 import { RULESET } from './word-tiles-ruleset';
 import { rackValue, tileOf } from './word-tiles-tiles';
 
-/**
- * The authority's decision on one proposal by the seat to move: refused
- * with a reason, or the public action it is recorded as and the hidden
- * state after it. All or nothing — a refusal changes no board, rack, bag,
- * score, turn or random state, and nothing is drawn until the proposal is
- * accepted. Pure: the same position, hidden state, lexicon and proposal
- * decide alike.
- */
 export type Resolution =
   | { readonly ok: true; readonly action: string; readonly hidden: string }
   | { readonly ok: false; readonly refusal: string };
@@ -36,7 +28,6 @@ function refuse(refusal: string): Resolution {
   return { ok: false, refusal };
 }
 
-/** The rack value of every seat, in seat order. */
 function rackValues(hidden: HiddenState): readonly number[] {
   return hidden.racks.map(rackValue);
 }
@@ -56,10 +47,6 @@ function placedLetters(proposal: Extract<Proposal, { kind: 'place' }>) {
   );
 }
 
-/**
- * The recorded form of an accepted action: it ends the game exactly when
- * the public rules say so, and then carries every seat's rack value left.
- */
 function decided(
   position: WordTilesPosition,
   action: PublicAction,
@@ -77,7 +64,6 @@ function decided(
   throw new Error('the authority recorded an action its rules refuse');
 }
 
-/** Whether the hidden state agrees with the public counts it backs. */
 function agrees(position: WordTilesPosition, hidden: HiddenState): boolean {
   return (
     hidden.bag.length === position.bag &&
@@ -117,11 +103,6 @@ function resolvePlacement(
   );
 }
 
-/**
- * Decide `proposalText` by the seat to move. `lexicon` must be the one the
- * position pins (the caller looks it up by `position.lexicon`); malformed
- * stored state throws, which fails the command without a verdict.
- */
 export function resolveProposal(
   positionText: string,
   proposalText: string,

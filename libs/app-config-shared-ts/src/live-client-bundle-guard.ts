@@ -1,21 +1,16 @@
+// @io-wall-ok environment
 import { isLocalApiOrigin } from '@libs/auth-shared-ts/local-api-origin';
 import { brandOrigin } from '@libs/product-identity-shared-ts/brand-hosts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
-/** Production API origin — the default expected origin for live-bundle checks. */
 export function productionClientApiOrigin(): string {
   return brandOrigin('api');
 }
 
-/** Marker the bundler leaves in the `getServerBaseUrl()` chunk when env is inlined. */
 export const INLINED_API_URL_SENTINEL = 'VITE_API_URL is required';
 
-/**
- * Vite/rolldown inlines `import.meta.env` as an object literal; the API URL
- * lands as a backtick string on `VITE_API_URL` in that same chunk.
- */
 export const INLINED_API_URL_RE = /VITE_API_URL:`(https?:\/\/[^`]+)`/;
 
 export function extractInlinedApiUrlFromBundleSource(
@@ -26,11 +21,6 @@ export function extractInlinedApiUrlFromBundleSource(
   return null;
 }
 
-/**
- * `expected` is the API origin of the environment being built
- * (`https://<hosts.api>` from `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json`);
- * it defaults to production's.
- */
 export function assertLiveClientBuildEnv(
   env: NodeJS.ProcessEnv = process.env,
   expected: string = productionClientApiOrigin()
@@ -66,12 +56,6 @@ async function listBundleFiles(store: ObjectStore): Promise<readonly string[]> {
   return keys.filter((key) => key.endsWith('.js'));
 }
 
-/**
- * Scans a live client bundle tree (ObjectStore) for baked-in API URL and
- * jsx-source markers. Construct at the call site — do not export free functions
- * that take {@link ObjectStore}. `expected` is the built environment's API
- * origin; it defaults to production's.
- */
 export class LiveBundleGuard {
   constructor(
     private readonly store: ObjectStore,
@@ -88,7 +72,6 @@ export class LiveBundleGuard {
       assert.defined(source, `${label}: bundle disappeared during scan`, {
         file,
       });
-      // Dev/spec `data-src` path markers must not ship in live bundles.
       assert.ok(
         !source.includes('data-src') && !/"src":"[^"]+\.tsx?:\d+"/.test(source),
         `${label}: live bundle still contains data-src markers`,

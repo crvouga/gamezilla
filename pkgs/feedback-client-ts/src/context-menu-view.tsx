@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { ContextMenu } from '@pkgs/ui-root-client-ts/context-menu';
 import type { ContextMenuControl, ContextMenuState } from './context-menu';
 import { CONTEXT_MENU } from './copy';

@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers network
 import type { CDPSession, Page, TestInfo } from '@playwright/test';
 import { logEvidence } from './summary';
 
@@ -46,7 +47,6 @@ function frameKey(frame: CallFrame): string {
   return `${frame.functionName || '(anonymous)'} ${file}:${frame.lineNumber + 1}:${frame.columnNumber + 1}`;
 }
 
-/** Self and inclusive milliseconds per function, and who calls each one. */
 function attribute(profile: Profile) {
   const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
   const parent = new Map<number, number>();
@@ -91,7 +91,6 @@ function round(entries: [string, number][]): Record<string, number> {
   );
 }
 
-/** The minified bundles name nothing, so name each hot function by its own source. */
 async function excerpts(
   page: Page,
   frames: (readonly [string, CallFrame])[]
@@ -155,12 +154,6 @@ async function record(
   return { events, profile, windowMs };
 }
 
-/**
- * Where the main thread spends a short throttled motion window: Chrome's
- * timeline totals, the sampled functions by self and inclusive time, and
- * the callers and source of the hottest. It runs in its own window, never
- * inside a measured one, because tracing adds cost.
- */
 export async function profileMotion(
   page: Page,
   cdp: CDPSession,

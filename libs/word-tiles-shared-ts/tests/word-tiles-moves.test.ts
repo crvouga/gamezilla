@@ -11,7 +11,11 @@ import {
   unknownWords,
 } from '@libs/word-tiles-shared-ts/word-tiles-placement';
 import { EMPTY_BOARD } from '@libs/word-tiles-shared-ts/word-tiles-position';
-import { BLANK, tileOf } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
+import {
+  BLANK,
+  TILE_KINDS,
+  tileOf,
+} from '@libs/word-tiles-shared-ts/word-tiles-tiles';
 import {
   buildWordTrie,
   trieHas,
@@ -20,14 +24,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { boardWith, idsOf, lexicon } from './word-tiles-fixtures';
 
-/**
- * The generator against a simple, independent exhaustive reference: every
- * set of up to three empty cells in one row or column, every ordering of
- * the rack's tiles on them, every letter a blank may play, kept when the
- * placement's geometry holds and every word it forms is in a small fixture
- * dictionary. Small racks keep the reference exhaustive; the production
- * search is bounded and makes no optimality claim beyond this.
- */
 const FIXTURE_WORDS = [
   'act',
   'acts',
@@ -78,7 +74,6 @@ function lineSubsets(board: string, size: number): number[][] {
         for (let i = from; i < empty.length; i++)
           choose(i + 1, [...picked, empty[i]!]);
       };
-      // A single tile lies on both lines through it; take it once.
       if (size > 1 || across) choose(0, []);
     }
   return subsets;
@@ -131,7 +126,6 @@ function shapesFor(board: string, size: number): number[][] {
   const cacheKey = `${board}:${size}`;
   const cached = legalCellSets.get(cacheKey);
   if (cached !== undefined) return cached;
-  // Geometry depends on the board and cell count, never on the rack.
   const shapes = lineSubsets(board, size).filter(
     (cells) =>
       evaluatePlacement(
@@ -174,13 +168,16 @@ function expectReferencePlacements(board: string, letters: string): void {
   const rack = idsOf(letters, new Set());
   const generated = generateMoves({ board, rack, trie: TRIE, budget: 1e7 });
   expect(generated.complete).toBe(true);
+  for (const move of generated.moves) {
+    const judged = evaluatePlacement(board, move.placed);
+    expect(judged.ok && judged.score.total).toBe(move.score);
+  }
   const keys = new Set(generated.moves.map((m) => key(m.placed)));
   expect([...keys].sort()).toEqual([...reference(board, rack)].sort());
 }
 
 // regression: word-tiles-reference-repeated-geometry
 test('replays the literal small-rack cases that exhausted the reference timeout', () => {
-  // Exact seed 424242 / 30-case run, before the property warms the geometry cache.
   const cases = [
     [2, 'A'],
     [1, 'C'],
@@ -217,16 +214,32 @@ test('replays the literal small-rack cases that exhausted the reference timeout'
     expectReferencePlacements(BOARDS[board], letters);
 });
 
+function drawableRack(letters: readonly string[]): boolean {
+  return TILE_KINDS.every(
+    ({ symbol, count }) =>
+      letters.filter((letter) => letter === symbol).length <= count
+  );
+}
+
+// regression: word-tiles-property-impossible-rack
+test('the small-rack property excludes three Cs while exercising two Cs with a blank', () => {
+  expect(drawableRack(['C', 'C', 'C'])).toBe(false);
+  expect(drawableRack(['C', 'C', BLANK])).toBe(true);
+  expectReferencePlacements(EMPTY_BOARD, 'CC?');
+});
+
 describe('move generation', () => {
   test('finds exactly the reference placements on small racks', () => {
     assertProperty(
       'generator agrees with the exhaustive reference',
       fc.property(
         fc.constantFrom(...BOARDS),
-        fc.array(fc.constantFrom('A', 'C', 'E', 'S', 'T', BLANK), {
-          minLength: 1,
-          maxLength: 3,
-        }),
+        fc
+          .array(fc.constantFrom('A', 'C', 'E', 'S', 'T', BLANK), {
+            minLength: 1,
+            maxLength: 3,
+          })
+          .filter(drawableRack),
         (board, letters) => expectReferencePlacements(board, letters.join(''))
       ),
       { numRuns: 30 }
@@ -254,6 +267,33 @@ describe('move generation', () => {
       budget: 50,
     });
     expect(bounded.complete).toBe(false);
+  });
+
+  // regression: word-tiles-bot-law-scores-unused-proposals
+  test('the four opening examples stop at the same four placements as the full search', async () => {
+    const { trie } = await lexicon();
+    const rack = [53, 83, 77, 18, 76, 64, 92];
+    let branches = 0;
+    const input = {
+      board: EMPTY_BOARD,
+      rack,
+      budget: 2_000,
+      trie: {
+        ...trie,
+        forEachChild: (...args: Parameters<typeof trie.forEachChild>) => {
+          branches++;
+          trie.forEachChild(...args);
+        },
+      },
+    };
+    const sample = generateMoves({ ...input, maxMoves: 4 });
+    const sampledBranches = branches;
+    branches = 0;
+    const full = generateMoves(input);
+    expect(sample.complete).toBe(false);
+    expect(sample.moves).toHaveLength(4);
+    expect(sample.moves).toEqual(full.moves.slice(0, 4));
+    expect(sampledBranches).toBeLessThan(branches);
   });
 
   // regression: word-tiles-repeated-anchor-discovery

@@ -1,13 +1,3 @@
-/**
- * Every game's puzzle board (its client's `puzzles.Board`), rendered as the
- * platform's puzzle screens render it, on its known puzzles: the automated
- * participant plays each solution move on it with the game's own gesture
- * (`automation.perform`) and the board reports exactly that move; the board
- * shows a wrong move, a hint and the shown solution (it draws differently
- * with each mark than without); a review board takes no move; and every
- * move of a known line has words in each of the game's notations.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { SolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
@@ -27,7 +17,6 @@ afterEach(async () => {
   mounted = null;
 });
 
-/** `game`'s puzzle board mounted alone, reporting its moves to `played`. */
 async function mount(
   game: TurnHarnessGame,
   props: MountedBoardProps,
@@ -39,7 +28,6 @@ async function mount(
   return mounted;
 }
 
-/** The board's markup for `props`. */
 async function drawn(
   game: TurnHarnessGame,
   props: MountedBoardProps
@@ -51,6 +39,7 @@ forEveryTurnGame(import.meta.path, (game) => {
   const c = puzzleCase(game);
   const { layout } = c;
 
+  // regression: chess-automation-keys-before-deferred-board
   test('the automated participant plays each solution move on the puzzle board', async () => {
     for (const fixture of c.known) {
       const trail = c.trail(fixture);

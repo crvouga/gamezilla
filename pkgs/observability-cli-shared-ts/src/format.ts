@@ -38,7 +38,6 @@ export function noResults(
     readonly source: string;
     readonly window: string;
     readonly range?: TimeRange;
-    /** An identifier can be found by `find`; a kind of activity is `last`. */
     readonly searched?: 'identifier' | 'activity';
   }
 ): string {

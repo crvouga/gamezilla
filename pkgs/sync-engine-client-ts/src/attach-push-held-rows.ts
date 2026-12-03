@@ -3,9 +3,10 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type {
-  QueryDef,
+  QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type {
   TopicMap,
   TopicMapCtx,
@@ -36,6 +37,11 @@ async function loadLiveRows(
   return out;
 }
 
+function hydratesOf(query: QueryContract | undefined): readonly string[] {
+  if (query === undefined || isResultQuery(query)) return [];
+  return query.hydrates;
+}
+
 function collectSubscribeHydrates(
   active: readonly { readonly name: string }[],
   queryRegistry: QueryRegistry,
@@ -44,7 +50,7 @@ function collectSubscribeHydrates(
   const tableUnion = new Set<string>();
   for (const sub of active) {
     const query = queryRegistry[sub.name];
-    for (const t of query?.hydrates ?? []) {
+    for (const t of hydratesOf(query)) {
       if (subTables.has(t)) tableUnion.add(t);
     }
   }
@@ -52,7 +58,7 @@ function collectSubscribeHydrates(
 }
 
 function entryTopicsForSub(args: {
-  readonly query: QueryDef<unknown>;
+  readonly query: QueryContract;
   readonly params: Readonly<Record<string, unknown>>;
   readonly channelsCtx: QueryChannelsCtx;
   readonly defaultEntryChannel:
@@ -111,8 +117,6 @@ export async function deriveScopeRowTopics(args: {
     args.queryRegistry,
     subTables
   );
-  // A row may defer to another held table (a membership to its room's row),
-  // so every subscription-driving table is read, not just the active hydrates.
   const allLive =
     driving.length > 0 ? await loadLiveRows(args.db, [...subTables]) : {};
 
@@ -126,7 +130,11 @@ export async function deriveScopeRowTopics(args: {
       sub.scope,
       topicsFromHeldRows({
         topicMap: args.topicMap,
-        liveRowsByTable: liveRowsForQuery(query.hydrates, subTables, allLive),
+        liveRowsByTable: liveRowsForQuery(
+          hydratesOf(query),
+          subTables,
+          allLive
+        ),
         held: allLive,
         entryTopics: entryTopicsForSub({
           query,

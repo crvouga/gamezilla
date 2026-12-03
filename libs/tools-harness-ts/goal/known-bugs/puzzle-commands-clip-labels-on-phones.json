@@ -1,0 +1,4 @@
+{
+  "summary": "On a 390px phone the puzzle command bar forced Undo, Redo, Restart, Progress and Next puzzle onto one row and let each button shrink to nothing, so labels read \"Progres\" and \"ext puzz\". The commands now wrap onto a second row and keep their whole labels.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/phone-puzzle-layout-css.test.ts"
+}

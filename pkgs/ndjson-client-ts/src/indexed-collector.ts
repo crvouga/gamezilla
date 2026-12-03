@@ -4,14 +4,6 @@ import type {
 } from '@pkgs/ndjson-shared-ts/frames';
 import { IndexedNdjsonStreamError } from './stream-error';
 
-/**
- * Optional hook fired the moment an `error` frame is observed. The
- * collector still records the first error and surfaces it on
- * {@link IndexedNdjsonCollector.finalize}, but transports that need to
- * react eagerly (e.g. re-raising a structured server crash through a
- * registered handler chain) can do so here without waiting for the
- * rest of the stream.
- */
 export type OnNdjsonErrorFrame = (frame: NdjsonErrorFrame) => void;
 
 type IndexedError = {
@@ -22,18 +14,6 @@ type IndexedError = {
   readonly context: Record<string, unknown> | undefined;
 };
 
-/**
- * Stateful consumer for an indexed NDJSON stream.
- *
- * Frames may arrive in any order; the collector slots each `result` into
- * its declared `index` and surfaces the *first* `error` frame as the
- * stream's failure. {@link finalize} enforces the wire contract: every
- * slot must be filled, and the producer must terminate with one `end`
- * frame. Protocol violations (frame after end, out-of-range index,
- * missing slot, missing end) throw plain `Error`s so consumers can
- * surface them however they want without forcing a crash-handler
- * dispatch.
- */
 export class IndexedNdjsonCollector<T> {
   private readonly results: (T | undefined)[];
   private firstError: IndexedError | null = null;
@@ -87,11 +67,6 @@ export class IndexedNdjsonCollector<T> {
     };
   }
 
-  /**
-   * Resolve the stream into an ordered `T[]` or throw the first error
-   * surfaced during decoding. Throws when the producer truncates without
-   * an `end` frame or omits a result for any expected slot.
-   */
   finalize(): T[] {
     if (this.firstError !== null) {
       const e = this.firstError;

@@ -4,7 +4,7 @@ import {
   RequestSimulationSnapshot,
   type SimulationSnapshotPayload,
   SimulationStateChanged,
-} from '@libs/game-session-shared-ts/simulation-messages';
+} from '@libs/game-simulation-shared-ts/simulation-messages';
 import { createSpaceModule } from '@libs/spaces-shared-ts/space-module';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
@@ -41,7 +41,7 @@ export async function simulationRoom(simulation = raceSimulation()) {
   const time = createHarnessClock();
   const definition = defineGame({
     rules,
-    capabilities: { 'custom-games': { bots } },
+    capabilities: { 'vs-human': {}, 'vs-bot': { bots } },
     turnAutomation: { choose: () => null, perform: async () => {} },
   });
   const composed = createSpaceModule(
@@ -49,8 +49,6 @@ export async function simulationRoom(simulation = raceSimulation()) {
     [definition],
     { now: time.clock.now, random: () => 0, authority: true }
   );
-  // Admission policy is covered by room's connection/grant suites; every admitted
-  // person reads here, while the execution adapter decides who controls a seat.
   const module = {
     ...composed,
     connectionView: () => ({ mode: 'full' as const }),

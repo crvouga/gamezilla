@@ -1,55 +1,71 @@
 import {
+  COLUMNS,
   decodeConnectFour,
   landingCell,
-  replayConnectFour,
+  ROWS,
 } from '@libs/connect-four-shared-ts/connect-four';
 import { t } from '@lingui/core/macro';
-import { DiscDropBoard } from '@pkgs/ui-root-client-ts/disc-drop-board';
-import { createMemo, type JSX } from 'solid-js';
+import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
+
+function boardPrompt(
+  finished: boolean,
+  interactive: boolean,
+  drawToAnswer: boolean
+): string {
+  if (finished || !interactive) return '';
+  return drawToAnswer
+    ? t`Drop a disc to decline and play on`
+    : t`Pick a column to drop your disc`;
+}
 
 export function ConnectFourBoard(props: {
   position: string;
   interactive: boolean;
+  drawToAnswer?: boolean;
   testId: string;
-  /** As `GameBoardProps.steadyStatus`: a finished board keeps its status line's room. */
-  steadyStatus?: boolean | undefined;
   onDrop: (column: number) => void;
 }): JSX.Element {
   const game = createMemo(() => decodeConnectFour(props.position));
   const lastCell = createMemo(() => {
-    const moves = game().moves;
-    const column = moves.at(-1);
+    const position = game();
+    const column = position.moves.at(-1);
     if (column === undefined) return undefined;
-    return (
-      landingCell(replayConnectFour(moves.slice(0, -1)), column) ?? undefined
-    );
+    const next = landingCell(position, column) ?? ROWS * COLUMNS + column;
+    return next - COLUMNS;
   });
   return (
     <DiscDropBoard
       testId={props.testId}
       columnTestId={(column) => `${props.testId}-column-${column + 1}`}
       cells={game().board}
-      columns={7}
-      rows={6}
+      columns={COLUMNS}
+      rows={ROWS}
       active={game().turn}
       winning={game().winning}
       lastCell={lastCell()}
       interactive={props.interactive && game().result === 0}
       finished={game().result !== 0}
       label={t`Connect Four board, seven columns and six rows`}
-      prompt={
-        game().result !== 0
-          ? props.steadyStatus === true
-            ? ''
-            : undefined
-          : props.interactive
-            ? t`Pick a column to drop your disc`
-            : ''
-      }
+      prompt={boardPrompt(
+        game().result !== 0,
+        props.interactive,
+        props.drawToAnswer === true
+      )}
       previewPrompt={(column) => t`Drop in column ${column + 1}`}
       fullColumnPrompt={(column) =>
         t`Column ${column + 1} is full. Choose another column.`
       }
+      inspection={{
+        enlarge: t`Inspect board (I)`,
+        fit: t`Fit board (Esc)`,
+        guidance: t`Drag to pan · Fit board to return`,
+        columnLabel: (column, occupied, full) =>
+          full
+            ? t`Column ${column + 1}, full`
+            : t`Column ${column + 1}, ${occupied} of 6 occupied`,
+      }}
       keyboardHelp={
         props.interactive && game().result === 0
           ? t`Left/Right to choose · Enter or Space drops`

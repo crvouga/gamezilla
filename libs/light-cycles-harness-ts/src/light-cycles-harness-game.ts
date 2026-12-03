@@ -16,7 +16,6 @@ import { LIGHT_CYCLES_ACTIONS } from './light-cycles-actions';
 import { readLightCyclesRecord } from './light-cycles-record-reading';
 import { lightCyclesSimulationFixtures } from './light-cycles-simulation-fixtures';
 
-/** The actual product registrations of each mode; no fabricated turns. */
 export const LIGHT_CYCLES_DUEL_HARNESS_GAME: SimulationHarnessGame =
   assertHarnessGame({
     label: 'Light Cycles Duel',

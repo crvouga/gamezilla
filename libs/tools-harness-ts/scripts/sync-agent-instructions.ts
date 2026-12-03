@@ -1,5 +1,4 @@
-// @io-wall-ok — composition root
-/** Instruction discovery adapters; AGENTS.md remains the only rule source. */
+// @io-wall-ok filesystem
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -20,7 +19,6 @@ const TARGETS = [
   },
 ];
 
-/** Writes discovery pointers, or reports drift without writing in check mode. */
 export function syncAgentInstructions(verify: boolean): string[] {
   const drift: string[] = [];
   for (const target of TARGETS) {

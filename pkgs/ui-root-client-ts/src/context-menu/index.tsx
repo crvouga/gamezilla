@@ -1,7 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, flush, Show } from 'solid-js';
 import { CommandPaletteKbd } from '../command-palette-kbd/index';
 import type { IconComponent } from '../create-icon/index';
 import { FloatingMenu } from '../floating-menu/index';
@@ -10,31 +9,22 @@ import type {
   FloatingMenuContentRow,
 } from '../floating-menu-content';
 
-/**
- * Wide enough for "Search the web for" and a short quote, and for "Report a
- * bug about this" beside its shortcut, on one line.
- */
 export const CONTEXT_MENU_WIDTH = 340;
 
 export type ContextMenuItem = {
-  /** Stable key; the row's `data-testid` is `context-menu-<id>`. */
   readonly id: string;
   readonly label: string;
   readonly icon: IconComponent;
-  /** A shortcut spec (`mod+shift+b`) shown as key caps on the trailing edge. */
   readonly shortcut?: string | undefined;
   readonly disabled?: boolean | undefined;
-  /** Runs once the menu has closed and focus is back where it was. */
   readonly onSelect: () => void;
 };
 
-/** Items that belong together; a divider separates one group from the next. */
 export type ContextMenuGroup = {
   readonly id: string;
   readonly items: readonly ContextMenuItem[];
 };
 
-/** A window-space point, in CSS px. */
 export type ContextMenuPoint = {
   readonly x: number;
   readonly y: number;
@@ -73,10 +63,9 @@ function rowsOf(
             <CommandPaletteKbd shortcut={item.shortcut} variant="inline" />
           ),
         dataSet: { testid: `context-menu-${item.id}` },
-        // Close first, so focus is back on what the person pointed at
-        // (a field keeps its selection) before the item acts on it.
         onClick: () => {
           onClose();
+          flush();
           item.onSelect();
         },
       });

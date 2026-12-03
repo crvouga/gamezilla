@@ -1,16 +1,11 @@
-/** @jsxImportSource solid-js */
-/**
- * Modal building blocks: `ModalHeader` (names the dialog in `textSubtitle`),
- * `ModalBody` (copy in secondary `textBody`), `ModalFooter` (actions) and
- * `ModalButton`.
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { Button } from '../button/index';
 import type { ButtonIntent, ButtonVariant } from '../button-face';
 import { useModalTitleId } from '../modal-title-id/index';
+import type { UiCueChoice } from '../theme-context/index';
 import { useLayoutMode } from '../use-layout-mode';
 
 export type ModalHeaderProps = {
@@ -37,6 +32,11 @@ export function ModalHeader(props: ModalHeaderProps): JSX.Element {
 export type ModalBodyProps = {
   /** Plain copy; takes precedence over `children`. */
   message?: JSX.Element | undefined;
+  /**
+   * What the decision is about (a person's full handle), on its own line
+   * above `message`, so a long name never crowds the title.
+   */
+  subject?: JSX.Element | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
   children?: JSX.Element | undefined;
@@ -50,6 +50,11 @@ export function ModalBody(props: ModalBodyProps): JSX.Element {
       class="box mb-4"
       {...dataAttrs({ component: 'ModalBody', ...props.dataSet })}
     >
+      <Show when={props.subject}>
+        {(subject) => (
+          <p class="text textBodyBold text-text mb-1">{subject()}</p>
+        )}
+      </Show>
       <Show when={hasMessage()} fallback={props.children}>
         <p class="text textBody text-text-secondary">{props.message}</p>
       </Show>
@@ -73,12 +78,14 @@ export function ModalFooter(props: ModalFooterProps): JSX.Element {
   const mode = useLayoutMode();
   return (
     <div
-      class="box gap-2 mt-2"
-      classList={{
-        'flex-col items-stretch': mode() !== 'wide',
-        'flex-row-reverse flex-wrap items-center justify-start':
-          mode() === 'wide',
-      }}
+      class={[
+        'box gap-2 mt-2',
+        {
+          'flex-col items-stretch': mode() !== 'wide',
+          'flex-row-reverse flex-wrap items-center justify-start':
+            mode() === 'wide',
+        },
+      ]}
       {...dataAttrs({ component: 'ModalFooter', ...props.dataSet })}
     >
       {props.children}
@@ -89,13 +96,22 @@ export function ModalFooter(props: ModalFooterProps): JSX.Element {
 export type ModalButtonVariant = 'default' | 'cancel' | 'destructive';
 
 export type ModalButtonProps = {
+  agentConfirm?: string | undefined;
   label: JSX.Element;
   /** `default` → solid primary, `destructive` → solid danger, `cancel` → ghost neutral. */
   variant?: ModalButtonVariant | undefined;
   onClick: () => void;
+  /** The sound cue a press plays; defaults to the variant's cue. */
+  cue?: UiCueChoice | undefined;
   disabled?: boolean | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
+};
+
+const MODAL_BUTTON_CUE: Record<ModalButtonVariant, UiCueChoice | undefined> = {
+  default: 'confirm',
+  destructive: undefined,
+  cancel: 'cancel',
 };
 
 const MODAL_BUTTON_FACE: Record<
@@ -113,8 +129,10 @@ export function ModalButton(props: ModalButtonProps): JSX.Element {
   return (
     <Button
       title={props.label}
+      agentConfirm={props.agentConfirm}
       intent={face().intent}
       variant={face().variant}
+      cue={props.cue ?? MODAL_BUTTON_CUE[props.variant ?? 'default']}
       size="md"
       onClick={() => props.onClick()}
       disabled={props.disabled ?? false}

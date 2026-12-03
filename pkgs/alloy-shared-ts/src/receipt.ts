@@ -1,38 +1,18 @@
-/**
- * The `receipt.json` Alloy 6 writes after `alloy exec -t json`, as typed
- * results. A command appears in the receipt only if Alloy ran it; it carries
- * a `solution` with instances when the solver found one (SAT) and none when
- * no instance exists within the command's scope (UNSAT). For a `check` an
- * instance is a counterexample.
- */
-
-/** `-1` when the command declares no `expect`. */
 export type Expectation = -1 | 0 | 1;
 
 export type CommandResult = {
   readonly name: string;
   readonly type: 'check' | 'run';
-  /** The command as written (`check HostIsMember for 4`). */
   readonly source: string;
   readonly expects: Expectation;
-  /** Whether the solver found an instance (a counterexample, for a check). */
   readonly sat: boolean;
-  /**
-   * The instance Alloy found (a counterexample, for a check) as Alloy prints
-   * it, one relation per line; `null` when none was found or read.
-   */
   readonly instance: string | null;
 };
 
 export type FieldInfo = {
   readonly name: string;
-  /** The sig that declares it. */
   readonly owner: string;
   readonly arity: number;
-  /**
-   * The field's type as a union of products, each column a sig name:
-   * `{Space->Person}` → `[['Space', 'Person']]`.
-   */
   readonly types: readonly (readonly string[])[];
   readonly var: boolean;
 };
@@ -40,10 +20,8 @@ export type FieldInfo = {
 export type ReceiptSig = {
   readonly name: string;
   readonly builtin: boolean;
-  /** `set`, `one`, `lone`, `some`; `none` for an abstract sig. */
   readonly cardinality: string;
   readonly isEnum: boolean;
-  /** `{Folder, User}` → `['Folder', 'User']` (a subset sig's parents). */
   readonly type: readonly string[];
   readonly fields: readonly FieldInfo[];
 };
@@ -72,7 +50,6 @@ function stringAt(value: Json, key: string): string {
   return found;
 }
 
-/** `{Space->Person, Space->Place}` → `[['Space','Person'],['Space','Place']]`. */
 export function parseAlloyType(type: string): readonly (readonly string[])[] {
   const inner = type.trim().replace(/^\{/, '').replace(/\}$/, '').trim();
   if (inner.length === 0) return [];
@@ -82,8 +59,6 @@ export function parseAlloyType(type: string): readonly (readonly string[])[] {
 }
 
 function parseExpects(value: unknown): Expectation {
-  // Alloy's receipt serializer omits zero-valued fields. An undeclared
-  // expectation is written explicitly as -1; an omitted one means expect 0.
   if (value === undefined) return 0;
   return value === 0 || value === 1 ? value : -1;
 }
@@ -158,11 +133,6 @@ export function parseReceipt(json: unknown): Receipt {
 
 export type Verdict = { readonly pass: boolean; readonly detail: string };
 
-/**
- * A `check` holds when Alloy finds no counterexample within its scope; a
- * `run` holds when Alloy finds an instance. A declared `expect` wins: `expect
- * 1` on a check asks for a counterexample, `expect 0` on a run for none.
- */
 export function commandVerdict(command: CommandResult): Verdict {
   const wantsInstance =
     command.type === 'check' ? command.expects === 1 : command.expects !== 0;
@@ -190,10 +160,6 @@ function verdictDetail(command: CommandResult, pass: boolean): string {
 
 const INSTANCE_LINES = 40;
 
-/**
- * The model's part of a solution Alloy printed (`-t text`): its sigs, fields
- * and skolems, `this/` dropped; the builtins (`univ`, `Int`, …) left out.
- */
 export function solutionSummary(text: string): string {
   const lines = text
     .split('\n')

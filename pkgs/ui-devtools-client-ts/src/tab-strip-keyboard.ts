@@ -1,8 +1,3 @@
-/**
- * Browser-style tab shortcuts for `TabStrip`: mod+1..9, ctrl+tab /
- * ctrl+shift+tab, mod+alt+arrows, mod+w (close), mod+t (add). Pure.
- */
-
 import type { WebKeyboardEventLike } from '@pkgs/ui-root-shared-ts/match';
 import { matchesWebShortcut } from '@pkgs/ui-root-shared-ts/match';
 import type { TabStripItem } from './tab-strip-types';

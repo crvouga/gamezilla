@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
 import { FocusTrap } from '@pkgs/ui-root-client-ts/focus-trap';
@@ -19,8 +17,9 @@ import {
   SURFACE_STACK_STEP,
 } from '@pkgs/ui-root-shared-ts/constants';
 import { screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { createSignal, type JSX } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { cssOf, renderUi } from './render';
 
 describe('FocusTrap', () => {
@@ -51,6 +50,8 @@ describe('FocusTrap', () => {
       'aria-modal',
       'true'
     );
+    expect(screen.getByRole('dialog', { name: 'Dialog' })).toHaveFocus();
+    await user.tab();
     expect(screen.getByTestId('a')).toHaveFocus();
     await user.tab();
     expect(screen.getByTestId('b')).toHaveFocus();
@@ -61,6 +62,7 @@ describe('FocusTrap', () => {
     await user.keyboard('{Escape}');
     expect(onEscape).toHaveBeenCalledTimes(1);
     setOpen(false);
+    flush();
   });
 
   test('does not start over when a focus listener reads a signal', () => {
@@ -85,9 +87,11 @@ describe('FocusTrap', () => {
     expect(focused).toBe(1);
     screen.getByTestId('a').blur();
     setSeen(1);
+    flush();
     expect(screen.getByTestId('a')).not.toHaveFocus();
     expect(focused).toBe(1);
     setOpen(false);
+    flush();
   });
 });
 
@@ -121,6 +125,7 @@ describe('keyboard shortcuts', () => {
     await user.keyboard('{Control>}k{/Control}');
     expect(onKey).not.toHaveBeenCalled();
     setActive(true);
+    flush();
     await user.keyboard('{Control>}k{/Control}');
     expect(onKey).toHaveBeenCalledTimes(1);
   });
@@ -143,8 +148,6 @@ describe('OverlayPortal', () => {
       .closest('[data-component="OverlayPortalHost"]');
     if (host === null) throw new Error('not portaled into the overlay host');
     expect(cssOf(host)).toContain('z-index:1000000');
-    // Host must carry `.boxNone` (pointer-events: none + children auto) so the
-    // absolute fill never blocks the app underneath when empty.
     expect([...host.classList].some((c) => c.includes('boxNone'))).toBe(true);
   });
 
@@ -183,6 +186,7 @@ describe('SurfaceStack', () => {
     expect(screen.getByText('one:top')).toBeInTheDocument();
 
     setSecond(true);
+    flush();
     const layerTwo = screen.getByText('two').parentElement as Element;
     expect(cssOf(layerTwo)).toContain(
       `z-index:${SURFACE_STACK_BASE + SURFACE_STACK_STEP}`
@@ -191,6 +195,7 @@ describe('SurfaceStack', () => {
     expect(screen.getByText('two:top')).toBeInTheDocument();
 
     setSecond(false);
+    flush();
     expect(screen.queryByText('two')).toBeNull();
     expect(screen.getByText('one:top')).toBeInTheDocument();
   });

@@ -1,11 +1,9 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import {
-  ChevronRightIcon,
-  SmartphoneIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
+import { DeviceArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { AccountDeviceCurrentBadge } from './account-device-current-badge';
 import { AccountDeviceListCaptionText } from './account-device-list-caption-text';
 import { AccountDeviceListTitleText } from './account-device-list-title-text';
@@ -17,8 +15,7 @@ export type AccountDeviceMenuRowProps = {
   readonly onOpenDevice: (deviceId: string) => void;
 };
 
-/** Composed device row: title + captions + current badge + chevron. */
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 export function AccountDeviceMenuRow(
   props: AccountDeviceMenuRowProps
@@ -32,11 +29,11 @@ export function AccountDeviceMenuRow(
           <AccountDeviceSessionCaptionText device={props.device} />
         </StackVertical>
       }
-      leading={<SmartphoneIcon size={ROW_ICON_SIZE} color="icon" />}
+      leading={<DeviceArt />}
       trailing={
         <StackHorizontal align="center" gap="sm">
           <AccountDeviceCurrentBadge current={props.device.current} />
-          <ChevronRightIcon size={ROW_ICON_SIZE} color="icon" />
+          <ChevronRightIcon size={ROW_ICON_SIZE} />
         </StackHorizontal>
       }
       onClick={() => props.onOpenDevice(props.device.id)}

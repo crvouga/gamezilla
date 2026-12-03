@@ -7,19 +7,10 @@ import type {
 
 export type InMemoryLlmProviderOptions = {
   readonly id?: string;
-  /**
-   * Optional scripted responses keyed by a stable fingerprint of the request
-   * (`model` + `schemaVersion` + JSON.stringify(input)).
-   */
   readonly responses?: ReadonlyMap<string, LlmStructuredResult>;
-  /** Default JSON returned when no scripted response matches. */
   readonly defaultJson?: Readonly<Record<string, unknown>>;
 };
 
-/**
- * Test / harness {@link LlmProvider}. Deterministic structured results with knobs
- * for scripted replies and one-shot failures.
- */
 export class InMemoryLlmProvider implements LlmProvider {
   readonly id: string;
   callCount = 0;
@@ -34,14 +25,12 @@ export class InMemoryLlmProvider implements LlmProvider {
     this.defaultJson = options.defaultJson ?? { ok: true };
   }
 
-  /** Arm a one-shot failure for the next {@link structured} call. */
   failNext(
     error: Error = new LlmProviderError('in-memory fail', this.id)
   ): void {
     this.failNextError = error;
   }
 
-  /** Register or replace a scripted response for a fingerprint. */
   setResponse(fingerprint: string, result: LlmStructuredResult): void {
     this.responses.set(fingerprint, result);
   }

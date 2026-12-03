@@ -1,10 +1,3 @@
-// @io-wall-ok — live health: Infisical export and every vendor credential.
-/**
- * `specs/runtime/connected-services.feature`. Unlike the fingerprint-cached
- * `@libs/secrets#check`, this re-runs every registry `validate` live, so a
- * revoked key or suspended vendor account shows up between deploys.
- */
-
 import { expect } from 'bun:test';
 import { SECRETS } from '@libs/secrets-server-ts/registry';
 import { validateSecretOrError } from '@libs/secrets-shared-ts/secret';
@@ -15,7 +8,6 @@ function valueOf(secrets: ReadonlyMap<string, string>, name: string): string {
   return secrets.get(name)?.trim() ?? '';
 }
 
-/** Every required secret is present. */
 Then(
   'the app has what it needs to use every outside service it relies on',
   async (w) => {
@@ -27,7 +19,6 @@ Then(
   }
 );
 
-/** Every present secret passes its live validation. */
 Then(
   'every outside service the app relies on still lets the app use it',
   async (w) => {

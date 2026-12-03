@@ -3,12 +3,12 @@ import {
   matchRoomGame,
   matchRoomTopic,
 } from '@libs/game-matchmaking-shared-ts/match-room';
-import { CUSTOM_GAME_GRANT_KEYS } from '@libs/game-session-shared-ts/custom-game-permissions';
-import {
-  CustomGamesAttr,
-  newCustomGame,
-} from '@libs/game-session-shared-ts/custom-game-state';
 import type { GameRegistration } from '@libs/game-session-shared-ts/game-definition';
+import { GAME_SESSION_GRANT_KEYS } from '@libs/game-session-shared-ts/game-session-permissions';
+import {
+  GameSessionsAttr,
+  newGameSession,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { gameModules } from '@libs/spaces-shared-ts/game-modules';
 import { GamesRoomAttr } from '@libs/spaces-shared-ts/games';
@@ -21,6 +21,7 @@ import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/clien
 import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import type { ClientRoomStorage } from '@pkgs/room-root-shared-ts/core-storage';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
@@ -52,12 +53,12 @@ export async function liveSessionRoom(
   const extra = (side: 'red' | 'blue', person: string) =>
     sides.includes(side) ? { [side]: { kind: 'person' as const, person } } : {};
   const game = {
-    ...newCustomGame(
-      'race-1',
-      'alice',
-      definition.registration.rules.initial(),
-      sides
-    ),
+    ...newGameSession({
+      id: 'race-1',
+      creator: 'alice',
+      position: definition.registration.rules.initial(),
+      sides,
+    }),
     ...extra('red', 'carol'),
     ...extra('blue', 'dave'),
     black:
@@ -101,7 +102,7 @@ export async function liveSessionRoom(
         dave: { joinedAt: '2026-10-23' },
         eve: { joinedAt: '2026-10-23' },
       }),
-      ...CustomGamesAttr({ current: game, history: [] }),
+      ...GameSessionsAttr({ current: game, history: [] }),
     }),
   };
   const storage = restored?.storage ?? new InMemoryRoomStorage();
@@ -131,12 +132,11 @@ export async function liveSessionRoom(
   const connect = async (
     identity: string,
     clientStorage: ClientRoomStorage = new InMemoryClientStorage(),
-    /** Another device of the same person connects under its own name. */
     device: string = identity
   ) => {
     const grants = [
       PERMISSION.spacesLeave,
-      ...CUSTOM_GAME_GRANT_KEYS,
+      ...GAME_SESSION_GRANT_KEYS,
       ...(identity === 'alice' ? [PERMISSION.spacesSelectGame] : []),
       ...(matched
         ? [
@@ -201,7 +201,9 @@ export async function liveSessionRoom(
     connect,
     settle,
     advance,
-    current: () => CustomGamesAttr.from(server.getCommittedState()).current!,
+    refusal: (snapshot: RoomState) =>
+      String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
+    current: () => GameSessionsAttr.from(server.getCommittedState()).current!,
     match: () => matchRoomGame(server.getCommittedState())!,
     dispose: () => {
       for (const room of clients.values()) room.destroy();

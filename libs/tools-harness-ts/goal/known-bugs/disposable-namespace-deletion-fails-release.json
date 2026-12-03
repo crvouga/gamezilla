@@ -1,0 +1,4 @@
+{
+  "summary": "Release checked that every Durable Object namespace on the application Worker survived the deploy, whatever its class, so the release that deleted the disposable metric aggregate class with a `deleted_classes` migration (Release 46393132447) went live and then failed: 'Retained room namespace was not preserved'. A namespace of a class in DISPOSABLE_DURABLE_OBJECT_CLASSES may now go with its migration; any other still fails the release.",
+  "regressionTest": "libs/infra-shared-ts/tests/worker-lifecycle.test.ts"
+}

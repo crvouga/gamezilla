@@ -6,7 +6,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { exampleLocalSchema } from '@pkgs/sync-engine-harness-ts/local-schema';
 
-// regression: sync-denied-subscription-never-recovers
 test('a held lookup denied before sign-in reauthorizes on reconnect without polling', async () => {
   const raw = new Database(':memory:');
   const db = new SqlClientImplBunSqlite(raw);

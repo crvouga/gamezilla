@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { useScreenFocus } from '../screen-focus/index';
 import { ScreenIntro } from '../screen-intro/index';
 import type { ScreenMeasure } from '../screen-measure';
@@ -57,9 +56,9 @@ export type EmbeddedScreenProps = {
  * padding, width and title treatment: `MainMenuScreen` (a menu of
  * destinations) and `GameScreen` (a game). The body is one column at the
  * screen's measure (`menu` unless the template asks for `full`), its title
- * block inside it. A capped column is centered in every host, title included,
- * retaining the 16px page inset on narrow screens. A `full` column spans
- * the frame.
+ * block inside it. The capped column is centered in the host, title
+ * included, retaining the 16px page inset on narrow screens. A `full`
+ * column spans the frame.
  *
  * @example
  * ```tsx
@@ -84,23 +83,25 @@ export function EmbeddedScreen(props: EmbeddedScreenProps): JSX.Element {
           ref={(el) => {
             root = el;
           }}
-          class={
+          class={[
             props.fill === true
               ? 'box flex-1 min-h-0 self-stretch min-w-0 gap-ui-lg pt-ui-sm'
-              : 'box self-stretch min-w-0 gap-4'
-          }
-          classList={{
-            'px-ui-lg':
-              props.fill === true &&
-              inset() &&
-              standardInset(props.compactInset),
-            'px-ui-xs':
-              props.fill === true && inset() && props.compactInset === 'narrow',
-            [styles['narrowest'] ?? '']:
-              props.fill === true &&
-              inset() &&
-              props.compactInset === 'narrowest',
-          }}
+              : 'box self-stretch min-w-0 gap-4',
+            {
+              'px-ui-lg':
+                props.fill === true &&
+                inset() &&
+                standardInset(props.compactInset),
+              'px-ui-xs':
+                props.fill === true &&
+                inset() &&
+                props.compactInset === 'narrow',
+              [styles['narrowest'] ?? '']:
+                props.fill === true &&
+                inset() &&
+                props.compactInset === 'narrowest',
+            },
+          ]}
           {...dataAttrs({
             component: 'EmbeddedScreen',
             ...props.dataSet,
@@ -174,7 +175,6 @@ function EmbeddedScroller(props: ScrolledProps): JSX.Element {
   );
 }
 
-/** The 16px inset: neither compact inset was asked for. */
 function standardInset(inset: EmbeddedScreenProps['compactInset']): boolean {
   return inset !== 'narrow' && inset !== 'narrowest';
 }

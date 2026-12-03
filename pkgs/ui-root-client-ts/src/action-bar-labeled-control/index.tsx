@@ -1,17 +1,10 @@
-/** @jsxImportSource solid-js */
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-
-/**
- * Rectangular ActionBar control: icon/avatar + under-caption as one button.
- *
- * The media slot is always `buttonSize` tall so icon and avatar items share
- * the same footprint and under-captions line up in a row. The button is never
- * shorter than 44px (`minHeight`) so the target stays legal.
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, untrack } from 'solid-js';
+import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { untrack } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 const MIN_HIT_TARGET = 44;
 
@@ -52,12 +45,20 @@ export type ActionBarLabeledControlProps = {
 export function ActionBarLabeledControl(
   props: ActionBarLabeledControlProps
 ): JSX.Element {
+  const cue = useUiCue();
   const onClick = (): void => {
+    cue('press-secondary');
     untrack(() => props.onClick)();
   };
   return (
-    <button
-      class="clickable clickableTint rounded-control items-center justify-center py-1 gap-1"
+    <SdkButton
+      class={[
+        'clickable rounded-control items-center justify-center py-1 gap-1',
+        {
+          clickableTint: props.disabled !== true,
+          'opacity-disabled': props.disabled === true,
+        },
+      ]}
       {...dataAttrs({ component: 'ActionBarLabeledControl', ...props.dataSet })}
       type="button"
       style={{
@@ -65,7 +66,6 @@ export function ActionBarLabeledControl(
         'min-height': cssPx(MIN_HIT_TARGET),
         width: cssPx(props.slotWidth),
         'max-width': cssPx(Math.max(props.slotWidth, MIN_HIT_TARGET)),
-        opacity: props.disabled === true ? 0.5 : 1,
       }}
       onClick={onClick}
       disabled={props.disabled === true}
@@ -78,6 +78,6 @@ export function ActionBarLabeledControl(
         {props.children}
       </div>
       <ActionBarInlineCaption caption={props.caption} />
-    </button>
+    </SdkButton>
   );
 }

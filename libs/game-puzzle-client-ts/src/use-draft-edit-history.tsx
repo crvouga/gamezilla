@@ -1,6 +1,6 @@
 import { choosePuzzleContentDraftMutation } from '@libs/game-puzzle-shared-ts/choose-content-draft-mutation';
 import type { ContentDraft } from '@libs/game-puzzle-shared-ts/content-types';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
@@ -18,14 +18,8 @@ import {
 
 type SessionHistories = Signal<ReadonlyMap<string, DraftEditHistory>>;
 
-/** Drafts one app session keeps editing choices for; the least recent is forgotten first. */
 const SESSION_DRAFT_LIMIT = 20;
 
-/**
- * Editing choices live only as long as the running sync engine: reopening
- * the app (or switching account) starts another engine and so fresh undo and
- * redo choices, while every kept draft copy remains. Never persisted.
- */
 const sessions = new WeakMap<SyncEngine, SessionHistories>();
 
 function sessionHistories(engine: SyncEngine): SessionHistories {
@@ -38,7 +32,6 @@ function sessionHistories(engine: SyncEngine): SessionHistories {
   return created;
 }
 
-/** Undo and redo of one draft's edits during this app session. */
 export function useDraftEditHistory(documentId: Accessor<string>) {
   const { t } = useLingui();
   const [histories, setHistories] = sessionHistories(useSyncEngineInstance());
@@ -66,7 +59,6 @@ export function useDraftEditHistory(documentId: Accessor<string>) {
   };
   const choices = (working: string) =>
     draftEditChoices(histories().get(documentId()), working);
-  /** Keep a new working copy of the preceding or undone edit; every copy remains. */
   const step = async (
     direction: DraftEditDirection,
     working: string

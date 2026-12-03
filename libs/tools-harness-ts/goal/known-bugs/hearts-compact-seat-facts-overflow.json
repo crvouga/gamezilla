@@ -1,0 +1,4 @@
+{
+  "summary": "At 320x640 and on a height-constrained 430x740 table, Hearts side-seat facts overflow their plates because facts cannot wrap.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/compact-phone/integration.checks.ts"
+}

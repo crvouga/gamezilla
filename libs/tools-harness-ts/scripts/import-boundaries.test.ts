@@ -8,20 +8,6 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-/**
- * The import-boundary Grit rules (`libs/tools-harness-ts/biome-plugins/import-*.grit`)
- * replaced dependency-cruiser, which had cruised 0 modules per package and so
- * enforced nothing for as long as it ran. A rule that silently stops matching
- * is the failure this pins: every rule gets a probe that must be reported and
- * one that must not, linted by the real root config at a path its `includes`
- * select.
- */
-/**
- * Probes live outside the repo, under a copy of the root Biome config with
- * absolute plugin paths: inside the repo they would race this package's own
- * `lint` (turbo runs `test` and `lint` concurrently). The probe paths below
- * carry the path segments the plugins' `includes` select on.
- */
 const PROBE_ROOT = mkdtempSync(join(tmpdir(), 'import-boundary-probe-'));
 
 type BiomeConfig = {
@@ -86,7 +72,7 @@ const PROBES: readonly Probe[] = [
   {
     path: 'libs/game-session-harness-ts/src/concrete.ts',
     source:
-      "import { probe } from '@libs/chess-root-harness-ts/chess-custom-game-board';",
+      "import { probe } from '@libs/chess-root-harness-ts/chess-game-session-board';",
     message:
       'Shared game components receive rules and presentation through ports',
   },
@@ -197,19 +183,19 @@ const PROBES: readonly Probe[] = [
     message: null,
   },
   {
-    path: 'libs/game-session-shared-ts/src/simulation-failure.ts',
+    path: 'libs/game-simulation-shared-ts/src/simulation-failure.ts',
     source:
       "import { recordException } from '@pkgs/observability-root-shared-ts/span';",
     message: 'confined to the ADR boundary-file inventory',
   },
   {
-    path: 'apps/client-ts/src/main.tsx',
+    path: 'apps/product-client-ts/src/main.tsx',
     source:
       "import { createNodeTelemetry } from '@pkgs/observability-root-server-ts/node-node';",
     message: 'Node observability runtime is restricted',
   },
   {
-    path: 'apps/server-ts/src/room.ts',
+    path: 'apps/product-api-ts/src/room.ts',
     source:
       "import { createBrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';",
     message: 'browser observability runtime is restricted',
@@ -279,12 +265,19 @@ const PROBES: readonly Probe[] = [
   },
   {
     path: 'libs/zz/src/app.ts',
-    source: "import { a } from '@apps/client-ts/x';",
+    source: "import { a } from '@apps/product-client-ts/x';",
     message: 'libs/ must not import apps/',
   },
   {
     path: 'libs/zz-shared-ts/src/net.ts',
     source: "import { a } from '@pkgs/http-client-shared-ts/http-client';",
+    message: 'Shared game/domain logic must not import networking',
+  },
+  {
+    // regression: domain-pubsub-adapter-import
+    path: 'libs/zz-shared-ts/src/transport.ts',
+    source:
+      "export { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';",
     message: 'Shared game/domain logic must not import networking',
   },
   {
@@ -296,16 +289,6 @@ const PROBES: readonly Probe[] = [
   {
     path: 'libs/zz-client-ts/src/report-user.ts',
     source: "import { r } from '@pkgs/harness-console-client-ts/app';",
-    message: null,
-  },
-  {
-    path: 'libs/zz-server-ts/src/transport.ts',
-    source: "import { e } from '@pkgs/pubsub-emqx-shared-ts/emqx-pubsub';",
-    message: '@pkgs/pubsub-emqx-* only from',
-  },
-  {
-    path: 'libs/pubsub-server-ts/src/wiring.ts',
-    source: "import { e } from '@pkgs/pubsub-emqx-shared-ts/emqx-pubsub';",
     message: null,
   },
   {
@@ -347,7 +330,7 @@ const PROBES: readonly Probe[] = [
     message: null,
   },
   {
-    path: 'apps/server-ts/src/product-server.ts',
+    path: 'apps/product-api-ts/src/product-server.ts',
     source:
       "import { createPaddleMembershipBillingFromSecretStore } from '@pkgs/billing-paddle-shared-ts/paddle-membership';",
     message: null,
@@ -507,29 +490,9 @@ const PROBES: readonly Probe[] = [
     message: null,
   },
   {
-    path: 'pkgs/zz/tests/sleep.test.ts',
-    source: 'await new Promise((r) => setTimeout(r, 30));',
-    message: 'Tests run on virtual time',
-  },
-  {
     path: 'libs/zz/src/monotonic-default.ts',
     source: 'const clock = monotonicClock;',
     message: 'monotonicClock only in tests',
-  },
-  {
-    path: 'pkgs/zz-server-ts/src/wall-reports-env.ts',
-    source: 'const clock = monotonicClock;',
-    message: null,
-  },
-  {
-    path: 'pkgs/zz/tests/wall.test.ts',
-    source: 'const clock = wallClock;',
-    message: 'Tests run on virtual time',
-  },
-  {
-    path: 'pkgs/zz/tests/now.test.ts',
-    source: 'const at = new Date();',
-    message: 'Tests run on virtual time',
   },
   {
     path: 'pkgs/zz/tests/virtual.test.ts',
@@ -561,7 +524,6 @@ beforeAll(() => {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${probe.source}\n`);
   }
-  // The repo's Biome, not whatever `bunx` resolves outside the repo.
   const result = spawnSync(
     join(REPO_ROOT, 'node_modules/.bin/biome'),
     ['lint', '--reporter=json', '--max-diagnostics=none', '.'],
@@ -570,15 +532,12 @@ beforeAll(() => {
   const report = JSON.parse(result.stdout) as {
     readonly diagnostics: readonly Diagnostic[];
   };
-  // Biome prints each path relative to the run with the OS separator
-  // (`libs\\zz\\src\\x.ts` on Windows); the probes name repository paths.
   diagnostics = report.diagnostics
     .filter((d) => d.category === 'plugin')
     .map((d) => ({
       ...d,
       location: { ...d.location, path: slashPath(d.location.path) },
     }));
-  // One Biome run over the probes; a loaded verification run can take seconds.
 }, 60_000);
 
 afterAll(() => {

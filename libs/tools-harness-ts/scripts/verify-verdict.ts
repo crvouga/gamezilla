@@ -1,21 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI aggregation entry; reads shard evidence, writes the verdict.
-/**
- * The verdict `verify:end` gives a full Verify run. Every shard's
- * `results/shard-<n>.json` (inside its evidence tar) is grouped into
- * suites — typecheck, unit tests, Gherkin specs, Quint models, … — so a red
- * run names every failing task at once, with the artifact that holds its
- * evidence. A planned task with no verdict (a crashed or cancelled shard)
- * fails, as does any upstream job that did not succeed. A stage the plan
- * left nothing to execute is skipped by design; its tasks' cached verdicts
- * were recorded by `verify:start`.
- *
- * Appends the Markdown to `GITHUB_STEP_SUMMARY`, prints the table and exits 1
- * on any failure. Every profile writes `.cache/verify-ci/verdict.json`, which
- * Release files its check issues from; the nightly profile also writes
- * `verdict.{md,junit.xml}` (`verify-profile.ts`). It also writes the durations this run measured
- * (`measured-costs.json`), which the next plan packs its shards by.
- */
+// @io-wall-ok filesystem process environment
 import {
   appendFileSync,
   existsSync,
@@ -37,11 +21,9 @@ export type ShardResult = {
   readonly index: number;
   readonly verdict: number;
   readonly tasks: readonly Result[];
-  /** Why the shard went red, in one line (`verify-shard-diagnosis.ts`). */
   readonly failure?: { readonly kind: string; readonly headline: string };
 };
 
-/** One line per red shard saying why: a timeout is not a failing test. */
 export function shardFailureLines(
   shards: readonly ShardResult[]
 ): readonly string[] {
@@ -71,7 +53,6 @@ export type Verdict = {
   readonly failures: number;
 };
 
-/** Suite order is the report order; the first matching rule wins. */
 const SUITES: readonly (readonly [string, RegExp])[] = [
   ['Typecheck', /^tc$/],
   ['Lint and boundaries', /^(lint|verify:root-lint)$/],
@@ -79,13 +60,12 @@ const SUITES: readonly (readonly [string, RegExp])[] = [
   ['Contract tests', /^test:contract(:render|:\d+)?$/],
   ['Gherkin specs', /^test:spec(:\d+)?$/],
   ['Quint models', /^verify:models(?::\d+){0,2}$/],
-  ['Synthetic Population', /^verify:synthetic-population-foundation$/],
   ['Spec and conformance', /^ci:(specs|conformance|spec-ownership|goals)$/],
   ['Database schema', /^verify:schema-evolution$/],
   ['Security', /^(verify:secrets|ci:audit)$/],
   [
     'Build',
-    /^(build|src|verify:worker-bundle|verify:rendered-worker|verify:offline-shell)$/,
+    /^(build|src|verify:worker-bundle|verify:rendered-worker|verify:worker-retirement)$/,
   ],
   ['Repository gates', /./],
 ];
@@ -95,18 +75,12 @@ export function suiteOf(taskId: string): string {
   return SUITES.find(([, pattern]) => pattern.test(task))![0];
 }
 
-/** `cached`: the plan left the shards nothing to execute, so none ran. */
 const PASSING_JOB_RESULTS = new Set(['success', 'cached']);
 
 function failedJobs(jobs: Verdict['jobs']): Verdict['jobs'] {
   return jobs.filter((job) => !PASSING_JOB_RESULTS.has(job.result));
 }
 
-/**
- * Upstream job results as the verdict reads them. Skipped shards read
- * `cached` only when the plan scheduled none; skipped for any other reason,
- * or without a plan to say so, stays a failure.
- */
 export function jobResults(
   results: Readonly<Record<'start' | 'shards', string | undefined>>,
   schedule: Pick<VerifySchedule, 'shards'> | null
@@ -116,7 +90,6 @@ export function jobResults(
     shards: schedule === null || schedule.shards.length > 0,
   };
   return (['start', 'shards'] as const).map((job) => {
-    // Only this mapping may call a stage cached.
     const raw = results[job] ?? 'unknown';
     const result = raw === 'cached' ? 'unknown' : raw;
     return {
@@ -135,7 +108,6 @@ function failure(result: Result, shard: number): FailedTask {
   };
 }
 
-/** A task fails if any shard recorded it failing or none recorded it at all. */
 export function summarize(args: {
   readonly planned: readonly string[];
   readonly shards: readonly ShardResult[];
@@ -174,7 +146,6 @@ export function summarize(args: {
   };
 }
 
-/** The table a person or an agent reads first. */
 export function formatTable(verdict: Verdict): string {
   const badJobs = failedJobs(verdict.jobs);
   const width = Math.max(
@@ -203,7 +174,6 @@ function verdictLine(verdict: Verdict, red: number, badJobs: number): string {
   return `${verdict.failures} total failures across ${red} suites`;
 }
 
-/** Where a failure is read: retained artifacts, or the job log alone. */
 function evidenceOf(task: FailedTask, reports: boolean): string {
   if (task.shard === null) return 'no verdict (shard crashed or cancelled)';
   return reports
@@ -248,7 +218,6 @@ function escapeXml(text: string): string {
     .replaceAll('"', '&quot;');
 }
 
-/** One `<testsuite>` per suite, one `<testcase>` per failing task. */
 export function formatJunit(verdict: Verdict): string {
   const suites = verdict.suites.map((suite) => {
     const cases = suite.failed.map(
@@ -307,8 +276,6 @@ function main(env: NodeJS.ProcessEnv): number {
   const why = shardFailureLines(shards);
   const markdown = `${why.length ? `## Why shards failed\n\n${why.map((line) => `- ${line}`).join('\n')}\n\n` : ''}${formatMarkdown(verdict, runUrl, reports)}`;
   mkdirSync(DIRECTORY, { recursive: true });
-  // Release reads this to keep one issue per failing check
-  // (`ci-check-issues.ts`). The report files below are the nightly profile's.
   writeFileSync(join(DIRECTORY, 'verdict.json'), JSON.stringify(verdict));
   if (reports) {
     writeFileSync(join(DIRECTORY, 'verdict.md'), markdown);

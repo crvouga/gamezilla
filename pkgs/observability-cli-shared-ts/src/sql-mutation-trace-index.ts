@@ -4,7 +4,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 const MAX_TRACE_IDS = 16;
 
-/** Read-only recovery path when mutation spans age out of the trace index. */
 export class SqlMutationTraceIndex implements MutationTraceIndex {
   constructor(private readonly db: Pick<SqlClient, 'query'>) {}
 

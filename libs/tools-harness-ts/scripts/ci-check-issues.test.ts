@@ -47,7 +47,6 @@ test('each failing check gets one issue: opened once, updated while red, closed 
   expect(
     plan.update.map(({ issue, check }) => [issue.number, check.taskId])
   ).toEqual([['7', '@b#test']]);
-  // The workflow's own issue is not a check issue and is never closed here.
   expect(plan.close.map((open) => open.number)).toEqual(['8']);
   expect(plan.overflow).toEqual([]);
 });
@@ -61,15 +60,18 @@ test('a green verification closes every check issue', () => {
   expect(plan.create).toEqual([]);
 });
 
-test('a check without a verdict is neither filed nor closed', () => {
-  const plan = planCheckIssues(
-    verdict([failed('@a#test', 'missing'), failed('@b#test', 'missing')]),
-    [issue('7', '@b#test')]
-  );
-  expect(plan.create).toEqual([]);
-  expect(plan.update).toEqual([]);
-  expect(plan.close).toEqual([]);
-});
+test.each(['interrupted', 'missing'] as const)(
+  'a %s check is neither filed nor closed',
+  (reason) => {
+    const plan = planCheckIssues(
+      verdict([failed('@a#test', reason), failed('@b#test', reason)]),
+      [issue('7', '@b#test')]
+    );
+    expect(plan.create).toEqual([]);
+    expect(plan.update).toEqual([]);
+    expect(plan.close).toEqual([]);
+  }
+);
 
 test('a verdict without a plan names no check, so it closes nothing', () => {
   const noPlan: Verdict = {
@@ -89,7 +91,6 @@ test('a run with one cause and many failures does not flood the queue', () => {
     failed(`@pkg-${String(index)}#test`)
   );
   const plan = planCheckIssues(verdict(many), [issue('7', '@other#test')]);
-  // The stale issue closes, which leaves the whole budget to this run.
   expect(plan.create).toHaveLength(MAX_CHECK_ISSUES);
   expect(plan.overflow).toHaveLength(5);
   const full = planCheckIssues(

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, screen } from '@solidjs/testing-library';
 import { FINISHED, mountPlaces } from './multiplayer-places-fixture';
@@ -27,7 +25,6 @@ test('rematch commands follow connectivity without losing the offered game', () 
   expect(offer).not.toHaveAttribute('disabled');
   view.set({ online: false });
   expect(offer.hasAttribute('disabled')).toBe(true);
-  // The result and its other command stay through the disconnection.
   expect(screen.getByTestId('multiplayer-announcement')).toBeTruthy();
   expect(
     screen.getByTestId('multiplayer-new-opponent').hasAttribute('disabled')

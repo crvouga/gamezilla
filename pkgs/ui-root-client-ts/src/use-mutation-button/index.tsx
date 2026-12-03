@@ -1,42 +1,22 @@
-/**
- * `useMutationButton` -- drive a {@link Button}'s `feedback` lifecycle from an
- * async operation. The button reads the same `idle -> loading -> success /
- * error` phases as `MutationModal`, but inline: success briefly flashes a
- * check before `onSuccess` (or an auto-reset), and errors stay until retried.
- *
- * Use this for lightweight, no-confirm mutations where a full modal is
- * overkill -- joining a space, creating a space, saving a form field.
- *
- * Returned `buttonProps` / `fabProps` are reactive (getter-backed): spread
- * them straight onto the component (`<Button {...join.buttonProps} />`).
- *
- * @example
- * ```tsx
- * const join = useMutationButton({
- *   operation: () => joinSpace(spaceId),
- *   labels: {
- *     idle: t`Join space`,
- *     loading: t`Joining…`,
- *     success: t`Joined`,
- *     error: t`Couldn't join`,
- *   },
- * });
- * return <Button {...join.buttonProps} />;
- * ```
- */
-
-import { useLingui } from '@lingui/solid/macro';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { type Accessor, createEffect, type JSX, onCleanup } from 'solid-js';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createEffect } from 'solid-js';
 import type { ButtonProps } from '../button/index';
 import type { ButtonFeedback } from '../button-face';
-import type { MutationStateTransition } from '../mutation-lifecycle';
+import type {
+  MutationStateTransition,
+  UseMutationLifecycleResult,
+} from '../mutation-lifecycle';
 import { useMutationLifecycle } from '../mutation-lifecycle';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
 import { useMutationSuccessHoldMs } from '../mutation-success-hold/index';
+import type { UiCue } from '../theme-context/index';
+import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
+
+export { LOADING_FACE_DELAY_MS };
 
 export type MutationButtonLabels = {
-  /** Resting label (the action prompt). */
   idle: JSX.Element;
   loading?: JSX.Element | undefined;
   success?: JSX.Element | undefined;
@@ -44,25 +24,17 @@ export type MutationButtonLabels = {
 };
 
 export type UseMutationButtonParams = {
-  /** The mutation to run on click. */
-  operation: () => Promise<void>;
+  operation: (allowDeparture: () => void) => Promise<void>;
   labels: MutationButtonLabels;
-  /** Runs after the success face has been shown for `successHoldMs`. */
   onSuccess?: (() => void) | undefined;
-  /** Side-effect notified on failure (e.g. structured logging). */
   onError?: ((error: Error) => void) | undefined;
-  /** Side-effect notified on every phase change (sounds, analytics). */
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
-  /**
-   * How long the success face shows before `onSuccess` runs and the button
-   * resets to idle. Defaults to the env-provided hold, then 900ms.
-   */
   successHoldMs?: number | undefined;
-  /** Disable the button in the idle phase (e.g. failed validation). */
   disabled?: boolean | undefined;
+  successCue?: UiCue | undefined;
+  errorCue?: UiCue | undefined;
 };
 
-/** Props to spread onto a {@link Button}. */
 export type MutationButtonProps = Pick<
   ButtonProps,
   | 'title'
@@ -75,7 +47,6 @@ export type MutationButtonProps = Pick<
   | 'disabled'
 >;
 
-/** Props to spread onto a `FloatingActionButton`. */
 export type MutationFabProps = {
   feedback: ButtonFeedback;
   onClick: () => void;
@@ -90,11 +61,9 @@ export type MutationFabProps = {
 
 export type UseMutationButtonResult = {
   feedback: Accessor<ButtonFeedback>;
-  /** Populated only while `feedback() === 'error'`. */
+  face: Accessor<ButtonFeedback>;
   error: Accessor<Error | null>;
-  /** Run the operation; never rejects (failures surface via `feedback`). */
   run: () => Promise<void>;
-  /** Return to idle and drop any captured error. */
   reset: () => void;
   buttonProps: MutationButtonProps;
   fabProps: MutationFabProps;
@@ -127,6 +96,43 @@ export function ariaLabelForPhase(
   }
 }
 
+function useButtonFace(args: {
+  lifecycle: UseMutationLifecycleResult;
+  holdMs: () => number;
+  onSuccess: () => void;
+}): Accessor<ButtonFeedback> {
+  const { lifecycle, holdMs } = args;
+  const timers = useTimers();
+  const slow = useSlowLoading(lifecycle.phase);
+  const face = (): ButtonFeedback => {
+    const phase = lifecycle.phase();
+    if (phase === 'loading') return slow() ? 'loading' : 'idle';
+    if (phase === 'success') return holdMs() > 0 ? 'success' : 'idle';
+    return phase;
+  };
+
+  const finish = (): void => {
+    try {
+      args.onSuccess();
+    } finally {
+      lifecycle.reset();
+    }
+  };
+  createEffect(
+    () => (lifecycle.phase() === 'success' ? holdMs() : undefined),
+    (hold) => {
+      if (hold === undefined) return undefined;
+      if (hold === 0) {
+        finish();
+        return undefined;
+      }
+      const id = timers.setTimeout(finish, hold);
+      return () => timers.clearTimeout(id);
+    }
+  );
+  return face;
+}
+
 export function useMutationButton(
   params: UseMutationButtonParams
 ): UseMutationButtonResult {
@@ -135,26 +141,24 @@ export function useMutationButton(
   const holdMs = (): number =>
     params.successHoldMs ?? envHoldMs ?? DEFAULT_SUCCESS_HOLD_MS;
   const lifecycle = useMutationLifecycle({
-    operation: () => params.operation(),
+    operation: (allowDeparture) => params.operation(allowDeparture),
     onError: (error) => params.onError?.(error),
     onPhaseChange: (transition) => params.onPhaseChange?.(transition),
+    get successCue() {
+      return params.successCue;
+    },
+    get errorCue() {
+      return params.errorCue;
+    },
   });
   const errorLabel = (): JSX.Element =>
     lifecycle.error() instanceof MutationOutcomeUnknownError
       ? t`Not confirmed. Check again`
       : params.labels.error;
-  const timers = useTimers();
-
-  createEffect(() => {
-    if (lifecycle.phase() !== 'success') return;
-    const id = timers.setTimeout(() => {
-      try {
-        params.onSuccess?.();
-      } finally {
-        lifecycle.reset();
-      }
-    }, holdMs());
-    onCleanup(() => timers.clearTimeout(id));
+  const face = useButtonFace({
+    lifecycle,
+    holdMs,
+    onSuccess: () => params.onSuccess?.(),
   });
 
   const click = (): void => {
@@ -167,7 +171,7 @@ export function useMutationButton(
       return params.labels.idle;
     },
     get feedback() {
-      return lifecycle.phase();
+      return face();
     },
     get loadingLabel() {
       return params.labels.loading;
@@ -187,7 +191,7 @@ export function useMutationButton(
 
   const fabProps: MutationFabProps = {
     get feedback() {
-      return lifecycle.phase();
+      return face();
     },
     get label() {
       return params.labels.idle;
@@ -207,7 +211,7 @@ export function useMutationButton(
       return disabled();
     },
     get 'aria-label'() {
-      return ariaLabelForPhase(lifecycle.phase(), {
+      return ariaLabelForPhase(face(), {
         ...params.labels,
         error: errorLabel(),
       });
@@ -216,6 +220,7 @@ export function useMutationButton(
 
   return {
     feedback: lifecycle.phase,
+    face,
     error: lifecycle.error,
     run: lifecycle.run,
     reset: lifecycle.reset,

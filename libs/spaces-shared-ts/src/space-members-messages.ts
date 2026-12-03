@@ -34,7 +34,6 @@ function parseSeats(v: unknown): SpaceSeatsMap {
   return out;
 }
 
-/** When each seated member stopped being present (room time, ms). */
 export type SpaceAwayMap = Readonly<Record<string, number>>;
 
 function parseAway(v: unknown): SpaceAwayMap {
@@ -51,10 +50,6 @@ function parseAway(v: unknown): SpaceAwayMap {
   return out;
 }
 
-/**
- * Pairs of members who may not play together because one blocked the other,
- * each written low id first, so the room never says who blocked whom.
- */
 export type SpaceRestrictions = readonly (readonly [string, string])[];
 
 function isPair(v: unknown): v is readonly [string, string] {
@@ -70,7 +65,6 @@ function parseRestrictions(v: unknown): SpaceRestrictions {
   return Array.isArray(v) ? v.filter(isPair) : [];
 }
 
-/** Undirected, ordered and distinct: what the room keeps of a set of blocks. */
 export function spaceRestrictionPairs(
   blocks: readonly (readonly [string, string])[]
 ): SpaceRestrictions {
@@ -85,13 +79,10 @@ export function spaceRestrictionPairs(
 
 const seatsNs = createAttrNamespace('space', 'members');
 
-/** Durable session seats in {@link RoomState} (not Postgres). */
 export const SpaceMembersRoomAttr = {
   seats: seatsNs.json('seats', parseSeats),
   ended: seatsNs.boolean('ended', (value) => value === true),
-  /** Seated members with no live connection to the room, and since when. */
   away: seatsNs.json('away', parseAway),
-  /** Who may not play together, from the friends context's blocks. */
   restrictions: seatsNs.array('restrictions', parseRestrictions),
 } as const;
 
@@ -104,7 +95,6 @@ export const SpaceSeatLeft = spaceMembersEvtNs(
   'seat-left',
   validateMemberPayload
 );
-/** Who of the seated members is away now, each with the time they went. */
 export const SpaceAwayChanged = spaceMembersEvtNs(
   'away-changed',
   (p): p is { readonly away: SpaceAwayMap } =>
@@ -112,7 +102,6 @@ export const SpaceAwayChanged = spaceMembersEvtNs(
     isPlainRecord(p['away']) &&
     Object.keys(parseAway(p['away'])).length === Object.keys(p['away']).length
 );
-/** The blocks among the members, replacing the previous ones. */
 export const SpaceRestrictionsChanged = spaceMembersEvtNs(
   'restrictions-changed',
   (p): p is { readonly pairs: SpaceRestrictions } =>
@@ -158,7 +147,6 @@ export function createSpaceMembersEventReducer(
     }));
 }
 
-/** Whether one of two members has blocked the other. */
 export function spaceMembersRestricted(
   state: RoomState,
   a: string,
@@ -169,7 +157,6 @@ export function spaceMembersRestricted(
     .some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
 
-/** Since when a seated member has been away, or `null` while present. */
 export function spaceMemberAwaySince(
   state: RoomState,
   memberId: string
@@ -177,10 +164,6 @@ export function spaceMemberAwaySince(
   return SpaceMembersRoomAttr.away.from(state)[memberId] ?? null;
 }
 
-/**
- * Who of the seated members is away given the members present now: those
- * already away keep the time they went, newly absent members go at `now`.
- */
 export function nextSpaceAway(
   state: RoomState,
   present: readonly string[],
@@ -193,7 +176,6 @@ export function nextSpaceAway(
   return next;
 }
 
-/** Whether the members present now change who is away. */
 export function spaceAwayChanges(
   state: RoomState,
   present: readonly string[]
@@ -205,8 +187,6 @@ export function spaceAwayChanges(
 }
 
 export function spaceSeatMemberIds(state: RoomState): readonly string[] {
-  // Explicit sort: plain-object key order is not a stable roster / turn order
-  // (integer-like ids reorder per the JS property-order rules).
   return Object.keys(readSeats(state)).sort((a, b) =>
     a < b ? -1 : a > b ? 1 : 0
   );

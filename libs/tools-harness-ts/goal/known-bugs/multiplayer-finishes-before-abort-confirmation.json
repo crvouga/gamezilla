@@ -1,0 +1,4 @@
+{
+  "summary": "A Pong rematch finished while cleanup confirmed Abort, leaving a refused-command dialog instead of the expected success dialog.",
+  "regressionTest": "libs/runtime-harness-ts/tests/multiplayer-search-loading.test.ts"
+}

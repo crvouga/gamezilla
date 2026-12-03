@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import { describe, expect, test } from 'bun:test';
 import { parseArgs } from '@pkgs/observability-cli-shared-ts/args';
 import { runCommand } from '@pkgs/observability-cli-shared-ts/commands';
@@ -13,7 +14,6 @@ import {
   GYM_TEST_ID,
 } from './gym-fixtures';
 
-/** The commands `help` lists, in the order it lists them. */
 function helpCommands(): string[] {
   return HELP.split('\n').flatMap((line) => {
     const match = /^ {2}([a-z]+) /.exec(line);
@@ -21,7 +21,6 @@ function helpCommands(): string[] {
   });
 }
 
-/** One working invocation of each command in `help`. */
 const INVOCATIONS: Readonly<Record<string, readonly string[]>> = {
   person: ['person', '--name', GYM_PERSON.name, '--at', GYM_PERSON.at],
   last: ['last', '--window', '1h', '--errors'],

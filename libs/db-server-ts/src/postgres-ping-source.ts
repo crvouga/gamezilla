@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { cliClock } from '@libs/db-shared-ts/cli-io';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { SqlClientImplBunPostgres as SqlClientImplPostgresTcp } from '@pkgs/sql-client-postgres-server-ts/impl-bun-postgres';
@@ -60,9 +61,7 @@ async function verifyDatabaseAndClaimOwnership(
     }
     try {
       await db.run(unsafe(CLAIM_TABLE_OWNERSHIP_SQL));
-    } catch {
-      // best-effort ownership claim
-    }
+    } catch {}
     return { ok: true };
   } catch (e) {
     return {

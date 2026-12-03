@@ -1,0 +1,24 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/ui-codegen-server-ts/src/inventory-markup.ts": 3,
+    "pkgs/ui-codegen-server-ts/src/inventory-registry.ts": 1
+  },
+  "P10-1-NESTING": {
+    "pkgs/ui-codegen-server-ts/src/inventory-markup.ts": 1,
+    "pkgs/ui-codegen-server-ts/src/inventory-registry.ts": 1,
+    "pkgs/ui-codegen-server-ts/src/inventory-styles.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/ui-codegen-server-ts/src/inventory-markup.ts": 3,
+    "pkgs/ui-codegen-server-ts/src/inventory-registry.ts": 2,
+    "pkgs/ui-codegen-server-ts/src/inventory-tokens.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/ui-codegen-server-ts/src/inventory-build.ts": 1,
+    "pkgs/ui-codegen-server-ts/src/inventory-registry.ts": 4,
+    "pkgs/ui-codegen-server-ts/tests/storybook-cache-inputs.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-codegen-server-ts/tests/storybook-cache-inputs.test.ts": 1
+  }
+}

@@ -59,7 +59,7 @@ describe('createWebAppLifecycle', () => {
 
     t.state.visibility = 'hidden';
     t.fire('visibilitychange');
-    t.fire('visibilitychange'); // duplicate — no change
+    t.fire('visibilitychange');
     t.state.visibility = 'visible';
     t.fire('visibilitychange');
     t.state.onLine = false;
@@ -92,5 +92,19 @@ describe('createWebAppLifecycle', () => {
     t.state.visibility = 'visible';
     t.fire('visibilitychange');
     expect(resumed).toBe(1);
+  });
+
+  test('a transition whose event never fired is reported when the state is next read', () => {
+    const t = createFakeTarget({ visibility: 'hidden', onLine: false });
+    const lifecycle = createWebAppLifecycle(t);
+    const events: AppLifecycleEvent[] = [];
+    lifecycle.subscribe((e) => events.push(e));
+
+    t.state.visibility = 'visible';
+    t.state.onLine = true;
+    expect(lifecycle.isOnline()).toBe(true);
+    expect(lifecycle.isForeground()).toBe(true);
+    expect(lifecycle.isOnline()).toBe(true);
+    expect(events).toEqual(['online', 'foreground']);
   });
 });

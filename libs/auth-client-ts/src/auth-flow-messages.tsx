@@ -1,11 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * What to tell a person when sign-in, linking or unlinking did not go
- * through, keyed by the server's `AUTH_ERROR` codes.
- *
- * (`.tsx` so the Lingui `msg` macro is compiled by the Solid/Babel pipeline.)
- */
-
 import type { I18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { AuthFlowError } from '@pkgs/auth-root-client-ts/auth-flow-error';
@@ -32,7 +24,6 @@ export function providerName(i18n: I18n, provider: SignInMethodId): string {
   return i18n._(PROVIDER_NAMES[provider]);
 }
 
-/** A person-readable message for any error an auth flow can throw. */
 export function authFlowErrorMessage(i18n: I18n, error: Error): string {
   if (error instanceof AuthFlowError) return i18n._(MESSAGES[error.code]);
   return error.message;

@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
   liveHeartbeatSchema,
-  liveNotice,
   placeOfRoute,
 } from '@libs/observatory-shared-ts/live-session';
 
@@ -36,16 +35,4 @@ test('a heartbeat carries a place, an activity and at most a game name', () => {
       game: null,
     }).success
   ).toBe(false);
-});
-
-test('only well-formed notices are read from the observatory topic', () => {
-  expect(liveNotice({ type: 'live-frame', sessionId: 'abc' })).toEqual({
-    type: 'live-frame',
-    sessionId: 'abc',
-  });
-  expect(liveNotice({ type: 'synthetic-population-changed' })).toEqual({
-    type: 'synthetic-population-changed',
-    sessionId: null,
-  });
-  expect(liveNotice('nope')).toBeNull();
 });

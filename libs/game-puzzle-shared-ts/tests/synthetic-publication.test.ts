@@ -6,7 +6,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/content-publication';
 import { CONTENT_TABLES } from '@libs/game-puzzle-shared-ts/content-tables';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
-import { outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -18,11 +18,10 @@ import {
   withContentFixture,
 } from './content-fixture';
 
-/** 2026-11-13T00:00:00Z: when the server replays the publication. */
 const SERVER_MS = 1_794_528_000_000;
 
 function openContentDb(): Promise<SqlClient> {
-  return openConformanceDb([...CONTENT_TABLES, outboxEvents]);
+  return openConformanceDb([...CONTENT_TABLES, ...OUTBOX_TABLES]);
 }
 
 async function publication(db: SqlClient, id: string) {
@@ -54,7 +53,6 @@ async function expiries(db: SqlClient) {
   );
 }
 
-/** Publish `id` on the server's replay, as monitoring or as a person. */
 async function publishOnReplay(
   fixture: ContentFixture,
   id: string,
@@ -113,7 +111,6 @@ test("a person's publication, and an optimistic one, record no synthetic time an
       await publishOnReplay(fixture, 'person', false);
       await publishOnReplay(fixture, 'unknown', undefined);
       await createContentFixture(fixture, { id: 'optimistic', title: 'River' });
-      // Optimistic application has no server clock; provenance waits for replay.
       await publishContentFixture(
         { ...fixture, env: { ...fixture.env, synthetic: true } },
         'optimistic'

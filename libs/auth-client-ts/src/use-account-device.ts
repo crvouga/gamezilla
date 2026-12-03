@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { Accessor } from 'solid-js';
-import { createMemo } from 'solid-js';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { type Accessor, createMemo } from 'solid-js';
 import type {
   AccountDeviceRow,
   AccountDeviceView,
@@ -10,13 +9,10 @@ import { accountDeviceViewOf } from './account-device-view';
 import { useDeviceSessionFacts } from './use-device-session-facts';
 
 export type AccountDevice = {
-  /** True until the local read of the device row has hydrated. */
   readonly isLoading: Accessor<boolean>;
-  /** The device, or `null` when this copy does not hold its row. */
   readonly device: Accessor<AccountDeviceView | null>;
 };
 
-/** One device's synced row, read locally, for the device detail screen. */
 export function useAccountDevice(deviceId: Accessor<string>): AccountDevice {
   const facts = useDeviceSessionFacts();
   const query = createQuery(

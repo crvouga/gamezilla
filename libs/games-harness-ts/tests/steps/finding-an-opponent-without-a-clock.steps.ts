@@ -8,6 +8,7 @@ import { gameSpeed } from '@libs/game-matchmaking-shared-ts/time-control';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { seeking } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 import { readyPeople } from './matched-game';
@@ -90,11 +91,13 @@ Then(
   '{actor} sees {actor} as her/his opponent, with a rating of {string} and her/his side, without a clock choice',
   async (w, actor: string, opponent: string, rating: string) => {
     await w.s.apply(openFindingAnOpponent, actor, gameOf(w).shared.id);
+    const name = await w.s.read(nameEveryoneSeesOf, opponent);
+    expect(name).toBeTruthy();
+    const label = `${name} (${rating})`;
     const view = await w.s.until((s) => opponentSearchPresentation(s, actor), {
-      pred: (view) => view.opponent?.includes(rating) === true,
+      pred: (view) => view.opponent === label,
     });
-    expect(view.opponent).toContain(opponent);
-    expect(view.opponent).toContain(`(${rating})`);
+    expect(view.opponent).toBe(label);
     const game = (await w.s.read(multiplayerView, actor)).game!;
     expect([game.white_id, game.black_id]).toContain(
       (await w.s.read(accountIdOf, opponent))!

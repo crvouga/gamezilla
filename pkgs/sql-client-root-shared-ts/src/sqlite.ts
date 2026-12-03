@@ -1,7 +1,3 @@
-/**
- * SQLite dialect: list user tables, dump rows, load rows.
- */
-
 import sql, { ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
 import { rowToDumpValues } from './cell-codec';
 import type { SqlClient } from './interface';

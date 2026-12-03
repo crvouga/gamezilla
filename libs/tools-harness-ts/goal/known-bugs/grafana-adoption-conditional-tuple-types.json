@@ -1,0 +1,4 @@
+{
+  "summary": "Infra run 46422277632 failed after #1338 in the alerting 'accounts and probes' stage: bootstrap's grafana-adoption.tf read looked-up lists as `local.adopt_grafana ? jsondecode(data.http.kept_checks[0].response_body) : []`, and OpenTofu rejects a conditional whose branches are a 6-element tuple and an empty tuple ('Inconsistent conditional result types'). The lookups now read through try(), which yields [] when the gated data source has no instance.",
+  "regressionTest": "libs/infra-server-ts/tests/foundation-bootstrap.test.ts"
+}

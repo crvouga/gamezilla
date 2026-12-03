@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
+  ALERTING_SCOPE,
+  ALERTING_STAGES,
   alertingDeploymentDenials,
   alertingDeploymentEnvironment,
   alertingDeploymentPlanArgs,
@@ -101,7 +105,6 @@ test('every destructive action is rejected even when accompanied by an allowed a
   );
 });
 
-// regression: alerting-service-account-forbidden
 test('alerting management credentials are planned and permitted without widening the deployment scope', () => {
   for (const address of [
     'grafana_cloud_access_policy.alerting_management',
@@ -118,7 +121,6 @@ test('alerting management credentials are planned and permitted without widening
   }
 });
 
-// regression: alerting-role-replacement
 test('provisioner creation is allowed while replacing either credential remains forbidden', () => {
   for (const kind of [
     'grafana_cloud_stack_service_account',
@@ -178,4 +180,59 @@ test('only named obsolete delivery resources can be retired, never replaced', ()
         plan(`module.alert_routing[0].${name}`, ['delete'])
       )
     ).toHaveLength(1);
+});
+
+const ADOPTION = readFileSync(
+  join(import.meta.dir, '../tofu/stacks/bootstrap/grafana-adoption.tf'),
+  'utf8'
+);
+
+function stageOf(address: string): number {
+  return ALERTING_STAGES.findIndex((stage) =>
+    stage.addresses.some(
+      (target) =>
+        address === target ||
+        address.startsWith(`${target}[`) ||
+        address.startsWith(`${target}.`)
+    )
+  );
+}
+
+function lookupReads(lookup: string): string {
+  const block = ADOPTION.slice(ADOPTION.indexOf(`data "http" "${lookup}"`));
+  const credential =
+    /Authorization\s*=\s*"?(?:Bearer \$\{)?([a-z_.[\]0-9]+)/.exec(block);
+  return credential?.[1] ?? '';
+}
+
+// regression: grafana-adoption-import-waits-on-new-token
+test('each alerting stage adopts only what an earlier stage can read', () => {
+  expect(ALERTING_STAGES.at(-1)).toBe(ALERTING_SCOPE);
+  expect(alertingDeploymentPlanArgs(paths)).toEqual(
+    alertingDeploymentPlanArgs(paths, undefined, ALERTING_SCOPE)
+  );
+  for (const [index, stage] of ALERTING_STAGES.entries())
+    for (const address of ALERTING_STAGES[index - 1]?.addresses ?? [])
+      expect(stage.addresses as readonly string[]).toContain(address);
+  for (const [lookup, adopts] of [
+    ['kept_service_accounts', 'grafana_cloud_stack_service_account.alerting'],
+    [
+      'kept_checks',
+      'module.synthetic_monitoring.grafana_synthetic_monitoring_check.http',
+    ],
+    [
+      'kept_integrations',
+      'module.alert_routing[0].grafana_oncall_integration.alerts',
+    ],
+  ] as const) {
+    const credential = lookupReads(lookup).replace(
+      /\.(token|key|sm_access_token)$/,
+      ''
+    );
+    expect(credential).not.toBe('');
+    expect(stageOf(credential)).toBeGreaterThanOrEqual(0);
+    expect(stageOf(credential)).toBeLessThan(stageOf(adopts));
+  }
+  expect(ADOPTION).toContain('data "grafana_cloud_access_policies" "kept"');
+  expect(stageOf('grafana_cloud_access_policy.alerting_management')).toBe(0);
 });

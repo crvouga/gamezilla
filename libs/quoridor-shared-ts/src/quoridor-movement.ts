@@ -5,7 +5,6 @@ import {
   quoridorNeighbor,
 } from './quoridor-geometry';
 
-/** One-pawn jumps; a blocked landing permits either unblocked side-step. */
 export function pawnMoves(
   game: Quoridor,
   player = game.turn

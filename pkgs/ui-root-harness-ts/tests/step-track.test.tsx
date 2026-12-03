@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -7,7 +5,7 @@ import {
   StepTrack,
   type StepTrackStep,
 } from '@pkgs/ui-root-client-ts/step-track';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
 const NAMES = { done: 'Done', current: 'Next', upcoming: 'Locked' };
@@ -39,10 +37,6 @@ describe('StepTrack', () => {
       null,
     ]);
     expect(steps[0]?.querySelector('svg')).not.toBeNull();
-    // regression: builder-stepper-hard-to-parse — a waiting step read its
-    // name, then what it waited on ("Validate After its puzzles"), with its
-    // state for assistive technology only, so the track ran together. Each
-    // step now reads as one short row: number, name, state.
     expect(steps.map((step) => step.textContent)).toEqual([
       'PlaytestDone',
       '2ValidateNext',
@@ -62,6 +56,7 @@ describe('StepTrack', () => {
     ));
     const button = mustQuery('[data-component="StepTrack"] button');
     setState('done');
+    flush();
     expect(mustQuery('[data-component="StepTrack"] button')).toBe(button);
     expect(
       mustQuery('[data-component="StepTrack"] li').getAttribute('data-state')

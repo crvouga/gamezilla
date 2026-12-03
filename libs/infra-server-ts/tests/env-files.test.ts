@@ -2,9 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  authRelayTargets,
+  apiWorkerVars,
   envHostnames,
   envOrigins,
+  oauthCallbackOrigin,
   sharedIdentities,
 } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
@@ -26,22 +27,19 @@ describe('environment files', () => {
     }
   });
 
-  test('the OAuth relay forwards to every environment and to nothing else', () => {
-    const envs = Object.values(ENV_FILES);
-    expect(authRelayTargets(envs)).toEqual(
-      Object.fromEntries(envs.map((env) => [env.env, envOrigins(env).api]))
-    );
-  });
-
-  test('the OAuth relay has its own hostname under the zone, no environment claims it', () => {
-    const relay = GLOBAL.auth_relay;
-    expect(relay.hostname.endsWith(`.${relay.zone_name}`)).toBe(true);
-    expect(
-      relay.hostname.slice(0, -(relay.zone_name.length + 1))
-    ).not.toContain('.');
+  test("the OAuth callback host is production's own, on its product Worker", () => {
     for (const env of Object.values(ENV_FILES)) {
-      expect(envHostnames(env)).not.toContain(relay.hostname);
-      expect(Object.values(envResourceNames(env))).not.toContain(relay.worker);
+      const auth = env.hosts.auth;
+      if (auth === undefined) {
+        expect(oauthCallbackOrigin(env)).toBe(envOrigins(env).api);
+        continue;
+      }
+      expect(env.protection).toBe('production');
+      expect(auth.endsWith(`.${env.cloudflare.zone_name}`)).toBe(true);
+      expect(oauthCallbackOrigin(env)).toBe(`https://${auth}`);
+      expect(apiWorkerVars(env)['OAUTH_CALLBACK_ORIGIN']).toBe(
+        `https://${auth}`
+      );
     }
   });
 
@@ -84,7 +82,6 @@ describe('environment files', () => {
     }
   });
 
-  // regression: legacy prd names — the cutover must adopt, never rename
   test('prd preserves its data resources and adopts the existing room storage', () => {
     const prd = ENV_FILES['prd'];
     expect(prd).toBeDefined();

@@ -1,0 +1,6 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/llm-root-shared-ts/src/http-llm-provider.ts": 3,
+    "pkgs/llm-root-shared-ts/src/llm-cache.ts": 1
+  }
+}

@@ -1,7 +1,3 @@
-/**
- * Fast-path bulk writer for the chess puzzle seed.
- */
-
 import type { CatalogueRow } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import { insertNewCatalogueRows } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
@@ -21,7 +17,6 @@ import { partitionPuzzleBatch } from './puzzle-ingest';
 import type { PuzzleSeedReporter } from './reporter';
 import type { PuzzleBatchEntry } from './row';
 
-/** Stored rows sharing an id or a position key with the batch. */
 async function readExistingKeys(
   tx: Pick<SqlTx, 'query'>,
   rows: readonly CatalogueRow[]
@@ -131,11 +126,6 @@ export class PuzzleSeedFastPath {
     return new Promise((res) => timers.setTimeout(res, ms));
   }
 
-  /**
-   * Bulk insert validated puzzle rows, skipping ids already stored and
-   * position + solution duplicates (§23). `ON CONFLICT DO NOTHING` stays as
-   * the backstop for both unique keys.
-   */
   async insertPuzzleTableRows(
     rows: readonly CatalogueRow[],
     io: InsertPuzzleTableRowsIo
@@ -190,41 +180,6 @@ export class PuzzleSeedFastPath {
       batchMs: Math.round(now() - chunkStart),
       lastPuzzleId: state.lastPuzzleId,
     });
-  }
-
-  async writeLoadProgressFast(args: {
-    loadId: string;
-    sourceEtag: string;
-    cursor: string | null;
-    finishedAt: string | null;
-    createId: CreateId;
-    now: Clock['now'];
-  }): Promise<void> {
-    const { loadId, sourceEtag, cursor, finishedAt, now } = args;
-    const nowIso = new Date(now()).toISOString();
-    await this.db.run(sql<void>`
-      INSERT INTO chess_puzzle_load (
-        id,
-        created_at,
-        updated_at,
-        source_etag,
-        cursor,
-        finished_at
-      )
-      VALUES (
-        ${loadId},
-        ${nowIso},
-        ${nowIso},
-        ${sourceEtag},
-        ${cursor},
-        ${finishedAt}
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        source_etag = excluded.source_etag,
-        cursor = excluded.cursor,
-        finished_at = excluded.finished_at,
-        updated_at = excluded.updated_at
-    `);
   }
 
   async runInterimMaintenance(args: {

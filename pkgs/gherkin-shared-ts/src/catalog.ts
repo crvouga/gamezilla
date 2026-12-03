@@ -1,8 +1,3 @@
-/**
- * Step catalogs: the wording a spec writer may use, per package, without
- * reading `tests/`. Generated; the check fails on drift.
- */
-
 import type { ExtractedStep } from './extract';
 import type { SpecFeature } from './parse';
 
@@ -12,7 +7,6 @@ export type CatalogPackage = {
   readonly definitions: readonly ExtractedStep[];
   readonly imports: readonly string[];
   readonly features: readonly SpecFeature[];
-  /** False when the package does not register the shared steps. */
   readonly sharedSteps?: boolean;
 };
 
@@ -42,7 +36,6 @@ function usageCounts(features: readonly SpecFeature[]): Map<string, number> {
   return counts;
 }
 
-/** Declared domains, then any feature directory the package also runs. */
 function domainsRun(pkg: CatalogPackage): readonly string[] {
   const extra: string[] = [];
   for (const feature of pkg.features) {
@@ -70,10 +63,6 @@ function definitionRows(
     );
 }
 
-/**
- * The package catalog: own steps, shared steps (when the package registers
- * them), imported steps, features.
- */
 export function renderPackageCatalog(
   pkg: CatalogPackage,
   shared: readonly ExtractedStep[],
@@ -128,14 +117,12 @@ export function renderPackageCatalog(
   return `${sections.join('\n')}\n`;
 }
 
-/** Declared folders, plus `@synthetic` when the package also runs those features. */
 function runsLabel(pkg: CatalogPackage): string {
   const folders = pkg.domains.map((domain) => `\`specs/${domain}/\``);
   const extra = domainsRun(pkg).some((domain) => !pkg.domains.includes(domain));
   return (extra ? [...folders, '`@synthetic`'] : folders).join(', ');
 }
 
-/** The root index: every package, the spec domains it runs, counts, and the catalog path. */
 export function renderCatalogIndex<P extends CatalogPackage>(
   packages: readonly P[],
   catalogPathOf: (pkg: P) => string

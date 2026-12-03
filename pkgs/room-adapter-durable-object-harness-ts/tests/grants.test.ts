@@ -7,7 +7,6 @@ import { MemoryKv } from './memory-kv';
 
 type Socket = { readonly ws: WebSocket; readonly sent: unknown[] };
 
-/** A socket that survived hibernation, admitted with `grants`. */
 function hibernatedSocket(person: string, grants?: readonly string[]): Socket {
   const sent: unknown[] = [];
   const attachment = {

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { Chip } from '@pkgs/ui-root-client-ts/chip';
@@ -24,7 +22,7 @@ import {
 import { SocialSignInButton } from '@pkgs/ui-root-client-ts/social-sign-in-button';
 import { arraysEqualAsSets } from '@pkgs/ui-root-shared-ts/arrays-equal-as-sets';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import { createSignal, For } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { renderUi } from './render';
 
 describe('Chip / ChipGroup', () => {
@@ -33,7 +31,6 @@ describe('Chip / ChipGroup', () => {
     renderUi(() => <Chip label="All" selected onClick={onClick} />);
     const el = screen.getByRole('button', { name: 'All' });
     expect(el).toHaveAttribute('aria-pressed', 'true');
-    // `skin.css` `.clickable.chip` fixes the 32px pill height.
     expect(el.className).toMatch(/\bchip\b/);
     fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -83,11 +80,32 @@ describe('SegmentedControl', () => {
     expect(y).toHaveAttribute('aria-checked', 'true');
     const geo = segmentIndicatorCss(1, 2);
     expect(geo.width).toContain('/ 2)');
-    expect(geo.left).toContain('1 *');
+    expect(geo.left).toBe('4px');
+    expect(geo.transform).toBe('translateX(calc(1 * (100% + 4px)))');
   });
 });
 
 describe('NumberStepper', () => {
+  test('Numberlink board-size controls point at their own dimension', () => {
+    // regression: number-stepper-controls-missing-value
+    const props = { value: 5, min: 2, max: 20, onChange: mock() };
+    renderUi(() => (
+      <>
+        <NumberStepper {...props} label="Columns" />
+        <NumberStepper {...props} label="Rows" />
+      </>
+    ));
+    for (const dimension of ['Columns', 'Rows']) {
+      const spin = screen.getByRole('spinbutton', { name: dimension });
+      expect(spin.id).not.toBe('');
+      expect(document.getElementById(spin.id) === spin).toBe(true);
+      for (const action of ['Increase', 'Decrease'])
+        expect(
+          screen.getByRole('button', { name: `${action} ${dimension}` })
+        ).toHaveAttribute('aria-controls', spin.id);
+    }
+  });
+
   test('spinbutton aria + increment/decrement clamp', () => {
     renderUi(() => {
       const [v, setV] = createSignal(9);
@@ -213,27 +231,12 @@ describe('FormActionsFooter', () => {
   });
 });
 
-// regression: google-brand-desaturated
-test('Google sign-in follows the vendor palette and typography in every theme', () => {
-  renderUi(() => (
-    <>
-      <For each={['light', 'dark', 'neutral'] as const}>
-        {(theme) => (
-          <SocialSignInButton
-            provider="google"
-            theme={theme}
-            onClick={() => {}}
-            dataSet={{ testid: theme }}
-          />
-        )}
-      </For>
-    </>
-  ));
-  const light = screen.getByTestId('light');
-  expect(light.style.borderColor).toBe('#747775');
-  expect(screen.getByTestId('dark').style.backgroundColor).toBe('#131314');
-  expect(screen.getByTestId('neutral').style.backgroundColor).toBe('#F2F2F2');
-  expect(light.querySelector('p')?.style.fontFamily).toContain('Google Sans');
-  expect(light.querySelector('img')?.getAttribute('width')).toBe('20');
-  expect(light.querySelector('.grayscale')).toBeNull();
+test('Google sign-in uses the vendor dark button and full-color mark', () => {
+  renderUi(() => <SocialSignInButton provider="google" onClick={() => {}} />);
+  const button = screen.getByRole('button', { name: 'Continue with Google' });
+  expect(button.style.borderColor).toBe('#8E918F');
+  expect(button.style.backgroundColor).toBe('#131314');
+  expect(button.querySelector('p')?.style.fontFamily).toContain('Google Sans');
+  expect(button.querySelector('img')?.getAttribute('width')).toBe('20');
+  expect(button.querySelector('.grayscale')).toBeNull();
 });

@@ -4,7 +4,10 @@ import {
   frameHeadlineText,
   frameStandingRows,
 } from '@libs/game-session-client-ts/game-frame-headline';
-import { customGameWinner } from '@libs/game-session-client-ts/game-frame-result';
+import {
+  gameSessionDrawReason,
+  gameSessionWinner,
+} from '@libs/game-session-client-ts/game-frame-result';
 import { FrameWatchingView } from '@libs/game-session-client-ts/game-frame-status-view';
 import {
   frameTable,
@@ -12,10 +15,11 @@ import {
 } from '@libs/game-session-client-ts/game-frame-table';
 import { seatedPeople } from '@libs/game-session-client-ts/game-frame-watchers';
 import {
-  type CustomGame,
-  newCustomGame,
-} from '@libs/game-session-shared-ts/custom-game-state';
+  type GameSession,
+  newGameSession,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { GameStandings } from '@pkgs/game-ui-client-ts/game-result';
 import {
   standingsByScore,
   standingsFromWinner,
@@ -24,10 +28,9 @@ import {
   GAME_SIDES,
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { GameStandings } from '@pkgs/ui-root-client-ts/game-result';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { screen } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 const NAMES: Readonly<Record<GameSide, string>> = {
   white: 'Erin',
@@ -38,9 +41,7 @@ const NAMES: Readonly<Record<GameSide, string>> = {
 const nameOf = (side: GameSide): string => NAMES[side];
 
 function themed(ui: () => JSX.Element) {
-  return renderWithI18n(() => (
-    <ThemeProvider colorScheme="light">{ui()}</ThemeProvider>
-  ));
+  return renderWithI18n(() => <ThemeProvider>{ui()}</ThemeProvider>);
 }
 
 describe('the table around the board', () => {
@@ -87,8 +88,11 @@ describe('the table around the board', () => {
   });
 });
 
-function activeGame(): CustomGame {
-  return { ...newCustomGame('g', 'alice', 'position'), status: 'active' };
+function activeGame(): GameSession {
+  return {
+    ...newGameSession({ id: 'g', creator: 'alice', position: 'position' }),
+    status: 'active',
+  };
 }
 
 describe('watching a game', () => {
@@ -108,7 +112,7 @@ describe('watching a game', () => {
   });
 
   test('the people seated at the game never count as watching', () => {
-    const game: CustomGame = {
+    const game: GameSession = {
       ...activeGame(),
       black: { kind: 'person', person: 'bob' },
     };
@@ -126,25 +130,23 @@ describe('the game-over headline', () => {
     viewer: GameSide | null
   ) => frameHeadlineText(frameHeadline(standings, viewer), nameOf, 'en');
 
-  test('a seated winner reads "You win", a seated loser of two "You lost"', () => {
+  test('a seated winner reads "You won", a seated loser of two "You lost"', () => {
     const standings = standingsFromWinner('black', twoSeats);
-    expect(text(standings, 'black')).toBe('You win');
+    expect(text(standings, 'black')).toBe('You won');
     expect(text(standings, 'white')).toBe('You lost');
   });
 
   test('a watcher reads who won, by name', () => {
-    expect(text(standingsFromWinner('white', twoSeats), null)).toBe(
-      'Erin wins'
-    );
+    expect(text(standingsFromWinner('white', twoSeats), null)).toBe('Erin won');
     expect(text(standingsFromWinner(['white', 'red'], GAME_SIDES), null)).toBe(
-      'Erin and Robin win'
+      'Erin and Robin won'
     );
   });
 
   test('a draw is a draw for everyone', () => {
     const standings = standingsFromWinner('draw', twoSeats);
-    expect(text(standings, 'white')).toBe('Draw');
-    expect(text(standings, null)).toBe('Draw');
+    expect(text(standings, 'white')).toBe('The game was drawn');
+    expect(text(standings, null)).toBe('The game was drawn');
   });
 
   test('a seated player placed third at a scored table', () => {
@@ -165,11 +167,32 @@ describe('the game-over headline', () => {
 
   test('the result follows the stored outcome', () => {
     const over = { ...activeGame(), status: 'completed' as const };
-    expect(customGameWinner({ ...over, outcome: 'draw' })).toBe('draw');
+    expect(gameSessionWinner({ ...over, outcome: 'draw' })).toBe('draw');
     expect(
-      customGameWinner({ ...over, outcome: 'black wins by resignation' })
+      gameSessionWinner({ ...over, outcome: 'black wins by resignation' })
     ).toBe('black');
-    expect(customGameWinner(activeGame())).toBeNull();
+    expect(gameSessionWinner(activeGame())).toBeNull();
+  });
+
+  test('a rules draw names the rule the final position shows', () => {
+    const drawn = {
+      ...activeGame(),
+      status: 'completed' as const,
+      outcome: 'draw' as const,
+    };
+    const named = {
+      rulesDrawDescription: (position: string) =>
+        position === 'position' ? 'The board filled up.' : undefined,
+    };
+    expect(gameSessionDrawReason(drawn, named)).toBe('The board filled up.');
+    expect(gameSessionDrawReason({ ...drawn, fen: 'other' }, named)).toBe(
+      "Drawn by the game's own rules."
+    );
+    expect(gameSessionDrawReason(drawn)).toBe("Drawn by the game's own rules.");
+    expect(
+      gameSessionDrawReason({ ...drawn, outcomeReason: 'agreement' }, named)
+    ).toBe('Drawn by agreement.');
+    expect(gameSessionDrawReason(activeGame(), named)).toBeNull();
   });
 });
 
@@ -202,10 +225,10 @@ describe('the standings', () => {
     ));
     const items = screen.getAllByRole('listitem');
     expect(items.map((item) => item.getAttribute('data-testid'))).toEqual([
-      'custom-game-standing-black',
-      'custom-game-standing-red',
-      'custom-game-standing-white',
-      'custom-game-standing-blue',
+      'game-session-standing-black',
+      'game-session-standing-red',
+      'game-session-standing-white',
+      'game-session-standing-blue',
     ]);
     expect(items[1]).toHaveAttribute('aria-current', 'true');
   });

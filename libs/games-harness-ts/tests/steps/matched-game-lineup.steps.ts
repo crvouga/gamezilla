@@ -1,9 +1,3 @@
-/**
- * What finding an opponent shows a person: how long their search has run,
- * and once paired, who they play, at which clock choice and on which side,
- * named as the game itself names its sides.
- */
-
 import { expect } from 'bun:test';
 import { ownerOf } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import {
@@ -22,7 +16,6 @@ import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { clockShown, daily } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 
-/** How the game names `side` to a person. */
 function sideName(w: HarnessWorld, side: 'white' | 'black'): string {
   const presentation = gameOf(w).client.presentation;
   if (presentation === undefined)
@@ -30,7 +23,6 @@ function sideName(w: HarnessWorld, side: 'white' | 'black'): string {
   return presentation.sideLabel(side);
 }
 
-/** `viewer` sees `opponent`, the clock choice, the rating and their side. */
 async function pairedAs(
   w: HarnessWorld,
   people: { readonly viewer: string; readonly opponent: string },
@@ -43,17 +35,22 @@ async function pairedAs(
   expect(String(timeControlOf(expected.clock)?.speed)).toBe(expected.speed);
   const { viewer, opponent } = people;
   await w.s.apply(openFindingAnOpponent, viewer, gameOf(w).shared.id);
+  const name = await w.s.read(nameEveryoneSeesOf, opponent);
+  expect(name).toBeTruthy();
+  const label = `${name} (${expected.rating})`;
   await w.s.until(
     (s) => shownMultiplayerText(s, viewer, 'multiplayer-opponent'),
-    { pred: (shown) => shown !== null }
+    {
+      pred: (shown) => {
+        expect(shown ?? '').not.toStartWith('Deleted account (');
+        return shown === label;
+      },
+    }
   );
   const lineup = await w.s.read(shownMultiplayerLineup, viewer);
   const game = (await w.s.read(multiplayerView, viewer)).game!;
   const side = game.white_id === (await ownerOf(w, viewer)) ? 'white' : 'black';
-  expect(lineup.opponent).toContain(
-    String(await w.s.read(nameEveryoneSeesOf, opponent))
-  );
-  expect(lineup.opponent).toContain(`(${expected.rating})`);
+  expect(lineup.opponent).toBe(label);
   expect(lineup.timeControl).toBe(clockShown(expected.clock));
   expect(lineup.colour).toBe(`You play ${sideName(w, side)}`);
 }

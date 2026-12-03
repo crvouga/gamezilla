@@ -1,10 +1,3 @@
-/**
- * The Tailwind theme is the design tokens and nothing else: every palette
- * role is a var-backed `@theme` color, the breakpoints written out for media
- * queries are the token breakpoints, every stock namespace is cleared, and
- * `hosts.css` stays layered so utilities can override host defaults.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { breakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
@@ -23,7 +16,7 @@ async function read(name: string): Promise<string> {
 describe('theme.css', () => {
   test('every palette role has a var-backed @theme color', async () => {
     const css = await read('theme.css');
-    for (const token of Object.keys(COLOR_PALETTE.light)) {
+    for (const token of Object.keys(COLOR_PALETTE)) {
       const name = kebab(token);
       expect(css).toContain(`--color-${name}: var(--ui-color-${name});`);
     }
@@ -59,9 +52,12 @@ describe('theme.css', () => {
     }
   });
 
+  // regression: theme-shadow-token-leading-newline
   test('there is one shadow, and it is the float token', async () => {
     const css = await read('theme.css');
-    expect(css.match(/^\s*--shadow-[a-z]+:/gm)).toEqual(['  --shadow-float:']);
+    expect(css.match(/^[\t ]*--shadow-[a-z]+:/gm)).toEqual([
+      '  --shadow-float:',
+    ]);
   });
 });
 

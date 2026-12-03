@@ -1,11 +1,3 @@
-// @io-wall-ok — CLI helper: releases a state lock no running job can hold.
-/**
- * A runner that dies while OpenTofu holds the state lock leaves the lock
- * object behind, and every later apply fails at "Error acquiring the state
- * lock". Before an apply takes the lock, read the lock object; when a
- * GitHub-hosted runner wrote it longer ago than any hosted job may run
- * (`abandonedLockId`), its job has ended, so release it with the exact ID.
- */
 import { GetObjectCommand, NoSuchKey, S3Client } from '@aws-sdk/client-s3';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
 import {

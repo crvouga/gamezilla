@@ -1,17 +1,7 @@
-/** @jsxImportSource solid-js */
-/**
- * Test paint tokens: unpainted text naming what their parent node paints, so
- * a UI driver reads a layer's text as the painted board. `PaintToken` sits
- * in SVG (a zero-size `<text>` — `<title>` would be `display: none`, i.e.
- * not user-visible text); `HtmlPaintToken` sits in an HTML cell. Omitted
- * from production builds (same gate as `data-component`): there the
- * components are a no-op chosen at load, so they cost nothing at all.
- */
-
 import type { ChessBoardPaintKind } from '@pkgs/chess-board-core-shared-ts/probe';
 import { chessBoardPaintToken } from '@pkgs/chess-board-core-shared-ts/probe';
 import { COMPONENT_IDS_ENABLED } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 import styles from '../chess-board/chess-board.module.css';
 
@@ -45,7 +35,6 @@ function HtmlToken(props: PaintTokenProps): JSX.Element {
   );
 }
 
-/** Production: renders nothing and creates nothing (not even a `<Show>`). */
 function NoToken(_props: PaintTokenProps): JSX.Element {
   return null;
 }

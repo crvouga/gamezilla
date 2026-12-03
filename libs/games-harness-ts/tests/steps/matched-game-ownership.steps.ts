@@ -1,9 +1,3 @@
-/**
- * A matched game belongs to its people's accounts, whichever game it is:
- * signing out, renaming, ending a space and removing a friend leave it as
- * it is, and account deletion stops the search and gives up the game.
- */
-
 import { expect } from 'bun:test';
 import { removeFriend } from '@libs/friends-harness-ts/friends-actions';
 import { setupFriendsPair } from '@libs/friends-harness-ts/setup-friends-pair';
@@ -51,7 +45,6 @@ Given(
   '{actor} signed out on her phone while seeking an opponent for the game',
   async (w, actor: string) => {
     await seeking(w, actor, '5+0');
-    // Her other device is signed in to the account before the phone leaves.
     await otherDevice(w, actor);
     await signOutPhone(w, actor);
   }
@@ -134,11 +127,15 @@ Then(
     await open(w, actor);
     await w.s.until(
       (s) => shownMultiplayerText(s, actor, 'multiplayer-opponent'),
-      { pred: (shown) => shown !== null && !shown.includes(deleted) }
+      { pred: (shown) => shown?.includes('Deleted account') === true }
     );
-    expect(
-      await w.s.read(shownMultiplayerText, actor, 'multiplayer-opponent')
-    ).toContain('Deleted account');
+    const label = await w.s.read(
+      shownMultiplayerText,
+      actor,
+      'multiplayer-opponent'
+    );
+    expect(label).toContain('Deleted account');
+    expect(label).not.toContain(deleted);
   }
 );
 

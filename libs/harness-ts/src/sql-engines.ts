@@ -1,11 +1,3 @@
-/**
- * Sole engine selection point for harness SQL (product-harness + `@apps/product-ts`).
- * Product libs / createServer never import engines — only this fabric.
- *
- * Always mockingbird-postgres server + mockingbird-sqlite clients. Embedded Postgres is
- * wired only via fidelity-max hosts (`HARNESS_MODE=real`), not this fabric.
- */
-
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HarnessCheckpointSqlFormat } from '@pkgs/harness-console-shared-ts/checkpoint';
 import type { HarnessSqlBackend } from './sql-backend';
@@ -51,14 +43,12 @@ function createMemSqlEngines(): HarnessSqlEngines {
 
 let cached: HarnessSqlEngines | null = null;
 
-/** Resolve once per process. */
 export function getHarnessSqlEngines(): HarnessSqlEngines {
   if (cached !== null) return cached;
   cached = createMemSqlEngines();
   return cached;
 }
 
-/** Tests only — clear fabric cache between cases. */
 export function clearHarnessSqlEnginesCache(): void {
   cached = null;
 }

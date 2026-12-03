@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
@@ -13,8 +11,9 @@ import { ScreenBodyVirtualList } from '@pkgs/ui-root-client-ts/screen-body-virtu
 import { TopBar } from '@pkgs/ui-root-client-ts/top-bar';
 import { hrefToPath } from '@pkgs/ui-root-shared-ts/href';
 import { fireEvent, screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { type JSX, splitProps } from 'solid-js';
+import { omit } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 const COMPACT = { width: 390, height: 800 };
@@ -23,18 +22,14 @@ const WIDE = { width: 1280, height: 900 };
 function Screen(
   props: Partial<ScreenBaseProps> & { body?: JSX.Element | undefined }
 ): JSX.Element {
-  const [local, rest] = splitProps(props, ['body']);
+  const rest = omit(props, 'body');
   return (
     <ScreenBase
       screenId="demo"
       breadcrumbs={[{ name: 'Home', onClick: () => {} }, { name: 'Demo' }]}
       content={({ bodyClass }) => (
-        <div
-          class="box"
-          classList={{ [bodyClass]: true }}
-          data-testid="content"
-        >
-          {local.body ?? <p class="text">{'body'}</p>}
+        <div class={['box', { [bodyClass]: true }]} data-testid="content">
+          {props.body ?? <p class="text">{'body'}</p>}
         </div>
       )}
       {...rest}
@@ -97,7 +92,6 @@ describe('ScreenBase compact', () => {
     expect(bar).toHaveAttribute('data-divider', 'none');
   });
 
-  // regression: ui-title-truncated-beside-collapsed-actions
   test('trailing chrome sits in the row itself, so a long title keeps the room', () => {
     renderUi(
       () => (
@@ -112,8 +106,6 @@ describe('ScreenBase compact', () => {
     const center = screen.getByText('Account privacy').parentElement;
     expect(trailing.parentElement).toBe(center?.parentElement ?? null);
     expect(center?.className).toMatch(/\bgrow\b/);
-    // The title's own width is its basis, so a collapsed ActionBar never
-    // keeps room the title needs.
     expect(center?.className).toMatch(/\bbasis-auto\b/);
   });
 
@@ -192,7 +184,6 @@ describe('ScreenBase compact', () => {
     const footer = mustQuery('[data-component="ScreenFooter"]');
     expect(footer.className).toMatch(/safeBottom/);
     expect(footer.className).not.toMatch(/border-t/);
-    // Footer is a sibling after the scroller inside the body column.
     const body = footer.parentElement;
     if (body === null) throw new Error('missing body');
     expect(body.children[0]?.contains(scroller)).toBe(true);
@@ -287,7 +278,6 @@ describe('ScreenBase compact', () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.length).toBeLessThan(items.length);
     expect(screen.getByText('row-0')).toBeInTheDocument();
-    // Shell edge padding is cancelled so the scrollbar sits flush.
     const wrapper = list.parentElement;
     expect((wrapper ?? list).className.length).toBeGreaterThan(0);
   });

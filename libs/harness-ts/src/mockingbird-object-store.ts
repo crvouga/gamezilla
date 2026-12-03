@@ -7,7 +7,6 @@ import { mockingbirdClock } from './mockingbird-clock';
 
 const S3_ORIGIN = 'http://s3.mock';
 
-/** Real S3 commands and signing against an isolated Mockingbird runtime, with no sockets. */
 export function createHarnessObjectStore(clock: Clock) {
   const runtime = createRuntime({
     clock: mockingbirdClock(clock),
@@ -24,7 +23,6 @@ export function createHarnessObjectStore(clock: Clock) {
     http: { fetch: (input, init) => runtime.fetch(new Request(input, init)) },
   });
   return Object.assign(store, {
-    /** The emulator itself, for an operator looking into it. */
     emulator: {
       id: 's3',
       title: 'Object storage (S3)',
@@ -42,7 +40,6 @@ export function createHarnessObjectStore(clock: Clock) {
   });
 }
 
-/** Fault the vendor's next PUT, while retaining the real S3 client path. */
 export function failNextHarnessObjectWrite(store: ObjectStore): void {
   if (!hasWriteFaultControl(store)) {
     throw new Error('Object storage fault control is not mounted');

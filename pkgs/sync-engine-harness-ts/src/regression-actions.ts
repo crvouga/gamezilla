@@ -1,10 +1,3 @@
-/**
- * Scripted-pin actions for `s.apply(action, ...args)`. Typed act
- * parameters replace the old `pin()` draws. Randomised coverage lives in
- * the `pool` catalog (`sync-actions.ts`). Network / fault / crash pins live
- * in `regression-random-faults-actions.ts`.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
 
@@ -25,7 +18,6 @@ import type { SyncHarness } from './scenario-system';
 import type { StoragePressureKind } from './storage-pressure';
 import type { AddClientArgs } from './types';
 
-/** `s.apply(addClient, 'alice')` or `s.apply(addClient, { id, actorId })`. */
 export const addClient = defineAction({
   name: 'addClient',
   act: async (s: SyncHarness, arg: string | AddClientArgs) => {
@@ -35,10 +27,6 @@ export const addClient = defineAction({
   },
 });
 
-/**
- * `s.apply(mutate, 'bob', setNote, { id: 'n1' })`. The result is recorded on
- * the run so `lastMutationId` / `lastMutationOk` can read it.
- */
 export const mutate = defineAction({
   name: 'mutate',
   act: async (
@@ -58,12 +46,6 @@ export const mutate = defineAction({
   },
 });
 
-/**
- * `s.apply(mutateWhileFull, 'bob', { pressure: 'sqliteFull', mutation:
- * setNote, args: { id: 'n1' } })`: the device is too full to save at the
- * moment the person writes. The arm and the write happen in one step, so
- * nothing else consumes the arm; it is cleared after, whatever the write did.
- */
 export const mutateWhileFull = defineAction({
   name: 'mutateWhileFull',
   act: async (
@@ -94,12 +76,6 @@ export const mutateWhileFull = defineAction({
   },
 });
 
-/**
- * `mutate` without awaiting it: for `pendingUx: 'pending'` mutations, whose
- * call resolves only when the server answers — which needs the run's clock
- * to move, so an action cannot sit on it. Clears the client's last result;
- * poll `lastMutationSettled`, then read it as usual.
- */
 export const startMutate = defineAction({
   name: 'startMutate',
   act: (
@@ -161,8 +137,6 @@ export const nudge = defineAction({
   name: 'nudge',
   act: async (s: SyncHarness, clientId: string) => {
     const client = requireClient(s, clientId);
-    // A nudge issued while sync is held never resolves — drive it as far as
-    // virtual time allows and leave the wake in flight.
     await driveWhilePending(s, () => client.nudge());
   },
 });
@@ -185,11 +159,6 @@ export const subscribe = defineAction({
   },
 });
 
-/**
- * Open every scope in `paramsList` before waiting on any of them, so the engine
- * batches them into one query POST. Use when the scope count itself is the
- * subject (batch bounds / chunking); prefer {@link subscribe} otherwise.
- */
 export const subscribeAll = defineAction({
   name: 'subscribeAll',
   act: async (
@@ -258,11 +227,6 @@ export const postMutations = defineAction({
   },
 });
 
-/**
- * Replay wire rows straight at the server handler while impersonating
- * `actorId` — a hostile or late re-POST that never went through a client
- * engine. The verdicts land on `postOutcome(actorId)`.
- */
 export const serverReplay = defineAction({
   name: 'serverReplay',
   act: async (s: SyncHarness, actorId: string, rows: PostRows) => {
@@ -295,10 +259,6 @@ export const execSql = defineAction({
 
 export const runSql = execSql;
 
-/**
- * Heal owed clients, clear faults, reconnect — stimulus only. Pair with
- * `s.until(inSync)` (or {@link expectInSync}).
- */
 export const recoverAll = defineAction({
   name: 'recoverAll',
   act: async (s: SyncHarness) => {
@@ -308,7 +268,6 @@ export const recoverAll = defineAction({
   },
 });
 
-/** Wake uploads / refresh on every live client — stimulus for drain waits. */
 export const wakeAll = defineAction({
   name: 'wakeAll',
   act: (s: SyncHarness) => {
@@ -319,10 +278,6 @@ export const wakeAll = defineAction({
   },
 });
 
-/**
- * One converge pump: wake + drain scheduler (stimulus only).
- * Pair with `s.until(inSync)` / {@link expectInSync}.
- */
 export const pump = defineAction({
   name: 'pump',
   act: async (s: SyncHarness) => {

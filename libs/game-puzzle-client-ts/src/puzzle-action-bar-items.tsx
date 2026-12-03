@@ -1,14 +1,15 @@
 import type { PuzzleActionBarSlot } from '@libs/game-puzzle-shared-ts/action-bar-plan';
 import type { HintStage } from '@libs/game-puzzle-shared-ts/hint-stage';
 import type { SolveStatus } from '@libs/game-puzzle-shared-ts/solve-status';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   ChevronRightIcon,
   LightbulbIcon,
   RotateCcwIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { type JSX, Match, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Switch } from 'solid-js';
 
 export type PuzzleActionBarModel = {
   status: SolveStatus;
@@ -27,11 +28,11 @@ type Slot<Id extends PuzzleActionBarSlot['id']> = Extract<
   { id: Id }
 >;
 
-/** One escalating help button: Hint, then Solution. */
 function HintButton(props: {
   slot: Slot<'hint'>;
   hintStage: HintStage;
   onHint: () => void;
+  row?: boolean | undefined;
 }): JSX.Element {
   return (
     <Button
@@ -47,6 +48,8 @@ function HintButton(props: {
       }
       intent="neutral"
       variant="outline"
+      size={props.row === true ? 'sm' : undefined}
+      flex={props.row === true ? 'content' : undefined}
       icon={LightbulbIcon}
       disabled={props.slot.disabled}
       onClick={() => props.onHint()}
@@ -58,16 +61,16 @@ function HintButton(props: {
 function RetryButton(props: {
   slot: Slot<'retry'>;
   onRetry: () => void;
+  fullWidth?: boolean | undefined;
 }): JSX.Element {
-  // After a wrong move retrying is the thing to do; once the puzzle is
-  // over it is the quieter second choice beside Next.
   const prominent = (): boolean => props.slot.type === 'button';
   return (
     <Button
       title={<Trans>Retry</Trans>}
-      intent={prominent() ? 'danger' : 'neutral'}
+      intent={prominent() ? 'primary' : 'neutral'}
       variant={prominent() ? 'solid' : 'outline'}
       icon={RotateCcwIcon}
+      fullWidth={props.fullWidth}
       disabled={props.slot.type === 'action' && props.slot.disabled}
       onClick={() => props.onRetry()}
       dataSet={{ testid: 'chess-puzzle-action-retry' }}
@@ -79,6 +82,10 @@ function RetryButton(props: {
 export function PuzzleActionButton(props: {
   slot: Exclude<PuzzleActionBarSlot, { id: 'skip' }>;
   model: PuzzleActionBarModel;
+  /** The one thing to do now, on a row of its own. */
+  fullWidth?: boolean | undefined;
+  /** One of an even row of buttons: small, sharing the row equally. */
+  row?: boolean | undefined;
 }): JSX.Element {
   return (
     <Switch>
@@ -88,6 +95,7 @@ export function PuzzleActionButton(props: {
             slot={slot}
             hintStage={props.model.hintStage}
             onHint={props.model.onHint}
+            row={props.row}
           />
         )}
       </Match>
@@ -97,7 +105,10 @@ export function PuzzleActionButton(props: {
             title={<Trans>Reveal and end attempt</Trans>}
             intent="neutral"
             variant="outline"
+            size={props.row === true ? 'sm' : undefined}
+            flex={props.row === true ? 'content' : undefined}
             icon={LightbulbIcon}
+            fullWidth={props.fullWidth}
             disabled={slot.type === 'action' && slot.disabled}
             onClick={() => props.model.onSolution()}
             dataSet={{ testid: 'chess-puzzle-action-solution' }}
@@ -105,12 +116,20 @@ export function PuzzleActionButton(props: {
         )}
       </Match>
       <Match when={props.slot.id === 'retry' && props.slot} keyed>
-        {(slot) => <RetryButton slot={slot} onRetry={props.model.onRetry} />}
+        {(slot) => (
+          <RetryButton
+            slot={slot}
+            onRetry={props.model.onRetry}
+            fullWidth={props.fullWidth}
+          />
+        )}
       </Match>
       <Match when={props.slot.id === 'next'}>
         <Button
           title={<Trans>Next</Trans>}
           intent="primary"
+          size={props.row === true ? 'sm' : undefined}
+          flex={props.row === true ? 'content' : undefined}
           endIcon={<ChevronRightIcon />}
           onClick={() => props.model.onNext()}
           dataSet={{ testid: 'chess-puzzle-action-next' }}
@@ -124,12 +143,19 @@ export function PuzzleActionButton(props: {
 export function PuzzleSkipButton(props: {
   disabled: boolean;
   onSkip: () => void;
+  fullWidth?: boolean | undefined;
+  size?: 'sm' | undefined;
+  /** Share a row equally with its neighbours. */
+  flex?: number | 'content' | undefined;
 }): JSX.Element {
   return (
     <Button
       title={<Trans>Skip puzzle</Trans>}
       intent="neutral"
-      variant="ghost"
+      variant="outline"
+      size={props.size}
+      flex={props.flex}
+      fullWidth={props.fullWidth}
       disabled={props.disabled}
       onClick={() => props.onSkip()}
       dataSet={{ testid: 'chess-puzzle-action-skip' }}

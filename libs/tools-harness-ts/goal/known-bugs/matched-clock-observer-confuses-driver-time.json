@@ -1,0 +1,4 @@
+{
+  "summary": "The browser clock assertion compared the scenario's initial 11/120 values with a running clock after acknowledgement, invariant checks and navigation consumed real time. Battleship correctly displayed 11/115 after roughly 5.4 seconds but failed. Verify the literal values at the latest stated wait or accepted turn, and independently verify the rendered values at each actual read time; a wrong initial clock or frozen display still fails.",
+  "regressionTest": "libs/game-matchmaking-harness-ts/tests/matched-clock-observation.test.ts"
+}

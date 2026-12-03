@@ -4,7 +4,7 @@ import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import { leaveSpaceMutation } from '@libs/spaces-shared-ts/leave-space-mutation';
 import { spaceUserEntityId } from '@libs/spaces-shared-ts/participation-ids';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
-import { outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -50,7 +50,6 @@ async function seedSpace(db: SqlClient, joined: string | null): Promise<void> {
   }
 }
 
-/** The leave as the server replays it; the refusal it met, or null. */
 async function leave(db: SqlClient, env: MutationEnv): Promise<unknown> {
   try {
     await db.transaction(async (txc) => {
@@ -66,7 +65,7 @@ async function leave(db: SqlClient, env: MutationEnv): Promise<unknown> {
 describe('leaving a space', () => {
   // regression: space-leave-when-absent
   test('someone not in the space is refused, not told they left', async () => {
-    const db = await openConformanceDb([...SPACES_TABLES, outboxEvents]);
+    const db = await openConformanceDb([...SPACES_TABLES, ...OUTBOX_TABLES]);
     try {
       await seedSpace(db, null);
       const refusal = await leave(db, guestEnv('outsider-device'));
@@ -78,7 +77,7 @@ describe('leaving a space', () => {
   });
 
   test('someone who joined the space leaves it', async () => {
-    const db = await openConformanceDb([...SPACES_TABLES, outboxEvents]);
+    const db = await openConformanceDb([...SPACES_TABLES, ...OUTBOX_TABLES]);
     try {
       await seedSpace(db, 'member-device');
       expect(await leave(db, guestEnv('member-device'))).toBeNull();

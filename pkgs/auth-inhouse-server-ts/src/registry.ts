@@ -1,5 +1,3 @@
-/** The enabled providers, built once per auth app from configuration. */
-
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
@@ -11,14 +9,12 @@ import type { OauthProviderAdapter } from './provider-identity';
 
 export type OauthProvidersConfig = {
   readonly google?: GoogleProviderConfig;
-  /** Non-production only: backed by the simulated Apple provider. */
   readonly apple?: AppleProviderConfig;
 };
 
 export type OauthProviders = {
   get(id: OauthProviderId): OauthProviderAdapter | null;
   readonly apple: AppleProvider | null;
-  /** Enabled provider ids, in a stable order. */
   readonly enabled: readonly OauthProviderId[];
 };
 

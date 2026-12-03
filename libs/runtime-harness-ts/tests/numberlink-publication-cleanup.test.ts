@@ -20,6 +20,8 @@ test('publication cleanup withdraws from the current library without reloading i
     browser: null,
     showsPuzzleAnswers: false,
     open: async () => {},
+    openAndChooseSettings: unused,
+    reopenEachScreen: unused,
     openPeer: unused,
     peerDevice: {
       spaceLink: unused,
@@ -45,7 +47,6 @@ test('publication cleanup withdraws from the current library without reloading i
     },
     settle: unused,
   };
-  // Existing ownership is the cleanup input; stop before creating new work.
   await expect(
     authorNumberlinkJourney(host, 'anonymous', ['river-document'])
   ).rejects.toThrow('Stop after cleanup registration');

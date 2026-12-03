@@ -1,12 +1,13 @@
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import { ContentPackItem } from './content-pack-item';
 import type { useContentPackEdit } from './use-content-pack-edit';
 
 type Tools = ReturnType<typeof useContentPackEdit>;
 
-/** The pack's puzzles, in order, each moving one place at a time. */
+/** The pack's puzzles, numbered in order, each moving one place at a time. */
 export function ContentPackItems(props: {
   ids: readonly string[];
   tools: Tools;
@@ -28,6 +29,7 @@ export function ContentPackItems(props: {
       {(id, index) => (
         <ContentPackItem
           id={id}
+          position={index() + 1}
           first={index() === 0}
           last={index() === props.ids.length - 1}
           disabled={props.disabled || props.tools.change.loading()}

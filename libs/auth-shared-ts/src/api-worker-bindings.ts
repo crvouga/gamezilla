@@ -1,8 +1,3 @@
-/**
- * Worker `Bindings` shape for `ApiHonoEnv`. Duplicated from
- * `libs/app-root-shared-ts/src/env.ts` (`ApiWorkerEnv`) so `@libs/auth` does not
- * depend on `@libs/server-app` (avoids a package cycle). Keep fields in sync.
- */
 export type RoomNamespace = {
   idFromName(name: string): object;
   get(id: object): {
@@ -15,4 +10,5 @@ export type ApiWorkerBindings = {
   API_URL?: string;
   DATABASE_URL?: string;
   ROOM?: RoomNamespace;
+  PUBSUB_HUB?: RoomNamespace;
 };

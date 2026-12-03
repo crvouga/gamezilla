@@ -1,11 +1,12 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import type { EmailSignInForm as EmailSignInFormState } from './use-email-sign-in';
 
 /** The two faces of the emailed-link form: the address, then the link. */
@@ -55,7 +56,6 @@ function EmailAddressStep(props: { form: EmailSignInFormState }): JSX.Element {
 
 function EmailLinkStep(props: { form: EmailSignInFormState }): JSX.Element {
   const { t } = useLingui();
-  // Says the same whether or not a link was sent: it never tells who has an account.
   const checkYourEmail = (): string => {
     const address = props.form.address().trim();
     return t`If ${address} can sign in here, a sign-in link is on its way. Paste it below.`;

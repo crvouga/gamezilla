@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { expect, test } from 'bun:test';
 import { BattleshipBoard } from '@libs/battleship-client-ts/battleship-board';
 import { battleshipFrame } from '@libs/battleship-client-ts/battleship-frame';
@@ -7,10 +6,9 @@ import { acceptFleet } from '@libs/battleship-shared-ts/battleship-fleet';
 import { encodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';
 
-/** Blue (white) hits a1 then sinks a destroyer at b1; Red misses e5 then hits c3. */
 const POSITION = encodeBattleshipPosition([
   'a1:hit',
   'e5:miss',
@@ -72,6 +70,26 @@ test('the own grid shows the viewer’s fleet from its setup and the shots fired
   expect(own('a1').getAttribute('data-tone')).toBe('open');
 });
 
+// regression: battleship-incoming-shot-motion
+test('the incoming hit settles on the fleet and leaves the earlier miss still', () => {
+  const { setPosition } = board({
+    setup: FLEET,
+    position: encodeBattleshipPosition([
+      'a1:hit',
+      'e5:miss',
+      'b1:sunk:destroyer',
+    ]),
+  });
+  expect(own('e5').hasAttribute('data-shot-arrived')).toBe(false);
+  setPosition(POSITION);
+  flush();
+  expect(own('c3').getAttribute('aria-label')).toBe(
+    'C3: your Carrier, hit, latest shot'
+  );
+  expect(own('c3').hasAttribute('data-shot-arrived')).toBe(true);
+  expect(own('e5').hasAttribute('data-shot-arrived')).toBe(false);
+});
+
 test('the targeting grid shows only the public shots, never a ship that was not hit', () => {
   board({ setup: FLEET });
   const fired = new Set(['a1', 'b1']);
@@ -79,7 +97,11 @@ test('the targeting grid shows only the public shots, never a ship that was not 
     const element = target(cell);
     if (fired.has(cell)) continue;
     expect(element.getAttribute('data-tone')).toBe('open');
+    const rank = cell.slice(1);
+    const rowLabel = cell.startsWith('a') ? rank : '';
+    const columnLabel = rank === '10' ? cell.charAt(0).toUpperCase() : '';
     expect(element.textContent).toBe('');
+    expect(element.parentElement?.textContent).toBe(rowLabel + columnLabel);
     expect(element.getAttribute('aria-label')).toBe(
       `${cell.toUpperCase()}: not fired at`
     );
@@ -87,7 +109,6 @@ test('the targeting grid shows only the public shots, never a ship that was not 
   const grid = byTestId('board-target-grid');
   expect(grid.querySelectorAll('[data-tone="occupied"]')).toHaveLength(0);
   expect(grid.textContent).not.toContain('■');
-  // The sunk destroyer is outlined on both cells the shots credit it with.
   for (const cell of ['a1', 'b1']) {
     expect(target(cell).getAttribute('data-tone')).toBe('critical');
     expect(target(cell).getAttribute('data-outlined')).toBe('true');
@@ -96,7 +117,6 @@ test('the targeting grid shows only the public shots, never a ship that was not 
   expect(target('b1').getAttribute('aria-label')).toBe(
     'B1: hit, sunk Destroyer, latest shot'
   );
-  // The ships each fleet has lost are its seat's facts, not the board's.
   expect(byTestId('board').textContent).not.toContain('Destroyer sunk');
   expect(battleshipFrame.seats.facts(POSITION, 'black', [])).toEqual([
     'Destroyer sunk',
@@ -133,6 +153,7 @@ test('interactive targets fire through onAction and wait, aiming, for the outcom
       'e5:miss',
     ])
   );
+  flush();
   expect(target('e5').getAttribute('data-emphasis')).toBe('recent');
   expect(target('e5').getAttribute('data-tone')).toBe('quiet');
 });

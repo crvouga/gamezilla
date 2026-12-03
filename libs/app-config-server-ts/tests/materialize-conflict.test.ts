@@ -5,13 +5,14 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
 const desired: DesiredClientConfig = {
+  kind: 'complete',
   google: true,
   apple: true,
   billing: true,
   tts: false,
   llm: false,
   googleWebClientId: null,
-  emqxWssUrl: null,
+  pubsubUrl: null,
   permissionPolicy: {},
   billingGracePeriodMs: 0,
 };
@@ -35,7 +36,6 @@ function database(failure: object) {
   return { db, attempts: () => attempts };
 }
 
-// regression: client-config-concurrent-materialization
 test('materialization recovers a PostgreSQL-confirmed serialization abort', async () => {
   const fixture = database({
     code: '40001',

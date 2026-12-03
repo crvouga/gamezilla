@@ -20,9 +20,6 @@ export function clearHeartbeat(handles: HeartbeatState, timers: Timers): void {
   }
 }
 
-/**
- * Returns true when `raw` is a wire `pong` frame (liveness reply).
- */
 export function isPongWire(raw: unknown): boolean {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return false;
@@ -44,7 +41,6 @@ type HeartbeatProbe = {
   onMissed: () => void;
 };
 
-/** One outstanding ping on the ordered socket; repeated probes cannot postpone failure. */
 export function probeHeartbeat(args: HeartbeatProbe): void {
   const socket = args.getSocket();
   if (
@@ -83,10 +79,6 @@ export function acknowledgeHeartbeat(
   return Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
 }
 
-/**
- * Starts an interval that sends `ping` and arms a one-shot timeout; if the
- * timeout fires before a pong is observed, `onMissed` runs.
- */
 export function startHeartbeat(
   args: HeartbeatProbe & {
     heartbeatMs: number;

@@ -68,15 +68,12 @@ export type SpaceModule = RoomModule<RoomState, Message, Message, string> & {
   ) => Message;
 };
 
-/** What a space module is built with. */
 export type SpaceModulePorts = {
   readonly now: () => number;
   readonly random: Random;
-  /** Whether the module decides as the room's authority (the room itself, not a device). */
   readonly authority: boolean;
 };
 
-/** Who may read an event, when some game keeps events private. */
 function composedAudience(
   games: readonly GameDefinition[]
 ): Pick<RoomModule<RoomState, Message, Message, string>, 'audience'> {
@@ -191,16 +188,6 @@ function appendGameReactions(input: {
   return { ok: true, events, effects };
 }
 
-/**
- * Builds the composed real-time state module for a space, given a registry
- * of games. The composition root (`apps/server-ts/src/api.ts`) supplies the
- * registry; `@libs/spaces` never imports a specific game module.
- *
- * Adding a new game means dropping a `GameDefinition` into the registry —
- * this factory's body never changes.
- *
- * @param name — Wire id for the composed module (DO `module` query, uniqueness).
- */
 function composedRuntime(
   games: readonly GameDefinition[]
 ): Pick<SpaceModule, 'createRuntime'> {

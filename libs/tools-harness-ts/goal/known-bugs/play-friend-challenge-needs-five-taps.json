@@ -1,0 +1,4 @@
+{
+  "summary": "Play a Friend opened on a screen with one button, Open table. Playing someone in the space then took the open seat, Someone in this space and the person: five presses, with the people four screens away from the words Play a Friend.",
+  "regressionTest": "libs/game-session-client-ts/tests/friend-challenge-one-press.test.ts"
+}

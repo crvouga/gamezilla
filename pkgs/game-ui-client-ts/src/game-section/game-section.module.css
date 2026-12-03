@@ -1,0 +1,57 @@
+.fill > * {
+  flex: 1 1 0;
+  min-width: 144px;
+}
+
+.sectionRoom {
+  container: game-section / inline-size;
+  min-width: 0;
+}
+.sectionPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-4);
+  min-width: 0;
+}
+.sectionMedia {
+  --game-board-preview-measure: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  padding: var(--ui-space-2) var(--ui-space-3);
+}
+@container game-section (max-width: 39.99rem) {
+  .sectionPair .sectionMedia [data-preview="true"] {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    align-self: flex-start;
+    width: auto;
+    max-width: none;
+    gap: var(--ui-space-3);
+  }
+  .sectionPair .sectionMedia [data-preview="true"] > :first-child {
+    flex: 0 0 var(--game-board-preview-measure);
+    width: var(--game-board-preview-measure);
+  }
+}
+@container game-section (min-width: 40rem) {
+  .sectionPair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .sectionMedia {
+    --game-board-preview-measure: 240px;
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--ui-space-4);
+    padding: var(--ui-space-5);
+  }
+  .sectionPair .sectionFoot {
+    margin-top: auto;
+  }
+}

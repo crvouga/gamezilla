@@ -1,4 +1,4 @@
-// @sql-vendor-ok — Postgres schema reconcile uses information_schema / pg_advisory_*.
+// @sql-vendor-ok
 
 import { pgTypeToToken } from '@pkgs/db-schema-root-shared-ts/type-map';
 import type {
@@ -12,8 +12,10 @@ import { quotePgIdent } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope'
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 
+export type CatalogReader = Pick<PostgresSqlClient, 'query' | 'dbScope'>;
+
 async function readDeclaredPostgresTables(
-  client: PostgresSqlClient,
+  client: CatalogReader,
   schemaName: string,
   declaredSet: ReadonlySet<string>
 ): Promise<Map<string, IntrospectedTable>> {
@@ -81,7 +83,7 @@ async function readDeclaredPostgresTables(
 }
 
 async function readInvalidIndexNames(
-  client: PostgresSqlClient,
+  client: CatalogReader,
   schemaName: string
 ): Promise<ReadonlySet<string>> {
   const rows = await client.query<{ name: string }>(sql`
@@ -96,7 +98,7 @@ async function readInvalidIndexNames(
 }
 
 async function readPostgresIndexes(
-  client: PostgresSqlClient,
+  client: CatalogReader,
   schemaName: string,
   declaredSet: ReadonlySet<string>
 ): Promise<IntrospectedIndex[]> {
@@ -129,7 +131,7 @@ async function readPostgresIndexes(
 }
 
 export async function readPostgresCatalog(
-  client: PostgresSqlClient,
+  client: CatalogReader,
   declared: ReadonlyDeclaredSchema
 ): Promise<IntrospectedCatalog> {
   const schemaName = client.dbScope.schema;
@@ -157,14 +159,8 @@ export function createSchemaSql(schemaName: string): Sql<unknown> {
   return raw(`CREATE SCHEMA IF NOT EXISTS ${quotePgIdent(schemaName)}`);
 }
 
-/** Fixed package advisory lock keys (session-level). */
-export const ADVISORY_LOCK_CLASS = 882_771;
-export const ADVISORY_LOCK_ID = 1;
+export const RECONCILE_ADVISORY_LOCK_KEY = '872014001234567890';
 
-export function advisoryLockSql(): Sql<Record<string, unknown>> {
-  return sql`SELECT pg_advisory_lock(${ADVISORY_LOCK_CLASS}, ${ADVISORY_LOCK_ID}) AS locked`;
-}
-
-export function advisoryUnlockSql(): Sql<Record<string, unknown>> {
-  return sql`SELECT pg_advisory_unlock(${ADVISORY_LOCK_CLASS}, ${ADVISORY_LOCK_ID}) AS unlocked`;
+export function reconcileLockSql(): Sql<Record<string, unknown>> {
+  return sql`SELECT pg_advisory_xact_lock(${RECONCILE_ADVISORY_LOCK_KEY}::bigint) AS locked`;
 }

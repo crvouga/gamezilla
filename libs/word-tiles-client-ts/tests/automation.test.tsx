@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { afterEach, expect, test } from 'bun:test';
 import { WordTilesBoard } from '@libs/word-tiles-client-ts/word-tiles-board';
 import { wordTilesAutomation } from '@libs/word-tiles-shared-ts/word-tiles-automation';
@@ -7,9 +6,9 @@ import {
   newPosition,
 } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import {
@@ -24,7 +23,6 @@ afterEach(async () => {
   driver = undefined;
 });
 
-/** The registered presentation's board, driven as the game automation drives it. */
 function boardDriver(
   played: string[],
   hand = '11,0,82,98,25,77,69'
@@ -42,7 +40,7 @@ function boardDriver(
       createRoot: () => () => (
         <I18nProvider i18n={i18n}>
           <ClockProvider clock={time.clock} timers={time.timers}>
-            <ThemeProvider colorScheme="light">
+            <ThemeProvider>
               <SurfaceStackProvider>
                 <IdProvider createId={() => 'id'} random={() => 0.5}>
                   <WordTilesBoard
@@ -71,7 +69,6 @@ function boardDriver(
 }
 
 // regression: word-tiles-automation-collapsed-tools
-// Partition 115, seed 1 selected the literal pass proposal.
 test.each(['pass', 'swap:11.0'])(
   'automation performs %s from collapsed tools',
   async (proposal) => {

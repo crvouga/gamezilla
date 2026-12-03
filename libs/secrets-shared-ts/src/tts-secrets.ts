@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network environment
 import { cliHttp } from './cli-io';
 import type { SecretInput } from './secret';
 import { requireNonEmpty, Secret } from './secret';

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { LightCyclesBoard } from '@libs/light-cycles-client-ts/light-cycles-board';
+import { LightCyclesBoardView } from '@libs/light-cycles-client-ts/light-cycles-board-view';
 import { lightCyclesFrame } from '@libs/light-cycles-client-ts/light-cycles-frame';
 import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -12,7 +12,7 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
-import { createRoot, createSignal } from 'solid-js';
+import { createRoot, createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -28,11 +28,8 @@ function board(sides: readonly GameSide[], initial: LightCyclesState) {
   const [stale, setStale] = createSignal(false);
   const inputs: unknown[] = [];
   const view = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
-      <LightCyclesBoard
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <LightCyclesBoardView
         position={position()}
         orientation="white"
         interactive={true}
@@ -56,7 +53,10 @@ function board(sides: readonly GameSide[], initial: LightCyclesState) {
       />
     </ThemeProvider>
   ));
-  const set = (state: LightCyclesState) => setPosition(trio.encode(state));
+  const set = (state: LightCyclesState) => {
+    setPosition(trio.encode(state));
+    flush();
+  };
   return { ...view, inputs, set, setStale };
 }
 
@@ -93,13 +93,10 @@ test('a steered rider hears its free cells ahead and to each side before a wall 
   expect(text).toContain(
     `Arena ${state.width} columns by ${state.height} rows.`
   );
-  // Comet faces right along row 7, where Nova's trail starts at column 31;
-  // walls bound its left (up) and right (down).
   expect(text).toContain(`Nova: column 31, row ${comet.y + 1}`);
   expect(text).toContain(
     `Comet: column 10, row 7, heading right. Free cells: 20 ahead, ${comet.y} to the left, ${state.height - comet.y - 1} to the right.`
   );
-  // Only riders steered here are given their room; others keep positions.
   expect(text).toContain('Ember: column 31, row 22, heading left. Nova');
 });
 
@@ -143,8 +140,6 @@ test('a crashed rider, a round result and a lost connection each refuse steering
   const view = board([seat], crashed);
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('crashed');
   // regression: light-cycles-crash-pad-and-obscured-result
-  // A crashed rider's pad offers nothing: it keeps its room (so the arena
-  // never moves), shown to no one and steering nothing.
   const pad = view.getByTestId(`arena-${seat}-pad`);
   expect(pad.dataset['concealed']).toBe('true');
   expect(pad.getAttribute('aria-hidden')).toBe('true');
@@ -185,6 +180,7 @@ test('a crashed rider, a round result and a lost connection each refuse steering
     );
   view.set(running(start));
   view.setStale(true);
+  flush();
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('away');
   // regression: light-cycles-reconnecting-arena-looks-live
   expect(view.getByTestId('arena-arena').dataset['dimmed']).toBe('true');
@@ -192,6 +188,7 @@ test('a crashed rider, a round result and a lost connection each refuse steering
   expect(overlay.dataset['open']).toBe('true');
   expect(overlay.textContent).toContain('Reconnecting');
   view.setStale(false);
+  flush();
   expect(view.getByTestId('arena-arena').dataset['dimmed']).toBe('false');
   expect(view.getByTestId('arena-arena-overlay').dataset['open']).toBe('false');
 });
@@ -206,19 +203,14 @@ test('a watcher sees every rider and no steering control', () => {
 
 test('a finished game tells its riders it is finished, not that they watch', () => {
   // regression: light-cycles-finished-game-says-watching
-  // A finished custom game hands its board no steering controls at all, so
-  // the reason must come from the game itself.
   const start = lightCyclesStart(3, 1);
   const finished = until(
     running(start),
     (state) => state.phase === 'completed'
   );
   const view = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
-      <LightCyclesBoard
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <LightCyclesBoardView
         position={trio.encode(finished)}
         orientation="white"
         interactive={false}
@@ -253,11 +245,8 @@ test("a person's other device says it does not steer their rider and offers to r
   };
   const position = trio.encode(running(lightCyclesStart(3, 3)));
   const view = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
-      <LightCyclesBoard
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <LightCyclesBoardView
         position={position}
         orientation="white"
         interactive={true}
@@ -277,7 +266,6 @@ test("a person's other device says it does not steer their rider and offers to r
     'elsewhere'
   );
   expect(view.queryByTestId('arena-white-pad-up')).toBeNull();
-  // Riding from this device is one of the stage's commands, in its bar.
   createRoot((dispose) => {
     const session = lightCyclesFrame(3).createBoard({
       position,
@@ -297,11 +285,12 @@ test("a person's other device says it does not steer their rider and offers to r
     });
     const [ride] = session.actions();
     expect(ride?.id).toBe('ride-here');
+    expect(ride?.placement).toBe('session');
     expect(ride?.label).toBe('Ride from this device');
     ride?.run();
     expect(claims).toBe(1);
     expect(session.line?.()).toBe(
-      'Round 1 · You ride Comet from another of your devices.'
+      'Round 1 · You ride Comet on another device.'
     );
     dispose();
   });
@@ -365,4 +354,55 @@ test('seat statistics name riders while round context does not repeat the outcom
   expect(
     board(['white'], state).getByTestId('arena-result').textContent
   ).toBeTruthy();
+});
+
+// regression: light-cycles-next-turn-skipped
+test('the marked and spoken next turn is first in the queue, even if the second returns to the current heading', () => {
+  const state = lightCyclesStart(3, 3);
+  const view = board(['white'], {
+    ...state,
+    riders: state.riders.map((rider) =>
+      rider.seat === 'white' ? { ...rider, turns: ['up', 'right'] } : rider
+    ),
+  });
+  expect(
+    view.getByTestId('arena-arena-rider-0').getAttribute('data-next')
+  ).toBe('up');
+  expect(view.getByTestId('arena-description').textContent).toContain(
+    'Next turn: up.'
+  );
+});
+
+test('camera choices identify the followed rider and never steer a cycle', () => {
+  const state = running(lightCyclesStart(3, 3));
+  const view = board(['white'], state);
+  const arena = view.getByTestId('arena-arena');
+  const picker = view.getByRole('combobox', { name: 'Arena camera' });
+  expect(arena.getAttribute('data-follow')).toBe('0');
+  expect(picker).toHaveProperty('value', '0');
+  fireEvent.pointerDown(picker, {
+    pointerId: 1,
+    button: 0,
+    clientX: 100,
+    clientY: 40,
+  });
+  fireEvent.pointerMove(arena, { pointerId: 1, clientX: 150, clientY: 40 });
+  fireEvent.change(picker, { target: { value: '1' } });
+  expect(arena.getAttribute('data-follow')).toBe('1');
+  expect(view.inputs).toEqual([]);
+  fireEvent.change(picker, { target: { value: 'arena' } });
+  expect(arena.getAttribute('data-follow')).toBe('arena');
+  fireEvent.keyDown(arena, { key: 'ArrowUp' });
+  expect(view.inputs).toEqual([['white', { round: 1, heading: 'up' }]]);
+});
+
+test('two people sharing one board start with both riders in view', () => {
+  const view = board(['white', 'black'], running(lightCyclesStart(3, 3)));
+  expect(view.getByTestId('arena-arena').getAttribute('data-follow')).toBe(
+    'arena'
+  );
+  expect(view.getByRole('combobox', { name: 'Arena camera' })).toHaveProperty(
+    'value',
+    'arena'
+  );
 });

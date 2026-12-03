@@ -1,12 +1,9 @@
-/**
- * The alerts on the telemetry pipeline itself: whether what the server
- * reports reaches the backend and fits its contracts. They belong to the
- * same generated rule set as the objectives' alerts, so they are read from
- * the same instrument catalog and carry the same owner, severity, runbook and
- * investigation command.
- */
-
-import { BILLING_CALLBACKS_METRIC } from '@pkgs/observability-root-shared-ts/billing-metrics';
+import {
+  BILLING_CALLBACKS_METRIC,
+  PROVIDER_UNAVAILABLE_METRIC,
+  RECONCILIATION_BACKLOG_METRIC,
+  WEBHOOK_TIMELINESS_METRIC,
+} from '@pkgs/observability-root-shared-ts/billing-metrics';
 import {
   OUTBOX_DELIVERIES_EXHAUSTED_METRIC,
   OUTBOX_DRAIN_RUNS_METRIC,
@@ -34,7 +31,6 @@ function counter(name: string): string {
 
 const README = `${REPOSITORY_URL}/libs/observability-server-ts/README.md`;
 
-/** Events of one environment in a window. */
 function windowedCount(name: string, matchers: string, window: string): string {
   return counterCount({
     series: counter(name),
@@ -57,11 +53,9 @@ type PipelineAlert = Pick<
   | 'summary'
   | 'investigate_command'
 > & {
-  /** Its own runbook section; the objectives' section otherwise. */
   readonly runbook_url?: string;
 };
 
-/** A pipeline alert is not about an objective, so it names none and spends no budget. */
 function pipelineRule(alert: PipelineAlert): AlertRule {
   return {
     key: alert.key,
@@ -72,7 +66,6 @@ function pipelineRule(alert: PipelineAlert): AlertRule {
     owner: alert.owner,
     slo: '',
     tier: '',
-    // The pipeline carries every objective's evidence, so it is judged as tier 0.
     route: alert.severity === 'critical' ? 'page' : 'push',
     capability: 'pipeline',
     covers: '',
@@ -149,14 +142,62 @@ export const PIPELINE_ALERTS: readonly AlertRule[] = (
     },
     {
       key: 'billing-callbacks-refused',
-      name: 'Billing provider callbacks are being refused',
+      name: 'Billing webhooks are being refused',
       expr: `${windowedCount(BILLING_CALLBACKS_METRIC.name, 'app_outcome=~"unverified|failed"', '1h')} >= 3`,
       for: '5m',
-      severity: 'critical',
+      severity: 'warning',
       owner: 'billing',
       summary:
-        'At least three provider callbacks in an hour failed their signature check or processing, so payment and membership changes may not reach accounts. Compare the webhook signing secret with the provider and check the latest deployment; the provider retries refused deliveries.',
-      runbook_url: `${README}#billing-provider-callbacks-are-being-refused`,
+        'At least three provider webhooks in an hour failed their signature check or processing. Memberships stay correct because reconciliation rechecks the provider on its own; only the webhook shortcut is lost, so changes show at reconciliation speed. Usually the signing secret no longer matches the endpoint.',
+      runbook_url: `${README}#billing-webhooks-are-being-refused`,
+      investigate_command: 'bun obs last --errors --window 1h --source prod',
+    },
+    {
+      key: 'billing-webhooks-missed',
+      name: 'Billing webhooks are not arriving',
+      expr: `(${windowedCount(WEBHOOK_TIMELINESS_METRIC.name, 'app_outcome="missed"', '6h')} >= 3) unless (${windowedCount(WEBHOOK_TIMELINESS_METRIC.name, 'app_outcome="first"', '6h')} > 0)`,
+      for: '5m',
+      severity: 'warning',
+      owner: 'billing',
+      summary:
+        'Reconciliation found at least three provider changes in six hours that no webhook delivered, and no webhook brought a change first. The endpoint is likely missing or disabled at the provider. Memberships stay correct through reconciliation; this is a latency degradation.',
+      runbook_url: `${README}#billing-webhooks-are-not-arriving`,
+      investigate_command: 'bun obs last --errors --window 6h --source prod',
+    },
+    {
+      key: 'billing-webhooks-late',
+      name: 'Billing webhooks arrive after reconciliation',
+      expr: `(${windowedCount(WEBHOOK_TIMELINESS_METRIC.name, 'app_outcome="late"', '6h')} >= 3) unless (${windowedCount(WEBHOOK_TIMELINESS_METRIC.name, 'app_outcome="first"', '6h')} >= ${windowedCount(WEBHOOK_TIMELINESS_METRIC.name, 'app_outcome="late"', '6h')})`,
+      for: '5m',
+      severity: 'warning',
+      owner: 'billing',
+      summary:
+        'In the last six hours most provider webhooks arrived after reconciliation had already applied their change. The provider is delivering slowly; nothing is wrong locally and nothing needs repair.',
+      runbook_url: `${README}#billing-webhooks-arrive-after-reconciliation`,
+      investigate_command: 'bun obs last --window 6h --source prod',
+    },
+    {
+      key: 'billing-recheck-backlog',
+      name: 'Membership reconciliation backlog is growing',
+      expr: `min_over_time(${gauge(RECONCILIATION_BACKLOG_METRIC.name)}{deployment_environment_name="${ENVIRONMENT}"}[15m]) > 25`,
+      for: '15m',
+      severity: 'warning',
+      owner: 'billing',
+      summary:
+        'The reconciliation backlog has stayed above 25 memberships for half an hour, so rounds are not keeping up; each round retries them, and the membership objectives say whether people are kept waiting too long.',
+      runbook_url: `${README}#membership-reconciliation-backlog-is-growing`,
+      investigate_command: 'bun obs slow --source prod --since 1h',
+    },
+    {
+      key: 'billing-provider-unavailable',
+      name: 'The billing provider is unreachable',
+      expr: `max_over_time(${gauge(PROVIDER_UNAVAILABLE_METRIC.name)}{deployment_environment_name="${ENVIRONMENT}"}[5m]) > 900`,
+      for: '5m',
+      severity: 'warning',
+      owner: 'billing',
+      summary:
+        'The billing provider has not answered for more than fifteen minutes. Reconciliation keeps retrying and catches up on its own once it answers; people keep the membership the app last confirmed.',
+      runbook_url: `${README}#the-billing-provider-is-unreachable`,
       investigate_command: 'bun obs last --errors --window 1h --source prod',
     },
   ] satisfies readonly PipelineAlert[]

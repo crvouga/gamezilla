@@ -26,7 +26,6 @@ const fastConditions = fast.conditions.flatMap((name) =>
   bundle.conditions.filter((c) => c.name === name)
 );
 
-/** Counts per window: `bad` of `total` events bad in the named windows. */
 function countsFor(
   total: number,
   bad: Readonly<Record<string, number>>
@@ -48,8 +47,6 @@ const evaluate = (
 
 function assertFastThreshold(bad1h: number, bad5m: number): void {
   const result = evaluate(countsFor(10_000, { '1h': bad1h, '5m': bad5m }));
-  // At 99.9%, 10000 events allow 10 bad events; 14.4 times that is exactly 144.
-  // Count integers independently of the implementation's floating-point arithmetic.
   const holds = (bad: number) => bad >= 144;
   expect(result.state === 'firing').toBe(holds(bad1h) && holds(bad5m));
 }
@@ -163,7 +160,6 @@ describe('judging a policy', () => {
 
   // regression: burn-rate-threshold-float-boundary
   test('holds at exactly the threshold', () => {
-    // 14.4 x 0.1 % = 1.44 % bad; 144 / 10000 / 0.001 is 14.399999999999999
     expect(evaluate(countsFor(10_000, { '1h': 144, '5m': 144 })).state).toBe(
       'firing'
     );
@@ -178,7 +174,6 @@ describe('judging a policy', () => {
   });
 
   test('stays quiet, and says why, when traffic is too thin to judge', () => {
-    // One hour at 10 events an hour needs 10; 5 is too few whatever failed.
     const thin = evaluate(countsFor(5, { '1h': 5, '5m': 5 }));
     expect(thin.state).toBe('low-traffic');
   });

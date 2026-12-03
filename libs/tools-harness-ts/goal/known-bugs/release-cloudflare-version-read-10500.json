@@ -1,0 +1,4 @@
+{
+  "summary": "Release 46396486207 failed before traffic cutover when Wrangler's current-version GET returned Cloudflare 10500. Recover this preflight read with two bounded delays, rechecking the live version to preserve concurrent rollbacks; never replay ambiguous writes or permission failures.",
+  "regressionTest": "libs/infra-server-ts/tests/worker-release-recovery.test.ts"
+}

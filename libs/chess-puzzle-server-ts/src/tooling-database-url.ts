@@ -1,10 +1,4 @@
-/**
- * `DATABASE_URL` for the puzzle tooling scripts (seed, load-file export,
- * validation job), behind the repo's database-url policy: a non-production
- * environment must not point at any production database; a production one is
- * allowed (the scripts are how production gets seeded and checked).
- * Production-ness is the env file's `protection`, never the env's name.
- */
+// @io-wall-ok environment
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
@@ -18,9 +12,7 @@ export type ToolingDatabaseUrlArgs = {
   readonly configStore: ObjectStore;
   readonly http: HttpClient;
   readonly repoRoot: string;
-  /** Policy surface label (`chess:seed-puzzles`, …). */
   readonly surface: string;
-  /** Called with the resolved env before the URL is read (extra guards). */
   readonly guardEnv?: (env: EnvFile) => void;
 };
 

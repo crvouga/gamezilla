@@ -10,7 +10,6 @@ export type WorkerSettings = {
   version: string;
   capacity: number;
   shutdownMs: number;
-  /** The games its Synthetic Users play, by registered game id. */
   games: readonly string[];
 };
 export type WorkerPorts = {

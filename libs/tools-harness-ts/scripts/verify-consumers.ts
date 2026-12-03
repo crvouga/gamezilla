@@ -1,10 +1,4 @@
-// @io-wall-ok — CI fan-in entry; runs the consumers stage after its producers.
-/**
- * The fan-in stage of `verify:end`: a task that reads several shards' outputs
- * runs here, after every shard, on the cache artifacts its producers
- * transferred. A stage the plan left nothing to execute does nothing; its
- * cached verdict was recorded by `verify:start`.
- */
+// @io-wall-ok filesystem process
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,13 +1,3 @@
-/**
- * A sub's contribution to a harness, and the fold that turns a list of them
- * into a {@link HarnessComposition}.
- *
- * Each sub exports its slice from its own `./harness` surface; a suite lists
- * the slices it needs. Order is the composition root's: the harness folds
- * subs in {@link SLICE_ORDER}, the same relative order production composes
- * them in, whatever order a suite lists them.
- */
-
 import { CLIENT_CONFIG_SUB } from '@libs/app-config-shared-ts/sub';
 import { AUTH_SUB } from '@libs/auth-shared-ts/sub';
 import { PERMISSIONS_SUB } from '@libs/permissions-shared-ts/sub';
@@ -16,6 +6,7 @@ import { composeSubs } from '@libs/sub-shared-ts/compose';
 import type { SubManifest } from '@libs/sub-shared-ts/manifest';
 import type { SubServer } from '@libs/sub-shared-ts/server';
 import type { EnvTime } from '@libs/sub-shared-ts/sync';
+import { SYNTHETIC_POPULATION_ADMIN_SERVER } from '@libs/synthetic-population-server-ts/admin-server';
 import { SYNTHETIC_POPULATION_SUB } from '@libs/synthetic-population-shared-ts/sub';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
@@ -48,28 +39,13 @@ export type HarnessSlice = {
     gateway: HarnessRoomGateway
   ) => HarnessRoomNode;
   readonly seedServer?: (sqlClient: SqlClient) => Promise<void>;
-  /**
-   * Bring the server state this sub owns to a fresh world's before the
-   * scenario starts. A world on its own server starts fresh and finds
-   * nothing to do; a localhost stack outlives one scenario, so what an
-   * earlier scenario left there is put away.
-   */
   readonly beforeScenario?: (s: ProductHarness) => Promise<void>;
-  /** What this sub sells; boots the harness's payment provider. */
   readonly billingOffer?: PlusMembershipOffer;
-  /** Where this sub keeps the auth service's emailed sign-in links. */
   readonly emailLinks?: HarnessEmailLinks;
   readonly properties?: readonly CatalogProperty<ProductHarness>[];
   readonly actions?: readonly CatalogAction<ProductHarness>[];
 };
 
-/**
- * Production's composition order (`@libs/runtime` `APP_SUBS`,
- * `APP_SUB_CLIENTS`, `appSubServers`), which all agree on this
- * relative order. A provider mounted earlier is outermost. `games` stands
- * for every game's own slice (`game:<id>`), in the order a suite lists
- * them, so a game's sub needs no entry here.
- */
 export const SLICE_ORDER = [
   'auth',
   'profile',
@@ -80,6 +56,7 @@ export const SLICE_ORDER = [
   'notifications',
   'search',
   'game-puzzle',
+  'puzzle-catalogue',
   'games',
   'game-session',
   'billing',
@@ -88,7 +65,6 @@ export const SLICE_ORDER = [
   'observatory',
 ] as const;
 
-/** The slice of one game's own sub (its own screens' data, beside the shared ones). */
 export type GameSliceName = `game:${string}`;
 
 export type SliceName =
@@ -98,35 +74,27 @@ export type SliceName =
 const isGameSlice = (name: SliceName): name is GameSliceName =>
   name.startsWith('game:');
 
-/** Identity: every composition runs it, the shell cannot boot without it. */
 export const AUTH_HARNESS_SLICE: HarnessSlice = {
   name: 'auth',
   sub: AUTH_SUB,
 };
 
-/** Runtime config rows the shell reads at boot. */
 export const CLIENT_CONFIG_HARNESS_SLICE: HarnessSlice = {
   name: 'client-config',
   sub: CLIENT_CONFIG_SUB,
 };
 
-/** Permission policy; every sub's gates read it. */
 export const PERMISSIONS_HARNESS_SLICE: HarnessSlice = {
   name: 'permissions',
   sub: PERMISSIONS_SUB,
 };
 
-/**
- * The Synthetic Population's tables: auth classifies every signed-in session
- * against its directory, so they exist wherever a person signs in. A suite
- * that runs the population lists the sub's own slice, which replaces this.
- */
 export const SYNTHETIC_POPULATION_DIRECTORY_HARNESS_SLICE: HarnessSlice = {
   name: 'synthetic-population',
   sub: SYNTHETIC_POPULATION_SUB,
+  server: () => SYNTHETIC_POPULATION_ADMIN_SERVER,
 };
 
-/** The platform slices every composition includes. */
 export const PLATFORM_HARNESS_SLICES: readonly HarnessSlice[] = [
   AUTH_HARNESS_SLICE,
   CLIENT_CONFIG_HARNESS_SLICE,
@@ -150,7 +118,6 @@ function only<T>(
   return found[0];
 }
 
-/** Fold slices (plus the platform) into a composition named `name`. */
 export function composeHarnessSlices(
   name: string,
   slices: readonly HarnessSlice[]
@@ -164,7 +131,6 @@ export function composeHarnessSlices(
       throw new Error(`composeHarnessSlices: duplicate slice '${slice.name}'`);
     }
     listed.add(slice.name);
-    // A suite's slice for a platform sub replaces the platform's bare one.
     byName.set(slice.name, slice);
   }
   const ordered = SLICE_ORDER.flatMap((key) => {

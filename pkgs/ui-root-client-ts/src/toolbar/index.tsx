@@ -1,24 +1,23 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
-import { flexContainerClass, spaced, surfaceClass } from '../layout-classes';
+import { dynamic, type JSX } from '@solidjs/web';
+import { Toolbar as SdkToolbar } from '@ui-sdk/solid/toolbar';
+import {
+  flexContainerClass,
+  type RegionKind,
+  regionClass,
+  spaced,
+} from '../layout-classes';
 import type { Justify } from '../layout-props';
 import { spacingClass } from '../space-classes';
 
-/** Fill of the bar. */
-export type ToolbarTone = 'surface' | 'muted' | 'background';
-
-/** Side of the bar that carries the hairline. */
 export type ToolbarEdge = 'bottom' | 'top' | 'none';
 
-/** Rhythm of the bar: a dense tool or a page header. */
 export type ToolbarDensity = 'compact' | 'regular';
 
 export type ToolbarProps = {
   children?: JSX.Element | undefined;
-  /** Default `muted`. */
-  tone?: ToolbarTone | undefined;
+  /** The bar sits as a `well` (default), a `panel` or on the `canvas`. */
+  kind?: RegionKind | undefined;
   /** Default `bottom`. */
   edge?: ToolbarEdge | undefined;
   /** Default `compact`. */
@@ -52,7 +51,7 @@ function toolbarClass(bar: ToolbarProps): string {
       justify: bar.justify,
       wrap: bar.wrap,
     }),
-    surfaceClass(bar.tone ?? 'muted'),
+    regionClass(bar.kind ?? 'well', undefined),
     EDGE[bar.edge ?? 'bottom'],
     DENSITY[bar.density ?? 'compact'],
   ]);
@@ -86,8 +85,9 @@ function toolbarClass(bar: ToolbarProps): string {
  * ```
  */
 export function Toolbar(props: ToolbarProps): JSX.Element {
+  const Host = dynamic(() => (props.role === 'toolbar' ? SdkToolbar : 'div'));
   return (
-    <div
+    <Host
       class={toolbarClass(props)}
       role={props.role}
       aria-label={props['aria-label']}
@@ -95,6 +95,6 @@ export function Toolbar(props: ToolbarProps): JSX.Element {
       data-component={componentId('Toolbar')}
     >
       {props.children}
-    </div>
+    </Host>
   );
 }

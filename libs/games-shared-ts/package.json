@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@libs/battleship-shared-ts": "workspace:*",
-    "@libs/chess-sub-shared-ts": "workspace:*",
+    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/connect-four-shared-ts": "workspace:*",
     "@libs/game-session-shared-ts": "workspace:*",
     "@libs/hearts-shared-ts": "workspace:*",
@@ -26,7 +26,8 @@
     "@libs/quoridor-shared-ts": "workspace:*",
     "@libs/sokoban-shared-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",
-    "@libs/word-tiles-shared-ts": "workspace:*"
+    "@libs/word-tiles-shared-ts": "workspace:*",
+    "@pkgs/turn-game-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
@@ -35,6 +36,7 @@
   },
   "category": "isomorphic",
   "gameApi": [],
+  "gamePlugins": true,
   "gameRegistry": true,
   "language": "typescript"
 }

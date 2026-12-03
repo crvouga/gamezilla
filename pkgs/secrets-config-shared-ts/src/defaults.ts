@@ -11,6 +11,5 @@ export type SecretsConfigFile = {
 export type ResolvedSecretsScope = {
   readonly projectId: string;
   readonly env: string;
-  /** Secrets API base URL when set via config or `SECRETS_ADDR`; otherwise null. */
   readonly endpoint: string | null;
 };

@@ -5,14 +5,15 @@ import {
   type ScreenPlaceNavigation,
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
-  createEffect,
   createMemo,
   createSignal,
-  type JSX,
-  on,
+  onFlush,
   Show,
   untrack,
 } from 'solid-js';
@@ -33,15 +34,10 @@ import type {
   CatalogueSourceView,
 } from './catalogue-load-view';
 
-/**
- * Where the loader is shown: inside a space, whose bar's Back leaves it
- * through `onLeave`; or on its own routed page under `parent`.
- */
 export type CatalogueLoadFrame =
   | {
       readonly kind: 'space';
       readonly onLeave: () => void;
-      /** Where leaving goes, for the bar's Back. */
       readonly leaveLabel?: string | undefined;
     }
   | {
@@ -58,12 +54,6 @@ function message(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-/**
- * The shared file as the loader's screens show it, and saving it. A save
- * starts from the `source` place and ends on the home of the stage it ends
- * in: the hub once the file is saved, or back on `source`, beside its
- * reason and its retry, when it was not.
- */
 function useCatalogueSource(
   load: CatalogueLoad,
   nav: ScreenPlaceNavigation<CatalogueLoadPlace>
@@ -71,15 +61,10 @@ function useCatalogueSource(
   readonly source: Accessor<CatalogueSourceView>;
   readonly save: () => Promise<void>;
 } {
-  const [saveError, setSaveError] = createSignal<string | null>(null);
-  // Another file, or none (a saved one was found), is another attempt.
-  createEffect(
-    on(
-      () => load.chosenFile(),
-      () => setSaveError(null),
-      { defer: true }
-    )
-  );
+  const [saveError, setSaveError] = createSignal((): string | null => {
+    load.chosenFile();
+    return null;
+  });
   const source = createMemo((): CatalogueSourceView => {
     const check = load.source();
     const chosen = load.chosenFile();
@@ -103,9 +88,9 @@ function useCatalogueSource(
     setSaveError(null);
     try {
       const saving = load.save();
-      // Forget the opened place once the upload is under way, so the stage
-      // it ends in shows its home.
-      if (load.upload() !== null) nav.home();
+      onFlush(() => {
+        if (load.upload() !== null) nav.home();
+      });
       await saving;
     } catch (cause) {
       setSaveError(message(cause));
@@ -125,7 +110,6 @@ function useCatalogueSource(
 export function CatalogueLoadScreen(
   props: CatalogueLoadScreenProps
 ): JSX.Element {
-  // A game's load is one hook, read once for the life of the screen.
   const load = untrack(() => props.client.useLoad());
   const stage = createMemo(() =>
     catalogueLoadStage({
@@ -134,14 +118,17 @@ export function CatalogueLoadScreen(
       job: load.job()?.status ?? null,
     })
   );
-  const nav = useScreenPlace(CATALOGUE_LOAD_PLACES, stage);
+  const nav = useScreenPlace(
+    CATALOGUE_LOAD_PLACES,
+    stage,
+    useNavigationState('catalogue-load-place')
+  );
   const denial = useDenialView({
     get decision() {
       return load.decision();
     },
   });
   const file = useCatalogueSource(load, nav);
-  // Back names where it leaves to only from the stage's home.
   const leaves = createMemo(
     () => placeBehind(CATALOGUE_LOAD_PLACES, stage(), nav.place()) === null
   );
@@ -163,23 +150,28 @@ export function CatalogueLoadScreen(
           />
         )}
       </Show>
-      <CatalogueLoadScreenView
-        frame={frame()}
-        copy={props.client.copy}
-        stage={stage()}
-        place={nav.place()}
-        onOpen={nav.open}
-        link={catalogueLoadLink({ online: load.online(), ready: load.ready() })}
-        denial={stage() === 'denied' ? denial() : undefined}
-        pool={load.pool()}
-        job={load.job()}
-        source={file.source()}
-        onSelectFile={load.selectFile}
-        onSave={file.save}
-        onRecheck={load.recheck}
-        onStart={load.start}
-        onStop={load.stop}
-      />
+      <Show when={!load.loading()} fallback={<LoadingState />}>
+        <CatalogueLoadScreenView
+          frame={frame()}
+          copy={props.client.copy}
+          stage={stage()}
+          place={nav.place()}
+          onOpen={nav.open}
+          link={catalogueLoadLink({
+            online: load.online(),
+            ready: load.ready(),
+          })}
+          denial={stage() === 'denied' ? denial() : undefined}
+          pool={load.pool()}
+          job={load.job()}
+          source={file.source()}
+          onSelectFile={load.selectFile}
+          onSave={file.save}
+          onRecheck={load.recheck}
+          onStart={load.start}
+          onStop={load.stop}
+        />
+      </Show>
     </>
   );
 }

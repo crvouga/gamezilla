@@ -11,9 +11,9 @@ import {
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
 import { t } from '@lingui/core/macro';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
+import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
-import { GameClock } from '@pkgs/ui-root-client-ts/game-clock';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import {
   clockLabel,
   dailyClockParts,
@@ -22,7 +22,6 @@ import {
 import { daysText, hoursText, minutesText } from './multiplayer-time-left';
 import { useOfflineSince } from './use-offline-since';
 
-/** A daily game's time left, short enough for the seat: `2d 5h`, `5h 12m`. */
 function dailyClockLabel(ms: number): string {
   const parts = dailyClockParts(ms);
   if (parts.unit === 'seconds') return clockLabel(parts.ms);
@@ -32,7 +31,6 @@ function dailyClockLabel(ms: number): string {
     : t`${parts.days}d ${parts.hours}h`;
 }
 
-/** The same time left as a listener hears it: `2 days 5 hours`. */
 function dailyClockSpoken(ms: number): string {
   const parts = dailyClockParts(ms);
   if (parts.unit === 'seconds') return clockLabel(parts.ms);
@@ -43,7 +41,6 @@ function dailyClockSpoken(ms: number): string {
     : `${daysText(parts.days)} ${hoursText(parts.hours)}`;
 }
 
-/** What a listener hears for one clock: whose, how long, and if it is low. */
 function clockSpoken(
   label: string,
   time: { readonly spoken: string; readonly low: boolean }
@@ -58,6 +55,8 @@ function clockSpoken(
 export function MultiplayerClock(props: {
   readonly game: MultiplayerGame;
   readonly side: MultiplayerSide;
+  /** No connection: the clock reads quiet, never the running highlight. */
+  readonly muted?: boolean | undefined;
 }): JSX.Element {
   const gameSideLabel = useGameSideLabel();
   const offlineSince = useOfflineSince();
@@ -85,7 +84,11 @@ export function MultiplayerClock(props: {
   );
   return (
     <GameClock
-      active={clockRunning(props.game) && sideToMove(props.game) === props.side}
+      active={
+        props.muted !== true &&
+        clockRunning(props.game) &&
+        sideToMove(props.game) === props.side
+      }
       label={gameSideLabel(props.game.fen, props.side)}
       low={time().low}
       value={time().shown}

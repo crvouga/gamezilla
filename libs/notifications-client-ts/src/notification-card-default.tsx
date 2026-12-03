@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type {
@@ -9,7 +7,7 @@ import type {
 import { notificationTimeCritical } from '@libs/notifications-shared-ts/notifications-sections';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -22,7 +20,8 @@ import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 
 import { InboxCardMenu } from './inbox-card-menu';
 import {
@@ -31,21 +30,14 @@ import {
 } from './notification-action-button';
 import { displayNotification } from './notification-display';
 
-/** The default face: `md`, so every card's text column starts at one x. */
-const LEADING_SIZE = 40;
+const LEADING_SIZE = 'md';
 
-/** The unread dot before a title: about the height of its lowercase letters. */
-const UNREAD_DOT_SIZE = 8;
+const UNREAD_DOT_SIZE = 'sm';
 
-/** What a person can see: still waiting to be opened, or already opened. */
 function cardState(unread: boolean): ComponentDataSet {
   return { 'inbox-state': unread ? 'waiting' : 'opened' };
 }
 
-/**
- * Who the notification is about: their face when it carries their avatar,
- * else their initials, else the person placeholder.
- */
 function DefaultLeading(props: {
   readonly interaction: Notification;
 }): JSX.Element {
@@ -67,17 +59,12 @@ function DefaultLeading(props: {
   );
 }
 
-/** When it came, then what kind it is: one line ("1h ago · Space invite"). */
 function metaLine(parts: readonly (string | undefined)[]): string {
   return parts
     .filter((part): part is string => part !== undefined && part.length > 0)
     .join(' · ');
 }
 
-/**
- * The card's title, in the body weight. Unread is marked once, by the dot
- * in the card's leading gutter, never by a heavier weight too.
- */
 function CardTitle(props: {
   readonly title: string;
   readonly inactive: boolean;
@@ -89,10 +76,6 @@ function CardTitle(props: {
   );
 }
 
-/**
- * How little time is left, on a notice whose time is running out: a clock
- * and the words in the warning ink, so it reads before the routine cards.
- */
 function TimeCriticalLine(props: { readonly text: string }): JSX.Element {
   return (
     <StackHorizontal
@@ -108,7 +91,6 @@ function TimeCriticalLine(props: { readonly text: string }): JSX.Element {
   );
 }
 
-/** When it came and what kind it is, as one quiet caption. */
 function CardMeta(props: { readonly interaction: Notification }): JSX.Element {
   const relative = useRelativeTimeLabel(() => props.interaction.createdAt);
   const meta = createMemo(() =>
@@ -123,9 +105,7 @@ function CardMeta(props: { readonly interaction: Notification }): JSX.Element {
 
 function InteractionRowText(props: {
   readonly interaction: Notification;
-  /** Nothing can be answered any more: the words step back. */
   readonly inactive: boolean;
-  /** The caption saying when; false when it rides on the answers' row. */
   readonly showMeta: boolean;
 }): JSX.Element {
   const body = (): string | undefined =>
@@ -156,7 +136,6 @@ function InteractionRowText(props: {
   );
 }
 
-/** The words of the card; pressing them opens it (the whole block takes the press tint). */
 function CardHeadline(props: {
   readonly interaction: Notification;
   readonly inactive: boolean;
@@ -182,7 +161,7 @@ function CardHeadline(props: {
           direction="horizontal"
           align="start"
           grow
-          radius="control"
+          shape="control"
           onPress={open}
           testId={props.testId}
           dataSet={props.dataSet}
@@ -198,11 +177,6 @@ function CardHeadline(props: {
   );
 }
 
-/**
- * Why an answer cannot be given right now ("Space is full"), told as a
- * neutral tag in the answer's place: a fact, never a button that does
- * nothing.
- */
 function UnavailableAnswer(props: { readonly reason: string }): JSX.Element {
   return (
     <StackVertical>
@@ -215,7 +189,6 @@ function UnavailableAnswer(props: { readonly reason: string }): JSX.Element {
   );
 }
 
-/** Every answer the card offers is unavailable: it waits on nobody. */
 function everyAnswerUnavailable(
   actions: readonly NotificationAction[]
 ): boolean {
@@ -224,7 +197,6 @@ function everyAnswerUnavailable(
   );
 }
 
-/** Each published answer: a mutation pill, or the reason it is unavailable. */
 function CardAnswers(props: {
   readonly interaction: Notification;
   readonly actions: NotificationCardActions;
@@ -233,9 +205,6 @@ function CardAnswers(props: {
     | ((action: NotificationAction) => string | undefined)
     | undefined;
 }): JSX.Element {
-  // Only a card that waits on the person has a main answer: an update's
-  // own choices (Dismiss on a game result) stay outlined, so the timeline
-  // never fills with solid pills competing with what needs the person.
   const primaryId = createMemo(() =>
     props.interaction.category === 'action_required'
       ? primaryNotificationActionId(props.inline)
@@ -264,12 +233,6 @@ function CardAnswers(props: {
   );
 }
 
-/**
- * The card's one explicit next step when it waits on the person but
- * publishes no answers of its own (a turn waiting on you): the same thing
- * pressing its words does, as an outlined pill. Only a card's own main
- * answer (Join, Accept) is solid, so two cards never compete for the eye.
- */
 function CardOpenAnswer(props: {
   readonly label: string | undefined;
   readonly onOpen: (() => void) | undefined;
@@ -293,7 +256,6 @@ function CardOpenAnswer(props: {
   );
 }
 
-/** The card's "…" menu (Archive), quiet at its top trailing corner. */
 function CardMenu(props: {
   readonly interaction: Notification;
   readonly actions: NotificationCardActions;
@@ -302,8 +264,6 @@ function CardMenu(props: {
   return (
     <Show when={props.cardTestID} keyed>
       {(cardTestID) => (
-        // A column of its own, so the trigger keeps to the top corner
-        // instead of centring on a tall card.
         <StackVertical>
           <InboxCardMenu
             cardTestId={cardTestID}
@@ -317,13 +277,6 @@ function CardMenu(props: {
   );
 }
 
-/**
- * The card's answers under its words: the main one as the solid pill,
- * other choices as outlines, an unavailable one as its reason in a neutral
- * tag, or its one explicit open step. Nothing is drawn when the card has
- * neither, so an update stays one compact block.
- */
-/** The explicit open step a card shows when it publishes no answers. */
 function openStepLabel(
   inline: readonly NotificationAction[],
   openLabel: string | undefined
@@ -331,7 +284,6 @@ function openStepLabel(
   return inline.length === 0 ? openLabel : undefined;
 }
 
-/** Whether the card draws a row of answers (or its one open step). */
 function hasAnswerRow(
   inline: readonly NotificationAction[],
   openLabel: string | undefined,
@@ -352,9 +304,7 @@ function CardActionsRow(props: {
   readonly actionTestID?:
     | ((action: NotificationAction) => string | undefined)
     | undefined;
-  /** Beside the words (a desktop): one line that never wraps. */
   readonly beside?: boolean | undefined;
-  /** After the answers on their row (a phone): when the card came. */
   readonly trailing?: JSX.Element | undefined;
 }): JSX.Element {
   return (
@@ -376,10 +326,6 @@ function CardActionsRow(props: {
   );
 }
 
-/**
- * The unread dot, in a fixed gutter before the face: a read card keeps the
- * gutter empty, so faces and titles line up on every row of the feed.
- */
 function UnreadGutter(props: { readonly unread: boolean }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -399,12 +345,6 @@ function UnreadGutter(props: { readonly unread: boolean }): JSX.Element {
   );
 }
 
-/**
- * The card's words, answers and "…". A desktop's feed is short and wide
- * enough for the answers beside the words, the "…" after them; a phone
- * stacks the answers under the words and the "…" beside the title, so the
- * answers' row (with when the card came) runs under both.
- */
 function CardBody(props: {
   readonly wide: boolean;
   readonly headline: () => JSX.Element;
@@ -484,7 +424,6 @@ export function NotificationCardDefault(
 ): JSX.Element {
   const { t } = useLingui();
   const moderation = useModeration();
-  // Copy as the reader may see it now (snapshot usernames moderated).
   const shown = createMemo(() =>
     displayNotification(moderation(), props.interaction)
   );
@@ -493,8 +432,6 @@ export function NotificationCardDefault(
   );
   const inactive = (): boolean => everyAnswerUnavailable(inline());
   const open = (): (() => void) | undefined => props.onPress ?? props.onOpen;
-  // The id goes on what a driver presses: the words, unless the card has
-  // answers of its own (then the words are `-open`) or cannot be opened.
   const idOnWords = (): boolean =>
     open() !== undefined && inline().length === 0;
   const wordsTestId = (): string | undefined => {
@@ -511,8 +448,6 @@ export function NotificationCardDefault(
       : cardState(props.interaction.isUnread);
 
   const mode = useLayoutMode();
-  // A phone saves the card a line: when it has answers, when it came rides
-  // at the end of their row instead of a caption line of its own.
   const metaOnAnswers = (): boolean =>
     mode() !== 'wide' && hasAnswerRow(inline(), openLabel(), open());
   const headline = (): JSX.Element => (

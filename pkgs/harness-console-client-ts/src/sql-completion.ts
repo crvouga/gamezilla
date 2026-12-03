@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 export type CompletionCandidate = {
   readonly label: string;
   readonly kind: 'keyword' | 'table' | 'column';
@@ -15,10 +16,6 @@ export type CompletionCatalog = {
   readonly columns: readonly string[];
 };
 
-/**
- * Prefix match at caret. Word chars are `[A-Za-z0-9_$]`. Empty prefix yields
- * nothing (avoids dumping the whole catalog on every keystroke).
- */
 export function completeAt(
   src: string,
   caret: number,

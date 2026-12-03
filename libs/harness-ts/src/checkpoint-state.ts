@@ -1,7 +1,3 @@
-/**
- * Collect / apply checkpoint slices (SQL, rooms, faults, clock).
- */
-
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
@@ -52,7 +48,6 @@ export type CheckpointSessionCtx = {
   readonly getClockPaused: () => boolean;
   readonly setClockPaused: (paused: boolean) => void;
   readonly spawnClient: (id?: string) => Promise<{ readonly id: string }>;
-  /** Rebuild console-side server nodes after the fleet is resized. */
   readonly refreshServers: () => void;
   readonly detachClientsForSnapshotLoad: () => Promise<void>;
   readonly notify: () => void;
@@ -157,8 +152,6 @@ export async function importCheckpointSql(
   checkpoint: HarnessCheckpoint
 ): Promise<void> {
   await ctx.serverHandle.importBytes(checkpoint.serverSql);
-  // Sticky / saved snaps may predate schema (e.g. idp_*). Remigrate accretes
-  // missing tables without wiping restored data.
   const pool = ctx.serverHandle.pool;
   assert.defined(
     pool,
@@ -193,10 +186,6 @@ export async function importCheckpointSql(
   }
 }
 
-/**
- * Resize the API fleet back to the captured shape: its instances, or none
- * when the capture had none.
- */
 export async function restoreCheckpointServers(
   ctx: CheckpointSessionCtx,
   checkpoint: HarnessCheckpoint

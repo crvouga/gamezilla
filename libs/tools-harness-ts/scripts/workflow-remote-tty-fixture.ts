@@ -1,4 +1,4 @@
-// Spawned with stdin on a pty. The regression writes scroll keys here.
+// @io-wall-ok process
 import { holdTTY } from './workflow-remote';
 
 const hold = holdTTY();

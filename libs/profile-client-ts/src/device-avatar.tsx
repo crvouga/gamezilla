@@ -1,6 +1,7 @@
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar, avatarInitials } from '@pkgs/ui-root-client-ts/avatar';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
@@ -8,7 +9,7 @@ export type DeviceAvatarProps = {
   avatarConfig: AvatarConfig | null;
   /** Profile or member `entityId` for legacy empty `config.seed` only. */
   seedFallback: string;
-  size: number;
+  size: AvatarSizeName;
   /**
    * The name others see, when known. Without a persisted avatar the face
    * shows its initials on a plate tinted by `seedFallback`, so people without

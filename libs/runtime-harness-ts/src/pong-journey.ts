@@ -8,6 +8,7 @@ import {
   tapFindOpponent,
 } from './multiplayer-journey';
 import { retirePreviousMultiplayer } from './multiplayer-search-recovery';
+import { openMultiplayerFind } from './multiplayer-time-control-gesture';
 import {
   guidePongJourney,
   type PongJourneyStart,
@@ -15,7 +16,6 @@ import {
   pongJourneyStart,
 } from './pong-journey-court';
 
-/** Fresh accounts find each other through the offered clock-free Pong choice. */
 async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
   await prepareMultiplayerPair(host);
   const find = async (ui: Driver) => {
@@ -23,6 +23,7 @@ async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
     await tap(ui, 'game-menu-pong');
     await tap(ui, 'game-choice-multiplayer');
     await retirePreviousMultiplayer(ui);
+    await openMultiplayerFind(ui);
     await tapFindOpponent(ui);
   };
   await host.act('findPongOpponent', find);
@@ -44,7 +45,6 @@ async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
   return start;
 }
 
-/** A natural target-score victory; no result fixture or resignation. */
 export async function playPongJourney(
   host: JourneyHost
 ): Promise<PongJourneyStart> {
@@ -54,13 +54,18 @@ export async function playPongJourney(
   while ((await host.now()) < deadline) {
     let finished = false;
     await host.act('guidePongBall', async (ui) => {
-      finished = await guidePongJourney(ui, start.side, true);
+      finished = await guidePongJourney(
+        ui,
+        start.side,
+        true,
+        start.courtHeight
+      );
     });
     if (finished) return start;
     await host.actAsGuest('guidePongBall', async (ui) => {
-      await guidePongJourney(ui, other, false);
+      await guidePongJourney(ui, other, false, start.courtHeight);
     });
-    await host.elapse(50);
+    await host.elapse(80);
   }
   throw new Error('Pong did not reach its target score within 90 seconds');
 }

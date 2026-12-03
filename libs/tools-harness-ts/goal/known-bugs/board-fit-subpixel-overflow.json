@@ -1,0 +1,4 @@
+{
+  "summary": "The board room fit measured whole-pixel offset heights, which round to the nearest pixel, so a board drawn a fraction of a pixel taller than its room read as fitting and overflowed its region (bottom 756.31px in a 756px region at 1440px).",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/board-fit-subpixel.test.ts"
+}

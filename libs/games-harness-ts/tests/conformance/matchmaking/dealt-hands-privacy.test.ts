@@ -1,10 +1,3 @@
-/**
- * In a matched game of every game whose authority deals hands, each
- * person's device holds their own hand alone, read from every row it keeps,
- * through pairing and play: the opponent's hand and the hidden state never
- * reach it.
- */
-
 import { expect, test } from 'bun:test';
 import {
   multiplayerCommandReply,
@@ -23,9 +16,7 @@ forEveryGame(
     if (!isTurnHarnessGame(game))
       throw new Error(`${game.label} has no turn fixtures`);
     test("each person's device holds their own hand and never the opponent's or the hidden state", async () => {
-      await using s = await openConformanceHarness(
-        `${game.shared.id}-matched-dealt-hands`
-      );
+      await using s = await openConformanceHarness();
       const deal = game.fixtures.knownDeal;
       const [first, second] = deal?.hands ?? [];
       if (
@@ -34,7 +25,6 @@ forEveryGame(
         second?.white === undefined
       )
         throw new Error(`${game.label} writes no hands of its known deal`);
-      // regression: matchmaking-privacy-assumes-seat-order
       const { match, people } = await matched(s, game);
       const white = people[0]!;
       const black = people[1]!;
@@ -55,7 +45,6 @@ forEveryGame(
       });
       const whiteRows = await s.read(deviceRowsOf, white);
       const blackRows = await s.read(deviceRowsOf, black);
-      // After the first move: White holds the refilled hand, Black the first.
       expect([
         whiteRows.includes(second.white),
         whiteRows.includes(first.black),

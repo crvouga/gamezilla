@@ -1,3 +1,4 @@
+import { GameSetupModeContext } from '@libs/spaces-client-ts/game-setup-mode';
 import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -9,6 +10,7 @@ import {
   STORY_PARAMETERS,
   storyArgs,
 } from './matchmaking-screen-view.example';
+import { MatchmakingStartExample } from './matchmaking-start.example';
 
 const meta = {
   id: 'screens-matchmaking-home',
@@ -41,8 +43,18 @@ export const FirstVisit: Story = {
   args: { find: { players: 2, timed: false, timeControl: '5+0', fresh: true } },
 };
 
-/** A game with clock choices: the chosen clock is one row, one press from changing. */
-export const FindTimed: Story = { args: TIMED };
+/** A game with clock choices: the chosen clock is one row directly over Find, one press from changing. */
+export const FindTimed: Story = {
+  args: TIMED,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const row = await canvas.findByTestId('multiplayer-open-time-control');
+    await expect(row).toHaveTextContent('5 min');
+    await expect(
+      canvas.getByTestId('multiplayer-time-control-choice').nextElementSibling
+    ).toBe(canvas.getByTestId('multiplayer-find'));
+  },
+};
 
 /** A bigger game: find the other players, at the same clock choice. */
 export const FindPlayers: Story = {
@@ -55,11 +67,18 @@ export const FindPlayers: Story = {
 };
 
 /**
- * A custom game is under way: seeking is not offered, and returning to the
- * custom game is, in its place.
+ * A game session is under way: seeking is not offered, and returning to the
+ * game session is, in its place.
  */
-export const ReturnToCustomGame: Story = {
-  args: { returnTo: 'custom', onReturn: fn() },
+export const ReturnToGameSession: Story = {
+  args: {
+    returnTo: {
+      kind: 'custom',
+      spaceId: 'story-table',
+      href: '/spaces/story-table',
+    },
+    onReturn: fn(),
+  },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByTestId('multiplayer-find')).toBeNull();
@@ -70,7 +89,16 @@ export const ReturnToCustomGame: Story = {
 
 /** An unfinished matched game: the way back to it in place of seeking. */
 export const ReturnToMatchedGame: Story = {
-  args: { ...TIMED, returnTo: 'matched', onReturn: fn() },
+  args: {
+    ...TIMED,
+    returnTo: {
+      kind: 'matched',
+      gameId: 'story-game',
+      href: '/games/story-game',
+      daily: null,
+    },
+    onReturn: fn(),
+  },
 };
 
 /** A command was refused: the reason sits above with the search still on offer. */
@@ -106,14 +134,26 @@ export const GuestAllowanceUsed: Story = {
     ...TIMED,
     commandDenial: {
       icon: ClockIcon,
-      title: 'Sign in to keep playing',
-      body: 'Accounts play unlimited matched games and keep their rating. As a guest, new free games start at midnight UTC.',
+      title: "You've used today's free games",
+      body: 'Sign in to keep playing: accounts play unlimited matched games and keep their rating. Or come back after midnight UTC for new free games.',
       action: { label: 'Sign in', onPress: fn() },
       dataSet: {
         testid: 'multiplayer-command-denial',
         reason: 'quota_exhausted',
       },
     },
+  },
+};
+
+/** J13: the dock's Sign in is the way back to ranked play. */
+export const GuestAllowanceSignIn: Story = {
+  args: GuestAllowanceUsed.args ?? {},
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByTestId('multiplayer-find-forward')
+    );
+    await expect(args.commandDenial?.action?.onPress).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -167,4 +207,44 @@ export const OpenRatings: Story = {
       await canvas.findByTestId('multiplayer-rating-blitz-value')
     ).toHaveTextContent('1623');
   },
+};
+
+export const KingOfTheHill: Story = {
+  parameters: {
+    storyRoute: {
+      pathname: '/space/story-room',
+      tab: false,
+      spaceBody: 'shell',
+      spaceTitle: 'Quoridor: King of the Hill',
+    },
+  },
+  args: {
+    title: 'Quoridor: King of the Hill',
+    goal: 'Reach the central hill first. Walls slow the others down.',
+    find: { players: 4, timed: true, timeControl: '5+0' },
+  },
+  render: (args) => (
+    <GameSetupModeContext
+      value={{
+        segments: [
+          { key: 'classic', label: 'Classic' },
+          { key: 'hill', label: 'King of the Hill' },
+        ],
+        selected: 'hill',
+        onSelect: fn(),
+      }}
+    >
+      {renderStory()(args)}
+    </GameSetupModeContext>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('radio', { name: 'King of the Hill' })
+    ).toBeChecked();
+  },
+};
+
+export const FindAndPlay: Story = {
+  render: (args) => <MatchmakingStartExample {...args} />,
 };

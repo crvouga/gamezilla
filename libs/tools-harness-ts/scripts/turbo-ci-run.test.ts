@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network
 import { describe, expect, test } from 'bun:test';
 
 import { TURBO_API, TURBO_TEAM } from '@libs/secrets-shared-ts/turbo-token';
@@ -37,7 +38,6 @@ describe('turbo-ci-run cache flags', () => {
     );
   });
 
-  // regression: verify-cache-write-only-override
   test('accepts Turbo read, write, read/write and disabled modes verbatim', () => {
     for (const local of ['', 'r', 'w', 'rw']) {
       for (const remote of ['', 'r', 'w', 'rw']) {
@@ -80,8 +80,6 @@ describe('turbo-ci-run child env', () => {
   });
 
   test('an empty replay budget is no budget, and a set one is kept', () => {
-    // The Verify workflow sets the variable to empty unless it explores; turbo
-    // would hash that apart from a run that never set it.
     expect('QUINT_REPLAY_TRACES' in turboChildEnv({})).toBe(false);
     for (const empty of ['', '  '])
       expect(
@@ -103,40 +101,15 @@ describe('turbo-ci-run child env', () => {
 });
 
 describe('turbo-ci-run aggregator flatten', () => {
-  const tasks = {
-    '//#deploy': { dependsOn: ['health'] },
-  };
-
   test('verification expands to its leaves', () => {
-    const leaves = flattenVerifyAggregators(['verify'], tasks);
+    const leaves = flattenVerifyAggregators(['verify']);
     expect(leaves).toContain('@libs/tools-harness-ts#verify:root-lint');
-    expect(leaves).toContain(
-      '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation'
-    );
     expect(leaves).not.toContain('verify:synthetic-population');
     expect(leaves).not.toContain('//#verify');
   });
 
   test('non-aggregator args pass through', () => {
-    expect(flattenVerifyAggregators(['lint', 'tc'], tasks)).toEqual([
-      'lint',
-      'tc',
-    ]);
-  });
-
-  test('release expands to //#release leaves', () => {
-    const withDeploy = {
-      ...tasks,
-      '//#deploy': { dependsOn: ['tc', 'health'] },
-    };
-    expect(flattenVerifyAggregators(['deploy'], withDeploy)).toEqual([
-      'tc',
-      'health',
-    ]);
-    expect(flattenVerifyAggregators(['//#deploy'], withDeploy)).toEqual([
-      'tc',
-      'health',
-    ]);
+    expect(flattenVerifyAggregators(['lint', 'tc'])).toEqual(['lint', 'tc']);
   });
 });
 
@@ -147,11 +120,6 @@ describe('turbo-ci-run run mode', () => {
       '--only',
       '--continue=dependencies-successful',
     ]);
-  });
-
-  test('release keeps the dependency chain so health runs after it', () => {
-    expect(resolveRunMode(['//#deploy'])).toBe('deploy');
-    expect(runModeFlags('deploy')).toEqual([]);
   });
 
   test('verification and bare tasks are plain runs', () => {

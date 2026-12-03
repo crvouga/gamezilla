@@ -1,5 +1,5 @@
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { LobbyRefusedChangeNotice } from './space-refused-change-notice';
 import { openSpaceDetail } from './space-routes';
 import { SpacesScreenView } from './spaces-screen-view';
@@ -7,9 +7,6 @@ import { useCreateSpace } from './use-create-space';
 import { useSpacesListReady } from './use-spaces-list-ready';
 import { useSpacesLobby } from './use-spaces-lobby';
 
-/**
- * Start locally, or show the hosting limit's invitation to Plus.
- */
 function useStartSpace(): () => Promise<void> {
   const router = useRouter();
   const createSpace = useCreateSpace();

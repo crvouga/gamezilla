@@ -1,22 +1,3 @@
-/**
- * Deep structural equality.
- *
- * - Primitives: {@link Object.is} (so `NaN` equals `NaN`, and `+0` ≠ `-0`)
- * - `null` and `undefined` only match themselves
- * - Arrays: same length, each index compared in order
- * - Plain objects: same own string keys, values compared (order of keys does not matter)
- * - `Date`: same timestamp
- * - `RegExp`: same `source` and `flags`
- * - `Map` / `Set`: compared structurally (Map keys use `SameValueZero` like the built-in)
- *
- * Circular references are handled: if the same object pair is encountered again
- * while it is already in-flight, it is treated as equal (the surrounding
- * comparison still determines the overall result).
- *
- * Implemented iteratively with an explicit work stack to avoid recursion
- * overhead and stack-overflow risk on deep structures.
- */
-
 export function isEqual(a: unknown, b: unknown): boolean {
   const work: unknown[] = [a, b];
   const seen = new Map<object, WeakSet<object>>();
@@ -37,11 +18,6 @@ function isNonNullObject(x: unknown): x is object {
   return typeof x === 'object' && x !== null;
 }
 
-/**
- * Record that we're comparing `x` against `y`. Returns `false` when we have
- * already started (or finished) comparing this exact pair, letting the caller
- * short-circuit to equal — this is what makes cycles terminate.
- */
 function markSeen(
   x: object,
   y: object,
@@ -59,11 +35,6 @@ function markSeen(
   return true;
 }
 
-/**
- * Dispatch on the shape of a non-null object pair. Returns `true` when the
- * pair matches at this level (with any child pairs appended to `work`), and
- * `false` when the pair is definitely unequal.
- */
 function compareObjectPair(x: object, y: object, work: unknown[]): boolean {
   const xIsArray = Array.isArray(x);
   const yIsArray = Array.isArray(y);
@@ -105,11 +76,6 @@ const BUILTIN_COMPARATORS: readonly BuiltinComparator[] = [
   },
 ];
 
-/**
- * Returns `null` when neither operand is a recognized built-in (Date, RegExp,
- * Map, Set), so the caller can fall through to plain-object comparison.
- * Otherwise returns whether the pair is equal. Asymmetric type means unequal.
- */
 function compareBuiltinPair(
   x: object,
   y: object,
@@ -151,25 +117,26 @@ function compareMaps(
   return true;
 }
 
-/**
- * Set matching is inherently order-insensitive with trial-and-error per
- * element; each trial uses its own fresh iterative `isEqual` pass so failed
- * attempts do not pollute the outer seen map or work stack.
- */
 function compareSets(x: Set<unknown>, y: Set<unknown>): boolean {
   if (x.size !== y.size) return false;
   const matched = new Set<unknown>();
-  outer: for (const vx of x) {
-    for (const vy of y) {
-      if (matched.has(vy)) continue;
-      if (isEqual(vx, vy)) {
-        matched.add(vy);
-        continue outer;
-      }
-    }
-    return false;
+  for (const vx of x) {
+    if (!claimEqualMember(vx, y, matched)) return false;
   }
   return true;
+}
+
+function claimEqualMember(
+  vx: unknown,
+  y: Set<unknown>,
+  matched: Set<unknown>
+): boolean {
+  for (const vy of y) {
+    if (matched.has(vy) || !isEqual(vx, vy)) continue;
+    matched.add(vy);
+    return true;
+  }
+  return false;
 }
 
 function comparePlainObjects(

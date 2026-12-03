@@ -1,9 +1,6 @@
+// @io-wall-ok locale
 import type { DiagnosticProvider } from '@pkgs/feedback-shared-ts/types';
 
-/**
- * The device and the version of the app, as every bug report names them.
- * Read at the moment of reporting, so they describe the app the bug was in.
- */
 export function browserDetails(
   window: Window,
   build: string
@@ -28,10 +25,8 @@ export function browserDetails(
       name: 'app',
       collect: () => ({
         version: build,
-        // Which deployment, and only the path: a ? or # can carry sign-in secrets.
         origin: window.location.origin,
         path: window.location.pathname,
-        theme: window.document.documentElement.dataset['theme'] ?? null,
       }),
     },
   ];

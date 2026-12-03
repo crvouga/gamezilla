@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -15,7 +13,7 @@ import {
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import { resolveWebAudioSource } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
 import { render, screen } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 function Shell(props: { readonly children: JSX.Element }): JSX.Element {
   const { clock, timers } = createHarnessClock();
@@ -89,7 +87,6 @@ describe('sounds solid bindings', () => {
     const playersBefore = port.players().length;
     expect(playersBefore).toBeGreaterThan(0);
     mute.click();
-    // Muted engine never creates players for new plays.
     const created = port.players().length;
     play.click();
     expect(port.players().length).toBe(created);

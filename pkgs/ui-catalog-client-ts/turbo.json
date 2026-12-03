@@ -1,0 +1,9 @@
+{
+  "$schema": "https://v2-11-3.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "src": {
+      "inputs": ["$TURBO_EXTENDS$", "!src/tsconfig.json"]
+    }
+  }
+}

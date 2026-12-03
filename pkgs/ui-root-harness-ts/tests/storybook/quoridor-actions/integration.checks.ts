@@ -1,23 +1,20 @@
 import { expect, type Page, test } from '@playwright/test';
 
 for (const width of [390, 768, 1440]) {
-  for (const theme of ['light', 'dark']) {
-    // regression: quoridor-forced-pass-buried
-    test(`storybook integration: mandatory Hill pass remains readable at ${width} ${theme}`, async ({
-      page,
-    }) => {
-      await checkReadout(page, width, theme);
-    });
-  }
+  test(`storybook integration: mandatory Hill pass remains readable at ${width} dark`, async ({
+    page,
+  }) => {
+    await checkReadout(page, width);
+  });
 }
 
-async function checkReadout(page: Page, width: number, theme: string) {
+async function checkReadout(page: Page, width: number) {
   await page.setViewportSize({
     width,
     height: width === 390 ? 844 : width === 768 ? 1024 : 900,
   });
   await page.goto(
-    `/iframe.html?id=screens-games-quoridor-hill--must-pass&viewMode=story&globals=theme:${theme}`
+    `/iframe.html?id=screens-games-quoridor-hill--must-pass&viewMode=story`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
@@ -57,18 +54,15 @@ async function checkReadout(page: Page, width: number, theme: string) {
     withinWidth: true,
     withinHeight: true,
   });
-  // Forced pass renders only the legal command; no move or wall tool is offered.
   await expect(page.locator('[data-testid$="-tools"] button')).toHaveCount(1);
   for (const id of ['mode-move', 'mode-h', 'mode-v'])
-    await expect(page.getByTestId(`custom-game-board-${id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`game-session-board-${id}`)).toHaveCount(0);
   const squares = page
     .getByRole('group', { name: 'Quoridor board, nine columns and nine rows' })
     .getByRole('button');
   await expect(squares).toHaveCount(81);
   for (const square of await squares.all()) await expect(square).toBeDisabled();
-  // The game's one status line says why the only command is a pass. Its
-  // pill also holds the visually hidden lineup for a listener.
-  const status = page.getByTestId('custom-game-status');
+  const status = page.getByTestId('game-session-status');
   await expect(status).toBeVisible();
   await expect(status).toContainText(
     'No pawn move or wall is legal. Pass your turn.'
@@ -76,10 +70,10 @@ async function checkReadout(page: Page, width: number, theme: string) {
 }
 
 // regression: storybook-hill-tools-observation
-test('storybook integration: mandatory Hill pass has the sole legal command at 390 light', async ({
+test('storybook integration: mandatory Hill pass has the sole legal command at 390', async ({
   page,
 }) => {
-  await checkReadout(page, 390, 'light');
+  await checkReadout(page, 390);
 });
 
 test.afterEach(async ({ page }, testInfo) => {

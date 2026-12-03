@@ -7,14 +7,8 @@ export const MATCHMAKING_ACTIVE_PARTITIONS_TABLE =
 export const MATCHMAKING_MATCHED_TABLE = 'matchmaking_matched';
 export const MATCHMAKING_WAITING_TABLE = 'matchmaking_waiting';
 
-/** Singleton row id for schema fingerprint state. */
 export const MATCHMAKING_SCHEMA_STATE_ID = '0';
 
-/**
- * Ephemeral matchmaking tick tables (not product appSchema / not synced).
- * Managed columns: id, created_at, updated_at, deleted_at.
- * Payload epoch-ms columns stay `integer` (not ISO timestamps).
- */
 export const matchmakingSchemaState = defineTable({
   domain: 'matchmaking',
   name: 'matchmaking_schema_state',
@@ -106,7 +100,6 @@ export const matchmakingSchema = registerTables([
   matchmakingRestrictions,
 ]);
 
-/** Deterministic id for an active-partition row. */
 export function activePartitionId(
   partitionSignature: string,
   groupSize: number

@@ -16,6 +16,10 @@ import {
   PeriodicExportingMetricReader,
 } from '@opentelemetry/sdk-metrics';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
+import {
+  createExperienceRecorder,
+  installExperience,
+} from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { installStructuredLogBridge } from '@pkgs/observability-root-shared-ts/log';
 import {
   HISTOGRAM_BOUNDARIES,
@@ -54,19 +58,33 @@ export function createSignals(
       installStructuredLogBridge();
     }
   }
+  const measured =
+    meter !== undefined && options.registerGlobal !== false
+      ? options.monotonicNow
+      : undefined;
   const releasePerformance =
-    meter !== undefined &&
-    options.registerGlobal !== false &&
-    options.monotonicNow !== undefined
-      ? installSyncPerformance(options.monotonicNow, {
+    measured === undefined
+      ? undefined
+      : installSyncPerformance(measured, {
           ...(options.performanceTimers === undefined
             ? {}
             : { timers: options.performanceTimers }),
           ...(options.syncCohort === undefined
             ? {}
             : { cohort: options.syncCohort }),
-        })
-      : undefined;
+        });
+  const releaseExperience =
+    measured === undefined || options.deviceOs === undefined
+      ? undefined
+      : installExperience(
+          createExperienceRecorder({
+            os: options.deviceOs,
+            now: measured,
+            ...(options.performanceTimers === undefined
+              ? {}
+              : { timers: options.performanceTimers }),
+          })
+        );
   return {
     async forceFlush() {
       try {
@@ -77,6 +95,7 @@ export function createSignals(
     },
     async shutdown() {
       releasePerformance?.();
+      releaseExperience?.();
       await Promise.all([logger?.shutdown(), meter?.shutdown()]);
     },
   };
@@ -99,10 +118,7 @@ function createMeter(
         }));
   return metricExporter === undefined
     ? undefined
-    : // The SDK's own metrics stay off: nothing reads them, but each would
-      // be stored series that count against the metrics backend's
-      // active-series limit.
-      new MeterProvider({
+    : new MeterProvider({
         resource,
         readers: [
           worker

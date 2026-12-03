@@ -3,36 +3,38 @@ import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { DEFAULT_SYNTHETIC_POPULATION_CONFIG } from '@libs/synthetic-population-shared-ts/config';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { createEffect, type JSX } from 'solid-js';
-import { useSyntheticPopulationApi } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
+import { createEffect } from 'solid-js';
 import {
   toConfigurationDraft,
   useSyntheticPopulationConfiguration,
 } from './synthetic-population-configuration';
 import { SyntheticPopulationSettingsScreenView } from './synthetic-population-settings-screen-view';
+import { usePopulationOperations } from './use-population-operations';
 import { useSyntheticPopulationOverview } from './use-synthetic-population-overview';
 
 function SettingsContent(): JSX.Element {
   const { t } = useLingui();
-  const api = useSyntheticPopulationApi();
+  const operations = usePopulationOperations();
   const router = useRouter();
   const draft = useSyntheticPopulationConfiguration();
   const population = useSyntheticPopulationOverview();
-  // The form starts from the saved settings once; later reads keep the typing.
-  createEffect(() => {
-    const saved = population.shown()?.config;
-    if (saved !== undefined) draft.initialize(saved);
-  });
+  createEffect(
+    () => population.shown()?.config,
+    (saved) => {
+      if (saved !== undefined) draft.initialize(saved);
+    }
+  );
   const candidate = () => draft.candidate(population.shown()?.config);
   return (
     <SyntheticPopulationSettingsScreenView
       ready={population.shown() !== undefined}
-      loading={population.overview.loading}
-      failed={Boolean(population.overview.error)}
+      loading={population.loading()}
+      failed={population.failed()}
       onRetry={() => {
-        void population.refetch();
+        void population.reread();
       }}
       fields={draft.fields()}
       canSave={candidate() !== null}
@@ -41,8 +43,7 @@ function SettingsContent(): JSX.Element {
         const value = candidate();
         if (value === null)
           throw new Error(t`Enter a valid desired synthetic population.`);
-        await api.configure(value);
-        await population.refetch();
+        await operations.configure(value);
       }}
       onCancel={() => router.push(SYNTHETIC_USERS_PATH)}
     />

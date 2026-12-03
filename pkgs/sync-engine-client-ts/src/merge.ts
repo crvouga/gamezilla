@@ -5,11 +5,11 @@ import {
   observeSync,
   observeSyncNow,
 } from '@pkgs/observability-root-shared-ts/span';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
-
-import { isMutationError } from '@pkgs/sync-engine-shared-ts/failures';
-
+import type {
+  SqlClient,
+  SqlTx,
+} from '@pkgs/sql-client-root-shared-ts/interface';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type {
   Mutation,
   MutationEnv,
@@ -20,8 +20,21 @@ import {
   raiseScopeCheckpoints,
 } from '@pkgs/sync-engine-shared-ts/push-applied';
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import type {
+  QueryRow,
+  ResultSnapshotWire,
+} from '@pkgs/sync-engine-shared-ts/v2';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
+import type { SnapshotKind } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
+import {
+  deniedSnapshotWrite,
+  entitySnapshotWrite,
+  readSnapshotRow,
+  resultSnapshotWrite,
+  upsertSnapshot,
+} from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
+import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import { evictRetainedResults } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import {
   assertCompleteNewRowImages,
   isValidTableName,
@@ -31,14 +44,15 @@ import {
   clearOptimisticPeerRows,
   healOptimisticPeerOrphans,
 } from './optimistic-peer-rows';
+import { replayWithSavepoints } from './replay-savepoint';
 import type { TableChangeBus } from './table-change-bus';
 
 export type MergeFullInput = {
   readonly scopeHash: string;
+  readonly queryName?: string;
   readonly checkpoint: string;
   readonly hash: string;
   readonly tables: Readonly<Record<string, readonly QueryRow[]>>;
-  /** Rechecked after the merge and database queues grant this response its turn. */
   readonly isCurrent?: () => boolean;
 };
 
@@ -50,7 +64,6 @@ export type MergeApplierDeps = {
   readonly clientId: string;
 };
 
-/** Per-db single-flight chain — concurrent polls queue; never overlap writers. */
 type MergeGate = { chain: Promise<void> };
 const mergeGates = new WeakMap<object, MergeGate>();
 
@@ -67,8 +80,6 @@ export async function withMergeSingleFlight<T>(
   write: () => Promise<T>
 ): Promise<T> {
   const gate = mergeGateFor(db);
-  // Start the wait span at enqueue time; the execution span starts only once
-  // the preceding writer releases the gate. Both close on success or failure.
   const previous = gate.chain;
   const ready = observeSync('queue', () => previous);
   const execute = () => observeSync('merge', write);
@@ -80,7 +91,7 @@ export async function withMergeSingleFlight<T>(
   return run;
 }
 
-async function isStale(
+export async function isStale(
   tx: SqlClient,
   scopeHash: string,
   checkpoint: string
@@ -96,16 +107,12 @@ async function isStale(
   return compareCheckpoint(checkpoint, prev) <= 0;
 }
 
-async function touchScopeMeta(
+export async function touchScopeMeta(
   tx: SqlClient,
-  input: MergeFullInput,
+  input: Pick<MergeFullInput, 'scopeHash' | 'checkpoint' | 'hash'>,
   now: () => Date
 ): Promise<void> {
   const nowIso = now().toISOString();
-  // UPDATE-first: mockingbird-sqlite may allocate a stale rowid before ON CONFLICT
-  // runs (UNIQUE on sync_engine_scope_meta.rowid). Skip allocate when the
-  // row already exists (including soft-deleted). Fresh inserts pick
-  // MAX(rowid)+1 explicitly so allocation does not consult the stale cache.
   const updated = await tx.run(sql`
     UPDATE sync_engine_scope_meta SET
       last_checkpoint = ${input.checkpoint},
@@ -143,17 +150,18 @@ type PendingMutation = {
   readonly created_at: string;
 };
 
-/** Rebase every pending local mutation after a server merge. */
 async function rebasePending(
   tx: SqlClient,
   deps: Pick<MergeApplierDeps, 'registry' | 'env' | 'clientId'>,
-  changed: Set<string>
+  changed: Set<string>,
+  replay: 'all' | 'marked' = 'all'
 ): Promise<void> {
   const pending = await tx.query(sql<PendingMutation>`
     SELECT id, name, args, created_at
     FROM sync_engine_mutations
     WHERE client_id = ${deps.clientId}
       AND deleted_at IS NULL
+    ${replay === 'marked' ? raw('AND cache_replay_required = 1') : raw('')}
     ORDER BY seq ASC
   `);
   activeSpan()?.setAttribute(ATTR.APP_SYNC_BATCH_SIZE, pending.length);
@@ -164,49 +172,42 @@ async function rebasePending(
       'sync_engine_mutations name must be non-empty'
     );
   }
+  const writes: Array<(db: SqlTx) => Promise<void>> = [];
   for (const row of pending) {
-    const m = deps.registry[row.name] as Mutation<unknown> | undefined;
-    // Unknown mutation name after a client upgrade: keep queued; upload rejects.
-    if (m === undefined) continue;
+    const mutation = deps.registry[row.name] as Mutation<unknown> | undefined;
+    if (mutation === undefined) continue;
     let rawArgs: unknown;
     try {
       rawArgs = JSON.parse(row.args);
     } catch {
-      // Keep queued; upload rejects as INVALID_ARGS (same as schema failure).
       continue;
     }
-    const parsed = await parseStandardSchema(m.args, rawArgs);
+    const parsed = await parseStandardSchema(mutation.args, rawArgs);
     if (!parsed.ok) continue;
-    try {
-      const env = {
-        ...deps.env,
-        now: () => new Date(row.created_at),
-      };
-      const wrapped = wrapMutationDb(tx, env);
-      await m.run({ tx: wrapped.tx, env }, parsed.value);
-      for (const t of wrapped.getCapture().tables) changed.add(t);
-    } catch (error) {
-      if (isMutationError(error)) {
-        // Keep queued; hide optimistic effect until upload/reject.
-        continue;
-      }
-      throw error;
-    }
+    const env = { ...deps.env, now: () => new Date(row.created_at) };
+    writes.push(async (db) => {
+      const wrapped = wrapMutationDb(db, env);
+      await mutation.run({ tx: wrapped.tx, env }, parsed.value);
+      for (const table of wrapped.getCapture().tables) changed.add(table);
+    });
+  }
+  await replayWithSavepoints(tx, writes);
+  if (replay === 'marked' && pending.length > 0) {
+    await tx.run(sql`UPDATE sync_engine_mutations SET cache_replay_required = NULL
+      WHERE client_id = ${deps.clientId} AND cache_replay_required = 1 AND deleted_at IS NULL`);
   }
 }
 
-/**
- * After the CACHE tables were wiped (cleared data, an epoch bump), show the
- * device's queued writes again: re-apply them on the empty tables, as a merge
- * would, so what the person wrote and has not sent yet never disappears.
- */
 export async function reapplyPendingAfterWipe(
-  deps: MergeApplierDeps
+  deps: MergeApplierDeps,
+  replay: 'all' | 'marked' = 'all'
 ): Promise<void> {
   await withMergeSingleFlight(deps.db, async () => {
     const changed = new Set<string>();
     await deps.db.transaction(async (tx) => {
-      await observeSync('rebase', () => rebasePending(tx, deps, changed));
+      await observeSync('rebase', () =>
+        rebasePending(tx, deps, changed, replay)
+      );
     });
     if (changed.size > 0)
       observeSyncNow('notify', () => deps.bus.emit([...changed]));
@@ -250,6 +251,20 @@ async function runMerge(
       changed.add(table);
     }
     await touchScopeMeta(tx, input, deps.env.now);
+    if (input.queryName !== undefined) {
+      await upsertSnapshot(
+        tx,
+        entitySnapshotWrite({
+          scope: input.scopeHash,
+          queryName: input.queryName,
+          checkpoint: input.checkpoint,
+          hash: input.hash,
+          validatedAt: deps.env.now().toISOString(),
+        }),
+        deps.env.now().toISOString()
+      );
+      changed.add('sync_engine_query_snapshots');
+    }
     await observeSync('rebase', () => rebasePending(tx, deps, changed));
     applied = true;
   });
@@ -265,10 +280,6 @@ export async function applyFullMerge(
   return withMergeSingleFlight(deps.db, () => runMerge(deps, input));
 }
 
-/**
- * Drop peer-install rows that declare `device_id` ownership. Device-private
- * tables (e.g. open sessions) must not land via user-topic fanout.
- */
 function filterDeviceOwnedRows(
   deps: MergeApplierDeps,
   rows: readonly QueryRow[]
@@ -282,17 +293,6 @@ function filterDeviceOwnedRows(
   });
 }
 
-/**
- * Apply post-replay row images from a push through the same upsert +
- * rebase path as a full snapshot merge.
- *
- * Intentionally does **not** update `sync_engine_scope_meta.last_hash`: the hash echoes
- * the server's last full-snapshot content so `not_modified` stays sound. A
- * rows-apply changes local content without claiming a full snapshot.
- *
- * `raise` lifts the listed scopes' `last_checkpoint` in the same transaction
- * so no stale snapshot can slip in between the row apply and the fence.
- */
 export type RowImageCheckpointRaise = {
   readonly checkpoint: string;
   readonly scopes: readonly string[];
@@ -307,7 +307,6 @@ export async function applyRowImages(
 ): Promise<void> {
   const filtered: Record<string, readonly QueryRow[]> = {};
   for (const [table, rows] of Object.entries(tables)) {
-    // Drop invalid names before merging row images.
     if (!isValidTableName(table)) continue;
     filtered[table] = filterDeviceOwnedRows(deps, rows);
   }
@@ -321,8 +320,6 @@ export async function applyRowImages(
           () => assertCompleteNewRowImages(tx, table, rows),
           { [ATTR.APP_SYNC_BATCH_SIZE]: rows.length }
         );
-        // Skip unknown tables (empty PRAGMA); skip bad ids. Do not
-        // blanket-catch SQL errors (that would commit a partial table).
         const ok = await mergeTable({
           tx,
           table,
@@ -348,9 +345,6 @@ export async function applyRowImages(
   });
 }
 
-/**
- * Drop scope checkpoint/hash only. Domain rows stay (unsubscribe / denied).
- */
 export async function detachScope(
   deps: Pick<MergeApplierDeps, 'db' | 'bus' | 'env'>,
   scopeHash: string
@@ -364,5 +358,91 @@ export async function detachScope(
         AND deleted_at IS NULL
     `);
     observeSyncNow('notify', () => deps.bus.emit(['sync_engine_scope_meta']));
+  });
+}
+
+type SnapshotDeps = Pick<MergeApplierDeps, 'db' | 'bus' | 'env'>;
+
+export type ResultMergeInput = {
+  readonly scopeHash: string;
+  readonly queryName: string;
+  readonly retention: string;
+  readonly checkpoint: string;
+  readonly hash: string;
+  readonly result: ResultSnapshotWire;
+  readonly isCurrent: () => boolean;
+  readonly pinned: () => ReadonlySet<string>;
+  readonly limits: RetentionLimits;
+};
+
+const SNAPSHOT_TABLES = [
+  'sync_engine_query_snapshots',
+  'sync_engine_scope_meta',
+];
+
+export async function applyResultSnapshot(
+  deps: SnapshotDeps,
+  input: ResultMergeInput
+): Promise<'applied' | 'stale'> {
+  let applied = false;
+  await withMergeSingleFlight(deps.db, async () => {
+    await deps.db.transaction(async (tx) => {
+      if (!input.isCurrent()) return;
+      if (await isStale(tx, input.scopeHash, input.checkpoint)) return;
+      const stored = await readSnapshotRow(tx, input.scopeHash);
+      if (
+        stored?.checkpoint != null &&
+        compareCheckpoint(input.checkpoint, stored.checkpoint) <= 0
+      )
+        return;
+      const nowIso = deps.env.now().toISOString();
+      const write = resultSnapshotWrite({
+        scope: input.scopeHash,
+        queryName: input.queryName,
+        retention: input.retention,
+        checkpoint: input.checkpoint,
+        hash: input.hash,
+        result: input.result,
+        validatedAt: nowIso,
+      });
+      await upsertSnapshot(tx, write, nowIso);
+      await touchScopeMeta(tx, input, deps.env.now);
+      await evictRetainedResults(tx, input.pinned(), input.limits);
+      applied = true;
+    });
+    if (applied) deps.bus.emit(SNAPSHOT_TABLES);
+  });
+  return applied ? 'applied' : 'stale';
+}
+
+export async function denyScope(
+  deps: SnapshotDeps,
+  args: {
+    readonly scopeHash: string;
+    readonly queryName: string;
+    readonly kind: SnapshotKind;
+  }
+): Promise<void> {
+  const nowIso = deps.env.now().toISOString();
+  await withMergeSingleFlight(deps.db, async () => {
+    await deps.db.transaction(async (tx) => {
+      const existing = await readSnapshotRow(tx, args.scopeHash);
+      if (existing?.state === 'denied') return;
+      await upsertSnapshot(
+        tx,
+        deniedSnapshotWrite({
+          scope: args.scopeHash,
+          queryName: args.queryName,
+          kind: args.kind,
+        }),
+        nowIso
+      );
+      await tx.run(sql`
+        UPDATE sync_engine_scope_meta
+        SET deleted_at = ${nowIso}, updated_at = ${nowIso}
+        WHERE scope_hash = ${args.scopeHash} AND deleted_at IS NULL
+      `);
+    });
+    deps.bus.emit(SNAPSHOT_TABLES);
   });
 }

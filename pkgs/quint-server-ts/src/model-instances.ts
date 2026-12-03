@@ -1,4 +1,4 @@
-// @io-wall-ok — read the main module before assigning its host's trace variants.
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -31,7 +31,6 @@ export type ModelInstance = {
   readonly runs: readonly TraceRun[];
 };
 
-/** Group subjects only when they have the exact same fixed model inputs. */
 export function modelInstances(input: {
   readonly specPath: string;
   readonly specUri: string;
@@ -81,14 +80,12 @@ export type DrawnInstance = ModelInstance & {
   readonly outDir: string;
 };
 
-/** Each input assignment has its own draw, action cover and trace files. */
 export function drawModelInstances(input: {
   readonly specPath: string;
   readonly specUri: string;
   readonly model: string;
   readonly binding: QuintBinding<unknown>;
   readonly outDir: string;
-  /** Copy the drawn traces into `outDir`; other slices load the shared draw. */
   readonly copyTraces: boolean;
 }): readonly DrawnInstance[] {
   const instances = modelInstances(input);
@@ -113,7 +110,6 @@ export function drawModelInstances(input: {
   });
 }
 
-/** A parameterized plan preserves the independently selected cover of every draw. */
 export function instancesReplayPlan(
   instances: readonly DrawnInstance[],
   binding: QuintBinding<unknown>

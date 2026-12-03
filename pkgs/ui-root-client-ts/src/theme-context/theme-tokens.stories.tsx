@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ThemeProvider } from './index';
-import Example from './theme-tokens.example';
+import Example, { RethemeExample } from './theme-tokens.example';
 
 const meta = {
   id: 'foundations-theme-tokens',
@@ -10,8 +10,13 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** Representative variants, themes and interaction states from the production contract. */
 export const States: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
+};
+
+/** Six primitives overridden on the document root; every role follows. */
+export const Retheme: StoryObj = {
+  parameters: { controls: { disable: true } },
+  render: () => <RethemeExample />,
 };

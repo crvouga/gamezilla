@@ -39,7 +39,6 @@ describe('property setup / check / dispose', () => {
     {
       await using s = await sys.run({ seed: 1 });
       expect(setups).toBe(1);
-      // Boot check with action === null
       expect(checks).toBe(1);
       expect(lastActionName).toBe(null);
 
@@ -53,7 +52,6 @@ describe('property setup / check / dispose', () => {
       expect(inc.is(null)).toBe(false);
     }
 
-    // Dispose runs one final check(null); model return is ignored.
     expect(checks).toBe(1 + steps + 1);
     expect(lastActionName).toBe(null);
     expect(lastSeen).toBe(1 + steps + 1);

@@ -2,10 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import {
   CONTENT_PLACES,
   type ContentPlace,
+  type ContentSection,
   type ContentStage,
   type ContentSubject,
   contentPlaceOf,
-  contentStageOf,
+  decodeContentTrail,
+  encodeContentTrail,
+  openContentSubject,
+  contentStageOf as stageOf,
 } from '@libs/game-puzzle-client-ts/content-places';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
@@ -15,6 +19,12 @@ import {
   stageShows,
 } from '@pkgs/turn-game-client-ts/screen-places';
 import fc from 'fast-check';
+
+const SECTIONS: readonly ContentSection[] = ['play', 'build', 'history'];
+const contentStageOf = (
+  open: ContentSubject,
+  section: ContentSection = 'play'
+) => stageOf(open, section);
 
 const subject = fc.oneof(
   fc.constant<ContentSubject>({ kind: 'library' }),
@@ -37,13 +47,10 @@ const subject = fc.oneof(
 
 const place = fc.oneof(
   fc.constantFrom<ContentPlace>(
-    { screen: 'library' },
-    { screen: 'continue' },
-    { screen: 'solved' },
-    { screen: 'browse' },
-    { screen: 'mine' },
+    { screen: 'packs' },
+    { screen: 'creations' },
     { screen: 'playtests' },
-    { screen: 'builder' },
+    { screen: 'history' },
     { screen: 'details' },
     { screen: 'board' },
     { screen: 'publish' },
@@ -71,11 +78,9 @@ const step = fc.oneof(
 type Seen = {
   readonly subject: ContentSubject;
   readonly place: ContentPlace;
-  /** Back was pressed on a home: the template was left for the library, or out. */
   readonly left: boolean;
 };
 
-/** A device walking the template as `ContentExperience` does. */
 function walk(steps: readonly Step[]): Seen[] {
   let open: ContentSubject = { kind: 'library' };
   let opened: OpenedPlace<ContentStage, ContentPlace> | null = null;
@@ -188,7 +193,66 @@ describe('puzzle library places', () => {
     );
   });
 
-  test("a pack's previewed puzzle leads back to the pack's preview, then the hub", () => {
+  test("every section opens on its own list, never another section's", () => {
+    for (const section of SECTIONS) {
+      const stage = stageOf({ kind: 'library' }, section);
+      expect(stage).toBe(section);
+      expect(
+        stageShows(CONTENT_PLACES, stage, CONTENT_PLACES.home[stage])
+      ).toBe(true);
+      for (const other of SECTIONS.filter((entry) => entry !== section))
+        expect(
+          stageShows(CONTENT_PLACES, stage, CONTENT_PLACES.home[other])
+        ).toBe(false);
+    }
+  });
+
+  test('Back retraces what was opened: a puzzle to its pack, then the list', () => {
+    assertProperty(
+      'the trail opens over and returns to what was open',
+      fc.property(fc.array(subject, { maxLength: 20 }), (opened) => {
+        let trail: readonly ContentSubject[] = [{ kind: 'library' }];
+        for (const next of opened) {
+          trail = openContentSubject(trail, next);
+          expect(trail[0]).toEqual({ kind: 'library' });
+          expect(trail.at(-1)).toEqual(next);
+          const keys = trail.map((entry) => JSON.stringify(entry));
+          expect(trail.filter((entry) => entry.kind === 'library').length).toBe(
+            1
+          );
+          for (let index = 1; index < trail.length; index += 1)
+            expect(
+              trail[index - 1]?.kind === 'attempt' &&
+                trail[index]?.kind === 'attempt'
+            ).toBe(false);
+          expect(keys.length).toBeLessThanOrEqual(opened.length + 1);
+        }
+      })
+    );
+  });
+
+  test('the next puzzle replaces the board it was opened from', () => {
+    const pack: ContentSubject = {
+      kind: 'edition',
+      revisionId: 'pack-a',
+      packRevisionId: null,
+    };
+    const first: ContentSubject = { kind: 'attempt', attemptId: 'attempt-a' };
+    const second: ContentSubject = { kind: 'attempt', attemptId: 'attempt-b' };
+    let trail = openContentSubject([{ kind: 'library' }], pack);
+    trail = openContentSubject(trail, first);
+    trail = openContentSubject(trail, second);
+    expect(trail).toEqual([{ kind: 'library' }, pack, second]);
+    expect(openContentSubject(trail, pack)).toEqual([
+      { kind: 'library' },
+      pack,
+    ]);
+    expect(openContentSubject(trail, { kind: 'library' })).toEqual([
+      { kind: 'library' },
+    ]);
+  });
+
+  test("a pack's previewed puzzle leads back to the pack's preview, then the board", () => {
     const puzzle: ContentPlace = { screen: 'preview', puzzleId: 'puzzle-a' };
     expect(placeBehind(CONTENT_PLACES, 'builder', puzzle)).toEqual({
       screen: 'preview',
@@ -199,26 +263,50 @@ describe('puzzle library places', () => {
         screen: 'preview',
         puzzleId: null,
       })
-    ).toEqual({ screen: 'builder' });
+    ).toEqual({ screen: 'board' });
     expect(
-      placeBehind(CONTENT_PLACES, 'builder', { screen: 'builder' })
+      placeBehind(CONTENT_PLACES, 'builder', { screen: 'board' })
     ).toBeNull();
-    for (const screen of ['details', 'board', 'publish', 'copies'] as const)
+    for (const screen of ['details', 'publish', 'copies'] as const)
       expect(placeBehind(CONTENT_PLACES, 'builder', { screen })).toEqual({
-        screen: 'builder',
+        screen: 'board',
       });
     expect(
       placeBehind(CONTENT_PLACES, 'attempt', { screen: 'progress' })
     ).toEqual({ screen: 'attempt' });
-    for (const screen of [
-      'continue',
-      'solved',
-      'browse',
-      'mine',
-      'playtests',
-    ] as const)
-      expect(placeBehind(CONTENT_PLACES, 'library', { screen })).toEqual({
-        screen: 'library',
-      });
+    expect(
+      placeBehind(CONTENT_PLACES, 'build', { screen: 'playtests' })
+    ).toEqual({ screen: 'creations' });
+  });
+});
+
+describe('puzzle library trail kept in the address', () => {
+  const trail = fc
+    .array(subject, { maxLength: 6 })
+    .map((opened) => opened.reduce(openContentSubject, [{ kind: 'library' }]));
+
+  test('what is opened comes back unchanged after a refresh', () => {
+    assertProperty(
+      'trail round trip',
+      fc.property(trail, fc.constantFrom(...SECTIONS), (opened, section) => {
+        expect(
+          decodeContentTrail(section, encodeContentTrail(section, opened))
+        ).toEqual(opened);
+      })
+    );
+  });
+
+  test('a trail kept for another section, or garbled, opens the library', () => {
+    const library: readonly ContentSubject[] = [{ kind: 'library' }];
+    const kept = encodeContentTrail('play', [
+      { kind: 'library' },
+      { kind: 'attempt', attemptId: 'attempt-a' },
+    ]);
+    expect(decodeContentTrail('build', kept)).toEqual(library);
+    expect(decodeContentTrail('play', 'not json')).toEqual(library);
+    expect(
+      decodeContentTrail('play', '{"section":"play","trail":[{}]}')
+    ).toEqual(library);
+    expect(decodeContentTrail('play', undefined)).toEqual(library);
   });
 });

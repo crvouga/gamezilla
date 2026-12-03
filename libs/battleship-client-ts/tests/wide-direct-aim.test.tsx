@@ -7,9 +7,7 @@ import { byTestId, renderBoard } from './render';
 const fleet =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
 
-// regression: battleship-desktop-aims-in-two-steps — on a wide screen, where
-// the whole board's cells are large, aiming still took a region, then a cell
-// in a zoomed panel, then Fire. A wide screen aims at the whole board.
+// regression: battleship-desktop-aims-in-two-steps
 test('on a wide screen a cell of the whole board is aimed at directly', () => {
   const actions: string[] = [];
   renderBoard(

@@ -1,0 +1,34 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/ui-testing-bun-webview-shared-ts/src/browser-key.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/src/native-click.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/ui-testing-bun-webview-shared-ts/src/pressable-target.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/bun-webview-driver.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/moving-tap-target.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/ui-testing-bun-webview-shared-ts/src/bun-webview-driver-node.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/ui-testing-bun-webview-shared-ts/src/bun-webview-popups.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/bun-webview-driver.test.ts": 4,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/drawn-boxes.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/moving-tap-target.test.ts": 5,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/native-click.test.ts": 6,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/press-diagnosis.test.ts": 3,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/range-input.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/visibility-script.test.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-testing-bun-webview-shared-ts/src/bun-webview-driver-node.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/src/bun-webview-driver.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/drawn-boxes.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/native-click.test.ts": 2,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/press-diagnosis.test.ts": 8,
+    "pkgs/ui-testing-bun-webview-shared-ts/tests/visibility-script.test.ts": 1
+  }
+}

@@ -152,7 +152,6 @@ export function createHarnessNet(args: {
   readonly nodeId: string;
   readonly traffic: HarnessTraffic;
   readonly registry: NetEffectRegistry;
-  /** Fired when a hold is released (restore or set('ok')). */
   readonly onHoldReleased?: (nodeId: string) => void;
 }): HarnessNet {
   const notifyRelease = (wasHeld: boolean, nowHeld: boolean) => {

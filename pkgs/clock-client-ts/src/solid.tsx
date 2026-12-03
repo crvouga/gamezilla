@@ -1,14 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createEffect,
   createMemo,
   createSignal,
-  type JSX,
-  onCleanup,
   type ParentProps,
 } from 'solid-js';
 
@@ -26,7 +23,6 @@ export type ClockProviderProps = ParentProps<ClockContextValue>;
  * Both are required — construct wall/harness clocks at a composition root.
  */
 export function ClockProvider(props: ClockProviderProps): JSX.Element {
-  // Services are stable handles; the props object itself is the context value.
   return (
     <ClockContext.Provider value={props}>
       {props.children}
@@ -46,12 +42,6 @@ export function useTimers(): Timers {
   return ClockContext.use().timers;
 }
 
-/**
- * A reactive value that depends on the time. `compute` reads the clock fresh
- * whenever its own inputs change, and `changesAt` names the next instant the
- * value would change with nothing else changing; a single timer re-reads it
- * then. No polling: a value time never changes costs no timer at all.
- */
 export function createTimedValue<T>(
   compute: (nowMs: number) => T,
   changesAt: (value: T, nowMs: number) => number | null
@@ -65,14 +55,13 @@ export function createTimedValue<T>(
     const value = compute(nowMs);
     return { value, nowMs, at: changesAt(value, nowMs) };
   });
-  createEffect(() => {
-    const { at, nowMs } = reading();
+  createEffect(reading, ({ at, nowMs }) => {
     if (at === null) return;
     const handle = timers.setTimeout(
       () => setTick((n) => n + 1),
       Math.max(0, at - nowMs)
     );
-    onCleanup(() => timers.clearTimeout(handle));
+    return () => timers.clearTimeout(handle);
   });
   return () => reading().value;
 }

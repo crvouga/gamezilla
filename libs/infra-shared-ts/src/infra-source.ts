@@ -1,20 +1,11 @@
-/**
- * The OpenTofu source tree as data: path → text, relative to
- * `libs/infra-shared-ts/tofu`. The reader (a script) owns the file system; the
- * model builder and renderer never touch it.
- */
-
 export type TofuSources = ReadonlyMap<string, string>;
 
 export type SourceFiles = {
   read(path: string): string | undefined;
-  /** Files under `dir` matching a `fileset` glob, relative to `dir`. */
   fileset(dir: string, pattern: string): readonly string[];
-  /** Direct children of `dir` with the given extension, sorted. */
   list(dir: string, extension: string): readonly string[];
 };
 
-/** Resolve `.` and `..` segments; never escapes the root. */
 export function normalizePath(path: string): string {
   const out: string[] = [];
   for (const segment of path.split('/')) {

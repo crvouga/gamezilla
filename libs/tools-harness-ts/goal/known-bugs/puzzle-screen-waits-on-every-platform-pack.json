@@ -1,0 +1,4 @@
+{
+  "summary": "A puzzle screen opened from a pack stayed on \"Loading requested puzzles…\" for as long as it took to fetch every puzzle of every platform pack, because the preload added in #1474 shared the subscription that decides when the screen has what it needs. Only the open screen's own queries gate it now; platform packs preload without blocking.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-platform-pack-preload.test.ts"
+}

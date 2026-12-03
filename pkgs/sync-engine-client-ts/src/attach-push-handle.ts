@@ -1,4 +1,4 @@
-import { recordUnknownSyncMeasurement } from '@pkgs/observability-root-shared-ts/metric-contract';
+import { beginSyncMeasurement } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import type { PushAppliedClock } from '@pkgs/sync-engine-shared-ts/push-applied';
@@ -9,18 +9,17 @@ import {
   readLastPushSeq,
   recordPushApplied,
 } from '@pkgs/sync-engine-shared-ts/push-applied';
-import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
-import { rowsWithinReceiveCap } from './attach-push-rows-cap';
+import { fanoutRowsWithinCap } from '@pkgs/sync-engine-shared-ts/select-fanout-rows';
+import type { PushMessage } from '@pkgs/sync-engine-shared-ts/v2';
 import type { RowImageCheckpointRaise } from './merge';
 import { applyRowImages } from './merge';
 import type { PushSubscriptions } from './push-subscriptions';
-import { filterScopesByTables, parsePush } from './push-subscriptions';
+import {
+  filterScopesByTables,
+  parsePush,
+  resultScopesAmong,
+} from './push-subscriptions';
 
-/**
- * Local rows already reflect this push (row images applied, or the pushSeq
- * was consumed by an earlier apply / own upload ack). Fence the topic's
- * scopes at the push checkpoint so an older in-flight snapshot is dropped.
- */
 async function fenceScopesAtPush(
   bag: PushSubscriptions,
   topic: Topic,
@@ -57,9 +56,8 @@ async function tryApplyFanoutRows(
   payload: PushMessage
 ): Promise<boolean> {
   if (bag.options.rowImageFanout !== true) return false;
-  if (payload.rows === undefined) return false;
-  const capped = rowsWithinReceiveCap(payload.rows);
-  if (capped === undefined) return false;
+  const rows = payload.rows;
+  if (rows === undefined || !fanoutRowsWithinCap(rows)) return false;
   const getMergeDeps = bag.options.getMergeDeps;
   if (getMergeDeps === undefined) return false;
 
@@ -68,11 +66,7 @@ async function tryApplyFanoutRows(
   if (!isContiguousNext(last, payload.pushSeq)) return false;
 
   try {
-    await applyRowImages(
-      getMergeDeps(),
-      capped as Record<string, readonly QueryRow[]>,
-      raiseFor(bag, topic, payload)
-    );
+    await applyRowImages(getMergeDeps(), rows, raiseFor(bag, topic, payload));
     await recordPushApplied(bag.options.db, topic, payload.pushSeq, clock);
     return true;
   } catch (error) {
@@ -81,7 +75,6 @@ async function tryApplyFanoutRows(
   }
 }
 
-/** pushSeq already recorded (fanout apply or upload ack floor) — consume without re-applying rows. */
 function isDuplicatePushSeq(lastPushSeq: string, pushSeq: string): boolean {
   return compareCheckpoint(pushSeq, lastPushSeq) === 0;
 }
@@ -111,9 +104,8 @@ export async function handlePush(
   const topicScopes = bag.topicToScopes.get(topic);
   if (topicScopes === undefined) return;
   if (payload.optimistic === true) {
-    // Peer hints have no authoritative order. Their rows may predate content
-    // already shown, so they wake a snapshot; committed pushes still apply rows.
     const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
+    for (const result of resultScopesAmong(bag, scopes)) scopes.delete(result);
     if (scopes.size > 0) bag.options.runtime.wakeScopes([...scopes]);
     return;
   }
@@ -132,18 +124,23 @@ export async function handlePush(
     (isDuplicatePushSeq(lastPushSeq, payload.pushSeq) ||
       compareCheckpoint(payload.pushSeq, lastPushSeq) <= 0)
   ) {
-    // Already applied (fanout / refetch) or floored by our own upload ack —
-    // local rows hold these writes, so the fence is sound.
     await fenceScopesAtPush(bag, topic, payload);
     return;
   }
 
   const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
   if (scopes.size === 0) return;
-  // Protocol v3 has no origin monotonic timestamp or bounded cross-device clock
-  // mapping. Arrival and merge time cannot establish origin-to-peer visibility.
-  recordUnknownSyncMeasurement('peer');
-  if (await tryApplyFanoutRows(bag, topic, payload)) return;
+  const shown = beginSyncMeasurement('peer');
+  if (await tryApplyFanoutRows(bag, topic, payload)) {
+    shown(true);
+    const projections = resultScopesAmong(bag, scopes);
+    if (projections.size > 0) bag.options.runtime.wakeScopes([...projections]);
+    return;
+  }
+  bag.pendingPeerShows.set(topic, [
+    ...(bag.pendingPeerShows.get(topic) ?? []),
+    shown,
+  ]);
   wakeRefetch(bag, topic, payload, scopes);
 }
 
@@ -156,6 +153,8 @@ export async function commitPendingPushSeqs(
   for (const [topic, pushSeq] of [...bag.pendingTopicPushSeqs]) {
     const topicScopes = bag.topicToScopes.get(topic);
     if (topicScopes === undefined) {
+      for (const shown of bag.pendingPeerShows.get(topic) ?? []) shown(false);
+      bag.pendingPeerShows.delete(topic);
       bag.pendingTopicPushSeqs.delete(topic);
       continue;
     }
@@ -167,6 +166,8 @@ export async function commitPendingPushSeqs(
       }
     }
     if (!overlap) continue;
+    for (const shown of bag.pendingPeerShows.get(topic) ?? []) shown(true);
+    bag.pendingPeerShows.delete(topic);
     try {
       await recordPushApplied(bag.options.db, topic, pushSeq, {
         now: bag.options.now,

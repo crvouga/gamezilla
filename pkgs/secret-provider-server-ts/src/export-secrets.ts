@@ -1,7 +1,4 @@
-/**
- * Shared Infisical CLI export helper (probe + map) for secrets-run bootstrap
- * and `secrets:pull`.
- */
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { INFISICAL_CLI_BIN } from '@pkgs/secret-provider-shared-ts/defaults';
 import {
@@ -25,9 +22,6 @@ function infisicalCliEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-/**
- * True when the Infisical CLI can fetch secrets for this project/env.
- */
 export function canFetchInfisicalSecrets(args: InfisicalExportCoords): boolean {
   const result = spawnSync(
     INFISICAL_CLI_BIN,
@@ -49,7 +43,6 @@ export function canFetchInfisicalSecrets(args: InfisicalExportCoords): boolean {
   }
 }
 
-/** Export secrets for one Infisical env; throws on CLI failure. */
 export function exportInfisicalSecretsMap(
   args: InfisicalExportCoords
 ): ReadonlyMap<string, string> {

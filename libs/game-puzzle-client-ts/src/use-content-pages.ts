@@ -1,5 +1,6 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
+import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import {
   byNewestPublication,
@@ -8,13 +9,7 @@ import {
   type PublishedPageCursor,
 } from '@libs/game-puzzle-shared-ts/content-query-scope';
 import type { ContentDocument } from '@libs/game-puzzle-shared-ts/content-types';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-  on,
-} from 'solid-js';
+import { type Accessor, createMemo, createSignal } from 'solid-js';
 import type { ContentSubject } from './content-places';
 
 export type ContentIdPage = {
@@ -30,28 +25,30 @@ function createIdPage(
   rows: Accessor<readonly { id: string }[]>,
   key?: Accessor<string>
 ): ContentIdPage {
-  const [afterIds, setAfterIds] = createSignal<readonly string[]>(['']);
+  const [afterIds, setAfterIds] = createSignal((): readonly string[] => {
+    key?.();
+    return [''];
+  });
   const limit = createMemo(() => afterIds().length * CONTENT_PAGE_SIZE);
   const ordered = createMemo(() => rows().toSorted(byContentId));
   const hasMore = () => ordered().length >= limit();
-  if (key !== undefined)
-    createEffect(on(key, () => setAfterIds(['']), { defer: true }));
   const more = (): void => {
     const last = ordered()[limit() - 1];
-    if (hasMore() && last !== undefined && !afterIds().includes(last.id))
-      setAfterIds((prior) => [...prior, last.id]);
+    if (hasMore() && last !== undefined)
+      setAfterIds((prior) =>
+        prior.includes(last.id) ? prior : [...prior, last.id]
+      );
   };
   return { afterIds, limit, hasMore, more };
 }
 
 export type PublishedPage = {
   readonly cursors: Accessor<readonly PublishedPageCursor[]>;
-  readonly limit: Accessor<number>;
+  readonly documents: Accessor<readonly ContentDocument[]>;
   readonly hasMore: Accessor<boolean>;
   readonly more: () => void;
 };
 
-/** Browse's pages run newest publication first, each starting after the previous page's last row. */
 export function createPublishedPage(
   rows: Accessor<readonly ContentDocument[]>
 ): PublishedPage {
@@ -59,22 +56,27 @@ export function createPublishedPage(
     PUBLISHED_PAGE_START,
   ]);
   const limit = createMemo(() => cursors().length * CONTENT_PAGE_SIZE);
-  const ordered = createMemo(() => rows().toSorted(byNewestPublication));
-  const hasMore = () => ordered().length >= limit();
+  const ordered = createMemo(() =>
+    rows()
+      .filter(
+        (doc) => doc.published_revision_id !== null && !isBundledContent(doc.id)
+      )
+      .toSorted(byNewestPublication)
+  );
+  const documents = createMemo(() => ordered().slice(0, limit()));
+  const edge = () => documents()[limit() - 1];
+  const hasMore = () => edge()?.published_at != null;
   const more = (): void => {
-    const last = ordered()[limit() - 1];
-    const beforeAt = last?.published_at;
-    if (
-      !hasMore() ||
-      last === undefined ||
-      beforeAt == null ||
-      cursors().some((cursor) => cursor.beforeId === last.id)
-    )
-      return;
-    const next = { beforeAt, beforeId: last.id };
-    setCursors((prior) => [...prior, next]);
+    const last = edge();
+    if (last?.published_at == null) return;
+    const next = { beforeAt: last.published_at, beforeId: last.id };
+    setCursors((prior) =>
+      prior.some((cursor) => cursor.beforeId === last.id)
+        ? prior
+        : [...prior, next]
+    );
   };
-  return { cursors, limit, hasMore, more };
+  return { cursors, documents, hasMore, more };
 }
 
 export function useContentPages(
@@ -83,9 +85,7 @@ export function useContentPages(
   subject: Accessor<ContentSubject>
 ) {
   const myId = useMyId();
-  const published = createPublishedPage(() =>
-    content().documents.filter((doc) => doc.published_revision_id !== null)
-  );
+  const published = createPublishedPage(() => content().documents);
   const owned = createIdPage(() =>
     content().documents.filter((doc) => doc.owner_id === myId())
   );
@@ -122,14 +122,18 @@ export function useContentPages(
   const moreAttempts = (): void => {
     const last = play().attempts[attemptLimit() - 1];
     if (last !== undefined)
-      setAttemptCursors((prior) => [
-        ...prior,
-        {
-          beforeOrder: last.activity_order,
-          beforeAt: last.updated_at,
-          beforeId: last.id,
-        },
-      ]);
+      setAttemptCursors((prior) =>
+        prior.some((cursor) => cursor.beforeId === last.id)
+          ? prior
+          : [
+              ...prior,
+              {
+                beforeOrder: last.activity_order,
+                beforeAt: last.updated_at,
+                beforeId: last.id,
+              },
+            ]
+      );
   };
   return {
     published,

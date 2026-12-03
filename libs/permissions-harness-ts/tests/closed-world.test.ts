@@ -1,12 +1,3 @@
-/**
- * The world between the conformance manifest and the permission catalog is
- * closed (strategy §§ 11, 23.8): every key the permission system decides is
- * a declared capability and every declared capability is a key it decides;
- * every capability is answered by the decision table the manifest says, and
- * that table names it; every mutation the server replays is either public or
- * performs a declared capability. Product surface added without the manifest
- * (or the manifest without the product) fails here.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   CAPABILITY_KEYS,
@@ -30,7 +21,6 @@ function sorted(values: Iterable<string>): string[] {
   return [...values].sort();
 }
 
-/** The capabilities a table lists (its "what they want to do" values). */
 function listedCapabilities(decision: DmnDecision): readonly string[] | null {
   const input = decision.inputs.find((i) => i.name === DMN_INPUT.capability);
   if (input === undefined) return null;
@@ -38,7 +28,6 @@ function listedCapabilities(decision: DmnDecision): readonly string[] | null {
   return input.domain.values.map(String);
 }
 
-/** Access tables answer yes/no; other tables decide product behavior. */
 function isPermissionDecision(decision: DmnDecision): boolean {
   return decision.outputs.some(
     (output) =>
@@ -58,6 +47,11 @@ function decidedBy(
 }
 
 describe('closed world: manifest ↔ permission catalog', () => {
+  test('the administration site has its own permission key', () => {
+    // regression: admin-access-capability-missing
+    expect(capabilityKey('open the administration site')).toBe('admin:access');
+  });
+
   test('privacy capabilities map to account-only permission decisions', () => {
     // regression: permission-privacy-capabilities-missing
     const cases = [
@@ -114,7 +108,6 @@ describe('closed world: manifest ↔ permission catalog', () => {
       }).toEqual({ capability: capability.id, found: true });
       if (decision === undefined) continue;
       const listed = listedCapabilities(decision);
-      // A table without a capability input decides one capability: its own.
       const named = listed ?? decidedBy(capabilities, decision.id);
       expect({
         capability: capability.id,

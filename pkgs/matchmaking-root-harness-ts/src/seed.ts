@@ -1,5 +1,3 @@
-/** Resolve a harness seed to a non-zero bigint (room/sync-engine style). */
-
 export function resolveSeed(seed: number | bigint | string): bigint {
   if (typeof seed === 'bigint') return seed === 0n ? 1n : seed;
   if (typeof seed === 'string') {

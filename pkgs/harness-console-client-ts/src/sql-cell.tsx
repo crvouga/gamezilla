@@ -17,13 +17,12 @@ import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { Toolbar } from '@pkgs/ui-root-client-ts/toolbar';
 import type { CodeSelection } from '@pkgs/ui-root-shared-ts/code-editor-types';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createEffect,
   createMemo,
   createSignal,
-  type JSX,
-  onCleanup,
   Show,
 } from 'solid-js';
 
@@ -92,10 +91,8 @@ export function SqlCell(props: SqlCellRenderProps): JSX.Element {
   return (
     <Pane
       grow={false}
-      border
+      card
       focused={props.focused()}
-      tone="surface"
-      radius="control"
       dataSet={{ component: 'SqlCell' }}
     >
       <CellChrome
@@ -140,22 +137,23 @@ function useRegisterInsert(
   selection: Accessor<CodeSelection>
 ): void {
   const { onRegisterInsert, onChangeSql } = props;
-  createEffect(() => {
-    const cell = props.cell();
-    const focused = props.focused();
-    if (!focused) {
-      onRegisterInsert(null);
-      return;
+  createEffect(
+    () => ({ cell: props.cell(), focused: props.focused() }),
+    ({ cell, focused }) => {
+      if (!focused) {
+        onRegisterInsert(null);
+        return;
+      }
+      onRegisterInsert({
+        insertAtCaret: (text) => {
+          const { start, end } = selection();
+          onChangeSql(cell.sql.slice(0, start) + text + cell.sql.slice(end));
+        },
+        setSql: onChangeSql,
+      });
+      return () => onRegisterInsert(null);
     }
-    onRegisterInsert({
-      insertAtCaret: (text) => {
-        const { start, end } = selection();
-        onChangeSql(cell.sql.slice(0, start) + text + cell.sql.slice(end));
-      },
-      setSql: onChangeSql,
-    });
-    onCleanup(() => onRegisterInsert(null));
-  });
+  );
 }
 
 function CellChrome(props: {
@@ -176,51 +174,51 @@ function CellChrome(props: {
       </StackVertical>
       <IconButton
         label="Run cell"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onRun}
       >
-        <PlayIcon size={12} color="icon" />
+        <PlayIcon size="xs" />
       </IconButton>
       <IconButton
         label="Add below"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onAddBelow}
       >
-        <PlusIcon size={12} color="icon" />
+        <PlusIcon size="xs" />
       </IconButton>
       <IconButton
         label="Move up"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onMove(-1)}
       >
-        <ChevronUpIcon size={12} color="icon" />
+        <ChevronUpIcon size="xs" />
       </IconButton>
       <IconButton
         label="Move down"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onMove(1)}
       >
-        <ChevronDownIcon size={12} color="icon" />
+        <ChevronDownIcon size="xs" />
       </IconButton>
       <IconButton
         label="Duplicate"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onDuplicate}
       >
-        <CopyIcon size={12} color="icon" />
+        <CopyIcon size="xs" />
       </IconButton>
       <IconButton
         label="Delete cell"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onRemove}
       >
-        <Trash2Icon size={12} color="icon" />
+        <Trash2Icon size="xs" />
       </IconButton>
       <Spacer />
       <Switch

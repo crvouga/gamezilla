@@ -1,10 +1,21 @@
+import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import {
   type ComponentDataSet,
   dataAttrs,
 } from '@pkgs/ui-root-shared-ts/component-id';
-import { createUniqueId, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { fileInput } from '@ui-sdk/core/file-input';
+import { createParts } from '@ui-sdk/solid/primitive';
+import { createUniqueId, Show } from 'solid-js';
 import { FileIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 import styles from './file-picker.module.css';
+
+const FileParts = createParts(fileInput, {
+  root: 'div',
+  input: 'input',
+  trigger: 'button',
+});
 
 export type FilePickerProps = {
   label: JSX.Element;
@@ -27,43 +38,42 @@ export type FilePickerProps = {
 /**
  * A labelled field for choosing one file: a "Choose file" control and the
  * chosen file's name (or what is missing) in one bordered row, then an
- * optional hint. The native file input stays in the tab order, unseen
- * under the row, so the keyboard and screen readers reach it by its label;
- * its ring is drawn on the row. The caller owns the chosen name, so the
- * field never contradicts what the screen says was chosen.
+ * optional hint. The labelled button opens the native chooser and displays
+ * the caller’s chosen file name.
  */
 export function FilePicker(props: FilePickerProps): JSX.Element {
-  const labelId = createUniqueId();
+  const cue = useUiCue();
+  const triggerId = createUniqueId();
   const hintId = createUniqueId();
   return (
-    <label
+    <FileParts.Root
+      disabled={props.disabled === true}
+      onValueChange={(files) => {
+        const file = files[0] ?? null;
+        if (file !== null) cue('drop-accepted');
+        props.onSelect(file);
+      }}
       class="box gap-2"
-      aria-disabled={props.disabled ?? false}
+      aria-disabled={ariaBoolean(props.disabled ?? false)}
       {...dataAttrs({ component: 'FilePicker', ...props.dataSet })}
     >
-      <span id={labelId} class="text textLabel">
+      <FileParts.Input accept={props.accept} />
+      <label for={triggerId} class="text textLabel">
         {props.label}
-      </span>
-      <span
-        class={styles['field']}
-        classList={{ [styles['empty'] ?? '']: props.fileName === null }}
+      </label>
+      <FileParts.Trigger
+        id={triggerId}
+        aria-describedby={props.hint === undefined ? undefined : hintId}
+        class={[
+          styles['field'],
+          { [styles['empty'] ?? '']: props.fileName === null },
+        ]}
       >
-        <input
-          type="file"
-          accept={props.accept}
-          disabled={props.disabled}
-          class={styles['input']}
-          aria-labelledby={labelId}
-          aria-describedby={props.hint === undefined ? undefined : hintId}
-          onChange={(event) =>
-            props.onSelect(event.currentTarget.files?.[0] ?? null)
-          }
-        />
         <span class={styles['choose']} aria-hidden="true">
           {props.chooseLabel}
         </span>
         <span class={styles['name']}>
-          <FileIcon size={16} color="secondary" />
+          <FileIcon size="sm" tone="secondary" />
           <span
             class={styles['nameText']}
             {...(props.fileName === null
@@ -76,12 +86,12 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
             {props.fileName ?? props.emptyLabel}
           </span>
         </span>
-      </span>
+      </FileParts.Trigger>
       <Show when={props.hint !== undefined}>
         <span id={hintId} class="text textCaption">
           {props.hint}
         </span>
       </Show>
-    </label>
+    </FileParts.Root>
   );
 }

@@ -1,7 +1,3 @@
-/** @jsxImportSource solid-js */
-/** Promotion picker stacked on the destination file. */
-
-import { Trans, useLingui } from '@lingui/solid/macro';
 import { chessBoardPromotionTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
   BoardOrientation,
@@ -10,12 +6,15 @@ import type {
   PieceColor,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { FocusTrap } from '@pkgs/ui-root-client-ts/focus-trap';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { createEffect, For, type JSX, onMount, Show } from 'solid-js';
-
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { For, onSettled, Show } from 'solid-js';
 import styles from '../chess-board/chess-board.module.css';
+import figures from '../chess-board-pieces/figures.module.css';
 
 type PromotionKind = NonNullable<Move['promotion']>;
 const ORDERED: readonly PromotionKind[] = ['q', 'r', 'b', 'n'];
@@ -30,21 +29,14 @@ export type ChessBoardPromotionProps = {
   readonly onCancel: () => void;
 };
 
-/** A named choice panel stays inside even the narrowest board. */
-const CELL = 'min(100%, max(37.5%, 144px))';
+const CELL = 'var(--chess-promotion-width, min(100%, max(37.5%, 144px)))';
 
 type StackLayout = {
   readonly style: JSX.CSSProperties;
   readonly kinds: readonly PromotionKind[];
-  /** Stacking up from the bottom edge: the cancel chip goes on top. */
   readonly cancelFirst: boolean;
 };
 
-/**
- * The named stack anchors to the promotion file and grows away from the
- * board edge. Percentages resolve against the host's
- * content box (the painted board), so no pixel measurement is involved.
- */
 function stackLayout(args: {
   to: Square;
   color: PieceColor;
@@ -73,19 +65,20 @@ function CancelChip(props: {
   readonly onCancel: () => void;
 }): JSX.Element {
   return (
-    <button
+    <SdkButton
       class="clickable clickableTint items-center justify-center text textBodyBold w-full min-h-11"
       style={{
         'background-color': props.theme.promotion.cancel,
         color: props.theme.promotion.ink,
       }}
       type="button"
+      data-promotion-cancel
       aria-label="Cancel promotion"
       data-testid={chessBoardPromotionTestId(props.boardTestId, 'cancel')}
       onClick={() => props.onCancel()}
     >
       <Trans>Cancel</Trans>
-    </button>
+    </SdkButton>
   );
 }
 
@@ -98,13 +91,13 @@ function PromotionChoice(props: {
 }): JSX.Element {
   const { t } = useLingui();
   let button: HTMLButtonElement | undefined;
-  onMount(() => {
+  onSettled(() => {
     if (props.kind === 'q') button?.focus();
   });
   const name = () =>
     ({ q: t`Queen`, r: t`Rook`, b: t`Bishop`, n: t`Knight` })[props.kind];
   return (
-    <button
+    <SdkButton
       ref={button}
       class="clickable clickableTint flex-row items-center gap-2 px-2 w-full min-h-11"
       style={{
@@ -117,12 +110,12 @@ function PromotionChoice(props: {
       onClick={() => props.onPick(props.kind)}
     >
       <span
-        class={`${styles['piece']} ${styles['promotionPiece']}`}
+        class={`${styles['piece']} ${figures['figure']} ${styles['promotionPiece']}`}
         data-piece={`${props.color}${props.kind}`}
         aria-hidden="true"
       />
-      <span class="text textCaption text-board-card-ink">{name()}</span>
-    </button>
+      <span class="text textBodyBold text-board-card-ink">{name()}</span>
+    </SdkButton>
   );
 }
 
@@ -141,13 +134,14 @@ function PromotionStack(props: {
       onCancel={props.onCancel}
     />
   );
-  // A board taller than a short landscape view can open its choices below
-  // the fold: reveal them at once, so every choice is visible on opening.
   const reveal = createScrollTarget();
-  createEffect(() => reveal.scrollIntoView({ behavior: 'instant' }));
+  onSettled(() => {
+    reveal.scrollIntoView({ behavior: 'instant' });
+  });
   return (
     <div
-      class="box absolute flex-col max-h-full overflow-y-auto"
+      class="box absolute flex-col max-h-full overflow-y-auto rounded-md border border-outline"
+      data-promotion-panel
       role="presentation"
       style={props.layout.style}
       onClick={(e) => e.stopPropagation()}
@@ -160,7 +154,7 @@ function PromotionStack(props: {
       }}
     >
       <StackVertical self="stretch" scrollTarget={reveal.target}>
-        <h3 class="text textCaption p-2 bg-surface">
+        <h3 class="text textBodyBold p-2 bg-surface">
           <Trans>Promote pawn</Trans>
         </h3>
         <Show when={props.layout.cancelFirst}>{cancel()}</Show>
@@ -181,6 +175,7 @@ function PromotionStack(props: {
   );
 }
 
+/** Promotion picker stacked on the destination file. */
 export function ChessBoardPromotion(
   props: ChessBoardPromotionProps
 ): JSX.Element {
@@ -197,12 +192,10 @@ export function ChessBoardPromotion(
       style={{ 'background-color': props.theme.promotion.backdrop }}
       data-component="ChessBoardPromotion"
       role="presentation"
-      // The picker is modal: board gestures under it must not start a drag,
-      // select a square or capture the pointer away from these buttons. The
-      // board listens natively on its host, so these must be native too
-      // (delegated handlers would run after the host's).
-      on:pointerdown={(e) => e.stopPropagation()}
-      on:contextmenu={(e) => e.preventDefault()}
+      ref={(el) => {
+        el.addEventListener('pointerdown', (e) => e.stopPropagation());
+        el.addEventListener('contextmenu', (e) => e.preventDefault());
+      }}
       onClick={() => props.onCancel()}
       onKeyDown={(e) => {
         e.stopPropagation();

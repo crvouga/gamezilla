@@ -1,4 +1,3 @@
-/** Bounds shared by the browser journey and literal geometry regressions. */
 type Bounds = {
   left: number;
   top: number;
@@ -35,7 +34,6 @@ export function assertHeartsHandBounds(
   }
 }
 
-/** Initial deal, including the action and context, before any focus or click. */
 export function assertHeartsPassingBounds(
   cards: readonly Bounds[],
   context: Bounds,
@@ -50,7 +48,6 @@ export function assertHeartsPassingBounds(
   assertHeartsHandBounds([action], viewport);
 }
 
-/** Uses the canvas document, with settled fonts, without scrolling any locator. */
 export async function checkInitialHeartsDeal(canvas: HTMLElement) {
   const doc = canvas.ownerDocument;
   const view = doc.defaultView;
@@ -61,9 +58,11 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
   );
   const hand = board?.querySelector('[role="toolbar"]');
   const context =
-    board?.querySelector('[data-testid="custom-game-board-table-toggle"]') ??
+    board?.querySelector('[data-testid="game-session-board-table-toggle"]') ??
     board?.querySelector('[role="group"]');
-  const action = board?.querySelector('[data-testid="custom-game-board-pass"]');
+  const action = board?.querySelector(
+    '[data-testid="game-session-board-pass"]'
+  );
   if (!board || !hand || !context || !action)
     throw new Error('Initial Hearts deal is missing its hand, context or pass');
   for (
@@ -76,7 +75,6 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
         'Initial Hearts deal was scrolled before its bounds check'
       );
   }
-  // regression: hearts-seat-fact-wrap-separator
   for (const fact of board.querySelectorAll('section > span > span')) {
     const separator = view.getComputedStyle(fact, '::before').content;
     if (separator !== 'none' && separator !== 'normal')
@@ -84,6 +82,7 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
         'Hearts facts must not start a wrapped line with a separator'
       );
   }
+  checkHeartsSeats(canvas);
   assertHeartsPassingBounds(
     [...hand.querySelectorAll('button')].map((card) =>
       card.getBoundingClientRect()
@@ -94,25 +93,32 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
   );
 }
 
-/** A phone's named player and played card occupy the same row. */
-export function assertHeartsSeatRow(seat: Bounds, slot: Bounds) {
-  if (
-    slot.left < seat.right ||
-    slot.left - seat.right > 8 ||
-    slot.top >= seat.bottom ||
-    slot.bottom <= seat.top
-  )
-    throw new Error('Hearts trick card is not beside its named player');
+export function assertHeartsSeatRow(seat: Bounds, slot: Bounds, side: string) {
+  const horizontal = slot.left < seat.right && slot.right > seat.left;
+  const vertical = slot.top < seat.bottom && slot.bottom > seat.top;
+  const aligned =
+    (side === 'top' && horizontal && seat.bottom <= slot.top) ||
+    (side === 'bottom' && horizontal && slot.bottom <= seat.top) ||
+    (side === 'left' && vertical && seat.right <= slot.left) ||
+    (side === 'right' && vertical && slot.right <= seat.left);
+  if (!aligned)
+    throw new Error('Hearts trick card is not facing its named player');
 }
 
 export function checkHeartsSeatRows(canvas: HTMLElement) {
   const board = canvas.querySelector<HTMLElement>(
     '[data-component="CardTable"]'
   );
-  if (!board || board.clientWidth >= 480) return;
-  const context = board.querySelector('[role="group"]');
-  if (!context) throw new Error('Missing Hearts table');
-  assertHeartsContextBounds(context.getBoundingClientRect());
+  const context = board?.querySelector<HTMLElement>('[role="group"]');
+  if (!board || !context) throw new Error('Missing Hearts table');
+  const seatBoxes = [...context.children]
+    .map(
+      (child) =>
+        `${child.localName}${child.getAttribute('data-position') ?? ''} ${describe(child.getBoundingClientRect())} [${[...child.children].map((inner) => `${inner.localName} ${describe(inner.getBoundingClientRect())}`).join('; ')}]`
+    )
+    .join(', ');
+  assertHeartsContextBounds(context.getBoundingClientRect(), seatBoxes);
+  checkHeartsSeats(canvas);
   for (const seat of board.querySelectorAll('section[data-position]')) {
     const slot = board.querySelector(
       `span[data-position="${seat.getAttribute('data-position')}"]`
@@ -120,13 +126,94 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
     if (!slot) throw new Error('Missing named trick place');
     assertHeartsSeatRow(
       seat.getBoundingClientRect(),
-      slot.getBoundingClientRect()
+      slot.getBoundingClientRect(),
+      seat.getAttribute('data-position') ?? ''
     );
   }
 }
 
-/** The phone table must leave space for the full hand and its pass action. */
-export function assertHeartsContextBounds(context: Bounds) {
-  if (context.width < 480 && context.height > 256)
-    throw new Error('Hearts phone context crowds the hand');
+export type HeartsSeatBounds = {
+  readonly position: string;
+  readonly plate: Bounds;
+  readonly parts: readonly Bounds[];
+};
+
+const SLACK = 0.5;
+const inside = (inner: Bounds, outer: Bounds): boolean =>
+  inner.left >= outer.left - SLACK &&
+  inner.top >= outer.top - SLACK &&
+  inner.right <= outer.right + SLACK &&
+  inner.bottom <= outer.bottom + SLACK;
+const overlaps = (a: Bounds, b: Bounds): boolean =>
+  a.left < b.right - SLACK &&
+  a.right > b.left + SLACK &&
+  a.top < b.bottom - SLACK &&
+  a.bottom > b.top + SLACK;
+
+const describe = (bounds: Bounds): string =>
+  `${String(Math.round(bounds.width))}x${String(Math.round(bounds.height))} at ${String(Math.round(bounds.left))},${String(Math.round(bounds.top))}`;
+
+export function assertHeartsSeatBounds(
+  felt: Bounds,
+  seats: readonly HeartsSeatBounds[],
+  middle: readonly Bounds[]
+) {
+  for (const [index, seat] of seats.entries()) {
+    if (!inside(seat.plate, felt))
+      throw new Error(`Hearts ${seat.position} seat leaves the felt`);
+    const outside = seat.parts.find((part) => !inside(part, seat.plate));
+    if (outside)
+      throw new Error(
+        `Hearts ${seat.position} seat draws outside its plate: ${describe(outside)} in ${describe(seat.plate)}`
+      );
+    if (middle.some((item) => overlaps(item, seat.plate)))
+      throw new Error(`Hearts ${seat.position} seat covers the trick`);
+    const under = seats
+      .slice(index + 1)
+      .find((other) => overlaps(seat.plate, other.plate));
+    if (under)
+      throw new Error(
+        `Hearts ${seat.position} and ${under.position} seats overlap`
+      );
+  }
+}
+
+const drawn = (element: Element): boolean => {
+  const box = element.getBoundingClientRect();
+  return box.width > 1 && box.height > 1;
+};
+const boxes = (felt: Element, selector: string): Bounds[] =>
+  [...felt.querySelectorAll(selector)]
+    .filter(drawn)
+    .map((element) => element.getBoundingClientRect());
+
+export function checkHeartsSeats(canvas: HTMLElement) {
+  const felt = canvas.querySelector<HTMLElement>('[data-table-felt]');
+  if (!felt || !drawn(felt)) return;
+  const bounds = felt.getBoundingClientRect();
+  const seats = [...felt.querySelectorAll('section[data-position]')].map(
+    (seat) => ({
+      position: seat.getAttribute('data-position') ?? '',
+      plate: seat.getBoundingClientRect(),
+      parts: boxes(
+        seat,
+        '[data-component="GameTableSeat"], [data-component="Badge"], :scope > span > span'
+      ),
+    })
+  );
+  assertHeartsSeatBounds(
+    bounds,
+    seats,
+    boxes(
+      felt,
+      'span[data-position], span[data-position] > [aria-hidden="true"], [data-pass-tray]'
+    )
+  );
+}
+
+export function assertHeartsContextBounds(context: Bounds, seats = '') {
+  if (context.width < 416 && context.height > 256)
+    throw new Error(
+      `Hearts phone context crowds the hand: ${describe(context)}; seats ${seats}`
+    );
 }

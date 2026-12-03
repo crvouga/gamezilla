@@ -1,15 +1,3 @@
-/**
- * Stripe in test mode, in process, for the adapter's own tests: the stateful
- * Stripe mock (`@crvouga/mockingbird-service-stripe`) behind the real Stripe
- * SDK. The adapter talks to it over the wire as it talks to Stripe; a test
- * drives it as a tester drives Stripe (a Stripe client with the secret key,
- * the mock's clock) and receives the webhooks it sends, signed as Stripe
- * signs them.
- *
- * {@link StripeTestMode.putSubscription} pins a subscription's exact state
- * (the membership contract's situations) in the mock's own storage, so what
- * the adapter reads back is still the mock's rendering of it.
- */
 import {
   createRuntime,
   type StripeRuntime,
@@ -26,7 +14,6 @@ export type StripeTestModeFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-/** A subscription as a situation needs it, in Stripe's own terms. */
 export type PinnedSubscription = {
   readonly id: string;
   readonly customer: string;
@@ -34,8 +21,8 @@ export type PinnedSubscription = {
   readonly cancelAtPeriodEnd: boolean;
   readonly currentPeriodEndS: number;
   readonly endedAtS: number | null;
-  /** The lookup key of the price its one item is charged at. */
   readonly lookupKey: string;
+  readonly accountId?: string;
 };
 
 type Clock = NonNullable<StripeRuntimeOptions['clock']>;
@@ -63,10 +50,8 @@ export class StripeTestMode {
   readonly origin = 'http://stripe.test';
   readonly secretKey = 'sk_test_test_mode';
   readonly webhookSecret = 'whsec_test_mode';
-  /** While `true`, every API call fails as in an outage (a 500 not to retry). */
   down = false;
   readonly runtime: StripeRuntime;
-  /** A tester's Stripe client. */
   readonly stripe: Stripe;
   private readonly clock: Clock;
   private readonly events: StripeWebhookEvent[] = [];
@@ -88,7 +73,6 @@ export class StripeTestMode {
   readonly fetch: StripeTestModeFetch = async (input, init) => {
     const request = new Request(input, init);
     if (this.down) {
-      // An outage the SDK must not retry in-process: the delivery is.
       return Response.json(
         { error: { type: 'api_error', message: 'Stripe unavailable' } },
         { status: 500, headers: { 'stripe-should-retry': 'false' } }
@@ -101,13 +85,11 @@ export class StripeTestMode {
     return this.clock.now();
   }
 
-  /** Move Stripe's clock on, and run whatever fell due. */
   advance(ms: number): void {
     this.clock.advance(ms);
     this.runtime.tick();
   }
 
-  /** The person pays checkout session `id` with test card `card`. */
   async completeCheckout(id: string, card = '4242424242424242'): Promise<void> {
     const response = await this.runtime.fetch(
       new Request(`${this.origin}/__admin/checkout/sessions/${id}/complete`, {
@@ -123,7 +105,6 @@ export class StripeTestMode {
     }
   }
 
-  /** A product with one monthly price per lookup key. */
   async seedPrices(lookupKeys: readonly string[]): Promise<void> {
     const product = await this.stripe.products.create({ name: 'Plus' });
     for (const lookupKey of lookupKeys) {
@@ -137,7 +118,6 @@ export class StripeTestMode {
     }
   }
 
-  /** Pin `subscription`'s stored state exactly (created if new). */
   async putSubscription(subscription: PinnedSubscription): Promise<void> {
     const prices = await this.stripe.prices.list({
       lookup_keys: [subscription.lookupKey],
@@ -173,7 +153,10 @@ export class StripeTestMode {
       ended_at: subscription.endedAtS,
       item_ids: [itemId],
       latest_invoice: null,
-      metadata: {},
+      metadata:
+        subscription.accountId === undefined
+          ? {}
+          : { accountId: subscription.accountId },
       pause_collection: null,
       schedule: null,
       start_date: nowS,
@@ -205,12 +188,10 @@ export class StripeTestMode {
     });
   }
 
-  /** Every webhook event Stripe sent, oldest first. */
   sent(): readonly StripeWebhookEvent[] {
     return this.events;
   }
 
-  /** The last event of `type` Stripe sent about object `id`. */
   lastSent(type: string, id: string): StripeWebhookEvent {
     const found = this.events.findLast((event) => {
       if (event.type !== type) return false;
@@ -224,7 +205,6 @@ export class StripeTestMode {
     return found;
   }
 
-  /** `rawBody` signed as Stripe signs a delivery. */
   async signed(args: {
     readonly rawBody: string;
     readonly timestampS: number;
@@ -242,10 +222,6 @@ export class StripeTestMode {
     };
   }
 
-  /**
-   * The webhook Stripe would deliver now about subscription
-   * `subscriptionId`, carrying a snapshot of it as the API renders it.
-   */
   async webhook(args: {
     readonly type: string;
     readonly subscriptionId: string;

@@ -1,14 +1,4 @@
-// @io-wall-ok — CLI entry: reads the workspace and GitHub, writes the brief.
-/**
- * `bun ci:stats` writes one markdown document with everything needed to size
- * the hardware that hosts this repository's CI: the declared workload, the
- * workflow files, and GitHub's run and job history. Hand the file to an LLM
- * with a goal and a budget.
- *
- * Flags: `--days <n>` of history (default 14), `--budget <text>`,
- * `--goals <text>`, `--have <text>` (hardware already owned), `--out <path>`,
- * `--no-github` (skip run history; the declared workload still prints).
- */
+// @io-wall-ok clock timers filesystem process
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { arch, cpus, platform, totalmem } from 'node:os';
@@ -75,7 +65,6 @@ async function ghOnce(args: readonly string[]): Promise<string> {
   return out;
 }
 
-/** `gh`, retried with backoff while GitHub answers with a transient error. */
 async function gh(args: readonly string[]): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -117,7 +106,11 @@ async function listRuns(
     ])
   ) as RawRun[];
   return raw
-    .filter((run) => run.status === 'completed')
+    .filter(
+      (run) =>
+        run.status === 'completed' &&
+        Date.parse(run.createdAt) >= Date.parse(since)
+    )
     .map((run) => ({
       workflow: workflow.name,
       id: run.databaseId,
@@ -130,7 +123,6 @@ async function listRuns(
     }));
 }
 
-/** A finished run never changes, so its jobs are fetched once and kept. */
 async function runJobs(
   repository: string,
   run: RunRecord
@@ -176,7 +168,6 @@ async function fetchJobs(
   return jobs;
 }
 
-/** Run `task` over `items`, at most `limit` at a time, keeping their order. */
 async function pool<T, R>(
   items: readonly T[],
   limit: number,
@@ -199,7 +190,6 @@ type Collected = {
   readonly skippedRuns: number;
 };
 
-/** A run whose jobs cannot be read is left out whole, and counted. */
 async function collectHistory(
   repository: string,
   workflows: readonly WorkflowDefinition[],
@@ -251,7 +241,6 @@ async function fleet(repository: string): Promise<FleetRunner[] | undefined> {
   }
 }
 
-/** Only the `VERIFY_*` knobs: other repository variables name cloud roles. */
 async function verifyVariables(
   repository: string
 ): Promise<Record<string, string>> {
@@ -343,6 +332,11 @@ async function main(): Promise<void> {
   const out = values.out ?? DEFAULT_OUT;
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${renderStats(input)}\n`);
+  if (collected) {
+    const historyPath = join(dirname(out), 'ci-history.json');
+    writeFileSync(historyPath, JSON.stringify(collected, null, 2));
+    console.log(`ci-stats: wrote ${historyPath}`);
+  }
   console.log(`ci-stats: wrote ${out}`);
 }
 

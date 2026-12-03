@@ -1,10 +1,18 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 
-/** Related board components and the stories opened at both widths. */
 const RELATED = [
   ['card-table/card-table.stories.tsx', 'product-cardtable', ['states']],
   [
@@ -34,12 +42,10 @@ const RELATED = [
   ],
 ] as const;
 
-// regression: storybook-related-board-desktop-unowned — a Playwright loop
-// opened these stories at 1440 outside the story matrix, so most of them were
-// never checked at desktop width. Each story is responsive itself.
+// regression: storybook-related-board-desktop-unowned
 test('related board components are opened at desktop width beside the phone one', () => {
   for (const [stories, , names] of RELATED) {
-    const file = join(SRC, stories);
+    const file = uiPath(stories);
     const source = readFileSync(file, 'utf8');
     expect(source.match(/tags: \['viewport-responsive'\]/g)?.length).toBe(
       names.length

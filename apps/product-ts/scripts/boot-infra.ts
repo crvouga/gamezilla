@@ -1,18 +1,11 @@
-// @io-wall-ok — tools composition root.
-
-/** The backing services an API instance shares with its peers. */
+// @io-wall-ok network environment
 
 import { join } from 'node:path';
+import { runLocalMigrate } from '@apps/product-api-ts/scripts/run-local-postgres-migrate';
+import { runLocalSeed } from '@apps/product-api-ts/scripts/run-local-postgres-seed';
 import { createServer as createGitHubServer } from '@crvouga/mockingbird-service-github/server';
 import { DEFAULT_TOKEN } from '@crvouga/mockingbird-service-openai';
 import { createServer as createOpenAiServer } from '@crvouga/mockingbird-service-openai/server';
-import { admitIotClient } from '@libs/infra-shared-ts/iot-session-admission';
-import type {
-  Admission,
-  ClientCredentials,
-  Denial,
-} from '@pkgs/aedes-server-ts/start';
-import { startAedesServer } from '@pkgs/aedes-server-ts/start';
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import {
   S3_ACCESS_KEY_ID,
@@ -21,9 +14,6 @@ import {
   S3_SECRET_ACCESS_KEY,
   startS3Server,
 } from '@pkgs/s3-server-ts/s3-server';
-
-import { runLocalMigrate } from '../../server-ts/scripts/run-local-postgres-migrate';
-import { runLocalSeed } from '../../server-ts/scripts/run-local-postgres-seed';
 import type { DatabaseLink } from './database-link';
 import { startDatabaseLink } from './database-link';
 import { reservePort } from './free-port';
@@ -33,36 +23,26 @@ import { startObservabilityStack } from './start-observability-stack';
 
 export type InfraHandles = {
   readonly databaseUrl: string;
-  /**
-   * The production-shaped link the API nodes use instead of `databaseUrl`;
-   * null when the stack reaches Postgres directly.
-   */
   readonly databaseLink: DatabaseLink | null;
   readonly s3Endpoint: string | null;
-  readonly mqttWssUrl: string | null;
-  readonly mqttUrl: string | null;
-  /** What the broker refused browsers; empty when the stack runs without one. */
-  brokerDenials(): readonly Denial[];
   readonly observabilityCollectorUrl: string | null;
   readonly observabilityTraceDir: string | null;
   readonly observabilityTempoUrl: string | null;
   readonly observabilityGrafanaUrl: string | null;
-  /** Environment the API instances need to reach all of the above. */
   readonly env: Readonly<Record<string, string>>;
   stop(): Promise<void>;
 };
 
-/** A port the kernel just handed out, free for the listener about to bind. */
 async function freshPort(): Promise<number> {
   const reservation = reservePort();
   await reservation.release();
   return reservation.port;
 }
 
-/** Postgres, migrated and seeded: ready for the first API query. */
 export async function startPostgres(args: {
   readonly port: number;
   readonly dataDir: string;
+  readonly skipLocalSeed: boolean;
 }): Promise<{
   readonly url: string;
   stop(): Promise<void>;
@@ -73,7 +53,7 @@ export async function startPostgres(args: {
   });
   try {
     await runLocalMigrate(postgres.url);
-    await runLocalSeed(postgres.url);
+    if (!args.skipLocalSeed) await runLocalSeed(postgres.url);
   } catch (error) {
     await postgres.stop();
     throw error;
@@ -89,56 +69,12 @@ export async function startS3(args: { readonly port: number }): Promise<{
   return { endpoint: s3.endpoint, stop: s3.stop };
 }
 
-/** Signs the tokens the API mints and the broker admits. */
-const STACK_JWT_SECRET = 'stack-jwt-secret';
-/** The user name a browser's token connects under; the stack's services use their own. */
-const BROWSER_MQTT_USER = 'jwt';
-
-/**
- * Browsers are admitted exactly as AWS IoT admits them (the deployed
- * authorizer's own rules), so a topic the API never granted fails here, in
- * the pull request, and not in the first Release to meet the real broker.
- * The stack's own services and the harness keep an open connection.
- */
-export function browserAdmission(credentials: ClientCredentials): Admission {
-  if (credentials.username !== BROWSER_MQTT_USER) return { kind: 'open' };
-  return admitIotClient({
-    tokenSecret: STACK_JWT_SECRET,
-    nowSec: Math.floor(Date.now() / 1000),
-    clientId: credentials.clientId,
-    password: credentials.password,
-  });
-}
-
-export async function startMqtt(args: {
-  readonly mqttPort: number;
-  readonly wsPort: number;
-}): Promise<{
-  readonly wssUrl: string;
-  readonly mqttUrl: string;
-  denials(): readonly Denial[];
-  stop(): Promise<void>;
-}> {
-  const mqtt = await startAedesServer({ ...args, admit: browserAdmission });
-  return {
-    wssUrl: mqtt.wsUrl,
-    mqttUrl: mqtt.mqttUrl,
-    denials: mqtt.denials,
-    stop: mqtt.stop,
-  };
-}
-
 export function startOpenAi(args: { readonly port: number }) {
   return createOpenAiServer({ port: args.port });
 }
 
-/** Where the stack's bug reports become issues: a repository on a simulated GitHub. */
 const BUG_REPORT_REPOSITORY = { owner: 'localhost', name: 'bug-reports' };
 
-/**
- * GitHub, simulated (`@crvouga/mockingbird-service-github`), holding the one
- * repository the stack's bug reports are written to as issues.
- */
 export async function startGitHub(args: { readonly port: number }) {
   const server = await createGitHubServer({ port: args.port });
   const made = await fetch(`${server.url}/__admin/github/repositories`, {
@@ -155,7 +91,6 @@ export async function startGitHub(args: { readonly port: number }) {
   return server;
 }
 
-/** The outside services every stack simulates: OpenAI and GitHub. */
 async function startOutsideServices() {
   const openai = await startOpenAi({ port: await freshPort() });
   try {
@@ -174,13 +109,11 @@ async function startOutsideServices() {
   }
 }
 
-/** Where each backing service answers; null for one this stack runs without. */
 export type InfraAddresses = {
   readonly databaseUrl: string;
   readonly openAiUrl: string;
   readonly gitHubUrl: string | null;
   readonly s3Endpoint: string | null;
-  readonly mqtt: { readonly wssUrl: string; readonly mqttUrl: string } | null;
   readonly observability: {
     readonly collectorUrl: string;
     readonly logsUrl: string;
@@ -188,7 +121,6 @@ export type InfraAddresses = {
   } | null;
 };
 
-/** Environment the API instances need to reach the backing services. */
 export function infraEnv(infra: InfraAddresses): Record<string, string> {
   return {
     LOCALHOST_STACK: '1',
@@ -203,20 +135,6 @@ export function infraEnv(infra: InfraAddresses): Record<string, string> {
           FEEDBACK_GITHUB_API_ORIGIN: infra.gitHubUrl,
         }),
     ...objectStoreEnv(infra.s3Endpoint),
-    ...(infra.mqtt === null
-      ? {}
-      : {
-          EMQX_API_URL: infra.mqtt.wssUrl
-            .replace(/^ws:/, 'http:')
-            .replace(/\/mqtt$/, ''),
-          EMQX_API_KEY: 'stack',
-          EMQX_API_SECRET: 'stack',
-          EMQX_JWT_SECRET: STACK_JWT_SECRET,
-          EMQX_WSS_URL: infra.mqtt.wssUrl,
-          EMQX_MQTT_URL: infra.mqtt.mqttUrl,
-          EMQX_MQTT_USER: 'stack',
-          EMQX_MQTT_PASS: 'stack',
-        }),
     ...(infra.observability === null
       ? {}
       : {
@@ -234,10 +152,10 @@ export async function bootInfra(args: {
   const postgres = await startPostgres({
     port: await freshPort(),
     dataDir: args.dataDir,
+    skipLocalSeed: args.options.skipLocalSeed,
   });
   let outside: Awaited<ReturnType<typeof startOutsideServices>> | null = null;
   let s3: Awaited<ReturnType<typeof startS3>> | null = null;
-  let mqtt: Awaited<ReturnType<typeof startMqtt>> | null = null;
   let observability: Awaited<
     ReturnType<typeof startObservabilityStack>
   > | null = null;
@@ -247,8 +165,6 @@ export async function bootInfra(args: {
       ? await startDatabaseLink({
           upstreamUrl: postgres.url,
           ...PRODUCTION_DATABASE,
-          // STACK_DATABASE_PROFILE=1: keep every statement of each request,
-          // so the costliest can be read in full (`profileOf`).
           ...(process.env['STACK_DATABASE_PROFILE'] === '1'
             ? { statementSample: 1000 }
             : {}),
@@ -257,12 +173,6 @@ export async function bootInfra(args: {
     outside = await startOutsideServices();
     s3 = args.options.withS3
       ? await startS3({ port: await freshPort() })
-      : null;
-    mqtt = args.options.withMqtt
-      ? await startMqtt({
-          mqttPort: await freshPort(),
-          wsPort: await freshPort(),
-        })
       : null;
     observability =
       args.options.observabilityBackend !== 'off'
@@ -275,7 +185,6 @@ export async function bootInfra(args: {
   } catch (error) {
     await Promise.allSettled([
       databaseLink?.stop(),
-      mqtt?.stop(),
       s3?.stop(),
       outside?.close(),
       postgres.stop(),
@@ -287,9 +196,6 @@ export async function bootInfra(args: {
     databaseUrl: postgres.url,
     databaseLink,
     s3Endpoint: s3?.endpoint ?? null,
-    mqttWssUrl: mqtt?.wssUrl ?? null,
-    mqttUrl: mqtt?.mqttUrl ?? null,
-    brokerDenials: () => mqtt?.denials() ?? [],
     observabilityCollectorUrl: observability?.collectorUrl ?? null,
     observabilityTraceDir: observability?.traceDir ?? null,
     observabilityTempoUrl: observability?.tempoUrl ?? null,
@@ -299,12 +205,10 @@ export async function bootInfra(args: {
       openAiUrl: outside.openAiUrl,
       gitHubUrl: outside.gitHubUrl,
       s3Endpoint: s3?.endpoint ?? null,
-      mqtt,
       observability,
     }),
     async stop() {
       await observability?.stop();
-      await mqtt?.stop();
       await s3?.stop();
       await outside?.close();
       await databaseLink?.stop();
@@ -321,9 +225,5 @@ function objectStoreEnv(endpoint: string | null): Record<string, string> {
     S3_BUCKET,
     S3_REGION,
     S3_ENDPOINT: endpoint,
-    REPORTS_BUCKET: S3_BUCKET,
-    REPORTS_ENDPOINT: endpoint,
-    REPORTS_ACCESS_KEY_ID: S3_ACCESS_KEY_ID,
-    REPORTS_SECRET_ACCESS_KEY: S3_SECRET_ACCESS_KEY,
   };
 }

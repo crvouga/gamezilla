@@ -27,7 +27,6 @@ function riderOfSeat(seat: string): ModelRider {
   return rider;
 }
 
-/** Arena cells count from column 1, row 1 at the top left. */
 const cell = (x: number, y: number): Cell => [x + 1, y + 1];
 
 function trailOf(state: LightCyclesState, rider: ModelRider): Set<Cell> {
@@ -39,11 +38,6 @@ function trailOf(state: LightCyclesState, rider: ModelRider): Set<Cell> {
   return cells;
 }
 
-/**
- * Where the model puts a rider that is not in this game (Nova in a Duel):
- * the starting cell its seat would take this round, by the product's own
- * rotation. Nothing in the product rides it; the model only needs a value.
- */
 function absentRider(
   arena: ModelArena,
   rider: ModelRider
@@ -71,7 +65,6 @@ function riderView(arena: ModelArena, rider: ModelRider) {
   };
 }
 
-/** The game's names for what the watcher's device shows of the arena. */
 export function readModelArena(arena: ModelArena) {
   const state = arena.arena;
   const views = new Map(
@@ -94,7 +87,6 @@ export function readModelArena(arena: ModelArena) {
     crashed: new Set(riders.filter((rider) => !views.get(rider)!.riding)),
     roundNumber: state.round,
     roundStage: STAGES[state.phase],
-    // The arena keeps the last round's winner; the model names this round's.
     roundWinner:
       !ended || winner === null
         ? ''
@@ -118,5 +110,4 @@ export function readModelArena(arena: ModelArena) {
   };
 }
 
-/** Problems the binding saw outside the model's variables, such as a turn that was not refused. */
 export const readModelProblems = (arena: ModelArena) => [...arena.problems];

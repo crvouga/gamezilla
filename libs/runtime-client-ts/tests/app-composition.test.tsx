@@ -1,11 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import { afterEach, describe, expect, it } from 'bun:test';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { createMemoryHistory } from '@solidjs/router';
+import { memoryHistory } from '@solidjs/router';
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library';
 
 import type { HarnessClientEnv } from './harness-client-env';
@@ -25,7 +23,7 @@ function screenNode(screenId: string): Element | null {
 
 function bootChromeNode(): Element | null {
   return document.querySelector(
-    '[data-component="BootLoadingShell"], [data-component="LocalDatabaseBootErrorScreen"]'
+    `[data-testid="${Handles.bootLoading}"], [data-component="LocalDatabaseBootErrorScreen"]`
   );
 }
 
@@ -51,12 +49,6 @@ function stubHostSize(size: { width: number; height: number }): () => void {
   };
 }
 
-/**
- * The real composition: every sub the product ships, folded by the same
- * `createClient` a subsystem harness calls with one. This is the thin
- * full-composition layer — it invalidates whenever any sub changes, by
- * design, so it stays small and is never skipped.
- */
 describe('app composition', () => {
   let harness: HarnessClientEnv | null = null;
   let restoreHostSize: (() => void) | null = null;
@@ -73,22 +65,18 @@ describe('app composition', () => {
       subs: APP_SUB_CLIENTS,
       loadApp: () => Promise.resolve(APP),
     });
-    const history = createMemoryHistory();
+    const history = memoryHistory();
 
     const view = render(() => <client.App embedded history={history} />);
 
-    // Boot: the themed blank shell / paint gate shows before any screen.
     expect(bootChromeNode()).not.toBeNull();
     expect(screenNode('spaces')).toBeNull();
 
-    // Identity + local mockingbird-sqlite engine boot are promise-driven; virtual
-    // time advances anything the engine scheduled on the injected timers.
     await harness.session.advanceTime(1_000);
     await harness.session.waitForIdle();
     await waitForScreen('spaces');
     expect(bootChromeNode()).toBeNull();
 
-    // Compact layout (happy-dom measures 0px) → bottom tab bar with 4 tabs.
     for (const handle of TAB_HANDLES) {
       expect(screen.getByTestId(handle)).toBeInTheDocument();
     }
@@ -96,7 +84,6 @@ describe('app composition', () => {
       'aria-current',
       'page'
     );
-    // Global account menu is mounted as the frame's global trailing chrome.
     expect(screen.getByTestId(Handles.statusCurrentUser)).toBeInTheDocument();
 
     history.set({ value: '/more' });
@@ -104,9 +91,10 @@ describe('app composition', () => {
     expect(screenNode('spaces')).toBeNull();
     expect(screen.queryByTestId(Handles.tabSpaces)).toBeNull();
 
-    history.set({ value: '/definitely/not/a/route' });
-    await waitForScreen('not-found');
-    expect(screen.getByTestId('route-not-found')).toBeInTheDocument();
+    history.set({ value: '/admin' });
+    await waitForScreen('admin-denied');
+    history.set({ value: '/admin/observatory' });
+    await waitForScreen('observatory-permission');
 
     expect(harness.requests).toContain('/api/identity/anon/ensure');
     view.unmount();
@@ -120,7 +108,7 @@ describe('app composition', () => {
       subs: APP_SUB_CLIENTS,
       loadApp: () => Promise.resolve(APP),
     });
-    const history = createMemoryHistory();
+    const history = memoryHistory();
 
     const view = render(() => <client.App embedded history={history} />);
     await harness.session.advanceTime(1_000);
@@ -128,9 +116,7 @@ describe('app composition', () => {
     await waitForScreen('spaces');
 
     expect(screen.queryByText('App crashed!')).toBeNull();
-    expect(
-      document.querySelector('[data-component="AppHeaderIsland"]')
-    ).not.toBeNull();
+    expect(document.querySelector('[data-component="AppBar"]')).not.toBeNull();
     expect(
       document.querySelector('[data-component="AppFrame"]')
     ).toHaveAttribute('data-mode', 'wide');
@@ -148,7 +134,7 @@ describe('app composition', () => {
       subs: APP_SUB_CLIENTS,
       loadApp: () => Promise.resolve(APP),
     });
-    const history = createMemoryHistory();
+    const history = memoryHistory();
     const view = render(() => <client.App embedded history={history} />);
     await harness.session.advanceTime(1_000);
     await harness.session.waitForIdle();

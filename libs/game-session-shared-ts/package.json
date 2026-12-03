@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/game-matchmaking-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
+    "@libs/game-simulation-shared-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",
     "@pkgs/attribute-shared-ts": "workspace:*",
@@ -56,14 +57,7 @@
   },
   "category": "isomorphic",
   "gameApi": [
-    "game-definition",
-    "simulation-engine",
-    "simulation-driver",
-    "simulation-prediction",
-    "simulation-interpolation",
-    "simulation-bots",
-    "simulation-replica",
-    "simulation-messages"
+    "game-definition"
   ],
   "language": "typescript"
 }

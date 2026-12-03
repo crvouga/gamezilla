@@ -1,7 +1,3 @@
-/**
- * Session façade over createHarness + room node + snapshot store.
- */
-
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import { readEmbeddedHref } from '@libs/app-root-shared-ts/embedded-href';
 import type { HarnessBrowser } from '@libs/harness-ts/browser';
@@ -26,7 +22,7 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { createInMemoryPublishOnlyPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
-import { createMemoryHistory } from '@solidjs/router';
+import { memoryHistory } from '@solidjs/router';
 import { sessionEmulators } from './notifications-emulator';
 import {
   type Breathe,
@@ -74,9 +70,7 @@ function productHarnessClock(harness: Harness): ProductHarnessSession['clock'] {
   return {
     now: () => harness.clock.now(),
     advance: (ms: number) => {
-      void harness.scheduler.runFor(ms).catch(() => {
-        // ignore disposed harness
-      });
+      void harness.scheduler.runFor(ms).catch(() => {});
     },
     reset: (ms: number) => {
       harness.scheduler.reset(ms);
@@ -86,16 +80,11 @@ function productHarnessClock(harness: Harness): ProductHarnessSession['clock'] {
 
 export type BootProductHarnessOptions = {
   readonly skipSnapshotLoad?: boolean;
-  /**
-   * Product host. Default `in-process` (Solid DOM / mem SQL).
-   * `bun-webview` embeds actor URLs (iframe) against a localhost sidecar.
-   */
   readonly runtime?: 'in-process' | 'bun-webview';
 };
 
 export type ProductHarnessSessionBuildArgs = {
   readonly harness: Harness;
-  /** Balancer ingress access log (method / path / status for every request). */
   readonly balancerLogs: ReturnType<typeof createProductHarnessLogBuffer>;
   readonly pubsubLogs: ReturnType<typeof createProductHarnessLogBuffer>;
   readonly roomLogs: ReturnType<typeof createProductHarnessLogBuffer>;
@@ -105,18 +94,10 @@ export type ProductHarnessSessionBuildArgs = {
   readonly setClockPaused: (paused: boolean) => void;
   readonly skipSnapshotLoad?: boolean;
   readonly bindDomainWake?: (fire: (label: string) => void) => void;
-  /** When set, actor panels embed this origin as a URL view (not the Solid App). */
   readonly actorWebOrigin?: string;
-  /**
-   * Prepares a world nobody has visited before (no snapshot to restore) and
-   * names the clients to open on it, each closed but with its device intact.
-   */
   readonly seedFreshWorld?: () => Promise<readonly string[]>;
-  /** Lets the page paint between the clients' requests. */
   readonly breathe: Breathe;
-  /** Where a frame loads an emulator's dashboard from, when anywhere. */
   readonly emulatorDashboardUrl: (emulator: string) => string | null;
-  /** Opens the screens of what the emulators deliver to people, where the page can. */
   readonly openNotifications?: () => ProductHarnessEmulatorElement;
 };
 
@@ -127,7 +108,6 @@ async function freshClientIds(
   try {
     return await args.seedFreshWorld();
   } catch {
-    // An unseeded world is still a working one.
     return DEFAULT_CLIENT_IDS;
   }
 }
@@ -164,7 +144,7 @@ function liveToActor(args: {
 async function createSeededMemoryHistory(
   live: Client
 ): Promise<ProductHarnessMemoryHistory> {
-  const history = createMemoryHistory();
+  const history = memoryHistory();
   const saved = await readEmbeddedHref(live.env.kv);
   if (saved !== null && saved !== history.get()) {
     history.set({ value: saved, replace: true });
@@ -341,9 +321,7 @@ async function deleteStickySnapshot(store: ObjectStore): Promise<void> {
       store,
       PRODUCT_HARNESS_STICKY_SNAPSHOT_ID
     );
-  } catch {
-    // Missing or store down — wipe still proceeds.
-  }
+  } catch {}
 }
 
 function attachSessionApi(api: SessionApiAttachArgs): ProductHarnessSession {
@@ -362,7 +340,6 @@ function attachSessionApi(api: SessionApiAttachArgs): ProductHarnessSession {
       buildArgs.pubsubLogs
     ),
     rooms: maps.rooms,
-    // Read when asked: a payment provider can be booted later.
     get emulators() {
       return sessionEmulators(buildArgs);
     },
@@ -432,7 +409,6 @@ async function bootClients(
   session: ProductHarnessSession,
   setSnapshotLoads: (cmds: ProductHarnessPaletteCommand[]) => void
 ): Promise<void> {
-  // A restored world is left as it was saved, with no client if it had none.
   let restored = false;
   if (args.skipSnapshotLoad !== true) {
     try {
@@ -451,9 +427,7 @@ async function bootClients(
       }
       const cmds = await buildSnapshotLoadCommands(session);
       setSnapshotLoads(cmds);
-    } catch {
-      // Snapshot store down/slow — fall through to fresh default clients.
-    }
+    } catch {}
   }
   if (!restored && maps.clients.size === 0) {
     for (const id of await freshClientIds(args)) {

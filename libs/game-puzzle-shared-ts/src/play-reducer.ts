@@ -77,13 +77,9 @@ export const puzzlePlayEventReducer = createMessageRouter<
       ...PuzzlePlayAttr.hintTo(null),
       ...PuzzlePlayAttr.solutionRevealed(0),
       ...PuzzlePlayAttr.endedAtMs(ev.payload.endedAtMs),
-      // The position the suggestions were made for is gone.
       ...PuzzlePlayAttr.recommendations({}),
     };
   })
-  // The wrong move is never applied to the reached position: `displayFen`
-  // stays put and the board shows the piece on its wrong square from
-  // `wrongUci` until a retry (layoutKey resyncs the board).
   .on(PuzzlePlayMoveRejected, (state, _ctx, ev) => ({
     ...state,
     ...decidePuzzleResult(state, 'failed', 500),
@@ -207,7 +203,6 @@ export const puzzlePlayEventReducer = createMessageRouter<
     ...PuzzlePlayAttr.recommendations({}),
   }));
 
-/** Default values to seed in `SpaceModule.initialState()`. */
 export function puzzlePlayInitialAttrs(): RoomState {
   return {
     ...startPuzzleResult(null, null),

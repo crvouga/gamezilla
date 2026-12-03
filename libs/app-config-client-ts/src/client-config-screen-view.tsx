@@ -2,7 +2,7 @@ import type {
   ClientConfigDbRow,
   ClientRuntimeConfig,
 } from '@libs/app-config-shared-ts/parse-client-config';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -10,7 +10,8 @@ import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 function onOff(enabled: boolean, on: string, off: string): string {
   return enabled ? on : off;
@@ -21,11 +22,10 @@ export type ClientConfigScreenViewProps = {
   readonly status: 'loading' | 'ready';
   /** Parsed runtime config (defaults when no rows are synced yet). */
   readonly config: ClientRuntimeConfig;
-  /** The raw synced rows, shown in the JSON snapshot. */
+  /** Synced rows for the runtime settings shown on this device. */
   readonly rows: readonly ClientConfigDbRow[];
 };
 
-/** Grouped read-only view of the synced `client_config` rows. */
 function ClientConfigEntityCard(
   props: ClientConfigScreenViewProps
 ): JSX.Element {
@@ -34,10 +34,12 @@ function ClientConfigEntityCard(
     JSON.stringify(
       {
         parsed: props.config,
-        rows: props.rows.map((r) => ({
-          id: r.id,
-          value: r.value,
-        })),
+        rows: props.rows
+          .filter((r) => Object.hasOwn(props.config, r.id))
+          .map((r) => ({
+            id: r.id,
+            value: r.value,
+          })),
       },
       null,
       2
@@ -84,8 +86,8 @@ function ClientConfigEntityCard(
         </MenuSection>
         <MenuSection title={<Trans>Infrastructure</Trans>}>
           <MenuRow
-            title={<Trans>EMQX</Trans>}
-            value={props.config.emqx_wss_url ?? t`Not set`}
+            title={<Trans>Live updates</Trans>}
+            value={props.config.pubsub_url ?? t`Not set`}
           />
         </MenuSection>
         <StackVertical gap="sm">
@@ -115,6 +117,10 @@ export function ClientConfigScreenView(
       breadcrumbs={[
         { name: <Trans>Profile</Trans>, href: '/profile' },
         { name: <Trans>Settings</Trans>, href: '/more' },
+        {
+          name: <Trans>Connection status</Trans>,
+          href: '/more/troubleshooting',
+        },
         { name: <Trans>Client config</Trans> },
       ]}
     >

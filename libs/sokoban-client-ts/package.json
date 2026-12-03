@@ -16,10 +16,15 @@
   "dependencies": {
     "@libs/game-menu-client-ts": "workspace:*",
     "@libs/game-puzzle-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@libs/sokoban-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
-    "@lingui/solid": "catalog:",
+    "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/game-board-ui-client-ts": "workspace:*",
+    "@pkgs/lingui-solid-client-ts": "workspace:*",
+    "@pkgs/sokoban-board-client-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {

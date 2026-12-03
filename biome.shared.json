@@ -18,10 +18,12 @@
       "!**/*.lock",
       "!.superset/config.json",
       "!.super.engineering/config.json",
-      "!docs/statecharts/index.html",
       "!.agents/skills/**/assets",
       "!.agents/skills/impeccable",
       "!.agents/skills/ui-ux-pro-max",
+      "!.agents/skills/poteto-mode/scripts",
+      "!.agents/skills/statechart/scripts",
+      "!.claude/skills",
       "!qa",
       "!!pkgs/postgres/.postgres"
     ]
@@ -72,7 +74,7 @@
       "!**/babel.config.js",
       "!**/lingui.config.*",
       "!**/*.html",
-      "!apps/client-ts/public/sql-workers/**/*.js",
+      "!apps/product-client-ts/public/sql-workers/**/*.js",
       "!apps/product-ts/public/sql-workers/**/*.js",
       "!apps/harness-ts/public/sql-workers/**/*.js",
       "!.agents/skills/**/assets",
@@ -196,11 +198,25 @@
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/text-must-be-trans.grit",
-      "includes": ["!**/tests/**", "!**/*.test.{ts,tsx}", "!**/*-harness-ts/**"]
+      "includes": [
+        "**/libs/chess-root-shared-ts/src/**/*.{ts,tsx}",
+        "**/libs/chess-root-server-ts/src/**/*.{ts,tsx}",
+        "**/libs/chess-root-server-ts/tests/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}",
+        "!**/*-harness-ts/**"
+      ]
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/text-must-be-trans-children.grit",
-      "includes": ["!**/tests/**", "!**/*.test.{ts,tsx}", "!**/*-harness-ts/**"]
+      "includes": [
+        "**/libs/chess-root-shared-ts/src/**/*.{ts,tsx}",
+        "**/libs/chess-root-server-ts/src/**/*.{ts,tsx}",
+        "**/libs/chess-root-server-ts/tests/**/*.{ts,tsx}",
+        "!**/tests/**",
+        "!**/*.test.{ts,tsx}",
+        "!**/*-harness-ts/**"
+      ]
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-nested-await.grit",
@@ -326,7 +342,10 @@
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-tier-words-puzzle.grit",
-      "includes": []
+      "includes": [
+        "**/libs/chess-root-shared-ts/src/**/*.{ts,tsx}",
+        "**/libs/chess-root-server-ts/src/**/*.{ts,tsx}"
+      ]
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-sync-engine-terminology.grit",
@@ -340,14 +359,6 @@
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-direct-pg-imports.grit",
-      "includes": [
-        "**/apps/**/*.{ts,tsx}",
-        "**/libs/**/*.{ts,tsx}",
-        "**/pkgs/**/*.{ts,tsx}"
-      ]
-    },
-    {
-      "path": "./libs/tools-harness-ts/biome-plugins/no-pubsub-emqx-imports.grit",
       "includes": [
         "**/apps/**/*.{ts,tsx}",
         "**/libs/**/*.{ts,tsx}",
@@ -443,61 +454,6 @@
       ]
     },
     {
-      "path": "./libs/tools-harness-ts/biome-plugins/no-bare-io.grit",
-      "includes": [
-        "**/apps/**/*.{ts,tsx}",
-        "**/libs/**/*.{ts,tsx}",
-        "**/pkgs/**/*.{ts,tsx}",
-        "!**/scripts/**",
-        "!**/public/**",
-        "!**/server.ts",
-        "!**/wall-io.ts",
-        "!**/harness-io.ts",
-        "!**/wall.ts",
-        "!**/wall-client-env.ts",
-        "!**/wall-console-env.ts",
-        "!**/wall-room-server-env.ts",
-        "!**/real-time-runtime.ts",
-        "!**/real-time-scheduler.ts",
-        "!**/wall-node-fs.ts",
-        "!**/wall-os-fs.ts",
-        "!**/wall-path-exists.ts",
-        "!**/build-web.ts",
-        "!**/repo-tree-store.ts",
-        "!**/global.ts",
-        "!**/cli-io.ts",
-        "!**/app-io-provider.tsx",
-        "!**/polyfill-entry.ts",
-        "!**/create-app.ts",
-        "!**/api.ts",
-        "!**/room.ts",
-        "!**/migrate.ts",
-        "!**/migrate-cli.ts",
-        "!**/seed.ts",
-        "!**/dev.ts",
-        "!**/summarize-cli.ts",
-        "!**/default-crash-handler.ts",
-        "!**/export-chess-puzzles-load.ts",
-        "!**/serve-harness.ts",
-        "!**/example-root.tsx",
-        "!**/app.tsx",
-        "!**/boot-product-harness.ts",
-        "!**/root-app.tsx",
-        "!**/*-shared-worker.ts",
-        "!**/*-shared-worker.js",
-        "!**/*-boot.ts",
-        "!**/*-boot.js",
-        "!**/*.example.ts",
-        "!**/*.example.tsx",
-        "!**/bun-webview-driver-node.ts",
-        "!**/sql-host-entry.ts",
-        "!**/cf-dns.ts",
-        "!**/tests/**",
-        "!**/*.test.{ts,tsx}",
-        "!**/*-harness-ts/**"
-      ]
-    },
-    {
       "path": "./libs/tools-harness-ts/biome-plugins/no-resolve-wall-defaults.grit",
       "includes": [
         "**/apps/**/*.{ts,tsx}",
@@ -520,7 +476,6 @@
         "!**/wall.ts",
         "!**/wall-client-env.ts",
         "!**/wall-console-env.ts",
-        "!**/wall-reports-env.ts",
         "!**/wall-room-server-env.ts",
         "!**/wall-node-fs.ts",
         "!**/wall-os-fs.ts",
@@ -629,10 +584,6 @@
       "includes": ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}"]
     },
     {
-      "path": "./libs/tools-harness-ts/biome-plugins/no-wall-time-in-tests.grit",
-      "includes": ["**/*.test.{ts,tsx}", "!**/*.contract.test.{ts,tsx}"]
-    },
-    {
       "path": "./libs/tools-harness-ts/biome-plugins/no-unpinned-property.grit",
       "includes": ["**/*.{ts,tsx}"]
     },
@@ -729,6 +680,24 @@
     {
       "path": "./libs/tools-harness-ts/biome-plugins/no-switch-in-component.grit",
       "includes": ["**/*.tsx"]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-undelayed-loading-fallback.grit",
+      "includes": [
+        "**/apps/**/src/**/*.tsx",
+        "**/libs/**/src/**/*.tsx",
+        "**/pkgs/**/src/**/*.tsx",
+        "!**/*.stories.tsx"
+      ]
+    },
+    {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-text-only-loading.grit",
+      "includes": [
+        "**/apps/**/src/**/*.tsx",
+        "**/libs/**/src/**/*.tsx",
+        "**/pkgs/**/src/**/*.tsx",
+        "!**/*.stories.tsx"
+      ]
     },
     {
       "path": "./libs/tools-harness-ts/biome-plugins/observability-no-raw-attributes.grit",

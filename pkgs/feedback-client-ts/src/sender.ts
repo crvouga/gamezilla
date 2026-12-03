@@ -1,19 +1,15 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type {
+  BugReportFiles,
   BugReportSubmission,
-  ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
-/**
- * `sent`: the team has it. `limit`: today's limit is reached. `later`: it
- * could not get through now and may later. `failed`: it never will as it is.
- */
 export type SendOutcome = 'sent' | 'limit' | 'later' | 'failed';
 
 export type SendBugReport = (
   submission: BugReportSubmission,
-  pictures: readonly ScreenshotFile[]
+  files: BugReportFiles
 ) => Promise<SendOutcome>;
 
 export const SEND_DEADLINE_MS = 60_000;
@@ -24,18 +20,13 @@ function outcomeOf(status: number): SendOutcome {
   return [400, 409, 413, 415].includes(status) ? 'failed' : 'later';
 }
 
-/**
- * Sends one bug report with its pictures. It always answers within the
- * deadline, even over a connection that never answers or ignores being
- * cancelled, and it never sends the person's sign-in along.
- */
 export function createBugReportSender(options: {
   readonly http: HttpClient;
   readonly endpoint: string;
   readonly timers: Timers;
   readonly deadlineMs?: number;
 }): SendBugReport {
-  return (submission, pictures) =>
+  return (submission, files) =>
     new Promise((resolve) => {
       const controller = new AbortController();
       let settled = false;
@@ -51,13 +42,21 @@ export function createBugReportSender(options: {
       }, options.deadlineMs ?? SEND_DEADLINE_MS);
       const form = new FormData();
       form.set('report', JSON.stringify(submission));
-      for (const picture of pictures)
+      for (const picture of files.pictures)
         form.append(
           'screenshot',
-          new Blob([picture.bytes as Uint8Array<ArrayBuffer>], {
+          new Blob([picture.bytes.slice()], {
             type: picture.contentType,
           }),
           'screenshot'
+        );
+      for (const attachment of files.attachments)
+        form.append(
+          'attachment',
+          new Blob([attachment.bytes.slice()], {
+            type: attachment.contentType,
+          }),
+          attachment.name
         );
       Promise.resolve()
         .then(() =>
@@ -75,7 +74,6 @@ export function createBugReportSender(options: {
     });
 }
 
-/** Bug reporting stays reachable when the app's own configuration is malformed. */
 export function bugReportEndpoint(
   base: string,
   path = '/api/bug-reports'

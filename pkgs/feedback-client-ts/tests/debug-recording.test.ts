@@ -1,4 +1,6 @@
+// @io-wall-ok network
 import { afterEach, describe, expect, test } from 'bun:test';
+import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import { installDebugRecording, troubleText } from '../src/debug-recording';
@@ -90,6 +92,38 @@ describe('debug info', () => {
     );
     expect(app.texts()[0]).toStartWith('trouble: RangeError: No moves');
     expect(app.kept()).toBe(1);
+  });
+
+  // regression: bug-report-trouble-undefined
+  test('says where a failure with no details surfaced, never a bare undefined', () => {
+    const app = record('');
+    const rejection = new (eventConstructor(window))('unhandledrejection');
+    Object.defineProperty(rejection, 'reason', { value: undefined });
+    window.dispatchEvent(rejection);
+    document.dispatchEvent(new CustomEvent('product-crash'));
+    expect(app.texts()).toEqual([
+      'trouble: An unhandled rejection with no details',
+      'trouble: A failure the app caught with no details',
+    ]);
+  });
+
+  // regression: bug-report-uncaught-error-no-details
+  test('names the file that failed to load, never an uncaught error with no details', () => {
+    const app = record(
+      '<img id="art" src="/art/cover.png?token=secret"><img id="blank"><audio id="tune" src="https://cdn.example/tune.mp3"></audio>'
+    );
+    for (const id of ['#art', '#blank', '#tune']) {
+      const failure = new (eventConstructor(window))('error');
+      Object.defineProperty(failure, 'target', {
+        value: document.querySelector(id),
+      });
+      window.dispatchEvent(failure);
+    }
+    expect(app.texts()).toEqual([
+      `trouble: Failed to load an image: ${window.location.origin}/art/cover.png`,
+      'trouble: Failed to load an image',
+      'trouble: Failed to load an audio file: https://cdn.example/tune.mp3',
+    ]);
   });
 
   test('records a request that failed, without what follows its ?', async () => {

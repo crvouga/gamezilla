@@ -1,8 +1,3 @@
-/**
- * Shared parse of a Quint aggregate for the shape checks. Names stay on
- * their source lines; comments and strings are blanked first.
- */
-
 import { quintNames } from './names';
 
 export type ModelShapeCode =
@@ -66,7 +61,6 @@ export function formatModelShapeIssue(
   return `${fileName}:${String(found.line)}: ${found.detail} [${found.code}]`;
 }
 
-/** Comments and strings blanked, line breaks kept, so names stay on their lines. */
 function blankNoise(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))

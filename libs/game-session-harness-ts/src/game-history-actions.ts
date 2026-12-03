@@ -1,34 +1,34 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { openCustomGamePlace } from './custom-game-places';
+import { openGameSessionPlace } from './game-session-places';
 
-/** The controls that open the moves place: from the live board, and from a result. */
 const MOVES_PLACE_ROWS = [
-  'custom-game-review-jump',
-  'custom-game-review-start',
+  'game-session-all-moves',
+  'game-session-review-start',
 ];
 
-/** Review the board after `ply` moves of the shown custom game. */
-export const reviewCustomGameMove = scenarioAction({
-  name: 'reviewCustomGameMove',
+export const reviewGameSessionMove = scenarioAction({
+  name: 'reviewGameSessionMove',
   act: async (s, actor: string, ply: number) => {
     const ui = await actorUi(s, actor);
-    // Stepping through the moves is a place of its own, as a person opens it.
-    for (const row of MOVES_PLACE_ROWS)
-      if (await openCustomGamePlace(s, actor, row, 'custom-game-review-ply'))
-        break;
-    await ui.get('custom-game-review-ply').clear();
-    await ui.get('custom-game-review-ply').input(String(ply));
-    await ui.get('custom-game-review-seek').tap();
+    const jump = ui.get('game-session-review-ply');
+    if (!(await jump.isVisible())) {
+      for (const row of MOVES_PLACE_ROWS)
+        if (
+          await openGameSessionPlace(s, actor, row, 'game-session-go-to-move')
+        )
+          break;
+      await ui.get('game-session-go-to-move').tap();
+    }
+    await jump.clear();
+    await jump.input(String(ply));
+    await ui.get('game-session-review-seek').tap();
+    if (!(await ui.get('game-session-error').isVisible()))
+      await ui.key('escape');
   },
 });
 
-/**
- * Open the game's history: from the custom game shown (its result, or its
- * game menu while it is played), else from the game's choices, going back
- * to them first.
- */
 export const openGameHistory = scenarioAction({
   name: 'openGameHistory',
   act: async (s, actor: string) => {
@@ -37,13 +37,10 @@ export const openGameHistory = scenarioAction({
       s,
       async () => {
         if (await ui.get('game-history-statistics').isVisible()) return true;
-        if (await ui.get('custom-game-history-stats').isVisible())
-          await ui.get('custom-game-history-stats').tap();
-        // While a game is played the way to the history is a row of its
-        // game menu: a person opens the menu first.
-        else if (await ui.get('custom-game-commands').isVisible())
-          await ui.get('custom-game-commands').tap();
-        // Behind History and stats when the game also keeps puzzle stats.
+        if (await ui.get('game-session-history-stats').isVisible())
+          await ui.get('game-session-history-stats').tap();
+        else if (await ui.get('game-session-commands').isVisible())
+          await ui.get('game-session-commands').tap();
         else if (await ui.get(Handles.gameChoice('game-history')).isVisible())
           await ui.get(Handles.gameChoice('game-history')).tap();
         else if (await ui.get(Handles.gameChoice('history')).isVisible())
@@ -56,7 +53,6 @@ export const openGameHistory = scenarioAction({
   },
 });
 
-/** The victories, losses and draws the shown history counts. */
 export async function gameHistoryStatistics(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   const stats = ui.get('game-history-statistics');

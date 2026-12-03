@@ -20,7 +20,6 @@ export type SqliteWorkerRpc = {
     op: O,
     args: SqliteWorkerOps[O]['args']
   ) => Promise<SqliteWorkerOps[O]['result']>;
-  /** Reject every in-flight request (worker terminated). */
   abortAll: (reason: Error) => void;
 };
 
@@ -29,7 +28,6 @@ type Pending = {
   readonly reject: (error: Error) => void;
 };
 
-/** Promise RPC over a {@link SqliteWorkerPort} (the owner-tab side). */
 export function createSqliteWorkerRpc(port: SqliteWorkerPort): SqliteWorkerRpc {
   const pending = new Map<string, Pending>();
   const nextId = createRpcIdFactory('sqlw');
@@ -65,10 +63,6 @@ export function createSqliteWorkerRpc(port: SqliteWorkerPort): SqliteWorkerRpc {
   };
 }
 
-/**
- * Worker-backed {@link SqlClient} with async byte export / import.
- * Transactions are flattened (`fn(this)`), matching the other web owners.
- */
 export type SqliteWorkerSqlClient = SqlClient & {
   exportDatabaseBytesAsync: () => Promise<Uint8Array>;
   importDatabaseBytesAsync: (bytes: Uint8Array) => Promise<void>;
@@ -115,9 +109,7 @@ export function createSqliteWorkerSqlClient(args: {
       } catch (error: unknown) {
         try {
           await rpc.request('run', { sql: 'ROLLBACK', values: [] });
-        } catch {
-          // preserve the original failure
-        }
+        } catch {}
         throw error;
       }
     },

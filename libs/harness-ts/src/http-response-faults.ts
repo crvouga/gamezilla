@@ -5,7 +5,6 @@ import { HttpResponseBarrier } from './http-response-barrier';
 
 export type HttpFaultStage = 'direct' | 'ingress' | 'server';
 
-/** Independent HTTP faults, including accepted writes with missing acknowledgements. */
 export class HttpResponseFaults {
   private readonly held = new Map<string, HttpResponseBarrier>();
   private readonly barriers = new Set<HttpResponseBarrier>();
@@ -52,8 +51,6 @@ export class HttpResponseFaults {
       )
         return inner(input, init);
       if (barrier.admitted) {
-        // Own the complete body before admitting it. Client abort and later
-        // client-path loss cannot erase a request already at server ingress.
         const incoming = new Request(input, { ...init, signal: null });
         const body = await incoming.arrayBuffer();
         if ((init?.signal ?? request?.signal)?.aborted)

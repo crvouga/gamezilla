@@ -1,6 +1,6 @@
 # CI requirements
 
-Capacity reference for the complete verification catalog. Hosted PR, release and nightly stages all run this catalog ([CI stage policy](CI_STAGE_POLICY.md)); a run executes only its cache misses, so the full-catalog sizing below is the cold-cache bound. Every workflow job runs on a standard GitHub-hosted `ubuntu-24.04` runner ([below](#runner-operating-systems)); the sections that size a warm pool are the sizing a faster, dedicated fleet would need and provision nothing. The measured load is generated from [`libs/tools-harness-ts/scripts/verify-task-costs.json`](../libs/tools-harness-ts/scripts/verify-task-costs.json) and the workspace graph ([below](#measured-load)). [`libs/tools-harness-ts/scripts/ci-load.test.ts`](../libs/tools-harness-ts/scripts/ci-load.test.ts) fails when the corpus no longer fits the runner.
+Capacity reference for the complete verification catalog. Each hosted stage selects from this catalog ([CI stage policy](CI_STAGE_POLICY.md)); a run executes only its cache misses, so the full-catalog sizing below is the cold-cache bound. Every workflow job runs on a standard GitHub-hosted `ubuntu-24.04` runner ([below](#runner-operating-systems)); the sections that size a warm pool are the sizing a faster, dedicated fleet would need and provision nothing. The measured load is generated from [`libs/tools-harness-ts/scripts/verify-task-costs.json`](../libs/tools-harness-ts/scripts/verify-task-costs.json) and the workspace graph ([below](#measured-load)). [`libs/tools-harness-ts/scripts/ci-load.test.ts`](../libs/tools-harness-ts/scripts/ci-load.test.ts) fails when the corpus no longer fits the runner.
 
 Refresh after a cold Verify harvest:
 
@@ -9,23 +9,19 @@ bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/tools-harn
 bun run libs/tools-harness-ts/scripts/ci-load.ts --write
 ```
 
-To size hardware from real run history, `bun ci:stats` writes `.cache/ci-stats/CI_STATS.md`: the declared workload, the workflow files, and GitHub's run and job history (durations, queue waits, concurrency, agent-hours), as one brief to hand an LLM. Flags: `--days <n>` (default 14), `--budget`, `--goals`, `--have`, `--out`, `--no-github`. It needs a signed-in `gh`.
+To size hardware from real run history, `bun ci:stats` writes `.cache/ci-stats/CI_STATS.md`: the declared workload, the workflow files, and GitHub's run and job history (durations, queue waits, concurrency, agent-hours), as one brief to hand an LLM. Flags: `--days <n>` (default 14), `--budget`, `--goals`, `--have`, `--out`, `--no-github`. It needs a signed-in `gh`. Online runs also write `ci-history.json` beside the report. Its history includes the p95 time from PR workflow creation to a passing or failing required verdict and p95 creation-to-start wait for PR jobs that acquired a runner. Both report sample counts.
 
 Commit the cost file with any change to this document it calls for. The budgets live in [`libs/tools-harness-ts/scripts/ci-runner-capacity.ts`](../libs/tools-harness-ts/scripts/ci-runner-capacity.ts). A task that no longer fits is split, or the runner constants change in that same commit with the measurement that justifies them. The five-minute promise stays.
 
-## Promises
+## Hosted duration budgets
 
-Wall clock is from the push to a posted verdict, on a warm runner that is free when the push arrives.
+Health measures elapsed time from GitHub workflow creation through the final verdict. Queueing, setup, verification and deployment count. Each admitted job checks the original workflow creation time before setup. Shell commands use the remaining time across jobs; a command that times out fails verification. GitHub controls queue admission, action cleanup and publication of the final check status. A run still waiting past its ceiling counts as a breach. Health reports the last 24 hours, identifies each late run and fails its duration check when any run exceeds its ceiling. Health reports nearest-rank p50, p95 and p99 for successful deliveries with their sample size. A failed or cancelled run never establishes a successful delivery time.
 
-| Change | Verdict |
-| --- | --- |
-| Any pull request, including a lockfile or a foundational package | under 5 minutes |
-| Any graph leaf (nothing else depends on the changed packages) | under 3 minutes |
-| Nine out of ten leaves | under 90 seconds |
+The budgets are declared once in [`libs/tools-harness-ts/ci-budgets.json`](../libs/tools-harness-ts/ci-budgets.json) and explained, with their enforcement layers, in [CI budgets](CI_BUDGETS.md). A pull request has a 120 second ceiling (target 30–60 seconds), Release on main 300 seconds (target 120–180 seconds), Nightly 45 minutes (target 15–30 minutes; the architectural maximum is 60). Health has a 40 minute ceiling. PR commands stop at 110 seconds, Release commands at 290 seconds and Nightly and Health commands at minute 39, to reserve time for GitHub to publish the verdict.
 
-The proposed pool has eight runners: up to four cooperating machines per verification, with capacity reserved for two simultaneous verifications. A small corpus uses fewer machines; the fit calculation chooses the smallest width that meets every deadline. A third concurrent verification waits, and that wait sits outside the promise. A newer push to the same pull request cancels the older run.
+Each admitted job checks the original workflow creation time before setup, and shell commands use the remaining time across jobs. A watchdog cancels any run older than its ceiling, including one still queued. Release verifies deployment and the production smoke check inside its budget and recovers production when it fails ([deployment throughput](CI_BUDGETS.md#deployment-throughput)).
 
-Release verification, deploy, health, and the nightly run have their own deadlines. They are not these promises. The nightly run is the `nightly` profile in [`libs/tools-harness-ts/scripts/verify-profile.ts`](../libs/tools-harness-ts/scripts/verify-profile.ts); it never gates a merge.
+Focused diagnostic runs measure their selected suite separately. The capacity model below estimates cold work on a hypothetical warm pool. The hosted budgets use observed runs on GitHub Free. GitHub controls when an eligible job receives a runner.
 
 ## What a pull-request verification runs
 
@@ -33,7 +29,7 @@ The affected safety tasks from `ci-stage.ts`. A cache hit is not scheduled. The 
 
 A source change reruns that package and every transitive workspace dependent, because those tasks depend on `^src`. A test-only change stays on the package that holds the test: `src` inputs exclude `*.test.ts`. A workspace package that a package uses only from its tests and scripts (a `devDependency` its `src/` never imports) is not an edge of that package's own `src`: the package lists its `src` edges in its `turbo.json` (`libs/tools-harness-ts/scripts/src-task-edges.ts` writes them, `src-task-edges.test.ts` fails on drift). An edit to the helper reruns the package's own `lint`, `tc` and `test`, which `^src` still reaches, and stops there instead of walking up to everything that depends on the package. `mise.toml` and `tsconfig.base.json` (compiler options only) are global dependencies, and `bun.lock` is the audit input, so each of those misses the whole corpus. That full miss is still the five-minute promise. The workspace import aliases are in `tsconfig.paths.json`, which is not a global dependency: 73 of the 75 edits `tsconfig.base.json` took between 2026-09-01 and 2026-10-28 only added or renamed an alias, and each one missed every task. Packages resolve each other through `node_modules` and their `exports`, so `@apps/product-ts#tc` is the only task that lists the file. `lint` lists `biome.shared.json`, not `biome.json`: about three quarters of the entries in the plugins' `includes` lists name one package's directory, so `biome.json` is split into the shared part (rules, plugins, repository-wide scopes) and, per package, a `biome-scope.json` holding the entries that name it (`libs/tools-harness-ts/scripts/biome-scope-slices.ts` writes both after an edit to `biome.json`; `biome-scope-slices.test.ts` fails on drift). Scoping a package under a rule reruns that package's `lint`; a new rule, plugin or repository-wide scope still reruns every package's. A package's `src` also leaves out `tsconfig.tc.json`, `turbo.json` and `biome-scope.json`, which no dependent can see, and its `src` edges are the workspace packages its `src/` (and any other directory its `exports` name) imports, whichever section of `package.json` declares them.
 
-Deployment and live health remain on the release path. UI quality and the other deeper suites outside the gate catalog run nightly.
+Release ships what the gate passed; live health runs in Health. The deeper suites outside the gate catalog run nightly.
 
 ## Cache-friendly structure
 
@@ -85,17 +81,18 @@ The structure sets a floor near five minutes before any uncached test runs: a pl
 
 ## Runner operating systems
 
-Every job requests `runs-on: ubuntu-24.04` (a standard GitHub-hosted Ubuntu image; actionlint validates the built-in label) and runs its `run:` steps in bash. `CI_RUNNER` in `package-hosts.ts` is the one place that names the label, and `workflow-native.test.ts` fails when a job requests another. Runners are ephemeral, so every job starts from an empty VM. That is a security requirement, not only a cost one: the repository is public, so a pull request's code is untrusted and must never run on a machine that keeps files between jobs and later runs a deploy with production secrets (`workflow-native.test.ts` refuses a `self-hosted` label), and setup installs dependencies before any secret is in the environment. On that empty VM, setup installs mise's pinned tools directly and restores bun's download cache from GitHub's cache; the optional mise tool archive is disabled after a stalled restore consumed most of a verification job's deadline. Anything else a job needs comes from the checkout, the remote Turbo cache or the run's GitHub Actions artifacts. GitHub's free plan runs 20 jobs at once across every workflow; Verify PR's `VERIFY_MAX_PARALLEL` (default 16) keeps four slots free for other runs' `verify:start` and `verify:end`.
+Every job requests `runs-on: ubuntu-24.04` (a standard GitHub-hosted Ubuntu image; actionlint validates the built-in label) and runs its `run:` steps in bash. `CI_RUNNER` in `package-hosts.ts` is the one place that names the label, and `workflow-native.test.ts` fails when a job requests another. Runners are ephemeral, so every job starts from an empty VM. That is a security requirement, not only a cost one: the repository is public, so a pull request's code is untrusted and must never run on a machine that keeps files between jobs and later runs a deploy with production secrets (`workflow-native.test.ts` refuses a `self-hosted` label), and setup installs dependencies before any secret is in the environment. On that empty VM, setup installs mise's pinned tools directly and installs dependencies straight from the registry (measured on Verify PR: restoring a 513 MB download archive took 10 s and the install it fed 3 s, against 8 s for a cold install); the optional mise tool archive is disabled after a stalled restore consumed most of a verification job's deadline. Anything else a job needs comes from the checkout, the remote Turbo cache or the run's GitHub Actions artifacts. Under the 20-job GitHub Free budget, Release verification uses six repository-wide concurrency groups. Nightly and manual diagnostics share six separate groups. Each group runs one shard and queues up to 100. This leaves eight slots for merge checks, browser evidence, workflow setup and verdicts. The planner uses a demand snapshot to pack work, while GitHub enforces the shared limit even when runs arrive together. `VERIFY_MAX_PARALLEL` can further limit each matrix. An individual PR gate uses one runner. Other repositories and jobs share the account quota.
 
-Setup installs everything else from `mise.toml`, Chrome for Testing included (`http:chrome-for-testing`), and never installs the laptop-only coding-agent tools (`MISE_DISABLE_TOOLS`). The Chrome sandbox's AppArmor knob is opened with the hosted image's passwordless `sudo`. The visual-quality model (351 MB, too large for the remote cache) downloads in every job that judges UI quality, because no runner keeps a disk between jobs.
+PR shard packing budgets 90 seconds for work outside the verify step. Across 84 successful shards in Verify PR runs 45725646755, 45727933258, 45728804638, 45729186538 and 45732080361, the five per-run medians ranged from 90 to 103.5 seconds. Measure job start to completion minus the verify step duration. Queue wait is measured separately, from job creation to start. The repository variable `VERIFY_SHARD_SETUP_SECONDS` overrides the packing estimate when runner setup changes.
+
+Setup installs everything else from `mise.toml`, Chrome for Testing included (`http:chrome-for-testing`), and never installs the laptop-only coding-agent tools (`MISE_DISABLE_TOOLS`). The Chrome sandbox's AppArmor knob is opened with the hosted image's passwordless `sudo`.
 
 Checks that need another host are not run in CI, and are listed here so a change never brings them back silently:
 
 | Check | Why it cannot run everywhere | Where it runs now |
 | --- | --- | --- |
 | `@pkgs/clock-shared-swift` (lint, tc, test) | Hosted Linux has no pinned Swift toolchain; macOS uses Xcode's (`native-toolchain.ts`) | Explicit `verify:linux` / `verify:macos` through `turbo-ci-run.ts` |
-| `@apps/client-swift` (iOS build, launch, smoke test) | Xcode and the iOS simulator exist only on macOS | Explicit `verify:macos` through `turbo-ci-run.ts` with the pinned Xcode |
-| `@pkgs/pubsub-emqx-harness-ts` `emqx.contract.test.ts` | Its launcher is a shell script, and the gate is kept OS-neutral | `bun run test:posix` in the package |
+| `@apps/product-client-swift` (iOS build, launch, smoke test) | Xcode and the iOS simulator exist only on macOS | Explicit `verify:macos` through `turbo-ci-run.ts` with the pinned Xcode |
 | `@pkgs/dev-owner-server-ts` `dev-owner*.test.ts` | Dev-owner's launch gate is POSIX: `/bin/sh` `kill -STOP`, `ps`, `/proc`, process groups. It is local dev tooling; CI never sets `DEV_OWNER_ROOT` | `bun run test:posix` in the package |
 | `@libs/tools-harness-ts` `verify-actionlint`, `workspace-run`, `verify-snapshot`, `verify-prepared-model`, `workflow-remote-tty` tests | Shebang fake executables run directly, the bash `workspace/*.sh` hooks with a POSIX PATH, `cp --reflink`/`cp -c` snapshots, a `Bun.Terminal` pseudo-terminal | `bun run test:posix` in the package |
 
@@ -143,9 +140,9 @@ A foundational package such as `@pkgs/property-shared-ts` misses almost the whol
 
 ## Outside this verification
 
-- `//#deploy`, the environment apply, migrations, and worker publish
+- Release (`@apps/product-ts#deploy`: migrations and the Worker version) and Infra (the OpenTofu applies)
 - Health and the `@synthetic` probes
-- `@apps/product-ts#verify:ui-quality` and the other nightly suites (Verify Nightly)
+- The nightly suites (Verify Nightly)
 - Test reports, traces and coverage: the pull-request verification keeps none (Verify Nightly owns them)
 - A laptop `bun verify`, which keeps the 10 minute deadline and admits one verification at a time
 

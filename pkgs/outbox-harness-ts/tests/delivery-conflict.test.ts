@@ -50,7 +50,6 @@ function failingDelivery(
   return { client, transactions: () => transactions };
 }
 
-// regression: outbox-conflict-retry-uses-doomed-snapshot
 test.each(['lock', 'commit'] as const)(
   'a %s conflict reschedules only the losing delivery and continues the pass',
   async (at) => {
@@ -106,7 +105,6 @@ test('a failed recovery transaction remains a visible drain failure with its eve
     await expect(drainOutbox({ ...h.deps, db: raced.client })).rejects.toThrow(
       'read/write dependencies'
     );
-    // The claim, the delivery, then every attempt at recording the retry.
     expect(raced.transactions()).toBe(2 + CONFLICT_RETRY_ATTEMPTS);
     const rows = await h.deliveryState();
     expect(rows[0]?.processed_at).toBeNull();

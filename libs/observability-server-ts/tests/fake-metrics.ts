@@ -1,14 +1,3 @@
-/**
- * A stand-in metrics backend for the queries the catalog generates: it reads
- * the counter count (`increase` of series that existed, plus the first value
- * of series that appeared, over `<window>`) and the range selector of a
- * check's samples, and nothing else. Counters answer from a table of series
- * with a constant rate that existed before any window (so only `increase`
- * counts); checks from a table of samples. A query of any other shape
- * throws, so a change in what the generator writes is noticed here instead
- * of being quietly answered. It stands for a deployment, not for PromQL.
- */
-
 import { HISTOGRAM_BOUNDARIES } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type {
   InstantSample,
@@ -19,12 +8,10 @@ import type {
 export type Series = {
   readonly name: string;
   readonly labels: Readonly<Record<string, string>>;
-  /** The environment each point names. */
   readonly environment: string;
   readonly perSecond: number;
 };
 
-/** A gauge series and every sample it holds. */
 export type Samples = {
   readonly name: string;
   readonly labels: Readonly<Record<string, string>>;
@@ -136,11 +123,9 @@ export type Traffic = {
   readonly group: string;
   readonly statusClass: string;
   readonly perSecond: number;
-  /** How long each of these requests took. */
   readonly seconds: number;
 };
 
-/** The request counter and duration histogram series a stream of traffic leaves. */
 export function httpSeries(
   environment: string,
   traffic: readonly Traffic[]

@@ -74,6 +74,7 @@ describe('history primitives', () => {
       count: 0,
       p50: 0,
       p90: 0,
+      p95: 0,
       p99: 0,
       max: 0,
       total: 0,
@@ -199,7 +200,6 @@ describe('buildHistory', () => {
     expect(workflow?.runsPerDay).toBe(1);
     expect(history.days).toBe(2);
     expect(history.running.peak).toBe(2);
-    // The job that waited for a runner and was cancelled is demand, not agent time.
     expect(history.demand.peak).toBe(3);
     expect(history.placement.find((p) => p.kind === 'none')?.agentHours).toBe(
       0
@@ -227,6 +227,29 @@ describe('buildHistory', () => {
     expect(
       history.placement.find((p) => p.kind === 'self-hosted')?.firstAt
     ).toBe('2026-10-01T00:00:00.000Z');
+  });
+
+  test('PR latency includes queue time and isolates the required verdict from dispatches and cancellations', () => {
+    const history = buildHistory(
+      [
+        run(),
+        run({ id: 2, event: 'workflow_dispatch' }),
+        run({ id: 3, conclusion: 'cancelled' }),
+      ],
+      [
+        job({ name: 'verify:end', startedAt: '2026-10-01T00:00:15Z' }),
+        job({ name: 'verify:end', runId: 2 }),
+        job({
+          name: 'verify:end',
+          runId: 3,
+          conclusion: 'cancelled',
+          runnerName: null,
+        }),
+      ],
+      window
+    );
+    expect(history.prValidationSeconds).toMatchObject({ count: 1, p95: 60 });
+    expect(history.prJobQueueSeconds).toMatchObject({ count: 1, p95: 15 });
   });
 
   test('family durations come from jobs that passed', () => {
@@ -279,25 +302,33 @@ describe('workload', () => {
     ]);
   });
 
+  // regression: capacity-report-counts-release-work-as-pr-work
   test('gate tasks are accounted to PR and Release; deeper groups to nightly', () => {
     const split = profileSplit([
       { id: '@a#lint', seconds: 10, source: 'history' },
-      { id: '@a#test:spec:0', seconds: 200, source: 'history' },
+      {
+        id: '@apps/product-ts#verify:worker-bundle',
+        seconds: 200,
+        source: 'history',
+      },
       { id: '@a#bench:room', seconds: 300, source: 'history' },
     ]);
-    expect(split.prSeconds).toBe(210);
-    expect(split.prTasks).toBe(2);
+    expect(split.prSeconds).toBe(10);
+    expect(split.releaseOnlySeconds).toBe(200);
+    expect(split.prTasks).toBe(1);
     expect(split.nightlyOnlySeconds).toBe(300);
     expect(split.longest[0]?.id).toBe('@a#bench:room');
-    expect(split.longestPr[0]?.id).toBe('@a#test:spec:0');
+    expect(split.longestPr[0]?.id).toBe('@a#lint');
   });
 
   test('this repository has a workload and the four workflow files', () => {
     const workload = readWorkload(ROOT);
     expect(workload.load.coldSeconds).toBeGreaterThan(0);
-    expect(workload.split.prSeconds + workload.split.nightlyOnlySeconds).toBe(
-      workload.load.coldSeconds
-    );
+    expect(
+      workload.split.prSeconds +
+        workload.split.releaseOnlySeconds +
+        workload.split.nightlyOnlySeconds
+    ).toBe(workload.load.coldSeconds);
     expect(workload.workflows.map((w) => w.file)).toEqual(
       expect.arrayContaining([
         'deploy.yml',

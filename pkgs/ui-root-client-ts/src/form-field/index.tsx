@@ -1,21 +1,14 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import {
-  createContext,
-  createUniqueId,
-  type JSX,
-  Show,
-  useContext,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Field, FieldError } from '@ui-sdk/solid/field';
+import { createContext, createUniqueId, Show, useContext } from 'solid-js';
 import { FieldLabel } from '../field-label/index';
 import { spaced } from '../layout-classes';
+import { useValidationCue } from '../theme-context/index';
 
-/** What a field hands its control. Read reactively (getters). */
 export type FormFieldControl = {
   readonly id: string;
   readonly labelId: string;
-  /** Help and error ids, space-separated; `undefined` when neither shows. */
   readonly describedBy: string | undefined;
   readonly invalid: boolean;
   readonly required: boolean;
@@ -46,7 +39,6 @@ export type FormFieldProps = {
 
 const FormFieldContext = createContext<FormFieldControl | null>(null);
 
-/** The enclosing `FormField`'s control wiring, or `null` outside one. */
 export function useFormField(): FormFieldControl | null {
   return useContext(FormFieldContext);
 }
@@ -106,12 +98,16 @@ function createControl(props: FormFieldProps): FormFieldControl {
  */
 export function FormField(props: FormFieldProps): JSX.Element {
   const control = createControl(props);
+  useValidationCue(() => control.invalid);
   return (
-    <div
-      class="box gap-ui-xs"
+    <Field
+      invalid={control.invalid}
+      render={(part) => (
+        <div {...part} data-invalid={control.invalid ? 'true' : undefined} />
+      )}
+      class="box gap-ui-sm"
       data-testid={props.testId}
       data-component={componentId('FormField')}
-      data-invalid={control.invalid ? 'true' : undefined}
     >
       <FieldLabel
         for={props.group === true ? undefined : control.id}
@@ -121,9 +117,9 @@ export function FormField(props: FormFieldProps): JSX.Element {
       >
         {props.label}
       </FieldLabel>
-      <FormFieldContext.Provider value={control}>
+      <FormFieldContext value={control}>
         {props.children(control)}
-      </FormFieldContext.Provider>
+      </FormFieldContext>
       <Show when={props.help} keyed>
         {(help) => (
           <p
@@ -136,15 +132,15 @@ export function FormField(props: FormFieldProps): JSX.Element {
       </Show>
       <Show when={props.error} keyed>
         {(error) => (
-          <p
+          <FieldError
             class="text textCaption text-destructive"
             id={`${control.id}-error`}
             role="alert"
           >
             {error}
-          </p>
+          </FieldError>
         )}
       </Show>
-    </div>
+    </Field>
   );
 }

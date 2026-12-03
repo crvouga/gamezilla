@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { which } from '@pkgs/os-server-ts/command';
@@ -103,7 +104,6 @@ function runWithInjectedEnv(repoRoot: string, childArgs: string[]): number {
   return runWithEnv(repoRoot, childArgs, prepareChildEnv());
 }
 
-/** Env vars the CI secrets-auth action injects before this runner. */
 const INJECTED_SECRET_MARKERS = [
   'DATABASE_URL',
   'CLOUDFLARE_API_TOKEN',
@@ -206,11 +206,8 @@ export type RunWithInfisicalSecretsOptions = {
   readonly repoRoot: string;
   readonly configStore: ObjectStore;
   readonly childArgs: readonly string[];
-  /** Which environments exist and which are production (caller decides). */
   readonly envs: SecretsEnvs;
-  /** Injected wall clock (ms) for cache stale checks. */
   readonly nowMs: number;
-  /** Injected wall clock ISO for cache meta `pulledAt`. */
   readonly nowIso: string;
 };
 
@@ -227,7 +224,6 @@ function runCiInjected(repoRoot: string, childArgs: string[]): number {
   return runWithInjectedEnv(repoRoot, childArgs);
 }
 
-/** Non-production: prefer `.cache/secrets/<env>.json`, bootstrap it once, else local env. */
 async function runOfflineFirst(args: {
   readonly repoRoot: string;
   readonly configStore: ObjectStore;
@@ -252,7 +248,6 @@ async function runOfflineFirst(args: {
   return runWithInjectedEnv(args.repoRoot, args.childArgs);
 }
 
-/** Production: never from the local cache — injected env or the Infisical CLI. */
 function runInfisicalFirst(args: {
   readonly repoRoot: string;
   readonly env: string;
@@ -284,7 +279,6 @@ function forceLocalSecrets(): boolean {
   return raw === '1' || raw === 'true';
 }
 
-/** Rejects an environment the caller does not know; warns on production. */
 function checkScopeEnv(
   env: string,
   envs: SecretsEnvs,
@@ -304,9 +298,6 @@ function checkScopeEnv(
   return true;
 }
 
-/**
- * Run a command with secrets injected (CI env, local cache, or Infisical CLI).
- */
 export async function runWithInfisicalSecrets(
   options: RunWithInfisicalSecretsOptions
 ): Promise<number> {

@@ -1,0 +1,16 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/chess-puzzle-client-ts/src/chess-puzzle-bounds.example.tsx": 1,
+    "libs/chess-puzzle-client-ts/src/puzzle-rectangle.example.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/chess-puzzle-client-ts/src/chess-puzzle-journey.example.tsx": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/chess-puzzle-client-ts/src/puzzle-play-result-view.stories.tsx": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/chess-puzzle-client-ts/src/chess-puzzle-board.stories.tsx": 1,
+    "libs/chess-puzzle-client-ts/src/puzzle-board-feedback.ts": 2
+  }
+}

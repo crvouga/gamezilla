@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { expect, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import {
@@ -21,7 +20,7 @@ test('a custom public identifier scopes square controls, probe and move output',
   const moves: Move[] = [];
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         <AudioPlaybackProvider value={noopAudio()}>
           <ChessBoard
             size={320}

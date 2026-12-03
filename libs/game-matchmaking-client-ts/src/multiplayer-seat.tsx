@@ -8,19 +8,20 @@ import { AccountAutomationLabel } from '@libs/profile-client-ts/account-automati
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import {
   GAME_PLAYER_AVATAR_SIZE,
   GamePlayerBar,
-} from '@pkgs/ui-root-client-ts/game-player-bar';
+} from '@pkgs/game-ui-client-ts/game-player-bar';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
+import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { For, type JSX, Show } from 'solid-js';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { MultiplayerClock } from './multiplayer-clocks';
 
-/** Who this device is in the game, and the opponent as they may be shown. */
 export type MultiplayerViewer = {
   readonly myId: string;
   readonly participant: boolean;
@@ -46,36 +47,26 @@ function SeatName(props: {
   );
 }
 
-/**
- * The person's own seat says which colour they play, in words. Any other
- * seat's side is its swatch, named for a listener.
- */
-function SeatTags(props: {
+function OwnMark(props: {
   readonly position: string;
-  readonly profileId: string;
   readonly side: MultiplayerSide;
-  readonly own: boolean;
-  readonly viewer: MultiplayerViewer;
 }): JSX.Element {
   const gameSideLabel = useGameSideLabel();
   return (
-    <>
-      <Show when={props.own && props.viewer.participant}>
-        <Badge
-          intent="neutral"
-          label={
-            <Text variant="inherit" testId="multiplayer-colour">
-              <Trans>
-                You play {gameSideLabel(props.position, props.side)}
-              </Trans>
-            </Text>
-          }
-        />
-      </Show>
-      <Show when={!props.own}>
-        <AccountAutomationLabel profileId={props.profileId} />
-      </Show>
-    </>
+    <Badge
+      intent="brand"
+      size="sm"
+      tone="solid"
+      label={
+        <Text variant="inherit" testId="multiplayer-colour">
+          <Trans>You</Trans>
+          <VisuallyHidden>
+            {' '}
+            <Trans>play {gameSideLabel(props.position, props.side)}</Trans>
+          </VisuallyHidden>
+        </Text>
+      }
+    />
   );
 }
 
@@ -93,6 +84,8 @@ export function MultiplayerSeat(props: {
   readonly own: boolean;
   readonly near: boolean;
   readonly viewer: MultiplayerViewer;
+  /** No connection: the person's own turn waits for it, and says so. */
+  readonly connected?: boolean | undefined;
 }): JSX.Element {
   const presentation = useGamePresentation();
   const frame = () => presentation(props.game.fen).frame;
@@ -101,7 +94,9 @@ export function MultiplayerSeat(props: {
   return (
     <GamePlayerBar
       active={
-        props.game.outcome === 'ongoing' && props.game.turn === profileId()
+        props.game.outcome === 'ongoing' &&
+        props.game.turn === profileId() &&
+        !(props.connected === false && profileId() === props.viewer.myId)
       }
       avatar={
         <UserProfileAvatar
@@ -117,9 +112,14 @@ export function MultiplayerSeat(props: {
           viewer={props.viewer}
         />
       }
+      nameTag={
+        <Show when={props.own && props.viewer.participant}>
+          <OwnMark position={props.position} side={props.side} />
+        </Show>
+      }
       swatch={frameSwatch(frame().seats.look(props.side))}
       swatchLabel={gameSideLabel(props.position, props.side)}
-      tagsPlacement="inline"
+      tagsPlacement="line"
       stat={frame().seats.stat(props.position, props.side)}
       state={
         frame().seats.out(props.position, props.side)
@@ -128,31 +128,35 @@ export function MultiplayerSeat(props: {
       }
       tags={
         <>
-          <SeatTags
-            position={props.position}
-            profileId={profileId()}
-            side={props.side}
-            own={props.own}
-            viewer={props.viewer}
-          />
+          <Show when={!props.own}>
+            <AccountAutomationLabel profileId={profileId()} />
+          </Show>
+          <Show
+            when={
+              props.connected === false && profileId() === props.viewer.myId
+            }
+          >
+            <Badge intent="warning" label={<Trans>Offline</Trans>} />
+          </Show>
           <For each={frame().seats.facts(props.position, props.side, [])}>
             {(fact) => <Badge intent="neutral" label={fact} />}
           </For>
         </>
       }
       turnLabel={
-        <Show
-          when={profileId() === props.viewer.myId}
-          fallback={<Trans>To move</Trans>}
-        >
-          <Trans>Your move</Trans>
+        <Show when={profileId() !== props.viewer.myId}>
+          <Trans>To move</Trans>
         </Show>
       }
       trailing={
         <Show
           when={props.game.white_ms !== null && props.game.black_ms !== null}
         >
-          <MultiplayerClock game={props.game} side={props.side} />
+          <MultiplayerClock
+            game={props.game}
+            side={props.side}
+            muted={props.connected === false}
+          />
         </Show>
       }
       dataSet={{

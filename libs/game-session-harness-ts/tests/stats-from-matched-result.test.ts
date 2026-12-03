@@ -5,17 +5,12 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 type Screen = 'result' | 'choices' | 'stats';
 
-/**
- * Alice is in her own space on a finished matched game's result: one of
- * finding an opponent's small places, which carries no Find control. Back
- * leads to the game's choices, and the stats choice to the stats.
- */
 function resultInOwnSpace() {
   let screen: Screen = 'result';
   const shows: Record<Screen, readonly string[]> = {
-    result: [Handles.spaceChromeOverflow, MULTIPLAYER_SCREEN, Handles.navBack],
-    choices: [Handles.spaceChromeOverflow, Handles.gameChoice('stats')],
-    stats: [Handles.spaceChromeOverflow, Handles.chessStatsElo],
+    result: [Handles.spaceClose, MULTIPLAYER_SCREEN, Handles.navBack],
+    choices: [Handles.spaceClose, Handles.gameChoice('stats')],
+    stats: [Handles.spaceClose, Handles.chessStatsElo],
   };
   const leadsTo: Record<string, Screen> = {
     [Handles.navBack]: 'choices',
@@ -35,7 +30,7 @@ function resultInOwnSpace() {
   return {
     actors: new Map([['alice', { ui: { get: node } }]]),
     session: {
-      scheduler: { starvedAdvances: () => 0 },
+      scheduler: { virtual: true, starvedAdvances: () => 0 },
       advanceTime: () => Promise.resolve(),
       waitForIdle: () => Promise.resolve(),
     },

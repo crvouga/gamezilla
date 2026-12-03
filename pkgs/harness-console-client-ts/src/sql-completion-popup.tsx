@@ -1,9 +1,9 @@
 import { SuggestionList } from '@pkgs/ui-root-client-ts/suggestion-list';
-import type { Accessor, JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor } from 'solid-js';
 
 import type { CompletionResult } from './sql-completion';
 
-/** Completions under a SQL cell; the editor keeps the keyboard. */
 export function SqlCompletionPopup(props: {
   readonly result: CompletionResult;
   readonly selectedIndex: Accessor<number>;

@@ -1,4 +1,5 @@
 @import "@pkgs/tailwind-shared-ts/tailwind.css";
+@import "@pkgs/ui-root-client-ts/tokens.css";
 @import "@pkgs/ui-root-client-ts/hosts.css";
 @source "../../**/*.{ts,tsx}";
 @source "../../../../ui/src/**/*.{ts,tsx}";

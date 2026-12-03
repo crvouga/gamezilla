@@ -1,11 +1,9 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createUniqueId, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createUniqueId } from 'solid-js';
 import { bindElementTargets } from '../element-targets';
 import type { ScrollTarget } from '../scroll';
-import styles from './step-footer.module.css';
 
 export type StepFooterProps = {
   /** What the step's actions finish (`3 · Check and publish`); names it. */
@@ -31,10 +29,11 @@ export type StepFooterProps = {
  */
 export function StepFooter(props: StepFooterProps): JSX.Element {
   const id = createUniqueId();
+  const targets = bindElementTargets(props);
   return (
     <section
-      ref={(element) => bindElementTargets(element, props)}
-      class={styles['footer']}
+      ref={targets}
+      class="flex flex-col gap-ui-sm min-w-0 pt-ui-lg border-t border-border"
       aria-labelledby={id}
       {...dataAttrs({ component: 'StepFooter', ...props.dataSet })}
     >

@@ -1,0 +1,4 @@
+{
+  "summary": "An empty repository homepage in global.tfvars.json failed URL validation during CI startup. Accept an empty homepage while retaining URL validation for nonempty values.",
+  "regressionTest": "libs/infra-shared-ts/tests/tofu-var-files.test.ts"
+}

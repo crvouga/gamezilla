@@ -1,0 +1,4 @@
+{
+  "summary": "The inspection surface of a watched arena covered the whole arena, including the camera picker drawn over its corner, so two controls overlapped. The surface now starts below the picker's band.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
+}

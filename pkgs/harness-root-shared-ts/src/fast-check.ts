@@ -4,10 +4,6 @@ import type { Gen } from './gen';
 import type { Rng } from './rng';
 import { createRng } from './rng';
 
-/**
- * pure-rand-compatible RandomGenerator over our Rng, so every fast-check
- * value is a function of recorded draws.
- */
 type RandomGenOver = {
   clone(): RandomGenOver;
   next(): [number, RandomGenOver];
@@ -39,7 +35,6 @@ export function randomGeneratorOver(rng: Rng): RandomGenOver {
   return self;
 }
 
-/** Adapt a fast-check Arbitrary into our Gen. */
 export function gen<T>(arbitrary: Arbitrary<T>): Gen<T> {
   return (rng) => {
     const random = new fc.Random(randomGeneratorOver(rng) as never);
@@ -47,7 +42,6 @@ export function gen<T>(arbitrary: Arbitrary<T>): Gen<T> {
   };
 }
 
-/** Adapt a Gen into a fast-check Arbitrary (no shrink — shrinking is ours). */
 export function arbitrary<T>(g: Gen<T>): Arbitrary<T> {
   return fc.noShrink(fc.maxSafeInteger().map((seed) => g(createRng(seed))));
 }

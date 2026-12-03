@@ -1,11 +1,3 @@
-/**
- * The puzzle feed of the run's game as a solver customizes it: the feed
- * settings (history filter, rating offset, custom target, auto-advance,
- * a theme of the game) previewed, saved or discarded, what the feed bar
- * says, a feed limited to a theme, "Failed", the guest's invitation, and
- * the choices on the solver's other device.
- */
-
 import { expect } from 'bun:test';
 import type {
   FeedHistoryFilter,
@@ -85,7 +77,6 @@ function historyFilter(label: string): FeedHistoryFilter {
   return filter;
 }
 
-/** `device`'s feed bar comes to target `rating`, by `mode`. */
 async function untilFeedTarget(
   w: HarnessWorld,
   device: string,
@@ -100,13 +91,11 @@ async function untilFeedTarget(
   });
 }
 
-/** Note the puzzle a save placed, if the feed placed one. */
 async function trackIfPlaced(w: HarnessWorld, actor: Actor): Promise<void> {
   if ((await w.s.read(readPuzzleOnBoard, actor)) !== null)
     await trackPuzzle(w, actor);
 }
 
-/** Open the settings with a custom target `steps` up, unsaved. */
 async function chooseCustomTarget(
   w: HarnessWorld,
   actor: Actor,
@@ -118,15 +107,12 @@ async function chooseCustomTarget(
   await w.s.apply(raisePuzzleFeedCustomTarget, actor, steps);
 }
 
-/** Limit the feed to the scenario's theme and save. */
 async function limitToTheme(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(focusActor, actor);
   await w.s.apply(openPuzzleFeedSettings, actor);
   await w.s.apply(setPuzzleFeedTheme, actor, puzzleGameId(w), feedTheme(w));
   await w.s.apply(closePuzzleFeedSettingsNoWait, actor);
 }
-
-// ------------------------------------------------------- opening the feed
 
 When('{actor} opens puzzles in their space', async (w, actor: Actor) => {
   await openPuzzles(w, actor);
@@ -136,8 +122,6 @@ Then('{actor} has a puzzle on the board', async (w, actor: Actor) => {
   await servedPuzzle(w, actor);
 });
 
-// What the person has in view now: going back to the puzzles would bring
-// one back.
 Then('{actor} has no puzzle on the board', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
   expect(await w.s.read(readPuzzleOnBoard, actor)).toBeNull();
@@ -152,8 +136,6 @@ Then(
     });
   }
 );
-
-// ------------------------------------------------------------ the feed bar
 
 Then(
   "{actor}'s feed history shows {string}",
@@ -179,8 +161,6 @@ Then(
     await untilFeedTarget(w, actor, { mode: 'custom', rating });
   }
 );
-
-// ------------------------------------------------------- editing the feed
 
 Given('{actor} is editing the feed settings', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
@@ -249,8 +229,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------ the rating offset
-
 When(
   '{actor} raises the feed rating offset by {int} step(s)',
   async (w, actor: Actor, steps: number) => {
@@ -303,8 +281,6 @@ Then(
     expect(await w.s.read(readFeedOffsetValue, actor)).toBe(limit);
   }
 );
-
-// ------------------------------------------------------ the custom target
 
 Given(
   '{actor} has chosen an unsaved custom feed target raised by {int} step(s)',
@@ -369,8 +345,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------ auto-advance
-
 Given(
   '{actor} has chosen unsaved auto-advance after one second',
   async (w, actor: Actor) => {
@@ -404,8 +378,6 @@ Then(
     );
   }
 );
-
-// --------------------------------------------------------------- a theme
 
 Given(
   "the puzzle pool holds puzzles with and without a theme of the game's known puzzle",
@@ -445,16 +417,12 @@ Then("{actor}'s feed is limited to that theme", async (w, actor: Actor) => {
   );
 });
 
-// ------------------------------------------------------- an empty feed
-
 When(
   '{actor} limits the feed to a theme of the game that no puzzle in the pool has',
   async (w, actor: Actor) => {
     const pooled = new Set(
       (turnGameOf(w).fixtures.puzzles ?? []).flatMap(
-        (fixture) =>
-          // The pool's themes are its known puzzles' own here.
-          fixture.record.themes
+        (fixture) => fixture.record.themes
       )
     );
     const theme = required(
@@ -487,10 +455,6 @@ Given(
       }))
     );
     rememberThemed(w, [known.record.id]);
-    // Served it by limiting the feed to the theme, solved, and the feed
-    // widened back to every theme.
-    // regression: themed-pool-already-current-puzzle
-    // solo-count/two-twos may already be the initially served puzzle.
     if ((await w.s.read(readPuzzleOnBoard, actor)) !== known.record.id) {
       await limitToTheme(w, actor);
       await servedPuzzle(w, actor, (id) => id === known.record.id);
@@ -507,7 +471,6 @@ Given(
   '{actor} has limited the feed to that theme and it is empty',
   async (w, actor: Actor) => {
     await limitToTheme(w, actor);
-    // Precondition guard: no puzzle fits it.
     await w.s.until((surf) => isEmptyFeedShown(surf, actor), {
       maxMs: SETTLE_MS,
     });
@@ -521,8 +484,6 @@ When(
     await trackPuzzle(w, actor);
   }
 );
-
-// ---------------------------------------------------------------- "Failed"
 
 Then('{actor} is solving the puzzle they failed', async (w, actor: Actor) => {
   const failed = (w.memo.get(failedPuzzlesKey(actor)) ?? []) as string[];
@@ -539,8 +500,6 @@ Then(
     });
   }
 );
-
-// ------------------------------------------------- the other device
 
 Then(
   "{actor}'s other device's feed targets a custom {int} within {int} seconds",

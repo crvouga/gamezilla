@@ -47,10 +47,6 @@ function assertKnownTopLevelKeys(literal: Record<string, unknown>): void {
 }
 
 export type TableNamePolicy = {
-  /**
-   * Domain ids. Each table must equal a domain or start with `{domain}_`.
-   * Example: domains `['auth','spaces']` allows `auth`, `auth_users`, `spaces`.
-   */
   readonly domains: readonly string[];
 };
 
@@ -128,7 +124,6 @@ export function validateRuntime(
   return { tables, indexes, uniqueIndexes, retiredColumns, retiredTables };
 }
 
-/** Seal a validated declared schema into an immutable {@link Schema}. */
 export function sealSchema(declared: ReadonlyDeclaredSchema): Schema {
   const frozenDeclared = deepFreeze(declared);
   const schema: Schema = {
@@ -140,7 +135,6 @@ export function sealSchema(declared: ReadonlyDeclaredSchema): Schema {
   return deepFreeze(schema);
 }
 
-/** @internal Package tests only — product code uses {@link registerTables}. */
 export function defineSchema<const T>(
   literal: SchemaInput<T>,
   options?: DefineSchemaOptions

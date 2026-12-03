@@ -1,17 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI entry: reads the environment's secrets, records one workflow result.
-/**
- * Record one Release, Health or Verify Nightly run on `main` as a sample of
- * `ci.workflow.result` in every environment's metrics backend, so a red run
- * raises the Grafana alert "An important CI workflow is failing on main"
- * (`libs/observability-server-ts/src/ci-workflow-alerts.ts`) and a green one
- * clears it. Called by `libs/tools-harness-ts/scripts/ci-workflow-alert.ts`.
- *
- *   bun run apps/product-ts/scripts/ci-workflow-result.ts \
- *     --workflow release|health|verify-nightly --passed true|false --envs '["dev","prd"]'
- *
- * Exits 1 when any environment could not record, after trying every one.
- */
+// @io-wall-ok process environment
 
 import {
   ciWorkflowResultRequest,

@@ -1,31 +1,42 @@
-// @io-wall-ok — select pinned renderer setup from the immutable task plan.
+// @io-wall-ok filesystem environment
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { toolchainsFor } from './task-toolchains';
 import type { VerifyPlan } from './verify-shards';
 
 const BROWSER_TASKS = new Set([
-  '@apps/product-ts#test:contract:render',
   '@pkgs/ui-testing-bun-webview-server-ts#test',
   '@pkgs/ui-root-harness-ts#storybook:test',
+  '@pkgs/ui-root-harness-ts#storybook:partition',
   '@pkgs/ui-root-harness-ts#storybook:mcp:test',
 ]);
 
-export function needsBrowser(tasks: VerifyPlan['tasks']): boolean {
-  return tasks.some(
-    (task) =>
-      !task.hit &&
-      (BROWSER_TASKS.has(task.taskId) ||
-        task.taskId.startsWith('@apps/product-ts#test:release-journeys:') ||
-        task.taskId.startsWith('@pkgs/ui-root-harness-ts#ci:storybook:'))
+export function browserTask(taskId: string): boolean {
+  return (
+    BROWSER_TASKS.has(taskId) ||
+    taskId.startsWith('@apps/product-ts#test:release-journeys:') ||
+    taskId.startsWith('@pkgs/ui-root-harness-ts#ci:storybook:')
   );
 }
+
+export function solverTask(taskId: string): boolean {
+  return (
+    taskId === '@pkgs/auth-root-harness-ts#test' ||
+    taskId === '@pkgs/quint-server-ts#test' ||
+    taskId.includes('#verify:models')
+  );
+}
+
+export function needsBrowser(tasks: VerifyPlan['tasks']): boolean {
+  return tasks.some((task) => !task.hit && browserTask(task.taskId));
+}
 export function needsSolver(tasks: VerifyPlan['tasks']): boolean {
+  return tasks.some((task) => !task.hit && solverTask(task.taskId));
+}
+
+export function needsFormal(tasks: VerifyPlan['tasks']): boolean {
   return tasks.some(
-    (task) =>
-      !task.hit &&
-      (task.taskId === '@pkgs/auth-root-harness-ts#test' ||
-        task.taskId === '@pkgs/quint-server-ts#test' ||
-        task.taskId.includes('#verify:models'))
+    (task) => !task.hit && toolchainsFor([task.taskId]).length > 0
   );
 }
 
@@ -39,6 +50,6 @@ if (import.meta.main) {
   const shard = plan.shards[Number(process.env['VERIFY_SHARD'])]!;
   appendFileSync(
     process.env['GITHUB_OUTPUT']!,
-    `needed=${needsBrowser(shard.tasks)}\nsolver=${needsSolver(shard.tasks)}\n`
+    `needed=${needsBrowser(shard.tasks)}\nsolver=${needsSolver(shard.tasks)}\nformal=${needsFormal(shard.tasks)}\n`
   );
 }

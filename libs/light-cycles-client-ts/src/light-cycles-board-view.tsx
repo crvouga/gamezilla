@@ -1,31 +1,26 @@
-import { decodeLightCyclesPosition } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { DirectionPad } from '@pkgs/game-board-ui-client-ts/direction-pad';
+import {
+  TrailArena,
+  type TrailHeading,
+} from '@pkgs/game-board-ui-client-ts/trail-arena';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
   GameBoardProps,
   GameSimulationControls,
 } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { DirectionPad } from '@pkgs/ui-root-client-ts/direction-pad';
+import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
-import {
-  TrailArena,
-  type TrailHeading,
-} from '@pkgs/ui-root-client-ts/trail-arena';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import {
-  createMemo,
-  createUniqueId,
-  For,
-  Index,
-  type JSX,
-  Show,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createUniqueId, For, Show } from 'solid-js';
+import { decodeLightCycles } from './light-cycles-decode';
 import {
   arenaDescription,
   arenaOverlay,
@@ -37,10 +32,6 @@ import {
   trailRiders,
 } from './light-cycles-view';
 
-export function decodeLightCycles(position: string): LightCyclesState | null {
-  return decodeLightCyclesPosition(position);
-}
-
 function steer(
   controls: GameSimulationControls | undefined,
   state: LightCyclesState,
@@ -50,16 +41,10 @@ function steer(
   controls?.onInput(side, { round: state.round, heading });
 }
 
-/**
- * Every rider's round wins and the round, for a listener: the eye reads
- * them from the players' strips (round wins) and the turn line (the
- * round), so they are not drawn a second time over the arena.
- */
 function Scores(props: { state: LightCyclesState; testId: string }) {
   return (
     <VisuallyHidden>
-      {/* By seat index: a new decoded state every tick reuses these nodes. */}
-      <Index each={props.state.riders}>
+      <For keyed={false} each={props.state.riders}>
         {(rider, index) => (
           <Text
             variant="label"
@@ -71,7 +56,7 @@ function Scores(props: { state: LightCyclesState; testId: string }) {
             }}
           >{t`${riderName(rider().seat)} ${props.state.scores[index] ?? 0}`}</Text>
         )}
-      </Index>
+      </For>
       <Text
         variant="caption"
         tone="secondary"
@@ -86,12 +71,6 @@ function Scores(props: { state: LightCyclesState; testId: string }) {
   );
 }
 
-/**
- * How to steer, for a listener: by keys on a wide screen (keyboard first,
- * so no pad is drawn there), by swipe or the pad under the arena on a
- * phone. The eye reads it in the stage's one line; nothing is written
- * around the arena, so nothing there can move it.
- */
 function SteeringHint(props: {
   id: string;
   sides: readonly GameSide[];
@@ -140,12 +119,31 @@ function SteeringHint(props: {
   );
 }
 
-/**
- * A phone's thumb pad per rider this device steers, under the arena. A
- * rider that cannot steer now (crashed, between rounds, away) keeps its
- * pad's room with nothing in it, and a device that steers no rider keeps
- * one pad's room, so the arena above never moves as the game goes on.
- */
+function SteeringKeys(props: {
+  sides: readonly GameSide[];
+  testId: string;
+}): JSX.Element {
+  const arrows = ['←', '↑', '→', '↓'];
+  const letters = ['W', 'A', 'S', 'D'];
+  return (
+    <KeyHints
+      hints={
+        props.sides.length > 1
+          ? [
+              { keys: arrows, label: riderName(props.sides[0]!) },
+              { keys: letters, label: riderName(props.sides[1]!) },
+            ]
+          : [
+              { keys: arrows, label: t`or` },
+              { keys: letters, label: t`steer` },
+            ]
+      }
+      concealed={props.sides.length === 0}
+      testId={`${props.testId}-steering-keys`}
+    />
+  );
+}
+
 function Pads(props: {
   state: LightCyclesState;
   board: GameBoardProps;
@@ -170,15 +168,11 @@ function Pads(props: {
         <For each={sides()}>
           {(side) => (
             <StackVertical gap="xs" align="center">
-              {/* One pad is the person's own rider, named above the arena;
-                  pads for two riders on one device say whose each is. */}
               <Show when={(props.board.simulation?.sides.length ?? 0) > 1}>
                 <Text variant="label">{riderName(side)}</Text>
               </Show>
               <DirectionPad
                 size="sm"
-                // The arrow keys' T, a row shorter than a cross, so the
-                // arena keeps more of a phone's screen.
                 layout="arrows"
                 labels={{
                   up: t`Steer ${riderName(side)} up`,
@@ -214,26 +208,25 @@ function Arena(props: {
     steeringOf(props.state, props.board.simulation, side);
   const steerable = (side: GameSide) =>
     steering(side) === 'riding' || steering(side) === 'countdown';
-  // The person's own rider, steered here or from another of their devices.
   const primary = () =>
     controlled()[0] ?? props.board.simulation?.elsewhere?.[0];
   const ownSteering = () => steering(primary());
   const canSteerHere = () => controlled().some(steerable);
-  // The game is away: the arena dims and says so where the player looks.
   const away = () =>
     props.board.simulation?.stale === true ||
     props.board.simulation?.paused === true;
   return (
-    <StackVertical gap="md" testId={props.board.testId}>
+    <StackVertical
+      gap="md"
+      paddingX={mode() === 'wide' ? undefined : 'sm'}
+      testId={props.board.testId}
+    >
       <Scores state={props.state} testId={props.board.testId} />
       <VisuallyHidden>
         <P id={descriptionId} testId={`${props.board.testId}-description`}>
           {arenaDescription(props.state, controlled())}
         </P>
       </VisuallyHidden>
-      {/* The eye reads the round, who it rides and a round's result in the
-          stage's one line (the board session's `line`); a listener hears
-          them here. */}
       <VisuallyHidden>
         <P
           id={statusId}
@@ -262,6 +255,8 @@ function Arena(props: {
         </P>
       </VisuallyHidden>
       <TrailArena
+        round={props.state.round}
+        inspectable={ownSteering() === 'watching' && !away()}
         touchRegions={
           controlled().length === 2 && controlled().some(steerable)
             ? [
@@ -290,14 +285,14 @@ function Arena(props: {
             steer(props.board.simulation, props.state, side, heading);
         }}
         label={t`Light Cycles arena`}
-        // A phone's cells are small: its heads are drawn larger.
         heads={mode() === 'wide' ? 'regular' : 'large'}
         instructionsId={`${canSteerHere() ? instructionsId : statusId} ${descriptionId}`}
         testId={`${props.board.testId}-arena`}
       />
-      {/* A phone's thumb pad sits right under the arena, where the thumb
-          is. */}
       <Pads state={props.state} board={props.board} steerable={steerable} />
+      <Show when={mode() === 'wide'}>
+        <SteeringKeys sides={controlled()} testId={props.board.testId} />
+      </Show>
       <Show when={canSteerHere()}>
         <SteeringHint id={instructionsId} sides={controlled()} />
       </Show>
@@ -311,7 +306,7 @@ function Arena(props: {
  * rider this device steers. The stage around it names the riders with
  * their round wins and says the round, who rides and a round's result in
  * its one line; a listener hears the scores and their own steering here. Everything comes from the position and
- * the simulation controls; `LightCyclesBoard` adds the sounds.
+ * the simulation controls.
  */
 export function LightCyclesBoardView(props: GameBoardProps): JSX.Element {
   const state = createMemo(() => decodeLightCycles(props.position));
@@ -319,8 +314,6 @@ export function LightCyclesBoardView(props: GameBoardProps): JSX.Element {
     <Show
       when={state()}
       fallback={
-        // The way back leads, on a warning surface, ahead of the quiet
-        // game actions below the board.
         <Notice
           tone="warning"
           dataSet={{ testid: `${props.testId}-unreadable` }}

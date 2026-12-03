@@ -1,4 +1,6 @@
 import { context, SpanStatusCode, trace } from '@opentelemetry/api';
+import { markAppUsable } from '@pkgs/observability-root-client-ts/experience-launch';
+import { createScreenTiming } from '@pkgs/observability-root-client-ts/experience-rules';
 import { installInteractionTiming } from '@pkgs/observability-root-client-ts/interaction-timing';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import {
@@ -6,6 +8,7 @@ import {
   deserializeTraceContext,
 } from '@pkgs/observability-root-shared-ts/correlation';
 import { addEvent, EVENT } from '@pkgs/observability-root-shared-ts/events';
+import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { recordStructuredError } from '@pkgs/observability-root-shared-ts/log';
 import {
   recordException,
@@ -27,7 +30,6 @@ type InteractionOutcome = 'navigation' | 'mutation' | 'request' | 'no_op';
 
 let flushTraces: (() => Promise<void>) | undefined;
 
-/** The browser batch exporter. A crash must flush before the page goes away. */
 export function setBrowserTraceFlush(flush: () => Promise<void>): void {
   flushTraces = flush;
 }
@@ -62,15 +64,10 @@ function reportError(error: unknown, source: string): string | undefined {
   return traceId;
 }
 
-/** `db.system.name` of the two local databases a browser can end up on. */
 export const LOCAL_DATABASE = {
-  /** SQLite in a worker, kept in the origin private file system. */
   worker: 'sqlite.opfs',
-  /** The in-memory stand-in, on the main thread; nothing is kept. */
-  memory: 'sqlite.memory',
 } as const;
 
-/** Time the awaited startup work, separately from the selected-backend report. */
 export function traceBrowserStartup<T>(
   name: BrowserStartupStage,
   work: () => Promise<T>
@@ -84,20 +81,20 @@ export function traceBrowserStartup<T>(
   );
 }
 
-/**
- * One `db.open` span saying which local database this page runs on. Landing
- * on the stand-in is an error carrying its cause: every local query then runs
- * on the main thread, which shows up as slow interactions everywhere.
- */
+let startupDatabaseCounted = false;
+
 export function recordLocalDatabaseOpen(
   system: (typeof LOCAL_DATABASE)[keyof typeof LOCAL_DATABASE],
   failure?: unknown
 ): void {
+  if (!startupDatabaseCounted) {
+    startupDatabaseCounted = true;
+    recordExperience('local-database', failure === undefined);
+  }
   const span = startSpan('db.open', {
     [ATTR.DB_SYSTEM_NAME]: system,
     [ATTR.DB_OPERATION_NAME]: 'open',
-    [ATTR.CODE_FILE_PATH]:
-      'libs/app-root-client-ts/src/open-main-sql-client.ts',
+    [ATTR.CODE_FILE_PATH]: 'libs/app-env-client-ts/src/open-main-sql-client.ts',
     [ATTR.CODE_FUNCTION_NAME]: 'openMainSqlClient',
   });
   if (failure !== undefined) {
@@ -105,10 +102,25 @@ export function recordLocalDatabaseOpen(
     recordException(span, cause);
     span.setStatus({
       code: SpanStatusCode.ERROR,
-      message: `local SQLite unavailable, running on an in-memory database on the main thread: ${cause.message}`,
+      message: `durable local SQLite unavailable: ${cause.message}`,
     });
   }
   span.end();
+}
+
+export function reportAppUsable(): void {
+  markAppUsable();
+}
+
+export function createScreenExperience(now: () => number) {
+  const screens = createScreenTiming(now);
+  return {
+    leaving: (): void => screens.leaving(),
+    shown: (path: string): void => {
+      const shown = screens.arrived(path);
+      if (shown !== null) recordExperience(shown.stage, shown.ms);
+    },
+  };
 }
 
 export function reportSolidBoundaryError(error: unknown): string | undefined {
@@ -207,7 +219,6 @@ function interactionTargetName(target: EventTarget | null): string | null {
   return stableTarget(target);
 }
 
-/** Install the browser error sinks, click breadcrumbs, and input timing. */
 export function installBrowserObservabilityBoundaries(args: {
   readonly timeOriginMs: number;
 }): () => void {

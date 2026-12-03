@@ -1,4 +1,3 @@
-/** Evidence from TLC's completed graph search, rather than a progress update. */
 export type TlcStateSpace = { readonly states: number; readonly depth: number };
 
 export function tlcStateSpace(output: string): TlcStateSpace | null {

@@ -1,11 +1,3 @@
-// @io-wall-ok — writes generated stubs under .cache/ and runs each in a child `bun test`.
-/**
- * Alerting through the generated stub, end to end: the request fixture
- * measured by a child `bun test`. A healthy counter passes every objective
- * and policy; a counter with an outage a quarter of an hour ago fails the
- * policies that are still burning, with the response in the test's message.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -80,8 +72,6 @@ describe('alerts through the generated stub', () => {
     const failed = run.obligations
       .filter((o) => o.id.startsWith('alert:') && o.status === 'fail')
       .map((o) => o.id);
-    // The fast burn's 5 minute window is clean again, so it stays quiet; the
-    // slow burn's 30 minute window and the tickets' 2 and 6 hour ones still hold the outage.
     expect(failed).toEqual([DRIFT, DAILY, SLOW]);
     expect(run.output).toContain(
       'PAGE requests-are-answered (requests-are-answered-slow-burn) is firing'

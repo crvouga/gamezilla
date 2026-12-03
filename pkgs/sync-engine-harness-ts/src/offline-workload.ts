@@ -1,9 +1,3 @@
-/**
- * What people do on their devices while the network misbehaves: append to
- * shared notes, make a change the server will refuse, or put the phone down
- * for a while. Each accepted write joins the ledger the invariants check.
- */
-
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import fc from 'fast-check';
@@ -17,7 +11,6 @@ export type WorkloadStep =
   | { readonly kind: 'refused'; readonly device: number }
   | { readonly kind: 'wait'; readonly ms: number };
 
-/** Shared notes the workload writes to (few, so devices collide). */
 export const WORKLOAD_NOTES = 3;
 const MAX_WAIT_MS = 20_000;
 
@@ -46,10 +39,6 @@ export function arbWorkloadStep(devices: number): fc.Arbitrary<WorkloadStep> {
   );
 }
 
-/**
- * Perform one step as device `devices[step.device]`. `n` numbers the step so
- * every written piece is unique. A write the device accepted joins `ledger`.
- */
 export async function performWorkloadStep(
   s: Run<SyncHarness>,
   devices: readonly string[],
@@ -77,10 +66,6 @@ export async function performWorkloadStep(
   out.ledger.push({ clientId, mutationId, noteId, piece, refusable });
 }
 
-/**
- * A workload drawn from `seed` alone (no property runner), for evidence
- * runs that sweep a seed range: same seed ⇒ same steps.
- */
 export function seededWorkload(
   seed: number,
   devices: number,

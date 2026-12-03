@@ -1,4 +1,4 @@
-import { openCustomGames } from '@libs/game-session-harness-ts/game-navigation';
+import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
@@ -14,21 +14,14 @@ import {
 
 const riding = new WeakMap<ProductHarness, Map<string, string>>();
 
-/** The device `person` rides from now: their first, unless they switched. */
 export function ridingDevice(s: ProductHarness, person: string): string {
   return riding.get(s)?.get(person) ?? person;
 }
 
-/** `person`'s first device, or their other one. */
 export function deviceOf(person: string, which: 'first' | 'other'): string {
   return which === 'first' ? person : otherDevice(person);
 }
 
-/**
- * `person` carries on from their other device (or back from it to the
- * first): they open the game there, the space's link on a device that has
- * not shown it yet, and ride from it where the board offers that.
- */
 export const switchDevices = scenarioAction({
   name: 'switchDevices',
   act: async (s, person: string) => {
@@ -41,7 +34,7 @@ export const switchDevices = scenarioAction({
       if (link === null) throw new Error(`${host} has no space link`);
       await Promise.resolve(joinViaLink.act(s, to, link));
       await Promise.resolve(
-        openCustomGames.act(s, to, lightCyclesGameId(count))
+        openGameSessions.act(s, to, lightCyclesGameId(count))
       );
     }
     await bringToFront(s, to);

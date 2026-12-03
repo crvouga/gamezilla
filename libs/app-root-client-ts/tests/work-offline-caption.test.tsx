@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** What the Settings Work offline row tells a person about playing with others. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { SettingsScreenView } from '@libs/app-root-client-ts/settings-screen-view';
 import { cleanup, screen } from '@solidjs/testing-library';
@@ -11,8 +8,11 @@ afterEach(cleanup);
 function mountSettings(offline: boolean): void {
   renderChrome(() => (
     <SettingsScreenView
-      theme="system"
       muted={false}
+      onMutedChange={() => undefined}
+      volume={100}
+      onVolumeChange={() => undefined}
+      connectivity="online"
       offline={offline}
       canViewBilling={false}
       version="1.0.0"
@@ -55,7 +55,6 @@ test('the switch sits in its own Connection group that says what it ends', () =>
   expect(
     screen.getByText('Disconnects multiplayer; changes wait on this device')
   ).toBeTruthy();
-  // Not grouped with look and sound, as if it were one more preference.
   expect(screen.queryByText('Look, sound and connection')).toBeNull();
 });
 
@@ -66,16 +65,16 @@ test('the one caption explains the switch, with no paragraph under it', () => {
   expect(screen.queryByText(/until you go back online/)).toBeNull();
 });
 
-// regression: settings-label-column-wraps — on a desktop the Connection
-// group's description, "Playing with others and syncing", wrapped onto two
-// lines in the label column beside its row. Every group's description is
-// a short pair like its neighbours ("Look and sound"), one line there.
+// regression: settings-label-column-wraps
 test('on a desktop every settings group says what it holds in a short line', () => {
   renderChrome(
     () => (
       <SettingsScreenView
-        theme="system"
         muted={false}
+        onMutedChange={() => undefined}
+        volume={100}
+        onVolumeChange={() => undefined}
+        connectivity="online"
         offline={false}
         canViewBilling={false}
         version="1.0.0"

@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import pc from 'picocolors';
 
 export const fmt = {

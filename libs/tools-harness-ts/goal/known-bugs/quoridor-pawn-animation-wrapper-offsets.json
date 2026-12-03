@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly 46249199900 observed zero --travel-y after moving a pawn from e1 to e2 with both touch and mouse. Each square now has its own positioned tile wrapper, making square-local offsetTop identical. Sum offsets through the layout-parent chain so the animation starts from the previous square and remains independent of board camera transforms.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/quoridor-direct/integration.checks.ts"
+}

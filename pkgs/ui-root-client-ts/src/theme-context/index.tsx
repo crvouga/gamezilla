@@ -1,81 +1,135 @@
-import { observeElementResize } from '../observe-element-resize';
-/** @jsxImportSource solid-js */
-/**
- * Theme context and provider.
- *
- * Colors are CSS variables (`tokens.css`), so `ThemeTokens.colors` is a
- * stable palette of `var(--ui-color-*)` references and scheme changes are a
- * single `data-theme` attribute flip on the host element. `palette` exposes
- * the raw resolved scheme for the few components that must compute with real
- * color values (contrast, canvas, SVG fills). Layout (width / height /
- * breakpoint) lives in a second context so a resize never touches token
- * readers.
- */
-
+import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { BreakpointName } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { getBreakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import type {
-  ColorScheme,
-  ColorTokens,
-} from '@pkgs/ui-root-shared-ts/colors-types';
-import {
-  CSS_VAR_COLORS,
-  cssVarElevation,
-} from '@pkgs/ui-root-shared-ts/css-vars';
+import type { ColorTokens } from '@pkgs/ui-root-shared-ts/colors-types';
+import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 import type { FontStacks } from '@pkgs/ui-root-shared-ts/fonts';
 import { fonts } from '@pkgs/ui-root-shared-ts/fonts';
-import type { MotionTokens } from '@pkgs/ui-root-shared-ts/motion';
-import { motion } from '@pkgs/ui-root-shared-ts/motion';
-import type {
-  ElevationLevel,
-  ElevationStyle,
-} from '@pkgs/ui-root-shared-ts/scale';
-import type { TextCasing } from '@pkgs/ui-root-shared-ts/text-casing';
-import { defaultTextCasing } from '@pkgs/ui-root-shared-ts/text-casing';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createEffect,
   createMemo,
   createSignal,
-  type JSX,
-  onCleanup,
+  type ParentProps,
+  untrack,
   useContext,
 } from 'solid-js';
-import { createMediaQuery } from '../media-query';
+import { observeElementResize } from '../observe-element-resize';
+
+export const UI_CUES = [
+  'press',
+  'press-primary',
+  'press-secondary',
+  'press-destructive',
+  'tab',
+  'forward',
+  'back',
+  'page-forward',
+  'page-back',
+  'modal-open',
+  'modal-close',
+  'menu-open',
+  'expand',
+  'collapse',
+  'pick',
+  'choose',
+  'toggle-on',
+  'toggle-off',
+  'check-on',
+  'check-off',
+  'tick',
+  'commit',
+  'step-up',
+  'step-down',
+  'picker-open',
+  'picker-select',
+  'validation-error',
+  'validation-success',
+  'success',
+  'error',
+  'warning',
+  'info',
+  'confirm',
+  'cancel',
+  'retry',
+  'toast',
+  'copy',
+  'delete',
+  'drop-accepted',
+  'drop-rejected',
+  'archive',
+  'space-joined',
+  'space-left',
+  'friend-request-sent',
+  'friend-request-accepted',
+  'friend-request-declined',
+  'notification',
+  'connection-lost',
+  'connection-restored',
+  'space-person-joined',
+  'space-person-left',
+  'friend-online',
+  'friend-offline',
+] as const;
+
+export type UiCue = (typeof UI_CUES)[number];
+
+export type UiCuePort = (cue: UiCue) => void;
+
+const UI_CUE_SET: ReadonlySet<string> = new Set(UI_CUES);
+
+export function isUiCue(value: unknown): value is UiCue {
+  return typeof value === 'string' && UI_CUE_SET.has(value);
+}
+
+const UiCueContext = defineContext<UiCuePort>('UiCue');
+
+export const UiCueProvider: (
+  props: ParentProps<{ readonly value: UiCuePort }>
+) => JSX.Element = UiCueContext.Provider;
+
+export type UiCueChoice = UiCue | 'none';
+
+export function emitCue(port: UiCuePort, choice: UiCueChoice): void {
+  if (choice !== 'none') port(choice);
+}
+
+const silentCue: UiCuePort = () => undefined;
+
+export function useUiCue(): UiCuePort {
+  return UiCueContext.useOptional() ?? silentCue;
+}
+
+export function useValidationCue(invalid: Accessor<boolean>): void {
+  const cue = useUiCue();
+  createEffect(invalid, (now, was) => {
+    if (was === undefined || now === was) return;
+    cue(now ? 'validation-error' : 'validation-success');
+  });
+}
 
 export type ThemeLayout = {
   width: number;
   height: number;
 };
 
-/** Stable design tokens — never change on resize; only `palette` / `colorScheme` track the scheme. */
 export type ThemeTokens = {
-  /** Palette-shaped map of `var(--ui-color-*)` references. */
   colors: ColorTokens;
-  /** Raw resolved scheme colors (for contrast math / canvas / SVG). Reactive. */
-  palette: Accessor<ColorTokens>;
-  /** Resolved scheme. Reactive. */
-  colorScheme: Accessor<ColorScheme>;
+  palette: ColorTokens;
   fonts: FontStacks;
-  /** Global casing for UI-chrome `Text` variants. */
-  textCasing: TextCasing;
-  motion: MotionTokens;
-  /** Scheme-agnostic elevation: dark mode lifts onto `var(--ui-elevation-N)`. */
-  elevation: (level: ElevationLevel) => ElevationStyle;
 };
 
-/** Layout metrics — track resize / orientation of the theme host. */
 export type ThemeLayoutValue = {
   layout: Accessor<ThemeLayout>;
-  /** Current layout bucket from host width. */
   breakpoint: Accessor<BreakpointName>;
 };
 
 export type Theme = ThemeTokens & ThemeLayoutValue;
 
-const ThemeTokensContext = createContext<ThemeTokens>();
+const ThemeTokensContext = createContext<ThemeTokens | null>(null);
 const ThemeLayoutContext = createContext<ThemeLayoutValue>();
 const ThemeHostContext = createContext<Accessor<HTMLElement | undefined>>(
   () => undefined
@@ -84,19 +138,8 @@ const ThemeHostContext = createContext<Accessor<HTMLElement | undefined>>(
 export type ThemeProviderProps = {
   /** An injected device preference; browser CSS also follows the system preference. */
   reducedMotion?: boolean;
-  /**
-   * `'system'` follows `prefers-color-scheme`; `'light'` / `'dark'` pin the
-   * scheme. Reactive.
-   */
-  colorScheme: ColorScheme | 'system';
-  /** Independent overlay roots may follow the document without owning it. */
-  manageDocumentTheme?: boolean;
   /** Keep overlay roots transparent while retaining theme tokens. */
   transparent?: boolean;
-  /** Optional font stack overrides (merged onto defaults). Read once. */
-  fonts?: Partial<FontStacks>;
-  /** Overrides {@link defaultTextCasing} for all design-system `Text`. Read once. */
-  textCasing?: TextCasing;
   /**
    * Fixed host size for environments without layout (tests). When omitted the
    * host is measured with `ResizeObserver`.
@@ -104,21 +147,6 @@ export type ThemeProviderProps = {
   fixedLayout?: ThemeLayout;
   children: JSX.Element;
 };
-
-const DARK_QUERY = '(prefers-color-scheme: dark)';
-
-/** Host overrides for `--ui-font-*`. Omitted when the caller keeps defaults. */
-function themeFontStyle(
-  overrides: Partial<FontStacks> | undefined,
-  merged: FontStacks
-): JSX.CSSProperties | undefined {
-  if (overrides === undefined) return undefined;
-  return {
-    '--ui-font-sans': merged.sans,
-    '--ui-font-display': merged.display,
-    '--ui-font-mono': merged.mono,
-  };
-}
 
 function createHostLayout(
   host: () => HTMLElement | undefined,
@@ -130,9 +158,8 @@ function createHostLayout(
   if (fixed !== undefined || typeof ResizeObserver === 'undefined') {
     return layout;
   }
-  createEffect(() => {
-    const el = host();
-    if (el === undefined) return;
+  createEffect(host, (el) => {
+    if (el === undefined) return undefined;
     const apply = (): void => {
       const rect = el.getBoundingClientRect();
       const next = { width: rect.width, height: rect.height };
@@ -141,103 +168,58 @@ function createHostLayout(
       );
     };
     apply();
-    onCleanup(observeElementResize(el, apply));
+    return observeElementResize(el, apply);
   });
   return layout;
 }
 
-function mirrorDocumentTheme(scheme: ColorScheme): () => void {
-  const root = document.documentElement;
-  const previous = root.getAttribute('data-theme');
-  root.setAttribute('data-theme', scheme);
-  return () => {
-    if (previous === null) root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', previous);
-  };
-}
-
 /**
- * Supply production design tokens and responsive layout context to a component
- * tree. Nested providers can pin a scheme without changing the document theme.
+ * Supply production design tokens and responsive layout context to a component tree.
  * @summary Provide theme tokens and responsive layout context
  */
 export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
-  // Nested providers compose via host `data-theme` + Solid context only —
-  // never fight over `<html>`. In-repo portals mount inside the host.
-  const isRoot = useContext(ThemeTokensContext) === undefined;
-  const prefersDark = createMediaQuery(DARK_QUERY);
-  const colorScheme = createMemo((): ColorScheme => {
-    const wanted = props.colorScheme;
-    if (wanted !== 'system') return wanted;
-    return prefersDark() ? 'dark' : 'light';
-  });
-  const palette = createMemo(() => COLOR_PALETTE[colorScheme()]);
-
-  if (isRoot) {
-    createEffect(() => {
-      if (
-        typeof document === 'undefined' ||
-        props.manageDocumentTheme === false
-      )
-        return;
-      onCleanup(mirrorDocumentTheme(colorScheme()));
-    });
-  }
-
-  // Static options: read once by design.
-  // oxlint-disable-next-line solid/reactivity -- static configuration
-  const mergedFonts: FontStacks = { ...fonts, ...props.fonts };
-  // oxlint-disable-next-line solid/reactivity -- static configuration
-  const fontStyle = themeFontStyle(props.fonts, mergedFonts);
-  // oxlint-disable-next-line solid/reactivity -- static configuration
-  const textCasing = props.textCasing ?? defaultTextCasing;
+  const fixed = untrack(() => ({ layout: props.fixedLayout }));
 
   const tokens: ThemeTokens = {
     colors: CSS_VAR_COLORS,
-    palette,
-    colorScheme,
-    fonts: mergedFonts,
-    textCasing,
-    motion,
-    elevation: cssVarElevation,
+    palette: COLOR_PALETTE,
+    fonts,
   };
 
   const [host, setHost] = createSignal<HTMLElement>();
-  // oxlint-disable-next-line solid/reactivity -- static configuration
-  const layout = createHostLayout(host, props.fixedLayout);
+  const layout = createHostLayout(host, fixed.layout);
   const breakpoint = createMemo(() => getBreakpoint(layout().width));
   const layoutValue: ThemeLayoutValue = { layout, breakpoint };
 
   return (
-    <ThemeTokensContext.Provider value={tokens}>
-      <ThemeLayoutContext.Provider value={layoutValue}>
-        <ThemeHostContext.Provider value={host}>
+    <ThemeTokensContext value={tokens}>
+      <ThemeLayoutContext value={layoutValue}>
+        <ThemeHostContext value={host}>
           <div
             ref={setHost}
-            class="themeHost"
-            classList={{
-              'bg-transparent': props.transparent === true,
-              'bg-none': props.transparent === true,
-            }}
-            data-theme={colorScheme()}
+            class={[
+              'themeHost',
+              {
+                'bg-transparent': props.transparent === true,
+                'bg-none': props.transparent === true,
+              },
+            ]}
             data-reduced-motion={
               props.reducedMotion === true ? 'true' : undefined
             }
             data-component="ThemeProvider"
-            style={fontStyle}
           >
             {props.children}
           </div>
-        </ThemeHostContext.Provider>
-      </ThemeLayoutContext.Provider>
-    </ThemeTokensContext.Provider>
+        </ThemeHostContext>
+      </ThemeLayoutContext>
+    </ThemeTokensContext>
   );
 }
 
-/** Design tokens only — never re-runs on container resize. */
 export function useThemeTokens(): ThemeTokens {
   const ctx = useContext(ThemeTokensContext);
-  if (ctx === undefined) {
+  if (ctx === null) {
     throw new Error(
       'ThemeTokens: provider missing — wrap the tree with ThemeProvider'
     );
@@ -245,26 +227,14 @@ export function useThemeTokens(): ThemeTokens {
   return ctx;
 }
 
-/** Layout metrics — track resize / orientation. */
 export function useThemeLayout(): ThemeLayoutValue {
-  const ctx = useContext(ThemeLayoutContext);
-  if (ctx === undefined) {
-    throw new Error(
-      'ThemeLayout: provider missing — wrap the tree with ThemeProvider'
-    );
-  }
-  return ctx;
+  return useContext(ThemeLayoutContext);
 }
 
-/**
- * The element the nearest theme draws the app in: everything the app shows
- * on screen, with its theme. `undefined` before it mounts or outside one.
- */
 export function useThemeHost(): Accessor<HTMLElement | undefined> {
   return useContext(ThemeHostContext);
 }
 
-/** Combined theme; prefer {@link useThemeTokens} when layout is unused. */
 export function useTheme(): Theme {
   return { ...useThemeTokens(), ...useThemeLayout() };
 }

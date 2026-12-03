@@ -58,7 +58,6 @@ When('Alice publishes her puzzle draft', async (w) => {
   await w.run.apply(publishThroughScreen);
 });
 
-// Renaming goes through the builder, so it also replaces any undone edit.
 When(
   'Alice renames its working draft to {string}',
   async (w, title: string) => {

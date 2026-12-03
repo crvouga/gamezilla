@@ -7,7 +7,6 @@ import {
   STORY_NO_STATS,
 } from './puzzle-stats-story.example';
 
-/** The stats' `trend` place: the rating over time. */
 const meta = {
   id: 'screens-puzzles-stats-trend',
   title: 'Screens/Space/Puzzles/Stats trend',

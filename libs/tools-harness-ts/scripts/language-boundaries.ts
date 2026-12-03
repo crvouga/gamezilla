@@ -1,25 +1,3 @@
-/**
- * Language and native-manifest boundaries, run by `package-boundaries.ts`
- * inside each package's cached `lint`. Pure over manifests and file texts.
- *
- * - **Language.** `"language"` is a registered id (`languages.ts`) whose
- *   toolchain is supported. That the name spells it is the name gate's
- *   (`package-names.ts`).
- * - **Platforms.** Native languages declare `"platforms"` (`package-hosts.ts`);
- *   a package builds only for platforms every production dependency builds
- *   for.
- * - **Dependencies.** A production dependency is in the same language or is
- *   language-neutral, and a neutral package depends only on neutral ones:
- *   implementations in different languages stay independent and meet only
- *   through neutral contracts. Tooling (`devDependencies`) may cross. Tiers
- *   hold for every language: `pkgs` depend only on `pkgs`, nothing on `apps`.
- * - **Native graph.** `Package.swift` and an Xcode project's local package
- *   references name exactly the Swift workspace packages `package.json`
- *   depends on, and a remote dependency has its `Package.resolved` committed.
- * - **Native sources.** Source stays flat in `src/`; a package that builds
- *   for Linux imports no Apple-only framework, and isomorphic Swift imports no
- *   UI framework.
- */
 import {
   isDeclaredLanguage,
   isLanguage,
@@ -121,7 +99,6 @@ function dependencyViolations(
   return out;
 }
 
-/** The language rules for one manifest. */
 export function languageViolations(
   manifest: LanguageManifest,
   options: {
@@ -149,23 +126,17 @@ export function languageViolations(
   ];
 }
 
-/** Frameworks that exist only on Apple platforms. */
 const APPLE_ONLY =
   /^(SwiftUI|UIKit|AppKit|WatchKit|Cocoa|Combine|CoreData|SwiftData|CoreGraphics|QuartzCore|WidgetKit|XCUIAutomation)$/;
-/** Frameworks that draw. */
 const UI_FRAMEWORK = /^(SwiftUI|UIKit|AppKit|WatchKit|Cocoa)$/;
 
 export type NativeFiles = {
-  /** Repo-relative path of the package, e.g. `apps/client-swift`. */
   readonly dir: string;
-  /** Package-relative paths of the package's tracked files. */
   readonly files: readonly string[];
   readonly read: (path: string) => string;
-  /** Workspace package names by repo-relative directory. */
   readonly packagesByDir: ReadonlyMap<string, string>;
 };
 
-/** `a/b/../c` → `a/c`. */
 function normalize(path: string): string {
   const out: string[] = [];
   for (const part of path.split('/'))
@@ -174,7 +145,6 @@ function normalize(path: string): string {
   return out.join('/');
 }
 
-/** Local package paths and whether any remote package is referenced. */
 function nativeReferences(native: NativeFiles): {
   readonly local: readonly { readonly file: string; readonly path: string }[];
   readonly remote: readonly string[];
@@ -213,7 +183,6 @@ function resolvedFileFor(file: string): string {
       );
 }
 
-/** The native dependency graph agrees with `package.json`. */
 export function nativeGraphViolations(
   manifest: LanguageManifest,
   native: NativeFiles
@@ -260,7 +229,6 @@ export function nativeGraphViolations(
   return out;
 }
 
-/** Native source layout and the frameworks it may import. */
 export function nativeSourceViolations(
   manifest: LanguageManifest,
   native: NativeFiles

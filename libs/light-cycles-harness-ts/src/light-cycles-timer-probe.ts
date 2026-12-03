@@ -9,24 +9,15 @@ type Handle = {
   readonly ms: number;
 };
 
-/** Scheduling lateness of every timer that fired, in virtual milliseconds. */
 export type TimerLateness = { fired: number; totalMs: number; maxMs: number };
 
-/**
- * Injected timers that count what is still outstanding and can stall: while a
- * stall lasts, a due callback waits until the stall ends, as when a host's
- * event loop is blocked. Interval timers are refused; the room and the
- * simulation driver only use one-shot timers.
- */
 export type TimerProbe = {
   readonly timers: Timers;
-  /** Scheduled callbacks that have neither fired nor been cleared. */
   readonly outstanding: () => number;
   readonly stall: (ms: number) => void;
   readonly stalledUntil: () => number;
   readonly lateness: () => TimerLateness;
   readonly resetLateness: () => void;
-  /** When the earliest outstanding timer of exactly `ms` is due, if any. */
   readonly nextDueOf: (ms: number) => number | null;
 };
 

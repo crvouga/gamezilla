@@ -41,8 +41,6 @@ test('the alert provisioner can create IRM integrations and manage responder not
       'resource "grafana_cloud_stack_service_account" "alerting_provisioner" {'
     )[1]
     ?.split('\n}')[0];
-  // Editor received HTTP 403 creating integrations, escalation chains and
-  // another user's personal notification rules in Release 42181063224.
   expect(account).toMatch(/role\s*=\s*"Admin"/);
 });
 

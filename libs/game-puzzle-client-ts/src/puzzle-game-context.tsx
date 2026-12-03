@@ -1,13 +1,12 @@
 import type { PuzzleGame } from '@libs/game-puzzle-shared-ts/puzzle-setup';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { untrack } from 'solid-js';
 import type { GamePuzzlesClient } from './puzzle-client';
 
-/** The game whose puzzles a surface shows: its rules, capability and client part. */
 export type PuzzleGameScope = {
   readonly gameId: string;
-  /** The game's share of the catalogue, profiles and feed settings. */
   readonly namespace: string;
   readonly game: PuzzleGame;
   readonly client: GamePuzzlesClient;
@@ -25,7 +24,6 @@ export function PuzzleGameProvider(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const turnGames = useTurnGames();
-  // A game's registration is fixed for the app's lifetime: read once.
   const scope = untrack((): PuzzleGameScope => {
     const puzzles = turnGames.capability(props.gameId, 'puzzles');
     if (puzzles === undefined)
@@ -49,7 +47,6 @@ export function PuzzleGameProvider(props: {
   );
 }
 
-/** The game whose puzzles the surface shows. */
 export function usePuzzleGame(): PuzzleGameScope {
   return PuzzleGameContext.use();
 }

@@ -29,14 +29,14 @@ async function browsePage(
     gameId: 'pile',
     ...cursor,
   });
-  if (page.status !== 'ok') throw new Error('The Browse page was not served');
+  if (page.status !== 'ok' || !('tables' in page))
+    throw new Error('The Browse page was not served');
   return (page.tables['puzzle_content_publications'] ?? []).map((row) => ({
     id: String(row['id']),
     published_at: String(row['published_at']),
   }));
 }
 
-/** The cursor the client sends for the page after `rows`. */
 function after(rows: readonly Row[]): PublishedPageCursor {
   const last = rows.at(-1);
   if (last?.published_at == null) throw new Error('A page ends on a row');

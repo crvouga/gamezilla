@@ -1,8 +1,3 @@
-/**
- * The previous `ClientRoomStorage` port (whole-log `saveCommitted`,
- * append/remove queue rows), shaped like the old in-memory adapter. Used only
- * to drive the old engine snapshot in the benchmark.
- */
 export function oldMemoryClientStorage(): unknown {
   let lastSeq = 0;
   let entries: unknown[] = [];

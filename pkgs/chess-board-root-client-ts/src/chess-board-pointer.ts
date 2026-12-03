@@ -1,28 +1,9 @@
-/**
- * Pointer input for the board host, as native listeners:
- *
- * - Idle, the board listens for `pointerdown` / `contextmenu` only — hovering
- *   runs no script at all (cursors come from CSS).
- * - A press adds `pointermove` / `pointerup` / `pointercancel` /
- *   `lostpointercapture` for its own pointer id and removes them on release;
- *   a second finger or button is ignored.
- * - A left press drives {@link PointerSession}. A movable piece is picked up
- *   on the press itself — it jumps under the pointer before any movement —
- *   and then follows it through a top-layer avatar ({@link PieceDrag}), one
- *   style write per event. A touch long-press's `contextmenu` never cancels
- *   the drag.
- * - A right press draws shapes (live preview, snapping to squares) and, like
- *   chess.com, first cancels the selection and every premove. A right button
- *   pressed during a left drag cancels the drag (the piece springs back).
- */
-
 import { brushFromModifiers } from '@pkgs/chess-board-core-shared-ts/board-shapes';
 import type { BoardInteraction } from '@pkgs/chess-board-core-shared-ts/interaction';
 import type {
   BoardOrientation,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
-import type { Haptics } from '@pkgs/chess-board-root-client-ts/chess-board-haptics';
 import type { BoardBox } from '@pkgs/chess-board-root-shared-ts/board-box';
 import {
   createBoardBoxCache,
@@ -37,7 +18,8 @@ import type {
   PieceDrag,
 } from '@pkgs/chess-board-root-shared-ts/piece-drag';
 import type { PointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
-import { type Accessor, batch } from 'solid-js';
+import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
+import { type Accessor, flush } from 'solid-js';
 import type { UserShapes } from './chess-board-user-shapes';
 
 export type BoardPointerArgs = {
@@ -52,10 +34,8 @@ export type BoardPointerArgs = {
   readonly hover: HoverSquare;
   readonly animator: PieceAnimator;
   readonly motion: Accessor<MotionPolicy>;
-  readonly haptics: Haptics;
-  /** Host class while a piece is dragged (grabbing cursor). */
+  readonly haptics: HapticsPort;
   readonly dragActiveClass: string;
-  /** The last press was a finger (haptics follow touch only). */
   readonly setTouch: (touch: boolean) => void;
 };
 
@@ -72,13 +52,9 @@ function pieceElementAt(host: HTMLElement, square: Square): HTMLElement | null {
 function capture(host: HTMLElement, pointerId: number): void {
   try {
     host.setPointerCapture(pointerId);
-  } catch {
-    // Synthetic / already-released pointers cannot be captured; the press
-    // still works through the host listeners.
-  }
+  } catch {}
 }
 
-/** Board pointer input; {@link attach} it to the host element. */
 export class BoardPointer {
   private readonly boxes = createBoardBoxCache();
   private host: HTMLElement | null = null;
@@ -86,7 +62,6 @@ export class BoardPointer {
 
   constructor(private readonly args: BoardPointerArgs) {}
 
-  /** Install on the host; returns the uninstaller. */
   attach(node: HTMLElement): () => void {
     this.host = node;
     node.addEventListener('pointerdown', this.onDown);
@@ -99,7 +74,6 @@ export class BoardPointer {
     };
   }
 
-  /** Abandon the press in progress (Escape): a dragged piece springs back. */
   cancelPress(): void {
     const press = this.press;
     if (press === null) return;
@@ -110,11 +84,10 @@ export class BoardPointer {
       return;
     }
     const moved = this.dragMoved();
-    batch(() => this.args.session.cancel());
+    this.args.session.cancel();
     this.releaseDrag(moved, box);
   }
 
-  /** The current drag travelled past its threshold (a real drag, not a tap). */
   private dragMoved(): boolean {
     const st = this.args.session.state();
     return st.kind === 'drag' && st.moved;
@@ -133,18 +106,11 @@ export class BoardPointer {
   private readonly onDown = (e: PointerEvent): void => {
     if (this.press !== null || this.host === null) return;
     if (e.button !== 0 && e.button !== 2) return;
-    // The board handles the press itself: no compatibility mouse events
-    // after a touch (less work on slow phones), no text selection, no
-    // browser focus churn.
     e.preventDefault();
     if (e.button === 2) this.downSecondary(e);
     else this.downPrimary(e);
   };
 
-  /**
-   * A mouse / pen press keeps keyboard play working afterwards (the default
-   * focus-on-press is prevented); a finger has no keyboard to hand over to.
-   */
   private focusSquare(square: Square, touch: boolean): void {
     if (touch || this.host === null) return;
     const button = this.host.querySelector<HTMLElement>(
@@ -161,18 +127,12 @@ export class BoardPointer {
     this.args.userShapes.clear();
     this.startPress(e, { pointerId: e.pointerId, button: 'primary', touch });
     const square = this.squareOf(e);
-    // One reactive flush: a pick-up publishes the interaction state more
-    // than once (drag, selection, targets). Safe to batch — a press never
-    // plays a move, so the parent's `onMove` cannot run inside the batch.
-    batch(() =>
-      this.args.session.down(square, e.clientX, e.clientY, e.pointerType)
-    );
+    this.args.session.down(square, e.clientX, e.clientY, e.pointerType);
+    flush();
     if (square !== null) {
       this.args.setCursor(square);
       this.focusSquare(square, touch);
     }
-    // A movable piece is picked up now, not on the first move: it jumps
-    // under the pointer (above the finger on touch) in the press's frame.
     if (this.args.session.state().kind === 'drag') {
       this.beginDrag(e, touch);
       this.followDrag(e);
@@ -180,7 +140,7 @@ export class BoardPointer {
   }
 
   private downSecondary(e: PointerEvent): void {
-    batch(() => this.args.actions.cancelAll());
+    this.args.actions.cancelAll();
     if (!this.args.enableUserArrows()) return;
     const square = this.squareOf(e);
     if (square === null) return;
@@ -218,9 +178,7 @@ export class BoardPointer {
     if (pointerId !== undefined) {
       try {
         host.releasePointerCapture(pointerId);
-      } catch {
-        /* Already lost. */
-      }
+      } catch {}
     }
   }
 
@@ -231,7 +189,6 @@ export class BoardPointer {
       this.args.userShapes.hover(this.squareOf(e));
       return;
     }
-    // A right button chorded into a left press: put the piece back.
     if ((e.buttons & 2) !== 0) {
       this.cancelPress();
       return;
@@ -252,15 +209,8 @@ export class BoardPointer {
       return;
     }
     const moved = this.dragMoved();
-    const st = this.args.session.state();
-    if (st.kind === 'drag' && !moved) {
-      // A tap on the piece itself (deselect / select): no move can result,
-      // so one flush. A release that may play a move is never batched — the
-      // parent's `onMove` must run with its own effects, not inside ours.
-      batch(() => this.args.session.up(square));
-    } else {
-      this.args.session.up(square);
-    }
+    this.args.session.up(square);
+    flush();
     this.releaseDrag(moved, box);
   };
 
@@ -272,11 +222,7 @@ export class BoardPointer {
   private readonly onBlur = (): void => this.cancelPress();
 
   private readonly onContextMenu = (e: MouseEvent): void => {
-    // The board owns the right button (shapes / cancel), never the menu.
     e.preventDefault();
-    // A right button during a mouse / pen drag puts the piece back. On
-    // touch, `contextmenu` is a long-press (Android): holding a piece still
-    // must not drop it.
     const press = this.press;
     if (press?.button === 'primary' && !press.touch) this.cancelPress();
   };
@@ -298,10 +244,9 @@ export class BoardPointer {
     });
     this.args.hover.setTouch(touch);
     host.classList.add(this.args.dragActiveClass);
-    if (touch) this.args.haptics.light();
+    if (touch) this.args.haptics.selection();
   }
 
-  /** Hot path: two numbers in, one style write out, nothing allocated. */
   private followDrag(e: PointerEvent): void {
     this.args.drag.move(e.clientX, e.clientY);
     const b = this.box();
@@ -315,11 +260,6 @@ export class BoardPointer {
     this.args.hover.show(Math.floor(x / cell), Math.floor(y / cell));
   }
 
-  /**
-   * Hand the piece back from its avatar. A real drag settles (onto the new
-   * square, or back to its own); a tap — picked up but never moved — snaps
-   * home at once, as on chess.com.
-   */
   private releaseDrag(moved: boolean, box: BoardBox): void {
     const el = this.args.drag.end(box);
     this.args.hover.hide();

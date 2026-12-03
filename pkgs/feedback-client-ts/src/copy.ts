@@ -1,13 +1,10 @@
 import {
   DAILY_BUG_REPORT_LIMIT,
+  MAX_ATTACHMENTS,
   MAX_DESCRIPTION_LENGTH,
   MAX_SCREENSHOTS,
 } from '@pkgs/feedback-shared-ts/bug-report';
 
-/**
- * Bug reporting speaks plain English from its own words: it must still make
- * sense when the app around it, its translations included, has failed.
- */
 export type BugReportNotice =
   | 'describe'
   | 'sent'
@@ -16,8 +13,9 @@ export type BugReportNotice =
   | 'limit'
   | 'failed'
   | 'too-many'
-  | 'not-a-picture'
-  | 'too-large';
+  | 'too-many-attachments'
+  | 'too-large'
+  | 'attachment-too-large';
 
 const NOTICE: Record<BugReportNotice, string> = {
   describe: 'Describe the bug before sending.',
@@ -27,10 +25,13 @@ const NOTICE: Record<BugReportNotice, string> = {
   later: 'Your bug report is kept and will be sent later.',
   limit: `You have reached the limit of ${DAILY_BUG_REPORT_LIMIT} bug reports a day. Your bug report is kept and will be sent tomorrow.`,
   failed:
-    'Your bug report could not be sent. Try again, or remove a screenshot first.',
-  'too-many': `A bug report carries at most ${MAX_SCREENSHOTS} screenshots.`,
-  'not-a-picture': 'Only pictures can be added.',
-  'too-large': 'That picture is too large. Pictures can be up to 5 MB.',
+    'Your bug report could not be sent. Try again, or remove a screenshot or attachment first.',
+  'too-many': `A bug report carries at most ${MAX_SCREENSHOTS} screenshots. Remove one to add another.`,
+  'too-many-attachments': `A bug report carries at most ${MAX_ATTACHMENTS} attachments. Remove one to add another.`,
+  'too-large':
+    'That picture is too large. Pictures can be up to 5 MB. Choose a smaller one.',
+  'attachment-too-large':
+    'That file is too large. A file can be up to 5 MB. Choose a smaller one.',
 };
 
 export function noticeText(notice: BugReportNotice): string {
@@ -45,18 +46,37 @@ export function waitingText(count: number): string {
 
 export const DESCRIPTION_FULL = `Your description is full at ${MAX_DESCRIPTION_LENGTH.toLocaleString('en-US')} characters.`;
 
-/** How many screenshots the bug report has, for a person who cannot see them. */
 export function screenshotsText(count: number): string {
   return count === 1
     ? 'This bug report has 1 screenshot.'
     : `This bug report has ${count} screenshots.`;
 }
 
+export function attachmentsText(count: number): string {
+  return count === 1
+    ? 'This bug report has 1 attachment.'
+    : `This bug report has ${count} attachments.`;
+}
+
+export const DROP = {
+  label: 'Add files',
+  hint: 'Drop pictures, videos or any other file anywhere on this bug report, or choose them.',
+  over: 'Drop to add to your bug report',
+  refused: 'These files cannot be added to your bug report',
+  add: 'Add files',
+} as const;
+
+export function fileSizeText(bytes: number): string {
+  const megabytes = bytes / (1024 * 1024);
+  if (megabytes >= 1) return `${megabytes.toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 export const DISCARD = {
   action: 'Discard draft',
   title: 'Discard this draft?',
   message:
-    'Its description and screenshots are removed from this device for good. The team never gets them.',
+    'Its description, screenshots and attachments are removed from this device for good. The team never gets them.',
   keep: 'Keep draft',
 } as const;
 
@@ -71,7 +91,6 @@ export const SHAKE_WAITING =
 
 export const SHAKE_ALLOW = 'Allow shaking';
 
-/** The words of the menu a right-click opens on a computer. */
 export const CONTEXT_MENU = {
   label: 'Actions',
   reportBug: 'Report a bug about this',
@@ -98,7 +117,6 @@ export const CONTEXT_MENU = {
     'This browser did not let the app copy. Select it and press Ctrl+C (⌘C on a Mac) instead.',
 } as const;
 
-/** How much of the selected words "Search the web for" quotes. */
 const SEARCH_QUOTE_LENGTH = 24;
 
 export function searchText(selected: string): string {

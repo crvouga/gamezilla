@@ -1,26 +1,56 @@
-// @sql-vendor-ok — local SQLite client schema uses PRAGMA user_version.
+// @sql-vendor-ok
+
+import { uniqueIndexDriftTables } from '@pkgs/db-schema-root-shared-ts/compatibility';
+import { asPhysicalIdent } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
+import {
+  readSqliteCatalog,
+  readSqliteTableNames,
+} from '@pkgs/db-schema-sqlite-shared-ts/catalog';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
+import { raw, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import {
   FRAMEWORK_CACHE_TABLE_NAMES,
   FRAMEWORK_DURABLE_TABLE_NAMES,
 } from '@pkgs/sync-engine-shared-ts/framework-server-ddl';
 import {
+  SYNC_ENGINE_OPTIMISTIC_PEER_ROWS,
+  syncEngineLocalSchema,
+} from '@pkgs/sync-engine-shared-ts/tables';
+import {
   ensureFrameworkSchema,
+  markPendingForCacheReplay,
+  needsCacheReplay,
   RETIRED_LOCAL_TABLES,
   SCHEMA_EPOCH,
 } from './local-schema';
 
+async function dropSqliteTables(
+  client: SqlClient,
+  names: readonly string[],
+  existing: ReadonlySet<string>
+): Promise<void> {
+  const physical = new Map(
+    Array.from(existing, (name) => [name.toLowerCase(), name])
+  );
+  for (const name of names) {
+    const key = name.toLowerCase();
+    for (const candidate of [key, `_old_${key}`]) {
+      const table = physical.get(candidate);
+      if (table !== undefined) {
+        await client.run(
+          raw(`DROP TABLE IF EXISTS "${asPhysicalIdent(table)}"`)
+        );
+      }
+    }
+  }
+}
+
 const VERSION_STRIDE = 1_000;
 const DURABLE_TABLES = new Set<string>(FRAMEWORK_DURABLE_TABLE_NAMES);
 
-/**
- * Target `PRAGMA user_version` after reconcile.
- * Product-harness snapshots store this to refuse restores after SCHEMA_EPOCH bumps.
- */
 export function getLocalSchemaTargetVersion(
   schemaEpoch: number = SCHEMA_EPOCH
 ): number {
@@ -28,24 +58,45 @@ export function getLocalSchemaTargetVersion(
 }
 
 export type LocalDomainSchema = {
-  /** Declarative domain schema reconciled onto the local database. */
   readonly domainSchema: Schema;
-  /** Domain table names wiped on CACHE clear / epoch bump. */
   readonly cacheTableNames: readonly string[];
 };
-
-function quoteIdent(value: string): string {
-  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(value)) {
-    throw new Error(`Invalid SQLite identifier: ${value}`);
-  }
-  return `"${value}"`;
-}
 
 function allCacheTableNames(schema: LocalDomainSchema): readonly string[] {
   return [
     ...schema.cacheTableNames.filter((name) => !DURABLE_TABLES.has(name)),
     ...FRAMEWORK_CACHE_TABLE_NAMES,
   ];
+}
+
+function rebuildableTableNames(schema: LocalDomainSchema): ReadonlySet<string> {
+  return new Set([
+    ...allCacheTableNames(schema),
+    SYNC_ENGINE_OPTIMISTIC_PEER_ROWS,
+  ]);
+}
+
+async function tablesMissingUniqueIndexes(
+  db: SqlClient,
+  schema: LocalDomainSchema
+): Promise<readonly string[]> {
+  const rebuildable = rebuildableTableNames(schema);
+  const drifted: string[] = [];
+  for (const declared of [
+    syncEngineLocalSchema._declared,
+    schema.domainSchema._declared,
+  ]) {
+    const catalog = await readSqliteCatalog(
+      db,
+      new Set(Object.keys(declared.tables))
+    );
+    drifted.push(
+      ...uniqueIndexDriftTables(declared, catalog).filter((name) =>
+        rebuildable.has(name)
+      )
+    );
+  }
+  return drifted;
 }
 
 async function readUserVersion(db: SqlClient): Promise<number> {
@@ -55,20 +106,12 @@ async function readUserVersion(db: SqlClient): Promise<number> {
   return Number(rows[0]?.user_version ?? 0);
 }
 
-async function dropRetiredTables(db: SqlClient): Promise<void> {
-  for (const name of RETIRED_LOCAL_TABLES) {
-    await db.run(unsafe(`DROP TABLE IF EXISTS ${quoteIdent(name)}`));
-  }
-}
-
 async function ensureDomainTables(
   db: SqlClient,
   schema: LocalDomainSchema
 ): Promise<void> {
   try {
-    await reconcileSqliteSchema(db, schema.domainSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, schema.domainSchema);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(`ensureDomainTables/reconcile: ${detail}`, {
@@ -77,27 +120,13 @@ async function ensureDomainTables(
   }
 }
 
-async function dropCacheTables(
-  db: SqlClient,
-  schema: LocalDomainSchema
-): Promise<void> {
-  try {
-    for (const name of allCacheTableNames(schema)) {
-      await db.run(unsafe(`DROP TABLE IF EXISTS ${quoteIdent(name)}`));
-    }
-    await dropRetiredTables(db);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new Error(`dropCacheTables: ${detail}`, { cause: error });
-  }
-}
-
 async function createCurrentSchema(
   db: SqlClient,
-  schema: LocalDomainSchema
+  schema: LocalDomainSchema,
+  tables: ReadonlySet<string>
 ): Promise<void> {
   try {
-    await dropRetiredTables(db);
+    await dropSqliteTables(db, RETIRED_LOCAL_TABLES, tables);
     await ensureFrameworkSchema(db);
     await reconcileOutbox(db);
   } catch (error) {
@@ -107,21 +136,6 @@ async function createCurrentSchema(
   await ensureDomainTables(db, schema);
 }
 
-async function cacheTablesExist(
-  db: SqlClient,
-  schema: LocalDomainSchema
-): Promise<boolean> {
-  for (const name of allCacheTableNames(schema)) {
-    const rows = await db.query(
-      unsafe<{ name: string }>(
-        `SELECT name FROM sqlite_master WHERE type='table' AND name='${name}'`
-      )
-    );
-    if (rows.length === 0) return false;
-  }
-  return true;
-}
-
 export type LocalMigratePhase =
   | 'before'
   | 'afterCacheWipe'
@@ -129,19 +143,37 @@ export type LocalMigratePhase =
   | 'done';
 
 export type MigrateLocalSchemaOptions = {
-  /** Override {@link SCHEMA_EPOCH} (harness / migrate testing). */
   readonly schemaEpoch?: number;
-  /** Boundary hook between migrate phases (harness crash injection). */
   readonly onLocalMigratePhase?: (
     phase: LocalMigratePhase
   ) => void | Promise<void>;
 };
 
-/**
- * Reconciles the local database and applies an epoch-triggered CACHE-only wipe.
- * Resolves `true` when the CACHE tables were (re)created empty, so the
- * caller re-applies queued writes the device still shows.
- */
+async function repairLocalCaches(args: {
+  readonly db: SqlClient;
+  readonly schema: LocalDomainSchema;
+  readonly tables: ReadonlySet<string>;
+  readonly wiped: boolean;
+  readonly onPhase: MigrateLocalSchemaOptions['onLocalMigratePhase'];
+}): Promise<boolean> {
+  const { db, schema, tables, wiped, onPhase } = args;
+  const unindexed = wiped ? [] : await tablesMissingUniqueIndexes(db, schema);
+  const repair =
+    wiped ||
+    unindexed.length > 0 ||
+    allCacheTableNames(schema).some((name) => !tables.has(name));
+  if (repair && tables.size > 0) {
+    await markPendingForCacheReplay(db);
+  }
+  if (wiped) {
+    await dropSqliteTables(db, allCacheTableNames(schema), tables);
+    await onPhase?.('afterCacheWipe');
+  } else {
+    await dropSqliteTables(db, unindexed, tables);
+  }
+  return repair;
+}
+
 export async function migrateLocalSchema(
   db: SqlClient,
   schema: LocalDomainSchema,
@@ -155,29 +187,21 @@ export async function migrateLocalSchema(
 
   try {
     await onPhase?.('before');
-    // Interrupted epoch bump: CACHE wiped but user_version not advanced — restoreNetwork in place.
-    if (
-      previousEpoch >= epoch &&
-      previous >= targetVersion &&
-      !(await cacheTablesExist(db, schema))
-    ) {
-      await createCurrentSchema(db, schema);
-      await onPhase?.('afterEnsure');
-      await db.run(unsafe(`PRAGMA user_version = ${targetVersion}`));
-      await onPhase?.('done');
-      return true;
-    }
-    const wiped = previousEpoch < epoch;
-    if (wiped) {
-      await dropCacheTables(db, schema);
-      await onPhase?.('afterCacheWipe');
-    }
-    await createCurrentSchema(db, schema);
+    const tables = await readSqliteTableNames(db);
+    const repair = await repairLocalCaches({
+      db,
+      schema,
+      tables,
+      wiped: previousEpoch < epoch,
+      onPhase,
+    });
+    await createCurrentSchema(db, schema, tables);
     await onPhase?.('afterEnsure');
-
-    await db.run(unsafe(`PRAGMA user_version = ${targetVersion}`));
+    if (previous < targetVersion) {
+      await db.run(unsafe(`PRAGMA user_version = ${targetVersion}`));
+    }
     await onPhase?.('done');
-    return wiped;
+    return repair || (await needsCacheReplay(db));
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(
@@ -191,6 +215,8 @@ export async function clearLocalCache(
   db: SqlClient,
   schema: LocalDomainSchema
 ): Promise<void> {
-  await dropCacheTables(db, schema);
-  await createCurrentSchema(db, schema);
+  const tables = await readSqliteTableNames(db);
+  await markPendingForCacheReplay(db);
+  await dropSqliteTables(db, allCacheTableNames(schema), tables);
+  await createCurrentSchema(db, schema, tables);
 }

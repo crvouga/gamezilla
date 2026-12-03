@@ -2,18 +2,10 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { SqlOwner } from './sql-owner';
 
-/**
- * Simulated AccessHandlePoolVFS for DST / Happy DOM.
- * Capacity defaults to 6 (web SQLite). Extra associated paths or a
- * corrupted image throw the same messages production surfaces.
- */
 export type HarnessOpfsStore = {
   readonly capacity: number;
-  /** Associated OPFS-like paths currently holding pool slots. */
   paths: Set<string>;
-  /** When set, open throws "file is not a database". */
   corrupt: boolean;
-  /** Optional bytes image restored after a successful open (mem snapshot). */
   image: Uint8Array | null;
 };
 
@@ -39,11 +31,6 @@ export function corruptHarnessOpfsStore(store: HarnessOpfsStore): void {
   store.corrupt = true;
 }
 
-/**
- * Memory SQL behind a simulated OPFS pool. `open` associates `dbName` with a
- * pool slot (or throws `cannot create file` / corrupt errors). `resetStore`
- * clears the whole pool like wiping the SQLite pool dir.
- */
 export function createHarnessOpfsSqlOwner(args: {
   readonly dbName: string;
   readonly store: HarnessOpfsStore;
@@ -69,15 +56,12 @@ export function createHarnessOpfsSqlOwner(args: {
       if (client !== null) {
         try {
           await client.disconnect();
-        } catch {
-          // ignore
-        }
+        } catch {}
         client = null;
       }
       try {
         associate();
       } catch (error: unknown) {
-        // Match the web worker wrap of pool exhaustion.
         if (
           error instanceof Error &&
           /cannot create file/i.test(error.message)
@@ -99,12 +83,8 @@ export function createHarnessOpfsSqlOwner(args: {
       if (client === null) return;
       try {
         await client.disconnect();
-      } catch {
-        // ignore
-      }
+      } catch {}
       client = null;
-      // Simulates iframe teardown: release this path's association but leave
-      // other junk files (fillPool leftovers) until resetStore.
       store.paths.delete(dbName);
     },
     release: () => {
@@ -115,9 +95,7 @@ export function createHarnessOpfsSqlOwner(args: {
       if (client !== null) {
         try {
           await client.disconnect();
-        } catch {
-          // ignore
-        }
+        } catch {}
         client = null;
       }
       store.paths.clear();

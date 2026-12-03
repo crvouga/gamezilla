@@ -1,5 +1,6 @@
-// @sql-vendor-ok — transaction-scoped schema reconciliation lock.
+// @sql-vendor-ok
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
+import { reconcileLockSql } from '@pkgs/db-schema-postgres-shared-ts/catalog';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { reconcileEntityStorePostgres } from '@pkgs/entity-store-shared-ts/reconcile-postgres';
 import { reconcileKvPostgres } from '@pkgs/kv-postgres-shared-ts/reconcile-postgres';
@@ -8,7 +9,7 @@ import { matchmakingSchema } from '@pkgs/matchmaking-sql-shared-ts/tables';
 import { reconcileOutboxPostgres } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { reconcileSyncEnginePostgres } from '@pkgs/sync-engine-shared-ts/reconcile-sync-engine-postgres';
 
 export type DeclaredSchemaDeps = {
@@ -18,9 +19,6 @@ export type DeclaredSchemaDeps = {
   readonly skipAdvisoryLock?: boolean;
   readonly skipIndexReconcile?: boolean;
 };
-
-/** Serializes table reconciliation; distinct from the matchmaking lock. */
-const POSTGRES_RECONCILE_ADVISORY_LOCK_ID = '872014001234567890';
 
 type SchemaPass = {
   readonly sqlClient: SqlClient;
@@ -77,9 +75,7 @@ async function reconcileSchemas(deps: DeclaredSchemaDeps): Promise<void> {
   await deps.sqlClient.transaction(async (tx) => {
     await tx.run(raw("SET LOCAL lock_timeout = '0'"));
     deps.logger.info('acquiring reconcile advisory lock');
-    await tx.run(
-      sql<void>`SELECT pg_advisory_xact_lock(${POSTGRES_RECONCILE_ADVISORY_LOCK_ID}::bigint) AS locked`
-    );
+    await tx.run(reconcileLockSql());
     deps.logger.info('reconcile advisory lock acquired');
     await tx.run(raw("SET LOCAL lock_timeout = '5min'"));
     await reconcileDeclaredSchemas({
@@ -94,8 +90,6 @@ async function reconcileDeclaredIndexes(
   deps: DeclaredSchemaDeps
 ): Promise<void> {
   if (deps.skipIndexReconcile) return;
-  // The table pass defers indexes for every schema, including the framework
-  // uniqueness constraints used by ON CONFLICT in outbox deliveries.
   await reconcileDeclaredSchemas({
     sqlClient: deps.sqlClient,
     dbScope: deps.dbScope,
@@ -106,7 +100,6 @@ async function reconcileDeclaredIndexes(
   deps.logger.info('declared schema indexes reconciled');
 }
 
-/** Finish every deferred framework and domain index before serving writes. */
 export async function reconcileDeclaredPostgresSchemas(
   deps: DeclaredSchemaDeps
 ): Promise<void> {

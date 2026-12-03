@@ -1,0 +1,4 @@
+{
+  "summary": "The initial Spaces document displayed navigation without a New space action.",
+  "regressionTest": "apps/product-client-ts/tests/startup-shell.test.ts"
+}

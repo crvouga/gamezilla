@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { verifyDeadlineMs } from '@pkgs/quint-shared-ts/wall';
@@ -9,9 +10,9 @@ import { findBudgetOverruns, resolveRunDeadlineSeconds } from './verify-budget';
 test('local verification can finish after the observed run and model deadlines', () => {
   const env = localVerifyEnv({});
   expect(env['VERIFY_TIME_LIMITS']).toBe('off');
-  expect(
-    resolveRunDeadlineSeconds(env, { isDeploy: false, slowRunner: false })
-  ).toBe(Number.POSITIVE_INFINITY);
+  expect(resolveRunDeadlineSeconds(env, { slowRunner: false })).toBe(
+    Number.POSITIVE_INFINITY
+  );
   expect(verifyDeadlineMs(240_000, env)).toBe(Number.POSITIVE_INFINITY);
   expect(
     findBudgetOverruns(
@@ -39,7 +40,7 @@ test('local run and proof allowances do not cap computation duration', async () 
       expect(
         resolveRunDeadlineSeconds(
           localVerifyEnv({ VERIFY_DEADLINE_SECONDS: String(seconds) }),
-          { isDeploy: false, slowRunner: false }
+          { slowRunner: false }
         )
       ).toBe(Number.POSITIVE_INFINITY);
     })
@@ -47,7 +48,7 @@ test('local run and proof allowances do not cap computation duration', async () 
 });
 
 test('bounded verification remains available explicitly and to ordinary runners', () => {
-  const options = { isDeploy: false, slowRunner: false };
+  const options = { slowRunner: false };
   expect(resolveRunDeadlineSeconds({}, options)).toBe(600);
   expect(verifyDeadlineMs(240_000, {})).toBe(240_000);
   const bounded = localVerifyEnv({ VERIFY_TIME_LIMITS: 'on' });

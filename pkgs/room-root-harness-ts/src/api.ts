@@ -22,7 +22,6 @@ import type {
   WaitUntilOptions,
 } from './wait-until';
 
-/** Kernel ports the kit needs, derived from a DST `Session`. */
 export type RoomHarnessRuntimeDeps = {
   readonly seed: bigint;
   readonly clock: Clock;
@@ -64,9 +63,7 @@ export type RoomHarnessRuntime<
     opts?: WaitUntilOptions
   ) => Promise<number>;
   readonly never: (pred: UntilPredicate, opts: NeverOptions) => Promise<void>;
-  /** Domain state folded from the committed storage log (authority). */
   readonly serverSnapshot: () => Promise<S>;
-  /** `module.hash` of {@link serverSnapshot}. */
   readonly serverHash: () => Promise<string>;
   readonly recoverAll: () => Promise<void>;
   readonly drain: () => Promise<void>;
@@ -88,8 +85,6 @@ export type OpenRoomHarnessArgs<
   readonly session: Session;
   readonly module: RoomModule<S, C, E, string>;
   readonly topic?: string;
-  /** When true, boot with {@link MILD_ROOM_FAULTS}. */
   readonly mildFaults?: boolean;
-  /** Share storage across systems for multi-topic isolation tests. */
   readonly storage?: InMemoryRoomStorage;
 };

@@ -1,4 +1,3 @@
-// @io-wall-ok — failed release runner reads its own trace journal before teardown.
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
@@ -37,7 +36,6 @@ function summarizeTrace(spans: readonly NarrateSpan[], mutation: NarrateSpan) {
   };
 }
 
-/** Keep the slow statements, not a report or bound SQL values, in the failure log. */
 export async function printReleaseQueryEvidence(traceDir: string | null) {
   if (traceDir === null) return;
   const store = createNodeFsObjectStore({
@@ -52,9 +50,7 @@ export async function printReleaseQueryEvidence(traceDir: string | null) {
       if (line.trim() === '') continue;
       try {
         spans.push(...spansFromDocument(JSON.parse(line)));
-      } catch {
-        // A live collector may still be appending the journal's last line.
-      }
+      } catch {}
     }
   }
   for (const mutation of spans.filter(

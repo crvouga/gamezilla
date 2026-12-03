@@ -4,7 +4,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ProductHarness } from './harness';
 import { harnessIdpAccountId } from './idp';
 
-/** All product accounts, including ones whose devices have signed out. */
 export async function registeredAccounts(s: ProductHarness): Promise<string[]> {
   const rows = await s.harness.serverSql.sqlClient.query(sql<{ id: string }>`
     SELECT id FROM auth_users WHERE is_anon = FALSE AND deleted_at IS NULL
@@ -13,7 +12,6 @@ export async function registeredAccounts(s: ProductHarness): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-/** The account an outside identity belongs to, independent of its device. */
 export async function outsideIdentityAccount(
   s: ProductHarness,
   provider: string,
@@ -40,7 +38,6 @@ export async function outsideIdentityAccount(
   return rows[0]?.id ?? null;
 }
 
-/** The device's cached signed-in state; revocation becomes visible on reconnect. */
 export async function deviceShowsSignedIn(
   s: ProductHarness,
   device: string

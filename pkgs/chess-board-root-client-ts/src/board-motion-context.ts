@@ -1,24 +1,17 @@
-/**
- * Where the board reads its {@link BoardMotionEnvironment}: a
- * {@link BoardMotionProvider} (tests record slides through one), else the
- * browser's own ({@link createWallMotionEnvironment}).
- */
-
+// @io-wall-ok platform
 import type {
   AnimateTransform,
   BoardMotionEnvironment,
 } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { isLowEndDevice } from '@pkgs/chess-board-root-shared-ts/board-motion';
+import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { createContext, createSignal, onCleanup, useContext } from 'solid-js';
 
-const BoardMotionContext = createContext<BoardMotionEnvironment | undefined>(
-  undefined
-);
+const BoardMotionContext = createContext<BoardMotionEnvironment | null>(null);
 
-export const BoardMotionProvider = BoardMotionContext.Provider;
+export const BoardMotionProvider = BoardMotionContext;
 
-/** Slide easing: fast start, gentle landing (reads as responsive). */
-const SLIDE_EASING = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
+const SLIDE_EASING = easing.standard;
 
 function webAnimate(): AnimateTransform | null {
   if (typeof Element === 'undefined') return null;
@@ -28,9 +21,6 @@ function webAnimate(): AnimateTransform | null {
       [{ transform: from }, { transform: to }],
       { duration: durationMs, easing: SLIDE_EASING }
     );
-    // `cancel()` rejects `finished` with an AbortError. Browsers mark that
-    // rejection handled; happy-dom does not, so a cancelled slide would
-    // surface as an unhandled rejection. Cancelling is expected here.
     animation.finished.catch(() => undefined);
     return {
       cancel: () => animation.cancel(),
@@ -69,7 +59,6 @@ function hiddenSignal(): () => boolean {
   return hidden;
 }
 
-/** The running browser's motion capabilities. Call inside a Solid owner. */
 export function createWallMotionEnvironment(): BoardMotionEnvironment {
   return {
     animate: webAnimate(),
@@ -82,7 +71,6 @@ export function createWallMotionEnvironment(): BoardMotionEnvironment {
   };
 }
 
-/** Provided environment, else the browser's. Call inside a Solid owner. */
 export function useBoardMotionEnvironment(): BoardMotionEnvironment {
   return useContext(BoardMotionContext) ?? createWallMotionEnvironment();
 }

@@ -1,8 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
-import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
+import { repositoryPolicyRetirementDenials } from '@libs/infra-shared-ts/repository-policy';
+import {
+  movedSources,
+  RETIREMENT_FILE,
+} from '@libs/infra-shared-ts/retirement';
 
 const FOUNDATION = join(
   import.meta.dirname,
@@ -15,10 +19,6 @@ const DATABASE = join(
 const IMPORTS = join(
   import.meta.dirname,
   '../../infra-shared-ts/tofu/stacks/foundation/imports.tf'
-);
-const AWS_CI = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/modules/aws-ci-identity/main.tf'
 );
 const BOOTSTRAP = join(
   import.meta.dirname,
@@ -48,14 +48,6 @@ const FOUNDATION_MAIN = join(
   import.meta.dirname,
   '../../infra-shared-ts/tofu/stacks/foundation/main.tf'
 );
-const FLEET_VARIABLES = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/stacks/fleet/variables.tf'
-);
-const RAILWAY_PROJECT = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/stacks/fleet/railway.tf'
-);
 
 describe('foundation bootstrap', () => {
   // regression: foundation-provider-bootstrap-cycle
@@ -67,19 +59,6 @@ describe('foundation bootstrap', () => {
     expect(foundation).not.toContain('cyrilgdn/postgresql');
     expect(database).not.toContain('postgresql_extension');
     expect(database).not.toContain('output "connection"');
-  });
-
-  test('retired Neon and Railway resources are forgotten without deletion', () => {
-    const imports = readFileSync(IMPORTS, 'utf8');
-    expect(imports).toContain('from = module.database.neon_branch.this');
-    expect(imports).toContain(
-      'from = module.database.postgresql_extension.pg_stat_statements'
-    );
-    expect(imports).toContain('from = module.pubsub.railway_project.this');
-    expect(imports).toContain(
-      'from = module.secrets.random_password.generated'
-    );
-    expect(imports.match(/destroy = false/g)?.length).toBe(17);
   });
 
   // regression: neki-role-drop-blocks-postgres
@@ -129,6 +108,7 @@ describe('foundation bootstrap', () => {
   });
 
   // regression: grafana-archived-instance-health
+  // regression: grafana-quota-bootstrap-gate-count
   test('dashboards are created only while the Grafana instance is active', () => {
     const module = readFileSync(OBSERVABILITY, 'utf8');
     const wiring = readFileSync(OBSERVABILITY_WIRING, 'utf8');
@@ -136,91 +116,84 @@ describe('foundation bootstrap', () => {
     expect(module).toContain(
       'value = data.grafana_cloud_stack.this.status == "active"'
     );
-    expect(
-      wiring.match(/module\.observability\.grafana_instance_ready \? 1 : 0/g)
-        ?.length
-    ).toBe(3);
+    for (const declaration of [
+      'resource "grafana_cloud_stack_service_account" "views"',
+      'resource "grafana_cloud_stack_service_account_token" "views"',
+      'module "observability_views"',
+    ]) {
+      const block = wiring.split(`${declaration} {`)[1]?.split('\n}')[0];
+      expect(block).toMatch(
+        /count\s*=\s*module\.observability\.grafana_instance_ready \? 1 : 0/
+      );
+    }
     expect(wiring).toContain('"instance-not-active"');
     expect(wiring).not.toContain('data "grafana_data_source"');
   });
 
-  // regression: archived-grafana-orphan-refresh
   test('archived views and credentials are retained instead of deleted', () => {
     const files = [
       OBSERVABILITY_VIEWS,
       OBSERVABILITY_ALERTS,
       OBSERVABILITY_WIRING,
-      join(
-        import.meta.dirname,
-        '../../infra-shared-ts/tofu/modules/observability-views/slos.tf'
-      ),
     ];
     let resources = 0;
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
       const blocks = source.split(/resource "grafana[^\n]+\{\n/).slice(1);
       for (const block of blocks) {
-        // Comments may explain the block, and the lifecycle may ignore
-        // more, but it opens the resource and keeps it when destroyed.
         expect(block).toMatch(
           /^(?:\s*#[^\n]*\n)*\s*lifecycle\s*\{[^}]*\bdestroy\s*=\s*false\b[^}]*\}/
         );
         resources += 1;
       }
     }
-    expect(resources).toBe(6);
-  });
-
-  // regression: railway-project-name-over-32
-  test('the shared Railway project name is between 1 and 32 characters', () => {
-    const railway = readFileSync(RAILWAY_PROJECT, 'utf8');
-    const variables = readFileSync(FLEET_VARIABLES, 'utf8');
-
-    expect(railway).toMatch(/name\s*=\s*var.project/);
-    expect(variables).toContain(
-      'length(var.project) >= 1 && length(var.project) <= 32'
-    );
-    expect(GLOBAL.project.length).toBeGreaterThanOrEqual(1);
-    expect(GLOBAL.project.length).toBeLessThanOrEqual(32);
-    // The per-environment name it replaced did not fit.
-    expect(
-      technicalName(['development', 'synthetic', 'population']).length
-    ).toBeGreaterThan(32);
+    expect(resources).toBe(5);
   });
 
   // regression: neki-aws-region-name-is-not-region-slug
-  test('uses the PlanetScale region slug for AWS us-east-1', () => {
+  test('uses the PlanetScale region slug, not the cloud region name', () => {
     expect(GLOBAL.planetscale.region).toBe('us-east');
   });
 
-  // regression: health-branch-aws-oidc-read-role — a workflow_dispatch on
-  // refs/heads/fix-deploy-ci-aws-role-arn was rejected by AWS STS because the
-  // only role trusted main, while broadening that deploy role would let a
-  // feature branch mutate the account.
-  test('branch health checks use a separate read-only AWS role', () => {
-    const awsCi = readFileSync(AWS_CI, 'utf8');
-    const bootstrap = readFileSync(BOOTSTRAP, 'utf8');
-    const health = readFileSync(HEALTH_WORKFLOW, 'utf8');
-
-    expect(awsCi).toContain('"${var.github_subject_prefix}:ref:refs/heads/*"');
-    expect(awsCi).toContain('resource "aws_iam_role_policy" "health"');
-    expect(awsCi).not.toMatch(
-      /resource "aws_iam_role_policy" "health"[\s\S]*?Action = \[[\s\S]*?"(?:iot|lambda|logs|acm|iam):(Create|Delete|Update|Put|Tag|Untag|Attach|Detach|Add|Remove|Request)/
-    );
-    expect(bootstrap).toContain(
-      'AWS_HEALTH_ROLE_ARN = module.aws_ci.health_role_arn'
-    );
-    expect(health).toContain('AWS_ROLE_ARN: ${{ vars.AWS_HEALTH_ROLE_ARN }}');
+  test('no stack declares AWS', () => {
+    const stacks = join(dirname(BOOTSTRAP), '..');
+    for (const stack of readdirSync(stacks))
+      for (const file of readdirSync(join(stacks, stack)).filter((name) =>
+        /\.tf$|\.lock\.hcl$/.test(name)
+      ))
+        expect(readFileSync(join(stacks, stack, file), 'utf8')).not.toMatch(
+          /hashicorp\/aws|module\.aws_ci|aws-ci-identity/
+        );
+    expect(readFileSync(HEALTH_WORKFLOW, 'utf8')).not.toContain('AWS_');
   });
+});
+
+// regression: repository-policy-retirement-pulls-infisical
+test("bootstrap's retirements stay inside the Repository policy job's GitHub-only graph", () => {
+  const dir = dirname(BOOTSTRAP);
+  const sources = readdirSync(dir)
+    .filter((file) => RETIREMENT_FILE.test(file))
+    .map((file) => readFileSync(join(dir, file), 'utf8'));
+  expect(repositoryPolicyRetirementDenials(movedSources(sources))).toEqual([]);
 });
 
 test('bootstrap declares all CI coordinates as GitHub Actions variables', () => {
   const bootstrap = readFileSync(BOOTSTRAP, 'utf8');
-  for (const name of [
-    'SECRETS_IDENTITY_ID',
-    'SECRETS_PROJECT_ID',
-    'AWS_ROLE_ARN',
-    'AWS_HEALTH_ROLE_ARN',
-  ])
+  for (const name of ['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
     expect(bootstrap).toContain(`${name} `);
+});
+
+// regression: grafana-adoption-conditional-tuple-types
+test('Grafana adoption reads looked-up lists through try(), never a conditional', () => {
+  const stacks = join(dirname(BOOTSTRAP), '..');
+  for (const stack of readdirSync(stacks)) {
+    const file = join(stacks, stack, 'grafana-adoption.tf');
+    let source: string;
+    try {
+      source = readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    expect(source).not.toMatch(/\?\s*jsondecode\(/);
+  }
 });

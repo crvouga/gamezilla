@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 /**
  * An active person's lobby: under "Hosting 2 spaces" the one open here
  * and their other (both "Open"), then under "Shared with you" four
- * friends' spaces, from filling up to "No guests yet", each "Join". Every
+ * friends' spaces, from filling up to "No one else here", each "Join". Every
  * space wears its own mark (its colour and initial), the host's face is
  * secondary, and every row has the same anatomy: name, host and guests,
  * with what pressing it does at its trailing edge.
@@ -66,18 +66,20 @@ export const HostingSeveral: Story = {
   },
 };
 
-/** Long titles and names truncate to one line inside the card. */
+/** A long name gets two lines; a long host name ends in an ellipsis. */
 export const LongContent: Story = {
   args: { hostedCount: 0, spaces: [LONG_SPACE, JOINED_SPACE] },
 };
 
-/** A refused create / end / leave is told inline above the list. */
+/** A refused create / end / leave floats over the lobby, naming the way to retry. */
 export const WithRefusedChange: Story = {
   render: (args) => (
     <SpacesScreenView
       {...args}
       notice={
-        <Notice tone="error">Your space couldn't be started. Try again.</Notice>
+        <Notice tone="error">
+          Your space couldn't be started. Press New space to try again.
+        </Notice>
       }
     />
   ),

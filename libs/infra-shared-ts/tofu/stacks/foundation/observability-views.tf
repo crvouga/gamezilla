@@ -7,14 +7,6 @@ locals {
   views_account = "${var.project}-${var.env}-observability-views"
 }
 
-# Grafana 13 gives a folder created through the API no permissions beyond the
-# Admin role's, so an Editor account can create the views folder and then
-# cannot read it back (403 folders:read, Release 42779170490), nor see a folder
-# Grafana kept while archived. The account that manages the views is an Admin.
-#
-# The provider waits ten minutes on the instance health URL before it creates
-# a service account. An archived instance answers that URL with 404, so the
-# account, its token, and the dashboards exist only while the instance is active.
 resource "grafana_cloud_stack_service_account" "views" {
   lifecycle {
     destroy = false
@@ -29,8 +21,6 @@ resource "grafana_cloud_stack_service_account" "views" {
 }
 
 resource "grafana_cloud_stack_service_account_token" "views" {
-  # Tokens cannot be imported, and the account kept while archived still
-  # holds the old one: each new token gets a name of its own, kept as created.
   lifecycle {
     destroy        = false
     ignore_changes = [name]
@@ -44,10 +34,6 @@ resource "grafana_cloud_stack_service_account_token" "views" {
   service_account_id = grafana_cloud_stack_service_account.views[0].id
 }
 
-# The Editor account the views used before. A role change forces a new
-# account (bootstrap's alerting provisioner did the same). Like every retired
-# address it is forgotten, never deleted: deleting it would wait on the
-# instance health URL and fail whenever the instance is archived.
 removed {
   from = grafana_cloud_stack_service_account_token.observability
   lifecycle {
@@ -80,15 +66,6 @@ module "observability_views" {
   }
 }
 
-# Restoring an archived instance (README.md, "When Grafana archives its
-# instance"). While archived, the account and views were forgotten from state
-# but kept in Grafana, which refuses a second account of the same name (400)
-# and a second folder of the same uid. The release wrapper adopts what was
-# kept in two passes: "account" imports the account (a token follows), then
-# "views" uses that token to import the views that still exist. The views pass
-# imports only the addresses in var.grafana_adopt: the ones the release's
-# state-only plan would create, since importing an address already in state
-# is an error. Outside a restore none of these lookups run.
 locals {
   restore_account = module.observability.grafana_instance_ready && var.grafana_restore == "account"
   restore_views   = module.observability.grafana_instance_ready && var.grafana_restore == "views"
@@ -146,11 +123,6 @@ data "http" "kept_rules" {
   }
 }
 
-data "grafana_slos" "kept" {
-  count    = local.restore_views ? 1 : 0
-  provider = grafana.views
-}
-
 locals {
   kept_folder = local.restore_views ? contains([
     for folder in data.grafana_folders.kept[0].folders : folder.uid
@@ -162,9 +134,6 @@ locals {
     for rule in jsondecode(data.http.kept_rules[0].response_body) :
     rule.ruleGroup if rule.folderUID == local.view_keys.folder_uid
   ]) : toset([])
-  kept_slos = local.restore_views ? {
-    for slo in data.grafana_slos.kept[0].slos : slo.name => slo.uuid
-  } : {}
 }
 
 import {
@@ -183,10 +152,4 @@ import {
   for_each = { for key, name in local.restore_views ? local.view_keys.rule_group_names : {} : key => name if contains(local.kept_rule_groups, name) && contains(var.grafana_adopt, format("module.observability_views[0].grafana_rule_group.groups[%q]", key)) }
   to       = module.observability_views[0].grafana_rule_group.groups[each.key]
   id       = "${local.view_keys.folder_uid}:${each.value}"
-}
-
-import {
-  for_each = { for key, name in local.restore_views ? local.view_keys.slo_names : {} : key => local.kept_slos[name] if contains(keys(local.kept_slos), name) && contains(var.grafana_adopt, format("module.observability_views[0].grafana_slo.objectives[%q]", key)) }
-  to       = module.observability_views[0].grafana_slo.objectives[each.key]
-  id       = each.value
 }

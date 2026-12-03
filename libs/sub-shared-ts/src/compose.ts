@@ -1,22 +1,3 @@
-import {
-  createTurnGames,
-  type TurnGames,
-} from '@pkgs/turn-game-shared-ts/game-rules';
-import {
-  createPuzzleContentCatalog,
-  type PuzzleContentCatalog,
-} from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
-/**
- * The fold. One implementation turns a tree of {@link SubManifest}s into
- * the registries an app needs — production and every test harness use this
- * same function, so test wiring cannot drift from production wiring.
- *
- * Walk order is pre-order: a node, then the subs it contains. A flat list is
- * a depth-1 tree. The fold knows nothing about any particular sub:
- * `composeSubs([PROFILE])` and `composeSubs(APP_SUBS)` differ only in the
- * argument.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { TableDef } from '@pkgs/db-schema-root-shared-ts/define-table';
 import {
@@ -32,7 +13,7 @@ import type {
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 import type {
-  QueryDef,
+  QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type {
@@ -40,6 +21,14 @@ import type {
   TopicMapEntry,
 } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { defineTopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
+import {
+  createTurnGames,
+  type TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  createPuzzleContentCatalog,
+  type PuzzleContentCatalog,
+} from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
 import type { AccountPrivacyContribution } from './account-privacy';
 import { flattenSubs } from './flatten';
 import type { SubManifest } from './manifest';
@@ -47,22 +36,15 @@ import type { SubManifest } from './manifest';
 export type ComposedSubs = {
   readonly turnGames: TurnGames;
   readonly puzzleContents: PuzzleContentCatalog;
-  /** Sub names, in walk order. */
   readonly subNames: readonly string[];
-  /** Every declared domain table, in walk order. */
   readonly tables: readonly TableDef[];
-  /** Sorted domain table names (the local SQLite cache set). */
   readonly tableNames: readonly string[];
-  /** Registered domain ids. */
   readonly domains: readonly string[];
-  /** Which sub owns a table — the boundary check's source of truth. */
   readonly ownerOfTable: ReadonlyMap<string, string>;
   readonly schema: Schema;
   readonly queries: QueryRegistry;
-  /** Session-held query names, in walk order. */
   readonly sessionQueries: readonly string[];
   readonly topicMap: TopicMap;
-  /** Memoized: the mutation thunks run once per composition. */
   readonly mutations: () => Promise<MutationRegistry>;
   readonly accountPrivacy: readonly AccountPrivacyContribution[];
   readonly authorizeMutation: MutationAuthorize;
@@ -123,7 +105,7 @@ function collectTopicMap(
 }
 
 function collectQueries(subs: readonly SubManifest[]): QueryRegistry {
-  const all: QueryDef<unknown>[] = [];
+  const all: QueryContract[] = [];
   for (const sub of subs) {
     all.push(...sub.queries);
   }
@@ -141,11 +123,6 @@ async function loadMutations(
   return mutationRegistry(all);
 }
 
-/**
- * Fold sub manifests into one app's registries. A repeated name, a repeated
- * table, a walk that re-enters a node, and a topic map that reaches past a
- * sub's own tables fail here rather than at the first sync push.
- */
 export function composeSubs(roots: readonly SubManifest[]): ComposedSubs {
   const subs = flattenSubs(roots, 'composeSubs');
   const { tables, ownerOfTable } = collectTables(subs);

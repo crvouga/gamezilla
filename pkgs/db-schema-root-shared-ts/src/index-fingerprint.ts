@@ -48,13 +48,11 @@ export function fingerprintForIndexDef(
   return indexFingerprintName(table, columns, unique);
 }
 
-/** Assert snake_case schema identifier at planner boundaries. */
 export function asSchemaIdent(name: string, path = 'ident'): SchemaIdent {
   assertSnakeCaseIdent(name, path);
   return name as SchemaIdent;
 }
 
-/** Physical catalog name (introspected extras, rebuild staging tables). */
 export function asPhysicalIdent(name: string): PhysicalIdent {
   if (!PHYSICAL_IDENT_RE.test(name)) {
     throw new Error(`unsafe physical identifier: ${name}`);
@@ -63,9 +61,4 @@ export function asPhysicalIdent(name: string): PhysicalIdent {
     throw new Error(`physical identifier exceeds 63 bytes: ${name}`);
   }
   return name as PhysicalIdent;
-}
-
-/** Reserved rebuild staging table name — never a user-declared table. */
-export function rebuildOldTableIdent(table: string): PhysicalIdent {
-  return asPhysicalIdent(`_old_${table}`);
 }

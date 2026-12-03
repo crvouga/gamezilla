@@ -1,19 +1,13 @@
-/** @jsxImportSource solid-js */
-
-import { For, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For } from 'solid-js';
 import styles from './chess-board-frame.module.css';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
 
 /**
- * A fill-width chess board with its coordinates outside the squares: a
- * slim labelled frame, the ranks down its start edge (or its end edge,
- * `ranks="end"`) and the files along its foot, at a size a square's corner cannot hold. Every playing board
- * (280px and wider, a phone's or a desktop's, in a game or a puzzle) reads
- * its coordinates the same way; a thumbnail keeps the labels in the
- * squares' corners, and the frame takes no room. The board inside draws its
- * own coordinates as usual; the frame hides them while it shows its own.
+ * Place ranks beside the board and files below it for a caller that requests
+ * outside coordinates. Below 280px the board keeps its square-corner labels.
  *
  * @example
  * ```tsx
@@ -35,8 +29,6 @@ export function ChessBoardFrame(props: {
   const files = () => (white() ? [...FILES] : [...FILES].reverse());
   const ranks = () => (white() ? [...RANKS] : [...RANKS].reverse());
   return (
-    // Marks the labels' gutter beside the squares, so a stage's seats line
-    // up with the squares rather than the labels (`GameBoardStage`).
     <div
       class={styles['host']}
       data-component="ChessBoardFrame"

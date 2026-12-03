@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 /// <reference lib="dom" />
 
 import { CRASH_OVERLAY_STYLES } from '@pkgs/assert-crash-browser-shared-ts/crash-handler-browser-styles';
@@ -5,8 +6,6 @@ import type { CrashHandler } from '@pkgs/assert-root-shared-ts/crash-handler';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
 function isBrowser() {
-  // Some environments define window+document stubs; never treat them as a real
-  // DOM browser — BrowserCrashHandler must not win over a platform handler.
   return (
     typeof window !== 'undefined' &&
     typeof document !== 'undefined' &&
@@ -129,7 +128,6 @@ export class BrowserCrashHandler implements CrashHandler {
     return isBrowser();
   }
   crash(message: string, context?: Record<string, unknown>): void {
-    // The overlay is the terminal surface, so the devtools trace goes with it.
     console.error('Assertion failed:', message, context, new Error().stack);
     crashBrowser(message, this.timers, context);
   }

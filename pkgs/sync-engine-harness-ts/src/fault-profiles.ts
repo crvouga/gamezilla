@@ -1,15 +1,6 @@
-/**
- * Named bad-network profiles. One catalog every harness system can run
- * under: the `wire` part is a plain per-message hazard profile for the
- * framework network (`toKernelFaults(profile.wire)` → `network.setFaults`),
- * the rest tells the seeded adversary (`fault-adversary.ts`) how often to cut
- * a device off and which boundary failures to arm between steps.
- */
-
 import type { HarnessFaultOptions } from './faults';
 import { RELIABLE_FAULTS } from './faults';
 
-/** A failure at the HTTP / push boundary the adversary can arm. */
 export type BoundaryFault =
   | 'serverError'
   | 'rateLimited'
@@ -56,20 +47,11 @@ export type FaultProfileName =
 
 export type FaultProfile = {
   readonly name: FaultProfileName;
-  /** What a person would call this network. */
   readonly summary: string;
-  /** Per-message hazards: latency, loss, duplication, reorder, partition. */
   readonly wire: HarnessFaultOptions;
-  /**
-   * Chance per adversary turn that one device loses its link, and the
-   * longest the gap lasts. Half the gaps are announced to the app (the
-   * device reports offline), half are silent (requests just vanish).
-   */
   readonly offline: { readonly chance: number; readonly maxMs: number };
-  /** Chance per turn of arming one fault drawn from `boundary`. */
   readonly boundaryChance: number;
   readonly boundary: readonly BoundaryFault[];
-  /** Largest clock offset (either way) a device may be given; 0 = none. */
   readonly maxSkewMs: number;
 };
 

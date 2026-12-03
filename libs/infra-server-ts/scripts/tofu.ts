@@ -1,35 +1,12 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI entry: spawns tofu / conftest, reads the env file.
-/**
- * The one way OpenTofu runs in this repo.
- *
- *   bun run scripts/tofu.ts plan  --stack foundation   # read-only
- *   bun run scripts/tofu.ts apply --stack foundation   # plan → policy → apply
- *   bun run scripts/tofu.ts drift --stack edge         # fails on any change
- *   bun run scripts/tofu.ts apply --stack bootstrap    # global; run by a person
- *   bun run scripts/tofu.ts apply --stack fleet        # global; Release runs it
- *   bun run scripts/tofu.ts destroy --stack edge       # teardown (infra:destroy)
- *   bun run scripts/tofu.ts destroy --stack fleet --env <env>
- *
- * `foundation` / `edge` run for the environment in `SECRETS_ENV` (whose
- * secrets `secrets-run` injected). Every run first writes the resolved var
- * files (`tofu-var-files.ts`) OpenTofu reads. Every apply:
- *
- *   1. plans to a file,
- *   2. refuses the plan if `policy/stateful.rego` denies it (deleting or
- *      replacing anything that may hold data, or a production mass delete),
- *   3. copies the current encrypted state object aside,
- *   4. applies exactly that saved plan.
- *
- * `destroy` is the same path with a destroy plan, run only by
- * `scripts/destroy-env.ts` (`bun run infra:destroy`): the policy is told the
- * environment's protection, so a standard environment tears down completely
- * and a production one is refused. Nothing ever applies without a plan.
- */
+// @io-wall-ok clock timers filesystem process environment
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
 import {
+  ALERTING_SCOPE,
+  ALERTING_STAGES,
+  type AlertingStage,
   alertingDeploymentDenials,
   alertingDeploymentEnvironment,
   alertingDeploymentPlanArgs,
@@ -46,6 +23,7 @@ import {
   grafanaRestore,
   needsGrafanaRestore,
 } from '@libs/infra-shared-ts/grafana-restore';
+import { releasePlanExclusions } from '@libs/infra-shared-ts/grafana-retirement';
 import type { PlanJson } from '@libs/infra-shared-ts/plan-policy';
 import { evaluatePlanPolicy } from '@libs/infra-shared-ts/plan-policy';
 import {
@@ -58,13 +36,13 @@ import {
   repositoryPolicyDenials,
   repositoryPolicyEnvironment,
   repositoryPolicyPlanArgs,
+  repositoryPolicyRetirementDenials,
   validateRepositoryPolicy,
 } from '@libs/infra-shared-ts/repository-policy';
+import { movedSources } from '@libs/infra-shared-ts/retirement';
 import type { Stack, Target } from '@libs/infra-shared-ts/tofu-command';
 import {
   applyArgs,
-  destroyPlanArgs,
-  fleetEnvResources,
   GLOBAL_STACKS,
   initArgs,
   missingSecretsMessage,
@@ -77,7 +55,6 @@ import {
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { releaseAbandonedLock } from './abandoned-lock';
-import { resolveAwsSession } from './aws-session';
 import {
   dropLocalBackend,
   hasUnmigratedLocalState,
@@ -88,15 +65,14 @@ import { restoreGrafana } from './grafana-restore';
 import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
 import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
+import { applyRetirements, stackRetirementSources } from './retirement';
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
 
-type Command = 'plan' | 'apply' | 'drift' | 'destroy';
+type Command = 'plan' | 'apply' | 'drift';
 
-const COMMANDS: readonly Command[] = ['plan', 'apply', 'drift', 'destroy'];
-
-type Teardown = PlanJson['teardown'];
+const COMMANDS: readonly Command[] = ['plan', 'apply', 'drift'];
 
 const PKG_DIR = join(import.meta.dirname, '..');
 const { paths: PATHS, policyDir: POLICY_DIR } = tofuLayout(PKG_DIR);
@@ -104,11 +80,11 @@ const { paths: PATHS, policyDir: POLICY_DIR } = tofuLayout(PKG_DIR);
 type Cli = {
   readonly command: Command;
   readonly stack: Stack;
-  /** `destroy --stack fleet` only: the environment whose entries go. */
-  readonly env: string | null;
   readonly recoverCiIdentity: boolean;
   readonly repositoryPolicy: boolean;
   readonly alerting: boolean;
+  readonly alertingStage: AlertingStage;
+  readonly exclusions: readonly string[];
 };
 
 function flag(argv: readonly string[], name: string): string | null {
@@ -120,7 +96,7 @@ function parseCli(argv: readonly string[]): Cli {
   const command = argv[0] as Command;
   if (!COMMANDS.includes(command)) {
     fail(
-      `usage: tofu.ts <${COMMANDS.join('|')}> --stack <${STACKS.join('|')}> [--env <env>]`
+      `usage: tofu.ts <${COMMANDS.join('|')}> --stack <${STACKS.join('|')}>`
     );
   }
   const stack = flag(argv, '--stack') as Stack;
@@ -139,10 +115,15 @@ function parseCli(argv: readonly string[]): Cli {
   return {
     command,
     stack,
-    env: flag(argv, '--env'),
     recoverCiIdentity,
     repositoryPolicy,
     alerting,
+    alertingStage: ALERTING_SCOPE,
+    exclusions: releasePlanExclusions(
+      command,
+      stack,
+      process.env['TOFU_RUNTIME_FOUNDATION']
+    ),
   };
 }
 
@@ -151,7 +132,7 @@ function targetFor(stack: Stack): Target {
   const env = (process.env['SECRETS_ENV'] ?? '').trim();
   if (env.length === 0)
     fail('SECRETS_ENV is required (run through secrets-run)');
-  envFile(env); // throws for an environment with no tofu/envs file
+  envFile(env);
   return { stack, env };
 }
 
@@ -168,16 +149,12 @@ async function toolEnvironment(
     return result.env;
   }
   const label = `${target.stack}/${target.env ?? 'global'}`;
-  const aws = cli.recoverCiIdentity
-    ? null
-    : await infraOperation(`${label}: AWS credentials`, (signal) =>
-        resolveAwsSession(process.env, target.stack, signal)
-      );
   const { env, missing } = cli.recoverCiIdentity
     ? ciIdentityRecoveryEnvironment(process.env, PATHS)
-    : tofuEnvironment(process.env, PATHS, target, aws);
+    : tofuEnvironment(process.env, PATHS, target);
   if (missing.length > 0) fail(missingSecretsMessage(target.stack, missing));
-  if (target.stack === 'edge') return { ...env };
+  if (target.stack === 'edge' || target.stack === 'restore-drill')
+    return { ...env };
   return {
     ...env,
     TF_VAR_infisical_token: await infraOperation(
@@ -187,23 +164,14 @@ async function toolEnvironment(
   };
 }
 
-/** What a destroy plan covers: the whole stack, or one env's fleet entries. */
-function teardownScope(target: Target, cli: Cli): readonly string[] {
-  if (target.stack !== 'fleet') return [];
-  if (cli.env === null) fail('destroy --stack fleet needs --env <env>');
-  return fleetEnvResources(cli.env);
-}
-
 const PLAN_ATTEMPTS = 3;
 
-/** Apply/destroy keep the lock; plan/drift must not abandon one when killed. */
 function planOptionsFor(cli: Cli) {
   return {
-    lock: cli.command === 'apply' || cli.command === 'destroy',
+    lock: cli.command === 'apply',
   } as const;
 }
 
-/** Plans to a file and returns the tofu exit code (0 no-op, 2 changes). */
 async function planTarget(
   target: Target,
   env: Record<string, string>,
@@ -212,18 +180,18 @@ async function planTarget(
   if ((await tofuInit(initArgs(PATHS, target), env)) !== 0)
     fail(`${target.stack}: tofu init failed`);
   const lock = planOptionsFor(cli);
-  const args =
-    cli.command === 'destroy'
-      ? destroyPlanArgs(PATHS, target, teardownScope(target, cli))
-      : cli.recoverCiIdentity
-        ? ciIdentityRecoveryPlanArgs(PATHS, lock)
-        : cli.repositoryPolicy
-          ? repositoryPolicyPlanArgs(PATHS, lock)
-          : cli.alerting
-            ? alertingDeploymentPlanArgs(PATHS, lock)
-            : planArgs(PATHS, target, lock);
+  const args = cli.recoverCiIdentity
+    ? ciIdentityRecoveryPlanArgs(PATHS, lock)
+    : cli.repositoryPolicy
+      ? repositoryPolicyPlanArgs(PATHS, lock)
+      : cli.alerting
+        ? alertingDeploymentPlanArgs(PATHS, lock, cli.alertingStage)
+        : planArgs(PATHS, target, lock);
   for (let attempt = 1; attempt <= PLAN_ATTEMPTS; attempt += 1) {
-    const result = spawnTool('tofu', args, { env, capture: true });
+    const result = spawnTool('tofu', [...args, ...cli.exclusions], {
+      env,
+      capture: true,
+    });
     const output = redactInfraOutput(`${result.stdout}${result.stderr}`, {
       ...process.env,
       ...env,
@@ -246,7 +214,6 @@ async function planTarget(
 function checkPolicy(
   target: Target,
   env: Record<string, string>,
-  teardown: Teardown,
   cli: Cli
 ): PlanJson {
   const shown = spawnTool('tofu', showArgs(PATHS, target), {
@@ -256,11 +223,9 @@ function checkPolicy(
   if (shown.status !== 0)
     fail(`${target.stack}: tofu show failed: ${shown.stderr}`);
   const plan = JSON.parse(shown.stdout) as PlanJson;
-  const verdict = evaluatePlanPolicy(
-    teardown === undefined ? plan : { ...plan, teardown },
-    POLICY_DIR,
-    conftest
-  );
+  const marked: PlanJson =
+    target.stack === 'restore-drill' ? { ...plan, restore_drill: true } : plan;
+  const verdict = evaluatePlanPolicy(marked, POLICY_DIR, conftest);
   const denials = [
     ...verdict.denials,
     ...(cli.recoverCiIdentity ? ciIdentityRecoveryDenials(plan) : []),
@@ -277,37 +242,49 @@ function checkPolicy(
   return plan;
 }
 
-/** The torn-down environment's protection, told to the policy. */
-function teardownOf(target: Target, cli: Cli): Teardown {
-  if (cli.command !== 'destroy') return undefined;
-  if (target.stack === 'bootstrap')
-    fail('the bootstrap stack is never destroyed');
-  const name = target.env ?? cli.env;
-  if (name === null) fail('destroy needs an environment');
-  return { protection: envFile(name).protection };
-}
-
 const APPLY_ATTEMPTS = 3;
-/** A provider API that timed out is often still finishing the call. */
 const APPLY_RETRY_WAIT_MS = 30_000;
 
-/**
- * Plan, policy, backup, apply. An apply that fails on a transient provider
- * error returns `retry`: the saved plan is stale once part of it ran, so the
- * caller plans again against what the failed call left behind.
- */
-async function runOnce(
+async function retire(
   cli: Cli,
   target: Target,
-  firstRun: boolean
-): Promise<'done' | 'retry'> {
+  env: Record<string, string>,
+  label: string
+): Promise<'done' | 'continue'> {
+  if (cli.recoverCiIdentity || cli.alerting) return 'continue';
+  if (cli.repositoryPolicy) {
+    const denials = repositoryPolicyRetirementDenials(
+      movedSources(stackRetirementSources(PATHS, target))
+    );
+    if (denials.length > 0) fail(denials.join('\n'));
+  }
+  const retired = await applyRetirements({
+    paths: PATHS,
+    target,
+    env,
+    policyDir: POLICY_DIR,
+    apply: cli.command === 'apply',
+  });
+  if (retired === 'retired') return 'continue';
+  if (cli.command === 'drift') fail(`${label}: retirements are not applied`);
+  console.log(`[infra] preview: ${label}: retirements apply first`);
+  return 'done';
+}
+
+async function prepareFoundation(
+  cli: Cli,
+  target: Target,
+  initialEnv: Record<string, string>,
+  label: string
+): Promise<Record<string, string> | 'done'> {
   const { command } = cli;
-  let env = await toolEnvironment(target, cli);
-  const label = `${target.stack}/${target.env ?? cli.env ?? 'global'}`;
-  const teardown = teardownOf(target, cli);
-  if (planOptionsFor(cli).lock && !firstRun)
-    await releaseAbandonedLock({ paths: PATHS, target, env, now: new Date() });
-  if (target.stack === 'foundation' && command !== 'destroy') {
+  let env = initialEnv;
+  if (target.stack !== 'foundation') return env;
+  if (cli.exclusions.length > 0) {
+    console.log(
+      '[infra] Grafana views are reconciled by a full foundation apply.'
+    );
+  } else {
     const lock = planOptionsFor(cli).lock;
     const scope = await planGrafanaScope({ paths: PATHS, target, env, lock });
     const previewed = await retireArchivedGrafana({
@@ -334,7 +311,6 @@ async function runOnce(
         restore,
       });
     else if (restore.untaint.length > 0) {
-      // Refreshing a tainted view needs the token the restore provides.
       if (command === 'drift') fail(`${label}: Grafana views need a restore`);
       console.log(
         `[infra] preview: Grafana restore follows on apply for ${restore.untaint.join(', ')}`
@@ -342,8 +318,25 @@ async function runOnce(
       return 'done';
     }
   }
+  return env;
+}
+
+async function runOnce(
+  cli: Cli,
+  target: Target,
+  firstRun: boolean
+): Promise<'done' | 'retry'> {
+  const { command } = cli;
+  let env = await toolEnvironment(target, cli);
+  const label = `${target.stack}/${target.env ?? 'global'}`;
+  if (planOptionsFor(cli).lock && !firstRun)
+    await releaseAbandonedLock({ paths: PATHS, target, env, now: new Date() });
+  if ((await retire(cli, target, env, label)) === 'done') return 'done';
+  const prepared = await prepareFoundation(cli, target, env, label);
+  if (prepared === 'done') return 'done';
+  env = prepared;
   const status = await planTarget(target, env, cli);
-  checkPolicy(target, env, teardown, cli);
+  checkPolicy(target, env, cli);
   if (status === 0) {
     console.log(`[infra] ${label}: no changes`);
     return 'done';
@@ -357,8 +350,6 @@ async function runOnce(
   if (!firstRun) await backupState({ target, env });
   const result = spawnTool('tofu', applyArgs(PATHS, target), { env });
   const applied = result.status === 0;
-  // A partial first-run apply still created things; its state must reach the
-  // bucket (or stay local for the next run) before this process exits.
   if (firstRun) await migrateToBucket(PATHS, target, env);
   if (applied) {
     console.log(`[infra] ${label}: applied`);
@@ -390,10 +381,9 @@ async function run(cli: Cli, target: Target, firstRun: boolean): Promise<void> {
 async function main(): Promise<void> {
   const cli = parseCli(process.argv.slice(2));
   const { command, stack } = cli;
-  if (command === 'apply' || command === 'destroy')
+  if (command === 'apply')
     requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
   const target = targetFor(stack);
-  // TF_PLUGIN_CACHE_DIR must exist; a fresh CI checkout has no .cache.
   mkdirSync(join(PATHS.cacheDir, 'plugins'), { recursive: true });
   writeResolvedVarFiles(PATHS);
   const firstRun =
@@ -406,14 +396,19 @@ async function main(): Promise<void> {
     fail(
       'Scoped bootstrap operations require the existing encrypted remote state'
     );
+  if (cli.alerting && command === 'apply') {
+    for (const stage of ALERTING_STAGES) {
+      console.log(`[infra] alerting: ${stage.name}`);
+      await run({ ...cli, alertingStage: stage }, target, false);
+    }
+    return;
+  }
   if (!firstRun) return run(cli, target, false);
 
   console.log(
     '[infra] bootstrap: first run (or resuming one) — using the local backend'
   );
   useLocalBackend(PATHS);
-  // `fail` exits the process, which skips `finally`: a stray override would
-  // point a later run at local state, so it is removed on every exit.
   process.on('exit', () => dropLocalBackend(PATHS));
   await run(cli, target, command === 'apply');
 }

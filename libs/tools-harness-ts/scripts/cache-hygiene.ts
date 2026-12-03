@@ -1,56 +1,26 @@
-/**
- * The rules that keep Turborepo's task cache effective. Pure, no I/O;
- * `verify-cache-hygiene.ts` is the gate
- * (`@libs/tools-harness-ts#ci:cache-hygiene`) and reads `cache-hygiene.json`.
- *
- * A cache hit needs the inputs of a task to be unchanged. Four structures
- * make an edit miss far more tasks than it should, and each has a rule:
- *
- * - **A hub** reruns the tasks of many packages whenever any of its files
- *   changes (`hub-new`, `hub-growth`, `hub-size`, `hub-cohesion`).
- * - **A broad input glob** (`$TURBO_ROOT$/libs/*\/package.json`) reruns a task
- *   on an edit to any package in the workspace (`broad-input`).
- * - **A global input** reruns every task of every package
- *   (`global-dependency`, `global-alias`).
- * - **A derived file out of date** (`derived`): the `src` edges and the Biome
- *   slices only narrow what an edit reruns while they match what they are
- *   derived from.
- *
- * One rule guards the other direction, a cache hit that should have missed:
- * **an input naming a file that does not exist** (`missing-input`).
- *
- * Every message says what is wrong, why it costs cache hits, and what to do.
- */
 import type { Blast, GraphPackage } from './cache-graph';
 
 export type Limits = {
-  /** A package whose edits rerun this many packages is a hub. */
   readonly hubBlast: number;
-  /** ...and one that reruns this many is a large hub. */
   readonly largeHubBlast: number;
   readonly maxFilesAtHub: number;
   readonly maxFilesAtLargeHub: number;
-  /** Cohesion: files that reach few packages, in a package that reaches many. */
   readonly cohesion: {
     readonly minFiles: number;
     readonly minLight: number;
     readonly lightShare: number;
-    /** A file is light when it reaches at most this share of the blast. */
     readonly lightReach: number;
   };
-  /** A hub may grow by this share, plus this many packages, before it fails. */
   readonly growth: { readonly share: number; readonly packages: number };
 };
 
 export type Policy = {
   readonly limits: Limits;
-  /** Blast radius, in packages, accepted for each hub. */
   readonly hubs: Readonly<Record<string, number>>;
   readonly grandfathered: {
     readonly size: Readonly<Record<string, Grandfathered<'files'>>>;
     readonly cohesion: Readonly<Record<string, Grandfathered<'light'>>>;
   };
-  /** Tasks allowed a glob over every package, with how many and why. */
   readonly broadInputs: Readonly<
     Record<string, { readonly patterns: number; readonly reason: string }>
   >;
@@ -209,7 +179,6 @@ export type TaskInputs = {
 const TIER_SEGMENT =
   /^(?:apps|libs|pkgs|\{(?:apps|libs|pkgs)(?:,(?:apps|libs|pkgs))*\})$/;
 
-/** The `/`-separated segments of a glob, keeping `{a/b,c}` groups whole. */
 function globSegments(glob: string): string[] {
   const segments: string[] = [];
   let depth = 0;
@@ -225,7 +194,6 @@ function globSegments(glob: string): string[] {
   return [...segments, current];
 }
 
-/** A glob under `$TURBO_ROOT$` whose package-directory segment is a wildcard. */
 export function isBroadInput(input: string): boolean {
   if (input.startsWith('!') || !input.startsWith('$TURBO_ROOT$/')) return false;
   const segments = globSegments(input.slice('$TURBO_ROOT$/'.length));
@@ -269,11 +237,6 @@ export function broadInputViolations(
 
 const GLOB_CHAR = /[*?{}[\]]/;
 
-/**
- * The repository paths a task's inputs name exactly (`$TURBO_ROOT$/x/y.ts`,
- * no wildcard). Turborepo hashes a named file that does not exist as
- * nothing, so a renamed source silently drops out of the task's hash.
- */
 export function namedInputs(inputs: readonly string[]): string[] {
   return inputs
     .filter((input) => input.startsWith('$TURBO_ROOT$/'))
@@ -305,7 +268,6 @@ export function missingInputViolations(
 export type GlobalInputs = {
   readonly globalDependencies: readonly string[];
   readonly globalEnv: readonly string[];
-  /** Whether `tsconfig.base.json` still carries `compilerOptions.paths`. */
   readonly baseHasAliases: boolean;
 };
 

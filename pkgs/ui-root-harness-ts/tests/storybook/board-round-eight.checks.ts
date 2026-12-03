@@ -1,4 +1,3 @@
-// @io-wall-ok — native static Storybook regression adapter.
 import { readFileSync } from 'node:fs';
 import { type Page, test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -15,9 +14,7 @@ const index = JSON.parse(
 async function verify(page: Page, id: string, width: number) {
   const story = index.entries[id];
   if (!story) throw new Error(`Missing story: ${id}`);
-  const scenario = visualScenarios(story).find(
-    (item) => item.width === width && item.theme === 'light'
-  );
+  const scenario = visualScenarios(story).find((item) => item.width === width);
   if (!scenario) throw new Error(`Missing viewport: ${width}`);
   await verifyStoryScenario(page, id, scenario);
 }
@@ -44,8 +41,8 @@ test('screens-games-word-tiles-board--assign-a-blank regression word-tiles-deskt
 });
 
 // regression: shared-frame-draw-board-below-bound
-test('screens-custom-games-stage-board-priority--drawn regression shared-frame-draw-board-below-bound', async ({
+test('screens-game-sessions-stage-board-priority--drawn regression shared-frame-draw-board-below-bound', async ({
   page,
 }) => {
-  await verify(page, 'screens-custom-games-stage-board-priority--drawn', 390);
+  await verify(page, 'screens-game-sessions-stage-board-priority--drawn', 390);
 });

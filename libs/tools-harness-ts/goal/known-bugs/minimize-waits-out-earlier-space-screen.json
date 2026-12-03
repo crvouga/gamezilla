@@ -1,0 +1,4 @@
+{
+  "summary": "#1302 made minimizeSpace wait until the space bar was hidden. Minimize goes back one screen (closeSpaceDetail is router.back()), so from a screen pushed inside a space the space's own screen keeps its bar. The wait then timed out ('Timed out after 15000ms waiting for hidden' in minimizeSpace), failing specs/chess/puzzle-sound.feature and specs/games/puzzle-quota.feature in the gate (Verify Nightly run 46411934740). minimizeSpace now gives the bar a short settle to leave and returns, and callers press again for the earlier screen.",
+  "regressionTest": "libs/harness-ts/tests/minimize-space-gesture.test.ts"
+}

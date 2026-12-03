@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 const hooks = join(import.meta.dirname, '../workspace');
 const REPO_ROOT = join(import.meta.dirname, '../../..');
-/** Git's own hook filenames. A tracked file with one of these names is a hook. */
 const GIT_HOOK_NAMES = new Set([
   'applypatch-msg',
   'commit-msg',

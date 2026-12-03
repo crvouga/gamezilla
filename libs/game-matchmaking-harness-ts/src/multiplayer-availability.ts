@@ -9,11 +9,6 @@ import { multiplayerFixture } from './multiplayer-fixtures-core';
 import { multiplayerView } from './multiplayer-reads';
 import { runScheduledSweep } from './multiplayer-time';
 
-/**
- * One clock choice of each speed, as every game offering finding an opponent
- * offers it: without a game's clock namespace, which the caller adds for the
- * game it plays.
- */
 const CLOCK_CHOICE_OF_SPEED: Readonly<Record<ClockSpeed, string>> = {
   bullet: '1+0',
   blitz: '5+0',
@@ -22,7 +17,6 @@ const CLOCK_CHOICE_OF_SPEED: Readonly<Record<ClockSpeed, string>> = {
   daily: '1d',
 };
 
-/** {@link CLOCK_CHOICE_OF_SPEED} for a speed a scenario names. */
 export function clockChoiceOfSpeed(speed: string): string {
   const found = Object.entries(CLOCK_CHOICE_OF_SPEED).find(
     ([named]) => named === speed
@@ -31,7 +25,6 @@ export function clockChoiceOfSpeed(speed: string): string {
   return found[1];
 }
 
-/** The trusted host fences the accepted game, using the same transaction as moves. */
 export const setMultiplayerAvailability = scenarioAction({
   name: 'setMultiplayerAvailability',
   act: async (s, actor: string, gameId: string, available: boolean) => {
@@ -56,7 +49,6 @@ export async function multiplayerPauseShown(
   return (await actorUi(s, actor)).get('multiplayer-paused').isVisible();
 }
 
-/** The exact agreed time behind both rendered clocks, in displayed whole seconds. */
 export async function multiplayerClockSeconds(
   s: ProductHarness,
   actor: string

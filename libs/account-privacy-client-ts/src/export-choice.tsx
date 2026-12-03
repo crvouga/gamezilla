@@ -1,13 +1,14 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { useLingui as useLinguiRuntime } from '@lingui/solid';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useLingui as useLinguiRuntime } from '@pkgs/lingui-solid-client-ts/runtime';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { PrivacyActionAccess } from './privacy-action-access';
 import { exportReadyByMs, formatPrivacyMoment } from './privacy-dates';
 import type { ExportPhase } from './privacy-export-state';
@@ -67,10 +68,6 @@ export type ExportChoiceProps = {
   readonly onCancelReplace: () => void;
 };
 
-/**
- * The export request: a button (confirm-first while a ready export would be
- * replaced), any refusal, and where the export stands.
- */
 function ExportRequestControl(props: {
   readonly choice: ExportChoiceProps;
   readonly request: ReturnType<typeof useMutationButton>;
@@ -117,11 +114,13 @@ export function ExportChoice(props: ExportChoiceProps): JSX.Element {
   const { t } = useLingui();
   const request = useMutationButton({
     operation: () => props.onRequest(),
-    labels: {
-      idle: t`Request personal-data export`,
-      loading: t`Requesting…`,
-      success: t`Export requested`,
-      error: t`Try again`,
+    get labels() {
+      return {
+        idle: t`Request personal-data export`,
+        loading: t`Requesting…`,
+        success: t`Export requested`,
+        error: t`Try again`,
+      };
     },
   });
   return (

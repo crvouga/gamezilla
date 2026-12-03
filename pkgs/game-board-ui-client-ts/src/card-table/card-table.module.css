@@ -1,0 +1,414 @@
+.root {
+  container: card-table / inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ui-space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--ui-space-1);
+}
+.table {
+  --card-w: 40px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "top top top"
+    "left center right"
+    "bottom bottom bottom";
+  align-items: center;
+  justify-items: center;
+  gap: var(--ui-space-2) var(--ui-space-1);
+  width: 100%;
+  padding: var(--ui-space-2);
+  border-radius: var(--ui-radius-sheet);
+  border: 1px solid var(--ui-color-border);
+  background: var(--ui-finish-slot) var(--ui-color-surface);
+  box-shadow: var(--ui-elev-inset);
+  color: var(--ui-color-text);
+}
+.seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ui-space-hairline);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  border: 2px solid transparent;
+  background: var(--ui-finish-slot) var(--ui-color-background);
+  box-shadow: var(--ui-elev-inset);
+}
+.seat[data-player="true"] {
+  container-type: inline-size;
+  gap: var(--ui-space-1);
+  width: 100%;
+  padding: var(--ui-space-2) var(--ui-space-1);
+}
+@container (max-width: 6.5rem) {
+  .seat[data-player="true"] .facts {
+    flex-direction: column;
+    align-items: center;
+  }
+  .seat[data-player="true"] .fact + .fact::before {
+    content: none;
+  }
+}
+.seat[data-player="true"][data-position="top"],
+.seat[data-player="true"][data-position="bottom"] {
+  max-width: 16rem;
+}
+.seat[data-trick="true"][data-active="true"] {
+  border-color: var(--ui-color-game-hearts-accent);
+  box-shadow: var(--ui-shadow-float);
+}
+.seat[data-position="top"] {
+  grid-area: top;
+}
+.seat[data-position="left"] {
+  grid-area: left;
+}
+.seat[data-position="right"] {
+  grid-area: right;
+}
+.seat[data-position="bottom"] {
+  grid-area: bottom;
+}
+.name {
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--ui-space-2);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-xs);
+  text-align: center;
+}
+.fact {
+  white-space: nowrap;
+}
+.fact + .fact::before {
+  content: none;
+}
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.pass {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.passLabel {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-xs);
+  font-weight: var(--ui-font-weight-semibold);
+  white-space: nowrap;
+}
+.passPlaces {
+  display: flex;
+  gap: var(--ui-space-1);
+}
+.pass .slot[data-filled="false"] {
+  border: 1px dashed var(--ui-color-outline);
+}
+.trick {
+  grid-area: center;
+  display: grid;
+  grid-template-columns: repeat(3, var(--card-w));
+  grid-template-rows: repeat(4, calc(var(--card-w) * 0.7));
+  gap: var(--ui-space-1);
+  padding-block: var(--ui-space-1);
+}
+.slot {
+  display: grid;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4);
+  border-radius: var(--ui-radius-sm);
+}
+.slot[data-position="top"] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.slot[data-position="bottom"] {
+  grid-column: 2;
+  grid-row: 3 / span 2;
+}
+.slot[data-position="left"] {
+  grid-column: 1;
+  grid-row: 2 / span 2;
+}
+.slot[data-position="right"] {
+  grid-column: 3;
+  grid-row: 2 / span 2;
+}
+.slot {
+  position: relative;
+}
+.trick[data-trick="true"] .slot[data-filled="false"] {
+  border: 1px dashed var(--ui-color-outline);
+}
+.trick[data-trick="false"] {
+  display: none;
+}
+.center {
+  grid-area: center;
+  display: grid;
+  place-items: center;
+  max-width: 16rem;
+  margin: 0;
+  padding: var(--ui-space-2);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-finish-slot) var(--ui-color-background);
+  box-shadow: var(--ui-elev-inset);
+  text-align: center;
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-sm);
+  z-index: 1;
+}
+.center[data-spoken-only="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.table:has(> .pass) {
+  grid-template-areas:
+    "top top top"
+    "left pass right"
+    "bottom bottom bottom";
+}
+.table:has(> .pass):has(> .center[data-spoken-only="false"]) {
+  grid-template-areas:
+    "top top top"
+    "left pass right"
+    "left center right"
+    "bottom bottom bottom";
+  height: auto;
+  grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+}
+.table > .pass {
+  grid-area: pass;
+}
+.card {
+  --pip: "";
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: var(--card-w);
+  height: calc(var(--card-w) * 1.4);
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-color-outline);
+  background: var(--ui-finish-piece) var(--ui-color-board-card-face);
+  color: var(--ui-color-board-card-ink);
+  box-shadow: var(--ui-elev-piece);
+  font: inherit;
+  line-height: 1;
+  text-align: start;
+  touch-action: manipulation;
+  transition:
+    transform var(--ui-duration-fast) var(--ui-easing-standard),
+    box-shadow var(--ui-duration-fast) var(--ui-easing-standard);
+}
+.card[data-suit="clubs"] {
+  --pip: "♣";
+}
+.card[data-suit="diamonds"] {
+  --pip: "♦";
+}
+.card[data-suit="spades"] {
+  --pip: "♠";
+}
+.card[data-suit="hearts"] {
+  --pip: "♥";
+}
+.card[data-suit="hearts"],
+.card[data-suit="diamonds"] {
+  color: var(--ui-color-board-card-ink-red);
+}
+.index {
+  position: absolute;
+  top: var(--ui-space-1);
+  left: var(--ui-space-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 1.25rem;
+  font-size: var(--ui-font-size-base);
+  font-weight: var(--ui-font-weight-bold);
+  letter-spacing: -0.04em;
+}
+.index::after {
+  content: var(--pip);
+  margin-top: var(--ui-space-hairline);
+  font-size: var(--ui-font-size-xs);
+  line-height: 1;
+}
+.trick .index::after {
+  display: none;
+}
+.suit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: var(--ui-space-2);
+  font-size: calc(var(--card-w) * 0.52);
+  line-height: 1;
+}
+.hand {
+  --hand-gap: var(--ui-space-1);
+  --hand-row-gap: var(--ui-space-3);
+  container-type: inline-size;
+  display: grid;
+  justify-content: center;
+  width: 100%;
+  padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
+  min-height: var(--hand-h);
+}
+.hand > .card {
+  --card-w: min(72px, (100cqw - 6 * var(--hand-gap)) / 7);
+  --step: calc(var(--card-w) + var(--hand-gap));
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  margin-top: calc(
+    var(--hand-row) *
+    (var(--card-w) * 1.4 + var(--hand-row-gap))
+  );
+  margin-inline-start: calc(var(--hand-step) * var(--step));
+}
+@container card-table (max-width: 21.25rem) {
+  .hand {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: var(--hand-row-gap) var(--hand-gap);
+  }
+  .hand > .card {
+    --card-w: min(48px, (100cqw - 4 * var(--hand-gap)) / 5);
+    flex: 0 0 var(--card-w);
+    margin: 0;
+    height: var(--card-w);
+  }
+  .hand > .card .index::after {
+    display: none;
+  }
+}
+@container (max-width: 32rem) {
+  .hand > .card .index {
+    font-size: var(--ui-font-size-lg);
+  }
+  .hand > .card .suit {
+    place-items: end;
+    padding: 0 var(--ui-space-1) var(--ui-space-1) 0;
+    font-size: calc(var(--card-w) * 0.44);
+  }
+}
+button.card {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.card:not([aria-disabled="true"], [aria-pressed="true"]):hover {
+    z-index: 1;
+    transform: var(--ui-motion-raise);
+  }
+}
+button.card[aria-disabled="true"] {
+  cursor: default;
+}
+button.card[data-refused="true"]:not([aria-pressed="true"]) {
+  opacity: 0.45;
+  box-shadow: none;
+}
+.hand:has(> [data-refused="true"])
+  > button.card[data-refused="false"]:not([aria-pressed="true"]) {
+  border-color: var(--ui-color-text);
+  box-shadow:
+    0 0 0 var(--ui-ring-hairline) var(--ui-color-text),
+    var(--ui-shadow-float);
+}
+button.card[aria-pressed="true"] {
+  z-index: 1;
+  border-color: var(--ui-color-tint);
+  box-shadow:
+    0 0 0 var(--ui-ring-focus) var(--ui-color-tint),
+    var(--ui-shadow-float);
+  transform: var(--ui-motion-raise);
+}
+button.card:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  min-height: 2.75rem;
+}
+.actionStatus {
+  margin: 0;
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.refusal {
+  margin: 0;
+  text-align: center;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
+.refusal:empty,
+.refusal[data-spoken-only="true"] {
+  margin-top: calc(-1 * var(--ui-space-3));
+}
+.refusal[data-spoken-only="true"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.guidance[data-emphasis="true"] {
+  font-weight: var(--ui-font-weight-semibold);
+  text-decoration: underline;
+  text-decoration-color: var(--ui-color-warning);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+.guidance {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-sm);
+  text-align: center;
+}

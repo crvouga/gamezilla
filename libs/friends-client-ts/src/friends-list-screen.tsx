@@ -8,7 +8,8 @@ import { useLiveSpacesByPerson } from '@libs/spaces-client-ts/use-live-spaces-by
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { UsersIcon } from '@pkgs/ui-root-client-ts/icons';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Show } from 'solid-js';
 import { FriendRequestsAside } from './friend-requests-aside';
 import { FriendRequestsEntry } from './friend-requests-entry';
 import { FriendRowDisclosure } from './friend-user-row';
@@ -20,10 +21,10 @@ import {
   usePlayingRooms,
 } from './friends-playing-now';
 import { FriendsRefusedChangeNotice } from './friends-refused-change-notice';
+import { useFriendsListPresenceCues } from './use-friend-presence-cues';
 import { useFriendRequests } from './use-friend-requests';
 import { useFriends } from './use-friends';
 
-/** Navigation shared by the allowed and denied states of the screen. */
 function useFriendsListNavigation() {
   const router = useRouter();
   return {
@@ -46,17 +47,16 @@ function FriendsListContainer(): JSX.Element {
   const friendsState = useFriends();
   const navigation = useFriendsListNavigation();
   const live = useLiveSpacesByPerson();
-  // Who you can play with now leads the list, friends in one room side by
-  // side (its host first), then the rest in the list's own order.
+  useFriendsListPresenceCues({
+    friends: friendsState.friends,
+    live: live.byPerson,
+    isLoading: () => friendsState.isLoading() || live.isLoading(),
+  });
   const ordered = createMemo(() =>
-    liveFriendsFirst(friendsState.friends(), live())
+    liveFriendsFirst(friendsState.friends(), live.byPerson())
   );
-  // The room each live friend is in, so their row names it by its tile.
   const rooms = usePlayingRooms(friendsState.friends);
   const roomOf = createMemo(() => roomsByFriend(rooms()));
-  // Beside the list on a desktop: who is waiting on an answer. Every Join
-  // is on its friend's row, so the column never repeats one. Built once
-  // per appearance: the column is read more than once per render.
   const requests = useFriendRequests();
   const waiting = createMemo(
     () => requests.incoming().length > 0 || requests.outgoing().length > 0
@@ -65,7 +65,7 @@ function FriendsListContainer(): JSX.Element {
     waiting() ? <FriendRequestsAside /> : undefined
   );
   const status = () => {
-    if (friendsState.isLoading()) return 'loading';
+    if (friendsState.isLoading() || live.isLoading()) return 'loading';
     return firstSyncError() ? 'failed' : 'ready';
   };
   return (
@@ -82,7 +82,7 @@ function FriendsListContainer(): JSX.Element {
           )}
         </Show>
       )}
-      playing={(friend) => live().has(friend.userId)}
+      playing={(friend) => live.byPerson().has(friend.userId)}
       friendTrailing={(friend) => (
         <FriendLiveSpaceJoin
           hostAccountId={friend.userId}

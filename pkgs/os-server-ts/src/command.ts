@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { currentPlatform } from '@pkgs/os-shared-ts/platform';
 
@@ -13,15 +14,10 @@ export interface CaptureResult {
   readonly status: number | null;
 }
 
-/** True if `bin` exists on PATH (`where` on Windows, `which` elsewhere). */
 export function which(bin: string): boolean {
   return whichPath(bin) !== null;
 }
 
-/**
- * Absolute path to the first `bin` on PATH, or null if missing.
- * Uses `where` on Windows (first line) and `which` elsewhere.
- */
 export function whichPath(bin: string): string | null {
   const cmd = currentPlatform() === 'win32' ? 'where' : 'which';
   const r = spawnSync(cmd, [bin], {
@@ -38,10 +34,6 @@ export function whichPath(bin: string): string | null {
   return first ?? null;
 }
 
-/**
- * Run a command, inheriting stdio.
- * Throws on non-zero exit or spawn error.
- */
 export function run(
   cmd: string,
   args: readonly string[],
@@ -62,7 +54,6 @@ export function run(
   }
 }
 
-/** Capture stdout/stderr/status; never throws. */
 export function capture(
   cmd: string,
   args: readonly string[],

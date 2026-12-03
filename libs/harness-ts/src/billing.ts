@@ -1,30 +1,3 @@
-/**
- * The payment provider nodes.
- *
- * Production bills through Stripe, so the simulation runs Stripe: the stateful
- * Stripe mock (`@crvouga/mockingbird-service-stripe`), with its own origin,
- * customers, subscriptions, invoices, hosted checkout and billing portal.
- * Nothing about it is shared with the API — the API reaches it through its
- * production Stripe adapter over the network, and it reaches the API only by
- * delivering signed webhooks through the load balancer, as Stripe does. Its
- * catalog, portal configuration and webhook endpoint are the ones the app's
- * own offer reconcile creates, as a deploy creates them.
- *
- * It sits on `createHarnessNet` like every other node, so it can be partitioned
- * away from the API (webhooks retry) or from a client's browser.
- *
- * Its clock is the harness clock, plus however far a tester moved the
- * provider's clock ahead ({@link HarnessBillingProvider.advanceClock}) — the
- * way a tester runs a Stripe test clock forward without the app's days
- * passing.
- *
- * A harness boots with one provider. The team may switch payment provider
- * ({@link HarnessBillingProviders.switchCheckout}): the new one — a second
- * Stripe account — boots as a node of its own, with its own id, origin, keys
- * and state, and new checkouts go there, while every provider booted so far
- * keeps serving its members.
- */
-
 import {
   createRuntime,
   type StripeRuntime,
@@ -50,6 +23,7 @@ import {
 } from '@pkgs/billing-stripe-server-ts/stripe-membership';
 import { reconcileStripeOffer } from '@pkgs/billing-stripe-shared-ts/offer-reconcile';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type Stripe from 'stripe';
 
@@ -57,11 +31,38 @@ import { createStripeWebhookRelay } from './billing-webhooks';
 import { requestHref } from './http-request';
 import type { HarnessNet } from './net';
 
-/** The first provider's network node id; later ones are `billing-<id>`. */
 export const HARNESS_BILLING_ID = 'billing';
 
-/** How often the provider runs what fell due (renewals, expiries). */
 const LIFECYCLE_TICK_MS = 60_000;
+
+const APP_SERVER_CALLER_HEADER = 'x-harness-billing-caller';
+
+const APP_SERVER_CALLER = 'app-server';
+
+export type HarnessBillingFault =
+  | { readonly kind: 'unavailable'; readonly forMs: number }
+  | { readonly kind: 'rate-limited'; readonly forMs: number }
+  | { readonly kind: 'response-lost'; readonly forMs: number };
+
+const PROVIDER_FAULT_ANSWERS: Readonly<
+  Record<HarnessBillingFault['kind'], Readonly<Record<string, unknown>>>
+> = {
+  unavailable: {
+    status: 503,
+    headers: { 'stripe-should-retry': 'false' },
+    body: {
+      error: { type: 'api_error', message: 'The provider is unavailable.' },
+    },
+  },
+  'rate-limited': {
+    status: 429,
+    headers: { 'stripe-should-retry': 'false' },
+    body: {
+      error: { type: 'rate_limit_error', message: 'Too many requests.' },
+    },
+  },
+  'response-lost': { method: 'POST', truncate: 0 },
+};
 
 function netNodeOf(provider: string): string {
   return provider === HARNESS_FIRST_BILLING_PROVIDER
@@ -77,7 +78,6 @@ function secretKeyOf(provider: string): string {
 
 type ProviderClock = NonNullable<StripeRuntimeOptions['clock']>;
 
-/** The harness clock, run ahead by however far a tester moved it. */
 function providerClock(app: Clock): ProviderClock {
   let aheadMs = 0;
   const now = (): number => app.now() + aheadMs;
@@ -98,41 +98,58 @@ function providerClock(app: Clock): ProviderClock {
   };
 }
 
-/** One provider as a harness node, plus the keys its API takes. */
 export type HarnessBillingProvider = {
-  /** The id the app knows it by: its callback path, its customer links. */
   readonly id: string;
   readonly offer: PlusMembershipOffer;
   readonly origin: string;
   readonly secretKey: string;
-  /** The signing secret of the webhook endpoint the offer reconcile made. */
   readonly webhookSecret: string;
-  /** Its node on the harness network. */
   readonly netNode: string;
-  /** Operator access (tests, the harness's controls): no network hop. */
   readonly fetch: ServerHttp;
-  /** A tester's Stripe client, in test mode with the secret key. */
   readonly stripe: Stripe;
-  /** The provider's clock, ahead of the harness clock by what testers moved. */
   now(): number;
-  /** Run the provider's clock ahead by `ms`, and whatever fell due. */
   advanceClock(ms: number): Promise<void>;
-  /** Deliver a webhook event again, as it was first sent. */
   resendEvent(eventId: string): void;
+  injectFault(fault: HarnessBillingFault): Promise<void>;
+  clearFaults(): Promise<void>;
 };
 
 type ProviderDeps = {
   readonly offer: PlusMembershipOffer;
   readonly clock: Clock;
   readonly timers: Timers;
-  /** How a provider reaches the API (the load balancer, from its node). */
   readonly toApi: (netNode: string) => ServerHttp;
+  readonly notifications: NotificationGate;
 };
 
 type ProviderNode = {
   readonly provider: HarnessBillingProvider;
+  settled(): Promise<void>;
   dispose(): void;
 };
+
+function providerAdmin(provider: {
+  readonly id: string;
+  readonly origin: string;
+  readonly fetch: ServerHttp;
+}): (path: string, method: string, body?: unknown) => Promise<void> {
+  return async (path, method, body) => {
+    const response = await provider.fetch(
+      `${provider.origin}/__admin/${path}`,
+      {
+        method,
+        headers: { 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }
+    );
+    if (!response.ok) {
+      throw new Error(
+        `billing: ${provider.id} ${method} ${path} → ${String(response.status)}: ${await response.text()}`
+      );
+    }
+    await response.body?.cancel();
+  };
+}
 
 async function bootProvider(
   deps: ProviderDeps,
@@ -147,13 +164,13 @@ async function bootProvider(
     send: (input, init) => deps.toApi(netNode)(input, init),
     clock: deps.clock,
     timers: deps.timers,
+    notifications: deps.notifications,
   });
   const runtime: StripeRuntime = createRuntime({
     clock,
     accounts: [
       { id: `acct_${netNode.replaceAll('-', '_')}`, keys: [secretKey] },
     ],
-    // The relay delivers (issue 160); the provider's own hub sends nothing.
     webhooks: { retryDelaysMs: [] },
     onWebhook: (event) => relay.publish(event),
   });
@@ -172,6 +189,7 @@ async function bootProvider(
   if (endpoint === undefined) {
     throw new Error(`billing: ${id} has no webhook endpoint after reconcile`);
   }
+  const admin = providerAdmin({ id, origin, fetch });
   const ticker = deps.timers.setInterval(
     () => runtime.tick(),
     LIFECYCLE_TICK_MS
@@ -186,22 +204,19 @@ async function bootProvider(
     fetch,
     stripe,
     now: () => clock.now(),
-    advanceClock: async (ms) => {
-      const response = await fetch(`${origin}/__admin/clock`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ advance: ms }),
-      });
-      if (!response.ok) {
-        throw new Error(
-          `billing: ${id} clock advance → ${String(response.status)}: ${await response.text()}`
-        );
-      }
-    },
+    advanceClock: (ms) => admin('clock', 'POST', { advance: ms }),
     resendEvent: (eventId) => relay.resend(eventId),
+    injectFault: (fault) =>
+      admin('faults', 'POST', {
+        ...PROVIDER_FAULT_ANSWERS[fault.kind],
+        requestHeaders: { [APP_SERVER_CALLER_HEADER]: APP_SERVER_CALLER },
+        until: `${String(fault.forMs)}ms`,
+      }),
+    clearFaults: () => admin('faults', 'DELETE'),
   };
   return {
     provider,
+    settled: () => relay.settled(),
     dispose: () => {
       deps.timers.clearInterval(ticker);
       relay.dispose();
@@ -210,7 +225,6 @@ async function bootProvider(
   };
 }
 
-/** A node's HTTP port to one provider, gated by the network. */
 export function harnessBillingFetchFrom(args: {
   readonly billing: HarnessBillingProvider;
   readonly net: HarnessNet;
@@ -219,34 +233,23 @@ export function harnessBillingFetchFrom(args: {
   return args.net.wrapHop(args.from, args.billing.netNode, args.billing.fetch);
 }
 
-/**
- * Every payment provider the harness has booted, and the one new checkouts go
- * to. A booted provider is never retired: its members keep being served
- * where they subscribed.
- */
 export type HarnessBillingProviders = {
   readonly offer: PlusMembershipOffer;
-  /** Every booted provider, the first first. */
   all(): readonly HarnessBillingProvider[];
   get(id: string): HarnessBillingProvider | undefined;
-  /** The provider new checkouts go to. */
   checkout(): HarnessBillingProvider;
-  /** The provider whose origin `href` is on, if any. */
   at(href: string): HarnessBillingProvider | undefined;
-  /**
-   * The team switches payment provider: new checkouts go to `id` from now
-   * on, booting it the first time. Switching back is switching to the first.
-   */
   switchCheckout(id: string): Promise<HarnessBillingProvider>;
+  settled(): Promise<void>;
   dispose(): Promise<void>;
 };
 
-/** Boots the first provider when the composition sells something. */
 export async function openHarnessBillingProviders(args: {
   readonly offer: PlusMembershipOffer | undefined;
   readonly clock: Clock;
   readonly timers: Timers;
   readonly toApi: (netNode: string) => ServerHttp;
+  readonly notifications: NotificationGate;
 }): Promise<HarnessBillingProviders | null> {
   const offer = args.offer;
   if (offer === undefined) return null;
@@ -278,6 +281,9 @@ export async function openHarnessBillingProviders(args: {
       if (provider === undefined) throw new Error(`billing: no ${id}`);
       return provider;
     },
+    async settled() {
+      await Promise.all([...nodes.values()].map((n) => n.settled()));
+    },
     dispose() {
       for (const n of nodes.values()) n.dispose();
       return Promise.resolve();
@@ -285,13 +291,23 @@ export async function openHarnessBillingProviders(args: {
   };
 }
 
-/**
- * One API instance's membership providers — the production Stripe adapter
- * for every booted provider, registered exactly as production registers its
- * providers — or `null` when the harness sells nothing. The registry is
- * re-read at each request, so a switch of payment provider reaches every
- * instance at once, as a redeploy with the new configuration would.
- */
+function fromAppServer(inner: ServerHttp): ServerHttp {
+  return async (input, init) => {
+    const request = new Request(
+      input instanceof Request ? input : requestHref(input),
+      init
+    );
+    request.headers.set(APP_SERVER_CALLER_HEADER, APP_SERVER_CALLER);
+    const bodiless = request.method === 'GET' || request.method === 'HEAD';
+    return await inner(request.url, {
+      method: request.method,
+      headers: request.headers,
+      signal: request.signal,
+      ...(bodiless ? {} : { body: await request.arrayBuffer() }),
+    });
+  };
+}
+
 export function harnessMembershipBilling(args: {
   readonly billing: HarnessBillingProviders | null;
   readonly net: HarnessNet;
@@ -312,11 +328,13 @@ export function harnessMembershipBilling(args: {
       now: () => args.clock.now(),
       transport: {
         origin: node.origin,
-        fetch: harnessBillingFetchFrom({
-          billing: node,
-          net: args.net,
-          from: args.from,
-        }),
+        fetch: fromAppServer(
+          harnessBillingFetchFrom({
+            billing: node,
+            net: args.net,
+            from: args.from,
+          })
+        ),
       },
     });
     adapters.set(node.id, adapter);

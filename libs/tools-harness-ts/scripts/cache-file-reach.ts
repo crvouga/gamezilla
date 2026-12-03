@@ -1,19 +1,4 @@
-// @io-wall-ok — reads the import graph between source files (`verify-cache-hygiene.ts`).
-/**
- * How far an edit to one file travels, file by file.
- *
- * Turborepo hashes a package as a whole, so an edit to any file in it reruns
- * everything that depends on the package. The import graph says how much of
- * that is necessary: if no other package imports a file, directly or through
- * files that others import, the file did not need to share a hash with the
- * rest. Many such files in a package with many dependents are the signature
- * of a hub that bundles unrelated things, and the list of them is the split.
- *
- * This is an estimate from `import`/`export … from`/`require`/`import()`
- * specifiers: a package consumed some other way (a `--preload`, a config
- * file) looks smaller than it is, which is why `cache-hygiene.json` lets a
- * package be grandfathered with a reason.
- */
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dirname, join as joinPosix, normalize } from 'node:path/posix';
@@ -29,7 +14,6 @@ const TIERS = ['apps', 'libs', 'pkgs'] as const;
 
 export type FileReach = {
   readonly file: string;
-  /** Packages that rerun when this file changes, its own included. */
   readonly packages: number;
 };
 
@@ -73,11 +57,9 @@ function resolveSpecifier(
 }
 
 export type ImportGraph = {
-  /** `importersOf.get(file)`: the files that import `file`. */
   readonly importersOf: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
-/** Resolve each module once per scan, including missing modules. */
 function moduleResolver(files: ReadonlySet<string>) {
   const cache = new Map<string, string | undefined>();
   const suffixes = [
@@ -104,7 +86,6 @@ function moduleResolver(files: ReadonlySet<string>) {
   };
 }
 
-/** Import relationships from a complete source snapshot; no cross-scan cache. */
 export function buildImportGraph(
   files: ReadonlySet<string>,
   read: (file: string) => string
@@ -139,12 +120,10 @@ function packageOf(file: string): string {
   return file.split('/').slice(0, 2).join('/');
 }
 
-/** Packages that rerun when `file` changes, found through its importers. */
 export function fileReach(graph: ImportGraph, file: string): FileReach {
   return fileReachWithin(graph, file, Number.POSITIVE_INFINITY)!;
 }
 
-/** Exact reach for light files; stop as soon as a file cannot be light. */
 export function fileReachWithin(
   graph: ImportGraph,
   file: string,
@@ -160,7 +139,6 @@ export function fileReachWithin(
         reached.add(importer);
         packages.add(packageOf(importer));
         if (packages.size > maximum) return null;
-        // A test file is a leaf: nothing imports it.
         if (!TEST_FILE.test(importer)) queue.push(importer);
       }
   return { file, packages: packages.size };

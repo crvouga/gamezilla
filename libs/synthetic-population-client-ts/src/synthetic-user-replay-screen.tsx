@@ -1,30 +1,32 @@
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useParams } from '@solidjs/router';
-import { createSignal, type JSX } from 'solid-js';
-import {
-  type SyntheticUserReplayResult,
-  useSyntheticPopulationApi,
-} from './synthetic-population-api';
+import { replaySyntheticUser } from '@libs/synthetic-population-shared-ts/population-operations';
+import { useMutationOutcome } from '@pkgs/sync-engine-client-ts/create-query';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import { SyntheticUserReplayScreenView } from './synthetic-user-replay-screen-view';
+import { usePopulationOperations } from './use-population-operations';
 import { useSyntheticUser } from './use-synthetic-user';
 
 function ReplayContent(): JSX.Element {
-  const params = useParams();
-  const id = () => params['id'] ?? '';
-  const api = useSyntheticPopulationApi();
+  const params = useLocalSearchParams();
+  const id = () => params()['id'] ?? '';
+  const operations = usePopulationOperations();
   const user = useSyntheticUser(id);
-  const [result, setResult] = createSignal<SyntheticUserReplayResult | null>(
-    null
-  );
+  const latest = useMutationOutcome(replaySyntheticUser);
+  const result = createMemo(() => {
+    const outcome = latest();
+    return outcome?.phase === 'succeeded' && outcome.result.userId === id()
+      ? outcome.result
+      : null;
+  });
   return (
     <SyntheticUserReplayScreenView
       user={user.shown()}
       result={result()}
-      onReplay={async () => {
-        setResult(await api.replay(id()));
-      }}
+      onReplay={() => operations.replay(id())}
     />
   );
 }

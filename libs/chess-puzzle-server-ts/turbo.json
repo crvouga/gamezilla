@@ -4,8 +4,9 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-shared-ts#src",
-        "@libs/chess-sub-shared-ts#src",
+        "@libs/game-puzzle-catalogue-shared-ts#src",
         "@libs/game-puzzle-shared-ts#src",
         "@libs/infra-shared-ts#src",
         "@pkgs/assert-root-shared-ts#src",
@@ -28,7 +29,7 @@
     },
     "initialize:catalog": {
       "cache": false,
-      "dependsOn": ["@libs/runtime-server-ts#migrate"]
+      "dependsOn": ["@libs/runtime-server-ts#migrate:schema"]
     },
     "export:puzzles-load": {
       "cache": false,

@@ -1,18 +1,20 @@
 import { t } from '@lingui/core/macro';
+import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
 import {
   BattleshipRegionOverview,
   BattleshipTargetHeader,
   BattleshipTargetLayout,
   BattleshipWholeBoard,
-} from '@pkgs/ui-root-client-ts/battleship-target-layout';
+} from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import {
   CellGridBoard,
   type CellGridCell,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
-import { createMemo, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { COLUMN_LABELS, ROW_LABELS } from './battleship-copy';
 
 function regionDescriptions(cells: readonly CellGridCell[]): readonly string[] {
@@ -29,14 +31,12 @@ function regionDescriptions(cells: readonly CellGridCell[]): readonly string[] {
   );
 }
 
-/** The ten regions, two rows of five columns each, named by their corners. */
 const REGIONS = Array.from(
   { length: 10 },
   (_, n) =>
     `${n % 2 === 0 ? 'A' : 'F'}${Math.floor(n / 2) * 2 + 1}–${n % 2 === 0 ? 'E' : 'J'}${Math.floor(n / 2) * 2 + 2}`
 );
 
-/** The open region's columns, rows and cells, read from the board once per change. */
 function createRegionCells(
   all: () => readonly CellGridCell[],
   area: () => number
@@ -57,10 +57,6 @@ function createRegionCells(
   return { columns, rows, cells };
 }
 
-/**
- * The rival's waters as one board: aimed at directly where cells are large
- * (a wide screen), and looked at the same way by anyone who only inspects.
- */
 function WholeWaters(props: {
   label: string;
   testId: string;
@@ -79,7 +75,9 @@ function WholeWaters(props: {
         {props.legend}
       </BattleshipTargetHeader>
       <BattleshipWholeBoard finished={props.finished}>
-        <CellGridBoard
+        <BattleshipNavigableGrid
+          fitLabel={t`Fit board`}
+          battleshipSurface="target"
           fill
           label={props.label}
           testId={`${props.testId}-target-grid`}
@@ -129,7 +127,12 @@ export function BattleshipTargetGrid(props: {
   const workbench = () => mode() !== 'wide' && canAim();
   const regions = REGIONS;
   return (
-    <StackVertical gap="xs" width="full">
+    <StackVertical
+      gap="xs"
+      width="full"
+      paddingX={workbench() ? { base: 'lg', md: 'none' } : undefined}
+      paddingBottom={workbench() ? 'sm' : undefined}
+    >
       <Show
         when={workbench()}
         fallback={
@@ -161,6 +164,7 @@ export function BattleshipTargetGrid(props: {
               label={t`Choose a target region`}
               overview={
                 <CellGridBoard
+                  battleshipSurface="target"
                   fill
                   label={props.label}
                   testId={`${props.testId}-target-grid`}
@@ -173,12 +177,13 @@ export function BattleshipTargetGrid(props: {
             />
           }
           controls={
-            // Fire under the cells carries the cell instruction.
             <StackVertical gap="xs" testId={`${props.testId}-target-tools`} />
           }
           working={
             <StackVertical gap="xs" align="center" width="full">
-              <CellGridBoard
+              <BattleshipNavigableGrid
+                fitLabel={t`Fit board`}
+                battleshipSurface="target"
                 label={t`Precise aim`}
                 testId={`${props.testId}-aim-grid`}
                 cellTestId={(cell) => `${props.testId}-aim-${cell}`}

@@ -1,14 +1,4 @@
-/** @jsxImportSource solid-js */
-/**
- * Spaces' session tree: the open-room registry every space screen and the
- * miniplayer read, and the leave / end confirmations that outlive the screen
- * that opened them.
- *
- * Loaded with the sync engine, not with the shell entry — everything here
- * pulls room and mutation graphs.
- */
-
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 import { EndSpaceModalProvider } from './end-space-modal-provider';
 import { LeaveSpaceModalProvider } from './leave-space-modal-provider';

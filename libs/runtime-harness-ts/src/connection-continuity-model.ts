@@ -7,13 +7,13 @@ import {
   connectionMissing,
 } from '@libs/harness-ts/network-notices';
 import { HARNESS_PRIMARY_SERVER_ID } from '@libs/harness-ts/server-nodes';
+import { readSoundsOn } from '@libs/harness-ts/sounds-preference';
 import { endSpace } from '@libs/spaces-harness-ts/space-actions';
 import { joinAcceptedOnServer } from '@libs/spaces-harness-ts/space-join-interruption';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { preferencePlace, themeShown } from './preference-recovery';
+import { preferencePlace } from './preference-recovery';
 import { sharedChoiceCanBePutAside } from './shared-choice-continuity';
 
-/** Independent faults at the device's path and at shared-choice ingress. */
 export const setContinuityConnection = scenarioAction({
   name: 'setContinuityConnection',
   act: async (
@@ -44,7 +44,6 @@ export const setContinuityConnection = scenarioAction({
   },
 });
 
-/** The model's availability event ends once the actual app observes that port state. */
 async function settleContinuityConnection(
   s: ProductHarness,
   actor: string
@@ -73,7 +72,6 @@ export const answerContinuityChoice = scenarioAction({
   ) => {
     if (answer === 'refused') {
       await Promise.resolve(endSpace.act(s, 'bob'));
-      // The optimistic ended view is not the server's refusal precondition.
       await pollUntil(
         s,
         async () =>
@@ -111,7 +109,6 @@ export const answerContinuityChoice = scenarioAction({
   },
 });
 
-/** Local place and the persisted outcome, including when its control is put aside. */
 export async function readContinuityChoice(
   s: ProductHarness,
   actor: string,
@@ -127,7 +124,7 @@ export async function readContinuityChoice(
     feedback?.status !== 'confirmed';
   return {
     place: await preferencePlace(s, actor),
-    theme: await themeShown(s, actor),
+    soundsOn: await readSoundsOn(s, actor),
     choiceOpen: open,
     choiceUnfinished: feedback?.status === 'pending',
     choiceConfirmed: feedback?.status === 'confirmed',

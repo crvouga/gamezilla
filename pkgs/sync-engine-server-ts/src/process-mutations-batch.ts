@@ -2,12 +2,14 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { MAX_MUTATIONS_BATCH } from '@pkgs/sync-engine-shared-ts/bounds';
 import type {
   ContentRules,
   MutationAuthorize,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { isServerMutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
@@ -36,10 +38,10 @@ export type ProcessMutationsBatchResult = {
   readonly verdicts: readonly MutationVerdict[];
   readonly applied: readonly AppliedMutationRef[];
   readonly ackSeq: number;
+  readonly accepted: number;
 };
 
 export type ProcessMutationsBatchDeps = {
-  /** The caller owns this enclosing transaction, including late fanout work. */
   readonly transaction: SqlClient;
   readonly registry: MutationRegistry;
   readonly auth: ReplayAuth;
@@ -48,24 +50,13 @@ export type ProcessMutationsBatchDeps = {
   readonly createId: CreateId;
   readonly authorize?: MutationAuthorize;
   readonly wrapMutationTx?: MutationTxWrapper;
-  /**
-   * The app's content rules as they stood at a write's time (its
-   * `created_at`), handed to the mutation body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
-  /**
-   * Called after each mutation attempt (applied/rejected/duplicate).
-   * Harness uses this for in-txn fault injection at the replay loop boundary.
-   */
+  readonly executors?: MutationExecutorRegistry;
   readonly onAfterMutation?: (index: number) => void;
 };
 
-/**
- * Replay ordered mutation rows; permanent failures become rejected verdicts.
- * Infra errors rethrow (retryable).
- */
 export async function processMutationsBatch(
   deps: ProcessMutationsBatchDeps
 ): Promise<ProcessMutationsBatchResult> {
@@ -77,6 +68,7 @@ export async function processMutationsBatch(
   const verdicts: MutationVerdict[] = [];
   const applied: AppliedMutationRef[] = [];
   let ackSeq = 0;
+  let accepted = 0;
 
   for (let index = 0; index < sorted.length; index += 1) {
     const row = sorted[index]!;
@@ -99,41 +91,60 @@ export async function processMutationsBatch(
         ...(deps.contentRulesAt !== undefined
           ? { contentRulesAt: deps.contentRulesAt }
           : {}),
+        ...(deps.executors === undefined ? {} : { executors: deps.executors }),
       },
       row
     );
-    if (outcome.status === 'rejected') {
-      verdicts.push({
-        mutationId: row.id,
-        status: 'rejected',
-        code: outcome.code,
-        message: outcome.message,
-        ...(outcome.meta === undefined ? {} : { meta: outcome.meta }),
-      });
-    } else {
-      // applied + duplicate both ack as applied (idempotent retry).
-      verdicts.push({ mutationId: row.id, status: 'applied' });
-      if (outcome.status === 'applied') {
-        applied.push({
-          mutationId: row.id,
-          name: row.name,
-          argsJson: row.args,
-          capture: outcome.capture,
-        });
-      }
-    }
+    const entry = verdictOf(deps.registry, row, outcome);
+    verdicts.push(entry.verdict);
+    if (entry.applied !== null) applied.push(entry.applied);
+    if (entry.accepted) accepted += 1;
     ackSeq = Math.max(ackSeq, row.seq);
     deps.onAfterMutation?.(index);
   }
 
   assert.equals(verdicts.length, sorted.length, 'mutation verdict count');
 
-  return { ok: true, verdicts, applied, ackSeq };
+  return { ok: true, verdicts, applied, ackSeq, accepted };
 }
 
-/** Only the last applied replay may leave its savepoint to the outer commit.
- * Rejection bookkeeping also uses transaction(), but returns void, so it and
- * every duplicate or rejected result still release normally. */
+function verdictOf(
+  registry: MutationRegistry,
+  row: MutationRow,
+  outcome: ReplayOutcome
+): {
+  readonly verdict: MutationVerdict;
+  readonly applied: AppliedMutationRef | null;
+  readonly accepted: boolean;
+} {
+  if (outcome.status === 'rejected')
+    return {
+      verdict: {
+        mutationId: row.id,
+        status: 'rejected',
+        code: outcome.code,
+        message: outcome.message,
+        ...(outcome.meta === undefined ? {} : { meta: outcome.meta }),
+      },
+      applied: null,
+      accepted: false,
+    };
+  const verdict: MutationVerdict = { mutationId: row.id, status: 'applied' };
+  if (outcome.status !== 'applied')
+    return { verdict, applied: null, accepted: false };
+  const contract = registry[row.name];
+  return {
+    verdict,
+    applied: {
+      mutationId: row.id,
+      name: row.name,
+      argsJson: row.args,
+      capture: outcome.capture,
+    },
+    accepted: contract !== undefined && isServerMutation(contract),
+  };
+}
+
 function replaySavepoint(tx: SqlClient, finalRecord: boolean): SqlClient {
   return {
     connect: () => tx.connect(),

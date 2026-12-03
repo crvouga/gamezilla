@@ -24,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A saved draft's steps, each with where it stands; playtesting comes next. */
+/** A saved draft on its board, with playtesting as the bar's next step. */
 export const Editing: Story = {};
 
 /** The library is still being read. */
@@ -162,12 +162,14 @@ export const SaveAgain: Story = {
   },
 };
 
-/** Pressing a step's row opens that step. */
+/** The bar's details command opens the details form. */
 export const OpenStep: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('content-open-board'));
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'board' });
+    await userEvent.click(
+      await canvas.findByTestId('content-author-open-details')
+    );
+    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'details' });
   },
 };
 
@@ -175,8 +177,17 @@ export const OpenStep: Story = {
 export const OpenNextStep: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('content-author-next'));
+    await userEvent.click(await canvas.findByTestId('content-open-publish'));
     await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'publish' });
+  },
+};
+
+/** Back leaves the builder for where it was opened from. */
+export const Leave: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('content-author-leave'));
+    await expect(args.onLeave).toHaveBeenCalled();
   },
 };
 

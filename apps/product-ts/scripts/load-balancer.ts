@@ -1,17 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * The stack's single ingress: a round-robin balancer over N API instances.
- *
- * Clients never address an instance. That is the production shape, and it is
- * the shape the simulation already models — so the same class of bug
- * (per-instance state that should have been shared) fails here too.
- *
- * Room sockets are the one exception to round-robin. A room is a
- * single-threaded authority keyed by topic, so every socket for a topic must
- * land on the same instance — the balancer hashes the topic, which is what
- * `idFromName(topic)` does in production.
- */
+// @io-wall-ok network
 
 import type { EdgeLatency, Lagged } from './edge-latency';
 import { lagged, NO_EDGE_LATENCY } from './edge-latency';
@@ -45,6 +32,17 @@ type SocketPair = {
   readonly toBackend: Lagged;
   readonly toPerson: Lagged;
 };
+
+function authorityKey(url: URL, isUpgrade: boolean): string | null {
+  if (
+    url.pathname === '/api/pubsub' ||
+    url.pathname.startsWith('/__pubsub-hub')
+  )
+    return 'pubsub-hub';
+  if (isUpgrade || url.pathname === '/__room-service')
+    return url.searchParams.get('topic') ?? '';
+  return null;
+}
 
 function forwardUrl(backend: Backend, request: Request): string {
   const url = new URL(request.url);
@@ -84,7 +82,6 @@ function pipeUpstream(args: {
   });
 }
 
-/** Where each request goes: round-robin, except a room, which hashes its topic. */
 function backendPicker(backends: readonly Backend[]): {
   next(): Backend;
   forTopic(topic: string): Backend;
@@ -106,7 +103,6 @@ function backendPicker(backends: readonly Backend[]): {
   };
 }
 
-/** What the balancer does with the frames and the end of one room socket. */
 function socketHandlers(): Bun.WebSocketHandler<SocketPair> {
   return {
     open(ws) {
@@ -142,7 +138,6 @@ function socketHandlers(): Bun.WebSocketHandler<SocketPair> {
 export function startLoadBalancer(args: {
   readonly port: number;
   readonly backends: readonly Backend[];
-  /** The network in front of the API; none unless given. */
   readonly latency?: EdgeLatency;
 }): LoadBalancerHandle {
   const latency = args.latency ?? NO_EDGE_LATENCY;
@@ -158,7 +153,7 @@ export function startLoadBalancer(args: {
       const isUpgrade =
         (request.headers.get('upgrade') ?? '').toLowerCase() === 'websocket';
       if (isUpgrade) {
-        const backend = picker.forTopic(url.searchParams.get('topic') ?? '');
+        const backend = picker.forTopic(authorityKey(url, true) ?? '');
         await lag.after();
         const pair: SocketPair = {
           target: forwardUrl(backend, request),
@@ -177,10 +172,8 @@ export function startLoadBalancer(args: {
         }
         return new Response('upgrade failed', { status: 400 });
       }
-      const backend =
-        url.pathname === '/__room-service'
-          ? picker.forTopic(url.searchParams.get('topic') ?? '')
-          : picker.next();
+      const key = authorityKey(url, false);
+      const backend = key === null ? picker.next() : picker.forTopic(key);
       const forwarded = new Request(forwardUrl(backend, request), request);
       forwarded.headers.set('x-lb-backend', backend.id);
       await lag.after();
@@ -189,9 +182,6 @@ export function startLoadBalancer(args: {
         await lag.after();
         return response;
       } catch {
-        // A node that is stopping resets what it was serving. That is the
-        // caller's retry to handle: an uncaught rejection here is reported by
-        // Bun as an error, and fails the whole run after every test passed.
         return new Response(null, {
           status: 502,
           headers: { 'x-lb-backend': backend.id },

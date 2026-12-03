@@ -1,5 +1,5 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 type IdLike = string | null | Accessor<string | null>;
@@ -8,12 +8,16 @@ function readId(id: IdLike): string | null {
   return typeof id === 'function' ? id() : id;
 }
 
-/** True when the viewer is friends with the space host on local SQLite. */
+export type FriendOfHostLocalRead = {
+  readonly isFriend: Accessor<boolean>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useIsFriendOfHostLocal(
   hostAccountId: IdLike,
   hostMemberId: IdLike,
   viewerAccountId: IdLike
-): Accessor<boolean> {
+): FriendOfHostLocalRead {
   const enabled = createMemo(() => {
     const viewer = readId(viewerAccountId);
     const hostAccount = readId(hostAccountId);
@@ -52,5 +56,8 @@ export function useIsFriendOfHostLocal(
       LIMIT 1
     `;
   });
-  return createMemo(() => enabled() && query.rows().length > 0);
+  return {
+    isFriend: createMemo(() => enabled() && query.rows().length > 0),
+    isLoading: query.isLoading,
+  };
 }

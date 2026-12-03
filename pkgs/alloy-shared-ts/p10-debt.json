@@ -1,0 +1,9 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/alloy-shared-ts/src/world.ts": 1,
+    "pkgs/alloy-shared-ts/tests/atom-id.property.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/alloy-shared-ts/src/registry.ts": 1
+  }
+}

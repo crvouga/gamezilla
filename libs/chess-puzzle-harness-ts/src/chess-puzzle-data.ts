@@ -1,12 +1,5 @@
-import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
-/**
- * Puzzle-content stimuli and reads for the §4 / §23 ingest scenarios: ingest
- * a CSV into the harness server through the real load-file seeder (validation +
- * dedupe), read stored / synced puzzle rows, and read the board orientation
- * the play screen renders.
- */
-
 import { ChessPuzzleLoadFileSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-load-file-seeder';
+import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
@@ -32,7 +25,6 @@ export type StoredPuzzleRow = {
   readonly opening_tags: unknown;
 };
 
-/** Seeds `csv` (Lichess or load-file shape) into the server database. */
 export const ingestChessPuzzleCsv = scenarioAction({
   name: 'ingestChessPuzzleCsv',
   act: async (s, csv: string) => {
@@ -64,14 +56,12 @@ function selectPuzzles(db: Pick<SqlTx, 'query'>): Promise<StoredPuzzleRow[]> {
   `);
 }
 
-/** Every live puzzle row on the server. */
 export function readServerPuzzles(
   s: ProductHarness
 ): Promise<StoredPuzzleRow[]> {
   return selectPuzzles(s.harness.serverSql.sqlClient);
 }
 
-/** Every live puzzle row synced into the actor's local database. */
 export async function readLocalPuzzles(
   s: ProductHarness,
   actorId: string
@@ -80,7 +70,6 @@ export async function readLocalPuzzles(
   return db === null ? [] : selectPuzzles(db);
 }
 
-/** §34 "puzzle edited after being prefetched": the catalog rating moves. */
 export const editChessPuzzleRating = scenarioAction({
   name: 'editChessPuzzleRating',
   act: async (s, puzzleId: string, rating: number) => {
@@ -100,7 +89,6 @@ export type LocalPuzzleRow = {
   readonly deleted: boolean;
 };
 
-/** The actor's own local copy of one puzzle row, tombstones included. */
 export async function readLocalPuzzleRow(
   s: ProductHarness,
   actorId: string,

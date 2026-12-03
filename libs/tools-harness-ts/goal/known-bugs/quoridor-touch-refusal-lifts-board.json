@@ -1,0 +1,4 @@
+{
+  "summary": "On the 390px Classic board a touch pressed on a wall crossing a placed one showed a three-line refusal under the board. The board was centred in its room, so it rose about 11px before the finger lifted, and the release proposed the legal d3 vertical wall instead of the refused d4 one.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/quoridor-direct/integration.checks.ts"
+}

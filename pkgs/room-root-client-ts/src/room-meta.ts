@@ -3,7 +3,6 @@ import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { RoomError } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPES } from '@pkgs/room-root-shared-ts/types';
 
-/** Namespace for client-only `room/*` snapshot keys; use {@link roomAttrNamespace.ownsKey}. */
 export const roomAttrNamespace = createAttrNamespace('room');
 
 const readBoolean = (v: unknown): boolean =>
@@ -23,16 +22,6 @@ const readRoomErrorOrNull = (v: unknown): RoomError | Error | null => {
   return null;
 };
 
-/**
- * Client-only metadata merged into {@link RoomClient.getSnapshot} flat state.
- * Domain module state must not use the `room/` prefix.
- *
- * `last-error` carries a `RoomError | Error | null` shape. We declare it as
- * `jsonOrNull` because the snapshot is in-memory only — the entity store never
- * serializes it. The parser is typed externally; the cast just satisfies the
- * `Record<string, unknown>` shape ceiling on `json` tags (Error instances
- * structurally fit `Record<string, unknown>` after the parser returns).
- */
 type RoomErrorJson = Record<string, unknown>;
 
 const readRoomErrorOrNullJson = (v: unknown): RoomErrorJson | null =>

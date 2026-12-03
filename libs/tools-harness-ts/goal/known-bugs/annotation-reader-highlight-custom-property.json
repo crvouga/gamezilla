@@ -1,0 +1,4 @@
+{
+  "summary": "Since the board hands each square highlight its color as the --cell-highlight custom property, the annotation observer still read backgroundColor and boxShadow, reporting every activity highlight as colorless and failing the annotation scenarios in the nightly gate. Read the custom property the stylesheet consumes.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/annotation-dom-highlight.test.ts"
+}

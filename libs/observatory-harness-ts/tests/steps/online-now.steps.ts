@@ -13,7 +13,6 @@ import { givenSyntheticUser } from '@libs/synthetic-population-harness-ts/synthe
 
 const SECOND_MS = 1_000;
 const MINUTE_MS = 60_000;
-/** How long a list that was just opened may take to show what is already so. */
 const SHOWN_MS = 10_000;
 
 Given(

@@ -1,8 +1,3 @@
-/**
- * Golden matrix: same JSON1 SQL snippets on Bun SQLite vs mockingbird-postgres after
- * JSON1 shims (installed by SqlClientImplMockingbirdPostgres.open).
- */
-
 import { Database } from 'bun:sqlite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { installPostgresSqliteCompat } from '@pkgs/postgres-sqlite-compat-shared-ts/install';
@@ -100,7 +95,6 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
 
   test('json_valid', async () => {
     for (const b of backends) {
-      // mockingbird-postgres rejects invalid JSON text binds in the shim path.
       if (b.name.startsWith('mockingbird-postgres')) continue;
       const ok = await b.client.query(
         sql<{ v: number | boolean }>`
@@ -127,7 +121,6 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
 
   test('json_each over object', async () => {
     for (const b of backends) {
-      // mockingbird-postgres JSON1 SRF bind path is incomplete for text JSON binds.
       if (b.name.startsWith('mockingbird-postgres')) continue;
       const rows = await b.client.query(
         sql<{ key: string | number; atom: string | number | null }>`

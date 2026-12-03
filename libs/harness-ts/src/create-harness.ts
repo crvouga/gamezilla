@@ -2,16 +2,20 @@ import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
+import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
+import { createNotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { createInMemoryBus } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { HarnessAccountReadyDelays } from './account-ready-delay';
 import { createHarnessAccountReadyDelays } from './account-ready-delay';
-import type { HarnessAppBuild, HarnessAppBuilds } from './app-build';
+import type { HarnessAppBuilds } from './app-build';
 import { createHarnessAppBuilds } from './app-build';
 import type { HarnessBillingProviders } from './billing';
 import {
@@ -63,21 +67,14 @@ import type { HarnessTeamRules } from './team-rules';
 import { createHarnessTeamRules } from './team-rules';
 
 export type CreateHarnessOptions = {
+  readonly clientConfigOwner?: 'this-server' | 'external';
   readonly serverEvents?: PubSub;
-  /** Reference data shared by separately booted harness environments. */
+  readonly serverRooms?: RoomServicePort;
   readonly sharedDataStore?: ServerEnv['blob'];
-  /** Deployment credentials injected by integration hosts, scoped to this harness. */
   readonly secretValues?: Readonly<Record<string, string>>;
-  /** The subs this harness boots. */
   readonly composition: HarnessComposition;
-  /** Override virtual timers (hosts that need wall timers for a live UI). */
   readonly timers?: Timers;
-  /** Real-mode host injects Mockingbird Postgres; product-harness uses sqlBackend server SQL. */
   readonly serverSql?: HarnessSql;
-  /**
-   * Post-migrate server seed bytes (PGMM). When set (and
-   * `serverSql` is not), opens by import and skips the composition's migrate.
-   */
   readonly serverSqlSeedBytes?: Uint8Array;
 };
 
@@ -86,78 +83,45 @@ type UnderlyingScheduler = Session['scheduler']['underlying'];
 export type Harness = {
   readonly session: Session;
   readonly composition: HarnessComposition;
-  /** Primary instance env — the `clock` / `timers` / `createId` the console uses. */
   readonly server: ServerEnv;
   readonly clock: Clock;
   readonly scheduler: UnderlyingScheduler;
   readonly pubSubBus: ReturnType<typeof createInMemoryBus>;
-  /** Crash / partition coordinator for in-process + localhost HTTP hosts. */
   readonly net: ReturnType<typeof createHarnessNet>;
-  /** Round-robin ingress every client talks to. */
   readonly loadBalancer: HarnessLoadBalancer;
-  /** The simulated Google and Apple the product signs in against. */
   readonly idps: HarnessIdps;
-  /** The payment providers, when the composition sells something. */
   readonly billing: HarnessBillingProviders | null;
-  /** Every simulated vendor, for an operator looking into one. */
+  readonly notifications: NotificationGate;
   emulators(): readonly HarnessEmulator[];
-  /** Releases of the team's rules, installed on connected devices. */
   readonly teamRules: HarnessTeamRules;
-  /** Auth directory entry + env; the account row is written on first use. */
   client(id: string): Promise<ClientEnv>;
   clientNamespace(id: string): string;
-  /** The actor's web browser (sign-in window, billing pages). */
   browser(id: string): HarnessBrowser;
-  /** Boot an API instance. Default ids are `server-a`, `server-b`, … */
   spawnServer(id?: string): Promise<Server>;
-  /** Remove an API instance from the balancer rotation. */
   dropServer(id: string): Promise<void>;
   serverIds(): readonly string[];
   serverEnv(id: string): ServerEnv | undefined;
-  /** Configure the simulated deployment with its puzzle-management roster. */
-  setPuzzleManagers(accountIds: readonly string[]): Promise<void>;
+  setAdminAccounts(accountIds: readonly string[]): Promise<void>;
   outboxConsumers(): OutboxConsumerRegistry;
-  /** The primary API instance's server-only mutation checks. */
   authorizeServerMutation(): MutationAuthorize;
   spawnClient(id: string, env?: ClientEnv): Promise<Client>;
   dropClient(id: string): Promise<void>;
   clientIds(): readonly string[];
   bumpClientEpoch(): void;
-  /** Put a device on an outdated or the current build of the app. */
-  setAppBuild(id: string, build: HarnessAppBuild): void;
-  /**
-   * Hold a device's account-ready answer after sign-in (`/identity/refresh`)
-   * for `delayMs` of harness time, as production's takes seconds. `0` clears.
-   */
+  readonly appBuilds: HarnessAppBuilds;
   setAccountReadyDelay(id: string, delayMs: number): void;
-  /**
-   * Make a device a Synthetic User's application host: its app offers email
-   * sign-in. Only before the device's app first launches; never undone.
-   */
   hostSyntheticUser(id: string): void;
-  /**
-   * From its next opening, what a device's app kept on it cannot be read or
-   * saved (damaged, full, locked): every call to its local database fails.
-   */
   damageDeviceData(id: string): void;
-  /** URLs the API fleet requested that no simulated provider serves. */
   unansweredServerRequests(): readonly string[];
-  /** `'lb'`, a server instance id, or a client id. */
   crash(id: string): void;
   restart(id: string): void;
   partition(a: string, b: string): void;
   heal(a?: string, b?: string): void;
-  /**
-   * Wait until every in-flight (and queued) in-process server HTTP request
-   * settles, across all instances. Virtual-time waits must call this after
-   * advancing so scripted polls cannot burn their budget while serialized
-   * Hono is still draining.
-   */
   drainServerFetch(): Promise<void>;
   dispose(): Promise<void>;
-  /** The in-process room host (empty when the composition runs no rooms). */
   readonly roomNode: HarnessRoomNode;
   readonly setRoomNamespace: HarnessServerNodes['setRoomNamespace'];
+  readonly setPubSubNamespace: HarnessServerNodes['setPubSubNamespace'];
   readonly serverSql: HarnessSql;
   clientSql(id: string): HarnessSql | undefined;
 };
@@ -167,7 +131,7 @@ type HarnessKernel = {
   readonly composition: HarnessComposition;
   readonly idps: HarnessIdps;
   readonly billing: HarnessBillingProviders | null;
-  /** Read when asked: a payment provider can be booted later. */
+  readonly notifications: NotificationGate;
   readonly emulators: () => readonly HarnessEmulator[];
   readonly teamRules: HarnessTeamRules;
   readonly seed: bigint;
@@ -216,7 +180,6 @@ async function openServerSql(
   return serverSql;
 }
 
-/** Each API instance's env, wired to this deployment's shared services. */
 function serverEnvBuilder(deps: {
   readonly serverEvents: PubSub | undefined;
   readonly session: Session;
@@ -228,6 +191,7 @@ function serverEnvBuilder(deps: {
   readonly net: ReturnType<typeof createHarnessNet>;
   readonly billing: HarnessBillingProviders | null;
   readonly egress: HarnessServerEgress;
+  readonly notifications: NotificationGate;
 }): (id: string) => Promise<ServerEnv> {
   const { session, idps, net, billing } = deps;
   return (id) =>
@@ -240,6 +204,7 @@ function serverEnvBuilder(deps: {
         shared: deps.shared,
         pubSubBus: deps.pubSubBus,
         serverEvents: deps.serverEvents,
+        notifications: deps.notifications,
         vendorFetch: harnessIdpFetchFrom({
           idps,
           net,
@@ -256,7 +221,6 @@ function serverEnvBuilder(deps: {
     );
 }
 
-/** The fleet's shared services, with the auth service the composition runs. */
 function sharedServerServices(
   opts: CreateHarnessOptions,
   deps: Omit<
@@ -285,11 +249,31 @@ function createHarnessDeviceState() {
   };
 }
 
+async function openKernelNotifiers(args: {
+  readonly composition: HarnessComposition;
+  readonly session: Session;
+  readonly timers: Timers;
+  readonly toApi: (netNode: string) => ServerHttp;
+}): Promise<{
+  readonly notifications: NotificationGate;
+  readonly billing: HarnessBillingProviders | null;
+}> {
+  const notifications = createNotificationGate({ timers: args.timers });
+  const billing = await openHarnessBillingProviders({
+    offer: args.composition.billingOffer,
+    clock: args.session.ports.clock,
+    timers: args.timers,
+    toApi: args.toApi,
+    notifications,
+  });
+  return { notifications, billing };
+}
+
 async function bootHarnessKernel(
   session: Session,
   opts: CreateHarnessOptions
 ): Promise<HarnessKernel> {
-  const { composition } = opts;
+  const { composition, serverRooms } = opts;
   const seed = sessionSeed(session);
   const timers = opts.timers ?? session.ports.timers;
   const net = createHarnessNet({
@@ -310,25 +294,21 @@ async function bootHarnessKernel(
     clock: session.ports.clock,
     moderation: teamRules.moderation,
   });
-  const billing = await openHarnessBillingProviders({
-    offer: composition.billingOffer,
-    clock: session.ports.clock,
+  const { notifications, billing } = await openKernelNotifiers({
+    composition,
+    session,
     timers,
-    // Webhooks go through the balancer, like any caller's.
     toApi: (node) => loadBalancer.fetchFrom(node),
   });
-  const { roomNode, rooms } = createHarnessRooms({
-    session,
-    composition,
-    seed,
-    timers,
-    serverSql,
-  });
+  const roomPorts = { session, composition, seed, timers, serverSql };
+  const { roomNode, rooms } = createHarnessRooms({ ...roomPorts, serverRooms });
   const disposed = { value: false };
   const serverEgress = createHarnessServerEgress();
   const servers = createHarnessServerNodes({
+    clientConfigOwner: opts.clientConfigOwner ?? 'this-server',
     composition,
     rooms,
+    serverSql: serverSql.sqlClient,
     buildEnv: serverEnvBuilder({
       session,
       seed,
@@ -340,6 +320,7 @@ async function bootHarnessKernel(
       billing,
       egress: serverEgress,
       serverEvents: opts.serverEvents,
+      notifications,
     }),
     disposed: () => disposed.value,
   });
@@ -353,6 +334,7 @@ async function bootHarnessKernel(
     composition,
     idps,
     billing,
+    notifications,
     emulators: () =>
       harnessEmulators({ idps, billing, shared: shared.emulators }),
     teamRules,
@@ -379,11 +361,9 @@ async function disposeHarness(args: {
   const { kernel } = args;
   if (kernel.disposed.value) return;
   kernel.net.dispose();
-  // Close clients first so AuthBridge / session refresh stop scheduling work.
   for (const live of args.liveClients.values()) await live.close();
   args.liveClients.clear();
   await kernel.servers.drainAll();
-  // Drop HTTP after clients close so late auth cannot hit a closed DB.
   kernel.disposed.value = true;
   kernel.servers.stopAll();
   kernel.roomNode.dispose();
@@ -391,13 +371,10 @@ async function disposeHarness(args: {
   for (const handle of args.clientSql.values()) await handle.disconnect();
   args.clientSql.clear();
   await kernel.billing?.dispose();
+  kernel.notifications.dispose();
   await kernel.serverSql.disconnect();
 }
 
-/**
- * One env per client id for the harness lifetime — seeded `createId` must not
- * reset while `clientSql` still holds mutation rows from the prior stream.
- */
 function createClientEnvs(
   kernel: HarnessKernel,
   clientSql: Map<string, HarnessSql>,
@@ -409,7 +386,6 @@ function createClientEnvs(
     const namespace = clientNamespace(id);
     const cached = clientEnvs.get(namespace);
     if (cached !== undefined) return Promise.resolve(cached);
-    // The person behind this actor holds accounts at both providers.
     addHarnessIdpAccounts(kernel.idps, id);
     const built = makeHarnessClientEnv(kernel, { id, clientSql, namespace });
     browsers.set(id, built.browser);
@@ -443,6 +419,7 @@ function createHarnessHandle(kernel: HarnessKernel): Harness {
     loadBalancer: kernel.loadBalancer,
     idps,
     billing: kernel.billing,
+    notifications: kernel.notifications,
     emulators: kernel.emulators,
     teamRules: kernel.teamRules,
     client,
@@ -464,13 +441,11 @@ function createHarnessHandle(kernel: HarnessKernel): Harness {
       liveClients.delete(id);
       try {
         await live.close();
-      } catch {
-        // already closed
-      }
+      } catch {}
     },
     clientIds: () => [...liveClients.keys()],
     bumpClientEpoch: namespaces.bump,
-    setAppBuild: (id, build) => kernel.appBuilds.set(id, build),
+    appBuilds: kernel.appBuilds,
     setAccountReadyDelay: (id, delayMs) => {
       kernel.accountReadyDelays.set(id, delayMs);
     },
@@ -483,18 +458,10 @@ function createHarnessHandle(kernel: HarnessKernel): Harness {
       kernel.unusableDeviceData.add(id);
     },
     unansweredServerRequests: () => kernel.serverEgress.unanswered(),
-    crash: (id) => {
-      net.crash(id);
-    },
-    restart: (id) => {
-      net.restart(id);
-    },
-    partition: (a, b) => {
-      net.partition(a, b);
-    },
-    heal: (a, b) => {
-      net.heal(a, b);
-    },
+    crash: (id) => net.crash(id),
+    restart: (id) => net.restart(id),
+    partition: (a, b) => net.partition(a, b),
+    heal: (a, b) => net.heal(a, b),
     dispose: async () => {
       await disposeHarness({ kernel, liveClients, clientSql });
     },
@@ -502,21 +469,10 @@ function createHarnessHandle(kernel: HarnessKernel): Harness {
     serverSql,
     clientSql: (id) => clientSql.get(id),
     setRoomNamespace: servers.setRoomNamespace,
+    setPubSubNamespace: servers.setPubSubNamespace,
   };
 }
 
-/**
- * ProductHarness + openHarness fabric. Production never calls this.
- * Caller opens a {@link Session} (`virtualTimeRuntime` / `realTimeRuntime` / product host).
- *
- * Topology is dynamic: `spawnServer` / `dropServer` resize the API fleet behind
- * the round-robin balancer, `spawnClient` / `dropClient` resize the client set.
- *
- * Bumps the client durable epoch so each harness gets a fresh
- * `harness_client_${id}_eN` secure-storage / auth namespace. Without this, a prior
- * openHarness that signed in leaves `sessionToken` under `e0` and the next guest
- * boot POSTs `/identity/refresh` against a dead JWT (fresh mockingbird-postgres).
- */
 export async function createHarness(
   session: Session,
   opts: CreateHarnessOptions

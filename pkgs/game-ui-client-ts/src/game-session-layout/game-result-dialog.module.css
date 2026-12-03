@@ -1,0 +1,123 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  min-width: 0;
+  margin-inline: calc(-1 * var(--ui-space-1));
+  padding-inline: var(--ui-space-1);
+}
+.body > [data-component="GameResultCard"] {
+  gap: var(--ui-space-3);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.body
+  > [data-component="GameResultCard"]
+  > :first-child
+  > :first-child
+  > span:first-child {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding-inline-end: 0;
+  white-space: normal;
+}
+.body > [data-component="GameResultCard"] > :first-child h2 {
+  min-height: 0;
+  padding-inline-end: 0;
+}
+.body > [data-component="GameResultCard"] > :first-child p {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.actions,
+.actions [data-component="GameActions"] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ui-space-2);
+  width: 100%;
+}
+.actions [data-component="GameActionBar"] {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--ui-space-2);
+  width: 100%;
+}
+.actions [data-component="GameActionBar"] > * {
+  flex: 1 1 auto;
+  align-self: stretch;
+  width: auto;
+  max-width: none;
+}
+.actions [data-component="GameActionBar"] > :first-child {
+  flex-basis: 100%;
+}
+.body li[data-place] > div {
+  min-height: 44px;
+  padding-block: var(--ui-space-1);
+}
+
+.body [data-component="GameStandings"]:not(:has(> :nth-child(3))) {
+  display: none;
+}
+@media (max-width: 767px) {
+  .body {
+    gap: var(--ui-space-3);
+  }
+  .body li[data-place] > div {
+    min-height: 40px;
+    padding-block: 0;
+  }
+  .body [data-testid="multiplayer-onward"] {
+    margin-block: calc(var(--ui-space-2) * -1);
+  }
+}
+:global([data-component="GameResultDialog"])
+  :global([data-component="ResponsiveSurfaceHeader"]) {
+  margin: 0;
+}
+
+.body > [data-component="GameResultCard"] > :first-child > :first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--ui-space-2);
+}
+.body > [data-component="GameResultCard"] > :first-child > :first-child > p {
+  flex-basis: 100%;
+}
+
+.body > [data-component="GameResultCard"] {
+  display: contents;
+}
+.body > [data-component="GameResultCard"] > :first-child {
+  order: 0;
+}
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  order: 1;
+}
+.alerts:empty,
+.footer:empty {
+  display: none;
+}
+.actions {
+  order: 2;
+}
+.body > [data-component="GameResultCard"] > :not(:first-child) {
+  order: 4;
+}
+.footer {
+  order: 5;
+}

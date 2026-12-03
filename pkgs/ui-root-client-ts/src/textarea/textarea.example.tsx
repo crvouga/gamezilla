@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 

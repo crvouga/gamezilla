@@ -9,6 +9,7 @@ import { withSpan } from '@pkgs/observability-root-shared-ts/span';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import {
   isMutationError,
   mutationErrorToFailure,
@@ -21,19 +22,26 @@ import { mutationOriginLink } from '@pkgs/sync-engine-shared-ts/mutation-observa
 import type {
   ContentRules,
   MutationAuthorize,
+  MutationDb,
   MutationEnv,
   MutationFailure,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { isServerMutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
   parseStandardSchema,
   schemaIssuesToFailures,
 } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import { mutationAppliedId } from '@pkgs/sync-engine-shared-ts/tables';
+import type { WrappedMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import {
+  acceptServerMutation,
+  conflictsWithAcceptedOperation,
+} from './accept-server-mutation';
 import { mapConstraintError } from './map-constraint-error';
 import type { MutationTxWrapper } from './mutation-lifecycle';
 import { storedReplayVerdict } from './stored-replay-verdict';
@@ -67,16 +75,12 @@ export type ReplayMutationDeps = {
   readonly auth: ReplayAuth;
   readonly now: () => number;
   readonly createId: CreateId;
-  /** Host guard run before every mutation body (server replay only). */
   readonly authorize?: MutationAuthorize;
   readonly wrapMutationTx?: MutationTxWrapper;
-  /**
-   * The app's content rules at the time selected by the mutation,
-   * handed to its body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
+  readonly executors?: MutationExecutorRegistry;
 };
 
 export type ReplayOutcome =
@@ -96,6 +100,11 @@ function originTraceId(traceparent: string | null): string | null {
     ? null
     : (trace.getSpanContext(origin)?.traceId ?? null);
 }
+
+export const REPLAY_LOG_EVENTS = {
+  persisted: EVENT.MUTATION_PERSISTED,
+  rejected: EVENT.MUTATION_REJECTED,
+} as const;
 
 async function appendObservabilityEvent(args: {
   readonly txc: Pick<SqlClient, 'run'>;
@@ -188,8 +197,6 @@ async function applyReplayMutationInTxn(args: {
       auth: deps.auth,
       mutationId: m.id,
     }) ?? wrapped.tx;
-  // Permanent failures propagate through the replay transaction's rollback
-  // before a separate transaction records their durable rejection.
   await deps.authorize?.({
     name: m.name,
     args: parsedValue,
@@ -197,21 +204,64 @@ async function applyReplayMutationInTxn(args: {
     env,
     serverNow: () => new Date(deps.now()),
   });
-  await mutation.run({ tx, env }, parsedValue);
+  const capture = await applyOrAccept({ ...args, tx, env, wrapped });
   await appendObservabilityEvent({
     txc,
     deps,
     m,
-    eventName: EVENT.MUTATION_PERSISTED,
+    eventName: REPLAY_LOG_EVENTS.persisted,
   });
-  return { status: 'applied' as const, capture: wrapped.getCapture() };
+  return { status: 'applied' as const, capture };
 }
 
-/**
- * Replay one mutation against authoritative Postgres.
- * Permanent failures record sync_engine_write_rejections + sync_engine_mutations_applied rejected.
- * Infra errors rethrow for sync retry (idempotency makes retries safe).
- */
+async function applyOrAccept(args: {
+  readonly txc: Pick<SqlClient, 'query' | 'run'>;
+  readonly deps: ReplayMutationDeps;
+  readonly m: MutationRow;
+  readonly mutation: NonNullable<MutationRegistry[string]>;
+  readonly parsedValue: unknown;
+  readonly tx: MutationDb;
+  readonly env: MutationEnv;
+  readonly wrapped: WrappedMutationDb;
+}): Promise<WriteCaptureSnapshot> {
+  const { mutation, deps, m, parsedValue } = args;
+  if (isServerMutation(mutation))
+    return acceptServerMutation({
+      txc: args.txc,
+      deps,
+      mutation: m,
+      contract: mutation,
+      rawArgs: JSON.parse(m.args) as unknown,
+      parsedArgs: parsedValue,
+    });
+  await mutation.run({ tx: args.tx, env: args.env }, parsedValue);
+  return args.wrapped.getCapture();
+}
+
+async function duplicateVerdict(
+  txc: Pick<SqlClient, 'query' | 'run'>,
+  deps: ReplayMutationDeps,
+  m: MutationRow
+): Promise<ReplayOutcome> {
+  const contract = deps.registry[m.name];
+  if (
+    contract !== undefined &&
+    isServerMutation(contract) &&
+    (await conflictsWithAcceptedOperation(
+      txc,
+      m,
+      JSON.parse(m.args) as unknown
+    ))
+  )
+    return {
+      status: 'rejected',
+      code: 'OPERATION_IDENTITY_CONFLICT',
+      message:
+        'This request identity was already used for a different request.',
+    };
+  return storedReplayVerdict(txc, m.id);
+}
+
 async function replayMutationCore(
   deps: ReplayMutationDeps,
   m: MutationRow
@@ -223,7 +273,7 @@ async function replayMutationCore(
         deps,
         m,
       });
-      if (!claimed) return storedReplayVerdict(txc, m.id);
+      if (!claimed) return duplicateVerdict(txc, deps, m);
 
       const mutation = deps.registry[m.name];
       if (mutation === undefined) {
@@ -386,7 +436,7 @@ async function recordRejectedInTxn(args: {
     txc: args.txc,
     deps: args.deps,
     m: args.m,
-    eventName: EVENT.MUTATION_REJECTED,
+    eventName: REPLAY_LOG_EVENTS.rejected,
   });
 
   await args.txc.run(sql`

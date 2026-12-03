@@ -1,10 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Who is playing now is told by room: each room leads with its own tile
- * (the same tile on every screen), names who of your friends is there, and
- * offers one way in. The friends list says which room under a friend's
- * name with the same tile, and its desktop column never repeats a Join.
- */
 import { afterEach, expect, test } from 'bun:test';
 import {
   FriendRequestRow,
@@ -30,7 +23,7 @@ import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 afterEach(cleanup);
@@ -57,7 +50,6 @@ const SAM = friend('05', 'sam');
 const MORGAN = friend('03', 'morgan');
 const QUINN = friend('16', 'quinn');
 
-/** Jordan hosts Friday chess with Robin in it; Sam hosts a room alone. */
 const ROOMS: readonly PlayingRoom[] = [
   {
     spaceId: 'space-friday-chess',
@@ -82,10 +74,7 @@ function renderWide(ui: () => JSX.Element): HTMLElement {
   const harness = createHarnessClock();
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 1440, height: 900 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
         <StaticAppRouterProvider router={router}>
           <TestViewportProvider value={{ width: 1440, height: 900 }}>
             <ModerationProvider rules={shippedModerationRules()}>
@@ -105,7 +94,6 @@ function buttonsNamed(root: ParentNode, name: string): number {
   ).length;
 }
 
-/** The room tiles on screen, in order. */
 function roomTiles(container: HTMLElement): Element[] {
   return [...container.querySelectorAll('[data-component="MonogramTile"]')];
 }
@@ -121,8 +109,6 @@ test('every room leads with a tile of one size, however many friends are in it',
   const container = renderWide(() => <FriendsPlayingNowView rooms={ROOMS} />);
   const tiles = roomTiles(container);
   expect(tiles.map((tile) => tile.textContent)).toEqual(['F', 'Q']);
-  // One fixed 40px tile per row, so every title starts at the same inset
-  // (an avatar stack as wide as its faces used to lead instead).
   for (const tile of tiles) expect(tile.className).toContain('size-10');
 });
 
@@ -194,17 +180,9 @@ test('on a desktop the friends list column carries no Join: each live friend has
   expect(buttonsNamed(container, 'Join')).toBe(live.size);
 });
 
-// regression: friends-list-playing-and-rest-one-list — six Join rows and
-// five chevron rows shared one list with nothing between them, and friends
-// in one room were spread apart (hosts first, then guests), so repeated
-// Joins hid that they led to the same room. While anyone plays the list is
-// two titled panels, "Playing now" then "Everyone else", and friends in one
-// room sit side by side, its host first.
+// regression: friends-list-playing-and-rest-one-list
 test('the friends list puts who is playing, by room, above everyone else', () => {
   const live = roomsByFriend(ROOMS);
-  // Given in an order that splits Friday chess (Robin, then its host
-  // Jordan) around Sam's room: rooms follow their hosts' order, and Robin
-  // joins Jordan, after him.
   const ordered = liveFriendsFirst([QUINN, ROBIN, SAM, JORDAN, MORGAN], live);
   expect(ordered.map((entry) => entry.username)).toEqual([
     'sam',
@@ -244,11 +222,9 @@ test('the friends list puts who is playing, by room, above everyone else', () =>
   expect(text.indexOf('Playing now')).toBeLessThan(text.indexOf('@sam'));
   expect(text.indexOf('@robin_42')).toBeLessThan(text.indexOf('Everyone else'));
   expect(text.indexOf('Everyone else')).toBeLessThan(text.indexOf('@quinn'));
-  // Each heading stands outside the panels; the friends are in them.
   expect(
     playing?.closest('[data-panel-place]')?.getAttribute('data-panel-place')
   ).toBe('heading');
-  // Every live friend still has Join on their own row.
   expect(buttonsNamed(container, 'Join')).toBe(live.size);
 });
 

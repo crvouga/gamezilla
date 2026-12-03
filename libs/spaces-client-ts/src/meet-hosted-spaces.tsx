@@ -3,10 +3,13 @@ import { useLimitDecision } from '@libs/permissions-client-ts/use-can';
 import { LIMIT } from '@libs/permissions-shared-ts/permission-catalog';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { type Accessor, createEffect, createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createEffect, createMemo, Show } from 'solid-js';
 import { useHostingInvite } from './hosting-invite';
+import { hostingOverLimit } from './hosting-over-limit';
 import { SpaceProbe } from './space-probe';
 import { spaceDetailHref } from './space-routes';
 
@@ -33,8 +36,12 @@ function idsOf(rows: readonly IdRow[]): ReadonlySet<string> {
   return new Set(rows.map((row) => row.id));
 }
 
-/** Live spaces this person hosts, earliest first. */
-function useLiveHostedIds(): Accessor<readonly string[]> {
+type Read<T> = {
+  readonly value: Accessor<T>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+function useLiveHostedIds(): Read<readonly string[]> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
@@ -45,11 +52,13 @@ function useLiveHostedIds(): Accessor<readonly string[]> {
     ORDER BY created_at ASC
   `
   );
-  return createMemo(() => query.rows().map((row) => row.id));
+  return {
+    value: createMemo(() => query.rows().map((row) => row.id)),
+    isLoading: query.isLoading,
+  };
 }
 
-/** A create that the account refused because one live space is the limit. */
-function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
+function useRejectedCreateIds(): Read<ReadonlySet<string>> {
   const query = createQuery(
     () => sql<ArgsRow>`
     SELECT m.args AS args
@@ -60,7 +69,7 @@ function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
       AND m.name = ${'createSpace'}
   `
   );
-  return createMemo(() => {
+  const value = createMemo(() => {
     const ids = new Set<string>();
     for (const row of query.rows()) {
       const id = spaceIdFromArgs(row.args);
@@ -68,9 +77,10 @@ function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
     }
     return ids;
   });
+  return { value, isLoading: query.isLoading };
 }
 
-function useFlaggedHosted(): Accessor<boolean> {
+function useFlaggedHosted(): Read<boolean> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
@@ -82,10 +92,13 @@ function useFlaggedHosted(): Accessor<boolean> {
     LIMIT 1
   `
   );
-  return createMemo(() => query.rows().length > 0);
+  return {
+    value: createMemo(() => query.rows().length > 0),
+    isLoading: query.isLoading,
+  };
 }
 
-function useEndedHostedIds(): Accessor<ReadonlySet<string>> {
+function useEndedHostedIds(): Read<ReadonlySet<string>> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
@@ -94,7 +107,10 @@ function useEndedHostedIds(): Accessor<ReadonlySet<string>> {
       AND (host_member_id = ${myId()} OR host_account_id = ${myId()})
   `
   );
-  return createMemo(() => idsOf(query.rows()));
+  return {
+    value: createMemo(() => idsOf(query.rows())),
+    isLoading: query.isLoading,
+  };
 }
 
 /**
@@ -109,33 +125,57 @@ export function MeetHostedSpaces(): JSX.Element {
   const ended = useEndedHostedIds();
   const flagged = useFlaggedHosted();
   const invited = useHostingInvite();
+  const settled = createMemo(
+    () =>
+      !live.isLoading() &&
+      !rejected.isLoading() &&
+      !ended.isLoading() &&
+      !flagged.isLoading()
+  );
   const over = createMemo(
     () =>
-      flagged() ||
-      [...rejected()].some((id) => !ended().has(id)) ||
-      invited.decision() !== null
+      settled() &&
+      hostingOverLimit({
+        live: live.value(),
+        flagged: flagged.value(),
+        rejected: rejected.value(),
+        ended: ended.value(),
+        invited: invited.decision() !== null,
+      })
   );
   const decision = useLimitDecision(LIMIT.hostedSpaces, () => (over() ? 1 : 0));
-  createEffect(() => {
-    if (!over()) return;
-    const answer = decision();
-    if (!answer.allowed) invited.note(answer);
-  });
+  createEffect(
+    () => (over() ? decision() : null),
+    (answer) => {
+      if (answer !== null && !answer.allowed) invited.note(answer);
+    }
+  );
 
-  createEffect(() => {
-    const current = routeSpaceId(path());
-    const earliest = live()[0];
-    if (current === null || earliest === undefined || current === earliest)
-      return;
-    const refused = rejected().has(current);
-    const collapsed = flagged() && ended().has(current);
-    if (!refused && !collapsed) return;
-    router.replace(spaceDetailHref(earliest));
-  });
+  createEffect(
+    () => {
+      const current = routeSpaceId(path());
+      const earliest = live.value()[0];
+      if (
+        !settled() ||
+        current === null ||
+        earliest === undefined ||
+        current === earliest
+      )
+        return null;
+      const refused = rejected.value().has(current);
+      const collapsed = flagged.value() && ended.value().has(current);
+      return refused || collapsed ? earliest : null;
+    },
+    (earliest) => {
+      if (earliest !== null) router.replace(spaceDetailHref(earliest));
+    }
+  );
 
   return (
-    <SpaceProbe testId={Handles.spacesHostingLive}>
-      {live().join(' ')}
-    </SpaceProbe>
+    <Show when={settled()} fallback={<AbsentWhilePending reason="invisible" />}>
+      <SpaceProbe testId={Handles.spacesHostingLive}>
+        {live.value().join(' ')}
+      </SpaceProbe>
+    </Show>
   );
 }

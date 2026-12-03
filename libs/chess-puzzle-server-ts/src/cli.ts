@@ -1,13 +1,9 @@
-/**
- * CLI parsing for the chess-puzzle seed. Split out from the main script
- * so the orchestrator file stays under the project line / complexity caps.
- */
+// @io-wall-ok process environment
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-/** `@libs/chess` package root (`libs/chess`). */
 const CHESS_PACKAGE_ROOT = resolve(
   SCRIPT_DIR,
   '../../chess-puzzle-client-ts/src'
@@ -21,7 +17,6 @@ export const DEFAULT_BATCH_SIZE = 2000;
 export const DEFAULT_PACE_MS = 0;
 export const DEFAULT_CHECKPOINT_EVERY = 0;
 export const DEFAULT_PROGRESS_EVERY = 50;
-/** Drop chess-puzzle snapshot secondary indexes before bulk insert. */
 export const DEFAULT_DEFER_INDEXES = true;
 
 export type ProfileName = 'auto' | 'fast' | 'managed';
@@ -34,19 +29,12 @@ export type Cli = {
   limit: number | null;
   noResume: boolean;
   dryRun: boolean;
-  /** Sleep after each batch flush (ms) so autovacuum / WAL writer keep up. */
   paceMs: number;
-  /** Issue `CHECKPOINT` + lightweight `VACUUM ANALYZE` every N batches (0 = off). */
   checkpointEvery: number;
-  /** Persist the resume cursor every N batches instead of every batch. */
   progressEvery: number;
-  /** After the seed completes, REINDEX `pdb_idx_chess_puzzle__*` concurrently. */
   rebuildIndexes: boolean;
-  /** Drop chess-puzzle snapshot secondary indexes before bulk insert. */
   deferIndexes: boolean;
-  /** Colored stderr progress + concise phases (vs JSON lines). */
   prettyOutput: boolean;
-  /** Flags explicitly passed on the command line (for profile merge). */
   explicitTuning: ReadonlySet<string>;
 };
 

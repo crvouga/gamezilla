@@ -24,7 +24,6 @@ export type JourneyPackDraft = {
   existing: PublishedJourneyContent;
 };
 
-/** Creating a challenge within the ordinary pack builder, without publishing it. */
 export async function createJourneyPackWithPuzzle(args: {
   device: ContentJourneyDevice;
   title: string;
@@ -52,7 +51,11 @@ export async function createJourneyPackWithPuzzle(args: {
     .get('content-draft-save-status')
     .expect.text('Saved on this device.', { ...device, exact: false });
   await leaveContentStage(device);
-  await contentTap(device, `content-draft-${documentId}`);
+  if (
+    (await contentAttribute(device, 'content-author', 'data-documentid')) !==
+    documentId
+  )
+    throw new Error('Back from the pack puzzle did not return to its pack');
   await openContentPlace(device, 'board');
   await device.ui
     .get(`content-pack-item-${puzzleId}`)
@@ -73,7 +76,6 @@ export async function createJourneyPackWithPuzzle(args: {
   };
 }
 
-/** The working pack reopened: itself, with its puzzles in the order chosen. */
 export async function observeJourneyPackDraft(
   device: ContentJourneyDevice,
   draft: JourneyPackDraft

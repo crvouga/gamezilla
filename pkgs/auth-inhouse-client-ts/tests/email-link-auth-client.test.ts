@@ -21,7 +21,6 @@ type Sent = {
   readonly authorization: string | null;
 };
 
-/** A port whose service answers each request with the next canned response. */
 async function portAnswering(
   answers: readonly (() => Response)[],
   previousBearer: string | null = null

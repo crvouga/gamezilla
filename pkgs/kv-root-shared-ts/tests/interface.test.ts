@@ -16,7 +16,6 @@ describe('parseKvRecordFromUnknown', () => {
   });
 });
 
-/** Fake-tier port suite (in-memory). Real Postgres: `@pkgs/kv-postgres`. */
 describe('KvImplInMemory (port suite)', () => {
   runKvContractTests(() => new KvImplInMemory());
 });

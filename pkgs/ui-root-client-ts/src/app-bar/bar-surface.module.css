@@ -1,0 +1,311 @@
+.surface {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  color: var(--ui-color-text);
+  background-color: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-bar);
+}
+
+.surface[data-shape="bar"] {
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-height: var(--ui-bar-height);
+  padding-inline: var(--ui-space-sm);
+  border-radius: var(--ui-radius-bar);
+}
+
+.surface[data-shape="sheet"] {
+  flex-direction: column;
+  gap: var(--ui-space-md);
+  padding: var(--ui-space-lg);
+  border-radius: var(--ui-radius-sheet);
+}
+
+.surface[data-accent] {
+  background-color: var(--ui-color-surface-elevated);
+  background-image: var(--ui-finish-bar-accent);
+}
+.surface[data-accent="primary"] {
+  --ui-accent: var(--ui-color-primary);
+}
+.surface[data-accent="amber"] {
+  --ui-accent: var(--ui-color-amber);
+}
+.surface[data-accent="coral"] {
+  --ui-accent: var(--ui-color-coral);
+}
+.surface[data-accent="mint"] {
+  --ui-accent: var(--ui-color-mint);
+}
+.surface[data-accent="sky"] {
+  --ui-accent: var(--ui-color-sky);
+}
+
+.appBarBrand {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: var(--ui-space-xs) var(--ui-space-sm);
+  overflow: hidden;
+}
+
+.appBarNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: var(--ui-space-xs);
+  min-width: 0;
+  max-width: 60%;
+}
+
+.appBarItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-height: var(--ui-control-size-sm);
+  padding-inline: var(--ui-space-sm) var(--ui-space-md);
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  background-color: transparent;
+  color: var(--ui-color-text-secondary);
+  font-family: var(--ui-font-display);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-base);
+  line-height: var(--ui-leading-base);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--ui-duration-fast) var(--ui-easing-spring),
+    box-shadow var(--ui-duration-fast) var(--ui-easing-spring),
+    background-color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+
+.appBarItem:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .appBarItem:not([aria-current="page"]):hover {
+    background-color: var(--ui-color-interactive-hover);
+    color: var(--ui-color-text);
+  }
+}
+
+.appBarItem[aria-current="page"] {
+  background-color: var(--ui-color-primary);
+  background-image: var(--ui-finish-action-primary);
+  box-shadow: var(--ui-elev-piece);
+  color: var(--ui-color-on-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .appBarItem[aria-current="page"]:active {
+    transform: var(--ui-motion-nudge);
+  }
+}
+
+.appBarArt {
+  display: inline-flex;
+  flex: none;
+}
+
+.appBarEnd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-sm);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.appBarLive {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.appBarAccount {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  flex: none;
+}
+
+@container app-bar (max-width: 880px) {
+  .appBarItem {
+    padding-inline: var(--ui-space-sm);
+  }
+  .appBarItemLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.appBarFrame {
+  container: app-bar / inline-size;
+  width: 100%;
+}
+
+.livePill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-width: 0;
+  max-width: min(100%, calc(var(--ui-space-3xl) * 5));
+  min-height: var(--ui-control-size-md);
+  padding-inline: var(--ui-space-sm);
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background-color: var(--ui-color-well);
+  box-shadow: var(--ui-elev-inset);
+  color: var(--ui-color-on-primary-soft);
+  font-family: var(--ui-font-sans);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-sm);
+  line-height: var(--ui-leading-sm);
+  cursor: pointer;
+  view-transition-name: live-space;
+  transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
+}
+
+.livePill:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    .livePill:hover {
+      transform: var(--ui-motion-lift);
+    }
+  }
+  .livePill:active {
+    transform: var(--ui-motion-nudge);
+  }
+}
+
+.pillLight {
+  flex: none;
+  width: var(--ui-space-sm);
+  height: var(--ui-space-sm);
+  border-radius: var(--ui-radius-full);
+  background-color: var(--ui-color-mint);
+  background-image: var(--ui-finish-piece);
+  box-shadow: none;
+}
+
+.livePill[data-status="reconnecting"] .pillLight {
+  background-color: var(--ui-color-amber);
+  box-shadow: var(--ui-elev-piece);
+}
+
+.pillLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-xs);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.pillTitle,
+.pillDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pillDetail {
+  flex: none;
+  color: var(--ui-color-text-secondary);
+}
+
+.pillExpand {
+  flex: none;
+  display: inline-flex;
+  color: var(--ui-color-text-secondary);
+}
+
+.livePill[data-placement="bar"] {
+  min-height: var(--ui-control-size-sm);
+}
+.livePill[data-placement="bar"] .pillExpand {
+  display: none;
+}
+.livePill[data-placement="bar"] .pillTitle {
+  min-width: var(--ui-space-2xl);
+}
+
+.livePill[data-placement="dock"] {
+  position: absolute;
+  inset-inline-end: var(--ui-space-sm);
+  bottom: calc(100% + var(--ui-space-xs));
+  justify-content: flex-start;
+  max-width: calc(100% - var(--ui-space-lg));
+  background-color: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-bar);
+}
+.livePill[data-placement="dock"] .pillExpand {
+  margin-inline-start: auto;
+}
+
+.tabBarDock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-sm);
+  flex: none;
+  padding: var(--ui-space-sm) var(--ui-space-sm) var(--ui-space-sm);
+}
+
+.tabBarItems {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+.tabBarIndicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ui-space-2xl);
+  width: var(--ui-space-3xl);
+  max-width: 100%;
+  border-radius: var(--ui-radius-control);
+  transition:
+    transform var(--ui-duration-fast) var(--ui-easing-spring),
+    background-color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+
+.tabBarIndicator[data-current="true"] {
+  --ui-lip: var(--ui-color-primary-lip);
+  background-color: var(--ui-color-primary);
+  background-image: var(--ui-finish-action-primary);
+  box-shadow: var(--ui-elev-button);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabBarIndicator[data-current="true"] {
+    animation: tab-settle var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+}
+
+@keyframes tab-settle {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}

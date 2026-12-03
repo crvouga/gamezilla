@@ -1,8 +1,3 @@
-/**
- * §8 `ratePuzzleAttempt` against real SQL: the same invariants the sync
- * engine relies on when it replays a batch — applied twice, out of order, or
- * with a second attempt on a puzzle that already moved the rating.
- */
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
@@ -33,19 +28,12 @@ function env(atMs: number): MutationEnv {
   };
 }
 
-/**
- * With the permission tables: a rated result checks the owner's daily puzzle
- * allowance, which for this signed-in owner is unlimited (no start charge).
- */
 async function openDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES])),
-    {
-      ownership: 'declared-only',
-    }
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
   );
   return db;
 }
@@ -183,8 +171,6 @@ describe('§8 ratePuzzleAttempt', () => {
         outcome === 'solved'
           ? PUZZLE_SCORE_PERMILLE.win
           : PUZZLE_SCORE_PERMILLE.loss;
-      // Each device uploads its own result for the same puzzle; whichever
-      // reaches the account first is the one that counts.
       await rate(db, {
         ...SOLVED_P1,
         attemptKey: 'phone-p1',
@@ -227,13 +213,11 @@ describe('§8 ratePuzzleAttempt', () => {
       },
     ];
     for (const attempt of batch) await rate(forward, attempt);
-    // Replayed backwards, then the whole batch again (at-least-once upload).
     for (const attempt of [...batch].reverse()) await rate(shuffled, attempt);
     for (const attempt of batch) await rate(shuffled, attempt);
 
     expect(await readEvents(forward)).toHaveLength(3);
     expect(await readEvents(shuffled)).toHaveLength(3);
-    // Order changes the arithmetic, but never how many times a puzzle counts.
     for (const db of [forward, shuffled]) {
       const puzzleIds = (await readEvents(db)).map((row) => row.puzzle_id);
       expect(new Set(puzzleIds).size).toBe(3);

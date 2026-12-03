@@ -1,5 +1,5 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 export type DataTableOrderDir = 'asc' | 'desc';
 
@@ -12,7 +12,6 @@ export type DataTableLoadPageParams = {
 
 export type DataTableLoadPageResult<T> = {
   readonly rows: readonly T[];
-  /** Total matching rows (for page count). */
   readonly totalCount: number;
 };
 
@@ -25,18 +24,10 @@ export type DataTableColumnAlign = 'start' | 'center' | 'end';
 export type DataTableColumn<T> = {
   readonly id: string;
   readonly header: string;
-  /** Minimum width in px. Leftover table width is distributed by the browser. */
   readonly width: number;
   readonly align?: DataTableColumnAlign;
-  /** When true, the header is a sort button driving `orderBy = id`. */
   readonly sortable?: boolean;
-  /** Fast path: primitive text cell (preferred). */
   readonly getValue?: (row: T) => string | number | null | undefined;
-  /**
-   * Escape hatch for Badge / IconButton / custom cells. Prefer `getValue`.
-   * For row actions in compact density, prefer quiet IconButton (~28px),
-   * not full Button chrome.
-   */
   readonly cell?: (row: T) => JSX.Element;
 };
 

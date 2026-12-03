@@ -1,8 +1,4 @@
-/**
- * Harness mockingbird-postgres boot: one migrated PGMM dump per composition, cached under
- * the running package's `.cache/` and rebuilt when its fingerprint changes.
- */
-
+// @io-wall-ok process
 import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
@@ -18,7 +14,6 @@ import { withSeedRebuildLock } from './seed-rebuild-lock';
 
 const REPO_ROOT = join(__dirname, '../../..');
 
-/** The running package's cache: each test task writes only its own tree. */
 function cacheDir(): string {
   return join(process.cwd(), '.cache');
 }
@@ -31,7 +26,6 @@ export function harnessSeedPgmmPath(composition: HarnessComposition): string {
   return join(cacheDir(), seedKey(composition));
 }
 
-/** Fingerprint of migrate inputs — rebuild seed when this changes. */
 export async function computeHarnessMockingbirdPostgresSeedFp(
   composition: HarnessComposition
 ): Promise<string> {
@@ -43,10 +37,6 @@ export async function computeHarnessMockingbirdPostgresSeedFp(
   });
 }
 
-/**
- * Ensure disk + process seed matches fingerprint. Rebuilds via migrate when
- * missing or stale; the first harness of a composition in a process pays for it.
- */
 export async function ensureHarnessMockingbirdPostgresSeed(
   composition: HarnessComposition
 ): Promise<{

@@ -63,8 +63,6 @@ test('native Synthetic User realms guide both Pong paddles through normal contro
       ).toBe(true);
     }
   } catch (error) {
-    // The inspection only explains the failure; when it cannot be taken (a
-    // realm that never loaded has none) the original error must still surface.
     const inspections = await pongInspections(backend, sessions).catch(
       (failure: unknown) => `unavailable (${String(failure)})`
     );
@@ -77,7 +75,6 @@ test('native Synthetic User realms guide both Pong paddles through normal contro
   }
 }, 60_000);
 
-/** Each realm's rendered game and last actions, for a failure message. */
 async function pongInspections(
   backend: Awaited<ReturnType<typeof runtimeBackend>>,
   sessions: readonly ManagedSession[]

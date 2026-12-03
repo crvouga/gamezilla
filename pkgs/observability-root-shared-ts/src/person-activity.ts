@@ -9,12 +9,10 @@ import type {
   TruncationNotice,
 } from './types';
 
-/** Sessions, and devices, followed from one account's traces. */
 const PIVOT_CAP = 12;
 const LOAD_BATCH = 8;
 
 export type Gathered = {
-  /** Traces left out because another account's user.id is on them. */
   readonly foreign: number;
   readonly notices: readonly TruncationNotice[];
   readonly traces: readonly ActivityTrace[];
@@ -26,12 +24,6 @@ type Candidate = {
   readonly via: TraceVia;
 };
 
-/**
- * Everything the accounts did in the range. Traces carrying the account's
- * `user.id` come first; the `session.id` and `app.device.id` seen on them
- * then pull in traces without a user.id (a crash before sign-in, a socket
- * frame, anonymous use on the same device). One trace appears once.
- */
 export async function gatherActivity(
   store: TraceStore,
   userIds: readonly string[],
@@ -94,7 +86,6 @@ function remember(
   }
 }
 
-/** Reads the candidates; a pivot trace of someone else's account is skipped. */
 async function load(
   store: TraceStore,
   candidates: ReadonlyMap<string, Candidate>,
@@ -128,7 +119,6 @@ async function load(
   return foreign;
 }
 
-/** The trace names users, and the account is not one of them. */
 function belongsToOthers(
   spans: readonly NarrateSpan[],
   userId: string

@@ -1,0 +1,4 @@
+{
+  "summary": "Health run 46244472636 reached the startup recovery screen while reopening Numberlink after reconnecting. The old database owner disconnected during startup, rejecting an RPC with E_LEADER_LOST. Reconnect the same saved store and restart idempotent schema initialization once; preserve saved rows and report any second loss through normal recovery.",
+  "regressionTest": "libs/app-root-client-ts/tests/local-database-failure.test.ts"
+}

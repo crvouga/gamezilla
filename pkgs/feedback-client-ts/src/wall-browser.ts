@@ -1,16 +1,12 @@
-// @io-wall-ok — browser adapter for the app's right-click menu
-
 import type { BrowserPort, EditCommand } from './ports';
 
 const SEARCH = 'https://duckduckgo.com/?q=';
 
-/** The Navigation API, where the browser has it. */
 type HistoryNavigation = {
   readonly canGoBack?: boolean;
   readonly canGoForward?: boolean;
 };
 
-/** The picture at `url` as a PNG, the one kind every browser will copy. */
 async function asPng(window: Window, url: string): Promise<Blob> {
   const response = await window.fetch(url);
   const bitmap = await window.createImageBitmap(await response.blob());
@@ -26,14 +22,13 @@ async function asPng(window: Window, url: string): Promise<Blob> {
   );
 }
 
-/** What the browser's own context menu does, asked for by the page. */
 export function browserPort(window: Window): BrowserPort {
   const { document, navigator, history, location } = window;
   const navigation = (window as unknown as { navigation?: HistoryNavigation })
     .navigation;
   const command = (name: string, value?: string): boolean => {
     try {
-      // oxlint-disable-next-line typescript/no-deprecated -- the one way a page can cut, paste into a field, undo and redo as the browser's own menu does
+      // oxlint-disable-next-line typescript/no-deprecated
       return document.execCommand(name, false, value);
     } catch {
       return false;
@@ -46,7 +41,6 @@ export function browserPort(window: Window): BrowserPort {
         () => false
       ),
     readText: () => {
-      // Absent outside a secure page, whatever the types say.
       const clipboard = navigator.clipboard as Clipboard | undefined;
       return clipboard
         ? clipboard.readText().catch(() => null)

@@ -15,11 +15,6 @@ import { givenSyntheticUser } from './synthetic-user-fixtures';
 
 type SyntheticGame = (typeof GAME_AUTOMATIONS)[number];
 
-/**
- * The games a space's launcher offers a Synthetic User, in the order shown:
- * one per game, whatever its modes, opening the mode whose id is its family.
- * A Synthetic User draws its next game among these, not among every mode.
- */
 function launcherGames(): readonly SyntheticGame[] {
   const families = Map.groupBy(
     GAME_AUTOMATIONS,
@@ -30,7 +25,6 @@ function launcherGames(): readonly SyntheticGame[] {
       modes.find((mode) => mode.rules.id === family) ?? modes[0]!
   );
 }
-/** The draw that lands on `selected` among the games the launcher offers. */
 function drawFor(selected: SyntheticGame, label: string): number {
   const offered = launcherGames();
   const index = offered.indexOf(selected);
@@ -62,7 +56,6 @@ export const startSyntheticActivity = scenarioAction<
       clock: s.harness.clock,
       random: () => draw,
       username: actor,
-      // This Synthetic User hosts its own space to play from.
       persona: {
         thinkingTime: { minMs: 2_000, maxMs: 8_000 },
         skillLevel: 'intermediate',
@@ -74,7 +67,6 @@ export const startSyntheticActivity = scenarioAction<
     });
     application.authenticated();
     try {
-      // Normal autonomous ticks create a space, choose a game, then enter its queue.
       for (let tick = 0; tick < 6; tick += 1) {
         if (await ui.get('multiplayer-waiting').isVisible()) return;
         await application.tick({

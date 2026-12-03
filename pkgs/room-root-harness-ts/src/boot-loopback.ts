@@ -36,18 +36,10 @@ export type OpenLoopbackRoomArgs<
   identity?: string;
   clientId?: string;
   connectionId?: string;
-  /**
-   * Reuse an existing server (multi-client tests). When omitted a fresh
-   * in-memory server is created and hydrated.
-   */
   server?: RoomServer<S, C, E, string>;
   onError?: (err: RoomError | Error) => void;
 };
 
-/**
- * Single-topic room with in-memory server storage + loopback client transport.
- * Pass an existing `server` to attach additional clients to the same room.
- */
 export async function openLoopbackRoom<
   S extends RoomState,
   C extends RoomCommandPayload,

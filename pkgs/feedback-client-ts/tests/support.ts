@@ -1,11 +1,13 @@
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import type {
+  BugReportFiles,
   BugReportSubmission,
   ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
-import { BugReportController, type ChosenPicture } from '../src/controller';
+import { BugReportController } from '../src/controller';
+import type { ChosenFile } from '../src/draft-files';
 import type { ScreenshotOptions } from '../src/ports';
 import type { SendOutcome } from '../src/sender';
 import { BugReportStorage } from '../src/storage';
@@ -14,7 +16,6 @@ export const PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
-/** Lets everything already asked for run, without moving the clock. */
 export function settle(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
@@ -22,16 +23,34 @@ export function settle(): Promise<void> {
 export function chosen(
   bytes: Uint8Array = PNG,
   read: () => Promise<Uint8Array> = () => Promise.resolve(bytes)
-): ChosenPicture {
-  return { contentType: 'image/png', size: bytes.byteLength, read };
+): ChosenFile {
+  return {
+    name: 'board.png',
+    contentType: 'image/png',
+    size: bytes.byteLength,
+    read,
+  };
+}
+
+const VIDEO = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]);
+
+export function chosenVideo(
+  name = 'froze.mp4',
+  size = VIDEO.byteLength
+): ChosenFile {
+  return {
+    name,
+    contentType: 'video/mp4',
+    size,
+    read: () => Promise.resolve(VIDEO),
+  };
 }
 
 export type Sent = {
   readonly submission: BugReportSubmission;
-  readonly pictures: readonly ScreenshotFile[];
+  readonly files: BugReportFiles;
 };
 
-/** A device with bug reporting on it, and a team whose answers the test chooses. */
 export function createDevice(store = new ObjectStoreImplInMemory()) {
   const { clock, timers } = createHarnessClock({ startMs: 1_700_000_000_000 });
   const sent: Sent[] = [];
@@ -40,7 +59,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     clock,
     sent,
     answer: 'sent' as SendOutcome,
-    /** What each screenshot was asked to mark, in the order taken. */
+    unanswered: false,
     highlights: [] as (ScreenshotOptions['highlight'] | null)[],
     capture: (): Promise<ScreenshotFile | null> =>
       Promise.resolve({ contentType: 'image/png', bytes: PNG }),
@@ -49,8 +68,9 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
   const createId = (): string => `id-${++ids}-${clock.now()}`;
   const controller = new BugReportController({
     storage: new BugReportStorage(store, createId),
-    send(submission, pictures) {
-      sent.push({ submission, pictures });
+    send(submission, files) {
+      sent.push({ submission, files });
+      if (world.unanswered) return new Promise<SendOutcome>(() => undefined);
       return Promise.resolve(world.answer);
     },
     screenshot: {

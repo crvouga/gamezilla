@@ -7,7 +7,7 @@ ones that need your eye.
 ## Inputs
 
 1. **Review: the reference mockups are missing.** The brief points to
-   `design/custom-game/` (README, `Main`, `Play`, `Result`). That directory
+   `design/game-session/` (README, `Main`, `Play`, `Result`). That directory
    is not in this worktree, the main checkout, any local or remote branch, or
    `~/Downloads`. (`~/Downloads/{brand}-design-system-specs.zip` is an
    older component-contract spec, not these mockups.) I treated the brief's
@@ -125,12 +125,12 @@ ones that need your eye.
 19. **Setup: the player count is shown, not changed, for now.** Light
     Cycles and Word Tiles seat two to four, each count its own registered
     mode (`frame.players.modes`). Changing the count from the setup screen
-    would cancel the custom game, switch the space's selected game to the
+    would cancel the game session, switch the space's selected game to the
     sibling mode (the screen is mounted per game id) and create a new
-    custom game there: three operations, a navigation, and the space
+    game session there: three operations, a navigation, and the space
     following the host, with no single operation that does it atomically.
     That is too invasive to do safely in the frame commit, so the setup
-    shows the count read-only (`custom-game-players`) and each count stays
+    shows the count read-only (`game-session-players`) and each count stays
     its own entry in the game menu. A host-only stepper that does the switch
     is deferred.
 20. **Setup: every option is the frame's control, applied at once.** A
@@ -141,7 +141,7 @@ ones that need your eye.
     and sends later steps after it, last one last. A count offers only its
     range, so a value outside it cannot be entered, and the range line
     under it ("Choose from 1 to 9.") says why. Controls are
-    `custom-game-option-${id}` (chips `-${value}`; stepper `-decrease`,
+    `game-session-option-${id}` (chips `-${value}`; stepper `-decrease`,
     `-increase`, `-value`, range `-range`). Someone who may not set the
     game up reads the same options as text.
 21. **Setup: the viewer's role comes from decisions and seats only.** Host
@@ -154,7 +154,7 @@ ones that need your eye.
     person is told "All seats are taken. You'll watch.".
 22. **Review: Play: a watcher still sees the first side nearest.** The
     brief shows the person's own strip only when they are seated. But
-    `specs/games/custom-game-sides.feature` says "A watcher sees the first
+    `specs/games/game-session-sides.feature` says "A watcher sees the first
     side nearest" (and "A creator watching two bots sees the first side
     nearest"), and specs are read-only. So the seat below the board is the
     viewer's own when they sit, and otherwise the first side, the side
@@ -162,37 +162,80 @@ ones that need your eye.
     remaining seats go above the board: one is a strip, two or more are the
     rail. A watcher also gets the "You're watching" footer.
 23. **Mock / seam: the watcher count is read from the space.** Nothing
-    records who has a custom game open. `game-frame-watchers.ts` counts the
+    records who has a game session open. `game-frame-watchers.ts` counts the
     people connected to the space right now (`useConnectedSpaceRoster`,
     one per person) minus the people seated at the game. Someone in the
     space looking at another screen still counts. When games record their
     own watchers, replace the body of `useFrameWatcherCount`.
-24. **Mock / seam: rematch readiness for custom games.** Custom games store
+24. **Mock / seam: rematch readiness for game sessions.** Game sessions store
     no per-player rematch readiness: the host starts the rematch and every
     seat is kept. `game-frame-rematch-readiness.ts`
-    (`customGameRematchReadiness`) returns no readiness for every
+    (`gameSessionRematchReadiness`) returns no readiness for every
     standings row and one note, "Host starts the rematch", shown under the
     headline. Real readiness needs a data-model change (deferred); only
     that function's body changes when it lands.
 25. **Game over: "Change game" is the existing New game.** The brief's
     player actions are Rematch / Change game / Review, reusing the existing
-    operations. "Change game" is the `create` choice (`custom-game-new`). It
+    operations. "Change game" is the `create` choice (`game-session-new`). It
     opens a fresh setup where the options and seats are chosen again.
-    Rematch (`custom-game-rematch`) is the primary step. Both stay the
-    host's (`canCreate`), as before. Review (`custom-game-review-start`)
+    Rematch (`game-session-rematch`) is the primary step. Both stay the
+    host's (`canCreate`), as before. Review (`game-session-review-start`)
     steps back to the first position. A watcher gets Back to the space
-    (`custom-game-back`, the space's existing back) and Review.
+    (`game-session-back`, the space's existing back) and Review.
 26. **Play: a game's turn line replaces only "<Side> to move."** Where
     `frame.turnStatus` returns a line (Battleship, Hearts), it stands in for
     the default `<Side> to move.`. Every other line of the pill keeps the
     platform's lifecycle copy ("Ready to start.", the secret-choice count,
     "played by a stand-in bot", every ending such as "Black wins by
     resignation."), so journeys and steps read the same words. The pill
-    keeps `custom-game-status`, `role=status`, `aria-live=polite` and the
+    keeps `game-session-status`, `role=status`, `aria-live=polite` and the
     hidden lineup. During setup it stays in the status row. Once the game
     is played it sits between the board and the near seat.
 27. **Play: chips gained `tags`.** Hearts' harness reads
-    `custom-game-${side}-committed` / `-stand-in` badges at a four-seat
+    `game-session-${side}-committed` / `-stand-in` badges at a four-seat
     table, so `GamePlayerChip` takes a `tags` slot like the strip does (the
     game's `seats.facts`, Chosen, Stand-in bot). A chip's figure is the
     game's `seats.stat`, or the running clock in a timed game.
+
+## Premium game table (2026-11-29)
+
+The chrome became violet soft plastic and felt, keys gained a molded lip,
+and each game board its own material (`pkgs/ui-root-client-ts/README.md`).
+Calls made where the brief could not be met to the letter:
+
+1. **White key labels hold AA.** White on the brief's `--primary-top`
+   #8A7CFF is 3.3:1 and on `--primary` #7B6CFF 3.9:1. Those primitives are
+   kept, but the primary key face runs #6C5CF7 (`primaryFace`, 4.65:1) to
+   `--primary-deep` #5444E0 (6.4:1). Violet ink (links, selected labels)
+   is `--primary-glow`, never `--primary`.
+2. **Coral keys take dark ink.** White on coral is 2.8:1; the canvas ink is
+   6.7:1.
+3. **Numbers are Nunito Sans.** Fredoka has no tabular figures (its digits
+   are 396–608 units wide), so a Fredoka clock would jitter. Timers,
+   scores, ratings and coins use Nunito Sans 700, whose digits are all one
+   width.
+4. **Key labels are Fredoka at 16px**, the type-scale step nearest the
+   brief's 15px; small keys use Nunito Sans 700 at 14px, below Fredoka's
+   18px threshold.
+5. **`--text-faint` is for disabled and decorative ink only** (2.5–3.7:1).
+6. **Role names stay.** The brief's names are primitives (`--ui-color-bg`,
+   `--ui-color-surface2`, `--ui-elev-card`) that the existing roles alias,
+   so no screen or utility class was renamed.
+7. **Sokoban walls are raised pale slate.** On the slate floor a dark wall
+   cannot part from the floor at 3:1; pale masonry does (3.9:1).
+8. **Battleship's grid frame is #284A7A.** The brief's #1F3A63 / #10233F
+   pair is 1.38:1, below the 1.55:1 the washed-out-grid regression holds;
+   the water gradient keeps the exact pair.
+9. **Every card takes the 10px card inset** (`--ui-space-card` on the
+   `.card` host), at every width; rows and menus inside panels keep their
+   own row insets.
+10. **Playful states are design-system components.** A win showers
+    `Confetti`; a refused move wobbles once (`--ui-duration-wobble`, 400ms); another seat to
+    move shows `GameTurnPill emphasis="thinking"` (three breathing dots);
+    status lights are glossy beads whose shape also carries the state
+    (offline hollow, pending breathing). Reduced motion keeps all of it
+    still, and the words beside each say what it means.
+11. **No stylesheet writes a type, radius, spacing or motion literal**, the
+    design system's included; text in a scaled SVG drawing takes its size
+    as an attribute in the drawing's own units.
+

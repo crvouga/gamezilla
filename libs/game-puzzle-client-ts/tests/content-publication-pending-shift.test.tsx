@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * When a pending publication is confirmed its notice goes away; nothing the
- * person can tap may move because of that.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { ContentPublicationControlsView } from '@libs/game-puzzle-client-ts/content-publication-controls-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -21,10 +15,7 @@ test('the pending notice sits after the edition actions, so its removal moves no
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="dark"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <ContentPublicationControlsView
           copyState={{ kind: 'pending', connection: 'online' }}
           kind="puzzle"

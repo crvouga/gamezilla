@@ -1,0 +1,19 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/friends-harness-ts/tests/space-reach-room-outage.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/friends-harness-ts/src/deleted-device.ts": 3,
+    "libs/friends-harness-ts/src/known-person-view.ts": 1,
+    "libs/friends-harness-ts/src/shared-relationship-reads.ts": 1,
+    "libs/friends-harness-ts/tests/named-friend-preparation.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/friends-harness-ts/src/space-interruption-recovery.steps.ts": 1,
+    "libs/friends-harness-ts/src/space-offline.steps.ts": 2,
+    "libs/friends-harness-ts/src/spaces.steps.ts": 6,
+    "libs/friends-harness-ts/tests/dmn/hosting-limit.binding.ts": 2,
+    "libs/friends-harness-ts/tests/named-friend-preparation.test.ts": 3,
+    "libs/friends-harness-ts/tests/setup-block.test.ts": 1
+  }
+}

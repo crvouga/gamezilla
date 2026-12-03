@@ -1,28 +1,17 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { Index, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { CheckIcon } from '../icons';
 import styles from './step-track.module.css';
 
-/** `done` is behind the person, `current` is the one next step, `upcoming` waits. */
 export type StepTrackState = 'done' | 'current' | 'upcoming';
 
 export type StepTrackStep = {
   readonly key: string;
-  /** The step's name: read beside its marker when the step has no action. */
   readonly label: string;
   readonly state: StepTrackState;
-  /**
-   * What the person presses to take the step (a `Button`): a step that
-   * waits is `locked`, a step behind the person an outline.
-   */
   readonly action?: JSX.Element | undefined;
-  /**
-   * Said under the step's name and state, inside its column (why it cannot
-   * be taken by this person, a permission denial).
-   */
   readonly note?: JSX.Element | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
 };
@@ -57,7 +46,7 @@ export function StepTrack(props: StepTrackProps): JSX.Element {
         class={`panel panelPlain ${styles['track']}`}
         aria-label={props.label}
       >
-        <Index each={props.steps}>
+        <For keyed={false} each={props.steps}>
           {(step, index) => (
             <li
               class={`panelItem ${styles['step']}`}
@@ -66,12 +55,10 @@ export function StepTrack(props: StepTrackProps): JSX.Element {
             >
               <span class={styles['marker']} aria-hidden="true">
                 <Show when={step().state === 'done'} fallback={index + 1}>
-                  <CheckIcon size={14} color="currentColor" strokeWidth={3} />
+                  <CheckIcon size="sm" tone="inherit" bold />
                 </Show>
               </span>
               <span class={styles['body']}>
-                {/* A waiting step's own action is its name (a locked
-                    button that says what is missing). */}
                 <Show
                   when={step().state === 'upcoming' && step().action}
                   fallback={<span class={styles['name']}>{step().label}</span>}
@@ -90,7 +77,7 @@ export function StepTrack(props: StepTrackProps): JSX.Element {
               </Show>
             </li>
           )}
-        </Index>
+        </For>
       </ol>
     </div>
   );

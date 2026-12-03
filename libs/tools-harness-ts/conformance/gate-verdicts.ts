@@ -1,12 +1,4 @@
-// @io-wall-ok — asks turbo (a dry run, as `bun verify` plans itself) whether each release gate passed for the current inputs.
-/**
- * Machine evidence for the release gates: turbo caches a task only when it
- * succeeded, so a cache HIT for a task's current hash is that task's green
- * verdict for exactly these inputs (`turbo-preflight.ts`). The plan is the
- * one `bun verify` makes — the same leaf tasks, filters and env — so the
- * hashes are the ones the gate itself records. A MISS is "not run for these
- * inputs", which is a failure like any other missing evidence.
- */
+// @io-wall-ok environment
 
 import {
   SECRETS_RANGE_ENV,
@@ -23,20 +15,17 @@ import type { RunPlan } from '../scripts/turbo-preflight';
 import {
   dryRunPlan,
   localCacheFlag,
-  REMOTE_LOOKUP_CONCURRENCY,
   resolveRemoteHits,
-  wallRemoteHas,
+  wallArtifactQuery,
 } from '../scripts/turbo-preflight';
 import type { TaskVerdict } from './evaluate';
 
-/** The concrete task ids a gate task names: itself, or every package's. */
 function idsFor(plan: RunPlan, task: string): readonly string[] {
   const ids = plan.tasks.map((planned) => planned.taskId);
   if (task.includes('#')) return ids.filter((id) => id === task);
   return ids.filter((id) => id.endsWith(`#${task}`) && !id.startsWith('//#'));
 }
 
-/** Each gate task's verdict from a plan of the verification graph. */
 export function verdictsFromPlan(
   plan: RunPlan,
   tasks: readonly string[]
@@ -68,7 +57,6 @@ export function verdictsFromPlan(
   return out;
 }
 
-/** Filters `turbo-ci-run` adds so package tasks never schedule the root's own scripts. */
 function rootExcludeFilters(taskArgs: readonly string[]): readonly string[] {
   const bare = taskArgs.some(
     (a) => !a.startsWith('//') && !a.startsWith('--') && !a.includes('#')
@@ -83,7 +71,6 @@ function rootExcludeFilters(taskArgs: readonly string[]): readonly string[] {
   return filters;
 }
 
-/** Plan `bun verify` as `turbo-ci-run` does and read each gate's verdict. */
 export async function gateVerdicts(
   tasks: readonly string[]
 ): Promise<ReadonlyMap<string, TaskVerdict>> {
@@ -106,11 +93,7 @@ export async function gateVerdicts(
       env
     );
     if (remote && plan.toExecute.length > 0) {
-      plan = await resolveRemoteHits(
-        plan,
-        wallRemoteHas(env),
-        REMOTE_LOOKUP_CONCURRENCY
-      );
+      plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
     }
   } catch (cause) {
     const detail = `no verdict — planning bun verify failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}`;

@@ -1,16 +1,13 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
-/** Must match {@link ANON_ID_HEADER} in libs/auth session-middleware. */
 const X_ANON_ID = 'x-anon-id';
 
 export type EnsureAnonAuthArgs = {
   readonly apiUrl: string;
   readonly deviceId: string;
   readonly fetchFn: HttpFetch;
-  /** When true, mint a fresh anon user and rebind the device (sign-out). */
   readonly forceNew?: boolean;
-  /** Client-minted account id so an unbound device can adopt local SQLite identity. */
   readonly userId?: string;
 };
 
@@ -19,9 +16,6 @@ export type EnsureAnonAuthResult = {
   readonly isAnon: true;
 };
 
-/**
- * `POST /identity/anon/ensure` — mint or reuse an anon `users` row for this install.
- */
 export async function ensureAnonAuth(
   args: EnsureAnonAuthArgs
 ): Promise<EnsureAnonAuthResult> {

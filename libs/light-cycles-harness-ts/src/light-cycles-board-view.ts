@@ -1,9 +1,7 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** The rider names in seat order; a rider's index on the arena is its seat. */
 export const LIGHT_CYCLES_RIDER_NAMES = [
   'Comet',
   'Ember',
@@ -14,10 +12,9 @@ export type LightCyclesRiderName = (typeof LIGHT_CYCLES_RIDER_NAMES)[number];
 export type LightCyclesDirection = 'up' | 'right' | 'down' | 'left';
 
 const SEATS = ['white', 'black', 'red', 'blue'] as const;
-const CUSTOM_BOARD = 'custom-game-board';
+const CUSTOM_BOARD = 'game-session-board';
 const MATCH_BOARD = 'multiplayer-board';
 
-/** A cell as the specs count it: column and row from 1. */
 export type LightCyclesCell = { readonly column: number; readonly row: number };
 
 export type LightCyclesRiderShown = LightCyclesCell & {
@@ -35,14 +32,11 @@ export type LightCyclesBoardShown = {
   readonly board: string;
   readonly riders: readonly LightCyclesRiderShown[];
   readonly round: number;
-  /** countdown, running, round-over or completed. */
   readonly phase: string;
   readonly targetScore: number;
-  /** Why this device can or cannot steer its first rider. */
   readonly steering: string;
   readonly overlay: string;
   readonly crashes: readonly string[];
-  /** The live game reaches this device; otherwise the arena dims as reconnecting. */
   readonly live: boolean;
 };
 
@@ -50,7 +44,6 @@ export function cellName(cell: LightCyclesCell): string {
   return `${String(cell.column)},${String(cell.row)}`;
 }
 
-/** The board this device shows: a custom game's or a found game's. */
 export async function lightCyclesBoardId(
   s: ProductHarness,
   actor: string
@@ -61,7 +54,24 @@ export async function lightCyclesBoardId(
   return null;
 }
 
-/** `M{x} {y}h{n}v1h{-n}z` runs of the drawn trail, as the cells they cover. */
+export async function lightCyclesRound(s: ProductHarness, actor: string) {
+  await bringToFront(s, actor);
+  const board = await lightCyclesBoardId(s, actor);
+  if (!board) return null;
+  return readRound(await actorUi(s, actor), board);
+}
+
+export async function readRound(
+  ui: { get(id: string): { attribute(name: string): Promise<string | null> } },
+  board: string
+) {
+  const shown = ui.get(`${board}-round`);
+  const round = await shown.attribute('data-round');
+  const phase = await shown.attribute('data-phase');
+  const dimmed = await ui.get(`${board}-arena`).attribute('data-dimmed');
+  return { round: Number(round), phase, live: dimmed !== 'true' };
+}
+
 function trailCells(d: string | null): string[] {
   const cells: string[] = [];
   for (const run of (d ?? '').matchAll(/M(\d+) (\d+)h(\d+)/g)) {
@@ -72,34 +82,78 @@ function trailCells(d: string | null): string[] {
   return cells;
 }
 
-async function number(ui: Driver, id: string, name: string): Promise<number> {
-  return Number(await ui.get(id).attribute(name));
+function tagOf(html: string, testId: string): string | null {
+  const id = testId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return (
+    html.match(new RegExp(`<[^>]*\\sdata-testid="${id}"[^>]*>`))?.[0] ?? null
+  );
 }
 
-async function riderShown(
-  ui: Driver,
-  board: string,
-  index: number
-): Promise<LightCyclesRiderShown> {
-  const head = ui.get(`${board}-arena-rider-${String(index)}`);
-  const score = ui.get(`${board}-score-${SEATS[index]!}`);
+const ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+};
+
+function attributeOf(tag: string | null, name: string): string | null {
+  const value = tag?.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+  if (value === undefined) return null;
+  return value.replace(/&(amp|quot|apos|lt|gt|#39);/g, (_, entity: string) =>
+    entity === '#39' ? "'" : ENTITIES[entity]!
+  );
+}
+
+type BoardFacts = Omit<LightCyclesBoardShown, 'overlay'>;
+
+export function lightCyclesBoardFacts(
+  html: string,
+  board: string
+): BoardFacts | null {
+  const tag = (id: string) => tagOf(html, `${board}-${id}`);
+  const arena = tag('arena');
+  if (arena === null) return null;
+  const count = Number(attributeOf(arena, 'data-rider-count'));
+  const riders: LightCyclesRiderShown[] = [];
+  const crashes: string[] = [];
+  for (let index = 0; index < count; index++) {
+    const head = tag(`arena-rider-${String(index)}`);
+    const name = LIGHT_CYCLES_RIDER_NAMES[index]!;
+    riders.push({
+      name,
+      column: Number(attributeOf(head, 'data-x')) + 1,
+      row: Number(attributeOf(head, 'data-y')) + 1,
+      heading: attributeOf(head, 'data-heading') as LightCyclesDirection,
+      next: attributeOf(head, 'data-next') as LightCyclesDirection,
+      riding: attributeOf(head, 'data-alive') === 'true',
+      steeredHere: attributeOf(head, 'data-controlled') === 'true',
+      mark: attributeOf(head, 'data-mark') ?? '',
+      trail: trailCells(attributeOf(tag(`arena-trail-${String(index)}`), 'd')),
+      score: Number(attributeOf(tag(`score-${SEATS[index]!}`), 'data-score')),
+    });
+    const crash = tag(`arena-crash-${String(index)}`);
+    if (crash !== null)
+      crashes.push(
+        `${name}@${cellName({
+          column: Number(attributeOf(crash, 'data-x')) + 1,
+          row: Number(attributeOf(crash, 'data-y')) + 1,
+        })}`
+      );
+  }
+  const round = tag('round');
   return {
-    name: LIGHT_CYCLES_RIDER_NAMES[index]!,
-    column: Number(await head.attribute('data-x')) + 1,
-    row: Number(await head.attribute('data-y')) + 1,
-    heading: (await head.attribute('data-heading')) as LightCyclesDirection,
-    next: (await head.attribute('data-next')) as LightCyclesDirection,
-    riding: (await head.attribute('data-alive')) === 'true',
-    steeredHere: (await head.attribute('data-controlled')) === 'true',
-    mark: (await head.attribute('data-mark')) ?? '',
-    trail: trailCells(
-      await ui.get(`${board}-arena-trail-${String(index)}`).attribute('d')
-    ),
-    score: Number(await score.attribute('data-score')),
+    board,
+    riders,
+    round: Number(attributeOf(round, 'data-round')),
+    phase: attributeOf(round, 'data-phase') ?? '',
+    targetScore: Number(attributeOf(round, 'data-target')),
+    steering: attributeOf(tag('status'), 'data-steering') ?? '',
+    crashes,
+    live: attributeOf(arena, 'data-dimmed') !== 'true',
   };
 }
 
-/** Everything a person sees of the arena, the score and the round on their device. */
 export async function lightCyclesBoard(
   s: ProductHarness,
   actor = 'alice'
@@ -108,42 +162,19 @@ export async function lightCyclesBoard(
   const board = await lightCyclesBoardId(s, actor);
   if (board === null) return null;
   const ui = await actorUi(s, actor);
-  const count = await number(ui, `${board}-arena`, 'data-rider-count');
-  const riders: LightCyclesRiderShown[] = [];
-  for (let index = 0; index < count; index++)
-    riders.push(await riderShown(ui, board, index));
-  const crashes: string[] = [];
-  for (let index = 0; index < count; index++) {
-    const crash = ui.get(`${board}-arena-crash-${String(index)}`);
-    if (await crash.isVisible())
-      crashes.push(
-        `${LIGHT_CYCLES_RIDER_NAMES[index]!}@${cellName({
-          column: Number(await crash.attribute('data-x')) + 1,
-          row: Number(await crash.attribute('data-y')) + 1,
-        })}`
-      );
-  }
-  const round = ui.get(`${board}-round`);
+  const html = await ui.snapshotHtml();
+  const facts = html === null ? null : lightCyclesBoardFacts(html, board);
+  if (facts === null) return null;
   const result = ui.get(`${board}-result`);
   return {
-    board,
-    riders,
-    round: Number(await round.attribute('data-round')),
-    phase: (await round.attribute('data-phase')) ?? '',
-    targetScore: Number(await round.attribute('data-target')),
-    steering:
-      (await ui.get(`${board}-status`).attribute('data-steering')) ?? '',
-    // Countdown covers the arena; round and game results live in its status line.
+    ...facts,
     overlay:
       ((await result.isVisible())
         ? await result.text()
         : await ui.get(`${board}-arena-overlay`).text()) ?? '',
-    crashes,
-    live: (await ui.get(`${board}-arena`).attribute('data-dimmed')) !== 'true',
   };
 }
 
-/** The board, which must be shown. */
 export async function lightCyclesBoardShown(
   s: ProductHarness,
   actor = 'alice'

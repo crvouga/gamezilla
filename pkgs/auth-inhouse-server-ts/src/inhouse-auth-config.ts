@@ -1,9 +1,3 @@
-/**
- * The in-house IdP's configuration, read from the deployment's secrets and
- * bindings by name — the same way a hosted auth service's adapter would read
- * its API keys. Nothing outside this package knows these names or shapes.
- */
-
 import type {
   AppleOauthEndpoints,
   GoogleOauthEndpoints,
@@ -13,55 +7,30 @@ import { IDP_PROVIDER_LABEL } from '@pkgs/auth-inhouse-shared-ts/provider-label'
 import type { AuthProviderEnv } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import { AuthProviderConfigError } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { AppleProviderConfig } from './apple-oauth';
-import type { OauthCallbackRelay } from './oauth-callback-relay';
-import { STATE_TAG_PATTERN } from './oauth-callback-relay';
 import type { OauthProvidersConfig } from './registry';
 import type { SyntheticMonitorConfig } from './synthetic-monitor';
 
-/** Every secret or binding the in-house IdP reads. */
 export const INHOUSE_AUTH_SECRET = {
-  /** HMAC key for session / state / ticket hashes (≥ 32 chars). */
   secret: 'AUTH_SECRET',
   googleClientId: 'WEB_CLIENT_GOOGLE_CLIENT_ID',
   googleClientSecret: 'WEB_CLIENT_GOOGLE_CLIENT_SECRET',
-  /**
-   * Origin of the OpenID provider to treat as Google. Unset means real
-   * Google; harnesses and the localhost stack point it at a simulated provider.
-   */
   googleIdpOrigin: 'GOOGLE_IDP_ORIGIN',
-  /**
-   * Sign in with Apple, **non-production only**: the simulated Apple
-   * provider's origin plus the Services ID registration it knows this app
-   * by, and the ES256 JWK the client secret is signed with. All five, or none.
-   */
   appleIdpOrigin: 'APPLE_IDP_ORIGIN',
   appleClientId: 'APPLE_CLIENT_ID',
   appleTeamId: 'APPLE_TEAM_ID',
   appleKeyId: 'APPLE_KEY_ID',
   applePrivateJwk: 'APPLE_PRIVATE_JWK',
-  /**
-   * Bearer secret for the hidden synthetic-monitor sign-in (≥ 32 chars).
-   * Unset disables the route. See `synthetic-monitor.ts`.
-   */
   syntheticMonitorToken: 'SYNTHETIC_MONITOR_TOKEN',
-  /**
-   * Shared provider callback (see `oauth-callback-relay.ts`): the relay's
-   * origin, whose callback is registered with providers, and this
-   * deployment's state tag. Both or neither; unset means providers call this
-   * deployment back directly.
-   */
   oauthCallbackOrigin: 'OAUTH_CALLBACK_ORIGIN',
-  oauthStateTag: 'OAUTH_STATE_TAG',
 } as const;
 
-/** Shorter tokens are refused: the route is reachable from the internet. */
 const MIN_SYNTHETIC_MONITOR_TOKEN_LENGTH = 32;
 
 export type InhouseAuthConfig = {
   readonly secret: string;
   readonly providers: OauthProvidersConfig;
   readonly syntheticMonitor?: SyntheticMonitorConfig;
-  readonly callbackRelay?: OauthCallbackRelay;
+  readonly callbackOrigin?: string;
 };
 
 function configError(message: string): AuthProviderConfigError {
@@ -72,10 +41,6 @@ function trimOrigin(origin: string): string {
   return origin.replace(/\/$/, '');
 }
 
-/**
- * A simulated provider serves Google's paths from one origin
- * (`GOOGLE_IDP_ORIGIN`); production (`null`) spreads them across three hosts.
- */
 export function googleEndpointsFor(
   idpOrigin: string | null
 ): GoogleOauthEndpoints {
@@ -89,7 +54,6 @@ export function googleEndpointsFor(
   };
 }
 
-/** Sign in with Apple's paths on the simulated provider at `idpOrigin`. */
 export function appleEndpointsFor(idpOrigin: string): AppleOauthEndpoints {
   const base = trimOrigin(idpOrigin);
   return {
@@ -122,17 +86,10 @@ function parseJwk(raw: string): Record<string, unknown> {
     if (parsed !== null && typeof parsed === 'object') {
       return parsed as Record<string, unknown>;
     }
-  } catch {
-    // Reported below.
-  }
+  } catch {}
   throw configError(`${INHOUSE_AUTH_SECRET.applePrivateJwk} is not a JSON JWK`);
 }
 
-/**
- * The simulated Apple provider, when configured. Apple sign-in exists only to
- * run against the mock: in production it is refused outright, and a partial
- * set of bindings is a misconfiguration, not a degraded mode.
- */
 async function readApple(
   env: AuthProviderEnv
 ): Promise<AppleProviderConfig | undefined> {
@@ -202,28 +159,13 @@ function httpOrigin(raw: string, name: string): string {
   return url.origin;
 }
 
-async function readCallbackRelay(
+async function readCallbackOrigin(
   env: AuthProviderEnv
-): Promise<OauthCallbackRelay | undefined> {
-  const [origin, tag] = await Promise.all([
-    env.readSecret(INHOUSE_AUTH_SECRET.oauthCallbackOrigin),
-    env.readSecret(INHOUSE_AUTH_SECRET.oauthStateTag),
-  ]);
-  if (origin === null && tag === null) return undefined;
-  if (origin === null || tag === null) {
-    throw configError(
-      `${INHOUSE_AUTH_SECRET.oauthCallbackOrigin} and ${INHOUSE_AUTH_SECRET.oauthStateTag} go together`
-    );
-  }
-  if (!STATE_TAG_PATTERN.test(tag)) {
-    throw configError(
-      `${INHOUSE_AUTH_SECRET.oauthStateTag}: "${tag}" must be a slug`
-    );
-  }
-  return {
-    callbackOrigin: httpOrigin(origin, INHOUSE_AUTH_SECRET.oauthCallbackOrigin),
-    stateTag: tag,
-  };
+): Promise<string | undefined> {
+  const origin = await env.readSecret(INHOUSE_AUTH_SECRET.oauthCallbackOrigin);
+  return origin === null
+    ? undefined
+    : httpOrigin(origin, INHOUSE_AUTH_SECRET.oauthCallbackOrigin);
 }
 
 export async function readInhouseAuthConfig(
@@ -233,11 +175,11 @@ export async function readInhouseAuthConfig(
   if (secret === null) {
     throw configError(`${INHOUSE_AUTH_SECRET.secret} is required`);
   }
-  const [google, apple, syntheticMonitor, callbackRelay] = await Promise.all([
+  const [google, apple, syntheticMonitor, callbackOrigin] = await Promise.all([
     readGoogle(env),
     readApple(env),
     readSyntheticMonitor(env),
-    readCallbackRelay(env),
+    readCallbackOrigin(env),
   ]);
   return {
     secret,
@@ -246,6 +188,6 @@ export async function readInhouseAuthConfig(
       ...(apple === undefined ? {} : { apple }),
     },
     ...(syntheticMonitor === undefined ? {} : { syntheticMonitor }),
-    ...(callbackRelay === undefined ? {} : { callbackRelay }),
+    ...(callbackOrigin === undefined ? {} : { callbackOrigin }),
   };
 }

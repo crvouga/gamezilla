@@ -23,11 +23,6 @@ variable "grafana_url" {
   description = "The Grafana instance (https://<stack>.grafana.net): alert links point into it."
 }
 
-# Grafana Cloud provisions these ids on every stack. The slug-qualified names
-# (grafanacloud-<slug>-prom, grafanacloud-<slug>-logs) are a different field.
-# Reading them with data.grafana_data_source needs the views provider, whose
-# auth is the service account token this same apply creates. The Grafana
-# provider then has no client and the first plan fails.
 locals {
   metrics_uid = "grafanacloud-prom"
   logs_uid    = "grafanacloud-logs"
@@ -57,8 +52,6 @@ resource "grafana_dashboard" "this" {
   })
 }
 
-# What a restore of an archived instance looks for before adopting
-# (stacks/foundation/observability-views.tf): known from code alone.
 output "adoption_keys" {
   value = {
     folder_uid = "business-observability-${var.environment}"
@@ -74,8 +67,12 @@ output "adoption_keys" {
     rule_group_names = {
       for key, group in local.rule_groups : key => "${group.name}${local.group_suffix}"
     }
-    slo_names = {
-      for key, slo in local.objectives : key => "${slo.name} — ${var.environment}"
-    }
+  }
+}
+
+removed {
+  from = grafana_slo.objectives
+  lifecycle {
+    destroy = true
   }
 }

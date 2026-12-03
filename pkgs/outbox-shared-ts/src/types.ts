@@ -4,12 +4,12 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
-/** Minimal mutation-shaped context for isomorphic Outbox.send. */
 export type OutboxSendCtx = {
   readonly tx: SqlTx;
   readonly env: {
     readonly now: () => Date;
     readonly createId: () => string;
+    readonly serverNow?: () => Date;
   };
 };
 
@@ -22,7 +22,6 @@ export type OutboxConsumerCtx = {
 
 export type OutboxRetryPolicy = {
   readonly maxAttempts: number;
-  /** Delay before attempt n (1-based after failure). Last value repeats. */
   readonly backoffMs: readonly number[];
 };
 
@@ -33,10 +32,10 @@ export const DEFAULT_OUTBOX_RETRY_POLICY: OutboxRetryPolicy = {
 
 export type OutboxConsumerDef<P = unknown> = {
   readonly id: string;
-  /** Background work is delivered by the worker, outside request latency. */
   readonly delivery?: 'background';
   readonly on: MessageTag<P>;
   readonly retryPolicy?: OutboxRetryPolicy;
+  readonly recurEveryMs?: number;
   readonly handler: (
     ctx: OutboxConsumerCtx,
     payload: P
@@ -46,6 +45,5 @@ export type OutboxConsumerDef<P = unknown> = {
 export type OutboxSendInput = {
   readonly id: string;
   readonly message: Message;
-  /** Deliver no earlier than this; default now. */
   readonly availableAt?: Date;
 };

@@ -1,0 +1,4 @@
+{
+  "summary": "At 390 by 844 the four-player word board reserved space for separate coordinates after they moved inside the tiles, exposing partial squares after Find a square.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/space-regressions/integration.checks.ts"
+}

@@ -1,0 +1,22 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/room-root-server-ts/src/handle-room-service.ts": 1,
+    "pkgs/room-root-server-ts/src/room-server-command.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/room-root-server-ts/src/room-server.ts": 4
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/room-root-server-ts/src/room-server-command.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-root-server-ts/src/room-server-hydrate.ts": 1,
+    "pkgs/room-root-server-ts/src/room-server.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-root-server-ts/src/handle-room-service.ts": 1,
+    "pkgs/room-root-server-ts/src/room-server-fanout.ts": 1,
+    "pkgs/room-root-server-ts/src/room-server-hydrate.ts": 1,
+    "pkgs/room-root-server-ts/src/room-server.ts": 10
+  }
+}

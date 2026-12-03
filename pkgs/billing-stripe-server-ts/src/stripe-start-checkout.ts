@@ -1,4 +1,4 @@
-import { paidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checkout-return';
+import { stripePaidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checkout-return';
 import type {
   MembershipChange,
   StartCheckoutInput,
@@ -10,8 +10,8 @@ import {
   liveStripeSubscription,
   reusableStripeCheckout,
 } from './stripe-checkout-reuse';
+import { STRIPE_ACCOUNT_METADATA_KEY } from './stripe-membership-listing';
 
-/** Cross-process retries share a customer and checkout operation at Stripe. */
 export async function startStripeCheckout(args: {
   readonly stripe: Stripe;
   readonly offer: PlusMembershipOffer;
@@ -63,18 +63,16 @@ export async function startStripeCheckout(args: {
       customer,
       client_reference_id: input.accountId,
       subscription_data: {
-        metadata: { accountId: input.accountId },
+        metadata: { [STRIPE_ACCOUNT_METADATA_KEY]: input.accountId },
         ...((spec.trialPeriodDays ?? 0) > 0
           ? { trial_period_days: spec.trialPeriodDays }
           : {}),
       },
       line_items: [{ price: price.id, quantity: 1 }],
-      success_url: paidCheckoutReturnUrl(input.returnUrl),
+      success_url: stripePaidCheckoutReturnUrl(input.returnUrl),
       cancel_url: input.returnUrl,
     },
     {
-      // Concurrent readers see the same predecessor. A closed checkout advances
-      // the key, allowing another attempt without replaying an expired URL.
       idempotencyKey: `membership-checkout:${customer}:${checkout.generation}`,
     }
   );

@@ -1,14 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import styles from './key-hints.module.css';
 
 export type KeyHint = {
-  /** The keys, each drawn as a key cap (`Enter`, `Esc`). */
   readonly keys: readonly string[];
-  /** What they do, one or two words (`start a path`). */
   readonly label: string;
 };
 
@@ -16,6 +13,8 @@ export type KeyHintsProps = {
   /** The pointer's way, said first in words (`Drag from a number to its match.`). */
   readonly lead?: JSX.Element | undefined;
   readonly hints: readonly KeyHint[];
+  /** Keeps the line's room and shows nothing, hidden from a listener too. */
+  readonly concealed?: boolean | undefined;
   readonly testId?: string | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
 };
@@ -31,6 +30,8 @@ export function KeyHints(props: KeyHintsProps): JSX.Element {
     <p
       class={`text textCaption ${styles['hints']}`}
       data-testid={props.testId}
+      data-concealed={props.concealed === true ? 'true' : undefined}
+      aria-hidden={props.concealed === true ? 'true' : undefined}
       {...dataAttrs({ component: 'KeyHints', ...props.dataSet })}
     >
       <Show when={props.lead}>

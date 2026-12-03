@@ -1,0 +1,4 @@
+{
+  "summary": "The invitation diagnostic test omitted the join snapshot UI probe and still expected the earlier diagnostic string, failing comprehensive coverage after projection evidence was added. Exercise the pending-link and pending-row projections alongside the real local and server SQL reads.",
+  "regressionTest": "libs/spaces-harness-ts/tests/space-link-diagnosis.test.ts"
+}

@@ -1,14 +1,4 @@
-/** @jsxImportSource solid-js */
-/**
- * Recursive renderer for one node in the {@link JsonView} tree.
- *
- * The node is responsible for:
- * - Drawing its own header row (chevron + key + type-colored value/summary)
- * - Toggling its expanded state via the parent-supplied callback
- * - Recursing into children when expanded
- */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
   JsonPath,
   JsonValueKind,
@@ -20,13 +10,17 @@ import {
   entriesOf,
   formatContainerSummary,
   formatLeafPreview,
+  formatPathLabel,
   isContainer,
   stringifyForCopy,
 } from '@pkgs/ui-devtools-shared-ts/json-view-logic';
 import { ChevronRightIcon, CopyIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
-import { colorVar } from '@pkgs/ui-root-shared-ts/css-vars';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import { colorVar } from '@pkgs/ui-root-shared-ts/document-palette';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { TreeGroup, TreeItem, TreeItemLabel } from '@ui-sdk/solid/tree';
+import { createMemo, For, Show } from 'solid-js';
 import styles from '../json-view/json-view.module.css';
 
 const INDENT_PX = 14;
@@ -49,7 +43,6 @@ const VALUE_COLORS: Record<JsonValueKind, ColorTokenName> = {
   unknown: 'textSecondary',
 };
 
-/** Injected clipboard sink (never a bare `navigator.clipboard`). */
 export type JsonViewCopy = (text: string) => Promise<void>;
 
 export type JsonViewNodeProps = {
@@ -58,47 +51,54 @@ export type JsonViewNodeProps = {
   value: unknown;
   path: JsonPath;
   depth: number;
-  isExpanded: (path: JsonPath) => boolean;
-  onToggle: (path: JsonPath) => void;
   /** Per-row copy sink; rows hide their copy button when undefined. */
   copy: JsonViewCopy | undefined;
 };
 
+export function treeItemValue(path: JsonPath): string {
+  return encodeURI(formatPathLabel(path));
+}
+
 export function JsonViewNode(props: JsonViewNodeProps): JSX.Element {
   const kind = createMemo(() => classifyValue(props.value));
   const expandable = () => isContainer(kind());
-  const expanded = () => expandable() && props.isExpanded(props.path);
+  const label = () =>
+    expandable()
+      ? formatPathLabel(props.path)
+      : `${formatPathLabel(props.path)} = ${formatLeafPreview(props.value, kind())}`;
   return (
-    <div
+    <TreeItem
       class="box"
-      role="treeitem"
-      aria-selected="false"
-      aria-expanded={expandable() ? expanded() : undefined}
+      value={treeItemValue(props.path)}
+      branch={expandable()}
+      label={label()}
+      aria-label={label()}
     >
-      <NodeRow
-        nodeKey={props.nodeKey}
-        value={props.value}
-        kind={kind()}
-        depth={props.depth}
-        expandable={expandable()}
-        expanded={expanded()}
-        onToggle={() => {
-          if (expandable()) props.onToggle(props.path);
-        }}
-        copy={props.copy}
-      />
-      <Show when={expanded()}>
-        <NodeChildren
-          value={props.value}
-          kind={kind()}
-          path={props.path}
-          depth={props.depth}
-          isExpanded={props.isExpanded}
-          onToggle={props.onToggle}
-          copy={props.copy}
-        />
-      </Show>
-    </div>
+      {(state) => (
+        <>
+          <NodeRow
+            nodeKey={props.nodeKey}
+            value={props.value}
+            kind={kind()}
+            depth={props.depth}
+            expandable={expandable()}
+            expanded={state.expanded}
+            copy={props.copy}
+          />
+          <Show when={state.expanded && expandable()}>
+            <TreeGroup class="box">
+              <NodeChildren
+                value={props.value}
+                kind={kind()}
+                path={props.path}
+                depth={props.depth}
+                copy={props.copy}
+              />
+            </TreeGroup>
+          </Show>
+        </>
+      )}
+    </TreeItem>
   );
 }
 
@@ -122,7 +122,6 @@ function NodeRow(props: {
   depth: number;
   expandable: boolean;
   expanded: boolean;
-  onToggle: () => void;
   copy: JsonViewCopy | undefined;
 }): JSX.Element {
   const content = () => (
@@ -142,20 +141,22 @@ function NodeRow(props: {
       <Show
         when={props.expandable}
         fallback={
-          <div class="box" style={rowStyle(props.depth)}>
+          <TreeItemLabel
+            class="box flex-1 min-w-0"
+            style={rowStyle(props.depth)}
+          >
             {content()}
-          </div>
+          </TreeItemLabel>
         }
       >
-        <button
-          class="clickable text-left"
-          type="button"
+        <TreeItemLabel
+          render={(attrs) => <button {...attrs} type="button" tabindex="-1" />}
+          class="clickable text-left flex-1 min-w-0"
           style={rowStyle(props.depth)}
-          onClick={() => props.onToggle()}
-          aria-expanded={props.expanded}
+          aria-expanded={props.expanded ? 'true' : 'false'}
         >
           {content()}
-        </button>
+        </TreeItemLabel>
       </Show>
       <Show when={props.copy}>
         {(copy) => <CopyValueButton value={props.value} copy={copy()} />}
@@ -169,13 +170,11 @@ function NodeChildren(props: {
   kind: JsonValueKind;
   path: JsonPath;
   depth: number;
-  isExpanded: (path: JsonPath) => boolean;
-  onToggle: (path: JsonPath) => void;
   copy: JsonViewCopy | undefined;
 }): JSX.Element {
   const entries = createMemo(() => entriesOf(props.value, props.kind));
   return (
-    <div class="box" role="group">
+    <>
       <For each={entries()}>
         {([childKey, childValue]) => (
           <JsonViewNode
@@ -183,8 +182,6 @@ function NodeChildren(props: {
             value={childValue}
             path={[...props.path, childKey]}
             depth={props.depth + 1}
-            isExpanded={props.isExpanded}
-            onToggle={props.onToggle}
             copy={props.copy}
           />
         )}
@@ -201,7 +198,7 @@ function NodeChildren(props: {
           {containerBrackets(props.kind).close}
         </code>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -215,7 +212,7 @@ function Chevron(props: {
         class={`box w-4 h-5 items-center justify-center ${styles['chevron'] ?? ''}`}
         data-expanded={props.expanded ? 'true' : 'false'}
       >
-        <ChevronRightIcon size={10} />
+        <ChevronRightIcon size="xs" />
       </div>
     </Show>
   );
@@ -248,7 +245,7 @@ function ValueOrSummary(props: {
       when={props.expandable}
       fallback={
         <code
-          class="text textMono flex-1 min-w-0"
+          class="text textMono flex-1 min-w-0 break-words"
           style={{ color: colorVar(VALUE_COLORS[props.kind]) }}
         >
           {formatLeafPreview(props.value, props.kind)}
@@ -285,15 +282,15 @@ function CopyValueButton(props: {
 }): JSX.Element {
   const { t } = useLingui();
   return (
-    <button
-      class="clickable clickableOpacity w-5 h-5 items-center justify-center opacity-muted shrink-0"
+    <SdkButton
+      class="clickable clickableOpacity w-6 h-6 items-center justify-center opacity-muted shrink-0"
       type="button"
       aria-label={t`Copy value`}
       onClick={() => {
         void props.copy(stringifyForCopy(props.value));
       }}
     >
-      <CopyIcon size={12} />
-    </button>
+      <CopyIcon size="xs" />
+    </SdkButton>
   );
 }

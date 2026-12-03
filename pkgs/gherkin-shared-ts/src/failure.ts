@@ -1,8 +1,3 @@
-/**
- * Agent-readable failure text for one scenario: where it lives, which step
- * broke, what the world was asked to do in that step, and the cause.
- */
-
 export type StepOutcome = {
   readonly keyword: string;
   readonly text: string;
@@ -18,12 +13,9 @@ export type ScenarioFailure = {
   readonly scenarioLine: number;
   readonly steps: readonly StepOutcome[];
   readonly failingStep: StepOutcome;
-  /** `file:line` of the matched definition, or why there is none. */
   readonly definition: string;
-  /** World calls made while the failing step ran, oldest first. */
   readonly calls: readonly string[];
   readonly cause: unknown;
-  readonly reportHint: string;
 };
 
 function causeText(cause: unknown): string {
@@ -66,11 +58,9 @@ export function formatScenarioFailure(f: ScenarioFailure): string {
     `  cause: ${causeText(f.cause)}`,
     '  steps:',
     steps,
-    `  ${f.reportHint}`,
   ].join('\n');
 }
 
-/** Snippet an implementer can paste for an undefined step. */
 export function undefinedStepSnippet(keyword: string, text: string): string {
   const kind = /^(given|when|then)$/i.test(keyword)
     ? keyword[0]?.toUpperCase() + keyword.slice(1).toLowerCase()

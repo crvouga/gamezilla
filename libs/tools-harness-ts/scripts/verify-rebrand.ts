@@ -1,20 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — gate entry: copies the repository to a temporary directory and runs tools there.
-/**
- * `@libs/tools-harness-ts#verify:rebrand`: a synthetic rebrand, end to end,
- * in an isolated copy of the repository (docs/BRANDING.md).
- *
- * 1. Copy every tracked or new file; link each package's dependencies the
- *    way the install does, so workspace imports resolve inside the copy.
- * 2. Replace the copy's `brand` with a synthetic one (namespace and external
- *    identifiers unchanged).
- * 3. Regenerate every brand-derived artifact.
- * 4. Require that the old brand's name and domain appear nowhere outside the
- *    identity package (external identifiers excepted), that the brand policy
- *    passes for the new brand, that the brand-sensitive suites pass —
- *    including the infrastructure inputs keeping every resource name — and
- *    that the web client builds.
- */
+// @io-wall-ok filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -40,7 +25,6 @@ const ROOT = join(import.meta.dirname, '../../..');
 const COPY_ROOT = { path: '' };
 const PROBE_CONFIG = { json: '' };
 
-/** Brand-sensitive suites, run inside the copy (package dir, command). */
 const SUITES: readonly (readonly [string, readonly string[]])[] = [
   ['libs/product-identity-shared-ts', ['bun', 'test', 'tests/']],
   ['libs/product-brand-shared-ts', ['bun', 'test', 'tests/']],
@@ -74,9 +58,6 @@ const SUITES: readonly (readonly [string, readonly string[]])[] = [
 function run(cwd: string, command: readonly string[], label: string): void {
   const result = spawnSync(command[0] ?? 'bun', command.slice(1), {
     cwd,
-    // The copy's mise.toml pins the same tools; trust it like the checkout.
-    // A gate never reaches the outside world: Turbo in the copy keeps its
-    // cache local.
     env: {
       ...process.env,
       MISE_TRUSTED_CONFIG_PATHS: COPY_ROOT.path,
@@ -116,20 +97,17 @@ function listFiles(): string[] {
     .filter((path) => path.length > 0 && existsSync(join(ROOT, path)));
 }
 
-/** Copy the tree, then each package's `node_modules` as the same links. */
 function copyRepository(files: readonly string[], copy: string): void {
   for (const path of files) {
     const target = join(copy, path);
     mkdirSync(dirname(target), { recursive: true });
     cpSync(join(ROOT, path), target, { verbatimSymlinks: true });
   }
-  // The store and the root's tools are shared read-only with the original.
   symlinkSync(join(ROOT, 'node_modules'), join(copy, 'node_modules'), 'dir');
   for (const tier of ['apps', 'libs', 'pkgs'])
     for (const entry of readdirSync(join(ROOT, tier))) {
       const modules = join(ROOT, tier, entry, 'node_modules');
       if (!existsSync(modules)) continue;
-      // Relative links: workspace packages resolve to the copy's packages.
       cpSync(modules, join(copy, tier, entry, 'node_modules'), {
         recursive: true,
         verbatimSymlinks: true,
@@ -150,11 +128,6 @@ function scan(copy: string, files: readonly string[]): ScannedFile[] {
   });
 }
 
-/**
- * A brand nobody spelled: derived from a hash of the current one, so no file
- * in the repository (this one included) can hold it by hand, and the brand
- * policy in the copy refuses exactly what a real rebrand would.
- */
 function probeIdentity(identity: ProductIdentity): ProductIdentity {
   const tag = createHash('sha256')
     .update(identity.brand.name)
@@ -182,10 +155,8 @@ try {
   console.log(
     `rebrand: ${PRODUCT.brand.domain} → ${synthetic.brand.domain} in ${copy}`
   );
-  // A checkout: git lists files for the brand policy and Turbo.
   run(copy, ['git', 'init', '--quiet'], 'git init');
   run(copy, ['git', 'add', '--all'], 'git add');
-  // Every gitignored generated file `bun install` writes (catalogs, tokens…).
   run(copy, ['bun', 'run', 'generate'], 'regenerate install-time outputs');
   run(
     copy,
@@ -233,7 +204,7 @@ try {
   for (const [dir, command] of SUITES)
     run(join(copy, dir), command, `${dir} tests`);
   run(
-    join(copy, 'apps/client-ts'),
+    join(copy, 'apps/product-client-ts'),
     ['bun', 'x', 'vite', 'build', '--logLevel', 'error'],
     'web client build'
   );

@@ -1,8 +1,6 @@
-/** @jsxImportSource solid-js */
-/** Which of the puzzle feed's small screens holds which control. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 import {
   filledCommands,
   mountPlay,
@@ -16,7 +14,6 @@ afterEach(cleanup);
 const shown = (testId: string): boolean =>
   screen.queryByTestId(testId) !== null;
 
-/** A line with one move reached, the board before it. */
 const FEED_LINE = {
   plies: [{ plyIndex: 0, solveIdxAfter: 1, label: 'g6', before: 'b' }],
   selectedSolveIdx: 0,
@@ -54,7 +51,6 @@ test('play: the status line, the board, what solving allows, the line and one wa
   expect(shown('chess-puzzle-move-ply-1')).toBe(true);
   expect(shown('chess-puzzle-line-open')).toBe(true);
   expect(shown('chess-puzzle-feed-summary')).toBe(true);
-  // What other places hold is not here.
   for (const elsewhere of [
     'chess-puzzle-move-nav-back',
     'chess-puzzle-action-next',
@@ -67,10 +63,7 @@ test('play: the status line, the board, what solving allows, the line and one wa
   expect(filledCommands()).toEqual([]);
 });
 
-// regression: puzzle-phone-board-pushed-down — on a phone the feed's
-// settings line and the coach stacked over the board, which started about
-// 300px down the screen. Only the status line is over the board now, on
-// every size: the settings row follows the line under it.
+// regression: puzzle-phone-board-pushed-down
 test('the same screen on a phone and a desktop: only the status line is over the board', () => {
   mountPlay('play', {}, 390);
   const phone = shownIds();
@@ -79,11 +72,16 @@ test('the same screen on a phone and a desktop: only the status line is over the
       screen.getByTestId('chess-puzzle-feed-summary')
     )
   ).toBe(false);
+  expect(
+    region('PuzzleActions').contains(
+      screen.getByTestId('chess-puzzle-feed-summary')
+    )
+  ).toBe(true);
   cleanup();
   mountPlay('play', {}, 1440);
   expect(shownIds()).toEqual(phone);
   expect(
-    region('PuzzleTimeline').contains(
+    region('PuzzleActions').contains(
       screen.getByTestId('chess-puzzle-feed-summary')
     )
   ).toBe(true);
@@ -101,10 +99,10 @@ test('play: the line is read, not pressed, and one control opens it', () => {
   expect(opened).toEqual(['line', 'feed']);
 });
 
-test('play: a wrong move reports failure, and Retry is the one filled command', () => {
+test('play: a wrong move says so, and Retry is the one filled command', () => {
   mountPlay('play', { statusKind: 'failed', status: 'wrong' });
   expect(screen.getByTestId('chess-puzzle-status-label').textContent).toBe(
-    'Failed'
+    'Wrong move'
   );
   expect(shown('chess-puzzle-action-solution')).toBe(true);
   expect(shown('chess-puzzle-action-skip')).toBe(true);
@@ -112,6 +110,7 @@ test('play: a wrong move reports failure, and Retry is the one filled command', 
   expect(filledCommands()).toEqual(['Retry']);
 });
 
+// regression: puzzle-earlier-position-cue
 test('play: a board on an earlier move holds the hint and offers the way back to the latest', () => {
   const asked: string[] = [];
   mountPlay('play', {
@@ -133,7 +132,18 @@ test('play: a board on an earlier move holds the hint and offers the way back to
     'disabled',
     false
   );
-  fireEvent.click(screen.getByTestId('chess-puzzle-return-live'));
+  const header = region('PuzzleHeader');
+  expect(
+    header.contains(screen.getByText('The board shows an earlier move.'))
+  ).toBe(true);
+  const resume = screen.getByRole('button', {
+    name: 'Back to the latest move',
+  });
+  expect(header.contains(resume)).toBe(true);
+  expect(header.contains(screen.getByTestId('chess-puzzle-move-history'))).toBe(
+    true
+  );
+  fireEvent.click(resume);
   expect(asked).toEqual(['end']);
 });
 
@@ -236,7 +246,6 @@ test('result: how it went, the rating it made, and Next puzzle as the one filled
     'chess-puzzle-feed-summary',
   ])
     expect(shown(command)).toBe(true);
-  // The board keeps the puzzle's last move under the coach's words on it.
   expect(shown('board')).toBe(true);
   expect(region('PuzzleHeader').textContent).toContain(
     'Something on the board is undefended.'
@@ -271,7 +280,6 @@ test('result: its rows lead to the line and to the settings', () => {
   expect(opened).toEqual(['line', 'feed']);
 });
 
-// regression: chess-puzzle-phone-board-too-small
 test('width-driven chess bypasses height fitting without changing the default puzzle layout', () => {
   mountPlay('play');
   expect(region('PuzzleScreen').getAttribute('data-board-sizing')).toBe(
@@ -297,4 +305,16 @@ test('result: a skip after a wrong move says what the attempt cost, once', () =>
       .getAllByTestId('chess-puzzle-feed-rating-change')
       .map((tag) => tag.textContent)
   ).toEqual(['-9']);
+});
+
+// regression: puzzle-desktop-resize-clears-selection
+test('a desktop puzzle retains its board when the column is measured again', () => {
+  mountPlay('play', {}, 1280);
+  const board = screen.getByTestId('board');
+  const frame = board.parentElement;
+  if (!frame) throw new Error('Missing puzzle board frame');
+  frame.getBoundingClientRect = () => new DOMRect(0, 0, 462, 462);
+  frame.dispatchEvent(new Event('ui-testing:element-layout'));
+  flush();
+  expect(screen.getByTestId('board') === board).toBe(true);
 });

@@ -17,22 +17,24 @@ type Departure = {
   affected: readonly PendingOperation[] | undefined;
 };
 
-/** One confirmation covers the operations interrupted by a single departure. */
 export function createPendingNavigation() {
   const [operations, setOperations] = createSignal<Registration[]>([]);
   const [destination, setDestination] = createSignal<Departure | null>(null);
   const blocked = createMemo(() =>
     operations().some((operation) => operation.pending() && !operation.approved)
   );
-  createEffect(() => {
+  const cleared = (): Departure | null => {
     const departure = destination();
-    if (departure === null) return;
+    if (departure === null) return null;
     const unfinished = departure.affected
       ? departure.affected.some((operation) => operation.pending())
       : blocked();
-    if (unfinished) return;
+    return unfinished ? null : departure;
+  };
+  createEffect(cleared, (departure) => {
+    if (departure === null) return;
     setDestination(null);
-    untrack(departure.proceed);
+    departure.proceed();
   });
   const register = (operation: PendingOperation): (() => void) => {
     const entry = { ...operation, approved: false };
@@ -44,16 +46,16 @@ export function createPendingNavigation() {
     proceed: () => void,
     affected?: readonly PendingOperation[]
   ): void => {
-    if (!blocked()) {
+    if (!untrack(blocked)) {
       proceed();
       return;
     }
-    if (destination() === null) setDestination({ proceed, affected });
+    if (untrack(destination) === null) setDestination({ proceed, affected });
   };
   const confirm = (): void => {
-    const departure = destination();
+    const departure = untrack(destination);
     if (departure === null) return;
-    const interrupted = operations().filter(
+    const interrupted = untrack(operations).filter(
       (operation) =>
         operation.pending() &&
         (departure.affected === undefined ||

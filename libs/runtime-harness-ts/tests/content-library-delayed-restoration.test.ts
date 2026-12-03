@@ -8,6 +8,7 @@ import type {
 
 function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
   let screen = initial;
+  let from = initial;
   const taps: string[] = [];
   const destinationWaits: number[] = [];
   const original = new Error(
@@ -18,12 +19,15 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
   };
   const shown = (id: string): boolean =>
     (screen === 'games' && id === 'game-menu-numberlink') ||
-    (screen === 'choice' && id === 'game-choice-puzzle-library') ||
-    (screen === 'library' && id === 'content-create-puzzle');
+    (screen === 'choice' &&
+      ['game-choices', 'game-choice-puzzle-build'].includes(id)) ||
+    (screen === 'library' &&
+      ['content-library', 'content-library-mine'].includes(id));
+  const after = (place: string) => (place === 'games' ? 'choice' : 'library');
   const visible: DriverNode['expect']['visible'] = async (options) => {
     destinationWaits.push(options?.timeoutMs ?? 0);
-    if (screen === 'loading' && destinationAppears) screen = 'library';
-    if (screen !== 'library') throw new Error('Library never became visible');
+    if (screen === 'loading' && destinationAppears) screen = after(from);
+    if (screen === 'loading') throw new Error('Destination never appeared');
   };
   const ui: Driver = {
     kind: 'script',
@@ -45,11 +49,17 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
       text: unused,
       isVisible: async () => shown(id),
       wait: async (_state, options) => {
+        if (screen === 'loading') await visible(options);
         if (shown(id) || options?.visibleOr?.some(shown)) return;
         throw new Error('No navigation destination');
       },
       tap: async () => {
         taps.push(id);
+        if (taps.length > 1) {
+          screen = after(screen);
+          return;
+        }
+        from = screen;
         screen = 'loading';
         throw original;
       },
@@ -62,35 +72,38 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
 // regression: content-library-interrupted-selection-before-destination-paint
 test('a removed library choice waits for its delayed destination without clicking again', async () => {
   const fixture = restoringLibrary(true);
-  await openContentLibrary(fixture.ui, 'numberlink');
-  expect(fixture.taps).toEqual(['game-choice-puzzle-library']);
+  await openContentLibrary(fixture.ui, 'numberlink', 'build');
+  expect(fixture.taps).toEqual(['game-choice-puzzle-build']);
   expect(fixture.destinationWaits).toContain(JOURNEY_WAIT_MS);
-  expect(await fixture.ui.get('content-create-puzzle').isVisible()).toBe(true);
+  expect(await fixture.ui.get('content-library-mine').isVisible()).toBe(true);
 });
 
 test('an interrupted library selection preserves its original error when the destination never appears', async () => {
   const fixture = restoringLibrary(false);
-  await expect(openContentLibrary(fixture.ui, 'numberlink')).rejects.toBe(
-    fixture.original
-  );
-  expect(fixture.taps).toEqual(['game-choice-puzzle-library']);
+  await expect(
+    openContentLibrary(fixture.ui, 'numberlink', 'build')
+  ).rejects.toBe(fixture.original);
+  expect(fixture.taps).toEqual(['game-choice-puzzle-build']);
   expect(fixture.destinationWaits).toEqual([JOURNEY_WAIT_MS]);
 });
 
 // regression: content-library-game-menu-removed-during-restoration
-test('a removed game menu waits for the restored library without another tap', async () => {
+test('a removed game menu waits for the restored choices without tapping it again', async () => {
   const fixture = restoringLibrary(true, 'games');
-  await openContentLibrary(fixture.ui, 'numberlink');
-  expect(fixture.taps).toEqual(['game-menu-numberlink']);
+  await openContentLibrary(fixture.ui, 'numberlink', 'build');
+  expect(fixture.taps).toEqual([
+    'game-menu-numberlink',
+    'game-choice-puzzle-build',
+  ]);
   expect(fixture.destinationWaits).toContain(JOURNEY_WAIT_MS);
-  expect(await fixture.ui.get('content-create-puzzle').isVisible()).toBe(true);
+  expect(await fixture.ui.get('content-library-mine').isVisible()).toBe(true);
 });
 
 test('a removed game menu retains its tap error if the library never appears', async () => {
   const fixture = restoringLibrary(false, 'games');
-  await expect(openContentLibrary(fixture.ui, 'numberlink')).rejects.toBe(
-    fixture.original
-  );
+  await expect(
+    openContentLibrary(fixture.ui, 'numberlink', 'build')
+  ).rejects.toBe(fixture.original);
   expect(fixture.taps).toEqual(['game-menu-numberlink']);
   expect(fixture.destinationWaits).toEqual([JOURNEY_WAIT_MS]);
 });

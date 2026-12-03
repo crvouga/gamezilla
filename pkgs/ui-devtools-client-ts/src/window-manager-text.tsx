@@ -1,6 +1,4 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
   WindowEdge,
   WindowLayoutCommand,
@@ -16,14 +14,12 @@ export type WindowManagerText = {
   readonly tabsLabel: (position: number) => string;
   readonly splitLabel: (edge: WindowEdge) => string;
   readonly moveLabel: (edge: WindowEdge) => string;
-  /** What a finished command says in the live region; `null` says nothing. */
   readonly announce: (
     command: WindowLayoutCommand,
     title: string
   ) => string | null;
 };
 
-/** The words of a window manager: labels, key hints and announcements. */
 export function useWindowManagerText(): WindowManagerText {
   const { t } = useLingui();
   const splitLabel = (edge: WindowEdge): string =>

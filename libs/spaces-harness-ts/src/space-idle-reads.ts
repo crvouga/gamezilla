@@ -16,7 +16,6 @@ async function markerText(
   }
 }
 
-/** `observer`'s presence records `memberId` as idle. */
 export async function personIdleShown(
   s: ProductHarness,
   observerId: string,
@@ -27,7 +26,6 @@ export async function personIdleShown(
   );
 }
 
-/** How many times `observer`'s presence counts `memberId`. */
 export async function personPresenceCount(
   s: ProductHarness,
   observerId: string,
@@ -38,7 +36,6 @@ export async function personPresenceCount(
   return Number.isFinite(count) ? count : 0;
 }
 
-/** Room time of this device's last activity, or null when it has none. */
 export async function ownActivityAt(
   s: ProductHarness,
   actorId: string

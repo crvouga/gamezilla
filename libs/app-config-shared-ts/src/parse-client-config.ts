@@ -14,7 +14,7 @@ export type ClientRuntimeConfig = {
   readonly billing_enabled: boolean;
   readonly tts_enabled: boolean;
   readonly llm_enabled: boolean;
-  readonly emqx_wss_url: string | null;
+  readonly pubsub_url: string | null;
   readonly billing_grace_period_ms: number;
 };
 
@@ -25,11 +25,10 @@ export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
   billing_enabled: false,
   tts_enabled: false,
   llm_enabled: false,
-  emqx_wss_url: null,
+  pubsub_url: null,
   billing_grace_period_ms: DEFAULT_BILLING_GRACE_PERIOD_MS,
 };
 
-/** SQLite stores booleans as 0/1; Postgres returns real booleans. */
 function readBoolean(raw: unknown): boolean {
   return (
     raw === true || raw === 1 || raw === '1' || raw === 't' || raw === 'true'
@@ -37,8 +36,6 @@ function readBoolean(raw: unknown): boolean {
 }
 
 function isLiveRow(row: ClientConfigDbRow): boolean {
-  // Some drivers omit NULL columns as `undefined` instead of `null`.
-  // Client queries already filter `deleted_at IS NULL`; treat nullish as live.
   return row.deleted_at == null;
 }
 
@@ -79,10 +76,6 @@ function parseGracePeriodMs(raw: unknown): number {
   return DEFAULT_BILLING_GRACE_PERIOD_MS;
 }
 
-/**
- * Parse synced `client_config` rows into a typed runtime view.
- * Unknown / invalid rows are ignored; missing keys default to disabled / null / noop.
- */
 export function parseClientConfigRows(
   rows: readonly ClientConfigDbRow[]
 ): ClientRuntimeConfig {
@@ -110,9 +103,7 @@ export function parseClientConfigRows(
     ),
     tts_enabled: parseBool(liveValue(byId, ClientConfigKey.ttsEnabled), false),
     llm_enabled: parseBool(liveValue(byId, ClientConfigKey.llmEnabled), false),
-    emqx_wss_url: parseNullableString(
-      liveValue(byId, ClientConfigKey.emqxWssUrl)
-    ),
+    pubsub_url: parseNullableString(liveValue(byId, ClientConfigKey.pubsubUrl)),
     billing_grace_period_ms: parseGracePeriodMs(
       liveValue(byId, ClientConfigKey.billingGracePeriodMs)
     ),

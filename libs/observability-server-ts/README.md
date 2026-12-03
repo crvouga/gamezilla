@@ -90,64 +90,6 @@ private bodies are stripped, and only diagnostic attributes or scalar Web Vitals
 Browser sync cumulative metrics use a fresh opaque page instance resource, validated at ingress, so independent writers cannot overwrite one shared counter. This adds per-page resource cardinality; measure collector costs before broad rollout. Arbitrary resource identities and person identifiers are rejected. Server metrics
 have one writer per environment: see [One metrics writer](#one-metrics-writer).
 
-### One metrics writer
-
-A Worker isolate lives for minutes and there are hundreds an hour. If each
-exported its own cumulative series (one `service.instance.id` per isolate),
-stored series would grow with isolate churn: 22,249 server series were measured
-over three hours against a backend limit of 10,000, which is how Health check
-results came to be dropped. Sharing one identity between independent
-cumulative counters would make them overwrite each other, and the backend
-refuses delta temporality.
-
-So isolates do not export metrics. Each environment's Worker has one Durable
-Object, `MetricAggregateDurableObject` (binding `METRIC_AGGREGATE`), that is its
-only metrics writer:
-
-- **Hand-off.** When an isolate flushes (after the response, as before), its
-  exporter collects what it counted since its last flush (counter growth,
-  histogram bucket, count and sum growth, a gauge's latest reading) and posts it
-  to the aggregate. Each hand-off is named by the isolate's id and a sequence
-  number, and the aggregate stores the increments and the highest sequence it
-  added for that isolate in one atomic write, so a hand-off delivered again
-  after a lost answer is recognized and added once.
-- **Totals.** The aggregate keeps running totals in its storage, each with the
-  time it began, and exports all of them once a minute from its alarm as
-  cumulative points under one identity (`service.instance.id="aggregate"`, the
-  service's name, the environment). Spans and logs keep the isolate's identity.
-  Metric points carry no `service.version`: totals continue across deploys.
-- **Never backwards.** The aggregate changes what it holds only after storage
-  accepted the write, and counts an export as told only after the backend
-  acknowledged it; a refused export is stated again a minute later with totals
-  at least as large. A recycled isolate changes nothing: its replacement hands
-  off its own growth to the same totals.
-- **Zero first.** A series the backend has not seen is stated as zero, and what
-  it counted follows a minute later, so its first count is growth a query can
-  see. After more than 2.5 minutes without an acknowledged export every total
-  begins again from zero with a new start time, and what was handed over
-  meanwhile follows; this keeps the first-value term of the counter query from
-  ever reading a lifetime total.
-- **Bounds.** A hand-off is added only from the API or the room server, only
-  with labels in `METRIC_DIMENSION_KEYS`, at most `SERIES_BUDGET` label
-  combinations per metric and 2,048 series in all; what is left out is counted
-  in the answer and logged by the isolate. A series nobody added to for a day is
-  forgotten, and an isolate's sequence an hour after its last hand-off.
-- **Failure.** If the aggregate cannot be reached, the isolate keeps what it
-  counted (bounded by the label vocabulary) and delivers it with its next flush;
-  the request is never delayed or failed. One flush delivers at a time and none
-  waits for another invocation's I/O: a flush that finds one delivering leaves
-  its increments for that flush, or the isolate's next, to take along. What an isolate still holds when it is
-  recycled is lost, as is a hand-off that stayed undeliverable for 30 minutes
-  (logged). If storage refuses the write that records an acknowledged export and
-  no export is acknowledged in the next 2.5 minutes, the growth of that one
-  export is stated twice.
-
-A gauge is exported once per reading, at the time it was read, and not restated.
-The localhost stack has no binding: its API processes are long-lived, are one
-writer each already, and export directly. Composition:
-`apps/server-ts/src/worker-telemetry.ts` (bound in `room.ts`); mechanism:
-`@pkgs/observability-aggregate-server-ts`.
-
 Schema/privacy, cardinality, delivery, correlation, analytical calculations, financial
 reconciliation and dashboard structural checks run in existing package gates. Full
 `bun verify` and the required GitHub Actions infrastructure rehearsal remain release
@@ -176,7 +118,7 @@ objective is in [`docs/SLO_RUNBOOK.md`](../../docs/SLO_RUNBOOK.md).
 and wait on; the metrics carry `app.http.route_group`, derived from the route, so
 machine traffic (health probes, the synthetic population worker, telemetry
 uploads) never counts. A route no rule names counts as people's until a rule says
-otherwise, and `apps/server-ts/tests/route-groups.test.ts` fails until it has one.
+otherwise, and `apps/product-api-ts/tests/route-groups.test.ts` fails until it has one.
 
 Every query selects its environment by the `deployment_environment_name` label on
 the point (Grafana Cloud copies it from the resource). Synthetic Monitoring's
@@ -192,7 +134,7 @@ value then adds nothing, and never a lifetime total.
 **Slices.** Every rule of an indicator with a `sliceBy` (route group, check,
 probe job) is split by it: each slice burns on its own and is its own alert,
 named in its `slice` annotation, so one broken game, route group or check pages
-while the total still looks healthy. The hourly Health judge counts a run of
+while the total still looks healthy. The daily Health judge counts a run of
 checks bad when any check in it failed, to the same effect.
 
 **Windows.** Every objective is judged over a rolling 7 days: the metrics backend
@@ -205,9 +147,9 @@ cadence allows (`slo-alerts.ts`, `tiersFor`):
 | Cadence | Page (critical) | Ticket (warning) |
 | --- | --- | --- |
 | standard | 3.36x over 1 h and 5 min; 1.4x over 6 h and 30 min | 0.7x over 1 d and 2 h; 1x over 3 d and 6 h |
-| sparse (Health, about hourly) | 10x over 12 h and 4 h | 1x over 3 d and 12 h |
+| sparse (Health) | 10x over 12 h and 4 h | 1x over 3 d and 12 h |
 
-The page tiers are Grafana SLO's fast burn, the ticket tiers its slow burn. No
+The page tiers are the fast burn, the ticket tiers the slow burn. No
 tier asks for more than three quarters of the fastest burn the target allows. A
 policy fires when all its windows burn at least that fast and the longest window
 saw enough traffic to judge (`minimumEventsPerHour`). The policies are written as
@@ -226,7 +168,8 @@ the same files (`companion-alerts.ts`):
   uses the app or not: when one goes quiet in production, the objectives it
   feeds are no longer judged, so it pushes and then pages
   (`evidence-freshness.ts`; Health 6 h / 12 h, minute probes 10 / 20 min,
-  broker 40 / 90 min, drain 10 / 20 min). A sliced source names the check or
+  broker 40 / 90 min, drain 10 / 20 min, membership reconciliation 30 min /
+  2 h). A sliced source names the check or
   probe that stopped. A check counts only once it has reported in the last
   3 days, so a check an environment never runs is not silence. With this, no
   alert means every scheduled objective was judged and kept. The catalog
@@ -245,7 +188,7 @@ the same files (`companion-alerts.ts`):
 
 **Routing.** Every rule carries `route`, `tier`, `capability` and (for an
 objective) `slo` labels, and annotations with the budget spent and remaining,
-the burn rate, the SLO dashboard, Explore already scoped to the environment's
+the burn rate, the environment's dashboard folder, Explore already scoped to the environment's
 error logs and failed traces, the runbook section and the `bun obs` command.
 `route` is decided by `routeOf`: a critical alert on a objective
 pages (Grafana IRM's paging chain); any other critical alert and every
@@ -259,32 +202,16 @@ the responder's normal and Important mobile notification steps. A registered
 device with OS notification permission is still required. Rules use
 a threshold condition, so each slice of a split rule is its own alert instance.
 
-**Grafana SLO.** Each live objective becomes one `grafana_slo` per environment
-(`slo-grafana.ts` → `grafana-slos.generated.json` → `observability-views/slos.tf`):
-
-| OpenSLO | Grafana SLO |
-| --- | --- |
-| `metadata.displayName`, `spec.description` | name (with the environment), description |
-| the one objective's `target`, rolling `timeWindow` | objective value and window |
-| the indicator's catalog entry | a freeform ratio query (`sloRatioQuery`), grouped by its `sliceBy` |
-| `metadata.labels` `tier` | label `tier` |
-| `spec.service`, `metadata.name`, the entry's owner | labels `service`, `slo`, `owner` |
-| none | folder: the environment's observability folder; alerting: none, the rules above alert |
-
-Grafana SLO has no time slices: its dashboards show the share of good samples,
-and sparse hourly samples draw gaps. The authoritative judge is the hourly
-`health:objectives` job.
-
 An alert reaches a person by two paths from the same policies:
 
-1. **Health job.** The hourly `health:objectives` job on `main` measures each
+1. **Health job.** The daily `health:objectives` job on `main` measures each
    environment through `OBS_PROMETHEUS_URL`, `OBS_PROMETHEUS_USER` and the read
    token `OBS_TEMPO_TOKEN`, judges the 7-day objective (in time slices for the
    checks) and every policy, and fails with the owner, runbook, burn rate,
    remaining budget and command when one fires. No data, an unreachable backend
    or missing credentials fail it with the reason; they never pass.
 2. **Grafana.** While the instance is active, OpenTofu creates the rules in
-   `alert-rules.generated.json` and the SLOs in `grafana-slos.generated.json` in
+   `alert-rules.generated.json` in
    `libs/infra-shared-ts/tofu/modules/observability-views`.
 
 **Every context is watched.** `src/spec-coverage.ts` names, for each bounded
@@ -302,14 +229,13 @@ commit) with a `tier` label, add one entry to `INDICATORS` in
 (`liveMetricBinding`), add its section to `docs/SLO_RUNBOOK.md` and its row to
 `docs/SLO_COVERAGE.md`, then run
 `bun run libs/observability-server-ts/scripts/slo-generate.ts` and commit the
-three generated files. A new live feature also needs its name in
+generated files. A new live feature also needs its name in
 `SYNTHETIC_CHECKS` and an indicator that counts it. The checks follow: every live
 indicator is bound and every binding used; every check is counted by exactly one
 indicator; instruments, labels and values exist; a latency bound is a histogram
 bucket edge; every judged objective has a tier and the right budgeting; rules
 carry owner, severity, route, runbook, command and select their environment;
-generated files equal their generator and no `grafana_slo` exists without an
-objective; every objective has a runbook section.
+generated files equal their generator; every objective has a runbook section.
 
 Metric names are derived from the instrument contracts (`emitted-metrics.ts`,
 `prometheusSeries`), never typed.
@@ -324,11 +250,15 @@ command names the environment (`--env <env>`). The job's evidence step,
 [`scripts/health-alerts.ts`](scripts/health-alerts.ts), groups them into one
 work item per failing objective per environment (`src/alert-work-items.ts`),
 runs each item's read-only `bun obs` search with CI's credentials (`--json`,
-the command's window capped at a day, the store's result limit, a few traces
+the command's window, the store's result limit, a few traces
 opened, five minutes in all) and writes the items to the job summary, the CI
 artifact `health-alerts-<run id>`, and one `HEALTH_ALERTS_V1` line in the job
 log. Messages are redacted (credentials, tokens, addresses). The step never
 decides the job.
+
+Each completed search or trace lookup also prints its redacted evidence to the
+job log before the next query starts. If a Release cancels Health, completed
+evidence remains readable even when the final artifact was not written.
 
 `bun alerts` ([`scripts/alerts.ts`](scripts/alerts.ts), `src/open-alerts.ts`)
 reads that line back with nothing but `gh`, so an agent without the secret
@@ -347,16 +277,11 @@ its window passes with nothing new.
 
 `probe_ssl_earliest_cert_expiry` from Synthetic Monitoring's checks is within 14
 days (push) or 3 days (page). The `slice` names the check: `app-shell` and
-`api-ready` are Cloudflare's edge certificates for the web and API hosts;
-`broker` is the ACM certificate on the AWS IoT Core custom domain
-(`libs/infra-shared-ts/tofu/modules/pubsub`), renewed by AWS while its DNS
-validation records stay in Cloudflare. Once it expires nobody can open the app or
-receive live updates.
+`api-ready` and `broker` are Cloudflare's edge certificates for the web and API
+hosts. Once one expires nobody can open the app or receive live updates.
 
 1. Cloudflare: the zone's SSL/TLS edge certificates show the renewal state; a
    paused zone or a removed DNS record blocks it.
-2. AWS: ACM shows why a renewal is pending; recreate a missing validation record
-   by applying the edge or foundation stack, never by hand.
 
 ### The team's evidence has gone quiet
 
@@ -385,16 +310,18 @@ Health check or probe that stopped while the rest still report.
 
 `outbox_deliveries_exhausted_total` grew in the last hour. A background delivery
 failed on its last attempt (8 by default, about 16 minutes of backoff) or carried a
-payload its consumer can never read, and is parked. Its effect — a notice, a match
-step, an account erasure, a telemetry export — has not happened and will not happen
-by itself.
+payload its consumer can never read. Its effect — a notice, a match step, an
+account erasure, a telemetry export — has not happened yet. A delivery that failed
+keeps its row and runs again every hour (`EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS`),
+counting as exhausted each time it fails, so it completes by itself once the
+cause is gone; only an unreadable payload is set aside for a year.
 
 1. Find the `outbox delivery exhausted` log (`bun obs last --errors --source prod`):
    it names the event, the consumer and the error.
-2. Fix the cause and ship the fix through Release.
-3. Leave the parked row as it is: it is the only record of the missed effect. There
-   is no replay command; re-running the effect is a reviewed change shipped like any
-   other, not an edit to the row.
+2. Fix the cause and ship the fix through Release. The next hourly attempt after
+   the fix completes the effect.
+3. Leave the row as it is: it is the record of the missed effect. There is no
+   replay command and none is needed.
 
 ### Scheduled outbox drain keeps failing
 
@@ -409,21 +336,58 @@ lost, since pending deliveries resume when a drain succeeds.
 2. If it began with a deployment, ship a fix or a revert through Release.
 3. No data repair is needed.
 
-### Billing provider callbacks are being refused
+### Billing webhooks are being refused
 
 `billing_callbacks_total{app_outcome=~"unverified|failed"}` counted at least three
-refused provider callbacks in an hour. A failed signature answers 400, which the
-availability alert never counts. Payment and membership changes may not reach
-accounts. The provider retries refused deliveries, so they arrive once the cause is
-fixed.
+refused provider webhooks in an hour. A failed signature answers 400, which the
+availability alert never counts. This is a warning, never a page: reconciliation
+rechecks every membership with the provider on its own schedule, so memberships stay
+correct and only reach accounts at reconciliation speed instead of webhook speed.
 
 1. Compare outcomes: every callback `unverified` after a deployment or rotation
    means the deployed signing secret no longer matches the provider's webhook
-   endpoint (kept by `@libs/billing#billing:sync`); `failed` means processing threw,
-   so read its trace.
+   endpoint (kept by `@libs/billing#billing:sync`, which runs on every release);
+   `failed` means processing threw, so read its trace.
 2. A few `unverified` callbacks while `accepted` ones still arrive are strangers
    probing the endpoint; `unknown_provider` is counted and never alerts.
-3. Never turn signature checks off to let callbacks through.
+3. Never turn signature checks off to let callbacks through. To confirm nothing is
+   waiting, check `no-membership-change-waits-long` in `bun alerts`.
+
+### Billing webhooks are not arriving
+
+`billing_webhook_timeliness_total{app_outcome="missed"}` counted at least three
+provider changes in six hours that reconciliation found and no webhook delivered,
+and no webhook brought a change first. The provider's endpoint is missing, disabled
+or pointed elsewhere. A warning: reconciliation already applied every one of them.
+
+1. The next release's `billing:sync` recreates or re-enables the endpoint; nothing
+   else is needed for correctness.
+2. Confirm with `memberships-follow-the-payment-company`: it holds without webhooks.
+
+### Billing webhooks arrive after reconciliation
+
+Most webhooks in six hours (`billing_webhook_timeliness_total{app_outcome="late"}`
+outnumbering `first`) arrived after reconciliation had already applied their
+change. The provider is delivering slowly. Nothing is wrong locally and nothing
+needs repair; the alert clears as webhooks catch up.
+
+### Membership reconciliation backlog is growing
+
+`billing_reconciliation_backlog` stayed above 25 memberships for half an hour:
+rounds are not keeping up with the changes they find. Each round retries every
+waiting membership, so the backlog drains on its own once the cause passes.
+
+1. If `billing_provider_unavailable_seconds` is also high, the provider is down:
+   wait.
+2. Otherwise read the round's errors (`bun obs last --errors --window 1h --source
+   prod`) and the recovery objectives in `bun alerts`.
+
+### The billing provider is unreachable
+
+`billing_provider_unavailable_seconds` passed fifteen minutes. Reconciliation keeps
+retrying and catches up on its own once the provider answers; people keep the
+membership the app last confirmed. Nothing to do but confirm the provider's status
+page; the alert clears when it answers.
 
 ### An important CI workflow is failing on main
 
@@ -494,6 +458,11 @@ and unknown measurements cannot satisfy the foreground targets. Foreground
 is visibility at operation start, not verified human identity or proof of a
 working connection. Ingress rejects browser claims to the server cohort or
 server-only database/delivery targets. Do not label these metrics as a population-wide human SLO.
+
+Grafana uses one rule per diagnostic kind. Each target keeps its own predicate
+and becomes a separate `app_sync_target` alert series. This shares rule metadata
+without combining target outcomes, thresholds, delivery routes or hold times.
+The capacity regression counts both environments' generated alert rules.
 
 Start with `bun obs slow --source prod --since 1h`; inspect the environment on
 each trace (`--source prod` selects the store, not the deployment). Follow
@@ -597,5 +566,5 @@ the general search hit its 1,000-trace limit. These inspected examples were tagg
 These are individual observations, not percentile estimates, prevalence estimates,
 or a before/after comparison. No production speedup is claimed by this implementation.
 
-Implementation progress and remaining production evidence are recorded in
-[`SLO_IMPLEMENTATION.md`](../../docs/SLO_IMPLEMENTATION.md).
+What the objectives cover, the decisions behind them and the known gaps are
+in [`SLO_COVERAGE.md`](../../docs/SLO_COVERAGE.md).

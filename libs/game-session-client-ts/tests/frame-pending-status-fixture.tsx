@@ -1,9 +1,9 @@
-import type { CustomGameScreenModel } from '@libs/game-session-client-ts/use-custom-game-screen';
+import type { GameSessionScreenModel } from '@libs/game-session-client-ts/use-game-session-screen';
 import {
-  type CustomGame,
-  type CustomGameSide,
-  newCustomGame,
-} from '@libs/game-session-shared-ts/custom-game-state';
+  type GameSession,
+  type GameSessionSide,
+  newGameSession,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -15,18 +15,22 @@ import { boardOnly, fixedPlayers } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 
-/** Deferred model boundary: exercises production status derivation, not transport. */
 export function pendingFrameModel() {
-  const initial: CustomGame = {
-    ...newCustomGame('pending-frame', 'alice', 'fixture:4'),
+  const initial: GameSession = {
+    ...newGameSession({
+      id: 'pending-frame',
+      creator: 'alice',
+      position: 'fixture:4',
+    }),
     status: 'active',
     black: { kind: 'local', person: '' },
   };
   const [current, setCurrent] = createSignal(initial);
   const [submitting, setSubmitting] = createSignal(false);
-  const [mySide, setMySide] = createSignal<CustomGameSide | null>('white');
+  const [mySide, setMySide] = createSignal<GameSessionSide | null>('white');
   const [error, setError] = createSignal('');
   const [connected, setConnected] = createSignal(true);
   const [waiting, setWaiting] = createSignal(false);
@@ -45,27 +49,42 @@ export function pendingFrameModel() {
     sharedAvailable: () => false,
     canCancel: () => false,
     awaySince: () => null,
-  } as unknown as CustomGameScreenModel;
-  /** The connection as the frame reads it: online, waiting, offline-local or needed. */
+  } as unknown as GameSessionScreenModel;
   const setConnection = (
     state: 'online' | 'waiting' | 'offline-local' | 'needed'
   ) => {
     setConnected(state === 'online');
     setWaiting(state === 'waiting');
     setCanSubmit(state !== 'needed');
+    flush();
   };
   const submit = async (completion: Promise<void>) => {
     setError('');
     setSubmitting(true);
+    flush();
     try {
       await completion;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Refused');
     } finally {
       setSubmitting(false);
+      flush();
     }
   };
-  return { initial, model, setCurrent, setMySide, setConnection, submit };
+  return {
+    initial,
+    model,
+    setCurrent: (game: GameSession) => {
+      setCurrent(game);
+      flush();
+    },
+    setMySide: (side: GameSessionSide | null) => {
+      setMySide(side);
+      flush();
+    },
+    setConnection,
+    submit,
+  };
 }
 
 const engine = {
@@ -87,6 +106,7 @@ const presentation: GamePresentation<JSX.Element> = {
   id: 'fixture',
   name: () => 'Reference game',
   canFlip: true,
+  cues: () => [],
   Board: () => null,
   sideLabel: (side) => side,
   endingDescription: (reason) => reason,
@@ -110,7 +130,7 @@ const presentation: GamePresentation<JSX.Element> = {
 
 export function renderPendingFrame(children: () => JSX.Element) {
   return renderWithI18n(() => (
-    <ThemeProvider colorScheme="light">
+    <ThemeProvider>
       <ModerationProvider rules={shippedModerationRules()}>
         <SyncEngineProvider value={engine}>
           <TurnGamesProvider rules={rules} presentations={[presentation]}>

@@ -1,6 +1,5 @@
-/** @jsxImportSource solid-js */
-
-import { createEffect, For, type JSX, on, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, For, Show } from 'solid-js';
 import type { PaletteRow } from '../command-palette-filter';
 import { CommandPaletteRow } from '../command-palette-row/index';
 import { CommandPaletteSection } from '../command-palette-section/index';
@@ -42,7 +41,6 @@ export function CommandPaletteList(
   props: CommandPaletteListProps
 ): JSX.Element {
   let hostEl: HTMLElement | undefined;
-  /** Item-row ordinal for each row (headers get -1). */
   const ordinals = (): number[] => {
     let n = 0;
     return props.rows.map((row) => (row.kind === 'item' ? n++ : -1));
@@ -53,13 +51,15 @@ export function CommandPaletteList(
     ];
     return row?.kind === 'item' ? row.command.id : undefined;
   };
-  createEffect(
-    on(selectedCommandId, (id) => {
-      if (id !== undefined) {
-        scrollRowIntoView(hostEl, commandPaletteRowId(props.listboxId, id));
-      }
-    })
-  );
+  const selectedRowId = (): string | undefined => {
+    const id = selectedCommandId();
+    return id === undefined
+      ? undefined
+      : commandPaletteRowId(props.listboxId, id);
+  };
+  createEffect(selectedRowId, (rowId) => {
+    if (rowId !== undefined) scrollRowIntoView(hostEl, rowId);
+  });
   return (
     <ScrollView maxHeight="md">
       <div

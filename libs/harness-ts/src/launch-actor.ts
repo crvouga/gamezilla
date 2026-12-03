@@ -4,12 +4,6 @@ import {
   LAST_LOCAL_ACCOUNT_ID_KEY,
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
-import { createSignal } from 'solid-js';
-import { createBrowserNavigation } from './browser-navigation';
-/**
- * Per-actor UI launch / teardown for the product system runtime.
- */
-
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import {
@@ -17,12 +11,12 @@ import {
   type SqlStatement,
 } from '@pkgs/sql-client-root-shared-ts/statements';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-import { recordingDriver } from '@pkgs/ui-testing-root-shared-ts/recording-driver';
-import type { StepRecorder } from '@pkgs/ui-testing-root-shared-ts/step-recorder';
 import type { MultiAppSolidDomSession } from '@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
-import { createMemoryHistory, type MemoryHistory } from '@solidjs/router';
+import { type MemoryHistoryAdapter, memoryHistory } from '@solidjs/router';
+import { createSignal } from 'solid-js';
 import type { ActorBrowserStorage } from './actor-browser-storage';
+import { createBrowserNavigation } from './browser-navigation';
 import type { Harness } from './create-harness';
 import { inProcessDevice, webviewDevice } from './device-probes';
 import type { HarnessActor } from './harness';
@@ -30,6 +24,7 @@ import { injectWebViewSnapshotAuth } from './inject-webview-snapshot-auth';
 import type { ProductUi } from './ports';
 import { solidActorRoot } from './solid-actor-root';
 import { createHarnessWaitPump } from './wait-pump';
+import { webviewAppBuild } from './webview-app-build';
 import { webviewCheckpoint } from './webview-checkpoint';
 import { webviewLocalSql, webviewSqlStatements } from './webview-local-sql';
 import { webviewMutations } from './webview-mutations';
@@ -40,17 +35,12 @@ export type ActorEntry = {
   readonly closeResources: () => Promise<void>;
 };
 
-/**
- * Solid DOM driver for one in-process actor. Waits are pump-driven (the harness's
- * virtual `runFor`), deadlines run on the wall clock so virtual-time stepping
- * never eats the wait budget.
- */
 async function createSolidDomClientDriver(args: {
   readonly harness: Harness;
   readonly id: string;
   readonly session: MultiAppSolidDomSession;
   readonly runFor: (durationMs: number) => Promise<void>;
-  readonly history: MemoryHistory;
+  readonly history: MemoryHistoryAdapter;
   readonly viewport: { width: number; height: number };
   readonly shortcutsActive: () => boolean;
 }): Promise<Driver> {
@@ -83,11 +73,13 @@ async function createSolidDomClientDriver(args: {
 
 async function actorHistory(
   harness: Harness,
-  id: string
-): Promise<MemoryHistory> {
-  const history = createMemoryHistory();
-  const savedHref = await readEmbeddedHref((await harness.client(id)).kv);
-  if (savedHref !== null) history.set({ value: savedHref, replace: true });
+  id: string,
+  initialPath?: string
+): Promise<MemoryHistoryAdapter> {
+  const history = memoryHistory();
+  const href =
+    initialPath ?? (await readEmbeddedHref((await harness.client(id)).kv));
+  if (href !== null) history.set({ value: href, replace: true });
   return history;
 }
 
@@ -108,44 +100,30 @@ function reactiveViewport(runFor: (ms: number) => Promise<void>) {
   return { viewport, changeViewport };
 }
 
-function recorded(
-  raw: Driver,
-  id: string,
-  recorder: StepRecorder | undefined
-): Driver {
-  return recorder === undefined
-    ? raw
-    : recordingDriver(raw, { recorder, actorId: id });
-}
-
 type LaunchActorArgs = {
   readonly ui: ProductUi;
   readonly harness: Harness;
   readonly id: string;
+  readonly initialPath?: string | undefined;
   readonly snapshot?: HarnessSystemSnapshot;
   readonly browserStorage?: ActorBrowserStorage;
-  /** When set, every driver op becomes a report step for this actor. */
-  readonly recorder?: StepRecorder;
 };
 
 async function launchWebview(
   args: LaunchActorArgs & { ui: Extract<ProductUi, { kind: 'bun-webview' }> }
 ) {
   const webOrigin = args.ui.webOrigin;
-  // Each actor is its own device: its own on-disk storage (cookies, OPFS
-  // for the app's SQLite), shared with the popups it opens. No URL here:
-  // the driver's `launch` navigates and awaits the load.
   if (args.browserStorage === undefined)
     throw new Error('Browser devices require persistent device storage');
-  const { dataStore } = args.browserStorage;
+  const { dataStore, reopenPath } = args.browserStorage;
+  const initialUrl = webOrigin + (args.initialPath ?? reopenPath ?? '/');
   const browser = await args.browserStorage.browser.open({
-    webOrigin,
+    initialUrl,
     actorId: args.id,
     dataStore,
   });
   const view = browser.view;
   const device = webviewDevice(view);
-  // The web app's secure storage is the page's localStorage.
   const stored = (key: string) => async () => {
     const value = await view.evaluate(
       `localStorage.getItem(${JSON.stringify(key)})`
@@ -158,31 +136,49 @@ async function launchWebview(
   const raw = browser.driver;
   const pageSql = webviewLocalSql(view);
   const localSql = () => pageSql;
-  const closeResources = browser.close;
-  const openLink = (path: string) => view.navigate(`${webOrigin}${path}`);
+  const appBuild = webviewAppBuild(view, args.harness.appBuilds, args.id);
+  const closeResources = async () => {
+    appBuild.stop();
+    await browser.close();
+  };
+  const openLink = async (path: string) => {
+    await view.navigate(`${webOrigin}${path}`);
+    await appBuild.apply();
+  };
   const currentPath = async () =>
-    String(await view.evaluate('location.pathname + location.search'));
+    String(
+      await view.evaluate('location.pathname + location.search + location.hash')
+    );
   const setViewport = (size: { width: number; height: number }) =>
     view.resize(size.width, size.height);
-  await raw.launch();
-  if (args.snapshot !== undefined) {
-    await injectWebViewSnapshotAuth({
-      view,
-      actorId: args.id,
-      snapshot: args.snapshot,
-      namespace: args.harness.clientNamespace(args.id),
-      origin: webOrigin,
-    });
+  try {
+    await raw.launch();
+    if (args.snapshot !== undefined) {
+      await injectWebViewSnapshotAuth({
+        view,
+        actorId: args.id,
+        snapshot: args.snapshot,
+        namespace: args.harness.clientNamespace(args.id),
+        url: initialUrl,
+      });
+    }
+    await appBuild.apply();
+  } catch (error) {
+    await closeResources();
+    throw error;
   }
   return {
     raw,
     localSql,
-    browser: createBrowserNavigation({
-      readUrl: async () => String(await view.evaluate('location.href')),
-      clock: wallClock,
-      timers: wallTimers,
-    }),
-    screenshot: () => view.screenshot({ encoding: 'buffer' }),
+    browser: {
+      ...createBrowserNavigation({
+        readUrl: view.loadedUrl,
+        clock: wallClock,
+        timers: wallTimers,
+      }),
+      readyDocument: view.readyDocument,
+      documentControls: view.documentControls,
+    },
     checkpoint: webviewCheckpoint(view, openLink),
     executeStatements: webviewSqlStatements(view),
     mutations: webviewMutations(view),
@@ -207,7 +203,7 @@ async function launchSolid(
     );
   }
   const runFor = args.ui.runFor;
-  const history = await actorHistory(args.harness, args.id);
+  const history = await actorHistory(args.harness, args.id, args.initialPath);
   const device = inProcessDevice(await args.harness.client(args.id));
   const stored = (key: string) => async () => {
     const value = (await args.harness.client(args.id)).secureStorage.getValue(
@@ -221,8 +217,6 @@ async function launchSolid(
   const { viewport, changeViewport } = reactiveViewport(runFor);
   const setViewport = changeViewport;
   const localSql = () => args.harness.clientSql(args.id)?.sqlClient ?? null;
-  // A provider sending the browser back lands on that address in the app, as
-  // the web app's full-page return does.
   const stopReturns = args.harness
     .browser(args.id)
     .onReturnToApp((path) => history.set({ value: path, replace: true }));
@@ -273,14 +267,14 @@ export async function launchActor(args: LaunchActorArgs): Promise<ActorEntry> {
     closeResources,
     handle: {
       id: args.id,
-      ui: recorded(raw, args.id, args.recorder),
+      ui: raw,
       ...device,
     },
   };
 }
 
 async function navigateActor(
-  history: MemoryHistory,
+  history: MemoryHistoryAdapter,
   runFor: (durationMs: number) => Promise<void>,
   path: string
 ): Promise<void> {
@@ -291,12 +285,8 @@ async function navigateActor(
 export async function closeActorEntry(entry: ActorEntry): Promise<void> {
   try {
     await entry.raw.close();
-  } catch {
-    // ignore teardown races
-  }
+  } catch {}
   try {
     await entry.closeResources();
-  } catch {
-    // ignore teardown races
-  }
+  } catch {}
 }

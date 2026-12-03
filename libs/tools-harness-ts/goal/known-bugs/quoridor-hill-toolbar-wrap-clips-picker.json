@@ -1,0 +1,4 @@
+{
+  "summary": "At 390x844, the Hill coordinate toolbar wrapped to two rows and pushed the 44px picker to y762..806 outside its viewport ending at y780. Compact control gutters keep the named tools in one row with 44px targets.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/quoridor-material/integration.checks.ts"
+}

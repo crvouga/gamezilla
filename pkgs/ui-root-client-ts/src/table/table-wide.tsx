@@ -1,21 +1,57 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { definePrimitive } from '@ui-sdk/core';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createParts } from '@ui-sdk/solid/primitive';
+import { For, Show } from 'solid-js';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import {
   ariaSort,
   cellClass,
   nextSort,
-  onRowKeyDown,
   PRESSABLE_ROW,
   rowTestId,
   type TableColumn,
   type TableSort,
 } from './table-parts';
 
-/** What both layouts draw from: the rows already in their order. */
+type RowOptions = { onActivate?: (() => void) | undefined };
+
+function availability(options: RowOptions) {
+  return { disabled: options.onActivate === undefined };
+}
+
+const actionRow = definePrimitive({
+  name: 'table-row',
+  options: { onActivate: 'callback' },
+  state: availability,
+  sync: availability,
+  api: (context) => ({
+    activateRow: () => context.options().onActivate?.(),
+  }),
+  slots: (slot) => ({
+    root: slot({
+      press: ({ api }) => api.activateRow(),
+      on: {
+        keydown: (event, { api, el }) => {
+          if (
+            event.target !== el ||
+            (event.key !== 'Enter' && event.key !== ' ')
+          )
+            return;
+          event.preventDefault();
+          api.activateRow();
+        },
+      },
+    }),
+  }),
+  agent: { actions: ['activateRow'], shown: (state) => !state.disabled },
+});
+
+const { Root: ActionRow } = createParts(actionRow, { root: 'tr' });
+
 export type TableBodyProps<R> = {
   readonly columns: readonly TableColumn<R>[];
   readonly rows: readonly R[];
@@ -30,10 +66,14 @@ export type TableBodyProps<R> = {
 };
 
 function WideRow<R>(props: { table: TableBodyProps<R>; row: R }): JSX.Element {
-  const press = (): void => props.table.onRowPress?.(props.row);
+  const cue = useUiCue();
+  const press = (): void => {
+    cue('press');
+    props.table.onRowPress?.(props.row);
+  };
   const pressable = (): boolean => props.table.onRowPress !== undefined;
   return (
-    <tr
+    <ActionRow
       class={spaced([
         'h-11 border-b border-border last:border-b-0',
         pressable() ? PRESSABLE_ROW : undefined,
@@ -41,14 +81,9 @@ function WideRow<R>(props: { table: TableBodyProps<R>; row: R }): JSX.Element {
       data-testid={rowTestId(props.table.testId, props.table.rowKey(props.row))}
       data-component={componentId('TableRow')}
       data-pressable={pressable() ? 'true' : undefined}
-      tabIndex={pressable() ? 0 : undefined}
+      tabindex={pressable() ? 0 : undefined}
       aria-label={pressable() ? props.table.rowLabel?.(props.row) : undefined}
-      onClick={() => {
-        if (pressable()) press();
-      }}
-      onKeyDown={(event) => {
-        if (pressable()) onRowKeyDown(event, press);
-      }}
+      onActivate={pressable() ? press : undefined}
     >
       <For each={props.table.columns}>
         {(column) => (
@@ -57,15 +92,15 @@ function WideRow<R>(props: { table: TableBodyProps<R>; row: R }): JSX.Element {
           </td>
         )}
       </For>
-    </tr>
+    </ActionRow>
   );
 }
 
-/** A column's header: quiet footnote type, a button when it can sort. */
 function HeaderCell<R>(props: {
   table: TableBodyProps<R>;
   column: TableColumn<R>;
 }): JSX.Element {
+  const cue = useUiCue();
   const active = () => props.table.sort?.key === props.column.key;
   const label = (
     <span class="text textFootnote text-text-secondary">
@@ -79,23 +114,24 @@ function HeaderCell<R>(props: {
       aria-sort={ariaSort(props.column, props.table.sort)}
     >
       <Show when={props.column.sortValue !== undefined} fallback={label}>
-        <button
+        <SdkButton
           type="button"
-          class="clickable inline-flex flex-row items-center gap-ui-xs rounded-sm focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2"
-          onClick={() =>
-            props.table.onSort(nextSort(props.table.sort, props.column.key))
-          }
+          class="clickable inline-flex flex-row items-center gap-ui-xs min-h-8 rounded-sm focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2"
+          onClick={() => {
+            cue('press-secondary');
+            props.table.onSort(nextSort(props.table.sort, props.column.key));
+          }}
         >
           {label}
           <Show when={active()}>
             <Show
               when={props.table.sort?.direction === 'descending'}
-              fallback={<ChevronUpIcon size={16} color="icon" />}
+              fallback={<ChevronUpIcon size="sm" />}
             >
-              <ChevronDownIcon size={16} color="icon" />
+              <ChevronDownIcon size="sm" />
             </Show>
           </Show>
-        </button>
+        </SdkButton>
       </Show>
     </th>
   );

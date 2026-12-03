@@ -16,7 +16,7 @@ async function routeFonts(page: Page, held: boolean) {
       return route.fulfill({
         response,
         body:
-          'await Promise.all([400,500,600,700].map(w=>document.fonts.load(`${w} 16px Manrope`)));\n' +
+          'await Promise.all(["600 16px \\"Fredoka Variable\\"","400 16px \\"Nunito Sans Variable\\"","600 16px \\"Nunito Sans Variable\\"","700 16px \\"Nunito Sans Variable\\""].map(f=>document.fonts.load(f)));\n' +
           (await response.text()),
       });
     }
@@ -25,13 +25,12 @@ async function routeFonts(page: Page, held: boolean) {
   return { release: release.resolve, requested: requested.promise };
 }
 
-/** Fonts are released by observed loader/play events, never by a sleep. */
 export async function captureFontSchedule(
   page: Page,
-  options: { story: string; theme: string; held: boolean; width: number },
+  options: { story: string; held: boolean; width: number },
   info: TestInfo
 ) {
-  const { story, theme, held, width } = options;
+  const { story, held, width } = options;
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const gate = await routeFonts(page, held);
@@ -39,7 +38,7 @@ export async function captureFontSchedule(
   await page.setViewportSize({ width, height: 844 });
   try {
     await page.goto(
-      `/iframe.html?id=screens-games-word-tiles-${story}&viewMode=story&globals=theme:${theme}`,
+      `/iframe.html?id=screens-games-word-tiles-${story}&viewMode=story`,
       { waitUntil: 'commit' }
     );
     const reached = await boundary;

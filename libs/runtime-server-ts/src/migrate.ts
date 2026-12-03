@@ -1,16 +1,5 @@
 // @api-wall-ok
-// @io-wall-ok
-/**
- * Programmatic app Postgres reconcile orchestration.
- *
- * This is composition-root work — it reconciles *this product's* schema — so it
- * lives with the fold rather than in `@libs/db`. An infra package that
- * depended on the composition root made a cycle the moment subs started
- * depending on the server shell.
- *
- * Root `db:migrate` / infra run `libs/runtime-server-ts/scripts/migrate-cli.ts`. Tests
- * and CI boot `@pkgs/postgres-mockingbird-server-ts` first.
- */
+// @io-wall-ok process environment
 
 import { join } from 'node:path';
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
@@ -28,6 +17,7 @@ import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
@@ -36,25 +26,29 @@ import { resolveSecretsScope } from '@pkgs/secrets-config-server-ts/secrets-scop
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { pingPostgres } from '@pkgs/sql-client-postgres-server-ts/ping';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
-import { reconcilePostgres } from './reconcile-postgres';
+import {
+  reconcilePostgres,
+  reconcileWorkloadIndexesWhenDue,
+} from './reconcile-postgres';
+import { type ClaimOutcome, claimDataRelease } from './release-order';
+import { seedPlatformPacks } from './seed-platform-packs';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const configStore = createRepoTreeObjectStore({ rootDir: REPO_ROOT });
-/** Composition root: migrate CLI / in-process migrate owns wall I/O. */
 const now = wallClock.now;
 const timers = wallTimers;
 
-/** Concurrent migrates serialize via advisory lock; these cover contention. */
 const MIGRATE_RETRY_DELAYS_MS = [
   0, 3_000, 8_000, 15_000, 30_000, 60_000, 90_000, 120_000,
 ] as const;
 const WAIT_FOR_POSTGRES_MS = 60_000;
 const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
 
+export type MigratePhase = 'all' | 'schema' | 'indexes' | 'packs';
+
 export type MigratePostgresAppOptions = {
-  /** Wait until DATABASE_URL accepts connections (local embedded boot). */
   readonly wait?: boolean;
-  /** Override URL resolution (env → Infisical dev → `.dev.vars`). */
+  readonly phase?: MigratePhase;
   readonly databaseUrl?: string;
 };
 
@@ -103,9 +97,7 @@ async function resolveDatabaseUrlForMigrate(
   if (!preferLocalSecretsOnly()) {
     try {
       live = await fetchSecret('DATABASE_URL');
-    } catch {
-      // Infisical unavailable — fall through to local `.dev.vars`.
-    }
+    } catch {}
   }
   const selected = selectMigrateDatabaseUrl({
     live,
@@ -121,10 +113,6 @@ async function resolveDatabaseUrlForMigrate(
   return (await store.getRequired('DATABASE_URL')).readSecretValue();
 }
 
-/**
- * A production environment's deploy migrates its own database; every other
- * environment must not be pointed at a production one.
- */
 async function assertMigrateDatabasePolicy(databaseUrl: string): Promise<void> {
   const secretsEnv = await resolveSecretsEnvForMigrate();
   if (isProductionEnv(envFile(secretsEnv))) return;
@@ -173,7 +161,10 @@ async function waitForPostgresReachable(
   });
 }
 
-async function runMigrateOnce(databaseUrl: string): Promise<void> {
+async function runMigrateOnce(
+  databaseUrl: string,
+  phase: MigratePhase
+): Promise<void> {
   await assertMigrateDatabasePolicy(databaseUrl);
   const dbScope = appPostgresDbScope();
   const { pool, sqlClient } = createPgPool({
@@ -182,32 +173,40 @@ async function runMigrateOnce(databaseUrl: string): Promise<void> {
     max: 1,
   });
   const log = createLogger({ name: 'api:db:migrate', now });
+  const deps = { sqlClient, logger: log, dbScope, clock: wallClock };
   try {
+    if (phase === 'indexes') {
+      const outcome = await reconcileWorkloadIndexesWhenDue(deps);
+      log.info(`postgres workload indexes ${outcome}`);
+      return;
+    }
+    if (phase === 'packs') {
+      await seedPlatformPacks({ sqlClient, logger: log, clock: wallClock });
+      return;
+    }
     await reconcilePostgres({
-      sqlClient,
-      logger: log,
-      dbScope,
-      clock: wallClock,
+      ...deps,
+      skipIndexReconcile: phase === 'schema',
     });
-    // The games' starter puzzles: proven, then published once, never edited.
     await prepareTurnGames(TURN_GAMES);
     await sqlClient.transaction((tx) =>
       seedStarterContent(tx, GAME_DEFINITIONS, wallClock.now())
     );
+    const done =
+      phase === 'schema'
+        ? 'schema + kv + IdP; autoidx runs as its own phase'
+        : 'schema + kv + IdP + autoidx';
     log.info(
-      'postgres reconciled (schema + kv + IdP + autoidx; matchmaking reconciles on first request)'
+      `postgres reconciled (${done}; matchmaking reconciles on first request)`
     );
     process.stdout.write(
-      '[api:db:migrate] reconciled (schema + kv + IdP + autoidx; matchmaking reconciles on first request)\n'
+      `[api:db:migrate] reconciled (${done}; matchmaking reconciles on first request)\n`
     );
   } finally {
     await pool.end();
   }
 }
 
-/**
- * Reconcile the composed app schemas against the resolved (or overridden) URL.
- */
 export async function migratePostgresApp(
   options: MigratePostgresAppOptions = {}
 ): Promise<void> {
@@ -229,7 +228,7 @@ export async function migratePostgresApp(
       await sleep(delayMs);
     }
     try {
-      await runMigrateOnce(databaseUrl);
+      await runMigrateOnce(databaseUrl, options.phase ?? 'all');
       return;
     } catch (error: unknown) {
       lastError = error;
@@ -242,4 +241,25 @@ export async function migratePostgresApp(
   assert.fail('api:db:migrate failed after transient-error retries', {
     error: lastError,
   });
+}
+
+export async function claimReleaseData(
+  sequence: number,
+  databaseUrl?: string
+): Promise<ClaimOutcome> {
+  const url = await resolveDatabaseUrlForMigrate(databaseUrl);
+  await assertMigrateDatabasePolicy(url);
+  const dbScope = appPostgresDbScope();
+  const { pool, sqlClient } = createPgPool({
+    connectionString: url,
+    dbScope,
+    max: 1,
+  });
+  try {
+    const log = createLogger({ name: 'api:release:claim', now });
+    const kv = await KvImplPostgres.open({ sqlClient, logger: log, now });
+    return await claimDataRelease(kv, sequence);
+  } finally {
+    await pool.end();
+  }
 }

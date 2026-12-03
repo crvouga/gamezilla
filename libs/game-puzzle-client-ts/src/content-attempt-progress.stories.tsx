@@ -11,7 +11,6 @@ import {
   type PuzzlePackStageScreenViewProps,
 } from './puzzle-pack-stage-screen-view';
 
-/** Renders where the attempt stands with fresh kept positions. */
 function render(args: PuzzlePackStageScreenViewProps) {
   return (
     <PuzzlePackStageScreenView
@@ -99,6 +98,11 @@ export const RetryChange: Story = {
   ...ChangeFailed,
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId('content-position-save-status')
+    ).toHaveTextContent(
+      'Your previous position is still saved on this device.'
+    );
     await userEvent.click(
       await canvas.findByRole('button', { name: /retry/i })
     );

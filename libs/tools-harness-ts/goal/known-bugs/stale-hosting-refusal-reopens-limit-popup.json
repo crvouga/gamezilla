@@ -1,0 +1,4 @@
+{
+  "summary": "A saved create-space refusal reopened the hosting-limit popup on later visits while the person hosted one allowed space. The refused space never existed, so checking that it had not ended kept treating the old refusal as current. Only a refused space still present as live can trigger a new invitation from that rejection.",
+  "regressionTest": "libs/spaces-client-ts/tests/hosting-over-limit.test.ts"
+}

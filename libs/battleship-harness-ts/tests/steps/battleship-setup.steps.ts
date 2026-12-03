@@ -1,8 +1,3 @@
-/**
- * Placing a fleet, becoming ready and starting: the setup board's gestures,
- * the readiness and start controls, and what the person is told.
- */
-
 import { expect } from 'bun:test';
 import {
   askForRandomFleet,
@@ -36,7 +31,6 @@ import {
   sideOf,
 } from './battleship-world';
 
-/** Who places which ship, which way, from which cell, as the scenario says it. */
 type Placing = [actor: string, ship: string, direction: string, cell: string];
 
 function placementNamed(ship: string, direction: string, cell: string) {
@@ -56,7 +50,6 @@ async function readyWithRandomFleet(
 }
 
 Given('{actor} is placing her Battleship fleet', async (w) => setupPlacing(w));
-// The keyboard is the When's; the fleet is placed on the same board.
 Given(
   '{actor} is placing her Battleship fleet with the keyboard alone',
   async (w) => setupPlacing(w)
@@ -89,7 +82,7 @@ Given('{actor} has a random fleet', async (w, actor: string) => {
   await remember(w);
 });
 Given(
-  '{actor} is ready for the custom game with a random fleet',
+  '{actor} is ready for the game session with a random fleet',
   async (w, actor: string) => {
     await setupPlacing(w);
     await readyWithRandomFleet(w, actor);
@@ -97,7 +90,7 @@ Given(
   }
 );
 Given(
-  '{actor} and {actor} are ready for the custom game with random fleets',
+  '{actor} and {actor} are ready for the game session with random fleets',
   async (w, first: string, second: string) => {
     await setupPlacing(w);
     await readyWithRandomFleet(w, first);
@@ -127,16 +120,19 @@ When(
     );
   }
 );
-When('{actor} rotates her {word}', async (w, actor: string, ship: string) => {
-  await w.s.apply(rotateBattleshipShip, actor, shipNamed(ship));
-});
+When(
+  '{actor} rotates her/his {word}',
+  async (w, actor: string, ship: string) => {
+    await w.s.apply(rotateBattleshipShip, actor, shipNamed(ship));
+  }
+);
 When('{actor} asks for a random fleet', async (w, actor: string) => {
   await w.s.apply(askForRandomFleet, actor);
 });
-When('{actor} becomes ready for the custom game', async (w, actor: string) => {
+When('{actor} becomes ready for the game session', async (w, actor: string) => {
   await w.s.apply(becomeBattleshipReady, actor);
 });
-When('{actor} starts the custom game', async (w, actor: string) => {
+When('{actor} starts the game session', async (w, actor: string) => {
   await w.s.apply(startBattleship, actor);
 });
 
@@ -168,9 +164,8 @@ Then('{actor} is told ships cannot share a cell', async (w, actor: string) => {
   expect(await w.s.read(battleshipSetupRefusal, actor)).toContain('overlap');
 });
 Then(
-  '{actor} is told her fleet cannot change while she is ready',
+  '{actor} is told her/his fleet cannot change while she/he is ready',
   async (w, actor: string) => {
-    // The fleet's own place says it; a person told so is looking at it.
     await w.s.apply(showFleetSetup, actor);
     expect(await w.s.read(battleshipFleetLockedShown, actor)).toBe(true);
   }
@@ -194,7 +189,6 @@ Then(
     const board = (await sees(w, actor)).setup;
     for (const ship of SHIP_IDS) {
       const cells = shipCells(board, ship);
-      // Every cell names one ship, so a whole ship on the board shares none.
       expect(cells).toHaveLength(SHIP_LENGTHS[ship]);
       const columns = new Set(cells.map((cell) => cell[0]));
       const rows = new Set(cells.map((cell) => cell.slice(1)));
@@ -202,11 +196,11 @@ Then(
     }
   }
 );
-Then('{actor} is ready for the custom game', async (w, actor: string) => {
+Then('{actor} is ready for the game session', async (w, actor: string) => {
   const side = await sideOf(w, actor);
   expect((await sees(w, actor)).screen.current?.ready).toContain(side);
 });
-Then('{actor} is not ready for the custom game', async (w, actor: string) => {
+Then('{actor} is not ready for the game session', async (w, actor: string) => {
   const side = await sideOf(w, actor);
   expect((await sees(w, actor)).screen.current?.ready).not.toContain(side);
 });

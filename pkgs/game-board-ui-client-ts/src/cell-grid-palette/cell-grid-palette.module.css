@@ -1,0 +1,87 @@
+.palette {
+  container: cell-grid-palette / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1);
+  border: 1px solid var(--ui-color-outline);
+  border-radius: var(--ui-radius-card);
+}
+.track[aria-disabled="true"] {
+  opacity: var(--ui-opacity-disabled);
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--ui-space-1) 0;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-md);
+  background: transparent;
+  color: var(--ui-color-text);
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-easing-standard),
+    border-color var(--ui-duration-fast) var(--ui-easing-standard),
+    color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool {
+    transition: none;
+  }
+}
+.tool[aria-checked="true"] {
+  background: var(--ui-color-tint-subtle);
+  border-color: var(--ui-color-primary-strong);
+  color: var(--ui-color-on-primary-soft);
+}
+.tool:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 1px;
+}
+.name {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.swatch {
+  grid-template-columns: minmax(0, 1fr);
+  width: var(--ui-space-6);
+  max-width: none;
+  padding: var(--ui-space-1);
+  border-radius: var(--ui-radius-sm);
+  pointer-events: none;
+}
+.swatch[data-board-theme] [data-tone]:not([data-identity]) > .swatchGlyph {
+  font-size: var(--ui-font-size-xs);
+  line-height: 1;
+}
+@container cell-grid-palette (min-width: 400px) {
+  .tool {
+    padding: var(--ui-space-2) var(--ui-space-1);
+  }
+  .swatch {
+    width: var(--ui-space-8);
+  }
+}
+@container cell-grid-palette (max-width: 399px) {
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

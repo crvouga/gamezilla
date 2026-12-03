@@ -28,8 +28,11 @@ test.each([
       (['games', 'restoring-game'].includes(screen) &&
         id === Handles.gameMenu('numberlink')) ||
       (['numberlink', 'restoring-choice', 'missing-choice'].includes(screen) &&
-        id === Handles.gameChoice('puzzle-library')) ||
-      (screen === 'library' && id === 'content-create-puzzle');
+        [Handles.gameChoices, Handles.gameChoice('puzzle-build')].includes(
+          id
+        )) ||
+      (screen === 'library' &&
+        ['content-library', 'content-library-mine'].includes(id));
     const visible = (id: string): void => {
       if (!shown(id)) throw new Error(`${id} is unavailable on ${screen}`);
     };
@@ -65,7 +68,6 @@ test.each([
           if (screen === 'missing-choice')
             throw new Error('the element is gone');
           visible(id);
-          // Hydration may restore the saved library during the game-menu tap.
           screen = screen === 'games' ? 'numberlink' : 'library';
         },
         expect: {
@@ -83,13 +85,14 @@ test.each([
         },
         act: async (_name, gestures) => gestures(ui),
       },
-      '/space/saved-numberlink-space'
+      '/space/saved-numberlink-space',
+      'build'
     );
     if (landing === 'missing-choice') {
       await expect(opening).rejects.toThrow('the element is gone');
     } else {
       await opening;
-      expect(await ui.get('content-create-puzzle').isVisible()).toBe(true);
+      expect(await ui.get('content-library-mine').isVisible()).toBe(true);
     }
   }
 );

@@ -20,6 +20,22 @@ describe('resolveModalLayoutWidth', () => {
     );
   });
 
+  test('an inset modal keeps a further inset, so it stands inside a full-width surface', () => {
+    expect(resolveModalLayoutWidth('small', 1280, margin, true)).toBe(
+      MODAL_WIDTH_PX.small
+    );
+    expect(resolveModalLayoutWidth('small', 390, margin, true)).toBe(318);
+    expect(resolveModalLayoutWidth('small', 390, margin, true)).toBeLessThan(
+      resolveModalLayoutWidth('fullWidth', 390, margin)
+    );
+  });
+
+  test('a small modal without inset takes the whole room on a phone', () => {
+    expect(resolveModalLayoutWidth('small', 390, margin)).toBe(
+      390 - margin * 2
+    );
+  });
+
   test('fullWidth fills available width with a floor', () => {
     expect(resolveModalLayoutWidth('fullWidth', 500, margin)).toBe(
       500 - margin * 2

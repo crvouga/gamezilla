@@ -1,6 +1,5 @@
-/** @jsxImportSource solid-js */
-
-import { createContext, type JSX, untrack, useContext } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createContext, untrack, useContext } from 'solid-js';
 
 const MutationSuccessHoldContext = createContext<number | null>(null);
 
@@ -17,16 +16,14 @@ export type MutationSuccessHoldProviderProps = {
 export function MutationSuccessHoldProvider(
   props: MutationSuccessHoldProviderProps
 ): JSX.Element {
-  // Static composition-root config: read once by design.
   const holdMs = untrack(() => props.successHoldMs);
   return (
-    <MutationSuccessHoldContext.Provider value={holdMs}>
+    <MutationSuccessHoldContext value={holdMs}>
       {props.children}
-    </MutationSuccessHoldContext.Provider>
+    </MutationSuccessHoldContext>
   );
 }
 
-/** Env-projected hold, or `null` when no provider is mounted. */
 export function useMutationSuccessHoldMs(): number | null {
   return useContext(MutationSuccessHoldContext);
 }

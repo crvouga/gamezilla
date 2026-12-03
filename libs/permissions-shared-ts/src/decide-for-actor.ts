@@ -11,7 +11,6 @@ import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
 import { resolveResourceRoles } from './resource-roles';
 
-/** Evaluate one grant from selected policy and facts, without further reads. */
 export function decideGrant(args: {
   readonly actorId: string;
   readonly policy: PolicyVersion<AppPolicyKey, AppLimit>;
@@ -27,11 +26,6 @@ export function decideGrant(args: {
   return decide(args.policy, subject, args.key);
 }
 
-/**
- * One grant decision for `identity`, read from synced rows: the policy
- * version active at `clientAtMs`, facts at `nowMs`, plus `scope`'s roles.
- * Server replay, request guards and mutation bodies all decide through it.
- */
 export async function decideForActor(
   db: AccessReader,
   args: {
@@ -53,7 +47,6 @@ export async function decideForActor(
   });
 }
 
-/** One read snapshot for a gateway's grants; never reused by a later decision batch. */
 export async function decideGrantsForActor(
   db: AccessReader,
   args: {
@@ -79,11 +72,6 @@ export async function decideGrantsForActor(
   );
 }
 
-/**
- * One counted-limit decision for `identity` holding one more of `limit` when
- * it holds `used` now, from the same synced rows as {@link decideForActor}:
- * the device's optimistic apply and the server replay answer alike.
- */
 export async function decideLimitForActor(
   db: AccessReader,
   args: {

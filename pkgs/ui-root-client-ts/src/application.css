@@ -1,10 +1,55 @@
-/* Everything an application paints with, in cascade order: the Tailwind
- * theme and utilities, the design tokens, then the host classes and skin.
- *
- * Imported once, by `mount.tsx`. An app entry calls `mountApplication` and
- * imports no stylesheet of its own.
- */
-
 @import "../../tailwind-shared-ts/src/tailwind.css";
 @import "./tokens.css";
 @import "./hosts.css";
+
+html[data-app-shell] {
+  &,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    color: var(--ui-color-text);
+  }
+
+  body {
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}

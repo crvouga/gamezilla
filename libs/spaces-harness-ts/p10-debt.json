@@ -1,0 +1,29 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/spaces-harness-ts/src/space-screen-read.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/spaces-harness-ts/src/space-actions.ts": 1,
+    "libs/spaces-harness-ts/tests/space-link-startup.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/spaces-harness-ts/src/in-process-room-node.ts": 2,
+    "libs/spaces-harness-ts/src/room-command-probe.ts": 1,
+    "libs/spaces-harness-ts/tests/my-live-space-seat-sql.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/spaces-harness-ts/src/in-process-room-node.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/spaces-harness-ts/src/in-process-room-node.ts": 1,
+    "libs/spaces-harness-ts/src/room-command-probe.ts": 2,
+    "libs/spaces-harness-ts/tests/join-retry-offered.test.ts": 1,
+    "libs/spaces-harness-ts/tests/leave-space-after-game-result.test.ts": 1,
+    "libs/spaces-harness-ts/tests/matched-watcher-join.test.ts": 1,
+    "libs/spaces-harness-ts/tests/space-link-diagnosis.test.ts": 1,
+    "libs/spaces-harness-ts/tests/space-link-startup.test.ts": 1,
+    "libs/spaces-harness-ts/tests/space-loading-outcome.test.ts": 2,
+    "libs/spaces-harness-ts/tests/space-reconnect-activity.test.ts": 1,
+    "libs/spaces-harness-ts/tests/space-screen-read.test.ts": 1
+  }
+}

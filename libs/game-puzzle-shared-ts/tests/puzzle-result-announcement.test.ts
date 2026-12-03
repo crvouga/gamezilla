@@ -52,6 +52,36 @@ describe("what someone listening hears of a puzzle's results, in any game", () =
     ).toEqual([{ kind: 'solved' }, { kind: 'unrated' }]);
   });
 
+  test('a line finished after the attempt failed is heard as solved and as failed', () => {
+    expect(
+      puzzleResultAnnouncement({
+        status: 'solved',
+        completion: {
+          ...COMPLETION,
+          outcome: 'failed',
+          ratingAfter: 1501,
+          delta: 1,
+        },
+      })
+    ).toEqual([
+      { kind: 'solved' },
+      { kind: 'failed' },
+      { kind: 'ratingChange', delta: 1, ratingAfter: 1501 },
+    ]);
+  });
+
+  test('a shown solution is not heard as failed twice', () => {
+    expect(
+      puzzleResultAnnouncement({
+        status: 'revealed',
+        completion: { ...COMPLETION, outcome: 'failed', delta: -9 },
+      })
+    ).toEqual([
+      { kind: 'revealed' },
+      { kind: 'ratingChange', delta: -9, ratingAfter: 1508 },
+    ]);
+  });
+
   test('nothing is heard while solving or loading', () => {
     expect(
       puzzleResultAnnouncement({ status: 'solving', completion: null })

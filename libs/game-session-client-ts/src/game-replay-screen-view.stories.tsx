@@ -14,7 +14,6 @@ import {
 const RED = { color: 'disc-one', mark: '●' } as const;
 const YELLOW = { color: 'disc-two', mark: '◆' } as const;
 
-/** Avery (Red circle, first) beat Jordan (Yellow diamond). */
 const PLAYERS: readonly GameReplayPlayer[] = [
   {
     person: PEOPLE.avery,
@@ -38,7 +37,6 @@ const PLAYERS: readonly GameReplayPlayer[] = [
   },
 ];
 
-/** Each drop as Connect Four writes it (its column), by alternating seats. */
 const MOVES: readonly GameReplayMove[] = WON_MOVES.map((column, index) => ({
   label: String(column + 1),
   ...(index % 2 === 0
@@ -46,7 +44,6 @@ const MOVES: readonly GameReplayMove[] = WON_MOVES.map((column, index) => ({
     : { sideLabel: 'Yellow diamond', swatch: YELLOW }),
 }));
 
-/** The replay with Connect Four's board at the move shown. */
 function atPly(args: GameReplayScreenViewProps) {
   const moves = WON_MOVES.slice(0, args.ply);
   return (
@@ -57,7 +54,6 @@ function atPly(args: GameReplayScreenViewProps) {
         <ConnectFourStoryBoard
           moves={moves}
           winning={args.ply === WON_MOVES.length ? WON_LINE : undefined}
-          steadyStatus
         />
       }
     />
@@ -92,6 +88,16 @@ type Story = StoryObj<typeof meta>;
 
 /** A replay opens on the final position; the steps forward are held back at the end. */
 export const FinalPosition: Story = {};
+
+export const BotOpponent: Story = {
+  args: {
+    players: PLAYERS.map((player) =>
+      player.you
+        ? player
+        : { ...player, person: '', bot: true, plainName: 'Bot (medium)' }
+    ),
+  },
+};
 
 /** Stepping back through the game: every step is open. */
 export const MidGame: Story = { args: { ply: 3 } };
@@ -188,7 +194,6 @@ export const Journey: Story = {
   },
 };
 
-/** Twenty drops across the board before Avery resigned: a long game's middle. */
 const LONG_COLUMNS = [
   3, 2, 4, 1, 5, 0, 6, 3, 2, 4, 1, 5, 0, 6, 3, 2, 4, 1, 5, 0,
 ];
@@ -213,12 +218,7 @@ export const LongGame: Story = {
     <GameReplayScreenView
       {...args}
       position={`fixture:long:${String(args.ply)}`}
-      board={
-        <ConnectFourStoryBoard
-          moves={LONG_COLUMNS.slice(0, args.ply)}
-          steadyStatus
-        />
-      }
+      board={<ConnectFourStoryBoard moves={LONG_COLUMNS.slice(0, args.ply)} />}
     />
   ),
 };

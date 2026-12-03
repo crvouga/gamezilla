@@ -1,4 +1,4 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -8,7 +8,8 @@ import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import { createMemo, type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import type {
   CatalogueLoadCopy,
   CatalogueLoadJob,
@@ -42,7 +43,6 @@ export type CatalogueLoadHubViewProps = {
   readonly onAskStop: () => void;
 };
 
-/** Where the shared file stands, as the value of the row that opens it. */
 function SourceValue(props: { source: CatalogueSourceView }): JSX.Element {
   return (
     <Switch fallback={<Trans>Not checked</Trans>}>
@@ -68,11 +68,9 @@ function SourceValue(props: { source: CatalogueSourceView }): JSX.Element {
   );
 }
 
-/** Why loading cannot start now, under the command it explains. */
 function StartBlock(props: {
   blocked: CatalogueStartBlock;
   sourceName: string;
-  /** The last check failed, so whether a file is saved is not known. */
   checkFailed: boolean;
 }): JSX.Element {
   return (
@@ -121,14 +119,11 @@ function StartBlock(props: {
   );
 }
 
-/** The hub's one command: start a load, or stop the one running. */
 function HubCommand(props: {
   command: CatalogueLoadCommand;
   sourceName: string;
   checkFailed: boolean;
-  /** The latest load failed: starting again is its retry. */
   lastFailed: boolean;
-  /** A load ran before: starting is loading again. */
   loadedBefore: boolean;
   onOpenSource: () => void;
   onRecheck: () => void;
@@ -145,9 +140,15 @@ function HubCommand(props: {
       get idle() {
         return props.loadedBefore ? t`Load again` : t`Start loading`;
       },
-      loading: t`Starting load…`,
-      success: t`Load started`,
-      error: t`Try loading again`,
+      get loading() {
+        return t`Starting load…`;
+      },
+      get success() {
+        return t`Load started`;
+      },
+      get error() {
+        return t`Try loading again`;
+      },
     },
   });
   const blocked = (): CatalogueStartBlock | null =>
@@ -167,7 +168,6 @@ function HubCommand(props: {
         )}
       </Show>
       <StackHorizontal wrap gap="md">
-        {/* What unblocks loading comes first; Start waits beside it. */}
         <Show when={blocked() === 'no-source' && !props.checkFailed}>
           <Button
             title={t`Choose ${props.sourceName}`}
@@ -191,7 +191,6 @@ function HubCommand(props: {
           fallback={
             <Button
               {...start.buttonProps}
-              // After a finished load, loading again is a quieter choice.
               variant={
                 props.loadedBefore && !props.lastFailed ? 'outline' : 'solid'
               }

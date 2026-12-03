@@ -1,8 +1,3 @@
-/**
- * A game's settings as a machine derived from data: every group is a hub
- * place, Back walks up the tree to the root and then leaves, and a row a
- * permission hides is never a way in.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   assertGameSettings,
@@ -20,7 +15,6 @@ import {
   gameSettingsRows,
   gameSettingsTree,
 } from '@libs/game-menu-client-ts/game-settings';
-import type { CatalogueLoadClient } from '@libs/game-puzzle-client-ts/catalogue-load-client';
 import {
   type AppGrantKey,
   PERMISSION,
@@ -29,26 +23,11 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { placeIn, stageShows } from '@pkgs/turn-game-client-ts/screen-places';
 import fc from 'fast-check';
 
-const load = {
-  useLoad: () => {
-    throw new Error('not read in these tests');
-  },
-  copy: {
-    title: () => 'Load laps',
-    subtitle: () => 'From the shared file',
-    sourceName: 'lap file',
-    fileLabel: () => 'Lap file',
-    fileAccept: '.csv',
-    fileHint: () => 'Choose a .csv file.',
-  },
-} satisfies CatalogueLoadClient;
-
 const PERMISSIONS: readonly AppGrantKey[] = [
   PERMISSION.puzzlesManage,
   PERMISSION.spacesSelectGame,
 ];
 
-/** One row under `key`: gated or not, opening the loader or a nested group. */
 function rowOf(
   key: string,
   nested: fc.Arbitrary<readonly GameSettingsRow[] | undefined>
@@ -65,15 +44,11 @@ function rowOf(
         key,
         title: () => key,
         permission: given.permission,
-        opens:
-          given.rows === undefined
-            ? { kind: 'catalogue-load', load }
-            : { kind: 'group', rows: given.rows },
+        opens: { kind: 'group', rows: given.rows ?? [] },
       })
     );
 }
 
-/** A settings tree of any shape, at most `depth` groups deep. */
 function rowsOf(depth: number): fc.Arbitrary<readonly GameSettingsRow[]> {
   const nested =
     depth === 0
@@ -90,7 +65,6 @@ const settings = rows.map(
 );
 const granted = fc.subarray([...PERMISSIONS]);
 
-/** Every row on the way to `shown` is one the person sees. */
 function expectWayInShown(
   tree: GameSettingsTree,
   shown: GameSettingsNode,
@@ -125,7 +99,6 @@ describe("a game's settings places", () => {
               tree,
               at
             );
-            // Each step back is the group whose row opened this screen.
             if (behind !== null)
               expect(at.screen.startsWith(`${behind.screen}/`)).toBe(true);
             at = behind;
@@ -146,13 +119,11 @@ describe("a game's settings places", () => {
         const can = (permission: AppGrantKey) => allowed.includes(permission);
         for (const node of tree.nodes.values()) {
           const shown = gameSettingsNodeShown(tree, node.place, can);
-          // The screen shown is the one asked for, or one above it.
           expect(
             node.place.screen === shown.place.screen ||
               node.place.screen.startsWith(`${shown.place.screen}/`)
           ).toBe(true);
           expectWayInShown(tree, shown, can);
-          // The rows a group offers are exactly its permitted ones.
           for (const row of gameSettingsRows(node, can))
             expect(row.permission === undefined || can(row.permission)).toBe(
               true
@@ -176,7 +147,6 @@ describe("a game's settings places", () => {
   });
 });
 
-/** A tree shaped like a game's: a developer group holding a gated loader. */
 const LAPS: GameSettings = {
   caption: () => 'Preferences and developer tools',
   rows: [
@@ -190,7 +160,7 @@ const LAPS: GameSettings = {
             key: 'laps',
             title: () => 'Load laps',
             permission: PERMISSION.puzzlesManage,
-            opens: { kind: 'catalogue-load', load },
+            opens: { kind: 'group', rows: [] },
           },
         ],
       },
@@ -210,7 +180,7 @@ describe("a game's settings, declared as data", () => {
       'settings/developer',
       'settings/developer/laps',
     ]);
-    expect(tree.nodes.get(laps.screen)?.opens.kind).toBe('catalogue-load');
+    expect(tree.nodes.get(laps.screen)?.opens.rows).toEqual([]);
     expect(gameSettingsBehind(tree, laps)).toEqual(developer);
     expect(gameSettingsBehind(tree, developer)).toEqual(root);
     expect(gameSettingsBehind(tree, root)).toBeNull();
@@ -233,7 +203,6 @@ describe("a game's settings, declared as data", () => {
       'laps',
     ]);
     expect(gameSettingsRows(group, () => false)).toEqual([]);
-    // A device that had the loader open stands on the group once denied.
     expect(gameSettingsNodeShown(tree, laps, () => false).place).toEqual(
       developer
     );
@@ -259,7 +228,6 @@ describe("a game's settings, declared as data", () => {
     expect(() =>
       assertGameSettings('race', {
         ...LAPS,
-        // Two rows that would both be pressed by `race-settings-laps`.
         rows: [
           {
             key: 'laps',
@@ -275,7 +243,7 @@ describe("a game's settings, declared as data", () => {
                 {
                   key: 'laps',
                   title: () => 'Laps',
-                  opens: { kind: 'catalogue-load', load },
+                  opens: { kind: 'group', rows: [] },
                 },
               ],
             },
@@ -289,7 +257,6 @@ describe("a game's settings, declared as data", () => {
     expect(() =>
       assertGameSettings('race', {
         ...LAPS,
-        // A screen component, as a game written against the old contract sends it.
         ...({ Screen: () => null } as object),
       })
     ).toThrow('race: settings.Screen is not part of the contract');

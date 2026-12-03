@@ -1,10 +1,4 @@
-/** @jsxImportSource solid-js */
-/**
- * The puzzle library as small screens: a hub of rows, then one list each
- * (Continue, Solved, Browse, My creations, Playtests).
- */
-
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 import {
   PuzzlePacksHomeScreenView,
   type PuzzlePacksHomeScreenViewProps,
@@ -13,6 +7,25 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+
+const observers: {
+  callback: (entries: { isIntersecting: boolean }[]) => void;
+}[] = [];
+
+class RecordingObserver {
+  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+    observers.push({ callback });
+  }
+  observe(): void {}
+  disconnect(): void {}
+}
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, 'IntersectionObserver', {
+    configurable: true,
+    value: RecordingObserver,
+  });
+});
 
 afterEach(cleanup);
 
@@ -29,13 +42,23 @@ const PUBLISHED_PUZZLE = {
 
 const VIEW: PuzzlePacksHomeScreenViewProps = {
   status: 'ready',
-  place: { screen: 'library' },
+  place: { screen: 'packs' },
   onOpen: none,
   title: 'Counting',
   create: { status: 'idle' },
   canCreatePuzzle: true,
   onCreate: none,
-  bundledPacks: [],
+  bundledPacks: [
+    {
+      id: 'bundled-r1',
+      document_id: 'bundled-1',
+      kind: 'pack',
+      title: 'Starter pack',
+      description: '',
+      difficulty: '',
+      progress: { completed: 2, total: 5 },
+    },
+  ],
   drafts: [
     {
       id: 'draft-1',
@@ -60,7 +83,9 @@ const VIEW: PuzzlePacksHomeScreenViewProps = {
     },
   ],
   more: { owned: false, attempts: false, published: false },
+  syncing: false,
   onOpenEdition: none,
+  onPlay: none,
   onOpenDraft: none,
   onOpenAttempt: none,
   onMoreOwned: none,
@@ -70,7 +95,6 @@ const VIEW: PuzzlePacksHomeScreenViewProps = {
 
 type Screen = PuzzlePacksHomeScreenViewProps['place']['screen'];
 
-/** The library on one of its small screens. */
 function renderPlace(
   place: Screen,
   view: Partial<PuzzlePacksHomeScreenViewProps> = {}
@@ -78,39 +102,31 @@ function renderPlace(
   renderLibrary({ ...VIEW, ...view, place: { screen: place } });
 }
 
-const LISTS = ['continue', 'solved', 'browse', 'mine', 'playtests'] as const;
+const PLACES = ['packs', 'creations', 'playtests', 'history'] as const;
 
-// regression: content-library-scrolled-past-title — every list stacked in
-// one column, so opening the last published puzzle scrolled the title out
-// of view, and each saved attempt repeated "Your progress is kept at this
-// edition."
-// regression: content-library-one-long-page — playing, finished attempts,
-// publishing, drafts and playtests competed on one long page, then on
-// three tabs of several lists each. Each list is now a small screen of its
-// own, reached by a row of the hub; no screen holds a second list.
-// regression: library-engineer-copy — the note said "Each attempt keeps
-// your progress at the edition you started". It now says it plainly, once.
-test('each list is a screen of its own: one list, its note said once', () => {
-  const rows: Record<(typeof LISTS)[number], string> = {
-    continue: 'content-attempt-attempt-1',
-    solved: 'content-attempt-attempt-2',
-    browse: 'content-published-revision-1',
-    mine: 'content-draft-draft-1',
-    playtests: 'content-attempt-playtest-1',
-  };
-  for (const place of LISTS) {
+const OWN: Record<(typeof PLACES)[number], readonly string[]> = {
+  packs: ['content-bundled-bundled-1', 'content-published-revision-1'],
+  creations: [
+    'content-create-puzzle',
+    'content-create-pack',
+    'content-draft-draft-1',
+    'content-library-tab-playtests',
+  ],
+  playtests: ['content-attempt-playtest-1'],
+  history: ['content-attempt-attempt-1', 'content-attempt-attempt-2'],
+};
+
+// regression: content-library-one-long-page
+// regression: content-library-scrolled-past-title
+// regression: library-sections-hang-left
+test('playing, building and looking back never share a screen', () => {
+  for (const place of PLACES) {
     renderPlace(place);
-    const list = screen.getByTestId(`content-library-${place}`);
-    expect(list.contains(screen.getByTestId(rows[place]))).toBe(true);
-    expect(
-      list.querySelectorAll('[data-component="PreviewCardGrid"]')
-    ).toHaveLength(1);
-    // No other list, no hub row and no tabs share its screen.
-    for (const other of LISTS.filter((entry) => entry !== place)) {
-      expect(screen.queryByTestId(`content-library-${other}`)).toBeNull();
-      expect(screen.queryByTestId(rows[other])).toBeNull();
-    }
-    expect(screen.queryByTestId('content-library-tab-browse')).toBeNull();
+    for (const testid of OWN[place])
+      expect(screen.queryByTestId(testid)).not.toBeNull();
+    for (const other of PLACES.filter((entry) => entry !== place))
+      for (const testid of OWN[other])
+        expect(screen.queryByTestId(testid)).toBeNull();
     expect(document.querySelector('[role="tab"]')).toBeNull();
     expect(
       document
@@ -119,42 +135,74 @@ test('each list is a screen of its own: one list, its note said once', () => {
     ).toBe(`puzzle-packs-home-${place}`);
     cleanup();
   }
-  renderPlace('continue');
-  expect(
-    screen.getAllByText(
-      'Each puzzle keeps your place, even if its author changes it later.'
-    )
-  ).toHaveLength(1);
-  expect(
-    screen.queryByText('Your progress is kept at this edition.')
-  ).toBeNull();
 });
 
-// regression: library-continue-holds-finished — the Continue tab listed
-// finished puzzles and private playtests beside the ones to pick up, so
-// "Continue" did not mean what it said. It holds only what is unfinished;
-// what is solved and the playtests of the person's drafts are lists of
-// their own.
-// regression: library-sections-hang-left — wide, "Finished" and the
-// playtests once hung in one column under a two-column list: each list
-// now stands alone on its screen.
-test('Continue holds only what is unfinished; solved and playtests are their own lists', () => {
-  const section = (row: HTMLElement) =>
-    row.closest('[data-component="PreviewCardGrid"]');
-  renderPlace('continue');
-  const unfinished = screen.getByTestId('content-attempt-attempt-1');
-  expect(section(unfinished)?.textContent).toContain('Continue playing');
-  expect(screen.queryByTestId('content-attempt-attempt-2')).toBeNull();
-  expect(screen.queryByTestId('content-attempt-playtest-1')).toBeNull();
+test('Play lists the named packs first, each with how far along it is', () => {
+  const editions: string[] = [];
+  const played: string[] = [];
+  renderPlace('packs', {
+    more: { owned: false, attempts: false, published: true },
+    published: [
+      PUBLISHED_PUZZLE,
+      { ...PUBLISHED_PUZZLE, id: 'revision-2', kind: 'pack', difficulty: '' },
+    ],
+    onOpenEdition: (id) => editions.push(id),
+    onPlay: (id) => played.push(id),
+  });
+  const rows = [...document.querySelectorAll('[data-component="MenuRow"]')].map(
+    (row) => row.getAttribute('data-testid')
+  );
+  expect(rows).toEqual([
+    'content-bundled-bundled-1',
+    'content-published-revision-1',
+    'content-published-revision-2',
+  ]);
   expect(
     screen
-      .getByTestId('content-library-continue')
-      .querySelector('[data-testid="content-chip-status"]')
-  ).toBeNull();
-  cleanup();
-  renderPlace('solved');
+      .getByTestId('content-bundled-bundled-1')
+      .querySelector('[data-testid="content-pack-solved"]')?.textContent
+  ).toBe('2/5 solved');
+  fireEvent.click(screen.getByTestId('content-bundled-bundled-1'));
+  fireEvent.click(screen.getByTestId('content-published-revision-2'));
+  fireEvent.click(screen.getByTestId('content-published-revision-1'));
+  expect(editions).toEqual(['bundled-r1', 'revision-2']);
+  expect(played).toEqual(['revision-1']);
+  expect(screen.queryByTestId('content-create-puzzle')).toBeNull();
+});
+
+test('a puzzle that could not be started is said first, with its retry', () => {
+  const retried: string[] = [];
+  renderPlace('packs', {
+    playFailure: 'No room left.',
+    onRetryPlay: () => retried.push('again'),
+  });
+  const notice = screen.getByTestId('content-play-failed');
+  expect(notice.textContent).toContain('The puzzle was not started');
+  expect(notice.textContent).toContain('No room left.');
+  fireEvent.click(notice.querySelector('button') as HTMLElement);
+  expect(retried).toEqual(['again']);
+});
+
+// regression: library-continue-holds-finished
+test('History keeps unfinished and solved apart; playtests are their own list', () => {
+  const section = (row: HTMLElement) =>
+    row.closest('[data-component="PreviewCardGrid"]');
+  renderPlace('history');
+  const unfinished = screen.getByTestId('content-attempt-attempt-1');
+  expect(section(unfinished)?.textContent).toContain('Continue playing');
+  expect(section(unfinished)?.textContent).toContain(
+    'Each puzzle keeps your place, even if its author changes it later.'
+  );
   const finished = screen.getByTestId('content-attempt-attempt-2');
   expect(section(finished)?.textContent?.startsWith('Solved')).toBe(true);
+  expect(section(unfinished)).not.toBe(section(finished));
+  expect(screen.queryByTestId('content-attempt-playtest-1')).toBeNull();
+  expect(screen.getByTestId('content-history-solved').textContent).toContain(
+    '1'
+  );
+  expect(
+    screen.getByTestId('content-history-unfinished').textContent
+  ).toContain('1');
   cleanup();
   renderPlace('playtests');
   const playtest = screen.getByTestId('content-attempt-playtest-1');
@@ -164,36 +212,77 @@ test('Continue holds only what is unfinished; solved and playtests are their own
   );
 });
 
-test('every list has its own empty state with a next action', () => {
-  const opened: Screen[] = [];
+// regression: content-library-scrolled-past-title
+// regression: library-engineer-copy
+test('the history note is plain and said once for the list', () => {
+  renderPlace('history', {
+    attempts: [
+      { id: 'attempt-1', title: 'Count to seven', completed: false },
+      { id: 'attempt-3', title: 'Count to eight', completed: false },
+      { id: 'attempt-4', title: 'Count to ten', completed: false },
+    ],
+  });
+  expect(
+    screen.getAllByText(
+      'Each puzzle keeps your place, even if its author changes it later.'
+    )
+  ).toHaveLength(1);
+  const text = document.body.textContent ?? '';
+  expect(text).not.toContain('Your progress is kept at this edition.');
+  expect(text).not.toContain('Each attempt keeps your progress');
+  expect(text).not.toMatch(/\bedition\b/i);
+  cleanup();
+  renderPlace('playtests', {
+    playtests: [
+      { id: 'playtest-1', title: 'Count to eleven', completed: false },
+      { id: 'playtest-2', title: 'Count to twelve', completed: false },
+    ],
+  });
+  expect(
+    screen.getAllByText("Practice runs don't count toward your progress.")
+  ).toHaveLength(1);
+  expect(document.body.textContent).not.toContain('Playtests change no');
+});
+
+// regression: library-continue-sparse-desktop
+test('two unfinished puzzles are their list alone, never padded with picks', () => {
+  renderWide('history', {
+    attempts: [
+      { id: 'attempt-1', title: 'Count to seven', completed: false },
+      { id: 'attempt-3', title: 'Count to eight', completed: false },
+    ],
+  });
+  expect(screen.queryByTestId('content-library-more-to-play')).toBeNull();
+  expect(screen.queryByText('More to play')).toBeNull();
+  expect(screen.queryByTestId('content-published-revision-1')).toBeNull();
+  expect(screen.queryByTestId('content-bundled-bundled-1')).toBeNull();
+});
+
+test('every list says when it is empty', () => {
   const empty = {
+    bundledPacks: [],
     drafts: [],
     attempts: [],
     playtests: [],
     published: [],
-    onOpen: (place: PuzzlePacksHomeScreenViewProps['place']) =>
-      opened.push(place.screen),
   };
-  const states: Record<(typeof LISTS)[number], [string, string, Screen]> = {
-    continue: ['Nothing to continue yet', 'Browse puzzles', 'browse'],
-    solved: ['Nothing solved here yet', 'Browse puzzles', 'browse'],
-    browse: ['No published puzzles loaded', 'Back to puzzles', 'library'],
-    mine: ['Nothing built yet', 'Back to puzzles', 'library'],
-    playtests: ['No playtests yet', 'My creations', 'mine'],
+  const states: Record<(typeof PLACES)[number], string> = {
+    packs: 'No published puzzles yet',
+    creations: 'Nothing built yet',
+    playtests: 'No playtests yet',
+    history: 'Nothing played yet',
   };
-  for (const place of LISTS) {
+  for (const place of PLACES) {
     renderPlace(place, empty);
-    const [title, action] = states[place];
-    const list = screen.getByTestId(`content-library-${place}`);
-    expect(list.textContent).toContain(title);
-    expect(list.querySelector('[data-component="PreviewCardGrid"]')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: action }));
+    expect(document.body.textContent).toContain(states[place]);
+    expect(
+      document.querySelector('[data-component="PreviewCardGrid"]')
+    ).toBeNull();
     cleanup();
   }
-  expect(opened).toEqual(LISTS.map((place) => states[place][2]));
 });
 
-test('each list loads its own next page', () => {
+test('each list ends in a spinner that loads its own next page', () => {
   const asked: string[] = [];
   const paged = {
     more: { owned: true, attempts: true, published: true },
@@ -201,56 +290,91 @@ test('each list loads its own next page', () => {
     onMoreAttempts: () => asked.push('attempts'),
     onMorePublished: () => asked.push('published'),
   };
-  const labels: Record<(typeof LISTS)[number], string> = {
-    continue: 'Load earlier attempts',
-    solved: 'Load earlier attempts',
-    browse: 'Load more published puzzles and packs',
-    mine: 'Load more of your drafts and publications',
-    playtests: 'Load earlier attempts',
+  const labels: Record<(typeof PLACES)[number], string> = {
+    packs: 'Loading more puzzles and packs',
+    creations: 'Loading more of your drafts and publications',
+    playtests: 'Loading earlier attempts',
+    history: 'Loading earlier attempts',
   };
-  for (const place of LISTS) {
+  for (const place of PLACES) {
     renderPlace(place, paged);
-    const buttons = screen
-      .getAllByRole('button')
-      .filter((button) => /^Load /.test(button.textContent ?? ''));
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      labels[place],
-    ]);
-    fireEvent.click(buttons[0] as HTMLElement);
+    const spinners = screen.getAllByRole('status');
+    expect(
+      spinners.map((spinner) => spinner.getAttribute('aria-label'))
+    ).toEqual([labels[place]]);
+    expect(
+      screen
+        .queryAllByRole('button')
+        .filter((button) => /^Load /.test(button.textContent ?? ''))
+    ).toEqual([]);
+    for (const observer of observers)
+      observer.callback([{ isIntersecting: true }]);
+    observers.length = 0;
     cleanup();
   }
-  expect(asked).toEqual([
-    'attempts',
-    'attempts',
-    'published',
-    'owned',
-    'attempts',
-  ]);
+  expect(asked).toEqual(['published', 'owned', 'attempts', 'attempts']);
 });
 
-// regression: content-library-create-off-screen — on a phone the create
-// controls sat at the end of the page, after every list. They are rows of
-// the hub, with the lists they sit beside.
-// regression: library-creation-before-continue — the library's two
-// outlined create buttons were the first content under its title, before
-// the list to continue. On the hub Continue leads, creating comes with
-// what the person makes, and every row says how much it holds.
-test('the hub leads with Continue, counts each list, and creates from rows', () => {
+test('a list at its last page has no spinner under it', () => {
+  for (const place of PLACES) {
+    renderPlace(place, { syncing: false });
+    expect(screen.queryAllByRole('status')).toEqual([]);
+    cleanup();
+  }
+});
+
+// regression: pack-list-empty-art-while-loading-more
+test('the empty art never shows under a list that has rows or is still loading', () => {
+  const art = 'No published puzzles yet';
+  renderPlace('packs', { published: [], syncing: true });
+  expect(screen.queryByText(art)).toBeNull();
+  expect(screen.getByRole('status')).toBeTruthy();
+  cleanup();
+  renderPlace('packs', {
+    published: [],
+    more: { owned: false, attempts: false, published: true },
+  });
+  expect(screen.queryByText(art)).toBeNull();
+  cleanup();
+  renderPlace('packs', { published: [], syncing: false });
+  expect(screen.queryByTestId('content-bundled-bundled-1')).not.toBeNull();
+  expect(screen.queryByText(art)).toBeNull();
+  expect(document.querySelector('[data-component="EmptyState"]')).toBeNull();
+  cleanup();
+  renderPlace('packs', { published: [], bundledPacks: [] });
+  expect(screen.queryByText(art)).not.toBeNull();
+});
+
+test('every list still loading shows a spinner, not its empty state', () => {
+  const empty = {
+    bundledPacks: [],
+    drafts: [],
+    attempts: [],
+    playtests: [],
+    published: [],
+    syncing: true,
+  };
+  const states = [
+    'No published puzzles yet',
+    'Nothing built yet',
+    'No playtests yet',
+    'Nothing played yet',
+  ];
+  for (const place of PLACES) {
+    renderPlace(place, empty);
+    for (const text of states)
+      expect(document.body.textContent).not.toContain(text);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    cleanup();
+  }
+});
+
+// regression: library-creation-before-continue
+// regression: content-library-create-off-screen
+test('Build leads with creating, then the drafts, then the playtests', () => {
   const opened: Screen[] = [];
   const created: string[] = [];
-  renderPlace('library', {
-    bundledPacks: [
-      {
-        id: 'bundled-r1',
-        document_id: 'bundled-1',
-        kind: 'pack',
-        title: 'Starter pack',
-        description: '',
-        difficulty: '',
-        progress: { completed: 2, total: 5 },
-      },
-    ],
-    more: { owned: false, attempts: false, published: true },
+  renderPlace('creations', {
     onOpen: (place) => opened.push(place.screen),
     onCreate: (kind) => created.push(kind),
   });
@@ -258,56 +382,25 @@ test('the hub leads with Continue, counts each list, and creates from rows', () 
     (row) => row.getAttribute('data-testid')
   );
   expect(rows).toEqual([
-    'content-library-tab-continue',
-    'content-library-tab-solved',
-    'content-library-tab-browse',
-    'content-bundled-bundled-1',
-    'content-library-tab-mine',
-    'content-library-tab-playtests',
     'content-create-puzzle',
     'content-create-pack',
+    'content-library-tab-playtests',
   ]);
-  const value = (testid: string) => screen.getByTestId(testid).textContent;
-  expect(value('content-library-tab-continue')).toContain('1');
-  expect(value('content-library-tab-solved')).toContain('1');
-  expect(value('content-library-tab-browse')).toContain('1+');
-  expect(value('content-library-tab-mine')).toContain('1');
-  expect(value('content-bundled-bundled-1')).toContain('2 of 5 solved');
-  // The hub holds rows only: no list, no card, no filled command.
-  expect(
-    document.querySelector('[data-component="PreviewCardGrid"]')
-  ).toBeNull();
-  expect(
-    document
-      .querySelector('[data-component="EmbeddedScreen"]')
-      ?.getAttribute('data-screen')
-  ).toBe('puzzle-packs-home');
-  for (const list of ['continue', 'solved', 'browse', 'mine', 'playtests'])
-    fireEvent.click(screen.getByTestId(`content-library-tab-${list}`));
-  expect(opened).toEqual(['continue', 'solved', 'browse', 'mine', 'playtests']);
   fireEvent.click(screen.getByTestId('content-create-puzzle'));
   fireEvent.click(screen.getByTestId('content-create-pack'));
+  fireEvent.click(screen.getByTestId('content-library-tab-playtests'));
   expect(created).toEqual(['puzzle', 'pack']);
-});
-
-test('the hub hides Solved and Playtests while there is nothing in them', () => {
-  renderPlace('library', {
-    attempts: [],
-    playtests: [],
-    published: [],
-    drafts: [],
-  });
-  expect(screen.queryByTestId('content-library-tab-solved')).toBeNull();
-  expect(screen.queryByTestId('content-library-tab-playtests')).toBeNull();
-  for (const list of ['continue', 'browse', 'mine'])
+  expect(opened).toEqual(['playtests']);
+  const draft = screen.getByTestId('content-draft-draft-1');
+  for (const create of ['content-create-puzzle', 'content-create-pack'])
     expect(
-      screen.getByTestId(`content-library-tab-${list}`).textContent
-    ).toContain('None yet');
+      screen.getByTestId(create).compareDocumentPosition(draft) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 });
 
-test('creating is one named state: a spinner on its row, the others waiting, then the draft to open', () => {
-  const opened: string[] = [];
-  renderPlace('library', { create: { status: 'creating', kind: 'pack' } });
+test('creating is one named state: a spinner on its row, the others waiting', () => {
+  renderPlace('creations', { create: { status: 'creating', kind: 'pack' } });
   const disabled = (testid: string) =>
     (screen.getByTestId(testid) as HTMLButtonElement).disabled;
   expect(
@@ -321,26 +414,15 @@ test('creating is one named state: a spinner on its row, the others waiting, the
       .querySelector('[data-component="Spinner"]')
   ).toBeNull();
   for (const row of [
-    'content-library-tab-continue',
-    'content-library-tab-browse',
-    'content-library-tab-mine',
+    'content-library-tab-playtests',
     'content-create-puzzle',
     'content-create-pack',
   ])
     expect(disabled(row)).toBe(true);
-  expect(screen.queryByTestId('content-open-created-draft')).toBeNull();
-  cleanup();
-  renderPlace('library', {
-    create: { status: 'created', kind: 'pack', documentId: 'doc-new' },
-    onOpenDraft: (id) => opened.push(id),
-  });
-  expect(disabled('content-create-pack')).toBe(false);
-  fireEvent.click(screen.getByTestId('content-open-created-draft'));
-  expect(opened).toEqual(['doc-new']);
 });
 
-test('a draft that could not be created is said on every library screen, with its retry', () => {
-  for (const place of ['library', ...LISTS] as const) {
+test('a draft that could not be created is said on every screen, with its retry', () => {
+  for (const place of PLACES) {
     const retried: string[] = [];
     renderPlace(place, {
       create: { status: 'failed', kind: 'pack', message: 'No room left.' },
@@ -349,17 +431,14 @@ test('a draft that could not be created is said on every library screen, with it
     const notice = screen.getByTestId('content-create-failed');
     expect(notice.textContent).toContain('Your draft was not created');
     expect(notice.textContent).toContain('No room left.');
-    fireEvent.click(
-      notice.querySelector('button') ??
-        screen.getByRole('button', { name: /try again|retry/i })
-    );
+    fireEvent.click(notice.querySelector('button') as HTMLElement);
     expect(retried).toEqual(['pack']);
     cleanup();
   }
 });
 
 test('someone who may not create is told so instead of the create rows', () => {
-  renderPlace('library', {
+  renderPlace('creations', {
     createDenial: {
       icon: KeyRoundIcon,
       title: 'Sign in to create puzzles',
@@ -373,32 +452,9 @@ test('someone who may not create is told so instead of the create rows', () => {
   );
 });
 
-// Library cards lead with their picture filling the card's picture area,
-// a pack's on stacked sheets (their alignment:
-// pkgs/ui-root-harness-ts/tests/preview-thumbnail-stack).
-test("every library card leads with its picture, a pack's stacked", () => {
-  renderPlace('browse', {
-    published: [
-      { ...PUBLISHED_PUZZLE },
-      { ...PUBLISHED_PUZZLE, id: 'revision-2', kind: 'pack' },
-    ],
-  });
-  const thumbnails = ['revision-1', 'revision-2'].map((id) =>
-    chip(screen.getByTestId(`content-published-${id}`), 'content-thumbnail')
-  );
-  expect(thumbnails.map((t) => t.getAttribute('data-size'))).toEqual([
-    'fill',
-    'fill',
-  ]);
-  expect(thumbnails[1]?.getAttribute('data-stacked')).toBe('true');
-});
-
 function renderLibrary(view: PuzzlePacksHomeScreenViewProps): void {
   renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <PuzzlePacksHomeScreenView {...view} />
     </ThemeProvider>
   ));
@@ -410,29 +466,16 @@ function chip(row: HTMLElement, testId: string): HTMLElement {
   return found;
 }
 
-// regression: content-library-mixed-values — the library was all text, and
-// one right-hand column mixed a difficulty ("Easy") with a kind ("Puzzle",
-// "Pack") and a status ("Draft") as if they were one kind of value. Each
-// row now leads with a picture of its board, and kind, difficulty and
-// status are chips of three distinct looks.
+// regression: content-library-mixed-values
 test('rows lead with their board and keep kind, difficulty and status apart', () => {
   const view: Partial<PuzzlePacksHomeScreenViewProps> = {
     published: [
+      { ...PUBLISHED_PUZZLE, preview: 'board-7' },
       {
-        id: 'revision-1',
-        document_id: 'document-1',
-        kind: 'puzzle',
-        title: 'Count to seven',
-        description: '',
-        difficulty: 'Easy',
-        preview: 'board-7',
-      },
-      {
+        ...PUBLISHED_PUZZLE,
         id: 'revision-2',
-        document_id: 'document-2',
         kind: 'pack',
         title: 'Weekend counts',
-        description: '',
         difficulty: '',
       },
     ],
@@ -440,7 +483,7 @@ test('rows lead with their board and keep kind, difficulty and status apart', ()
       <span data-testid={`preview-${definition}`}>{definition}</span>
     ),
   };
-  renderPlace('browse', view);
+  renderPlace('packs', view);
   const puzzle = screen.getByTestId('content-published-revision-1');
   const thumbnail = chip(puzzle, 'content-thumbnail');
   expect(thumbnail.querySelector('[data-testid="preview-board-7"]')).not.toBe(
@@ -462,24 +505,18 @@ test('rows lead with their board and keep kind, difficulty and status apart', ()
     chip(puzzle, 'content-chip-difficulty'),
   ].map((element) => element.getAttribute('data-intent'));
   cleanup();
-  renderPlace('mine', view);
+  renderPlace('creations', view);
   const draft = screen.getByTestId('content-draft-draft-1');
   expect(chip(draft, 'content-chip-status').textContent).toBe('Draft');
   looks.push(chip(draft, 'content-chip-status').getAttribute('data-intent'));
   expect(new Set(looks).size).toBe(3);
 });
 
-// regression: library-pack-progress-unlabelled — a finished puzzle's card
-// said "Weekend counts · Solved 1/3", which read as the puzzle's own
-// progress though it counts the pack's puzzles. The line now says "Pack:
-// Weekend counts · 1 of 3 solved", and a pack's own card "2 of 5 solved".
-// regression: content-library-sparse-rows — each 960px row held a small
-// thumbnail and a title and nothing else, and on a phone "Thirteen
-// without …" was cut short beside an empty thumbnail box. Each card now
-// shows the puzzle's difficulty and, for a pack or a puzzle started in
-// one, how much of the pack is solved; titles wrap instead of being cut.
-test('cards say difficulty and pack progress, and titles are never cut short', () => {
-  const view: Partial<PuzzlePacksHomeScreenViewProps> = {
+// regression: library-pack-progress-unlabelled
+// regression: library-solved-progress-contradicts
+// regression: content-library-sparse-rows
+test('attempts say difficulty and pack progress, and titles are never cut short', () => {
+  renderPlace('history', {
     attempts: [
       {
         id: 'attempt-1',
@@ -496,99 +533,63 @@ test('cards say difficulty and pack progress, and titles are never cut short', (
         pack: { title: 'Weekend counts', completed: 1, total: 3 },
       },
     ],
-    published: [
-      {
-        ...PUBLISHED_PUZZLE,
-        id: 'revision-2',
-        kind: 'pack',
-        difficulty: '',
-        progress: { completed: 2, total: 5 },
-      },
-    ],
-  };
-  renderPlace('continue', view);
+  });
   const attempt = screen.getByTestId('content-attempt-attempt-1');
   expect(attempt.getAttribute('data-component')).toBe('PreviewCard');
   expect(chip(attempt, 'content-chip-difficulty').textContent).toBe('Medium');
   expect(chip(attempt, 'content-progress').textContent).toBe(
     'Pack: Weekend counts · 1\u00a0of\u00a03\u00a0solved'
   );
-  // Without a difficulty or a pack, a card shows neither.
   const plain = screen.getByTestId('content-attempt-attempt-3');
   expect(plain.querySelector('[data-testid="content-chip-difficulty"]')).toBe(
     null
   );
   expect(plain.querySelector('[data-testid="content-progress"]')).toBe(null);
-  const titles = [attempt, plain].map(
-    (card) => card.querySelector('.textRowTitle')?.className ?? ''
-  );
-  expect(attempt.querySelector('.textRowTitle')?.textContent).toBe(
-    'Thirteen without overshooting, all the way'
-  );
-  cleanup();
-  renderPlace('solved', view);
-  // regression: library-solved-progress-contradicts — a finished puzzle's
-  // card read "Finished … 1 of 3 solved", as if it were itself unsolved.
-  // Its line now says it is solved first, then where its pack stands.
   expect(
     chip(screen.getByTestId('content-attempt-attempt-4'), 'content-progress')
       .textContent
   ).toBe('Solved · 1\u00a0of\u00a03 in Weekend counts');
-  cleanup();
-  renderPlace('browse', view);
-  const pack = screen.getByTestId('content-published-revision-2');
-  expect(chip(pack, 'content-progress').textContent).toBe(
-    '2\u00a0of\u00a05\u00a0solved'
-  );
-  titles.push(pack.querySelector('.textRowTitle')?.className ?? '');
-  expect(titles).toHaveLength(3);
-  for (const title of titles) {
-    expect(title).toContain('textRowTitle');
-    expect(title).not.toMatch(/line-clamp|truncate/);
-  }
+  const title = attempt.querySelector('.textRowTitle');
+  expect(title?.textContent).toBe('Thirteen without overshooting, all the way');
+  expect(title?.className).not.toMatch(/line-clamp|truncate/);
 });
 
-test('attempts are compact rows at every width, published content is cards', () => {
-  for (const place of ['continue', 'solved', 'playtests'] as const) {
+test('attempts are compact rows at every width, drafts are cards', () => {
+  for (const place of ['history', 'playtests'] as const) {
     renderWide(place);
-    expect(
-      screen
-        .getByTestId(`content-library-${place}`)
-        .querySelector('[data-component="PreviewCardGrid"]')
-        ?.getAttribute('data-layout')
-    ).toBe('rows');
+    for (const grid of document.querySelectorAll(
+      '[data-component="PreviewCardGrid"]'
+    ))
+      expect(grid.getAttribute('data-layout')).toBe('rows');
     cleanup();
   }
-  for (const place of ['browse', 'mine'] as const) {
-    renderWide(place);
-    expect(
-      screen
-        .getByTestId(`content-library-${place}`)
-        .querySelector('[data-component="PreviewCardGrid"]')
-        ?.getAttribute('data-layout')
-    ).toBe('cards');
-    cleanup();
-  }
+  renderWide('creations');
+  expect(
+    document
+      .querySelector('[data-component="PreviewCardGrid"]')
+      ?.getAttribute('data-layout')
+  ).toBe('cards');
 });
 
-function renderWide(place: Screen): void {
+function renderWide(
+  place: Screen,
+  view: Partial<PuzzlePacksHomeScreenViewProps> = {}
+): void {
   renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="dark"
-      fixedLayout={{ width: 1440, height: 900 }}
-    >
-      <PuzzlePacksHomeScreenView {...VIEW} place={{ screen: place }} />
+    <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
+      <PuzzlePacksHomeScreenView
+        {...VIEW}
+        {...view}
+        place={{ screen: place }}
+      />
     </ThemeProvider>
   ));
 }
 
-// regression: library-difficulty-one-blue — "Easy" and "Medium" were the
-// same blue tag, so how hard a puzzle is read only from its word. The usual
-// words now take tints that climb with them (easy green, medium amber, hard
-// red), and any other word an author chose stays the plain info tag.
+// regression: library-difficulty-one-blue
 test('difficulty tags take distinct tints that climb with how hard', () => {
   const difficulties = ['Easy', 'Medium', 'Hard', 'Tricky'];
-  renderPlace('browse', {
+  renderPlace('packs', {
     published: difficulties.map((difficulty, index) => ({
       ...PUBLISHED_PUZZLE,
       id: `revision-${index}`,
@@ -604,25 +605,15 @@ test('difficulty tags take distinct tints that climb with how hard', () => {
   expect(intents).toEqual(['success', 'warning', 'destructive', 'info']);
 });
 
-// regression: library-continue-sparse-desktop — wide, a Continue tab with
-// two unfinished puzzles was two cards and then an empty page, later
-// padded with Browse's picks under "More to play". Continue is now one
-// list on its own screen: it never repeats Browse, and with nothing to
-// continue it says so and leads to Browse.
-test('Continue never borrows from Browse; empty, it leads there', () => {
-  const opened: Screen[] = [];
-  renderPlace('continue');
-  expect(screen.queryByTestId('content-library-more-to-play')).toBeNull();
-  expect(screen.queryByTestId('content-published-revision-1')).toBeNull();
-  expect(screen.queryByText('More to play')).toBeNull();
-  cleanup();
-  renderPlace('continue', {
-    attempts: [{ id: 'attempt-2', title: 'Count to nine', completed: true }],
-    onOpen: (place) => opened.push(place.screen),
-  });
-  const list = screen.getByTestId('content-library-continue');
-  expect(list.textContent).toContain('Nothing to continue yet');
-  expect(screen.queryByTestId('content-attempt-attempt-2')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Browse puzzles' }));
-  expect(opened).toEqual(['browse']);
+test('a starter pack is a plain row: its name and how many are solved', () => {
+  renderPlace('packs', {});
+  const row = screen.getByTestId('content-bundled-bundled-1');
+  expect(row.querySelector('[data-testid="content-thumbnail"]')).toBe(null);
+  expect(row.querySelector('[data-testid="content-chip-kind"]')).toBe(null);
+  expect(row.querySelector('[data-testid="content-chip-difficulty"]')).toBe(
+    null
+  );
+  expect(row.textContent).toContain('Starter pack');
+  expect(row.textContent).toContain('2/5');
+  expect(screen.queryByText('Choose a pack, then a puzzle.')).toBeNull();
 });

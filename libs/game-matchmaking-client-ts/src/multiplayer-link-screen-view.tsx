@@ -1,16 +1,12 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 
-/**
- * Where opening the link stands: going to the person's space, stopped at
- * the hosting limit (`denial`), failed or stalled, or a link to a game that
- * offers no matchmaking.
- */
 export type MultiplayerLinkStatus =
   | 'opening'
   | 'limited'
@@ -79,6 +75,10 @@ export function MultiplayerLinkScreenView(
               The link may be out of date. Pick a game from your list.
             </Trans>
           }
+          secondary={{
+            label: <Trans>Go to Spaces</Trans>,
+            onClick: () => props.onGoToSpaces(),
+          }}
         />
       </ContentScreen>
     </Show>

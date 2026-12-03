@@ -1,4 +1,4 @@
-// @io-wall-ok — shard entry adapter reads bounded kernel resource counters only.
+// @io-wall-ok clock filesystem platform
 import { closeSync, openSync, readSync } from 'node:fs';
 import { runnerResourceDiagnostics } from './runner-resource-diagnostics';
 import { sampleRunnerResources } from './runner-resource-snapshot';

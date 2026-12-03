@@ -1,9 +1,3 @@
-/**
- * Leaving the chess choices for the space's game choice, including the
- * attempts that do not land: the person is not the host, or the connection
- * is missing.
- */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { waitForOneOf } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';

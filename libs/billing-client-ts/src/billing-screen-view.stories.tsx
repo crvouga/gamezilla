@@ -14,7 +14,6 @@ const DAY = 86_400_000;
 const PERIOD_END = '2026-11-12T12:00:00.000Z';
 const PAST_END = '2026-10-30T12:00:00.000Z';
 
-/** A signed-in account with billing on, no membership and no customer yet. */
 const ACCOUNT: BillingViewInput = {
   canView: true,
   canSubscribe: true,
@@ -30,12 +29,10 @@ const ACCOUNT: BillingViewInput = {
   checkoutReturnedAtMs: null,
 };
 
-/** The screen the real view model builds for `patch` over `ACCOUNT`. */
 function view(patch: Partial<BillingViewInput>): BillingView {
   return buildBillingView({ ...ACCOUNT, ...patch });
 }
 
-/** A member with a customer: the portal is open to them. */
 function member(
   status: string,
   patch: Partial<MembershipRow> = {}
@@ -47,6 +44,7 @@ function member(
       price_key: 'subscription_monthly',
       current_period_end: PERIOD_END,
       cancel_at_period_end: 0,
+      confirmed_at: null,
       ...patch,
     },
   });
@@ -134,6 +132,42 @@ export const Trialing: Story = { args: { view: member('trialing') } };
 /** A paying member: renewal date, current plan marked, portal to manage it. */
 export const Active: Story = { args: { view: member('active') } };
 
+/** The payment provider could not confirm the membership past its period end: paid access lasts through grace while the app keeps checking. */
+export const MembershipUnconfirmed: Story = {
+  args: {
+    view: buildBillingView({
+      ...ACCOUNT,
+      hasCustomer: true,
+      graceMs: 7 * DAY,
+      row: {
+        status: 'active',
+        price_key: 'subscription_monthly',
+        current_period_end: PAST_END,
+        cancel_at_period_end: 0,
+        confirmed_at: PAST_END,
+      },
+    }),
+  },
+};
+
+/** Grace ran out without a confirmation: paid access pauses, the membership is kept and nothing offers a second payment. */
+export const MembershipUnconfirmedPastGrace: Story = {
+  args: {
+    view: buildBillingView({
+      ...ACCOUNT,
+      hasCustomer: true,
+      graceMs: 2 * DAY,
+      row: {
+        status: 'active',
+        price_key: 'subscription_monthly',
+        current_period_end: PAST_END,
+        cancel_at_period_end: 0,
+        confirmed_at: PAST_END,
+      },
+    }),
+  },
+};
+
 /** Yearly credit left over from a plan change shows above the actions. */
 export const ActiveWithCredit: Story = {
   args: {
@@ -162,6 +196,7 @@ export const Canceling: Story = {
         price_key: 'subscription_monthly',
         current_period_end: PERIOD_END,
         cancel_at_period_end: 1,
+        confirmed_at: null,
       },
     }),
   },
@@ -238,5 +273,38 @@ export const CheckoutProviderUnavailable: Story = {
     await expect(
       await canvas.findByTestId(Handles.billingActionFailure)
     ).toBeVisible();
+  },
+};
+
+/** A lost connection has a full-screen explanation and recovery actions. */
+export const CheckoutUnexpectedFailure: Story = {
+  ...CheckoutProviderUnavailable,
+  args: {
+    actions: {
+      ...CheckoutProviderUnavailable.args?.actions,
+      subscribe: fn(async () => {
+        throw new Error('Connection lost');
+      }),
+      manage: fn(async () => undefined),
+      unlock: fn(),
+      checkAgain: fn(),
+    },
+  },
+};
+
+/** The whole app is covered while checkout is being prepared. */
+export const OpeningCheckout: Story = {
+  args: {
+    actions: {
+      subscribe: fn(() => Promise.withResolvers<void>().promise),
+      manage: fn(async () => undefined),
+      unlock: fn(),
+      checkAgain: fn(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByTestId(Handles.billingSubscribe)
+    );
   },
 };

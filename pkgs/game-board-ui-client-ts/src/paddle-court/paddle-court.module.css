@@ -1,0 +1,342 @@
+.court {
+  --ui-color-background: var(--ui-color-game-pong-canvas);
+  --color-background: var(--ui-color-background);
+  --ui-color-surface: var(--ui-color-game-pong-surface);
+  --color-surface: var(--ui-color-surface);
+  --ui-color-surface-muted: var(--ui-color-game-pong-surface);
+  --color-surface-muted: var(--ui-color-surface-muted);
+  --ui-color-surface-sunken: var(--ui-color-game-pong-surface);
+  --color-surface-sunken: var(--ui-color-surface-sunken);
+  --ui-color-surface-elevated: var(--ui-color-game-pong-surface);
+  --color-surface-elevated: var(--ui-color-surface-elevated);
+  --ui-color-text: var(--ui-color-game-pong-ink);
+  --color-text: var(--ui-color-text);
+  --ui-color-text-secondary: var(--ui-color-game-pong-muted);
+  --color-text-secondary: var(--ui-color-text-secondary);
+  --ui-color-border: var(--ui-color-game-pong-surface);
+  --color-border: var(--ui-color-border);
+  --ui-color-outline: var(--ui-color-game-pong-muted);
+  --color-outline: var(--ui-color-outline);
+  --ui-color-tint: var(--ui-color-game-pong-accent);
+  --color-tint: var(--ui-color-tint);
+  --ui-color-tint-active: var(--ui-color-game-pong-accent);
+  --color-tint-active: var(--ui-color-tint-active);
+  --ui-color-tint-subtle: var(--ui-color-game-pong-surface);
+  --color-tint-subtle: var(--ui-color-tint-subtle);
+  --ui-color-focus-ring: var(--ui-color-game-pong-accent);
+  --color-focus-ring: var(--ui-color-focus-ring);
+  --ui-color-destructive: var(--ui-color-game-pong-one);
+  --color-destructive: var(--ui-color-destructive);
+  --ui-color-warning: var(--ui-color-game-pong-two);
+  --color-warning: var(--ui-color-warning);
+  --ui-color-success: var(--ui-color-game-pong-accent);
+  --color-success: var(--ui-color-success);
+  --ui-color-info: var(--ui-color-game-pong-accent);
+  --color-info: var(--ui-color-info);
+  --ui-color-on-destructive: var(--ui-color-game-pong-canvas);
+  --color-on-destructive: var(--ui-color-on-destructive);
+  --ui-color-on-warning: var(--ui-color-game-pong-canvas);
+  --color-on-warning: var(--ui-color-on-warning);
+  --ui-color-on-info: var(--ui-color-game-pong-canvas);
+  --color-on-info: var(--ui-color-on-info);
+  --ui-color-on-primary: var(--ui-color-game-pong-canvas);
+  --color-on-primary: var(--ui-color-on-primary);
+  --ui-color-on-success: var(--ui-color-game-pong-canvas);
+  --color-on-success: var(--ui-color-on-success);
+}
+.stage {
+  position: relative;
+  width: 100%;
+}
+.half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  display: flex;
+  pointer-events: none;
+}
+.half[data-side="first"] {
+  left: 0;
+}
+.half[data-side="second"] {
+  right: 0;
+}
+.court {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: var(--ui-space-hairline) solid var(--ui-color-outline);
+  border-radius: var(--ui-radius-card);
+  color: var(--ui-color-text);
+  background: var(--ui-finish-pong-court) var(--ui-color-background);
+  touch-action: pan-y;
+  user-select: none;
+}
+.court[data-interactive="true"] {
+  touch-action: none;
+  cursor: crosshair;
+}
+.court:focus-visible {
+  outline: 3px solid var(--ui-color-focus-ring);
+  outline-offset: -3px;
+}
+.court::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ui-finish-slot);
+  box-shadow: var(--ui-elev-inset), var(--ui-elev-bevel);
+  pointer-events: none;
+  will-change: transform;
+}
+.drawing {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.glass {
+  fill: none;
+  pointer-events: none;
+  stroke: var(--ui-color-game-pong-muted);
+  opacity: 0.55;
+}
+
+.rail,
+.service {
+  stroke-width: 2;
+}
+
+.net {
+  stroke-width: 3;
+  stroke-dasharray: 4 8;
+}
+
+.ticks {
+  stroke: var(--ui-color-game-pong-muted);
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.paddle,
+.ball {
+  fill: currentColor;
+  filter: var(--ui-drop-piece);
+}
+.ball {
+  stroke: var(--ui-color-game-pong-canvas);
+  stroke-width: 2;
+  paint-order: stroke fill;
+  vector-effect: non-scaling-stroke;
+}
+.stage:active .court[data-interactive="true"] {
+  cursor: grabbing;
+}
+.stage:has(.half[data-side="first"] :focus-visible) .paddle[data-side="first"],
+.stage:has(.half[data-side="second"] :focus-visible)
+  .paddle[data-side="second"] {
+  stroke: var(--ui-color-game-pong-accent);
+}
+.paddle[data-color="player1"] {
+  fill: var(--ui-color-player1);
+}
+.paddle[data-color="player2"] {
+  fill: var(--ui-color-player2);
+}
+.paddle[data-color="player3"] {
+  fill: var(--ui-color-player3);
+}
+.paddle[data-color="player4"] {
+  fill: var(--ui-color-player4);
+}
+.paddle {
+  stroke: var(--ui-color-text);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.paddle[data-controlled="true"] {
+  stroke-width: 3;
+}
+.frame {
+  --paddle-court-score-block: calc(var(--ui-font-size-2xl) + var(--ui-space-2));
+  --paddle-court-fit-block: calc(
+    100dvh -
+    var(--ui-control-size-lg) -
+    var(--ui-space-sm) -
+    var(--ui-space-12) -
+    var(--paddle-court-score-block) -
+    var(--ui-space-4)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: 100%;
+  max-width: max(
+    280px,
+    calc(var(--paddle-court-fit-block) * (var(--paddle-court-aspect, 3 / 2)))
+  );
+  margin-inline: auto;
+}
+.frame[data-scoreboard="false"] {
+  --paddle-court-score-block: calc(
+    2 *
+    (var(--ui-space-12) + var(--ui-space-1) + var(--ui-space-3))
+  );
+}
+.frame[data-scoreboard="short-landscape"] {
+  --paddle-court-score-block: calc(
+    2 *
+    (var(--ui-space-12) + var(--ui-space-1) + var(--ui-space-3))
+  );
+}
+.frame[data-scoreboard="short-landscape"] > .scoreboard {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .frame[data-scoreboard="short-landscape"] {
+    --paddle-court-score-block: calc(
+      var(--ui-font-size-2xl) +
+      var(--ui-space-2)
+    );
+  }
+  .frame[data-scoreboard="short-landscape"] > .scoreboard {
+    display: flex;
+  }
+}
+@container arena-room (min-height: 0) {
+  .frame {
+    max-width: calc(
+      (100cqh - var(--ui-space-1)) *
+      (var(--paddle-court-aspect, 3 / 2))
+    );
+  }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .frame[data-scoreboard="short-landscape"] {
+      max-width: calc(
+        (100cqh - var(--ui-space-12)) *
+        (var(--paddle-court-aspect, 3 / 2))
+      );
+    }
+  }
+}
+.court,
+.half * {
+  scroll-margin-block-start: var(--paddle-court-score-block);
+  scroll-margin-block-end: var(--ui-space-2);
+}
+.scoreboard {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  min-width: 0;
+  padding-inline: var(--ui-space-1);
+}
+.side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+.side[data-side="second"] {
+  flex-direction: row-reverse;
+}
+.own {
+  overflow: hidden;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.own[data-own="true"] {
+  color: var(--ui-color-text);
+}
+.lane {
+  fill: var(--ui-color-surface);
+  opacity: 0;
+  transition: opacity var(--ui-duration-fast) var(--ui-easing-standard);
+}
+.stage:active .lane,
+.stage:has(.half :focus-visible) .lane {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane {
+    transition: none;
+  }
+}
+.score {
+  color: var(--ui-color-text);
+  opacity: 1;
+  font-size: var(--ui-font-size-2xl);
+  font-weight: var(--ui-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.status {
+  position: absolute;
+  inset: 24% 10%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-game-pong-canvas);
+  color: var(--ui-color-game-pong-ink);
+  font-size: var(--ui-font-size-xl);
+  font-weight: var(--ui-font-weight-semibold);
+  line-height: var(--ui-line-height-tight);
+  white-space: pre-line;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.gesture {
+  position: absolute;
+  bottom: var(--ui-space-3);
+  color: var(--ui-color-game-pong-ink);
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
+  pointer-events: none;
+}
+.gesture[data-side="first"] {
+  left: var(--ui-space-3);
+}
+.gesture[data-side="second"] {
+  right: var(--ui-space-3);
+}
+
+.inspectSurface {
+  overflow: hidden;
+}
+.inspectSurface[data-inspecting="true"] {
+  touch-action: none;
+  cursor: grab;
+}
+.inspectSurface[data-inspecting="true"]:active {
+  cursor: grabbing;
+}
+.projection {
+  transform-origin: top left;
+}
+.inspectTools {
+  position: absolute;
+  inset-inline-end: var(--ui-space-2);
+  inset-block-end: var(--ui-space-2);
+  display: flex;
+  gap: var(--ui-space-1);
+}
+.court[data-held-first="true"] .paddle[data-side="first"],
+.court[data-held-second="true"] .paddle[data-side="second"] {
+  stroke: var(--ui-color-game-pong-accent);
+  stroke-width: 4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paddle {
+    transition: stroke-width var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+}

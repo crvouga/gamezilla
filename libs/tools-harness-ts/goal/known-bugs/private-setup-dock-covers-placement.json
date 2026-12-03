@@ -1,0 +1,4 @@
+{
+  "summary": "On a 390x844 phone the dock under a private setup was 215px tall (a status line, a two-line hint, an \"I'm ready\" that could not be pressed while the setup was incomplete, and a row of two commands), leaving 573px for Battleship's placement tools: the grid being placed on started under the dock and the map of regions and the grid never fitted on screen together. While the setup is incomplete the dock holds one status line and the two commands that can be pressed (111px); the hint is read above the board and getting ready is docked once the setup is complete.",
+  "regressionTest": "libs/game-session-client-ts/tests/private-setup-dock.test.tsx"
+}

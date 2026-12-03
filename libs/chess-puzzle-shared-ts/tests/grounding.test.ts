@@ -7,6 +7,7 @@ test('a theme label cannot make a solved non-mating board checkmate', () => {
     puzzleId: 'castle',
     fen: '4k3/8/p7/8/8/8/8/5RK1 b - - 1 2',
     status: 'solved',
+    attemptFailed: false,
     solveIdx: 2,
     layoutKey: 0,
     wrongUci: null,
@@ -24,6 +25,7 @@ test('unplayable data is described as unavailable rather than an illegal solver 
     puzzleId: 'broken',
     fen: null,
     status: 'invalid',
+    attemptFailed: false,
     solveIdx: 0,
     layoutKey: 0,
     wrongUci: null,
@@ -41,6 +43,7 @@ test('an opponent in check during its reply is not the solver in check', () => {
     puzzleId: 'reply',
     fen: '7k/7R/8/8/8/8/8/K7 b - - 1 1',
     status: 'solving',
+    attemptFailed: false,
     solveIdx: 3,
     layoutKey: 0,
     wrongUci: null,
@@ -59,6 +62,7 @@ test('an old wrong move is not diagnosed against a different historical board', 
     puzzleId: 'history',
     fen: '7k/7R/8/8/8/8/8/K7 b - - 1 1',
     status: 'wrong',
+    attemptFailed: false,
     solveIdx: 1,
     layoutKey: 2,
     wrongUci: 'a1b1',
@@ -69,4 +73,40 @@ test('an old wrong move is not diagnosed against a different historical board', 
   expect(result?.kind).toBe('review');
   expect(result?.text).not.toContain('Your king');
   expect(result?.text).not.toContain('highlighted');
+});
+
+test('a line finished after a wrong move is not praised as a clean solve', () => {
+  const result = puzzleCommentary({
+    puzzleId: 'castle',
+    fen: '4k3/8/p7/8/8/8/8/5RK1 b - - 1 2',
+    status: 'solved',
+    attemptFailed: true,
+    solveIdx: 2,
+    layoutKey: 0,
+    wrongUci: null,
+    hint: 'none',
+    opponentReplying: false,
+    viewingHistory: false,
+  });
+  expect(result?.kind).toBe('solved');
+  expect(result?.text).not.toContain('Well played');
+  expect(result?.text).toContain('counts as failed');
+});
+
+test('a checkmate found after a wrong move still says the attempt failed', () => {
+  const result = puzzleCommentary({
+    puzzleId: 'ladder',
+    fen: 'R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1',
+    status: 'solved',
+    attemptFailed: true,
+    solveIdx: 2,
+    layoutKey: 0,
+    wrongUci: null,
+    hint: 'none',
+    opponentReplying: false,
+    viewingHistory: false,
+  });
+  expect(result?.kind).toBe('checkmate');
+  expect(result?.text).toContain('Checkmate');
+  expect(result?.text).toContain('counts as failed');
 });

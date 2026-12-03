@@ -1,0 +1,4 @@
+{
+  "summary": "With a guest in a space, the host's lobby card said \"No guests yet\" and the miniplayer \"1 person here\"; the guest's own card said \"No guests yet\" about the space they had joined; and the join screen said \"No one else here yet\" while the host was live in it. The card and the miniplayer read the space's seats through a provider only the space's own screen mounts, so anywhere else they read an empty room, and the join screen left the host out of who is here. All three now read who is in the space from the room the device holds for it, as the People list does: the join screen counts the host, a card says \"No one else here\" only when the host is there alone, and a device not in touch with a space says nothing about who is in it.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-presence-copy-agrees.test.tsx"
+}

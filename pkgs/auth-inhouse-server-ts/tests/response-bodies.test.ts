@@ -18,7 +18,6 @@ const google = {
   },
 };
 
-// Public test-only P-256 scalar 1, not a provider credential.
 const privateJwk = {
   kty: 'EC',
   crv: 'P-256',
@@ -57,7 +56,9 @@ test.each([200, 503])(
                 },
               },
             });
-      expect(await adapter.revoke('fixture-token')).toBe(status === 200);
+      expect(await adapter.revoke('fixture-token')).toBe(
+        status === 200 ? 'revoked' : 'unavailable'
+      );
       expect(calls).toBe(1);
       await http.finish();
     }

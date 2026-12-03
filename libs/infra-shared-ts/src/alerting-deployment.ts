@@ -3,22 +3,41 @@ import type { PlanOptions, Stack, TofuPaths } from './tofu-command';
 import { planArgs, tofuCredentialEnvironment } from './tofu-command';
 
 const TARGET = { stack: 'bootstrap' as const, env: null };
-const RESOURCES = [
-  'github_repository_webhook.ci_alerts',
+const CREDENTIALS = [
   'grafana_cloud_access_policy.alerting_management',
   'grafana_cloud_access_policy_token.alerting_management',
   'grafana_cloud_access_policy.synthetic_monitoring',
   'grafana_cloud_access_policy_token.synthetic_monitoring',
   'grafana_synthetic_monitoring_installation.this',
+] as const;
+const ACCOUNTS = [
   'grafana_cloud_stack_service_account.alerting',
   'grafana_cloud_stack_service_account_token.alerting',
   'grafana_cloud_stack_service_account.alerting_provisioner',
   'grafana_cloud_stack_service_account_token.alerting_provisioner',
 ] as const;
+const ROUTING = ['github_repository_webhook.ci_alerts'] as const;
+const RESOURCES = [...ROUTING, ...CREDENTIALS, ...ACCOUNTS] as const;
 const MODULES = [
   'module.alert_routing',
   'module.synthetic_monitoring',
 ] as const;
+
+export const ALERTING_STAGES = [
+  { name: 'credentials', addresses: [...CREDENTIALS] },
+  {
+    name: 'accounts and probes',
+    addresses: [...CREDENTIALS, ...ACCOUNTS, 'module.synthetic_monitoring'],
+  },
+  { name: 'routing', addresses: [...RESOURCES, ...MODULES] },
+] as const satisfies readonly {
+  readonly name: string;
+  readonly addresses: readonly string[];
+}[];
+
+export type AlertingStage = (typeof ALERTING_STAGES)[number];
+
+export const ALERTING_SCOPE: AlertingStage = ALERTING_STAGES[2];
 
 export function validateAlertingDeployment(
   command: string,
@@ -30,15 +49,15 @@ export function validateAlertingDeployment(
 
 export function alertingDeploymentPlanArgs(
   paths: TofuPaths,
-  options?: PlanOptions
+  options?: PlanOptions,
+  stage: AlertingStage = ALERTING_SCOPE
 ): readonly string[] {
   return [
     ...planArgs(paths, TARGET, options),
-    ...[...RESOURCES, ...MODULES].map((address) => `-target=${address}`),
+    ...stage.addresses.map((address) => `-target=${address}`),
   ];
 }
 
-/** Grafana, the CI notification webhook and encrypted state only. */
 export function alertingDeploymentEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths
@@ -66,8 +85,6 @@ function inScope(address: string): boolean {
   );
 }
 
-// Only the obsolete delivery resources may be deleted; retained alert history,
-// integrations and credentials remain protected from replacement or deletion.
 const RETIRED_DELIVERY = new Set(
   [
     ...['page', 'push', 'ci'].map((name) => `grafana_oncall_route.${name}`),
@@ -85,7 +102,6 @@ const RETIRED_DELIVERY = new Set(
   ].map((name) => `module.alert_routing[0].${name}`)
 );
 
-/** A dependency refresh may appear in the plan, but may never change the stack. */
 export function alertingDeploymentDenials(plan: PlanJson): readonly string[] {
   return (plan.resource_changes ?? []).flatMap((resource) => {
     if (resource.mode !== 'managed') return [];

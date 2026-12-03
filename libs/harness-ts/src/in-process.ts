@@ -19,24 +19,13 @@ import {
 import type { HarnessSql } from './sql-types';
 import { createSerializedRunFor } from './wait-pump';
 
-// @io-wall-ok — host factory; wallClock only when skipSeed (product-harness).
+// @io-wall-ok environment
 
 export type InProcessRuntimeOptions = {
-  /** The subs this host's harnesses boot (seed + migrate follow from it). */
   readonly composition: HarnessComposition;
-  /**
-   * Attach a `MultiAppSolidDomSession` (happy-dom) for bun:test scenarios.
-   * Default: true when `HARNESS_WITH_DOM=1` or bun:test, else false (product-harness).
-   */
   readonly withDom?: boolean;
-  /** Override start time (product-harness uses wallClock.now()). */
   readonly startTime?: number;
-  /** Inject server SQL. */
   readonly serverSql?: HarnessSql;
-  /**
-   * Open + migrate a fresh server DB instead of cloning the harness seed.
-   * Default: true outside bun:test (product-harness).
-   */
   readonly skipSeed?: boolean;
 };
 
@@ -51,7 +40,6 @@ async function openSeededServerSql(
   composition: HarnessComposition,
   clock: Clock
 ): Promise<HarnessSql> {
-  // Lazy: Node seed modules use `__dirname` / node:fs — never load in the web bundle.
   const { ensureHarnessMockingbirdPostgresSeed } = await import(
     './boot-harness-mockingbird-postgres'
   );
@@ -78,9 +66,6 @@ async function openMigratedFreshServerSql(
   return serverSql;
 }
 
-/**
- * In-process product host: virtual time, model network, Solid DOM UI.
- */
 export function inProcessRuntime(
   opts: InProcessRuntimeOptions
 ): Runtime<Ports & ProductExtra> {
@@ -123,7 +108,6 @@ export function inProcessRuntime(
       ? (await loadSolidDomSessionFactory())({
           onActorFocus: (actorId) => {
             setFocusedActor(actorId);
-            // Reading another person's screen leaves game time unchanged.
             void runFor?.(0).catch(() => undefined);
           },
           onActorBlur: () => setFocusedActor(undefined),

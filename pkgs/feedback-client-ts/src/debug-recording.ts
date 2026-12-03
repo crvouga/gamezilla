@@ -3,11 +3,9 @@ import type { DebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 
 const CONTROL =
   'button, a, summary, select, input, textarea, [contenteditable], [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"]';
-/** The bug report itself, and anything an app marks private, is never recorded. */
 const PRIVATE = '[data-feedback-root], [data-feedback-private]';
 const PRESSED_INPUT = /^(button|submit|reset|checkbox|radio)$/;
 
-/** A control a person writes into: only that it was chosen is ever recorded. */
 function typedInto(control: Element): boolean {
   if (control.matches('textarea, select, [contenteditable]')) return true;
   return (
@@ -16,7 +14,6 @@ function typedInto(control: Element): boolean {
   );
 }
 
-/** What a person chose, by the name the app gave it — never by what they wrote. */
 export function choiceText(target: EventTarget | null): string | null {
   if (!(target instanceof Element) || target.closest(PRIVATE)) return null;
   const control = target.closest(CONTROL);
@@ -40,7 +37,6 @@ export function troubleText(trouble: unknown): string {
     return `${trouble.name}: ${trouble.message}\n${trouble.stack ?? ''}`.trim();
   if (typeof trouble === 'string') return trouble;
   try {
-    // Undefined for a value JSON has no word for, whatever the types say.
     const text = JSON.stringify(trouble) as string | undefined;
     return text ?? String(trouble);
   } catch {
@@ -48,9 +44,58 @@ export function troubleText(trouble: unknown): string {
   }
 }
 
+function surfacedTrouble(where: string, trouble: unknown): string {
+  return trouble === undefined || trouble === null
+    ? `${where} with no details`
+    : troubleText(trouble);
+}
+
+const LOADED_ELEMENT = {
+  script: 'a script',
+  img: 'an image',
+  link: 'a stylesheet or preload',
+  audio: 'an audio file',
+  video: 'a video file',
+  source: 'a media file',
+} as const;
+
+function loadFailure(
+  window: Window,
+  target: EventTarget | null
+): string | null {
+  if (!(target instanceof Element)) return null;
+  const tag = target.localName;
+  if (!(tag in LOADED_ELEMENT)) return null;
+  const kind = LOADED_ELEMENT[tag as keyof typeof LOADED_ELEMENT];
+  const address = target.getAttribute('src') ?? target.getAttribute('href');
+  if (address === null) return `Failed to load ${kind}`;
+  try {
+    const url = new URL(address, window.location.href);
+    return `Failed to load ${kind}: ${url.origin}${url.pathname}`;
+  } catch {
+    return `Failed to load ${kind}: an address that could not be read`;
+  }
+}
+
+function uncaughtError(
+  window: Window,
+  trouble: (text: string) => void
+): EventListener {
+  return (event) => {
+    const failedLoad = loadFailure(window, event.target);
+    if (failedLoad !== null) {
+      trouble(failedLoad);
+      return;
+    }
+    const failure = event as ErrorEvent;
+    trouble(
+      surfacedTrouble('An uncaught error', failure.error ?? failure.message)
+    );
+  };
+}
+
 const TRACE = /^[0-9a-f]{2}-([0-9a-f]{32})-/;
 
-/** A request by its method and address, without what follows a ? or #. */
 function requestLabel(
   window: Window,
   input: RequestInfo | URL,
@@ -68,11 +113,6 @@ function requestLabel(
   }
 }
 
-/**
- * Records every request the app made that failed, and the server's trace of
- * it when the server names one. A request repeated with the same outcome is
- * recorded once, so retrying while offline cannot crowd out what came before.
- */
 function recordFailedRequests(window: Window, debug: DebugBuffer): () => void {
   const original = window.fetch;
   let last = '';
@@ -93,7 +133,6 @@ function recordFailedRequests(window: Window, debug: DebugBuffer): () => void {
       }
       return response;
     } catch (error) {
-      // A request the app itself gave up on is not trouble.
       if (!(error instanceof Error && error.name === 'AbortError'))
         failed(
           `Request failed: ${label} never answered (${troubleText(error).split('\n')[0]})`
@@ -107,7 +146,6 @@ function recordFailedRequests(window: Window, debug: DebugBuffer): () => void {
   };
 }
 
-/** Records what the app itself reported as an error, alongside what it threw. */
 function recordReportedErrors(window: Window, debug: DebugBuffer): () => void {
   const console = (window as Window & { console: Console }).console;
   const original = console.error;
@@ -129,15 +167,48 @@ type Recording = {
   readonly document: Document;
   readonly debug: DebugBuffer;
   readonly timers: Timers;
-  /** An event the app raises on its document when it catches its own failure. */
   readonly applicationErrorEvent?: string;
-  /** Called when the debug info is worth keeping for the next visit. */
   readonly onKeep?: () => void;
 };
 
-function listeners(options: Recording): [EventTarget, string, EventListener][] {
+type Listener = [EventTarget, string, EventListener];
+
+function troubleListeners(
+  options: Recording,
+  trouble: (text: string) => void
+): Listener[] {
+  const { window, document, applicationErrorEvent } = options;
+  const surfaced =
+    (where: string, read: (event: Event) => unknown): EventListener =>
+    (event) =>
+      trouble(surfacedTrouble(where, read(event)));
+  return [
+    [window, 'error', uncaughtError(window, trouble)],
+    [
+      window,
+      'unhandledrejection',
+      surfaced(
+        'An unhandled rejection',
+        (event) => (event as PromiseRejectionEvent).reason
+      ),
+    ],
+    ...(applicationErrorEvent
+      ? [
+          [
+            document,
+            applicationErrorEvent,
+            surfaced(
+              'A failure the app caught',
+              (event) => (event as CustomEvent<unknown>).detail
+            ),
+          ] as Listener,
+        ]
+      : []),
+  ];
+}
+
+function listeners(options: Recording): Listener[] {
   const { window, document, debug } = options;
-  // Only the path: what follows a ? or # can carry sign-in secrets.
   let path = window.location.pathname;
   debug.record('navigation', `Opened the app at ${path}`);
   const moved = (): void => {
@@ -158,27 +229,11 @@ function listeners(options: Recording): [EventTarget, string, EventListener][] {
         moved();
         const text = choiceText(event.target);
         if (text) debug.record('choice', text);
-        // Where a choice leads is known only once the app has acted on it.
         options.timers.setTimeout(moved, 0);
       },
     ],
     [window, 'popstate', moved],
     [window, 'hashchange', moved],
-    [
-      window,
-      'error',
-      (event) =>
-        trouble(
-          troubleText(
-            (event as ErrorEvent).error ?? (event as ErrorEvent).message
-          )
-        ),
-    ],
-    [
-      window,
-      'unhandledrejection',
-      (event) => trouble(troubleText((event as PromiseRejectionEvent).reason)),
-    ],
     [window, 'offline', () => debug.record('connection', 'Went offline')],
     [window, 'online', () => debug.record('connection', 'Came back online')],
     [
@@ -193,25 +248,10 @@ function listeners(options: Recording): [EventTarget, string, EventListener][] {
         if (hidden) options.onKeep?.();
       },
     ],
-    ...(options.applicationErrorEvent
-      ? [
-          [
-            document,
-            options.applicationErrorEvent,
-            (event: Event) =>
-              trouble(troubleText((event as CustomEvent<unknown>).detail)),
-          ] as [EventTarget, string, EventListener],
-        ]
-      : []),
+    ...troubleListeners(options, trouble),
   ];
 }
 
-/**
- * Keeps debug info all the time, whether or not a bug is ever reported:
- * where the person went, what they chose, trouble the app ran into (errors
- * it threw or reported, and requests that failed), and the connection coming
- * and going. What a person types is never listened to.
- */
 export function installDebugRecording(options: Recording): () => void {
   const installed = listeners(options);
   for (const [target, type, listener] of installed)

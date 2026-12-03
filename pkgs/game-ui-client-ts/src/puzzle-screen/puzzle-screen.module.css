@@ -1,0 +1,123 @@
+.workspace {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.info {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  min-width: 0;
+  padding-inline: var(--ui-space-lg);
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+}
+
+@container puzzle-frame (min-width: 880px) {
+  .info {
+    height: auto;
+    min-height: 36px;
+    padding-block: var(--ui-space-2);
+    overflow: visible;
+    white-space: normal;
+  }
+  .info,
+  .info * {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .info > * {
+    flex: 1 1 100%;
+    row-gap: var(--ui-space-2);
+  }
+}
+
+@container puzzle-frame (width < 880px) {
+  .info [data-testid="chess-puzzle-feed-puzzle-themes"] {
+    display: none;
+  }
+}
+
+.dock {
+  flex: none;
+  max-height: 40%;
+  overflow: auto;
+  padding: var(--ui-space-2) var(--ui-space-4)
+    calc(var(--ui-space-2) + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--ui-color-border);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+}
+.dock:empty {
+  display: none;
+}
+.dock > * {
+  max-width: var(--ui-max-width-prose);
+  margin-inline: auto;
+}
+
+@media (max-height: 700px) {
+  @container puzzle-frame (width < 880px) {
+    .workspace[data-board-sizing="width"] {
+      max-width: calc(
+        var(--ui-max-width-prose) *
+        max(1, var(--ui-puzzle-column-ratio))
+      );
+      margin-inline: auto;
+      gap: var(--ui-space-3);
+      overflow: auto;
+    }
+    .workspace[data-board-sizing="width"] > .root {
+      display: contents;
+      overflow: visible;
+    }
+    .workspace[data-board-sizing="width"] > .dock {
+      order: 4;
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      max-height: 45dvh;
+    }
+  }
+}
+@media (orientation: portrait) {
+  @container puzzle-frame (width < 480px) {
+    .workspace[data-board-sizing="width"] > .root {
+      flex: none;
+    }
+    .workspace[data-board-sizing="width"] > .dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      max-height: 45dvh;
+    }
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  @container puzzle-frame (min-width: 600px) and (width < 880px) {
+    .workspace[data-board-sizing="width"] {
+      display: grid;
+      grid-template-columns: min(100dvh - 104px, 100cqw - 304px) minmax(0, 1fr);
+      grid-template-rows: repeat(6, auto) 1fr;
+      column-gap: var(--ui-space-6);
+    }
+    .root[data-board-sizing="width"] > *,
+    .workspace[data-board-sizing="width"] > .dock {
+      grid-column: 2;
+    }
+    .root[data-board-sizing="width"] > .boardColumn {
+      grid-column: 1;
+      grid-row: 1 / -1;
+      padding-inline: 0;
+      position: sticky;
+      top: 0;
+      align-self: start;
+    }
+  }
+}

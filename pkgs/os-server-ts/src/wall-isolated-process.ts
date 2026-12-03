@@ -1,8 +1,7 @@
-// @io-wall-ok — independent browser processes cannot share a browser profile.
+// @io-wall-ok process
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { IsolatedWorker } from './wall-isolated-worker';
-/** The worker port backed by a process, for libraries with process-global state. */
 export function createIsolatedProcess(moduleUrl: URL): IsolatedWorker {
   const child = fork(fileURLToPath(moduleUrl), [], {
     execPath: process.execPath,
@@ -24,7 +23,10 @@ export function createIsolatedProcess(moduleUrl: URL): IsolatedWorker {
     },
     onError: (listener) => {
       const error = (cause: Error) => listener(cause.message);
-      const exit = () => listener('The isolated process exited');
+      const exit = (code: number | null, signal: string | null) =>
+        listener(
+          `The isolated process exited (code=${String(code)}, signal=${signal ?? 'none'})`
+        );
       child.on('error', error);
       child.on('exit', exit);
       return () => {

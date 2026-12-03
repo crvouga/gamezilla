@@ -1,18 +1,22 @@
-import { Trans } from '@lingui/solid/macro';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameSearchState } from '@pkgs/ui-root-client-ts/game-search-state';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
+import { timeControlWords } from './time-control-name';
 
-/** A search under way, as the person sees it. */
 export type MultiplayerSearchView = {
-  /** How many players a game seats, the person included. */
   readonly players: number;
   readonly gameName: string;
-  /** Its time control as people write it (`5+0`); `null` when untimed. */
+  readonly motif: GameTileMotif;
+  readonly goal?: string | undefined;
   readonly timeControl: string | null;
-  /** How long it has been looking; frozen while offline. */
   readonly seconds: number;
 };
 
@@ -65,12 +69,15 @@ function WaitingDescription(props: {
 /** The search's one command: stopping it. */
 export function MultiplayerStopSearch(props: {
   readonly multiple: boolean;
+  readonly offline: boolean;
   readonly onStop: () => Promise<void>;
 }): JSX.Element {
   return (
     <GameActionButton
       size="lg"
       fullWidth
+      disabled={props.offline}
+      loadingLabel={<Trans>Stopping search…</Trans>}
       title={
         <Show
           when={props.multiple}
@@ -91,27 +98,112 @@ export function MultiplayerStopSearch(props: {
   );
 }
 
-/** A waiting search shows its time control and how long it has been looking. */
-export function MultiplayerWaiting(props: {
-  readonly search: MultiplayerSearchView;
+export type MultiplayerSearchYou = {
+  readonly avatar: JSX.Element;
+  readonly name: JSX.Element;
+};
+
+function SearchSeat(props: {
+  readonly you: MultiplayerSearchYou;
+  readonly timeControl: string | null;
 }): JSX.Element {
   return (
-    <GameSearchState
-      title={
-        <Show
-          when={props.search.players > 2}
-          fallback={<Trans>Finding an opponent</Trans>}
-        >
-          <Trans>Finding players</Trans>
+    <GamePlayerBar
+      avatar={props.you.avatar}
+      name={props.you.name}
+      trailing={
+        <Show when={props.timeControl}>
+          {(control) => (
+            <Badge
+              intent="neutral"
+              label={
+                <Text variant="inherit" testId="multiplayer-waiting-clock">
+                  {timeControlWords(control())}
+                </Text>
+              }
+            />
+          )}
         </Show>
       }
-      description={<WaitingDescription search={props.search} />}
+      dataSet={{ testid: 'multiplayer-search-seat' }}
+    />
+  );
+}
+
+/**
+ * A waiting search, on the board's place: its state (`Searching…`, what is
+ * sought, how long) over the person's seat with the clock they chose.
+ */
+export function MultiplayerWaiting(props: {
+  readonly search: MultiplayerSearchView;
+  /** The person's own seat; the wait names no one without it. */
+  readonly you?: MultiplayerSearchYou | undefined;
+  /**
+   * No connection: the stage says the search waits for it and resumes by
+   * itself, with a still mark in place of the spinner.
+   */
+  readonly offline?: boolean | undefined;
+}): JSX.Element {
+  return (
+    <GameSearchStage
+      motif={props.search.motif}
+      mark={
+        props.offline === true ? (
+          <WifiOffIcon size="lg" tone="warning" />
+        ) : undefined
+      }
+      seat={
+        <Show when={props.you}>
+          {(you) => (
+            <SearchSeat you={you()} timeControl={props.search.timeControl} />
+          )}
+        </Show>
+      }
+      title={
+        <Show
+          when={props.offline !== true}
+          fallback={<Trans>You're offline</Trans>}
+        >
+          <Trans>Searching…</Trans>
+        </Show>
+      }
+      description={
+        <Show
+          when={props.offline !== true}
+          fallback={
+            <P variant="inherit" testId="multiplayer-waiting-offline">
+              <Trans>
+                Your search is still open. Reconnect to see its progress or stop
+                it.
+              </Trans>
+            </P>
+          }
+        >
+          <WaitingDescription search={props.search} />
+        </Show>
+      }
       elapsed={
         <>
-          <Text variant="inherit" testId="multiplayer-waiting-seconds">
-            {props.search.seconds}
-          </Text>{' '}
-          <Trans>seconds</Trans>
+          <Show when={props.offline === true}>
+            <Trans>Searched</Trans>{' '}
+          </Show>
+          <Show
+            when={props.search.seconds >= 86_400}
+            fallback={
+              <>
+                <Text variant="inherit" testId="multiplayer-waiting-seconds">
+                  {props.search.seconds}
+                </Text>{' '}
+                <Trans>seconds</Trans>
+              </>
+            }
+          >
+            <Plural
+              value={Math.floor(props.search.seconds / 86_400)}
+              one="# day"
+              other="# days"
+            />
+          </Show>
         </>
       }
     />

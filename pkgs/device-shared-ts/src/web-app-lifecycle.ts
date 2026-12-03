@@ -1,10 +1,3 @@
-/**
- * Browser {@link AppLifecycle} (sync-engine port): `visibilitychange` drives
- * foreground / background, `online` / `offline` drive connectivity. Takes an
- * injected document / window shape so it is testable without a DOM;
- * {@link ./wall-web-device.ts} binds the real globals.
- */
-
 import type {
   AppLifecycle,
   AppLifecycleEvent,
@@ -20,42 +13,45 @@ export type WebWindowLike = {
   addEventListener(type: 'online' | 'offline', listener: () => void): void;
 };
 
-/**
- * Process-lifetime lifecycle port: host listeners are attached once and
- * never removed (the engine outlives every screen).
- */
 export function createWebAppLifecycle(target: {
   readonly document: WebDocumentLike;
   readonly window: WebWindowLike;
 }): AppLifecycle {
   const listeners = new Set<(event: AppLifecycleEvent) => void>();
-  let foregrounded = target.document.visibilityState !== 'hidden';
-  let online = target.window.navigator?.onLine !== false;
+  const visibleNow = (): boolean =>
+    target.document.visibilityState !== 'hidden';
+  const onLineNow = (): boolean => target.window.navigator?.onLine !== false;
+  let foregrounded = visibleNow();
+  let online = onLineNow();
 
   const emit = (event: AppLifecycleEvent): void => {
     for (const listener of [...listeners]) listener(event);
   };
 
-  target.document.addEventListener('visibilitychange', () => {
-    const nextFg = target.document.visibilityState !== 'hidden';
-    if (nextFg === foregrounded) return;
-    foregrounded = nextFg;
-    emit(nextFg ? 'foreground' : 'background');
-  });
-  target.window.addEventListener('online', () => {
-    if (online) return;
-    online = true;
-    emit('online');
-  });
-  target.window.addEventListener('offline', () => {
-    if (!online) return;
-    online = false;
-    emit('offline');
-  });
+  const reconcileForeground = (): boolean => {
+    const next = visibleNow();
+    if (next !== foregrounded) {
+      foregrounded = next;
+      emit(next ? 'foreground' : 'background');
+    }
+    return foregrounded;
+  };
+  const reconcileOnline = (): boolean => {
+    const next = onLineNow();
+    if (next !== online) {
+      online = next;
+      emit(next ? 'online' : 'offline');
+    }
+    return online;
+  };
+
+  target.document.addEventListener('visibilitychange', reconcileForeground);
+  target.window.addEventListener('online', reconcileOnline);
+  target.window.addEventListener('offline', reconcileOnline);
 
   return {
-    isForeground: () => foregrounded,
-    isOnline: () => online,
+    isForeground: reconcileForeground,
+    isOnline: reconcileOnline,
     subscribe: (cb) => {
       listeners.add(cb);
       return () => {
@@ -65,10 +61,6 @@ export function createWebAppLifecycle(target: {
   };
 }
 
-/**
- * Convenience over {@link AppLifecycle}: run `onResume` every time the app
- * returns to the foreground (session refresh, socket liveness probes).
- */
 export function onAppResume(
   lifecycle: AppLifecycle,
   onResume: () => void

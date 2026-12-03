@@ -2,7 +2,6 @@ import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { buildExhaustedPuzzleCandidatesSql } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
 
-// regression: exhausted-puzzle-same-instant-order
 test('an exhausted pool keeps play order when all interactions share an instant', () => {
   using db = new Database(':memory:');
   db.run(`CREATE TABLE chess_puzzles (

@@ -1,51 +1,73 @@
-import { configureCustomGame } from '@libs/game-session-harness-ts/custom-game-ui';
+import { readGameSessionScreen } from '@libs/game-session-harness-ts/game-session-screen';
+import { configureGameSession } from '@libs/game-session-harness-ts/game-session-ui';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
-import type { QuoridorMode } from '@libs/quoridor-shared-ts/quoridor';
+import {
+  decodeQuoridor,
+  pawnMoves,
+  type Quoridor,
+  type QuoridorMode,
+  quoridorCellName,
+  quoridorGoal,
+} from '@libs/quoridor-shared-ts/quoridor';
 import { establishQuoridor } from './quoridor-actions';
 
-/** Ordinary turns bring the South bot one move from the selected goal. */
+const PLAYER = 'alice';
+const SOUTH = 0;
+const OUT_OF_THE_WAY = ['a1h', 'g1h', 'a8h', 'g8h', 'c1h'];
+const BOT_TURN_MS = 1000;
+const MOST_TURNS = 60;
+
+function southOneMoveAway(game: Quoridor): boolean {
+  if (game.winner !== null || game.turn !== SOUTH) return false;
+  return pawnMoves(game, SOUTH).some((cell) => quoridorGoal(game, SOUTH, cell));
+}
+
+function playersMove(game: Quoridor, placed: number): string {
+  const wall = OUT_OF_THE_WAY[placed];
+  if (wall !== undefined && (game.remaining[game.turn] ?? 0) > 0) return wall;
+  const step = pawnMoves(game).find(
+    (cell) => !quoridorGoal(game, game.turn, cell)
+  );
+  if (step === undefined) throw new Error(`${PLAYER} has no move to wait with`);
+  return quoridorCellName(step);
+}
+
 export const establishQuoridorBotVictory = scenarioAction({
   name: 'establishQuoridorBotVictory',
   act: async (s, mode: QuoridorMode) => {
-    await Promise.resolve(establishQuoridor.act(s, { mode, first: 'bot' }));
-    await s.session.advanceTime(1000);
-    if (mode === 'classic') {
-      const replies = ['d9', 'd8', 'd7', 'd6', 'd5', 'd4', 'd3'];
-      for (const [index, uci] of replies.entries()) {
-        await configureCustomGame(s, 'bob', {
+    await Promise.resolve(
+      establishQuoridor.act(s, {
+        mode,
+        first: 'bot',
+        second: PLAYER,
+        third: 'bot',
+        fourth: 'bot',
+      })
+    );
+    let placed = 0;
+    for (let turn = 0; turn < MOST_TURNS; turn += 1) {
+      const screen = await readGameSessionScreen(s, PLAYER);
+      if (screen?.current == null) throw new Error('No Quoridor game');
+      const game = decodeQuoridor(screen.position);
+      if (game.winner !== null)
+        throw new Error(
+          'The Quoridor game ended before South was one move away'
+        );
+      if (southOneMoveAway(game)) return;
+      if (screen.current.turn === screen.mySide) {
+        await configureGameSession(s, PLAYER, {
           operation: 'move',
-          uci,
-          ply: index * 2 + 1,
+          uci: playersMove(game, placed),
+          ply: screen.current.moves.length,
         });
-        if (index < replies.length - 1) await s.session.advanceTime(1000);
-      }
-    } else {
-      const actors = ['bob', 'carol', 'dave'];
-      const walls = [
-        'a1h',
-        'b1v',
-        'c1h',
-        'd1v',
-        'e1h',
-        'f1v',
-        'g1h',
-        'h1v',
-        'a2h',
-      ];
-      for (const [index, uci] of walls.entries()) {
-        await configureCustomGame(s, actors[index % 3]!, {
-          operation: 'move',
-          uci,
-          ply: index + Math.floor(index / 3) + 1,
-        });
-        if (index % 3 === 2 && index < walls.length - 1)
-          await s.session.advanceTime(1000);
-      }
+        placed += 1;
+      } else await s.session.advanceTime(BOT_TURN_MS);
     }
+    throw new Error('South never came one pawn move from victory');
   },
 });
 
 export const playQuoridorBot = scenarioAction({
   name: 'playQuoridorBot',
-  act: (s) => s.session.advanceTime(1000),
+  act: (s) => s.session.advanceTime(BOT_TURN_MS),
 });

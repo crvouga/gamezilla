@@ -1,0 +1,4 @@
+{
+  "summary": "A hosted provider browser exited but the process port discarded its exit code and signal, making a normal exit indistinguishable from a native crash or signal termination. Preserve both in the error reported to pending browser calls.",
+  "regressionTest": "pkgs/os-server-ts/tests/isolated-process.test.ts"
+}

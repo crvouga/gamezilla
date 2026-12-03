@@ -1,11 +1,24 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
+import { sokobanCues } from '@libs/sokoban-shared-ts/sokoban-cues';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import { P } from '@pkgs/ui-root-client-ts/text';
-import { SokobanEditor } from './sokoban-editor';
-import { SokobanPlayer, SokobanPreview } from './sokoban-player';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { sokobanLesson } from './sokoban-lesson';
+
+const SokobanEditor = deferredComponent(
+  () => import('./sokoban-editor'),
+  'SokobanEditor'
+);
+const SokobanPlayer = deferredComponent(
+  () => import('./sokoban-player'),
+  'SokobanPlayer'
+);
+const SokobanPreview = deferredComponent(
+  () => import('./sokoban-player'),
+  'SokobanPreview'
+);
 
 export const sokobanGameClient = defineGameClient({
   shared: sokobanGameShared,
@@ -13,31 +26,18 @@ export const sokobanGameClient = defineGameClient({
   caption: 'Push every crate onto a goal',
   tile: 'crates',
   subtitle: () => <Trans>Push every crate onto a goal, one at a time.</Trans>,
-  instructions: () => (
-    <P>
-      <Trans>
-        Move the worker up, down, left or right. Walk onto empty floor or push
-        one crate a square further onto empty floor. Crates are never pulled,
-        and two crates in a row do not move. Finish when every crate stands on a
-        goal.
-      </Trans>
-    </P>
-  ),
+  lesson: sokobanLesson,
   puzzleContent: {
+    cues: sokobanCues,
     Player: SokobanPlayer,
     Preview: SokobanPreview,
     frame: {
       stats: { moves: () => t`Moves`, pushes: () => t`Pushes` },
       turnStatus: () => null,
-      // A board stops at its largest tiles; on one column it sits centred
-      // rather than leaving a strip beside it.
-      stageAlign: 'center',
     },
     authoring: {
       Editor: SokobanEditor,
       initialDefinition: initialSokobanDefinition,
-      // A draft that cannot be played (unreadable, or still needing a
-      // worker, crates or goals) cannot be playtested.
       readable: (definition) =>
         sokobanGameShared.puzzleContent.rules.validateDefinition(definition)
           .valid,

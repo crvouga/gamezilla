@@ -1,19 +1,9 @@
-/**
- * Sign in with Apple, relying-party side.
- *
- * Apple has no userinfo endpoint: the person is whoever the id_token says,
- * so the id_token is verified properly — signature against Apple's JWKS,
- * `iss`, `aud`, expiry with a small skew allowance, and the `nonce` this app
- * sent. The client authenticates with an ES256 JWT it signs itself. The name
- * arrives exactly once, as a JSON form field on the first authorization; the
- * address may be a private relay. Boolean claims may be `"true"` strings.
- */
-
 import type { AppleOauthEndpoints } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import {
   APPLE_CLIENT_SECRET_AUDIENCE,
   IDP_PROVIDER_APPLE,
 } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
+import type { ProviderTokenRevocation } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { importJWK, type JWK, SignJWT } from 'jose';
@@ -24,23 +14,18 @@ import type {
   ProviderCallback,
   ProviderIdentity,
 } from './provider-identity';
-import { claimFlag, claimString } from './provider-identity';
+import { claimFlag, claimString, revocationOf } from './provider-identity';
 
 export type AppleProviderConfig = {
-  /** The Services ID. */
   readonly clientId: string;
   readonly teamId: string;
   readonly keyId: string;
-  /** The Sign in with Apple private key (ES256), as a JWK. */
   readonly privateJwk: JWK;
   readonly endpoints: AppleOauthEndpoints;
-  /** `https://appleid.apple.com`, or the mock's origin. */
   readonly issuer: string;
 };
 
-/** Client secrets are valid for an hour here; Apple allows up to six months. */
 const CLIENT_SECRET_LIFETIME_S = 60 * 60;
-/** An id_token issued further in the future than this is refused. */
 const MAX_FUTURE_IAT_S = 5 * 60;
 
 export async function appleClientSecret(
@@ -69,7 +54,6 @@ export function buildAppleAuthorizationUrl(args: {
   url.searchParams.set('client_id', args.apple.clientId);
   url.searchParams.set('redirect_uri', args.redirectUri);
   url.searchParams.set('response_type', 'code');
-  // Asking for name or email obliges Apple to answer with a form post.
   url.searchParams.set('response_mode', 'form_post');
   url.searchParams.set('scope', 'name email');
   url.searchParams.set('state', args.state);
@@ -77,7 +61,6 @@ export function buildAppleAuthorizationUrl(args: {
   return url.toString();
 }
 
-/** `{"name":{"firstName","lastName"},"email"}` → "First Last". */
 export function appleUserName(raw: string | null): string | null {
   if (raw === null) return null;
   try {
@@ -175,7 +158,7 @@ export async function exchangeAppleAuthorizationCode(args: {
 async function revokeAppleToken(
   args: { http: HttpClient; clock: Clock; apple: AppleProviderConfig },
   token: string
-): Promise<boolean> {
+): Promise<ProviderTokenRevocation> {
   try {
     const res = await postForm(args.http, args.apple.endpoints.revokeUrl, {
       client_id: args.apple.clientId,
@@ -184,14 +167,13 @@ async function revokeAppleToken(
       token_type_hint: 'refresh_token',
     });
     await res.body?.cancel();
-    return res.ok;
+    return revocationOf(res.status);
   } catch {
-    return false;
+    return 'unavailable';
   }
 }
 
 export type AppleProvider = OauthProviderAdapter & {
-  /** Verify a server-to-server notification payload (same keys). */
   readonly verify: JwksVerifier;
   readonly config: AppleProviderConfig;
 };

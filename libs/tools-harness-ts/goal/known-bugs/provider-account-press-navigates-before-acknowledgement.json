@@ -1,0 +1,4 @@
+{
+  "summary": "Browser partition 77 in Nightly 46249199900 failed when pressing an OAuth account row navigated away before native input acknowledgement: Inspected target navigated or closed; the element is gone. Observe the next provider screen or completed sign-in without resubmitting the form, and preserve the input error if the next screen never arrives.",
+  "regressionTest": "libs/harness-ts/tests/provider-chooser-navigation.test.ts"
+}

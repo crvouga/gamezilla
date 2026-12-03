@@ -1,0 +1,4 @@
+{
+  "summary": "A one-line alert in the ToastStack was 40px tall while its 44px close control sat in the corner of a clipping card, so the close was cut off. The card now keeps the height of the control and its inset, and the alert stretches to fill it.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/toast-stack.test.tsx"
+}

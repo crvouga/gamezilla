@@ -65,14 +65,14 @@ test('the recorded report keeps the advisories and passes the pure gate', () => 
   ).toThrow();
 });
 
-test('only Release asks for report; the pull request workflow defaults to enforce', () => {
+test('every workflow enforces advisories by default', () => {
   const workflows = join(import.meta.dirname, '../../../.github/workflows');
-  const verify = readFileSync(join(workflows, 'verify-pr.yml'), 'utf8');
+  const verify = readFileSync(join(workflows, 'verify-full.yml'), 'utf8');
   expect(verify).toContain(
     "VERIFY_ADVISORIES: ${{ inputs.advisories || 'enforce' }}"
   );
   for (const name of readdirSync(workflows)) {
     const text = readFileSync(join(workflows, name), 'utf8');
-    expect(/advisories: report/.test(text)).toBe(name === 'deploy.yml');
+    expect(/advisories: report/.test(text), name).toBe(false);
   }
 });

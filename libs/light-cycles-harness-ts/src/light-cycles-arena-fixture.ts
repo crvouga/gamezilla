@@ -14,19 +14,12 @@ const CODECS = ([2, 3, 4] as const).map((count: LightCyclesRiderCount) =>
 
 type Arrange = (saved: LightCyclesState) => LightCyclesState;
 
-/** The saved position, rearranged; null for a save of another game. */
 function rearranged(position: string, arrange: Arrange): string | null {
   const codec = CODECS.find((each) => each.decode(position) !== null);
   if (codec === undefined) return null;
   return codec.encode(arrange(codec.decode(position)!));
 }
 
-/**
- * The Light Cycles game resumes from its saved live state holding the arena
- * `arrange` makes of it: the room's for a shared game, the device's for
- * practice. The game authority recovers it through its own validation, so a
- * position the strict codec refuses fails at encoding or at recovery.
- */
 export async function restoreLightCyclesArena(
   s: ProductHarness,
   arrange: Arrange

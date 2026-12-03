@@ -1,18 +1,10 @@
 import { forEachFrontCoded } from './word-tiles-lexicon-codec';
 
-/**
- * Exact membership and prefix navigation over a word list, in four typed
- * arrays (a first-child / next-sibling trie): about 390 000 nodes for the
- * production list, roughly 4 MB, built in one pass over the artifact. Letters
- * are `0`–`25` for `A`–`Z`; node `0` is the empty prefix.
- */
 export type WordTrie = {
   readonly words: number;
   readonly nodes: number;
-  /** The node after `letter` from `node`, or `-1`. */
   readonly child: (node: number, letter: number) => number;
   readonly terminal: (node: number) => boolean;
-  /** Each child of `node`, in letter order. */
   readonly forEachChild: (
     node: number,
     visit: (letter: number, child: number) => void
@@ -21,7 +13,6 @@ export type WordTrie = {
 
 export const ROOT_NODE = 0;
 
-/** The trie of a front-coded artifact. */
 export function buildWordTrie(artifact: string): WordTrie {
   const capacity = artifact.length + 1;
   const letter = new Uint8Array(capacity);
@@ -63,7 +54,6 @@ export function buildWordTrie(artifact: string): WordTrie {
   };
 }
 
-/** Whether `trie` holds `word`, written in `A`–`Z`. */
 export function trieHas(trie: WordTrie, word: string): boolean {
   let node = ROOT_NODE;
   for (let at = 0; at < word.length; at++) {

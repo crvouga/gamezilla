@@ -1,4 +1,4 @@
-// @io-wall-ok — prepares one immutable model draw for all of a package's spec workers.
+// @io-wall-ok filesystem process environment dynamic
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
@@ -11,7 +11,6 @@ import { type ModelDraw, modelDrawBatches } from './spec-parts';
 import { packageSpecs } from './spec-sources';
 
 async function main(): Promise<void> {
-  // Exploration draws a fresh seed in each worker; it cannot reuse a prepared pin.
   if (process.env['PBT_RANDOM'] === '1') return;
   const dir = process.cwd();
   const models = packageSpecs(
@@ -19,7 +18,6 @@ async function main(): Promise<void> {
     resolve(import.meta.dirname, '../../..')
   ).filter((path) => path.endsWith('.qnt'));
   if (models.length === 0) return;
-  // Loading the bindings registers metadata and actions; no product world is opened.
   const bindings = join(dir, 'tests/quint');
   for (const file of [
     ...new Bun.Glob('**/*.binding.ts').scanSync(bindings),
@@ -34,8 +32,6 @@ async function main(): Promise<void> {
   for (const path of models) {
     const model = basename(path, '.qnt');
     const binding = findQuintBinding(model);
-    // This task only warms draws. The model's test:spec check still requires
-    // its binding and fails explicitly; unrelated scenarios need no draw of it.
     if (binding === undefined) {
       console.warn(
         `quint: model ${model} has no binding; test:spec will fail it`
@@ -103,6 +99,5 @@ if (import.meta.main) {
   if (process.argv[2] === '--draw')
     await drawBatch(JSON.parse(process.argv[3]!) as ModelDraw[]);
   else await main();
-  // Binding imports may own harness handles; all admitted draws finished above.
   process.exit(0);
 }

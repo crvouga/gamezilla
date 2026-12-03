@@ -5,8 +5,6 @@ import { parseOpenSlo } from '@pkgs/openslo-shared-ts/parse';
 import { AND_CONDITIONS_ANNOTATION } from '@pkgs/openslo-shared-ts/parse-alert';
 import { objective, slo } from './objectives';
 
-// What the reference CLI (`oslo validate`) refuses, this reader refuses too,
-// so a file the repository accepts is a file every OpenSLO tool accepts.
 const SLI = `apiVersion: openslo/v1
 kind: SLI
 metadata:

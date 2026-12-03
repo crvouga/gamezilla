@@ -15,21 +15,22 @@ type Job = { outputs?: Record<string, unknown>; steps: Step[] };
 
 // regression: github-verify-plan-output-secret-masking
 test('Verification transfers the immutable plan as a CI artifact rather than a masked job output', () => {
-  // Run 37511860563 suppressed the plan output and supplied an empty payload.
   const text = readFileSync(
-    join(import.meta.dirname, '../../../.github/workflows/verify-pr.yml'),
+    join(import.meta.dirname, '../../../.github/workflows/verify-full.yml'),
     'utf8'
   );
   const { jobs } = Bun.YAML.parse(text) as { jobs: Record<string, Job> };
-  // The only output is the shard matrix, which holds no plan data.
-  expect(Object.keys(jobs['verify-start']!.outputs ?? {})).toEqual(['shards']);
+  expect(Object.keys(jobs['verify-start']!.outputs ?? {})).toEqual([
+    'reuse-shared',
+    'shards',
+    'consumers',
+    'single_runner',
+  ]);
   const upload = jobs['verify-start']!.steps.find(
     (step) =>
       step.uses?.startsWith('actions/upload-artifact@') &&
       step.with?.['name'] === 'verify-plan'
   );
-  // An upload of a name replaces it (`overwrite`), so a rerun's shards never
-  // read an earlier attempt's plan.
   expect(upload?.with?.['path']).toBe('.cache/verify-ci/plan.payload');
   expect(upload?.with?.['overwrite']).toBe(true);
   expect(text).not.toContain('VERIFY_PLAN_PAYLOAD');
@@ -57,5 +58,16 @@ test('artifact transport preserves metadata containing arbitrary masked substrin
       const files = { 'context.json': JSON.stringify({ value }) };
       expect(decodePlan(encodePlan(files))).toEqual(files);
     })
+  );
+});
+
+// regression: release-tool-install-rate-limit
+test('mise authenticates tool downloads before starting fixture verification', () => {
+  const workflow = readFileSync(
+    join(import.meta.dirname, '../../../.github/workflows/verify-full.yml'),
+    'utf8'
+  );
+  expect(workflow).toMatch(
+    /GITHUB_TOKEN="\$GH_TOKEN" [^\n]+--install-tools\n[^]*?secrets-run\.ts --fixture -- [^\n]+verify-single-runner\.ts/
   );
 });

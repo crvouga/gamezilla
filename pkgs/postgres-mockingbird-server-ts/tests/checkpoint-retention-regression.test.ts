@@ -28,8 +28,6 @@ test('transactions on a long-running server do not pile up database copies', asy
         )
       )[0]
     ).toEqual({ n: 50 });
-    // Each statement inside a transaction branches the database; with the
-    // engine's default every one of those copies stayed (100 here).
     expect(database.history.checkpoints().length).toBeLessThanOrEqual(3);
   } finally {
     await sql.close();

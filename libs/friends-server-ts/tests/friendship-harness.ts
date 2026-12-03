@@ -1,14 +1,9 @@
-/**
- * Runs the real friends mutations against an in-memory SQLite database, the
- * way the sync engine applies them locally (`wrapMutationDb` injects managed
- * columns and rejects hard deletes), and reads back the observable state.
- */
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -19,7 +14,6 @@ import type {
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 
-/** Shape of client-config's synced table (the permission resolver reads it). */
 const clientConfigFixture = defineTable({
   domain: 'client_config',
   name: 'client_config',
@@ -34,17 +28,14 @@ export async function openFriendsDb(): Promise<SqlClient> {
       ...FRIENDS_TABLES,
       ...BILLING_TABLES,
       clientConfigFixture,
-      outboxEvents,
-      outboxDeliveries,
-    ]),
-    { ownership: 'declared-only' }
+      ...OUTBOX_TABLES,
+    ])
   );
   return db;
 }
 
 type ValidationResult = { readonly issues?: unknown; readonly value?: unknown };
 
-/** The slice of a `defineMutation` definition this harness drives. */
 export type RunnableMutation = {
   readonly args: {
     readonly '~standard': {
@@ -70,7 +61,6 @@ function signedInEnv(actorId: string, nowMs: number): MutationEnv {
   };
 }
 
-/** `'ok'` or the permanent `MutationError` code the mutation rejected with. */
 export async function applyMutation(args: {
   readonly db: SqlClient;
   readonly mutation: RunnableMutation;
@@ -106,7 +96,6 @@ type FriendshipRow = {
   readonly user_high: string;
 };
 
-/** Live rows as sorted strings; asserts the canonical pair key on the way. */
 export async function readSnapshot(db: SqlClient): Promise<FriendsSnapshot> {
   const friendships = await db.query(sql<FriendshipRow>`
     SELECT id, user_low, user_high FROM friends_friendships

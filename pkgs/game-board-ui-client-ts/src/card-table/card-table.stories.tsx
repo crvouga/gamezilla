@@ -1,0 +1,47 @@
+import { expect, userEvent, within } from 'storybook/test';
+import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import Example from './card-table.example';
+import { CardTable } from './index';
+
+const meta = {
+  id: 'product-cardtable',
+  title: 'Organisms/Games/Hearts/Table',
+  component: CardTable,
+  tags: ['autodocs'],
+} satisfies Meta;
+export default meta;
+
+export const States: StoryObj = {
+  tags: ['viewport-responsive'],
+  parameters: { controls: { disable: true } },
+  render: () => <Example />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const prompt = canvas
+      .getByTestId('example-card-table-center')
+      .getBoundingClientRect();
+    const direction = canvas.getByText('Passing to the left');
+    for (const shown of [direction, direction.nextElementSibling]) {
+      if (!shown) throw new Error('The pass has no places');
+      const box = shown.getBoundingClientRect();
+      await expect(
+        box.bottom <= prompt.top ||
+          box.top >= prompt.bottom ||
+          box.right <= prompt.left ||
+          box.left >= prompt.right
+      ).toBe(true);
+    }
+    const refused = canvas.getByTestId('example-play-card-9D');
+    await expect(refused).toHaveAttribute(
+      'title',
+      'You must follow suit with a spade.'
+    );
+    await expect(refused).toHaveAttribute('data-refused', 'true');
+    await userEvent.click(refused);
+    await expect(
+      canvas.getByTestId('example-play-table-refusal')
+    ).toHaveTextContent('You must follow suit with a spade.');
+    await userEvent.click(canvas.getByTestId('example-play-card-QS'));
+    await expect(canvas.queryByTestId('example-play-card-QS')).toBeNull();
+  },
+};

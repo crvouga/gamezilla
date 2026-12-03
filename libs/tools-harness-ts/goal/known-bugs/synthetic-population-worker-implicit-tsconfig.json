@@ -1,0 +1,4 @@
+{
+  "summary": "The Synthetic Population Worker was started without the root compiler config its tests run with, in production, the local stack and its own start script. Bun then picked a config per file, and the four UI packages whose Storybook-only src/tsconfig.json maps no workspace paths (collab-ui, feedback, assistant, battleship-board) could not resolve @pkgs/ui-root-client-ts. A Synthetic User's space screen crashed as it opened, so it hosted one space and never looked for an opponent again: a person looking alone was never matched. The worker's start command, the local stack and the release now all name the root config.",
+  "regressionTest": "apps/synthetic-population-worker-ts/tests/start-command.test.ts"
+}

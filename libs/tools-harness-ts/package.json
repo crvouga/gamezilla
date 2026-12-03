@@ -12,8 +12,8 @@
     "ci:package-names": "bun run scripts/verify-package-names.ts",
     "ci:spec-ownership": "bun run scripts/verify-spec-ownership.ts",
     "ci:specs": "bun run scripts/verify-specs.ts",
-    "ci:statecharts": "bun run scripts/statechart-cli.ts verify",
     "ci:syncpack": "cd ../.. && syncpack lint --dependency-types prod,dev",
+    "ci:technology-footprint": "bun run scripts/verify-technology-footprint.ts",
     "ci:workspace-lifecycle": "bun run scripts/sync-workspace-lifecycle.ts --check",
     "configure:brand": "bun run scripts/generate-brand-artifacts.ts",
     "configure:brand-policy": "bun run scripts/verify-brand-policy.ts",
@@ -23,15 +23,13 @@
     "generate:brand-artifacts": "bun run scripts/generate-brand-artifacts.ts",
     "generate:identity": "bun run scripts/materialize-product-identity.ts --development",
     "generate:identity-agents": "bun run scripts/sync-agent-mcp.ts",
-    "generate:ui-quality-sources": "bun run scripts/sync-ui-quality-sources.ts",
-    "install:cli": "mise install",
+    "install:cli": "mise install opentofu conftest infisical",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
-    "test": "bun test --path-ignore-patterns='scripts/{verify-actionlint.test.ts,verify-prepared-model.contract.test.ts,verify-snapshot.test.ts,workflow-remote-tty.test.ts,workspace-run.test.ts}' scripts/*.test.ts",
-    "test:posix": "bun test scripts/verify-actionlint.test.ts scripts/verify-prepared-model.contract.test.ts scripts/verify-snapshot.test.ts scripts/workflow-remote-tty.test.ts scripts/workspace-run.test.ts",
+    "test": "bun test --path-ignore-patterns='scripts/{verify-actionlint.test.ts,verify-snapshot.test.ts,workflow-remote-tty.test.ts,workspace-run.test.ts}' scripts/*.test.ts",
+    "test:posix": "bun test scripts/verify-actionlint.test.ts scripts/verify-snapshot.test.ts scripts/workflow-remote-tty.test.ts scripts/workspace-run.test.ts",
     "verify:actionlint": "bun run scripts/verify-actionlint.ts",
     "verify:brand-policy": "bun run scripts/verify-brand-policy.ts",
-    "verify:pr-checks": "bun run scripts/verify-required-pr-checks.ts",
     "verify:rebrand": "bun run scripts/verify-rebrand.ts",
     "verify:root-lint": "bun run scripts/lint-package.ts --root",
     "verify:secrets": "bun run scripts/verify-secrets.ts",
@@ -43,7 +41,6 @@
     "@libs/product-identity-shared-ts": "workspace:*"
   },
   "devDependencies": {
-    "@crvouga/atlas": "catalog:",
     "@libs/harness-ts": "workspace:*",
     "@libs/secrets-server-ts": "workspace:*",
     "@libs/secrets-shared-ts": "workspace:*",
@@ -55,6 +52,7 @@
     "@pkgs/fs-server-ts": "workspace:*",
     "@pkgs/gherkin-shared-ts": "workspace:*",
     "@pkgs/http-client-shared-ts": "workspace:*",
+    "@pkgs/notification-adapter-shared-ts": "workspace:*",
     "@pkgs/object-store-node-fs-server-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -64,12 +62,50 @@
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/quint-server-ts": "workspace:*",
     "@pkgs/quint-shared-ts": "workspace:*",
+    "@pkgs/sql-client-root-shared-ts": "workspace:*",
+    "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "@typescript/native": "catalog:",
     "fast-check": "catalog:",
+    "postcss": "8.5.31",
+    "resolve-pkg-maps": "catalog:",
     "sharp": "0.35.5",
     "typescript": "catalog:",
-    "wrangler": "catalog:"
+    "wrangler": "catalog:",
+    "yaml": "2.9.1"
   },
   "category": "harness",
+  "externalDeclarations": {
+    "scripts/ci-budget-guard-cli.ts": {
+      "reads": [
+        "filesystem",
+        "process",
+        "environment"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-budget-guard.ts": {
+      "reads": [
+        "locale"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-budgets-fixture.ts": {
+      "reads": [
+        "filesystem"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-watchdog-cli.ts": {
+      "reads": [
+        "clock",
+        "filesystem",
+        "process",
+        "environment"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    }
+  },
   "language": "typescript"
 }

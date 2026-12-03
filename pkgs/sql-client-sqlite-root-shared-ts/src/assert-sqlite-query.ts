@@ -1,10 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * Asserts that the provided SQL query string begins with a recognized SQLite statement.
- * This check is comprehensive for common DDL, DML, and transaction keywords, and includes
- * compound keywords to support most valid top-level query/statement types in SQLite.
- */
 export function assertSqliteQuery(query: string): asserts query is string {
   const trimmed = query.trimStart().toUpperCase();
 

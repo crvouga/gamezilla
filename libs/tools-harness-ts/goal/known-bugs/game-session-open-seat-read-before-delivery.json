@@ -1,0 +1,4 @@
+{
+  "summary": "A departure's membership removal reached the host before the game room's open-seat update. The setup assertion read the occupied seat once and failed across four games. Observe the exact open seat on the host's device before asserting it, within the existing wait budget.",
+  "regressionTest": "specs/games/game-session-completion.feature"
+}

@@ -85,7 +85,6 @@ const publish = allOperations([
   })),
 ]);
 
-/** The real replay or private query that performs each granted capability. */
 export function puzzleDecisionOperation(input: CaseInput): ServerOperation {
   const key = grantKeyOf(capabilityOf(input));
   switch (key) {

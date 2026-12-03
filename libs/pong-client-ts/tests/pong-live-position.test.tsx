@@ -1,8 +1,10 @@
+// @io-wall-ok clock
 import { expect, spyOn, test } from 'bun:test';
 import { PongLiveRally } from '@libs/pong-client-ts/pong-live-rally.example';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { render } from '@solidjs/testing-library';
+import { flush } from 'solid-js';
 
 // regression: pong-live-story-reencodes-position-per-reader
 test('live court readers share one encoding per rendered position', () => {
@@ -37,6 +39,7 @@ test('live court readers share one encoding per rendered position', () => {
     const callbacks = [...frames.values()];
     frames.clear();
     for (const callback of callbacks) callback(time);
+    flush();
   };
   try {
     const initial = readConsumers();
@@ -49,7 +52,6 @@ test('live court readers share one encoding per rendered position', () => {
     expect(next[0]).not.toBe(initial[0]);
     expect(next).toEqual(Array(3).fill(next[0]));
     expect(encode).toHaveBeenCalledTimes(2);
-    // No elapsed time means no new state to serialize for any consumer.
     frame(100);
     expect(readConsumers()).toEqual(next);
     expect(encode).toHaveBeenCalledTimes(2);

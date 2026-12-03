@@ -1,0 +1,4 @@
+{
+  "summary": "The premium table theme dropped the switch knob from the pressed-control rule, so pressing a switch left its knob at the resting piece shadow instead of sinking it like the checkbox, radio and tab.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/essentials.checks.ts"
+}

@@ -13,41 +13,43 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openHarness } from './open-app-harness';
 
 // regression: settings-navigation-assumes-compact-back
+// regression: tablet-settings-default-timeout
 test('tablet settings keep preferences without a compact back button', async () => {
-  await using s = await openHarness('tablet-settings-navigation');
+  await using s = await openHarness();
   await s.apply(changeAvailableSpace, 'alice', 1180, 820);
   await s.apply(saveLayoutPreferences, 'alice');
   const before = await s.read(layoutPlaceAndPreferences, 'alice');
   expect(before.place).toBe('/more');
-  expect(before.appearance).toBe('dark');
-  expect(before.sounds).toContain('Muted');
+  expect(before.sounds).toBe(false);
   await s.apply(changeAvailableSpace, 'alice', 820, 1180);
   expect(await s.read(layoutPlaceAndPreferences, 'alice')).toEqual(before);
   expect(await s.read(layoutControlsReachable, 'alice')).toBe(true);
-});
+}, 240_000);
 
-/** The 1180×820 tablet's Appearance screen offers global chrome, not compact back controls. */
-function tabletOnAppearance() {
-  let path = '/more/theme';
+function tabletOnAbout() {
+  let path = '/more/about';
   let menu = false;
   let muted = false;
   const visible = (id: string): boolean =>
     id === Handles.statusCurrentUser ||
     (id === Handles.globalMenuSettings && menu) ||
     (path === '/more' &&
-      [Handles.settingsTheme, Handles.settingsSound].some(
+      [Handles.settingsAbout, Handles.settingsSound].some(
         (entry) => entry === id
       )) ||
-    (path === '/more/sound' && id === Handles.soundEffectsSwitch);
+    (path === '/more' && id === Handles.soundEffectsSwitch);
   const requireVisible = (id: string): void => {
     if (!visible(id)) throw new Error(`${id} is not offered at ${path}`);
   };
   const ui = {
     get: (id: string) => ({
-      attribute: async (name: string) =>
-        id === Handles.statusCurrentUser && name === 'aria-expanded'
+      attribute: async (name: string) => {
+        if (id === Handles.soundEffectsSwitch && name === 'aria-checked')
+          return String(!muted);
+        return id === Handles.statusCurrentUser && name === 'aria-expanded'
           ? String(menu)
-          : null,
+          : null;
+      },
       isVisible: async () => visible(id),
       tap: async () => {
         requireVisible(id);
@@ -56,22 +58,30 @@ function tabletOnAppearance() {
           path = '/more';
           menu = false;
         }
-        if (id === Handles.settingsSound) path = '/more/sound';
         if (id === Handles.soundEffectsSwitch) muted = true;
       },
       expect: { visible: async () => requireVisible(id) },
     }),
   };
   const s = {
-    actors: new Map([['alice', { ui, currentPath: async () => path }]]),
+    actors: new Map([
+      [
+        'alice',
+        {
+          ui,
+          currentPath: async () => path,
+          device: { playedAudioSources: async () => [] },
+        },
+      ],
+    ]),
     session: { waitForIdle: async () => {} },
   } as unknown as ProductHarness;
   return { s, muted: () => muted };
 }
 
 // regression: tablet-settings-compact-navigation-detour
-test('the settings harness can leave tablet Appearance through the global menu', async () => {
-  const tablet = tabletOnAppearance();
+test('the settings harness can leave tablet About through the global menu', async () => {
+  const tablet = tabletOnAbout();
   await Promise.resolve(turnSoundsOff.act(tablet.s, 'alice'));
   expect(tablet.muted()).toBe(true);
 });

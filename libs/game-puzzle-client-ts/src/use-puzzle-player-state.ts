@@ -18,8 +18,14 @@ import {
 } from '@libs/spaces-client-ts/use-space-room-selector';
 import { registerFeedbackContext } from '@pkgs/feedback-shared-ts/context';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
-import type { Accessor } from 'solid-js';
-import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  untrack,
+} from 'solid-js';
 import type { PuzzleAttempt, PuzzleCoachLine } from './puzzle-client';
 import { usePuzzleGame } from './puzzle-game-context';
 import {
@@ -44,21 +50,23 @@ function useReclaimStalePuzzleHost(canDrive: Accessor<boolean>): void {
   const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
   const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const { peersByMemberId } = useSpacePresence();
-  createEffect(() => {
-    const reclaim = shouldReclaimPuzzleHost({
-      canDrive: canDrive(),
-      memberId: memberId(),
-      roomStatus: roomStatus(),
-      hostIdentity: hostIdentity(),
-      roomSynced: roomSynced(),
-      hostPresent:
-        hostIdentity() !== null && peersByMemberId().has(hostIdentity()!),
-    });
-    if (reclaim) dispatch(ReclaimPuzzlePlay({}));
-  });
+  createEffect(
+    () =>
+      shouldReclaimPuzzleHost({
+        canDrive: canDrive(),
+        memberId: memberId(),
+        roomStatus: roomStatus(),
+        hostIdentity: hostIdentity(),
+        roomSynced: roomSynced(),
+        hostPresent:
+          hostIdentity() !== null && peersByMemberId().has(hostIdentity()!),
+      }),
+    (reclaim) => {
+      if (reclaim) untrack(() => dispatch(ReclaimPuzzlePlay({})));
+    }
+  );
 }
 
-/** True for the member the room recorded as the puzzle host (the one moving). */
 function usePuzzleHostIdentityMatch(): Accessor<boolean> {
   const myId = useMyId();
   const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
@@ -82,37 +90,39 @@ function useStartPuzzleSessionOnMount(args: {
   const roomPuzzleId = useSpaceRoomSelector(PuzzlePlayAttr.puzzleId.from);
   const myId = useMyId();
   const lastStartedNonceRef: { current: number } = { current: 0 };
-  createEffect(() => {
-    const decision = decidePuzzleSessionStart({
+  createEffect(
+    () => ({
       canDrive: args.canDrive(),
       identityReady: myId().length > 0,
       startNonce: args.startNonce(),
-      lastStartedNonce: lastStartedNonceRef.current,
       playGeneration: args.playGeneration(),
       readyGeneration: args.readyGeneration(),
       roomStatus: roomStatus(),
       roomPuzzleId: roomPuzzleId(),
       fen: args.fen(),
       moves: args.movesStr(),
-    });
-    if (decision.kind === 'skip') return;
-    lastStartedNonceRef.current = args.startNonce();
-    if (decision.kind === 'start') {
-      dispatch(
-        StartPuzzlePlay({
-          puzzleId: args.puzzleId(),
-          fen: args.fen(),
-          moves: args.movesStr(),
-        })
-      );
+    }),
+    (facts) => {
+      const decision = decidePuzzleSessionStart({
+        ...facts,
+        lastStartedNonce: lastStartedNonceRef.current,
+      });
+      if (decision.kind === 'skip') return;
+      lastStartedNonceRef.current = facts.startNonce;
+      if (decision.kind === 'start')
+        untrack(() =>
+          dispatch(
+            StartPuzzlePlay({
+              puzzleId: args.puzzleId(),
+              fen: facts.fen,
+              moves: facts.moves,
+            })
+          )
+        );
     }
-  });
+  );
 }
 
-/**
- * Suggest-by-drag for watchers: a move on the board becomes a synced
- * suggestion of the cells it names (one cell names both ends).
- */
 function usePuzzleRecommendDispatch(position: Accessor<string | null>): {
   recommendBump: Accessor<number>;
   onRecommendAction: (action: string) => void;
@@ -130,8 +140,6 @@ function usePuzzleRecommendDispatch(position: Accessor<string | null>): {
       const from = marks.from ?? marks.to;
       if (!game.puzzles.isCell(from) || !game.puzzles.isCell(marks.to)) return;
       dispatch(RecommendPuzzleMove({ from, to: marks.to }));
-      // The board applied the drag optimistically; bump the sync key so it
-      // snaps back to the room's position (the suggestion is only marks).
       setRecommendBump((n) => n + 1);
     },
     onClearMyRecommendation: (): void => {
@@ -154,8 +162,11 @@ function usePuzzlePlayerModel(args: {
   const ratingDeviation = createMemo(() => entity.ratingDeviation);
   const themes = createMemo(() => entity.themes);
   const interactions = createMemo(() => entity.interactions);
-  const interactionsReady = createMemo(() => entity.interactionsReady);
-  const allInteractions = usePuzzleAllInteractions();
+  const interactionsReady = createMemo(
+    () => entity.interactionsReady && !entity.isLoading
+  );
+  const allInteractionsRead = usePuzzleAllInteractions();
+  const allInteractions = allInteractionsRead.rows;
   const startedAtMs = useSpaceRoomSelector(PuzzlePlayAttr.startedAtMs.from);
   const endedAtMs = useSpaceRoomSelector(PuzzlePlayAttr.endedAtMs.from);
   const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
@@ -190,6 +201,7 @@ function usePuzzlePlayerModel(args: {
     themes,
     interactions,
     allInteractions,
+    allInteractionsLoading: allInteractionsRead.isLoading,
     movesStr,
     initialPosition: fen,
     displayPosition: solver.displayPosition,
@@ -228,6 +240,7 @@ function usePuzzlePlayerUi(args: {
     puzzleId: args.m.puzzleId,
     interactions: args.m.interactions,
     allInteractions: args.m.allInteractions,
+    loading: args.m.allInteractionsLoading,
     status: args.m.status,
   });
   const controls = usePuzzlePlayerControls({
@@ -269,8 +282,6 @@ function usePuzzlePlayerUi(args: {
   const recommendationProbe = createMemo(() =>
     recommendations
       .entries()
-      // A cell is the game's own name for it (a square, a count), so the
-      // two are kept apart.
       .map((entry) => `${entry.by}:${entry.from}-${entry.to}`)
       .join(',')
   );
@@ -352,12 +363,10 @@ function frozenPlayerModel(args: {
 export type PuzzlePlayerUiModel = ReturnType<typeof frozenPlayerModel>;
 
 export type PuzzlePlayerChromeModel = PuzzlePlayerUiModel & {
-  /** The attempt as the game's coach and companion see it. */
   readonly attempt: PuzzleAttempt;
   readonly coach: Accessor<PuzzleCoachLine | null>;
 };
 
-/** The attempt on the board, as the game's coach and companion read it. */
 function usePuzzleAttempt(p: PuzzlePlayerUiModel): PuzzleAttempt {
   return {
     puzzleId: p.puzzleId,

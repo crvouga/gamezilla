@@ -1,18 +1,14 @@
-/** @jsxImportSource solid-js */
 import { afterEach, expect, test } from 'bun:test';
 import { PuzzlePackStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
+import { StageProviders } from './puzzle-stage-providers';
 
 afterEach(cleanup);
 
 function mount(complete: boolean, solvedBefore: boolean): void {
   renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <StageProviders width={390}>
       <PuzzlePackStageScreenView
         status="ready"
         place={{ screen: 'progress' }}
@@ -37,7 +33,7 @@ function mount(complete: boolean, solvedBefore: boolean): void {
         onRetryChange={() => undefined}
         onReturnToLibrary={() => undefined}
       />
-    </ThemeProvider>
+    </StageProviders>
   ));
 }
 

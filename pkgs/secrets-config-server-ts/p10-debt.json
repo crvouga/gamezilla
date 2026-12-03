@@ -1,0 +1,8 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/secrets-config-server-ts/tests/secrets-scope.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/secrets-config-server-ts/src/secrets-scope.ts": 1
+  }
+}

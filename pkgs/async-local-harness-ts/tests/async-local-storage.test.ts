@@ -89,7 +89,6 @@ describe('StackAsyncLocalStorage', () => {
       seen.push(als.getStore() ?? 'missing');
     });
     await Promise.all([a, b]);
-    // Documents why Worker entry must install native ALS: A observes B.
     expect(seen[0]).toBe('B');
     expect(seen[1]).toBe('B');
     expect(seen[2]).toBe('B');

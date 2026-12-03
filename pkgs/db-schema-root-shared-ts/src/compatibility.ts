@@ -1,9 +1,11 @@
 import type { DialectCaps } from './dialect-caps';
+import { fingerprintForIndexDef } from './index-fingerprint';
 import { normalizePgPhysical, PG_TYPE_SQL, sqlitePhysicalOf } from './type-map';
 import type {
   ColumnType,
   DeclaredColumn,
   DriftError,
+  IndexDef,
   IntrospectedCatalog,
   IntrospectedColumn,
   IntrospectedTable,
@@ -15,12 +17,7 @@ import {
   MANAGED_IMPLICIT_COLUMNS,
 } from './types';
 
-export type DeltaKind =
-  | 'additive'
-  | 'expand'
-  | 'contract_client'
-  | 'forbidden'
-  | 'repair';
+export type DeltaKind = 'additive' | 'expand' | 'forbidden' | 'repair';
 
 export type ClassifiedColumnDelta = {
   readonly table: string;
@@ -34,12 +31,10 @@ export type ClassifiedColumnDelta = {
 export type ClassifiedDelta = {
   readonly drift: readonly DriftError[];
   readonly columnDeltas: readonly ClassifiedColumnDelta[];
-  /** Client: undeclared columns preserved verbatim across rebuilds. */
   readonly preservedExtras: readonly {
     readonly table: string;
     readonly column: string;
   }[];
-  /** Retired columns still physically present. */
   readonly retiredExtras: readonly {
     readonly table: string;
     readonly column: string;
@@ -53,9 +48,6 @@ type MutableClassified = {
   retiredExtras: { table: string; column: string }[];
 };
 
-/**
- * Tombstones for one table, in declaration order.
- */
 export function retiredColumnsOf(
   declared: ReadonlyDeclaredSchema,
   tableName: string
@@ -87,17 +79,6 @@ export function findColumn(
   return table.columns.find((c) => c.name === name);
 }
 
-/**
- * Compare a declared logical type against an introspected physical type for
- * one dialect. `actual` is the engine's physical type name (Postgres
- * `udt_name`, SQLite STRICT affinity).
- */
-/**
- * The engine type a declared column is expected to have. Drift compares
- * physical types, so this is also what a mismatch must report: the logical
- * token alone reads as `expected 'integer', found 'integer'` when a declared
- * `integer` (physical `bigint`) meets an `int4` column.
- */
 export function expectedPhysicalOf(
   expected: ColumnType,
   mode: 'postgres' | 'sqlite',
@@ -111,10 +92,6 @@ export function expectedPhysicalOf(
   );
 }
 
-/**
- * `int2` / `int4` stored for a declared `integer` with no physical override
- * widens to `bigint` in place. Every other type mismatch stays drift.
- */
 export function isLosslessIntegerWiden(
   expected: DeclaredColumn,
   physical: string,
@@ -177,47 +154,47 @@ function classifyRetiredColumn(args: {
   tableName: string;
   col: IntrospectedColumn;
   retired: RetiredColumn;
-  caps: DialectCaps;
   mode: 'postgres' | 'sqlite';
   out: MutableClassified;
 }): void {
-  const { tableName, col, retired, caps, mode, out } = args;
+  const { tableName, col, retired, mode, out } = args;
   out.retiredExtras.push({ table: tableName, column: col.name });
   const declared: DeclaredColumn = { type: retired.type };
   if (!logicalTypeMatch(retired.type, col.physical, mode, declared)) {
-    if (isLosslessIntegerWiden(declared, col.physical, mode)) {
+    if (!isLosslessIntegerWiden(declared, col.physical, mode)) {
+      const wanted = expectedPhysicalOf(retired.type, mode, declared);
+      out.drift.push({
+        path: `${tableName}.${col.name}`,
+        message: `retired column changed shape: expected '${retired.type}' (${wanted}), found '${String(col.type)}' (${col.physical}) — old clients still read it`,
+      });
       out.columnDeltas.push({
         table: tableName,
         column: col.name,
-        kind: 'repair',
-        reason: 'widen integer',
-        declared,
+        kind: 'forbidden',
+        reason: 'retired column shape changed',
         existing: col,
       });
       return;
     }
-    const wanted = expectedPhysicalOf(retired.type, mode, declared);
-    out.drift.push({
-      path: `${tableName}.${col.name}`,
-      message: `retired column changed shape: expected '${retired.type}' (${wanted}), found '${String(col.type)}' (${col.physical}) — old clients still read it`,
-    });
     out.columnDeltas.push({
       table: tableName,
       column: col.name,
-      kind: 'forbidden',
-      reason: 'retired column shape changed',
+      kind: 'repair',
+      reason: 'widen integer',
+      declared,
       existing: col,
     });
-    return;
   }
-  if (!caps.dropRetired) return;
-  out.columnDeltas.push({
-    table: tableName,
-    column: col.name,
-    kind: 'contract_client',
-    reason: 'retired column may be dropped on the client',
-    existing: col,
-  });
+  if (mode === 'postgres' && !col.nullable && !col.isPrimaryKey) {
+    out.columnDeltas.push({
+      table: tableName,
+      column: col.name,
+      kind: 'repair',
+      reason: 'drop not null',
+      declared,
+      existing: col,
+    });
+  }
 }
 
 function classifyExtraColumn(args: {
@@ -231,12 +208,10 @@ function classifyExtraColumn(args: {
   const { tableName, col, declared, caps, mode, out } = args;
   const retired = retiredColumnsForTable(declared, tableName).get(col.name);
   if (retired !== undefined) {
-    classifyRetiredColumn({ tableName, col, retired, caps, mode, out });
+    classifyRetiredColumn({ tableName, col, retired, mode, out });
     return;
   }
-  if (caps.dropRetired) {
-    // Client: local SQLite is a cache. Undeclared columns are preserved
-    // verbatim rather than treated as drift, so a stale bundle never bricks.
+  if (caps.undeclaredColumns === 'preserve') {
     out.preservedExtras.push({ table: tableName, column: col.name });
     return;
   }
@@ -385,10 +360,6 @@ function classifyMissingColumns(args: {
   }
 }
 
-/**
- * Pure compatibility classifier. Planners turn this into dialect operations
- * using {@link DialectCaps}; they never invent safety rules themselves.
- */
 export function classifyDelta(args: {
   readonly declared: ReadonlyDeclaredSchema;
   readonly catalog: IntrospectedCatalog;
@@ -418,4 +389,37 @@ export function classifyDelta(args: {
     classifyMissingColumns({ tableName, existing, desired, out });
   }
   return out;
+}
+
+function missingUniqueIndexes(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): readonly IndexDef[] {
+  return declared.uniqueIndexes.filter((def) => {
+    if (!catalog.tables.has(def[0])) return false;
+    const name = fingerprintForIndexDef(def, true);
+    return !catalog.indexes.some(
+      (ix) => ix.name === name && ix.invalid !== true
+    );
+  });
+}
+
+export function uniqueIndexDriftTables(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): readonly string[] {
+  return [
+    ...new Set(missingUniqueIndexes(declared, catalog).map((def) => def[0])),
+  ];
+}
+
+export function uniqueIndexDrift(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): DriftError[] {
+  return missingUniqueIndexes(declared, catalog).map((def) => ({
+    path: `${def[0]}.${def.slice(1).join(',')}`,
+    message:
+      'unique index is missing or invalid on an existing table — uniqueness can only be introduced with the table, because existing rows and older application versions may violate it',
+  }));
 }

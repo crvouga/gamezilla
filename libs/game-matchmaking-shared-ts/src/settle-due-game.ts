@@ -35,15 +35,6 @@ async function projectLiveMatch(
   );
 }
 
-/**
- * The scheduled sweep's half of a deadline: applies a missed first move or a
- * flag that fell due, whoever is online. Returns the people to notify.
- *
- * It takes both people's owner lock and reads the game again under it, as
- * every command does, so a move, resignation or agreement committed while
- * the sweep waited is what it settles from: a game that already ended is
- * left alone, rated and freed once by the transaction that ended it.
- */
 export async function settleDueGame(
   tx: SqlTx,
   deadline: { gameId: string; nowMs: number; createId: () => string },
@@ -57,7 +48,6 @@ export async function settleDueGame(
   const simulated =
     rules.simulation(rules.forPosition(found.fen).id) !== undefined;
   const due = multiplayerDeadlineMs(found);
-  // Old move deadlines remain durable, but cannot settle this newer state.
   if (!simulated && (due === null || due > nowMs)) return [];
   const stored = await repository.owned(gameId, found.white_id, nowMs);
   if (stored.outcome !== 'ongoing') return [];

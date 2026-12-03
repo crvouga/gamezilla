@@ -4,19 +4,21 @@ import {
   passDirection,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { t } from '@lingui/core/macro';
+import {
+  CardTable,
+  type CardTableAction,
+  type CardTablePass,
+} from '@pkgs/game-board-ui-client-ts/card-table';
+import { useGameTableSeat } from '@pkgs/game-ui-client-ts/game-table-seat';
+import { createHeartsInput } from '@pkgs/hearts-board-client-ts/input';
 import type { GamePlayerName } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import {
   GAME_SIDES,
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import {
-  CardTable,
-  type CardTableAction,
-  type CardTablePass,
-} from '@pkgs/ui-root-client-ts/card-table';
-import { useGameTableSeat } from '@pkgs/ui-root-client-ts/game-table-seat';
-import { createEffect, createMemo, createSignal, type JSX, on } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal } from 'solid-js';
 import { passActionTo, passHeadingTo, passWaiting } from './hearts-copy';
 import {
   handCards,
@@ -27,10 +29,6 @@ import {
   tableSeats,
 } from './hearts-table-view';
 
-/**
- * The person in each seat, when the screen around the board lends them:
- * drawn once each, so the table moves them, never redraws them.
- */
 function useSeatPlayers():
   | { content: (side: GameSide) => JSX.Element; nameOf: GamePlayerName }
   | undefined {
@@ -49,10 +47,6 @@ function directionOf(position: string) {
   return passDirection(decodeHearts(position)?.deal ?? 1);
 }
 
-/**
- * The pass in the middle of the table, for a seated player: where it goes,
- * and the cards passed once passed, else those being chosen.
- */
 function passShown(
   props: GameBoardProps,
   chosen: readonly string[],
@@ -72,7 +66,6 @@ function passShown(
   };
 }
 
-/** The pass button while a seated player can pass, or is passing; else none. */
 function passControl(
   props: GameBoardProps,
   pass: PassState,
@@ -85,7 +78,6 @@ function passControl(
   return passButton(props, pass, onSend);
 }
 
-/** The table's sentence: a pass on its way, cards still coming, else the play. */
 function boardCenter(
   props: GameBoardProps,
   sending: boolean,
@@ -97,11 +89,11 @@ function boardCenter(
   return tableCenter(
     props,
     props.hand === null ? null : props.orientation,
-    nameOf
+    nameOf,
+    true
   );
 }
 
-/** Who gets a seated player's pass this deal, so passing names a person. */
 function recipientOf(
   props: GameBoardProps,
   players: ReturnType<typeof useSeatPlayers>
@@ -114,14 +106,12 @@ function recipientOf(
   );
 }
 
-/** The pass in progress: the cards chosen, whether it is on its way, and who gets it. */
 type PassState = {
   readonly chosen: readonly string[];
   readonly sending: boolean;
   readonly recipient: string | null;
 };
 
-/** Pass, named by who gets the cards, beside how many are chosen. */
 function passButton(
   props: GameBoardProps,
   pass: PassState,
@@ -149,8 +139,13 @@ function handInstruction(
 ): string | undefined {
   if (passing) return props.commitment === null ? undefined : passWaiting();
   return props.interactive && props.hand !== null
-    ? t`Your turn. Play a card without ×.`
+    ? t`Your turn. Play any card.`
     : undefined;
+}
+
+function togglePassCard(cards: readonly string[], card: string) {
+  if (cards.includes(card)) return cards.filter((other) => other !== card);
+  return cards.length < 3 ? [...cards, card] : cards;
 }
 
 /**
@@ -160,55 +155,51 @@ function handInstruction(
  * one they refuse says why. A watcher sees the table and no hand.
  */
 export function HeartsBoard(props: GameBoardProps): JSX.Element {
-  const [selected, setSelected] = createSignal<readonly string[]>([]);
-  // A pass sent and not yet answered: shown in progress, not sent twice.
-  const [sending, setSending] = createSignal(false);
-  // Memos, so a prop read again with the same value resets nothing.
+  const input = createHeartsInput();
   const position = createMemo(() => props.position);
   const commitment = createMemo(() => props.commitment);
   const syncKey = createMemo(() => props.syncKey);
-  // A new position, or a pass made, ends the choice in progress.
-  createEffect(
-    on([position, commitment], () => {
-      setSelected([]);
-      setSending(false);
-    })
-  );
-  // A refused or failed pass resets the board: the chosen cards stay, so
-  // the person can send them again.
-  createEffect(on(syncKey, () => setSending(false), { defer: true }));
+  const [selected, setSelected] = createSignal<readonly string[]>(() => {
+    position();
+    commitment();
+    return [];
+  });
+  const [sending, setSending] = createSignal(() => {
+    position();
+    commitment();
+    syncKey();
+    return false;
+  });
   const passing = () => decodeHearts(props.position)?.phase === 'pass';
-  const held = () => parseCards(props.hand ?? '') ?? [];
-  // Only cards still held are ever chosen.
-  const chosen = () =>
-    selected().filter((card) => held().includes(card as never));
+  const held = createMemo(() => parseCards(props.hand ?? '') ?? []);
+  const chosen = createMemo(() =>
+    selected().filter((card) => held().includes(card as never))
+  );
   const choose = (card: string): void => {
     if (!props.interactive || sending()) return;
     if (!passing()) {
       props.onAction(card);
       return;
     }
-    setSelected((now) =>
-      now.includes(card)
-        ? now.filter((other) => other !== card)
-        : now.length < 3
-          ? [...now, card]
-          : now
-    );
+    setSelected((now) => togglePassCard(now, card));
   };
   const players = useSeatPlayers();
   const nameOf = (side: GameSide) => players?.nameOf(side) ?? null;
-  // A seated player whose cards are still on their way, told so rather
-  // than shown an empty hand.
+  const seats = createMemo(() => tableSeats(props, players?.content));
+  const hand = createMemo(() =>
+    handCards(props, chosen()).map((card) =>
+      sending() ? { ...card, enabled: false } : card
+    )
+  );
   const awaitingHand = () => props.interactive && props.hand === null;
   return (
     <CardTable
+      hearts={{ input, zoom: t`Zoom table`, fit: t`Fit table` }}
       label={t`Hearts table`}
       tableSummary={t`Players and scores`}
       testId={props.testId}
-      seats={tableSeats(props, players?.content)}
+      seats={seats()}
       center={boardCenter(props, sending(), awaitingHand(), nameOf)}
-      // The game's turn line beside the table says the same sentence.
       centerSpokenOnly={!awaitingHand()}
       trick={decodeHearts(props.position)?.phase === 'play'}
       pass={
@@ -216,10 +207,7 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
           ? passShown(props, chosen(), recipientOf(props, players))
           : undefined
       }
-      hand={handCards(props, chosen()).map((card) =>
-        // A pass on its way locks the hand: the chosen cards stay lifted.
-        sending() ? { ...card, enabled: false } : card
-      )}
+      hand={hand()}
       handLabel={t`Your hand`}
       handInstruction={handInstruction(props, passing())}
       handWaiting={heartsWaiting(props, nameOf)}

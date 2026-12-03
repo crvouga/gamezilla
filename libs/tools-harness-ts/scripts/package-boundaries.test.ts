@@ -4,7 +4,9 @@ import {
   familyMayDependOn,
   familyOf,
   gameApiViolations,
+  gameDomainViolations,
   gameIdentityViolations,
+  gamePluginViolations,
   gameViolations,
 } from './package-boundaries';
 
@@ -17,7 +19,7 @@ test('upstream workspace packages do not adopt product package categories', () =
       {
         name: '@libs/tools-harness-ts',
         category: 'harness',
-        devDependencies: { '@crvouga/atlas': 'workspace:*' },
+        devDependencies: { '@upstream/tooling': 'workspace:*' },
       },
       { tier: 'libs', sources: [] }
     )
@@ -34,8 +36,6 @@ test('upstream workspace packages do not adopt product package categories', () =
   ).toEqual([
     'devDependencies names @pkgs/missing-category, whose name spells no category',
   ]);
-  // A language-neutral package (data, schemas) spells no category by design
-  // and is readable from every category.
   expect(
     categoryViolations(
       {
@@ -131,10 +131,10 @@ describe('package categories', () => {
     expect(familyOf('@pkgs/ui-root-client-ts')).toBeUndefined();
   });
 
-  test('sub is the algebra family and chess-sub-shared stays chess', () => {
+  test('sub is the algebra family and chess-game-shared stays chess', () => {
     expect(familyOf('@libs/sub-shared-ts')).toBe('sub');
     expect(familyOf('@libs/sub-client-ts')).toBe('sub');
-    expect(familyOf('@libs/chess-sub-shared-ts')).toBe('chess');
+    expect(familyOf('@libs/chess-game-shared-ts')).toBe('chess');
     for (const dependency of [
       'billing',
       'chess',
@@ -353,13 +353,13 @@ describe('the game API', () => {
 
   test('a game never imports a framework internal, in source, tests or types', () => {
     for (const text of [
-      "import { newCustomGame } from '@libs/game-session-shared-ts/custom-game-state';",
-      "import type { CustomGame } from '@libs/game-session-shared-ts/custom-game-state';",
-      "export { newCustomGame } from '@libs/game-session-shared-ts/custom-game-state';",
-      "const state = await import('@libs/game-session-shared-ts/custom-game-state');",
+      "import { newGameSession } from '@libs/game-session-shared-ts/game-session-state';",
+      "import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';",
+      "export { newGameSession } from '@libs/game-session-shared-ts/game-session-state';",
+      "const state = await import('@libs/game-session-shared-ts/game-session-state');",
     ])
       expect(imports(text)).toEqual([
-        "tests/race.test.ts: imports @libs/game-session-shared-ts/custom-game-state, which is @libs/game-session-shared-ts's own implementation, not its game API (game-definition). A game depends on what the framework promises: use a public module, add a focused read, action or fixture helper to one, or move a test of the framework's own behaviour into the framework",
+        "tests/race.test.ts: imports @libs/game-session-shared-ts/game-session-state, which is @libs/game-session-shared-ts's own implementation, not its game API (game-definition). A game depends on what the framework promises: use a public module, add a focused read, action or fixture helper to one, or move a test of the framework's own behaviour into the framework",
       ]);
   });
 
@@ -376,7 +376,7 @@ describe('the game API', () => {
   test('the framework itself may use its own internals', () => {
     expect(
       imports(
-        "import { newCustomGame } from '@libs/game-session-shared-ts/custom-game-state';",
+        "import { newGameSession } from '@libs/game-session-shared-ts/game-session-state';",
         { name: '@libs/games-harness-ts', gameRegistry: true }
       )
     ).toEqual([]);
@@ -445,6 +445,113 @@ describe('game identity', () => {
   });
 });
 
+describe('game domains', () => {
+  const race = { name: '@libs/race-shared', game: 'race' };
+  const scan = (text: string, manifest: object = race) =>
+    gameDomainViolations(manifest, {
+      sources: [{ path: 'src/race.ts', text }],
+    });
+  test('a game supplies contracts and uses the framework', () => {
+    expect(
+      scan(
+        [
+          "import { defineGame } from '@libs/game-session-shared-ts/game-definition';",
+          "import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';",
+          "import sql from '@pkgs/sql-root-shared-ts/sql';",
+        ].join('\n')
+      )
+    ).toEqual([]);
+  });
+  test('a game never creates a domain, statically, dynamically or by type', () => {
+    for (const text of [
+      "import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';",
+      "import type { DefineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';",
+      "const m = await import('@pkgs/sync-engine-shared-ts/define-mutation');",
+    ])
+      expect(scan(text)).toEqual([
+        'src/race.ts: imports @pkgs/sync-engine-shared-ts/define-mutation, which creates a mutation: a game owns no domain. Games supply contracts (defineGame, defineGameClient, capabilities); the domain belongs in the framework packages (game-session, game-matchmaking, game-puzzle), parameterized by the game',
+      ]);
+  });
+  test('queries, topic maps, tables, subs, consumers, routes and writes are a domain', () => {
+    for (const module of [
+      '@pkgs/sync-engine-shared-ts/define-query',
+      '@pkgs/sync-engine-shared-ts/topic-map',
+      '@pkgs/db-schema-root-shared-ts/define-table',
+      '@libs/sub-shared-ts/manifest',
+      '@libs/sub-shared-ts/server',
+      '@pkgs/outbox-shared-ts/define-consumer',
+      'hono',
+      'hono/body-limit',
+      '@pkgs/sync-engine-client-ts/mutation-client-context',
+    ])
+      expect(scan(`import x from '${module}';`)).toHaveLength(1);
+  });
+  test('a game reads no domain of its own, while the engine hook stays open', () => {
+    for (const module of [
+      '@pkgs/sync-engine-client-ts/create-query',
+      '@pkgs/sync-engine-client-ts/sql-watch',
+    ])
+      expect(scan(`import { createQuery } from '${module}';`)).toEqual([
+        `src/race.ts: imports ${module}, which creates a client read path: a game owns no domain. Games supply contracts (defineGame, defineGameClient, capabilities); the domain belongs in the framework packages (game-session, game-matchmaking, game-puzzle), parameterized by the game`,
+      ]);
+    expect(
+      scan(
+        "import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';"
+      )
+    ).toEqual([]);
+  });
+  test('the framework creates the domain', () => {
+    expect(
+      scan(
+        "import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';",
+        { name: '@libs/game-session-shared-ts' }
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('game plugins', () => {
+  const workspace = new Map([
+    ['@libs/race-shared', { name: '@libs/race-shared', game: 'race' }],
+    ['@libs/game-session-shared-ts', { name: '@libs/game-session-shared-ts' }],
+  ]);
+  const runtime = {
+    name: '@libs/runtime-shared-ts',
+    category: 'isomorphic',
+    gameRegistry: true,
+    dependencies: { '@libs/race-shared': 'workspace:*' },
+  };
+  test('a composition root never imports one game', () => {
+    expect(gamePluginViolations(runtime, workspace)).toEqual([
+      '@libs/runtime-shared-ts depends on @libs/race-shared of game race: only a plugin list ("gamePlugins": true) names games; composition roots reach games through GAME_DEFINITIONS / GAME_CLIENT_DEFINITIONS, never by importing one game',
+    ]);
+  });
+  test('a plugin list, a game, a harness, an app and dev dependencies may name games', () => {
+    for (const manifest of [
+      { ...runtime, name: '@libs/games-shared-ts', gamePlugins: true },
+      { ...runtime, name: '@libs/race-client', game: 'race' },
+      { ...runtime, name: '@libs/race-harness-ts', category: 'harness' },
+      { ...runtime, name: '@apps/product-client-ts' },
+      {
+        ...runtime,
+        dependencies: { '@libs/game-session-shared-ts': 'workspace:*' },
+        devDependencies: { '@libs/race-shared': 'workspace:*' },
+      },
+    ])
+      expect(gamePluginViolations(manifest, workspace)).toEqual([]);
+  });
+  test('a plugin list is a game registry', () => {
+    expect(
+      gamePluginViolations(
+        { name: '@libs/games-client-ts', gamePlugins: true },
+        workspace
+      )
+    ).toEqual([
+      '@libs/games-client-ts is a game plugin list: declare "gameRegistry": true, since it composes games',
+    ]);
+  });
+});
+
 test('UI component slices keep stories and local styles beside a JSX entrypoint', () => {
   const manifest = { name: '@pkgs/ui-client-ts', category: 'client' };
   const sources = [
@@ -463,4 +570,46 @@ test('UI component slices keep stories and local styles beside a JSX entrypoint'
   ).toEqual([
     'src/button/button.stories.tsx: src must be flat; split a vertical slice into its own package',
   ]);
+});
+
+test('production imports stay inside the package or use a public module', () => {
+  // regression: private-source-import-bypasses-package-boundaries
+  const check = (text: string, path = 'src/index.ts') =>
+    categoryViolations(
+      { name: '@libs/auth-shared-ts', category: 'isomorphic' },
+      { ...lib, sources: [{ path, text }] }
+    );
+  expect(
+    check('export type { Db } from "../../db-server-ts/src/private"')
+  ).toEqual([
+    "src/index.ts: ../../db-server-ts/src/private leaves the package; import through the owning package's exports",
+  ]);
+  expect(
+    check(
+      'import "./sub/../local"; import type { Db } from "@libs/db-shared-ts/types"'
+    )
+  ).toEqual([]);
+  expect(
+    check(
+      'const identity = <T>(x: T) => x; require("@libs/runtime-shared-ts/api")'
+    )[0]
+  ).toContain('imports @libs/runtime-shared-ts');
+});
+
+test('erased type exports and runtime loads follow their actual environments', () => {
+  // regression: bare-node-import-evades-isomorphic-boundary
+  const check = (text: string) =>
+    categoryViolations(
+      { name: '@libs/test-shared-ts', category: 'isomorphic' },
+      { ...lib, sources: [{ path: 'src/index.ts', text }] }
+    );
+  expect(check('const fs = await import("fs/promises")')).toEqual([
+    'src/index.ts loads fs/promises, which does not run everywhere',
+  ]);
+  expect(check('export { type FileHandle } from "node:fs/promises"')).toEqual(
+    []
+  );
+  expect(
+    check('export { type FileHandle, readFile } from "node:fs/promises"')
+  ).toHaveLength(1);
 });

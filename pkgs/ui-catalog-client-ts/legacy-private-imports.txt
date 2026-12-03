@@ -1,0 +1,1 @@
+src/catalog-detail/catalog.example.tsx -> pkgs/ui-root-client-ts/storybook/fixtures/example-root

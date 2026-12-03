@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly browser partition 2 failed invitation and low-time setup for multiple games because dismissSignedIn pressed auth-modal-close after Done had already dismissed it. During exit animation the close control still looked visible but became inert and disappeared. Press Done once, then wait for the close control to be hidden.",
+  "regressionTest": "libs/harness-ts/tests/dismiss-signed-in.test.ts"
+}

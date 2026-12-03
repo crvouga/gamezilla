@@ -1,8 +1,4 @@
-/**
- * Clipboard sink for `CopyToClipboardField`. DOM boundary: the browser
- * clipboard is a user-gesture API with no injectable port; hosts without it
- * (happy-dom, insecure contexts) resolve without writing.
- */
+// @io-wall-ok platform
 export function writeClipboardText(text: string): Promise<void> {
   const clipboard = (
     globalThis as {

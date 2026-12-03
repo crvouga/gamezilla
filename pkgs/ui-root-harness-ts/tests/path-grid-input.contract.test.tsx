@@ -2,13 +2,17 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
+import { PathGridBoard } from '@pkgs/game-board-ui-client-ts/path-grid-board';
+import PathGridBoardExample from '@pkgs/game-board-ui-client-ts/path-grid-board/path-grid-board.example';
+import {
+  pathGridClamp,
+  pathGridSegment,
+  pathGridSettle,
+} from '@pkgs/game-board-ui-client-ts/path-grid-pointer';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import { PathGridBoard } from '@pkgs/ui-root-client-ts/path-grid-board';
-import { pathGridSegment } from '@pkgs/ui-root-client-ts/path-grid-pointer';
 import { fireEvent } from '@solidjs/testing-library';
 import fc from 'fast-check';
-import { createSignal } from 'solid-js';
-import PathGridBoardExample from '../../ui-root-client-ts/src/path-grid-board/path-grid-board.example';
+import { createSignal, flush } from 'solid-js';
 import { renderUi as render } from './render';
 
 test('pointer sample expansion stays in bounds and visits adjacent cells through the final sample', () => {
@@ -156,6 +160,7 @@ test('cancellation, lost capture and disabling discard the trace once without co
   expect(f.log).toEqual(['capture:1', 'start:0', 'release:1', 'cancel']);
   f.pointer('pointerdown', 40, 40);
   f.setDisabled(true);
+  flush();
   f.pointer('pointerup', 200, 40);
   fireEvent.click(f.view.getByRole('button', { name: 'Cell 0, pair 1' }));
   expect(f.log).toEqual([
@@ -185,6 +190,7 @@ test('keyboard focus is stable while paths update and disabled controls remain r
   fireEvent.keyDown(last, { key: 'Escape' });
   expect(f.log).toEqual(['navigate:5', 'activate:5', 'escape']);
   f.setConnected(true);
+  flush();
   expect(f.view.getByRole('button', { name: 'Cell 5, connected' })).toBe(last);
   expect(document.activeElement).toBe(last);
   expect(
@@ -194,6 +200,7 @@ test('keyboard focus is stable while paths update and disabled controls remain r
     f.root.querySelector('[data-path="one"]')?.getAttribute('data-connected')
   ).toBe('true');
   f.setDisabled(true);
+  flush();
   expect(first.getAttribute('aria-disabled')).toBe('true');
   expect(auditTree(f.root).map(formatFailure)).toEqual([]);
   f.view.unmount();
@@ -203,28 +210,160 @@ test('the explorer renders every path color and its disabled state', () => {
   const [disabled, setDisabled] = createSignal(false);
   const view = render(() => <PathGridBoardExample disabled={disabled()} />);
   const root = view.getByRole('group', { name: 'Labeled path colors' });
-  expect(root.querySelectorAll('polyline').length).toBe(6);
+  const lines = [...root.querySelectorAll('polyline[data-path]')];
+  expect(lines.length).toBe(6);
+  const tones = new Set(lines.map((line) => line.getAttribute('data-tone')));
+  expect(tones.size).toBe(6);
   setDisabled(true);
+  flush();
   expect(root.querySelector('button')?.getAttribute('aria-disabled')).toBe(
     'true'
   );
   view.unmount();
 });
 
-// regression: numberlink-board-oversized — a 5 × 5 Numberlink grid filled
-// its whole 540px column, each square over 100px, a poster beside a nearly
-// empty panel. A square is now at most 80px, so a small grid is a
-// comfortable board (400px for 5 × 5); a large one still fills its column.
-test('a square is at most 80px, so a small grid never fills a wide column', () => {
+// regression: numberlink-board-capped-at-small-cells
+test('the board fills the box its container gives it, with no per-cell cap', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/path-grid-board/path-grid-board.module.css'
+      '../../game-board-ui-client-ts/src/path-grid-board/path-grid-board.module.css'
     ),
     'utf8'
   );
   const board = css.slice(css.indexOf('.board {'));
-  expect(board.slice(0, board.indexOf('aspect-ratio'))).toMatch(
-    /width: min\(100%, calc\(var\(--path-columns\) \* 80px\)\);/
+  const rule = board.slice(0, board.indexOf('touch-action'));
+  expect(rule).toMatch(/\n  width: 100%;/);
+  expect(rule).toMatch(/margin-inline: auto;/);
+  expect(rule).toMatch(
+    /aspect-ratio: var\(--path-columns\) \/ var\(--path-rows\);/
   );
+  expect(rule).not.toMatch(/\d+px\)/);
+});
+
+test('a captured stroke survives leaving the board: samples clamp to the nearest edge cell and release commits', () => {
+  const f = fixture();
+  f.pointer('pointerdown', 40, 40);
+  f.pointer('pointermove', 600, 40);
+  f.pointer('pointermove', 700, -300);
+  f.pointer('pointerup', 700, -300);
+  expect(f.log).toEqual([
+    'capture:1',
+    'start:0',
+    'move:1',
+    'move:2',
+    'release:1',
+    'end',
+  ]);
+  f.view.unmount();
+});
+
+test('a release outside the board still ends the stroke when the browser gave no capture', () => {
+  const f = fixture();
+  f.pointer('pointerdown', 40, 40);
+  f.pointer('pointermove', 120, 40);
+  document.dispatchEvent(
+    new PointerEvent('pointerup', {
+      pointerId: 1,
+      clientX: 900,
+      clientY: 900,
+      bubbles: true,
+      isPrimary: true,
+    })
+  );
+  expect(f.log.at(-1)).toBe('end');
+  f.view.unmount();
+});
+
+test('Escape anywhere cancels the stroke once, and the release afterwards commits nothing', () => {
+  const f = fixture();
+  f.pointer('pointerdown', 40, 40);
+  f.pointer('pointermove', 120, 40);
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  f.pointer('pointerup', 120, 40);
+  expect(f.log).toEqual([
+    'capture:1',
+    'start:0',
+    'move:1',
+    'release:1',
+    'cancel',
+  ]);
+  f.view.unmount();
+});
+
+test('settling a sample never leaves the grid and keeps a hand that grazes a border in its cell', () => {
+  assertProperty(
+    'path-grid-settle',
+    fc.property(
+      fc.integer({ min: 1, max: 20 }),
+      fc.integer({ min: 1, max: 20 }),
+      fc.tuple(
+        fc.double({ min: -50, max: 50, noNaN: true }),
+        fc.double({ min: -50, max: 50, noNaN: true }),
+        fc.double({ min: 0, max: 0.999, noNaN: true }),
+        fc.double({ min: 0, max: 0.999, noNaN: true })
+      ),
+      (columns, rows, [x, y, fx, fy]) => {
+        const grid = { columns, rows };
+        const from = pathGridClamp({ x: fx * columns, y: fy * rows }, grid);
+        const settled = pathGridSettle(from, { x, y }, grid);
+        expect(settled.x).toBeGreaterThanOrEqual(0);
+        expect(settled.y).toBeGreaterThanOrEqual(0);
+        expect(settled.x).toBeLessThan(columns);
+        expect(settled.y).toBeLessThan(rows);
+        const route = pathGridSegment(from, settled, grid);
+        let previous = Math.floor(from.y) * columns + Math.floor(from.x);
+        for (const cell of route) {
+          expect(
+            Math.abs((cell % columns) - (previous % columns)) +
+              Math.abs(
+                Math.floor(cell / columns) - Math.floor(previous / columns)
+              )
+          ).toBe(1);
+          previous = cell;
+        }
+        expect(previous).toBe(
+          Math.floor(settled.y) * columns + Math.floor(settled.x)
+        );
+      }
+    )
+  );
+  const grazing = pathGridSettle(
+    { x: 1.5, y: 0.5 },
+    { x: 2.1, y: 0.5 },
+    {
+      columns: 3,
+      rows: 1,
+    }
+  );
+  expect(Math.floor(grazing.x)).toBe(1);
+});
+
+// regression: puzzle-board-keys-need-a-click
+test('an arrow pressed before the board has focus enters the board instead of being lost', () => {
+  const f = fixture();
+  const heading = document.createElement('h1');
+  heading.tabIndex = -1;
+  document.body.append(heading);
+  heading.focus();
+  fireEvent.keyDown(heading, { key: 'ArrowRight' });
+  const first = f.view.getByRole('button', { name: 'Cell 0, pair 1' });
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(first, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(
+    f.view.getByRole('button', { name: 'Cell 1' })
+  );
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.focus();
+  fireEvent.keyDown(field, { key: 'ArrowLeft' });
+  expect(document.activeElement).toBe(field);
+  f.setDisabled(true);
+  flush();
+  heading.focus();
+  fireEvent.keyDown(heading, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(heading);
+  heading.remove();
+  field.remove();
+  f.view.unmount();
 });

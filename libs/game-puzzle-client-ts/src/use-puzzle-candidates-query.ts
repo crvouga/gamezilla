@@ -7,7 +7,7 @@ import {
   buildExhaustedPuzzleCandidatesSql,
   buildPuzzleCandidatesSql,
 } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import type { Accessor } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 
@@ -17,7 +17,6 @@ export type PuzzleCandidatesQueryArgs = {
   readonly currentPuzzleId: Accessor<string | null>;
   readonly historyFilter: Accessor<PuzzleFeedHistoryFilter>;
   readonly themes: Accessor<readonly string[]>;
-  /** §9 half-window around the rating; null reads the whole catalog. */
   readonly halfWindow: Accessor<number | null>;
   readonly pickOffset?: Accessor<number>;
 };
@@ -45,12 +44,10 @@ export function usePuzzleCandidatesQuery(args: PuzzleCandidatesQueryArgs): {
   };
 }
 
-/** §9 exhausted pool: already-attempted puzzles, oldest attempt first. */
 export function useExhaustedPuzzleCandidatesQuery(args: {
   readonly ownerId: Accessor<string>;
   readonly themes: Accessor<readonly string[]>;
   readonly currentPuzzleId: Accessor<string | null>;
-  /** Off unless the feed is hiding played puzzles (the default). */
   readonly enabled: Accessor<boolean>;
 }): {
   readonly rows: Accessor<readonly PuzzleExhaustedCandidateRow[]>;

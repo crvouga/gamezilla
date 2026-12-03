@@ -1,9 +1,3 @@
-# The subset of the environment file the edge stack reads. The env file is
-# shared with the foundation stack, so every other key is declared too
-# (OpenTofu warns on an undeclared variable in a -var-file) but unused here.
-
-# ---- global.tfvars.json (same for every environment) ----------------------
-
 variable "project" {
   type = string
 }
@@ -28,30 +22,14 @@ variable "planetscale" {
   type = any
 }
 
-variable "aws" {
-  type = any
-}
-
 variable "github" {
   type = any
-}
-
-variable "auth_relay" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/auth-relay-ts)."
-}
-
-variable "storybook" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/storybook-ts)."
 }
 
 variable "global_imports" {
   type    = any
   default = {}
 }
-
-# ---- envs/<env>.tfvars.json ---------------------------------------------------
 
 variable "env" {
   type = string
@@ -73,9 +51,7 @@ variable "worker" {
       source_id = string
       target_id = string
     }))
-    retire                          = optional(list(string), [])
-    puzzle_manager_account_ids      = optional(list(string), [])
-    population_operator_account_ids = optional(list(string), [])
+    admin_account_ids = optional(list(string), [])
   })
 }
 
@@ -97,10 +73,10 @@ variable "cloudflare" {
 
 variable "hosts" {
   type = object({
-    apex   = string
-    web    = string
-    api    = string
-    broker = string
+    apex = string
+    web  = string
+    api  = string
+    auth = optional(string)
   })
 }
 
@@ -128,9 +104,6 @@ variable "state_passphrase" {
   sensitive = true
 }
 
-variable "railway" { type = any }
-
-# The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
@@ -144,4 +117,3 @@ variable "synthetic_monitoring" {
   type        = any
   description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
 }
-

@@ -40,7 +40,6 @@ export type AssembleKitOpts<
   readonly drainCtx: () => DrainCtx<S, C, E>;
 };
 
-/** Wire kernel ports into the public RoomHarnessRuntime facade. */
 export function assembleRoomHarnessRuntime<
   S extends RoomState,
   C extends RoomCommandPayload,

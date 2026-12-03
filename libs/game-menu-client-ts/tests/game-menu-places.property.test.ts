@@ -1,7 +1,3 @@
-/**
- * A game's menu as a machine: the choices are the home, how to play is one
- * step behind them, and Back from the choices leaves for the list of games.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   GAME_MENU_PLACES,

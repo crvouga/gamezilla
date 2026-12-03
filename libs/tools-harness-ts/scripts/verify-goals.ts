@@ -1,15 +1,5 @@
 #!/usr/bin/env bun
-/**
- * Known-bug gate (`@libs/tools-harness-ts#ci:goals`): every
- * `libs/tools-harness-ts/goal/known-bugs/<id>.json` is guarded by an example regression
- * test. This one task verifies the bookkeeping and every proof file, each
- * against the package that owns it. The register changes in a third of all
- * commits; were the proofs part of each package's `lint`, every such commit
- * would rerun every package's lint. The same pass holds
- * `docs/SELF_SERVICE_READINESS.md` to the repository it describes.
- *
- * `--json` prints the machine report.
- */
+// @io-wall-ok filesystem process
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

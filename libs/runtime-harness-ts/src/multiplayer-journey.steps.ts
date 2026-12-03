@@ -10,6 +10,7 @@ import {
   expectSharedMultiplayerGame,
   openMultiplayerJourney,
   openWithE4AndE5,
+  prepareMultiplayerGuest,
   prepareMultiplayerPair,
   prepareUnfinishedMultiplayerGame,
   resignMultiplayerJourney,
@@ -32,7 +33,7 @@ Given(
   (w) => prepareUnfinishedMultiplayerGame(w.journey)
 );
 Given('{actor} is a guest on a fresh device', (w) =>
-  w.journey.open('anonymous')
+  prepareMultiplayerGuest(w.journey)
 );
 Given(
   '{actor} is finding a {word} multiplayer chess opponent',

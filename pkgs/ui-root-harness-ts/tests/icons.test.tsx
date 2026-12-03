@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { HouseIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { OnColorProvider } from '@pkgs/ui-root-client-ts/on-color-context';
@@ -11,7 +9,7 @@ describe('icons', () => {
     renderUi(() => (
       <>
         <HouseIcon dataSet={{ testid: 'deco' }} />
-        <XIcon label="Close" size={16} />
+        <XIcon label="Close" size="sm" />
       </>
     ));
     expect(screen.getByTestId('deco')).toHaveAttribute('aria-hidden', 'true');
@@ -24,7 +22,7 @@ describe('icons', () => {
   test('color resolves tokens; default stroke follows --ui-on-icon', () => {
     renderUi(() => (
       <>
-        <HouseIcon color="destructive" dataSet={{ testid: 'tok' }} />
+        <HouseIcon tone="destructive" dataSet={{ testid: 'tok' }} />
         <OnColorProvider value={{ fg: '#fff', fgMuted: '#eee', icon: '#abc' }}>
           <HouseIcon dataSet={{ testid: 'ctx' }} />
         </OnColorProvider>

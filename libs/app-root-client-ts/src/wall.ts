@@ -1,10 +1,4 @@
-// @io-wall-ok — browser Performance / rAF / web-vitals wall adapter.
-/**
- * Web performance sampler: FPS via rAF, Core Web Vitals via web-vitals
- * attribution (INP + LoAF longestScript), longtask observer, optional heap.
- * Snapshots are emitted at ~1 Hz from the injected {@link Timers} — never on
- * every frame or long task.
- */
+// @io-wall-ok clock timers dynamic
 
 import type {
   PerfListener,
@@ -83,7 +77,6 @@ function countFrame(bucket: FrameBucket, ts: number): void {
   if (bucket.bucketStarted === 0) bucket.bucketStarted = ts;
 }
 
-/** Fold the frame bucket into the snapshot and start a fresh bucket. */
 function flushBucket(bucket: FrameBucket, snap: MutableSnapshot): void {
   const elapsed = bucket.lastTs - bucket.bucketStarted;
   if (elapsed <= 0) {
@@ -131,9 +124,7 @@ function attachWebVitals(snap: MutableSnapshot): void {
     onCLS((metric) => {
       snap.cls = Math.round(metric.value * 1000) / 1000;
     });
-  } catch {
-    // Hosts without the Performance Timeline (test DOMs) keep the fields null.
-  }
+  } catch {}
 }
 
 function attachLongTasks(snap: MutableSnapshot): PerformanceObserver | null {
@@ -227,10 +218,6 @@ class WallPerfSampler implements PerfSampler {
   };
 }
 
-/**
- * Browser sampler; falls back to the no-op sampler when the host has no frame
- * scheduler (server / bare test runtimes).
- */
 export function createWallPerfSampler(args: {
   readonly timers: Timers;
 }): PerfSampler {
@@ -239,10 +226,9 @@ export function createWallPerfSampler(args: {
   return new WallPerfSampler(args.timers, frames);
 }
 
-/** Independent of the optional performance HUD. Values are events so readings
- * from many browsers cannot overwrite one shared cumulative metric series. */
 export function installBrowserPerformanceTelemetry(
-  now: () => number
+  now: () => number,
+  onLayoutShift: (cumulative: number) => void = () => undefined
 ): () => void {
   let active = true;
   const emit = (
@@ -256,9 +242,8 @@ export function installBrowserPerformanceTelemetry(
     onINP((metric) => emit('inp', metric));
     onLCP((metric) => emit('lcp', metric));
     onCLS((metric) => emit('cls', metric));
-  } catch {
-    // Hosts without Performance Timeline support retain ordinary diagnostics.
-  }
+    onCLS((metric) => onLayoutShift(metric.value), { reportAllChanges: true });
+  } catch {}
   return () => {
     active = false;
   };

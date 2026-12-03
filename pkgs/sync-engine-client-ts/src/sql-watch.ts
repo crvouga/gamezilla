@@ -1,15 +1,14 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { isEqual } from '@pkgs/equal-shared-ts/is-equal';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 import type { TableChangeBus } from './table-change-bus';
 
-/**
- * Schedules watch listener notification. The default runs listeners
- * synchronously; a UI host may inject a lower-priority scheduler so
- * scroll/tap paint wins over snapshot apply (INP).
- */
 export type ScheduleNotify = (notify: () => void) => void;
+
+export const WATCH_RETRY_FIRST_MS = 250;
+export const WATCH_RETRY_MAX_MS = 5000;
 
 export const notifySynchronously: ScheduleNotify = (notify) => notify();
 
@@ -46,15 +45,11 @@ function logWatchError(error: unknown): void {
   console.warn(`SQL watch refresh failed: ${message}`);
 }
 
-/**
- * Event-driven SQL watch. Reads once immediately, then only after a relevant
- * post-commit table notification. Listener notifies run through the injected
- * {@link ScheduleNotify} (synchronous by default).
- */
 export function createSqlWatch<T extends Record<string, unknown>>(args: {
   readonly db: Pick<SqlClient, 'query'>;
   readonly bus: TableChangeBus;
   readonly query: Sql<T>;
+  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   readonly scheduleNotify?: ScheduleNotify;
 }): SqlWatchHandle<T> {
   const scheduleNotify = args.scheduleNotify ?? notifySynchronously;
@@ -65,11 +60,26 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
   let closed = false;
   let reading = false;
   let pending = false;
+  let retryTimer: unknown = null;
+  let failures = 0;
 
   const notify = (): void => {
     scheduleNotify(() => {
       for (const listener of listeners) listener();
     });
+  };
+
+  const retryAfterFailure = (run: () => void): void => {
+    if (closed || retryTimer !== null) return;
+    const delay = Math.min(
+      WATCH_RETRY_FIRST_MS * 2 ** failures,
+      WATCH_RETRY_MAX_MS
+    );
+    failures += 1;
+    retryTimer = args.timers.setTimeout(() => {
+      retryTimer = null;
+      run();
+    }, delay);
   };
 
   const refresh = async (): Promise<void> => {
@@ -81,6 +91,9 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
     reading = true;
     try {
       const next = await args.db.query(args.query);
+      failures = 0;
+      if (retryTimer !== null) args.timers.clearTimeout(retryTimer);
+      retryTimer = null;
       let changed = !hydrated || snapshot.length !== next.length;
       const shared = next.map((row, index) => {
         const previous = snapshot[index];
@@ -93,6 +106,11 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
         hydrated = true;
         notify();
       }
+    } catch (error) {
+      retryAfterFailure(() => {
+        void refresh().catch(logWatchError);
+      });
+      throw error;
     } finally {
       reading = false;
       if (pending) {
@@ -118,6 +136,8 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
     },
     close: () => {
       closed = true;
+      if (retryTimer !== null) args.timers.clearTimeout(retryTimer);
+      retryTimer = null;
       disposeBus();
       listeners.clear();
     },

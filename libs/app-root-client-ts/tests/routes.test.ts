@@ -8,10 +8,8 @@ import {
 import { buildAppRoutes } from '@libs/app-root-client-ts/routes';
 import type { SubRoute } from '@libs/sub-client-ts/client';
 
-/** Paths the shell owns regardless of which subs are composed in. */
 const SHELL_PATHS: readonly string[] = [
   '/more',
-  '/more/theme',
   '/more/performance',
   '/more/sound',
   '/more/about',
@@ -73,7 +71,6 @@ describe('route table', () => {
     const tabs = routes[0];
     expect(tabs?.path).toBe('/');
     expect(Array.isArray(tabs?.children) ? tabs.children.length : 0).toBe(1);
-    // tabs layout + shell stack routes + the sub stack route + catch-all
     expect(routes.length).toBe(SHELL_ROUTE_TABLE.length + 3);
     expect(routes.at(-1)?.path).toBe('/*all');
   });

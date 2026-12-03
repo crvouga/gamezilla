@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone the profile's Change avatar button sat beside Edit profile and ran off the edge of the identity card. The picture itself, with an edit mark on its corner, is now the change-avatar control and the separate button is gone.",
+  "regressionTest": "libs/profile-client-ts/tests/profile-identity-facts.test.tsx"
+}

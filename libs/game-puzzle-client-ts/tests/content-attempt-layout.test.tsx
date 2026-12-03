@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * A puzzle attempt as two small screens: the board with its own commands
- * and one control onward, then where the attempt stands.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   type AttemptFigure,
@@ -11,8 +5,8 @@ import {
   type PuzzlePackStageScreenViewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { StageProviders } from './puzzle-stage-providers';
 
 afterEach(cleanup);
 
@@ -24,7 +18,7 @@ function mount(
   overrides: Partial<PuzzlePackStageScreenViewProps> = {}
 ): void {
   renderWithI18n(() => (
-    <ThemeProvider colorScheme="dark" fixedLayout={{ width, height: 844 }}>
+    <StageProviders width={width}>
       <PuzzlePackStageScreenView
         status="ready"
         place={{ screen: place }}
@@ -52,7 +46,7 @@ function mount(
         onReturnToLibrary={() => undefined}
         {...overrides}
       />
-    </ThemeProvider>
+    </StageProviders>
   ));
 }
 
@@ -64,12 +58,7 @@ function follows(a: Element, b: Element): boolean {
   );
 }
 
-// regression: puzzle-controls-below-info-card — Undo, Redo and Restart sat
-// at the foot of the "This puzzle" card, so on a phone the pack's place,
-// the description and the save status stood between the board (with
-// Sokoban's movement buttons) and the commands that recover from a move.
-// The commands sit with the board, and the panel is no longer on the
-// board's screen at all: one control leads to it.
+// regression: puzzle-controls-below-info-card
 for (const width of [390, 1440]) {
   test(`at ${width}px the stage holds the board, its commands and one control onward`, () => {
     const opened: Screen[] = [];
@@ -81,7 +70,6 @@ for (const width of [390, 1440]) {
     const actions = controls.closest('[data-component="GameActions"]');
     expect(actions).not.toBe(null);
     expect(actions?.contains(onward)).toBe(true);
-    // Nothing of where the attempt stands shares the board's screen.
     for (const elsewhere of [
       'puzzle-attempt-panel',
       'puzzle-attempt-pack-place',
@@ -107,7 +95,7 @@ test('the stage has one status line: the save', () => {
   expect(save).toHaveLength(1);
   expect(save[0]?.getAttribute('role')).toBe('status');
   expect(save[0]?.textContent).toBe('Progress saved on this device.');
-  expect(follows(screen.getByTestId('player'), save[0] as Element)).toBe(true);
+  expect(follows(save[0] as Element, screen.getByTestId('player'))).toBe(true);
   cleanup();
   mount(390, 'attempt', { saving: true });
   expect(screen.getByTestId('content-position-save-status').textContent).toBe(
@@ -126,24 +114,17 @@ test('once solved, the control onward is the one filled command', () => {
   ).toHaveLength(1);
 });
 
-// regression: puzzle-attempt-rule-at-bottom — what the puzzle asks ("Join
-// each pair of numbers and fill every square.") sat in the "This puzzle"
-// card at the foot of a phone's screen. It now sits right above the board.
+// regression: puzzle-attempt-rule-at-bottom
 for (const width of [390, 1440]) {
-  test(`at ${width}px the puzzle's rule is said right above the board`, () => {
+  test(`at ${width}px the stage spends no room on instructions above the board`, () => {
     mount(width, 'attempt');
-    const rule = screen.getByTestId('puzzle-attempt-rule');
-    expect(rule.textContent).toBe(
-      'Push each of the two crates onto its own goal.'
+    expect(screen.queryByTestId('puzzle-attempt-rule')).toBeNull();
+    expect(screen.getByTestId('content-attempt').textContent).not.toContain(
+      'Push each of the two crates'
     );
-    expect(follows(rule, screen.getByTestId('player'))).toBe(true);
   });
 }
 
-// regression: puzzle-attempt-title-hidden-on-phone — a phone hid the
-// puzzle's own name ("Five pairs") as it hides a game's (the top bar names
-// the game), but the bar names only the game, never the puzzle. The
-// attempt keeps its title on a phone.
 test("a phone keeps the puzzle's own title beside its difficulty", () => {
   mount(390, 'attempt');
   const heading = document.querySelector('[data-component="GameHeading"]');
@@ -151,12 +132,7 @@ test("a phone keeps the puzzle's own title beside its difficulty", () => {
   expect(heading?.textContent).toContain('Two crates');
 });
 
-// regression: puzzle-panel-leads-with-sync — the puzzle panel was a card
-// headed "This puzzle", then the pack's place, then a two-line note about
-// saving and sharing, so beside a wide board it read as a large sync card
-// and on a phone it added a heading's height under the commands. On the
-// progress screen the pack's place is the panel's heading, and the save
-// status one quiet caption after it.
+// regression: puzzle-panel-leads-with-sync
 for (const width of [390, 1440]) {
   test(`at ${width}px the progress panel is headed by the pack's place, the save status after`, () => {
     mount(width, 'progress');
@@ -170,7 +146,6 @@ for (const width of [390, 1440]) {
     const save = screen.getByTestId('content-position-save-status');
     expect(follows(heading as Element, save)).toBe(true);
     expect(save.className).toContain('textCaption');
-    // The board and its commands stay on their own screen.
     expect(screen.queryByTestId('player')).toBeNull();
     expect(screen.queryByTestId('controls')).toBeNull();
     expect(screen.queryByTestId('content-open-progress')).toBeNull();
@@ -181,12 +156,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-// regression: puzzle-panel-mostly-filler — beside a Sokoban or Numberlink
-// board the "Puzzle 3 of 4" panel held only a two-line note, "Progress
-// saved on this device. Changes share when connected.", so it was mostly
-// filler and outweighed the puzzle's progress. Under its place the panel
-// now shows how far through the pack the puzzle is, as a bar, then the
-// pack's way on, and the save status is one short line.
+// regression: puzzle-panel-mostly-filler
 for (const width of [390, 1440]) {
   test(`at ${width}px the panel shows the pack's progress and way on over one short save line`, () => {
     mount(width, 'progress');
@@ -204,7 +174,6 @@ for (const width of [390, 1440]) {
     const save = screen.getByTestId('content-position-save-status');
     expect(follows(wayOn, save)).toBe(true);
     expect(save.textContent).toBe('Progress saved on this device.');
-    // The kept positions come after the panel, on the same screen.
     expect(follows(panel, screen.getByTestId('kept'))).toBe(true);
     expect(
       screen
@@ -221,7 +190,6 @@ test('a puzzle on its own has no pack card: "This puzzle", and no way on', () =>
   expect(screen.queryByTestId('puzzle-attempt-pack-track')).toBeNull();
   expect(screen.queryByTestId('puzzle-attempt-pack-actions')).toBeNull();
   cleanup();
-  // A playtest's way on leads back to its builder.
   mount(390, 'progress', { pack: null, playtest: true });
   expect(
     screen
@@ -230,11 +198,7 @@ test('a puzzle on its own has no pack card: "This puzzle", and no way on', () =>
   ).toBe(true);
 });
 
-// regression: numberlink-progress-card-empty — beside a Numberlink board the
-// puzzle panel held only its pack's place, a bar and "Progress saved on
-// this device.", though the game counts its connected pairs and covered
-// cells. The panel now shows the game's own figures for the attempt, under
-// the pack's bar, and shows nothing more when the game gives none.
+// regression: numberlink-progress-card-empty
 test("the progress panel shows the game's own figures for the attempt", () => {
   mount(
     1440,
@@ -272,11 +236,12 @@ test('saved completion is a record on the progress screen, apart from the board 
     true
   );
   cleanup();
-  // The board's own screen keeps the board and its commands as they were.
   mount(390, 'attempt', { complete: true });
   expect(screen.queryByTestId('content-attempt-complete')).toBeNull();
   expect(screen.getByTestId('player').textContent).toBe('board');
-  expect(screen.getByTestId('controls').textContent).toBe('Undo Redo Restart');
+  expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
+    'Puzzle solved!'
+  );
 });
 
 // regression: puzzle-solved-save-said-twice
@@ -291,6 +256,7 @@ test('a saved completion says it is saved once, in its own notice', () => {
   );
 });
 
+// regression: puzzle-refused-move-claimed-saved
 test('a change that was not saved and rules this app lacks are said on both screens', () => {
   for (const place of ['attempt', 'progress'] as const) {
     let retried = 0;
@@ -302,12 +268,14 @@ test('a change that was not saved and rules this app lacks are said on both scre
         retried += 1;
       },
     });
+    expect(screen.getByTestId('content-position-save-status').textContent).toBe(
+      'Your previous position is still saved on this device.'
+    );
     expect(screen.getByText('Your change was not saved')).toBeDefined();
     expect(screen.getByText('The change was not saved.')).toBeDefined();
     expect(screen.getByTestId('content-attempt-rules-changed')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
     expect(retried).toBe(1);
-    // The confirmation dialogs belong to the shell, outside either screen.
     expect(
       screen
         .getByTestId('content-attempt')
@@ -352,4 +320,65 @@ test('a position that cannot be opened points at Progress for another one', () =
   cleanup();
   mount(390, 'attempt', { unopenable: true, unreadable: true });
   expect(screen.getByText(/This puzzle cannot be opened\./)).toBeDefined();
+});
+
+for (const width of [390, 1440]) {
+  test(`at ${width}px the stage shows its pack place on the header and its figures right above the board`, () => {
+    mount(
+      width,
+      'attempt',
+      figures([
+        { key: 'moves', label: 'Moves', value: '12' },
+        { key: 'pushes', label: 'Pushes', value: '3' },
+      ])
+    );
+    const heading = document.querySelector('[data-component="GameHeading"]');
+    expect(
+      heading?.contains(screen.getByTestId('puzzle-attempt-position'))
+    ).toBe(true);
+    expect(screen.getByTestId('puzzle-attempt-position').textContent).toBe(
+      '3 of 4'
+    );
+    const line = screen.getByTestId('puzzle-attempt-status-figures');
+    expect(line.textContent).toBe('Moves 12 · Pushes 3');
+    const player = screen.getByTestId('player');
+    expect(follows(line, player)).toBe(true);
+    expect(follows(player, screen.getByTestId('controls'))).toBe(true);
+    expect(screen.queryByTestId('puzzle-attempt-figures')).toBeNull();
+  });
+}
+
+test('a puzzle on its own has no pack place, and a board that draws its figures says them once', () => {
+  mount(390, 'attempt', { pack: null, ...figures([]) });
+  expect(screen.queryByTestId('puzzle-attempt-position')).toBeNull();
+  expect(screen.queryByTestId('puzzle-attempt-status-figures')).toBeNull();
+  cleanup();
+  mount(390, 'attempt', {
+    figuresPlacement: 'board',
+    ...figures([{ key: 'moves', label: 'Moves', value: '12' }]),
+  });
+  expect(screen.getAllByTestId('puzzle-attempt-status-figures')).toHaveLength(
+    1
+  );
+});
+
+test('the stage draws no difficulty or saved line; the progress place says the difficulty', () => {
+  mount(390, 'attempt');
+  const stage = screen.getByTestId('content-attempt');
+  expect(stage.textContent).not.toContain('Easy');
+  const save = screen.getByTestId('content-position-save-status');
+  expect(save.closest('[data-component="VisuallyHidden"]')).not.toBe(null);
+  expect(save.textContent).toBe('Progress saved on this device.');
+  cleanup();
+  mount(390, 'attempt', { saving: true });
+  expect(
+    screen
+      .getByTestId('content-position-save-status')
+      .closest('[data-component="VisuallyHidden"]')
+  ).not.toBe(null);
+  cleanup();
+  mount(390, 'progress');
+  expect(screen.getByTestId('puzzle-attempt-difficulty').textContent).toBe(
+    'Easy'
+  );
 });

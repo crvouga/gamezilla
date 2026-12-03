@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Which place holds which control, what each stage opens on, and how a
- * person moves between the places of a matched game.
- */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { cleanup, screen, within } from '@solidjs/testing-library';
 import { FINISHED, GAME, mountPlaces } from './multiplayer-places-fixture';
@@ -13,7 +7,6 @@ afterEach(cleanup);
 const ids = (...names: readonly string[]) =>
   names.filter((name) => screen.queryByTestId(name) !== null);
 
-/** The stage and place the screen's one mark names. */
 function mark(): { stage: string | null; place: string | null } {
   const root = screen.getByTestId('multiplayer-screen');
   return {
@@ -26,6 +19,7 @@ const GAME_COMMANDS = [
   'multiplayer-offer-draw',
   'multiplayer-flip-board',
   'multiplayer-open-moves',
+  'multiplayer-browse-games',
   'multiplayer-resign',
   'multiplayer-abort',
 ] as const;
@@ -74,7 +68,12 @@ describe('each stage opens on its own small screen', () => {
         find: { players: 2, timed: true, timeControl: '5+0' },
       },
     });
-    const noticed = () => ids('multiplayer-offline', 'multiplayer-error');
+    const noticed = () =>
+      ids(
+        'multiplayer-offline',
+        'multiplayer-waiting-offline',
+        'multiplayer-error'
+      );
     for (const open of [
       'multiplayer-open-time-control',
       'multiplayer-open-ratings',
@@ -107,7 +106,6 @@ describe('a place does not outlive its stage', () => {
     expect(view.place()).toBe('commands');
     view.setStage('finished');
     expect(view.place()).toBe('result');
-    // A rematch: the new game opens on its board, not on the old menu.
     view.setStage('playing');
     expect(view.place()).toBe('stage');
   });
@@ -144,13 +142,10 @@ describe('play holds the board and one way to the commands', () => {
         'multiplayer-open-commands'
       )
     ).toHaveLength(5);
-    // The moves played are listed; the steps through them are not here.
     expect(ids('multiplayer-move-1', 'multiplayer-move-2')).toHaveLength(2);
     expect(ids('multiplayer-review-back', 'multiplayer-moves')).toEqual([]);
   });
 
-  // regression: matchmaking-commands-hidden — offering a draw and resigning
-  // were two presses away, behind one "Commands" control.
   test('offering a draw is one press from the board; resigning asks first', () => {
     const view = mountPlaces({ stage: 'playing' });
     screen.getByTestId('multiplayer-offer-draw-now').click();
@@ -178,54 +173,27 @@ describe('play holds the board and one way to the commands', () => {
     );
     view.set({ game: { ...GAME, draw: 'answer' } });
     expect(ids('multiplayer-offer-draw-now')).toEqual([]);
-    // The answer comes first: leaving waits in the menu until it is given.
     expect(ids('multiplayer-accept-draw')).toHaveLength(1);
     expect(ids('multiplayer-leave-now')).toEqual([]);
     expect(ids('multiplayer-open-commands')).toHaveLength(1);
   });
 
-  // The versus card: only a match this device watched being found plays it.
-  test('an opponent found from a search is announced over the board, counted down, and skipped by a press', () => {
-    const view = mountPlaces({ stage: 'searching' });
-    expect(ids('multiplayer-versus')).toEqual([]);
-    view.setStage('playing');
-    const card = screen.getByTestId('multiplayer-versus');
-    expect(view.overlay()).toEqual({ kind: 'versus', count: 3 });
-    expect(card.getAttribute('data-count')).toBe('3');
-    expect(card.textContent).toContain('Bob');
-    expect(card.textContent).toContain('alice');
-    // The mode is said once, in the screen's title, not again on the card.
-    expect(card.textContent).not.toContain('Rated');
-    expect(
-      screen.getByTestId('slot-board').closest('[data-component]')
-    ).toBeTruthy();
-    view.time.clock.advance(1000);
-    expect(view.overlay()).toEqual({ kind: 'versus', count: 2 });
-    within(screen.getByTestId('multiplayer-versus'))
-      .getByRole('button', { name: 'Start now' })
-      .click();
-    expect(view.overlay()).toEqual({ kind: 'none' });
-    expect(ids('multiplayer-versus')).toEqual([]);
-  });
-
-  test('left alone the versus card counts itself away and never holds the game', () => {
-    const view = mountPlaces({ stage: 'searching' });
-    view.setStage('playing');
-    // The game's commands are there under the card from the first moment.
-    expect(ids('multiplayer-leave-now', 'slot-board')).toHaveLength(2);
-    view.time.clock.advance(1000);
-    view.time.clock.advance(1000);
-    view.time.clock.advance(1000);
-    expect(view.overlay()).toEqual({ kind: 'none' });
-    expect(ids('multiplayer-versus')).toEqual([]);
-  });
-
-  test('a game opened already in play shows its board at once', () => {
-    const view = mountPlaces({ stage: 'loading' });
-    view.setStage('playing');
-    expect(view.overlay()).toEqual({ kind: 'none' });
-    expect(ids('multiplayer-versus')).toEqual([]);
-  });
+  test.each([
+    'searching',
+    'setup',
+    'loading',
+    'unavailable',
+    'finished',
+  ] as const)(
+    'going from %s to play immediately exposes the board and turn',
+    (from) => {
+      const view = mountPlaces({ stage: from });
+      view.setStage('playing');
+      expect(view.place()).toBe('stage');
+      expect(ids('slot-board', 'slot-status')).toHaveLength(2);
+      expect(ids('multiplayer-versus')).toEqual([]);
+    }
+  );
 
   test('a draw offered to the person is answered under the board', () => {
     const view = mountPlaces({
@@ -235,35 +203,44 @@ describe('play holds the board and one way to the commands', () => {
     screen.getByTestId('multiplayer-accept-draw').click();
     expect(view.props().commands.acceptDraw).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('multiplayer-decline-draw')).toBeTruthy();
-    // Offering one back is not among the commands while one waits.
     screen.getByTestId('multiplayer-open-commands').click();
     expect(ids('multiplayer-offer-draw')).toEqual([]);
+    const menu = screen.getByRole('dialog', { name: 'Game menu' });
+    within(menu).getByTestId('multiplayer-commands-close').click();
+    expect(view.place()).toBe('stage');
   });
 
-  test('the commands are rows: a draw, the board, the moves, then leaving apart', () => {
+  // regression: matched-game-choices-menu-sections
+  test('Game choices opens browsing and Resign has its own section', () => {
     const view = mountPlaces({ stage: 'playing' });
     screen.getByTestId('multiplayer-open-commands').click();
     expect(view.place()).toBe('commands');
-    expect(ids(...GAME_COMMANDS)).toEqual([
+    const menu = screen.getByRole('dialog', { name: 'Game menu' });
+    expect(
+      GAME_COMMANDS.filter((name) => within(menu).queryByTestId(name) !== null)
+    ).toEqual([
       'multiplayer-offer-draw',
       'multiplayer-flip-board',
       'multiplayer-open-moves',
+      'multiplayer-browse-games',
       'multiplayer-resign',
     ]);
-    expect(ids('slot-board')).toEqual([]);
-    const sections = view.container.querySelectorAll(
-      '[data-component="MenuSection"]'
+    expect(ids('slot-board')).toEqual(['slot-board']);
+    const resign = within(menu).getByRole('button', {
+      name: 'Resign multiplayer game',
+    });
+    expect(resign.closest('section')?.querySelectorAll('button')).toHaveLength(
+      1
     );
-    expect(sections).toHaveLength(2);
-    expect(
-      sections[1]?.contains(screen.getByTestId('multiplayer-resign'))
-    ).toBe(true);
-    expect(screen.getByTestId('multiplayer-offer-draw').textContent).toBe(
+    expect(within(menu).getByTestId('multiplayer-offer-draw').textContent).toBe(
       'Offer a multiplayer draw'
     );
-    expect(screen.getByTestId('multiplayer-resign').textContent).toBe(
-      'Resign multiplayer game'
-    );
+    within(menu)
+      .getByRole('button', { name: /Game choices/ })
+      .click();
+    expect(view.props().onLeave).toHaveBeenCalledTimes(1);
+    expect(view.props().commands.ask).not.toHaveBeenCalled();
+    expect(view.props().onConfirm).not.toHaveBeenCalled();
   });
 
   test('before both have moved, leaving is aborting', () => {
@@ -284,7 +261,6 @@ describe('play holds the board and one way to the commands', () => {
     const view = mountPlaces({ stage: 'playing', open: 'commands' });
     screen.getByTestId('multiplayer-offer-draw').click();
     expect(view.props().commands.offerDraw).toHaveBeenCalledTimes(1);
-    // While it is sent the other rows wait.
     expect(
       screen.getByTestId('multiplayer-resign').hasAttribute('disabled')
     ).toBe(true);
@@ -318,6 +294,7 @@ describe('play holds the board and one way to the commands', () => {
     expect(view.place()).toBe('stage');
   });
 
+  // regression: multiplayer-result-covers-confirmation
   test('resigning only asks, and the confirmation outlives the game ending under it', () => {
     const view = mountPlaces({ stage: 'playing', open: 'commands' });
     screen.getByTestId('multiplayer-resign').click();
@@ -330,6 +307,9 @@ describe('play holds the board and one way to the commands', () => {
     view.setStage('finished');
     expect(view.place()).toBe('result');
     expect(screen.getByTestId('multiplayer-confirm')).toBe(confirm);
+    expect(screen.queryByTestId('game-result-close')).toBeNull();
+    view.set({ confirming: null });
+    expect(screen.getByTestId('game-result-close')).toBeTruthy();
   });
 
   test('a watcher is offered only their own board and the moves', () => {
@@ -364,6 +344,7 @@ describe('play holds the board and one way to the commands', () => {
     expect(ids(...GAME_COMMANDS)).toEqual([
       'multiplayer-offer-draw',
       'multiplayer-flip-board',
+      'multiplayer-browse-games',
       'multiplayer-abort',
     ]);
   });
@@ -402,13 +383,16 @@ describe('the moves are a place of their own', () => {
         },
       },
     });
-    expect(screen.getByTestId('multiplayer-reviewing').textContent).toContain(
-      'You are reviewing an earlier position, after 1. e4.'
+    const stageStatus = within(
+      screen.getByRole('region', { name: 'Game status' })
     );
+    expect(
+      stageStatus.getByTestId('multiplayer-reviewing').textContent
+    ).toContain('You are reviewing an earlier position, after 1. e4.');
     expect(
       screen.getByTestId('multiplayer-move-1').getAttribute('aria-current')
     ).toBe('step');
-    screen.getByTestId('multiplayer-return-to-current').click();
+    stageStatus.getByTestId('multiplayer-return-to-current').click();
     expect(view.props().commands.returnToCurrent).toHaveBeenCalledTimes(1);
     screen.getByTestId('multiplayer-review-back').click();
     expect(view.props().commands.stepBack).toHaveBeenCalledTimes(1);
@@ -436,13 +420,13 @@ describe('the moves are a place of their own', () => {
     ];
     expect(ids(...copies)).toEqual([]);
     view.set({ game: FINISHED });
+    screen.getByRole('button', { name: 'Game record' }).click();
     expect(ids(...copies)).toEqual(copies);
     screen.getByTestId('multiplayer-copy-final-position').click();
     expect(view.props().commands.copy).toHaveBeenCalledWith('final');
   });
 });
 
-/** A filled command; the move list marks the move shown the same way. */
 const FILLED_COMMAND =
   'button[data-variant="solid"]:not([data-testid^="multiplayer-move-"])';
 
@@ -472,7 +456,6 @@ describe('the result', () => {
         'multiplayer-find'
       )
     ).toEqual([]);
-    // The moves played sit beside a wide board, as they do during play.
     expect(ids('multiplayer-move-1', 'multiplayer-move-2')).toHaveLength(2);
     const filled = [...view.container.querySelectorAll(FILLED_COMMAND)].map(
       (button) => button.getAttribute('data-testid')
@@ -485,8 +468,6 @@ describe('the result', () => {
     ).toBe('1512?');
   });
 
-  // regression: matchmaking-result-pushes-board — the result's headline and
-  // rows stood above and below the board, which moved as the game ended.
   test('the result is told beside the final board, which stays whole, with nothing to close', () => {
     const view = mountPlaces({ stage: 'playing' });
     view.set({ game: FINISHED });
@@ -495,14 +476,12 @@ describe('the result', () => {
     expect(card.textContent).toContain('Victory');
     expect(card.textContent).toContain('You won the multiplayer game.');
     expect(card.textContent).toContain('By resignation.');
-    // The word, the sentence and why are announced as one.
     expect(card.querySelector('[role="status"]')?.textContent).toBe(
       'VictoryYou won the multiplayer game.By resignation.'
     );
     expect(card.querySelector('h2')?.textContent).toBe(
       'You won the multiplayer game.'
     );
-    // Never over the board: the board's slot does not hold it.
     expect(screen.getByTestId('slot-board').contains(card)).toBe(false);
     expect(screen.queryByRole('button', { name: 'Show the board' })).toBeNull();
     expect(
@@ -515,18 +494,24 @@ describe('the result', () => {
       stage: 'finished',
       props: {
         game: FINISHED,
-        result: { tone: 'lost', title: 'Your opponent won.' },
+        result: { tone: 'lost', title: 'You lost' },
       },
     });
     const text = () =>
       screen.getByTestId('multiplayer-announcement').textContent;
     expect(text()).toContain('Defeat');
-    view.set({ result: { tone: 'drawn', title: 'Drawn.' } });
+    view.set({ result: { tone: 'drawn', title: 'The game was drawn' } });
     expect(text()).toContain('Draw');
-    view.set({ result: { tone: 'neutral', aborted: true, title: 'Aborted.' } });
-    expect(text()).toContain('No result');
-    view.set({ result: { tone: 'neutral', title: 'alice won.' } });
-    expect(text()).toContain('Game over');
+    view.set({
+      result: { tone: 'neutral', aborted: true, title: 'The game was aborted' },
+    });
+    expect(text()).toContain('Aborted');
+    view.set({
+      result: { tone: 'neutral', drawn: true, title: 'The game was drawn' },
+    });
+    expect(text()).toContain('Draw');
+    view.set({ result: { tone: 'neutral', title: 'alice won' } });
+    expect(text()).toContain('Final result');
   });
 
   test('Back from the ratings returns to where they were opened from', () => {
@@ -534,7 +519,6 @@ describe('the result', () => {
     screen.getByTestId('multiplayer-open-ratings').click();
     expect(view.back()).toBe(true);
     expect(view.place()).toBe('result');
-    // The search's hub is one row from the result, for another clock.
     screen.getByTestId('multiplayer-open-find').click();
     expect(view.place()).toBe('home');
     expect(mark()).toEqual({ stage: 'finished', place: 'home' });
@@ -584,6 +568,7 @@ describe('the result', () => {
   test('the moves of a finished game hold its record', () => {
     const view = mountPlaces({ stage: 'finished', props: { game: FINISHED } });
     screen.getByTestId('multiplayer-open-moves').click();
+    screen.getByRole('button', { name: 'Game record' }).click();
     expect(view.place()).toBe('moves');
     expect(
       ids('multiplayer-copy-game-record', 'multiplayer-move-2')

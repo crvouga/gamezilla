@@ -1,7 +1,11 @@
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SpaceHomeScreenView } from './space-home-screen-view';
-import { StorySpaceFrame } from './space-screen-chrome-story.example';
+import {
+  STORY_SPACE_CHROME,
+  StorySpaceFrame,
+} from './space-screen-chrome-story.example';
 import { GAMES } from './spaces-story.example';
 
 const meta = {
@@ -11,13 +15,8 @@ const meta = {
   tags: ['autodocs'],
   parameters: { appRouter: true, controls: { exclude: ['games'] } },
   args: { games: GAMES, canSelectGame: true, onSelectGame: fn() },
-  // The screen reads its space from the chrome the app mounts around it, and
-  // claims that frame's shell: rendered inside the frame, as the app does. A
-  // decorator's story is not below the frame, so both would draw a top bar.
-  // The story shell therefore leaves this frame to the story
-  // (`SELF_FRAMED_SPACE_BODIES` in the product's `storybook-route`).
   render: (args) => (
-    <StorySpaceFrame>
+    <StorySpaceFrame guest={!args.canSelectGame}>
       <SpaceHomeScreenView {...args} />
     </StorySpaceFrame>
   ),
@@ -32,6 +31,14 @@ type Story = StoryObj<typeof meta>;
  */
 export const HostChoosing: Story = {};
 
+export const LongName: Story = {
+  render: (args) => (
+    <StorySpaceFrame spaceName="Friday game night with the whole family and friends from out of town">
+      <SpaceHomeScreenView {...args} />
+    </StorySpaceFrame>
+  ),
+};
+
 /** Someone who cannot pick sees the same games and that the host is choosing. */
 export const GuestWaiting: Story = { args: { canSelectGame: false } };
 
@@ -41,5 +48,25 @@ export const SelectGame: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('game-menu-example-cards'));
     await expect(args.onSelectGame).toHaveBeenCalledWith('example-cards');
+  },
+};
+
+/** J6: who is here is the top bar's first button, at every width. */
+export const OpenPeople: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByTestId(Handles.spaceMembersButton)
+    );
+    await expect(STORY_SPACE_CHROME.onMembers).toHaveBeenCalled();
+  },
+};
+
+/** The host opens the space settings from the bar. */
+export const OpenSettings: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId(Handles.spaceSettings));
+    await expect(STORY_SPACE_CHROME.onSettings).toHaveBeenCalled();
   },
 };

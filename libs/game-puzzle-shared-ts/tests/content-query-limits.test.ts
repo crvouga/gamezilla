@@ -16,7 +16,7 @@ test('catalogue pages and selected bodies remain bounded past the global snapsho
     const { run, truncations } = contentQueryRunner(fixture);
     const first = await run('puzzleContentPublished', { gameId: 'pile' });
     expect(first.status).toBe('ok');
-    if (first.status !== 'ok')
+    if (first.status !== 'ok' || !('tables' in first))
       throw new Error('The public page was not served');
     expect(first.tables['puzzle_content_publications']).toHaveLength(
       CONTENT_PAGE_SIZE
@@ -30,7 +30,8 @@ test('catalogue pages and selected bodies remain bounded past the global snapsho
       beforeAt: contentQueryPublishedAt(993),
       beforeId: contentQueryId(993),
     });
-    if (next.status !== 'ok') throw new Error('The next page was not served');
+    if (next.status !== 'ok' || !('tables' in next))
+      throw new Error('The next page was not served');
     expect(next.tables['puzzle_content_publications']?.[0]?.['id']).toBe(
       'p0992'
     );
@@ -39,18 +40,20 @@ test('catalogue pages and selected bodies remain bounded past the global snapsho
       beforeAt: contentQueryPublishedAt(4),
       beforeId: contentQueryId(4),
     });
-    if (last.status !== 'ok') throw new Error('The last page was not served');
+    if (last.status !== 'ok' || !('tables' in last))
+      throw new Error('The last page was not served');
     expect(last.tables['puzzle_content_publications']).toHaveLength(4);
     const own = await run('puzzleContentOwned', {
       gameId: 'pile',
       documentId: 'p0000',
     });
-    if (own.status !== 'ok') throw new Error('The working copy was not served');
+    if (own.status !== 'ok' || !('tables' in own))
+      throw new Error('The working copy was not served');
     expect(own.tables['puzzle_content_drafts']).toHaveLength(1);
     const copies = await run('puzzleContentDraftCopies', {
       documentId: 'p0000',
     });
-    if (copies.status !== 'ok')
+    if (copies.status !== 'ok' || !('tables' in copies))
       throw new Error('The copies page was not served');
     expect(copies.tables['puzzle_content_drafts']).toHaveLength(
       CONTENT_PAGE_SIZE
@@ -70,7 +73,8 @@ test('a page propagates withdrawal and deletion while oversized edition batches 
     );
     const { run } = contentQueryRunner(fixture);
     const page = await run('puzzleContentPublished', { gameId: 'pile' });
-    if (page.status !== 'ok') throw new Error('The public page was not served');
+    if (page.status !== 'ok' || !('tables' in page))
+      throw new Error('The public page was not served');
     expect(
       page.tables['puzzle_content_publications']?.find(
         (row) => row['id'] === 'p1023'

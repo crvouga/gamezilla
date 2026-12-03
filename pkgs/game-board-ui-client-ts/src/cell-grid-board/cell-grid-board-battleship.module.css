@@ -1,0 +1,123 @@
+.board[data-fill="false"][data-board-theme="battleship"] {
+  grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
+  max-width: calc(
+    var(--cell-grid-columns) *
+    (var(--ui-control-size-md) + 2 * var(--ui-space-hairline)) +
+    var(--ui-space-6) +
+    var(--ui-space-4)
+  );
+}
+@container game-column (max-width: 879px) {
+  .board[data-fill="true"][data-board-theme="battleship"] {
+    grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
+    gap: var(--ui-space-hairline);
+    padding: var(--ui-space-1);
+  }
+}
+.board[data-board-theme="battleship"] {
+  border: var(--ui-space-hairline) solid var(--ui-color-game-battleship-muted);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-finish-battleship-water) var(--color-background);
+  box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
+}
+.board[data-board-theme="battleship"] .cell[data-tone="open"] {
+  border-color: var(--ui-color-game-battleship-muted);
+  background-color: var(--ui-color-game-battleship-water-top);
+  box-shadow: var(--ui-elev-inset);
+}
+.board[data-board-theme="battleship"] .cell[data-tone="alert"],
+.legendMark[data-tone="alert"] {
+  background: var(--ui-finish-piece) var(--color-destructive);
+  box-shadow: var(--ui-elev-piece);
+  color: var(--color-on-destructive);
+  border-color: var(--color-destructive);
+  border-radius: var(--ui-radius-full);
+}
+.board[data-battleship-surface="target"] .cell[data-tone="quiet"] {
+  background: var(--ui-finish-piece) var(--color-text);
+  box-shadow: var(--ui-elev-piece);
+  color: var(--color-background);
+  border-color: var(--color-text);
+  border-radius: var(--ui-radius-full);
+}
+.board[data-board-theme="battleship"] .cell[data-tone="critical"],
+.legendMark[data-tone="critical"] {
+  background: var(--color-text);
+  color: var(--color-background);
+  border-color: var(--color-text);
+}
+.board[data-board-theme="battleship"] .cell[data-emphasis="recent"] {
+  outline: 3px solid var(--color-tint);
+  outline-offset: 0;
+}
+.board[data-battleship-surface="fleet"] .cell {
+  border-radius: 0;
+}
+.board[data-battleship-surface="target"] .cell[data-tone="open"] {
+  border-radius: var(--ui-radius-card);
+  background-image:
+    var(--ui-finish-slot),
+    radial-gradient(
+      circle at center,
+      var(--color-surface) 0 12%,
+      var(--color-background) 13%
+    );
+}
+.board[data-battleship-surface="target"]
+  .cell:is([data-emphasis="preview"], [data-emphasis="pending"]) {
+  background: var(--color-tint);
+  color: var(--color-background);
+  outline-color: var(--color-background);
+}
+.board[data-battleship-surface]
+  .cell:is(
+    [data-tone="occupied"],
+    [data-tone="critical"],
+    [data-tone="alert"]
+  ) {
+  --hull-end: var(--ui-radius-card);
+  --bow-left: 0;
+  --bow-right: 0;
+  --stern-left: 0;
+  --stern-right: 0;
+  border-radius: var(--bow-left) var(--bow-right) var(--stern-right)
+    var(--stern-left);
+}
+.board[data-battleship-surface]
+  .cell[data-edge-top="true"][data-edge-left="true"] {
+  --bow-left: var(--hull-end);
+}
+.board[data-battleship-surface]
+  .cell[data-edge-top="true"][data-edge-right="true"] {
+  --bow-right: var(--hull-end);
+}
+.board[data-battleship-surface]
+  .cell[data-edge-bottom="true"][data-edge-left="true"] {
+  --stern-left: var(--hull-end);
+}
+.board[data-battleship-surface]
+  .cell[data-edge-bottom="true"][data-edge-right="true"] {
+  --stern-right: var(--hull-end);
+}
+.board[data-battleship-surface="fleet"] .cell[data-tone="occupied"] {
+  background: var(--ui-finish-piece) var(--color-text);
+  color: var(--color-background);
+  border-color: var(--color-text-secondary);
+  box-shadow: var(--ui-elev-piece);
+}
+.board[data-battleship-surface="fleet"] .cell[data-emphasis="refused"] {
+  background: var(--color-destructive);
+  color: var(--color-on-destructive);
+  outline-color: var(--color-on-destructive);
+}
+
+.board[data-board-theme="battleship"] .cell:focus-visible {
+  box-shadow:
+    inset 0 0 0 var(--ui-ring-focus) var(--color-text),
+    inset 0 0 0 var(--ui-ring-band) var(--color-background);
+  z-index: 2;
+}
+.board[data-board-theme="battleship"]
+  .cell[data-emphasis="none"]:focus-visible {
+  outline: none;
+}

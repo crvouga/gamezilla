@@ -8,7 +8,6 @@ import {
 } from '@crvouga/mockingbird-service-postgres';
 import { adaptMockingbirdPostgresAsPool } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 
-/** Calls the real engine; counts its documented parsing entry points. */
 class CountedDatabase extends Database {
   parses = 0;
 

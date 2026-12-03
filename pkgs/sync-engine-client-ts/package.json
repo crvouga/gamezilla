@@ -19,6 +19,7 @@
   "dependencies": {
     "@opentelemetry/api": "catalog:",
     "@pkgs/assert-root-shared-ts": "workspace:*",
+    "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
@@ -30,8 +31,11 @@
     "@pkgs/solid-context-client-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-snapshots-client-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {

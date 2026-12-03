@@ -6,18 +6,18 @@ import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { Toolbar } from '@pkgs/ui-root-client-ts/toolbar';
-import { For, type JSX, Match, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Match, Switch } from 'solid-js';
 
 import type { SchemaIndex } from './use-schema-index';
 
-/** Collapsible table / column list under the notebook; a press inserts. */
 export function SqlSchemaDrawer(props: {
   readonly schema: SchemaIndex;
   readonly onInsertTable: (table: string) => void;
   readonly onInsertColumn: (column: string) => void;
 }): JSX.Element {
   return (
-    <Toolbar edge="top" tone="surface" aria-label="Schema">
+    <Toolbar edge="top" kind="panel" aria-label="Schema">
       <StackVertical grow>
         <Collapsible title="Schema" defaultOpen={false}>
           <ScrollView maxHeight="sm" gap="sm" paddingEnd="sm">
@@ -70,7 +70,7 @@ function TableBlock(props: {
         direction="horizontal"
         align="center"
         gap="sm"
-        radius="sm"
+        shape="chip"
         aria-label={`Insert query for ${props.name}`}
         onPress={() => props.onInsertTable(props.name)}
       >
@@ -83,7 +83,7 @@ function TableBlock(props: {
         <For each={props.columns()}>
           {(col) => (
             <Pressable
-              radius="sm"
+              shape="chip"
               self="start"
               aria-label={`Insert column ${col}`}
               onPress={() => props.onInsertColumn(col)}

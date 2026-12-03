@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, mock, test } from 'bun:test';
 import type { AuthBridgeRefreshDeps } from '@libs/auth-client-ts/auth-bridge-refresh';
-import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
+import {
+  LAST_LOCAL_ACCOUNT_ID_KEY,
+  SIGNED_OUT_NOTICE_KEY,
+} from '@libs/auth-shared-ts/auth-storage-keys';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
@@ -178,6 +181,70 @@ describe('AuthBridgeRefresh unauthorized recovery', () => {
     expect(errors).toEqual([]);
     expect(new SessionCapabilityStore(store).readToken()).toBe('saved-session');
   });
+
+  // regression: saved-session-refresh-dropped-at-boot
+  test('a lapsed saved session is dropped once the connection comes up after boot', async () => {
+    const store = createSecureStorageStore(new InMemorySecureStorage());
+    await store.write(LAST_LOCAL_ACCOUNT_ID_KEY, LOCAL_ID);
+    await new SessionCapabilityStore(store).write({
+      token: 'lapsed-session',
+      expiresAt: null,
+      externalUserId: null,
+    });
+    let available = false;
+    let comeUp: (() => void) | null = null;
+    const calls: string[] = [];
+    const deps = makeDeps(
+      store,
+      async (input) => {
+        const url = String(input);
+        if (!available) {
+          throw new HttpNetworkError(
+            'The connection is currently unavailable.'
+          );
+        }
+        calls.push(url);
+        if (url.includes('/identity/refresh')) {
+          return jsonResponse(401, { error: 'Invalid or expired session' });
+        }
+        if (url.includes('/identity/anon/ensure')) {
+          return jsonResponse(200, {
+            userId: SERVER_ID,
+            accountId: SERVER_ID,
+            isAnon: true,
+          });
+        }
+        throw new Error(`unexpected fetch: ${url}`);
+      },
+      () => SERVER_ID
+    );
+    deps.waitUntilAvailable = () =>
+      new Promise<void>((resolve) => {
+        comeUp = resolve;
+      });
+
+    const boot = new AuthBridgeRefresh(deps).runRefresh({
+      token: 'lapsed-session',
+      expiresAt: null,
+      externalUserId: null,
+      force: true,
+    });
+    for (let i = 0; i < 50 && comeUp === null; i += 1) {
+      await Promise.resolve();
+    }
+    expect(new SessionCapabilityStore(store).readToken()).toBe(
+      'lapsed-session'
+    );
+
+    available = true;
+    (comeUp as (() => void) | null)?.();
+    await boot;
+
+    expect(calls[0]).toContain('/identity/refresh');
+    expect(new SessionCapabilityStore(store).readToken()).toBeNull();
+    expect(store.getValue(LAST_LOCAL_ACCOUNT_ID_KEY)).toBe(SERVER_ID);
+    expect(store.getValue(SIGNED_OUT_NOTICE_KEY)).not.toBeNull();
+  });
 });
 
 describe('AuthBridgeRefresh new sign-in', () => {
@@ -216,7 +283,6 @@ describe('AuthBridgeRefresh new sign-in', () => {
     });
     await Promise.resolve();
 
-    // Still the guest: no session, same account, while the server answers.
     expect(new SessionCapabilityStore(store).readToken()).toBeNull();
     expect(store.getValue(LAST_LOCAL_ACCOUNT_ID_KEY)).toBe(LOCAL_ID);
 

@@ -12,13 +12,8 @@ import { renderInfraMap } from '@libs/infra-shared-ts/infra-render';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { systemOf } from './infra-system-sources';
 
-/**
- * The infrastructure map is derived from the OpenTofu source, so these tests
- * run it over the real tree: nothing declared may go missing from the page,
- * and nothing new may arrive without a name, a logo and (where one exists) a
- * console link.
- */
 const PKG = join(import.meta.dirname, '..');
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 const SKIP = new Set(['.terraform', 'node_modules', '.cache']);
@@ -43,9 +38,9 @@ const STACKS: readonly StackModel[] = [
   ...MODEL.globals,
   ...MODEL.envs.flatMap((e) => e.stacks),
 ];
-const HTML = renderInfraMap(MODEL, { digest: 'test' });
+const SYSTEM = systemOf(MODEL);
+const HTML = renderInfraMap(MODEL, { digest: 'test', system: SYSTEM });
 
-/** Module directories a stack reaches, by following `source = "../…"`. */
 function reachableDirs(dir: string, into: Set<string>): void {
   if (into.has(dir)) return;
   into.add(dir);
@@ -64,7 +59,6 @@ function reachableDirs(dir: string, into: Set<string>): void {
   }
 }
 
-/** `resource "t" "n"` and `data "t" "n"` text-scanned, not parsed. */
 function declaredIn(dirs: ReadonlySet<string>): string[] {
   const found: string[] = [];
   for (const [path, text] of SOURCES) {
@@ -191,8 +185,13 @@ describe('infrastructure map model', () => {
       stack(env('prd'), 'edge'),
       'module.edge.cloudflare_workers_custom_domain.this'
     );
-    expect(domains.instances.map((i) => i.key)).toEqual(['apex', 'api', 'web']);
-    expect(domains.externals.map((x) => x.name)).toEqual([
+    expect(domains.instances.map((i) => i.key)).toEqual([
+      'apex',
+      'api',
+      'auth',
+      'web',
+    ]);
+    expect(domains.externals.map((x) => x.name).sort()).toEqual([
       technicalName(['prod']),
     ]);
   });
@@ -201,12 +200,6 @@ describe('infrastructure map model', () => {
     const f = stack(env('prd'), 'foundation');
     const has = (from: string, to: string) =>
       f.edges.some((e) => e.from === from && e.to === to);
-    expect(
-      has(
-        'module.pubsub.aws_iam_role.authorizer',
-        'module.pubsub.aws_lambda_function.authorizer'
-      )
-    ).toBe(true);
     expect(
       has(
         'module.database.planetscale_postgres_branch_role.migrate',
@@ -233,14 +226,20 @@ describe('infrastructure map model', () => {
 
   test('forgotten resources are listed as retired', () => {
     const removed = stack(env('prd'), 'foundation').removed;
-    expect(removed.some((r) => r.address.includes('neon_branch'))).toBe(true);
-    expect(removed.every((r) => r.destroy === false)).toBe(true);
+    expect(
+      removed.some((r) => r.address.includes('planetscale_neki_branch'))
+    ).toBe(true);
+    expect(
+      removed.filter((r) => r.destroy).map((r) => r.address.split('.').at(-2))
+    ).toEqual(['grafana_slo']);
   });
 });
 
 describe('infrastructure map page', () => {
   test('is deterministic', () => {
-    expect(renderInfraMap(MODEL, { digest: 'test' })).toBe(HTML);
+    expect(
+      renderInfraMap(MODEL, { digest: 'test', system: systemOf(MODEL) })
+    ).toBe(HTML);
   });
 
   test('is one self-contained document', () => {
@@ -266,15 +265,17 @@ describe('infrastructure map page', () => {
     );
   });
 
+  test('names no retired provider', () => {
+    expect(HTML).not.toContain('<symbol id="logo-aws"');
+  });
+
   test('draws a logo for every provider it uses', () => {
     for (const id of [
       'cloudflare',
-      'aws',
       'grafana',
       'planetscale',
       'infisical',
       'github',
-      'railway',
     ]) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);

@@ -1,7 +1,5 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CloseIconButton } from '@pkgs/ui-root-client-ts/close-icon-button';
@@ -19,10 +17,14 @@ import {
 import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import type { OverflowMenuRenderProps } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import { fireEvent, screen } from '@solidjs/testing-library';
+import {
+  LOADING_FACE_DELAY_MS,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
+import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import type { JSX } from 'solid-js';
+import { createContext, useContext } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 // regression: ui-translated-icon-label-unnamed
@@ -48,6 +50,27 @@ describe('Button', () => {
     expect(button.getAttribute('type')).toBe('button');
     fireEvent.click(button);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // regression: button-press-rereads-props
+  test('a press builds nothing from the props it was given', () => {
+    const Needs = createContext<string>();
+    function Offer(): JSX.Element {
+      useContext(Needs);
+      return <span>offer</span>;
+    }
+    const onClick = mock();
+    renderUi(() => (
+      <Needs value="provided">
+        <Button
+          title="Next"
+          intent={Offer() === undefined ? 'neutral' : 'primary'}
+          onClick={onClick}
+        />
+      </Needs>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('renders a native button, fires onClick, and applies size', () => {
@@ -193,10 +216,15 @@ describe('useMutationButton', () => {
         successHoldMs={500}
       />
     ));
-    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    const join = screen.getByRole('button', { name: 'Join' });
+    fireEvent.click(join);
+    clock.advance(LOADING_FACE_DELAY_MS - 1);
+    expect(join).toHaveAttribute('data-phase', 'idle');
+    fireEvent.click(join);
+    expect(operation).toHaveBeenCalledTimes(1);
+    clock.advance(1);
     const busy = await screen.findByRole('button', { name: 'Joining…' });
     expect(busy).toHaveAttribute('aria-busy', 'true');
-    // Clicking while loading does not re-run.
     fireEvent.click(busy);
     expect(operation).toHaveBeenCalledTimes(1);
 
@@ -214,6 +242,31 @@ describe('useMutationButton', () => {
       'idle'
     );
     expect(phases).toEqual(['loading', 'success', 'idle']);
+  });
+
+  test('an instant action never flashes a spinner or a check', async () => {
+    const onSuccess = mock();
+    const phases: string[] = [];
+    renderUi(() => (
+      <MutationHarness
+        operation={() => Promise.resolve()}
+        onSuccess={onSuccess}
+        onPhaseChange={(t) => phases.push(t.to)}
+        successHoldMs={0}
+      />
+    ));
+    const join = screen.getByRole('button', { name: 'Join' });
+    const faces: (string | null)[] = [];
+    const watch = new MutationObserver(() => {
+      faces.push(join.getAttribute('data-phase'));
+    });
+    watch.observe(join, { attributes: true, attributeFilter: ['data-phase'] });
+    fireEvent.click(join);
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    watch.disconnect();
+    expect(phases).toEqual(['loading', 'success', 'idle']);
+    expect(faces.filter((face) => face !== 'idle')).toEqual([]);
+    expect(join).toHaveAttribute('data-phase', 'idle');
   });
 
   test('error phase shows the error face and retries on click', async () => {
@@ -236,8 +289,8 @@ describe('IconButton family', () => {
   test('IconButton is a ≥44px button named by its label with a tooltip', () => {
     const onClick = mock();
     renderUi(() => (
-      <IconButton label="Settings" size={32} onClick={onClick}>
-        <SettingsIcon size={16} />
+      <IconButton label="Settings" size="sm" onClick={onClick}>
+        <SettingsIcon size="sm" />
       </IconButton>
     ));
     const el = screen.getByRole('button', { name: 'Settings' });
@@ -254,7 +307,7 @@ describe('IconButton family', () => {
     const onClick = mock();
     renderUi(() => (
       <IconButton label="Muted" tooltip="none" disabled onClick={onClick}>
-        <SettingsIcon size={16} />
+        <SettingsIcon size="sm" />
       </IconButton>
     ));
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
@@ -266,7 +319,7 @@ describe('IconButton family', () => {
 
   test('avatar variant keeps the disc at `size` with ring padding', () => {
     renderUi(() => (
-      <IconButton label="Me" variant="avatar" size={40} tooltip="none">
+      <IconButton label="Me" variant="avatar" size="md" tooltip="none">
         <span style={{ width: `${iconButtonAvatarContentSize(40)}px` }} />
       </IconButton>
     ));
@@ -304,7 +357,6 @@ describe('FloatingActionButton', () => {
       </>
     ));
     const fab = screen.getByRole('button', { name: 'New' });
-    // `skin.css` `.fab[data-extended="false"]`: a --ui-control-size-lg disc.
     expect(fab.className).toContain('fab');
     expect(fab).toHaveAttribute('data-extended', 'false');
     expect(screen.getByRole('button', { name: 'Compose' })).toHaveAttribute(

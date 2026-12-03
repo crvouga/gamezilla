@@ -1,0 +1,4 @@
+{
+  "summary": "The main ruleset accepted a passing pull-request verdict against an older main after another change integrated, allowing untested merge interactions to reach production.",
+  "regressionTest": "libs/infra-server-ts/tests/repository-policy.test.ts"
+}

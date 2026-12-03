@@ -4,10 +4,6 @@ import type { SqliteWorkerBackend } from './sqlite-worker-host';
 
 export const MEMORY_VFS_NAME = 'memdb';
 
-/**
- * Non-persistent backend: every `open` starts from an empty `:memory:`
- * database. Used by tests and as the browser fallback when OPFS is unavailable.
- */
 export function createMemorySqliteWorkerBackend(
   sqlite3: Sqlite3Static
 ): SqliteWorkerBackend {

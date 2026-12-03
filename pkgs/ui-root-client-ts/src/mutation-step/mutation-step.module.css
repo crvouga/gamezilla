@@ -1,0 +1,29 @@
+.frame {
+  transition: height var(--ui-duration-normal) var(--ui-easing-standard);
+}
+
+.frame[data-resizing] {
+  overflow: hidden;
+}
+
+.frame[data-face="success"] [role="status"] > :first-child {
+  animation: settle var(--ui-duration-normal) var(--ui-easing-standard)
+    calc(var(--ui-duration-fast) / 2) both;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
+
+  .frame[data-face="success"] [role="status"] > :first-child {
+    animation: none;
+  }
+}

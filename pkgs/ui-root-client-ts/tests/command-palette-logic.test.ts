@@ -49,7 +49,6 @@ const COMMANDS: RegisteredCommand[] = [
   cmd('hidden', 'Hidden thing', { visible: false }),
 ];
 
-/** `mod` is Meta on macOS web and Ctrl elsewhere. */
 const MOD: Partial<WebKeyboardEventLike> = isMacPlatform()
   ? { metaKey: true }
   : { ctrlKey: true };
@@ -178,10 +177,8 @@ describe('buildPaletteRows', () => {
     ]);
     expect(selectableCount).toBe(4);
     const headers = rows.filter((r) => r.kind === 'header').map((r) => r.title);
-    // `theme` moved into Recent, so its default bucket has no remaining rows.
     expect(headers).toEqual([RECENT_SECTION_TITLE, 'Account', 'Spaces']);
     const ids = selectableRows(rows).map((r) => r.command.id);
-    // Recent `theme` leads; hidden never appears; the rest grouped by category.
     expect(ids).toEqual(['theme', 'sign-out', 'join-space', 'new-space']);
     expect(ids).not.toContain('hidden');
   });

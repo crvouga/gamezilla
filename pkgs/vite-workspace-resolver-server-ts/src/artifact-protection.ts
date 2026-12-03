@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
 
-/** Stable, brand-independent identifier; never a credential or user identifier. */
 export const ARTIFACT_ORIGIN = 'urn:uuid:9bd0b75d-0e0c-4e71-9781-0e037a78ef49';
 const NOTICE =
   'Copyright (c) 2026 Chris Vouga. First-party code: all rights reserved; third-party licenses apply.';
@@ -10,7 +9,6 @@ export function artifactDigest(content: string | Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
-/** Build evidence only: neither a signature nor proof of authorship. */
 export function artifactProtection(): Plugin {
   return {
     name: 'artifact-protection',
@@ -20,11 +18,6 @@ export function artifactProtection(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler: () => [
-        {
-          tag: 'meta',
-          attrs: { name: 'robots', content: 'noindex, nofollow, nosnippet' },
-          injectTo: 'head',
-        },
         {
           tag: 'meta',
           attrs: { name: 'artifact-origin', content: ARTIFACT_ORIGIN },

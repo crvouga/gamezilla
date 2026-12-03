@@ -14,7 +14,6 @@ function canonicalPair(
   return a < b ? { userLow: a, userHigh: b } : { userLow: b, userHigh: a };
 }
 
-/** Upsert a friendship between the actor and peer (canonical user_low/high). */
 export const befriend = defineMutation({
   name: 'befriend',
   args: z.object({ peerId: z.string().min(1) }),

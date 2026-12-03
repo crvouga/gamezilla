@@ -1,0 +1,4 @@
+{
+  "summary": "After the person chose Work offline the sync engine still counted the device as online (it followed only navigator.onLine), so an online-only action such as a second search was refused by its local rule (CHESS_ALREADY_LOOKING) instead of being told it needs a connection.",
+  "regressionTest": "libs/app-root-client-ts/tests/work-offline-sync-lifecycle.test.ts"
+}

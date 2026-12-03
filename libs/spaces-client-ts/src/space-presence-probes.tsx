@@ -9,14 +9,9 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomActor, RoomState } from '@pkgs/room-root-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  type JSX,
-  onCleanup,
-} from 'solid-js';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import type { JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 
 import { useSpaceOpenRoomEntries } from './space-open-rooms-store';
 import { SpaceProbe } from './space-probe';
@@ -31,7 +26,6 @@ function clientPresent(id: string): boolean {
   return isViewingSpaceClient(id) || id.startsWith('away:');
 }
 
-/** Guests count only while some device of the host is still in the space. */
 function hostPresent(
   hostId: string | null,
   grouped: ReadonlyMap<string, readonly string[]>
@@ -95,18 +89,22 @@ export function SpacePresenceProbes(): JSX.Element {
   );
   const [revision, setRevision] = createSignal(0);
 
-  createEffect(() => {
-    const stops: (() => void)[] = [];
-    for (const entry of entries().values()) {
-      stops.push(entry.room.subscribe(() => setRevision((n) => n + 1)));
+  const bump = (): void => {
+    setRevision((n) => n + 1);
+  };
+  createEffect(
+    () => [...entries().values()],
+    (open) => {
+      const stops = open.map((entry) => entry.room.subscribe(bump));
+      return () => {
+        for (const stop of stops) stop();
+      };
     }
-    onCleanup(() => {
-      for (const stop of stops) stop();
-    });
-  });
+  );
 
   const reading = createMemo(() => {
     revision();
+    if (hosts.isLoading()) return null;
     const hostOf = new Map(
       hosts.rows().map((row) => [row.id, row.host_member_id])
     );
@@ -126,13 +124,17 @@ export function SpacePresenceProbes(): JSX.Element {
   });
 
   return (
-    <>
-      <SpaceProbe testId={Handles.spacePresencePeople}>
-        {reading().people}
-      </SpaceProbe>
-      <SpaceProbe testId={Handles.spacePresenceIdle}>
-        {reading().idle}
-      </SpaceProbe>
-    </>
+    <Show when={reading()}>
+      {(read) => (
+        <>
+          <SpaceProbe testId={Handles.spacePresencePeople}>
+            {read().people}
+          </SpaceProbe>
+          <SpaceProbe testId={Handles.spacePresenceIdle}>
+            {read().idle}
+          </SpaceProbe>
+        </>
+      )}
+    </Show>
   );
 }

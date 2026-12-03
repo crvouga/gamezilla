@@ -1,10 +1,7 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { Accessor } from 'solid-js';
-import { createMemo } from 'solid-js';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { type Accessor, createMemo } from 'solid-js';
 import type {
   AccountDeviceRow,
   AccountDeviceView,
@@ -26,7 +23,6 @@ function lastSeenMsOf(row: AccountDeviceRow): number {
   return Number.isNaN(t) ? 0 : t;
 }
 
-/** One row per device; this install's own row wins over the account's copy. */
 function mergeRows(args: {
   accountId: string | null;
   remoteDevices: readonly AccountDeviceRow[];
@@ -52,17 +48,10 @@ function sortRows(
 }
 
 export type AccountDevices = {
-  /** The listed devices, current device first. */
   readonly devices: Accessor<readonly AccountDeviceView[]>;
-  /** True until the local copy may paint and both reads have hydrated. */
   readonly isLoading: Accessor<boolean>;
 };
 
-/**
- * Devices for the given account, plus the current install row when signed
- * in. Sorted with the current device first, then by `last_seen_at`
- * descending (falling back to `created_at`).
- */
 export function useAccountDevices(
   accountId: Accessor<string | null>
 ): AccountDevices {
@@ -84,9 +73,6 @@ export function useAccountDevices(
   `
   );
 
-  // A device that left the account (signed out, or into another account)
-  // keeps its old owner in this copy of `auth_devices`: its tombstoned
-  // `auth_account_devices` row is what takes it off the list.
   const remoteRows = createQuery(
     () => sql<AccountDeviceRow>`
     SELECT d.id, d.created_at, d.platform, d.os_name, d.os_version,

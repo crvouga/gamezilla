@@ -1,12 +1,7 @@
-// @io-wall-ok — browser animation observations recorded by the automated harness.
+// @io-wall-ok timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureBoard, openBoard } from './capture';
 
-/**
- * Sample the destination disc every frame for a fixed window after the
- * drop, independent of animation names or event delivery: position plus
- * the animations actually running on it.
- */
 async function observeDrop(page: Page) {
   await page.evaluate(() => {
     const root = document.querySelector('#storybook-root');
@@ -44,20 +39,17 @@ async function observeDrop(page: Page) {
 export async function captureMotion(
   page: Page,
   info: TestInfo,
-  theme: string,
   reduced: boolean
 ) {
   await page.emulateMedia({
     reducedMotion: reduced ? 'reduce' : 'no-preference',
   });
-  // The canonical preview injects reduced motion for stable screenshots;
-  // the system motion global lets the emulated media query alone decide.
-  await openBoard(page, 'drop-a-disc', theme, 'system');
+  await openBoard(page, 'drop-a-disc', 'system');
   await expect(page.locator('[data-reduced-motion]')).toHaveCount(0);
   await observeDrop(page);
-  await page.getByTestId('custom-game-board-column-2').click();
-  const disc = page.getByTestId('custom-game-board-cell-1').locator('span');
-  await expect(page.getByTestId('custom-game-board-cell-1')).toHaveAttribute(
+  await page.getByTestId('game-session-board-column-2').click();
+  const disc = page.getByTestId('game-session-board-cell-1').locator('span');
+  await expect(page.getByTestId('game-session-board-cell-1')).toHaveAttribute(
     'data-disc',
     '1'
   );
@@ -74,7 +66,6 @@ export async function captureMotion(
         .locator('#storybook-root')
         .getAttribute('data-drop-motion')) ?? '[]'
     ) as { time: number; top: number; animations: string[] }[];
-    // Attach before asserting, so a failure still shows what ran.
     await info.attach('normal-motion-frames', {
       body: JSON.stringify(samples),
       contentType: 'application/json',

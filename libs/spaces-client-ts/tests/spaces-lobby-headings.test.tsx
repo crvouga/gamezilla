@@ -1,8 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * The lobby's groups are titled like every page's sections, and on a phone
- * the list ends clear of the floating "New space".
- */
 import { afterEach, expect, test } from 'bun:test';
 import { SpacesScreenView } from '@libs/spaces-client-ts/spaces-screen-view';
 import { LOBBY_SPACES } from '@libs/spaces-client-ts/spaces-story.example';
@@ -30,7 +25,7 @@ function mount(size: { width: number; height: number }): HTMLElement {
   const time = createHarnessClock();
   return renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider colorScheme="dark" fixedLayout={size}>
+      <ThemeProvider fixedLayout={size}>
         <StaticAppRouterProvider router={router}>
           <TestViewportProvider value={size}>
             <SpacesScreenView
@@ -47,10 +42,7 @@ function mount(size: { width: number; height: number }): HTMLElement {
   )).container;
 }
 
-// regression: lobby-group-labels-weak — "Hosting 2 spaces" and "Shared with
-// you" were 12px muted eyebrows over the cards, weaker than any other
-// page's section titles. They are section headings at the subtitle size
-// "Needs you" and "Who's here" use, on the page's own edge.
+// regression: lobby-group-labels-weak
 test('the lobby titles its groups as headings on phone and desktop', () => {
   for (const size of [
     { width: 390, height: 844 },
@@ -68,9 +60,7 @@ test('the lobby titles its groups as headings on phone and desktop', () => {
   }
 });
 
-// regression: lobby-last-card-under-new-space — on a phone the floating
-// "New space" sits over the list's end: the list keeps room for it after
-// its last card, so the last space scrolls fully clear.
+// regression: lobby-last-card-under-new-space
 test('on a phone the lobby ends with room for the floating New space', () => {
   const container = mount({ width: 390, height: 844 });
   const clearance = container.querySelector(

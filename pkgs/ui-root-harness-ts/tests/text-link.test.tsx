@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import { fireEvent, screen } from '@solidjs/testing-library';

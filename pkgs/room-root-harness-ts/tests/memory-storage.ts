@@ -10,7 +10,6 @@ import {
 } from '@pkgs/room-root-shared-ts/live-checkpoint';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
-/** Test double with op counters so tests can assert persistence cost/order. */
 export class CountingClientStorage implements ClientRoomStorage {
   entries: LogEntry[] = [];
   queue: readonly QueuedCommand[] = [];

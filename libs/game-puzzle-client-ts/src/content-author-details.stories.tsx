@@ -61,11 +61,11 @@ export const TypeTitle: Story = {
   },
 };
 
-/** Done returns to the steps. */
+/** Done returns to the board. */
 export const Done: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('content-details-done'));
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'builder' });
+    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'board' });
   },
 };

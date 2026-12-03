@@ -1,17 +1,9 @@
 #!/usr/bin/env bun
-/**
- * Run property tests (*.test.ts that use fast-check / assertProperty) with random seeds.
- *
- *   bun run test:pbt:random                  # single suite run (200 runs/property)
- *   bun run test:pbt:random 100              # up to 100 attempts; stop on first fail
- *   bun run test:pbt:random --concurrency 8  # cap parallel file workers
- *
- * On failure (local only): plays a sound + shows a system dialog. Disable with
- * PBT_FAIL_LOUD=0. Skipped automatically when CI=true.
- */
+// @io-wall-ok process environment
 import { availableParallelism } from 'node:os';
 
 import { discoverPbtTests } from './discover';
+import { formatShard, nightlyShard, shareOf } from './nightly-shard';
 import { notifyPbtFailure } from './notify-failure';
 import {
   DEFAULT_NUM_RUNS,
@@ -97,11 +89,13 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const files = await discoverPbtTests(REPO_ROOT);
-  if (files.length === 0) {
+  const allFiles = await discoverPbtTests(REPO_ROOT);
+  if (allFiles.length === 0) {
     console.error('no property tests found under pkgs/ or libs/');
     process.exit(1);
   }
+  const shard = nightlyShard(process.env);
+  const files = shareOf(allFiles, shard);
 
   const ui = new PbtSessionUi({
     totalFiles: files.length,
@@ -135,8 +129,13 @@ async function main(): Promise<void> {
         .filter((r) => r.code !== 0)
         .map((r) => r.file),
     });
-    // Replay a failure with `FC_SEED=<seed> PBT_NUM_RUNS=<numRuns> bun test <file>`.
-    recordSeeds('pbt-random', { numRuns: DEFAULT_NUM_RUNS, attempts });
+    recordSeeds('pbt-random', {
+      shard: formatShard(shard),
+      files: files.length,
+      suiteFiles: allFiles.length,
+      numRuns: DEFAULT_NUM_RUNS,
+      attempts,
+    });
     if (!result.ok) {
       ui.stopSession();
       notifyPbtFailure({

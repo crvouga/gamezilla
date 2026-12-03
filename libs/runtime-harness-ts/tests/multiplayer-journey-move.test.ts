@@ -5,11 +5,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/**
- * A board that takes no move until it has been asked `ignoredPairs` times,
- * the way the shipped board ignores a person while the opponent's move or
- * their own earlier choice still settles.
- */
 function boardIgnoring(ignoredPairs: number): {
   readonly ui: Driver;
   readonly pairs: () => number;
@@ -57,11 +52,6 @@ function boardIgnoring(ignoredPairs: number): {
   return { ui, pairs: () => taps / 2 };
 }
 
-/**
- * A board whose move list has not yet shown White's accepted e2-e4: Black's
- * squares throw if tapped, the way the shipped board rejects an input before
- * the opponent's move has arrived over the network.
- */
 function boardAwaitingOpponentsMove(): {
   readonly ui: Driver;
   readonly actions: () => readonly string[];

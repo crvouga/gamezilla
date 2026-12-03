@@ -1,20 +1,3 @@
-/**
- * One actor's web browser, for everything the app hands off to the web: the
- * Google / Apple sign-in window (`openAuthSession`) and any vendor page the app
- * opens, such as the payment provider's hosted checkout and billing portal
- * (`openExternalUrl`).
- *
- * It is a small but real browser. It loads documents over the actor's network
- * (the provider on its own origin, everything else through the load balancer),
- * keeps a cookie jar per origin so the provider remembers the person between
- * visits, follows redirects, and renders the page it lands on — the vendor's
- * own HTML, its links and its forms — so a scenario signs in and pays by
- * tapping those pages, exactly as it would in a live browser. It runs no page
- * scripts: the vendors' pages work without them. The page shows as a sheet
- * over the app (`HarnessBrowserSheet`); leaving it — the sign-in callback, a
- * link back to the app, the close button — returns to the app.
- */
-
 import { HARNESS_SERVER_URL } from '@libs/sub-shared-ts/harness-constants';
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
@@ -28,12 +11,10 @@ import { type Accessor, createSignal } from 'solid-js';
 
 import { requestHref } from './http-request';
 
-/** Redirect hops one load may take (launch → provider → callback → app). */
 const MAX_HOPS = 12;
 
 export type HarnessBrowserPage =
   | { readonly kind: 'loading'; readonly url: string }
-  /** An HTML page: the vendor's own markup, rendered without scripts. */
   | { readonly kind: 'document'; readonly url: string; readonly html: string }
   | {
       readonly kind: 'error';
@@ -41,36 +22,21 @@ export type HarnessBrowserPage =
       readonly message: string;
     };
 
-/** One document load; a new load is a new page, even at the same URL. */
 export type HarnessBrowserTab = {
   readonly id: number;
   readonly page: HarnessBrowserPage;
 };
 
 export type HarnessBrowser = {
-  /** The open page, or `null` while the actor is in the app. */
   readonly tab: Accessor<HarnessBrowserTab | null>;
-  /** The address bar (a step can change it without a document load). */
   readonly address: Accessor<string | null>;
-  /** The page's network: the actor's, with this browser's cookies. */
   readonly fetch: ServerHttp;
-  /** Load a document in the open tab (links, form navigations, redirects). */
   readonly navigate: (url: string) => void;
-  /**
-   * Submit a top-level form POST and load what it answers — a page's form, or
-   * Apple's `response_mode=form_post` hand-off back to the app's API.
-   */
   readonly post: (action: string, fields: FormFields) => void;
   readonly setAddress: (url: string) => void;
-  /** The person closes the window without finishing. */
   readonly close: () => void;
   readonly openAuthSession: OpenAuthSession;
   readonly openExternalUrl: OpenExternalUrl;
-  /**
-   * Called with the app address (path and query) an external page sent the
-   * browser back to — a provider's redirect after paying, say. The web app
-   * loads that address; a harness app opens it.
-   */
   readonly onReturnToApp: (listener: (path: string) => void) => () => void;
 };
 
@@ -89,7 +55,6 @@ export function browserLookup(
   };
 }
 
-/** Cookies scoped by host, as a browser scopes them. */
 function createCookieJar(): {
   header(url: string): string;
   absorb(url: string, response: Response): void;
@@ -130,18 +95,15 @@ function withCookies(network: ServerHttp): ServerHttp {
   };
 }
 
-/** A URL in the app itself (not its API): leaving the web for the app. */
 function isAppUrl(url: URL, appOrigin: string | null): boolean {
   if (url.origin === appOrigin) return true;
   return url.origin === HARNESS_SERVER_URL && !url.pathname.startsWith('/api/');
 }
 
-/** A form's fields in document order; a name may repeat. */
 export type FormFields =
   | Readonly<Record<string, string>>
   | readonly (readonly [string, string])[];
 
-/** A POST the browser makes as part of one load (a form submission). */
 type FormPost = {
   readonly url: URL;
   readonly fields: FormFields;
@@ -151,10 +113,6 @@ function isHtml(response: Response): boolean {
   return (response.headers.get('content-type') ?? '').includes('text/html');
 }
 
-/**
- * What a non-app response is: a redirect hop, a page to show, or an error. A
- * browser shows whatever HTML it is answered, error statuses included.
- */
 async function landedOn(
   hop: URL | FormPost,
   response: Response
@@ -178,7 +136,6 @@ async function landedOn(
   };
 }
 
-/** A navigation is a GET; an auto-submitted `form_post` is a form POST. */
 function requestInitFor(hop: URL | FormPost): RequestInit {
   if (hop instanceof URL) return { redirect: 'manual' };
   return {
@@ -191,7 +148,24 @@ function requestInitFor(hop: URL | FormPost): RequestInit {
   };
 }
 
-/** Who hears that an external page sent the browser back into the app. */
+function createLiveValue<T>(initial: T): {
+  readonly read: Accessor<T>;
+  readonly write: (next: T) => void;
+} {
+  let current = initial;
+  const [version, setVersion] = createSignal(0);
+  return {
+    read: () => {
+      version();
+      return current;
+    },
+    write: (next) => {
+      current = next;
+      setVersion((count) => count + 1);
+    },
+  };
+}
+
 function createAppReturns(): {
   readonly notify: (hop: URL | FormPost) => void;
   readonly subscribe: HarnessBrowser['onReturnToApp'];
@@ -214,25 +188,19 @@ function createAppReturns(): {
 }
 
 export function createHarnessBrowser(args: {
-  /** The actor's network: provider origin + load balancer. */
   readonly network: ServerHttp;
-  /**
-   * Where the app itself is served (its links back, e.g. a billing return
-   * URL built from `window.location.origin`), or `null` when unknown.
-   */
   readonly appOrigin: () => string | null;
-  /** Runs when the sign-in window hands a callback back to the app. */
   readonly onAuthSuccess?: () => void;
 }): HarnessBrowser {
   const fetch = withCookies(args.network);
-  const [tab, setTab] = createSignal<HarnessBrowserTab | null>(null);
-  const [address, setAddress] = createSignal<string | null>(null);
+  const tab = createLiveValue<HarnessBrowserTab | null>(null);
+  const address = createLiveValue<string | null>(null);
   let nextId = 1;
   let pendingAuth: PendingAuth | null = null;
 
   const show = (page: HarnessBrowserPage | null): void => {
-    setTab(page === null ? null : { id: nextId++, page });
-    setAddress(page?.url ?? null);
+    tab.write(page === null ? null : { id: nextId++, page });
+    address.write(page?.url ?? null);
   };
 
   const finishAuth = (result: OpenAuthSessionResult): void => {
@@ -243,10 +211,6 @@ export function createHarnessBrowser(args: {
     pending.resolve(result);
   };
 
-  /**
-   * Where one hop lands: back in the app (a sign-in callback, or any app
-   * address), a page, or another hop.
-   */
   const settle = async (
     hop: URL | FormPost
   ): Promise<HarnessBrowserPage | 'signed-in' | 'app' | URL | FormPost> => {
@@ -270,7 +234,6 @@ export function createHarnessBrowser(args: {
       if (next === 'app' || next === 'signed-in') {
         show(null);
         finishAuth({ type: 'cancel' });
-        // A redirect from an external page, not the app opening itself.
         if (next === 'app' && count > 0) returns.notify(hop);
         return;
       }
@@ -297,12 +260,12 @@ export function createHarnessBrowser(args: {
   const navigate = (url: string): void => run(new URL(url));
 
   return {
-    tab,
-    address,
+    tab: tab.read,
+    address: address.read,
     fetch,
     navigate,
     post: (action, fields) => run({ url: new URL(action), fields }),
-    setAddress,
+    setAddress: address.write,
     close: () => {
       show(null);
       finishAuth({ type: 'cancel' });

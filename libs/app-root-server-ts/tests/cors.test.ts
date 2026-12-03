@@ -1,4 +1,4 @@
-// regression: auth-responses-missing-cors — a raw handler Response must carry CORS
+// regression: auth-responses-missing-cors
 import { describe, expect, test } from 'bun:test';
 import { apiCors } from '@libs/app-root-shared-ts/cors';
 import { Hono } from 'hono';
@@ -80,8 +80,6 @@ describe('apiCors', () => {
   });
 
   test('document: recreating Response with undefined body empties JSON (RN/Hono)', async () => {
-    // Hono’s finalized `c.header` / `c.res` setter does
-    // `new Response(res.body, res)`. On some runtimes, `res.body` is undefined.
     const original = new Response(JSON.stringify({ userId: 'u1' }), {
       status: 200,
       headers: { 'content-type': 'application/json' },

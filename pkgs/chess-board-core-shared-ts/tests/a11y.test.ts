@@ -52,7 +52,6 @@ const QUIET = {
 } as const;
 
 describe('speakMove: a promotion is spoken as the pawn that moved', () => {
-  // `piece` is what the board shows on the destination: the promoted piece.
   test('promotion to a queen', () => {
     expect(
       speakMove({

@@ -1,46 +1,21 @@
-/** @jsxImportSource solid-js */
-/**
- * The client half of the fold: a set of {@link SubClient}s becomes one
- * route table, one tab bar and two nested provider components.
- *
- * Same shape as `composeSubs`, and used the same way in both places — the
- * production shell folds every sub, a subsystem harness folds the one
- * under test, and neither knows which it is. A node is ordered before the
- * subs it contains.
- */
-
 import { flattenSubs } from '@libs/sub-shared-ts/flatten';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
-import type { Component, JSX } from 'solid-js';
+import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
+import type { JSX } from '@solidjs/web';
+import type { Component } from 'solid-js';
 
 import type { SubClient, SubProvider, SubRoute, SubTab } from './client';
 
 export type ComposedSubClients = {
   readonly subNames: readonly string[];
   readonly routes: readonly SubRoute[];
-  /** Tabs in `order`. */
   readonly tabs: readonly SubTab[];
-  /** Sub chrome, nested outermost-first. Paints above the SQLite gate. */
   readonly Chrome: SubProvider;
-  /** Sub session providers, nested outermost-first. */
   readonly Session: SubProvider;
-  /** Docked widgets above the tab bar, in walk order. */
   readonly tabsDocks: readonly Component[];
-  readonly settings: readonly Component[];
+  readonly prefetch: () => Promise<void>;
 };
 
-/**
- * Nest providers so the first contributor is outermost — a later sub's
- * provider can read an earlier one's context, and the order is the walked
- * list, which the composition root owns.
- *
- * The nesting is built as thunks rather than values. Solid captures context
- * at the moment JSX is *created*, so materialising the children up front and
- * handing the result to the providers would create them under this
- * component's owner and none of the providers' context would reach them.
- * Calling `child()` in the children position keeps each level lazy, which is
- * what puts the subtree inside the provider above it.
- */
 function nest(providers: readonly SubProvider[]): SubProvider {
   if (providers.length === 0) {
     return (props): JSX.Element => props.children;
@@ -95,6 +70,11 @@ export function composeSubClients(
     Chrome: nest(subs.flatMap((c) => (c.chrome ? [c.chrome] : []))),
     Session: nest(subs.flatMap((c) => (c.session ? [c.session] : []))),
     tabsDocks: subs.flatMap((c) => (c.tabsDock ? [c.tabsDock] : [])),
-    settings: subs.flatMap((c) => (c.settings ? [c.settings] : [])),
+    prefetch: async () => {
+      await Promise.allSettled([
+        ...subs.map((c) => c.prefetch?.()),
+        prefetchDeferred(),
+      ]);
+    },
   };
 }

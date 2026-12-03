@@ -1,0 +1,26 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/quoridor-client-ts/src/quoridor-board-cells.tsx": 2,
+    "libs/quoridor-client-ts/src/quoridor-precision.example.tsx": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/quoridor-client-ts/src/quoridor-action-bounds.example.tsx": 1,
+    "libs/quoridor-client-ts/src/quoridor-hill-visibility.example.tsx": 1,
+    "libs/quoridor-client-ts/src/quoridor-precision.example.tsx": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/quoridor-client-ts/src/quoridor-board-hill.stories.tsx": 1,
+    "libs/quoridor-client-ts/src/quoridor-lesson.tsx": 1,
+    "libs/quoridor-client-ts/src/quoridor-selection.tsx": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/quoridor-client-ts/tests/quoridor-board-regressions.test.tsx": 3,
+    "libs/quoridor-client-ts/tests/quoridor-hill-pass-guidance.test.tsx": 1,
+    "libs/quoridor-client-ts/tests/quoridor-pass-recovery.test.tsx": 1,
+    "libs/quoridor-client-ts/tests/quoridor-precision.test.tsx": 2,
+    "libs/quoridor-client-ts/tests/quoridor-preview-lifecycle.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/quoridor-client-ts/src/quoridor-journey.example.tsx": 1
+  }
+}

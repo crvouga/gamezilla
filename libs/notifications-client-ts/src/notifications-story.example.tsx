@@ -1,21 +1,13 @@
-/** @jsxImportSource solid-js */
-/**
- * Story fixtures for the inbox: deterministic notifications dated against
- * the Storybook virtual clock (2023-11-14T22:13:20Z), and the default card
- * the app draws for a notification no sub renders itself.
- */
-
 import type {
   Notification,
   NotificationSection,
 } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { notificationCardTestId } from '@libs/notifications-shared-ts/notification-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
 import { NotificationCardDefault } from './notification-card-default';
 
-/** A notification with every optional field unset; override what matters. */
 export function storyNotification(
   overrides: Partial<Notification> & Pick<Notification, 'id' | 'title'>
 ): Notification {
@@ -36,7 +28,6 @@ export function storyNotification(
   };
 }
 
-/** Inbox actions that do nothing but record the call. */
 export function storyCardActions(): NotificationCardActions {
   return {
     performAction: fn(() => Promise.resolve()).mockName('performAction'),
@@ -45,7 +36,6 @@ export function storyCardActions(): NotificationCardActions {
   };
 }
 
-/** The default card, wired the way the inbox wires a card no sub draws. */
 export function storyDefaultCard(
   actions: NotificationCardActions
 ): (interaction: Notification) => JSX.Element {
@@ -67,7 +57,6 @@ export function storyDefaultCard(
   };
 }
 
-/** One section per title, in the order given. */
 export function storySections(
   groups: readonly (readonly [string, readonly Notification[]])[]
 ): readonly NotificationSection[] {

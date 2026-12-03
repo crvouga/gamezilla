@@ -2,7 +2,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ContentFixture } from './content-fixture';
 import { contentQueryId, insertRows } from './content-query-fixture';
 
-/** A saved-play catalogue and one long retained history exceed a single page. */
 export async function seedLargeAttemptCatalogue(
   fixture: ContentFixture
 ): Promise<void> {

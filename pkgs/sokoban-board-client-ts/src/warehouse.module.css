@@ -1,0 +1,170 @@
+.piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ink,
+.uniform {
+  fill: var(--ui-color-game-sokoban-canvas);
+}
+.face {
+  fill: var(--ui-color-game-sokoban-one);
+}
+.brace {
+  fill: var(--ui-color-game-sokoban-ink);
+}
+.helmet {
+  fill: var(--ui-color-game-sokoban-accent);
+}
+.helmet,
+.brace {
+  stroke: var(--ui-color-game-sokoban-canvas);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.wood,
+.grain {
+  fill: var(--ui-color-game-sokoban-canvas);
+  opacity: 0.2;
+}
+.timberLip {
+  fill: none;
+  stroke: var(--ui-color-game-sokoban-ink);
+  stroke-opacity: 0.55;
+  stroke-width: 2;
+}
+.grain,
+.line {
+  fill: none;
+  stroke: var(--ui-color-game-sokoban-canvas);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.check,
+.straps {
+  fill: none;
+  stroke: var(--ui-color-game-sokoban-two);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.straps {
+  stroke: var(--ui-color-game-sokoban-accent);
+}
+
+[data-board-theme="warehouse"][data-size] {
+  --tile-unit: calc(100cqw / var(--tile-board-columns));
+  --tile-board-actor: var(--ui-color-game-sokoban-ink);
+  --tile-board-object: var(--ui-color-game-sokoban-one);
+  --tile-board-settled: var(--ui-color-game-sokoban-two);
+}
+[data-board-theme="warehouse"]
+  [data-board-layer="terrain"]
+  [data-terrain="solid"] {
+  box-shadow: var(--ui-elev-bevel);
+  position: relative;
+  z-index: 1;
+}
+[data-board-theme="warehouse"]
+  [data-board-layer="terrain"]
+  [data-marked="true"] {
+  box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--ui-color-game-sokoban-two);
+}
+
+[data-board-theme="warehouse"] [data-board-layer] {
+  transform-origin: top left;
+  transform: var(--warehouse-camera, none);
+}
+[data-board-theme="warehouse"][data-magnified="true"] {
+  cursor: grab;
+}
+[data-board-theme="warehouse"][data-magnified="true"]:active {
+  cursor: grabbing;
+}
+
+[data-board-theme="warehouse"] [data-board-layer="pieces"] [data-tone] > span {
+  width: 88%;
+  height: 88%;
+  box-shadow: var(--ui-elev-piece);
+}
+[data-board-theme="warehouse"]
+  [data-board-layer="pieces"]
+  [data-tone="actor"]
+  > span {
+  width: 84%;
+  height: 84%;
+}
+[data-board-theme="warehouse"] [data-tone="object"] > span,
+[data-board-theme="warehouse"] [data-tone="settled"] > span {
+  background-image: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-bevel);
+  border-radius: 16%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-board-theme="warehouse"] [data-tone="object"],
+  [data-board-theme="warehouse"] [data-tone="settled"] {
+    transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
+  }
+  [data-board-theme="warehouse"] [data-tone="settled"] > span {
+    animation: warehouse-delivered var(--ui-duration-wobble)
+      var(--ui-easing-spring);
+  }
+}
+@keyframes warehouse-delivered {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(1.16);
+    filter: brightness(1.3);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.delivered {
+  opacity: 0;
+}
+[data-tone="settled"] .delivered {
+  opacity: 1;
+}
+.fit,
+.switch {
+  position: absolute;
+  inset-block-start: var(--ui-space-1);
+  background: var(--ui-color-game-sokoban-canvas);
+  border-radius: var(--ui-radius-control);
+}
+.fit {
+  display: none;
+  inset-inline-end: var(--ui-space-1);
+}
+.switch {
+  inset-inline-start: var(--ui-space-1);
+}
+[data-board-theme="warehouse"][data-magnified="true"] .fit {
+  display: block;
+}
+.chip {
+  position: absolute;
+  inset-block-end: var(--ui-space-1);
+  inset-inline-start: var(--ui-space-1);
+  max-width: calc(100% - var(--ui-space-2));
+  margin: 0;
+  padding: 0 var(--ui-space-2);
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-color-game-sokoban-canvas);
+  color: var(--ui-color-game-sokoban-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}

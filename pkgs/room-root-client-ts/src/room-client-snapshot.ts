@@ -6,11 +6,6 @@ const IS_CONNECTED_KEY = RoomMetaAttr.isConnected.key;
 const HAS_ROSTER_KEY = RoomMetaAttr.hasRoster.key;
 const LAST_ERROR_KEY = RoomMetaAttr.lastError.key;
 
-/**
- * Inputs captured at `notify()` time plus the last built snapshot. The
- * snapshot object is rebuilt only when an input changed, so an unchanged
- * `getSnapshot()` returns the same reference (Solid skips downstream work).
- */
 export type SnapshotCache<S extends RoomState> = {
   display: S | null;
   synced: boolean;
@@ -56,7 +51,6 @@ function isCurrent<S extends RoomState>(c: SnapshotCache<S>): boolean {
   );
 }
 
-/** Flat display state merged with the `room/*` client meta keys. */
 export function readSnapshot<S extends RoomState>(c: SnapshotCache<S>): S {
   if (isCurrent(c)) return c.built as S;
   const display = c.display as S;

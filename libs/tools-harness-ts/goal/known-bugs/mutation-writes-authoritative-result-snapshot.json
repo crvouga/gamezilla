@@ -1,0 +1,4 @@
+{
+  "summary": "wrapMutationDb treats framework tables as writable, so an application mutation could insert, update or delete a row of sync_engine_query_snapshots and forge an authoritative query result (scores, ranks, totals) that the server never computed.",
+  "regressionTest": "pkgs/sync-engine-shared-ts/tests/result-read-only.regression.test.ts"
+}

@@ -1,13 +1,9 @@
-/** Serializable browser probe: clipping is distinct from an obscured control. */
 export function builderControlsUncovered() {
-  // The builder's board is a screen of its own, with nothing pinned over it.
   const scroller = document.querySelector<HTMLElement>(
     '[data-screen="puzzle-pack-builder-board"]'
   );
   if (scroller === null) return ["the builder's board screen is missing"];
-  const controls = document.querySelectorAll<HTMLElement>(
-    '[data-testid="content-author-stage"] :is(button, input)'
-  );
+  const controls = scroller.querySelectorAll<HTMLElement>('button, input');
   const covered: string[] = [];
   const check = (control: HTMLElement, at: string, mustReach = false): void => {
     const box = control.getBoundingClientRect();

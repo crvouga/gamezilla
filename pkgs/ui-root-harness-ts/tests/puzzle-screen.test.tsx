@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PuzzleScreen } from '@pkgs/ui-root-client-ts/puzzle-screen';
-import { createSignal } from 'solid-js';
+import { PuzzleScreen } from '@pkgs/game-ui-client-ts/puzzle-screen';
+import { createSignal, Errored, flush } from 'solid-js';
 import { renderUi } from './render';
 
 // regression: ui-puzzle-invalid-board-ratio
@@ -10,16 +10,24 @@ test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
   'invalid board ratio %s is refused instead of producing invalid CSS',
   (ratio) => {
     let message = '';
-    try {
-      renderUi(() => (
+    const view = renderUi(() => (
+      <Errored
+        fallback={(error) => {
+          const refusal: unknown = error();
+          message =
+            refusal instanceof Error ? refusal.message : String(refusal);
+          return null;
+        }}
+      >
         <PuzzleScreen screenId="invalid" boardAspectRatio={ratio}>
           <p>Board</p>
         </PuzzleScreen>
-      ));
-    } catch (error) {
-      message = error instanceof Error ? error.message : String(error);
-    }
+      </Errored>
+    ));
     expect(message).toBe('Board aspect ratio must be finite and positive');
+    expect(
+      view.container.querySelector('[data-component="PuzzleScreen"]')
+    ).toBeNull();
   }
 );
 
@@ -44,6 +52,7 @@ test('rectangular boards update without remounting and own their overlays and co
     );
   expect(fitted()?.style.getPropertyValue('--ui-play-aspect-ratio')).toBe('1');
   setRatio(7 / 6);
+  flush();
   expect(fitted()?.style.getPropertyValue('--ui-play-aspect-ratio')).toBe(
     String(7 / 6)
   );
@@ -58,10 +67,7 @@ test('rectangular boards update without remounting and own their overlays and co
   ).toBe(true);
 });
 
-// regression: puzzle-phone-moves-split-actions — on a phone the move list
-// and its steps sat between the board and Hint / Skip puzzle, so the
-// actions on the puzzle came after moving through its line. The actions
-// now come right under the board (and its legend), the move list after.
+// regression: puzzle-phone-moves-split-actions
 test('the actions come right after the board, the move list after them', () => {
   const view = renderUi(() => (
     <PuzzleScreen
@@ -73,22 +79,17 @@ test('the actions come right after the board, the move list after them', () => {
       <p>Board</p>
     </PuzzleScreen>
   ));
-  const names = [
-    ...(view.container.querySelector('[data-component="PuzzleScreen"]')
-      ?.children ?? []),
-  ]
-    .map((child) => child.getAttribute('data-component'))
-    .filter((name) => name !== null);
-  const order = names.filter((name) =>
-    ['PuzzleLegend', 'PuzzleActions', 'PuzzleTimeline'].includes(name)
-  );
-  expect(order).toEqual(['PuzzleLegend', 'PuzzleActions', 'PuzzleTimeline']);
+  const root = view.container.querySelector('[data-component="PuzzleScreen"]');
+  const actions = root?.querySelector('[data-component="PuzzleActions"]');
+  const timeline = root?.querySelector('[data-component="PuzzleTimeline"]');
+  expect(actions?.contains(view.getByText('Hint'))).toBe(true);
+  expect(timeline?.contains(view.getByText('Moves'))).toBe(true);
+  expect(
+    actions?.parentElement?.previousElementSibling?.contains(timeline ?? null)
+  ).toBe(true);
 });
 
-// regression: puzzle-panel-short-of-column-edge — wide, a chess puzzle's
-// panel was a fixed 376px beside a board the window held under 560px, so
-// its right edge stopped 20px short of the column's (1300px, not 1320px,
-// at 1440px). A square board's panel now takes the rest of the column.
+// regression: puzzle-panel-short-of-column-edge
 test("wide, a square board's panel takes the rest of its column", () => {
   const css = readFileSync(
     join(

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — checkout-scoped stop and orphan collection entry.
+// @io-wall-ok process
 import { join } from 'node:path';
 import { gcDevOwner } from '@pkgs/dev-owner-server-ts/dev-owner-gc';
 

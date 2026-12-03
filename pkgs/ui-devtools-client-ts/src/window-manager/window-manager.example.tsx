@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { WindowManager } from '@pkgs/ui-devtools-client-ts/window-manager';
 import type { WindowPanel } from '@pkgs/ui-devtools-client-ts/window-manager-types';
 import {
@@ -19,14 +17,13 @@ import {
   ScrollTextIcon,
   TerminalIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { createSignal, type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createSignal, untrack } from 'solid-js';
 import { ExampleRoot } from '../../../ui-root-client-ts/storybook/fixtures/example-root';
 
-/** Named starting arrangements of the six demo panels. */
 export const WINDOW_MANAGER_ARRANGEMENTS = {
-  /** One window, every panel a tab. */
   tabs: ['preview', 'console', 'tests', 'data', 'logs'],
-  /** Two windows next to each other. */
   sideBySide: {
     direction: 'row',
     children: [
@@ -34,7 +31,6 @@ export const WINDOW_MANAGER_ARRANGEMENTS = {
       ['console', 'data', 'logs'],
     ],
   },
-  /** A wide window over two narrow ones. */
   stacked: {
     direction: 'column',
     sizes: [3, 2],
@@ -49,7 +45,6 @@ export const WINDOW_MANAGER_ARRANGEMENTS = {
       },
     ],
   },
-  /** A sidebar, a main area and a bottom dock. */
   workbench: {
     direction: 'row',
     sizes: [1, 3],
@@ -65,22 +60,16 @@ export const WINDOW_MANAGER_ARRANGEMENTS = {
       },
     ],
   },
-  /** Nothing open. */
   empty: [],
 } as const satisfies Readonly<Record<string, WindowLayoutSpec>>;
 
 export type WindowManagerArrangement = keyof typeof WINDOW_MANAGER_ARRANGEMENTS;
 
 export type WindowManagerExampleProps = {
-  /** The arrangement the example starts from. */
   readonly arrangement?: WindowManagerArrangement | undefined;
-  /** One window at a time, every panel in one tab bar. */
   readonly compact?: boolean | undefined;
-  /** Start with the focused window maximized. */
   readonly maximized?: boolean | undefined;
-  /** Offer close controls. `false` pins every panel open. */
   readonly closable?: boolean | undefined;
-  /** Add a "Reset layout" row to every window menu. */
   readonly resettable?: boolean | undefined;
   readonly onLayoutChange?:
     | ((layout: WindowLayout, command: WindowLayoutCommand) => void)
@@ -139,7 +128,7 @@ function DemoContent(props: { readonly demo: Demo }): JSX.Element {
     <div class="box flex-1 gap-3 p-4">
       <p class="text textLabel text-text">{props.demo.title}</p>
       <p class="text textBody text-text-secondary">{props.demo.body}</p>
-      <button
+      <SdkButton
         type="button"
         class="clickable clickableTint self-start px-3 py-2 rounded-control border border-solid border-border"
         onClick={() => setCount((value) => value + 1)}
@@ -147,7 +136,7 @@ function DemoContent(props: { readonly demo: Demo }): JSX.Element {
         <span class="text textBody text-text">
           {`${props.demo.title} kept its state: ${String(count())}`}
         </span>
-      </button>
+      </SdkButton>
     </div>
   );
 }
@@ -165,11 +154,6 @@ function startLayout(
     : layout;
 }
 
-/**
- * A workspace of six demo panels (five open, "Theme" closed). Each panel has
- * a counter, to show that a panel keeps its state however it is moved. The
- * line under the workspace is the serialized layout.
- */
 export default function WindowManagerExample(
   props: WindowManagerExampleProps
 ): JSX.Element {

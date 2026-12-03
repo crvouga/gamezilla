@@ -1,30 +1,20 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import {
   componentDataAttrs,
   componentId,
   dataAttrs,
 } from '@pkgs/ui-root-shared-ts/component-id';
-import { createEffect, createSignal, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import {
   AppStageHandle,
   type AppStageHandleProps,
 } from '../app-stage-handle/index';
 
-/** One view an `AppStage` can show. */
 export type AppStageView = {
-  /** Stable id; `shown` names a view by it. */
   readonly id: string;
-  /** Accessible name of the view. */
   readonly title: string;
-  /**
-   * Mount the view at once and keep it running while another is on show
-   * (an app that must stay live). Default `false`: the view is mounted the
-   * first time it is shown, and kept after.
-   */
   readonly live?: boolean | undefined;
-  /** The view's content. Called once; the element then stays mounted. */
   readonly content: () => JSX.Element;
 };
 
@@ -48,22 +38,18 @@ function StageView(props: {
   readonly view: AppStageView;
   readonly shown: boolean;
 }): JSX.Element {
-  const [seen, setSeen] = createSignal(false);
-  createEffect(() => {
-    if (props.shown) setSeen(true);
-  });
+  const seen = createMemo<boolean>((was) => was === true || props.shown);
   return (
     <section
-      class="box absolute inset-0 overflow-hidden bg-background"
-      // Out of sight, not out of the layout: a view that is not on show
-      // keeps its size, so an app that lays itself out by the room it has
-      // is already laid out when its turn comes, with nothing to flash.
-      classList={{
-        'invisible pointer-events-none z-0': !props.shown,
-        'z-1': props.shown,
-      }}
+      class={[
+        'box absolute inset-0 overflow-hidden bg-background',
+        {
+          'invisible pointer-events-none z-0': !props.shown,
+          'z-1': props.shown,
+        },
+      ]}
       inert={!props.shown}
-      aria-hidden={!props.shown}
+      aria-hidden={props.shown ? 'false' : 'true'}
       aria-label={props.view.title}
       data-component={componentId('AppStageView')}
       {...dataAttrs({

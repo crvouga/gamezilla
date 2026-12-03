@@ -1,9 +1,7 @@
-/** @jsxImportSource solid-js */
-
+import { dynamic } from '@solidjs/web';
 import { redo, undo } from 'prosemirror-history';
 import type { Command } from 'prosemirror-state';
 import { For } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 import { editorFormats } from '../editor-commands';
 import { IconButton } from '../icon-button/index';
 import {
@@ -49,53 +47,56 @@ export function EditorToolbar(props: {
       onPointerDown={() => props.saveSelection()}
     >
       <For each={editorFormats}>
-        {(format, index) => (
-          <IconButton
-            label={format.label}
-            size={28}
-            disabled={props.disabled}
-            tooltip="default"
-            tooltipFloating
-            tooltipPlacement="top"
-            dataSet={{ testid: `editor-${format.id}` }}
-            onClick={() => props.run(format.command)}
-          >
-            <Dynamic component={formatIcons[index()] ?? CodeIcon} size={16} />
-          </IconButton>
-        )}
+        {(format, index) => {
+          const FormatIcon = dynamic(() => formatIcons[index()] ?? CodeIcon);
+          return (
+            <IconButton
+              label={format.label}
+              size="xs"
+              disabled={props.disabled}
+              tooltip="default"
+              tooltipFloating
+              tooltipPlacement="top"
+              dataSet={{ testid: `editor-${format.id}` }}
+              onClick={() => props.run(format.command)}
+            >
+              <FormatIcon size="sm" />
+            </IconButton>
+          );
+        }}
       </For>
       <IconButton
         label="Insert link"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
         tooltipPlacement="top"
         onClick={props.link}
       >
-        <LinkIcon size={16} />
+        <LinkIcon size="sm" />
       </IconButton>
       <IconButton
         label="Undo (⌘/Ctrl+Z)"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
         tooltipPlacement="top"
         onClick={() => props.run(undo)}
       >
-        <UndoIcon size={16} />
+        <UndoIcon size="sm" />
       </IconButton>
       <IconButton
         label="Redo (⌘/Ctrl+Shift+Z)"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
         tooltipPlacement="top"
         onClick={() => props.run(redo)}
       >
-        <RedoIcon size={16} />
+        <RedoIcon size="sm" />
       </IconButton>
     </div>
   );

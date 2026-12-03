@@ -1,0 +1,168 @@
+import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
+import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
+import type { SpaceJoinScreenViewProps } from './space-join-screen-view';
+
+function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  const join = useMutationButton({
+    operation: () => props.onJoin(),
+    labels: {
+      get idle() {
+        if (props.joinPending) return t`Check if I'm in`;
+        return props.needsConnection ? t`Reconnect and join` : t`Join space`;
+      },
+      get loading() {
+        return t`Joining…`;
+      },
+      get success() {
+        return t`Joined`;
+      },
+      get error() {
+        return t`Couldn't join`;
+      },
+    },
+    get disabled() {
+      return props.joinDisabled;
+    },
+    successCue: 'space-joined',
+  });
+  return (
+    <Button
+      {...join.buttonProps}
+      intent="reward"
+      flex={1}
+      dataSet={{ testid: Handles.spaceJoin }}
+    />
+  );
+}
+
+function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
+  return (
+    <StackHorizontal gap="sm">
+      <Show
+        when={props.connection === 'host-offline'}
+        fallback={
+          <>
+            <Show when={props.joinPending || props.needsConnection}>
+              <Button
+                title={<Trans>Back to Spaces</Trans>}
+                intent="neutral"
+                variant="outline"
+                flex={1}
+                onClick={() => props.onBackToSpaces()}
+              />
+            </Show>
+            <SpaceJoinButton {...props} />
+          </>
+        }
+      >
+        <Show when={props.canLeave}>
+          <Button
+            title={<Trans>Leave space</Trans>}
+            intent="neutral"
+            variant="outline"
+            flex={1}
+            dataSet={{ testid: Handles.spaceLeave }}
+            onClick={() => props.onLeave()}
+          />
+        </Show>
+        <Button
+          title={<Trans>Back to Spaces</Trans>}
+          flex={1}
+          onClick={() => props.onBackToSpaces()}
+        />
+      </Show>
+    </StackHorizontal>
+  );
+}
+
+function SpaceJoinRetryButton(props: {
+  readonly onRetry: () => Promise<void>;
+}): JSX.Element {
+  const { t } = useLingui();
+  const retry = useMutationButton({
+    operation: () => props.onRetry(),
+    labels: {
+      get idle() {
+        return t`Try again`;
+      },
+      get loading() {
+        return t`Checking…`;
+      },
+      get success() {
+        return t`Connected`;
+      },
+      get error() {
+        return t`Still offline`;
+      },
+    },
+  });
+  return (
+    <Button
+      {...retry.buttonProps}
+      flex={1}
+      dataSet={{ testid: Handles.spaceJoinRetry }}
+    />
+  );
+}
+
+/**
+ * A state that cannot join: the way back to Spaces, and while offline,
+ * Try again beside it, filled on the right as in every recovery pair. Its
+ * `SpaceRecoveryState` stands them right under the message they answer,
+ * as on Ended and Unreachable.
+ */
+export function SpaceJoinRecoveryActions(
+  props: SpaceJoinScreenViewProps
+): JSX.Element {
+  const offline = (): boolean => props.status === 'offline';
+  return (
+    <>
+      <Button
+        title={<Trans>Back to Spaces</Trans>}
+        intent={offline() ? 'neutral' : undefined}
+        variant={offline() ? 'outline' : undefined}
+        flex={1}
+        onClick={() => props.onBackToSpaces()}
+        dataSet={
+          props.status === 'missing'
+            ? { testid: Handles.spaceNotFoundBack }
+            : offline()
+              ? { testid: `${Handles.spacesNeedConnection}-action` }
+              : undefined
+        }
+      />
+      <Show when={offline()}>
+        <SpaceJoinRetryButton onRetry={props.onRetry} />
+      </Show>
+    </>
+  );
+}
+
+/**
+ * The join screen's bottom bar while the space is live; a state that cannot
+ * join has its ways on under its message instead.
+ */
+export function SpaceJoinFooter(props: SpaceJoinScreenViewProps): JSX.Element {
+  return (
+    <Switch>
+      <Match when={props.status === 'live' && props.connection !== 'loading'}>
+        <JoinPromptFooter {...props} />
+      </Match>
+      <Match when={props.status === 'live' && props.connection === 'loading'}>
+        <Button
+          title={<Trans>Back to Spaces</Trans>}
+          intent="neutral"
+          variant="outline"
+          fullWidth
+          onClick={() => props.onBackToSpaces()}
+        />
+      </Match>
+    </Switch>
+  );
+}

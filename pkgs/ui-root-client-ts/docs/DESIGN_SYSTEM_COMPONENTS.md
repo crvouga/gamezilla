@@ -26,8 +26,8 @@ under every component. They live in
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Theme tokens (light / dark / true black) | ✅ | `Theme Tokens` entry; generated `tokens.css` |
-| Theme provider + preference (system / light / dark) | 🟡 | `theme-context`, `theme-preference`, `scheme-preview` |
+| Application palette | ✅ | `Theme Tokens` entry; generated `tokens.css` |
+| Responsive layout, typography and reduced motion | 🟡 | `theme-context` |
 | Type roles (`body`, `bodyBold`, `label`, `caption`, `footnote`, `mono`, `numeral`) | ✅ | via `Text`, `Heading` |
 | Spacing, radius, shadow, motion scales | ✅ | in tokens |
 | Layout mode / breakpoint hooks | 🟡 | `use-layout-mode`, `responsive`, `media-query` |
@@ -68,7 +68,6 @@ under every component. They live in
 | MarkdownContent (safe markdown render) | 🟡 |
 | RelativeTime ("2 min ago") | 🟡 |
 | VisuallyHidden | ✅ |
-| ChromeTitle | ✅ |
 
 ### Imagery and icons
 
@@ -95,7 +94,6 @@ under every component. They live in
 | Component | Status |
 | --- | --- |
 | Spinner (the one activity indicator) | ✅ |
-| Skeleton | ✅ |
 | ProgressBar | ✅ |
 | StatusDot | ✅ |
 | Badge | ✅ |
@@ -110,10 +108,9 @@ under every component. They live in
 | Button (solid / outline / ghost / destructive, loading face) | ✅ |
 | IconButton | ✅ |
 | BackIconButton / CloseIconButton | 🟡 |
-| IconLink | ✅ |
 | FloatingActionButton | ✅ |
 | SocialSignInButton | ✅ |
-| FileTrigger | ✅ |
+| FileDropZone | ✅ |
 | Pressable (unstyled press target) | ✅ |
 | GameActionButton (async, double-submit safe) | 🟡 |
 
@@ -149,9 +146,8 @@ under every component. They live in
 | MainMenuItemRow | 🟡 | Destination row |
 | AvatarGroup / AvatarHero | ✅ | |
 | PaginationControls | ✅ | |
-| FilterBar | ✅ | |
 | MetricStrip | ✅ | |
-| Notice (inline, dismissible) | ✅ | The only way to report an outcome — no toast |
+| Notice (dismissible) | ✅ | An alert's card; floated in `ToastStack` when it comes and goes |
 | ActionNotice | 🟡 | |
 | OverflowMenuButton | ✅ | |
 | FloatingMenu | 🟡 | Anchored menu |
@@ -173,8 +169,10 @@ under every component. They live in
 | Component | Status |
 | --- | --- |
 | TopBar (+ TopBarTitle) | 🟡 |
-| AppHeaderIsland | ✅ |
-| TabBar | ✅ |
+| BarSurface | ✅ |
+| AppBar | ✅ |
+| SpaceBar | ✅ |
+| BottomTabBar | ✅ |
 | Tabs | ✅ |
 | ActionBar | ✅ |
 | BottomActionBar | ✅ |
@@ -182,7 +180,7 @@ under every component. They live in
 | AppFrame | ✅ |
 | FormActionsFooter | ✅ |
 | DismissibleTopBanner (system-level only, never an action outcome) | ✅ |
-| MiniPlayerDock | ✅ |
+| LiveSpacePill | ✅ |
 | CommandPalette | ✅ |
 
 ### Lists, tables, panels
@@ -198,7 +196,6 @@ under every component. They live in
 | DocumentPanel | ✅ |
 | PairedPanels | 🟡 |
 | Catalog (list + detail) | ✅ |
-| ExplorerWorkspace | ✅ |
 | InspectionWorkspace | ✅ |
 | ActivityRegion | ✅ |
 
@@ -209,8 +206,7 @@ under every component. They live in
 | Modal | ✅ |
 | ConfirmationModal | 🟡 |
 | MutationModal (pending → success → retryable error) | ✅ |
-| ResponsiveSurface (modal on wide, sheet on narrow) | ✅ |
-| WebBottomSheet | 🟡 |
+| ResponsiveSurface (centered modal at every width) | ✅ |
 | FloatingPanel | ✅ |
 
 ### Forms and editors
@@ -311,12 +307,11 @@ in a screen is a *missing atom*, so these are the likely ones.
 
 | Candidate | Why it might be needed |
 | --- | --- |
-| Toast / Snackbar | **Do not build.** Banned by rule 11; `tests/no-toast.test.ts` enforces it |
+| Toast (`ToastStack`) | ✅ | Rule 11: alerts that come and go float, never in the flow; `ui-root-harness-ts/tests/toast-stack.test.tsx` |
 | DatePicker / TimePicker | Only if scheduled games or puzzle-of-the-day filters need it |
 | Stepper / Wizard progress | Multi-step game setup or onboarding |
 | Rating / Elo display (`numeral` + delta) | Leaderboards, profile, post-game review |
 | Leaderboard row | Ratings and friends lists |
-| Empty-board / board skeleton | Self-service "loading" state for boards |
 | Reaction / emoji picker | Only if chat gains reactions |
 | Pull-to-refresh | Native (Capacitor) wrappers, if polling is ever needed |
 

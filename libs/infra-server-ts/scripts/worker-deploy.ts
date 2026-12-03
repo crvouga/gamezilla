@@ -1,31 +1,31 @@
-// @io-wall-ok — deploy helper shared by the Worker apps' deploy scripts.
-/**
- * Ships one Worker's code to the environment in `SECRETS_ENV`:
- *
- *   wrangler deploy --config <rendered> --secrets-file <payload>
- *
- * The config is `wrangler.toml` rendered for the environment (its name,
- * local Durable Object binding and the ids of resources OpenTofu made for
- * it); secrets upload atomically with the version. Hostnames are not
- * wrangler's: OpenTofu binds them after the Worker exists. Nothing here ever
- * deletes a Worker — a Durable Object migration error fails the deploy.
- */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+// @io-wall-ok timers network filesystem process environment
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
-import { GLOBAL } from '@libs/infra-shared-ts/global';
 import type {
   WorkerResources,
   WranglerConfig,
 } from '@libs/infra-shared-ts/wrangler';
-import {
-  renderAuthRelayWranglerConfig,
-  renderStorybookWranglerConfig,
-  renderWranglerConfig,
-} from '@libs/infra-shared-ts/wrangler';
+import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import {
+  currentVersionId,
+  goLive,
+  type ReleasePorts,
+  type ReleaseRequest,
+  type ReleaseResult,
+  type Upload,
+  uploadVersion,
+  type WranglerResult,
+} from '../src/worker-release';
 
 export function activeEnvFile(): EnvFile {
   const name = (process.env['SECRETS_ENV'] ?? '').trim();
@@ -39,7 +39,6 @@ function readBaseConfig(appDir: string): WranglerConfig {
   ) as WranglerConfig;
 }
 
-/** Writes `<appDir>/.cache/wrangler.<label>.json`; returns its path. */
 function writeConfig(
   appDir: string,
   label: string,
@@ -64,102 +63,177 @@ function writeRenderedWranglerConfig(
   );
 }
 
-function runWrangler(options: {
-  readonly appDir: string;
-  readonly label: string;
-  readonly config: string;
-  readonly accountId: string;
-  readonly secrets: Readonly<Record<string, string>>;
-}): void {
+function wranglerEnv(accountId: string): Record<string, string | undefined> {
+  return {
+    ...process.env,
+    CLOUDFLARE_ACCOUNT_ID: accountId,
+    WRANGLER_SEND_METRICS: 'false',
+  };
+}
+
+function readOutput(path: string): WranglerResult['output'] {
+  let text = '';
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    return [];
+  }
+  return text
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+function releasePorts(accountId: string): ReleasePorts {
+  const cacheDir = resolve(import.meta.dir, '../../..', '.cache', 'wrangler');
+  mkdirSync(cacheDir, { recursive: true });
+  return {
+    wrangler: async (args) => {
+      const outputFile = join(
+        cacheDir,
+        `wrangler-output.${process.pid}.ndjson`
+      );
+      rmSync(outputFile, { force: true });
+      const proc = Bun.spawn(['wrangler', ...args], {
+        cwd: cacheDir,
+        env: {
+          ...wranglerEnv(accountId),
+          WRANGLER_OUTPUT_FILE_PATH: outputFile,
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      if (!args.includes('--json')) process.stdout.write(stdout);
+      process.stderr.write(stderr);
+      const output = readOutput(outputFile);
+      rmSync(outputFile, { force: true });
+      return { exitCode, stdout, stderr, output };
+    },
+    probe: async (url, timeoutMs) => {
+      try {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (response.status !== 200) return false;
+        const body = (await response.json()) as { status?: unknown };
+        return body.status === 'ok';
+      } catch {
+        return false;
+      }
+    },
+    sleep: (ms) => Bun.sleep(ms),
+    log: (line) => console.log(line),
+  };
+}
+
+function healthUrls(env: EnvFile): readonly string[] {
+  return [env.hosts.apex, env.hosts.api].map(
+    (host) => `https://${host}/api/health`
+  );
+}
+
+function writeSummary(lines: readonly string[]): void {
+  const summary = process.env['GITHUB_STEP_SUMMARY'];
+  if (summary) appendFileSync(summary, `${lines.join('\n')}\n`);
+}
+
+type UploadRecord = {
+  readonly message: string;
+  readonly previous: string | null;
+  readonly upload: Upload;
+};
+
+function uploadRecordPath(appDir: string): string {
+  return join(appDir, '.cache', 'release-upload.json');
+}
+
+export function uploadedRelease(appDir: string): Upload {
+  const record = JSON.parse(
+    readFileSync(uploadRecordPath(appDir), 'utf8')
+  ) as UploadRecord;
+  return record.upload;
+}
+
+async function withRequest<T>(
+  options: {
+    readonly appDir: string;
+    readonly secrets: Readonly<Record<string, string>>;
+    readonly resources?: WorkerResources;
+    readonly message: string;
+  },
+  use: (ports: ReleasePorts, request: ReleaseRequest) => Promise<T>
+): Promise<T> {
+  requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
+  const env = activeEnvFile();
+  const config = writeRenderedWranglerConfig(options.appDir, options.resources);
   const secretsFile = join(
     options.appDir,
     '.cache',
     `secrets.${process.pid}.json`
   );
-  const args = ['deploy', '--config', options.config];
-  if (Object.keys(options.secrets).length > 0) {
-    writeFileSync(secretsFile, JSON.stringify(options.secrets), {
-      mode: 0o600,
-    });
-    args.push('--secrets-file', secretsFile);
-  }
+  writeFileSync(secretsFile, JSON.stringify(options.secrets), { mode: 0o600 });
   try {
-    const result = Bun.spawnSync(['wrangler', ...args], {
-      cwd: options.appDir,
-      env: {
-        ...process.env,
-        CLOUDFLARE_ACCOUNT_ID: options.accountId,
-        WRANGLER_SEND_METRICS: 'false',
-      },
-      stdout: 'inherit',
-      stderr: 'inherit',
+    return await use(releasePorts(env.cloudflare.account_id), {
+      workerName: env.worker.name,
+      config,
+      secretsFile,
+      message: options.message,
+      healthUrls: healthUrls(env),
     });
-    if (result.exitCode !== 0) {
-      throw new Error(
-        `${options.label} worker: wrangler deploy failed (exit ${String(result.exitCode)})`
-      );
-    }
   } finally {
     rmSync(secretsFile, { force: true });
   }
 }
 
-export function deployWorker(options: {
+export async function uploadAppWorker(options: {
   readonly appDir: string;
   readonly secrets: Readonly<Record<string, string>>;
   readonly resources?: WorkerResources;
-}): void {
-  requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
-  runWrangler({
-    appDir: options.appDir,
-    label: 'app',
-    config: writeRenderedWranglerConfig(options.appDir, options.resources),
-    accountId: activeEnvFile().cloudflare.account_id,
-    secrets: options.secrets,
+  readonly message: string;
+}): Promise<Upload> {
+  return withRequest(options, async (ports, request) => {
+    const previous = await currentVersionId(ports, request.workerName);
+    const upload = await uploadVersion(ports, request);
+    const record: UploadRecord = {
+      message: options.message,
+      previous: previous ?? null,
+      upload,
+    };
+    writeFileSync(uploadRecordPath(options.appDir), JSON.stringify(record));
+    return upload;
   });
 }
 
-/** A global Worker: one for the product, not one per environment. */
-function deployGlobalWorker(options: {
+export async function goLiveAppWorker(options: {
   readonly appDir: string;
-  readonly label: string;
-  readonly accountId: string;
-  readonly render: (committed: WranglerConfig) => WranglerConfig;
-}): void {
-  requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
-  runWrangler({
-    appDir: options.appDir,
-    label: options.label,
-    config: writeConfig(
-      options.appDir,
-      'global',
-      options.render(readBaseConfig(options.appDir))
-    ),
-    accountId: options.accountId,
-    secrets: {},
-  });
-}
-
-/** The global OAuth callback relay. */
-export function deployAuthRelayWorker(options: {
-  readonly appDir: string;
-}): void {
-  deployGlobalWorker({
-    appDir: options.appDir,
-    label: 'auth-relay',
-    accountId: GLOBAL.auth_relay.account_id,
-    render: renderAuthRelayWranglerConfig,
-  });
-}
-
-/** The static Storybook site: an assets-only Worker over the built Storybook. */
-export function deployStorybookWorker(options: {
-  readonly appDir: string;
-}): void {
-  deployGlobalWorker({
-    appDir: options.appDir,
-    label: 'storybook',
-    accountId: GLOBAL.storybook.account_id,
-    render: renderStorybookWranglerConfig,
-  });
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly resources?: WorkerResources;
+  readonly message: string;
+}): Promise<ReleaseResult> {
+  const record = JSON.parse(
+    readFileSync(uploadRecordPath(options.appDir), 'utf8')
+  ) as UploadRecord;
+  if (record.message !== options.message) {
+    throw new Error(
+      `the uploaded version is for ${record.message}, not ${options.message}`
+    );
+  }
+  const env = activeEnvFile();
+  const result = await withRequest(options, (ports, request) =>
+    goLive(ports, request, record.upload, record.previous ?? undefined)
+  );
+  rmSync(uploadRecordPath(options.appDir), { force: true });
+  writeSummary([
+    `### Released ${env.worker.name}`,
+    '',
+    `- Version: \`${result.versionId}\``,
+    `- Previous version: \`${result.previousVersionId ?? 'none'}\``,
+    `- Roll back: \`gh workflow run deploy.yml -f rollback=true\``,
+  ]);
+  return result;
 }

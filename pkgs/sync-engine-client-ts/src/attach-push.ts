@@ -39,7 +39,6 @@ async function flushTopicSync(bag: PushSubscriptions): Promise<void> {
     const pending = await countPendingMutations(bag.options.db);
     if (bag.disposed) return;
     if (pending > 0) {
-      // Stay pending; retry only when `sync_engine_mutations` bus fires (do not recurse).
       return;
     }
     await refreshHeldRowTopics(bag);
@@ -68,10 +67,6 @@ async function refreshHeldRowTopics(bag: PushSubscriptions): Promise<void> {
   }
 }
 
-/**
- * Desired topics = entryChannel ∪ held-row topic-map projection.
- * Subscription-driving tables are those with `subscribeTopics` on the map.
- */
 function collectDesiredTopics(bag: PushSubscriptions): Map<Topic, Set<string>> {
   const ctx = bag.options.getChannelsCtx();
   const desired = new Map<Topic, Set<string>>();
@@ -85,8 +80,6 @@ function collectDesiredTopics(bag: PushSubscriptions): Map<Topic, Set<string>> {
           defaultEntry?.(sub.params, ctx) ??
           ([] as Topic[]));
     const rowDerived = bag.scopeRowTopics.get(sub.scope) ?? [];
-    // rowDerived already includes entry when refreshHeldRowTopics ran; union
-    // entry again so cold start (empty scopeRowTopics) still wakes.
     const channels = [...entry, ...rowDerived].filter(
       (topic) => bag.options.canSubscribe?.(topic, ctx) ?? true
     );
@@ -115,8 +108,6 @@ function clearTopicState(bag: PushSubscriptions): void {
 function subscribeTopic(bag: PushSubscriptions, topic: Topic): void {
   let tail: Promise<void> = Promise.resolve();
   const unsub = bag.pubsub.subscribe(topic, (data) => {
-    // Read and advance this topic's sequence in delivery order. Concurrent
-    // handlers mistook the next frame for a gap before its predecessor committed.
     tail = tail
       .then(() => handlePush(bag, topic, data))
       .catch((error) => {
@@ -126,11 +117,6 @@ function subscribeTopic(bag: PushSubscriptions, topic: Topic): void {
   bag.topicUnsubs.set(topic, unsub);
 }
 
-/**
- * Full pubsub remake — only for initial attach. Membership churn must NOT
- * call this: close() wipes the MQTT session (sessionExpiry 0) and drops
- * in-flight peer creates during reconnect.
- */
 function remake(
   bag: PushSubscriptions,
   desired: Map<Topic, Set<string>>
@@ -141,9 +127,7 @@ function remake(
   bag.unbindStatus = null;
   try {
     bag.pubsub.close();
-  } catch {
-    // ignore
-  }
+  } catch {}
   bag.pubsub = bag.options.remakePubSub();
   bag.options.onPubSubChanged?.(bag.pubsub);
   bag.lastTopicKey = topicKey(desired);
@@ -160,10 +144,6 @@ function remake(
   });
 }
 
-/**
- * Incremental topic sync — keep the MQTT connection alive. Add/remove
- * subscriptions in place so peer pushes during membership churn are not lost.
- */
 function syncTopicsIncremental(
   bag: PushSubscriptions,
   desired: Map<Topic, Set<string>>
@@ -193,7 +173,6 @@ function syncTopicsIncremental(
     warnPush('[push] clearRemovedPushApplied failed', error);
   });
 
-  // Heal any push lost in the tiny subscribe race without tearing down MQTT.
   if (changed) bag.options.runtime.wakeAll();
 }
 
@@ -214,9 +193,6 @@ function onStatus(bag: PushSubscriptions, next: PubSubStatus): void {
   if (bag.disposed) return;
   const prev = bag.lastStatus;
   bag.lastStatus = next;
-  // A lost push channel may be the first sign of a device-wide outage.
-  // Confirm through HTTP so status and online-only actions do not stay
-  // healthy until the next periodic reconciliation or user write.
   if (next !== prev && (next === 'connected' || next === 'down')) {
     bag.options.runtime.wakeAll();
   }
@@ -247,12 +223,6 @@ function tablesOverlapSubscribe(
   return false;
 }
 
-/**
- * Subscribes to query-derived pubsub topics and wakes SubscriptionRuntime.
- * Initial bind remakes pubsub once. Later held-row / subscription changes
- * sync topics incrementally (no session wipe). Topic sync waits until
- * `sync_engine_mutations` is idle so upload fanout is not racing topic updates.
- */
 export function attachPush(options: AttachPushOptions): () => void {
   const bag = createPushSubscriptions(options);
   options.runtime.setAfterSweep((scopes) => {
@@ -268,8 +238,6 @@ export function attachPush(options: AttachPushOptions): () => void {
     bag.disposers.push(
       options.onTablesChanged((tables) => {
         if (bag.disposed) return;
-        // Subscription-driving tables (topic-map `subscribeTopics`) resync
-        // held-row topics. Other domain writes stay on entryChannel only.
         if (tablesOverlapSubscribe(tables, bag.subscribeTables)) {
           scheduleTopicSync(bag);
         }

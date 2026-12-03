@@ -1,4 +1,4 @@
-// @io-wall-ok — shares one Quint draw across spec workers via the filesystem.
+// @io-wall-ok timers filesystem process environment
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -15,7 +15,6 @@ const WAIT_SLICES = 1800;
 const SLEEP_MS = 100;
 const ITF = 'itf';
 const FAILED = 'failed.txt';
-/** Bump when the cached files change shape, so an old draw is not reused. */
 const DRAW_CACHE_VERSION = '1';
 
 export type QuintDrawCache = {
@@ -26,10 +25,6 @@ export type QuintDrawCache = {
   readonly produce: (dir: string) => void;
 };
 
-/**
- * Directory of deduped `.itf.json` files. One Quint process wins; the rest
- * wait, and share its failure. A later caller draws again.
- */
 export function cachedQuintDir(draw: QuintDrawCache): string {
   const dir = join(cacheRoot(), drawKey(draw));
   if (existsSync(join(dir, 'ready'))) return join(dir, ITF);
@@ -71,10 +66,6 @@ function tryProduce(
 ): string | null {
   const lock = join(dir, 'lock');
   mkdirSync(dir, { recursive: true });
-  // A failure only answers the callers waiting on the draw that failed. One
-  // already here when this caller arrives was left by an earlier producer,
-  // possibly an earlier run of older code on this machine (the cache key is
-  // checkout-independent), and would otherwise fail this draw for good.
   rmSync(join(dir, FAILED), { force: true });
   try {
     mkdirSync(lock);

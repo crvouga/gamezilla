@@ -1,15 +1,17 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { SearchIcon } from '@pkgs/ui-root-client-ts/icons';
+import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { createMemo, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, Show } from 'solid-js';
 import type {
   PuzzleFeedThemes,
   PuzzleStageScreenViewProps,
@@ -17,7 +19,6 @@ import type {
 
 const NO_THEMES: PuzzleFeedThemes = { choices: [], label: (theme) => theme };
 
-/** The themes whose name holds `query`, as the game names them. */
 function matchingThemes(
   themes: PuzzleFeedThemes,
   query: string
@@ -29,10 +30,6 @@ function matchingThemes(
   );
 }
 
-/**
- * The chosen themes after the shown ones were set to `shownChosen`: a theme
- * the search hides keeps its choice. In the game's own order.
- */
 function mergeChosen(
   themes: PuzzleFeedThemes,
   args: {
@@ -46,7 +43,6 @@ function mergeChosen(
   return themes.choices.filter((theme) => next.has(theme));
 }
 
-/** How many themes narrow the feed, in words. */
 function ChosenCount(props: { readonly count: number }): JSX.Element {
   return (
     <P variant="caption" tone="secondary">
@@ -84,7 +80,7 @@ export function PuzzleFeedThemesView(
           aria-label={t`Search themes…`}
           autocorrect="off"
           autocapitalize="none"
-          startAdornment={<SearchIcon size={18} />}
+          startAdornment={<SearchIcon size="md" />}
           dataSet={{ testid: Handles.chessPuzzleFeedThemeSearch }}
         />
         <ChosenCount count={chosen().length} />
@@ -92,6 +88,7 @@ export function PuzzleFeedThemesView(
           when={shown().length > 0}
           fallback={
             <EmptyState
+              icon={SearchArt}
               variant="compact"
               title={<Trans>No matching themes</Trans>}
               body={<Trans>Try another word.</Trans>}

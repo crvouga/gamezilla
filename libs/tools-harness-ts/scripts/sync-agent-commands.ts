@@ -1,28 +1,6 @@
 #!/usr/bin/env bun
 
-// @io-wall-ok — composition root
-/**
- * Agent-command fan-out (`bun run agents:sync`, gate `@libs/tools-harness-ts#ci:agent-commands`).
- *
- * `.agents/commands/<name>.md` is the single source of truth for every slash
- * command. Each AI coding harness discovers commands in its own directory and
- * format, so this script projects every source file into each one:
- *
- * - Claude Code, OpenCode, Factory, Roo Code and Cline workflows
- *   read markdown commands from their respective directories,
- *   so their directory is a symlink to `.agents/commands`.
- * - Gemini CLI (`.gemini/commands/<name>.toml`) injects the source with
- *   `@{…}`.
- * - GitHub Copilot (`.github/prompts/<name>.prompt.md`), Windsurf
- *   (`.windsurf/workflows/<name>.md`, capped at 12k chars) and Codex skills
- *   (`.agents/skills/<name>/SKILL.md`) get a generated stub that points the
- *   agent at the source file.
- *
- * Generated stubs carry {@link GENERATED_MARKER}; stale stubs are removed.
- * The same run writes instruction pointers (`./sync-agent-instructions.ts`)
- * and each harness's MCP server entry (`./sync-agent-mcp.ts`).
- * `--check` writes nothing and fails on any drift.
- */
+// @io-wall-ok filesystem process
 import {
   existsSync,
   lstatSync,
@@ -45,7 +23,6 @@ const SOURCE_DIR = '.agents/commands';
 const SYNC_COMMAND = 'bun run agents:sync';
 export const GENERATED_MARKER = `generated from ${SOURCE_DIR} by \`${SYNC_COMMAND}\` — do not edit`;
 
-/** Harness command directories that are symlinks to {@link SOURCE_DIR}. */
 const SYMLINK_DIRS = [
   '.claude/commands',
   '.opencode/commands',
@@ -65,9 +42,7 @@ interface GeneratedFile {
 }
 
 interface StubTarget {
-  /** Directory whose marker-carrying files this target owns. */
   dir: string;
-  /** Repo-relative output path for one command. */
   pathFor: (name: string) => string;
   render: (command: AgentCommand) => string;
 }
@@ -157,7 +132,6 @@ const STUB_TARGETS: StubTarget[] = [
   },
 ];
 
-/** Extracts the `description:` value from a markdown file's YAML frontmatter. */
 export function parseDescription(markdown: string): string | undefined {
   const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(markdown)?.[1];
   if (frontmatter === undefined) return undefined;

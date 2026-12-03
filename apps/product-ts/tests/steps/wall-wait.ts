@@ -1,4 +1,4 @@
-// @io-wall-ok — live health: wall-clock polling for resources warming up.
+// @io-wall-ok clock timers
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 export const wallWait = {

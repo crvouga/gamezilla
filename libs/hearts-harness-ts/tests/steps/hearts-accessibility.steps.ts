@@ -1,8 +1,3 @@
-/**
- * Following Hearts by listening and without colour: what the board says in
- * words and marks, and what someone listening hears.
- */
-
 import { expect } from 'bun:test';
 import { Given, Then } from '@libs/harness-ts/define';
 import { listenToHearts } from '@libs/hearts-harness-ts/hearts-actions';
@@ -58,7 +53,6 @@ const RANK_NAMES: Readonly<Record<string, string>> = {
   A: 'ace',
 };
 
-/** What `actor` hears, once it says every one of `words`. */
 function hears(w: HeartsWorld, actor: string, words: readonly RegExp[]) {
   return w.s.until((s) => heartsHeard(s, actor), {
     maxMs: 15_000,
@@ -132,6 +126,7 @@ Then(
         rank,
         SUIT_SYMBOLS[suit] ?? '',
         SUIT_NAMES[suit] ?? '',
+        ...(suit === 'H' ? ['+1'] : shown.card === 'QS' ? ['+13'] : []),
       ]);
       expect(shown.label.toLowerCase()).toContain(
         `${RANK_NAMES[shown.card[0]!]} of ${SUIT_NAMES[suit]}`
@@ -146,7 +141,6 @@ Then(
     for (const side of SIDES) {
       const seat = view.seats[side];
       expect(seat?.name).toStartWith(SEAT_NAMES[side]);
-      // A seat still choosing or to play is marked as deciding, in words too.
       const choosing = seat?.facts.includes('Choosing') === true;
       expect(seat?.deciding).toBe(choosing || deciding(view) === side);
     }

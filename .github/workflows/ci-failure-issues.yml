@@ -1,0 +1,71 @@
+name: CI Failure Issues
+run-name: "CI Failure Issues · completed"
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Verify PR, Verify Nightly, Release, Infra, Health, CI Watchdog]
+    types: [completed]
+permissions:
+  contents: none # reporting never reads repository source
+concurrency:
+  group: ci-failure-issues-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+  queue: max
+jobs:
+  ci-failure-issues:
+    name: ci-failure-issues
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'timed_out' ||
+      github.event.workflow_run.conclusion == 'action_required' ||
+      github.event.workflow_run.conclusion == 'startup_failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      issues: write # create issues and append deduplicated failure reports
+      actions: read # read failed job names and URLs
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const repo = context.repo;
+            const scope = run.head_branch === 'main' && run.head_repository.full_name === `${repo.owner}/${repo.repo}`
+              ? 'main' : `${run.head_repository.full_name}:${run.head_branch}`;
+            const title = `${context.payload.workflow.name} is failing on ${scope}`;
+            const label = 'ci-failure';
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              ...repo, state: 'open', labels: label, per_page: 100
+            });
+            const existing = issues.find(issue => !issue.pull_request && issue.title === title);
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              ...repo, run_id: run.id, filter: 'latest', per_page: 100
+            });
+            const failed = jobs.filter(job => ['failure', 'timed_out', 'action_required', 'startup_failure'].includes(job.conclusion));
+            const report = [
+              `Run: ${run.html_url} (attempt ${run.run_attempt})`,
+              `Commit: ${run.head_sha}`,
+              `Conclusion: ${run.conclusion}`,
+              '',
+              ...failed.map(job => `- [${job.name}](${job.html_url}): ${job.conclusion}`),
+              '',
+              'Read the linked job logs, fix the root cause in a pull request, and add regression coverage. Close this issue after verifying recovery.',
+              '',
+              `<!-- ci-failure-report:${run.id}:${run.run_attempt} -->`
+            ].join('\n');
+            if (existing) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                ...repo, issue_number: existing.number, per_page: 100
+              });
+              const marker = `<!-- ci-failure-report:${run.id}:${run.run_attempt} -->`;
+              if (![existing, ...comments].some(entry => entry.body?.includes(marker))) {
+                await github.rest.issues.createComment({...repo, issue_number: existing.number, body: report});
+              }
+            } else {
+              const labels = await github.paginate(github.rest.issues.listLabelsForRepo, {...repo, per_page: 100});
+              if (!labels.some(entry => entry.name === label)) {
+                await github.rest.issues.createLabel({...repo, name: label, color: 'B60205'});
+              }
+              await github.rest.issues.create({...repo, title, body: report, labels: [label], assignees: [process.env.CI_TRIAGE_OWNER]});
+            }

@@ -1,14 +1,17 @@
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import { PuzzleBoardFrame } from './puzzle-board-frame';
 import { PuzzleLineActions, PuzzleLineMoves } from './puzzle-play-line-view';
 import {
+  PuzzleResultInfo,
   PuzzleResultRows,
   PuzzleResultSummary,
 } from './puzzle-play-result-view';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import {
+  CompactLine,
+  EarlierPosition,
   PuzzleSolveActions,
-  PuzzleSolveLine,
   SpectatorAllowance,
 } from './puzzle-play-solve-view';
 
@@ -30,14 +33,27 @@ export function PuzzleStageBoardView(
   const place = (): string => props.place.screen;
   return (
     <PuzzleBoardFrame
-      // One screen for the three: its id is read as the screen goes away,
-      // so it never follows the place.
       screenId="puzzle-stage"
       view={props}
       lead={
         <Show when={props.spectator}>
           <SpectatorAllowance label={props.allowanceLabel} />
         </Show>
+      }
+      positionNotice={
+        <Show when={place() === 'play'}>
+          <EarlierPosition {...props} />
+        </Show>
+      }
+      info={
+        <Switch>
+          <Match when={place() === 'play'}>
+            <CompactLine {...props} />
+          </Match>
+          <Match when={place() === 'result'}>
+            <PuzzleResultInfo {...props} />
+          </Match>
+        </Switch>
       }
       actions={
         <Switch>
@@ -54,9 +70,6 @@ export function PuzzleStageBoardView(
       }
       timeline={
         <Switch>
-          <Match when={place() === 'play'}>
-            <PuzzleSolveLine {...props} />
-          </Match>
           <Match when={place() === 'line'}>
             <PuzzleLineMoves {...props} />
           </Match>

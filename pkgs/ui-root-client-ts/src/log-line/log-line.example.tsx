@@ -1,8 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import { LogLine } from '@pkgs/ui-root-client-ts/log-line';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 

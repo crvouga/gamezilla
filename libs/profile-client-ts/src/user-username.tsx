@@ -3,7 +3,7 @@ import type {
   TextLines,
 } from '@pkgs/ui-root-client-ts/text-classes';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { useProfileColumn } from './use-profile-column';
 import { type UsernameRole, UserUsernameView } from './user-username-view';
@@ -57,8 +57,8 @@ function UserUsernameInner(props: InnerProps): JSX.Element {
   return (
     <UserUsernameView
       profileId={props.profileId}
-      username={username()}
-      isBot={kind() === 'synthetic'}
+      username={username.value()}
+      isBot={kind.value() === 'synthetic'}
       withAt={props.withAt}
       variant={props.variant}
       numberOfLines={props.numberOfLines}

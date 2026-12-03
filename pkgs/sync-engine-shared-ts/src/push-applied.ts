@@ -5,18 +5,12 @@ import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { managedUpdatedAtIso } from './managed-columns';
 import { topicRowId } from './tables';
 
-/**
- * Pre-Phase-2 REST pushes used `${Date.now()}000000` (~1e18). Monotonic
- * allocateTopicPushSeq values stay small integers. Anything at/above this
- * floor is treated as an unknown baseline (ignore / restoreNetwork).
- */
 const LEGACY_WALL_CLOCK_MIN = 10n ** 15n;
 
 export type PushAppliedClock = {
   readonly now: () => number;
 };
 
-/** Compare push/query sequence strings as bigints when both are integer strings. */
 export function compareCheckpoint(a: string, b: string): number {
   try {
     const da = BigInt(a);
@@ -28,7 +22,6 @@ export function compareCheckpoint(a: string, b: string): number {
   }
 }
 
-/** True for pre-Phase-2 Date.now-style sequence strings. */
 export function isLegacyWallClockCheckpoint(checkpoint: string): boolean {
   try {
     return BigInt(checkpoint) >= LEGACY_WALL_CLOCK_MIN;
@@ -37,12 +30,6 @@ export function isLegacyWallClockCheckpoint(checkpoint: string): boolean {
   }
 }
 
-/**
- * True when pushSeq is exactly last_push_seq + 1 (contiguous for row apply).
- * Unknown / legacy baseline: allow apply when the caller already has row images
- * (tryApply only); recording the pushSeq establishes the seq baseline.
- * Legacy wall-clock baselines are treated as unknown.
- */
 export function isContiguousNext(
   lastPushSeq: string | null,
   pushSeq: string
@@ -73,7 +60,6 @@ export async function readLastPushSeq(
   const raw = rows[0]?.last_push_seq ?? null;
   if (raw === null) return null;
   if (!isLegacyWallClockCheckpoint(raw)) return raw;
-  // Heal poisoned rows so own-ack floor / seq pushes can advance again.
   const ts = managedUpdatedAtIso(clock.now);
   await db.run(sql`
     UPDATE sync_engine_push_applied
@@ -84,10 +70,6 @@ export async function readLastPushSeq(
   return null;
 }
 
-/**
- * True when this pushSeq is stale vs a known last_push_seq.
- * Unknown baseline (no row / legacy) → never stale — always proceed.
- */
 export async function isPushSeqStale(
   db: SqlClient,
   topic: string,
@@ -99,12 +81,6 @@ export async function isPushSeqStale(
   return compareCheckpoint(pushSeq, prev) <= 0;
 }
 
-/**
- * Raise `sync_engine_scope_meta.last_checkpoint` for scopes whose rows already
- * reflect a push minted at `checkpoint`. Snapshots read before that replay
- * then fail `isStale` instead of reviving overwritten rows. Scopes with no
- * meta row yet (never hydrated) are left alone — the first snapshot must land.
- */
 export async function raiseScopeCheckpoints(
   db: SqlClient,
   scopeHashes: readonly string[],
@@ -154,10 +130,6 @@ export async function recordPushApplied(
   if (isLegacyWallClockCheckpoint(pushSeq)) {
     return;
   }
-  // A push applied for the same topic can insert its row between our read
-  // and our insert (an upload ack and an echoed push race). The insert then
-  // finds the row taken; read again and raise it instead, so the ack that
-  // called us still completes.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (await raisePushApplied(db, topic, pushSeq, clock)) return;
   }
@@ -166,7 +138,6 @@ export async function recordPushApplied(
   );
 }
 
-/** One read-then-write attempt; `false` when a racing insert won the row. */
 async function raisePushApplied(
   db: SqlClient,
   topic: string,
@@ -177,8 +148,6 @@ async function raisePushApplied(
   if (prev !== null && compareCheckpoint(pushSeq, prev) <= 0) return true;
   const ts = managedUpdatedAtIso(clock.now);
   const id = topicRowId(topic);
-  // Same mockingbird-sqlite rowid-allocation workaround as touchScopeMeta: UPDATE
-  // first, then INSERT with an explicit MAX(rowid)+1.
   const updated = await db.run(sql`
     UPDATE sync_engine_push_applied SET
       last_push_seq = ${pushSeq},
@@ -206,7 +175,6 @@ async function raisePushApplied(
   return inserted.changes > 0;
 }
 
-/** Drop tracking for topics no longer subscribed (membership remake). */
 export async function clearRemovedPushApplied(
   db: SqlClient,
   retainedTopics: ReadonlySet<string>,

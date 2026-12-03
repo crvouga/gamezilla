@@ -5,7 +5,6 @@ import {
 } from '@libs/sokoban-shared-ts/sokoban-definition';
 import type { SokobanBoard } from '@libs/sokoban-shared-ts/sokoban-types';
 
-/** A board as the specifications lay it out: a header row, then one row per board row. */
 export type LayoutTable = readonly (readonly string[])[];
 
 const SYMBOLS: Readonly<Record<string, string>> = {
@@ -22,7 +21,6 @@ const WORDS = Object.fromEntries(
   Object.entries(SYMBOLS).map(([word, symbol]) => [symbol, word])
 );
 
-/** The canonical definition of the board a table lays out. */
 export function layoutDefinition(table: LayoutTable): string {
   const rows = table.slice(1).map((row) =>
     row
@@ -46,7 +44,6 @@ export function layoutBoard(table: LayoutTable): SokobanBoard {
   return board.value;
 }
 
-/** The board's squares as the specifications name them, row by row. */
 export function boardWords(definition: string): readonly (readonly string[])[] {
   const board = decodeSokobanBoard(definition);
   if (!board.valid) return [];

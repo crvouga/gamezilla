@@ -37,7 +37,7 @@ test('each fresh Alice device owns a process; reopening keeps only its own profi
     return child.process;
   };
   const first = {
-    webOrigin: 'http://127.0.0.1:34305',
+    initialUrl: 'http://127.0.0.1:34305',
     actorId: 'alice',
     dataStore: { directory: '/devices/first-alice' },
   };
@@ -74,7 +74,7 @@ test('the isolated native facade retains resize and screenshot bytes', async () 
   const child = worker();
   const process = createIsolatedBrowserProcess(() => child.process);
   const browser = await process.open({
-    webOrigin: 'http://localhost',
+    initialUrl: 'http://localhost',
     dataStore: { directory: '/device' },
   });
   await browser.view.resize(768, 1024);
@@ -119,22 +119,22 @@ test('a missing element in the browser process is still an ElementNotFoundError'
     if (request.call?.method !== 'text') return post(raw);
     receive({
       id: request.id,
-      error: 'Element not found: testId("custom-game-debug")',
+      error: 'Element not found: testId("game-session-debug")',
       errorName: 'ElementNotFoundError',
     });
   };
   const process = createIsolatedBrowserProcess(() => child.process);
   const browser = await process.open({
-    webOrigin: 'http://localhost',
+    initialUrl: 'http://localhost',
     dataStore: { directory: '/device' },
   });
   const missing = await browser.driver
-    .get('custom-game-debug')
+    .get('game-session-debug')
     .text()
     .catch((error: unknown) => error);
   expect(missing).toBeInstanceOf(ElementNotFoundError);
   expect((missing as Error).name).toBe('ElementNotFoundError');
-  expect((missing as Error).message).toContain('custom-game-debug');
+  expect((missing as Error).message).toContain('game-session-debug');
   await browser.close();
   await process.close();
 });

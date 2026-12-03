@@ -15,7 +15,6 @@ function object(
   return undefined;
 }
 
-/** CSF metadata must name the actual imported production component. */
 export function storyContract(path: string): {
   component: { name: string; module: string } | undefined;
   exports: string[];

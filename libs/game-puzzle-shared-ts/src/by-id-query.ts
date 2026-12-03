@@ -3,7 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import { z } from 'zod';
 
-/** Hydrates one room-selected puzzle for a watcher outside their feed band. */
 export const chessPuzzleById = defineQuery({
   name: 'chessPuzzleById',
   params: z.object({ id: z.string().min(1) }),

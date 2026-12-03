@@ -23,9 +23,7 @@ export type CoverageSummary = {
 export type ReportMeta = {
   readonly secretsEnv: string;
   readonly ranPackages: number;
-  /** Packages with no `bun test` segment (spec-only, …). */
   readonly skipped: readonly string[];
-  /** `name (exit N)` for every package whose tests exited non-zero. */
   readonly failed: readonly string[];
   readonly durationMs: number;
   readonly artifactDir: string;
@@ -117,7 +115,6 @@ export function formatPercent(hit: number, found: number): string {
   return `${((hit / found) * 100).toFixed(1)}%`;
 }
 
-/** Thousands-separated integer, locale-independent. */
 export function formatCount(value: number): string {
   const text = String(value);
   let out = '';

@@ -1,11 +1,12 @@
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Match, Switch } from 'solid-js';
-import { botName } from './custom-game-bot-name';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Match, Switch } from 'solid-js';
 import type { FrameHolder, FramePeople } from './game-frame-view-types';
+import { botName } from './game-session-bot-name';
 
-/** Up to two initials of a plain name, for a story's stand-in picture. */
 function initialsOf(name: string): string {
   return name
     .replace(/[^\p{L}\p{N} ]/gu, ' ')
@@ -36,12 +37,13 @@ export function FramePersonName(props: {
 export function FramePersonAvatar(props: {
   readonly person: string;
   readonly plainName: string;
-  readonly size: number;
+  readonly size: AvatarSizeName;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
+  const person = createMemo(() => props.person);
   return (
     <>
-      {props.people?.avatar?.(props.person, props.size) ?? (
+      {props.people?.avatar?.(person(), props.size) ?? (
         <Avatar size={props.size} initials={initialsOf(props.plainName)} />
       )}
     </>
@@ -92,7 +94,7 @@ export function FrameHolderName(props: {
 export function FrameHolderAvatar(props: {
   readonly holder: FrameHolder;
   readonly plainName: string;
-  readonly size: number;
+  readonly size: AvatarSizeName;
   readonly setup?: boolean | undefined;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {

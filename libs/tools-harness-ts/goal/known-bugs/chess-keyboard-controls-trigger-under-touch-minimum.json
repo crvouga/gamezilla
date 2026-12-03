@@ -1,0 +1,4 @@
+{
+  "summary": "The chess board's 'Keyboard controls' disclosure was a button exactly as tall as its caption text (20px), under the 24px touch minimum the story geometry check enforces in every chess and quoridor story that shows it. It now keeps the small control height.",
+  "regressionTest": "pkgs/chess-board-root-client-ts/tests/board-guidance.test.tsx"
+}

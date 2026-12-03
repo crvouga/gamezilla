@@ -5,7 +5,7 @@ import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -26,7 +26,7 @@ function makeFakeAuthServer(): AuthServerPort {
 async function migrateAuthTables(db: SqlClient): Promise<void> {
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, outboxEvents, outboxDeliveries])
+    registerTables([...AUTH_TABLES, ...OUTBOX_TABLES])
   );
 }
 
@@ -118,10 +118,6 @@ describe('AccountProvisioningService', () => {
   });
 
   test('repeated ensures resolve to the same account id and single link', async () => {
-    // Bun SQLite shares one connection — overlapping BEGIN fails — so this
-    // asserts idempotency + single link. Race adoption is covered by
-    // insertExternalAccountOrGet + the adopt-existing test below; Postgres
-    // serializes concurrent callers via unique (provider, external_id).
     const authServer = makeFakeAuthServer();
     const provisioning = new EnsureInternalAccountUseCase(
       sqlClient,

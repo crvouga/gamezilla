@@ -1,18 +1,14 @@
+// @io-wall-ok environment
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 export type DatabaseUrlPolicyOptions = {
   readonly productionHostnames?: readonly string[];
 };
 
-/** Opt-in escape hatch for rare check / incident tooling (must be explicit `1`). */
 export function productionDatabaseUrlTigerExceptionEnabled(): boolean {
   return process.env['ALLOW_PRODUCTION_DATABASE_URL'] === '1';
 }
 
-/**
- * Tiger invariant: non-deploy scripts never run under a production secrets
- * env. Which environments are production is the caller's decision.
- */
 export function assertNonProductionSecretsEnv(
   secretsEnv: string,
   productionEnvs: readonly string[]
@@ -27,7 +23,6 @@ export function assertNonProductionSecretsEnv(
   );
 }
 
-/** Strip credentials so two URLs can be compared without leaking secrets. */
 export function normalizeDatabaseUrlForCompare(url: string): string {
   const parsed = new URL(url);
   parsed.password = '';
@@ -105,14 +100,10 @@ function assertDiffersFromProductionUrls(
   }
 }
 
-/**
- * Tiger invariant: block production-looking `DATABASE_URL` in dev / test contexts.
- */
 export async function assertNonProdDatabaseUrl(
   url: string,
   context: Record<string, unknown> = {},
   options?: {
-    /** Every production environment's `DATABASE_URL` the caller could read. */
     readonly productionUrls?: readonly string[];
     readonly productionHostnames?: readonly string[];
   }

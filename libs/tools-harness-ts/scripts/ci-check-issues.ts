@@ -1,17 +1,3 @@
-// @io-wall-ok — CI helper; keeps one open issue per check failing in Release on main.
-/**
- * A pull request runs four tasks (`ci-stage.ts`); every other check runs in
- * Release, on the merged commit. A check that fails there is work someone
- * has to pick up, so each one keeps its own open issue: opened on the first
- * red Release, rewritten by each later one with the newest run, closed by the
- * first Release whose verification has that check passing. One issue per
- * check is one unit of work, taken and fixed independently of the others.
- *
- * `ci-workflow-alert.ts` calls this with the verdict `verify:end` retained
- * (`release-verdict`). A check without a verdict (its shard crashed or was
- * cancelled) is neither filed nor closed: the workflow's own issue reports
- * the run, and nothing is known about the check.
- */
 import {
   closeFailureIssue,
   createFailureIssue,
@@ -25,11 +11,6 @@ import type { FailedTask, Verdict } from './verify-verdict';
 
 export const CHECK_ISSUE_PREFIX = 'Release check failing on main: ';
 
-/**
- * The most check issues open at once. A run with more failures than this has
- * one cause (a broken build, a dead dependency), and the workflow's issue
- * names every failing check; one issue each would bury the queue.
- */
 export const MAX_CHECK_ISSUES = 20;
 
 export type FailedCheck = FailedTask & { readonly suite: string };
@@ -38,18 +19,12 @@ export function checkIssueTitle(taskId: string): string {
   return `${CHECK_ISSUE_PREFIX}${taskId}`;
 }
 
-/** Every failing task of a verdict, in report order. */
 export function failedChecks(verdict: Verdict): readonly FailedCheck[] {
   return verdict.suites.flatMap((suite) =>
     suite.failed.map((task) => ({ ...task, suite: suite.name }))
   );
 }
 
-/**
- * Whether a check absent from the failures is known to have passed: only
- * when the plan exists (`verify:start` succeeded), since a verdict without a
- * plan lists no task at all.
- */
 export function verdictNamesEveryCheck(verdict: Verdict): boolean {
   return (
     verdict.suites.length > 0 &&
@@ -66,11 +41,9 @@ export type CheckIssuePlan = {
     readonly check: FailedCheck;
   }[];
   readonly close: readonly OpenIssue[];
-  /** Failing checks left to the workflow's issue by {@link MAX_CHECK_ISSUES}. */
   readonly overflow: readonly FailedCheck[];
 };
 
-/** What a Release's verdict does to the open check issues. */
 export function planCheckIssues(
   verdict: Verdict,
   open: readonly OpenIssue[]
@@ -81,7 +54,7 @@ export function planCheckIssues(
       .map((issue) => [issue.title.slice(CHECK_ISSUE_PREFIX.length), issue])
   );
   const failed = failedChecks(verdict);
-  const decided = failed.filter((check) => check.reason !== 'missing');
+  const decided = failed.filter((check) => check.reason === 'failed');
   const update = decided.flatMap((check) => {
     const issue = issues.get(check.taskId);
     return issue ? [{ issue, check }] : [];
@@ -125,12 +98,11 @@ export function formatCheckIssue(check: FailedCheck, run: CheckRun): string {
     `| Evidence | ${whereToRead(check)} |`,
     `| Run it | \`bunx turbo run ${check.taskId}\` |`,
     '',
-    'Read the failure in the log, fix the root cause on one pull request, and pin what broke as a regression. Dispatch `verify-pr.yml` on the branch to run the whole gate before merging. This issue closes when a Release on `main` verifies this check green.',
+    'Read the failure in the log, fix the root cause on one pull request, and pin what broke as a regression. Dispatch Verify Nightly with `group=gate` on the branch to run the whole gate before merging. This issue closes when a Release on `main` verifies this check green.',
     '',
   ].join('\n');
 }
 
-/** Reconcile the open check issues with a Release's verdict. Reporting failures throw. */
 export function syncCheckIssues(input: {
   readonly repository: string;
   readonly verdict: Verdict;

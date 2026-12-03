@@ -5,10 +5,8 @@ import {
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
 
-/** Identity used when the engine injects a scheduled command. */
 export const ROOM_SCHEDULER_IDENTITY = 'room:scheduler';
 
-/** Identity used when the engine injects a module's presence command. */
 export const ROOM_PRESENCE_IDENTITY = 'room:presence';
 
 function isNonEmptyString(v: unknown): v is string {
@@ -36,10 +34,8 @@ function validateCancelPayload(p: unknown): p is { id: string } {
 
 const effectNs = createMessageNamespace('room-effect');
 
-/** Arm (or replace) a wake that injects `payload` as a command at epoch `at`. */
 export const ScheduleEffect = effectNs('schedule', validateSchedulePayload);
 
-/** Drop a pending schedule by id. */
 export const CancelScheduleEffect = effectNs(
   'cancel-schedule',
   validateCancelPayload

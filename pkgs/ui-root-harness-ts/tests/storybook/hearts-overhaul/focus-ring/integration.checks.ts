@@ -1,11 +1,8 @@
-// @io-wall-ok — browser geometry check; the test runner owns the browser.
 import { expect, type Locator, test } from '@playwright/test';
 import { openHearts } from '../evidence';
 
-/** A focus ring's reach outside its control: a 2px ring at a 2px offset. */
 const RING = 4;
 
-/** Pixels of the ring that a clipping ancestor cuts off, per side. */
 async function clippedRing(control: Locator) {
   return await control.evaluate((el, ring) => {
     const box = el.getBoundingClientRect();
@@ -37,11 +34,7 @@ test('storybook integration: Hearts players disclosure keeps its whole focus rin
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await openHearts(
-    page,
-    'screens-games-hearts-interaction--pass-and-play',
-    'light'
-  );
+  await openHearts(page, 'screens-games-hearts-interaction--pass-and-play');
   const toggle = page.getByRole('button', { name: 'Players and scores' });
   await toggle.focus();
   await expect(toggle).toBeFocused();
@@ -52,16 +45,12 @@ test('storybook integration: Hearts pass button keeps its whole focus ring at 14
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 844 });
-  await openHearts(
-    page,
-    'screens-games-hearts-interaction--pass-and-play',
-    'dark'
-  );
+  await openHearts(page, 'screens-games-hearts-interaction--pass-and-play');
   const cards = page
     .getByRole('toolbar', { name: 'Your hand' })
     .getByRole('button');
   for (const index of [0, 1, 2]) await cards.nth(index).click();
-  const pass = page.getByTestId('custom-game-board-pass');
+  const pass = page.getByTestId('game-session-board-pass');
   await pass.focus();
   await expect(pass).toBeFocused();
   expect(await clippedRing(pass)).toEqual(NONE);

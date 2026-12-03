@@ -57,7 +57,7 @@
         "markSvg": {
           "description": "Trusted SVG source for the product mark. Header, install icons and launch images derive from it.",
           "type": "string",
-          "pattern": "^<svg[\\s>][\\s\\S]*</svg>$"
+          "pattern": "^\\s*<svg[\\s>][\\s\\S]*</svg>\\s*$"
         }
       }
     },

@@ -3,6 +3,7 @@ import {
   backgroundWork,
   newestTrailAgeMs,
   signedInRequests,
+  trailEnvironmentSources,
   trailEnvironments,
   unknownEnvironments,
 } from '@libs/observability-server-ts/trail-probes';
@@ -62,7 +63,6 @@ test('an unreadable trail is an error, not an empty one', async () => {
   ).rejects.toThrow('Tempo answered 401');
 });
 
-// regression: browser-traces-claim-their-own-environment
 test('an environment no deployment owns is named, the probes own are not', async () => {
   const http = tempo(() => ({
     body: {
@@ -94,7 +94,6 @@ test('requests that need an account but name none are counted', async () => {
   ).toEqual({ answered: 5, nameless: 2 });
 });
 
-// regression: outbox-failed-consumer-aborts-whole-drain
 test('a drain that mostly fails is counted, so it cannot hide behind quiet traffic', async () => {
   const http = tempo((url) => {
     const failures = (url.searchParams.get('q') ?? '').includes(
@@ -111,4 +110,75 @@ test('a drain that mostly fails is counted, so it cannot hide behind quiet traff
   expect(
     await backgroundWork(http, ACCESS, { ...WINDOW, environment: 'prd' })
   ).toEqual({ runs: 3, failed: 2 });
+});
+
+// regression: unowned-trail-environment-hides-emitter
+// regression: unowned-trail-environment-wrong-root
+test('an unowned environment identifies its emitting span instead of the trace root', async () => {
+  const traceId = '11111111111111111111111111111111';
+  const http = tempo((url) => ({
+    body: url.pathname.endsWith('/api/search')
+      ? {
+          traces: [
+            {
+              traceID: traceId,
+              rootServiceName: 'worker',
+              rootTraceName: 'worker.http',
+            },
+          ],
+        }
+      : {
+          batches: ['prd', 'local'].map((environment) => ({
+            resource: {
+              attributes: [
+                {
+                  key: 'deployment.environment.name',
+                  value: { stringValue: environment },
+                },
+                {
+                  key: 'service.name',
+                  value: {
+                    stringValue: environment === 'local' ? 'child' : 'worker',
+                  },
+                },
+                { key: 'service.version', value: { stringValue: 'build123' } },
+                {
+                  key: 'service.instance.id',
+                  value: { stringValue: 'instance123' },
+                },
+              ],
+            },
+            scopeSpans: [
+              {
+                spans: [
+                  {
+                    traceId,
+                    spanId: '2222222222222222',
+                    name: 'child.work',
+                    startTimeUnixNano: '1792569600000000000',
+                    endTimeUnixNano: '1792569600001000000',
+                  },
+                ],
+              },
+            ],
+          })),
+        },
+  }));
+  expect(
+    await trailEnvironmentSources(http, ACCESS, {
+      ...WINDOW,
+      environment: 'local',
+    })
+  ).toEqual([
+    {
+      traceId,
+      service: 'child',
+      operation: 'child.work',
+      version: 'build123',
+      instance: 'instance123',
+    },
+  ]);
+  expect(http.urls[0]?.searchParams.get('q')).toBe(
+    '{ resource.deployment.environment.name = "local" }'
+  );
 });

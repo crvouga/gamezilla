@@ -26,7 +26,6 @@ export type RoomMigration = {
   }[];
 };
 
-/** Transfer existing storage; never create an empty replacement for it. */
 export function roomMigrations(
   env: EnvFile,
   namespaces: readonly WorkerNamespace[]
@@ -76,7 +75,6 @@ export function roomMigrations(
   return [{ tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] }];
 }
 
-/** Exact IDs authorize retention, never deletion or choosing an empty namespace. */
 function resolvedRoomMigrations(
   env: EnvFile,
   source: WorkerNamespace | undefined,
@@ -103,8 +101,6 @@ function resolvedRoomMigrations(
       'Room namespace resolution does not match the live namespace IDs'
     );
   }
-  // Wrangler validates the entire history locally. Cloudflare applies only
-  // steps after its committed tag, so retain history even after adoption.
   return [
     { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] },
     {
@@ -120,12 +116,15 @@ function resolvedRoomMigrations(
   ];
 }
 
+export const DISPOSABLE_DURABLE_OBJECT_CLASSES: ReadonlySet<string> = new Set([
+  'MetricAggregateDurableObject',
+]);
+
 export type WorkerDomain = {
   readonly hostname: string;
   readonly service: string;
 };
 
-/** Adoption must preserve the provider's namespace ID, including after resume. */
 export function assertRoomNamespacePreserved(
   env: EnvFile,
   before: readonly WorkerNamespace[],
@@ -149,7 +148,12 @@ export function assertRoomNamespacePreserved(
     );
   }
   for (const ns of before) {
-    if (ns.script !== env.worker.name || ns.id === previous?.id) continue;
+    if (
+      ns.script !== env.worker.name ||
+      ns.id === previous?.id ||
+      DISPOSABLE_DURABLE_OBJECT_CLASSES.has(ns.class)
+    )
+      continue;
     if (
       !after.some(
         (item) => item.id === ns.id && item.script === env.worker.name
@@ -161,44 +165,4 @@ export function assertRoomNamespacePreserved(
     }
   }
   roomMigrations(env, after);
-}
-
-/** Retirement is allowed only after all domains and room storage have moved. */
-export function assertWorkersRetirable(
-  env: EnvFile,
-  namespaces: readonly WorkerNamespace[],
-  domains: readonly WorkerDomain[]
-): void {
-  roomMigrations(env, namespaces);
-  if (env.worker.retire.includes(env.worker.name)) {
-    throw new Error('Cannot retire the application Worker');
-  }
-  const room = namespaces.find(
-    (ns) => ns.script === env.worker.name && ns.class === ROOM_CLASS
-  );
-  if (room === undefined)
-    throw new Error('Application room namespace is missing');
-  for (const ns of namespaces) {
-    if (env.worker.retire.includes(ns.script)) {
-      throw new Error(
-        `Cannot retire ${ns.script}: it still owns namespace ${ns.id}`
-      );
-    }
-  }
-  for (const hostname of [env.hosts.api, env.hosts.web, env.hosts.apex]) {
-    if (
-      !domains.some(
-        (d) => d.hostname === hostname && d.service === env.worker.name
-      )
-    ) {
-      throw new Error(`Cannot retire Workers: ${hostname} has not moved`);
-    }
-  }
-  for (const domain of domains) {
-    if (env.worker.retire.includes(domain.service)) {
-      throw new Error(
-        `Cannot retire ${domain.service}: it still serves ${domain.hostname}`
-      );
-    }
-  }
 }

@@ -1,17 +1,12 @@
-// @io-wall-ok — preserves a private compiler input's complete import graph.
+// @io-wall-ok filesystem
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { quintImportPaths } from '@pkgs/quint-shared-ts/imports';
 
-/**
- * An absolute path less its root (`/`, a Windows drive or a UNC `\\`), so
- * it nests under another directory on every OS.
- */
 export function rootlessPath(path: string): string {
   return path.replace(/^[A-Za-z]:/, '').replace(/^[/\\]+/, '');
 }
 
-/** Copy sources without compiling them; the official checker validates the copy. */
 export function copyModelInput(
   specPath: string,
   root: string,

@@ -1,8 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * A friend request is answered with the same two words everywhere: Accept
- * and Decline, as the inbox and the request modal say them.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { AcceptDeclinePills } from '@libs/friends-client-ts/friend-action-pill-buttons';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -18,10 +13,7 @@ test('a request row answers with Accept and Decline, never Confirm or Delete', (
   const harness = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <AcceptDeclinePills
           compact
           onAccept={() => Promise.resolve()}

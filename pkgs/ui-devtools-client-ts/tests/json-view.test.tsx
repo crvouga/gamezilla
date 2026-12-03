@@ -1,8 +1,7 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { JsonView } from '@pkgs/ui-devtools-client-ts/json-view';
 import { fireEvent, screen } from '@solidjs/testing-library';
+import { createAgent } from '@ui-sdk/solid/agent';
 import { renderUi } from './render';
 
 const VALUE = {
@@ -29,7 +28,6 @@ describe('JsonView', () => {
     expect(screen.getByRole('tree')).toBeInTheDocument();
     expect(screen.getByText('"name":')).toBeInTheDocument();
     expect(screen.getByText('"Ada"')).toBeInTheDocument();
-    // depth-1 containers are collapsed: summary visible, children hidden.
     expect(screen.getByText('2 items')).toBeInTheDocument();
     expect(screen.queryByText('"deep":')).toBeNull();
     const root = expandedButtons()[0];
@@ -78,7 +76,6 @@ describe('JsonView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(copy).toHaveBeenCalledWith(JSON.stringify(VALUE, null, 2));
     const rowCopies = screen.getAllByRole('button', { name: 'Copy value' });
-    // Row order: root, name, tags, nested → second button is the "name" leaf.
     fireEvent.click(nth(rowCopies, 1));
     expect(copy).toHaveBeenLastCalledWith('Ada');
   });
@@ -88,5 +85,39 @@ describe('JsonView', () => {
     expect(screen.getByText('42')).toBeInTheDocument();
     expect(expandedButtons()).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Expand all' })).toBeDisabled();
+  });
+});
+
+test('an agent inspects JSON values and opens a branch by its path', async () => {
+  renderUi(() => <JsonView value={VALUE} label="Payload" />);
+  const agent = createAgent();
+  const tree = agent.snapshot().find((entry) => entry.label === 'Payload');
+  expect(tree?.component).toBe('tree');
+  expect(tree?.items).toContainEqual({
+    value: '$.name',
+    label: '"name": "Ada"',
+  });
+  const opened = await agent.act({
+    steps: [{ ref: 'Payload', action: 'expand', args: ['$.nested'] }],
+  });
+  expect(opened.error?.message).toBeUndefined();
+  expect(screen.getByText('"deep":')).toBeInTheDocument();
+  const closed = await agent.act({
+    steps: [{ ref: 'JSON actions', action: 'press', args: ['Collapse all'] }],
+  });
+  expect(closed.error?.message).toBeUndefined();
+  expect(screen.queryByText('"nested":')).toBeNull();
+});
+
+describe('JsonView row copy control', () => {
+  // regression: json-view-copy-value-under-touch-minimum
+  test('each row copy control is a 24px target and a long value wraps beside it', () => {
+    const long = { token: 'x'.repeat(200) };
+    renderUi(() => <JsonView value={long} copy={() => Promise.resolve()} />);
+    for (const button of screen.getAllByRole('button', { name: 'Copy value' }))
+      expect(button.className).toMatch(/\bw-6\b.*\bh-6\b/);
+    expect(screen.getByText(`"${'x'.repeat(200)}"`).className).toContain(
+      'break-words'
+    );
   });
 });

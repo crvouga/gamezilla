@@ -1,0 +1,4 @@
+{
+  "summary": "The billing harness measured an injected provider outage from the provider clock without its advances, while the provider judged the window by its advanced clock. After a period ended, an outage of a few seconds had already expired when injected, the app's refresh succeeded during it and the outage-safety property failed. The outage is now a duration the provider measures itself.",
+  "regressionTest": "libs/billing-harness-ts/tests/outage-after-period-end.test.ts"
+}

@@ -1,6 +1,5 @@
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 
-/** Manual clock + immediate-or-manual timers for deterministic engine tests. */
 export function testPorts(startMs = 1_000): {
   clock: Clock & { advance: (ms: number) => void };
   timers: Timers;

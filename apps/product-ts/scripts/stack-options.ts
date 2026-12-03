@@ -1,61 +1,23 @@
-// @io-wall-ok — tools composition root.
+// @io-wall-ok random
 
-/** What a stack is made of, and how to say so on a command line. */
-
-/** How long the simulated Google provider remembers anything. */
 export type IdpStateMode = 'memory' | 'instance' | 'path';
 export type ObservabilityBackend = 'native' | 'lgtm' | 'off';
 
 export type StackOptions = {
-  /** Names the instance's data directory and manifest file. */
   readonly instanceId: string;
-  /** How many API instances sit behind the balancer. */
   readonly apiNodes: number;
   readonly syntheticPopulationWorkers: number;
+  readonly skipLocalSeed: boolean;
   readonly withS3: boolean;
-  readonly withMqtt: boolean;
-  /** Native OTLP file collector by default; LGTM is the opt-in Docker UI. */
   readonly observabilityBackend: ObservabilityBackend;
-  /** Serve the web app. Off for API-only runs. */
   readonly withWeb: boolean;
-  /**
-   * Pin the web listener. Null asks the OS for a port. The workspace run
-   * script passes its `VITE_PORT` so the run pane opens this stack.
-   */
   readonly webPort: number | null;
-  /**
-   * Serve the web app as a fixed snapshot: no HMR and no file watching, so
-   * edits in the working tree cannot reload a browser mid-run (test runs).
-   */
   readonly frozenWeb: boolean;
-  /** Build the web app with its test-only probes on (`VITE_TEST_HOOKS=1`). */
   readonly testHooks: boolean;
-  /** Reuse a data directory (and its Postgres cluster) instead of a fresh one. */
   readonly keepData: boolean;
-  /**
-   * Reach Postgres the way the deployed API does: through a link with the
-   * production round trip, session pool and per-request bill
-   * (`database-link.ts`). Off for development, on where a run decides whether
-   * a change is ready to deploy.
-   */
   readonly productionDatabase: boolean;
-  /**
-   * One-way delay the balancer adds to every request, response and socket
-   * frame, as the network between a person and the deployed API does. Zero
-   * for development; where a run decides whether a change can deploy it is
-   * what a real round trip costs, because loopback hides every ordering race
-   * a delay opens.
-   */
   readonly edgeLatencyMs: number;
-  /**
-   * `memory` (default) — the IdP's SQLite lives in the child's memory.
-   * `instance` — `<instance data dir>/idp.sqlite`, wiped with the instance
-   *   unless `--keep-data`, then lasting across restarts.
-   * `path` — exactly the file named by `--idp-state-path`; stack cleanup
-   *   never deletes it.
-   */
   readonly idpStateMode: IdpStateMode;
-  /** Required by `path`, refused by `memory` (and by `instance`, which owns its own). */
   readonly idpStatePath: string | null;
 };
 
@@ -72,7 +34,6 @@ function value(argv: readonly string[], name: string): string | null {
   return next !== undefined && !next.startsWith('--') ? next : null;
 }
 
-/** Short random suffix keeps concurrent stacks from sharing a data directory. */
 function defaultInstanceId(): string {
   return `stack-${crypto.randomUUID().slice(0, 8)}`;
 }
@@ -155,8 +116,8 @@ export function parseStackOptions(argv: readonly string[]): StackOptions {
     instanceId: value(argv, 'instance') ?? defaultInstanceId(),
     apiNodes: Number.isFinite(nodes) && nodes > 0 ? Math.floor(nodes) : 2,
     syntheticPopulationWorkers,
+    skipLocalSeed: flag(argv, 'no-local-seed'),
     withS3: !flag(argv, 'no-s3'),
-    withMqtt: !flag(argv, 'no-mqtt'),
     observabilityBackend: parseObservabilityBackend(argv),
     withWeb,
     webPort,

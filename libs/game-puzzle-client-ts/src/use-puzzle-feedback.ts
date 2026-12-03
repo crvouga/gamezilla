@@ -1,33 +1,23 @@
 import { useHaptics } from '@pkgs/device-client-ts/solid';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { PuzzleFeedback } from './puzzle-client';
-import { usePuzzleGame } from './puzzle-game-context';
 
-const SILENT: PuzzleFeedback = {
-  onCorrectMove: () => {},
-  onWrongMove: () => {},
-  onSolved: () => {},
-  onRatingComplete: () => {},
-};
-
-/**
- * An attempt's moments as the solver feels and hears them: the success
- * haptic on a solve and the error haptic on a wrong move, for every game,
- * with the game's own sounds (silent without).
- */
 export function usePuzzleFeedback(): PuzzleFeedback {
-  const { client } = usePuzzleGame();
   const haptics = useHaptics();
-  const sounds = client.useFeedback?.() ?? SILENT;
+  const cues = useGameCuePort();
   return {
-    onCorrectMove: sounds.onCorrectMove,
+    onCorrectMove: () => cues.play('puzzle-correct'),
     onWrongMove: () => {
-      sounds.onWrongMove();
+      cues.play('puzzle-wrong');
       haptics.error();
     },
     onSolved: () => {
-      sounds.onSolved();
+      cues.play('puzzle-solved');
       haptics.success();
     },
-    onRatingComplete: sounds.onRatingComplete,
+    onRatingComplete: (delta) => {
+      if (delta > 0) cues.play('rating-gain');
+      if (delta < 0) cues.play('rating-loss');
+    },
   };
 }

@@ -2,7 +2,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { chessSoundUrls } from '@pkgs/sounds-shared-ts/chess-sound-urls';
 import type { InMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 
-/** Observe the actor's actual injected playback calls, never player status. */
 export async function readPuzzleBoardSounds(
   s: ProductHarness,
   actorId: string

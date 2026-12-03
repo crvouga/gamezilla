@@ -4,23 +4,21 @@ import {
   parseCell,
 } from '@libs/word-tiles-shared-ts/word-tiles-board';
 import { DEFAULT_LEXICON_KEY } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
-import {
-  EMPTY_BOARD,
-  newPosition,
-} from '@libs/word-tiles-shared-ts/word-tiles-position';
+import { newPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import {
   encodePuzzle,
   readPuzzle,
   type WordTilesPuzzle,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
-import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { t } from '@lingui/core/macro';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Select } from '@pkgs/ui-root-client-ts/select';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
-import { createMemo, createSignal, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal, Show } from 'solid-js';
 import { useWordTilesLexicon } from './use-word-tiles-lexicon';
 import { newCandidate } from './word-tiles-candidate';
 import {
@@ -30,18 +28,6 @@ import {
   squareText,
 } from './word-tiles-cells';
 
-/** A new one-move challenge: an empty board, a rack and a modest target. */
-export function initialWordTilesPuzzle(): string {
-  return encodePuzzle({
-    ruleset: RULESET.id,
-    lexicon: DEFAULT_LEXICON_KEY,
-    board: EMPTY_BOARD,
-    rack: 'AEINRST',
-    target: 20,
-  });
-}
-
-/** What a tap on the board writes: a letter, a blank playing a letter, or nothing. */
 type Brush = { readonly letter: string; readonly blank: boolean } | null;
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -104,9 +90,31 @@ function Fields(props: {
   );
 }
 
+function UnreadableDraft(props: {
+  onChooseCopy: (() => void) | undefined;
+}): JSX.Element {
+  return (
+    <StackVertical gap="sm">
+      <P>{t`This draft cannot be opened. Choose an earlier saved copy to continue.`}</P>
+      <Show when={props.onChooseCopy}>
+        {(choose) => (
+          <StackHorizontal>
+            <Button
+              title={t`Choose a saved copy`}
+              intent="neutral"
+              variant="outline"
+              onClick={() => choose()()}
+              dataSet={{ testid: 'word-tiles-editor-choose-copy' }}
+            />
+          </StackHorizontal>
+        )}
+      </Show>
+    </StackVertical>
+  );
+}
+
 /** The game's own builder tools, loading the word list board words are checked against. */
 export function WordTilesPuzzleEditor(props: PuzzleEditorProps): JSX.Element {
-  // Board words are checked against the pinned list, loaded here for the shell.
   useWordTilesLexicon(() => DEFAULT_LEXICON_KEY);
   return <WordTilesPuzzleEditorView {...props} />;
 }
@@ -122,8 +130,6 @@ export function WordTilesPuzzleEditorView(
   const puzzle = createMemo(() => readPuzzle(props.definition));
   const [brush, setBrush] = createSignal('clear');
   const change = (next: WordTilesPuzzle) => props.onChange(encodePuzzle(next));
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
   const cells = createMemo(() => {
     const read = puzzle();
     if (!read.valid) return [];
@@ -150,9 +156,7 @@ export function WordTilesPuzzleEditorView(
         const read = puzzle();
         return read.valid ? read.value : null;
       })()}
-      fallback={
-        <P>{t`This draft cannot be opened. Choose an earlier saved copy to continue.`}</P>
-      }
+      fallback={<UnreadableDraft onChooseCopy={props.onChooseCopy} />}
     >
       {(read) => (
         <StackVertical gap="md">

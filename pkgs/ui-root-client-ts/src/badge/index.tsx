@@ -1,15 +1,17 @@
-/** @jsxImportSource solid-js */
-
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
+import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import type { StatusDotStatus } from '../status-dot/index';
 import { StatusDot } from '../status-dot/index';
 
 export type BadgeIntent =
   | 'neutral'
   | 'brand'
+  | 'reward'
   | 'success'
   | 'warning'
   | 'destructive'
@@ -35,12 +37,38 @@ export type BadgeProps = {
   invisible?: boolean | undefined;
   /** A status dot before the label (`online`, `offline`, …). */
   dot?: StatusDotStatus | undefined;
+  /**
+   * A Fluent glyph before the label, in the tag's own ink: a status says
+   * itself by its icon and its word, never by its hue alone. Wins over `dot`.
+   */
+  icon?: IconComponent | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DOT_SIZE = 6;
-/** A status tag's dot is drawn in the tag's own ink. */
+const DOT_SIZE = 'xs';
+const ICON_SIZE = { md: 12, sm: 10 } as const;
+
+function BadgeLead(props: BadgeProps): JSX.Element {
+  return (
+    <Show
+      when={props.icon}
+      keyed
+      fallback={
+        <Show when={props.dot} keyed>
+          {(dot) => <StatusDot status={dot} size={DOT_SIZE} />}
+        </Show>
+      }
+    >
+      {(Icon) => (
+        <Icon
+          size={iconPixels(ICON_SIZE[props.size ?? 'md'])}
+          color={INK_DOT}
+        />
+      )}
+    </Show>
+  );
+}
 const INK_DOT = 'currentColor';
 
 function BadgeHost(props: {
@@ -54,14 +82,14 @@ function BadgeHost(props: {
 }): JSX.Element {
   return (
     <span
-      // Not a `.box`: that host reset (`padding: 0`, later in the same layer)
-      // would strip the pill's own padding.
-      class="badge inline-flex shrink-0 self-start items-center justify-center min-w-0 max-w-full"
-      classList={{
-        invisible: props.invisible,
-        'gap-1': props.dot !== undefined,
-      }}
-      aria-hidden={props.invisible ? true : undefined}
+      class={[
+        'badge inline-flex shrink-0 self-start items-center justify-center min-w-0 max-w-full',
+        {
+          invisible: props.invisible,
+          'gap-1': props.dot !== undefined,
+        },
+      ]}
+      aria-hidden={props.invisible ? 'true' : undefined}
       {...dataAttrs({
         component: 'Badge',
         intent: props.intent,
@@ -79,14 +107,14 @@ function BadgeHost(props: {
 /**
  * `Badge` -- a tag: one short fact, or a count.
  *
- * One family: every tag is the pill (`skin.css` `.badge`), 24px tall (`md`)
+ * One family: every tag uses the same face (`skin.css` `.badge`), 24px tall (`md`)
  * with the `label` text style (12/16 bold, tabular numerals) and a
  * sentence-case label; `sm` is 16px tall, for a count over an icon or a
  * dense row of tags. A label too long for its row ends in an ellipsis. Only
  * the tone changes: `subtle` (the default) is the intent's wash with its
  * colored label, for every status and fact; `solid` is the intent's fill
  * with its on-color, for counts. `brand` (tint) is for what is new or
- * chosen; `neutral` for plain facts.
+ * chosen; `reward` marks an earned place or streak; `neutral` for plain facts.
  *
  * Three tags are fixed, so every screen says them the same way:
  * - {@link HostBadge}: `Host`, a neutral tag.
@@ -115,8 +143,8 @@ export function Badge(props: BadgeProps): JSX.Element {
       size={props.size ?? 'md'}
       invisible={props.invisible === true}
       dot={
-        props.dot === undefined ? undefined : (
-          <StatusDot status={props.dot} size={DOT_SIZE} />
+        props.icon === undefined && props.dot === undefined ? undefined : (
+          <BadgeLead {...props} />
         )
       }
       label={props.label}

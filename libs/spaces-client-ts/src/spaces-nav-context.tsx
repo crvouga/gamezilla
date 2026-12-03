@@ -1,18 +1,6 @@
-/**
- * Spaces-package back-button registry.
- *
- * Each spaces screen renders at most one {@link DefineBackButton} to declare
- * its back behavior; the package shell ({@link SpacesNavProvider}) collects
- * the registrations and exposes the active handler to the chrome via
- * {@link useSpacesNavBack}. The actual button is rendered once by the chrome
- * (mobile top bar or wide rail header) instead of per-screen.
- *
- * Registration semantics: the most recently registered handler wins. In our
- * codebase only one DefineBackButton is mounted at a time per provider, so
- * the simple stack is sufficient and predictable.
- */
-
+import { useDeviceBack } from '@pkgs/ui-root-client-ts/app-router';
 import { useConfirmNavigation } from '@pkgs/ui-root-client-ts/pending-navigation';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
@@ -20,8 +8,6 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
-  type JSX,
-  onCleanup,
   useContext,
 } from 'solid-js';
 
@@ -34,19 +20,12 @@ type Entry = {
 };
 
 type SpacesNavContextValue = {
-  /** Active back handler, or `null` when no screen has registered one. */
   readonly current: SpacesNavBackHandler | null;
-  /** The active back control's destination name, when it gave one. */
   readonly label: string | undefined;
-  /** The selected game's name, while its choices or a screen they open show. */
   readonly place: string | undefined;
-  /** What the showing screen calls itself, when it said: `Game history`. */
   readonly title: string | undefined;
-  /** Names (or, with `undefined`, clears) the showing screen for the bar. */
   readonly setTitle: (id: string, title: string | undefined) => void;
-  /** Names (or, with `undefined`, clears) the selected game for the bar. */
   readonly setPlace: (id: string, name: string | undefined) => void;
-  /** Pass a non-null handler to register/replace, `null` to clear. */
   readonly setHandler: (
     id: string,
     handler: SpacesNavBackHandler | null,
@@ -94,10 +73,10 @@ export function SpacesNavProvider(props: SpacesNavProviderProps): JSX.Element {
   };
 
   const top = createMemo<Entry | null>(() => entries().at(-1) ?? null);
-  // Keyed on the handler alone, so a label change never rebuilds the bar.
   const current = createMemo<SpacesNavBackHandler | null>(
     () => top()?.handler ?? null
   );
+  useDeviceBack(() => current() ?? undefined, '/');
 
   const value: SpacesNavContextValue = {
     get current() {
@@ -117,11 +96,7 @@ export function SpacesNavProvider(props: SpacesNavProviderProps): JSX.Element {
     setHandler,
   };
 
-  return (
-    <SpacesNavContext.Provider value={value}>
-      {props.children}
-    </SpacesNavContext.Provider>
-  );
+  return <SpacesNavContext value={value}>{props.children}</SpacesNavContext>;
 }
 
 function useSpacesNavContext(): SpacesNavContextValue {
@@ -134,88 +109,57 @@ function useSpacesNavContext(): SpacesNavContextValue {
   return v;
 }
 
-/** Read-only accessor used by the chrome to render the back affordance. */
 export function useSpacesNavBack(): Accessor<SpacesNavBackHandler | null> {
   const nav = useSpacesNavContext();
   return () => nav.current;
 }
 
-/** The chrome back control's destination name, when the screen gave one. */
 export function useSpacesNavBackLabel(): Accessor<string | undefined> {
   const nav = useSpacesNavContext();
   return () => nav.label;
 }
 
-/**
- * The selected game's name, for the bar's trail (`Friday game night ›
- * Chess`); `undefined` on the space's list of games.
- */
 export function useSpacesNavPlace(): Accessor<string | undefined> {
   const nav = useSpacesNavContext();
   return () => nav.place;
 }
 
-/** What the showing screen calls itself, when it said; else none. */
 export function useSpacesNavTitle(): Accessor<string | undefined> {
   const nav = useSpacesNavContext();
   return () => nav.title;
 }
 
-/**
- * Names this screen in the space's top bar (`Game history`, `Puzzle stats`)
- * while it is mounted. A screen that mounts none is titled with its game's
- * name. The latest registration wins, as with {@link DefineBackButton}.
- */
 export function DefineSpaceTitle(props: { readonly title: string }): null {
   const nav = useContext(SpacesNavContext);
   const id = createUniqueId();
-  createEffect(() => {
-    nav?.setTitle(id, props.title);
-    onCleanup(() => nav?.setTitle(id, undefined));
-  });
+  createEffect(
+    () => props.title,
+    (title) => {
+      nav?.setTitle(id, title);
+      return () => nav?.setTitle(id, undefined);
+    }
+  );
   return null;
 }
 
 export type DefineBackButtonProps = {
-  /** Invoked when the user taps the chrome-rendered back button. */
   onPress: () => void;
-  /**
-   * Where back goes, named for the chrome ("Games"), so leaving the room
-   * and moving within it never read alike. "Back" when omitted.
-   */
   label?: string | undefined;
 };
 
-/**
- * Declarative back-handler registration. Mount inside any spaces screen
- * that wants the chrome to expose a back button; unmount removes the
- * handler automatically. Latest registration wins, so navigating between
- * sibling screens works without manual coordination.
- *
- * @example
- * ```tsx
- * function ChessSettingsScreen() {
- *   const gameScreen = useGameScreen();
- *   return (
- *     <>
- *       <DefineBackButton onPress={() => gameScreen.showChoices()} />
- *       <MainMenuScreen items={items} />
- *     </>
- *   );
- * }
- * ```
- */
 export function DefineBackButton(props: DefineBackButtonProps): null {
-  const { setHandler } = useSpacesNavContext();
+  const nav = useSpacesNavContext();
+  const { setHandler } = nav;
   const confirmNavigation = useConfirmNavigation();
   const id = createUniqueId();
 
-  createEffect(() => {
-    setHandler(id, () => confirmNavigation(() => props.onPress()), props.label);
-    onCleanup(() => {
-      setHandler(id, null);
-    });
-  });
+  createEffect(
+    () => props.label,
+    (label) => {
+      setHandler(id, () => confirmNavigation(() => props.onPress()), label);
+      return () => setHandler(id, null);
+    }
+  );
 
   return null;
 }
@@ -237,18 +181,20 @@ export function GameChoicesName(props: {
 }): JSX.Element {
   const nav = useContext(SpacesNavContext);
   const id = createUniqueId();
-  createEffect(() => {
-    nav?.setPlace(id, props.name);
-    onCleanup(() => nav?.setPlace(id, undefined));
-  });
+  createEffect(
+    () => props.name,
+    (name) => {
+      nav?.setPlace(id, name);
+      return () => nav?.setPlace(id, undefined);
+    }
+  );
   return (
-    <GameChoicesNameContext.Provider value={() => props.name}>
+    <GameChoicesNameContext value={() => props.name}>
       {props.children}
-    </GameChoicesNameContext.Provider>
+    </GameChoicesNameContext>
   );
 }
 
-/** The game's choices' name, for a Back that returns to them; else none. */
 export function useGameChoicesName(): Accessor<string | undefined> {
   return useContext(GameChoicesNameContext);
 }

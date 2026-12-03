@@ -1,6 +1,5 @@
 import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 
-/** Starting another puzzle uses the pack edition's availability, independent of its latest edition. */
 export function contentEditionAvailable(
   library: ContentLibrary,
   revisionId: string,

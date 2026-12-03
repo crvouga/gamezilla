@@ -1,16 +1,7 @@
-/** @jsxImportSource solid-js */
-/**
- * Cross-cutting platform services: secure storage, logger, and config.
- * Clock / ids / HTTP come from `ClientEnvProvider` above.
- *
- * The RN `ConfigService` (`getApiUrl`) collapses into `env.serverUrl`; the
- * Observability is registered once at the browser composition root and emits
- * through the global OpenTelemetry API; it is deliberately not a Solid port.
- */
-
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { ConfigServiceProvider } from '@libs/auth-client-ts/config-service-context';
 import {
+  AppLifecycleProvider,
   ClipboardProvider,
   HapticsProvider,
 } from '@pkgs/device-client-ts/solid';
@@ -21,7 +12,7 @@ import {
   SecureStorageProvider,
   SecureStorageStoreProvider,
 } from '@pkgs/secure-storage-root-client-ts/solid';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { originAvailabilityFor } from './origin-availability-for-env';
 
 export function AppInfrastructureProvider(props: {
@@ -37,7 +28,9 @@ export function AppInfrastructureProvider(props: {
             <OriginAvailabilityProvider value={originAvailabilityFor(env)}>
               <ClipboardProvider value={env.clipboard}>
                 <HapticsProvider value={env.haptics}>
-                  {props.children}
+                  <AppLifecycleProvider value={env.lifecycle}>
+                    {props.children}
+                  </AppLifecycleProvider>
                 </HapticsProvider>
               </ClipboardProvider>
             </OriginAvailabilityProvider>

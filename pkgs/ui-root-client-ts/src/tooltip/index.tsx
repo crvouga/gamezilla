@@ -1,29 +1,27 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import {
   claimActiveTooltip,
   releaseActiveTooltip,
 } from '@pkgs/ui-root-shared-ts/tooltip-coordinator';
+import type { JSX } from '@solidjs/web';
+import { Tooltip as SdkTooltip, TooltipTrigger } from '@ui-sdk/solid/tooltip';
 import {
   createContext,
   createEffect,
   createSignal,
   createUniqueId,
-  type JSX,
   onCleanup,
   Show,
   untrack,
   useContext,
 } from 'solid-js';
 import { FloatingTooltip } from '../floating-tooltip/index';
-import { useHoverCapable } from '../use-hover-capable';
+import { useHoverCapable } from '../media-query';
 import styles from './tooltip.module.css';
 
-/** Static CSS placement — no measurement or auto-flip. Bare `top`/`bottom`
- *  center on the trigger; `*-start` / `*-end` pin to that edge. */
 export type TooltipPlacement =
+  | 'left'
   | 'top'
   | 'bottom'
   | 'top-start'
@@ -47,11 +45,15 @@ export type TooltipProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-function tooltipSide(placement: TooltipPlacement): 'top' | 'bottom' {
+function tooltipSide(placement: TooltipPlacement): 'top' | 'bottom' | 'left' {
+  if (placement === 'left') return 'left';
   return placement.startsWith('top') ? 'top' : 'bottom';
 }
 
-function tooltipAlign(placement: TooltipPlacement): 'start' | 'center' | 'end' {
+function tooltipAlign(
+  placement: TooltipPlacement
+): 'start' | 'center' | 'end' | undefined {
+  if (placement === 'left') return undefined;
   if (placement.endsWith('-start')) return 'start';
   if (placement.endsWith('-end')) return 'end';
   return 'center';
@@ -60,9 +62,7 @@ function tooltipAlign(placement: TooltipPlacement): 'start' | 'center' | 'end' {
 export type TooltipController = {
   show: () => void;
   hide: () => void;
-  /** DOM id of the bubble, for `aria-describedby` on the trigger. */
   id: string;
-  /** Reactive: whether the bubble is currently shown. */
   visible: () => boolean;
 };
 
@@ -82,7 +82,7 @@ function TooltipAnchor(props: {
   floating: boolean | undefined;
 }): JSX.Element {
   const hoverCapable = useHoverCapable();
-  let anchor: HTMLDivElement | undefined;
+  let anchor: HTMLElement | undefined;
   const bubble = () => (
     <TooltipBubble
       controller={props.controller}
@@ -93,11 +93,20 @@ function TooltipAnchor(props: {
     />
   );
   return (
-    <div
-      ref={anchor}
-      class="box"
-      classList={{ [styles['anchor'] ?? '']: true }}
-      role="presentation"
+    <TooltipTrigger
+      render={(attrs) => (
+        <div
+          {...attrs}
+          role="group"
+          tabindex={undefined}
+          aria-describedby={props.controller.id}
+        />
+      )}
+      ref={(element) => {
+        anchor = element;
+      }}
+      aria-label={typeof props.label === 'string' ? props.label : undefined}
+      class={['box', { [styles['anchor'] ?? '']: true }]}
       onMouseEnter={() => {
         if (hoverCapable()) props.controller.show();
       }}
@@ -132,18 +141,12 @@ function TooltipAnchor(props: {
           {bubble()}
         </FloatingTooltip>
       </Show>
-    </div>
+    </TooltipTrigger>
   );
 }
 
-/** The least room a bubble keeps between itself and the screen's edge. */
 const EDGE_MARGIN_PX = 8;
 
-/**
- * How far to slide a bubble sideways so all of it is on screen: right when
- * it runs off the left edge, left when off the right; `0` when it fits. A
- * bubble wider than the screen keeps its start in view.
- */
 export function tooltipEdgeShift(
   bubble: { readonly left: number; readonly right: number },
   viewportWidth: number
@@ -165,46 +168,47 @@ function TooltipBubble(props: {
 }) {
   let bubble: HTMLDivElement | undefined;
   const [shift, setShift] = createSignal(0);
-  // A static bubble is placed by CSS against its trigger, so beside the
-  // screen's edge part of it would fall outside: slide it back in as it
-  // opens. A floating one is already placed within the viewport.
-  createEffect(() => {
-    if (!props.controller.visible() || props.floating === true) return;
-    const view = bubble?.ownerDocument.defaultView;
-    if (bubble === undefined || view == null) return;
-    const rect = bubble.getBoundingClientRect();
-    // Nothing is laid out (no renderer): there is no edge to keep clear of.
-    if (rect.width === 0) return;
-    // Where CSS alone put it: the last slide is taken back out, and reading
-    // it never makes this run again.
-    const slid = untrack(shift);
-    const placed = { left: rect.left - slid, right: rect.right - slid };
-    setShift(tooltipEdgeShift(placed, view.innerWidth));
-  });
+  createEffect(
+    () => props.controller.visible() && props.floating !== true,
+    (opened) => {
+      if (!opened) return;
+      const view = bubble?.ownerDocument.defaultView;
+      if (bubble === undefined || view == null) return;
+      const rect = bubble.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const slid = untrack(shift);
+      const placed = { left: rect.left - slid, right: rect.right - slid };
+      setShift(tooltipEdgeShift(placed, view.innerWidth));
+    }
+  );
   return (
     <div
       ref={bubble}
       style={{ translate: shift() === 0 ? undefined : `${shift()}px 0` }}
-      class="box bg-surface-overlay border border-border shadow-float rounded-sm px-2 py-1 w-max max-w-60"
-      classList={{
-        [styles['bubble'] ?? '']: !props.floating,
-        [styles['floating'] ?? '']: props.floating === true,
-        [styles['top'] ?? '']:
-          !props.floating && tooltipSide(props.placement()) === 'top',
-        [styles['bottom'] ?? '']:
-          !props.floating && tooltipSide(props.placement()) === 'bottom',
-        [styles['start'] ?? '']:
-          !props.floating && tooltipAlign(props.placement()) === 'start',
-        [styles['center'] ?? '']:
-          !props.floating && tooltipAlign(props.placement()) === 'center',
-        [styles['end'] ?? '']:
-          !props.floating && tooltipAlign(props.placement()) === 'end',
-        [styles['open'] ?? '']: props.controller.visible(),
-      }}
+      class={[
+        'box bg-surface-overlay border border-border shadow-float rounded-sm px-2 py-1 w-max max-w-60',
+        {
+          [styles['bubble'] ?? '']: !props.floating,
+          [styles['floating'] ?? '']: props.floating === true,
+          [styles['left'] ?? '']:
+            !props.floating && props.placement() === 'left',
+          [styles['top'] ?? '']:
+            !props.floating && tooltipSide(props.placement()) === 'top',
+          [styles['bottom'] ?? '']:
+            !props.floating && tooltipSide(props.placement()) === 'bottom',
+          [styles['start'] ?? '']:
+            !props.floating && tooltipAlign(props.placement()) === 'start',
+          [styles['center'] ?? '']:
+            !props.floating && tooltipAlign(props.placement()) === 'center',
+          [styles['end'] ?? '']:
+            !props.floating && tooltipAlign(props.placement()) === 'end',
+          [styles['open'] ?? '']: props.controller.visible(),
+        },
+      ]}
       {...dataAttrs({ component: 'Tooltip', ...props.dataSet })}
       id={props.controller.id}
       role="tooltip"
-      aria-hidden={props.controller.visible() ? undefined : true}
+      aria-hidden={props.controller.visible() ? undefined : 'true'}
     >
       <p class="text textFootnote line-clamp-2 text-text text-center">
         {props.label}
@@ -247,17 +251,33 @@ export function Tooltip(props: TooltipProps): JSX.Element {
   const placement = (): TooltipPlacement => props.placement ?? 'bottom';
 
   return (
-    <TooltipContext.Provider value={controller}>
-      <TooltipAnchor
-        controller={controller}
-        enableFocus={props.enableFocus}
-        placement={placement}
-        label={props.label}
-        dataSet={props.dataSet}
-        floating={props.floating}
-      >
-        {props.children}
-      </TooltipAnchor>
-    </TooltipContext.Provider>
+    <SdkTooltip
+      open={visible()}
+      type="description"
+      delay={0}
+      closeDelay={0}
+      onOpenChange={(next, details) => {
+        if (
+          details.reason === 'imperative' ||
+          details.reason === 'escape-key'
+        ) {
+          if (next) show();
+          else hide();
+        } else details.cancel();
+      }}
+    >
+      <TooltipContext value={controller}>
+        <TooltipAnchor
+          controller={controller}
+          enableFocus={props.enableFocus}
+          placement={placement}
+          label={props.label}
+          dataSet={props.dataSet}
+          floating={props.floating}
+        >
+          {props.children}
+        </TooltipAnchor>
+      </TooltipContext>
+    </SdkTooltip>
   );
 }

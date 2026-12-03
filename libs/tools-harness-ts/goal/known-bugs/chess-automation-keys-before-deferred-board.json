@@ -1,0 +1,4 @@
+{
+  "summary": "Chess's automated participant pressed Enter on a board square without waiting for the square, unlike the other games' automation. Since the opening defers game boards (#958), a freshly mounted chess puzzle board is not on screen until its module loads, so the conformance check 'the automated participant plays each solution move on the puzzle board' failed with 'Element not found: testId(\"conformance-puzzle-board-square-g6\")'. The automation now waits for each square to be enabled before pressing it.",
+  "regressionTest": "libs/games-harness-ts/tests/conformance/puzzles/puzzle-board.test.ts"
+}

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { ModalSize } from '@pkgs/ui-root-shared-ts/modal-size';
@@ -9,17 +7,31 @@ import {
   resolveModalLayoutWidth,
 } from '@pkgs/ui-root-shared-ts/modal-size';
 import { spacing } from '@pkgs/ui-root-shared-ts/scale';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
 import { OnColorReset } from '../on-color-context/index';
 import { useThemeLayout } from '../theme-context/index';
 
-/** Spacing-scale step for default {@link ModalContent} padding (`p-5` → 20px). */
 export const MODAL_CONTENT_PADDING_STEP = 5;
+
+const MODAL_HEIGHT_PX: Record<ModalSize, number> = {
+  small: 240,
+  medium: 360,
+  large: 560,
+  fullWidth: 720,
+};
 
 export type ModalContentProps = {
   /** Default `medium`. Clamped to the layout width; cannot be overridden via style. */
   size?: ModalSize | undefined;
+  /**
+   * A confirmation stacked over another surface: keeps a further inset on
+   * narrow layouts so it reads as its own, narrower dialog. Default `false`.
+   */
+  inset?: boolean | undefined;
+  /** Content-sized by default; stable reserves the size bucket across tab changes. */
+  height?: 'content' | 'stable' | undefined;
   /** Optional max height in px (e.g. tall inspector modals). */
   maxHeight?: number | undefined;
   /**
@@ -32,7 +44,6 @@ export type ModalContentProps = {
   children?: JSX.Element | undefined;
 };
 
-/** Viewport-capped max height for centered modal content. */
 export function useModalContentMaxHeight(
   maxHeight: () => number | undefined
 ): () => number {
@@ -54,7 +65,8 @@ export function useModalContentMaxHeight(
  * The raised `surface-elevated` fill, the 20px `sheet` radius and the one
  * `shadow-float`, because a dialog floats above the page; no hairline, tone
  * and shadow separate it from the scrim. Enters with a 200ms fade and slight
- * scale (`.dialogEnter`), still under reduced motion.
+ * scale (`.dialogEnter`) and leaves the same way in 150ms while
+ * {@link ModalRoot} holds it; still under reduced motion.
  *
  * Width is controlled only via {@link ModalSize} buckets (see
  * {@link resolveModalLayoutWidth}), clamped to the layout width. The card
@@ -69,20 +81,27 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
     resolveModalLayoutWidth(
       props.size ?? 'medium',
       layout.layout().width,
-      marginPx
+      marginPx,
+      props.inset ?? false
     );
   const maxHeightPx = useModalContentMaxHeight(() => props.maxHeight);
   return (
     <OnColorReset>
       <div
-        class="box dialogEnter rounded-sheet w-full self-center overflow-hidden bg-surface-elevated shadow-float"
-        classList={{ 'p-5': padded() }}
+        class={[
+          'box dialogEnter rounded-sheet w-full self-center overflow-y-auto bg-surface-elevated shadow-float',
+          { 'p-5': padded() },
+        ]}
         {...dataAttrs({
           component: 'ModalContent',
           size: props.size ?? 'medium',
           ...props.dataSet,
         })}
         style={{
+          height:
+            props.height === 'stable'
+              ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
+              : undefined,
           'max-width': `${maxWidthPx()}px`,
           'max-height': `${maxHeightPx()}px`,
         }}

@@ -1,11 +1,6 @@
-/**
- * Pure formatters / parsers for device-attribute scalars. Atoms call these
- * with `useQueryAttribute` outputs — no `AccountDevice` bundle involved.
- */
-
+// @io-wall-ok locale
 export const EM_DASH = '\u2014';
 
-/** Trim a stored string attribute, returning `null` for absent / blank. */
 export function parseTrimmedStringAttr(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const t = raw.trim();
@@ -16,7 +11,6 @@ export function formatTimestamp(value: string | null): string {
   if (value === null) return EM_DASH;
   const ms = Date.parse(value);
   if (Number.isNaN(ms)) return value;
-  // Day and minute: a device list has no use for the seconds.
   return new Date(ms).toLocaleString(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -58,7 +52,6 @@ export function formatAppLine(
   return EM_DASH;
 }
 
-/** Primary label for a device row (no profile display name). */
 export function formatDeviceListTitle(args: {
   deviceId: string;
   deviceName: string | null;
@@ -74,7 +67,6 @@ export function formatDeviceListTitle(args: {
   return `Device ${deviceId.slice(0, 8)}\u2026`;
 }
 
-/** Secondary line for device list rows (OS + last seen). */
 export function formatDeviceListCaption(args: {
   osName: string | null;
   osVersion: string | null;
@@ -83,7 +75,6 @@ export function formatDeviceListCaption(args: {
 }): string {
   const { osName, osVersion, lastSeenAt, createdAt } = args;
   const last = formatTimestamp(lastSeenAt ?? createdAt);
-  // An unknown system says nothing; the row leads with what is known.
   if (osName === null) return `Last seen ${last}`;
   return `${formatOsLine(osName, osVersion)}, last seen ${last}`;
 }

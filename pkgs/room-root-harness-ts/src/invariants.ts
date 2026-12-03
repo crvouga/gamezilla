@@ -28,7 +28,6 @@ export type RoomClientInvariantSlot = {
   readonly crashed: boolean;
 };
 
-/** Storage log seqs must be contiguous starting at 1 (or empty). */
 export async function checkLogSeqContiguity(
   storage: InMemoryRoomStorage,
   topic: string
@@ -47,10 +46,6 @@ export async function checkLogSeqContiguity(
   return null;
 }
 
-/**
- * Each committed dedup outcome's entries must appear in the log at those seqs.
- * Map storage already enforces one outcome per commandId.
- */
 export async function checkCommandIdDedupStable(
   storage: InMemoryRoomStorage,
   topic: string
@@ -75,7 +70,6 @@ export async function checkCommandIdDedupStable(
   return null;
 }
 
-/** Durable queue ids must match in-memory pending queue (ghost-queue detector). */
 export async function checkDurableQueueMatchesMemory(
   slots: readonly RoomClientInvariantSlot[]
 ): Promise<RoomInvariantViolation | null> {
@@ -97,10 +91,6 @@ export async function checkDurableQueueMatchesMemory(
   return null;
 }
 
-/**
- * Per-step invariants (always true mid-chaos). Client hash equality is only
- * checked at settle after restoreNetwork.
- */
 export async function checkRoomInvariants<
   S extends RoomState,
   C extends RoomCommandPayload,

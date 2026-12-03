@@ -1,10 +1,3 @@
-/**
- * One `<decisionTable>` read into inputs, outputs and rules, with every cell
- * parsed and checked against the column it sits in: a test that can never
- * match its input (a typo like `"plsu"`, a string compared by order) is an
- * issue, not a silently dead rule.
- */
-
 import type { Domain, TypeRef } from './domain';
 import {
   fitsType,
@@ -47,7 +40,6 @@ const POLICIES: Readonly<Record<string, HitPolicy>> = {
   PRIORITY: 'PRIORITY',
 };
 
-/** The table, or `null` when it has issues (added to `ctx.issues`). */
 export function readTable(table: XmlElement, ctx: TableContext): Table | null {
   const before = ctx.issues.list.length;
   const policyText = table.attributes.get('hitPolicy') ?? 'UNIQUE';
@@ -88,7 +80,6 @@ function add(ctx: TableContext, element: XmlElement, message: string): void {
   ctx.issues.add(element, `decision ${ctx.decisionId}: ${message}`);
 }
 
-/** The `<text>` of a DMN element (`inputEntry`, `inputValues`, …). */
 function cellText(
   element: XmlElement,
   ctx: TableContext,
@@ -268,7 +259,6 @@ function readInputEntry(
   return problems.length === 0 ? parsed.value : undefined;
 }
 
-/** Why a test can never do what it says on this input. */
 function entryProblems(test: UnaryTest, input: DmnInput): string[] {
   const problems: string[] = [];
   if (usesOrder(test) && input.typeRef !== 'number') {

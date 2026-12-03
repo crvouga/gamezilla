@@ -40,7 +40,6 @@ describe('isEqual', () => {
     test('sparse length still matches explicit undefined elements', () => {
       const sparse: unknown[] = [];
       sparse[1] = 1;
-      // Both have length 2; index 0 reads as undefined in both cases.
       expect(isEqual(sparse, [undefined, 1])).toBe(true);
     });
 

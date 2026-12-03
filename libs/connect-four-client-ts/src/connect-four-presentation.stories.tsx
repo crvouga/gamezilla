@@ -11,7 +11,7 @@ import {
   renderGameTable,
 } from '@libs/game-session-client-ts/game-frame-table.example';
 import { TWO_PLAYER_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
-import { createSignal, mergeProps } from 'solid-js';
+import { createSignal, merge } from 'solid-js';
 import { expect, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
@@ -19,21 +19,16 @@ import {
   connectFourPresentation,
 } from './connect-four-presentation';
 
-/** The position after `columns` dropped in turn, Red first (0 is column 1). */
 function after(columns: string): string {
   return encodeConnectFour(replayConnectFour(columns.split('').map(Number)));
 }
 
-/** Connect Four writes a move as its column, counted from 1. */
 function columnsPlayed(columns: string): readonly string[] {
   return columns.split('').map((column) => String(Number(column) + 1));
 }
 
-/** Eight discs in: Red to move. */
 const MID_GAME = '33244521';
-/** Ten discs in, five each: Red to move, as a real game's middle reads. */
 const MID_GAME_LONGER = `${MID_GAME}63`;
-/** Yellow's reply to it waits. */
 const MID_GAME_REPLY = `${MID_GAME}6`;
 
 const meta = {
@@ -56,7 +51,7 @@ type Story = StoryObj<typeof meta>;
 /** A new game: Red moves first, so the person playing Red can drop anywhere. */
 export const Opening: Story = {
   play: async ({ canvasElement }) => {
-    const board = within(canvasElement).getByTestId('custom-game-board');
+    const board = within(canvasElement).getByTestId('game-session-board');
     await expect(board).toHaveAccessibleDescription(/Left\/Right to choose/);
     await expect(board).toHaveAccessibleDescription(/Enter or Space drops/);
   },
@@ -75,11 +70,11 @@ export const YourTurn: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const column = await canvas.findByTestId('custom-game-board-column-6');
+    const column = await canvas.findByTestId('game-session-board-column-6');
     await userEvent.hover(column);
     await expect(column).toHaveAttribute('data-previewed', 'true');
     await expect(
-      await canvas.findByTestId('custom-game-board-prompt')
+      await canvas.findByTestId('game-session-board-prompt')
     ).toHaveTextContent('Drop in column 6');
   },
 };
@@ -103,10 +98,9 @@ export const Watching: Story = {
   },
 };
 
-/** Finished positions remain readable through every ancestor, including full columns. */
 async function assertReadableFinish(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
-  const board = canvas.getByTestId('custom-game-board');
+  const board = canvas.getByTestId('game-session-board');
   for (const disc of board.querySelectorAll(
     '[data-cell]:not([data-disc="0"]) > span'
   )) {
@@ -116,22 +110,21 @@ async function assertReadableFinish(canvasElement: HTMLElement): Promise<void> {
       element = element.parentElement;
     }
   }
-  for (const column of board.querySelectorAll('button')) {
+  for (const column of board.querySelectorAll('[data-column]')) {
     await expect(column).toHaveAttribute('aria-disabled', 'true');
   }
   const before = board.getAttribute('data-cells');
-  await userEvent.click(canvas.getByTestId('custom-game-board-column-1'));
+  await userEvent.click(canvas.getByTestId('game-session-board-column-1'));
   await expect(board).toHaveAttribute('data-cells', before);
 }
 
 /** Red's fourth disc in a column wins: the four are marked, and Red is told they won. */
 export const Won: Story = {
-  // regression: connect-four-final-position-dimmed
   play: async ({ canvasElement }) => {
     await assertReadableFinish(canvasElement);
     const canvas = within(canvasElement);
     for (const cell of [0, 7, 14, 21]) {
-      const disc = canvas.getByTestId(`custom-game-board-cell-${cell}`);
+      const disc = canvas.getByTestId(`game-session-board-cell-${cell}`);
       await expect(disc).toHaveAttribute('data-winning', 'true');
       await expect(getComputedStyle(disc).outlineStyle).toBe('solid');
       await expect(
@@ -161,7 +154,6 @@ export const Lost: Story = {
 
 /** Forty-two discs and no four: the full board is a draw for both. */
 export const FullBoardDraw: Story = {
-  // regression: connect-four-final-position-dimmed
   play: async ({ canvasElement }) => {
     await assertReadableFinish(canvasElement);
     await expect(
@@ -180,10 +172,9 @@ export const FullBoardDraw: Story = {
   },
 };
 
-/** Real rule transitions keep the board, seats and move record in sync. */
 const interactiveRender: NonNullable<typeof meta.render> = (args, context) => {
   const [game, setGame] = createSignal(decodeConnectFour(args.position));
-  const board = mergeProps(args, {
+  const board = merge(args, {
     get position() {
       return encodeConnectFour(game());
     },
@@ -225,18 +216,21 @@ export const DropADisc: Story = {
   render: interactiveRender,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const column = await canvas.findByTestId('custom-game-board-column-4');
+    const column = await canvas.findByTestId('game-session-board-column-4');
+    const turn = canvas.getByTestId('game-session-board-prompt');
+    await expect(turn).toHaveAttribute('data-turn', '1');
     await userEvent.click(column);
+    await expect(turn).toHaveAttribute('data-turn', '2');
     await expect(
-      canvas.getByTestId('custom-game-board-cell-3')
+      canvas.getByTestId('game-session-board-cell-3')
     ).toHaveAttribute('data-disc', '1');
     await userEvent.hover(column);
     await expect(
-      canvas.getByTestId('custom-game-board-cell-10')
+      canvas.getByTestId('game-session-board-cell-10')
     ).toHaveAttribute('data-preview-disc', '2');
     await userEvent.click(column);
     await expect(
-      canvas.getByTestId('custom-game-board-cell-10')
+      canvas.getByTestId('game-session-board-cell-10')
     ).toHaveAttribute('data-disc', '2');
     await expect(column).toHaveAccessibleName(
       'Drop in column 4, 2 of 6 occupied'
@@ -250,16 +244,16 @@ export const FullColumn: Story = {
   render: interactiveRender,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const column = canvas.getByTestId('custom-game-board-column-1');
+    const column = canvas.getByTestId('game-session-board-column-1');
     await expect(column).toHaveAttribute('aria-disabled', 'true');
     const before = canvas
-      .getByTestId('custom-game-board')
+      .getByTestId('game-session-board')
       .getAttribute('data-cells');
     await userEvent.click(column);
     await expect(
-      canvas.getByTestId('custom-game-board-prompt')
+      canvas.getByTestId('game-session-board-prompt')
     ).toHaveTextContent('Column 1 is full. Choose another column.');
-    await expect(canvas.getByTestId('custom-game-board')).toHaveAttribute(
+    await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
       'data-cells',
       before
     );
@@ -267,16 +261,16 @@ export const FullColumn: Story = {
     for (let number = 2; number <= 7; number++) {
       await userEvent.keyboard('{ArrowRight}');
       await expect(
-        canvas.getByTestId(`custom-game-board-column-${number}`)
+        canvas.getByTestId(`game-session-board-column-${number}`)
       ).toHaveFocus();
     }
     await userEvent.keyboard('{Home}{ArrowRight}');
     await expect(
-      canvas.getByTestId('custom-game-board-column-2')
+      canvas.getByTestId('game-session-board-column-2')
     ).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect(
-      canvas.getByTestId('custom-game-board-cell-1')
+      canvas.getByTestId('game-session-board-cell-1')
     ).toHaveAttribute('data-disc', '1');
   },
 };
@@ -287,14 +281,14 @@ export const ConnectFourToWin: Story = {
   render: interactiveRender,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByTestId('custom-game-board-column-1'));
+    await userEvent.click(canvas.getByTestId('game-session-board-column-1'));
     for (const cell of [0, 7, 14, 21]) {
       await expect(
-        canvas.getByTestId(`custom-game-board-cell-${cell}`)
+        canvas.getByTestId(`game-session-board-cell-${cell}`)
       ).toHaveAttribute('data-winning', 'true');
     }
     await expect(
-      canvas.getByTestId('custom-game-board-column-2')
+      canvas.getByTestId('game-session-board-column-2')
     ).toHaveAttribute('aria-disabled', 'true');
   },
 };

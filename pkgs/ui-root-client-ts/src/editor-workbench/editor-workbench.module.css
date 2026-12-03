@@ -1,5 +1,3 @@
-/* An editor's canvas and its tools: stacked when narrow, side by side when
-   the workbench itself is wide enough for both. */
 .workbench {
   container: editor-workbench / inline-size;
   min-width: 0;
@@ -18,10 +16,6 @@
   gap: var(--ui-space-4);
   min-width: 0;
 }
-/* Wide, the canvas takes a board's measure, up to 520px but no more than
-   the window's height leaves once the screen's title, its first step and
-   the step after the canvas are counted, so a builder's last step (check
-   and publish) is in the first screen with the board. */
 @container editor-workbench (min-width: 720px) {
   .grid {
     display: grid;

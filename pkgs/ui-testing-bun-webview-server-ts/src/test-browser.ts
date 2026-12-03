@@ -1,12 +1,4 @@
-// @io-wall-ok — spec runner composition root: probes the host for a browser.
-/**
- * Which real browser engine a spec runner can drive through `Bun.WebView`.
- *
- * macOS ships WebKit (WKWebView). Elsewhere `Bun.WebView` drives an installed
- * Chrome-family browser over CDP. In CI a missing browser is an error, never a
- * silent downgrade to an in-process path: the leaf would then pass without
- * having exercised a browser at all.
- */
+// @io-wall-ok filesystem process environment platform
 
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -18,7 +10,6 @@ export type TestBrowser =
   | { readonly engine: TestEngine }
   | { readonly engine: null; readonly reason: string };
 
-/** Same executable names `Bun.WebView` searches on `$PATH`. */
 const CHROME_NAMES = [
   'google-chrome-stable',
   'google-chrome',
@@ -29,7 +20,6 @@ const CHROME_NAMES = [
   'chrome',
 ] as const;
 
-/** Standard install locations `Bun.WebView` also checks (off `$PATH`). */
 function standardChromePaths(): readonly string[] {
   const mac = 'Google Chrome.app/Contents/MacOS/Google Chrome';
   return [
@@ -41,7 +31,6 @@ function standardChromePaths(): readonly string[] {
   ];
 }
 
-/** Where the Chrome installer puts `chrome.exe` on Windows, per-machine then per-user. */
 function windowsChromePaths(env: NodeJS.ProcessEnv): readonly string[] {
   const roots = [
     env['ProgramFiles'],
@@ -67,7 +56,6 @@ const HOST: ChromeHost = {
   exists: existsSync,
 };
 
-/** Chrome-family executable `Bun.WebView` would spawn, or `null`. */
 export function findChrome(host: ChromeHost = HOST): string | null {
   const explicit = host.env['BUN_CHROME_PATH'];
   if (explicit !== undefined && explicit !== '') return explicit;
@@ -96,17 +84,9 @@ const runVersion: RunVersion = (argv, env) => {
   return { exitCode: result.exitCode, stdout: result.stdout.toString() };
 };
 
-/**
- * Reads the version from `chrome.exe`'s PE version resource. On Windows
- * `chrome.exe --version` prints nothing (it is a GUI-subsystem binary and may
- * open a window), and the installer's version-named sibling directory is
- * absent from Chrome for Testing's flat `chrome-win64` layout. The path goes
- * through the environment so no quoting can turn it into PowerShell code.
- */
 const WINDOWS_VERSION_COMMAND =
   '$v = (Get-Item -LiteralPath $env:CHROME_VERSION_PATH).VersionInfo; "$($v.ProductName) $($v.ProductVersion)"';
 
-/** `Google Chrome 140.0.7339.80`-style version line, or `null`. */
 export function chromeVersion(
   path: string,
   platform: NodeJS.Platform = process.platform,
@@ -130,10 +110,6 @@ export function chromeVersion(
   return line === '' ? null : line;
 }
 
-/**
- * The engine to run browser spec on: WebKit on macOS, else an installed
- * Chrome. Throws in CI (`CI` set) when no browser is available.
- */
 export function resolveTestBrowser(): TestBrowser {
   if (process.platform === 'darwin') return { engine: 'webkit' };
   if (findChrome() !== null) return { engine: 'chrome' };

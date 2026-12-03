@@ -1,4 +1,3 @@
-// @io-wall-ok — Synthetic Population Worker process metrics exporter composition root.
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
@@ -87,7 +86,6 @@ function registerWorkerMeasurements(
     .addCallback((result) => result.observe(current().worker.leaseFailures));
 }
 
-/** One exporter per process; Synthetic User identities never become metric labels. */
 export function syntheticPopulationMetrics(
   env: Readonly<Record<string, string | undefined>>,
   composition: MetricsComposition,

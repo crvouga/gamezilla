@@ -1,9 +1,3 @@
-/**
- * `specs/games/unfinished-game-return.feature`: a person with an unfinished
- * game is offered to return to it wherever they are, on every device, and
- * in place of seeking an opponent.
- */
-
 import { expect } from 'bun:test';
 import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
 import {
@@ -31,7 +25,6 @@ import {
 import { anotherGame, gameOf } from './game-world';
 import { actingDevice } from './matched-game';
 
-/** How long an offer takes to reach a device: the record syncs to it. */
 const OFFER_SETTLES_MS = 15_000;
 
 async function offered(
@@ -118,15 +111,15 @@ When('{actor} returns to her/his matched game', async (w, actor: string) => {
   await w.s.apply(returnToGame, actor);
 });
 
-Then('{actor} is offered to return to the custom game', (w, actor: string) =>
+Then('{actor} is offered to return to the game session', (w, actor: string) =>
   offered(w, actor, 'custom')
 );
 Then(
-  '{actor} is offered to return to the custom game on her/his other device',
+  '{actor} is offered to return to the game session on her/his other device',
   (w, actor: string) => offered(w, otherDevice(actor), 'custom')
 );
 Then(
-  '{actor} is not offered to return to the custom game',
+  '{actor} is not offered to return to the game session',
   (w, actor: string) => notOffered(w, actingDevice(w, actor), 'custom')
 );
 Then(

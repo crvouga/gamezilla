@@ -1,6 +1,7 @@
 import { SPACE_ROOM_MODULE_NAME } from '@libs/spaces-shared-ts/space-room-module-name';
 import { RoomClientsProvider } from '@pkgs/room-root-client-ts/room-clients-context';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Loading, Show } from 'solid-js';
 import { useGamesRegistry } from './games-registry-context';
 import { useSpaceOpenRoomEntries } from './space-open-rooms-store';
 
@@ -17,7 +18,11 @@ export function SpaceGameSessionEffects(): JSX.Element {
           <For each={games}>
             {(game) => (
               <Show when={game.SessionEffects} keyed>
-                {(Effects) => <Effects />}
+                {(Effects) => (
+                  <Loading fallback={null}>
+                    <Effects />
+                  </Loading>
+                )}
               </Show>
             )}
           </For>

@@ -4,7 +4,6 @@ import {
 } from '@pkgs/message-shared-ts/message';
 import type { LogEntry } from './types';
 
-/** No personal identifier is carried by the cache-reset marker. */
 export const RoomCacheInvalidated = createMessageNamespace('room-cache')(
   'invalidated',
   (value): value is Record<string, never> =>

@@ -1,86 +1,52 @@
-import type { CatalogueLoadClient } from '@libs/game-puzzle-client-ts/catalogue-load-client';
 import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog';
 import {
   defineScreenPlaces,
   placeBehind,
   type ScreenPlaces,
 } from '@pkgs/turn-game-client-ts/screen-places';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
-/**
- * A game's settings, declared as data: a tree of rows the platform draws.
- * A row opens a nested group of rows or one of the platform's own template
- * screens; a game never supplies a screen.
- */
-
-/** What a settings row opens. */
-export type GameSettingsTarget =
-  | {
-      /** A nested group: its own hub of rows. */
-      readonly kind: 'group';
-      /** One line under the group's name. */
-      readonly subtitle?: (() => JSX.Element) | undefined;
-      readonly rows: readonly GameSettingsRow[];
-    }
-  | {
-      /** The platform's catalogue loader, fed by the game's own load. */
-      readonly kind: 'catalogue-load';
-      readonly load: CatalogueLoadClient;
-    };
-
-/** One row of a game's settings. */
-export type GameSettingsRow = {
-  /** A lowercase slug, unique among the rows beside it. */
-  readonly key: string;
-  /** Rendered where the row is drawn (copy is rendered, never built ahead). */
-  readonly title: () => JSX.Element;
-  readonly caption?: (() => JSX.Element) | undefined;
-  /**
-   * Hides the row from a person `@libs/permissions` denies this to. What
-   * the row opens still decides access for itself.
-   */
-  readonly permission?: AppGrantKey | undefined;
-  readonly opens: GameSettingsTarget;
-};
-
-/** A game's settings: the rows of its root group. */
-export type GameSettings = {
-  /** One line under "Settings" in the game's menu. */
-  readonly caption: () => JSX.Element;
-  /** One line under "Settings" on the settings' own first screen. */
+export type GameSettingsTarget = {
+  readonly kind: 'group';
   readonly subtitle?: (() => JSX.Element) | undefined;
   readonly rows: readonly GameSettingsRow[];
 };
 
-/** The root group's place, and the first segment of every other. */
+export type GameSettingsRow = {
+  readonly key: string;
+  readonly title: () => JSX.Element;
+  readonly caption?: (() => JSX.Element) | undefined;
+  readonly permission?: AppGrantKey | undefined;
+  readonly opens: GameSettingsTarget;
+};
+
+export type GameSettings = {
+  readonly caption: () => JSX.Element;
+  readonly subtitle?: (() => JSX.Element) | undefined;
+  readonly rows: readonly GameSettingsRow[];
+};
+
 export const GAME_SETTINGS_ROOT = 'settings';
 
 const KEY = /^[a-z][a-z0-9-]{0,63}$/;
 
-/** Settings stand in one stage: they are always open. */
 export type GameSettingsStage = 'open';
 
-/** A settings screen, named by its path of row keys (`settings/developer`). */
 export type GameSettingsPlace = { readonly screen: string };
 
-/** One screen of the tree: the root group, or what a row opens. */
 export type GameSettingsNode = {
   readonly place: GameSettingsPlace;
-  /** The screen Back leads to; `null` for the root. */
   readonly parent: GameSettingsPlace | null;
-  /** The row that opens it; `null` for the root. */
   readonly row: GameSettingsRow | null;
   readonly opens: GameSettingsTarget;
 };
 
-/** A game's settings laid out as screens, with the machine that walks them. */
 export type GameSettingsTree = {
   readonly root: GameSettingsNode;
   readonly nodes: ReadonlyMap<string, GameSettingsNode>;
   readonly places: ScreenPlaces<GameSettingsStage, GameSettingsPlace>;
 };
 
-/** The place `key` opens from the group shown at `group`. */
 export function gameSettingsChild(
   group: GameSettingsPlace,
   key: string
@@ -88,11 +54,6 @@ export function gameSettingsChild(
   return { screen: `${group.screen}/${key}` };
 }
 
-/**
- * The control a row is pressed by: `<game>-<group>-<row>`, the group being
- * `settings` for the root and otherwise the key of the row that opens it
- * (`chess-settings-developer`, `chess-developer-puzzles`).
- */
 export function gameSettingsHandle(
   gameId: string,
   group: GameSettingsPlace,
@@ -106,7 +67,6 @@ function collect(
   nodes: Map<string, GameSettingsNode>
 ): void {
   nodes.set(node.place.screen, node);
-  if (node.opens.kind !== 'group') return;
   for (const row of node.opens.rows)
     collect(
       {
@@ -119,10 +79,6 @@ function collect(
     );
 }
 
-/**
- * Lay a game's settings out as screens: one hub place per group and one
- * place per template screen, each behind the group whose row opens it.
- */
 export function gameSettingsTree(settings: GameSettings): GameSettingsTree {
   const root: GameSettingsNode = {
     place: { screen: GAME_SETTINGS_ROOT },
@@ -140,7 +96,6 @@ export function gameSettingsTree(settings: GameSettings): GameSettingsTree {
   return { root, nodes, places };
 }
 
-/** Whether a person `can` see `row`. */
 function rowShown(
   row: GameSettingsRow,
   can: (permission: AppGrantKey) => boolean
@@ -148,22 +103,13 @@ function rowShown(
   return row.permission === undefined || can(row.permission);
 }
 
-/** The rows of a group a person `can` see, in the order declared. */
 export function gameSettingsRows(
   node: GameSettingsNode,
   can: (permission: AppGrantKey) => boolean
 ): readonly GameSettingsRow[] {
-  return node.opens.kind === 'group'
-    ? node.opens.rows.filter((row) => rowShown(row, can))
-    : [];
+  return node.opens.rows.filter((row) => rowShown(row, can));
 }
 
-/**
- * The screen shown for `place`: itself while every row on the way to it is
- * one the person `can` see, otherwise the nearest screen above it that is.
- * A row hidden by a permission is never a way in, even to a device that
- * opened it before the permission was lost.
- */
 export function gameSettingsNodeShown(
   tree: GameSettingsTree,
   place: GameSettingsPlace,
@@ -183,7 +129,6 @@ export function gameSettingsNodeShown(
   return shown;
 }
 
-/** The screen Back leads to from `place`; `null` from the root. */
 export function gameSettingsBehind(
   tree: GameSettingsTree,
   place: GameSettingsPlace
@@ -191,7 +136,6 @@ export function gameSettingsBehind(
   return placeBehind(tree.places, 'open', place);
 }
 
-/** Every permission the tree's rows name, each once. */
 export function gameSettingsPermissions(
   tree: GameSettingsTree
 ): readonly AppGrantKey[] {
@@ -222,25 +166,15 @@ function assertRows(
     handles.add(handle);
     if (typeof row.title !== 'function')
       throw new Error(`${where} needs a title`);
-    if (row.opens.kind === 'group')
-      assertRows(
-        gameId,
-        gameSettingsChild(group, row.key),
-        row.opens.rows,
-        handles
-      );
-    else if (typeof row.opens.load.useLoad !== 'function')
-      throw new Error(
-        `${where} opens the catalogue loader but supplies no load (opens.load.useLoad)`
-      );
+    assertRows(
+      gameId,
+      gameSettingsChild(group, row.key),
+      row.opens.rows,
+      handles
+    );
   }
 }
 
-/**
- * A game's settings, checked once when the game is defined: every row has
- * a slug key unique in its group, a title, a control of its own, and
- * something to open. Settings are data only: a `Screen` is refused.
- */
 export function assertGameSettings(
   gameId: string,
   settings: GameSettings

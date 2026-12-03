@@ -1,5 +1,5 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   BotIcon,
   HistoryIcon,
@@ -9,11 +9,11 @@ import {
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs } from './synthetic-population-frame';
 
-/** Where the hub leads. */
 export type SyntheticPopulationDestination =
   | 'directory'
   | 'workers'
@@ -36,21 +36,21 @@ function SyntheticPopulationHub(
     <MenuScreen screenId="synthetic-population" breadcrumbs={panelCrumbs([])}>
       <MenuSection title={<Trans>Synthetic Population</Trans>}>
         <MenuRow
-          leading={<BotIcon size={20} color="icon" />}
+          leading={<BotIcon />}
           title={t`Synthetic Users`}
           caption={t`Every Synthetic User, what each is doing and its control panel`}
           onClick={() => props.onOpen('directory')}
           dataSet={{ testid: 'synthetic-population-open-directory' }}
         />
         <MenuRow
-          leading={<ServerIcon size={20} color="icon" />}
+          leading={<ServerIcon size="md" />}
           title={t`Workers`}
           caption={t`The Synthetic Population Workers that run them, and their health`}
           onClick={() => props.onOpen('workers')}
           dataSet={{ testid: 'synthetic-population-open-workers' }}
         />
         <MenuRow
-          leading={<HistoryIcon size={20} color="icon" />}
+          leading={<HistoryIcon />}
           title={t`Events`}
           caption={t`What the Synthetic Population recorded, newest first`}
           onClick={() => props.onOpen('events')}
@@ -60,7 +60,7 @@ function SyntheticPopulationHub(
       <Show when={props.canConfigure}>
         <MenuSection title={<Trans>Settings</Trans>}>
           <MenuRow
-            leading={<SlidersHorizontalIcon size={20} color="icon" />}
+            leading={<SlidersHorizontalIcon size="md" />}
             title={t`Population settings`}
             caption={t`How many Synthetic Users there are and how they run`}
             onClick={() => props.onOpen('settings')}

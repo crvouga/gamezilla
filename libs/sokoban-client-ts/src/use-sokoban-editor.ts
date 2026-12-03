@@ -18,7 +18,7 @@ import {
   type SokobanBoard,
   type Validation,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import { createEffect, createMemo, createSignal, on } from 'solid-js';
+import { createEffect, createMemo, createSignal } from 'solid-js';
 
 export const SOKOBAN_TOOLS = [
   'wall',
@@ -48,7 +48,6 @@ const EDITS: Readonly<
   erase: eraseSokobanSquare,
 };
 
-/** One board edit at a time; the shared builder keeps every edit's draft. */
 export function useSokobanEditor(props: PuzzleEditorProps) {
   const [tool, setTool] = createSignal<SokobanTool>('wall');
   const [refusal, setRefusal] = createSignal<{
@@ -67,19 +66,16 @@ export function useSokobanEditor(props: PuzzleEditorProps) {
     emitted = encoded;
     props.onChange(encoded);
   };
-  // A board changed elsewhere (undo, redo, another copy) clears this edit's notices.
   createEffect(
-    on(
-      () => props.definition,
-      (definition) => {
-        if (definition !== emitted) {
-          setRemoved([]);
-          setRefusal(null);
-        }
-        emitted = null;
-      },
-      { defer: true }
-    )
+    () => props.definition,
+    (definition) => {
+      if (definition !== emitted) {
+        setRemoved([]);
+        setRefusal(null);
+      }
+      emitted = null;
+    },
+    { defer: true }
   );
   const edit = (name: string): void => {
     const current = board();

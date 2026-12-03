@@ -1,0 +1,147 @@
+.setupSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-5);
+}
+.setupMain,
+.setupAside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
+  min-width: 0;
+}
+.setupAside {
+  border-top: 1px solid var(--ui-color-border);
+  padding-top: var(--ui-space-5);
+}
+@container game-column (min-width: 880px) {
+  .setupSplit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--ui-space-8);
+  }
+  .setupAside {
+    border-top: 0;
+    padding-top: 0;
+    border-left: 1px solid var(--ui-color-border);
+    padding-left: var(--ui-space-8);
+  }
+}
+@container game-column (min-width: 880px) {
+  section:has(> .setupSplit) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--ui-space-8);
+    row-gap: var(--ui-space-4);
+    align-content: start;
+  }
+  section:has(> .setupSplit) > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  section > .setupSplit {
+    display: contents;
+  }
+  section > .setupSplit > .setupMain {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  section > .setupSplit > .setupAside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  section > .setupSplit ~ * {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  section:has(> .setupSplit[data-details-across="true"]) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.choices {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ui-space-2);
+  margin-top: var(--ui-space-3);
+}
+.choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-3);
+  min-height: 76px;
+  border: var(--ui-space-hairline) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-raised);
+  box-shadow: var(--ui-elev-button);
+  cursor: pointer;
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-easing-standard),
+    border-color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+.choice[data-selected="true"] {
+  background: var(--ui-color-tint-subtle);
+  border-color: var(--ui-color-tint);
+  box-shadow: var(--ui-elev-button-pressed);
+  color: var(--ui-color-on-primary-soft);
+}
+.choice[data-selected="true"] .choiceTitle,
+.choice[data-selected="true"] .choiceDetail {
+  color: var(--ui-color-on-primary-soft);
+}
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+.choices:not(:disabled) .choice:active {
+  box-shadow: var(--ui-elev-button-pressed);
+}
+.choices:disabled .choice,
+.choices:disabled .choice[data-selected="true"] {
+  background: var(--ui-color-surface-muted);
+  background-image: var(--ui-finish-slot);
+  border-color: var(--ui-color-border);
+  box-shadow: none;
+  color: var(--ui-color-text-secondary);
+  cursor: default;
+}
+.choices:disabled .choice .choiceTitle,
+.choices:disabled .choice .choiceDetail {
+  color: var(--ui-color-text-secondary);
+}
+.choiceInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.choiceTitle,
+.choiceDetail {
+  min-width: 0;
+}
+.legend {
+  min-width: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .choices:not(:disabled) .choice:hover {
+    border-color: var(--ui-color-outline);
+  }
+  .choices:not(:disabled) .choice[data-selected="true"]:hover {
+    background: var(--ui-color-tint-subtle);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
+}

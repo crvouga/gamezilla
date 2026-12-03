@@ -1,0 +1,4 @@
+{
+  "summary": "Hosted low-on-time setup never observed the first warning because it read the unused in-process audio port and compared file URLs to browser asset URLs. Count actual device playback using complete workspace asset identity; preserve the once-per-game assertions and existing wait budget.",
+  "regressionTest": "specs/games/matched-game-low-on-time.feature"
+}

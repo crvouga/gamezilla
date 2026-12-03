@@ -1,0 +1,8 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/connect-four-client-ts/src/connect-four-presentation.stories.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/connect-four-client-ts/src/connect-four-board.tsx": 1
+  }
+}

@@ -1,4 +1,3 @@
-// @io-wall-ok — automated review captures and browser performance observations.
 import { expect, test } from '@playwright/test';
 import {
   captureBoard,
@@ -9,23 +8,21 @@ import {
 import { captureMixedInput } from './mixed-input';
 import { finishTiming, startTiming } from './timing';
 
-export function defineReview(width: number, theme: string) {
-  test(`storybook integration: connect-four mixed input ${width} ${theme}`, async ({
+export function defineReview(width: number) {
+  test(`storybook integration: connect-four mixed input ${width} dark`, async ({
     page,
   }, info) => {
-    await captureMixedInput(page, info, theme);
+    await captureMixedInput(page, info);
   });
-  test(`storybook integration: connect-four review ${width} ${theme}`, async ({
+  test(`storybook integration: connect-four review ${width} dark`, async ({
     page,
   }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     const cdp = await page.context().newCDPSession(page);
     const cpuRate = width < 768 ? 4 : 1;
-    await openBoard(page, 'drop-a-disc', theme);
+    await openBoard(page, 'drop-a-disc');
     await captureBoard(page, info, 'two-disc-drop');
-    // Throttle only the measured drops; audits and screenshots are not
-    // interactions and would otherwise exhaust the test budget on phones.
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
     await startTiming(page);
     const samples: Awaited<ReturnType<typeof measureDrop>>[] = [];
@@ -38,11 +35,10 @@ export function defineReview(width: number, theme: string) {
         )
       );
     }
-    await page.getByTestId('custom-game-board-column-4').tap();
-    await expect(page.getByTestId('custom-game-board-cell-17')).toHaveAttribute(
-      'data-disc',
-      '1'
-    );
+    await page.getByTestId('game-session-board-column-4').tap();
+    await expect(
+      page.getByTestId('game-session-board-cell-17')
+    ).toHaveAttribute('data-disc', '1');
     const longTasks = await finishTiming(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await captureBoard(page, info, 'touch-drop');
@@ -62,35 +58,35 @@ export function defineReview(width: number, theme: string) {
       ),
       contentType: 'application/json',
     });
-    await openBoard(page, 'full-column', theme);
+    await openBoard(page, 'full-column');
     await captureBoard(page, info, 'full-column-keyboard-recovery');
     const recovered = await page
-      .getByTestId('custom-game-board')
+      .getByTestId('game-session-board')
       .getAttribute('data-cells');
-    await page.getByTestId('custom-game-board-column-1').press('Enter');
-    await expect(page.getByTestId('custom-game-board')).toHaveAttribute(
+    await page.getByTestId('game-session-board-column-1').press('Enter');
+    await expect(page.getByTestId('game-session-board')).toHaveAttribute(
       'data-cells',
       recovered ?? ''
     );
     await captureBoard(page, info, 'full-column-refused');
-    await openBoard(page, 'connect-four-to-win', theme);
+    await openBoard(page, 'connect-four-to-win');
     await captureBoard(page, info, 'winning-drop');
-    await openBoard(page, 'watching', theme);
-    const board = page.getByTestId('custom-game-board');
+    await openBoard(page, 'watching');
+    const board = page.getByTestId('game-session-board');
     const cells = await board.getAttribute('data-cells');
     await touchSpectatorColumn(page);
     await expect(board).toHaveAttribute('data-cells', cells ?? '');
     await captureBoard(page, info, 'spectator');
-    await openBoard(page, 'full-board-draw', theme);
+    await openBoard(page, 'full-board-draw');
     await captureBoard(page, info, 'draw');
     expect(errors).toEqual([]);
   });
 
   for (const state of ['opening', 'waiting-for-opponent', 'lost']) {
-    test(`storybook integration: connect-four ${state} ${width} ${theme}`, async ({
+    test(`storybook integration: connect-four ${state} ${width} dark`, async ({
       page,
     }, info) => {
-      await openBoard(page, state, theme);
+      await openBoard(page, state);
       await captureBoard(page, info, state);
     });
   }

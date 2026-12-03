@@ -1,20 +1,12 @@
-/**
- * The infrastructure model: what the OpenTofu configuration declares, with
- * names, instance keys and console links resolved for each environment.
- * Plain data; `infra-model` builds it and `infra-render` draws it.
- */
-
 import type { ExternalRef, Link } from './infra-kinds';
 
 export type InstanceModel = {
   readonly key: string | number | null;
-  /** Best identifying name for this instance (its key, else a name attr). */
   readonly label: string | null;
   readonly links: readonly Link[];
 };
 
 export type NodeModel = {
-  /** Stack-relative address, e.g. `module.pubsub.aws_iam_role.authorizer`. */
   readonly address: string;
   readonly mode: 'managed' | 'data';
   readonly type: string;
@@ -24,13 +16,10 @@ export type NodeModel = {
   readonly logo: string;
   readonly category: string;
   readonly modulePath: readonly string[];
-  /** First module segment; empty for a resource declared in the stack. */
   readonly group: string;
   readonly expansion: 'single' | 'count' | 'for_each' | 'unknown';
   readonly instances: readonly InstanceModel[];
-  /** Things outside OpenTofu this resource points at, deduplicated. */
   readonly externals: readonly ExternalRef[];
-  /** Some instance carries data and the policy never deletes it. */
   readonly stateful: boolean;
   readonly preventDestroy: boolean;
   readonly adopted: boolean;
@@ -41,7 +30,6 @@ export type NodeModel = {
 export type EdgeModel = { readonly from: string; readonly to: string };
 
 export type ModuleModel = {
-  /** Dotted module path, e.g. `pubsub`. */
   readonly name: string;
   readonly path: readonly string[];
   readonly description: string;
@@ -93,10 +81,8 @@ export type EnvModel = {
 
 export type InfraModel = {
   readonly project: string;
-  /** Stacks applied once for the whole project. */
   readonly globals: readonly StackModel[];
   readonly envs: readonly EnvModel[];
-  /** `global.tfvars.json`, as OpenTofu is handed it. */
   readonly vars: Readonly<Record<string, unknown>>;
   readonly sourceCount: number;
 };

@@ -16,14 +16,12 @@ import {
   standingsByScore,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createWordTilesBoard } from './word-tiles-board';
 import { seatName } from './word-tiles-panels';
 
-/** Each seat's color, as its name says: amber, teal, violet and coral. */
 const SEAT_COLORS: readonly FramePlayerColor[] = [2, 3, 4, 7];
 
-/** The score (or rack count) of the seat on `side`, `null` without one. */
 function seatFigure(
   figures: readonly number[] | undefined,
   side: GameSide
@@ -32,11 +30,6 @@ function seatFigure(
   return seat === null ? null : (figures?.[seat] ?? null);
 }
 
-/**
- * Whose turn it is, the bag, and the run of scoreless turns. The player is
- * named as the score chips name them; only an unnamed seat falls back to its
- * colour, and the viewer is told it is their turn.
- */
 function tableStatus(
   position: WordTilesPosition,
   viewer: GameSide | null,
@@ -44,7 +37,6 @@ function tableStatus(
 ): string | null {
   if (position.ended !== null) return null;
   const side = seatSides(position.seats)[position.turn];
-  // A blank resolved name counts as no name.
   const resolved = side === undefined ? '' : (nameOf(side)?.trim() ?? '');
   const name = resolved === '' ? null : resolved;
   const turn =
@@ -59,20 +51,14 @@ function tableStatus(
   return `${turn} · ${bag}${scoreless}`;
 }
 
-/**
- * Two, three or four players, each table size its own mode; beside each
- * seat its score, and the tiles on its rack.
- */
 export function wordTilesFrame(
   seats: WordTilesSeatCount
 ): GameFrame<JSX.Element> {
   const sides = seatSides(seats);
   return {
-    seatLayout: 'compact-rail',
+    seatLayout: 'score-rail',
+    menuMatchCommands: true,
     compactInset: 'narrowest',
-    // The rack, the board and its view controls fit themselves, at the
-    // page's 16px edge: the fixed view's full-width board would put the
-    // rack against the screen's edge and the own seat under the commands.
     boardWorkspace: true,
     drawOffers: true,
     players: { min: 2, max: 4, default: seats, modes: WORD_TILES_IDS },
@@ -96,7 +82,6 @@ export function wordTilesFrame(
       const table = decodePosition(position);
       return table === null ? null : tableStatus(table, viewer, nameOf);
     },
-    // The highest score wins; tied leaders share the win.
     result: (position, winner) => {
       const scores = decodePosition(position)?.scores;
       return {

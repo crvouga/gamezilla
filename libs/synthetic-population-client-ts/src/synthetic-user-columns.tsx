@@ -1,23 +1,22 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import type { SyntheticPopulationDirectoryPage } from '@libs/synthetic-population-shared-ts/population-views';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Show } from 'solid-js';
 import { useGameName } from './game-names';
-import type { SyntheticPopulationDirectoryPage } from './synthetic-population-api';
 import { SyntheticUserAvatar } from './synthetic-user-identity';
 import { AvailabilityBadge, useActivityLabel } from './synthetic-user-labels';
 import { useSkillLabel } from './synthetic-user-persona';
 
-/** One Synthetic User as the directory lists it. */
 export type DirectoryUser = SyntheticPopulationDirectoryPage['users'][number];
 
-/** Its face and name: the column that names the row. */
 function UserCell(props: { user: DirectoryUser }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center">
-      <SyntheticUserAvatar user={props.user} size={32} />
+      <SyntheticUserAvatar user={props.user} size="sm" />
       <P variant="rowTitle" wrap="break">
         {props.user.username}
       </P>
@@ -25,7 +24,6 @@ function UserCell(props: { user: DirectoryUser }): JSX.Element {
   );
 }
 
-/** Paused or available, and recovering when it is. */
 function StatusCell(props: { user: DirectoryUser }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -38,7 +36,6 @@ function StatusCell(props: { user: DirectoryUser }): JSX.Element {
   );
 }
 
-/** The persona's favorite games, each its own tag, by their known names. */
 function FavoriteGamesCell(props: { user: DirectoryUser }): JSX.Element {
   const gameName = useGameName();
   const games = () => props.user.persona?.favoriteGames ?? [];
@@ -58,12 +55,6 @@ function FavoriteGamesCell(props: { user: DirectoryUser }): JSX.Element {
   );
 }
 
-/**
- * The Synthetic Users table's columns: who, whether paused, what it is
- * doing, its skill level, home region and favorite games, and the worker
- * that runs it. The server orders and pages the directory, so no column
- * reorders a page.
- */
 export function useSyntheticUserColumns(): () => readonly TableColumn<DirectoryUser>[] {
   const { t } = useLingui();
   const activity = useActivityLabel();

@@ -1,10 +1,7 @@
-/** Framework-free highlight segmentation for `CodeEditor`. */
-
 import type { CodeToken, CodeTokenKind } from './code-editor-types';
 
 export const CODE_EDITOR_LINE_HEIGHT = 20;
 export const CODE_EDITOR_FONT_SIZE = 13;
-/** Spacing-scale padding inside the editor frame (×4 px). */
 export const CODE_EDITOR_PAD = 2.5;
 export const CODE_EDITOR_DEFAULT_MIN_LINES = 3;
 
@@ -13,7 +10,6 @@ export type HighlightSegment = {
   readonly text: string;
 };
 
-/** Number of visual lines (`\n`-separated) in `value`; at least 1. */
 export function countLines(value: string): number {
   let n = 1;
   for (let i = 0; i < value.length; i++) {
@@ -22,7 +18,6 @@ export function countLines(value: string): number {
   return n;
 }
 
-/** Frame height for `value` given a minimum line count. */
 export function editorFrameHeight(
   value: string,
   minLines: number,
@@ -32,11 +27,6 @@ export function editorFrameHeight(
   return lines * CODE_EDITOR_LINE_HEIGHT + padPx * 2;
 }
 
-/**
- * Split `value` into contiguous colored segments. Gaps between tokens (and
- * any tail) are emitted as `plain`; overlapping / out-of-order tokens are
- * clipped so the concatenated text always equals `value`.
- */
 export function buildHighlightSegments(
   value: string,
   tokens: readonly CodeToken[]

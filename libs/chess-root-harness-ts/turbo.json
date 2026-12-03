@@ -2,27 +2,6 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
-    "verify:models:0": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
-    "verify:models:1": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
-    "verify:models:2": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
-    "verify:models:3": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
-    "verify:models:4": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
-    "verify:models:5": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
-    "verify:models:6": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/specs/chess/*.qnt"]
-    },
     "test:spec:0": {
       "inputs": ["$TURBO_EXTENDS$"]
     },
@@ -64,29 +43,17 @@
     },
     "src": {
       "dependsOn": [
-        "@libs/app-root-server-ts#src",
-        "@libs/chess-puzzle-client-ts#src",
+        "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-harness-ts#src",
-        "@libs/chess-puzzle-shared-ts#src",
         "@libs/chess-root-client-ts#src",
-        "@libs/chess-root-server-ts#src",
-        "@libs/chess-root-shared-ts#src",
         "@libs/chess-rules-shared-ts#src",
-        "@libs/chess-sub-shared-ts#src",
         "@libs/game-matchmaking-harness-ts#src",
-        "@libs/game-puzzle-shared-ts#src",
         "@libs/game-session-harness-ts#src",
         "@libs/harness-ts#src",
-        "@libs/permissions-shared-ts#src",
         "@libs/spaces-harness-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/chess-board-core-shared-ts#src",
-        "@pkgs/object-store-root-shared-ts#src",
-        "@pkgs/outbox-shared-ts#src",
-        "@pkgs/sounds-shared-ts#src",
-        "@pkgs/sql-root-shared-ts#src",
-        "@pkgs/sync-engine-server-ts#src",
-        "@pkgs/sync-engine-shared-ts#src"
+        "@pkgs/sounds-shared-ts#src"
       ]
     }
   }

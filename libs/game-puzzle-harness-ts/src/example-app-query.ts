@@ -5,6 +5,7 @@ import {
 import { puzzleContentDraftCopies } from '@libs/game-puzzle-shared-ts/content-detail-queries';
 import {
   puzzleContentOwned,
+  puzzleContentPlatformPacks,
   puzzleContentPublished,
 } from '@libs/game-puzzle-shared-ts/content-queries';
 import { PUBLISHED_PAGE_START } from '@libs/game-puzzle-shared-ts/content-query-scope';
@@ -20,7 +21,6 @@ import {
   mergeContentSnapshots,
 } from './example-query-references';
 
-/** A normal app session can start without holding any puzzle content. */
 export const exampleContentBootstrapQuery = defineQuery({
   name: 'puzzleContentBootstrap',
   authorize: queryRequires(PERMISSION.puzzlesPlay),
@@ -31,7 +31,6 @@ export const exampleContentBootstrapQuery = defineQuery({
   },
 });
 
-/** A harness app holds the first production pages and explicit selected-content scopes. */
 export async function exampleContentSnapshot(
   ctx: QueryCtx,
   gameIds: readonly string[]
@@ -40,6 +39,7 @@ export async function exampleContentSnapshot(
     gameIds.flatMap((gameId) => [
       puzzleContentOwned.run(ctx, { gameId, afterId: '' }),
       puzzleContentPublished.run(ctx, { gameId, ...PUBLISHED_PAGE_START }),
+      puzzleContentPlatformPacks.run(ctx, { gameId }),
       puzzleContentAttemptsOwned.run(ctx, {
         gameId,
         beforeAt: '9999-12-31T23:59:59.999Z',
@@ -75,7 +75,6 @@ export async function exampleContentSnapshot(
   ]);
 }
 
-/** One session query for a harness app over its games' content. */
 export function contentSessionQuery(gameIds: readonly string[]) {
   const first = gameIds[0] ?? '';
   return defineQuery({

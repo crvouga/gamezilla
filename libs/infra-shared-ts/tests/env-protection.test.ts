@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import {
   apiWorkerVars,
-  authRelayTargets,
   isProductionEnv,
   parseEnvFile,
   productionEnvNames,
@@ -11,10 +10,6 @@ import {
 import { ENV_FILES, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 
-/**
- * A third environment nobody wrote code for: only its env file. Everything
- * that decides production-ness must read `protection`, not the name.
- */
 function syntheticEnv(
   name: string,
   protection: EnvFile['protection']
@@ -31,7 +26,6 @@ function syntheticEnv(
         apex: `${name}.example.test`,
         web: `www-${name}.example.test`,
         api: `api-${name}.example.test`,
-        broker: `emqx-${name}.example.test`,
       },
       billing: { provider: 'stripe' },
     },
@@ -59,13 +53,12 @@ describe('environment protection', () => {
     );
   });
 
-  test('a new env file is reachable through the OAuth relay and shares no identity', () => {
-    expect(authRelayTargets(envs)['staging']).toBe(
+  test('a new env file signs in on its own API host and shares no identity', () => {
+    expect(apiWorkerVars(staging)['OAUTH_CALLBACK_ORIGIN']).toBe(
       'https://api-staging.example.test'
     );
     expect(sharedIdentities(envs)).toEqual([]);
-    expect(apiWorkerVars(staging)['OAUTH_STATE_TAG']).toBe('staging');
-    expect(apiWorkerVars(staging)['PUZZLE_MANAGER_ACCOUNT_IDS']).toBe('[]');
+    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBe('[]');
   });
 
   test('every rendered Worker carries its env file protection', () => {

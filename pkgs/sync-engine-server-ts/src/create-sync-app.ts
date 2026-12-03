@@ -1,6 +1,12 @@
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { BlobStore } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
+import { assertExecutorsMatchContracts } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { assertRunnersMatchContracts } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { withFrameworkQueries } from '@pkgs/sync-engine-results-shared-ts/with-framework-queries';
 import { FRAMEWORK_MUTATIONS } from '@pkgs/sync-engine-shared-ts/acknowledge-write-rejection';
 import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
@@ -18,10 +24,15 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { Hono } from 'hono';
 import type { MutationLifecycle } from './mutation-lifecycle';
+import { withFrameworkRunners } from './operation-query-runner';
 import type { SyncSqlVariables } from './resolve-request-sql';
 import type { QueryTruncation } from './run-query';
+import type { ComposedQueryEnv } from './run-result-query';
 import type { SyncAppAuth } from './sync-app-auth';
+import { mountBlobRoutes } from './sync-app-blob-routes';
+import type { MountMutationsRouteDeps } from './sync-app-mutations-route';
 import { mountMutationsRoute } from './sync-app-mutations-route';
+import type { MountQueryRoutesDeps } from './sync-app-query-routes';
 import { mountQueryRoutes } from './sync-app-query-routes';
 
 export type CreateSyncAppDeps = MutationLifecycle & {
@@ -30,38 +41,24 @@ export type CreateSyncAppDeps = MutationLifecycle & {
   ) => Promise<SyncAppAuth | AuthErrorBody>;
   readonly getSql: () => SqlClient;
   readonly queries: QueryRegistry;
+  readonly queryRunners?: ResultRunnerRegistry;
   readonly mutations: MutationRegistry;
-  /** Epoch ms for checkpoints / auth.now (composition root injects clock.now). */
+  readonly executors?: MutationExecutorRegistry;
+  readonly composed?: ComposedQueryEnv;
+  readonly onOperationsAccepted?: () => Promise<void> | void;
+  readonly blobs?: () => BlobStore;
   readonly now: () => number;
   readonly createId: CreateId;
-  /** Optional push transport; omit to keep upload correct without pubsub. */
   readonly pubsub?: PubSub;
   readonly nextCheckpoint?: () => string;
-  /** When true, publish post-replay row images on pushes (default false). */
   readonly rowImageFanout?: boolean;
-  /** Per-table topic derivation (required for push invalidation). */
   readonly topicMap?: TopicMap;
-  /**
-   * When true, query hard-limit clips throw instead of silently truncating.
-   * Product API sets this outside production; harness sets true.
-   */
   readonly strictQueryLimits?: boolean;
-  /** Told about each snapshot clipped to its query limit (no row content). */
   readonly onQueryTruncated?: (clip: QueryTruncation) => void;
-  /**
-   * Server guard run inside replay before every product mutation body (the
-   * framework's own bookkeeping mutations skip it). Throw `MutationError` to
-   * reject.
-   */
   readonly authorizeMutation?: MutationAuthorize;
-  /**
-   * The app's content rules as they stood at a write's time (its
-   * `created_at`), handed to the mutation body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
-  /** Host work after committed writes and their first invalidation publish. */
   readonly onCommitted?: (
     captures: readonly WriteCaptureSnapshot[]
   ) => Promise<void>;
@@ -78,35 +75,48 @@ function productOnly(authorize: MutationAuthorize): MutationAuthorize {
   };
 }
 
-/**
- * Single Hono app for sync: `POST /query` (batch body), `POST /mutations`.
- * Always merges framework mutations into the product registry.
- */
-export function createSyncApp(deps: CreateSyncAppDeps) {
-  // Per-app allocator — never module-scope (multi-harness / multi-app isolation).
-  const nextCheckpoint =
-    deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
-  const mutations = withFrameworkMutations(deps.mutations);
-  const app = new Hono<{ Variables: SyncSqlVariables }>();
-  mountQueryRoutes(app, {
+type SyncRegistries = {
+  readonly mutations: MutationRegistry;
+  readonly queries: QueryRegistry;
+  readonly queryRunners: ResultRunnerRegistry;
+  readonly nextCheckpoint: () => string;
+};
+
+function queryRoutesDeps(
+  deps: CreateSyncAppDeps,
+  registries: SyncRegistries
+): MountQueryRoutesDeps {
+  return {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
-    queries: deps.queries,
-    nextCheckpoint,
+    queries: registries.queries,
+    runners: registries.queryRunners,
+    ...(deps.composed === undefined ? {} : { composed: deps.composed }),
+    nextCheckpoint: registries.nextCheckpoint,
     now: deps.now,
     ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),
     ...(deps.onQueryTruncated === undefined
       ? {}
       : { onQueryTruncated: deps.onQueryTruncated }),
-  });
+  };
+}
+
+function mutationsRouteDeps(
+  deps: CreateSyncAppDeps,
+  registries: SyncRegistries
+): MountMutationsRouteDeps {
   const topicMap = withFrameworkTopicMap(deps.topicMap);
-  mountMutationsRoute(app, {
+  return {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
-    mutations,
+    mutations: registries.mutations,
     now: deps.now,
     createId: deps.createId,
-    nextCheckpoint,
+    nextCheckpoint: registries.nextCheckpoint,
+    ...(deps.executors === undefined ? {} : { executors: deps.executors }),
+    ...(deps.onOperationsAccepted === undefined
+      ? {}
+      : { onOperationsAccepted: deps.onOperationsAccepted }),
     ...(deps.pubsub !== undefined ? { pubsub: deps.pubsub } : {}),
     ...(deps.rowImageFanout === true ? { rowImageFanout: true } : {}),
     ...(topicMap !== undefined ? { topicMap } : {}),
@@ -127,6 +137,29 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
     ...(deps.onCommitted === undefined
       ? {}
       : { onCommitted: deps.onCommitted }),
-  });
+  };
+}
+
+export function createSyncApp(deps: CreateSyncAppDeps) {
+  const registries: SyncRegistries = {
+    nextCheckpoint:
+      deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next,
+    mutations: withFrameworkMutations(deps.mutations),
+    queries: withFrameworkQueries(deps.queries),
+    queryRunners: withFrameworkRunners(deps.queryRunners ?? {}),
+  };
+  assertExecutorsMatchContracts(registries.mutations, deps.executors ?? {});
+  assertRunnersMatchContracts(registries.queries, registries.queryRunners);
+  const app = new Hono<{ Variables: SyncSqlVariables }>();
+  mountQueryRoutes(app, queryRoutesDeps(deps, registries));
+  if (deps.blobs !== undefined)
+    mountBlobRoutes(app, {
+      resolveAuth: deps.resolveAuth,
+      getSql: deps.getSql,
+      getStore: deps.blobs,
+      now: deps.now,
+      createId: deps.createId,
+    });
+  mountMutationsRoute(app, mutationsRouteDeps(deps, registries));
   return app;
 }

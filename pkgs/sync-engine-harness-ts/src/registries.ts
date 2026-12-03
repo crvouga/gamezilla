@@ -49,8 +49,8 @@ import {
   notesOwnedQuery,
   ownProfileQuery,
 } from './queries';
+import { exampleResultQueries, folderNotes } from './result-queries';
 
-/** Product-only registry; createLocalSyncEngine / createSyncApp merge framework mutations. */
 export const exampleMutationRegistry = mutationRegistry([
   setFolder,
   deleteFolder,
@@ -95,4 +95,6 @@ export const exampleQueryRegistry = queryRegistry([
   ownProfileQuery,
   spaceMembershipQuery,
   openSpaceSessionsQuery,
+  folderNotes,
+  ...exampleResultQueries,
 ]);

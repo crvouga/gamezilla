@@ -1,11 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * A mounted {@link ChessBoard} driven by raw pointer events, for what the
- * page-object suite cannot see: the individual events of one gesture (a
- * second finger, a chorded button, Windows' late `contextmenu`) and exactly
- * which DOM writes each event causes.
- */
-
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { ChessBoardLayer } from '@pkgs/chess-board-core-shared-ts/probe';
 import {
@@ -19,6 +11,8 @@ import type { BoardMotionEnvironment } from '@pkgs/chess-board-root-shared-ts/bo
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { HapticsProvider } from '@pkgs/device-client-ts/solid';
+import { createRecordingHaptics } from '@pkgs/device-shared-ts/haptics';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import type {
   AudioPlaybackPort,
@@ -26,7 +20,7 @@ import type {
   AudioPlayerStatus,
 } from '@pkgs/sounds-shared-ts/ports';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 
 export const BOARD_PX = 320;
 const CELL = BOARD_PX / 8;
@@ -40,7 +34,6 @@ const IDLE: AudioPlayerStatus = {
   didJustFinish: false,
 };
 
-/** Accepts a call and does nothing (silent audio, inert handles). */
 const ignore = (): void => undefined;
 const ignoreAsync = (): Promise<void> => Promise.resolve();
 
@@ -68,7 +61,6 @@ export function noopAudio(): AudioPlaybackPort {
   };
 }
 
-/** Slides run instantly-finishing; only their existence matters here. */
 function staticMotion(): BoardMotionEnvironment {
   return {
     animate: () => ({ cancel: ignore, onFinish: ignore }),
@@ -81,7 +73,6 @@ function staticMotion(): BoardMotionEnvironment {
 
 export type PointerInit = {
   readonly square?: Square;
-  /** Board-local pixel point (overrides `square`). */
   readonly at?: { readonly x: number; readonly y: number };
   readonly button?: number;
   readonly buttons?: number;
@@ -89,7 +80,6 @@ export type PointerInit = {
   readonly pointerType?: 'mouse' | 'touch' | 'pen';
 };
 
-/** Board-local center of `square` (white at the bottom). */
 export function centerOf(square: Square): { x: number; y: number } {
   const file = square.charCodeAt(0) - 97;
   const rank = square.charCodeAt(1) - 49;
@@ -102,18 +92,21 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
     props.orientation ?? 'white'
   );
   const moves: string[] = [];
+  const haptics = createRecordingHaptics();
   const result = renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider colorScheme="light">
+      <ThemeProvider>
         <AudioPlaybackProvider value={noopAudio()}>
           <BoardMotionProvider value={staticMotion()}>
-            <ChessBoard
-              {...props}
-              size={BOARD_PX}
-              orientation={orientation()}
-              dataSet={{ testid: TEST_ID }}
-              onMove={(m) => moves.push(`${m.from}${m.to}`)}
-            />
+            <HapticsProvider value={haptics}>
+              <ChessBoard
+                {...props}
+                size={BOARD_PX}
+                orientation={orientation()}
+                dataSet={{ testid: TEST_ID }}
+                onMove={(m) => moves.push(`${m.from}${m.to}`)}
+              />
+            </HapticsProvider>
           </BoardMotionProvider>
         </AudioPlaybackProvider>
       </ThemeProvider>
@@ -138,14 +131,21 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
       clientX: at.x,
       clientY: at.y,
     });
-    host.dispatchEvent(event);
+    const target = host.closest('[data-chess-inspection="magnified"]') ?? host;
+    target.dispatchEvent(event);
     return event;
   };
 
   return {
     host,
+    container: result.container,
+    clock,
     moves,
-    setOrientation,
+    haptics,
+    setOrientation(next: 'white' | 'black'): void {
+      setOrientation(next);
+      flush();
+    },
     unmount: result.unmount,
     down: (init: PointerInit) => pointer('pointerdown', init),
     move: (init: PointerInit) => pointer('pointermove', init),
@@ -162,13 +162,11 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
         })
       );
     },
-    /** The dragged-piece avatar (throws before the first pick-up). */
     avatar: (): HTMLElement => {
       const el = document.querySelector<HTMLElement>('[data-drag-avatar]');
       if (el === null) throw new Error('no drag avatar');
       return el;
     },
-    /** The piece element standing on `square` (throws when empty). */
     piece: (square: Square): HTMLElement => {
       const el = host.querySelector<HTMLElement>(
         `[data-piece-square="${square}"]`
@@ -187,7 +185,6 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
 
 export type MountedBoard = ReturnType<typeof mountBoard>;
 
-/** Every DOM mutation (attributes, nodes, text) inside `root` during `run`. */
 export function mutationsDuring(
   root: Node,
   run: () => void

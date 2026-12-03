@@ -2,8 +2,8 @@ import { NotificationCardDefault } from '@libs/notifications-client-ts/notificat
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { useLingui } from '@lingui/solid/macro';
-import type { JSX } from 'solid-js';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 import { FriendRequestDecisionModal } from './friend-request-decision-modal';
@@ -26,9 +26,6 @@ export function FriendRequestNotificationCard(
     profileFromFriendRequestNotification(props.interaction)
   );
 
-  // Modal open state lives above the virtualized row when a provider is
-  // present: row content remounts on data change (mark-read flips) and would
-  // otherwise close the modal from under the user.
   const isOpen = (): boolean =>
     decision !== null
       ? decision.openId() === props.interaction.id
@@ -53,7 +50,7 @@ export function FriendRequestNotificationCard(
 
   const leading = () =>
     profile().userId.length > 0 ? (
-      <FriendProfileAvatar profile={profile()} size={40} />
+      <FriendProfileAvatar profile={profile()} size="md" />
     ) : undefined;
 
   return (

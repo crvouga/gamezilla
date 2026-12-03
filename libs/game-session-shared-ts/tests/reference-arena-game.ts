@@ -4,11 +4,6 @@ import { defineSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { z } from 'zod';
 import { simulationOptions } from './reference-simulation';
 
-/**
- * A three-seat arena exercising discrete commands, round fences and the
- * continuing disconnection policy: every 30 ticks starts a new round, and a
- * command records the tick the authority applied it at.
- */
 export type ArenaState = {
   readonly round: number;
   readonly ticks: number;
@@ -115,7 +110,8 @@ export const arenaGame = defineGame({
   },
   simulation: arenaSimulation,
   capabilities: {
-    'custom-games': { bots: { difficulties: [] } },
+    'vs-human': {},
+    'vs-bot': { bots: { difficulties: [] } },
     history: { record: (position) => position },
     matchmaking: {
       namespace: 'arena-race/',

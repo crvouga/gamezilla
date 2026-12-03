@@ -12,6 +12,7 @@ import {
   ordinaryAttemptTitles,
   ordinaryCompletionTitles,
 } from '@libs/game-puzzle-harness-ts/attempt-observations';
+import { startPuzzleAgain } from '@libs/game-puzzle-harness-ts/attempt-reopen-actions';
 import { playTwoStepsThroughScreen } from '@libs/game-puzzle-harness-ts/attempt-screen-actions';
 import {
   contentDiscoverable,
@@ -56,6 +57,10 @@ Given('Bob has undone a puzzle action', async (w) => {
 
 When('Bob starts the standalone puzzle {string}', async (w, title: string) => {
   await w.run.apply(startStandaloneAttempt, 'bob:phone', { title });
+});
+
+When('Bob starts the puzzle {string} again', async (w, title: string) => {
+  await w.run.apply(startPuzzleAgain, 'bob:phone', title);
 });
 
 When('Bob reopens the app', async (w) => {
@@ -205,7 +210,6 @@ Then(
       expect(current).not.toMatchObject({ title });
       return;
     }
-    // With no earlier attempt to keep apart, starting it shows that it starts.
     await w.run.apply(startStandaloneAttempt, 'bob:phone', { title });
     expect(await w.run.read(currentAttemptView, 'bob:phone')).toMatchObject({
       title,

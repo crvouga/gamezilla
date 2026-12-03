@@ -1,0 +1,4 @@
+{
+  "summary": "On a wide screen the Light Cycles key caps under the arena showed only while the device steered a rider, so riding from another device, watching or the game's end dropped the line and the arena grew into its room (798px to 845px wide at 1440x900). The line now keeps its room, concealed, whoever steers.",
+  "regressionTest": "libs/light-cycles-client-ts/tests/light-cycles-board-layout.test.tsx"
+}

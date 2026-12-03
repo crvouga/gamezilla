@@ -1,10 +1,9 @@
-// @io-wall-ok — browser evidence adapter; measured time belongs to the browser.
+// @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 
-/** A real device can touch an ARIA-disabled inspection control. */
 export async function touchSpectatorColumn(page: Page) {
-  const column = page.getByTestId('custom-game-board-column-4');
+  const column = page.getByTestId('game-session-board-column-4');
   await expect(column).toHaveAttribute('aria-disabled', 'true');
   await column.scrollIntoViewIfNeeded();
   const box = await column.boundingBox();
@@ -12,11 +11,9 @@ export async function touchSpectatorColumn(page: Page) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Same deterministic browser setup for every immutable review round. */
 export async function openBoard(
   page: Page,
   story: string,
-  theme: string,
   motion: 'reduced' | 'system' = 'reduced'
 ) {
   await page.route('**/*', (route) =>
@@ -26,9 +23,6 @@ export async function openBoard(
   );
   if (!isolatedPages.has(page)) {
     isolatedPages.add(page);
-    // Storybook's highlight addon rescans every element's computed style on
-    // each DOM mutation in the story root; that is harness cost, not board
-    // cost, so keep it out of input-to-frame timing.
     await page.addInitScript(() => {
       (
         globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
@@ -36,25 +30,21 @@ export async function openBoard(
     });
   }
   await page.goto(
-    `/iframe.html?id=screens-games-connect-four-board--${story}&viewMode=story&globals=theme:${theme};motion:${motion}`
+    `/iframe.html?id=screens-games-connect-four-board--${story}&viewMode=story&globals=motion:${motion}`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true'
   );
   await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
-  // The preview forwards every keydown to the manager; the board's own
-  // listeners are on its elements, so drop that forwarding from timings.
   await page.evaluate(() => {
     window.onkeydown = null;
   });
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Pages already set up to exclude Storybook harness overhead. */
 const isolatedPages = new WeakSet<Page>();
 
-/** Input-to-next-frame opportunity, not a physical display latency claim. */
 export async function measureDrop(
   page: Page,
   column: number,
@@ -80,7 +70,7 @@ export async function measureDrop(
       'click',
       () => {
         const start = performance.now();
-        const board = root.querySelector('[data-testid="custom-game-board"]');
+        const board = root.querySelector('[data-testid="game-session-board"]');
         const before = board?.getAttribute('data-cells');
         requestAnimationFrame(() => {
           listeners.abort();
@@ -102,9 +92,9 @@ export async function measureDrop(
     );
     root.removeAttribute('data-input-frame-ms');
   });
-  const board = page.getByTestId('custom-game-board');
+  const board = page.getByTestId('game-session-board');
   const before = await board.getAttribute('data-cells');
-  const control = page.getByTestId(`custom-game-board-column-${column}`);
+  const control = page.getByTestId(`game-session-board-column-${column}`);
   if (input === 'touch') await control.tap();
   else if (input === 'keyboard') await control.press('Space');
   else await control.click();
@@ -140,7 +130,6 @@ export async function measureDrop(
   };
 }
 
-/** Keep all axe findings and target dimensions, including nonblocking findings. */
 export async function captureBoard(page: Page, info: TestInfo, name: string) {
   await page.addScriptTag({ content: axe.source });
   const { accessibility, incomplete, contrastDiagnostics } =
@@ -150,8 +139,6 @@ export async function captureBoard(page: Page, info: TestInfo, name: string) {
       const result = await (window as unknown as { axe: typeof axe }).axe.run(
         root
       );
-      // Undecided contrast is not a pass: keep why axe could not decide,
-      // plus a bounded look at the colors and the stack under each node.
       const contrast = result.incomplete.find(
         (rule) => rule.id === 'color-contrast'
       );
@@ -246,7 +233,6 @@ export async function captureBoard(page: Page, info: TestInfo, name: string) {
   ).toEqual([]);
   expect(columns).toHaveLength(7);
   expect(columns.every((column) => column.inViewport)).toBe(true);
-  // WCAG 2.2 AA target minimum; raw geometry also exposes the larger UI goal.
   expect(
     columns.every((column) => column.width >= 24 && column.height >= 24)
   ).toBe(true);

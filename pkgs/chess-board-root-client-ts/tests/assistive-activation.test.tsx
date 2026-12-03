@@ -1,7 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
-import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import fc from 'fast-check';
+import { createAgent } from '@ui-sdk/solid/agent';
 import { type MountedBoard, mountBoard } from './board-fixture';
 
 let board: MountedBoard | undefined;
@@ -29,21 +28,21 @@ test('click-only activation of e2 then e4 offers the same move as keyboard input
   expect(screen.getByRole('button', { name: 'e4, White pawn' })).toBeTruthy();
 });
 
+// regression: chess-opening-pawn-activation-timeout
 test('all opening pawn activations retain their square identity in either orientation', () => {
-  assertProperty(
-    'chess-assistive-opening-pawns',
-    fc.property(
-      fc.constantFrom('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'),
-      fc.constantFrom('white' as const, 'black' as const),
-      (file, orientation) => {
-        board = mountBoard({ orientation });
-        activate(`${file}2`);
-        activate(`${file}4`);
-        expect(board.moves).toEqual([`${file}2${file}4`]);
-        board.unmount();
-      }
-    )
-  );
+  for (const orientation of ['white', 'black'] as const) {
+    for (const file of 'abcdefgh') {
+      board = mountBoard({ orientation });
+      activate(`${file}2`);
+      activate(`${file}4`);
+      expect(
+        board.moves,
+        `${file}-file pawn, ${orientation} orientation`
+      ).toEqual([`${file}2${file}4`]);
+      board.unmount();
+      board = undefined;
+    }
+  }
 });
 
 test('a pointer click following pointerdown and pointerup does not toggle selection twice', () => {
@@ -92,4 +91,96 @@ test('a7 promotion is a named dialog with a closed Tab boundary and returns focu
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement?.getAttribute('data-square')).toBe('a7');
   expect(board.moves).toEqual([]);
+});
+
+test('an agent can inspect the pieces and play a legal move by square', async () => {
+  board = mountBoard();
+  const agent = createAgent();
+  const squares = await agent.query({
+    within: 'Chess board squares',
+    text: 'e2',
+  });
+  if ('error' in squares) throw new Error(squares.error);
+  expect(squares[0]?.items).toContainEqual({
+    value: 'e2',
+    label: 'e2, White pawn',
+  });
+  const result = await agent.act({
+    steps: [
+      { ref: 'Chess board squares', action: 'activateSquare', args: ['e2'] },
+      { ref: 'Chess board squares', action: 'activateSquare', args: ['e4'] },
+    ],
+  });
+  expect(result.error).toBeUndefined();
+  expect(board.moves).toEqual(['e2e4']);
+});
+
+test('agents can draw on a view-only position and clear only their own marks', async () => {
+  board = mountBoard({
+    interactive: false,
+    enableUserArrows: true,
+    arrows: [{ from: 'a1', to: 'a8', color: 'secondary' }],
+  });
+  const agent = createAgent();
+  const ref = 'Personal chessboard annotations';
+  const annotation = () =>
+    agent.snapshot().find((entry) => entry.label === ref);
+  expect(annotation()?.['brushes']).toEqual([
+    'primary',
+    'secondary',
+    'alt',
+    'danger',
+  ]);
+  const draw = await agent.act({
+    steps: [
+      { ref, action: 'toggleArrow', args: ['e2', 'e4', 'danger'] },
+      { ref, action: 'toggleCircle', args: ['d5'] },
+    ],
+  });
+  expect(draw.error?.message).toBeUndefined();
+  expect(board.layer('arrows')).toEqual([
+    'arrow:danger@e2-e4',
+    'arrow:secondary@a1-a8',
+  ]);
+  expect(board.layer('shapes')).toEqual(['circle:primary@d5']);
+  expect(annotation()?.['value']).toEqual([
+    { kind: 'arrow', from: 'e2', to: 'e4', color: 'danger', id: 'e2-e4' },
+    { kind: 'circle', square: 'd5', color: 'primary', id: 'c-d5' },
+  ]);
+  const grid = agent
+    .snapshot()
+    .find((entry) => entry.label === 'Chess board squares');
+  expect(grid?.actions).toEqual([]);
+  const clear = await agent.act({
+    steps: [{ ref, action: 'clearAnnotations' }],
+  });
+  expect(clear.error?.message).toBeUndefined();
+  expect(board.layer('arrows')).toEqual(['arrow:secondary@a1-a8']);
+  expect(board.layer('shapes')).toEqual([]);
+  expect(board.moves).toEqual([]);
+});
+
+test('a board without personal drawing keeps square activation and refuses annotation actions', async () => {
+  board = mountBoard();
+  const agent = createAgent();
+  expect(
+    agent.snapshot().find((entry) => entry.label === 'Chess board squares')
+      ?.actions
+  ).toContain('activateSquare');
+  expect(
+    agent
+      .snapshot()
+      .find((entry) => entry.label === 'Personal chessboard annotations')
+  ).toBeUndefined();
+  const result = await agent.act({
+    steps: [
+      {
+        ref: 'Personal chessboard annotations',
+        action: 'toggleArrow',
+        args: ['e2', 'e4'],
+      },
+    ],
+  });
+  expect(result.error).toBeDefined();
+  expect(board.layer('arrows')).toEqual([]);
 });

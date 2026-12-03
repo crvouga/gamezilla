@@ -12,7 +12,6 @@ export type ManagedSessionPorts = {
   log: Logger;
   onClose: () => void;
 };
-/** A deadline lives outside the application realm and cannot be blocked by it. */
 export class ManagedSession {
   private expiryTimer: unknown;
   private closed = false;
@@ -119,7 +118,6 @@ export class ManagedSession {
         },
       });
     } else if (message.type === 'closed') {
-      // The realm confirms its application roots and transports have stopped.
       try {
         await this.stopRealm();
         await rpc.release.$post({ json });
@@ -128,7 +126,6 @@ export class ManagedSession {
       }
     }
   }
-  /** Forced stops leave leases to expire; an uncertain close never releases early. */
   abort(): void {
     if (this.closed) return;
     this.stopRealm().catch((error: unknown) => {

@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 import { harnessJourneyBrowser } from '@libs/runtime-harness-ts/harness-journey-browser';
 
-// regression: native-stack-google-handoff-unverifiable
 test('a native stack exposes browser observation with trusted provider and callback origins', async () => {
   const href = 'http://127.0.0.1:34307/o/oauth2/v2/auth';
   const seen: string[] = [];
   const browser = harnessJourneyBrowser({
     http: {
       kind: 'stack',
+      billingOrigin: 'http://127.0.0.1:34310',
       origin: 'http://127.0.0.1:34305',
       idpOrigins: {
         google: 'http://127.0.0.1:34307',

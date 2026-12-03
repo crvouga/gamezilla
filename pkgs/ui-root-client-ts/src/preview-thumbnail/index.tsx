@@ -1,16 +1,8 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import styles from './preview-thumbnail.module.css';
 
-/**
- * `md` 48px beside a row's title; `lg` 64px leading a card or a list row;
- * `xl` 80px leading a row whose picture is how it is told apart (a
- * library of boards); `fill` the whole of its host's picture area (a
- * `PreviewCard`'s), drawn as large as that area's shorter side allows.
- */
 export type PreviewThumbnailSize = 'md' | 'lg' | 'xl' | 'fill';
 
 export type PreviewThumbnailProps = {
@@ -41,7 +33,7 @@ export function PreviewThumbnail(props: PreviewThumbnailProps): JSX.Element {
     <span
       class={styles['thumbnail']}
       data-size={props.size ?? 'lg'}
-      data-stacked={props.stacked === true}
+      data-stacked={String(props.stacked === true)}
       aria-hidden="true"
       {...dataAttrs({ component: 'PreviewThumbnail', ...props.dataSet })}
     >

@@ -1,15 +1,11 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CONFIG } from './synthetic-population.example';
 import { toConfigurationDraft } from './synthetic-population-configuration';
 import { SyntheticPopulationSettingsScreenView } from './synthetic-population-settings-screen-view';
 
-/**
- * `/admin/observatory/synthetic-users/settings`: the desired synthetic
- * population form, alone on its screen. The story id keeps its earlier
- * name (`…-config`), which the Storybook integration checks open.
- */
 const meta = {
   id: 'screens-admin-synthetic-population-config',
   title: 'Screens/Admin/Synthetic population settings',
@@ -67,6 +63,7 @@ export const Saving: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', SAVE));
     await expect(args.onSave).toHaveBeenCalledTimes(1);
+    outlastLoadingDelay(canvasElement);
     await expect(
       await canvas.findByRole('button', { name: 'Saving…' })
     ).toBeVisible();

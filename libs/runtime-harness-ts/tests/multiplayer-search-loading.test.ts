@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { endActiveSpace } from '@libs/runtime-harness-ts/journey-gestures';
 import {
   establishMultiplayerSearch,
   expectSharedMultiplayerGame,
@@ -19,12 +20,6 @@ import type {
 
 const CLOCK_CHOICE = 'multiplayer-time-control-';
 
-/**
- * A device on finding an opponent, as its places stand: a game that is
- * unfinished (`leftover`) keeps its commands one press from the board, and
- * one that is over keeps the search's hub one row from its result. The
- * hub's clock row names the clock chosen, at first a previous run's 2+1.
- */
 function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
   let ongoing = leftover;
   let commands = false;
@@ -62,6 +57,7 @@ function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
       scroll: unused,
       wait: async (state, options) => {
         expect(state).toBe('visible');
+        if (id === 'multiplayer-dismiss') return;
         expect(options?.visibleOr).toEqual([
           'multiplayer-open-find',
           'game-result-overlay-details',
@@ -70,14 +66,13 @@ function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
       },
       text: unused,
       isVisible: async () =>
-        // The app's chrome is up: its account control shows.
         id === Handles.statusCurrentUser ||
         id === 'multiplayer-game' ||
+        (id === 'multiplayer-dismiss' && !ongoing) ||
         (id === 'multiplayer-open-commands' && ongoing) ||
         (id === 'multiplayer-abort' && ongoing && commands) ||
         (id === 'multiplayer-open-find' && !ongoing && !hub) ||
         (id === 'multiplayer-find' && hub) ||
-        // A permission surface that shows while the screen loads.
         id === 'multiplayer-access-denial',
       tap: async () => {
         taps.push(id);
@@ -146,8 +141,6 @@ test('a chess journey leaves Connect Four choices before finding an opponent', a
 test('a monitor left in an unfinished game retires it before finding a new opponent', async () => {
   const { ui, taps } = loadingScreen(true);
   await startMultiplayerSearch('5+0')(ui);
-  // Its commands are one press from the board; once it is over, the
-  // search's hub is one row from its result, and the clock one row on.
   expect(taps).toEqual([
     'multiplayer-open-commands',
     'multiplayer-abort',
@@ -186,7 +179,6 @@ test('the same completed board on both devices is not a newly matched game', asy
       expect: {
         ...node.expect,
         visible: async () => {
-          // A game that is over has no commands to open, so no Abort.
           if (id === 'multiplayer-open-commands')
             throw new Error('there is no ongoing game');
         },
@@ -201,6 +193,91 @@ test('the same completed board on both devices is not a newly matched game', asy
       5000
     )
   ).rejects.toThrow('no ongoing game');
+});
+
+// regression: battleship-observation-hides-private-setup
+test('reading the shared Battleship board leaves each fleet setup open', async () => {
+  const { ui, taps } = loadingScreen();
+  ui.snapshotHtml = async () =>
+    '<div data-testid="multiplayer-game" data-game-id="fleet" data-outcome="ongoing"></div>';
+  const act = async (
+    _name: string,
+    gestures: (driver: Driver) => Promise<void>
+  ) => gestures(ui);
+  await expectSharedMultiplayerGame(
+    { act, actAsGuest: act, now: async () => 0 },
+    5000
+  );
+  expect(taps).toEqual([]);
+});
+
+// regression: pong-rematch-finishes-during-cleanup
+test('an ongoing rematch can reach its score target as cleanup opens commands', async () => {
+  const { ui } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  let outcome = 'ongoing';
+  ui.get = (id) => ({
+    ...get(id),
+    attribute: async () => outcome,
+    tap: async () => {
+      expect(id).toBe('multiplayer-open-commands');
+      outcome = 'black';
+      throw new Error('the element is gone');
+    },
+  });
+  await retirePreviousMultiplayer(ui);
+  expect(outcome).toBe('black');
+});
+
+// regression: pong-rematch-abort-refused-after-play-began
+test('cleanup resigns a game whose Abort was refused because play began', async () => {
+  const taps: string[] = [];
+  let started = false;
+  let commands = false;
+  let dialog: string | null = null;
+  let outcome = 'ongoing';
+  const { ui } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  ui.get = (id) => ({
+    ...get(id),
+    attribute: async () => outcome,
+    isVisible: async () =>
+      id === 'multiplayer-game' ||
+      (id === 'multiplayer-open-commands' && outcome === 'ongoing') ||
+      (id === 'multiplayer-abort' && commands && !started) ||
+      (id === 'multiplayer-resign' && commands && started) ||
+      (id === 'multiplayer-dismiss' && outcome !== 'ongoing'),
+    expect: {
+      ...get(id).expect,
+      visible: async () => {
+        if (!(id === 'multiplayer-abort' && commands && !started))
+          throw new Error(`${id} is not visible`);
+      },
+    },
+    wait: async () => {},
+    tap: async () => {
+      taps.push(id);
+      if (id === 'multiplayer-open-commands') commands = true;
+      if (id === 'multiplayer-abort' || id === 'multiplayer-resign')
+        dialog = id;
+      if (id === 'multiplayer-cancel') dialog = null;
+      if (id === 'multiplayer-confirm') {
+        started = true;
+        if (dialog === 'multiplayer-resign') outcome = 'white';
+      }
+    },
+  });
+  await retirePreviousMultiplayer(ui);
+  expect(outcome).toBe('white');
+  expect(taps).toEqual([
+    'multiplayer-open-commands',
+    'multiplayer-abort',
+    'multiplayer-confirm',
+    'multiplayer-cancel',
+    'multiplayer-resign',
+    'multiplayer-confirm',
+    'multiplayer-dismiss',
+  ]);
 });
 
 // regression: multiplayer-recovery-given-inherits-pairing-deadline
@@ -242,6 +319,12 @@ test('recovery setup can establish its unfinished game beyond the separate timed
     browser: null,
     showsPuzzleAnswers: false,
     open: async () => {},
+    openAndChooseSettings: async () => {
+      throw new Error('Unexpected app opening');
+    },
+    reopenEachScreen: async () => {
+      throw new Error('Unexpected screen opening');
+    },
     openPeer: async () => {},
     peerDevice: {
       spaceLink: async () => '',
@@ -290,6 +373,79 @@ test('cleanup stops a waiting search before ending its space', async () => {
     Handles.spaceEndConfirm,
     Handles.spaceMutationDismiss,
   ]);
+});
+
+// regression: quoridor-result-blocks-space-cleanup
+// regression: connect-four-result-blocks-space-cleanup
+test.each([endActiveSpace, endMultiplayerSpace])(
+  'the completed game releases the space menu after closing its result',
+  async (endSpace) => {
+    const { ui, taps } = loadingScreen();
+    let dialog = true;
+    const get = ui.get.bind(ui);
+    ui.get = (id) => ({
+      ...get(id),
+      isVisible: async () =>
+        id === 'game-result-close'
+          ? dialog
+          : id === Handles.spaceEnd && !dialog,
+      tap: async () => {
+        if (id === 'game-result-close') dialog = false;
+        await get(id).tap();
+      },
+    });
+    await endSpace(ui);
+    expect(taps).toEqual([
+      'game-result-close',
+      Handles.spaceEnd,
+      Handles.spaceEndConfirm,
+      Handles.spaceMutationDismiss,
+    ]);
+  }
+);
+
+// regression: connect-four-result-intercepts-end-space
+test('a result that covers End space after cleanup starts can still be dismissed', async () => {
+  const { ui, taps } = loadingScreen();
+  const get = ui.get.bind(ui);
+  let dialog = false;
+  let intercepted = false;
+  ui.get = (id) => ({
+    ...get(id),
+    isVisible: async () =>
+      id === Handles.spaceEnd || (id === 'game-result-close' && dialog),
+    tap: async () => {
+      if (id === Handles.spaceEnd && !intercepted) {
+        intercepted = true;
+        dialog = true;
+        throw new Error('End space is covered by the game result');
+      }
+      if (id === 'game-result-close') dialog = false;
+      expect(dialog).toBe(false);
+      await get(id).tap();
+    },
+  });
+  await endMultiplayerSpace(ui);
+  expect(taps).toEqual([
+    'game-result-close',
+    Handles.spaceEnd,
+    Handles.spaceEndConfirm,
+    Handles.spaceMutationDismiss,
+  ]);
+});
+
+test('an End space failure with no game result keeps its original error', async () => {
+  const { ui } = loadingScreen();
+  const get = ui.get.bind(ui);
+  const failure = new Error('End space is disabled');
+  ui.get = (id) => ({
+    ...get(id),
+    isVisible: async () => id === Handles.spaceEnd,
+    tap: async () => {
+      throw failure;
+    },
+  });
+  await expect(endActiveSpace(ui)).rejects.toBe(failure);
 });
 
 // regression: live-multiplayer-wrong-time-control
@@ -373,7 +529,6 @@ test.each([
             'multiplayer-abort',
             'multiplayer-confirm',
             'multiplayer-dismiss',
-            'multiplayer-open-find',
           ]
         : []
     );
@@ -431,3 +586,93 @@ test.each(['result', 'hub', 'folded result'])(
     );
   }
 );
+
+// regression: multiplayer-cleanup-waits-for-new-search
+test('retiring a rematch ends its space without waiting for another search to become available', async () => {
+  const { ui, taps } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  ui.get = (id) => {
+    const node = get(id);
+    return {
+      ...node,
+      isVisible: async () => id === Handles.spaceEnd || node.isVisible(),
+      expect: {
+        ...node.expect,
+        visible: async (options) => {
+          if (id === 'multiplayer-find')
+            throw new Error('Finish your matched game first');
+          await node.expect.visible(options);
+        },
+      },
+    };
+  };
+  await endMultiplayerSpace(ui);
+  expect(taps).toContain('multiplayer-abort');
+  expect(taps).toContain(Handles.spaceEndConfirm);
+  expect(taps).not.toContain('multiplayer-open-find');
+});
+
+// regression: multiplayer-finishes-before-abort-confirmation
+test.each(['black', 'ongoing', null])(
+  'cleanup handles a refused abort with outcome %s',
+  async (outcome) => {
+    const { ui, taps } = loadingScreen(true);
+    const get = ui.get.bind(ui);
+    let confirmed = false;
+    ui.get = (id) => {
+      const node = get(id);
+      return {
+        ...node,
+        attribute: async () => (confirmed ? outcome : 'ongoing'),
+        isVisible: async () =>
+          id === 'multiplayer-dismiss' ? false : node.isVisible(),
+        wait: async () => {},
+        tap: async () => {
+          if (id === 'multiplayer-confirm') confirmed = true;
+          if (id === 'multiplayer-dismiss')
+            throw new Error('abort refused: game finished');
+          await node.tap();
+        },
+      };
+    };
+    if (outcome === 'black') {
+      await retirePreviousMultiplayer(ui);
+      expect(taps.at(-1)).toBe('multiplayer-cancel');
+    } else {
+      await expect(retirePreviousMultiplayer(ui)).rejects.toThrow(
+        'retirement was refused'
+      );
+      expect(taps).toEqual([
+        'multiplayer-open-commands',
+        'multiplayer-abort',
+        'multiplayer-confirm',
+        'multiplayer-cancel',
+        'multiplayer-open-commands',
+        'multiplayer-resign',
+        'multiplayer-confirm',
+      ]);
+    }
+  }
+);
+
+// regression: multiplayer-retirement-pending-cancel
+test('cleanup waits for an outcome while pending confirmation still shows Cancel', async () => {
+  const { ui, taps } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  let settled = false;
+  ui.get = (id) => {
+    const node = get(id);
+    return {
+      ...node,
+      isVisible: async () =>
+        id === 'multiplayer-dismiss' ? settled : node.isVisible(),
+      attribute: async () => (settled ? 'aborted' : 'ongoing'),
+      wait: async (_state, options) => {
+        if (options?.visibleOr?.includes('multiplayer-cancel')) return;
+        settled = true;
+      },
+    };
+  };
+  await retirePreviousMultiplayer(ui);
+  expect(taps.at(-1)).toBe('multiplayer-dismiss');
+});

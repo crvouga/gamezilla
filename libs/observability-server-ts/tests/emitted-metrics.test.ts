@@ -10,7 +10,15 @@ import {
 describe('the emitted metrics', () => {
   test('are stored under the names the dashboards and alerts have always read', () => {
     expect([...emittedSeriesNames()].sort()).toEqual([
+      'app_experience_target_total',
+      'app_service_target_total',
       'billing_callbacks_total',
+      'billing_provider_unavailable_seconds',
+      'billing_reconciliation_backlog',
+      'billing_reconciliation_oldest_age_seconds',
+      'billing_reconciliation_rounds_total',
+      'billing_reconciliation_scan_age_seconds',
+      'billing_webhook_timeliness_total',
       'ci_workflow_result',
       'feedback_bug_report_send_duration_seconds_bucket',
       'feedback_bug_report_send_duration_seconds_count',
@@ -52,10 +60,8 @@ describe('the emitted metrics', () => {
     ]) {
       expect(labels.has(label)).toBe(true);
     }
-    // Grafana Cloud copies the resource's environment onto every point.
     expect(labels.has('deployment_environment_name')).toBe(true);
     expect(labels.has('user_id')).toBe(false);
-    // Synthetic Monitoring's environment is in its job name, never a label.
     expect([...labelsOf(emittedMetric('probe_success'))].sort()).toEqual([
       'instance',
       'job',

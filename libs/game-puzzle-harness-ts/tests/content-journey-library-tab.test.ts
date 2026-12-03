@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   contentPlaceOf,
+  contentSectionOf,
   contentTap,
   leaveContentStage,
 } from '@libs/game-puzzle-harness-ts/content-journey-device';
@@ -8,80 +9,90 @@ import { journeyScreensDriver } from './journey-screens-driver';
 
 const DRAFT = 'content-draft-ffcf8f02-68a8-421c-a9b8-f92873bbaa61';
 
-const LIBRARY = {
-  library: [
+const PLAY = 'game-choice-puzzle-library';
+const BUILD = 'game-choice-puzzle-build';
+
+const SCREENS = {
+  choices: ['game-choices', PLAY, BUILD],
+  packs: ['content-library', 'content-play-packs', 'content-bundled-b1'],
+  creations: [
     'content-library',
-    'content-library-tab-continue',
-    'content-library-tab-browse',
-    'content-library-tab-mine',
+    'content-library-mine',
     'content-create-puzzle',
+    DRAFT,
   ],
-  mine: ['content-library', 'content-library-mine', DRAFT],
-  browse: ['content-library', 'content-library-browse'],
-  builder: ['content-author', 'content-author-steps', 'content-open-board'],
   board: [
     'content-author',
     'content-author-stage',
     'content-pack-order',
+    'content-open-publish',
+    'content-draft-save-status',
+  ],
+  publish: [
+    'content-author',
+    'content-author-publish',
+    'content-validate',
     'content-draft-save-status',
   ],
 } as const;
 
 const LEADS = {
-  'library:content-library-tab-mine': 'mine',
-  'library:content-library-tab-browse': 'browse',
-  'mine:nav-back': 'library',
-  'browse:nav-back': 'library',
-  [`mine:${DRAFT}`]: 'builder',
-  'builder:content-open-board': 'board',
-  'builder:nav-back': 'library',
-  'board:nav-back': 'builder',
+  [`choices:${PLAY}`]: 'packs',
+  [`choices:${BUILD}`]: 'creations',
+  'packs:nav-back': 'choices',
+  'creations:nav-back': 'choices',
+  [`creations:${DRAFT}`]: 'board',
+  'board:content-open-publish': 'publish',
+  'board:nav-back': 'creations',
+  'publish:nav-back': 'board',
   'board:content-pack-order': 'board',
 };
 
-// regression: numberlink-draft-hidden-library-tab — the draft was pressed
-// while its tab's panel was hidden. The library's lists are screens of
-// their own now: the journey opens My creations by its row, then the draft.
-test('opens My creations by its row before the Numberlink draft listed there', async () => {
+// regression: numberlink-draft-hidden-library-tab
+test('opens Build puzzles from the game choices before the draft listed there', async () => {
   const device = journeyScreensDriver({
-    start: 'library',
-    screens: LIBRARY,
+    start: 'choices',
+    screens: SCREENS,
     leads: LEADS,
   });
   await contentTap({ ui: device.ui, timeoutMs: 100 }, DRAFT);
-  expect(device.taps).toEqual(['content-library-tab-mine', DRAFT]);
-  expect(device.screen()).toBe('builder');
+  expect(device.taps).toEqual([BUILD, DRAFT]);
+  expect(device.screen()).toBe('board');
 });
 
-test('from another list, the journey goes Back to the hub before opening the right one', async () => {
+test('from Play puzzles, the journey goes Back to the choices before opening Build', async () => {
   const device = journeyScreensDriver({
-    start: 'browse',
-    screens: LIBRARY,
+    start: 'packs',
+    screens: SCREENS,
     leads: LEADS,
   });
   await contentTap({ ui: device.ui, timeoutMs: 100 }, DRAFT);
-  expect(device.taps).toEqual(['nav-back', 'content-library-tab-mine', DRAFT]);
+  expect(device.taps).toEqual(['nav-back', BUILD, DRAFT]);
 });
 
-test('a control on another builder screen is reached by its hub row, and leaving returns to the hub first', async () => {
+test('a builder control on another screen is reached by Back to the board, and leaving returns to Build', async () => {
   const device = journeyScreensDriver({
-    start: 'builder',
-    screens: LIBRARY,
+    start: 'publish',
+    screens: SCREENS,
     leads: LEADS,
   });
   await contentTap({ ui: device.ui, timeoutMs: 100 }, 'content-pack-order');
-  expect(device.taps).toEqual(['content-open-board', 'content-pack-order']);
+  expect(device.taps).toEqual(['nav-back', 'content-pack-order']);
   await leaveContentStage({ ui: device.ui, timeoutMs: 100 });
-  expect(device.taps.slice(2)).toEqual(['nav-back', 'nav-back']);
-  expect(device.screen()).toBe('library');
+  expect(device.taps.slice(2)).toEqual(['nav-back']);
+  expect(device.screen()).toBe('creations');
 });
 
-test('each control is held by one small screen; shell and hub controls by none', () => {
+test('each control is held by one small screen or section; shell and home controls by none', () => {
   const held = (id: string) => contentPlaceOf(id);
-  expect(held('content-published-r1')).toBe('browse');
-  expect(held('content-more-published')).toBe('browse');
-  expect(held('content-draft-d1')).toBe('mine');
-  expect(held('content-attempt-a1')).toBe('continue');
+  const section = (id: string) => contentSectionOf(id);
+  expect(section('content-published-r1')).toBe('play');
+  expect(section('content-more-published')).toBe('play');
+  expect(section('content-bundled-b1')).toBe('play');
+  expect(section('content-draft-d1')).toBe('build');
+  expect(section('content-create-pack')).toBe('build');
+  expect(section('content-attempt-a1')).toBe('history');
+  expect(section('content-draft-save-status')).toBeNull();
   expect(held('content-title')).toBe('details');
   expect(held('content-pack-item-p1')).toBe('board');
   expect(held('content-undo-draft-edit')).toBe('board');
@@ -103,6 +114,8 @@ test('each control is held by one small screen; shell and hub controls by none',
     'content-restart',
     'content-pack-next',
     'content-pack-puzzle-r1',
+    'content-published-r1',
+    'content-draft-d1',
     'numberlink-board-cell-1',
   ])
     expect(held(everywhere)).toBeNull();

@@ -1,6 +1,3 @@
-/** @jsxImportSource solid-js */
-/** The tab bar as a listener hears it. */
-
 import { describe, expect, test } from 'bun:test';
 import { AppCompositionProvider } from '@libs/app-root-client-ts/app-subs-context';
 import { AppTabBar } from '@libs/app-root-client-ts/app-tab-bar';
@@ -12,7 +9,7 @@ import {
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { SettingsIcon, UserIcon } from '@pkgs/ui-root-client-ts/icons';
 import { screen } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { renderChrome } from './render-chrome';
 
 const TABS = [
@@ -45,7 +42,7 @@ const CLIENTS = {
   Chrome: Passthrough,
   Session: Passthrough,
   tabsDocks: [],
-  settings: [],
+  prefetch: () => Promise.resolve(),
 } satisfies ComposedSubClients;
 
 function renderTabBar(): void {
@@ -73,7 +70,6 @@ describe('app tab bar', () => {
         .getByRole('button', { name: 'Spaces' })
         .getAttribute('aria-current')
     ).toBe('page');
-    // Journeys drive the tabs by test id, in the subs' declared order.
     const order = Array.from(
       screen.getByRole('navigation').querySelectorAll('[data-testid]')
     ).map((tab) => tab.getAttribute('data-testid'));

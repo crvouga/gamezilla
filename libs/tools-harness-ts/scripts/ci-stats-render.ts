@@ -1,8 +1,3 @@
-/**
- * The CI capacity brief as one markdown document. Pure: `ci-stats.ts` gathers
- * the numbers and writes what this returns, for a person or an LLM to size
- * hardware from.
- */
 import {
   LEAF_VERIFY_SECONDS,
   NARROW_VERIFY_SECONDS,
@@ -44,7 +39,6 @@ export type StatsInput = {
   readonly variables: Readonly<Record<string, string>>;
   readonly fleet: readonly FleetRunner[] | undefined;
   readonly history: HistoryStats | undefined;
-  /** Runs left out because GitHub would not return their jobs. */
   readonly skippedRuns: number;
 };
 
@@ -134,7 +128,7 @@ function keyNumbers(input: StatsInput): string {
     '## Key numbers',
     '',
     `- Complete catalog (release-depth cost reference): ${duration(load.coldSeconds)} of task time over ${String(load.tasks)} tasks in ${String(load.packages)} packages (${String(load.measuredTasks)} measured, ${String(load.estimatedTasks)} estimated).`,
-    `- Pull-request gate (the whole catalog; only cache misses execute): ${duration(split.prSeconds)} over ${String(split.prTasks)} tasks, the same gate Release and nightly run.`,
+    `- Pull-request gate (cold task work): ${duration(split.prSeconds)} over ${String(split.prTasks)} tasks. Release adds ${duration(split.releaseOnlySeconds)} of gate work.`,
     `- Nightly-only deeper groups: ${duration(split.nightlyOnlySeconds)} over ${String(split.nightlyOnlyTasks)} tasks.`,
     `- Longest indivisible task: ${split.longest[0]?.id ?? 'n/a'} at ${duration(split.longest[0]?.seconds ?? 0)}. No pool size makes a run faster than this plus setup.`,
     `- Shard cap: ${input.workload.workflows.find((w) => w.shardCap)?.shardCap ?? 'unknown'} per verify run (repo variable \`VERIFY_SHARDS\` overrides: ${input.variables['VERIFY_SHARDS'] ?? 'unset'}).`,
@@ -149,7 +143,7 @@ function historyKeyNumbers(history: HistoryStats): string[] {
   return [
     `- Observed load, all runners: ${num(hours)} agent-hours per day averaged over ${num(history.days)} days (${String(history.runs)} runs), so about ${num(hours / 24)} agents busy around the clock on average.`,
     `- Self-hosted runners took jobs ${own?.firstAt ? `from ${own.firstAt.slice(0, 10)} to ${own.lastAt.slice(0, 10)}` : 'never in this window'}; the rest ran on GitHub-hosted VMs. Self-hosted numbers cover that short span only.`,
-    `- Peak jobs running at once: ${String(history.running.peak)} on self-hosted (capped by the fleet), ${String(history.runningHosted.peak)} on GitHub-hosted (uncapped), ${String(history.runningAll.peak)} anywhere; ${String(history.demand.peak)} running or queued.`,
+    `- Peak jobs running at once: ${String(history.running.peak)} on self-hosted (capped by the fleet), ${String(history.runningHosted.peak)} on GitHub-hosted, ${String(history.runningAll.peak)} anywhere; ${String(history.demand.peak)} running or queued.`,
     `- Jobs running anywhere stay at or under ${String(history.runningAll.levelP90)} 90% of busy time and ${String(history.runningAll.levelP99)} 99% of it.`,
   ];
 }
@@ -247,9 +241,31 @@ function observedHistory(history: HistoryStats, skippedRuns: number): string {
     '## Observed history (GitHub Actions)',
     '',
     ...skippedNote(skippedRuns),
-    `${String(history.runs)} runs and ${String(history.jobs)} jobs, ${history.from.slice(0, 16)} to ${history.to.slice(0, 16)} UTC (${num(history.days)} days). Percentiles are p50 / p90 / max.`,
+    `${String(history.runs)} runs and ${String(history.jobs)} jobs, ${history.from.slice(0, 16)} to ${history.to.slice(0, 16)} UTC (${num(history.days)} days). Percentile columns use the units in their headings.`,
     '',
-    'Per-run and per-job tables count every job that ran on a runner, and name the runner kind where hardware matters. **Self-hosted** is the fleet being replaced or grown; **GitHub-hosted** is a 2-core VM the workflows used before (and sometimes beside) it, so its durations differ from any self-hosted hardware, and it scales without a cap, which makes its concurrency the closest thing here to unconstrained demand. A run no runner took never executed and is left out of its per-run measures. Job durations are for jobs that succeeded: a failed job may have stopped early or hit a timeout.',
+    table(
+      ['Pull request measure', 'Samples', 'P95', 'Target'],
+      [
+        [
+          'Time to required verdict',
+          String(history.prValidationSeconds.count),
+          history.prValidationSeconds.count
+            ? duration(history.prValidationSeconds.p95)
+            : 'n/a',
+          '90s',
+        ],
+        [
+          'Job queue wait',
+          String(history.prJobQueueSeconds.count),
+          history.prJobQueueSeconds.count
+            ? duration(history.prJobQueueSeconds.p95)
+            : 'n/a',
+          '5s',
+        ],
+      ]
+    ),
+    '',
+    'Per-run and per-job tables count every job that ran on a runner, and name the runner kind where hardware matters. **Self-hosted** is the fleet being replaced or grown; **GitHub-hosted** is a 2-core VM the workflows used before (and sometimes beside) it, so its durations differ from any self-hosted hardware, and account quotas can queue jobs across workflows. A run no runner took never executed and is left out of its per-run measures. Job durations are for jobs that succeeded: a failed job may have stopped early or hit a timeout.',
     '',
     '### Where jobs ran',
     '',
@@ -420,7 +436,7 @@ function concurrencyTable(history: HistoryStats): string {
     ],
     [
       row('Running on self-hosted (capped by fleet size)', history.running),
-      row('Running on GitHub-hosted (uncapped)', history.runningHosted),
+      row('Running on GitHub-hosted', history.runningHosted),
       row('Running anywhere', history.runningAll),
       row('Running or queued for a runner, anywhere', history.demand),
     ]
@@ -493,7 +509,7 @@ function gapsSection(): string {
     '## What this data cannot tell you',
     '',
     '- **Peak memory and CPU per job.** GitHub does not report them. Per-agent RAM and cores are assumptions (the repo plans about 2 GB per spec worker and one core per shard) until a probe measures a shard.',
-    '- **Unconstrained demand.** Self-hosted concurrency and shard counts are capped by the runners online at the time. The GitHub-hosted rows are the uncapped view, up to the shard cap above.',
+    '- **Unconstrained demand.** Self-hosted concurrency and shard counts are capped by the runners online at the time. GitHub-hosted concurrency also depends on the account quota. Demand includes jobs waiting for a runner.',
     '- **Hardware speed.** Durations come from two different machines (the self-hosted fleet and 2-core GitHub-hosted VMs); a faster or slower CPU scales them.',
     '- **Disk and network.** Checkout, `node_modules`, the turbo cache and artifact transfer sizes are not measured here.',
     '- **Cost.** Prices are not in this document. Ask the LLM to look them up for the current date and region.',

@@ -1,4 +1,4 @@
-// @io-wall-ok — process-owned SQLite locking for a harness seed cache.
+// @io-wall-ok timers
 import { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
@@ -28,7 +28,6 @@ async function acquire(db: Database, path: string): Promise<void> {
   throw new Error(`seed rebuild lock timed out waiting for ${path}`);
 }
 
-/** OS locks disappear on close or process death; there is no stale directory to delete. */
 export async function withSeedRebuildLock<T>(
   cacheDir: string,
   seedKey: string,

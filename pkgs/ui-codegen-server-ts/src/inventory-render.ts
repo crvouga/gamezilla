@@ -1,7 +1,3 @@
-/**
- * Renders an inventory as markdown: counts first, then the registry, the
- * tokens, every component module and every literal, each as a table.
- */
 import { code, table } from './inventory-markdown';
 import { renderModule } from './inventory-render-module';
 import type {
@@ -11,7 +7,6 @@ import type {
   ModuleFact,
 } from './inventory-types';
 
-/** Modules reachable from a registry entry. */
 function registeredModules(inventory: Inventory): Set<string> {
   return new Set(inventory.registry.flatMap((e) => e.modules));
 }
@@ -208,7 +203,6 @@ function stylesSection(inventory: Inventory): string[] {
   ];
 }
 
-/** The inventory as one markdown document. */
 export function renderInventory(inventory: Inventory): string {
   return `${[
     '# Design system inventory',

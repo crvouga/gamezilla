@@ -2,7 +2,6 @@ import type { CreateId, Random } from './create-id';
 import type { SeededRng } from './seeded-rng';
 import { createSeededRng } from './seeded-rng';
 
-/** UUID-v4-shaped id mint from a [0, 1) random stream. */
 export function createSeededCreateId(random: Random): CreateId {
   return () => {
     const bytes = new Uint8Array(16);
@@ -23,7 +22,6 @@ export type HarnessIds = {
   readonly createId: CreateId;
 };
 
-/** Seeded ids + random for simulation (independent forks of the root seed). */
 export function createHarnessIds(seed: number | bigint | string): HarnessIds {
   const rng = createSeededRng(seed);
   return {

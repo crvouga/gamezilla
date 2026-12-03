@@ -13,7 +13,6 @@ describe('open-retry', () => {
     const delays: number[] = [];
     const timers = {
       setTimeout: (fn: () => void, ms: number) => {
-        // Do not fire the open-timeout watchdog in this unit test.
         if (ms >= 25_000) return 0;
         delays.push(ms);
         fn();
@@ -77,7 +76,6 @@ describe('open-retry', () => {
       delaysMs: [10, 20],
       openOnce: async () => {
         attempts += 1;
-        // The worker of the page this one replaced still holds the file.
         if (attempts < 2) throw new Error('The object is in an invalid state.');
         return 'opened';
       },
@@ -94,7 +92,6 @@ describe('open-retry', () => {
       isLikelyOpfsLockError(new Error('createSyncAccessHandle failed'))
     ).toBe(true);
     // regression: sqlite-web-webkit-locked-handle-not-retried
-    // WebKit's wording for a held handle, with and without its error name.
     expect(
       isLikelyOpfsLockError(new Error('The object is in an invalid state.'))
     ).toBe(true);

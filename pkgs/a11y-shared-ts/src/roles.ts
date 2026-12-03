@@ -1,10 +1,3 @@
-/**
- * WAI-ARIA 1.2 roles: which role an element has (its explicit `role`, else
- * its implicit role from HTML-AAM), and the role tables the ACT rules and the
- * name computation read.
- */
-
-/** Every non-abstract WAI-ARIA 1.2 role (plus the DPUB-free `image` synonym). */
 export const ARIA_ROLES: ReadonlySet<string> = new Set([
   'alert',
   'alertdialog',
@@ -91,7 +84,6 @@ export const ARIA_ROLES: ReadonlySet<string> = new Set([
   'treeitem',
 ]);
 
-/** Roles a person acts on: the widgets (ARIA 1.2 § 5.3.2, operable ones). */
 export const CONTROL_ROLES: ReadonlySet<string> = new Set([
   'button',
   'checkbox',
@@ -113,7 +105,6 @@ export const CONTROL_ROLES: ReadonlySet<string> = new Set([
   'treeitem',
 ]);
 
-/** Roles whose name may come from their content (ARIA 1.2 "name from: contents"). */
 export const NAME_FROM_CONTENT_ROLES: ReadonlySet<string> = new Set([
   'button',
   'cell',
@@ -135,7 +126,6 @@ export const NAME_FROM_CONTENT_ROLES: ReadonlySet<string> = new Set([
   'treeitem',
 ]);
 
-/** Composite widgets that may manage focus among their members (roving tabindex). */
 export const COMPOSITE_ROLES: ReadonlySet<string> = new Set([
   'grid',
   'listbox',
@@ -150,7 +140,6 @@ export const COMPOSITE_ROLES: ReadonlySet<string> = new Set([
 
 const PRESENTATIONAL = new Set(['none', 'presentation']);
 
-/** Global ARIA attributes whose presence overrides `role="none"` (ARIA 1.2 § 7.3). */
 const GLOBAL_ARIA = [
   'aria-describedby',
   'aria-details',
@@ -162,12 +151,10 @@ const GLOBAL_ARIA = [
   'aria-roledescription',
 ];
 
-/** Lowercased tag name (`BUTTON` → `button`), namespace-agnostic. */
 export function tagOf(element: Element): string {
   return element.localName.toLowerCase();
 }
 
-/** The first valid token of the `role` attribute, or `null`. */
 export function explicitRoleOf(element: Element): string | null {
   const raw = element.getAttribute('role');
   if (raw === null) return null;
@@ -268,7 +255,6 @@ function selectRole(element: Element): string {
   return element.hasAttribute('multiple') || size > 1 ? 'listbox' : 'combobox';
 }
 
-/** The role HTML-AAM maps the element to without a `role` attribute. */
 export function implicitRoleOf(element: Element): string | null {
   const tag = tagOf(element);
   if (tag === 'a' || tag === 'area') {
@@ -295,11 +281,6 @@ function natively(element: Element): boolean {
   return ['button', 'input', 'select', 'textarea', 'summary'].includes(tag);
 }
 
-/**
- * The element's semantic role: its explicit role, except that `none` /
- * `presentation` is ignored on a focusable element or one with a global ARIA
- * attribute (ARIA 1.2 § 7.3 "presentational roles conflict resolution").
- */
 export function roleOf(element: Element): string | null {
   const explicit = explicitRoleOf(element);
   if (explicit === null) return implicitRoleOf(element);
@@ -311,7 +292,6 @@ export function roleOf(element: Element): string | null {
   return conflict ? implicitRoleOf(element) : 'presentation';
 }
 
-/** `none`, `presentation` and `generic` add nothing to the accessibility tree. */
 export function isTransparentRole(role: string | null): boolean {
   return role === null || role === 'generic' || PRESENTATIONAL.has(role);
 }

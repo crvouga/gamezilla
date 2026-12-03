@@ -1,10 +1,3 @@
-/**
- * Puzzles of the run's game without a connection: a device that never had
- * any is told they need one (and may still leave), the puzzle already on
- * the board stays playable, days of puzzles keep the feed going, and a
- * result made offline counts once, as the puzzle rating and game log show.
- */
-
 import { expect } from 'bun:test';
 import {
   finishGamePuzzleBy,
@@ -45,10 +38,7 @@ import {
   withAccount,
 } from './puzzle-world';
 
-/** Memo key: how the result made offline was finished. */
 const offlineFinishKey = (actor: string) => `puzzle-offline-finish:${actor}`;
-
-// ------------------------------------------------------ never had puzzles
 
 Given(
   '{actor} went offline before any puzzles reached their device',
@@ -64,7 +54,6 @@ Given(
 
 Given('{actor} has opened puzzles in their space', async (w, actor: Actor) => {
   await openPuzzles(w, actor);
-  // Precondition guard: offline, the screen settles on its notice.
   await w.s.until((surf) => isPuzzleOfflineNoticeShown(surf, actor), {
     maxMs: SETTLE_MS,
   });
@@ -88,13 +77,10 @@ Then(
   }
 );
 
-// --------------------------------------------- the puzzle on the device
-
 Given(
   "{actor}'s current puzzle is already on their device",
   async (w, actor: Actor) => {
     const puzzle = await trackPuzzle(w, actor);
-    // Precondition guard: that puzzle is on the board and takes a move.
     expect(await w.s.read(readPuzzleOnBoard, actor)).toBe(puzzle);
     await w.s.until((surf) => readPuzzleProbe(surf, actor), {
       maxMs: SETTLE_MS,
@@ -120,13 +106,9 @@ Then('{actor} can continue the same puzzle', async (w, actor: Actor) => {
   );
 });
 
-// -------------------------------------------------- days without a connection
-
 Given(
   '{actor} has solved {int} puzzles a day for {int} days',
   async (w, actor: Actor, perDay: number, days: number) => {
-    // Enough puzzles of the game reached the device before those days: one
-    // more for each solve, beside the game's known puzzles.
     const solves = perDay * days;
     const namespace = puzzleNamespaceOfGame(turnGameOf(w));
     await w.s.apply(restoreActorConnection, actor);
@@ -150,8 +132,6 @@ Then('{actor} is not told the feed is empty', async (w, actor: Actor) => {
   expect(await w.s.read(isEmptyFeedShown, actor)).toBe(false);
 });
 
-// ------------------------------------------------- a result made offline
-
 async function finishedOffline(
   w: HarnessWorld,
   actor: Actor,
@@ -174,7 +154,6 @@ Given(
   (w, actor: Actor) => finishedOffline(w, actor, 'wrongRetrySolve')
 );
 
-/** What `actor`'s stats show of the puzzle finished offline. */
 async function resultShown(w: HarnessWorld, actor: Actor) {
   await focusStats(w, actor);
   return w.s.until(

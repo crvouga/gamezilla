@@ -1,13 +1,9 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
-import type { InMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
+import { soundSourceKey } from '@libs/harness-ts/sound-source';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 
-/**
- * Whether a person's multiplayer screen shows one multiplayer clock as low
- * on time; null while that clock is not on their screen.
- */
 export async function shownMultiplayerClockLow(
   s: ProductHarness,
   actor: string,
@@ -19,18 +15,14 @@ export async function shownMultiplayerClockLow(
   return (await clock.attribute('data-low')) === 'true';
 }
 
-/**
- * How many times this device has sounded the low on time warning: its
- * actual playback calls, never a player's status.
- */
 export async function lowOnTimeWarningsHeard(
   s: ProductHarness,
   actor: string
 ): Promise<number> {
-  const env = await s.harness.client(actor);
-  const audio = env.audio as InMemoryAudioPlaybackPort;
-  if (typeof audio.playedSources !== 'function')
-    throw new Error('Sound proof requires a recording playback port');
-  const warning = soundAssetUrls['gameplay.timerWarning'];
-  return audio.playedSources().filter((source) => source === warning).length;
+  const device = s.actors.get(actor)?.device;
+  if (device === undefined) throw new Error(`Missing sound device: ${actor}`);
+  const warning = soundSourceKey(soundAssetUrls['gameplay.timerWarning']);
+  return (await device.playedAudioSources()).filter(
+    (source) => typeof source === 'string' && soundSourceKey(source) === warning
+  ).length;
 }

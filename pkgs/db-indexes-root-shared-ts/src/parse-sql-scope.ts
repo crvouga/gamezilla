@@ -46,7 +46,6 @@ export type ColumnScope = {
   readonly relations: readonly Relation[];
 };
 
-/** Resolve columns in this SELECT only; outer aliases belong to outer paths. */
 export function scopedColumn(
   expr: unknown,
   scope: ColumnScope
@@ -59,7 +58,6 @@ export function scopedColumn(
   if (qualifier !== undefined) {
     return qualifier === scope.relation.qualifier ? name : undefined;
   }
-  // A bare wildcard is safe on each table; other bare columns are ambiguous.
   assert.ok(
     name === '*' || scope.relations.length === 1,
     `ambiguous unqualified column: ${name}`

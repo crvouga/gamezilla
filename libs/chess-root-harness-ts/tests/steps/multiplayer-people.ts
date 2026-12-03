@@ -13,7 +13,6 @@ import {
 import { readProfileTabUsername } from '@libs/profile-harness-ts/profile-ui-reads';
 import { usernameKey } from '@libs/profile-harness-ts/remembered-username';
 
-/** The person has an account under the username the scenario gave them. */
 async function accountNamed(w: HarnessWorld, person: string, username: string) {
   if ((await w.s.read(signedInAccountOf, person)) === null)
     await w.s.apply(signInWithGoogle, person);
@@ -23,11 +22,6 @@ async function accountNamed(w: HarnessWorld, person: string, username: string) {
   await w.s.apply(setUsername, person, username);
 }
 
-/**
- * Each person has an account, a username and a space to play in. A person
- * the scenario already gave a username keeps it; anyone else is named after
- * themselves.
- */
 export async function multiplayerPeople(
   w: HarnessWorld,
   people: readonly string[]

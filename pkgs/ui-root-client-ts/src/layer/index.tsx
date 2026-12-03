@@ -1,17 +1,13 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { directionClass, flexContainerClass, spaced } from '../layout-classes';
 import type { Align, Direction, Justify, RegionRole } from '../layout-props';
 import type { Responsive } from '../responsive';
 import type { SpacingProps } from '../space-classes';
 import { spacingClass } from '../space-classes';
 
-/** What the layer covers. */
 export type LayerInset = 'parent' | 'viewport';
 
-/** `base` stays in document order, `raised` paints above its siblings. */
 export type LayerZ = 'base' | 'raised';
 
 export type LayerProps = SpacingProps & {
@@ -88,7 +84,11 @@ export function Layer(props: LayerProps): JSX.Element {
       data-inset={props.inset}
       role={props.role}
       aria-label={props['aria-label']}
-      aria-hidden={props['aria-hidden']}
+      aria-hidden={
+        props['aria-hidden'] === undefined
+          ? undefined
+          : `${props['aria-hidden']}`
+      }
     >
       {props.children}
     </div>

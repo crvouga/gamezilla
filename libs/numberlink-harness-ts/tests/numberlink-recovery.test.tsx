@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { NumberlinkPlayer } from '@libs/numberlink-client-ts/numberlink-player';
+import {
+  NumberlinkPlayer,
+  NumberlinkSupport,
+} from '@libs/numberlink-client-ts/numberlink-player';
 import {
   FIVE_BY_FIVE,
   PATH_1,
@@ -7,11 +10,10 @@ import {
   PATH_4,
 } from '@libs/numberlink-client-ts/numberlink-player.example';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { renderNumberlink } from './numberlink-client-fixture';
 
 // regression: numberlink-recovery-displaces-undo
-// Literal round-four InProgress fixture: two complete paths and a partial third.
 test('three paths use one recovery trigger and remove the chosen path only', () => {
   const paths = [
     PATH_1,
@@ -20,22 +22,21 @@ test('three paths use one recovery trigger and remove the chosen path only', () 
   ];
   const actions: string[] = [];
   const [state, setState] = createSignal(JSON.stringify({ paths }));
+  const props = {
+    definition: JSON.stringify(FIVE_BY_FIVE),
+    get state() {
+      return state();
+    },
+    disabled: false,
+    onAction: (action: string) => actions.push(action),
+  };
   const view = renderNumberlink(() => (
-    <NumberlinkPlayer
-      definition={JSON.stringify(FIVE_BY_FIVE)}
-      state={state()}
-      disabled={false}
-      onAction={(action) => actions.push(action)}
-    />
+    <>
+      <NumberlinkPlayer {...props} />
+      <NumberlinkSupport {...props} />
+    </>
   ));
   try {
-    // regression: numberlink-progress-detached-from-board
-    expect(view.getByTestId('numberlink-progress').textContent).toContain(
-      '2/5 pairs connected'
-    );
-    expect(view.getByTestId('numberlink-progress').textContent).toContain(
-      '13/25 cells covered'
-    );
     expect(view.queryByRole('button', { name: 'Remove path 1' })).toBeNull();
     fireEvent.click(view.getByRole('button', { name: 'Remove a path' }));
     fireEvent.click(view.getByRole('option', { name: 'Remove path 3' }));
@@ -43,14 +44,12 @@ test('three paths use one recovery trigger and remove the chosen path only', () 
       { pairId: 'pair-3', cells: [] },
     ]);
     setState('{"paths":[]}');
+    flush();
     expect(
       view
         .getByRole('button', { name: 'Remove a path' })
         .hasAttribute('disabled')
     ).toBe(true);
-    expect(view.getByTestId('numberlink-progress').textContent).toContain(
-      '0/5 pairs connected'
-    );
   } finally {
     view.unmount();
   }

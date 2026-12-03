@@ -1,16 +1,7 @@
-/**
- * Where a game's known lines go, read with the game's own rules as its
- * authority plays them (`playedRulesOf`): who is to move after a prefix,
- * where a round of secret choices opens, and each side's own secret choice
- * in it. Scenarios name positions in product words ("Bob to move", "the
- * second round of secret choices"); these find that position on a line the
- * game's author wrote, so every game reaches it its own way.
- */
-
-import { playCustomGameHistory } from '@libs/game-session-harness-ts/custom-game-history';
-import type { CustomGameLineup } from '@libs/game-session-harness-ts/custom-game-lineup';
-import { makeCustomGameMove } from '@libs/game-session-harness-ts/custom-game-moves';
-import { customGameView } from '@libs/game-session-harness-ts/custom-game-probe';
+import { playGameSessionHistory } from '@libs/game-session-harness-ts/game-session-history';
+import type { GameSessionLineup } from '@libs/game-session-harness-ts/game-session-lineup';
+import { makeGameSessionMove } from '@libs/game-session-harness-ts/game-session-moves';
+import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import {
   playedRulesOf,
@@ -30,29 +21,24 @@ import type {
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   hostOf,
-  rememberCustomGame,
-  setupCustomGame,
+  rememberGameSession,
+  setupGameSession,
   spaceLinkOf,
   turnGameOf,
 } from './game-world';
 
 const KNOWN_LINE = 'known-line';
 
-/** Whether `proposal` is a whole round of secret choices. */
 export function isSecretChoices(proposal: string | undefined): boolean {
   return proposal !== undefined && splitCommittedProposal(proposal) !== null;
 }
 
-/** What the rules make of a line's first `ply` proposals. */
 export type LineState = {
-  /** The side to move next. */
   readonly turn: GameSide;
-  /** The side that made the last proposal, `null` at the start. */
   readonly lastMover: GameSide | null;
   readonly winner: GameWinner | null;
 };
 
-/** The state of `line` after its first `ply` proposals, by the game's rules. */
 export function lineState(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -82,7 +68,6 @@ export function lineState(
   return state;
 }
 
-/** The shortest prefix of `line` after which `side` is to move with no round of secret choices open. */
 export function plyWithMover(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -94,14 +79,12 @@ export function plyWithMover(
   throw new Error(`${game.label}: its known line never has ${side} to move`);
 }
 
-/** Where each round of secret choices of `line` opens, in order. */
 export function secretChoiceRounds(line: readonly string[]): readonly number[] {
   return line.flatMap((proposal, ply) =>
     isSecretChoices(proposal) ? [ply] : []
   );
 }
 
-/** The `n`-th round of secret choices of `line` (1 for the first). */
 export function secretChoiceRound(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -115,7 +98,6 @@ export function secretChoiceRound(
   return ply;
 }
 
-/** A later round of secret choices of `line` that opens right after `side`'s move. */
 export function roundAfterMoveBy(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -131,7 +113,6 @@ export function roundAfterMoveBy(
   return ply;
 }
 
-/** The known line the custom game follows, its game's known victory unless a scenario chose another. */
 export function knownLine(w: HarnessWorld): readonly string[] {
   return (
     (w.memo.get(KNOWN_LINE) as readonly string[] | undefined) ??
@@ -139,10 +120,6 @@ export function knownLine(w: HarnessWorld): readonly string[] {
   );
 }
 
-/**
- * The known line's next move after `ply` moves: `undefined` when the line
- * is not being followed, is over, or opens a round of secret choices.
- */
 export function knownNextMove(
   w: HarnessWorld,
   ply: number
@@ -152,38 +129,28 @@ export function knownNextMove(
   return next === undefined || isSecretChoices(next) ? undefined : next;
 }
 
-/**
- * A custom game of `lineup` that has followed `line`'s first `ply`
- * proposals: played as an earlier history, then followed by the scenario.
- */
 export async function followKnownLine(
   w: HarnessWorld,
-  lineup: CustomGameLineup,
+  lineup: GameSessionLineup,
   line: readonly string[],
   ply: number
 ): Promise<void> {
   w.memo.set(KNOWN_LINE, line);
-  await setupCustomGame(w, {
+  await setupGameSession(w, {
     ...lineup,
     ...(ply === 0 ? {} : { history: line.slice(0, ply) }),
   });
 }
 
-/**
- * The custom game under way at its start follows `line` to its last move:
- * the proposals before it are played as an earlier history through the
- * room under each seat's device, the devices cut off meanwhile and then
- * caught up, as a custom game set up with a history is.
- */
 export async function playToLastMove(
   w: HarnessWorld,
   line: readonly string[]
 ): Promise<void> {
   w.memo.set(KNOWN_LINE, line);
   const host = hostOf(w);
-  const game = (await w.s.read(customGameView, host)).current;
+  const game = (await w.s.read(gameSessionView, host)).current;
   if (game === null || game.moves.length !== 0)
-    throw new Error('The custom game is not at its start');
+    throw new Error('The game session is not at its start');
   const seats = Object.fromEntries(
     await Promise.all(
       game.sides.map(async (side) => [
@@ -198,7 +165,7 @@ export async function playToLastMove(
     await w.s.apply(partition, person);
     await w.s.apply(refreshActorConnection, person);
   }
-  await w.s.apply(playCustomGameHistory, {
+  await w.s.apply(playGameSessionHistory, {
     spaceId,
     white: seats.white,
     black: seats.black,
@@ -208,54 +175,48 @@ export async function playToLastMove(
   });
   await w.s.apply(restoreNetwork);
   for (const person of people)
-    await w.s.until((s) => customGameView(s, person), {
+    await w.s.until((s) => gameSessionView(s, person), {
       pred: (shown) =>
         shown.connected && shown.current?.moves.length === line.length - 1,
       maxMs: 30_000,
     });
-  await rememberCustomGame(w);
+  await rememberGameSession(w);
 }
 
-/** The scenario's person whose member identity is `id`. */
 export async function personOn(w: HarnessWorld, id: string): Promise<string> {
   for (const person of ['alice', 'bob', 'carol', 'dave', 'eve'])
     if (
       (await w.s.read((s) => s.actors.has(person))) &&
-      (await w.s.read(customGameView, person)).myId === id
+      (await w.s.read(gameSessionView, person)).myId === id
     )
       return person;
   throw new Error(`Nobody in the scenario is ${id}`);
 }
 
-/**
- * Play goes on along the known line until `ply` moves are played: each move
- * by the person whose turn it is, on their own board.
- */
 export async function playKnownLineTo(
   w: HarnessWorld,
   ply: number
 ): Promise<void> {
   const line = knownLine(w);
   for (;;) {
-    const game = (await w.s.read(customGameView, hostOf(w))).current;
-    if (game === null) throw new Error('The host sees no custom game');
+    const game = (await w.s.read(gameSessionView, hostOf(w))).current;
+    if (game === null) throw new Error('The host sees no game session');
     const at = game.moves.length;
     if (at >= ply) return;
     const mover = await personOn(w, game[game.turn].person);
     await w.s.apply(
-      makeCustomGameMove,
+      makeGameSessionMove,
       mover,
       turnGameOf(w).shared.id,
       line[at]!
     );
-    await w.s.until((s) => customGameView(s, hostOf(w)), {
+    await w.s.until((s) => gameSessionView(s, hostOf(w)), {
       pred: (shown) => (shown.current?.moves.length ?? 0) > at,
       maxMs: 10_000,
     });
   }
 }
 
-/** Remember that the custom game follows `line`, set up by the scenario's own steps. */
 export function followsKnownLine(
   w: HarnessWorld,
   line: readonly string[]
@@ -263,11 +224,6 @@ export function followsKnownLine(
   w.memo.set(KNOWN_LINE, line);
 }
 
-/**
- * The secret choices `side` may make in the round opening after `ply`
- * moves of `line`, as the game accepts them from that side's own hand: the
- * one the known line makes first, then others its rules offer.
- */
 export function secretChoicesOf(
   game: TurnHarnessGame,
   line: readonly string[],

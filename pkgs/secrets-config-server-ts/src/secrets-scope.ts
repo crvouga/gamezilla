@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { join } from 'node:path';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
@@ -14,7 +15,6 @@ const PLACEHOLDER_PROJECT_IDS = new Set([
   'YOUR_PROJECT_ID',
 ]);
 
-/** RFC 4122 UUID (workspace id shape in `.secrets.json`). */
 const PROJECT_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -101,9 +101,6 @@ function resolveSecretsEndpoint(file: SecretsConfigFile): string | null {
 function resolveProjectId(file: SecretsConfigFile): string {
   const fromEnv = readTrimmedEnv('SECRETS_PROJECT_ID');
   if (!fromEnv) return file.projectId;
-  // CI stores the project *slug* in `vars.SECRETS_PROJECT_ID` for
-  // secrets-action (`project-slug`). Machine-identity CLI export needs the
-  // workspace UUID from `.secrets.json` — a slug 404s on bot lookup.
   if (isProjectUuid(file.projectId) && !isProjectUuid(fromEnv)) {
     return file.projectId;
   }

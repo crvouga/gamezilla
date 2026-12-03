@@ -11,10 +11,6 @@ export type PlayFromStartHandle = {
   cancel: () => void;
 };
 
-/**
- * Pause → seek → play with generation cancel. Survives released-SharedObject
- * races from Fast Refresh / remount between `await seekTo` and `play()`.
- */
 export function createPlayFromStart(
   getPlayer: () => PlayableAudioPlayer
 ): PlayFromStartHandle {
@@ -30,19 +26,13 @@ export function createPlayFromStart(
         try {
           try {
             player.pause?.();
-          } catch {
-            // ignore
-          }
+          } catch {}
           try {
             await player.seekTo(0);
-          } catch {
-            // seek can fail before load; still try play
-          }
+          } catch {}
           if (myGen !== generation) return;
           playAudioOrIgnoreAutoplayBlock(() => getPlayer().play());
-        } catch {
-          // Released SharedObject / unload races (Fast Refresh, remount).
-        }
+        } catch {}
       })();
     },
   };

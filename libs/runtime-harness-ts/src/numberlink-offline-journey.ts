@@ -78,15 +78,16 @@ async function playWhileOffline(
       await expectJourneyCompletion(device, 'Completion saved');
     }
   );
+  await host.peerDevice.online();
   await host.peerDevice.reopen();
   await openNumberlinkSpace(
     { openLink: host.openGuest, act: host.actAsGuest },
-    link
+    link,
+    'history'
   );
-  await host.actAsGuest('reopenNumberlinkWithoutConnection', async (ui) => {
+  await host.actAsGuest('reopenNumberlinkAfterReconnecting', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
-    await ui.get('content-offline').expect.visible(device);
-    await openJourneyAttempt(device, attemptId, 'solved');
+    await openJourneyAttempt(device, attemptId);
     await expectJourneyCompletion(device, 'Completion saved');
   });
   return attemptId;
@@ -106,14 +107,14 @@ export async function keepNumberlinkOfflineWork(
   await host.peerDevice.offline();
   const draft = await authorWhileOffline(host, available, owned);
   const attemptId = await playWhileOffline(host, peerLink);
-  await reopenOfflineNumberlinkDraft(host, hostLink, draft);
   await host.online();
-  await host.peerDevice.online();
+  await reopenOfflineNumberlinkDraft(host, hostLink, draft);
   const published = await publishOfflineNumberlinkDraft(host, draft);
   await host.peerDevice.anotherSignedInDevice();
   await openNumberlinkSpace(
     { openLink: host.openGuest, act: host.actAsGuest },
-    peerLink
+    peerLink,
+    'play'
   );
   await host.actAsGuest('discoverReconnectedNumberlinkWork', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
@@ -129,7 +130,7 @@ export async function keepNumberlinkOfflineWork(
     await NUMBERLINK_JOURNEY_BOARD.preview(device);
     await leaveContentStage(device);
     await leaveContentStage(device);
-    await openJourneyAttempt(device, attemptId, 'solved');
+    await openJourneyAttempt(device, attemptId);
   });
   return { draft, attemptId };
 }

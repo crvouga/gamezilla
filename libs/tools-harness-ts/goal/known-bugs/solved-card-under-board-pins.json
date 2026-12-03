@@ -1,0 +1,4 @@
+{
+  "summary": "The Puzzle solved card over a Numberlink board was drawn under the board's numbered pins, because the pins' layers shared the card's stacking context. The board now keeps its layers to itself.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/phone-puzzle-layout-css.test.ts"
+}

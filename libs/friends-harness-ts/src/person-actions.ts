@@ -1,11 +1,5 @@
-import { actorUsername } from '@libs/harness-ts/run-scope';
-/**
- * Another person's profile (`/profile/user/:id`) and the ways to reach it:
- * a search result, the friend-request modal's View profile, the accepted
- * notification. Every action here ends on — or acts on — that screen.
- */
-
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
+import { actorUsername } from '@libs/harness-ts/run-scope';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import { searchUsername } from '@libs/search-harness-ts/search-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -14,7 +8,6 @@ import { showKnownPerson } from './known-person-view';
 
 const WAIT_MS = 10_000;
 const HIDDEN_MS = 5_000;
-/** `ScreenBase`'s ⋯ button (design-system chrome, not a sub handle). */
 const OVERFLOW_MENU = 'header-overflow-menu';
 
 type Surface = Parameters<typeof actorUi>[0];
@@ -27,10 +20,9 @@ async function expectPersonScreen(
   const ui = await actorUi(s, actorId);
   await ui
     .get(Handles.friendUserUsername)
-    .expect.text(`@${username}`, { timeoutMs: WAIT_MS });
+    .expect.text(`@${actorUsername(s, username)}`, { timeoutMs: WAIT_MS });
 }
 
-/** Search for `username`, then tap their row: their profile opens. */
 export const openPersonFromSearch = scenarioAction({
   name: 'openPersonFromSearch',
   act: async (s, actorId: string, username: string) => {
@@ -52,7 +44,6 @@ export const openPersonFromSearch = scenarioAction({
   },
 });
 
-/** Inbox → the request from `fromUsername` → View profile. */
 export const viewProfileFromRequest = scenarioAction({
   name: 'viewProfileFromRequest',
   act: async (s, actorId: string, fromUsername: string) => {
@@ -73,7 +64,6 @@ export const viewProfileFromRequest = scenarioAction({
   },
 });
 
-/** Inbox → "@username accepted your friend request": their profile opens. */
 export const openAcceptedNotification = scenarioAction({
   name: 'openAcceptedNotification',
   act: async (s, actorId: string, username: string) => {
@@ -87,7 +77,6 @@ export const openAcceptedNotification = scenarioAction({
   },
 });
 
-/** Tap one of the friend pills on the screen and let the answer settle. */
 async function tapPill(
   s: Surface,
   actorId: string,
@@ -98,17 +87,14 @@ async function tapPill(
   await s.session.waitForIdle();
 }
 
-/**
- * On `username`'s profile: Add. Someone not already looking at it goes there
- * the way a person does, through search.
- */
 export const sendRequestFromProfile = scenarioAction({
   name: 'sendRequestFromProfile',
   act: async (s, actorId: string, username: string) => {
     const ui = await actorUi(s, actorId);
     const onProfile =
       (await ui.get(Handles.friendUserUsername).isVisible()) &&
-      (await ui.get(Handles.friendUserUsername).text()) === `@${username}`;
+      (await ui.get(Handles.friendUserUsername).text()) ===
+        `@${actorUsername(s, username)}`;
     if (!onProfile) {
       if (!(await showKnownPerson(s, actorId, username)))
         await Promise.resolve(openPersonFromSearch.act(s, actorId, username));
@@ -126,7 +112,6 @@ export const openKnownPersonProfile = scenarioAction({
   },
 });
 
-/** On the asker's profile: Confirm their incoming request. */
 export const confirmFromProfile = scenarioAction({
   name: 'confirmFromProfile',
   act: async (s, actorId: string, fromUsername: string) => {
@@ -138,7 +123,6 @@ export const confirmFromProfile = scenarioAction({
   },
 });
 
-/** On the asker's profile: Delete (decline) their incoming request. */
 export const declineFromProfile = scenarioAction({
   name: 'declineFromProfile',
   act: async (s, actorId: string, fromUsername: string) => {
@@ -150,7 +134,6 @@ export const declineFromProfile = scenarioAction({
   },
 });
 
-/** Search for `username` and ask them again from their result row's Add. */
 export const askAgainFromSearch = scenarioAction({
   name: 'askAgainFromSearch',
   act: async (s, actorId: string, username: string) => {
@@ -159,7 +142,6 @@ export const askAgainFromSearch = scenarioAction({
   },
 });
 
-/** A guest's people search: follow its Sign in prompt. */
 export const followSearchSignIn = scenarioAction({
   name: 'followSearchSignIn',
   act: async (s, actorId: string) => {
@@ -167,7 +149,6 @@ export const followSearchSignIn = scenarioAction({
   },
 });
 
-/** An empty friends list: follow its Find friends prompt. */
 export const followFindFriends = scenarioAction({
   name: 'followFindFriends',
   act: async (s, actorId: string) => {
@@ -175,11 +156,6 @@ export const followFindFriends = scenarioAction({
   },
 });
 
-/**
- * On their profile: Block → confirm. Block sits behind ⋯ beside Remove
- * friend, and alone in the header otherwise (a menu never holds one item).
- * Wait for success, dismiss Done, then explicitly return to the tabs.
- */
 export const blockPerson = scenarioAction({
   name: 'blockPerson',
   act: async (s, actorId: string, username: string) => {
@@ -193,7 +169,6 @@ export const blockPerson = scenarioAction({
       .tap({ timeoutMs: WAIT_MS });
     const confirm = Handles.friendBlockConfirm(actorUsername(s, username));
     await ui.get(confirm).tap({ timeoutMs: WAIT_MS });
-    // regression: friend-danger-harness-vacuous-success
     await ui
       .get(Handles.friendBlockSuccess(actorUsername(s, username)))
       .expect.visible({ timeoutMs: WAIT_MS });
@@ -208,7 +183,6 @@ export const blockPerson = scenarioAction({
   },
 });
 
-/** On their profile: ⋯ → Remove friend → change your mind. */
 export const keepFriend = scenarioAction({
   name: 'keepFriend',
   act: async (s, actorId: string, username: string) => {

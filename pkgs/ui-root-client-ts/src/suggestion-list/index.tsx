@@ -1,14 +1,13 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import { createUniqueId, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createUniqueId, For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
+import { useUiCue } from '../theme-context/index';
 
 export type SuggestionItem = {
-  /** Stable id, handed back to `onPick`. */
   readonly key: string;
   readonly label: string;
-  /** Short kind shown as a badge at the end (`table`, `column`). */
   readonly detail?: string | undefined;
 };
 
@@ -31,14 +30,16 @@ function SuggestionRow(props: {
   onHover: () => void;
 }): JSX.Element {
   return (
-    <button
+    <SdkButton
       type="button"
       role="option"
       id={props.id}
-      tabIndex={-1}
-      aria-selected={props.highlighted}
-      class="clickable clickableTint flex-row items-center gap-ui-sm px-ui-sm py-ui-xs text-start"
-      classList={{ 'bg-tint-subtle': props.highlighted }}
+      tabindex={-1}
+      aria-selected={props.highlighted ? 'true' : 'false'}
+      class={[
+        'clickable clickableTint flex-row items-center gap-ui-sm px-ui-sm py-ui-xs text-start',
+        { 'bg-tint-subtle': props.highlighted },
+      ]}
       onPointerDown={(event) => event.preventDefault()}
       onPointerEnter={() => props.onHover()}
       onClick={() => props.onPick()}
@@ -49,7 +50,7 @@ function SuggestionRow(props: {
       <Show when={props.item.detail}>
         {(detail) => <Badge label={detail()} intent="neutral" size="sm" />}
       </Show>
-    </button>
+    </SdkButton>
   );
 }
 
@@ -76,6 +77,7 @@ function SuggestionRow(props: {
  */
 export function SuggestionList(props: SuggestionListProps): JSX.Element {
   const id = createUniqueId();
+  const cue = useUiCue();
   return (
     <div
       class="box border border-border rounded-control bg-surface max-h-48 overflow-y-auto overscroll-contain"
@@ -90,7 +92,10 @@ export function SuggestionList(props: SuggestionListProps): JSX.Element {
             id={`${id}-${index()}`}
             item={item}
             highlighted={props.highlighted === index()}
-            onPick={() => props.onPick(item.key)}
+            onPick={() => {
+              cue('pick');
+              props.onPick(item.key);
+            }}
             onHover={() => props.onHighlight?.(index())}
           />
         )}

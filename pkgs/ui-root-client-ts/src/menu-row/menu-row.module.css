@@ -1,14 +1,36 @@
-/* A row with an accessory: the row's press target fills it, the accessory
-   sits beside it on the same hairline. Inside a panel the press target
-   keeps the panel's inner corner on its leading side (the accessory owns
-   the trailing one), and its focus ring is drawn inside the panel. */
 .split > .action > button:focus-visible,
 .split > .action > a:focus-visible {
   outline-offset: -2px;
 }
 :global(.panelItem):first-child > .split > .action > * {
-  border-start-start-radius: calc(var(--ui-radius-card) - 1px);
+  border-start-start-radius: calc(
+    var(--ui-radius-card) -
+    var(--ui-space-hairline)
+  );
 }
 :global(.panelItem):last-child > .split > .action > * {
-  border-end-start-radius: calc(var(--ui-radius-card) - 1px);
+  border-end-start-radius: calc(
+    var(--ui-radius-card) -
+    var(--ui-space-hairline)
+  );
+}
+
+.actionMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: var(--ui-space-hairline) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-raised);
+  box-shadow: var(--ui-elev-button);
+}
+.actionMark[data-tone="primary"] {
+  --ui-on-icon: var(--ui-color-on-primary);
+  border-color: transparent;
+  background: var(--ui-color-tint);
+  background-image: var(--ui-finish-action-primary);
 }

@@ -1,5 +1,3 @@
-/** The request fixture measured against a counter with an outage a quarter of an hour ago. */
-
 import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
 import {
   REQUEST_ALERTING,

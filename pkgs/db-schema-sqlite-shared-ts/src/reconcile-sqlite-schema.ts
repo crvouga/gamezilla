@@ -1,24 +1,26 @@
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { SqliteOwnership } from './driver';
 import { sqlite } from './driver';
 
-export type ReconcileSqliteSchemaOptions = {
-  /**
-   * `declared-only` (default): leave undeclared tables alone.
-   * `whole-db`: drop undeclared tables.
-   */
-  readonly ownership?: SqliteOwnership;
-};
-
-/**
- * Bring SQLite in line with a {@link Schema}. Undeclared columns are kept.
- * Tombstoned columns are dropped by a row-preserving rebuild.
- */
 export async function reconcileSqliteSchema(
   client: SqlClient,
-  schema: Schema,
-  options?: ReconcileSqliteSchemaOptions
+  schema: Schema
 ): Promise<void> {
-  await sqlite(schema, client, options).reconcile();
+  const driver = sqlite(schema, client);
+  try {
+    await driver.reconcile();
+  } catch (error) {
+    const missing =
+      error instanceof Error
+        ? /no such table: (?:main\.)?([a-z_][a-z0-9_]*)$/i.exec(
+            error.message
+          )?.[1]
+        : undefined;
+    if (
+      missing === undefined ||
+      !Object.hasOwn(schema._declared.tables, missing)
+    )
+      throw error;
+    await driver.reconcile();
+  }
 }

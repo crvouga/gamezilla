@@ -16,12 +16,11 @@ test.use({
 });
 
 // regression: sokoban-close-view-builds-whole-board
-// regression: sokoban-maximum-board-pieces-too-small
-// regression: timing-probes-measure-trace-snapshots
+// regression: sokoban-profiling-inside-frame-budget
 test('storybook integration: Sokoban close view keeps maximum-board pieces readable at 320px', async ({
   page,
 }, info) => {
-  await openSokoban(page, 'puzzle--maximum-board', 'light');
+  await openSokoban(page, 'puzzle--maximum-board');
   const board = page.getByTestId('sokoban-board');
   await capture(page, info, 'maximum-overview-320');
   await page.getByRole('button', { name: 'Look closer' }).click();
@@ -39,12 +38,7 @@ test('storybook integration: Sokoban close view keeps maximum-board pieces reada
     board.getByRole('img', { name: 'H2: floor, worker' })
   ).toBeVisible();
   await capture(page, info, 'close-view-follows-worker');
-  // Timed before the axe scan, as every other Sokoban suite does: the scan's
-  // own garbage collection otherwise lands on the first timed moves.
-  await measureSokoban(page, info, 4, {
-    walkingFrom: 6,
-    traceLongTasks: true,
-  });
+  await measureSokoban(page, info, 4, 6);
   await accessibility(page, info);
   await page.getByRole('button', { name: 'Show whole board' }).click();
   await expect(board.getByRole('img')).toHaveCount(400);

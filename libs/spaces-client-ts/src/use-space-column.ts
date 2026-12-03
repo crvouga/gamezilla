@@ -1,7 +1,7 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 export const SpaceField = {
@@ -37,24 +37,24 @@ function spaceRowByIdSql(spaceId: string): Sql<SpaceColumnRow> {
   `;
 }
 
-/**
- * Space column for `spaceId`. Uses {@link createQuery} (same path as profile
- * columns) — field-only subscriptions can stick on an empty snapshot after create and
- * leave host ids null forever (ID-suffix titles).
- */
+export type SpaceColumn = {
+  readonly value: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useSpaceColumn(
   spaceId: string | Accessor<string>,
   field: SpaceFieldColumn
-): Accessor<string | null> {
+): SpaceColumn {
   const resolveId = (): string =>
     typeof spaceId === 'string' ? spaceId : spaceId();
   const query = createQuery(() => spaceRowByIdSql(resolveId()));
   const row = createMemo(() => query.rows()[0] ?? null);
-  return createMemo(() => {
+  const value = createMemo(() => {
     const current = row();
     if (current === null) return null;
-    const value = current[field];
-    if (typeof value !== 'string') return null;
-    return value;
+    const column = current[field];
+    return typeof column === 'string' ? column : null;
   });
+  return { value, isLoading: query.isLoading };
 }

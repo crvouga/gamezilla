@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { DataTable } from '@pkgs/ui-devtools-client-ts/data-table';
 import { createMemoryPageLoader } from '@pkgs/ui-devtools-shared-ts/create-memory-page-loader';
 import type {
@@ -8,7 +6,8 @@ import type {
 } from '@pkgs/ui-devtools-shared-ts/data-table-types';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
-import { createSignal, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../../ui-root-client-ts/storybook/fixtures/example-root';
 
 type DemoRow = {
@@ -75,12 +74,12 @@ function buildColumns(
       cell: (r) => (
         <IconButton
           label="Delete"
-          size={28}
+          size="xs"
           background="surface"
           tooltip="hover"
           onClick={() => deselect(r.id)}
         >
-          <Trash2Icon size={14} color="icon" />
+          <Trash2Icon size="sm" />
         </IconButton>
       ),
     },

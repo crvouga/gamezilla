@@ -28,9 +28,7 @@ async function openHost(
 ) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
   const ran: Array<{ readonly args: unknown; readonly env: MutationEnv }> = [];
   const ping = defineMutation<{ readonly n: number }>({
     name: 'ping',
@@ -146,7 +144,6 @@ describe('createSyncApp authorizeMutation', () => {
     });
     await host.send('ping', { n: 1 });
     expect(seen).toEqual([{ client: CLIENT_AT, server: SERVER_NOW }]);
-    // The body's env is unchanged by the hook: still pinned to the client.
     expect(host.ran[0]?.env.now().toISOString()).toBe(CLIENT_AT);
     expect(host.ran[0]?.env.serverNow?.().getTime()).toBe(SERVER_NOW);
   });

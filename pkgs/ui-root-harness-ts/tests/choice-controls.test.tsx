@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { buttonFaceName } from '@pkgs/ui-root-client-ts/button-face';
@@ -24,7 +22,7 @@ const GAMES = [
 type Game = (typeof GAMES)[number]['key'];
 
 describe('Button faces follow the brief', () => {
-  test('secondary (neutral solid) is the outline face and disables as one', () => {
+  test('secondary actions keep a quiet outline when disabled', () => {
     expect(buttonFaceName({ intent: 'neutral' })).toBe('neutral');
     expect(buttonFaceName({ intent: 'neutral', disabled: true })).toBe(
       'disabled-outline'
@@ -42,7 +40,6 @@ describe('Button faces follow the brief', () => {
     renderUi(() => <Button title="Small" size="sm" />);
     const el = screen.getByRole('button', { name: 'Small' });
     expect(el.className).toMatch(/\bhitTarget\b/);
-    // The pill must not clip the hit area it grows.
     expect(el.className).not.toMatch(/\boverflow-hidden\b/);
   });
 });
@@ -270,7 +267,6 @@ describe('NumberStepper bounds', () => {
     expect(
       screen.getByRole('button', { name: 'Increase Columns' })
     ).toBeDisabled();
-    // A disabled stepper has no bound to explain.
     expect(columns).not.toHaveAttribute('aria-describedby');
   });
 

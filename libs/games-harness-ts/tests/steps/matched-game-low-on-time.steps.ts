@@ -1,9 +1,3 @@
-/**
- * A clock that is low on time: shown so to both people and every watcher,
- * told to a person listening to the app with the side named as the game
- * names it, and sounded once as the low on time warning to its own person.
- */
-
 import { expect } from 'bun:test';
 import { givenMultiplayerClock } from '@libs/game-matchmaking-harness-ts/matched-game-fixtures';
 import {
@@ -41,7 +35,6 @@ function open(w: HarnessWorld, device: string) {
   return w.s.apply(openFindingAnOpponent, device, gameOf(w).shared.id);
 }
 
-/** The first side's clock on `person`'s screen, shown low on time or not. */
 async function firstClockSeen(w: HarnessWorld, person: string, low: boolean) {
   const device = viewerOf(w, person);
   await open(w, device);
@@ -56,14 +49,12 @@ async function bothSeeFirstClock(w: HarnessWorld, low: boolean) {
   for (const person of pairOf(w)) await firstClockSeen(w, person, low);
 }
 
-/** Low on time warnings the device has sounded since the scenario's setup. */
 async function newWarnings(w: HarnessWorld, actor: string) {
   await open(w, actor);
   const before = Number(w.memo.get(heardKey(actor)) ?? 0);
   return (await w.s.read(lowOnTimeWarningsHeard, actor)) - before;
 }
 
-/** How the game names its first side to a person. */
 function firstSideName(w: HarnessWorld): string {
   const presentation = gameOf(w).client.presentation;
   if (presentation === undefined)
@@ -86,7 +77,6 @@ Given(
     await open(w, first);
   }
 );
-// She watched her clock become low on time once, moved, and is to move again.
 Given(
   "{actor}'s clock was low on time earlier in her {word} matched game with {actor}, and she has the first side with {int} seconds left on her turn",
   async (

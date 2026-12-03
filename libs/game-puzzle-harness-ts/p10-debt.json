@@ -1,0 +1,17 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/game-puzzle-harness-ts/src/content-journey-discovery.ts": 1,
+    "libs/game-puzzle-harness-ts/src/draft-history-actions.ts": 2,
+    "libs/game-puzzle-harness-ts/src/example-query-references.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-puzzle-harness-ts/src/content-system.ts": 1,
+    "libs/game-puzzle-harness-ts/tests/journey-screens-driver.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-puzzle-harness-ts/src/attempt-page-actions.ts": 1,
+    "libs/game-puzzle-harness-ts/src/draft-editor-screen.ts": 1,
+    "libs/game-puzzle-harness-ts/src/example-app-convergence.ts": 1,
+    "libs/game-puzzle-harness-ts/src/puzzle-decision-operations.ts": 1
+  }
+}

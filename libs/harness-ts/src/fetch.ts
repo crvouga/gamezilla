@@ -2,11 +2,9 @@ import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 
 export type SerializedFetch = {
   readonly fetch: ServerHttp;
-  /** Resolve after every in-flight request (and its queue successors) settle. */
   readonly drain: () => Promise<void>;
 };
 
-/** Serialize in-process Hono so request ALS scopes never interleave. */
 export function serializeFetch(fetchFn: ServerHttp): SerializedFetch {
   let tail: Promise<unknown> = Promise.resolve();
   return {

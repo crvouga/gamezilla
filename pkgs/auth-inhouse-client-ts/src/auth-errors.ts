@@ -1,12 +1,3 @@
-/**
- * What a sign-in's answer can mean, as errors the UI can switch on.
- *
- * An OAuth return's callback URL carries exactly one of `?code=`, `?error=`
- * or `?link_required=`, and a refused email link answers with the same keys;
- * {@link readOutcomeParams} turns them into data, and the adapter throws
- * these for everything that is not a code.
- */
-
 import { AUTH_CALLBACK_PARAM } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { AuthFlowError } from '@pkgs/auth-root-client-ts/auth-flow-error';
 import { AuthLinkRequiredError } from '@pkgs/auth-root-client-ts/auth-link-required-error';

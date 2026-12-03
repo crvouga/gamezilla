@@ -1,6 +1,7 @@
+// @io-wall-ok clock timers random
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-import { openIsolatedDevice } from './isolated-browser';
 import type { Device, LiveTarget } from './live-browser';
+import { openDevice } from './live-browser';
 
 export type LiveDevices = {
   host: Device | null;
@@ -15,12 +16,11 @@ export function requireDevice(device: Device | null, who: string): Device {
   return device;
 }
 
-/** A second person must never clear the first person's Chrome storage. */
 export async function openGuestDevice(
   target: LiveTarget,
   devices: LiveDevices,
   link: string,
-  open: typeof openIsolatedDevice = openIsolatedDevice
+  open: typeof openDevice = openDevice
 ): Promise<void> {
   devices.guest ??= await open(target);
   const guest = requireDevice(devices.guest, 'guest');
@@ -39,16 +39,10 @@ async function documentMark(device: Device): Promise<unknown> {
   try {
     return await device.view.evaluate(`globalThis.${DOCUMENT_MARK}`);
   } catch {
-    // A document being replaced cannot answer yet.
     return undefined;
   }
 }
 
-/**
- * Activate before starting a document, so startup never runs in a parked
- * tab; return once the new document has replaced the old one, so a later
- * gesture never lands on the old page just before the reload covers it.
- */
 export async function navigateLiveDevice(
   devices: LiveDevices,
   device: Device,
@@ -70,7 +64,6 @@ export async function navigateLiveDevice(
   }
 }
 
-/** Activate the person's tab before reading it or delivering native gestures. */
 export async function actOnLiveDevice(
   devices: LiveDevices,
   device: Device,
@@ -87,12 +80,6 @@ export async function actOnLiveDevice(
   }
 }
 
-/**
- * Run the due cleanups on the host's activated page, as a step's gestures
- * run: a cleanup that follows the peer's last gesture would otherwise read a
- * parked page. One cleanup failing does not skip the rest; the first failure
- * is returned for the caller to raise once the devices are closed.
- */
 export async function runLiveCleanups(
   devices: LiveDevices,
   cleanups: ReadonlyMap<string, (ui: Driver) => Promise<void>>,

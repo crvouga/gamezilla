@@ -1,15 +1,10 @@
-/**
- * The platform's live region about a puzzle attempt's results, for every
- * game: a wrong move, the solve, the solution shown or a skip, and the
- * rating change, said in words for someone listening to the app.
- */
-
 import type { PuzzleResultPart } from '@libs/game-puzzle-shared-ts/puzzle-result-announcement';
 import { puzzleResultAnnouncement } from '@libs/game-puzzle-shared-ts/puzzle-result-announcement';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import type { PuzzleAttempt } from './puzzle-client';
 
 function ratingWords(delta: number, after: number): string {
@@ -26,6 +21,7 @@ function partWords(part: PuzzleResultPart): string {
   if (part.kind === 'solved') return t`Puzzle solved.`;
   if (part.kind === 'revealed') return t`Solution shown.`;
   if (part.kind === 'skipped') return t`Puzzle skipped.`;
+  if (part.kind === 'failed') return t`The attempt already counts as failed.`;
   if (part.kind === 'unrated') return t`This attempt was unrated.`;
   return ratingWords(part.delta, part.ratingAfter);
 }

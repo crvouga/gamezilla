@@ -1,4 +1,3 @@
-// @io-wall-ok — browser audio wall adapter (entry-shaped).
 import type {
   AudioPlaybackPort,
   AudioPlayerHandle,
@@ -19,10 +18,6 @@ type WebPlayer = AudioPlayerHandle & {
   readonly __listeners: Set<StatusListener>;
 };
 
-/**
- * Coerce the sources the app passes around (Vite asset URL strings,
- * `{ uri }` records, `URL` objects) into a URL string.
- */
 export function resolveWebAudioSource(source: unknown): string | null {
   if (typeof source === 'string') return source;
   if (source instanceof URL) return source.href;
@@ -37,11 +32,6 @@ export function resolveWebAudioSource(source: unknown): string | null {
   return null;
 }
 
-/**
- * A clip the app made itself (`blob:` / `data:`), which is speech. One plays
- * at a time and the same element keeps the permission its first gesture
- * earned, so it stays on a media element. Everything else is an effect.
- */
 function isOwnClip(url: string): boolean {
   return /^(blob:|data:)/i.test(url);
 }
@@ -59,7 +49,6 @@ const STATUS_EVENTS = [
 ] as const;
 
 type ElementBackend = PlayerBackend & {
-  /** Point the same element at another clip, or at nothing. */
   replace(url: string | null): void;
 };
 
@@ -77,7 +66,6 @@ function createElementBackend(
   }
   el.addEventListener('ended', events.ended);
   return {
-    // Returned promise is surfaced so callers can ignore autoplay blocks.
     play: () => el.play(),
     pause: () => el.pause(),
     seekTo(seconds) {
@@ -131,7 +119,6 @@ function createWebPlayer(
     },
   };
 
-  /** The backend for `next`: effects overlap freely, speech keeps its element. */
   const open = (next: unknown): PlayerBackend => {
     const url = resolveWebAudioSource(next);
     const buffers = url === null || isOwnClip(url) ? null : engine();
@@ -183,35 +170,24 @@ function createWebPlayer(
 
 type AudioContextCtor = new () => unknown;
 
-/** The page's own Web Audio context; null where the API does not exist. */
 function createPageContext(): AudioContextLike | null {
   const scope = globalThis as {
     AudioContext?: AudioContextCtor;
     webkitAudioContext?: AudioContextCtor;
   };
   const Ctor = scope.AudioContext ?? scope.webkitAudioContext;
-  // The DOM's node types are wider than the part this adapter uses.
   return Ctor === undefined ? null : (new Ctor() as AudioContextLike);
 }
 
 export type WebAudioPlaybackOptions = {
-  /** Fetches an effect's bytes. */
   readonly fetch: (url: string) => Promise<Response>;
-  /** Milliseconds on a steady clock. */
   readonly now: () => number;
-  /** Replaces the page's Web Audio context; null plays everything on elements. */
   readonly context?: AudioContextLike | null;
 };
 
-/**
- * Browser {@link AudioPlaybackPort}. Effects are decoded once and played
- * through Web Audio, so starting one never blocks the page and several may
- * overlap; speech clips play on an `HTMLAudioElement`.
- */
 export function createWebAudioPlaybackPort(
   options: WebAudioPlaybackOptions
 ): AudioPlaybackPort {
-  // Built on first use: a context made before any gesture only logs a warning.
   let context = options.context;
   const engine = (): BufferAudioEngine | null => {
     if (context === undefined) context = createPageContext();

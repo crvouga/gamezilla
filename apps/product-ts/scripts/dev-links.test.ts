@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { appLink, devLine, devLogPath, storybookLink } from './dev-links';
+import { appLink, devLinks, devLogPath, storybookLink } from './dev-links';
 
 describe('bun dev links', () => {
   test('the app link waits for this boot to publish its web origin', () => {
@@ -26,13 +26,20 @@ describe('bun dev links', () => {
     );
   });
 
-  test('each line is a label and one address', () => {
-    expect(devLine('App', 'http://127.0.0.1:5484/')).toBe(
-      'App        http://127.0.0.1:5484/\n'
-    );
-    expect(devLine('Storybook', 'x')).toBe('Storybook  x\n');
-    expect(devLogPath('/repo/.cache/localhost-stack')).toBe(
-      '/repo/.cache/localhost-stack/dev.log'
-    );
+  // regression: localhost-hidden-terminal-urls
+  test('prints only labeled, copyable URLs without status or terminal escape codes', () => {
+    const args = {
+      logPath: devLogPath('/a checkout/.cache/localhost-stack'),
+      storybook: 'http://127.0.0.1:5802/',
+      product: 'http://127.0.0.1:5800/',
+    };
+    expect(devLinks(args)).toEqual([
+      'Logs: file:///a%20checkout/.cache/localhost-stack/dev.log',
+      'Storybook: http://127.0.0.1:5802/',
+      'Product: http://127.0.0.1:5800/',
+    ]);
+    expect(devLinks({ ...args, storybook: null, product: null })).toEqual([
+      'Logs: file:///a%20checkout/.cache/localhost-stack/dev.log',
+    ]);
   });
 });

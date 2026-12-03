@@ -12,7 +12,7 @@ const DATA_NAMES = [
   'friends',
   'notifications',
   'game-puzzle',
-  'chess',
+  'puzzle-catalogue',
   'game-session',
   'billing',
   'permissions',
@@ -30,8 +30,9 @@ const CLIENT_NAMES = [
   'notifications',
   'search',
   'billing',
-  'synthetic-population',
   'observatory',
+  'synthetic-population',
+  'puzzle-catalogue',
 ] as const;
 
 const TABLE_NAMES = [
@@ -42,8 +43,9 @@ const TABLE_NAMES = [
   'billing_account_closures',
   'billing_cancellation_feedback',
   'billing_payment_evidence',
+  'billing_reconciliation_progress',
   'billing_subscriptions',
-  'chess_custom_game_seats',
+  'chess_game_session_seats',
   'chess_multiplayer_commands',
   'chess_multiplayer_games',
   'chess_multiplayer_hands',
@@ -90,6 +92,7 @@ const TABLE_NAMES = [
 ] as const;
 
 const QUERY_NAMES = [
+  'billingSummary',
   'chessMultiplayerSession',
   'chessMultiplayerSpace',
   'chessPuzzleById',
@@ -101,17 +104,22 @@ const QUERY_NAMES = [
   'chessPuzzleProfile',
   'chessPuzzleRatingEvents',
   'clientConfig',
-  'customGameSeats',
   'deletionReceipts',
   'downloadPersonalDataExport',
   'friendRequests',
   'friendships',
+  'gameSessionSeats',
+  'matchActivity',
+  'matchLeaderboard',
+  'matchRecord',
   'myCancellationFeedback',
   'myLiveWatches',
   'mySpaceUsers',
   'mySpaces',
   'mySubscription',
   'notificationsActive',
+  'observatory.liveSession',
+  'observatory.onlineNow',
   'openSpaceSessions',
   'ownAccountDevices',
   'ownAccountPrivacy',
@@ -121,6 +129,7 @@ const QUERY_NAMES = [
   'ownUser',
   'permissionQuotaLedger',
   'profilesByIds',
+  'puzzleCatalogueSource',
   'puzzleContentAttemptsOwned',
   'puzzleContentCompletionsOwned',
   'puzzleContentDocumentsById',
@@ -128,10 +137,15 @@ const QUERY_NAMES = [
   'puzzleContentEditions',
   'puzzleContentOwned',
   'puzzleContentPackItems',
+  'puzzleContentPlatformPacks',
   'puzzleContentPositionsOwned',
   'puzzleContentPublished',
   'searchProfiles',
   'spaceByLink',
+  'syntheticPopulation.directory',
+  'syntheticPopulation.overview',
+  'syntheticPopulation.user',
+  'syntheticPopulation.userEvents',
   'userBlocks',
 ] as const;
 
@@ -143,6 +157,7 @@ const MUTATION_NAMES = [
   'addSpaceUser',
   'appendPuzzleInteraction',
   'applyEnsuredUsername',
+  'archiveNotification',
   'blockUser',
   'cancelFriendRequest',
   'changePuzzleAttempt',
@@ -151,7 +166,11 @@ const MUTATION_NAMES = [
   'choosePuzzleContinuation',
   'claimUsername',
   'closeEndedOpenSessions',
+  'commandAllSyntheticUsers',
+  'commandSyntheticUser',
+  'configureSyntheticPopulation',
   'confirmAccountDeletion',
+  'confirmCheckoutReturn',
   'consumeQuota',
   'createPuzzleContent',
   'createPuzzleFromPack',
@@ -160,25 +179,34 @@ const MUTATION_NAMES = [
   'declineMultiplayerDraw',
   'declineMultiplayerRematch',
   'dismissMultiplayerResultNotice',
+  'dismissNotification',
   'editPuzzlePack',
   'endSpace',
   'ensureDevice',
   'ensureProfile',
   'findChessOpponent',
   'findNewChessOpponent',
+  'inspectSyntheticUser',
   'joinSpace',
   'leaveSpace',
+  'markAllNotificationsRead',
+  'markNotificationRead',
   'markSpaceJoinAnnounced',
-  'noteCustomGameSeats',
+  'noteGameSessionSeats',
+  'observatory.watchLiveSession',
   'offerMultiplayerDraw',
   'offerMultiplayerRematch',
+  'openBillingPortal',
   'patchAvatar',
+  'performNotificationAction',
   'playMultiplayerMove',
   'publishPuzzleContent',
   'ratePuzzleAttempt',
+  'refreshMembership',
   'removeFriend',
   'removeSpaceUser',
   'renameSpace',
+  'replaySyntheticUser',
   'requestPersonalDataExport',
   'resignMultiplayer',
   'restartPuzzleAttempt',
@@ -187,12 +215,14 @@ const MUTATION_NAMES = [
   'sendFriendRequest',
   'settleMultiplayerClock',
   'shareCancellationFeedback',
+  'startCheckout',
   'startPuzzleAttempt',
   'startPuzzleImport',
   'startPuzzlePlaytest',
   'stopFindingChessOpponent',
   'stopPuzzleImport',
   'unblockUser',
+  'uploadCatalogueSource',
   'validatePuzzleContentDraft',
   'withdrawPuzzleContent',
 ] as const;
@@ -219,6 +249,17 @@ describe('shipped subs', () => {
     expect(Object.keys(await APP.mutations()).sort()).toEqual([
       ...MUTATION_NAMES,
     ]);
+  });
+
+  test('administration lives under /admin and loads only when opened', () => {
+    const { routes } = composeSubClients(APP_SUB_CLIENTS);
+    const admin = routes.filter((route) => /^\/admin(?:\/|$)/.test(route.path));
+    expect(admin.map((route) => route.path)).toContain('/admin');
+    expect(admin.map((route) => route.path)).toContain('/admin/puzzles');
+    expect(admin.map((route) => route.path)).toContain('/admin/observatory');
+    expect(routes.map((route) => route.path)).not.toContain('/puzzles');
+    for (const route of admin)
+      expect(route.component).toHaveProperty('preload');
   });
 
   test('the client list is flat, and search sits between notifications and billing', () => {

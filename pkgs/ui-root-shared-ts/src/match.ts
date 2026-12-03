@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 export type NormalizedShortcut = {
   keys: string[];
 };
@@ -8,9 +9,6 @@ function normalizeKeyToken(raw: string): string {
   return k;
 }
 
-/**
- * Parse strings like `mod+shift+p` or `Mod + K` into ordered key tokens.
- */
 export function parseShortcutString(spec: string): NormalizedShortcut {
   const parts = spec
     .split('+')
@@ -134,10 +132,6 @@ function matchesModifiers(
   return !rejectsCrossPlatformMix(desc, ev);
 }
 
-/**
- * Returns true when `ev` matches the normalized shortcut from `parseShortcutString`.
- * `mod` is Meta on macOS web, Ctrl elsewhere (VSCode / Linear style).
- */
 export function matchesWebShortcut(
   spec: string,
   ev: WebKeyboardEventLike

@@ -48,22 +48,26 @@ in source, tests and steps alike (the full map and the reasons are in
 | `@libs/game-session-shared-ts` | `game-definition`, `turn-game-definition` |
 | `@libs/game-menu-client-ts` | `game-client`, and `game-settings` for a game that declares settings |
 | `@libs/game-puzzle-shared-ts` (a game offering puzzles) | `puzzle-catalogue`, `sub`, `puzzle-link`, `completion`, `hint-stage`, `solve-status` |
-| `@libs/game-puzzle-client-ts` (a game offering puzzles) | `puzzle-client`, `puzzle-content-client`; for a game that loads its own catalogue, `catalogue-load-client` (its `CatalogueLoadClient`) and `catalogue-load-screen` (to mount the loader on a routed page of its own) |
+| `@libs/game-puzzle-client-ts` (a game offering puzzles) | `puzzle-client`, `puzzle-content-client`; for a game whose catalogue loads from a file, `catalogue-load-client` (its `CatalogueLoadCopy`) |
 | `@libs/spaces-shared-ts` | `game` (only for a game with its own room behaviour) |
-| `@libs/game-session-harness-ts` (its `-harness`) | `harness-game`, `known-puzzles`, `game-system`, `game-navigation`, `space-game-choice`, `custom-game-ui`, `custom-game-controls`, `custom-game-lineup`, `custom-game-moves`, `custom-game-screen`, `custom-game-reads`, `custom-game-history`, `puzzle-session-probe`, `puzzle-fixtures`, `puzzle-screen`, `puzzle-records`, `puzzle-moves`, `puzzle-room-probe`, `puzzle-link`, `puzzle-finishes`, `puzzle-result-recovery`, `puzzle-listening`, `puzzle-sounds` |
+| `@libs/game-session-harness-ts` (its `-harness`) | `harness-game`, `known-puzzles`, `game-system`, `game-navigation`, `space-game-choice`, `game-session-ui`, `game-session-controls`, `game-session-lineup`, `game-session-moves`, `game-session-screen`, `game-session-reads`, `game-session-history`, `puzzle-session-probe`, `puzzle-fixtures`, `puzzle-screen`, `puzzle-records`, `puzzle-moves`, `puzzle-room-probe`, `puzzle-link`, `puzzle-finishes`, `puzzle-result-recovery`, `puzzle-listening`, `puzzle-sounds` |
 | `@libs/game-matchmaking-harness-ts` (its `-harness`) | `matched-game-world`, `matched-game-app.steps`, `opponent-seeking`, `multiplayer-board`, `multiplayer-review`, `multiplayer-game-record`, `multiplayer-time`, `matched-game-fixtures` |
 
 Nothing else: not the platform's screens, consumers or storage, and never
 a stored type, a probe, a table or a transport client. A game reads its
-Custom Game through `custom-game-screen` and its matched game through
+Game Session through `game-session-screen` and its matched game through
 `matched-game-world`. Its board gesture goes through
-`playOnCustomGameBoard` or `sendMoveFromBoard`, and a scenario's given
+`playOnGameSessionBoard` or `sendMoveFromBoard`, and a scenario's given
 position through `matched-game-fixtures`. If the game needs something the
 list does not offer, add a focused read, action or fixture helper to a
 public module, or move the test to the framework when it checks the
 framework's behaviour. Never make an internal module public. A game's own
 tests call only its own contract: its rules, its `history.record`, its
 bots.
+
+A game owns no domain: it defines no mutation, query, topic map, table,
+sub, outbox consumer or HTTP route, and the package's `lint` refuses the
+imports that would.
 
 ## 2. Register the game
 
@@ -90,7 +94,8 @@ export const raceGameShared = defineTurnGame({
   capabilities: {
     // Each capability is offered by supplying what it needs; leave one out
     // and the platform neither shows nor accepts it.
-    'custom-games': { bots: { difficulties: ['easy'], choose: chooseStep } },
+    'vs-human': {},
+    'vs-bot': { bots: { difficulties: ['easy'], choose: chooseStep } },
     history: { record: (position, history, metadata) => raceRecord(position, metadata) },
     // Finding an opponent needs history beside it: every finished matched
     // game offers its game record.
@@ -117,7 +122,7 @@ export const raceGameClient = defineGameClient({
   title: 'Race',
   caption: 'Count to five first',
   // Its picture wherever it is picked: a `GameTile` motif, drawn in the
-  // colors of the playing surface it shows (`@pkgs/ui-root-client-ts/game-tile`).
+  // colors of the playing surface it shows (`@pkgs/game-ui-client-ts/game-tile`).
   tile: 'paths',
   subtitle: () => <Trans>Take turns counting on.</Trans>,
   presentation: { name: () => t`Race`, canFlip: false, Board: RaceBoard, sideLabel, endingDescription, endingLabel, timeoutDrawDescription },
@@ -143,15 +148,22 @@ Puzzles are offered by a part on each side, and nothing else changes:
   line the coach says), a `Companion` (the game's own live region or
   probes beside the board), `themes` (feed filters and their names),
   `notation` (the move list's notations, the first the default; how a
-  move is written and numbered) and `useFeedback` (its sounds; the
-  platform plays the haptics). The prompt names the solver's side as the
+  move is written and numbered). The platform plays the haptics and the
+  puzzle sounds (correct, wrong, solved, hint, rating). The prompt names the solver's side as the
   game's `presentation.sideLabel` does, and the platform shows the
   attempt's test probes itself.
-- **Catalogue** — the game's import writes its puzzles through
-  `admitCataloguePuzzle` and `insertNewCatalogueRows` /
-  `upsertCatalogueRows` (`@libs/game-puzzle-shared-ts/puzzle-catalogue`),
-  with ids `race/<local id>`; a puzzle the game does not recognise or
-  validate is refused.
+- **Catalogue** — every puzzle enters through `admitCataloguePuzzle`
+  (`@libs/game-puzzle-shared-ts/puzzle-catalogue`), with ids
+  `race/<local id>`; a puzzle the game does not recognise or validate is
+  refused. For administrators to load the catalogue from a file, the game
+  supplies `puzzles.source` (`PuzzleCatalogueSource`: the file's storage
+  `key`, its `name`, `acceptsHeader` and `read`, one CSV record as a
+  puzzle) and its client `puzzles.catalogue` (`CatalogueLoadCopy`, the
+  loader's words). The platform uploads, saves, loads, stops and reports
+  the file (`@libs/game-puzzle-catalogue-shared-ts`,
+  `@libs/game-puzzle-server-ts`, the loader in
+  `@libs/game-puzzle-client-ts`); its scenarios use the
+  `catalogue-load` harness module.
 - **Fixtures** — `fixtures.puzzles`: the game's known puzzles (below),
   written from its own laws. Each names its stored record, the side the
   solver plays, the solution (the line's solver moves), how the rules
@@ -162,8 +174,8 @@ Puzzles are offered by a part on each side, and nothing else changes:
   have one, a win off the line (`wonAnotherWay`) or a transposition. At
   least one has two solver moves. The shared puzzle specifications run on
   them: "the game's known puzzle" is the first whose line is four moves
-  long, the puzzle pool of their world holds exactly the known puzzles
-  (`gameSystem(…, { knownPuzzles: true })`), and the puzzle attempt model
+  long. The world seeds the known puzzles (`gameSystem(…, { knownPuzzles: true })`)
+  and opens a named puzzle by its link, including on a preloaded stack. The puzzle attempt model
   needs three of two solver moves each, with a legal move at each that is
   neither the line's nor a win nor another way the author names. A pool a
   scenario describes is made of those three, rated, themed and judged for
@@ -174,11 +186,12 @@ Puzzles are offered by a part on each side, and nothing else changes:
   `themes` offers, and offer one theme no known puzzle has. Name at least
   thirty more puzzles (`fixtures.morePuzzles`, each held to what a known
   puzzle is, none repeating another's position and line), which days of
-  offline play stock. And name the sounds its puzzles play
-  (`puzzleSounds` on the `HarnessGame`: each source its `useFeedback` or
-  board plays, as a move, a correct move, a wrong move, the end of the
-  line, a solve or a rating), with at least a move, a correct move, a
-  wrong move and an end sound. That is all a game supplies: every puzzle suite and specification, its
+  offline play stock. Use `extraPuzzleRating(index)` from
+  `@libs/game-session-harness-ts/known-puzzles` to give distinct fixtures the
+  ratings used in the shared puzzle-rating scenarios. Name the sounds its puzzle board plays
+  (`puzzleSounds` on the `HarnessGame`: each source the board plays, as a
+  move or the end of the line), with at least a move and an end sound.
+  That is all a game supplies: every puzzle suite and specification, its
   orchestration and assertions and the faulty copies that prove them are
   the framework's.
 
@@ -230,7 +243,7 @@ supply it in the rules and nowhere else — the platform does the rest
   the game stores it; every known line is the proposals people make,
   resolved against them (Battleship: `libs/battleship-harness-ts`).
 
-The platform then gives the game private readiness in custom games, a setup
+The platform then gives the game private readiness in game sessions, a setup
 phase with its own deadline in matched games, the private-setup
 specifications and privacy suites, and the test-only consumer secret pick
 as its game-independent twin. Such a game offers no puzzles.
@@ -256,7 +269,7 @@ and nowhere else
   the hidden state they deal; every known line is the proposals people make
   from that deal (Word Tiles: `libs/word-tiles-harness-ts`).
 
-The platform then gives the game private hands in custom games and finding
+The platform then gives the game private hands in game sessions and finding
 an opponent, practice against bots on one device (also offline), the
 dealt-hands laws and privacy suites. Such a game offers no rated puzzle feed;
 it may offer
@@ -287,9 +300,9 @@ example. On top of dealt hands:
   `four seats`, `dealt hands`, `secret choices`, `a shared victory`; the
   shared stand-in, secret-choice and shared-victory features then bind it.
 
-Both secret choices and turns by the rules are custom-game capabilities:
+Both secret choices and turns by the rules are game-session capabilities:
 `defineGame` refuses them in a game offering matchmaking. A person away
-from a custom game of more than two sides is replaced by a disclosed
+from a game session of more than two sides is replaced by a disclosed
 stand-in until they take their seat back; the game supplies nothing for it
 beyond its bots.
 
@@ -303,7 +316,7 @@ export const RACE_PLAYABLE: PlayableGame = {
   shared: raceGameShared,
   fixtures: {
     // Written from the game's laws, never computed by its implementation.
-    // Seven moves: the victory every custom-game and matched-game model follows.
+    // Seven moves: the victory every game-session and matched-game model follows.
     firstSideVictory: ['step', 'step', 'step', 'step', 'step', 'step', 'step'],
     // How the game writes each of those moves in its move list and its
     // game record, as its rules label them.
@@ -365,6 +378,19 @@ That is all. The game is now enrolled automatically:
 No shared suite, specification or screen changes. If one would have to,
 that is a framework defect: fix the framework, not the suite.
 
+### Sounds: declare `cues`
+
+A game declares what each position change sounds like; the framework plays
+the rest of the game's sound (search, start, turns, results, offers,
+puzzles). `presentation.cues` is a pure function over the game's own
+positions and actions, `puzzleContent.cues` the same for a content puzzle,
+and a board that plays its own sound declares `'board-owned'`. The
+vocabulary, the rules for who plays what, and the proof are in
+[GAME_FRAMEWORK.md](GAME_FRAMEWORK.md#game-cues-gamepresentationcues).
+On the harness game, `cueExamples` names the cues each move of
+`firstSideVictory` makes; `assertHarnessGame` holds them to the declaration
+and `specs/games/game-sound.feature` holds them to what a person hears.
+
 ## 4. Workspace setup every new package needs
 
 New packages are wired like any other package; each omission fails a check:
@@ -375,7 +401,7 @@ New packages are wired like any other package; each omission fails a check:
 | A client package using Lingui macros in `LINGUI_CATALOG_SOURCES` (`libs/tools-harness-ts/scripts/lingui-scope.ts`) and the `@libs/tools-harness-ts#ci:i18n` inputs | the package's `lint`, `ci-i18n.test.ts` |
 | Solid lint scope (`libs/tools-harness-ts/port/solid-scope.json`) | the package's `lint` |
 | `specs/race/` listed in `specs/conformance.yaml` contexts and the context map (`specs/README.md`) | `@libs/tools-harness-ts#ci:conformance`, `bun spec:verify` |
-| A harness running `specs/race/` declares `specDomains`, `specParts` and its parts in `apps/product-ts/scripts/ui-quality/sources.json` | `ui-quality-graph.test.ts`, `ci-load.test.ts` |
+| A harness running `specs/race/` declares `specDomains`, `specParts` and its parts | `ci-load.test.ts` |
 
 A game's own Gherkin parameter types join `libs/harness-ts/src/parameter-types.ts`.
 
@@ -398,8 +424,9 @@ A game's own Gherkin parameter types join `libs/harness-ts/src/parameter-types.t
 | A harness game omitted from execution; duplicate execution identities; a suite missing any eligible game's case or claiming another game's case | the conformance plan; another suite's pass cannot fill the missing case |
 | Fixtures the game's rules contradict (a known puzzle's line, labels, solver, wrong, refused or opponent's move included), ids that differ between the definitions, a game offering puzzles without known puzzles (or naming them without offering them), none of two solver moves, a known puzzle outside its namespace | type checking (`GameFixtures`), and `assertHarnessGame` |
 | A puzzle its validation refuses or another game's it accepts, a line its judge does not follow to the solve, a wrong move judged otherwise, a legal move judged illegal, marks that name no cell, a board its automation cannot play the solution on | `tests/conformance/puzzles` |
-| Rules that break a shared law (replay, isolation, legality, sides taking turns, automation, bots) | `tests/conformance/rules`, `…/custom-games` |
+| Rules that break a shared law (replay, isolation, legality, sides taking turns, automation, bots) | `tests/conformance/rules`, `…/game-sessions` |
 | Endings or side names the shared screens cannot show | `tests/conformance/rules/presentation` |
+| `cues` that is neither a function nor `'board-owned'`; `cueExamples` that disagree with the game's `cues` or with what a person hears | `defineGameClient` (`assertGameCues`), `assertHarnessGame`, `specs/games/game-sound.feature` |
 | A game record with the wrong people, result, clock or moves | `tests/conformance/history/game-record` |
 | A game depending on another game or a registry; a framework package depending on a game | the package's `lint` (`gameViolations`) |
 | A game importing a framework module outside its `gameApi` | the package's `lint` (`gameApiViolations`) |

@@ -1,0 +1,8 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/pubsub-root-shared-ts/src/in-memory.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/pubsub-root-shared-ts/tests/in-memory.test.ts": 1
+  }
+}

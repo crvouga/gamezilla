@@ -1,0 +1,21 @@
+@container game-column (max-width: 879px) {
+  .start {
+    align-self: flex-start;
+  }
+}
+
+.region {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.content {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  align-self: center;
+}
+
+.players {
+  display: contents;
+}

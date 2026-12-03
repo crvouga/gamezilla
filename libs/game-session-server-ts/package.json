@@ -15,8 +15,6 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@libs/app-root-server-ts": "workspace:*",
-    "@libs/app-root-shared-ts": "workspace:*",
     "@libs/game-matchmaking-shared-ts": "workspace:*",
     "@libs/game-session-shared-ts": "workspace:*",
     "@libs/game-session-sub-shared-ts": "workspace:*",
@@ -27,11 +25,12 @@
     "@libs/profile-shared-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
-    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*",
     "@pkgs/room-root-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-server-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*"
   },

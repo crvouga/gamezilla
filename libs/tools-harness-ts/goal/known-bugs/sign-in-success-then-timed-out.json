@@ -1,0 +1,4 @@
+{
+  "summary": "A Google sign-in that returned and succeeded still ran the 12-second resume timeout armed when the app reopened. It cleared the pending marker and replaced Signed in with Sign-in failed: Sign-in timed out over the signed-in account (or silently closed the dialog when only the marker held it open). Pin slow return → guest hydration → local ready token → time passes; success and its marker stay until dismissed.",
+  "regressionTest": "libs/auth-client-ts/tests/sign-in-lifecycle.test.tsx"
+}

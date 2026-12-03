@@ -1,7 +1,3 @@
-# Public hostnames onto the Workers `wrangler deploy` just shipped. Runs after
-# the Worker deploys (`@libs/infra#apply:edge`) because a custom domain needs
-# its script to exist.
-
 data "cloudflare_zone" "this" {
   filter = {
     name    = var.cloudflare.zone_name
@@ -13,11 +9,16 @@ module "edge" {
   source     = "../../modules/edge"
   account_id = var.cloudflare.account_id
   zone_id    = data.cloudflare_zone.this.zone_id
-  domains = {
-    api  = { hostname = var.hosts.api, service = var.worker.name }
-    web  = { hostname = var.hosts.web, service = var.worker.name }
-    apex = { hostname = var.hosts.apex, service = var.worker.name }
-  }
+  domains = merge(
+    {
+      api  = { hostname = var.hosts.api, service = var.worker.name }
+      web  = { hostname = var.hosts.web, service = var.worker.name }
+      apex = { hostname = var.hosts.apex, service = var.worker.name }
+    },
+    var.hosts.auth == null ? {} : {
+      auth = { hostname = var.hosts.auth, service = var.worker.name }
+    },
+  )
 }
 
 import {

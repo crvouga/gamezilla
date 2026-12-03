@@ -1,11 +1,11 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { PreviewCard } from '@pkgs/ui-root-client-ts/preview-card-grid';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { ContentThumbnail } from './content-thumbnail';
 
-/** How many of a pack's puzzles the person has solved. */
 export type ContentLibraryProgress = {
   readonly completed: number;
   readonly total: number;
@@ -25,18 +25,19 @@ export function ContentProgressLine(props: {
   solved?: boolean | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  // Non-breaking spaces keep the count one phrase when the line wraps.
   const count = () =>
     t`${props.progress.completed}\u00a0of\u00a0${props.progress.total}`;
   const solved = () => t`${count()}\u00a0solved`;
   return (
     <Text variant="inherit" testId="content-progress">
       <Show when={props.pack} fallback={solved()}>
-        {(pack) =>
-          props.solved === true
-            ? t`Solved · ${count()} in ${pack()}`
-            : t`Pack: ${pack()} · ${solved()}`
-        }
+        {(pack) => (
+          <>
+            {props.solved === true
+              ? t`Solved · ${count()} in ${pack()}`
+              : t`Pack: ${pack()} · ${solved()}`}
+          </>
+        )}
       </Show>
     </Text>
   );

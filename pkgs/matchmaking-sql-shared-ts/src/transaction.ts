@@ -3,7 +3,6 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 
-/** Re-execute only transactions PostgreSQL confirms were aborted, with the same command identity. */
 export async function matchmakingTransaction<T>(
   db: SqlClient,
   body: (tx: SqlTx) => Promise<T>

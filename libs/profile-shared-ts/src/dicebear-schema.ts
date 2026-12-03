@@ -1,8 +1,6 @@
 import { schema as coreSchema } from '@dicebear/core';
-import type { StyleKey } from './dicebear-styles';
-import { getStyleOrDefault } from './dicebear-styles';
+import type { AvatarStyle } from './dicebear-styles';
 
-/** Subset of JSON Schema props DiceBear uses for options. */
 type JsonSchemaProp = {
   type?: string;
   default?: unknown;
@@ -71,11 +69,9 @@ const CORE_TRANSFORM_KEYS = new Set([
 
 const SKIP_KEYS = new Set(['seed', 'size']);
 
-/** Merged JSON Schema properties: core options + style-specific options. */
 export function getMergedSchemaProperties(
-  styleKey: StyleKey
+  style: AvatarStyle
 ): Record<string, JsonSchemaProp> {
-  const style = getStyleOrDefault(styleKey);
   const styleProps = (style.schema?.properties ?? {}) as Record<
     string,
     JsonSchemaProp
@@ -211,8 +207,8 @@ export function parseFieldFromDef(
   return parser(key, def);
 }
 
-export function getFieldsForStyle(styleKey: StyleKey): SchemaField[] {
-  const merged = getMergedSchemaProperties(styleKey);
+export function getFieldsForStyle(style: AvatarStyle): SchemaField[] {
+  const merged = getMergedSchemaProperties(style);
   const fields: SchemaField[] = [];
   for (const [key, def] of Object.entries(merged)) {
     const f = parseFieldFromDef(key, def);
@@ -246,9 +242,9 @@ export function fieldTab(field: SchemaField): EditorTab | null {
 }
 
 export function getFieldsByTab(
-  styleKey: StyleKey
+  style: AvatarStyle
 ): Record<EditorTab, SchemaField[]> {
-  const fields = getFieldsForStyle(styleKey);
+  const fields = getFieldsForStyle(style);
   const empty: Record<EditorTab, SchemaField[]> = {
     features: [],
     colors: [],
@@ -263,11 +259,10 @@ export function getFieldsByTab(
   return empty;
 }
 
-/** Defaults object from merged schema (for reset). */
 export function getDefaultOptionsFromSchema(
-  styleKey: StyleKey
+  style: AvatarStyle
 ): Record<string, unknown> {
-  const merged = getMergedSchemaProperties(styleKey);
+  const merged = getMergedSchemaProperties(style);
   const out: Record<string, unknown> = {};
   for (const [key, def] of Object.entries(merged)) {
     if (SKIP_KEYS.has(key)) continue;

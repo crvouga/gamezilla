@@ -5,6 +5,8 @@ import {
   grafanaRestore,
   grafanaRestoreAccountArgs,
   grafanaRestoreAccountDenials,
+  grafanaRestoreCredentialArgs,
+  grafanaRestoreCredentialDenials,
   grafanaRestoreEnv,
   grafanaUntaintArgs,
   needsGrafanaRestore,
@@ -19,8 +21,6 @@ const FOLDER = 'module.observability_views[0].grafana_folder.this';
 const DASHBOARD =
   'module.observability_views[0].grafana_dashboard.this["dashboards/product.json.tftpl"]';
 const RULES = 'module.observability_views[0].grafana_rule_group.groups["fast"]';
-const SLO =
-  'module.observability_views[0].grafana_slo.objectives["people-can-pay"]';
 const PATHS = { tofuDir: 'infra', cacheDir: 'cache' };
 
 type Change = readonly [string, readonly string[], string?];
@@ -38,8 +38,6 @@ function plan(changes: readonly Change[]): PlanJson {
 }
 
 // regression: restored-grafana-preserved-service-account
-// Release 42613625809: dev's Grafana instance came back from archive and
-// creating the kept observability account answered 400 Bad Request.
 test('a scope plan that creates the views account restores it', () => {
   expect(grafanaRestore(plan([[ACCOUNT, ['create']]])).account).toBe(true);
   expect(grafanaRestore(plan([[ACCOUNT, ['no-op']]])).account).toBe(false);
@@ -72,7 +70,6 @@ test('the account pass plans only the account and its token', () => {
 });
 
 test('the account pass adopts the account and creates a token, nothing else', () => {
-  // An import shows as a no-op (or an update) on the adopted address.
   expect(
     grafanaRestoreAccountDenials(
       plan([
@@ -93,9 +90,6 @@ test('the account pass adopts the account and creates a token, nothing else', ()
 });
 
 // regression: restored-grafana-without-kept-account
-// Release 42746252728: prd's Grafana instance came back from archive without
-// the observability account; the search found none, so the account pass
-// planned a create and refused it.
 test('the account pass creates the account when Grafana kept none', () => {
   expect(
     grafanaRestoreAccountDenials(
@@ -108,27 +102,22 @@ test('the account pass creates the account when Grafana kept none', () => {
 });
 
 // regression: grafana-restore-tainted-folder
-// Release 42779170490 created the prd views folder, could not read it back
-// (403 folders:read) and left it tainted; Release 42794639115 then planned
-// its replacement (forget + create) beside the views to create, mistook the
-// forget for an archive and refused every view. This is that scope plan,
-// after the views account moved to its Admin address.
 const STUCK_PRD_SCOPE = plan([
   [ACCOUNT, ['create']],
   [TOKEN, ['create']],
   [FOLDER, ['forget', 'create'], 'replace_because_tainted'],
   [DASHBOARD, ['create']],
   [RULES, ['create']],
-  [SLO, ['create']],
 ]);
 
 test('a stuck restore converges: untaint, add the account, adopt what is missing', () => {
   expect(hasGrafanaRetirement(STUCK_PRD_SCOPE)).toBe(false);
   const restore = grafanaRestore(STUCK_PRD_SCOPE);
   expect(restore).toEqual({
+    credential: false,
     untaint: [FOLDER],
     account: true,
-    adopt: [DASHBOARD, RULES, SLO],
+    adopt: [DASHBOARD, RULES],
   });
   expect(needsGrafanaRestore(restore)).toBe(true);
 });
@@ -141,7 +130,59 @@ test('a tainted view is untainted even when the account is in state', () => {
       [FOLDER, ['forget', 'create'], 'replace_because_tainted'],
     ])
   );
-  expect(restore).toEqual({ untaint: [FOLDER], account: false, adopt: [] });
+  expect(restore).toEqual({
+    credential: false,
+    untaint: [FOLDER],
+    account: false,
+    adopt: [],
+  });
+});
+
+const MANAGEMENT =
+  'module.observability.grafana_cloud_access_policy_token.management';
+const MANAGEMENT_POLICY =
+  'module.observability.grafana_cloud_access_policy.management';
+
+test('a forgotten management credential is minted before the account pass', () => {
+  const restore = grafanaRestore(
+    plan([
+      [MANAGEMENT_POLICY, ['no-op']],
+      [MANAGEMENT, ['create']],
+      [ACCOUNT, ['create']],
+      [TOKEN, ['create']],
+      [FOLDER, ['create']],
+    ])
+  );
+  expect(restore).toEqual({
+    credential: true,
+    untaint: [],
+    account: true,
+    adopt: [FOLDER],
+  });
+  expect(needsGrafanaRestore({ ...restore, account: false, adopt: [] })).toBe(
+    true
+  );
+  const target = { stack: 'foundation', env: 'prd' } as const;
+  expect(grafanaRestoreCredentialArgs(PATHS, target)).toContain(
+    `-target=${MANAGEMENT}`
+  );
+  expect(() =>
+    grafanaRestoreCredentialArgs(PATHS, { stack: 'edge', env: 'prd' })
+  ).toThrow();
+  expect(
+    grafanaRestoreCredentialDenials(
+      plan([
+        [MANAGEMENT_POLICY, ['update']],
+        [MANAGEMENT, ['create']],
+      ])
+    )
+  ).toEqual([]);
+  for (const change of [
+    [MANAGEMENT_POLICY, ['create']],
+    [MANAGEMENT, ['delete', 'create']],
+    [ACCOUNT, ['create']],
+  ] as const)
+    expect(grafanaRestoreCredentialDenials(plan([change]))).toHaveLength(1);
 });
 
 test('only a view is ever untainted, through its own state-only command', () => {
@@ -151,7 +192,6 @@ test('only a view is ever untainted, through its own state-only command', () => 
   expect(args.at(-1)).toBe(FOLDER);
   expect(args.some((arg) => arg.startsWith('-var-file='))).toBe(true);
   // regression: grafana-untaint-input-flag
-  // Release 42950298563 failed on prd: `tofu untaint` has no -input flag.
   const flags = args
     .slice(2, -1)
     .map((arg) => arg.slice(0, arg.indexOf('=') >>> 0));
@@ -162,7 +202,6 @@ test('only a view is ever untainted, through its own state-only command', () => 
   expect(() =>
     grafanaUntaintArgs(PATHS, { stack: 'edge', env: 'prd' }, FOLDER)
   ).toThrow();
-  // A tainted resource outside the views is not the restore's to clear.
   expect(
     grafanaRestore(
       plan([[TOKEN, ['forget', 'create'], 'replace_because_tainted']])
@@ -181,26 +220,20 @@ test('foundation adopts every kept view only during the views pass', () => {
     'module.observability_views[0].grafana_folder.this',
     'module.observability_views[0].grafana_dashboard.this[each.key]',
     'module.observability_views[0].grafana_rule_group.groups[each.key]',
-    'module.observability_views[0].grafana_slo.objectives[each.key]',
   ])
     expect(STACK).toContain(`= ${to}\n`);
-  // Each view import is limited to the addresses the scope plan would create.
   for (const address of [
     '"module.observability_views[0].grafana_folder.this"',
     '"module.observability_views[0].grafana_dashboard.this[%q]"',
     '"module.observability_views[0].grafana_rule_group.groups[%q]"',
-    '"module.observability_views[0].grafana_slo.objectives[%q]"',
   ])
     expect(STACK).toContain(address);
-  expect(STACK.match(/contains\(var\.grafana_adopt, /g)).toHaveLength(4);
-  // A token cannot be imported; a fresh one must not collide with the kept one.
+  expect(STACK.match(/contains\(var\.grafana_adopt, /g)).toHaveLength(3);
   expect(STACK).toContain('ignore_changes = [name]');
   expect(STACK).toContain('plantimestamp()');
 });
 
 // regression: grafana-views-editor-cannot-read-folder
-// Grafana 13 grants an API-created folder only to the Admin role, so the
-// Editor views account created the prd folder and then got 403 folders:read.
 test('the views account is an Admin and the Editor account is retired', () => {
   const account = STACK.slice(
     STACK.indexOf('resource "grafana_cloud_stack_service_account" "views"'),
@@ -210,7 +243,6 @@ test('the views account is an Admin and the Editor account is retired', () => {
   );
   expect(account).toContain('role       = "Admin"');
   expect(STACK).not.toContain('"Editor"');
-  // Forgotten, so the release never waits on an archived instance to delete it.
   for (const from of [
     'grafana_cloud_stack_service_account_token.observability',
     'grafana_cloud_stack_service_account.observability',

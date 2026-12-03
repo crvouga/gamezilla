@@ -16,15 +16,9 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { createSignal, For, type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Match, Show, Switch } from 'solid-js';
 
-/**
- * Story fixture: a person found by search, with the default face every
- * profile is seeded with (`synced: false` for one whose profile has not
- * reached this device, which shows their initials). The id is the one the
- * space fixtures (`spaces-story.example.tsx`) give the same person, so they
- * wear the same face in every story.
- */
 export function storyResult(
   suffix: string,
   username: string,
@@ -41,24 +35,12 @@ export function storyResult(
 
 type StoryRelation = 'add' | 'friends' | 'requested' | 'incoming';
 
-/**
- * How a stand-in row relates the viewer (avery) to a person, by username:
- * jordan_plays is a friend, jordan asked to be friends, a request to jordy
- * is out, and the rest are strangers.
- */
 const STORY_RELATIONS: Readonly<Record<string, StoryRelation>> = {
   jordan: 'incoming',
   jordan_plays: 'friends',
   jordy: 'requested',
 };
 
-/**
- * Stand-in for the friends sub's relationship: the row's controls, every
- * one ending on the same edge: "Friends" as words with a check in the
- * success ink (a status, not a control), "Cancel request" for one that is
- * out and "Add friend" as the same small outlined pill, and Accept /
- * Decline for one who asked (the words the app uses everywhere).
- */
 function StoryRelationPill(props: { readonly username: string }): JSX.Element {
   const relation = (): StoryRelation =>
     STORY_RELATIONS[props.username] ?? 'add';
@@ -83,7 +65,7 @@ function StoryRelationPill(props: { readonly username: string }): JSX.Element {
       </Match>
       <Match when={relation() === 'friends'}>
         <StackHorizontal align="center" gap="xs">
-          <CheckIcon size={16} color="success" />
+          <CheckIcon size="sm" tone="success" />
           <Text variant="label" tone="success">
             Friends
           </Text>
@@ -112,15 +94,6 @@ function StoryRelationPill(props: { readonly username: string }): JSX.Element {
   );
 }
 
-/**
- * Stand-in for the result row the app composes (the friends sub fills it
- * with the person and their status pill; otherwise avatar + username from
- * the device's data): the same shape, drawn from the result itself — the
- * person's face (their initials when their profile has not synced), the part
- * of the name the typed query matched emphasised,
- * a request that is out or one they sent as a tag under the name, and the
- * pill.
- */
 export function StoryUserRow(props: {
   readonly user: UserSearchResult;
   readonly query: string;
@@ -133,7 +106,7 @@ export function StoryUserRow(props: {
         avatarConfig={parseAvatarConfig(props.user.avatarConfig)}
         seedFallback={props.user.userId}
         name={props.user.username}
-        size={44}
+        size="md"
       />
       <StackVertical grow shrink gap="xs">
         <Show
@@ -164,7 +137,6 @@ export function StoryUserRow(props: {
   );
 }
 
-/** The people who asked avery to be friends, newest first. */
 const STORY_REQUESTERS = [
   storyResult('10', 'jordan'),
   storyResult('12', 'riley_k'),
@@ -180,7 +152,7 @@ function StoryRequesterRow(props: {
           avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
           seedFallback={props.person.userId}
           name={props.person.username}
-          size={32}
+          size="sm"
         />
       }
       title={`@${props.person.username}`}
@@ -190,11 +162,6 @@ function StoryRequesterRow(props: {
   );
 }
 
-/**
- * Stand-in for the friends sub's desktop column: jordan and riley_k asked
- * to be friends (each row opens their profile, where it is answered), and
- * the request to jordy is still waiting.
- */
 export function StoryRequestsAside(): JSX.Element {
   return (
     <MenuSection
@@ -208,11 +175,6 @@ export function StoryRequestsAside(): JSX.Element {
   );
 }
 
-/**
- * Stand-in for the friends sub's phone entry under the search field: one
- * "Friend requests" row with how many are waiting, which opens to the same
- * requesters the desktop column lists.
- */
 export function StoryRequestsEntry(): JSX.Element {
   const [expanded, setExpanded] = createSignal(false);
   return (

@@ -2,12 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameCountdown } from '@pkgs/ui-root-client-ts/game-countdown';
+import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameCountdown } from '@pkgs/game-ui-client-ts/game-countdown';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
-import GameArenaExample from '../../ui-root-client-ts/src/game-board-stage/game-arena.example';
+import { createSignal, flush } from 'solid-js';
 
 describe('game presentation contracts', () => {
   test('countdown follows the deadline, freezes, resumes and releases its timer', () => {
@@ -29,18 +30,23 @@ describe('game presentation contracts', () => {
     clock.advance(1);
     expect(view.getByRole('timer').textContent).toBe('2');
     setPaused(clock.now());
+    flush();
     expect(clock.pendingOneShotCount()).toBe(0);
     clock.advance(4000);
     expect(view.getByRole('timer').textContent).toBe('2');
     setPaused(null);
+    flush();
     expect(view.getByRole('timer').textContent).toBe('0');
     expect(clock.pendingOneShotCount()).toBe(0);
     setDeadline(clock.now() + 3000);
+    flush();
     expect(clock.pendingOneShotCount()).toBe(1);
     setDeadline(null);
+    flush();
     expect(view.queryByRole('timer')).toBeNull();
     expect(clock.pendingOneShotCount()).toBe(0);
     setDeadline(clock.now() + 1000);
+    flush();
     view.unmount();
     expect(clock.pendingOneShotCount()).toBe(0);
   });
@@ -49,10 +55,7 @@ describe('game presentation contracts', () => {
     const { clock, timers } = createHarnessClock({ startMs: 0 });
     const view = render(() => (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider
-          colorScheme="light"
-          fixedLayout={{ width: 390, height: 844 }}
-        >
+        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
           <GameArenaExample />
         </ThemeProvider>
       </ClockProvider>
@@ -81,10 +84,7 @@ describe('game presentation contracts', () => {
     let reject: (reason: Error) => void = () => {};
     const view = render(() => (
       <ClockProvider clock={clock} timers={timers}>
-        <ThemeProvider
-          colorScheme="dark"
-          fixedLayout={{ width: 390, height: 844 }}
-        >
+        <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
           <GameActionButton
             title="Join round"
             operation={() => {
@@ -101,7 +101,11 @@ describe('game presentation contracts', () => {
     fireEvent.click(button);
     fireEvent.click(button);
     expect(submissions).toBe(1);
+    expect(button.getAttribute('data-phase')).toBe('idle');
+    clock.advance(LOADING_FACE_DELAY_MS);
     expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(submissions).toBe(1);
     reject(new Error('Round is full'));
     await Promise.resolve();
     await Promise.resolve();

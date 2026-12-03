@@ -10,7 +10,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/feed-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -18,13 +18,12 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 
-/** The custom target moves in steps of this many rating points. */
 const CUSTOM_RATING_STEP = 50;
 
-/** How the target is found: from the player's rating, or fixed. */
 function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
   const rating = (): string =>
     props.feed.profileRating > 0 ? String(props.feed.profileRating) : '—';
@@ -51,10 +50,6 @@ function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The stepper of the chosen mode. Each branch is its own `<Show>` child, so
- * changing the mode swaps the stepper live.
- */
 function TargetStepper(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Show

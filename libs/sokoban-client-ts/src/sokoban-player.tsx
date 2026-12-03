@@ -12,87 +12,87 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import { Trans, useLingui } from '@lingui/solid/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { DirectionPad } from '@pkgs/ui-root-client-ts/direction-pad';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-
-import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
-import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import {
-  createMemo,
-  createUniqueId,
-  type JSX,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js';
+  DirectionPad,
+  PadPlayfield,
+} from '@pkgs/game-board-ui-client-ts/direction-pad';
+import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import type { JSX } from '@solidjs/web';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import { createSokobanSteering } from './create-sokoban-steering';
-import { sokobanPieces, sokobanTiles } from './sokoban-board-view';
-import { type SokobanFeedback, SokobanStatus } from './sokoban-feedback';
+import { createSokobanTiles, sokobanPieces } from './sokoban-board-view';
+import {
+  type SokobanFeedback,
+  SokobanLive,
+  SokobanRefusal,
+} from './sokoban-feedback';
 import { SokobanPlayBoard } from './sokoban-play-board';
 import { useSokobanWords } from './use-sokoban-words';
 
 function Steering(props: {
+  tour: boolean;
   board: SokobanBoard;
   position: SokobanPosition;
   disabled: boolean;
   onAction: (action: string) => void;
-  onReturnToLibrary: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  const mode = useLayoutMode();
-  const help = createUniqueId();
   const steering = createSokobanSteering({
     board: () => props.board,
     position: () => props.position,
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(action),
   });
-  const complete = () => sokobanComplete(props.board, props.position);
   const feedback = (): SokobanFeedback => {
     const refused = steering.refusal();
     if (props.disabled && steering.queueOverflow()) return { kind: 'overflow' };
     if (refused) return { kind: 'refusal', ...refused };
-    if (props.disabled) return { kind: 'saving' };
-    if (complete()) return { kind: 'solved' };
     return null;
   };
+  const board = () => (
+    <SokobanPlayBoard
+      board={props.board}
+      position={props.position}
+      onDirection={steering.steer}
+      onTile={steering.tap}
+    />
+  );
   return (
-    <StackVertical gap="md">
-      <SokobanPlayBoard
-        board={props.board}
+    <>
+      <SokobanRefusal feedback={feedback()} />
+      <SokobanLive
         position={props.position}
-        describedBy={help}
-        onDirection={steering.steer}
-        onTile={steering.tap}
+        complete={sokobanComplete(props.board, props.position)}
       />
-      <StackHorizontal gap="md" align="start" justify="between">
-        <SokobanStatus
-          position={props.position}
-          help={help}
-          wide={mode() === 'wide'}
-          feedback={feedback()}
-          onReturnToLibrary={props.onReturnToLibrary}
+      <Show when={!props.tour} fallback={board()}>
+        <PadPlayfield
+          testId="sokoban-playfield"
+          board={board()}
+          controls={
+            <DirectionPad
+              size="xl"
+              layout="arrows"
+              repeat
+              keyHintLabel={t`Move`}
+              labels={{
+                up: t`Move up`,
+                right: t`Move right`,
+                down: t`Move down`,
+                left: t`Move left`,
+              }}
+              disabled={false}
+              testId="sokoban-move"
+              onDirection={(heading, repeated) =>
+                steering.steer(heading, repeated)
+              }
+            />
+          }
         />
-        {/* Screen width does not tell us whether a keyboard is available. */}
-        <DirectionPad
-          size="sm"
-          layout="arrows"
-          labels={{
-            up: t`Move up`,
-            right: t`Move right`,
-            down: t`Move down`,
-            left: t`Move left`,
-          }}
-          // Presses while a move is being kept queue, as keys do.
-          disabled={false}
-          testId="sokoban-move"
-          onDirection={(heading) => steering.steer(heading)}
-        />
-      </StackHorizontal>
-    </StackVertical>
+      </Show>
+    </>
   );
 }
 
@@ -105,11 +105,11 @@ export function SokobanPlayer(props: PuzzlePlayerProps): JSX.Element {
 /** Board presentation; navigation is supplied by the production player container. */
 export function SokobanPlayerView(
   props: PuzzlePlayerProps & {
+    readonly tour?: boolean;
     readonly onReturnToLibrary: () => void;
   }
 ): JSX.Element {
   const { t } = useLingui();
-  // Primitive inputs: a re-delivered row with the same text keeps the board.
   const definition = createMemo(() => props.definition);
   const state = createMemo(() => props.state);
   const board = createMemo(() => decodeSokobanBoard(definition()));
@@ -126,7 +126,6 @@ export function SokobanPlayerView(
       when={input()}
       fallback={
         <Notice tone="error" dataSet={{ testid: 'sokoban-unreadable' }}>
-          {/* Names the one way out the screen offers, or offers ours. */}
           <Switch
             fallback={
               <Trans>
@@ -153,16 +152,11 @@ export function SokobanPlayerView(
     >
       {(value) => (
         <Steering
+          tour={props.tour === true}
           board={value().board}
           position={value().position}
           disabled={props.disabled}
           onAction={props.onAction}
-          // The screen's own way on (pack or playtest) replaces ours.
-          onReturnToLibrary={
-            props.context?.shellOffersWayOn === true
-              ? undefined
-              : props.onReturnToLibrary
-          }
         />
       )}
     </Show>
@@ -190,7 +184,7 @@ export function SokobanPreview(props: PuzzlePreviewProps): JSX.Element {
             testId="sokoban-preview"
             columns={value().width}
             rows={value().height}
-            tiles={sokobanTiles(value(), pieces(), words)}
+            tiles={createSokobanTiles(value(), words)(pieces())}
             pieces={sokobanPieces(value(), pieces())}
             disabled
           />

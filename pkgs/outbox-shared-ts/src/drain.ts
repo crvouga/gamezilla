@@ -7,22 +7,26 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { isTransientConflict } from '@pkgs/sql-client-root-shared-ts/transient-conflict';
-import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { withOutboxCausation } from './causation';
 import type { OutboxConsumerRegistry } from './define-consumer';
 import { resolveRetryPolicy } from './define-consumer';
-import type { ClaimRow } from './delivery-claim';
-import { ensureDeliveries } from './ensure-deliveries';
+import {
+  type ClaimRow,
+  leaseDueDeliveries,
+  releaseLeases,
+} from './delivery-claim';
+import { findMissingDeliveries, insertDeliveries } from './ensure-deliveries';
 import { rescheduleConflict } from './reschedule-conflict';
 import type { OutboxConsumerDef } from './types';
 
 type PendingEventRow = {
   readonly id: string;
   readonly type: string;
-  /** Text on SQLite; often already-parsed object on Postgres json. */
   readonly payload: unknown;
   readonly causation_id: string | null;
+  readonly available_at: string | null;
 };
 
 export type ObserveOutboxPhase = <T>(
@@ -36,43 +40,29 @@ export type DrainOutboxDeps = {
   readonly createId: CreateId;
   readonly registry: OutboxConsumerRegistry;
   readonly limit?: number;
-  /** Optional queue partition selected by the worker. */
   readonly eventIds?: readonly string[];
-  /** Exact durable causal families; omitted for the owned all-backlog drain. */
   readonly causationIds?: readonly string[];
-  /** Records each delivery; absent in hosts that keep no telemetry. */
+  readonly reconcileSinceMs?: number;
   readonly observeDelivery?: ObserveDelivery;
   readonly observePhase?: ObserveOutboxPhase;
-  /** Starts after the claim is locked; finishes only after commit or rollback. */
   readonly measureDelivery?: (info: {
     readonly consumerId: string;
     readonly attempt: number;
     readonly eligibleAtMs: number;
   }) => (success: boolean) => void;
-  /** Oldest selected ready work, before lock acquisition; null means no candidate. */
   readonly observeOldestReady?: (eligibleAtMs: number | null) => void;
-  /** Runs after a delivery transaction commits, before any following delivery. */
+  readonly observeClaimed?: (eligibleAtMs: readonly number[]) => void;
   readonly afterDelivery?: (result: DrainOutboxResult) => Promise<void>;
-  /** Host capture / managed-row wrapper for consumer domain writes. */
   readonly wrapConsumerTx?: (tx: SqlTx) => SqlTx;
   readonly objectStore?: ObjectStore;
 };
 
 export type DrainOutboxResult = {
   readonly processed: number;
-  /**
-   * Deliveries this pass gave up on: their last attempt failed (or the payload
-   * could never be read), so they are parked and will not run again without
-   * reconciliation. Hosts count these; a log line alone goes unseen.
-   */
   readonly exhausted: number;
   readonly notifyUserIds: readonly string[];
 };
 
-/**
- * Ensure delivery rows exist for registered consumers, claim due work, run
- * handlers, mark processed or schedule retry.
- */
 export async function drainOutbox(
   deps: DrainOutboxDeps
 ): Promise<DrainOutboxResult> {
@@ -91,36 +81,54 @@ export async function drainOutbox(
   deps.observeOldestReady?.(
     claims.length === 0 ? null : new Date(claims[0]!.available_at).getTime()
   );
+  if (claims.length > 0)
+    deps.observeClaimed?.(
+      claims.map((claim) => new Date(claim.available_at).getTime())
+    );
   let processed = 0;
   let exhausted = 0;
-  for (const claim of claims) {
+  for (const [index, claim] of claims.entries()) {
     const deliveryUsers = new Set<string>();
-    const result = await observe('outbox-commit', () =>
-      commitClaim({ deps, claim, log, notifyUserIds: deliveryUsers })
-    );
-    processed += result.processed;
-    exhausted += result.exhausted;
-    for (const id of deliveryUsers) notifyUserIds.add(id);
-    await deps.afterDelivery?.({
-      ...result,
-      notifyUserIds: [...deliveryUsers].sort(),
-    });
+    try {
+      const result = await observe('outbox-commit', () =>
+        commitClaim({ deps, claim, log, notifyUserIds: deliveryUsers })
+      );
+      processed += result.processed;
+      exhausted += result.exhausted;
+      for (const id of deliveryUsers) notifyUserIds.add(id);
+      await deps.afterDelivery?.({
+        ...result,
+        notifyUserIds: [...deliveryUsers].sort(),
+      });
+    } catch (error) {
+      await releaseLeases(deps.db, claims.slice(index)).catch(() => undefined);
+      throw error;
+    }
   }
 
   return { processed, exhausted, notifyUserIds: [...notifyUserIds].sort() };
 }
 
-/** Only database work is replayed here; handlers run after this transaction commits. */
 async function materializeClaims(
   deps: DrainOutboxDeps,
   observe: ObserveOutboxPhase,
   limit: number
 ): Promise<readonly ClaimRow[]> {
-  // A fresh transaction is required: a savepoint retains the losing snapshot.
+  const missing = await observe('outbox-materialize', () =>
+    findMissingDeliveries(deps.db, deps)
+  );
   return retryConflictingTransaction(deps.db, async (tx) => {
-    await observe('outbox-materialize', () => ensureDeliveries(tx, deps));
+    await insertDeliveries(tx, deps, missing);
     return observe('outbox-claim', () =>
-      claimDueDeliveries(tx, { ...deps, limit })
+      leaseDueDeliveries(tx, {
+        clock: deps.clock,
+        limit,
+        consumerIds: deps.registry.all().map((consumer) => consumer.id),
+        ...(deps.eventIds === undefined ? {} : { eventIds: deps.eventIds }),
+        ...(deps.causationIds === undefined
+          ? {}
+          : { causationIds: deps.causationIds }),
+      })
     );
   });
 }
@@ -135,12 +143,12 @@ async function commitClaim(args: {
   let finish = (_success: boolean): void => undefined;
   try {
     const result = await deps.db.transaction(async (tx) => {
-      // A concurrent worker may already have committed or rescheduled this candidate.
       const locked = await tx.run(sql`
         UPDATE outbox_deliveries SET updated_at = updated_at
         WHERE event_id = ${claim.event_id} AND consumer_id = ${claim.consumer_id}
           AND attempts = ${claim.attempts} AND processed_at IS NULL
           AND deleted_at IS NULL
+          AND claimed_until = ${claim.claimed_until}
           AND available_at <= ${new Date(deps.clock.now()).toISOString()}
       `);
       if (locked.changes === 0) return { processed: 0, exhausted: 0 };
@@ -216,36 +224,12 @@ async function processClaims(args: {
   return { processed: count, exhausted };
 }
 
-async function claimDueDeliveries(
-  tx: SqlTx,
-  options: DrainOutboxDeps & { limit: number }
-): Promise<readonly ClaimRow[]> {
-  const { clock, limit, registry, eventIds, causationIds } = options;
-  const nowIso = new Date(clock.now()).toISOString();
-  const consumers = registry.all().map((consumer) => consumer.id);
-  if (consumers.length === 0 || eventIds?.length === 0) return [];
-  // Select candidates; each delivery transaction locks and rechecks before work.
-  const rows = await tx.query(sql<ClaimRow>`
-    SELECT event_id, consumer_id, attempts, available_at
-      FROM outbox_deliveries
-     WHERE processed_at IS NULL
-       AND deleted_at IS NULL
-       AND available_at <= ${nowIso}
-       AND consumer_id IN (${join(consumers)})
-       ${eventIds === undefined ? sql`` : sql`AND event_id IN (${join(eventIds)})`}
-       ${causationIds === undefined ? sql`` : sql`AND event_id IN (SELECT id FROM outbox_events WHERE causation_id IN (${join(causationIds)}))`}
-     ORDER BY available_at ASC
-     LIMIT ${limit}
-  `);
-  return rows;
-}
-
 async function loadEvent(
   tx: SqlTx,
   eventId: string
 ): Promise<PendingEventRow | null> {
   const rows = await tx.query(sql<PendingEventRow>`
-    SELECT id, type, payload, causation_id
+    SELECT id, type, payload, causation_id, available_at
       FROM outbox_events
      WHERE id = ${eventId}
        AND deleted_at IS NULL
@@ -256,25 +240,19 @@ async function loadEvent(
 
 export type DeliveryResult = {
   readonly ok: boolean;
-  /** The delivery spent its last attempt (or can never run) and is parked. */
   readonly parked: boolean;
   readonly notifyUserIds: readonly string[];
   readonly failure?: string;
 };
 
-/** What a host needs to name one delivery in its telemetry. */
 export type DeliveryInfo = {
   readonly consumerId: string;
   readonly eventType: string;
   readonly eventId: string;
-  /** 1 for the first try. */
   readonly attempt: number;
+  readonly dueAtMs: number | null;
 };
 
-/**
- * Wraps one delivery so the host can record it. A failed delivery becomes a
- * scheduled retry, not an exception, so `failure` is how the host learns of it.
- */
 export type ObserveDelivery = (
   info: DeliveryInfo,
   run: () => Promise<DeliveryResult>
@@ -292,24 +270,19 @@ function observeDelivery(
       eventType: args.event.type,
       eventId: args.claim.event_id,
       attempt: args.claim.attempts + 1,
+      dueAtMs:
+        args.event.available_at === null
+          ? null
+          : new Date(args.event.available_at).getTime(),
     },
     run
   );
 }
 
-/**
- * A consumer runs inside a savepoint. When it throws, the database has aborted
- * the whole transaction (Postgres refuses every later statement), so recording
- * the failure needs the transaction back first. Without the savepoint, one
- * failed consumer made the retry bookkeeping fail too and rolled back the entire
- * pass, so the same delivery failed on every run and held up every other one.
- */
 const DELIVERY_SAVEPOINT = 'outbox_delivery';
 
 async function runDelivery(args: {
-  /** The consumer's view of the transaction: capture wrappers included. */
   readonly tx: SqlTx;
-  /** The drain's own transaction, for savepoints. */
   readonly transaction: SqlTx;
   readonly clock: Clock;
   readonly createId: CreateId;
@@ -324,8 +297,6 @@ async function runDelivery(args: {
   const policy = resolveRetryPolicy(consumer);
   let payload: unknown;
   try {
-    // Postgres `json` columns often return already-parsed objects;
-    // SQLite stores JSON as text. Accept both wire shapes.
     payload =
       typeof event.payload === 'string'
         ? (JSON.parse(event.payload) as unknown)
@@ -384,8 +355,6 @@ async function runDelivery(args: {
       notifyUserIds: result?.notifyUserIds ?? [],
     };
   } catch (error: unknown) {
-    // A savepoint cannot replace a snapshot that lost a serialization race.
-    // Roll back the whole transaction before scheduling the next attempt.
     if (isTransientConflict(error)) throw error;
     await transaction.run(raw(`ROLLBACK TO SAVEPOINT ${DELIVERY_SAVEPOINT}`));
     const message = error instanceof Error ? error.message : String(error);
@@ -411,13 +380,17 @@ async function markProcessed(
   await tx.run(sql`
     UPDATE outbox_deliveries
        SET processed_at = ${nowIso},
+           claimed_until = ${null},
            last_error = ${null}
      WHERE event_id = ${claim.event_id}
        AND consumer_id = ${claim.consumer_id}
   `);
 }
 
-/** Schedules a retry, or parks a spent delivery and returns true. */
+export const EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS = 60 * 60_000;
+
+const UNREADABLE_DELIVERY_SET_ASIDE_MS = 365 * 24 * 60 * 60_000;
+
 async function failDelivery(args: {
   readonly tx: SqlTx;
   readonly clock: Clock;
@@ -437,11 +410,17 @@ async function failDelivery(args: {
       attempts,
       error,
     });
-    const far = new Date(nowMs + 365 * 24 * 60 * 60 * 1000).toISOString();
+    const setAsideUntil = new Date(
+      nowMs +
+        (permanent
+          ? UNREADABLE_DELIVERY_SET_ASIDE_MS
+          : EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS)
+    ).toISOString();
     await tx.run(sql`
       UPDATE outbox_deliveries
          SET attempts = ${attempts},
-             available_at = ${far},
+             available_at = ${setAsideUntil},
+             claimed_until = ${null},
              last_error = ${error}
        WHERE event_id = ${claim.event_id}
          AND consumer_id = ${claim.consumer_id}
@@ -464,6 +443,7 @@ async function failDelivery(args: {
     UPDATE outbox_deliveries
        SET attempts = ${attempts},
            available_at = ${availableAt},
+           claimed_until = ${null},
            last_error = ${error}
      WHERE event_id = ${claim.event_id}
        AND consumer_id = ${claim.consumer_id}

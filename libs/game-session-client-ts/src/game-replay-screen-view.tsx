@@ -1,16 +1,19 @@
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import {
+  GAME_PLAYER_COMPACT_AVATAR_SIZE,
+  GamePlayerBar,
+} from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import {
   type GameSeatLook,
   GameSeatSwatch,
-} from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
+} from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ArrowLeftIcon,
@@ -20,32 +23,33 @@ import {
   ChevronsRightIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
-import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
+import {
+  createMediaQuery,
+  useHoverCapable,
+} from '@pkgs/ui-root-client-ts/media-query';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useDocumentShortcuts } from '@pkgs/ui-root-client-ts/use-document-shortcuts';
-import { useHoverCapable } from '@pkgs/ui-root-client-ts/use-hover-capable';
-import { createMemo, For, type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { FramePersonAvatar } from './game-frame-people';
+import { OwnSeatMark } from './game-frame-seat-tags';
 import type { FramePeople } from './game-frame-view-types';
 import {
   type GameHistoryOutcome,
   type GameHistoryPlayer,
   HistoryPlayers,
 } from './game-history-screen-view';
+import { ReplayMoveStrip } from './game-replay-move-strip';
 
-/** One player of the replayed game, with the seat they played. */
 export type GameReplayPlayer = GameHistoryPlayer & {
-  /** The seat's name in the game ("Red circle"). */
   readonly sideLabel: string;
   readonly swatch?: GameSeatLook | undefined;
-  /** The result went to this player's seat. */
   readonly winner: boolean;
-  /** The viewer. */
   readonly you: boolean;
 };
 
-/** One played move, as the game writes it, and the seat that made it. */
 export type GameReplayMove = {
   readonly label: string;
   readonly sideLabel?: string | undefined;
@@ -75,14 +79,11 @@ export type GameReplayScreenViewProps = {
   readonly onBack: () => void;
 };
 
-/** Where `GameSessionLayout`'s `fixedStage` lays the moves out as one line. */
 const PHONE_QUERY = '(max-width: 767px)';
 
-/** A step through the moves is a full touch target. */
-const STEP_SIZE = 44;
+const STEP_SIZE = 'lg';
 const STEP_PLATE = 'surfaceMuted';
 
-/** Which position the board shows, in words; never the game's result. */
 function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
   const last = () => props.moves.length;
   return (
@@ -101,8 +102,6 @@ function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
           </Show>
         </Show>
       </P>
-      {/* Always a second line, so the bar, and the board over it, keep one
-          height from the start to the end. */}
       <Show when={last() > 0}>
         <Show
           when={props.ply > 0 && props.ply < last()}
@@ -126,10 +125,6 @@ function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The move that reached the shown position: its seat's swatch (named for a
- * listener) and the move in words ("● Column 4"), short enough for one line.
- */
 function ShownMove(props: GameReplayScreenViewProps): JSX.Element {
   const move = () => props.moves[props.ply - 1];
   return (
@@ -147,7 +142,6 @@ function ShownMove(props: GameReplayScreenViewProps): JSX.Element {
   );
 }
 
-/** The viewer's result in the step bar's second line at the final position: "You won". */
 function ReplayOutcome(props: {
   readonly outcome: GameHistoryOutcome;
 }): JSX.Element {
@@ -169,7 +163,6 @@ function ReplayOutcome(props: {
   );
 }
 
-/** The four steps through the moves, and the arrow keys that take them. */
 function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
   const last = () => props.moves.length;
   const seek = (ply: number): boolean => {
@@ -189,9 +182,10 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
     },
   });
   const keyboard = useHoverCapable();
+  const phone = createMediaQuery(PHONE_QUERY);
   return (
-    <Show when={last() > 0} fallback={<ShownPosition {...props} />}>
-      <StackVertical gap="xs" align="stretch">
+    <Show when={last() > 0}>
+      <StackHorizontal gap="md" align="center" justify="center">
         <StackHorizontal
           gap="sm"
           align="center"
@@ -221,9 +215,7 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
               <ChevronLeftIcon />
             </IconButton>
           </StackHorizontal>
-          <StackVertical grow align="center">
-            <ShownPosition {...props} />
-          </StackVertical>
+
           <StackHorizontal gap="sm" align="center">
             <IconButton
               label={t`Next move`}
@@ -248,7 +240,7 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
             </IconButton>
           </StackHorizontal>
         </StackHorizontal>
-        <Show when={keyboard()}>
+        <Show when={keyboard() && !phone()}>
           <KeyHints
             hints={[
               { keys: ['←', '→'], label: t`step` },
@@ -256,16 +248,69 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
             ]}
           />
         </Show>
-      </StackVertical>
+      </StackHorizontal>
     </Show>
   );
 }
 
-/**
- * Players beside their seat's colour, the winner marked in words: as at the
- * table, the others over the board and the viewer under it (a watched
- * game: the first seat over, the rest under).
- */
+function ReplayAvatar(props: {
+  readonly player: GameReplayPlayer;
+  readonly people?: FramePeople | undefined;
+}): JSX.Element {
+  const size = GAME_PLAYER_COMPACT_AVATAR_SIZE;
+  return (
+    <Switch fallback={<Avatar size={size} />}>
+      <Match when={props.player.bot}>
+        <Avatar size={size} kind="bot" />
+      </Match>
+      <Match when={props.player.person !== ''}>
+        <FramePersonAvatar
+          person={props.player.person}
+          plainName={props.player.plainName}
+          size={size}
+          people={props.people}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
+function ReplaySeat(
+  props: GameReplayScreenViewProps & { readonly player: GameReplayPlayer }
+): JSX.Element {
+  const won = () =>
+    props.ply === props.moves.length &&
+    props.player.winner &&
+    props.players.some((p) => !p.winner);
+  return (
+    <GamePlayerBar
+      density="compact"
+      name={
+        <HistoryPlayers
+          players={[props.player]}
+          played={false}
+          people={props.people}
+        />
+      }
+      plainName={props.player.plainName}
+      avatar={<ReplayAvatar player={props.player} people={props.people} />}
+      swatch={props.player.swatch}
+      swatchLabel={props.player.sideLabel}
+      nameTag={
+        <Show when={props.player.you}>
+          <OwnSeatMark />
+        </Show>
+      }
+      tags={
+        <Show when={won()}>
+          <Badge intent="success" label={<Trans>Winner</Trans>} />
+        </Show>
+      }
+      tagsPlacement="line"
+    />
+  );
+}
+
 function ReplayPlayers(
   props: GameReplayScreenViewProps & {
     readonly place: 'over' | 'under';
@@ -280,194 +325,22 @@ function ReplayPlayers(
     );
   });
   return (
-    <StackHorizontal
-      align="center"
-      gap="md"
-      wrap
+    <StackVertical
+      gap="xs"
+      align="stretch"
       testId={`game-history-review-players-${props.place}`}
     >
       <For each={shown()}>
-        {(player) => (
-          <StackHorizontal align="center" gap="xs">
-            <Show when={player.swatch}>
-              {(look) => (
-                <GameSeatSwatch look={look()} label={player.sideLabel} />
-              )}
-            </Show>
-            <P variant="label">
-              <HistoryPlayers
-                players={[player]}
-                played={false}
-                people={props.people}
-              />
-              <Show when={player.you}>
-                {' '}
-                <Trans>(you)</Trans>
-              </Show>
-            </P>
-            <Show
-              when={
-                props.ply === props.moves.length &&
-                player.winner &&
-                props.players.some((p) => !p.winner)
-              }
-            >
-              <Badge size="sm" intent="success" label={<Trans>Winner</Trans>} />
-            </Show>
-          </StackHorizontal>
-        )}
+        {(player) => <ReplaySeat {...props} player={player} />}
       </For>
-    </StackHorizontal>
+    </StackVertical>
   );
 }
 
-/**
- * Moves shown at once, a page holding the shown move: eight, or under a
- * phone's board six when the game runs longer, so a page and its two range
- * buttons keep to two rows.
- */
-const PHONE_PAGE = 6;
-const WIDE_PAGE = 8;
-
-/** Beside a wide board, the same page of numbered moves in its own card. */
-function ReplayMoves(props: GameReplayScreenViewProps): JSX.Element {
-  return (
-    <GameSection title={<Trans>Moves</Trans>}>
-      <Show
-        when={props.moves.length > 0}
-        fallback={
-          <P variant="caption" tone="secondary">
-            <Trans>The game ended before anyone moved.</Trans>
-          </P>
-        }
-      >
-        <ReplayMovesPage {...props} />
-      </Show>
-    </GameSection>
-  );
-}
-
-/**
- * Under a phone's board: the page of moves holding the shown one, each a
- * whole chip with its number, its seat's swatch and the move ("3 ● 4"),
- * the shown move filled. A header says which moves the page holds and
- * turns the page when the game is longer than one; a page keeps its
- * height, so the board never moves.
- */
-function ReplayMovesPage(props: GameReplayScreenViewProps): JSX.Element {
-  // The page holding the shown move; the start shows the first page.
-  const phone = createMediaQuery(PHONE_QUERY);
-  // A short game is one page wherever it is shown.
-  const size = () =>
-    phone() && props.moves.length > WIDE_PAGE ? PHONE_PAGE : WIDE_PAGE;
-  const page = createMemo(() =>
-    Math.floor(Math.max(0, props.ply - 1) / size())
-  );
-  // A phone's page of a long game holds two-digit moves: three across.
-  const columns = () => (size() === PHONE_PAGE ? 3 : 4);
-  const first = () => page() * size() + 1;
-  const last = () => Math.min(first() + size() - 1, props.moves.length);
-  const shown = createMemo(() =>
-    props.moves
-      .slice(first() - 1, last())
-      .map((move, index) => ({ move, ply: first() + index }))
-  );
-  return (
-    <Show when={props.moves.length > 0}>
-      <StackVertical
-        gap="xs"
-        align="stretch"
-        testId="game-history-review-moves-page"
-      >
-        <P variant="caption" tone="secondary">
-          <Trans>
-            Moves {first()}–{last()} of {props.moves.length}
-          </Trans>
-          <Show when={props.moveHeading !== ''}>
-            {': '}
-            <Trans>number, player and {props.moveHeading.toLowerCase()}</Trans>
-          </Show>
-        </P>
-        <Grid columns={columns()} gap="xs" testId="game-history-review-moves">
-          <For each={shown()}>
-            {(entry) => (
-              <Button
-                size="md"
-                variant={entry.ply === props.ply ? 'solid' : 'outline'}
-                intent={entry.ply === props.ply ? 'primary' : 'neutral'}
-                aria-current={entry.ply === props.ply}
-                onClick={() => props.onSeek(entry.ply)}
-                startIcon={
-                  <StackHorizontal align="center" gap="xs">
-                    <P variant="caption">{entry.ply}</P>
-                    <Show when={entry.move.swatch}>
-                      {(look) => (
-                        <GameSeatSwatch
-                          look={look()}
-                          label={entry.move.sideLabel ?? ''}
-                        />
-                      )}
-                    </Show>
-                  </StackHorizontal>
-                }
-                title={entry.move.label}
-                dataSet={{
-                  testid: `game-history-review-move-${String(entry.ply)}`,
-                }}
-              />
-            )}
-          </For>
-        </Grid>
-        <Show when={page() > 0 || last() < props.moves.length}>
-          <StackHorizontal justify="between" align="center" gap="sm">
-            <Show when={page() > 0}>
-              <Button
-                title={
-                  <Trans>
-                    Moves {first() - size()}–{first() - 1}
-                  </Trans>
-                }
-                size="sm"
-                variant="outline"
-                intent="neutral"
-                icon={ChevronLeftIcon}
-                onClick={() => props.onSeek(first() - 1)}
-                dataSet={{ testid: 'game-history-review-page-earlier' }}
-              />
-            </Show>
-            <Show when={page() === 0}>
-              <StackHorizontal />
-            </Show>
-            <Show when={last() < props.moves.length}>
-              <Button
-                title={
-                  <Trans>
-                    Moves {last() + 1}–
-                    {Math.min(last() + size(), props.moves.length)}
-                  </Trans>
-                }
-                size="sm"
-                variant="outline"
-                intent="neutral"
-                endIcon={<ChevronRightIcon size={16} />}
-                onClick={() => props.onSeek(last() + 1)}
-                dataSet={{ testid: 'game-history-review-page-later' }}
-              />
-            </Show>
-          </StackHorizontal>
-        </Show>
-      </StackVertical>
-    </Show>
-  );
-}
-
-/** Whose game it was and when: "Your game · 2d ago", "Watched · 2d ago". */
 function ReplaySubtitle(props: GameReplayScreenViewProps): JSX.Element {
   const ago = useRelativeTimeLabel(() => props.endedAt ?? '');
   return (
     <>
-      {/* One line at every position: the heading never moves the board,
-          and the result waits for the final position, in the step bar. */}
       <Show when={props.outcome === null} fallback={<Trans>Your game</Trans>}>
         <Trans>Watched</Trans>
       </Show>
@@ -485,9 +358,6 @@ function ReplaySubtitle(props: GameReplayScreenViewProps): JSX.Element {
 export function GameReplayScreenView(
   props: GameReplayScreenViewProps
 ): JSX.Element {
-  // A phone's one fixed view (`fixedStage`) pages its moves under the
-  // board; a wide screen lists them all in the rail beside it.
-  const phone = createMediaQuery(PHONE_QUERY);
   const opponents = createMemo(() =>
     props.outcome === null
       ? props.players
@@ -516,30 +386,21 @@ export function GameReplayScreenView(
         />
       }
     >
-      <GameSessionLayout
-        actionsBeside
-        fixedStage
-        status={<ReplaySteps {...props} />}
-        aside={
-          <Show when={!phone()}>
-            <ReplayMoves {...props} />
-          </Show>
-        }
+      <FixedGameSession
+        status={<ShownPosition {...props} />}
+        actions={<ReplaySteps {...props} />}
+        history={<ReplayMoveStrip {...props} />}
       >
-        <GameBoardStage
-          others={<ReplayPlayers {...props} place="over" />}
-          own={
-            <StackVertical gap="sm" align="stretch">
-              <ReplayPlayers {...props} place="under" />
-              <Show when={phone()}>
-                <ReplayMovesPage {...props} />
-              </Show>
-            </StackVertical>
-          }
-        >
-          {props.board}
-        </GameBoardStage>
-      </GameSessionLayout>
+        {(information) => (
+          <GameBoardStage
+            information={information}
+            others={<ReplayPlayers {...props} place="over" />}
+            own={<ReplayPlayers {...props} place="under" />}
+          >
+            {props.board}
+          </GameBoardStage>
+        )}
+      </FixedGameSession>
     </GameScreen>
   );
 }

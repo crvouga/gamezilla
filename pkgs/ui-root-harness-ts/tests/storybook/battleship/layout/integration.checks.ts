@@ -12,18 +12,12 @@ test.use({ viewport: { width: 390, height: 844 }, video: 'on', trace: 'on' });
 test('storybook integration: battleship targeting instructions label their surface', async ({
   page,
 }, info) => {
-  await openBattleStory(
-    page,
-    'screens-games-battleship-board--opening',
-    'light'
-  );
+  await openBattleStory(page, 'screens-games-battleship-board--opening');
   try {
-    // The region instruction heads the map; the cell instruction is the
-    // Fire control directly under the cells it asks for.
     const heading = page.getByText('Choose a region', { exact: true });
-    const map = page.getByTestId('custom-game-board-target-grid');
-    const aim = page.getByTestId('custom-game-board-aim-grid');
-    const fire = page.getByTestId('custom-game-board-fire');
+    const map = page.getByTestId('game-session-board-target-grid');
+    const aim = page.getByTestId('game-session-board-aim-grid');
+    const fire = page.getByTestId('game-session-board-fire');
     await expect(fire).toHaveText('Choose a cell in A1–E2');
     const headingBounds = await heading.boundingBox();
     const mapBounds = await map.boundingBox();
@@ -47,20 +41,16 @@ test('storybook integration: battleship targeting instructions label their surfa
 test('storybook integration: battleship shot history keeps the own seat on a phone', async ({
   page,
 }, info) => {
-  // Earlier shots add the move record above the board. The story's play
-  // checks Fire and the own seat fit before input (a failure fails the open);
-  // after the shot the key and own seat must still fit without scrolling.
   await openBattleStory(
     page,
     'screens-games-battleship-board--fire-a-shot',
-    'light',
     info
   );
   try {
-    await expect(page.getByTestId('custom-game-record')).toBeVisible();
+    await expect(page.getByTestId('game-session-record')).toBeVisible();
     for (const id of [
-      'custom-game-board-target-key',
-      'custom-game-seat-near',
+      'game-session-board-target-key',
+      'game-session-seat-near',
     ]) {
       const bounds = await page.getByTestId(id).boundingBox();
       if (!bounds) throw new Error(`${id} is not visible`);
@@ -75,35 +65,30 @@ test('storybook integration: battleship shot history keeps the own seat on a pho
   }
 });
 
-// In enlarged placement the space kept for a longer refusal sat between the
-// "Place in" heading and its guidance: a 40-60px dead band on a phone.
 // regression: battleship-placement-heading-band
+// regression: phone-floating-bars-crowd-stage
 test('storybook integration: battleship placement heading sits with its guidance on a phone', async ({
   page,
 }, info) => {
   await openBattleStory(
     page,
     'screens-games-battleship-setup--enlarged-placement',
-    'light',
     info
   );
   const heading = await page
-    .getByTestId('custom-game-setup-region-heading')
+    .getByTestId('game-session-setup-region-heading')
     .boundingBox();
   const guidance = await page
-    .getByTestId('custom-game-setup-guidance')
+    .getByTestId('game-session-setup-guidance')
     .boundingBox();
   const grid = await page
-    .getByTestId('custom-game-setup-precision')
+    .getByTestId('game-session-setup-precision')
     .boundingBox();
   if (!heading || !guidance || !grid) throw new Error('Placement not shown');
   expect(guidance.y - (heading.y + heading.height)).toBeLessThanOrEqual(8);
   expect(grid.y - (guidance.y + guidance.height)).toBeLessThanOrEqual(8);
 });
 
-// After the rival sank a ship, the phone strip carried two-line caption and
-// move list ("…sank the Destroyer at B9. Your turn to fire." and "B9 sinks
-// the Destroyer"), pushing the own seat to 878px on a 390x844 screen.
 // regression: battleship-sink-line-pushes-seat
 test('storybook integration: battleship own seat stays on a phone after the rival sinks a ship', async ({
   page,
@@ -111,34 +96,55 @@ test('storybook integration: battleship own seat stays on a phone after the riva
   await openBattleStory(
     page,
     'screens-games-battleship-board--sunk-by-rival',
-    'light',
     info
   );
-  for (const id of ['custom-game-board-fire', 'custom-game-seat-near']) {
+  for (const id of ['game-session-board-fire', 'game-session-seat-near']) {
     const box = await page.getByTestId(id).boundingBox();
     if (!box) throw new Error(`${id} is not shown`);
     expect(box.y + box.height).toBeLessThanOrEqual(844);
   }
 });
 
-// Finished, the result card sat above a board sized for play, pushing the
-// fleet switch and the own seat below a 390x844 screen.
+// regression: battleship-phone-switch-clipped
 // regression: battleship-finished-board-pushes-seat
 // regression: battleship-finished-board-ignores-place-line
 test('storybook integration: battleship finished game keeps the switch and own seat on a phone', async ({
   page,
 }, info) => {
-  // A lost game opens on the viewer's own fleet, whose key is a row longer.
   for (const story of ['won', 'lost']) {
     await openBattleStory(
       page,
       `screens-games-battleship-board--${story}`,
-      'light',
       info
     );
+    await page
+      .getByRole('dialog', { name: 'Game over' })
+      .getByTestId('game-result-close')
+      .click();
     await settleMotion(page);
+    const board = page.locator(
+      '[data-shown="true"] [data-component="CellGridBoard"]'
+    );
+    const boardBox = await board.boundingBox();
+    if (!boardBox) throw new Error('Missing finished fleet board');
+    expect(boardBox.x).toBeGreaterThanOrEqual(12);
+    expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(378);
+    const segments = page
+      .getByTestId('game-session-board-view')
+      .getByRole('radio');
+    await expect(segments).toHaveCount(2);
+    for (const button of await segments.all()) {
+      expect(
+        await button.evaluate((node) => {
+          const box = node.getBoundingClientRect();
+          return node.contains(
+            document.elementFromPoint(box.x + box.width / 2, box.bottom - 1)
+          );
+        })
+      ).toBe(true);
+    }
     const layout = await captureBattleLayout(page, info);
-    for (const id of ['custom-game-board-view', 'custom-game-seat-near']) {
+    for (const id of ['game-session-board-view', 'game-session-seat-near']) {
       const box = await page.getByTestId(id).boundingBox();
       if (!box) throw new Error(`${story}: ${id} is not shown`);
       if (box.y + box.height > 844)

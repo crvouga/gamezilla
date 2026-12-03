@@ -1,27 +1,15 @@
-/** @jsxImportSource solid-js */
-/**
- * App-wide command palette commands available in the shell: navigation,
- * appearance, and the performance HUD toggle. Space / UI-components /
- * wipe-local-database / account commands join with their screen ports (they
- * read lib contexts that are still UI-bound).
- *
- * The RN dev menu (`command-palette-dev-menu.web.tsx`) is a no-op on web —
- * the palette opens via `mod+k` / `mod+shift+p` from `CommandRegistryProvider`.
- */
-
-import { useLingui } from '@lingui/solid/macro';
 import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   GaugeIcon,
-  PaintbrushIcon,
   WifiIcon,
   WifiOffIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { useRegisterCommands } from '@pkgs/ui-root-client-ts/register-command';
-import { useThemePreference } from '@pkgs/ui-root-client-ts/theme-preference';
 import type { Command } from '@pkgs/ui-root-client-ts/types';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 import { useOfflinePreference } from './offline-preference';
 import { usePerfHudPreference } from './perf-hud-preference';
@@ -35,13 +23,12 @@ const NAV_TARGETS: readonly {
   { href: '/notifications', title: 'Notifications' },
   { href: '/profile', title: 'Profile' },
   { href: '/more', title: 'Settings' },
-  { href: '/more/theme', title: 'Theme' },
   { href: '/more/performance', title: 'Performance' },
   { href: '/more/about', title: 'About' },
   { href: '/more/account', title: 'Account' },
   { href: '/more/billing', title: 'Billing' },
   { href: '/more/sync', title: 'Sync' },
-  { href: '/more/troubleshooting', title: 'Troubleshooting' },
+  { href: '/more/troubleshooting', title: 'Connection status' },
   { href: '/client/sql', title: 'Client SQL' },
   { href: '/client/events', title: 'Client events' },
 ];
@@ -64,33 +51,15 @@ function NavigationCommands(): JSX.Element {
   return null;
 }
 
-function AppearanceCommands(): JSX.Element {
+function SoundCommand(): JSX.Element {
   const { t } = useLingui();
-  const { setPreference } = useThemePreference();
+  const { muted, setMuted } = useSoundsPreference();
   useRegisterCommands(() => [
     {
-      id: 'theme-light',
-      title: t`Use light theme`,
-      category: t`Appearance`,
-      icon: PaintbrushIcon,
-      keywords: [t`light`, t`day`, t`bright`],
-      run: () => setPreference('light'),
-    },
-    {
-      id: 'theme-dark',
-      title: t`Use dark theme`,
-      category: t`Appearance`,
-      icon: PaintbrushIcon,
-      keywords: [t`dark`, t`night`],
-      run: () => setPreference('dark'),
-    },
-    {
-      id: 'theme-system',
-      title: t`Use system theme`,
-      category: t`Appearance`,
-      icon: PaintbrushIcon,
-      keywords: [t`system`, t`auto`, t`os`],
-      run: () => setPreference('system'),
+      id: 'toggle-sound-effects',
+      title: muted() ? t`Unmute sound effects` : t`Mute sound effects`,
+      category: t`Preferences`,
+      run: () => setMuted(!muted()),
     },
   ]);
   return null;
@@ -160,7 +129,7 @@ export function AppCommands(): JSX.Element {
   return (
     <>
       <NavigationCommands />
-      <AppearanceCommands />
+      <SoundCommand />
       <PerformanceCommands />
       <NetworkCommands />
       <BugReportCommands />

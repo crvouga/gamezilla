@@ -1,9 +1,3 @@
-/**
- * Opening a puzzle link: with a connection, and while the puzzle has not
- * been retired, go to the person's own space (opening one when they host
- * none) asking it to put that puzzle on the board. Otherwise say why not.
- */
-
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { hasPendingPlay } from '@libs/game-puzzle-shared-ts/derive';
 import { LINKED_PUZZLE_PARAM } from '@libs/game-puzzle-shared-ts/puzzle-link';
@@ -12,23 +6,18 @@ import { useCheckConnection } from '@libs/spaces-client-ts/use-check-connection'
 import { useCreateSpace } from '@libs/spaces-client-ts/use-create-space';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngineInstance,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   type Accessor,
   createEffect,
   createMemo,
   createSignal,
-  on,
-  onCleanup,
   untrack,
 } from 'solid-js';
 import { usePuzzleInteractions } from './puzzle-play-queries';
 
-/** Registered query that hydrates one puzzle by id. */
 const PUZZLE_BY_ID_QUERY_NAME = 'chessPuzzleById';
 
 export type PuzzleLinkOpening =
@@ -40,7 +29,6 @@ export type PuzzleLinkOpening =
 type PuzzleRow = { readonly id: string; readonly deleted_at: unknown };
 type SpaceRow = { readonly id: string };
 
-/** The space the person hosts and can play the linked puzzle in. */
 function useHostedSpaceId(myId: Accessor<string>): {
   readonly id: Accessor<string | null>;
   readonly ready: Accessor<boolean>;
@@ -57,7 +45,6 @@ function useHostedSpaceId(myId: Accessor<string>): {
   return { id: () => rows()[0]?.id ?? null, ready: () => !isLoading() };
 }
 
-/** The person's space, showing the game the puzzle is from, with the puzzle. */
 function linkedSpaceHref(
   spaceId: string,
   gameId: string,
@@ -66,23 +53,12 @@ function linkedSpaceHref(
   return spaceGameHref(spaceId, gameId, { [LINKED_PUZZLE_PARAM]: puzzleId });
 }
 
-/**
- * Why a puzzle link cannot open its puzzle — no connection, or the puzzle
- * was retired — or null when it can.
- */
-function usePuzzleLinkRefusal(
-  puzzleId: Accessor<string>
-): (
+function usePuzzleLinkRefusal(): (
   id: string,
   hold: (handle: { unsubscribe: () => void }) => void
 ) => Promise<PuzzleLinkOpening | null> {
   const engine = useSyncEngineInstance();
   const checkConnection = useCheckConnection();
-  const puzzle = createQuery(
-    () => sql<PuzzleRow>`
-      SELECT id, deleted_at FROM chess_puzzles WHERE id = ${puzzleId()}
-    `
-  );
   return async (id, hold) => {
     if (!(await checkConnection())) return { kind: 'offline' };
     const handle = engine.subscribeQueries([
@@ -92,7 +68,9 @@ function usePuzzleLinkRefusal(
     const ready = await handle.ready;
     await engine.waitForFirstSync();
     if (!ready) return { kind: 'offline' };
-    const row = puzzle.rows()[0];
+    const [row] = await engine.db.query(sql<PuzzleRow>`
+      SELECT id, deleted_at FROM chess_puzzles WHERE id = ${id}
+    `);
     return row === undefined || row.deleted_at !== null
       ? { kind: 'unavailable' }
       : null;
@@ -104,12 +82,11 @@ export function usePuzzleLinkOpening(
   gameId: string
 ): {
   readonly opening: Accessor<PuzzleLinkOpening>;
-  /** Open the link again (after it could not open for want of a connection). */
   readonly retry: () => void;
 } {
   const myId = useMyId();
   const router = useRouter();
-  const refusal = usePuzzleLinkRefusal(puzzleId);
+  const refusal = usePuzzleLinkRefusal();
   const createSpace = useCreateSpace();
   const hosted = useHostedSpaceId(myId);
   const attempts = usePuzzleInteractions(puzzleId);
@@ -117,7 +94,6 @@ export function usePuzzleLinkOpening(
     kind: 'opening',
   });
   const [tries, setTries] = createSignal(0);
-  /** The person's own space, opened when they host none. */
   const ownSpace = async (): Promise<string | PuzzleLinkOpening> => {
     const hostedId = hosted.id();
     if (hostedId !== null) return hostedId;
@@ -134,8 +110,6 @@ export function usePuzzleLinkOpening(
   ): Promise<void> => {
     setOpening({ kind: 'opening' });
     const spaceOnBoard = untrack(hosted.id);
-    // The linked puzzle already being solved is where the link goes, with a
-    // connection or without, retired since or not.
     if (spaceOnBoard !== null && hasPendingPlay(untrack(attempts.rows), id)) {
       router.replace(linkedSpaceHref(spaceOnBoard, gameId, id));
       return;
@@ -153,13 +127,12 @@ export function usePuzzleLinkOpening(
     else setOpening(space);
   };
 
-  // Latched: a later re-query must not open the link a second time.
   const localReady = createMemo<boolean>(
-    (was) => was || (hosted.ready() && attempts.ready()),
-    false
+    (was) => was === true || (hosted.ready() && attempts.ready())
   );
   createEffect(
-    on([puzzleId, localReady, tries], ([id, ready]) => {
+    () => [puzzleId(), localReady(), tries()] as const,
+    ([id, ready]) => {
       if (id.length === 0) {
         setOpening({ kind: 'unavailable' });
         return;
@@ -167,16 +140,18 @@ export function usePuzzleLinkOpening(
       if (!ready) return;
       let live = true;
       const held: { unsubscribe: () => void }[] = [];
-      onCleanup(() => {
+      void untrack(() =>
+        open(
+          id,
+          () => live,
+          (handle) => held.push(handle)
+        )
+      );
+      return () => {
         live = false;
         for (const handle of held) handle.unsubscribe();
-      });
-      void open(
-        id,
-        () => live,
-        (handle) => held.push(handle)
-      );
-    })
+      };
+    }
   );
   return { opening, retry: () => setTries((count) => count + 1) };
 }

@@ -1,5 +1,3 @@
-// @io-wall-ok — local-only Synthetic Population capacity measurement entrypoint.
-
 import { fileURLToPath } from 'node:url';
 import { disposeDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
@@ -16,7 +14,12 @@ await backend.administration.configure(
 );
 const child = startProcess({
   command: process.execPath,
-  args: ['--conditions=browser', '--conditions=development', 'src/main.ts'],
+  args: [
+    '--tsconfig-override=../../tsconfig.json',
+    '--conditions=browser',
+    '--conditions=development',
+    'src/main.ts',
+  ],
   cwd: fileURLToPath(new URL('..', import.meta.url)),
   env: {
     ...processPort.env,
@@ -88,7 +91,7 @@ try {
         elapsedMs <= 0
           ? null
           : (last.cpu_milliseconds - first.cpu_milliseconds) / elapsedMs,
-      activities: (await backend.administration.overview()).groups,
+      activities: (await backend.repository.counts()).groups,
       recoveringUsers: users.filter((user) => user.activity === 'recovering')
         .length,
       usersWithErrors: users.filter((user) => user.last_error !== null).length,

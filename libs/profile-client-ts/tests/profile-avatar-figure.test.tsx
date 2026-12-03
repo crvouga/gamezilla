@@ -1,15 +1,12 @@
-/** @jsxImportSource solid-js */
-/** The picture on a person's own profile, as a listener hears it. */
-
 import { describe, expect, test } from 'bun:test';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { ProfileAvatarFigure } from '@libs/profile-client-ts/profile-avatar-figure';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { accessibleName } from '@pkgs/a11y-shared-ts/accessible-name';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { imageName } from '@pkgs/a11y-shared-ts/name-rules';
 import { roleOf } from '@pkgs/a11y-shared-ts/roles';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { render } from '@solidjs/testing-library';
 
@@ -29,9 +26,9 @@ describe('profile avatar', () => {
     const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
     render(() => (
       <I18nProvider i18n={i18n}>
-        <ThemeProvider colorScheme="light">
+        <ThemeProvider>
           <ProfileAvatarFigure>
-            <DeviceAvatar avatarConfig={null} seedFallback="alice" size={96} />
+            <DeviceAvatar avatarConfig={null} seedFallback="alice" size="xl" />
           </ProfileAvatarFigure>
         </ThemeProvider>
       </I18nProvider>

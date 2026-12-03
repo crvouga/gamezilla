@@ -1,4 +1,3 @@
-/** Thrown when an authorization policy rejects an operation (HTTP 403). */
 export class ForbiddenError extends Error {
   override readonly name = 'ForbiddenError';
 
@@ -7,6 +6,5 @@ export class ForbiddenError extends Error {
     readonly context?: Record<string, unknown>
   ) {
     super(message);
-    Object.setPrototypeOf(this, new.target.prototype);
   }
 }

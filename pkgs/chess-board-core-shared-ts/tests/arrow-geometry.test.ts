@@ -8,7 +8,7 @@ import {
   knightCorner,
 } from '@pkgs/chess-board-core-shared-ts/arrow-geometry';
 
-const BOARD = 320; // cell = 40
+const BOARD = 320;
 
 describe('arrowThicknessPx', () => {
   test('fraction of cell with a 3px floor', () => {
@@ -27,11 +27,9 @@ describe('arrowGeometry', () => {
       orientation: 'white',
       thickness: 5,
     });
-    // e2 center (white): col 4 → x=180; rank 2 → row 6 → y=260. e4 → y=180.
     expect(g.shaft[0]).toEqual({ x: 180, y: 260 });
     const [tip] = g.head;
     expect(tip).toEqual({ x: 180, y: 180 });
-    // Head length = max(5*2.4, 14) = 14 → shaft ends 14px short of tip.
     expect(g.shaft[1]).toEqual({ x: 180, y: 194 });
     expect(g.shaft).toHaveLength(2);
     expect(g.thickness).toBe(5);
@@ -58,7 +56,6 @@ describe('arrowGeometry', () => {
       thickness: 5,
     });
     expect(g.shaft).toHaveLength(3);
-    // g1 = (260, 300); f3 = (220, 220). Long leg is vertical → corner (260, 220).
     expect(g.shaft[0]).toEqual({ x: 260, y: 300 });
     expect(g.shaft[1]).toEqual({ x: 260, y: 220 });
     expect(g.head[0]).toEqual({ x: 220, y: 220 });
@@ -90,7 +87,6 @@ describe('arrowGeometry', () => {
     if (base === undefined) throw new Error('missing shaft end');
     expect(mid.x).toBeCloseTo(base.x);
     expect(mid.y).toBeCloseTo(base.y);
-    // Half width = max(10*1.6, 9) = 16.
     expect(Math.hypot(l.x - r.x, l.y - r.y)).toBeCloseTo(32);
     expect(Math.hypot(tip.x - base.x, tip.y - base.y)).toBeCloseTo(24);
   });

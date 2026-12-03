@@ -1,4 +1,4 @@
-// @io-wall-ok — stable per-checkout port claims; occupied ports fail without signalling listeners.
+// @io-wall-ok filesystem process environment
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ownerDir, writeOwnerRecord } from './dev-owner-state';
@@ -24,9 +24,7 @@ export function recordOwnerPort(port: number): void {
     ports = JSON.parse(
       readFileSync(join(ownerDir(root), 'ports.json'), 'utf8')
     ) as number[];
-  } catch {
-    /* first boot */
-  }
+  } catch {}
   ports[index++] = port;
   writeOwnerRecord(root, 'ports.json', ports);
   writeOwnerRecord(root, `listen-${port}.json`, {

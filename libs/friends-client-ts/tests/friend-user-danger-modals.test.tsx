@@ -5,10 +5,19 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import {
+  ThemeProvider,
+  UiCueProvider,
+} from '@pkgs/ui-root-client-ts/theme-context';
+import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 
 afterEach(cleanup);
+
+async function textShown(text: string): Promise<void> {
+  await waitFor(() => expect(screen.queryByText(text) !== null).toBe(true));
+}
 
 const USERNAME = 'alex';
 
@@ -18,28 +27,30 @@ function renderModals(input: {
   readonly onRemove: () => Promise<void>;
   readonly onBlock: () => Promise<void>;
   readonly onClose: () => void;
-}): void {
+  readonly cues?: UiCue[];
+}): ReturnType<typeof createHarnessClock> {
   const harness = createHarnessClock();
+  const heard = input.cues ?? [];
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
-        <SurfaceStackProvider>
-          <FriendUserDangerModals
-            username={USERNAME}
-            removeOpen={input.removeOpen}
-            blockOpen={input.blockOpen}
-            onCloseRemove={input.onClose}
-            onCloseBlock={input.onClose}
-            onRemove={input.onRemove}
-            onBlock={input.onBlock}
-          />
-        </SurfaceStackProvider>
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+        <UiCueProvider value={(cue) => heard.push(cue)}>
+          <SurfaceStackProvider>
+            <FriendUserDangerModals
+              username={USERNAME}
+              removeOpen={input.removeOpen}
+              blockOpen={input.blockOpen}
+              onCloseRemove={input.onClose}
+              onCloseBlock={input.onClose}
+              onRemove={input.onRemove}
+              onBlock={input.onBlock}
+            />
+          </SurfaceStackProvider>
+        </UiCueProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
+  return harness;
 }
 
 test('a failed remove shows a retryable error and keeps the confirmation open', async () => {
@@ -60,9 +71,7 @@ test('a failed remove shows a retryable error and keeps the confirmation open', 
   });
   const confirm = screen.getByTestId(Handles.friendRemoveConfirm(USERNAME));
   fireEvent.click(confirm);
-  expect(
-    await screen.findByText('This friend could not be removed. Try again.')
-  ).toBeInTheDocument();
+  await textShown('This friend could not be removed. Try again.');
   expect(
     screen.getByTestId(Handles.friendRemoveConfirm(USERNAME))
   ).not.toBeDisabled();
@@ -72,8 +81,9 @@ test('a failed remove shows a retryable error and keeps the confirmation open', 
   await waitFor(() => expect(attempts).toBe(2));
   await waitFor(() =>
     expect(
-      screen.queryByText('This friend could not be removed. Try again.')
-    ).toBeNull()
+      screen.queryByText('This friend could not be removed. Try again.') ===
+        null
+    ).toBe(true)
   );
 });
 
@@ -95,9 +105,7 @@ test('a failed block shows a retryable error and keeps the confirmation open', a
   });
   const confirm = screen.getByTestId(Handles.friendBlockConfirm(USERNAME));
   fireEvent.click(confirm);
-  expect(
-    await screen.findByText('This user could not be blocked. Try again.')
-  ).toBeInTheDocument();
+  await textShown('This user could not be blocked. Try again.');
   expect(
     screen.getByTestId(Handles.friendBlockConfirm(USERNAME))
   ).not.toBeDisabled();
@@ -105,9 +113,7 @@ test('a failed block shows a retryable error and keeps the confirmation open', a
 
   fireEvent.click(screen.getByTestId(Handles.friendBlockConfirm(USERNAME)));
   await waitFor(() => expect(attempts).toBe(2));
-  expect(
-    await screen.findByText('This user could not be blocked. Try again.')
-  ).toBeInTheDocument();
+  await textShown('This user could not be blocked. Try again.');
 });
 
 for (const kind of ['remove', 'block'] as const) {
@@ -123,7 +129,7 @@ for (const kind of ['remove', 'block'] as const) {
         finish = resolve;
       });
     };
-    renderModals({
+    const harness = renderModals({
       removeOpen: kind === 'remove',
       blockOpen: kind === 'block',
       onRemove: operation,
@@ -137,20 +143,13 @@ for (const kind of ['remove', 'block'] as const) {
         ? Handles.friendRemoveConfirm(USERNAME)
         : Handles.friendBlockConfirm(USERNAME);
     fireEvent.click(screen.getByTestId(id));
-    expect(
-      await screen.findByText(
-        kind === 'remove' ? 'Removing friend…' : 'Blocking user…'
-      )
-    ).toBeInTheDocument();
+    harness.clock.advance(LOADING_FACE_DELAY_MS);
+    await textShown(kind === 'remove' ? 'Removing friend…' : 'Blocking user…');
     expect(screen.queryByTestId(id)).toBeNull();
     expect(calls).toBe(1);
     expect(closes).toBe(0);
     finish?.();
-    expect(
-      await screen.findByText(
-        kind === 'remove' ? 'Friend removed' : 'User blocked'
-      )
-    ).toBeInTheDocument();
+    await textShown(kind === 'remove' ? 'Friend removed' : 'User blocked');
     expect(closes).toBe(0);
     const successId =
       kind === 'remove'
@@ -165,3 +164,32 @@ for (const kind of ['remove', 'block'] as const) {
     expect(closes).toBe(1);
   });
 }
+
+test('removing a friend is heard as a deletion and blocking is not', async () => {
+  const removed: UiCue[] = [];
+  renderModals({
+    removeOpen: true,
+    blockOpen: false,
+    onRemove: async () => {},
+    onBlock: async () => {},
+    onClose: () => {},
+    cues: removed,
+  });
+  fireEvent.click(screen.getByTestId(Handles.friendRemoveConfirm(USERNAME)));
+  await screen.findByText('Friend removed');
+  expect(removed).toContain('delete');
+  cleanup();
+
+  const blocked: UiCue[] = [];
+  renderModals({
+    removeOpen: false,
+    blockOpen: true,
+    onRemove: async () => {},
+    onBlock: async () => {},
+    onClose: () => {},
+    cues: blocked,
+  });
+  fireEvent.click(screen.getByTestId(Handles.friendBlockConfirm(USERNAME)));
+  await screen.findByText('User blocked');
+  expect(blocked).not.toContain('delete');
+});

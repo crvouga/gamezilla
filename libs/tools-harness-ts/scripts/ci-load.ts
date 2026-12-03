@@ -1,4 +1,4 @@
-// @io-wall-ok — reads the workspace graph and the measured task-cost file.
+// @io-wall-ok filesystem process locale
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -30,7 +30,7 @@ const EXACT_TASKS = new Set([
   'verify:models',
   'verify:worker-bundle',
   'verify:rendered-worker',
-  'verify:offline-shell',
+  'verify:worker-retirement',
   'verify:schema-evolution',
   'verify:actionlint',
   'verify:brand-policy',
@@ -47,7 +47,6 @@ const EXACT_TASKS = new Set([
   'ci:workspace-lifecycle',
   'ci:goals',
   'ci:specs',
-  'ci:statecharts',
   'ci:conformance',
   'ci:spec-ownership',
 ]);
@@ -101,7 +100,6 @@ export type LoadReport = RunnerLoad & {
   readonly fit: RunnerFit;
 };
 
-/** A package script that the Verify gate schedules. */
 export function isCheckTask(name: string): boolean {
   return (
     EXACT_TASKS.has(name) ||
@@ -497,11 +495,6 @@ function workspaceDeps(pkg: Record<string, unknown>): string[] {
   return deps;
 }
 
-/**
- * The measured load is printed (or written under `.cache/`), never committed:
- * every new verification script changes its counts, so a committed copy
- * conflicted in nearly every pair of concurrent pull requests.
- */
 export const MEASURED_LOAD_PATH = '.cache/ci-load/MEASURED_LOAD.md';
 
 if (import.meta.main) {

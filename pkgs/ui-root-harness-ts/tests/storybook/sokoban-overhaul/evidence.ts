@@ -1,22 +1,23 @@
-// @io-wall-ok — automated browser evidence, using the test-owned Storybook server.
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 
-export async function openSokoban(page: Page, story: string, theme: string) {
+export async function openSokoban(
+  page: Page,
+  story: string,
+  motion?: 'system'
+) {
   await page.route('**/*', (route) =>
     new URL(route.request().url()).hostname === '127.0.0.1'
       ? route.continue()
       : route.abort()
   );
-  // Storybook's highlight addon re-scans every element on each DOM change;
-  // it is dev tooling, not the game, so it stays off for timing evidence.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
     ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
   });
   await page.goto(
-    `/iframe.html?id=screens-games-sokoban-${story}&viewMode=story&globals=theme:${theme}`
+    `/iframe.html?id=screens-games-sokoban-${story}&viewMode=story${motion ? '&globals=motion:system' : ''}`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
@@ -24,6 +25,21 @@ export async function openSokoban(page: Page, story: string, theme: string) {
   );
   await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await expectBoardsDrawn(page);
+}
+
+const MINIMUM_DRAWN_BOARD = 120;
+
+export async function expectBoardsDrawn(page: Page) {
+  const boards = await page.getByTestId('sokoban-board').all();
+  for (const board of boards) {
+    await expect
+      .poll(async () => {
+        const box = await board.boundingBox();
+        return Math.min(box?.width ?? 0, box?.height ?? 0);
+      })
+      .toBeGreaterThanOrEqual(MINIMUM_DRAWN_BOARD);
+  }
 }
 
 export async function capture(page: Page, info: TestInfo, state: string) {
@@ -32,8 +48,6 @@ export async function capture(page: Page, info: TestInfo, state: string) {
   await info.attach(state, { path, contentType: 'image/png' });
 }
 
-/** Scan the story with axe; `state` names the report, so scans in one test
- *  keep separate files. */
 export async function accessibility(
   page: Page,
   info: TestInfo,
@@ -49,7 +63,6 @@ export async function accessibility(
     body: JSON.stringify(result, null, 2),
     contentType: 'application/json',
   });
-  // A summary in the job log, readable from the hosted run itself.
   process.stdout.write(
     `SOKOBAN_AXE ${JSON.stringify({
       test: info.title,

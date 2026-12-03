@@ -1,8 +1,8 @@
 import {
-  type CustomGame,
-  CustomGamesAttr,
-  newCustomGame,
-} from '@libs/game-session-shared-ts/custom-game-state';
+  type GameSession,
+  GameSessionsAttr,
+  newGameSession,
+} from '@libs/game-session-shared-ts/game-session-state';
 import {
   SpaceOpenRoomsStoreProvider,
   useSpaceOpenRoomsRegistry,
@@ -22,7 +22,8 @@ import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
-import { type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { onSettled } from 'solid-js';
 import { raceGame } from './reference-race-game';
 
 export async function localFailure() {
@@ -32,11 +33,11 @@ export async function localFailure() {
   storage.loadLiveCheckpoint = () => Promise.reject(failure);
   const definition = raceGame;
   const game = {
-    ...newCustomGame(
-      'race-1',
-      'alice',
-      definition.registration.rules.initial()
-    ),
+    ...newGameSession({
+      id: 'race-1',
+      creator: 'alice',
+      position: definition.registration.rules.initial(),
+    }),
     black: { kind: 'local' as const, person: '' },
     ready: ['white', 'black'] as ('white' | 'black')[],
     status: 'active' as const,
@@ -68,7 +69,7 @@ export async function localFailure() {
   };
 }
 
-function localModule(game: CustomGame, now: () => number) {
+function localModule(game: GameSession, now: () => number) {
   const base = createSpaceModule(assertRoomModuleName('space'), [raceGame], {
     now,
     random: () => 0,
@@ -80,12 +81,11 @@ function localModule(game: CustomGame, now: () => number) {
       ...base.initialState(),
       ...GamesRoomAttr.selected(raceGame.id),
       ...SpaceMembersRoomAttr.seats({ alice: { joinedAt: '2026-10-24' } }),
-      ...CustomGamesAttr({ current: game, history: [] }),
+      ...GameSessionsAttr({ current: game, history: [] }),
     }),
   };
 }
 
-/** The device has its saved race offline; this port opens no network session. */
 function offlineTransport(): ClientTransport {
   return {
     isConnected: false,
@@ -104,8 +104,14 @@ function RegisteredRoom(props: {
   readonly children: JSX.Element;
 }) {
   const register = useSpaceOpenRoomsRegistry();
-  register('race', { room: props.rig.room, clientId: 'alice-tab' });
-  onCleanup(() => register('race', null));
+  onSettled(() => {
+    register('race', {
+      room: props.rig.room,
+      clientId: 'alice-tab',
+      isCurrent: () => true,
+    });
+    return () => register('race', null);
+  });
   return <SpaceRoomProvider spaceId="race">{props.children}</SpaceRoomProvider>;
 }
 

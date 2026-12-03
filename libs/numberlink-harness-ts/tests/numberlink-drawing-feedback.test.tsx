@@ -1,125 +1,11 @@
 import { expect, test } from 'bun:test';
-import { LONG_LABEL_NUMBERLINK } from '@libs/numberlink-client-ts/numberlink-extremes.example';
 import { NumberlinkPlayer } from '@libs/numberlink-client-ts/numberlink-player';
+import {
+  FIVE_BY_FIVE,
+  SOLUTION,
+} from '@libs/numberlink-client-ts/numberlink-player.example';
 import { fireEvent } from '@solidjs/testing-library';
 import { playerFixture, renderNumberlink } from './numberlink-client-fixture';
-
-// regression: numberlink-boundary-cancellation-unexplained
-test('a boundary cancellation explains recovery while preserving the saved route', () => {
-  const f = playerFixture();
-  try {
-    f.pointer('pointerdown', 0);
-    f.pointer('pointerup', 2);
-    const saved = f.state();
-    f.pointer('pointerdown', 3);
-    f.pointer('pointermove', 4);
-    f.pointer('pointermove', 9);
-    expect(f.state()).toBe(saved);
-    const status = f.view.getByTestId('numberlink-drawing-status');
-    expect(status.getAttribute('aria-live')).toBe('polite');
-    expect(status.textContent).toBe(
-      'Drawing canceled. Saved paths are unchanged. Start again from an endpoint.'
-    );
-    f.pointer('pointerdown', 3);
-    expect(status.textContent).toBe(
-      'Drawing 2. Finish on its matching endpoint to save it.'
-    );
-  } finally {
-    f.view.unmount();
-  }
-});
-
-// regression: numberlink-keyboard-start-hidden-behind-help
-test('the initial drawing hint explains how to start with a keyboard', () => {
-  const f = playerFixture();
-  try {
-    expect(f.view.getByTestId('numberlink-drawing-status').textContent).toBe(
-      'Drag from an endpoint to its match, or use Enter and arrow keys.'
-    );
-    expect(f.view.queryByTestId('numberlink-key-hints')).toBeNull();
-  } finally {
-    f.view.unmount();
-  }
-});
-
-// regression: numberlink-provisional-progress-appears-stale
-test('progress identifies saved counts while a provisional path is visible', () => {
-  const f = playerFixture();
-  try {
-    f.pointer('pointerdown', 0);
-    f.pointer('pointermove', 1);
-    expect(f.view.getByTestId('numberlink-progress').textContent).toContain(
-      'Saved: 0/3 pairs connected'
-    );
-    expect(f.actions).toEqual([]);
-    expect(
-      f.view.getByTestId('numberlink-board-cell-1').getAttribute('aria-label')
-    ).toBe('B1: path 1, unfinished');
-  } finally {
-    f.view.unmount();
-  }
-});
-
-// regression: numberlink-escape-cancel-unexplained
-test('Escape explains a canceled keyboard or mouse drawing like any other cancel', () => {
-  const f = playerFixture();
-  try {
-    const status = f.view.getByTestId('numberlink-drawing-status');
-    const first = f.view.getByTestId('numberlink-board-cell-0');
-    first.focus();
-    // A real Enter on a focused button clicks it; that click starts drawing.
-    fireEvent.click(first, { detail: 0 });
-    fireEvent.keyDown(first, { key: 'ArrowRight' });
-    const next = f.view.getByTestId('numberlink-board-cell-1');
-    fireEvent.keyDown(next, { key: 'Escape' });
-    expect(f.actions).toEqual([]);
-    expect(status.textContent).toBe(
-      'Drawing canceled. Saved paths are unchanged. Start again from an endpoint.'
-    );
-    f.pointer('pointerdown', 0);
-    expect(status.textContent).toBe(
-      'Drawing 1. Finish on its matching endpoint to save it.'
-    );
-    f.pointer('pointermove', 1);
-    fireEvent.keyDown(f.view.getByTestId('numberlink-board-cell-0'), {
-      key: 'Escape',
-    });
-    f.pointer('pointerup', 1);
-    expect(f.actions).toEqual([]);
-    expect(status.textContent).toBe(
-      'Drawing canceled. Saved paths are unchanged. Start again from an endpoint.'
-    );
-    fireEvent.keyDown(f.view.getByTestId('numberlink-board-cell-0'), {
-      key: 'Escape',
-    });
-    expect(status.textContent).toBe(
-      'Drawing canceled. Saved paths are unchanged. Start again from an endpoint.'
-    );
-  } finally {
-    f.view.unmount();
-  }
-});
-
-// regression: numberlink-hint-says-number-for-word-labels
-test('a puzzle with word labels is not told to start from a number', () => {
-  const view = renderNumberlink(() => (
-    <NumberlinkPlayer
-      definition={JSON.stringify(LONG_LABEL_NUMBERLINK)}
-      state='{"paths":[]}'
-      disabled={false}
-      onAction={() => undefined}
-    />
-  ));
-  try {
-    const hint = view.getByTestId('numberlink-drawing-status').textContent;
-    expect(hint).toBe(
-      'Drag from an endpoint to its match, or use Enter and arrow keys.'
-    );
-    expect(hint).not.toContain('number');
-  } finally {
-    view.unmount();
-  }
-});
 
 // regression: numberlink-provisional-path-looks-saved
 test('a path being drawn is marked provisional until it is saved', () => {
@@ -129,12 +15,89 @@ test('a path being drawn is marked provisional until it is saved', () => {
     f.pointer('pointerdown', 0);
     f.pointer('pointermove', 1);
     expect(line()?.getAttribute('data-provisional')).toBe('true');
-    expect(f.view.getByTestId('numberlink-drawing-status').textContent).toBe(
-      'Drawing 1. Finish on its matching endpoint to save it.'
-    );
+    expect(
+      f.board
+        .querySelector('[data-loose-end="pair-1"]')
+        ?.getAttribute('data-active')
+    ).toBe('true');
     f.pointer('pointerup', 1);
     expect(f.actions).toHaveLength(1);
     expect(line()?.getAttribute('data-provisional')).toBe('false');
+  } finally {
+    f.view.unmount();
+  }
+});
+
+// regression: numberlink-player-text-shifts-board
+test('drawing, refusing and solving add no text around the board', () => {
+  const f = playerFixture();
+  const textOutsideCells = () =>
+    [...f.view.container.querySelectorAll('*')]
+      .filter(
+        (node) =>
+          node.closest('[data-component="PathGridBoard"]') === null &&
+          node.children.length === 0 &&
+          (node.textContent ?? '').trim() !== ''
+      )
+      .map((node) => node.textContent);
+  try {
+    const resting = textOutsideCells();
+    f.pointer('pointerdown', 3);
+    f.pointer('pointermove', 0);
+    expect(textOutsideCells()).toEqual(resting);
+    f.pointer('pointermove', 4);
+    expect(textOutsideCells()).toEqual(resting);
+    f.pointer('pointerup', 4);
+    expect(textOutsideCells()).toEqual(resting);
+    expect(f.view.queryByRole('alert')).toBeNull();
+    for (const id of [
+      'numberlink-drawing-status',
+      'numberlink-progress',
+      'numberlink-solved',
+      'numberlink-drawing-help',
+    ])
+      expect(f.view.queryByTestId(id)).toBeNull();
+  } finally {
+    f.view.unmount();
+  }
+});
+
+test('a solved board shows no notice of its own; the shell announces completion', () => {
+  const view = renderNumberlink(() => (
+    <NumberlinkPlayer
+      definition={JSON.stringify(FIVE_BY_FIVE)}
+      state={JSON.stringify({ paths: SOLUTION })}
+      disabled={false}
+      onAction={() => undefined}
+    />
+  ));
+  try {
+    expect(view.queryByTestId('numberlink-solved')).toBeNull();
+    expect(view.queryByRole('status')).toBeNull();
+    expect(view.queryByRole('alert')).toBeNull();
+  } finally {
+    view.unmount();
+  }
+});
+
+test('Escape cancels a keyboard or pointer drawing without leaving a trace', () => {
+  const f = playerFixture();
+  try {
+    const first = f.view.getByTestId('numberlink-board-cell-0');
+    first.focus();
+    fireEvent.click(first, { detail: 0 });
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    fireEvent.keyDown(f.view.getByTestId('numberlink-board-cell-1'), {
+      key: 'Escape',
+    });
+    expect(f.actions).toEqual([]);
+    expect(f.board.querySelector('[data-provisional="true"]')).toBeNull();
+    f.pointer('pointerdown', 0);
+    f.pointer('pointermove', 1);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    f.pointer('pointerup', 1);
+    expect(f.actions).toEqual([]);
+    expect(f.board.querySelector('[data-path]')).toBeNull();
   } finally {
     f.view.unmount();
   }

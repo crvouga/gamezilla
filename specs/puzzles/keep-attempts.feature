@@ -81,6 +81,21 @@ Feature: Keep personal puzzle attempts
       Then Bob has a fresh attempt at the same puzzle edition
       And "River" remains completed in Bob's progress
 
+  Rule: Starting a puzzle again resumes unfinished play and restarts completed play
+    No counter-example: a completed puzzle never opens already solved, and its completion stays saved.
+
+    Scenario: Starting a completed puzzle again begins a fresh attempt
+      Given Bob has completed the published puzzle "River"
+      When Bob starts the puzzle "River" again
+      Then Bob has a fresh attempt at the same puzzle edition
+      And Bob can still open his earlier attempt
+      And "River" remains completed in Bob's progress
+
+    Scenario: Starting an unfinished puzzle again resumes it
+      Given Bob has made progress in the published puzzle "River"
+      When Bob starts the puzzle "River" again
+      Then Bob has the same unfinished puzzle position
+
   Rule: Later publication and withdrawal keep existing attempts stable
     No counter-example: an attempt always belongs to the edition it started.
 

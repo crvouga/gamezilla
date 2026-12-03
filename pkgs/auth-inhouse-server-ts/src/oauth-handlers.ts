@@ -1,14 +1,3 @@
-/**
- * The OAuth round trip: launch → provider → callback → the app's callback URL.
- *
- * The callback always ends by redirecting to the app's own callback URL with
- * exactly one of `?code=` (exchange it at `POST /auth/session`), `?error=`
- * ({@link AUTH_ERROR}) or `?link_required=` (a pending link to confirm), so
- * the popup never strands the person on a JSON error page. Only a callback
- * whose `state` is unknown — where there is no trusted URL to go back to —
- * answers with JSON.
- */
-
 import { AUTH_CALLBACK_PARAM } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { isTrustedCallbackUrl } from '@pkgs/auth-inhouse-shared-ts/trusted-origins';
 import type { AuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
@@ -38,10 +27,9 @@ export function providerCallbackUri(
   return `${origin}${prefix}/auth/callback/${provider}`;
 }
 
-/** The registered callback: the relay's when one is shared, else our own. */
 function redirectUriOf(ctx: AuthAppCtx, provider: OauthProviderId): string {
   return providerCallbackUri(
-    ctx.deps.callbackRelay?.callbackOrigin ?? ctx.deps.baseURL,
+    ctx.deps.callbackOrigin ?? ctx.deps.baseURL,
     ctx.deps.publicPathPrefix ?? '',
     provider
   );
@@ -58,7 +46,6 @@ function enabledProvider(
   return ctx.oauth.get(raw) ?? { error: 'provider_disabled', status: 404 };
 }
 
-/** What the launch is for, resolved from its one-time proofs. */
 async function launchIntent(
   c: Context,
   ctx: AuthAppCtx
@@ -123,7 +110,6 @@ export async function handleOauthLaunch(
     provider: provider.id,
     callbackUrl,
     ...intent,
-    stateTag: ctx.deps.callbackRelay?.stateTag ?? null,
   });
   const url = await provider.authorizationUrl({
     redirectUri: redirectUriOf(ctx, provider.id),
@@ -134,7 +120,6 @@ export async function handleOauthLaunch(
   return c.redirect(url, 302);
 }
 
-/** Query (Google) or form body (Apple `form_post`), as one flat map. */
 async function callbackParams(c: Context): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const [key, value] of new URL(c.req.url).searchParams) out[key] = value;
@@ -147,14 +132,12 @@ async function callbackParams(c: Context): Promise<Record<string, string>> {
   return out;
 }
 
-/** The provider's own refusal codes, collapsed to what the app can act on. */
 function providerErrorCode(raw: string): AuthErrorCode {
   return raw === 'access_denied' || raw === 'user_cancelled_authorize'
     ? AUTH_ERROR.cancelled
     : AUTH_ERROR.providerFailed;
 }
 
-/** A sign-in that did not sign anyone in, as the params the app reads; `null` when it did. */
 export function outcomeParams(
   outcome: LinkOutcome
 ): Record<string, string> | null {
@@ -213,8 +196,6 @@ export async function handleOauthCallback(
   if (oauthState === null || oauthState.provider !== provider.id) {
     return c.json({ error: 'invalid_state' }, 400);
   }
-  // Apple's page posts the form itself and still shows Continue. The second
-  // post must reach the app; the provider code was already exchanged.
   if (oauthState.user_id !== null)
     return await resumeExchange(c, ctx, oauthState);
   const back = (extra: Record<string, string>): Response =>
@@ -248,7 +229,6 @@ export async function handleOauthCallback(
   return back({ [AUTH_CALLBACK_PARAM.code]: exchangeCode });
 }
 
-/** A finished provider callback, sent back to the app with a fresh code. */
 async function resumeExchange(
   c: Context,
   ctx: AuthAppCtx,
@@ -265,7 +245,6 @@ async function resumeExchange(
   });
 }
 
-/** The other in-flight post: resume once the winner has stored the user. */
 async function resumeOrReject(
   c: Context,
   ctx: AuthAppCtx,

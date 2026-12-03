@@ -1,11 +1,3 @@
-/**
- * Resource-level dependency edges, resolved the way OpenTofu's own graph is:
- * a reference to `var.x` is whatever the caller passed, `local.y` is what it
- * is built from, and `module.m.out` is what `out` is built from. Following
- * those hops ends at real resources, so an edge between two resources
- * survives however many modules and locals lie between them.
- */
-
 import type { Expr } from './hcl-ast';
 import type { Ref } from './hcl-refs';
 import { bodyRefs, exprRefs } from './hcl-refs';
@@ -33,7 +25,6 @@ export function entriesOf(root: Scope): ScopedEntry[] {
 class Resolver {
   private readonly memo = new Map<string, ReadonlySet<string>>();
 
-  /** Resource addresses a set of references ultimately points at. */
   resolve(refs: readonly Ref[], scope: Scope): Set<string> {
     const out = new Set<string>();
     for (const ref of refs) {
@@ -124,7 +115,6 @@ class Resolver {
   }
 }
 
-/** Producer → consumer edges between every resource in a stack. */
 export function graphEdges(root: Scope): GraphEdge[] {
   const resolver = new Resolver();
   const edges = new Map<string, GraphEdge>();

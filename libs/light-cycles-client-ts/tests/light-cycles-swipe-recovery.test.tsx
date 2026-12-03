@@ -7,7 +7,7 @@ import {
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -16,10 +16,7 @@ test('an interrupted swipe cannot turn a rider after steering resumes', () => {
   const [stale, setStale] = createSignal(false);
   const inputs: unknown[] = [];
   const view = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={lightCyclesPositionCodec(3).encode(lightCyclesStart(3, 3))}
         orientation="white"
@@ -60,7 +57,9 @@ test('an interrupted swipe cannot turn a rider after steering resumes', () => {
     );
   pointer('pointerdown', 100);
   setStale(true);
+  flush();
   setStale(false);
+  flush();
   pointer('pointermove', 140);
   expect(inputs).toEqual([]);
   pointer('pointerup', 140);

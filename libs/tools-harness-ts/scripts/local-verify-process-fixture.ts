@@ -1,4 +1,4 @@
-// @io-wall-ok — automated process/lease contract fixture, driven by IPC without wall timers.
+// @io-wall-ok process
 import { openLocalVerifyLease } from './local-verify-lease';
 import { watchLocalVerifyCancellation } from './local-verify-process';
 

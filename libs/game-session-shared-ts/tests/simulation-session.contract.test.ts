@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
-import { SubmitSimulationInput } from '@libs/game-session-shared-ts/simulation-messages';
 import { CheckpointSimulation } from '@libs/game-session-shared-ts/simulation-session-state';
+import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -11,9 +11,11 @@ test('a continuous game registers without turn methods and retains the shared pr
   expect(continuousRaceGame.turnGame).toBeUndefined();
   expect(continuousRaceGame.automation).toBeUndefined();
   expect(continuousRaceGame.registration.simulation).toBeDefined();
-  expect(
-    continuousRaceGame.capabilities['custom-games'].bots.difficulties
-  ).toEqual(['easy', 'medium', 'hard']);
+  expect(continuousRaceGame.capabilities['vs-bot'].bots.difficulties).toEqual([
+    'easy',
+    'medium',
+    'hard',
+  ]);
 });
 
 // regression: room-live-method-context

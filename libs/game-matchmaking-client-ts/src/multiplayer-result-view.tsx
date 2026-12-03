@@ -1,17 +1,15 @@
 import { t } from '@lingui/core/macro';
-import { Trans } from '@lingui/solid/macro';
-import type {
-  StageOverlay,
-  StageOverlayEvent,
-} from '@pkgs/turn-game-client-ts/stage-overlay';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
-import { GameSessionLayout } from '@pkgs/ui-root-client-ts/game-session-layout';
+import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { MultiplayerBoardSlot } from './matchmaking-screen-view';
 import type {
   MultiplayerGameCommands,
@@ -19,23 +17,19 @@ import type {
 } from './multiplayer-game-view';
 import { MultiplayerMoveList } from './multiplayer-move-list';
 import {
-  MultiplayerOverlayView,
-  MultiplayerResultCard,
-  type MultiplayerResultShown,
-} from './multiplayer-overlay-view';
-import {
   type MultiplayerPlaceFrame,
   MultiplayerStagePlace,
 } from './multiplayer-place-frame';
 import type { MultiplayerPlace } from './multiplayer-places';
+import {
+  MultiplayerResultCard,
+  type MultiplayerResultShown,
+} from './multiplayer-result-card';
 
 type ResultProps = MultiplayerPlaceFrame & {
   readonly title: string;
   /** The seats around the board on the final position. */
   readonly board: MultiplayerBoardSlot | undefined;
-  /** What lies over the final board: the result card, or nothing once closed. */
-  readonly overlay: StageOverlay;
-  readonly onOverlay: (event: StageOverlayEvent) => void;
   /** How the game ended, why, and the rating change: the screen's announcement. */
   readonly result: MultiplayerResultShown | undefined;
   readonly game: MultiplayerGameView;
@@ -43,12 +37,10 @@ type ResultProps = MultiplayerPlaceFrame & {
   /** Rematch commands need a connection. */
   readonly online: boolean;
   readonly onOpen: (place: MultiplayerPlace) => void;
+  /** Leaves the matched game (someone who watched it goes back). */
+  readonly onLeave?: (() => void) | undefined;
 };
 
-// Each label is short for the eye. A listener, who cannot see which game the
-// row belongs to, also hears the rest of the sentence.
-
-/** A rematch to offer, or one offered to the person to answer. */
 function Rematch(props: ResultProps): JSX.Element {
   return (
     <Show
@@ -94,10 +86,6 @@ function Rematch(props: ResultProps): JSX.Element {
   );
 }
 
-/**
- * Seeking someone new. It is the screen's one filled command, unless a
- * rematch offered to the person waits for their answer.
- */
 function NewOpponent(props: ResultProps): JSX.Element {
   const many = () => props.game.players > 2;
   return (
@@ -133,10 +121,11 @@ function NewOpponent(props: ResultProps): JSX.Element {
   );
 }
 
-/** Stepping through the finished game: its moves, or its record. */
 function Review(props: ResultProps): JSX.Element {
+  const played = (): boolean =>
+    (props.game.moves?.moves.length ?? 0) > 0 || props.game.record !== null;
   return (
-    <Show when={props.game.moves !== null || props.game.record !== null}>
+    <Show when={played()}>
       <Button
         title={<Trans>Review</Trans>}
         aria-label={
@@ -151,33 +140,34 @@ function Review(props: ResultProps): JSX.Element {
   );
 }
 
-/**
- * Where else the result leads, on its card: a new game at another clock
- * and the person's ratings.
- */
 function Onward(props: ResultProps): JSX.Element {
   return (
-    <StackHorizontal gap="sm" wrap>
-      <Show when={props.game.newOpponent}>
+    <Show when={props.game.newOpponent || props.game.rematch !== 'none'}>
+      <StackHorizontal gap="sm" testId="multiplayer-onward">
+        <Show when={props.game.newOpponent}>
+          <Button
+            title={<Trans>Game options</Trans>}
+            variant="ghost"
+            intent="neutral"
+            size="sm"
+            flex={1}
+            endIcon={<ChevronRightIcon />}
+            onClick={() => props.onOpen({ screen: 'home' })}
+            dataSet={{ testid: 'multiplayer-open-find' }}
+          />
+        </Show>
         <Button
-          title={<Trans>Game options</Trans>}
-          aria-label={t`New game: choose what to play for next`}
+          title={<Trans>Your ratings</Trans>}
           variant="ghost"
           intent="neutral"
           size="sm"
-          onClick={() => props.onOpen({ screen: 'home' })}
-          dataSet={{ testid: 'multiplayer-open-find' }}
+          flex={1}
+          endIcon={<ChevronRightIcon />}
+          onClick={() => props.onOpen({ screen: 'ratings', from: 'result' })}
+          dataSet={{ testid: 'multiplayer-open-ratings' }}
         />
-      </Show>
-      <Button
-        title={<Trans>Your ratings</Trans>}
-        variant="ghost"
-        intent="neutral"
-        size="sm"
-        onClick={() => props.onOpen({ screen: 'ratings', from: 'result' })}
-        dataSet={{ testid: 'multiplayer-open-ratings' }}
-      />
-    </StackHorizontal>
+      </StackHorizontal>
+    </Show>
   );
 }
 
@@ -191,20 +181,28 @@ function Onward(props: ResultProps): JSX.Element {
 export function MultiplayerResultView(props: ResultProps): JSX.Element {
   return (
     <MultiplayerStagePlace {...props} title={props.title}>
-      <GameSessionLayout
+      <FixedGameSession
         notices={props.notices}
-        boardFocus
-        actionsBeside
-        fixedStage
-        // The card lies over the stage's foot (heading the rail beside a
-        // wide board), so the final board keeps the live board's place.
-        sheet={
-          <MultiplayerResultCard result={props.result}>
-            <Onward {...props} />
-          </MultiplayerResultCard>
-        }
+        sheet={<MultiplayerResultCard result={props.result} />}
+        sheetFooter={<Onward {...props} />}
         actions={
           <GameActionBar aria-label={t`What next`} items={[]} width="content">
+            <Show
+              when={
+                !props.game.newOpponent &&
+                props.game.rematch === 'none' &&
+                props.onLeave
+              }
+            >
+              {(leave) => (
+                <Button
+                  title={<Trans>Back to the space</Trans>}
+                  variant="solid"
+                  onClick={() => leave()()}
+                  dataSet={{ testid: 'multiplayer-back' }}
+                />
+              )}
+            </Show>
             <Show when={props.game.rematch === 'answer'}>
               <Rematch {...props} />
             </Show>
@@ -215,7 +213,7 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
             <Review {...props} />
           </GameActionBar>
         }
-        aside={
+        history={
           <Show when={props.game.moves}>
             {(moves) => (
               <GameSection title={<Trans>Moves</Trans>}>
@@ -232,16 +230,8 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
           </Show>
         }
       >
-        {props.board?.(
-          <MultiplayerOverlayView
-            title={props.title}
-            overlay={props.overlay}
-            onOverlay={props.onOverlay}
-            versus={undefined}
-            result={props.result}
-          />
-        )}
-      </GameSessionLayout>
+        {(information) => props.board?.({ information }) ?? information}
+      </FixedGameSession>
     </MultiplayerStagePlace>
   );
 }

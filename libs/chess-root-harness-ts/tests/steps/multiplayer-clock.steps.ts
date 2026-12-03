@@ -14,7 +14,6 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { givenGame } from './multiplayer-world';
 
-/** White to move with a rook; Black down to the pieces the scenario names. */
 async function lastPieces(
   w: HarnessWorld,
   people: { readonly white: string; readonly black: string },

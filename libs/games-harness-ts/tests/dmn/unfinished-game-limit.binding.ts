@@ -27,12 +27,12 @@ import { decideLimit } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gamesHeldTo } from '../conformance-world';
 import { limitProbeChoice } from './limit-probe-choice';
 import {
-  CUSTOM_GAME_INPUT,
+  GAME_SESSION_INPUT,
   LIMIT_SPACE,
   limitRooms,
   MULTIPLAYER_LIMIT_TABLES,
@@ -40,19 +40,13 @@ import {
   UNFINISHED_INPUT,
 } from './unfinished-game-limit-world';
 
-/** Every game the table holds for. */
 const GAMES = gamesHeldTo('specs/games/unfinished-game-limit.dmn');
 
 const REASONS = {
   limit_reached: 'finish the current matched game',
-  restricted: 'finish the current custom game',
+  restricted: 'finish the current game session',
 } as const;
 
-/**
- * The server's refusal of seeking an opponent in `game`, with the earlier
- * matched games and the custom game under way of that game: each game is
- * its own layer, so every case runs through every game.
- */
 function serverEnforcementIn(game: HarnessGame): DecisionLayer {
   const searchGuard = opponentSearchGuard(limitRooms(game));
   const matchmaking = game.shared.registration.capabilities.matchmaking;
@@ -62,13 +56,11 @@ function serverEnforcementIn(game: HarnessGame): DecisionLayer {
     tables: MULTIPLAYER_LIMIT_TABLES,
     reasons: REASONS,
     seed: seedUnfinishedGames(game),
-    // The server reads the space rooms before the body, as the API does.
     guard: async (ctx) => {
       await authorizeAppMutation(ctx);
       await searchGuard(ctx);
     },
     operationFor: () => async (c) => {
-      // regression: games-bindings-assume-clocked-turn-games
       const replay = replayOperation(findOpponentMutation, () => ({
         requestId: 'another-game',
         spaceId: LIMIT_SPACE,
@@ -85,7 +77,6 @@ function serverEnforcementIn(game: HarnessGame): DecisionLayer {
   });
 }
 
-/** The table's outputs for one decision: the answer, why, and what is offered. */
 function outputsOf(decision: Decision) {
   return {
     ...tableAnswer(decision, REASONS),
@@ -108,7 +99,7 @@ bindDecisions({
               LIMIT.unfinishedMultiplayerGames,
               countInput(input, UNFINISHED_INPUT)
             ),
-            countInput(input, CUSTOM_GAME_INPUT)
+            countInput(input, GAME_SESSION_INPUT)
           )
         );
       },
@@ -123,8 +114,6 @@ bindDecisions({
       tables: MULTIPLAYER_LIMIT_TABLES,
       observes: ['answer', 'reason', 'offer'],
       seed: seedUnfinishedGames(GAMES[0]!),
-      // The device reads its space's custom game from the room, outside this
-      // fixture's rows: the case's count stands for it.
       probe: (input) => {
         const games = createQuery(
           () =>
@@ -134,7 +123,7 @@ bindDecisions({
         );
         const decision = useUnfinishedGamesDecision(() => ({
           multiplayer: games.rows().length,
-          customGames: countInput(input, CUSTOM_GAME_INPUT),
+          gameSessions: countInput(input, GAME_SESSION_INPUT),
         }));
         return () => outputsOf(decision());
       },

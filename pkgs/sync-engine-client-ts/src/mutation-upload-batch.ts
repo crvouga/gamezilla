@@ -8,10 +8,6 @@ import {
 const encoder = new TextEncoder();
 const byteLength = (text: string) => encoder.encode(text).byteLength;
 
-/**
- * The longest prefix of `rows` whose `{ mutations }` upload body fits the
- * byte cap, in queue order. Empty when the first row alone is over the cap.
- */
 export function fitUploadBatch(
   rows: readonly MutationRequestItem[],
   maxBytes: number = MAX_MUTATIONS_BODY_BYTES
@@ -26,7 +22,6 @@ export function fitUploadBatch(
   return rows.slice(0, count);
 }
 
-/** The refusal recorded for a write no upload can carry. */
 export function oversizedVerdict(
   mutationId: string,
   maxBytes: number = MAX_MUTATIONS_BODY_BYTES

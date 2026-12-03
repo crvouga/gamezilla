@@ -4,15 +4,14 @@ import { loadStoryFonts } from '../storybook/story-fonts';
 function registeredFonts(load: FontFaceSet['load']) {
   return {
     [Symbol.iterator]: function* () {
-      for (const weight of ['400', '500', '600', '700'])
-        yield { family: 'Manrope', weight };
+      yield { family: '"Fredoka Variable"', weight: '300 700' };
+      yield { family: '"Nunito Sans Variable"', weight: '200 1000' };
     },
     load,
     ready: Promise.resolve(),
   } as unknown as FontFaceSet;
 }
 
-// regression: storybook-word-tiles-font-focus-scroll-race
 test('an already-resolved fonts.ready cannot bypass explicit face loads', async () => {
   const held = Promise.withResolvers<FontFace[]>();
   const requested: string[] = [];
@@ -27,10 +26,10 @@ test('an already-resolved fonts.ready cannot bypass explicit face loads', async 
   await Promise.resolve();
   expect(finished).toBe(false);
   expect(requested).toEqual([
-    '400 16px Manrope',
-    '500 16px Manrope',
-    '600 16px Manrope',
-    '700 16px Manrope',
+    '600 16px "Fredoka Variable"',
+    '400 16px "Nunito Sans Variable"',
+    '600 16px "Nunito Sans Variable"',
+    '700 16px "Nunito Sans Variable"',
   ]);
   held.resolve([{ status: 'loaded' } as FontFace]);
   await loading;

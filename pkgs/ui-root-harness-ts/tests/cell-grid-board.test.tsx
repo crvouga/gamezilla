@@ -7,20 +7,17 @@ import {
   CellGridBoard,
   type CellGridCell,
   cellGridStep,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import CellGridBoardExample from '@pkgs/game-board-ui-client-ts/cell-grid-board/cell-grid-board.example';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
-import CellGridBoardExample from '../../ui-root-client-ts/src/cell-grid-board/cell-grid-board.example';
+import { createSignal, flush } from 'solid-js';
 
 function example() {
   const { clock, timers } = createHarnessClock();
   return render(() => (
     <ClockProvider clock={clock} timers={timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
         <CellGridBoardExample />
       </ThemeProvider>
     </ClockProvider>
@@ -83,6 +80,7 @@ test('barriers and previews update without remounting the focused pawn cell', ()
         : cell
     )
   );
+  flush();
   expect(document.activeElement).toBe(first);
   expect(first.getAttribute('aria-disabled')).toBe('true');
   expect(first.getAttribute('data-edge-top')).toBe('true');
@@ -163,7 +161,7 @@ test('each cell is a named button with a hidden glyph; only enabled cells activa
       enabled: false,
     },
   ]);
-  // The same node updates in place, so focus is never lost to a remount.
+  flush();
   expect(at('small-cell-b1')).toBe(second);
   expect(second?.getAttribute('data-tone')).toBe('alert');
   expect(

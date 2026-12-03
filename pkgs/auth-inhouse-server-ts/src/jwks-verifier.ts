@@ -1,13 +1,3 @@
-/**
- * Verifying provider-signed JWTs against the provider's published JWKS.
- *
- * The key set is fetched through the injected HTTP client and cached; a token
- * whose `kid` the cache does not know triggers exactly one refetch, which is
- * how a relying party survives a provider key rotation without either
- * refetching on every request or rejecting tokens minted a moment after the
- * rotation.
- */
-
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import {
@@ -18,7 +8,6 @@ import {
   jwtVerify,
 } from 'jose';
 
-/** Accept this much disagreement between the provider's clock and ours. */
 export const JWT_CLOCK_TOLERANCE_S = 60;
 
 export type JwtExpectations = {

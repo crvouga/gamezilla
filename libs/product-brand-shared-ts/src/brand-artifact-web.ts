@@ -1,5 +1,3 @@
-/** Web brand artifacts (manifest, security.txt), rendered from the identity. */
-
 import { webOrigin } from '@libs/product-identity-shared-ts/brand-hosts';
 import type { ProductIdentity } from '@libs/product-identity-shared-ts/product-identity';
 import type { BrandArtifact } from './brand-artifacts.ts';
@@ -14,25 +12,22 @@ const MANIFEST_ICONS = [192, 512].flatMap((size) =>
   }))
 );
 
-/** The installable web app's manifest (`<link rel="manifest">`). */
-function renderWebManifest(identity: ProductIdentity): string {
+function renderWebManifest(identity: ProductIdentity, canvas: string): string {
   const manifest = {
     name: identity.brand.name,
     short_name: identity.brand.shortName,
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: identity.brand.backgroundColor,
-    theme_color: identity.brand.themeColor,
+    background_color: canvas,
+    theme_color: canvas,
     icons: MANIFEST_ICONS,
   };
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
-/** When the published security policy must be reviewed (RFC 9116 `Expires`). */
 const SECURITY_TXT_EXPIRES = '2027-10-20T00:00:00.000Z';
 
-/** RFC 9116 `/.well-known/security.txt`, served from the web origin. */
 function renderSecurityTxt(identity: ProductIdentity): string {
   return [
     `Contact: ${identity.brand.securityContact}`,
@@ -45,11 +40,11 @@ function renderSecurityTxt(identity: ProductIdentity): string {
 
 export const WEB_BRAND_ARTIFACTS: readonly BrandArtifact[] = [
   {
-    path: 'apps/client-ts/public/pwa/mark.svg',
+    path: 'apps/product-client-ts/public/pwa/mark.svg',
     render: renderBrandMark,
   },
   {
-    path: 'apps/client-ts/public/pwa/manifest.webmanifest',
+    path: 'apps/product-client-ts/public/pwa/manifest.webmanifest',
     render: renderWebManifest,
   },
   {

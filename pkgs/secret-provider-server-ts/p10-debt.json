@@ -1,0 +1,17 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/secret-provider-server-ts/src/oidc-access-token.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/secret-provider-server-ts/tests/oidc-access-token.test.ts": 4
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/secret-provider-server-ts/src/wall-chmod-local-secrets-cache.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/secret-provider-server-ts/tests/login-project.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/secret-provider-server-ts/src/oidc-access-token.ts": 3
+  }
+}

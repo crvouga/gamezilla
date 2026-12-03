@@ -6,15 +6,22 @@ import {
 } from '@pkgs/ui-root-client-ts/app-router';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
+  StaticExternalUrlProvider,
+  useOpenExternalUrl,
+} from '@pkgs/ui-root-client-ts/external-url';
+import {
   useConfirmNavigation,
   usePendingOperation,
 } from '@pkgs/ui-root-client-ts/pending-navigation';
 import { PendingNavigationConfirmation } from '@pkgs/ui-root-client-ts/pending-navigation-provider';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import { A, createMemoryHistory, MemoryRouter, Route } from '@solidjs/router';
-import { fireEvent, screen } from '@solidjs/testing-library';
+import {
+  LOADING_FACE_DELAY_MS,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
+import { createRouter, memoryHistory } from '@solidjs/router';
+import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { createSignal, onCleanup, Show } from 'solid-js';
 import { renderUi } from './render';
 
@@ -44,7 +51,7 @@ function Editor(props: {
       <button type="button" onClick={() => confirmNavigation(props.hide)}>
         Close embedded editor
       </button>
-      <A href="/next">Open next place</A>
+      <a href="/next">Open next place</a>
     </>
   );
 }
@@ -66,24 +73,11 @@ function setup(inDialog = false, cancelBackground?: () => void) {
   });
   const dispose = mock();
   const [shown, setShown] = createSignal(true);
-  const rendered = renderUi(() => (
-    <MemoryRouter
-      history={createMemoryHistory()}
-      root={(props) => (
-        <AppRouterProvider>
-          <SurfaceStackProvider>
-            <Show when={cancelBackground}>
-              {(cancel) => <BackgroundWork cancel={cancel()} />}
-            </Show>
-            {props.children}
-            <PendingNavigationConfirmation />
-          </SurfaceStackProvider>
-        </AppRouterProvider>
-      )}
-    >
-      <Route
-        path="/"
-        component={() => (
+  const Router = createRouter({
+    routes: [
+      {
+        path: '/',
+        component: () => (
           <Show when={shown()} fallback={<p>Embedded editor closed</p>}>
             <Show
               when={inDialog}
@@ -109,10 +103,26 @@ function setup(inDialog = false, cancelBackground?: () => void) {
               </ResponsiveSurface>
             </Show>
           </Show>
-        )}
-      />
-      <Route path="/next" component={() => <p>Next place</p>} />
-    </MemoryRouter>
+        ),
+      },
+      { path: '/next', component: () => <p>Next place</p> },
+    ],
+    history: memoryHistory(),
+  });
+  const rendered = renderUi(() => (
+    <Router>
+      {(props) => (
+        <AppRouterProvider>
+          <SurfaceStackProvider>
+            <Show when={cancelBackground}>
+              {(cancel) => <BackgroundWork cancel={cancel()} />}
+            </Show>
+            {props.children}
+            <PendingNavigationConfirmation />
+          </SurfaceStackProvider>
+        </AppRouterProvider>
+      )}
+    </Router>
   ));
   return { ...rendered, resolve, reject, dispose };
 }
@@ -124,15 +134,16 @@ function reloadIsBlocked(): boolean {
   return event.defaultPrevented;
 }
 
-async function startSaving() {
+async function startSaving(app: { clock: { advance: (ms: number) => void } }) {
   fireEvent.click(screen.getByTestId('save'));
+  app.clock.advance(LOADING_FACE_DELAY_MS);
   await screen.findByRole('button', { name: 'Saving' });
 }
 
 test('staying keeps a pending mutation mounted and leaving disposes it only after confirmation', async () => {
   const app = setup();
   expect(reloadIsBlocked()).toBe(false);
-  await startSaving();
+  await startSaving(app);
   expect(reloadIsBlocked()).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByTestId('pending-navigation-warning')).toBeInTheDocument();
@@ -151,7 +162,7 @@ test('staying keeps a pending mutation mounted and leaving disposes it only afte
 
 test('embedded navigation keeps its owner alive until departure is confirmed', async () => {
   const app = setup();
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(
     screen.getByRole('button', { name: 'Close embedded editor' })
   );
@@ -169,7 +180,7 @@ test('embedded navigation keeps its owner alive until departure is confirmed', a
 
 test('router links also require confirmation while a mutation is pending', async () => {
   const app = setup();
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByRole('link', { name: 'Open next place' }));
   expect(screen.getByTestId('pending-navigation-warning')).toBeInTheDocument();
   expect(app.dispose).not.toHaveBeenCalled();
@@ -181,7 +192,7 @@ test('router links also require confirmation while a mutation is pending', async
 
 test('dismissing a dialog keeps its mutation mounted until departure is confirmed', async () => {
   const app = setup(true);
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByTestId('close-editor'));
   expect(app.dispose).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId('pending-navigation-stay'));
@@ -197,7 +208,7 @@ test('dismissing a dialog keeps its mutation mounted until departure is confirme
 test('closing a dialog cancels only work belonging to that dialog', async () => {
   const cancelBackground = mock();
   const app = setup(true, cancelBackground);
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByTestId('close-editor'));
   fireEvent.click(screen.getByTestId('pending-navigation-leave'));
   expect(app.dispose).toHaveBeenCalledTimes(1);
@@ -221,7 +232,7 @@ test.each(['success', 'failure'] as const)(
   'reload protection clears after mutation %s',
   async (outcome) => {
     const app = setup();
-    await startSaving();
+    await startSaving(app);
     if (outcome === 'success') app.resolve();
     else app.reject(new Error('The save was refused.'));
     await screen.findByRole('button', {
@@ -236,7 +247,7 @@ test.each(['success', 'failure'] as const)(
 
 test('finishing during confirmation makes the requested departure safe', async () => {
   const app = setup();
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   app.resolve();
   expect(await screen.findByText('Next place')).toBeInTheDocument();
@@ -244,3 +255,69 @@ test('finishing during confirmation makes the requested departure safe', async (
   expect(reloadIsBlocked()).toBe(false);
   expect(app.dispose).toHaveBeenCalledTimes(1);
 });
+
+function Checkout(props: { provider: Promise<string> }) {
+  const openExternalUrl = useOpenExternalUrl();
+  const subscribe = useMutationButton({
+    operation: async (allowDeparture) => {
+      const url = await props.provider;
+      allowDeparture();
+      await openExternalUrl(url);
+    },
+    labels: {
+      idle: 'Subscribe',
+      loading: 'Opening',
+      success: 'Opened',
+      error: 'Try again',
+    },
+  });
+  return (
+    <Button {...subscribe.buttonProps} dataSet={{ testid: 'subscribe' }} />
+  );
+}
+
+// regression: billing-checkout-held-by-unload-guard
+// regression: checkout-bypasses-other-pending-work
+test.each([false, true])(
+  'leaving for checkout protects concurrent work (%s)',
+  async (background) => {
+    let provide: (url: string) => void = () => undefined;
+    const provider = new Promise<string>((resolve) => {
+      provide = resolve;
+    });
+    const heldDepartures: boolean[] = [];
+    const Router = createRouter({
+      routes: [
+        { path: '/', component: () => <Checkout provider={provider} /> },
+      ],
+      history: memoryHistory(),
+    });
+    const { clock } = renderUi(() => (
+      <StaticExternalUrlProvider
+        open={() => {
+          heldDepartures.push(reloadIsBlocked());
+          return Promise.resolve();
+        }}
+      >
+        <Router>
+          {(props) => (
+            <AppRouterProvider>
+              <SurfaceStackProvider>
+                <Show when={background}>
+                  <BackgroundWork cancel={() => undefined} />
+                </Show>
+                {props.children}
+              </SurfaceStackProvider>
+            </AppRouterProvider>
+          )}
+        </Router>
+      </StaticExternalUrlProvider>
+    ));
+    fireEvent.click(screen.getByTestId('subscribe'));
+    clock.advance(LOADING_FACE_DELAY_MS);
+    await screen.findByRole('button', { name: 'Opening' });
+    expect(reloadIsBlocked()).toBe(true);
+    provide('https://provider.example/c/pay/cs_test_person');
+    await waitFor(() => expect(heldDepartures).toEqual([background]));
+  }
+);

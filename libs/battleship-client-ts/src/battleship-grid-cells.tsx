@@ -11,15 +11,15 @@ import {
 import { sunkShipCells } from '@libs/battleship-shared-ts/battleship-intel';
 import type { Shot } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
-import type { CellGridCell } from '@pkgs/ui-root-client-ts/cell-grid-board';
+import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { type Accessor, createMemo } from 'solid-js';
 import { GLYPHS, shipName } from './battleship-copy';
 
+import { hullEdges } from './battleship-hull';
+
 export type ShotGrid = {
-  /** The shots fired at this board, in order: public, never a fleet. */
   readonly shots: readonly Shot[];
-  /** Untargeted cells fire when activated. */
   readonly interactive: boolean;
-  /** The cell just fired at, waiting for its outcome. */
   readonly aiming: string | null;
 };
 
@@ -30,15 +30,6 @@ function withRecent(cell: CellGridCell, recent: boolean): CellGridCell {
   return recent
     ? { ...cell, emphasis: 'recent', label: t`${cell.label}, latest shot` }
     : cell;
-}
-/** Each cell a sunk ship is credited with, by the public shots alone. */
-export function sunkByCell(
-  shots: readonly Shot[]
-): ReadonlyMap<string, ShipId> {
-  const byCell = new Map<string, ShipId>();
-  for (const [ship, cells] of sunkShipCells(shots))
-    for (const cell of cells) byCell.set(cell, ship);
-  return byCell;
 }
 function firedCell(
   shot: Shot,
@@ -92,19 +83,23 @@ function openCell(cell: string, grid: ShotGrid): CellGridCell {
     label: grid.interactive ? t`Fire at ${label}` : t`${label}: not fired at`,
   };
 }
-/**
- * A board as everyone may see it: only the shots fired at it, with sunk
- * ships outlined where the shots place them. Nothing here reads a fleet.
- */
 export function shotGridCells(grid: ShotGrid): readonly CellGridCell[] {
   const shots = new Map(grid.shots.map((shot) => [shot.cell, shot]));
-  const sunk = sunkByCell(grid.shots);
+  const sunk = sunkShipCells(grid.shots);
+  const wrecks = new Map(
+    [...sunk].flatMap(([ship, cells]) =>
+      cells.map(
+        (cell) => [cell, { ship, edges: hullEdges(cells, cell) }] as const
+      )
+    )
+  );
   const recent = latest(grid.shots);
   return CELLS.map((cell) => {
     const shot = shots.get(cell);
     if (shot === undefined) return openCell(cell, grid);
+    const wreck = wrecks.get(cell);
     return withRecent(
-      firedCell(shot, sunk.get(cell), cellLabel(cell)),
+      { ...firedCell(shot, wreck?.ship, cellLabel(cell)), edges: wreck?.edges },
       cell === recent
     );
   });
@@ -159,7 +154,6 @@ function ownWaterCell(cell: string, missed: boolean): CellGridCell {
         label: t`${label}: open water`,
       };
 }
-/** The viewer's own board: their fleet and the shots fired at it. */
 export function fleetGridCells(
   fleet: Fleet,
   shots: readonly Shot[]
@@ -174,7 +168,37 @@ export function fleetGridCells(
     const view =
       ship === null
         ? ownWaterCell(cell, fired.has(cell))
-        : ownShipCell(cell, ship, hits);
+        : {
+            ...ownShipCell(cell, ship, hits),
+            edges: hullEdges(ship.cells, cell),
+          };
     return withRecent(view, cell === recent);
+  });
+}
+
+export function createShotGrid(read: Accessor<readonly CellGridCell[]>) {
+  return createMemo<readonly CellGridCell[]>((previous) =>
+    markArrivingShot(previous, read())
+  );
+}
+
+function markArrivingShot(
+  before: readonly CellGridCell[] | undefined,
+  cells: readonly CellGridCell[]
+): readonly CellGridCell[] {
+  if (!before) return cells;
+  return cells.map((cell, index) => {
+    if (cell.emphasis !== 'recent') return cell;
+    const prior = before[index];
+    if (
+      prior?.id !== cell.id ||
+      !(
+        prior.arrivingShot ||
+        prior.tone === 'open' ||
+        prior.tone === 'occupied'
+      )
+    )
+      return cell;
+    return { ...cell, arrivingShot: true };
   });
 }

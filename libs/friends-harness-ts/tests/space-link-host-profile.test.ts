@@ -16,7 +16,7 @@ import { openHarness } from './open-friends-harness';
 
 test('a person who joins by link sees the host-based name follow the host', async () => {
   // regression: space-link-host-profile-missing
-  await using s = await openHarness('space-link-host-profile-missing');
+  await using s = await openHarness();
   await s.apply(createSpace, 'alice');
   const link = await s.read(readSpaceLink, 'alice');
   if (link === null) throw new Error('Alice did not create a space');
@@ -25,8 +25,8 @@ test('a person who joins by link sees the host-based name follow the host', asyn
   await s.apply(setUsername, 'alice', 'alice_w');
   await s.apply(focusActor, 'bob');
   const title = await s.until((h) => spaceNameShown(h, 'bob'), {
-    pred: (shown) => shown === "alice_w's space",
+    pred: (shown) => shown === 'alice_w’s space',
     maxMs: 15_000,
   });
-  expect(title).toBe("alice_w's space");
+  expect(title).toBe('alice_w’s space');
 }, 60_000);

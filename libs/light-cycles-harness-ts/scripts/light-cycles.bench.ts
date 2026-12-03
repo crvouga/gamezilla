@@ -1,8 +1,7 @@
-// @io-wall-ok — bounded benchmark entry; wall time measures execution, virtual time drives gameplay.
+// @io-wall-ok clock platform
 import { join } from 'node:path';
-
-import { withSimulationBots } from '@libs/game-session-shared-ts/simulation-bots';
-import { FixedStepSimulation } from '@libs/game-session-shared-ts/simulation-engine';
+import { withSimulationBots } from '@libs/game-simulation-shared-ts/simulation-bots';
+import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import { LIGHT_CYCLES_QUAD_SIMULATION } from '@libs/light-cycles-harness-ts/light-cycles-quad';
 import {
   LIGHT_CYCLES_PROFILE_WORKLOAD,
@@ -20,7 +19,6 @@ const processPorts = processLifecycle();
 const simulation = LIGHT_CYCLES_QUAD_SIMULATION;
 const WINDOW_MS = 10_000;
 
-/** A Quad arena two seconds into riding, with every rider a hard bot. */
 function botArena() {
   const step = withSimulationBots(
     simulation.step,

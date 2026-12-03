@@ -5,13 +5,11 @@ import { t } from '@lingui/core/macro';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { PlacementRefusal } from './battleship-draft';
 
-/** The column headers, A to J, and the row headers, 1 to 10. */
 export const COLUMN_LABELS: readonly string[] = 'ABCDEFGHIJ'.split('');
 export const ROW_LABELS: readonly string[] = Array.from(
   { length: 10 },
   (_, n) => String(n + 1)
 );
-/** What each mark shows; every cell's label says it in words too. */
 export const GLYPHS = {
   ship: '■',
   miss: '•',
@@ -45,7 +43,6 @@ export function refusalText(ship: ShipId, refusal: PlacementRefusal): string {
   const other = shipName(refusal.other);
   return t`The ${name} cannot go there: it would overlap the ${other}.`;
 }
-/** How the latest shot is announced: by you, or by a fleet by name. */
 export function shotSentence(shot: Shot, shooter: string | null): string {
   const cell = shot.cell.toUpperCase();
   const ship = shot.ship === undefined ? '' : shipName(shot.ship);
@@ -64,11 +61,9 @@ export function shotSentence(shot: Shot, shooter: string | null): string {
   };
   return theirs[shot.outcome];
 }
-/** The viewer's turn, said after a shot's own sentence. */
 export function ownTurnAfterShot(): string {
   return t`Your turn.`;
 }
-/** Whose turn it is, or who won; `viewer` is `null` for a watcher. */
 export function turnSentence(args: {
   readonly turn: GameSide;
   readonly winner: GameSide | null;

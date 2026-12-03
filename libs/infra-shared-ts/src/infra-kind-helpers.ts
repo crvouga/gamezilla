@@ -1,5 +1,3 @@
-/** Shared types and link builders for the resource-kind catalogs. */
-
 import type { Value } from './hcl-value';
 import { isList, isObject, isUnknown } from './hcl-value';
 
@@ -21,7 +19,6 @@ export type LinkContext = {
   readonly vars: Readonly<Record<string, Value>>;
 };
 
-/** Something outside OpenTofu a resource points at (e.g. a Worker script). */
 export type ExternalRef = {
   readonly title: string;
   readonly name: string;
@@ -37,7 +34,6 @@ export type Kind = {
   readonly external?: (ctx: LinkContext) => ExternalRef | null;
 };
 
-/** A plain string at `path`, or null when absent, unknown or not a string. */
 export function text(
   root: Value | undefined,
   ...path: string[]
@@ -68,8 +64,7 @@ export const cf = (c: LinkContext, path: string): string | null => {
 };
 
 export const zoneName = (c: LinkContext): string | null =>
-  text(c.vars, 'cloudflare', 'zone_name') ??
-  text(c.vars, 'auth_relay', 'zone_name');
+  text(c.vars, 'cloudflare', 'zone_name');
 
 export const bucketLink = (c: LinkContext, name: string | null): Link[] => [
   ...link(
@@ -85,16 +80,6 @@ export const gh = (c: LinkContext, path = ''): string | null => {
     ? null
     : `https://github.com/${owner}/${repo}${path}`;
 };
-
-export const awsRegion = (c: LinkContext): string =>
-  text(c.vars, 'aws', 'region') ?? 'us-east-1';
-
-export const awsConsole = (
-  c: LinkContext,
-  service: string,
-  hash = ''
-): string =>
-  `https://${awsRegion(c)}.console.aws.amazon.com/${service}/home?region=${awsRegion(c)}${hash}`;
 
 export const grafana = (c: LinkContext, path = ''): string | null => {
   const slug = text(c.vars, 'grafana', 'stack_slug');
@@ -130,9 +115,6 @@ export const secretsEnv = (c: LinkContext): readonly Link[] =>
 
 export const settings = (label: string, path: string) => (c: LinkContext) =>
   link(label, gh(c, path));
-
-export const iam = (path: string) => () =>
-  link('IAM console', `https://console.aws.amazon.com/iam/home#${path}`);
 
 export const none = (): readonly Link[] => [];
 

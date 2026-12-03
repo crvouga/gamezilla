@@ -1,0 +1,4 @@
+{
+  "summary": "A person who had subscribed at the payment provider saw \"Free plan\" and \"Confirming your payment…\" in the app indefinitely. The app learned of a payment only from two one-shot pushes (the provider's webhook and a single confirmation on return from checkout) and never asked the provider; Check again only re-read the local database, and the day-later recheck exists only for memberships already recorded. The billing screen now asks the server to read the customer's live membership from the provider whenever no membership shows, and Check again does the same.",
+  "regressionTest": "libs/billing-server-ts/tests/membership-sync-operations.test.ts"
+}

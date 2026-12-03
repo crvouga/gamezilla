@@ -1,28 +1,23 @@
+// @io-wall-ok locale
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { SettingsIcon, SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
-import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
+import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
+import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
+import { Layer } from '@pkgs/ui-root-client-ts/layer';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import {
-  MetricStrip,
-  type SummaryMetric,
-} from '@pkgs/ui-root-client-ts/metric-strip';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
-import {
-  createMemo,
-  Match,
-  children as resolveChildren,
-  Show,
-  Switch,
-} from 'solid-js';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { ProfileAvatarFigure } from './profile-avatar-figure';
 import { UserUsernameView } from './user-username-view';
@@ -31,17 +26,13 @@ import {
   UsernameChangeFeedbackView,
 } from './username-change-feedback-view';
 
-/** Whether the person's own profile row is still reading, could not load, or is known. */
 export type ProfileScreenStatus = 'loading' | 'failed' | 'ready';
 
-/** The person's own identity as this device knows it. */
 export type ProfileIdentity = {
   readonly profileId: string;
-  /** The stored username, or null while the row has not synced. */
   readonly username: string | null;
   readonly avatarConfig: AvatarConfig | null;
   readonly isBot: boolean;
-  /** When the profile was made (ISO), or null until its row has synced. */
   readonly joinedAt: string | null;
 };
 
@@ -66,14 +57,16 @@ export type ProfileScreenViewProps = {
    * section, drawn by the friends sub (nothing while nobody is playing).
    */
   readonly friendsPlaying?: JSX.Element | undefined;
+  readonly matchActivity?: JSX.Element;
+  readonly leaderboard?: JSX.Element;
+  readonly onChangeAvatar: () => void;
   readonly onEditProfile: () => void;
-  /** Opens Settings (appearance, sound, account and the rest). */
+  /** Opens Settings (sound, account and the rest). */
   readonly onOpenSettings: () => void;
   readonly onChooseUsername: () => void;
   readonly onRetry: () => void;
 };
 
-/** The name under the avatar: a placeholder while loading, an explanation when it cannot arrive. */
 function ProfileName(
   props: Pick<ProfileScreenViewProps, 'status' | 'identity' | 'onRetry'>
 ): JSX.Element {
@@ -86,7 +79,7 @@ function ProfileName(
               profileId={identity().profileId}
               username={identity().username}
               isBot={identity().isBot}
-              variant="heading"
+              variant="title"
               numberOfLines={1}
               align="start"
               dataSet={{ testid: Handles.profileDisplayUsername }}
@@ -96,7 +89,7 @@ function ProfileName(
       }
     >
       <Match when={props.status === 'loading'}>
-        <Skeleton width="40%" height={28} />
+        <Spinner size="sm" />
       </Match>
       <Match when={props.status === 'failed'}>
         <ErrorState
@@ -122,51 +115,10 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-/** The way from a profile to Settings: one row, under the friends section. */
-function ProfileSettingsEntry(props: {
-  readonly onOpen: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <MenuList>
-      <MenuRow
-        title={t`Settings`}
-        caption={t`Account, appearance, sound and more`}
-        leading={<SettingsIcon size={20} color="icon" />}
-        onClick={() => props.onOpen()}
-      />
-    </MenuList>
-  );
-}
+const EDIT_BADGE_ICON_SIZE = 'sm';
+const COMPACT_AVATAR_SIZE = 'lg';
+const WIDE_AVATAR_SIZE = 'xl';
 
-/**
- * The friends slots as one titled panel: the count row, then the way to
- * find more. Nothing at all when no friends sub fills the slots.
- */
-function ProfileFriendsSection(props: {
-  readonly stats: JSX.Element | undefined;
-  readonly actions: JSX.Element | undefined;
-}): JSX.Element {
-  const rows = resolveChildren(() => [props.stats, props.actions]);
-  const present = createMemo(() =>
-    rows
-      .toArray()
-      .some((node) => node !== null && node !== undefined && node !== false)
-  );
-  return (
-    <Show when={present()}>
-      <MenuSection title={<Trans>Friends</Trans>}>{rows()}</MenuSection>
-    </Show>
-  );
-}
-
-/**
- * The face in the profile's own identity, beside the name on every size:
- * never a hero-sized echo of the header's own avatar.
- */
-const AVATAR_SIZE = 64;
-
-/** "November 2023": the month a profile was made, in the reader's locale. */
 function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   const { i18n } = useLingui();
   return () => {
@@ -181,28 +133,26 @@ function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   };
 }
 
-/**
- * Facts about the person beside their name, only those this device knows:
- * how many friends (when a friends sub is composed) as the one stat, and
- * when they joined as a quiet caption under it, so the date never outweighs
- * the name. Nothing while neither is known.
- */
 function ProfileFacts(props: {
   readonly friendsCount: JSX.Element | undefined;
   readonly joinedAt: string | null;
 }): JSX.Element {
-  const { t } = useLingui();
   const joined = useJoinedLabel(() => props.joinedAt);
-  const metrics = createMemo((): readonly SummaryMetric[] =>
-    props.friendsCount === undefined
-      ? []
-      : [{ label: <Trans>Friends</Trans>, value: props.friendsCount }]
-  );
   return (
-    <Show when={metrics().length > 0 || joined() !== null}>
-      <StackVertical gap="xs" testId={Handles.profileFacts}>
-        <Show when={metrics().length > 0}>
-          <MetricStrip aria-label={t`About you`} metrics={metrics()} />
+    <Show when={props.friendsCount !== undefined || joined() !== null}>
+      <StackHorizontal
+        wrap
+        align="center"
+        gap="md"
+        testId={Handles.profileFacts}
+      >
+        <Show when={props.friendsCount !== undefined}>
+          <StackHorizontal align="center" gap="xs">
+            {props.friendsCount}
+            <P variant="caption">
+              <Trans>Friends</Trans>
+            </P>
+          </StackHorizontal>
         </Show>
         <Show when={joined()}>
           {(month) => (
@@ -211,37 +161,55 @@ function ProfileFacts(props: {
             </P>
           )}
         </Show>
-      </StackVertical>
+      </StackHorizontal>
     </Show>
   );
 }
 
 /**
- * `/profile`, presentational: the person's own avatar, name and the facts
- * this device knows (friends, when they joined), username and avatar
- * notices, Edit profile, the rooms friends are playing in now (each with
- * Join), the friends panel (their faces, then Find friends) and the way to
- * Settings. On a phone the identity is a compact panel read from the start
- * edge, the picture beside the name, with the rest stacked under it; on a
- * desktop it is the page's own header, and under it the rooms take the
- * main column with Friends and Settings beside them, tops level.
- * Data arrives as props; `ProfileScreen` wires them to the sync engine.
+ * The player's identity card (picture, name, facts and shortcuts) leads into
+ * their stats, recent matches and friends' live rooms. Opponent standings and
+ * social destinations share the desktop rail and follow the match record on
+ * smaller screens.
  */
 export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  const layout = useLayoutMode();
   return (
     <ProfileScreenLayout
       screenId="profile"
       breadcrumbs={[{ name: <Trans>Profile</Trans> }]}
       avatar={
-        <ProfileAvatarFigure>
-          <DeviceAvatar
-            avatarConfig={props.identity?.avatarConfig ?? null}
-            seedFallback={props.identity?.profileId ?? 'pending'}
-            size={AVATAR_SIZE}
-            vividBackdrop={false}
-          />
-        </ProfileAvatarFigure>
+        <Pressable
+          onPress={() => props.onChangeAvatar()}
+          shape="round"
+          aria-label={t`Change avatar`}
+          testId="profile-change-avatar"
+        >
+          <StackVertical>
+            <ProfileAvatarFigure>
+              <DeviceAvatar
+                avatarConfig={props.identity?.avatarConfig ?? null}
+                seedFallback={props.identity?.profileId ?? 'pending'}
+                size={
+                  layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE
+                }
+                vividBackdrop={false}
+              />
+            </ProfileAvatarFigure>
+            <Layer
+              inset="parent"
+              align="end"
+              justify="end"
+              passThrough
+              aria-hidden
+            >
+              <Surface kind="frame" padding="xs">
+                <SquarePenIcon size={EDIT_BADGE_ICON_SIZE} />
+              </Surface>
+            </Layer>
+          </StackVertical>
+        </Pressable>
       }
       identity={
         <>
@@ -267,29 +235,34 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         </>
       }
       identityActions={
-        // A compact pill (under the name on a phone, right after the words
-        // in a desktop's header): editing is part of who you are, not the
-        // page's main call to action.
-        <Button
-          title={t`Edit profile`}
-          intent="neutral"
-          variant="outline"
-          size="sm"
-          icon={SquarePenIcon}
-          onClick={() => props.onEditProfile()}
-          dataSet={{ testid: Handles.profileEdit }}
-        />
+        <StackHorizontal wrap gap="sm">
+          <Button
+            title={t`Edit profile`}
+            intent="neutral"
+            variant="outline"
+            icon={SquarePenIcon}
+            onClick={() => props.onEditProfile()}
+            dataSet={{ testid: Handles.profileEdit }}
+          />
+        </StackHorizontal>
       }
       rail={
         <>
-          <ProfileFriendsSection
-            stats={props.friendsStats}
-            actions={props.friendsActions}
-          />
-          <ProfileSettingsEntry onOpen={() => props.onOpenSettings()} />
+          {props.leaderboard}
+          <MenuSection title={<Trans>People and settings</Trans>}>
+            {props.friendsStats}
+            {props.friendsActions}
+            <MenuRow
+              title={t`Settings`}
+              caption={t`Account, sound and more`}
+              leading={<SettingsArt />}
+              onClick={props.onOpenSettings}
+            />
+          </MenuSection>
         </>
       }
     >
+      {props.matchActivity}
       {props.friendsPlaying}
     </ProfileScreenLayout>
   );

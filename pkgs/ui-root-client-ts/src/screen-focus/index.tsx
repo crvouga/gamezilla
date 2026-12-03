@@ -1,26 +1,16 @@
-/** @jsxImportSource solid-js */
-
 import { sequentialFocusOrder } from '@pkgs/a11y-shared-ts/focus';
-import {
-  createContext,
-  type JSX,
-  onCleanup,
-  onMount,
-  useContext,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createContext, onSettled, useContext } from 'solid-js';
 
 type LiveScreen = { readonly root: HTMLElement; readonly id: () => string };
 
 type ScreenFocusMemory = {
-  /** Per screen id: the index, in its focus order, of the control last focused. */
   readonly places: Map<string, number>;
-  /** Screens on the page, oldest first. */
   readonly live: LiveScreen[];
-  /** A screen went away with the keyboard in the app; the next one may take it. */
   pending: boolean;
 };
 
-const ScreenFocusContext = createContext<ScreenFocusMemory>();
+const ScreenFocusContext = createContext<ScreenFocusMemory | null>(null);
 
 /**
  * Where the keyboard goes when one screen replaces another (WCAG 2.4.3 Focus
@@ -43,9 +33,7 @@ export function ScreenFocusProvider(props: {
     pending: false,
   };
   return (
-    <ScreenFocusContext.Provider value={memory}>
-      {props.children}
-    </ScreenFocusContext.Provider>
+    <ScreenFocusContext value={memory}>{props.children}</ScreenFocusContext>
   );
 }
 
@@ -54,10 +42,6 @@ function keyboardLost(document: Document): boolean {
   return active === null || active === document.body || !active.isConnected;
 }
 
-/**
- * The screen's title (else the screen), made focusable by script only. It is
- * a place to read from, not a control, so `screenFocusTarget` draws no ring.
- */
 function titleOf(root: HTMLElement): HTMLElement {
   const titleId = root.getAttribute('aria-labelledby');
   const title =
@@ -69,10 +53,6 @@ function titleOf(root: HTMLElement): HTMLElement {
   return title;
 }
 
-/**
- * Once the screen that replaced the departed one is on the page: if the
- * keyboard was dropped, it goes to that screen's remembered control or title.
- */
 function handOver(memory: ScreenFocusMemory): void {
   if (!memory.pending) return;
   const screen = memory.live.findLast((live) => live.root.isConnected);
@@ -87,17 +67,10 @@ function handOver(memory: ScreenFocusMemory): void {
 }
 
 type Tracked = {
-  /** Index, in the screen's focus order, of the control focused last. */
   last: number | undefined;
-  /**
-   * The keyboard is in the screen: focus entered it and has not moved to
-   * another element since (dropping to nothing, as when the focused control
-   * goes away, still counts as the screen's).
-   */
   holding: boolean;
 };
 
-/** Follow the keyboard in and out of `root`; returns the detacher. */
 function trackKeyboard(root: HTMLElement, tracked: Tracked): () => void {
   const onFocusIn = (event: FocusEvent): void => {
     tracked.holding = true;
@@ -116,24 +89,21 @@ function trackKeyboard(root: HTMLElement, tracked: Tracked): () => void {
   };
 }
 
-/**
- * Remember the control the keyboard was last on inside `root`, and hand the
- * keyboard to the next screen when this one goes away with it.
- */
 export function useScreenFocus(
   root: () => HTMLElement | undefined,
   screenId: () => string
 ): void {
   const memory = useContext(ScreenFocusContext);
-  if (memory === undefined) return;
-  onMount(() => {
+  if (memory === null) return;
+  onSettled(() => {
     const element = root();
-    if (element === undefined) return;
+    if (element === undefined) return undefined;
     const tracked: Tracked = { last: undefined, holding: false };
     const detach = trackKeyboard(element, tracked);
     const screen: LiveScreen = { root: element, id: screenId };
     memory.live.push(screen);
-    onCleanup(() => {
+    queueMicrotask(() => handOver(memory));
+    return () => {
       detach();
       memory.live.splice(memory.live.indexOf(screen), 1);
       if (tracked.last === undefined) memory.places.delete(screenId());
@@ -141,9 +111,7 @@ export function useScreenFocus(
       const inApp = !keyboardLost(element.ownerDocument);
       if (!tracked.holding && !inApp) return;
       memory.pending = true;
-      // After the navigation has swapped the screens and closed its menus.
       queueMicrotask(() => handOver(memory));
-    });
-    queueMicrotask(() => handOver(memory));
+    };
   });
 }

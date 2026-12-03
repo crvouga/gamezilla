@@ -13,14 +13,11 @@ const workflow = Bun.YAML.parse(
   jobs: Record<string, { if?: string; needs?: string[] }>;
 };
 
-function runsObjective(ref: string, cancelled = false, envs = '["dev","prd"]') {
+function runsObjective(ref: string, cancelled = false) {
   const condition = workflow.jobs['health-objectives']!.if!;
-  // Evaluate the workflow's conjunction of these three context predicates.
-  // Reject unfamiliar syntax so a workflow change cannot silently pass.
   const predicates: Record<string, boolean> = {
     '!cancelled()': !cancelled,
     "github.ref == 'refs/heads/main'": ref === 'refs/heads/main',
-    "needs.health-matrix.outputs.all != '[]'": envs !== '[]',
   };
   const clauses = condition.replace(/^\$\{\{\s*|\s*\}\}$/g, '').split(' && ');
   for (const clause of clauses) {
@@ -38,16 +35,15 @@ test('historical availability does not mark the hosting fix PR as failed', () =>
   expect(runsObjective('refs/pull/149/merge')).toBe(false);
 });
 
-test('only main measures historical availability for every nonempty environment set', () => {
+test('only main measures historical availability', () => {
   assertProperty(
     'historical availability belongs to main',
     fc.property(
       fc.oneof(fc.constant('refs/heads/main'), fc.string()),
       fc.boolean(),
-      fc.boolean(),
-      (ref, cancelled, hasEnvs) => {
-        expect(runsObjective(ref, cancelled, hasEnvs ? '["dev"]' : '[]')).toBe(
-          ref === 'refs/heads/main' && !cancelled && hasEnvs
+      (ref, cancelled) => {
+        expect(runsObjective(ref, cancelled)).toBe(
+          ref === 'refs/heads/main' && !cancelled
         );
       }
     )
@@ -55,28 +51,20 @@ test('only main measures historical availability for every nonempty environment 
 });
 
 test('main still measures after live probes finish and branch probes remain enabled', () => {
-  expect(workflow.jobs['health-objectives']!.needs).toEqual([
-    'health-matrix',
-    'health-env',
-  ]);
-  expect(workflow.jobs['health-env']!.if).toBe(
-    "needs.health-matrix.outputs.all != '[]' && needs.health-matrix.outputs.idle == 'true'"
+  expect(workflow.jobs['health-objectives']!.needs).toEqual(['health-prd']);
+  expect(workflow.jobs['health-prd']!.if).toBe(
+    "needs.health-idle.outputs.idle == 'true'"
   );
   expect(runsObjective('refs/heads/main')).toBe(true);
 });
 
-// regression: deploy-and-health-share-the-environment
-test('a scheduled check yields to a release and a release waits out a running check', () => {
+test('the production check is admitted by the Release-aware admission decision', () => {
   const health = readFileSync(
     join(import.meta.dirname, '../../../.github/workflows/health.yml'),
     'utf8'
   );
-  const deploy = readFileSync(
-    join(import.meta.dirname, '../../../.github/workflows/deploy.yml'),
-    'utf8'
+  expect(health).toContain(
+    'bun libs/tools-harness-ts/scripts/health-admission.ts'
   );
-  expect(health).toContain('--workflow deploy.yml');
-  expect(health).toContain('"$GH_EVENT" = "schedule"');
-  expect(deploy).toContain('--workflow health.yml');
-  expect(deploy).toContain('name: Wait for a running Health check');
+  expect(health).toContain('GH_EVENT: ${{ github.event_name }}');
 });

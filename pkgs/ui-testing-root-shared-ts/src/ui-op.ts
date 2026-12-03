@@ -1,8 +1,3 @@
-/**
- * UI ops as data — the replayable, describable form of a driver call used by
- * explore walks and recordings. `performUiOp` is the single interpreter.
- */
-
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type {
   Driver,
@@ -10,7 +5,6 @@ import type {
   GestureOptions,
   ScrollDirection,
 } from './driver';
-import { formatTestIdPath } from './format';
 import type { DriverKey } from './keys';
 
 export type UiOp = {
@@ -38,22 +32,6 @@ function num(op: UiOp, key: string): number {
   return Number(op.extra[key] ?? 0);
 }
 
-/** Report step title: `tap testId("x") >> testId("y")` / `key enter`. */
-export function describeUiOp(op: UiOp): string {
-  const target = op.path.length > 0 ? ` ${formatTestIdPath(op.path)}` : '';
-  switch (op.op) {
-    case 'input':
-      return `input ${JSON.stringify(textOf(op))}${target}`;
-    case 'key':
-      return `key ${keyOf(op)}${target}`;
-    case 'scroll':
-      return `scroll ${String(op.extra['direction'] ?? '')}${target}`;
-    default:
-      return `${op.op}${target}`;
-  }
-}
-
-/** Resolve `op.path` against `driver` (root `get` then nested `get`s). */
 export function nodeAtPath(
   driver: Driver,
   path: readonly string[]
@@ -80,9 +58,14 @@ async function runNodeOp(
     case 'clear':
       await node.clear();
       return;
-    case 'key':
-      await node.key(keyOf(op));
+    case 'key': {
+      const phase = op.extra['phase'];
+      await node.key(
+        keyOf(op),
+        phase === 'keydown' || phase === 'keyup' ? phase : undefined
+      );
       return;
+    }
     case 'scroll':
       await node.scroll(op.extra['direction'] as ScrollDirection);
       return;
@@ -104,7 +87,6 @@ async function runNodeOp(
   }
 }
 
-/** Apply one op to a driver. Unknown ops and empty paths are no-ops. */
 export async function performUiOp(driver: Driver, op: UiOp): Promise<void> {
   const timeoutMs = op.extra['timeoutMs'];
   const opts = typeof timeoutMs === 'number' ? { timeoutMs } : undefined;

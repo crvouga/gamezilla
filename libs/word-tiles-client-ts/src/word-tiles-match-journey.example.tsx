@@ -10,7 +10,7 @@ import {
   newPosition,
 } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { TILES } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
-import { createSignal, mergeProps } from 'solid-js';
+import { createSignal, merge } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import type { WordTilesBoardViewProps } from './word-tiles-board-view';
 import {
@@ -18,7 +18,6 @@ import {
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
 
-/** Controlled authority fixture: only genuine accepted proposals update the table. */
 export function matchJourney(args: WordTilesBoardViewProps) {
   const seats = decodePosition(args.position)?.seats;
   if (seats === undefined) throw new Error('Missing fixture seat count');
@@ -41,9 +40,9 @@ export function matchJourney(args: WordTilesBoardViewProps) {
   const [hand, setHand] = createSignal(rack.join(','));
   const [interactive, setInteractive] = createSignal(true);
   const [lexicon, setLexicon] = createSignal<LexiconState>(args.lexicon);
-  // The record as the app keeps it: each accepted move by the rules' label.
+  const [lastAction, setLastAction] = createSignal<string | null>(null);
   const [moves, setMoves] = createSignal<readonly string[]>([]);
-  return mergeProps(args, {
+  return merge(args, {
     get position() {
       return position();
     },
@@ -55,6 +54,9 @@ export function matchJourney(args: WordTilesBoardViewProps) {
     },
     get lexicon() {
       return lexicon();
+    },
+    get lastAction() {
+      return lastAction();
     },
     get moves() {
       return moves();
@@ -74,6 +76,7 @@ export function matchJourney(args: WordTilesBoardViewProps) {
       if (next === null) throw new Error('Accepted action failed replay');
       hidden = resolution.hidden;
       setPosition(next.position);
+      setLastAction(resolution.action);
       setMoves([...moves(), next.played.label]);
       const nextRack = decodeHidden(hidden, seats)?.racks[0];
       if (!nextRack) throw new Error('Accepted action has no local rack');

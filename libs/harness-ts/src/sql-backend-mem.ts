@@ -1,8 +1,3 @@
-/**
- * Mem fabric: mockingbird-postgres server + mockingbird-sqlite clients.
- * Only imported from {@link getHarnessSqlEngines}.
- */
-
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HarnessCheckpointSqlFormat } from '@pkgs/harness-console-shared-ts/checkpoint';
 import {

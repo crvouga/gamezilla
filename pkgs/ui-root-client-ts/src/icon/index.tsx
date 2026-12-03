@@ -1,19 +1,14 @@
-/** @jsxImportSource solid-js */
-
-import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import type {
   ColorTone,
   IconSizeToken,
 } from '@pkgs/ui-root-shared-ts/token-names';
-import { textToneColor } from '@pkgs/ui-root-shared-ts/tones';
-import type { JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import type { IconComponent } from '../create-icon/index';
 
 export type IconGlyphProps = {
   /** The icon component to draw. */
   icon: IconComponent;
-  /** Default `lg` (24). */
+  /** Default `md` (20). */
   size?: IconSizeToken | undefined;
   /** Unset follows the surrounding surface. */
   tone?: ColorTone | undefined;
@@ -22,13 +17,6 @@ export type IconGlyphProps = {
   /** Accessible name. Unset, the icon is decorative. */
   label?: string | undefined;
 };
-
-const STROKE_BOLD = 2.5;
-
-function toneColor(tone: ColorTone | undefined): string | undefined {
-  if (tone === undefined) return undefined;
-  return tone === 'inherit' ? 'currentColor' : textToneColor[tone];
-}
 
 /**
  * `Icon` -- renders an icon component chosen at run time, at a token size
@@ -46,12 +34,12 @@ function toneColor(tone: ColorTone | undefined): string | undefined {
  * ```
  */
 export function Icon(props: IconGlyphProps): JSX.Element {
+  const Glyph = dynamic(() => props.icon);
   return (
-    <Dynamic
-      component={props.icon}
-      size={iconSize[props.size ?? 'lg']}
-      color={toneColor(props.tone)}
-      strokeWidth={props.bold === true ? STROKE_BOLD : undefined}
+    <Glyph
+      size={props.size}
+      tone={props.tone}
+      bold={props.bold}
       label={props.label}
     />
   );

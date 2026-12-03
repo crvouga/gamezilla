@@ -76,4 +76,30 @@ describe('composeSubClients', () => {
     });
     expect(() => composeSubClients([loop])).toThrow(/re-enters 'loop'/);
   });
+
+  test('prefetch runs every sub, nested ones too, and outlasts a failure', async () => {
+    const ran: string[] = [];
+    const folded = composeSubClients([
+      defineSubClient({
+        name: 'parent',
+        routes: [],
+        prefetch: () => {
+          ran.push('parent');
+          return Promise.reject(new Error('offline'));
+        },
+        subs: [
+          defineSubClient({
+            name: 'child',
+            routes: [],
+            prefetch: async () => {
+              ran.push('child');
+            },
+          }),
+        ],
+      }),
+      client('plain', '/plain'),
+    ]);
+    await folded.prefetch();
+    expect(ran).toEqual(['parent', 'child']);
+  });
 });

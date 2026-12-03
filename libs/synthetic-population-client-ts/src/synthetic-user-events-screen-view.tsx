@@ -1,8 +1,9 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans } from '@lingui/solid/macro';
+import type { SyntheticPopulationEventView } from '@libs/synthetic-population-shared-ts/population-views';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
-import { type JSX, Show } from 'solid-js';
-import type { SyntheticPopulationEventView } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { SyntheticPopulationEventsTable } from './synthetic-population-events-table';
 import {
@@ -10,7 +11,6 @@ import {
   useRefreshAction,
 } from './synthetic-population-frame';
 
-/** Who a screen under a control panel is about: its id and name. */
 export type SyntheticUserName = {
   readonly id: string;
   readonly username: string;

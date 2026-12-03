@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
@@ -5,7 +6,6 @@ import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webv
 import { Window } from 'happy-dom';
 
 test('range input selects an absolute value while text input appends', async () => {
-  // regression: range-driver-appends-position
   const window = new Window({ settings: { enableJavaScriptEvaluation: true } });
   window.document.body.innerHTML = `
     <input data-testid="position" type="range" min="0" max="1000" value="500">

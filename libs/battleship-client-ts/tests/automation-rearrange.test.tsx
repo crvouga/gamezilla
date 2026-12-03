@@ -1,11 +1,11 @@
-/** @jsxImportSource solid-js */
 import { afterEach, expect, test } from 'bun:test';
 import { BattleshipSetupBoard } from '@libs/battleship-client-ts/battleship-setup-board';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
+import { placeShipOnSetupBoard } from '@libs/battleship-shared-ts/battleship-setup-gestures';
 import { setupI18n } from '@lingui/core';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import {
@@ -18,7 +18,6 @@ const BLUE =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
 const RED =
   'fleet:carrier@f2h;battleship@f4h;cruiser@f6h;submarine@f8h;destroyer@f10h';
-/** A fleet whose ships lie where Red's carrier goes before it moves. */
 const CROSSING =
   'fleet:carrier@b1h;battleship@g2v;cruiser@a5h;submarine@a7h;destroyer@a9h';
 
@@ -28,11 +27,11 @@ afterEach(async () => {
   driver = undefined;
 });
 
-/** The setup board holding `initial`, driven as the game automation drives it. */
 function setupBoardDriver(initial: string) {
   const time = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
   const [setup, setSetup] = createSignal(initial);
+  const changes: string[] = [];
   const board = createSolidDomDriver({
     clock: time.clock,
     pump: async () => {
@@ -43,14 +42,17 @@ function setupBoardDriver(initial: string) {
       createRoot: () => () => (
         <I18nProvider i18n={i18n}>
           <ClockProvider clock={time.clock} timers={time.timers}>
-            <ThemeProvider colorScheme="light">
+            <ThemeProvider>
               <SurfaceStackProvider>
                 <BattleshipSetupBoard
                   setup={setup()}
                   side="white"
                   locked={false}
                   testId="setup"
-                  onChange={setSetup}
+                  onChange={(next) => {
+                    changes.push(next);
+                    setSetup(next);
+                  }}
                 />
               </SurfaceStackProvider>
             </ThemeProvider>
@@ -59,7 +61,7 @@ function setupBoardDriver(initial: string) {
       ),
     },
   });
-  return { board, setup };
+  return { board, setup, changes };
 }
 
 test.each([
@@ -103,4 +105,39 @@ test('phone multiplayer setup arranges the literal fleet through the default pre
     if (original) Object.defineProperty(window, 'matchMedia', original);
     else Reflect.deleteProperty(window, 'matchMedia');
   }
+});
+
+// regression: battleship-inert-overview-skips-harness-input
+// regression: battleship-carrier-setup-lineup-timeout
+test('the setup adapter attempts Carrier at G1 through the visible precision controls', async () => {
+  const mounted = setupBoardDriver('');
+  driver = mounted.board;
+  await driver.launch();
+  await driver.get('setup-enlarge').key('enter');
+  await placeShipOnSetupBoard(
+    driver,
+    'setup',
+    { ship: 'carrier', cell: 'g1', orientation: 'h' },
+    true
+  );
+  await driver.get('setup-precision-cell-g1').expect.visible();
+  expect(await driver.get('setup-refusal').text()).toContain(
+    'run off the board'
+  );
+  expect(mounted.setup()).toBe('');
+});
+
+test('a refused bow leaves a previously placed ship where it was before turning', async () => {
+  const fleet = 'fleet:carrier@a1h';
+  const mounted = setupBoardDriver(fleet);
+  driver = mounted.board;
+  await driver.launch();
+  await placeShipOnSetupBoard(
+    driver,
+    'setup',
+    { ship: 'carrier', cell: 'a8', orientation: 'v' },
+    true
+  );
+  expect(mounted.changes).toEqual(['fleet:carrier@a1v', fleet]);
+  expect(mounted.setup()).toBe(fleet);
 });

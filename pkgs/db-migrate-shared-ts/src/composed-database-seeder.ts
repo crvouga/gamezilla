@@ -1,8 +1,5 @@
 import type { DatabaseSeeder, DatabaseSeederContext } from './database-seeder';
 
-/**
- * Runs registered {@link DatabaseSeeder}s sequentially in registration order.
- */
 export class ComposedDatabaseSeeder implements DatabaseSeeder {
   private readonly seeders: DatabaseSeeder[] = [];
 

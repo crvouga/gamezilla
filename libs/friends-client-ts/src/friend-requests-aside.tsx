@@ -2,16 +2,16 @@ import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameLabel } from '@libs/moderation-shared-ts/display';
 import { useProfileRow } from '@libs/profile-client-ts/public-use-profile-row';
-import { Plural, Trans, useLingui } from '@lingui/solid/macro';
+import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 import { useFriendRequests } from './use-friend-requests';
 
-const FACE_SIZE = 32;
-/** The column lists a few; the inbox has every request. */
+const FACE_SIZE = 'sm';
 export const REQUESTS_SHOWN = 4;
 
 /** One person who asked to be friends; the row opens their profile. */
@@ -86,7 +86,6 @@ export function FriendRequestsAsideView(props: {
   );
 }
 
-/** One requester as this device knows them (username empty until synced). */
 function useRequester(userId: () => string): () => FriendProfile {
   const row = useProfileRow(userId);
   return () => ({
@@ -110,7 +109,6 @@ export function IncomingRequest(props: {
   );
 }
 
-/** Opens a requester's profile, where their request is answered. */
 export function useOpenRequester(): (profile: FriendProfile) => void {
   const router = useRouter();
   return (profile) =>

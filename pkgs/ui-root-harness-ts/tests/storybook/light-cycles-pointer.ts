@@ -1,18 +1,17 @@
 import { expect, type Page } from '@playwright/test';
 
-/** The story uses synthetic touches; this also drives trusted input with native pointer capture restored. */
 export async function verifySharedSwipeCapture(page: Page): Promise<void> {
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(
-    '/iframe.html?id=screens-games-light-cycles-stage--shared-swipe&viewMode=story&globals=theme:light'
+    '/iframe.html?id=screens-games-light-cycles-stage--shared-swipe&viewMode=story'
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true'
   );
-  const arena = page.getByTestId('custom-game-board-arena');
+  const arena = page.getByTestId('game-session-board-arena');
   await arena.scrollIntoViewIfNeeded();
   const bounds = await arena.boundingBox();
   if (!bounds) throw new Error('Missing shared arena');
@@ -30,7 +29,7 @@ export async function verifySharedSwipeCapture(page: Page): Promise<void> {
     await page.mouse.move(x + distance, y, { steps: 4 });
     await page.mouse.up();
     await expect(
-      page.getByTestId(`custom-game-board-arena-rider-${rider}`)
+      page.getByTestId(`game-session-board-arena-rider-${rider}`)
     ).toHaveAttribute('data-heading', heading);
   }
   expect(failures).toEqual([]);

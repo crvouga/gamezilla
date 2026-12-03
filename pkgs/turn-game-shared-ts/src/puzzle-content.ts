@@ -1,4 +1,3 @@
-/** The framework never interprets a game's definition, action or saved state. */
 export type PuzzleIssue = {
   readonly code: string;
   readonly message: string;
@@ -12,11 +11,6 @@ export type PuzzleChange =
   | { readonly accepted: true; readonly state: string }
   | { readonly accepted: false; readonly issues: readonly PuzzleIssue[] };
 
-/**
- * Independent of participants, turns, boards and known solutions. Encodings
- * are durable game-owned strings, following the existing position/action
- * convention. Every method handles untrusted input, including saved states.
- */
 export type PuzzleRules = {
   readonly validateDefinition: (definition: string) => PuzzleValidation;
   readonly initial: (definition: string) => PuzzleChange;
@@ -41,7 +35,6 @@ export type PuzzleSolution =
   | { readonly status: 'unsolvable' | 'inconclusive' }
   | { readonly status: 'invalid'; readonly issues: readonly PuzzleIssue[] };
 
-/** Optional search: a bounded search may decline without claiming impossibility. */
 export type PuzzleSolver = {
   readonly solve: (definition: string) => PuzzleSolution;
 };
@@ -50,14 +43,8 @@ export type PuzzleStatistics = Readonly<
   Record<string, number | string | boolean>
 >;
 
-/** Accepted actions only: anything longer is refused before any replay. */
 export const PUZZLE_EVIDENCE_ACTION_LIMIT = 10_000;
 
-/**
- * Formed only by replaying `actions` from `rules.initial` through
- * `rules.apply` against one exact definition. A caller never supplies the
- * `state`: it is where that replay ended, under the current rules.
- */
 export type PuzzleEvidence = {
   readonly actions: readonly string[];
   readonly state: string;
@@ -93,18 +80,15 @@ export function replayPuzzleEvidence(
     : { valid: false, issues: change.issues };
 }
 
-/** One immutable puzzle edition that ships with the game rather than an author. */
 export type BundledPuzzle = {
   readonly id: string;
   readonly title: string;
   readonly description: string;
   readonly difficulty: string;
   readonly definition: string;
-  /** Accepted actions that complete it; checked at registration. */
   readonly witness: readonly string[];
 };
 
-/** An ordered pack edition that ships with the game, available to everyone offline. */
 export type BundledPuzzlePack = {
   readonly id: string;
   readonly title: string;
@@ -112,51 +96,44 @@ export type BundledPuzzlePack = {
   readonly puzzles: readonly BundledPuzzle[];
 };
 
-/**
- * Content capabilities compose alongside a turn game's capabilities, or stand
- * alone. The shared platform owns drafts, immutable revisions, packs, attempts
- * and progression. Games supply only their rules and optional computations.
- */
 export type PuzzleContent = {
   readonly rules: PuzzleRules;
-  /**
-   * A positive integer. Raise it when a change would make an already
-   * published edition play differently: editions keep the version they were
-   * published under and are not played under another one.
-   */
   readonly rulesVersion: number;
-  /** Shared state-snapshot history is appropriate for this game's actions. */
   readonly history?: 'snapshots';
   readonly solver?: PuzzleSolver;
-  /**
-   * Decides publication of a structurally valid definition. `evidence`, when
-   * present, is a completed replay of an author's playtest of exactly this
-   * definition under the current rules. Without this hook any completed
-   * evidence must be complete and none is required.
-   */
   readonly validatePublication?: (
     definition: string,
     evidence?: PuzzleEvidence
   ) => PuzzleValidation;
   readonly statistics?: (definition: string, state: string) => PuzzleStatistics;
-  readonly bundledPacks?: readonly BundledPuzzlePack[];
-  /** Original puzzles published once by the platform at database preparation. */
+
   readonly starter?: BundledPuzzlePack;
 };
 
-function assertBundledPacks(id: string, content: PuzzleContent): void {
+function assertPackIds(id: string, packs: readonly BundledPuzzlePack[]): void {
   const ids = new Set<string>();
   const claim = (entry: string): void => {
     if (ids.has(entry))
-      throw new Error(`${id}: bundled content id ${entry} is used twice`);
+      throw new Error(`${id}: seeded content id ${entry} is used twice`);
     ids.add(entry);
   };
-  for (const pack of content.bundledPacks ?? []) {
+  for (const pack of packs) {
     claim(pack.id);
     if (pack.puzzles.length === 0)
-      throw new Error(`${id}: bundled pack ${pack.id} has no puzzles`);
+      throw new Error(`${id}: seeded pack ${pack.id} has no puzzles`);
+    for (const puzzle of pack.puzzles) claim(puzzle.id);
+  }
+}
+
+export function assertPuzzleContent(
+  id: string,
+  content: PuzzleContent,
+  packs: readonly BundledPuzzlePack[] = []
+): void {
+  assertPuzzleContentRegistration(id, content);
+  assertPackIds(id, packs);
+  for (const pack of packs) {
     for (const puzzle of pack.puzzles) {
-      claim(puzzle.id);
       const replay = replayPuzzleEvidence(
         content.rules,
         puzzle.definition,
@@ -167,14 +144,16 @@ function assertBundledPacks(id: string, content: PuzzleContent): void {
         !content.rules.complete(puzzle.definition, replay.evidence.state)
       )
         throw new Error(
-          `${id}: bundled puzzle ${puzzle.id} needs a witness that completes it`
+          `${id}: seeded puzzle ${puzzle.id} needs a witness that completes it`
         );
     }
   }
 }
 
-/** Reject missing advertised implementations at registration, before a player opens. */
-export function assertPuzzleContent(id: string, content: PuzzleContent): void {
+export function assertPuzzleContentRegistration(
+  id: string,
+  content: PuzzleContent
+): void {
   const methods: Readonly<Record<string, unknown>> = {
     'rules.validateDefinition': content.rules?.validateDefinition,
     'rules.initial': content.rules?.initial,
@@ -198,11 +177,9 @@ export function assertPuzzleContent(id: string, content: PuzzleContent): void {
     throw new Error(`${id}: puzzle history must use snapshots`);
   if (!Number.isInteger(content.rulesVersion) || content.rulesVersion < 1)
     throw new Error(`${id}: puzzle rulesVersion must be a positive integer`);
-  assertBundledPacks(id, content);
   assertStarterContent(id, content);
 }
 
-/** Published starter entries have stable ids and the game's publication check. */
 function assertStarterContent(id: string, content: PuzzleContent): void {
   const starter = content.starter;
   if (starter === undefined) return;

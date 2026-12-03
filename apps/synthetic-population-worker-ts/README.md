@@ -34,14 +34,11 @@ Decision Policy inputs; it does not replay uncontrolled external services.
 
 Run the complete local stack with `bun run dev --synthetic-population-workers 2`.
 The stack creates local coordination secrets and connects workers to its local
-API. `--synthetic-population-workers 0` disables the sidecars. Production hosting
-is declared in [the Railway module](../../libs/infra-shared-ts/tofu/modules/synthetic-population-service/)
-and composed into the existing foundation stack. Release uploads the commit with a
-generated Dockerfile and Railway builds and runs the worker with Bun. Verify runs
-the package `test` script on the host and validates the OpenTofu module. It does
-not build an image. The Observatory uses the main
-frontend and backend deployments. SQL names, environment bindings and OpenTofu
-state addresses stay stable across the source-file rename.
+API. `--synthetic-population-workers 0` disables the sidecars. This executable
+runs only in local development and automated tests. Production has no synthetic
+population process and no separate deployment for it. Persistent records from
+past production sessions remain in Postgres. The app deploys as one Cloudflare
+Worker through [Release](../../.github/workflows/deploy.yml).
 
 Automated verification is `bun verify`. The sub's focused gates are the
 `test`, `tc` and `lint` scripts in its shared/server packages, `test:spec` in
@@ -50,10 +47,4 @@ Automated verification is `bun verify`. The sub's focused gates are the
 lease fencing, lost move acknowledgements and shutdown. Metrics use the existing
 OTLP collector with bounded labels; instance identities remain resource attributes.
 
-[Measured capacity and its limits](PERFORMANCE.md) keep the Railway default at
-one Synthetic User per replica. Production readiness still requires a successful
-full Verify and a GitHub Actions infrastructure/deployment rehearsal. The current
-tests do not cover every requested simultaneous-failure and rapid-release scenario.
-Automated alert provisioning, a sustained production soak, and the complete
-failure matrix remain outstanding. These limitations are release blockers for
-claiming the complete original production guarantee.
+[Measured capacity and its limits](PERFORMANCE.md) describe the local Bun tool.

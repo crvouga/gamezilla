@@ -2,130 +2,55 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import type {
-  Mutation,
-  MutationEnv,
-  MutationRegistry,
-} from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
-import { withFrameworkMutations } from '@pkgs/sync-engine-shared-ts/with-framework-mutations';
-import type { ScheduleNotify } from './sql-watch';
-import { createSqlWatch } from './sql-watch';
+import type { EngineBlobRuntime } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
+import {
+  createEngineBlobs,
+  STAGED_BLOB_TABLES,
+} from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
+import { withFrameworkOptions } from './framework-options';
 import { createTableChangeBus } from './table-change-bus';
-import { writeOutcomeReads } from './write-outcome-reads';
+import { openOperationsOf, writeOutcomeReads } from './write-outcome-reads';
 import '@pkgs/sync-engine-shared-ts/tiger-invariants';
-import type { Timers } from '@pkgs/clock-shared-ts/types';
-import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
-import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
 import { isSqliteClosedError } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
-import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
-import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
-import type { SyncEnginePushOptions } from './attach-configured-push';
-import { attachPushIfConfigured } from './attach-configured-push';
+import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
+import { createEngineObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
+import { attachPushIfConfigured, detachPush } from './attach-configured-push';
 import { bindSyncConnectivity } from './bind-sync-connectivity';
-import { readLastSyncedAtMs } from './last-synced';
-import type {
-  LocalDomainSchema,
-  LocalMigratePhase,
-} from './local-schema-migrate';
+import { mutationCanceller } from './cancel-unaccepted-mutation';
+import { interruptedOnFailure } from './interrupted-on-failure';
+import { seedLastSyncedAt } from './last-synced';
 import { clearLocalCache, migrateLocalSchema } from './local-schema-migrate';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import { createLocalSyncStatusStore } from './local-sync-status';
 import { reapplyPendingAfterWipe } from './merge';
-import type {
-  MutationUploadResult,
-  MutationUploadRow,
-} from './mutation-upload-queue';
 import { MutationUploadQueue } from './mutation-upload-queue';
 import { createOnlineOnlyRefusal } from './online-only-refusal';
 import type { OutboundLiveBuffer } from './optimistic-fanout';
 import {
-  buildOptimisticFanout,
   createOutboundLiveBuffer,
-  publishOptimisticFanout,
+  relayLocalMutationFanout,
 } from './optimistic-fanout';
-import { createRecoveryObservation } from './recovery-observation';
-import { createSharedWatchRegistry } from './shared-watch-registry';
+import {
+  bindRecoveryScopes,
+  createRecoveryObservation,
+} from './recovery-observation';
+import { createSqlWatchRegistry } from './shared-watch-registry';
 import { createSubscribeQueries } from './subscribe-queries';
-import type {
-  QueryRequest,
-  QuerySubscription,
-  QuerySubscriptionSpec,
-} from './subscription-runtime';
+import type { QuerySubscription } from './subscription-runtime';
 import { SubscriptionRuntime } from './subscription-runtime';
-import type { SyncEngine } from './sync-engine-port';
+import type {
+  CreateLocalSyncEngineOptions,
+  SyncEngine,
+} from './sync-engine-port';
 import { SyncApiAuthError } from './sync-http-client';
 import {
   createSyncReachability,
   type SyncReachability,
 } from './sync-reachability';
-import { createTableChangeSqlClient } from './table-change-sql-client';
-
-export type CreateLocalSyncEngineOptions = {
-  readonly db: SqlClient;
-  readonly localSchema: LocalDomainSchema;
-  readonly mutationRegistry: MutationRegistry;
-  readonly getMutationEnv: () => MutationEnv;
-  readonly getClientId: () => string;
-  /** Session-scoped queries held for the engine lifetime (`waitForFirstSync`). */
-  readonly sessionQueries: readonly QuerySubscriptionSpec[];
-  readonly postQueries: (
-    requests: readonly QueryRequest[]
-  ) => Promise<readonly QueryResponse[]>;
-  readonly postMutations: (
-    mutations: readonly MutationUploadRow[]
-  ) => Promise<MutationUploadResult>;
-  readonly isAuthRevoked: (error: unknown) => boolean;
-  readonly deleteDatabase: () => Promise<void>;
-  /**
-   * Optional pubsub push. When omitted the engine still hydrates at connect
-   * and refetches on the reconcile tick / reconnect / foreground wake —
-   * push is the fast path for peer awareness, not the only path.
-   */
-  readonly push?: SyncEnginePushOptions;
-  readonly lifecycle?: AppLifecycle;
-  /** Required nondeterminism ports (wall or harness). */
-  readonly now: () => number;
-  readonly timers: Timers;
-  readonly createId: CreateId;
-  readonly random?: () => number;
-  /**
-   * Safety-net refetch interval for missed notify / lost push
-   * (default 30s). `<= 0` disables. Harness uses a shorter interval.
-   */
-  readonly reconcileIntervalMs?: number;
-  /**
-   * Override local schema epoch (default {@link SCHEMA_EPOCH}).
-   * Used by the deterministic harness for epoch-bump scenarios.
-   */
-  readonly schemaEpoch?: number;
-  /**
-   * Park mutation uploads until the API origin is reachable. On
-   * HttpNetworkError, wait here instead of a timed hammer.
-   */
-  readonly waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
-  /**
-   * Boundary hook during local migrate (harness crash / fault injection).
-   * Phases: before → afterCacheWipe → afterEnsure → done.
-   */
-  readonly onLocalMigratePhase?: (
-    phase: LocalMigratePhase
-  ) => void | Promise<void>;
-  /**
-   * Multi-tab web: subscribe to broker `db-changed` (and similar) so this
-   * tab's watches / upload queue wake when another tab committed writes.
-   */
-  readonly subscribeExternalDbChanged?: (listener: () => void) => () => void;
-  /**
-   * When false, skip the mutation upload loop (sync-follower tabs). Default true.
-   */
-  readonly enableMutationUpload?: boolean;
-  /**
-   * Scheduler for watch listener notification (default synchronous). A UI
-   * host may inject a deferred scheduler so input paint beats snapshot apply.
-   */
-  readonly scheduleNotify?: ScheduleNotify;
-};
+import {
+  createTableChangeSqlClient,
+  relayExternalDbChanges,
+} from './table-change-sql-client';
 
 type LocalEngineState = {
   readonly options: CreateLocalSyncEngineOptions;
@@ -136,18 +61,19 @@ type LocalEngineState = {
   readonly recovery: ReturnType<typeof createRecoveryObservation>;
   readonly runtime: SubscriptionRuntime;
   readonly uploadQueue: MutationUploadQueue;
-  readonly watches: ReturnType<typeof createSharedWatchRegistry>;
+  readonly blobs: EngineBlobRuntime;
+  readonly watches: ReturnType<typeof createSqlWatchRegistry>;
+  readonly observers: QueryObservers;
   readonly sessionHandles: readonly QuerySubscription[];
   readonly outboundLive: OutboundLiveBuffer | null;
   connected: boolean;
+  disconnectGeneration: number;
   revokePromise: Promise<void> | null;
   disposePush: (() => void) | null;
-  /** Remake entryChannel / held-row topics after identity switch wake. */
   refreshTopics: (() => void) | null;
   disposeExternalDbChanged: (() => void) | null;
   disposeConnectivity: (() => void) | null;
   pushPubSub: PubSub | null;
-  /** In-flight local mutation work (MutationClientProvider / harness clients). */
   readonly mutationDrains: Set<() => Promise<void>>;
 };
 
@@ -158,7 +84,7 @@ function readState(ref: LocalEngineStateRef): LocalEngineState {
   return ref.current;
 }
 
-function mergeDeps(state: LocalEngineState) {
+function mergeDeps(state: Pick<LocalEngineState, 'options' | 'bus'>) {
   return {
     db: state.options.db,
     registry: state.options.mutationRegistry,
@@ -178,16 +104,12 @@ function handleError(state: LocalEngineState, error: unknown): void {
     void state.revokePromise;
     return;
   }
-  // Expired is refresh-and-retry only — never sticky lastError / offline.
   if (error instanceof SyncApiAuthError && error.reason === 'expired') {
     return;
   }
-  // A hiccup is not being offline: online-only actions stay available while
-  // the app retries; only a server it cannot reach takes them away.
   state.reachability.failed(error);
 }
 
-/** Reports an error from outside a call path to the engine. */
 function engineError(ref: LocalEngineStateRef) {
   return (error: unknown) => handleError(readState(ref), error);
 }
@@ -197,11 +119,14 @@ function createUploadQueue(
   bus: ReturnType<typeof createTableChangeBus>,
   stateRef: LocalEngineStateRef
 ): MutationUploadQueue {
-  return new MutationUploadQueue({
+  const queue = new MutationUploadQueue({
     db: options.db,
     bus,
     clientId: options.getClientId,
-    postBatch: options.postMutations,
+    postBatch: interruptedOnFailure(options.postMutations, {
+      isOnline: () => options.lifecycle?.isOnline() ?? true,
+      markInterrupted: (ids) => readState(stateRef).blobs.markInterrupted(ids),
+    }),
     lifecycle: options.lifecycle,
     onAckFence: () => {
       const state = readState(stateRef);
@@ -213,75 +138,120 @@ function createUploadQueue(
       const state = readState(stateRef);
       state.reachability.answered();
       state.recovery.acknowledged(ids, requiresRepair);
+      state.blobs
+        .release(ids)
+        .catch((error: unknown) => handleError(state, error));
     },
     onError: (error) => handleError(readState(stateRef), error),
     timers: options.timers,
     now: options.now,
-    ...(options.random !== undefined ? { random: options.random } : {}),
-    ...(options.waitUntilAvailable !== undefined
-      ? { waitUntilAvailable: options.waitUntilAvailable }
-      : {}),
+    random: options.random,
+    waitUntilAvailable: options.waitUntilAvailable,
   });
+  bus.subscribe((tables) => {
+    if (tables.has('sync_engine_mutations')) queue.wake();
+  });
+  return queue;
 }
 
-/** Another tab / process changed the shared DB: re-run every local watch. */
-function relayExternalDbChanges(
+function createRuntime(
   options: CreateLocalSyncEngineOptions,
-  bus: ReturnType<typeof createTableChangeBus>
-): (() => void) | null {
-  if (options.subscribeExternalDbChanged === undefined) return null;
-  const externalTables = [
-    ...options.localSchema.cacheTableNames,
-    'sync_engine_mutations',
-    'sync_engine_scope_meta',
-    'sync_engine_write_rejections',
-  ] as const;
-  return options.subscribeExternalDbChanged(() => {
-    bus.emit(externalTables);
-  });
-}
-
-function createState(options: CreateLocalSyncEngineOptions): LocalEngineState {
-  const bus = createTableChangeBus();
-  const appDb = createTableChangeSqlClient(options.db, bus);
-  const status = createLocalSyncStatusStore();
-  const stateRef: LocalEngineStateRef = { current: null };
-  const reachability = createSyncReachability({
-    status,
-    isOnline: () => options.lifecycle?.isOnline() ?? true,
-    now: options.now,
-    ...createOnlineOnlyRefusal(options, bus, engineError(stateRef)),
-  });
-  status.patch({ online: options.lifecycle?.isOnline() ?? true });
-  const runtime = new SubscriptionRuntime({
+  stateRef: LocalEngineStateRef,
+  reachability: SyncReachability
+): SubscriptionRuntime {
+  const registry = options.queryRegistry ?? options.push?.queryRegistry;
+  return new SubscriptionRuntime({
     onSweepStarted: (scopes) =>
       readState(stateRef).recovery.scopesStarted(scopes),
     onScopeSettled: (scope) => readState(stateRef).recovery.scopeSettled(scope),
     db: options.db,
     postQueries: options.postQueries,
-    ...(options.push?.queryRegistry !== undefined
-      ? { queryRegistry: options.push.queryRegistry }
-      : {}),
-    ...(options.lifecycle !== undefined
-      ? { lifecycle: options.lifecycle }
-      : {}),
+    queryRegistry: registry,
+    lifecycle: options.lifecycle,
     timers: options.timers,
-    ...(options.reconcileIntervalMs !== undefined
-      ? { reconcileIntervalMs: options.reconcileIntervalMs }
-      : {}),
+    reconcileIntervalMs: options.reconcileIntervalMs,
     getMergeDeps: () => mergeDeps(readState(stateRef)),
     onError: (error) => handleError(readState(stateRef), error),
     onSynced: reachability.synced,
+    actorId: () => options.getMutationEnv().actorId,
+    retention: options.retention,
+  });
+}
+
+function openReachability(
+  options: CreateLocalSyncEngineOptions,
+  bus: LocalEngineState['bus'],
+  stateRef: LocalEngineStateRef,
+  status: LocalSyncStatusStore
+): SyncReachability {
+  const online = (): boolean => options.lifecycle?.isOnline() ?? true;
+  const reachability = createSyncReachability({
+    status,
+    isOnline: online,
+    now: options.now,
+    timers: options.timers,
+    ...createOnlineOnlyRefusal(options, bus, engineError(stateRef)),
+  });
+  status.patch({ online: online() });
+  return reachability;
+}
+
+function startRecovery(state: LocalEngineState): void {
+  state.recovery.start(state.runtime.listActive().map((entry) => entry.scope));
+}
+
+function wakeUploads(state: LocalEngineState): void {
+  state.uploadQueue.wake();
+  state.blobs.wake();
+}
+
+function createState(
+  options: CreateLocalSyncEngineOptions,
+  bus: LocalEngineState['bus']
+): LocalEngineState {
+  const appDb = createTableChangeSqlClient(options.db, bus);
+  const status = createLocalSyncStatusStore();
+  const stateRef: LocalEngineStateRef = { current: null };
+  const reachability = openReachability(options, bus, stateRef, status);
+  const runtime = createRuntime(options, stateRef, reachability);
+  const watches = createSqlWatchRegistry({
+    db: appDb,
+    bus,
+    timers: options.timers,
+    scheduleNotify: options.scheduleNotify,
+  });
+  const observers = createEngineObservers({
+    db: options.db,
+    runtime,
+    watch: (query) => watches.watch(query),
+    status: status.status,
+    now: options.now,
+    timers: options.timers,
+    actorId: () => options.getMutationEnv().actorId,
+    onError: (error) => handleError(readState(stateRef), error),
   });
   const sessionHandles = options.sessionQueries.map((spec) =>
     runtime.subscribe({ ...spec, settleOnNetworkError: true })
   );
   const uploadQueue = createUploadQueue(options, bus, stateRef);
-  bus.subscribe((tables) => {
-    if (tables.has('sync_engine_mutations')) uploadQueue.wake();
+  const blobs = createEngineBlobs({
+    ...options,
+    transport: options.blobs,
+    bus,
+    uploadQueue,
+    onError: (error) => handleError(readState(stateRef), error),
   });
-  const bufferOutbound = options.push?.bufferOutboundLive === true;
-  const disposeExternalDbChanged = relayExternalDbChanges(options, bus);
+  const disposeExternalDbChanged = relayExternalDbChanges({
+    subscribe: options.subscribeExternalDbChanged,
+    bus,
+    tables: [
+      ...options.localSchema.cacheTableNames,
+      'sync_engine_mutations',
+      'sync_engine_scope_meta',
+      'sync_engine_write_rejections',
+      ...STAGED_BLOB_TABLES,
+    ],
+  });
   const state: LocalEngineState = {
     options,
     bus,
@@ -289,22 +259,22 @@ function createState(options: CreateLocalSyncEngineOptions): LocalEngineState {
     mutationDrains: new Set(),
     status,
     reachability,
-    recovery: createRecovery(options),
+    recovery: createRecoveryObservation(options.db, options.getClientId, {
+      timers: options.timers,
+      uploadsLocally: options.enableMutationUpload !== false,
+    }),
     runtime,
     uploadQueue,
-    watches: createSharedWatchRegistry((query) =>
-      createSqlWatch({
-        db: appDb,
-        bus,
-        query,
-        ...(options.scheduleNotify === undefined
-          ? {}
-          : { scheduleNotify: options.scheduleNotify }),
-      })
-    ),
+    blobs,
+    watches,
+    observers,
     sessionHandles,
-    outboundLive: bufferOutbound ? createOutboundLiveBuffer() : null,
+    outboundLive:
+      options.push?.bufferOutboundLive === true
+        ? createOutboundLiveBuffer()
+        : null,
     connected: false,
+    disconnectGeneration: 0,
     revokePromise: null,
     disposePush: null,
     refreshTopics: null,
@@ -313,98 +283,18 @@ function createState(options: CreateLocalSyncEngineOptions): LocalEngineState {
     disposeConnectivity: null,
   };
   stateRef.current = state;
-  bindRecoveryScopes(state);
+  bindRecoveryScopes(state.runtime, state.recovery);
   return state;
-}
-
-function createRecovery(options: CreateLocalSyncEngineOptions) {
-  return createRecoveryObservation(options.db, options.getClientId, {
-    timers: options.timers,
-    uploadsLocally: options.enableMutationUpload !== false,
-  });
-}
-
-function bindRecoveryScopes(state: LocalEngineState): void {
-  state.runtime.onSubscriptionsChange(() =>
-    state.recovery.retainScopes(
-      state.runtime.listActive().map((entry) => entry.scope)
-    )
-  );
-}
-
-function flushOutboundLive(state: LocalEngineState): void {
-  const pubsub = state.pushPubSub;
-  const buf = state.outboundLive;
-  if (pubsub === null || buf === null) return;
-  void buf.flush(pubsub).catch((error) => handleError(state, error));
-}
-
-function detachPush(state: LocalEngineState): void {
-  state.disposePush?.();
-  state.disposePush = null;
-  state.refreshTopics = null;
-  state.pushPubSub = null;
-}
-
-function notifyLocalMutation(
-  state: LocalEngineState,
-  mutation: Mutation<unknown>,
-  _args: unknown,
-  capture: WriteCaptureSnapshot
-): void {
-  // A checked write belongs only to its author until the server accepts it.
-  if (mutation.pendingUx === 'pending' || mutation.pendingUx === 'local')
-    return;
-  const push = state.options.push;
-  if (push === undefined || push.rowImageFanout !== true) return;
-  const topicMap = withFrameworkTopicMap(push.topicMap);
-  const fanoutArgs = {
-    db: state.options.db,
-    env: state.options.getMutationEnv(),
-    capture,
-    ...(topicMap !== undefined ? { topicMap } : {}),
-  };
-  const pubsub = state.pushPubSub;
-  if (pubsub !== null && pubsub.status() === 'connected') {
-    void publishOptimisticFanout({ pubsub, ...fanoutArgs }).catch((error) =>
-      handleError(state, error)
-    );
-    return;
-  }
-  if (state.outboundLive === null) return;
-  void buildOptimisticFanout(fanoutArgs)
-    .then((items) => {
-      if (items.length === 0) return;
-      state.outboundLive?.enqueue(items);
-      flushOutboundLive(state);
-    })
-    .catch((error) => handleError(state, error));
-}
-
-/** A restarted device remembers when the server last answered it. */
-async function seedLastSyncedAt(state: LocalEngineState): Promise<void> {
-  const stored = await readLastSyncedAtMs(state.options.db).catch(() => null);
-  if (stored === null) return;
-  const known = state.status.status.getSnapshot().lastSyncedAtMs;
-  if (known !== null && known >= stored) return;
-  state.status.patch({ lastSyncedAtMs: stored });
 }
 
 async function connectState(state: LocalEngineState): Promise<void> {
   state.disposeConnectivity ??= bindSyncConnectivity(
     state.options.lifecycle,
     state.status,
-    (online) =>
-      online
-        ? state.recovery.start(
-            state.runtime.listActive().map((entry) => entry.scope)
-          )
-        : state.recovery.cancel()
+    (online) => (online ? startRecovery(state) : state.recovery.cancel())
   );
   if (state.connected) {
-    state.uploadQueue.wake();
-    // Identity may have switched while this engine stayed open (product-harness
-    // fixed DB name). Remake entryChannel topics before waking queries.
+    wakeUploads(state);
     state.refreshTopics?.();
     state.runtime.wakeAll();
     return;
@@ -413,54 +303,51 @@ async function connectState(state: LocalEngineState): Promise<void> {
     state.status.status.getSnapshot().hasEverSynced &&
     (state.options.lifecycle?.isOnline() ?? true)
   )
-    state.recovery.start(
-      state.runtime.listActive().map((entry) => entry.scope)
-    );
+    startRecovery(state);
   state.connected = true;
   state.status.patch({
     connection: 'connecting',
     online: state.options.lifecycle?.isOnline() ?? true,
     lastError: null,
   });
-  await seedLastSyncedAt(state);
+  await seedLastSyncedAt({
+    db: state.options.db,
+    known: () => state.status.status.getSnapshot().lastSyncedAtMs,
+    apply: (lastSyncedAtMs) => state.status.patch({ lastSyncedAtMs }),
+  });
+  if (!state.connected) return;
   if (state.options.enableMutationUpload !== false) {
     state.uploadQueue.start();
+    state.blobs.start();
   }
   state.runtime.start();
   await attachPushIfConfigured(state, () => mergeDeps(state));
-  state.status.patch({ connection: 'syncing' });
+  if (state.connected) state.status.patch({ connection: 'syncing' });
 }
 
-async function drainMutationClients(state: LocalEngineState): Promise<void> {
-  await Promise.all([...state.mutationDrains].map((drain) => drain()));
-}
-
-async function disconnectState(state: LocalEngineState): Promise<void> {
+async function stopSyncWork(state: LocalEngineState): Promise<void> {
   state.recovery.cancel();
+  state.reachability.stop();
   state.disposeConnectivity?.();
   state.disposeConnectivity = null;
   state.connected = false;
   detachPush(state);
-  // Local mutations outlive their component tree (bootstrap effects), so their
-  // apply must finish before callers close the SqlClient (pool releaseAll).
-  await drainMutationClients(state);
-  // Drain in-flight sweep/merge before callers close SqlClient (pool releaseAll).
+  await Promise.all([...state.mutationDrains].map((drain) => drain()));
   await state.runtime.stopAndDrain();
   await state.uploadQueue.stop();
+  await state.blobs.stop();
+}
+
+async function disconnectState(state: LocalEngineState): Promise<void> {
+  await stopSyncWork(state);
   state.status.patch({ connection: 'disconnected', hasSynced: false });
 }
 
 async function revokeDatabase(state: LocalEngineState): Promise<void> {
-  state.recovery.cancel();
-  state.disposeConnectivity?.();
-  state.disposeConnectivity = null;
-  state.connected = false;
+  state.disconnectGeneration += 1;
   state.disposeExternalDbChanged?.();
   state.disposeExternalDbChanged = null;
-  detachPush(state);
-  await drainMutationClients(state);
-  await state.runtime.stopAndDrain();
-  await state.uploadQueue.stop();
+  await stopSyncWork(state);
   await state.options.db.disconnect();
   await state.options.deleteDatabase();
   state.status.reset();
@@ -475,12 +362,14 @@ async function clearState(
     return;
   }
   const reconnect = state.connected;
+  const generation = state.disconnectGeneration;
   await disconnectState(state);
+  if (reason === 'replaced' && generation !== state.disconnectGeneration)
+    return;
   if (reason === 'cache') {
     try {
       await clearLocalCache(state.options.db, state.options.localSchema);
     } catch (error) {
-      // Revoke / dispose already closed the handle — cache is gone.
       if (isSqliteClosedError(error)) return;
       throw error;
     }
@@ -491,8 +380,12 @@ async function clearState(
     'sync_engine_scope_meta',
     'sync_engine_write_rejections',
   ]);
-  await reapplyPendingAfterWipe(mergeDeps(state));
-  if (reconnect) await connectState(state);
+  await reapplyPendingAfterWipe(
+    mergeDeps(state),
+    reason === 'cache' ? 'marked' : 'all'
+  );
+  if (reconnect && generation === state.disconnectGeneration)
+    await connectState(state);
 }
 
 function toEngine(state: LocalEngineState): SyncEngine {
@@ -506,12 +399,22 @@ function toEngine(state: LocalEngineState): SyncEngine {
       params,
       ...options,
     });
+  const outcomeReads = writeOutcomeReads({
+    db: state.options.db,
+    watch: (query) => state.watches.watch(query),
+    clientId: state.options.getClientId,
+    registry: state.options.mutationRegistry,
+  });
   return {
     db: state.appDb,
     watch: <T extends Record<string, unknown>>(query: Sql<T>) =>
       state.watches.watch(query),
+    openQuery: (def, params) => state.observers.open(def, params),
     connect: () => connectState(state),
-    disconnect: () => disconnectState(state),
+    disconnect: () => {
+      state.disconnectGeneration += 1;
+      return disconnectState(state);
+    },
     clearLocalData: (args) => clearState(state, args?.reason ?? 'cache'),
     waitForFirstSync: () =>
       Promise.all(state.sessionHandles.map((h) => h.waitForFirstSync())).then(
@@ -521,15 +424,28 @@ function toEngine(state: LocalEngineState): SyncEngine {
     subscribeQuery,
     subscribeQueries: createSubscribeQueries(subscribeQuery),
     status: state.status.status,
-    ...writeOutcomeReads({
-      db: state.options.db,
+    ...outcomeReads,
+    openOperation: openOperationsOf({
       watch: (query) => state.watches.watch(query),
-      clientId: state.options.getClientId,
-      registry: state.options.mutationRegistry,
+      mutationFeedback: outcomeReads.mutationFeedback,
+      observers: state.observers,
+      now: state.options.now,
+      timers: state.options.timers,
     }),
-    wakeUploads: () => state.uploadQueue.wake(),
-    notifyLocalMutation: (mutation, args, capture) =>
-      notifyLocalMutation(state, mutation, args, capture),
+    blobs: state.blobs.api,
+    cancelUnacceptedMutation: mutationCanceller(state),
+    wakeUploads: () => wakeUploads(state),
+    notifyLocalMutation: (mutation, _args, capture) =>
+      relayLocalMutationFanout({
+        mutation,
+        capture,
+        push: state.options.push,
+        db: state.options.db,
+        env: state.options.getMutationEnv(),
+        pubsub: state.pushPubSub,
+        outbound: state.outboundLive,
+        onError: (error) => handleError(state, error),
+      }),
     registerMutationDrain: (drain) => {
       state.mutationDrains.add(drain);
       return () => {
@@ -545,23 +461,20 @@ function toEngine(state: LocalEngineState): SyncEngine {
   };
 }
 
-/** Creates the migrated web-SQLite-backed local sync engine. */
 export async function createLocalSyncEngine(
   options: CreateLocalSyncEngineOptions
 ): Promise<SyncEngine> {
-  const merged: CreateLocalSyncEngineOptions = {
-    ...options,
-    mutationRegistry: withFrameworkMutations(options.mutationRegistry),
-  };
-  const wiped = await migrateLocalSchema(merged.db, merged.localSchema, {
-    ...(merged.schemaEpoch !== undefined
-      ? { schemaEpoch: merged.schemaEpoch }
-      : {}),
-    ...(merged.onLocalMigratePhase !== undefined
-      ? { onLocalMigratePhase: merged.onLocalMigratePhase }
-      : {}),
-  });
-  const state = createState(merged);
-  if (wiped) await reapplyPendingAfterWipe(mergeDeps(state));
-  return toEngine(state);
+  const merged = withFrameworkOptions(options);
+  const needsReplay = await migrateLocalSchema(
+    merged.db,
+    merged.localSchema,
+    merged
+  );
+  const bus = createTableChangeBus();
+  if (needsReplay)
+    await reapplyPendingAfterWipe(
+      mergeDeps({ options: merged, bus }),
+      'marked'
+    );
+  return toEngine(createState(merged, bus));
 }

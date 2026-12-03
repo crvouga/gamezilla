@@ -1,7 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 /** Confirm, progress, retry and dismissible success stay on the person's profile. */
 export function FriendUserDangerModals(props: {
@@ -20,6 +20,7 @@ export function FriendUserDangerModals(props: {
         title={<Trans>Remove friend?</Trans>}
         message={<Trans>They will be removed from your friends list.</Trans>}
         variant="destructive"
+        successCue="delete"
         submitLabel={<Trans>Remove</Trans>}
         loadingLabel={<Trans>Removing friend…</Trans>}
         successTitle={<Trans>Friend removed</Trans>}

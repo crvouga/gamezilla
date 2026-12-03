@@ -13,11 +13,10 @@ verification.
 
 `bun dev` starts Storybook alongside the app servers on port 6006, under the same boot owner. To run Storybook alone, use `bun storybook`.
 A checkout has one boot: stop an existing app boot with `bun kill` first.
-Use `bun kill` to clean up Storybook too. Build with `bun storybook:build`.
-Release's fleet job deploys the resulting `pkgs/ui-root-harness-ts/.cache/storybook/` directory
-from `main` to `storybook.<domain>` as static assets on the
-assets-only Worker `apps/storybook-ts`, including its index and manifests. The build alone does not
-publish anything or require a backend. Story links retain their `?path=` query.
+Use `bun kill` to clean up Storybook too. Build with `bun storybook:build`
+into `pkgs/ui-root-harness-ts/.cache/storybook/`, including its index and manifests.
+Storybook is not hosted: the build is for local use and CI, and needs no backend.
+Story links retain their `?path=` query.
 Run `bun storybook:coverage` to write `.cache/storybook-coverage.json` and
 `.cache/storybook-coverage.md` in this package. The inventory derives component
 exports, consumers, stories and tests from TypeScript syntax, without a second
@@ -97,7 +96,7 @@ Every routed screen and distinct full-screen state is split in two, and the
 `bun storybook:coverage` requires a story and source JSDoc for every exported
 `*ScreenView`; other `libs/` exports are inventoried for discovery only.
 Screen stories are opened at phone and desktop width, like templates. Other component
-stories opt into that same two-theme responsive matrix with the story-level
+stories opt into that same responsive matrix with the story-level
 `tags: ['viewport-responsive']`; use it when a component's layout or interaction
 needs both phone and desktop evidence. The shared `visualScenarios` function
 owns the browser cases and coverage inventory, so explicit regression checks
@@ -123,7 +122,7 @@ assertions in the owning DOM contract tests; a screenshot cannot prove them.
 Assess hierarchy, spacing, typography, token use, responsive layout, readable
 copy, focus visibility and recoverable error states against the design-system
 contract. Use the [Essentials review tools](#essentials-review-and-usage) for each
-applicable concern. Use both themes and relevant phone, tablet and desktop sizes. Preview
+applicable concern. Use the relevant phone, tablet and desktop sizes. Preview
 inspection informs design; it is never a manual test or release evidence. If a
 required interaction or layout is not reached by existing verification, extend
 that verification rather than treating a preview as proof.
@@ -143,6 +142,14 @@ files while another task is reading them.
 4. `bun verify` runs the whole release gate. A focused pass does not replace it.
 5. Never add a stored screenshot to compare a story against; assert what the
    story must show instead.
+
+`bun storybook:competitor-comparison` (from this package) pairs each screenshot
+in [`docs/competitor-ui-catalog/`](../../docs/competitor-ui-catalog/) with the
+Storybook story named in
+[`storybook/competitor-screens.ts`](storybook/competitor-screens.ts) and writes
+side-by-side PNGs under `.cache/competitor-screen-comparison/`. Add a screenshot
+and one entry there when the catalog grows. The images are review evidence:
+attach them with `gh pr comment --attach`, and do not commit them.
 
 In a review or handoff, report changed components and story IDs, reuse or API
 choices, covered states, automated commands and their actual results, and any
@@ -173,9 +180,9 @@ when it affects a person-facing flow.
 
 Stories live beside production implementations in `pkgs/*-client-ts/src/<component>/`. Each vertical slice keeps the implementation, source JSDoc, local styles, CSF stories and deterministic examples together. Public module imports remain stable. The harness owns the Storybook runtime and browser suite; production entrypoints never import stories or fixtures. Storybook discovers the slices together, including game-specific components. Keep static state matrices for side-by-side comparison; use args-based stories
 for prop exploration in the Controls panel. Do not add demo-only selectors for
-props, themes or viewport sizes. Component APIs come from production JSDoc
+props or viewport sizes. Component APIs come from production JSDoc
 and TypeScript in both cases. Each state matrix lives beside its component as `<name>.example.tsx`; only shared preview scaffolding lives in `ui-root-client-ts/storybook/fixtures/`. Production must never import either. Global decorators use
-`createJSXDecorator` to keep Solid owners stable across controls and theme changes.
+`createJSXDecorator` to keep Solid owners stable across control changes.
 Each mount gets a fresh English localization instance and virtual clock seeded
 at a fixed instant, plus production theme and surface-stack providers. Timed
 interactions must explicitly advance virtual time; wall timers are forbidden. Use the virtual-time toolbar to advance timed demos
@@ -263,7 +270,7 @@ cache inputs; the current discovery includes only the Start here guide.
 `bun storybook:test` starts a test-owned static server on 6007 and stops it at the
 end. Concurrent checkouts set `STORYBOOK_TEST_PORT` to distinct ports; the server
 and browser use that port together, independently of the development server's
-`STORYBOOK_PORT`. Playwright visits real stories in both themes with local fonts, fixed locale,
+`STORYBOOK_PORT`. Playwright visits real stories with local fonts, fixed locale,
 time zone, scale factor and viewport. External requests are blocked. Rendering
 errors and serious/critical axe violations fail. Install the existing pinned renderer with `mise install http:chrome-for-testing`.
 Playwright drives that browser; a second downloaded browser is unnecessary.
@@ -279,7 +286,9 @@ DOM test. `storybook:coverage` refuses a committed reference image, and
 For retained Ubuntu evidence, dispatch the focused diagnostic with
 `gh workflow run verify-nightly.yml --ref <branch> -f group=storybook`; add
 `-f storybook-pattern=screens-shell-header-island` to run one story family.
-Comparison reports remain in the CI artifacts.
+Comparison reports remain in the CI artifacts. For retained screenshots of one space
+story at phone and desktop widths, use a pattern such as
+`space-evidence.*space-choosing--screen`; `space-evidence` captures the whole space catalogue.
 
 When local artifact credentials are unavailable, an explicit evidence-only
 diagnostic can relay an exact retained run through encrypted job logs. Generate
@@ -310,7 +319,7 @@ representative browser suite through `ci:storybook:0`–`ci:storybook:13`
 (twelve Playwright shards of one selection and two of the throttled Quoridor
 journeys alone, so each fits its task budget;
 coverage gates with the first). The visual nightly group
-also runs every story in both themes, with desktop screen/layout variants and a
+also runs every story, with desktop screen/layout variants and a
 tablet shell. These use the same tests, not a second visual catalog. Serious and
 critical axe failures block the corresponding gate. Interactive addon inspection stays available in Storybook; the browser suite
 owns automated axe runs so two analyzers cannot race on the same document.
@@ -344,7 +353,7 @@ own, and keeps one name in every level it appears in:
 
 | Area | Organisms | Templates | Screens |
 | --- | --- | --- | --- |
-| Space | `Organisms/Space/Space<Name>` | `Templates/Space/Space<Name>` | `Screens/Space/<Mode>/<Screen>`: everything seen inside a space, shared by all games. `<Mode>` is `Space home`, `Game home`, `Custom games`, `Matchmaking`, `Puzzles`, `Puzzle packs`, `History`, `Enter and leave` or `Manage`; `<Screen>` is `Home`, `Setup…`, `Stage…` or the screen's one job, as [`GAME_SCREENS.md`](../../libs/games-shared-ts/docs/GAME_SCREENS.md#screen-names) names them |
+| Space | `Organisms/Space/Space<Name>` | `Templates/Space/Space<Name>` | `Screens/Space/<Mode>/<Screen>`: everything seen inside a space, shared by all games. `<Mode>` is `Space home`, `Game home`, `Game sessions`, `Matchmaking`, `Puzzles`, `Puzzle packs`, `History`, `Enter and leave` or `Manage`; `<Screen>` is `Home`, `Setup…`, `Stage…` or the screen's one job, as [`GAME_SCREENS.md`](../../libs/games-shared-ts/docs/GAME_SCREENS.md#screen-names) names them |
 | Games, shared | `Organisms/Games/Shared/Game<Name>` | `Templates/Games/Game<Name>` | |
 | One game | `Organisms/Games/<Game>/<Surface>` | | `Screens/Space/Boards/<Game>/<Screen>` |
 | Developer tools | `Organisms/Devtools/<Component>` | | `Screens/Inspector/<Screen>` |
@@ -382,7 +391,7 @@ meta, conditional controls and native callback spies;
 production props and interaction payloads through controlled sibling stories. The
 [Banner](../ui-root-client-ts/src/dismissible-top-banner/dismissible-top-banner.stories.tsx)
 shows controlled visibility and the
-[GameArena](../ui-root-client-ts/src/game-board-stage/game-arena.stories.tsx)
+[GameArena](../game-board-ui-client-ts/src/disc-drop-board/game-arena.stories.tsx)
 shows primitive custom args for a nested composition and visible searching/
 cancellation states. MutationModal has named open, loading, success, error and
 recovery stories; its original launcher gallery remains available.
@@ -414,12 +423,12 @@ Essentials. The following table records the gaps addressed and the intended use.
 | Feature | Implementation and review practice |
 | --- | --- |
 | [Actions](https://storybook.js.org/docs/essentials/actions) | Callback spies were missing from several Button states. Button now shares explicit `fn()` args and its renderer through typed meta; controlled inputs and the banner retain their spies. Inspect payloads in Actions and assert them in play. Call the spy before updating args. Prefer explicit spies to `argTypesRegex`, which cannot supply play assertions. For non-arg functions use `fn().mockName('name')`; use native `actions.handles` only when delegated DOM event logging is actually needed. Never build an event-log panel into a demo. |
-| [Backgrounds](https://storybook.js.org/docs/essentials/backgrounds) | Generic light/dark swatches were unrelated to production tokens and the opaque preview provider concealed the selected backdrop. `preview-options.ts` now supplies Canvas, Surface and Muted surface using production CSS variables; the preview provider is transparent. The native Backgrounds toolbar and its grid work behind components. The default Canvas preserves the production background in both themes. Backgrounds changes the backdrop, while the theme global still selects all production tokens and JavaScript palette values. Components that paint their own surface deliberately obscure the backdrop. |
+| [Backgrounds](https://storybook.js.org/docs/essentials/backgrounds) | Generic light/dark swatches were unrelated to production tokens and the opaque preview provider concealed the selected backdrop. `preview-options.ts` now supplies Canvas, Surface and Muted surface using production CSS variables; the preview provider is transparent. The native Backgrounds toolbar and its grid work behind components. Components that paint their own surface deliberately obscure the backdrop. |
 | [Controls](https://storybook.js.org/docs/essentials/controls) | Keep defaults in serializable `args` (not `argTypes.defaultValue`), render reactive args, and use explicit controls for JSX/string unions, closed options for tokens, and `useArgs` for two-way editing. Button control metadata now applies to every state; conditional success/error labels appear only for the corresponding feedback. Use `mapping` or primitive custom args for JSX, `control: false` for callbacks and injected objects, and `parameters.controls.include`/`exclude` to focus large APIs. Keep `expanded` documentation and required-first sorting. Do not add generic color/date matchers for token names or injected timestamps. The composed GameArena now exposes its nested board interaction flag as a primitive custom arg instead of a demo toggle/signal. Disable Controls only on galleries whose renderer does not consume args. Reset args with the native reset control; never add a duplicate reset button. |
 | [Highlight](https://storybook.js.org/docs/essentials/highlight) | Already enabled in core and used by the accessibility addon; no parallel overlay is needed. For targeted design debugging, a story decorator can use `useChannel` from `storybook/preview-api` to emit `HIGHLIGHT` from `storybook/highlight` with an `id` and `selectors`. Scope selectors to `#storybook-root [data-component="Name"]` (or a stable test id). Use `REMOVE_HIGHLIGHT` for that id when finished; story navigation also clears highlights. Avoid `RESET_HIGHLIGHT` in reusable decorators because it clears other addons' highlights. Use native `SCROLL_INTO_VIEW` for an offscreen debugging target. Keep diagnostic highlights out of normal baselines. |
 | [Measure](https://storybook.js.org/docs/essentials/measure-and-outline) | Already enabled, previously undocumented. Use the Measure toolbar (or `m`) and hover a region to inspect its box, padding, margin and border before changing token spacing. This replaces ad hoc measurement labels added solely for debugging. The existing `createMeasure` example stays: it demonstrates a production measurement API, rather than implementing an inspector. |
 | [Outline](https://storybook.js.org/docs/essentials/measure-and-outline) | Already enabled, previously undocumented. Use the Outline toolbar to inspect the layout boxes of composed screens, clipping and unexpected gaps. Avoid adding temporary borders or custom debug CSS to components. Use `parameters.measure.disable` or `parameters.outline.disable` only when a specific story cannot sensibly be inspected. Both tools start off, keeping ordinary stories and baselines clean. |
-| [Toolbars & globals](https://storybook.js.org/docs/essentials/toolbars-and-globals) | The theme toolbar and `createJSXDecorator` already match the documented global/provider pattern. Keep theme selection here; Backgrounds is not a theme provider. Use `initialGlobals` for project defaults and a story/meta `globals` override only for a state that must be fixed: it locks the corresponding toolbar. Keep the virtual-time toolbar/event adapter because Essentials has no injected clock replacement. It advances deterministic product ports rather than wall time. No new demo-local theme, viewport or time controls. |
+| [Toolbars & globals](https://storybook.js.org/docs/essentials/toolbars-and-globals) | Use `initialGlobals` for project defaults and a story/meta `globals` override only for a state that must be fixed: it locks the corresponding toolbar. Keep the virtual-time toolbar/event adapter because Essentials has no injected clock replacement. It advances deterministic product ports rather than wall time. No new demo-local theme, viewport or time controls. |
 | [Viewport](https://storybook.js.org/docs/essentials/viewport) | Phone, Tablet and Desktop remain native options, now shared with the automated responsive matrix through `preview-options.ts` instead of repeated dimensions. Use rotation for landscape and native reset for the unconstrained canvas. Use story `globals.viewport` for a deliberately locked viewport, not `parameters.viewport.defaultViewport` from older versions. Do not lock ordinary stories: agents need to explore widths. A browser driver opening `iframe.html` directly still sets its own browser viewport; the manager's resizing UI cannot resize that outer browser. The screenshot matrix retains its established height and filenames. |
 
 ### Apply the tools to a task
@@ -428,16 +437,11 @@ For a component, start with the smallest args-based story. Vary content, flags
 and token options through Controls; exercise callbacks through Actions; use a
 separate play story for a deterministic interaction. For a screen composition,
 use the existing template stories and real components, explore phone/desktop and
-landscape, then inspect layout with Measure and Outline. Switch both production
-theme and token backdrop when checking transparent edges and surface boundaries.
+landscape, then inspect layout with Measure and Outline. Switch the token backdrop when checking transparent edges and surface boundaries.
 Use Highlight to identify a specific region while debugging. Restore inspection
 tools and grids to off before capturing evidence for a review.
 
-Keep the existing `SchemePreview` galleries: simultaneous light/dark comparison
-is useful and each pane uses a production provider so CSS and JavaScript agree.
-They do not replace args-based stories with the global toolbar. Scope gallery
-play queries to each theme pane before querying roles or test ids; both panes
-intentionally contain the same component identifiers. Keep bounded
+Keep bounded
 screen fixtures when they demonstrate an embedded scroll container; use Viewport
 for the outer canvas instead of adding more fixed-width preview wrappers.
 Keep product focus/scroll/measure examples and injected virtual-time behavior;
@@ -456,3 +460,24 @@ Backgrounds/grid, Measure, Outline, globals and Viewport against the real built
 manager and production components. Highlight is supplied by core and the
 accessibility addon; targeted highlight decorators use its public channel API.
 No custom inspector or toolbar implementation is required.
+
+
+### Whole-app render evidence
+
+Dispatch `verify-nightly.yml` on the revision under review with `group=storybook` and
+`storybook-pattern=tabletop-review`. This opt-in capture visits the production screen
+stories for discovery, matchmaking, results, progression, profiles, friends, account,
+sign-in, settings, recovery and the shared component gallery. It opens every game
+at 390×844 and 1280×800, including Classic and Hill Quoridor, two-, three- and
+four-seat Word Tiles and Light Cycles, and the Chess, Word Tiles, Numberlink and
+Sokoban puzzles. Shell and control stories also render at 768×800. Checks cover
+visible board bounds, native focus, pressed depth under reduced motion, horizontal
+overflow, artwork decoding and serious or critical axe findings.
+
+Dispatch the same workflow with `group=browser` and `browser-journey=game-table`
+to drive every release-eligible `specs/journeys/` feature through the built product
+at both endpoint sizes. Each viewport runs four balanced feature groups. First opening
+and reopening retain their normal timing observations. Each passing step writes its
+screenshot and route to the browser artifact. A separate `.board` entry records the
+first visible playing field encountered during an action, including matches that end
+within one Gherkin step. Compare the dimensions and run SHA when reviewing captures.

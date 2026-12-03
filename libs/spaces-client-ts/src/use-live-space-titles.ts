@@ -1,18 +1,17 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { spaceTitleText } from '@libs/moderation-shared-ts/display';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 type LiveTitleRow = { readonly id: string; readonly title: string | null };
 
-/**
- * The own names of the live spaces this device can see, moderated, by
- * space id: what a friend's status line calls the room they are in
- * ("Hosting Friday game night"). A space that goes by "<host>'s space" has
- * no entry.
- */
-export function useLiveSpaceTitles(): Accessor<ReadonlyMap<string, string>> {
+export type LiveSpaceTitles = {
+  readonly titles: Accessor<ReadonlyMap<string, string>>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function useLiveSpaceTitles(): LiveSpaceTitles {
   const moderation = useModeration();
   const query = createQuery(
     () => sql<LiveTitleRow>`
@@ -21,12 +20,13 @@ export function useLiveSpaceTitles(): Accessor<ReadonlyMap<string, string>> {
       WHERE ended_at IS NULL AND deleted_at IS NULL
     `
   );
-  return createMemo(() => {
-    const titles = new Map<string, string>();
+  const titles = createMemo(() => {
+    const byId = new Map<string, string>();
     for (const row of query.rows()) {
       const title = spaceTitleText(moderation(), row.title, row.id);
-      if (title !== null && title.length > 0) titles.set(row.id, title);
+      if (title !== null && title.length > 0) byId.set(row.id, title);
     }
-    return titles;
+    return byId;
   });
+  return { titles, isLoading: query.isLoading };
 }

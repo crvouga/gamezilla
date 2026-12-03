@@ -1,17 +1,17 @@
 import type { SyntheticPopulationConfig } from '@libs/synthetic-population-shared-ts/config';
 import type { Inspection } from '@libs/synthetic-population-shared-ts/inspection';
 import type { Persona } from '@libs/synthetic-population-shared-ts/persona';
-import { createJSXDecorator } from 'storybook-solidjs-vite';
-import { type GameName, GameNamesProvider } from './game-names';
 import type {
   SyntheticPopulationDirectoryPage,
   SyntheticPopulationEventView,
   SyntheticPopulationOverview,
   SyntheticUserDetail,
   SyntheticUserReplayResult,
-} from './synthetic-population-api';
-
-/** Story-only Synthetic Population panel fixtures: fixed ids and instants, no I/O. */
+  SyntheticUserView,
+  SyntheticWorkerView,
+} from '@libs/synthetic-population-shared-ts/population-views';
+import { createJSXDecorator } from 'storybook-solidjs-vite';
+import { type GameName, GameNamesProvider } from './game-names';
 
 export const OBSERVED_AT = '2026-03-14T12:00:00.000Z';
 const OBSERVED_AT_MS = Date.parse(OBSERVED_AT);
@@ -26,9 +26,8 @@ export const CONFIG: SyntheticPopulationConfig = {
   revision: 7,
 };
 
-type UserRow = SyntheticPopulationDirectoryPage['users'][number];
+type UserRow = SyntheticUserView;
 
-/** The space Tobi_plays is playing Connect Four in. */
 const SPACE_ID = '8ee775b1-7215-448f-a21f-4101c16872dc';
 
 function checkpoint(
@@ -49,10 +48,6 @@ function checkpoint(
   };
 }
 
-/**
- * The games the fixtures' personas favor, named as the composition root
- * names registered games: platform stories never spell a real game's id.
- */
 export const GAME_NAMES: readonly GameName[] = [
   { id: 'backgammon', title: 'Backgammon' },
   { id: 'checkers', title: 'Checkers' },
@@ -62,19 +57,16 @@ export const GAME_NAMES: readonly GameName[] = [
   { id: 'reversi', title: 'Reversi' },
 ];
 
-/** Story decorator: the games' names, as the composition root supplies them. */
 export const withGameNames = createJSXDecorator((Story) => (
   <GameNamesProvider games={GAME_NAMES}>
     <Story />
   </GameNamesProvider>
 ));
 
-/** A persona's avatar, serialized as provisioning writes it. */
 export function face(style: string, seed: string): string {
   return JSON.stringify({ style, seed, options: {} });
 }
 
-/** Tobi_plays's persona, complete as provisioning records it. */
 export const PERSONA: Persona = {
   schemaVersion: 2,
   username: 'Tobi_plays',
@@ -88,7 +80,6 @@ export const PERSONA: Persona = {
   hostingWeight: 0.21,
 };
 
-/** Each Synthetic User row's id, worker and persona, by row index. */
 const USER_IDS: Readonly<Record<number, string>> = {
   1: '18294352-39a5-4cc7-a138-7de8e33c125a',
   2: 'b12c7e2b-2478-451a-a693-8d4ed2423dcb',
@@ -108,12 +99,10 @@ const ACCOUNT_IDS: Readonly<Record<number, string>> = {
   7: '71f17992-1272-425b-86af-5a7296212da8',
 };
 
-/** The workers' ids, as each worker process mints its own. */
 export const WORKER_BERLIN = 'dcdc3377-16ce-4b49-94e3-898b11113b6f';
 const WORKER_DRAINING = '072f36a0-24e7-40fd-90f9-8d78bb7d476f';
 const WORKER_UNREACHABLE = '22628de4-3d3d-4ead-9c7d-e4f3f6d573f9';
 
-/** One Synthetic User row; `overrides` shapes a particular state. */
 export function userRow(
   index: number,
   username: string,
@@ -134,7 +123,7 @@ export function userRow(
     activity: 'playing',
     checkpoint: checkpoint('playing', `/space/${SPACE_ID}`),
     application_version: '2026.03.14-1',
-    last_action: 'testId("custom-game-board-column-4"): tap',
+    last_action: 'testId("game-session-board-column-4"): tap',
     last_error: null,
     inspection_requested_at: null,
     persona,
@@ -144,10 +133,6 @@ export function userRow(
   };
 }
 
-/**
- * Four Synthetic Users from three continents: one mid-game, one looking
- * for an opponent, one paused and one recorded before personas.
- */
 export const USERS: readonly UserRow[] = [
   userRow(1, 'Tobi_plays'),
   userRow(2, 'quietpawn', {
@@ -200,7 +185,6 @@ export const USERS: readonly UserRow[] = [
     region: 'Sydney, AU',
     worker_id: WORKER_DRAINING,
     last_error: 'Socket closed during move',
-    // Recorded before personas: the directory falls back to its id.
     persona: null,
   }),
 ];
@@ -239,9 +223,8 @@ export const EVENTS: readonly SyntheticPopulationEventView[] = [
   event(4, 'MoveSubmitted', { column: 4, thinkingMs: 6_400 }),
 ];
 
-type Worker = SyntheticPopulationOverview['workers'][number];
+type Worker = SyntheticWorkerView;
 
-/** One worker heartbeat row; `overrides` shapes its health. */
 export function worker(id: string, overrides: Partial<Worker> = {}): Worker {
   return {
     id,
@@ -256,21 +239,12 @@ export function worker(id: string, overrides: Partial<Worker> = {}): Worker {
   };
 }
 
-/** A running population: three workers (ready, draining, unreachable). */
 export const OVERVIEW: SyntheticPopulationOverview = {
   config: CONFIG,
   online: 12,
   playing: 6,
   matchmaking: 3,
   recovering: 1,
-  groups: [
-    { activity: 'playing', region: 'Berlin, DE', count: 2 },
-    { activity: 'playing', region: 'São Paulo, BR', count: 2 },
-    { activity: 'playing', region: 'Tokyo, JP', count: 2 },
-    { activity: 'matchmaking', region: 'Toronto, CA', count: 2 },
-    { activity: 'matchmaking', region: 'Lagos, NG', count: 1 },
-  ],
-  users: [...USERS],
   workers: [
     worker(WORKER_BERLIN, {}),
     worker(WORKER_DRAINING, {
@@ -292,7 +266,6 @@ export const OVERVIEW: SyntheticPopulationOverview = {
   observedAtMs: OBSERVED_AT_MS,
 };
 
-/** Nothing running yet: no users, workers or events. */
 export const EMPTY_OVERVIEW: SyntheticPopulationOverview = {
   ...OVERVIEW,
   config: { ...CONFIG, desired: 0 },
@@ -300,8 +273,6 @@ export const EMPTY_OVERVIEW: SyntheticPopulationOverview = {
   playing: 0,
   matchmaking: 0,
   recovering: 0,
-  groups: [],
-  users: [],
   workers: [],
   workerAssignments: [],
   events: [],
@@ -312,59 +283,54 @@ export const PAGE: SyntheticPopulationDirectoryPage = {
   nextCursor: null,
 };
 
-/**
- * Live DOM capture for generation 3, Tobi_plays's turn in Connect Four:
- * the inspection keeps the accessible structure only (an excerpt).
- */
 export const SNAPSHOT: Inspection = {
   capturedAtMs: Date.parse('2026-03-14T11:59:50.000Z'),
   generation: 3,
   route: `/space/${SPACE_ID}`,
   html: [
     '<html><head></head><body><div><div><div><h1>Connect Four</h1></div>',
-    '<div data-testid="custom-game-content">',
-    '  <section data-testid="custom-game-black"><span data-testid="custom-game-black-person"><span>MayaK</span></span></section>',
-    '  <div role="group" aria-label="Connect Four board, seven columns and six rows" data-testid="custom-game-board">',
-    '    <p data-testid="custom-game-board-prompt">Pick a column to drop your disc</p>',
-    '    <button type="button" data-testid="custom-game-board-column-1" aria-label="Column 1, 0 of 6 occupied" aria-disabled="false"></button>',
-    '    <button type="button" data-testid="custom-game-board-column-2" aria-label="Column 2, 1 of 6 occupied" aria-disabled="false"></button>',
-    '    <button type="button" data-testid="custom-game-board-column-3" aria-label="Column 3, 2 of 6 occupied" aria-disabled="false"></button>',
-    '    <button type="button" data-testid="custom-game-board-column-4" aria-label="Column 4, 3 of 6 occupied" aria-disabled="false"></button>',
+    '<div data-testid="game-session-content">',
+    '  <section data-testid="game-session-black"><span data-testid="game-session-black-person"><span>MayaK</span></span></section>',
+    '  <div role="group" aria-label="Connect Four board, seven columns and six rows" data-testid="game-session-board">',
+    '    <p data-testid="game-session-board-prompt">Pick a column to drop your disc</p>',
+    '    <button type="button" data-testid="game-session-board-column-1" aria-label="Column 1, 0 of 6 occupied" aria-disabled="false"></button>',
+    '    <button type="button" data-testid="game-session-board-column-2" aria-label="Column 2, 1 of 6 occupied" aria-disabled="false"></button>',
+    '    <button type="button" data-testid="game-session-board-column-3" aria-label="Column 3, 2 of 6 occupied" aria-disabled="false"></button>',
+    '    <button type="button" data-testid="game-session-board-column-4" aria-label="Column 4, 3 of 6 occupied" aria-disabled="false"></button>',
     '  </div>',
-    '  <section data-testid="custom-game-white"><span data-testid="custom-game-white-person"><span>Tobi_plays</span></span></section>',
-    '  <button data-testid="custom-game-commands" type="button"><p>Game menu</p></button>',
+    '  <section data-testid="game-session-white"><span data-testid="game-session-white-person"><span>Tobi_plays</span></span></section>',
+    '  <button data-testid="game-session-commands" type="button"><p>Game menu</p></button>',
     '</div></div></div></body></html>',
   ].join('\n'),
   state: '{"playing":"choosing"}',
   transitions: ['MOVE', 'COMPLETE', 'FAIL', 'RECOVER', 'STOP'],
   controls: [
     {
-      testId: 'custom-game-board-column-3',
+      testId: 'game-session-board-column-3',
       role: 'button',
       name: 'Column 3, 2 of 6 occupied',
     },
     {
-      testId: 'custom-game-board-column-4',
+      testId: 'game-session-board-column-4',
       role: 'button',
       name: 'Column 4, 3 of 6 occupied',
     },
-    { testId: 'custom-game-commands', role: 'button', name: 'Game menu' },
+    { testId: 'game-session-commands', role: 'button', name: 'Game menu' },
   ],
   actions: [
     {
       atMs: Date.parse('2026-03-14T11:59:41.000Z'),
-      action: 'testId("custom-game-board-column-3"): tap',
+      action: 'testId("game-session-board-column-3"): tap',
       outcome: 'completed',
     },
     {
       atMs: Date.parse('2026-03-14T11:59:49.000Z'),
-      action: 'testId("custom-game-board-column-4"): tap',
+      action: 'testId("game-session-board-column-4"): tap',
       outcome: 'started',
     },
   ],
 };
 
-/** The detail read for one Synthetic User; `overrides` shapes its state. */
 export function userDetail(
   overrides: Partial<SyntheticUserDetail> = {}
 ): SyntheticUserDetail {
@@ -372,7 +338,12 @@ export function userDetail(
 }
 
 export const REPLAY: SyntheticUserReplayResult = {
+  userId: USER_IDS[1] ?? '',
   scope: 'recorded-decision-policy',
+  examined: 3,
+  reproduced: 1,
+  changed: 1,
+  unavailable: 1,
   decisions: [
     {
       eventId: EVENT_IDS[3] ?? '',
@@ -381,7 +352,7 @@ export const REPLAY: SyntheticUserReplayResult = {
       result: {
         selected: {
           activity: 'playing',
-          targetControlId: 'custom-game-board-column-4',
+          targetControlId: 'game-session-board-column-4',
         },
         matches: true,
       },

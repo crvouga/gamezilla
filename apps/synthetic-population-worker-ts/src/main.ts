@@ -1,4 +1,4 @@
-// @io-wall-ok — Synthetic Population Worker process composition root.
+// @io-wall-ok network
 import { workerWallPorts } from './wall-io';
 
 const wall = workerWallPorts();

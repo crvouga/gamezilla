@@ -3,47 +3,72 @@ import {
   JsonMetricsSerializer,
   JsonTraceSerializer,
 } from '@opentelemetry/otlp-transformer';
+import type { SpanExporter } from '@opentelemetry/sdk-trace-base';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { HttpOtlpExporter } from './http-otlp-exporter';
 import type { TelemetryOptions } from './options';
+import { TeeSpanExporter } from './tee-span-exporter';
+import { type TrailRecord, TrailRecordExporter } from './trail-record-exporter';
 
 export type WorkerTelemetryOptions = TelemetryOptions & {
   readonly http?: HttpClient;
   readonly timers?: Timers;
+  readonly trailRecords?: (record: TrailRecord) => void;
 };
 
-/** Only explicitly injected exporters or transports can perform Worker I/O. */
+function withTrailRecords(
+  options: WorkerTelemetryOptions,
+  exporter: SpanExporter | undefined
+): SpanExporter | undefined {
+  if (options.trailRecords === undefined) return exporter;
+  const trail = new TrailRecordExporter(options.trailRecords);
+  return exporter === undefined
+    ? trail
+    : new TeeSpanExporter([exporter, trail]);
+}
+
 export function workerExporterOptions(
   options: WorkerTelemetryOptions
 ): TelemetryOptions {
   const needsTransport =
-    options.exporter === undefined ||
+    (options.exporter === undefined && options.otlpUrl !== undefined) ||
     (options.logsUrl !== undefined && options.logExporter === undefined) ||
     (options.metricsUrl !== undefined && options.metricExporter === undefined);
-  if (!needsTransport) return options;
+  if (!needsTransport) {
+    const exporter = withTrailRecords(options, options.exporter);
+    if (exporter === undefined)
+      throw new Error('Worker telemetry requires an explicit trace endpoint');
+    return { ...options, exporter };
+  }
   const http = options.http;
   const timers = options.timers;
   if (http === undefined || timers === undefined)
     throw new Error('Worker telemetry requires injected HTTP and timers');
   const headers = options.otlpHeaders ?? {};
-  if (options.exporter === undefined && options.otlpUrl === undefined)
+  const otlpUrl = options.otlpUrl;
+  const exporter = withTrailRecords(
+    options,
+    options.exporter ??
+      (otlpUrl === undefined
+        ? undefined
+        : new HttpOtlpExporter(
+            {
+              url: otlpUrl,
+              headers,
+              serializer: JsonTraceSerializer,
+              rejected: (response) =>
+                Number(response.partialSuccess?.rejectedSpans ?? 0),
+            },
+            http,
+            timers
+          ))
+  );
+  if (exporter === undefined)
     throw new Error('Worker telemetry requires an explicit trace endpoint');
   return {
     ...options,
-    exporter:
-      options.exporter ??
-      new HttpOtlpExporter(
-        {
-          url: options.otlpUrl!,
-          headers,
-          serializer: JsonTraceSerializer,
-          rejected: (response) =>
-            Number(response.partialSuccess?.rejectedSpans ?? 0),
-        },
-        http,
-        timers
-      ),
+    exporter,
     ...(options.logsUrl === undefined || options.logExporter !== undefined
       ? {}
       : {

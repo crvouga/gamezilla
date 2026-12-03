@@ -1,12 +1,7 @@
-/** @jsxImportSource solid-js */
-/**
- * Explorer preview. Audio is injected via `speaker`; the design-system
- * harness has no TTS backend, so every instance renders with `speak={false}`
- * (bubble + typing animation only, mute toggle hidden).
- */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
-import { createSignal, type JSX, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, onCleanup } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const ROTATING_LINES = [
@@ -39,16 +34,21 @@ export default function SpeakingAvatarExample(): JSX.Element {
       <p class="text textCaption">{'Rotating message (re-types on change)'}</p>
       <RotatingMessage />
 
-      <p class="text textCaption">{'Custom seed (different face)'}</p>
-      <SpeakingAvatar
-        message="Different seed, different face."
-        seed="bishop"
-        speak={false}
-      />
+      <p class="text textCaption">
+        {'One fixed line (over a board): cut words open over what is below'}
+      </p>
+      <div class="box w-80">
+        <SpeakingAvatar
+          message="That move would leave your pawn on h5 hanging: it can be captured without a recapture."
+          numberOfLines={1}
+          fixedHeight
+          speak={false}
+        />
+      </div>
 
-      <p class="text textCaption">{'Smaller avatar (compact layout)'}</p>
+      <p class="text textCaption">{'Larger avatar'}</p>
       <SpeakingAvatar
-        message="Tighter layout for compact screens."
+        message="A larger portrait."
         avatarSize={40}
         speak={false}
       />

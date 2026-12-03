@@ -1,16 +1,10 @@
+// @io-wall-ok network
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import {
   MINTED_TOKEN_EXPIRES_AT,
   resolveInfisicalAccessTokenForWrites,
 } from '@pkgs/secret-provider-server-ts/oidc-access-token';
-
-/**
- * regression: infisical-ci-token-expired — the CI identity's token lives 10
- * minutes, but the first one minted was published as `INFISICAL_TOKEN` and
- * from then on read back as the caller's own, so every live export after the
- * tenth minute of a Health run failed with "Your token has expired".
- */
 
 const ENV_KEYS = [
   'GITHUB_ACTIONS',
@@ -130,6 +124,7 @@ describe('in GitHub Actions', () => {
     expect(logins).toBe(1);
   });
 
+  // regression: infisical-ci-token-expired
   test('mints a new token before the old one expires', async () => {
     await resolve();
     advanceTo(9.5 * MINUTE);

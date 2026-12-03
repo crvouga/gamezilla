@@ -1,7 +1,4 @@
-/**
- * Wall Node timers for openHarness teardown (settle after the harness disposes).
- */
-
+// @io-wall-ok timers
 import {
   clearInterval as nodeClearInterval,
   clearTimeout as nodeClearTimeout,

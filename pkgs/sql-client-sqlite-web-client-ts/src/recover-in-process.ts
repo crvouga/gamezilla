@@ -1,3 +1,4 @@
+// @io-wall-ok network process platform
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -16,14 +17,10 @@ import { OPFS_SAH_POOL_ROOT } from './opfs-sah-pool-backend';
 export const DEFAULT_DB_HOST_SHARED_WORKER_URL =
   '/sql-workers/db-host-shared-worker.js';
 
-/** Must exceed broker FORCE_RELEASE_OWNER_WAIT_MS so owners can closeAsync. */
 const FORCE_RELEASE_WAIT_MS = 5_000;
 
 const PREPARE_WIPE_ACK_MS = 2_000;
 
-/**
- * Tell the SharedWorker broker to force-release every DB owner slot.
- */
 export async function forceReleaseSharedWorkerOwners(
   timers: Timers,
   sharedWorkerUrl: string = DEFAULT_DB_HOST_SHARED_WORKER_URL,
@@ -45,9 +42,7 @@ export async function forceReleaseSharedWorkerOwners(
         settled = true;
         try {
           port.close();
-        } catch {
-          // ignore
-        }
+        } catch {}
         resolve(ok);
       };
       port.onmessage = (event: MessageEvent<{ ok?: boolean; id?: string }>) => {
@@ -84,9 +79,7 @@ async function notifyPeersToDropHandles(
   } finally {
     try {
       channel.close();
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 }
 
@@ -97,9 +90,7 @@ async function closeLocalBudgeted(
   const CLOSE_LOCAL_BUDGET_MS = 1_500;
   try {
     await Promise.race([closeLocal(), sleepMs(timers, CLOSE_LOCAL_BUDGET_MS)]);
-  } catch {
-    // best-effort
-  }
+  } catch {}
 }
 
 type OpfsGlobals = {
@@ -115,11 +106,6 @@ type OpfsGlobals = {
   };
 };
 
-/**
- * Drop every OPFS SAH pool under `sqlite-web/`. All owners must be released
- * (peers disconnected + broker force-released) before this runs; the pool VFS
- * holds sync access handles in its worker realm.
- */
 export async function wipeOpfsSahPoolStores(): Promise<void> {
   const global = globalThis as OpfsGlobals;
   const getDirectory = global.navigator?.storage?.getDirectory;
@@ -137,23 +123,12 @@ export async function wipeOpfsSahPoolStores(): Promise<void> {
 
 export type RunWebOpfsRecoveryOptions = {
   readonly timers: Timers;
-  /**
-   * The host's same-origin BroadcastChannel name on which recovery asks live
-   * tabs to drop their OPFS handles (`WebSqlClientOptions.wipeChannel`; the
-   * same name in every version of the host, or older tabs never hear it).
-   */
   readonly wipeChannel: string;
-  /** Ignored — kept for call-site compatibility. Recovery ends in a reload. */
   readonly returnTo?: string;
-  /** Close local owner / SQL client before wipe (best-effort). */
   readonly closeLocal?: () => Promise<void>;
   readonly sharedWorkerUrl?: string;
 };
 
-/**
- * User-initiated local DB wipe: peer tabs drop owners → broker force-releases →
- * remove every OPFS SAH pool directory → reload the product Window.
- */
 export async function runWebOpfsRecoveryAndReload(
   opts: RunWebOpfsRecoveryOptions
 ): Promise<void> {
@@ -173,7 +148,6 @@ export async function runWebOpfsRecoveryAndReload(
   }
 }
 
-/** Recover only the owned database, without releasing its broker slot. */
 export async function openSqlOwnerWithRecovery(args: {
   readonly dbName: string;
   readonly owner: SqlOwner;
@@ -206,7 +180,6 @@ export async function openSqlOwnerWithRecovery(args: {
   } catch (error: unknown) {
     await args.owner.close();
     args.signal?.throwIfAborted();
-    // Contention is not corruption. Never erase a database held by another owner.
     if (!isSqlOwnerWipeWorthyError(error)) throw error;
     await args.owner.resetStore();
     return open();

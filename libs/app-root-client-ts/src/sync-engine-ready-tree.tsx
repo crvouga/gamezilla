@@ -1,15 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * Provider tree mounted once the identity-scoped engine is ready. Loaded
- * lazily by `sync-engine-boot.tsx` (with the engine) because
- * `@pkgs/sync-engine/solid` pulls the mutation client and its SQL AST parser,
- * which must stay out of the initial chunk.
- *
- * Sub session providers (space rooms, leave/end modals, notifications,
- * profile) live here rather than in the outer shell, so the entry graph does
- * not static-import mutation hubs / dicebear.
- */
-
 import { exposeMutationsForTests } from '@libs/app-root-shared-ts/test-mutations';
 import { AuthModalsProvider } from '@libs/auth-client-ts/auth-modals-provider';
 import { AuthSyncBridge } from '@libs/auth-client-ts/auth-sync-bridge';
@@ -22,7 +10,8 @@ import {
   SyncEngineProvider,
   useSyncEngine,
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import { type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { untrack } from 'solid-js';
 import { AppClientConfig } from './app-client-config';
 import { AppSignInCapabilities } from './app-sign-in-capabilities';
 import { useAppSubs } from './app-subs-context';
@@ -43,12 +32,10 @@ function SyncStatusBridge(props: {
   );
 }
 
-/** Test builds: the harness may write through this client (`__testMutations`). */
 function MutationsTestHook(props: {
   readonly ready: ReadySyncEngine;
 }): JSX.Element {
   const client = useMutationClient();
-  // Keyed per engine, like the tree around it: static for this instance.
   exposeMutationsForTests(
     client.mutate,
     untrack(() => props.ready.registry)
@@ -56,11 +43,6 @@ function MutationsTestHook(props: {
   return null;
 }
 
-/**
- * Shell session scaffolding, then whatever the composed subs contribute.
- * Sub providers nest in sub order, so a later sub may read an
- * earlier one's context and the order is the composition root's to choose.
- */
 function SessionSubProviders(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
@@ -85,7 +67,6 @@ export type ReadyEngineTreeProps = {
 export default function ReadyEngineTree(
   props: ReadyEngineTreeProps
 ): JSX.Element {
-  // Keyed per engine by the parent `<Match keyed>`: static for this instance.
   const ready = untrack(() => props.ready);
   return (
     <SyncEnginePaintGateProvider ready={props.paintReady}>
@@ -99,8 +80,6 @@ export default function ReadyEngineTree(
               >
                 <MutationsTestHook ready={ready} />
                 <AppSignInCapabilities>
-                  {/* Sign-in modal needs the outer AppUiPortals surface
-                        stack plus this session chrome (palette / banners). */}
                   <AppUiProvider>
                     <AuthModalsProvider>
                       <SignedOutNoticeBanner />

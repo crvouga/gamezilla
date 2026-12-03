@@ -4,8 +4,10 @@ import {
   repositoryPolicyDenials,
   repositoryPolicyEnvironment,
   repositoryPolicyPlanArgs,
+  repositoryPolicyRetirementDenials,
   validateRepositoryPolicy,
 } from '@libs/infra-shared-ts/repository-policy';
+import { movedSources } from '@libs/infra-shared-ts/retirement';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
@@ -36,7 +38,6 @@ test('CI repository policy needs only administration and encrypted state credent
   );
   expect(missing).toEqual([]);
   expect(env['GITHUB_TOKEN']).toBe('admin');
-  expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
   expect(env['CLOUDFLARE_API_TOKEN']).toBeUndefined();
   expect(repositoryPolicyEnvironment({}, paths).missing).toHaveLength(4);
   const args = repositoryPolicyPlanArgs(paths);
@@ -56,8 +57,8 @@ test('saved plans cannot escape the repository scope or destroy configuration', 
       )
     ).toHaveLength(1);
   for (const address of [
-    'module.aws_ci.aws_iam_role.deploy',
-    'module.repository.github_actions_variable.this["AWS_ROLE_ARN"]',
+    'module.ci_identity.infisical_identity.ci',
+    'module.repository.github_actions_variable.this["SECRETS_PROJECT_ID"]',
     'module.repository.github_repository.this_other',
   ])
     expect(repositoryPolicyDenials(plan(address, ['update']))).toHaveLength(1);
@@ -116,4 +117,19 @@ test('no destructive action is ever admitted to the repository apply scope', () 
       }
     )
   );
+});
+
+test('repository policy retires only moves its GitHub-only graph already holds', () => {
+  const moved = movedSources([
+    'moved {\n  from = module.repository.github_issue_label.this["old"]\n  to   = github_issue_label.retired["old"]\n}\n',
+    'moved {\n  from = module.repository.github_actions_variable.this["AWS_ROLE_ARN"]\n  to   = github_actions_variable.retired_aws["AWS_ROLE_ARN"]\n}\n',
+    'removed {\n  from = module.aws_ci\n  lifecycle {\n    destroy = false\n  }\n}\n',
+  ]);
+  expect(moved).toEqual([
+    'module.repository.github_issue_label.this["old"]',
+    'module.repository.github_actions_variable.this["AWS_ROLE_ARN"]',
+  ]);
+  expect(repositoryPolicyRetirementDenials(moved)).toEqual([
+    'module.repository.github_actions_variable.this["AWS_ROLE_ARN"]: repository policy cannot retire a move outside its GitHub-only scope',
+  ]);
 });

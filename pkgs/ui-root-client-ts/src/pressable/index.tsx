@@ -1,27 +1,28 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { Show } from 'solid-js';
 import type { DataSetProps } from '../data-set-binding';
 import { bindDataSet } from '../data-set-binding';
 import type { ElementTargetProps } from '../element-targets';
 import { bindElementTargets } from '../element-targets';
 import {
+  type CornerShape,
   directionClass,
   flexContainerClass,
   flexItemClass,
-  radiusClass,
+  shapeClass,
   spaced,
 } from '../layout-classes';
 import type { Align, Direction, FlexItemProps, Justify } from '../layout-props';
+import { LinkHost } from '../link-host';
 import type { SpacingProps } from '../space-classes';
 import { spacingClass } from '../space-classes';
+import type { UiCueChoice } from '../theme-context/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 
-/** Which kind of "current" the region is, for `aria-current`. */
 export type PressableCurrent = 'page' | 'step' | 'location' | 'date' | 'time';
 
-/** What the region opens, for `aria-haspopup`. */
 export type PressablePopup = 'menu' | 'listbox' | 'dialog' | 'tree' | 'grid';
 
 export type PressableProps = SpacingProps &
@@ -31,11 +32,19 @@ export type PressableProps = SpacingProps &
     children?: JSX.Element | undefined;
     /** Runs on click, tap and keyboard activation. */
     onPress?: (() => void) | undefined;
+    /** The sound cue a press plays; `none` when the press is announced elsewhere. */
+    cue?: UiCueChoice | undefined;
     /** Makes the region a link to this URL. */
     href?: string | undefined;
     /** Hover and press tint over the region. Default `true`. */
     tint?: boolean | undefined;
     disabled?: boolean | undefined;
+    /**
+     * Disabled, keep full contrast: for a record shown at rest (a move list
+     * while a puzzle is solved) that only takes presses at other times, so
+     * its text stays readable (WCAG AA) instead of fading.
+     */
+    readableWhenDisabled?: boolean | undefined;
     /** Toggle state (`aria-pressed`). Buttons only. */
     pressed?: boolean | undefined;
     /** The chosen item of a set (`aria-current="true"`). */
@@ -48,8 +57,8 @@ export type PressableProps = SpacingProps &
     direction?: Direction | undefined;
     align?: Align | undefined;
     justify?: Justify | undefined;
-    /** Corner radius; the focus ring and the tint follow it. */
-    radius?: RadiusToken | undefined;
+    /** What kind of thing is pressed; its corners, focus ring and tint follow it. */
+    shape?: PressableShape | undefined;
     /** `false` removes the region from the tab order. Default `true`. */
     tabStop?: boolean | undefined;
     /** Focus entered (`true`) or left (`false`) the region. */
@@ -65,6 +74,8 @@ export type PressableProps = SpacingProps &
     'aria-haspopup'?: PressablePopup | undefined;
   };
 
+export type PressableShape = CornerShape;
+
 function pressableClass(region: PressableProps): string {
   const disabled = region.disabled === true;
   return spaced([
@@ -74,20 +85,23 @@ function pressableClass(region: PressableProps): string {
     flexContainerClass(region),
     flexItemClass(region),
     spacingClass(region),
-    radiusClass(region.radius),
-    disabled ? 'opacity-disabled cursor-default' : undefined,
+    shapeClass(region.shape),
+    disabled
+      ? region.readableWhenDisabled === true
+        ? 'cursor-default'
+        : 'opacity-disabled cursor-not-allowed'
+      : undefined,
     disabled && region.href !== undefined ? 'pointer-events-none' : undefined,
   ]);
 }
 
 function ariaCurrent(
   region: PressableProps
-): PressableCurrent | true | undefined {
+): PressableCurrent | 'true' | undefined {
   if (region.current !== undefined) return region.current;
-  return region.selected === true ? true : undefined;
+  return region.selected === true ? 'true' : undefined;
 }
 
-/** A click the browser should keep: new tab, new window, download. */
 function isModifiedClick(event: MouseEvent): boolean {
   return (
     event.button !== 0 ||
@@ -99,6 +113,7 @@ function isModifiedClick(event: MouseEvent): boolean {
 }
 
 function PressableLink(props: PressableProps): JSX.Element {
+  const cue = useUiCue();
   const onClick = (event: MouseEvent): void => {
     if (props.disabled === true) {
       event.preventDefault();
@@ -106,65 +121,79 @@ function PressableLink(props: PressableProps): JSX.Element {
     }
     if (props.onPress === undefined || isModifiedClick(event)) return;
     event.preventDefault();
+    emitCue(cue, props.cue ?? 'press');
     props.onPress();
   };
+  const targets = bindElementTargets(props);
+  const dataSet = bindDataSet(props);
   return (
-    <a
-      ref={(element) => {
-        bindElementTargets(element, props);
-        bindDataSet(element, props);
-      }}
+    <LinkHost
+      ref={[targets, dataSet]}
       class={pressableClass(props)}
+      disabled={props.disabled === true}
       href={props.disabled === true ? undefined : props.href}
       id={props.id}
       data-testid={props.testId}
       data-component={componentId('Pressable')}
-      tabIndex={props.tabStop === false ? -1 : undefined}
+      tabindex={props.tabStop === false ? -1 : undefined}
       onClick={onClick}
       onFocus={() => props.onFocusChange?.(true)}
       onBlur={() => props.onFocusChange?.(false)}
-      aria-disabled={props.disabled === true ? true : undefined}
+      aria-disabled={props.disabled === true ? 'true' : undefined}
       aria-current={ariaCurrent(props)}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
-      aria-expanded={props['aria-expanded']}
+      aria-expanded={
+        props['aria-expanded'] === undefined
+          ? undefined
+          : `${props['aria-expanded']}`
+      }
       aria-controls={props['aria-controls']}
       aria-haspopup={props['aria-haspopup']}
     >
       {props.children}
-    </a>
+    </LinkHost>
   );
 }
 
 function PressableButton(props: PressableProps): JSX.Element {
+  const cue = useUiCue();
+  const targets = bindElementTargets(props);
+  const dataSet = bindDataSet(props);
   return (
-    <button
-      ref={(element) => {
-        bindElementTargets(element, props);
-        bindDataSet(element, props);
-      }}
+    <SdkButton
+      ref={[targets, dataSet]}
       class={pressableClass(props)}
       type={props.type ?? 'button'}
       disabled={props.disabled === true}
       id={props.id}
       data-testid={props.testId}
       data-component={componentId('Pressable')}
-      tabIndex={props.tabStop === false ? -1 : undefined}
-      onClick={() => props.onPress?.()}
+      tabindex={props.tabStop === false ? -1 : undefined}
+      onClick={() => {
+        emitCue(cue, props.cue ?? 'press');
+        props.onPress?.();
+      }}
       onFocus={() => props.onFocusChange?.(true)}
       onBlur={() => props.onFocusChange?.(false)}
-      aria-pressed={props.pressed}
+      aria-pressed={
+        props.pressed === undefined ? undefined : `${props.pressed}`
+      }
       aria-current={ariaCurrent(props)}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
-      aria-expanded={props['aria-expanded']}
+      aria-expanded={
+        props['aria-expanded'] === undefined
+          ? undefined
+          : `${props['aria-expanded']}`
+      }
       aria-controls={props['aria-controls']}
       aria-haspopup={props['aria-haspopup']}
     >
       {props.children}
-    </button>
+    </SdkButton>
   );
 }
 

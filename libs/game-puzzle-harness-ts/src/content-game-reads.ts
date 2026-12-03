@@ -4,35 +4,24 @@ import {
   readAttemptLibrary,
 } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { decodeAttemptHistory } from '@libs/game-puzzle-shared-ts/attempt-types';
-import {
-  bundledContent,
-  withBundledContent,
-} from '@libs/game-puzzle-shared-ts/bundled-content';
+import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import {
   type ContentLibrary,
   discoverContent,
   readContentLibrary,
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
+import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 
-/**
- * What a game's harness reads from one device, as its screens see it: the
- * game's content (shipped editions included), saved play, positions and pack
- * progress. Games read through these rather than the platform's storage.
- */
 export async function contentOnDevice(
   s: ContentHarness,
   clientId: string
 ): Promise<ContentLibrary> {
-  return withBundledContent(
-    await readContentLibrary(contentClient(s, clientId).db),
-    s.game.id,
-    s.content
-  );
+  return readContentLibrary(contentClient(s, clientId).db);
 }
 
 export function playOnDevice(
@@ -53,7 +42,6 @@ export async function workingDefinitionOnDevice(
   );
 }
 
-/** The editions people can discover for the game on the device. */
 export async function discoveredOnDevice(
   s: ContentHarness,
   clientId: string
@@ -61,7 +49,6 @@ export async function discoveredOnDevice(
   return discoverContent(await contentOnDevice(s, clientId), s.game.id);
 }
 
-/** An attempt's played definition and its current saved state. */
 export async function attemptOnDevice(
   s: ContentHarness,
   clientId: string,
@@ -109,7 +96,30 @@ export async function packProgressOnDevice(
       });
 }
 
-/** The game's shipped pack editions in this run's rules, in pack order. */
-export function shippedEditions(s: ContentHarness) {
-  return bundledContent(s.game.id, s.content);
+export async function shippedEditions(s: ContentHarness, clientId: string) {
+  const library = await contentOnDevice(s, clientId);
+  return {
+    documents: library.documents.filter((doc) => isBundledContent(doc.id)),
+    revisions: library.revisions.filter((rev) =>
+      isBundledContent(rev.document_id)
+    ),
+  };
+}
+
+export async function packCompletionsOnDevice(
+  s: ContentHarness,
+  clientId: string,
+  packTitle: string
+): Promise<readonly boolean[]> {
+  const library = await contentOnDevice(s, clientId);
+  const pack = library.revisions.find(
+    (edition) => edition.kind === 'pack' && edition.title === packTitle
+  );
+  const items = decodePackDefinition(pack?.definition ?? '')?.items ?? [];
+  const done = new Set<string | null>(
+    (await playOnDevice(s, clientId)).completions.map(
+      (completion) => completion.puzzle_revision_id
+    )
+  );
+  return items.map((item) => done.has(item.revisionId));
 }

@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
 import { MainMenuItemRow } from '@pkgs/ui-root-client-ts/main-menu-item-row';
 import { screen } from '@solidjs/testing-library';
@@ -38,7 +36,6 @@ describe('MainMenuItemRow emphasis', () => {
       </>
     ));
     // regression: menu-primary-row-reads-selected
-    // A fill on the main way in read as a row already chosen.
     expect(rowBody('Play with friends').className).not.toContain(
       'bg-tint-subtle'
     );
@@ -48,7 +45,6 @@ describe('MainMenuItemRow emphasis', () => {
     expect(rowBody('Play with friends').dataset['emphasis']).toBe('primary');
     expect(rowBody('History').className).not.toContain('bg-tint-subtle');
     // regression: quiet-menu-row-reads-disabled
-    // A quiet row is not a disabled one: its title keeps the ordinary ink.
     expect(screen.getByText('History').className).not.toContain(
       'text-text-secondary'
     );
@@ -59,9 +55,7 @@ describe('MainMenuItemRow emphasis', () => {
     expect(screen.getByText('Find').closest('[data-emphasis]')).toBeNull();
   });
 
-  // regression: menu-row-tag-tiny-and-detached — the row's tag was a 10px
-  // grey chip on a line of its own under the title, reading as a disabled
-  // chip; the main way in's "Recommended" looked like any other fact.
+  // regression: menu-row-tag-tiny-and-detached
   test("a row's tag follows its title at a readable size; the main way in's is in the accent", () => {
     renderUi(() => (
       <>

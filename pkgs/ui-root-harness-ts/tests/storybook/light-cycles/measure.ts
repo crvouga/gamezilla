@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { expect, type Page } from '@playwright/test';
 
 type Measurements = {
@@ -11,7 +12,6 @@ type MeasuredWindow = Window & {
   stopLightCyclesMeasurements: () => void;
 };
 
-/** Browser instrumentation only. Two animation frames bound a paint opportunity. */
 export async function startMeasurements(page: Page): Promise<void> {
   await page.evaluate(() => {
     const target = window as unknown as MeasuredWindow;
@@ -53,11 +53,10 @@ export async function startMeasurements(page: Page): Promise<void> {
   });
 }
 
-/** Trusted key events advance the existing deterministic production-step fixture. */
 async function measureSteeringTrial(page: Page) {
-  await page.getByTestId('custom-game-board-arena').focus();
+  await page.getByTestId('game-session-board-arena').focus();
   await startMeasurements(page);
-  const rider = page.getByTestId('custom-game-board-arena-rider-0');
+  const rider = page.getByTestId('game-session-board-arena-rider-0');
   for (const heading of ['right', 'down', 'right'] as const) {
     for (let index = 0; index < 2; index++) {
       const coordinate = heading === 'right' ? 'data-x' : 'data-y';
@@ -77,10 +76,8 @@ async function measureSteeringTrial(page: Page) {
   return finishMeasurements(page);
 }
 
-/** Fresh six-input trials per case, so a p95 over them is not just the slowest input. */
 export const STEERING_TRIALS = 4;
 
-/** Keep every measured input inside active play, including Quad's earlier round end. */
 export async function measureSteering(page: Page, cpuRate = 1) {
   const cdp = await page.context().newCDPSession(page);
   const all = {

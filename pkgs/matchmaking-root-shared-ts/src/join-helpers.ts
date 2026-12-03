@@ -1,10 +1,3 @@
-/**
- * Validation helpers for join / joinRaw / updateFormulas inputs. Split
- * out of `matchmaker.ts` to keep that file under the per-file line cap.
- *
- * Every helper is `@internal` — none of these escape the package.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { FormulaWire } from './formula-wire';
 import { assertFormula, assertWireFormula } from './formula-wire';
@@ -15,35 +8,13 @@ import {
 } from './payload-limits';
 import type { DistanceFormula } from './types';
 
-/**
- * Hard cap on `JoinInput.formulas.length`. Bounds the SQL cost of
- * `matchmaking_pair_match` (cartesian over `a.formulas x b.formulas`)
- * and the per-row JSON TEXT width on `matchmaking_waiting`. Kept in step
- * with `MATCHMAKING_PAYLOAD_LIMITS.maxFormulas` deliberately — both
- * are the same cap surfaced at different layers.
- */
 export const MAX_FORMULAS_PER_PARTICIPANT = 8;
 
-/**
- * Caller-supplied per-row payload bundle. Threaded into
- * `Matchmaker.insertJoin` as one object so the function signature
- * stays narrow enough for Biome's `useMaxParams` cap and so adding a
- * future field doesn't ripple through every caller.
- *
- * @internal
- */
 export type InsertJoinAttrs = {
   readonly groupSize: number;
   readonly metadata: Record<string, unknown> | null;
 };
 
-/**
- * Normalises and validates a caller-supplied `groupSize`. Returns the
- * integer to send to SQL. `undefined` becomes the minimum (2 — the
- * pairwise default).
- *
- * @internal
- */
 export function resolveGroupSize(
   value: number | undefined,
   label: string
@@ -62,13 +33,6 @@ export function resolveGroupSize(
 
 const METADATA_UTF8 = new TextEncoder();
 
-/**
- * Normalises and validates a caller-supplied `metadata` blob. Returns
- * either the original object (passed straight to JSON TEXT) or `null` when
- * unset / explicitly nulled.
- *
- * @internal
- */
 export function resolveMetadata(
   value: Record<string, unknown> | null | undefined,
   label: string
@@ -85,13 +49,6 @@ export function resolveMetadata(
   return value;
 }
 
-/**
- * Normalises every per-row caller knob in one call. Each helper above
- * is exported separately for fine-grained reuse; this is the one the
- * `join` / `joinRaw` happy path uses.
- *
- * @internal
- */
 export function resolveJoinAttrs(
   input: {
     readonly groupSize?: number;
@@ -105,13 +62,6 @@ export function resolveJoinAttrs(
   };
 }
 
-/**
- * Shared array-shape assertion for the `formulas` field on every
- * input path (`join`, `joinRaw`, `updateFormulas`, `updateFormulasRaw`).
- * Centralised so a future cap change is one edit.
- *
- * @internal
- */
 function assertFormulasShape(
   formulas: readonly unknown[] | undefined,
   label: string
@@ -125,12 +75,6 @@ function assertFormulasShape(
   );
 }
 
-/**
- * Validates a typed `DistanceFormula[]` (used by `join` and
- * `updateFormulas`). Walks each formula through `assertFormula`.
- *
- * @internal
- */
 export function assertDistanceFormulasInput(
   formulas: readonly DistanceFormula[] | undefined,
   label: string
@@ -144,12 +88,6 @@ export function assertDistanceFormulasInput(
   }
 }
 
-/**
- * Validates a wire-shaped `FormulaWire[]` (used by `joinRaw` and
- * `updateFormulasRaw`). Walks each formula through `assertWireFormula`.
- *
- * @internal
- */
 export function assertWireFormulasInput(
   formulas: readonly FormulaWire[] | undefined,
   label: string

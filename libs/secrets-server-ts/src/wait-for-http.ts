@@ -20,10 +20,6 @@ function isProbeHealthy(result: HealthResult): boolean {
   return result.ok && status !== undefined && status > 0;
 }
 
-/**
- * Poll until `rawUrl` answers acceptably (default: any non-5xx status) and
- * return that response. Post-deploy custom-domain warmup and `bun health` probes.
- */
 export async function waitForHttp(
   rawUrl: string,
   opts: {

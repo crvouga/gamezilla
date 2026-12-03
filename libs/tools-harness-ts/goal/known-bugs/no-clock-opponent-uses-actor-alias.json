@@ -1,0 +1,4 @@
+{
+  "summary": "The no-clock lineup scenario expected the actor alias bob inside ZerothGrouse558 (1620), the correctly rendered public profile name and rating. The binding now reads that person's real public name, as the other lineup bindings do, and asserts the complete name and rating label while retaining the side checks.",
+  "regressionTest": "specs/games/finding-an-opponent-without-a-clock.feature"
+}

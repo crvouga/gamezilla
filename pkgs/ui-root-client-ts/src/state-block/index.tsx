@@ -1,22 +1,15 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
-import type { JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
+import styles from './state-block.module.css';
 
 export type StateBlockVariant = 'fill' | 'compact';
 
-/**
- * Where the block lines up: `center` (the default) on its own, or `start`
- * on the leading edge of a column whose page title sits above it, so the
- * title and the state share one edge.
- */
 export type StateBlockAlign = 'center' | 'start';
 
-/** Glyph color inside the disc: quiet by default, the status hue otherwise. */
 export type StateBlockTone = 'neutral' | 'destructive' | 'success';
 
 export type StateBlockProps = {
@@ -51,13 +44,15 @@ export function StateBlock(props: StateBlockProps): JSX.Element {
   const centered = (): boolean => (props.align ?? 'center') === 'center';
   return (
     <div
-      class="box w-full"
-      classList={{
-        'items-center justify-center px-4': centered(),
-        'items-start justify-start': !centered(),
-        'flex-1 py-12': isFill() && centered(),
-        'py-8': !(isFill() && centered()),
-      }}
+      class={[
+        'box w-full',
+        {
+          'items-center justify-center px-4': centered(),
+          'items-start justify-start': !centered(),
+          'flex-1 py-12': isFill() && centered(),
+          'py-8': !(isFill() && centered()),
+        },
+      ]}
       {...dataAttrs({
         component: 'StateBlock',
         variant: props.variant ?? 'fill',
@@ -67,11 +62,13 @@ export function StateBlock(props: StateBlockProps): JSX.Element {
       role={props.role}
     >
       <div
-        class="box w-full max-w-ui-prose gap-2"
-        classList={{
-          'items-center justify-center text-center': centered(),
-          'items-start text-left': !centered(),
-        }}
+        class={[
+          'box w-full max-w-ui-prose gap-2',
+          {
+            'items-center justify-center text-center': centered(),
+            'items-start text-left': !centered(),
+          },
+        ]}
       >
         {props.children}
       </div>
@@ -85,7 +82,6 @@ const TONE_COLOR: Record<StateBlockTone, string> = {
   success: 'success',
 };
 
-/** Outline glyphs read thinner at display size, like the platform's own. */
 const DISC_STROKE_WIDTH = 1.5;
 
 export type StateBlockIconProps = {
@@ -95,20 +91,22 @@ export type StateBlockIconProps = {
 };
 
 /**
- * The state's glyph inside a hairline circle: a 48px outline icon in a 96px
- * disc (`fill`), or 32px in 64px (`compact`).
+ * Illustrations fill the 96px or 64px slot. System glyphs sit inside a hairline disc.
  */
 export function StateBlockIcon(props: StateBlockIconProps): JSX.Element {
   const isFill = (): boolean => (props.variant ?? 'fill') === 'fill';
+  const Icon = dynamic(() => props.icon);
   return (
     <div
-      class="box shrink-0 items-center justify-center rounded-full border border-solid border-border"
-      classList={{ 'size-24 mb-2': isFill(), 'size-16 mb-1': !isFill() }}
+      class={[
+        styles['icon'],
+        'box shrink-0 items-center justify-center',
+        { 'size-24 mb-2': isFill(), 'size-16 mb-1': !isFill() },
+      ]}
       data-component="StateBlockIcon"
     >
-      <Dynamic
-        component={props.icon}
-        size={isFill() ? iconSize['2xl'] : iconSize.xl}
+      <Icon
+        size={iconPixels(isFill() ? iconSize['2xl'] : iconSize.xl)}
         strokeWidth={DISC_STROKE_WIDTH}
         color={TONE_COLOR[props.tone ?? 'neutral']}
       />
@@ -124,11 +122,13 @@ export function StateBlockActions(props: {
 }): JSX.Element {
   return (
     <div
-      class="box mt-2 flex-row flex-wrap items-center gap-2"
-      classList={{
-        'justify-center': (props.align ?? 'center') === 'center',
-        'justify-start': props.align === 'start',
-      }}
+      class={[
+        'box mt-2 flex-row flex-wrap items-center gap-2',
+        {
+          'justify-center': (props.align ?? 'center') === 'center',
+          'justify-start': props.align === 'start',
+        },
+      ]}
     >
       {props.children}
     </div>

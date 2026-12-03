@@ -1,9 +1,7 @@
-// @io-wall-ok — release runner reads its isolated database before teardown.
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Keep failed pairing evidence in the job log, without retaining a report. */
 export async function printReleasePairingEvidence(connectionString: string) {
   const { sqlClient: db } = await openPgClient({
     connectionString,

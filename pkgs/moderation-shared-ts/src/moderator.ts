@@ -13,7 +13,6 @@ export type WriteVerdict =
   | { readonly allowed: true }
   | {
       readonly allowed: false;
-      /** The first refusing finding — what to tell the person. */
       readonly finding: ModerationFinding;
     };
 
@@ -21,33 +20,24 @@ export type DisplayText =
   | { readonly masked: false; readonly text: string }
   | {
       readonly masked: true;
-      /** Stand-in to show, or `null` when the kind hides masked text. */
       readonly text: string | null;
       readonly findings: readonly ModerationFinding[];
     };
 
 export type Moderator<K extends string> = {
   readonly fingerprint: string;
-  /** Static findings for `text`, memoized per policy and text. */
   inspect(kind: K, text: string): readonly ModerationFinding[];
-  /** Whether a write carrying `text` is accepted (static checks only). */
   checkWrite(kind: K, text: string): WriteVerdict;
-  /**
-   * What to show for stored `text`, judged by the policy as it is now plus
-   * any stored dynamic verdicts. Never mutates or rewrites the source.
-   */
   display(
     kind: K,
     text: string,
     subject: ModerationSubject,
     dynamic?: readonly StoredDynamicVerdict[]
   ): DisplayText;
-  /** Run every dynamic check (server side); persist the result as given. */
   inspectDynamic(kind: K, text: string): Promise<StoredDynamicVerdict[]>;
 };
 
 export type ModeratorOptions = {
-  /** Memoized texts kept per moderator. Default 4096. */
   readonly cacheSize?: number | undefined;
 };
 
@@ -69,10 +59,6 @@ function runStatic(
   return findings ?? NO_FINDINGS;
 }
 
-/**
- * Bind a policy to its caches. One moderator per process (or per Solid
- * root) is enough: every call is pure in `(policy, text, subject)`.
- */
 export function createModerator<K extends string>(
   policy: ModerationPolicy<K>,
   options: ModeratorOptions = {}

@@ -1,18 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Workspace lifecycle fan-out (`bun run workspace:sync`, gate
- * `@libs/tools-harness-ts#ci:workspace-lifecycle`).
- *
- * `libs/tools-harness-ts/workspace/<hook>.sh` is the single source of truth for every
- * workspace lifecycle hook. Each agent orchestrator discovers those hooks in
- * its own config file, so this script projects {@link HOOKS} into every entry
- * of {@link ORCHESTRATORS}. The scripts read nothing orchestrator-specific
- * (see `libs/tools-harness-ts/workspace/lib.sh`), so every tool runs the same commands.
- *
- * Supporting another orchestrator is one entry in {@link ORCHESTRATORS}, then
- * `bun run workspace:sync`. `--check` writes nothing and fails on any drift.
- */
+// @io-wall-ok filesystem process
 import {
   accessSync,
   constants,
@@ -27,17 +14,9 @@ const ROOT = join(import.meta.dirname, '../../..');
 const SOURCE_DIR = 'libs/tools-harness-ts/workspace';
 const SYNC_COMMAND = 'bun run workspace:sync';
 
-/** Shared commands; each adapter exposes only documented lifecycle stages. */
 export const HOOKS = ['setup', 'teardown', 'run'] as const;
 export type Hook = (typeof HOOKS)[number];
 
-/** Interactive one-time setup and sign-in; a T3 action, never a hook. */
-export const BOOTSTRAP_COMMAND = `./${SOURCE_DIR}/bootstrap.sh`;
-
-/** Storybook without the product stack; a T3 action. */
-export const STORYBOOK_COMMAND = `./${SOURCE_DIR}/storybook.sh`;
-
-/** Command an orchestrator runs (from the worktree root) for one hook. */
 export function hookCommand(hook: Hook): string {
   return `./${SOURCE_DIR}/${hook === 'setup' ? 'prepare' : hook}.sh`;
 }
@@ -45,12 +24,10 @@ export function hookCommand(hook: Hook): string {
 export interface Orchestrator {
   name: string;
   docs: string;
-  /** Repo-relative config file the orchestrator reads. */
   configPath: string;
   render: (commands: Record<Hook, string>) => unknown;
 }
 
-/** `{ "teardown": [...], "run": [...] }`, one command each. */
 function commandArrays(commands: Record<Hook, string>): Record<Hook, string[]> {
   return {
     setup: [commands.setup],
@@ -67,11 +44,7 @@ export const ORCHESTRATORS: Orchestrator[] = [
     render: (commands) => ({
       $schema: 'https://t3.codes/schema/t3.json',
       defaultThreadEnvMode: 'worktree',
-      scripts: [
-        { name: 'Bootstrap', command: BOOTSTRAP_COMMAND, icon: 'configure' },
-        { name: 'Localhost', command: commands.run, icon: 'play' },
-        { name: 'Storybook', command: STORYBOOK_COMMAND, icon: 'play' },
-      ],
+      scripts: [{ name: 'Localhost', command: commands.run, icon: 'play' }],
     }),
   },
   {
@@ -170,8 +143,7 @@ export function renderConfigs(
 function verifyHookScripts(errors: string[]): void {
   for (const command of [
     ...HOOKS.map(hookCommand),
-    BOOTSTRAP_COMMAND,
-    STORYBOOK_COMMAND,
+    `./${SOURCE_DIR}/bootstrap.sh`,
   ]) {
     const path = command.slice('./'.length);
     try {

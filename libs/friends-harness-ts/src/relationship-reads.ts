@@ -1,12 +1,22 @@
-/** Read the relationship state behind search, profile pills, and the inbox. */
-
+import { opponentRestrictions } from '@libs/friends-shared-ts/opponent-restrictions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf, actorLocalSql } from '@libs/harness-ts/identity';
 import type { QuintValue } from '@pkgs/quint-shared-ts/itf';
 import { variant } from '@pkgs/quint-shared-ts/itf';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** A sent request has reached the shared state even when its recipient is away. */
+export async function sharedBlockStored(
+  s: ProductHarness,
+  blockerId: string,
+  blockedId: string
+): Promise<boolean> {
+  const pairs = await opponentRestrictions(s.harness.serverSql.sqlClient, [
+    blockerId,
+    blockedId,
+  ]);
+  return pairs.some(([from, to]) => from === blockerId && to === blockedId);
+}
+
 export async function pendingRequestStored(
   s: ProductHarness,
   from: string,
@@ -24,15 +34,11 @@ export async function pendingRequestStored(
 }
 
 type Rows = {
-  /** `blocker>blocked` account pairs. */
   readonly blocks: ReadonlySet<string>;
-  /** `low:high` account pairs. */
   readonly friendships: ReadonlySet<string>;
-  /** `from>to` account pairs of waiting friend requests. */
   readonly friendRequests: ReadonlySet<string>;
 };
 
-/** The friends rows on `actorId`'s device. */
 export async function localRows(
   s: ProductHarness,
   actorId: string
@@ -72,11 +78,6 @@ export async function localRows(
   };
 }
 
-/**
- * `me`'s friendship status with `them`, by the precedence the product renders: their
- * profile's pill (Unblock, Friends, Requested, Accept / Decline, Add), and
- * search leaving out someone who blocked `me`.
- */
 export function friendshipStatusOf(
   rows: Rows,
   me: string,

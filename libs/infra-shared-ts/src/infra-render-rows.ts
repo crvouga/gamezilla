@@ -1,5 +1,3 @@
-/** Resource tables: one row per declared resource, with names and links. */
-
 import type { Link } from './infra-kinds';
 import type { NodeModel, StackModel } from './infra-model-types';
 import { logoTile } from './infra-render-logo';

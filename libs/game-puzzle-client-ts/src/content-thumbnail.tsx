@@ -1,10 +1,11 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
-import { LightbulbIcon, SquareStackIcon } from '@pkgs/ui-root-client-ts/icons';
+import { BooksArt, PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import {
   PreviewThumbnail,
   type PreviewThumbnailSize,
 } from '@pkgs/ui-root-client-ts/preview-thumbnail';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 /**
  * What a row opens, pictured: the puzzle's board (a pack's first puzzle,
@@ -33,13 +34,13 @@ export function ContentThumbnail(props: {
         fallback={
           <Show
             when={props.kind === 'pack'}
-            fallback={<LightbulbIcon size={96} color="icon" />}
+            fallback={<PuzzleArt size="3xl" />}
           >
-            <SquareStackIcon size={96} color="icon" />
+            <BooksArt size="3xl" />
           </Show>
         }
       >
-        {(render) => render()(props.preview ?? '')}
+        {(render) => <>{render()(props.preview ?? '')}</>}
       </Show>
     </PreviewThumbnail>
   );

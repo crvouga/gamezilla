@@ -1,0 +1,4 @@
+{
+  "summary": "At 390x844 the premium table theme's wider keys (20px inline padding, 16px label) made Offer draw, Resign and Game menu need about 381px of the fixed command bar's 358px, so Game menu ran 6.6px past the screen's edge.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/frame-refusal/integration.checks.ts"
+}

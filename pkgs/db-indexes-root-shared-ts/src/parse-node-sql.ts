@@ -10,7 +10,6 @@ type Dialect = 'PostgreSQL' | 'Sqlite';
 const parser = new Parser();
 const MAX_WALK_DEPTH = 64;
 
-/** Workload SQL uses `?`; node-sql-parser Postgres dialect requires `$n`. */
 function rewritePlaceholdersForDialect(sql: string, dialect: Dialect): string {
   if (dialect !== 'PostgreSQL') return sql;
   let n = 0;
@@ -146,9 +145,6 @@ function isSelectNode(node: AstNode): boolean {
   return node['type'] === 'select';
 }
 
-/**
- * Recursively find SELECT AST nodes that are subqueries (IN / EXISTS / FROM).
- */
 function collectSelectSubqueries(
   node: unknown,
   out: AstNode[],
@@ -168,8 +164,6 @@ function collectSelectSubqueries(
     out.push(o);
   }
   for (const key of Object.keys(o)) {
-    // Avoid re-entering the same select's own body as a nested "from" root
-    // when we're already at that select — children still walked.
     collectSelectSubqueries(o[key], out, depth + 1);
   }
 }
@@ -192,10 +186,6 @@ function pathsFromSelectRoot(root: AstNode): {
   return { tables: relations.map((relation) => relation.table), paths };
 }
 
-/**
- * Parse SELECT with node-sql-parser. Walks IN/EXISTS/FROM subqueries and
- * emits an AccessPath per inner table (bounded).
- */
 export function parseWithNodeSqlParser(
   sql: string,
   dialect: Dialect

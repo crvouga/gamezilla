@@ -1,3 +1,4 @@
+import { defaultBoardTheme } from '@pkgs/chess-board-root-shared-ts/board-theme';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { readAnnotations } from './annotation-reads';
 import type { BoardWorld } from './board-world';
@@ -45,15 +46,13 @@ export const supplyFeedbackMarks = defineAction({
     w.app.configure({ cellHighlights: {}, cellFeedback: marks });
   },
 });
+const roles = defaultBoardTheme().arrows;
 const COLORS: Readonly<Record<string, string>> = {
-  '#1f9d4a': 'green',
-  '#3ad07a': 'green',
+  [roles.primary.toLowerCase()]: 'green',
   green: 'green',
-  '#d63a3a': 'red',
-  '#f06464': 'red',
+  [roles.danger.toLowerCase()]: 'red',
   red: 'red',
-  '#1565d8': 'blue',
-  '#3a8cff': 'blue',
+  [roles.secondary.toLowerCase()]: 'blue',
   blue: 'blue',
   '#00ff00': 'bright green',
   gold: 'gold',

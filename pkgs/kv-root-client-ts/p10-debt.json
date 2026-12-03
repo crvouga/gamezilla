@@ -1,0 +1,10 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/kv-root-client-ts/tests/solid-kv-state.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/kv-root-client-ts/src/solid.tsx": 1,
+    "pkgs/kv-root-client-ts/tests/kv-state-codec.test.tsx": 2,
+    "pkgs/kv-root-client-ts/tests/solid-kv-state.test.tsx": 1
+  }
+}

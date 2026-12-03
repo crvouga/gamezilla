@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { labelInName } from '@pkgs/a11y-shared-ts/name-rules';
@@ -17,8 +15,9 @@ import {
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
-import { createSignal, type JSX } from 'solid-js';
+import { createSignal } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 const ANCHOR = { x: 500, y: 20, width: 40, height: 40 };
@@ -96,13 +95,11 @@ describe('FloatingMenu', () => {
     ]);
     for (const item of items) {
       expect(item.tagName).toBe('BUTTON');
-      // `min-h-11`: a 44px pointer target.
       expect(item.className).toMatch(/\bmin-h-11\b/);
     }
     expect(
       screen.getByRole('menuitem', { name: 'Disabled' }).className
     ).toMatch(/\bopacity-disabled\b/);
-    // Floats above the content: hairline, card radius, the float shadow.
     expect(menu.className).toMatch(/\bshadow-float\b/);
     expect(menu.className).toMatch(/\brounded-card\b/);
     expect(menu.className).toMatch(/\bborder-border\b/);
@@ -111,7 +108,6 @@ describe('FloatingMenu', () => {
     expect(screen.getByText('ada@example.com')).toBeInTheDocument();
     const panel = mustQuery('[data-component="FloatingMenuPanel"]');
     const css = cssOf(panel);
-    // Below the anchor (20 + 40 + 6 gap), right-aligned (540 - 260).
     expect(css).toContain('top:66px');
     expect(css).toContain(`left:${540 - FLOATING_MENU_DEFAULT_WIDTH}px`);
     expect(css).toContain(`width:${FLOATING_MENU_DEFAULT_WIDTH}px`);
@@ -219,6 +215,27 @@ describe('FloatingMenu', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger).toHaveFocus();
+  });
+
+  // regression: menu-close-steals-focus-from-action
+  test('an item that moves focus elsewhere keeps it after the menu closes', async () => {
+    const user = userEvent.setup();
+    renderUi(() => (
+      <>
+        <input aria-label="Elsewhere" />
+        <Harness
+          onSettings={() => screen.getByLabelText('Elsewhere').focus()}
+          onSignOut={() => {}}
+        />
+      </>
+    ));
+    const trigger = screen.getByTestId('trigger');
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByLabelText('Elsewhere')).toHaveFocus();
   });
 
   test('Escape and outside click close the menu', async () => {
@@ -329,7 +346,6 @@ describe('FloatingMenu header badge', () => {
     const chip = screen.getByTestId('tier-chip');
     expect(header.contains(chip)).toBe(true);
     expect(chip.textContent).toBe('Plus');
-    // Its own row: a direct child of the header, apart from the title's row.
     expect(chip.parentElement?.parentElement === header).toBe(true);
     expect(chip.parentElement?.textContent).toBe('Plus');
   });

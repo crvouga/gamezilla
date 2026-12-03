@@ -1,9 +1,3 @@
-/**
- * Pure mode → slot plan for the puzzle's action row (no UI imports). Moving
- * through the line is not here: its step and jump controls flank the move
- * list, so the row holds only what is done about the puzzle itself.
- */
-
 import type { PuzzlePlayStatus } from '@libs/game-puzzle-shared-ts/play-attr';
 
 export type ActionBarSolveStatus = 'loading' | PuzzlePlayStatus;
@@ -12,7 +6,6 @@ export type ActionBarHintStage = 'none' | 'highlight' | 'solution';
 export type PuzzleActionBarPlanInput = {
   status: ActionBarSolveStatus;
   hintStage: ActionBarHintStage;
-  /** Looking back at an earlier move: no hint until back at the latest. */
   canGoForward: boolean;
 };
 
@@ -29,7 +22,6 @@ export type PuzzleActionBarSlot =
       disabled: boolean;
     }
   | {
-      /** Drawn apart from the rest: leaving the puzzle, not help with it. */
       id: 'skip';
       type: 'action';
       disabled: boolean;
@@ -50,11 +42,6 @@ export type PuzzleActionBarSlot =
       intent: 'primary';
     };
 
-/**
- * One escalating button, so "Solution" is never offered twice at once:
- * Hint (highlight the squares) → Solution (full arrow) → Solution (§6, plays
- * the rest of the line out, then review).
- */
 function hintSlot(
   p: PuzzleActionBarPlanInput
 ): Extract<PuzzleActionBarSlot, { id: 'hint' }> {
@@ -87,7 +74,6 @@ function wrongSlots(): PuzzleActionBarSlot[] {
   ];
 }
 
-/** Solved, skipped or the solution shown: move on, or try it again. */
 function overSlots(): PuzzleActionBarSlot[] {
   return [
     { id: 'next', type: 'button', intent: 'primary' },
@@ -95,7 +81,6 @@ function overSlots(): PuzzleActionBarSlot[] {
   ];
 }
 
-/** Mode-specific slot plan. Exported for unit tests. */
 export function buildPuzzleActionBarPlan(
   p: PuzzleActionBarPlanInput
 ): PuzzleActionBarSlot[] {

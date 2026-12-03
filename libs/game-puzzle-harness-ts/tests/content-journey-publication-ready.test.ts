@@ -13,7 +13,6 @@ const PUBLISH = [
 ] as const;
 
 // regression: numberlink-journey-opens-previous-publication
-// mw6tcjre: local publication completes before the current-edition read arrives.
 test('waits for Canyon publication confirmation before opening the edition', async () => {
   let confirmed = false;
   let opened = '';
@@ -22,8 +21,9 @@ test('waits for Canyon publication confirmation before opening the edition', asy
     screens: {
       builder: [
         'content-author',
-        'content-author-steps',
+        'content-author-stage',
         'content-open-publish',
+        'content-draft-save-status',
       ],
       publish: PUBLISH,
       edition: ['content-edition'],
@@ -53,7 +53,6 @@ test('waits for Canyon publication confirmation before opening the edition', asy
     'Canyon mw6tcjre'
   );
   expect(opened).toBe('Canyon mw6tcjre');
-  // Validate and Publish are pressed on the builder's publish screen.
   expect(device.taps).toEqual([
     'content-open-publish',
     'content-validate',

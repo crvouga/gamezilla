@@ -1,7 +1,5 @@
-/** Pong's court on a wide screen and a phone: how to move, and the score once. */
-
 import { afterEach, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PongBoardView } from '@libs/pong-client-ts/pong-board-view';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
@@ -15,7 +13,7 @@ afterEach(cleanup);
 
 function mount(width: number): void {
   renderWithI18n(() => (
-    <ThemeProvider colorScheme="dark" fixedLayout={{ width, height: 900 }}>
+    <ThemeProvider fixedLayout={{ width, height: 900 }}>
       <PongBoardView
         seats={[
           { side: 'white', look: { color: 1 }, name: 'avery' },
@@ -46,9 +44,7 @@ function mount(width: number): void {
   ));
 }
 
-// regression: pong-court-chrome-repeated — the court drew its own score
-// row and status line over the players' points and the game's turn line,
-// then a four-line paragraph and, on a wide screen, the phone's slider.
+// regression: pong-court-chrome-repeated
 // regression: pong-keyboard-entry-undisclosed
 // regression: pong-wide-guidance-asks-for-focus
 test('wide: discover court focus, keys and dragging beside the points that win', () => {
@@ -58,17 +54,12 @@ test('wide: discover court focus, keys and dragging beside the points that win',
   expect(
     screen.getByText(/W and S or the arrow keys move your paddle/)
   ).toBeTruthy();
-  // Keys reach the court without focusing it first: no step is asked for.
   expect(screen.queryByText(/Click or Tab/)).toBeNull();
   expect(screen.getByText(/You can also drag up and down/)).toBeTruthy();
 });
 
-// regression: pong-slider-sideways — a horizontal slider under the court
-// moved a paddle that travels up and down. The phone's slider stands
-// upright, top to bottom.
-// regression: pong-lane-beside-court — the upright slider then stood in a
-// lane of its own beside the court, which read as a layout fault. It lies
-// over the person's own half of the court, and a finger drags there.
+// regression: pong-slider-sideways
+// regression: pong-lane-beside-court
 test("phone: the paddle's upright slider lies over its own half of the court", () => {
   mount(390);
   const slider = screen.getByTestId('pong-white-control');
@@ -76,25 +67,19 @@ test("phone: the paddle's upright slider lies over its own half of the court", (
   expect(slider.getAttribute('data-overlay')).toBe('true');
   const half = slider.parentElement;
   expect(half?.getAttribute('data-side')).toBe('first');
-  // The half sits with the court in one stage, over it, not in a row.
   const court = screen.getByTestId('pong');
   expect(half?.parentElement).toBe(court.parentElement);
   expect(rule('paddle-court/paddle-court.module.css', '.half')).toMatch(
     /position:\s*absolute;[\s\S]*width:\s*50%;[\s\S]*pointer-events:\s*none;/
   );
-  // Only the person's own paddle has a slider.
   expect(screen.queryByTestId('pong-black-control')).toBeNull();
   expect(
     screen.getByText(/Drag up and down anywhere on the court/)
   ).toBeTruthy();
 });
 
-// regression: pong-markers-unmatched — the players' swatches were blue and
-// orange while both paddles were drawn in the court's own ink. Each paddle
-// takes its seat's color, the color beside the player's name on the stage.
-// regression: pong-other-half-unnamed — each player is named once, on their
-// seat around the court (see pong-frame-commands), and on the court only in
-// a short landscape window, where the stage's seats step out.
+// regression: pong-markers-unmatched
+// regression: pong-other-half-unnamed
 test("each paddle takes its seat's color, and the court names players only where the seats step out", () => {
   mount(390);
   expect(
@@ -117,13 +102,8 @@ test('scores have spoken labels and the serve is visible on the court', () => {
   ).toBe(true);
 });
 
-// regression: pong-score-off-court — the score sat only in the players'
-// panel beside a bare court. It is on each player's seat, the opponent's
-// above the court and the person's own below it (pong-frame-commands).
-// regression: pong-score-over-ball-path — the points were drawn in the top
-// of each half, where the ball travels. Nothing is drawn over the play: the
-// court's own scoreboard sits outside it, only in a short landscape window,
-// and a listener hears the score from its words.
+// regression: pong-score-off-court
+// regression: pong-score-over-ball-path
 test('the court draws no score over the play; a listener hears it', () => {
   mount(1440);
   const scoreboard = screen.getByTestId('pong-scoreboard');
@@ -133,20 +113,23 @@ test('the court draws no score over the play; a listener hears it', () => {
   expect(screen.getByTestId('pong-score-left').textContent).toBe('Left 0');
 });
 
-const UI_SRC = join(import.meta.dirname, '../../../pkgs/ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../../pkgs/' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 
-/** The body of the first rule whose selector is exactly `selector`. */
 function rule(file: string, selector: string): string {
-  const css = readFileSync(join(UI_SRC, file), 'utf8');
+  const css = readFileSync(uiPath(file), 'utf8');
   const open = css.indexOf('{', css.indexOf(`${selector} {`));
   return css.slice(open + 1, css.indexOf('}', open));
 }
 
-/**
- * The court's own scoreboard shows only in a short landscape window, where
- * the stage drops its seat rows: hidden by default, its frame marked so
- * the stage knows.
- */
 function expectShortLandscapeOnly(scoreboard: HTMLElement): void {
   expect(scoreboard.parentElement?.getAttribute('data-board-scores')).toBe(
     'short-landscape'
@@ -159,16 +142,10 @@ function expectShortLandscapeOnly(scoreboard: HTMLElement): void {
   ).toMatch(/display:\s*none;/);
 }
 
-// regression: pong-phone-court-small — on a phone the court was about
-// 305 by 200 px beside a 44px slider column, and its score digits were
-// drawn at a third of their colour, too faint to read. The court takes the
-// whole width, and the digits keep most of their colour.
-// regression: pong-phone-court-small-again — the court then still shared
-// its row with a slider lane, and its paddles were 5px wide. Nothing
-// shares its row; each paddle is drawn 2 times its playing width.
+// regression: pong-phone-court-small
+// regression: pong-phone-court-small-again
 test('phone: the court takes the whole width, its paddles and score readable', () => {
   mount(390);
-  // The court's stage holds the court and its slider, and no lane beside.
   const stage = screen.getByTestId('pong').parentElement;
   expect(stage?.children).toHaveLength(2);
   expect(stage?.querySelectorAll('input[type="range"]')).toHaveLength(1);
@@ -185,11 +162,7 @@ test('phone: the court takes the whole width, its paddles and score readable', (
   expect(Number(opacity)).toBeGreaterThanOrEqual(0.7);
 });
 
-// regression: pong-score-muted-on-court — the points were the court's muted
-// violet at 72% on its dark violet, the main fact on the court read as
-// decoration, and the side names were set larger than the points. The
-// points take the court's bright ink, and each side's name sits small
-// under its points.
+// regression: pong-score-muted-on-court
 test('the score is drawn in the bright ink, each side named small beside it', () => {
   mount(390);
   const score = rule('paddle-court/paddle-court.module.css', '.score');
@@ -201,7 +174,6 @@ test('the score is drawn in the bright ink, each side named small beside it', ()
   expect(rule('paddle-court/paddle-court.module.css', '.own')).toMatch(
     /font-size:\s*var\(--ui-font-size-sm\);/
   );
-  // Beside its points: in the same side of the scoreboard.
   const first = screen.getByTestId('pong-court-score-first');
   const mark = screen
     .getByTestId('pong-scoreboard')
@@ -210,12 +182,8 @@ test('the score is drawn in the bright ink, each side named small beside it', ()
   expect(mark.parentElement).toBe(first.parentElement);
 });
 
-// regression: pong-thumb-over-play — a phone's drag happened anywhere on
-// the person's half, so the thumb sat over the ball's path. A lane along
-// their half's outer edge shows where to drag; the other half has none.
-// regression: pong-drag-lane-narrow — that lane went only as far in as the
-// paddle, a sliver beside a narrow paddle on a phone. It is now
-// thumb-wide, a sixth of the court, still clear of most of the ball's path.
+// regression: pong-thumb-over-play
+// regression: pong-drag-lane-narrow
 test('phone: a thumb-wide drag lane runs along the outer edge of the person’s own half', () => {
   mount(390);
   const config = pongConfig();
@@ -228,10 +196,7 @@ test('phone: a thumb-wide drag lane runs along the outer edge of the person’s 
   expect(screen.queryByTestId('pong-second-lane')).toBeNull();
 });
 
-// regression: pong-slider-stray — on a phone the slider beside the court
-// was a bare grey bar with a blue knob, reading as a stray element. Laid
-// over its half, it draws nothing but a ring around that half when keys
-// focus it: the court is its lane.
+// regression: pong-slider-stray
 test("phone: the paddle's slider draws only a focus ring around its half", () => {
   mount(390);
   const control = screen.getByTestId('pong-white-control');
@@ -250,10 +215,7 @@ test("phone: the paddle's slider draws only a focus ring around its half", () =>
   ).toMatch(/outline:\s*2px solid var\(--ui-color-focus-ring\)/);
 });
 
-// regression: pong-ball-tiny — the ball was a 20-unit square on a
-// 1200-unit court, about 5px across on a phone. It is drawn round and 2.4
-// times its playing size, centred where it plays.
-// regression: pong-phone-marker-legibility
+// regression: pong-ball-tiny
 test('the ball is drawn round, larger than it plays, centred where it plays', () => {
   mount(390);
   const config = pongConfig();
@@ -263,15 +225,12 @@ test('the ball is drawn round, larger than it plays, centred where it plays', ()
   expect(Number(ball.getAttribute('cx'))).toBe(config.width / 2);
 });
 
-// regression: pong-drag-lane-unexplained-band — the drag lane drew a
-// lighter band down the person's edge of the court at all times, which read
-// as a fault in the court. At rest the court is one colour; the lane shows
-// only while a thumb is on the court or keys reach the paddle's slider.
+// regression: pong-drag-lane-unexplained-band
 test("the drag lane shows only while the court is touched or the paddle's slider has keyboard focus", () => {
   const lane = rule('paddle-court/paddle-court.module.css', '.lane');
   expect(lane).toMatch(/opacity:\s*0;/);
   const css = readFileSync(
-    join(UI_SRC, 'paddle-court/paddle-court.module.css'),
+    uiPath('paddle-court/paddle-court.module.css'),
     'utf8'
   );
   expect(css).toMatch(

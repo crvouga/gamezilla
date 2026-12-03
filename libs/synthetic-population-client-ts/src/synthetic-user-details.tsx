@@ -1,8 +1,8 @@
-import { Trans, useLingui } from '@lingui/solid/macro';
+import type { SyntheticUserDetail } from '@libs/synthetic-population-shared-ts/population-views';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import type { JSX } from 'solid-js';
-import type { SyntheticUserDetail } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
 import { useActivityLabel, useMomentLabel } from './synthetic-user-labels';
 
 /**

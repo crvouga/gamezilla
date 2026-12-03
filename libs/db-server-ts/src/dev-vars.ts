@@ -1,13 +1,11 @@
-// @io-wall-ok — composition-root wall FS via ObjectStore migration pending
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
-/** Wrangler worker secrets written by `apps/server-ts/scripts/setup-dev-vars.ts`. */
-export const DEV_VARS_PATH = join(REPO_ROOT, 'apps/server-ts/.dev.vars');
+export const DEV_VARS_PATH = join(REPO_ROOT, 'apps/product-api-ts/.dev.vars');
 
-/** Decode a value written by {@link encodeDevVarValue}. */
 export function decodeDevVarValue(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed.startsWith('"') || !trimmed.endsWith('"')) {
@@ -27,7 +25,6 @@ export function encodeDevVarValue(value: string): string {
     .replaceAll('\n', '\\n')}"`;
 }
 
-/** Reads a key from `.dev.vars` when present (local dev / preview). */
 export function readDevVar(name: string): string | null {
   let content: string;
   try {
@@ -48,7 +45,6 @@ export function readDevVar(name: string): string | null {
   return null;
 }
 
-/** Reads `DATABASE_URL` from `.dev.vars` when present (local dev / preview). */
 export function readDevVarsDatabaseUrl(): string | null {
   return readDevVar('DATABASE_URL');
 }

@@ -1,4 +1,4 @@
-// @io-wall-ok — prepare external configuration before the child imports product modules.
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { configuredIdentity } from '@libs/product-brand-shared-ts/identity-input';
@@ -39,6 +39,11 @@ const identity =
 const configuredEnv = {
   ...process.env,
   PRODUCT_IDENTITY_MODE: mode,
+  VERIFY_BRAND_IDENTITY_JSON:
+    mode === 'fixture'
+      ? (process.env['PRODUCT_IDENTITY_JSON'] ??
+        process.env['VERIFY_BRAND_IDENTITY_JSON'])
+      : undefined,
   PRODUCT_IDENTITY_JSON:
     identity === undefined ? undefined : JSON.stringify(identity),
 };

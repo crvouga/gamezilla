@@ -12,13 +12,10 @@ const PEOPLE = defineTable({
 });
 
 test('a live notebook batch reads its device database and rolls back the entire failed batch', async () => {
-  // regression: live-notebook-queries-empty-headless-database
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
-    await reconcileSqliteSchema(db, registerTables([PEOPLE]), {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, registerTables([PEOPLE]));
     const hook = createTestLocalSql(db);
     const result = await hook.executeStatements([
       {

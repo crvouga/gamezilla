@@ -1,18 +1,19 @@
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { SyntheticUserDetail } from '@libs/synthetic-population-shared-ts/population-views';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
-import type { SyntheticUserDetail } from './synthetic-population-api';
+import type { JSX } from '@solidjs/web';
 import { AvailabilityBadge, useActivityLabel } from './synthetic-user-labels';
 
 /** The face beside a Synthetic User's name: its persona's avatar. */
 export function SyntheticUserAvatar(props: {
   user: Pick<SyntheticUserDetail, 'id' | 'username' | 'persona'>;
-  size: number;
+  size: AvatarSizeName;
 }): JSX.Element {
   return (
     <DeviceAvatar

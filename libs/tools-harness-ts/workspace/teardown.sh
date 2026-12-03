@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Stop only resources owned by this checkout. Never infer ownership from ports.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 workspace_activate_tools

@@ -66,7 +66,6 @@ describe('membershipStatusOf', () => {
 
 const RETURN_URL = 'https://app.test/return';
 
-/** Stripe in test mode, the offer's prices seeded, and the adapter over it. */
 async function openAdapter(
   options: { readonly seeded?: boolean; readonly webhookSecret?: null } = {}
 ) {

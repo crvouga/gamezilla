@@ -1,11 +1,12 @@
 import type { PuzzleGameLogEntry } from '@libs/game-puzzle-shared-ts/stats';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { CircleCheckIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
-import { type JSX, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Match, Show, Switch } from 'solid-js';
 
 function formatSignedDelta(delta: number): string {
   if (delta > 0) return `+${delta}`;
@@ -32,7 +33,6 @@ function changeTone(entry: PuzzleGameLogEntry): ColorTone {
   return entry.delta > 0 ? 'success' : 'destructive';
 }
 
-/** The rating change the puzzle made, in the colour of its direction. */
 function GameLogChange(props: { entry: PuzzleGameLogEntry }): JSX.Element {
   return (
     <Text
@@ -66,15 +66,11 @@ export function PuzzleGameLogRow(props: PuzzleGameLogRowProps): JSX.Element {
       dataSet={{ testid: `chess-game-log-row-${props.entry.puzzleId}` }}
       onClick={props.onClick}
       leading={
-        <Show
-          when={solved()}
-          fallback={<XIcon size={20} color="destructive" />}
-        >
-          <CircleCheckIcon size={20} color="success" />
+        <Show when={solved()} fallback={<XIcon size="md" tone="destructive" />}>
+          <CircleCheckIcon size="md" tone="success" />
         </Show>
       }
       title={
-        // The puzzle's own rating follows the outcome, a tone quieter.
         <Text
           variant="inherit"
           testId={`chess-game-log-row-${props.entry.puzzleId}-title`}

@@ -1,4 +1,3 @@
-// @io-wall-ok — automated browser evidence, using the test-owned Storybook server.
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
 type Reading = {
@@ -9,11 +8,6 @@ type Reading = {
   readonly background: string;
 };
 
-/**
- * Measure the WCAG contrast of every visible, enabled text run on the
- * story, against the first opaque background behind it (axe leaves these
- * "incomplete" where layers overlap). `state` names the report.
- */
 export async function contrast(page: Page, info: TestInfo, state: string) {
   const readings: Reading[] = await page.evaluate(() => {
     const parse = (value: string): number[] =>
@@ -40,7 +34,6 @@ export async function contrast(page: Page, info: TestInfo, state: string) {
         product *= Number(getComputedStyle(at).opacity);
       return product;
     };
-    /** The element's own visible, enabled text, or '' to skip it. */
     const ownText = (element: Element): string => {
       const own = [...element.childNodes]
         .filter((node) => node.nodeType === Node.TEXT_NODE)

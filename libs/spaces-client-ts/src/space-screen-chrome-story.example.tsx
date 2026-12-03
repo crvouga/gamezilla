@@ -1,12 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import {
-  LogOutIcon,
-  Minimize2Icon,
-  ShareIcon,
-  SquarePenIcon,
-  UsersIcon,
-} from '@pkgs/ui-root-client-ts/icons';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
 import {
   type SpaceScreenChromeValue,
@@ -15,11 +8,9 @@ import {
 import { SpaceScreenFrame } from './space-screen-frame';
 import { AVERY, HOSTED_SPACE, JORDAN, MORGAN } from './spaces-story.example';
 
-/** Story-only: the host's own space as its chrome reads, with two guests. */
 export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
   spaceId: HOSTED_SPACE.spaceId,
   spaceName: HOSTED_SPACE.title,
-  // What a game's own screen is titled with in the top bar: the game.
   title: 'Chess',
   role: 'host',
   hostName: AVERY.name,
@@ -32,53 +23,43 @@ export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
   status: 'ready',
   onBack: fn(),
   backLabel: undefined,
-  menu: [
-    {
-      id: 'people',
-      label: 'People in this space',
-      icon: UsersIcon,
-      onPress: fn(),
-    },
-    { id: 'share', label: 'Share', icon: ShareIcon, onPress: fn() },
-    { id: 'rename', label: 'Rename', icon: SquarePenIcon, onPress: fn() },
-    {
-      id: 'minimize',
-      label: 'Minimize space',
-      icon: Minimize2Icon,
-      onPress: fn(),
-    },
-    {
-      id: 'leave',
-      label: 'Leave space',
-      icon: LogOutIcon,
-      tone: 'destructive',
-      onPress: fn(),
-    },
-  ],
+  onMembers: fn(),
+  onSettings: fn(),
+  onMinimize: fn(),
   onLeave: fn(),
   onEnd: fn(),
-  onInvite: fn(),
   onPersonAction: fn(),
   personCapabilities: [],
   testIds: {
     back: Handles.spaceBackToSpaces,
     title: Handles.spaceTitle,
-    settings: Handles.spaceChromeOverflow,
-    name: Handles.spaceMenuName,
+    people: Handles.spaceMembersButton,
+    settings: Handles.spaceSettings,
+    minimize: Handles.spaceClose,
+    name: Handles.spaceName,
     leave: Handles.spaceLeave,
     end: Handles.spaceEnd,
   },
 };
 
-/**
- * Story-only: a screen inside the host's space, framed as the app frames
- * it (the default stage shell unless the screen claims its own).
- */
 export function StorySpaceFrame(props: {
+  readonly guest?: boolean;
+  readonly spaceName?: string;
+  readonly title?: string | undefined;
+  readonly onMinimize?: (() => void) | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
+  const value: SpaceScreenChromeValue = {
+    ...STORY_SPACE_CHROME,
+    ...(props.guest
+      ? { role: 'guest' as const, onSettings: undefined, onEnd: undefined }
+      : {}),
+    spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
+    title: props.title ?? STORY_SPACE_CHROME.title,
+    onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,
+  };
   return (
-    <SpaceScreenChromeValueProvider value={STORY_SPACE_CHROME}>
+    <SpaceScreenChromeValueProvider value={value}>
       <SpaceScreenFrame>{props.children}</SpaceScreenFrame>
     </SpaceScreenChromeValueProvider>
   );

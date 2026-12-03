@@ -1,0 +1,4 @@
+{
+  "summary": "Release ran with a 590 second command deadline and 600 second ceiling, and verify-full.yml kept a dead 600 second stage budget, against the 300 second Release maximum. Budgets were literals repeated across workflows, a Python table and shell steps, so nothing failed when they drifted.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-budgets.test.ts"
+}

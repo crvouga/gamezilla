@@ -21,16 +21,13 @@ export function caps(s: ProductHarness): string[] {
 export function clientIds(s: ProductHarness): string[] {
   const fromHarness = [...s.harness.clientIds()];
   if (fromHarness.length > 0) return fromHarness;
-  // Localhost bun-webview may spawn UI without in-heap clients.
   return [...s.actors.keys()];
 }
 
-/** Live API instance ids, in balancer rotation order. */
 export function serverIds(s: ProductHarness): string[] {
   return [...s.harness.serverIds()];
 }
 
-/** Round-robin balancer state (backends, per-backend counts, recent routes). */
 export function loadBalancer(s: ProductHarness) {
   return s.harness.loadBalancer.inspect();
 }
@@ -43,11 +40,6 @@ export function partitioned(s: ProductHarness): string[] {
   return s.session.network.partitions().map(([a, b]) => `${a}|${b}`);
 }
 
-/**
- * Bring `actorId`'s app to the front, so snapshot reads (`visible`,
- * `nodeText`) see its screen: only one phone is on screen at a time, and a
- * parked actor's reads as empty. Records no gesture and waits for nothing.
- */
 export async function bringToFront(
   s: ProductHarness,
   actorId: string
@@ -57,7 +49,6 @@ export async function bringToFront(
     .catch(() => null);
 }
 
-/** Is the node at `path` currently on screen? Snapshot read, no waiting. */
 export async function visible(
   s: ProductHarness,
   actorId: string,
@@ -68,7 +59,6 @@ export async function visible(
   return node.isVisible();
 }
 
-/** Accessible / displayed text of the node at `path`. */
 export async function nodeText(
   s: ProductHarness,
   actorId: string,
@@ -79,16 +69,20 @@ export async function nodeText(
   try {
     return await node.text();
   } catch (err) {
-    // Not on screen right now (a live browser may be mid page load).
     if (err instanceof ElementNotFoundError) return null;
     throw err;
   }
 }
 
-/**
- * Bounding box of the node at `path`. The DOM driver synthesizes layout on
- * read so measured canvases (chess board) become interactive.
- */
+export async function shownText(
+  s: ProductHarness,
+  actorId: string,
+  path: readonly string[]
+): Promise<string | null> {
+  if (!(await visible(s, actorId, path))) return null;
+  return nodeText(s, actorId, path);
+}
+
 export async function nodeLayout(
   s: ProductHarness,
   actorId: string,
@@ -111,10 +105,6 @@ export async function actorHtml(
   );
 }
 
-/**
- * Snapshot recorded by the `captureSnapshot` action. `HarnessSystemSnapshot` is
- * structurally JSON but declared with readonly arrays.
- */
 export function capturedSnapshot(s: ProductHarness) {
   return s.probes.snapshot;
 }

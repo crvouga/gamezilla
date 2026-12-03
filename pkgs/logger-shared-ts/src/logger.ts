@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent';
 
 const LOG_EVENT_BRIDGE = Symbol.for('@pkgs/observability.log-event');
@@ -44,14 +45,12 @@ const LEVEL_VALUE: Record<LogLevel, number> = {
 export interface CreateLoggerOptions {
   name: string;
   level?: LogLevel;
-  /** Epoch ms — required (no wall-clock fallback). */
   now: () => number;
   readonly sink?: LogSink;
 }
 
 let defaultLogLevel: LogLevel = 'debug';
 
-/** Process-wide fallback when `createLogger` is called without `level`. */
 export function setDefaultLogLevel(level: LogLevel): void {
   defaultLogLevel = level;
 }
@@ -66,7 +65,6 @@ export function createLogger(options: CreateLoggerOptions): Logger {
   });
 }
 
-/** Silent logger for harnesses that need an explicit no-op instance. */
 export function createNoopLogger(): Logger {
   return createLogger({ name: 'noop', level: 'silent', now: () => 0 });
 }

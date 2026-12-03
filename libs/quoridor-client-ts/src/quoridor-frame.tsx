@@ -11,15 +11,10 @@ import {
   standingsFromWinner,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { createQuoridorBoard } from './quoridor-board';
 import { PAWN_GLYPHS, quoridorPlayerName } from './quoridor-board-cells';
 
-/**
- * Each pawn's ink, as its name says: red, gold, green and black. Seat chips
- * draw the pawn on a square of the sand board, so chip and pawn match in
- * both app themes.
- */
 const PAWN_PAINTS: readonly FrameBoardPaint[] = [
   'pawn-one',
   'pawn-two',
@@ -29,11 +24,6 @@ const PAWN_PAINTS: readonly FrameBoardPaint[] = [
 
 const playerOf = (side: GameSide) => QUORIDOR_SIDES.indexOf(side);
 
-/**
- * Whose turn it is and where that pawn is heading: in Classic, the opposite
- * home row (South to row 9, North to row 1); in King of the Hill, e5 for
- * everyone. Nothing once the game is won.
- */
 function quoridorTurnStatus(
   position: string,
   viewer: GameSide | null
@@ -56,15 +46,12 @@ function quoridorTurnStatus(
     : t`${name} to move, heading for row ${row}.`;
 }
 
-/** Two or four pawns; beside each, the walls it has left to place. */
 export function quoridorFrame(hill: boolean): GameFrame<JSX.Element> {
   const sides = hill ? QUORIDOR_SIDES : QUORIDOR_SIDES.slice(0, 2);
   return {
     drawOffers: true,
-    // The board, its wall tools, the target picker and a proposed wall's
-    // Place and Cancel fit themselves: the fixed view's stage clipped Place
-    // under the command bar once a wall was proposed.
     boardWorkspace: true,
+    seatLayout: 'compact-rail',
     players: fixedPlayers(hill ? 4 : 2),
     options: [],
     seats: {

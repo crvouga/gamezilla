@@ -1,11 +1,13 @@
-/** @jsxImportSource solid-js */
-
+import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import { createMemo, type JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { createMemo } from 'solid-js';
 import type {
   ButtonFeedback,
   ButtonIntent,
+  ButtonRenderInput,
   ButtonVariant,
 } from '../button-face';
 import { buttonInteraction } from '../button-face';
@@ -15,8 +17,14 @@ import type { IconComponent } from '../create-icon/index';
 import { bindElementTargets } from '../element-targets';
 import type { FocusTarget } from '../focus';
 import { LockIcon } from '../icons';
+import type { UiCueChoice } from '../theme-context/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 
 export type ButtonProps = {
+  /** The sound cue a press plays; defaults to the intent's press. `none` when the press is announced elsewhere. */
+  cue?: UiCueChoice | undefined;
+  /** Explanation shown when an agent action needs a person's confirmation. */
+  agentConfirm?: string | undefined;
   /** Visible action label; prefer a verb that describes the outcome. */
   title: JSX.Element;
   /** Runs the action. Use a Link for navigation to another route. */
@@ -53,8 +61,11 @@ export type ButtonProps = {
   startIcon?: JSX.Element | undefined;
   /** Arbitrary trailing node (caller-sized). */
   endIcon?: JSX.Element | undefined;
-  /** Flex weight inside a row. */
-  flex?: number | undefined;
+  /**
+   * Flex weight inside a row, or `content`: share the row's spare room but
+   * never be narrower than the label, wrapping to the next line first.
+   */
+  flex?: number | 'content' | undefined;
   /** Stretch to the container width. */
   fullWidth?: boolean | undefined;
   /** Form semantics. Defaults to `button`. */
@@ -73,6 +84,8 @@ export type ButtonProps = {
   'aria-current'?: boolean | undefined;
   /** A disclosure: whether what it shows is open. */
   'aria-expanded'?: boolean | undefined;
+  /** It opens a menu or a dialog (a menu button's or a sheet's trigger). */
+  'aria-haspopup'?: 'menu' | 'dialog' | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
   /** From `createFocusTarget()`: lets the screen move focus to this button. */
@@ -80,15 +93,14 @@ export type ButtonProps = {
 };
 
 function buttonClass(args: {
-  flex: number | undefined;
+  flex: number | 'content' | undefined;
   fullWidth: boolean;
 }): string {
   return [
-    // `hitTarget` grows a short (`sm`) pill to 44px; it needs the button
-    // unclipped, so the label row clips its own overflow instead.
     'hitTarget max-w-full flex-row items-center justify-center select-none',
     args.fullWidth && 'self-stretch w-full',
     args.flex === 1 && 'flex-1',
+    args.flex === 'content' && 'flex-auto',
   ]
     .filter(Boolean)
     .join(' ');
@@ -98,19 +110,9 @@ function buttonClass(args: {
  * Run an action in the current view, such as saving a form or confirming a
  * choice. Use Link for navigation to another route.
  *
- * `Button` -- a themed pill `<button>`: three intents, three sizes, three
- * variants. The design brief's four buttons are:
- *
- * | Brief | Props | Look |
- * | --- | --- | --- |
- * | Primary | `intent="primary"` (default) | `tint-active` fill, `on-primary` label |
- * | Secondary | `intent="neutral"` (solid or `variant="outline"`) | transparent, 1px `outline` border, ink label |
- * | Ghost | `variant="ghost"` | no border, no fill at rest |
- * | Danger | `intent="danger" variant="outline"` | destructive label and border |
- * | Danger, confirming | `intent="danger"` (solid) | `destructive-active` fill, `on-destructive` label |
- *
- * Hover tints, press tints and settles to 0.97 (150ms, off under reduced
- * motion), keyboard focus draws the 2px `focus-ring` 2px outside the pill.
+ * Filled primary actions have a recessed lower edge that flattens on press.
+ * Use a neutral button for alternatives and a danger face for confirmations.
+ * Keyboard focus draws the shared ring outside the control.
  * `disabled` greys the face; `loading` / `feedback` drive the inline
  * mutation faces (spinner, check, retry) -- pair with `useMutationButton`.
  * A `size="sm"` button is 32px tall but keeps a 44px hit area.
@@ -125,26 +127,27 @@ function buttonClass(args: {
  * ```
  */
 export function Button(props: ButtonProps): JSX.Element {
+  const cue = useUiCue();
   const spec = (): ButtonSizeSpec => BUTTON_SIZES[props.size ?? 'md'];
-  const state = createMemo(() =>
-    buttonInteraction({
-      intent: props.intent,
-      variant: props.variant,
-      locked: props.locked,
-      disabled: props.disabled,
-      loading: props.loading,
-      feedback: props.feedback,
-      onClick: props.onClick,
-      onRetry: props.onRetry,
-    })
-  );
+  const input = (): ButtonRenderInput => ({
+    intent: props.intent,
+    variant: props.variant,
+    locked: props.locked,
+    disabled: props.disabled,
+    loading: props.loading,
+    feedback: props.feedback,
+    onClick: props.onClick,
+    onRetry: props.onRetry,
+    cue: props.cue,
+  });
+  const state = createMemo(() => buttonInteraction(input()));
   const flexStyle = (): JSX.CSSProperties | undefined =>
-    props.flex !== undefined && props.flex !== 1
+    typeof props.flex === 'number' && props.flex !== 1
       ? { flex: String(props.flex) }
       : undefined;
   return (
-    <button
-      ref={(element) => bindElementTargets(element, props)}
+    <SdkButton
+      ref={bindElementTargets(props)}
       class={`clickable clickableTint btn ${buttonClass({
         flex: props.flex,
         fullWidth: props.fullWidth === true,
@@ -159,16 +162,21 @@ export function Button(props: ButtonProps): JSX.Element {
         ...props.dataSet,
       })}
       type={props.type ?? 'button'}
+      data-agent-confirm={props.agentConfirm}
       name={props.name}
       value={props.value}
-      onClick={() => state().handleClick?.()}
+      onClick={() => {
+        emitCue(cue, state().pressCue);
+        state().handleClick?.();
+      }}
       disabled={state().nonInteractive}
-      aria-busy={state().phase === 'loading' ? true : undefined}
+      aria-busy={state().phase === 'loading' ? 'true' : undefined}
       aria-label={props['aria-label']}
-      aria-pressed={props['aria-pressed']}
-      aria-current={props['aria-current']}
-      aria-expanded={props['aria-expanded']}
-      style={flexStyle()}
+      aria-pressed={ariaBoolean(props['aria-pressed'])}
+      aria-current={ariaBoolean(props['aria-current'])}
+      aria-expanded={ariaBoolean(props['aria-expanded'])}
+      aria-haspopup={props['aria-haspopup']}
+      style={flexStyle}
     >
       <span class="box shrink min-w-0 flex-row items-center justify-center overflow-hidden">
         <ButtonContent
@@ -198,6 +206,6 @@ export function Button(props: ButtonProps): JSX.Element {
           endIcon={props.endIcon}
         />
       </span>
-    </button>
+    </SdkButton>
   );
 }

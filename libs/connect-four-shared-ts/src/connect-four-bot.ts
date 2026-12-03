@@ -109,7 +109,6 @@ function search(
   }
   return best;
 }
-/** Search uses a private working board; accepted game state never changes. */
 export function chooseConnectFourColumn(
   game: ConnectFour,
   difficulty: BotDifficulty,

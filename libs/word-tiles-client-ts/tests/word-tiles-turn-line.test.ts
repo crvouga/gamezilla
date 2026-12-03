@@ -25,7 +25,6 @@ test('the turn line names the player to move, and says your turn to that player'
   expect(frame.turnStatus(START, null, [], nameOf)).toBe(
     'avery to play · 86 tiles in the bag'
   );
-  // Only an unnamed seat falls back to its colour.
   expect(frame.turnStatus(START, null, [], () => null)).toBe(
     'Amber to play · 86 tiles in the bag'
   );

@@ -1,20 +1,3 @@
-/**
- * oxlint lints the Solid scope (Biome covers everything else). The scope
- * ratchets outward per port phase via `libs/tools-harness-ts/port/solid-scope.json`, the
- * single source of truth `lint-package.ts` also reads to pick its targets.
- *
- * Three tiers, as overrides keyed off that file:
- * - `dirs` / `files`: full Solid — typescript-eslint strict + stylistic
- *   (type-aware through oxlint-tsgolint), jsx-a11y strict, every applicable
- *   eslint-plugin-solid rule.
- * - `reactivityDirs`: core Solid reactivity rules only.
- * - `noDestructureDirs`: `solid/no-destructure` only (Accessor-passing ratchet
- *   is a follow-up).
- *
- * The one ESLint rule oxlint cannot express — `no-restricted-syntax` banning a
- * JS `switch` inside a PascalCase component — lives in the Biome Grit plugin
- * `libs/tools-harness-ts/biome-plugins/no-switch-in-component.grit`.
- */
 import { defineConfig } from 'oxlint';
 import scope from './libs/tools-harness-ts/port/solid-scope.json' with {
   type: 'json',
@@ -32,7 +15,6 @@ const solidScope: SolidScope = scope;
 const tsGlobs = (dirs: readonly string[]): string[] =>
   dirs.flatMap((dir) => [`${dir}/**/*.ts`, `${dir}/**/*.tsx`]);
 
-/** typescript-eslint `strictTypeChecked` + `stylisticTypeChecked`, as configured before. */
 const TYPESCRIPT_RULES = {
   'typescript/adjacent-overload-signatures': 'error',
   'typescript/array-type': 'error',
@@ -43,7 +25,6 @@ const TYPESCRIPT_RULES = {
   'typescript/consistent-generic-constructors': 'error',
   'typescript/consistent-indexed-object-style': 'error',
   'typescript/consistent-type-assertions': 'error',
-  // Repo convention is `type` aliases (Biome-era codebase); keep it uniform.
   'typescript/consistent-type-definitions': ['error', 'type'],
   'typescript/dot-notation': 'error',
   'typescript/no-array-delete': 'error',
@@ -130,19 +111,16 @@ const TYPESCRIPT_RULES = {
   'typescript/triple-slash-reference': 'error',
   'typescript/unified-signatures': 'error',
   'typescript/use-unknown-in-catch-callback-variable': 'error',
-  // typescript-eslint's extension rules; oxlint's core versions are TS-aware.
   'eslint/no-array-constructor': 'error',
   'eslint/no-empty-function': 'error',
   'eslint/no-unused-expressions': 'error',
   'eslint/no-useless-constructor': 'error',
-  // Core rules typescript-eslint's `eslint-recommended` turns on.
   'eslint/no-var': 'error',
   'eslint/prefer-const': 'error',
   'eslint/prefer-rest-params': 'error',
   'eslint/prefer-spread': 'error',
 } as const;
 
-/** eslint-plugin-jsx-a11y `strict`, plus the rules the ESLint run could not load. */
 const JSX_A11Y_RULES = {
   'jsx-a11y/alt-text': 'error',
   'jsx-a11y/anchor-has-content': 'error',
@@ -197,31 +175,22 @@ const JSX_A11Y_RULES = {
   'jsx-a11y/role-supports-aria-props': 'error',
   'jsx-a11y/scope': 'error',
   'jsx-a11y/tabindex-no-positive': 'error',
-  // oxlint-only correctness rules with no eslint-plugin-jsx-a11y `strict` twin.
   'jsx-a11y/lang': 'error',
   'jsx-a11y/no-aria-hidden-on-focusable': 'error',
-  // Off: the design system builds custom ARIA widgets (combobox, listbox,
-  // radio chips, live status regions) on purpose; the native tags cannot be
-  // styled or composed the same way.
   'jsx-a11y/prefer-tag-over-role': 'off',
 } as const;
 
-/** Core reactivity rules for product libs (no a11y / type-checked blast). */
 const SOLID_REACTIVITY_RULES = {
   'solid/reactivity': 'error',
   'solid/no-destructure': 'error',
   'solid/components-return-once': 'error',
-  'solid/no-react-deps': 'error',
   'solid/no-module-scope-reactive-primitive': 'error',
+  'solid/removed-api': 'error',
+  'solid/no-single-arg-create-effect': 'error',
+  'solid/no-store-mutation-outside-setter': 'error',
+  'solid/no-write-in-pure-computation': 'error',
 } as const;
 
-/**
- * Every applicable eslint-plugin-solid rule. Left out on purpose: the Solid
- * 2.0 / SolidStart server-function rules (the app is Solid 1.9 + plain Vite;
- * they flag valid 1.x code), `prefer-classlist` / `prefer-structured-class`
- * (style preferences that fight the design-system class model) and
- * `no-proxy-apis` (build target is es2022; stores are Proxies by design).
- */
 const SOLID_RULES = {
   ...SOLID_REACTIVITY_RULES,
   'solid/event-handlers': 'error',
@@ -232,20 +201,25 @@ const SOLID_RULES = {
   'solid/jsx-uses-vars': 'error',
   'solid/no-accessor-as-prop': 'error',
   'solid/no-array-handlers': 'error',
+  'solid/no-boolean-enumerated-attribute': 'error',
   'solid/no-innerhtml': 'error',
   'solid/no-react-specific-props': 'error',
+  'solid/no-restated-default-options': 'error',
+  'solid/no-unassigned-vars': 'error',
+  'solid/no-unused-signal': 'error',
   'solid/no-unknown-namespaces': 'error',
   'solid/prefer-for': 'error',
   'solid/prefer-show': 'error',
   'solid/self-closing-comp': 'error',
   'solid/style-prop': 'error',
+  'solid/validate-jsx-nesting': 'error',
 } as const;
 
 export default defineConfig({
-  // Nothing runs outside the overrides below: the scope file is the scope.
   plugins: [],
   jsPlugins: ['@shadcn/lint'],
   settings: {
+    solid: { version: 2 },
     shadcn: {
       componentImports: ['^@pkgs/ui$'],
       note: 'Use the Tailwind theme in pkgs/tailwind-shared-ts/src/tailwind.css and the components exported by @pkgs/ui.',
@@ -262,7 +236,6 @@ export default defineConfig({
   options: {
     typeAware: true,
     denyWarnings: true,
-    // Suppressions say `oxlint-disable`, and a stale one fails the lint.
     respectEslintDisableDirectives: false,
     reportUnusedDisableDirectives: 'error',
   },
@@ -301,8 +274,6 @@ export default defineConfig({
       },
     },
     {
-      // Provider logos must retain their official brand colors rather than
-      // adapting to the product theme.
       files: ['pkgs/ui-root-client-ts/src/brand-logos/index.tsx'],
       rules: { 'shadcn/no-raw-colors': 'off' },
     },

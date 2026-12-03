@@ -1,9 +1,10 @@
 import { formatPuzzleRating } from '@libs/game-puzzle-shared-ts/rating';
-import { Trans } from '@lingui/solid/macro';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { H3 } from '@pkgs/ui-root-client-ts/heading';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 function formatSignedDelta(delta: number): string {
   if (delta > 0) return `+${delta}`;
@@ -19,23 +20,25 @@ export type PuzzleRatingDeltaProps = {
   rated: boolean;
   /** §8 provisional marker on the headline rating. */
   provisional: boolean;
+  /** The attempt's outcome is failed, however its line ended. */
+  failed: boolean;
 };
 
-/** Up is success, down destructive, flat or unrated a quiet secondary. */
 function deltaTone(props: PuzzleRatingDeltaProps): ColorTone {
   if (!props.rated || props.delta === 0) return 'secondary';
-  return props.delta > 0 ? 'success' : 'destructive';
+  if (props.delta < 0) return 'destructive';
+  return props.failed ? 'secondary' : 'success';
 }
 
 export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
   return (
-    <>
-      <H3
-        size="heading"
-        align="center"
-        numeral
-        testId="chess-puzzle-summary-rating"
-      >
+    <StackHorizontal align="baseline" gap="sm" shrink>
+      <StackHorizontal>
+        <P variant="caption" tone="secondary">
+          <Trans>Your rating</Trans>
+        </P>
+      </StackHorizontal>
+      <H3 size="label" numeral testId="chess-puzzle-summary-rating">
         {formatPuzzleRating({
           rating: props.displayRating,
           provisional: props.provisional,
@@ -43,7 +46,7 @@ export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
       </H3>
       <P
         variant="bodyBold"
-        align="center"
+        lines={1}
         numeral
         tone={deltaTone(props)}
         testId="chess-puzzle-summary-delta"
@@ -54,6 +57,6 @@ export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
           <Trans>Unrated · already played</Trans>
         )}
       </P>
-    </>
+    </StackHorizontal>
   );
 }

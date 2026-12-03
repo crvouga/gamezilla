@@ -1,15 +1,7 @@
-/* Host class resets for design-system HTML (`box`, `text`, `clickable`, …).
- *
- * Lives in `@layer components` so Tailwind `@layer utilities` (`flex-row`,
- * `p-4`, …) can override defaults like `flex-direction: column` / `padding: 0`.
- * Unlayered rules beat layered utilities in the cascade.
- *
- * Import once from the app entry: `import '@pkgs/ui-root-client-ts/hosts.css'`.
- * `skin.css` is the component paint (buttons, chips, badges) — same layer.
- */
-
+@import "../skin-keys.css";
 @import "../skin.css";
 @import "./text-entry.css";
+@import "./motion.css";
 
 @layer components {
   .card {
@@ -22,17 +14,18 @@
     min-width: 0;
     min-height: 0;
     margin: 0;
-    padding: 0;
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-card);
-    background: var(--ui-color-surface);
+    padding: var(--ui-space-card);
   }
 
-  /* A panel groups related rows: a sheet of paper (the surface tone) inside
-     one hairline, the card radius, and hairlines between items inset to the
-     text column. Rows inside never carry their own radius or border; the
-     panel clips their press tint. Lists, menus, settings and game pickers
-     all use it, so every list reads the same. */
+  .card,
+  .panel {
+    border: var(--ui-space-hairline) solid var(--ui-color-border);
+    border-radius: var(--ui-radius-card);
+    background: var(--ui-color-surface);
+    background-image: var(--ui-finish-surface);
+    box-shadow: var(--ui-elev-card);
+  }
+
   .panel {
     display: flex;
     flex-direction: column;
@@ -40,9 +33,6 @@
     box-sizing: border-box;
     min-width: 0;
     overflow: hidden;
-    border: 1px solid var(--ui-color-border);
-    border-radius: var(--ui-radius-card);
-    background: var(--ui-color-surface);
   }
 
   .panelItem {
@@ -53,10 +43,6 @@
     min-width: 0;
   }
 
-  /* The hairline above every item but the first. A row (`MenuRow`,
-     `ListItem`) marks its text column `.panelRule`, and the hairline runs
-     from that column to the panel edge, past a leading icon or avatar of
-     any width. Other items start it at the 16px text inset. */
   .panelItem + .panelItem:not(:has(.panelRule))::before,
   .panelItem + .panelItem .panelRule::before {
     content: "";
@@ -79,21 +65,30 @@
     display: none;
   }
 
-  /* The panel clips its rows, so a row's focus ring is drawn inside it.
-     The first and last rows take the panel's inner corners, so the ring
-     follows the card's rounding instead of cutting square across it. */
   .panelItem > .clickable:focus-visible {
     outline-offset: -2px;
   }
 
   .panelItem:first-child > .clickable {
-    border-start-start-radius: calc(var(--ui-radius-card) - 1px);
-    border-start-end-radius: calc(var(--ui-radius-card) - 1px);
+    border-start-start-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
+    border-start-end-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
   }
 
   .panelItem:last-child > .clickable {
-    border-end-start-radius: calc(var(--ui-radius-card) - 1px);
-    border-end-end-radius: calc(var(--ui-radius-card) - 1px);
+    border-end-start-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
+    border-end-end-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
   }
 
   .divider {
@@ -129,9 +124,6 @@
     padding: 0;
     min-width: 0;
     white-space: pre-wrap;
-    /* Prefer wrap at spaces; only break mid-word when a single token cannot
-       fit. Headings override to `normal` so tight flex children truncate
-       (line-clamp) instead of letter-wrapping ("P u z z l e"). */
     overflow-wrap: break-word;
     word-break: normal;
     text-decoration: none;
@@ -139,37 +131,21 @@
     font-size: var(--ui-font-size-base);
     line-height: var(--ui-leading-base);
     font-weight: var(--ui-font-weight-regular);
-    /* Theme foreground — do not route through `--ui-on-fg` here. That var is
-       set by OnColorProvider for icon/JS consumers; when it was applied to
-       `.text` via fallback, invalid or light-scheme concrete values painted
-       dark labels on dark surfaces after the sx→class migration. */
     color: var(--ui-color-text);
   }
-
-  /* Type roles use the shared Manrope scale. Screens choose
-     a role; the system owns its face, size, weight and wrapping. */
 
   .textBody {
     font-weight: var(--ui-font-weight-regular);
   }
 
-  /* Each role wears one of the eight text styles (`typography` in
-     design-tokens.json): body, body-strong, caption, label, title, stat,
-     display, display-xl. */
   .textBodyBold {
     font-weight: var(--ui-text-body-strong-weight);
   }
 
-  /* A row's title: body size at medium weight, so it outranks the row's
-     caption and the section label above it. */
   .textRowTitle {
-    font-weight: var(--ui-font-weight-medium);
+    font-weight: var(--ui-font-weight-semibold);
   }
 
-  /* A navigation label that is semibold only while current. The box is
-     always as wide as the semibold label (an invisible semibold copy from
-     `data-label` sizes it), so selecting an item never moves its
-     neighbours. The visible label is the inner `.text`. */
   .text.reserveBold {
     display: inline-flex;
     flex-direction: column;
@@ -204,9 +180,6 @@
     color: var(--ui-color-text-secondary);
   }
 
-  /* Section labels above a group: the `label` style in the muted ink. */
-  /* Section labels name a group without outranking its rows: sentence
-     case in the muted ink, semibold rather than bold. */
   .textSectionLabel {
     font-family: var(--ui-text-label-family);
     font-size: var(--ui-text-label-size);
@@ -225,8 +198,6 @@
     overflow-wrap: normal;
   }
 
-  /* Balance display copy without changing single-line navigation labels,
-     tabular scores or explicitly clamped text. */
   .textDisplayXl,
   .textTitle,
   .textHeading,
@@ -264,7 +235,6 @@
     font-weight: var(--ui-text-title-weight);
   }
 
-  /* Numbers only: scores, counts, clocks in a stat tile or pill. */
   .textStat {
     font-family: var(--ui-text-stat-family);
     font-size: var(--ui-text-stat-size);
@@ -301,10 +271,8 @@
     color: var(--ui-color-tint-hover);
   }
 
-  /* Ratings, clocks, prices, counts: the scoreboard. A modifier on any
-     role (`text textHeading textNumeral`); alone it keeps the body size. */
   .textNumeral {
-    font-family: var(--ui-font-display);
+    font-family: var(--ui-font-sans);
     font-weight: var(--ui-font-weight-semibold);
     font-variant-numeric: tabular-nums lining-nums;
   }
@@ -340,19 +308,14 @@
   }
 
   .clickable:disabled {
-    cursor: default;
+    cursor: not-allowed;
   }
 
-  /* The one focus ring: 2px of `focus-ring`, 2px outside the control, on
-     keyboard focus only. Every control draws it (`.clickable`, `.input`). */
   .clickable:focus-visible {
     outline: 2px solid var(--ui-color-focus-ring);
     outline-offset: 2px;
   }
 
-  /* A control drawn smaller than 44px (a 32px pill, a chip, a compact
-     field) still takes a 44px hit area: an invisible box centered on it that
-     only ever grows it. The host is positioned and must not clip. */
   .hitTarget::before {
     content: "";
     position: absolute;
@@ -362,14 +325,10 @@
     right: min(0px, calc((100% - var(--ui-control-size-md)) / 2));
   }
 
-  /* The title a screen hands the keyboard to when it replaces another
-     (`screen-focus.tsx`). Focus is there for reading order, not operation,
-     so the browser's ring around the heading is suppressed. */
   .screenFocusTarget:focus {
     outline: none;
   }
 
-  /* Tint feedback: overlay layered above children. */
   .clickableTint::after {
     content: "";
     position: absolute;
@@ -389,6 +348,11 @@
 
   .clickableTint:not(:disabled):active::after {
     background: var(--ui-color-interactive-press);
+  }
+
+  .panelItem
+    .clickableTint:not(:disabled, [aria-disabled="true"]):active::after {
+    box-shadow: var(--ui-elev-button-pressed);
   }
 
   .clickableOpacity {
@@ -448,9 +412,8 @@
     font: inherit;
     color: var(--ui-color-text);
     caret-color: var(--ui-color-text);
-    background: var(--ui-color-surface);
-    /* A field's edge is a control boundary, so it is the 3:1 `outline`
-       (line-strong), not the hairline. */
+    background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+    box-shadow: var(--ui-elev-inset);
     border: 1px solid var(--ui-color-outline);
     border-radius: var(--ui-radius-control);
     transition: border-color var(--ui-duration-fast) var(--ui-easing-standard);
@@ -472,36 +435,38 @@
     opacity: 1;
   }
 
-  /* A field's ring is its own edge: the border turns `focus-ring` and a 1px
-     outline thickens it to the same 2px as every control. No gap, so a
-     bordered field never reads as two rings; flat, so no glow. */
   .input:focus-visible {
     border-color: var(--ui-color-focus-ring);
     outline: 1px solid var(--ui-color-focus-ring);
     outline-offset: 0;
   }
 
-  /* A borderless field set into an editor has no edge to thicken: it takes
-     the full 2px ring, still without a gap. */
+  .inputEmbedded {
+    box-shadow: none;
+  }
+
   .inputEmbedded:focus-visible {
     outline-width: 2px;
   }
 
-  /* Error is the destructive edge plus the message and `aria-invalid`;
-     color never carries it alone. It keeps the focus ring. */
   .inputError,
   .inputError:hover:not(:focus-visible):not(:disabled) {
     border-color: var(--ui-color-destructive);
   }
+  .inputError:focus-visible {
+    border-color: var(--ui-color-destructive);
+    outline-color: var(--ui-color-destructive);
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    .input {
+    .input,
+    .textLink,
+    .clickableTint::after,
+    .clickableOpacity {
       transition: none;
     }
   }
 
-  /* A button that reads as a field (the `Select` trigger): the `.input`
-     look laid out as a row of value and trailing chevron. */
   .inputTrigger {
     position: relative;
     display: flex;
@@ -515,13 +480,10 @@
     touch-action: manipulation;
   }
 
-  /* A field with a `<datalist>` gets WebKit's native suggestions arrow. Keep
-     the control (clicking it still opens the list) but paint the design
-     system's chevron-down (Lucide `m6 9 6 6 6-6`) in the icon token. */
   .input[list]::-webkit-calendar-picker-indicator {
     width: 20px;
     height: 20px;
-    margin-left: 8px;
+    margin-left: var(--ui-space-sm);
     cursor: pointer;
     opacity: 1;
     background: var(--ui-color-icon);
@@ -533,86 +495,11 @@
       center / contain no-repeat;
   }
 
-  /* A scrolling surface: a pinned header row over a body that takes the
-     rest and scrolls. Grid, not flex, so the body gets a definite height and
-     its `overflow: auto` engages. */
   .surfaceScrollShell {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  /* Surface motion, only ever in answer to a tap: what floats above content
-     (menus, popovers) fades in and settles 4px in 150ms; sheets rise from
-     the bottom edge, dialogs fade with a slight scale and scrims fade, all
-     in 200ms. The standard ease-out curve, inside the brief's 120-240ms, and
-     nothing moves under reduced motion (the media query here, the app
-     setting in `skin.css`). */
-  .surfaceEnter {
-    animation: ui-surface-enter var(--ui-duration-fast)
-      var(--ui-easing-standard) both;
-  }
-
-  .sheetEnter {
-    animation: ui-sheet-enter var(--ui-duration-normal)
-      var(--ui-easing-standard) both;
-  }
-
-  .dialogEnter {
-    animation: ui-dialog-enter var(--ui-duration-normal)
-      var(--ui-easing-standard) both;
-  }
-
-  .scrimEnter {
-    animation: ui-fade-in var(--ui-duration-normal) var(--ui-easing-standard)
-      both;
-  }
-
-  @keyframes ui-fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes ui-surface-enter {
-    from {
-      opacity: 0;
-      transform: translateY(calc(var(--ui-space-xs) * -1));
-    }
-  }
-
-  @keyframes ui-sheet-enter {
-    from {
-      transform: translateY(100%);
-    }
-  }
-
-  @keyframes ui-dialog-enter {
-    from {
-      opacity: 0;
-      transform: scale(0.98);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .surfaceEnter,
-    .sheetEnter,
-    .dialogEnter,
-    .scrimEnter {
-      animation: none;
-    }
-  }
-
-  .switchTrack {
-    transition: background-color var(--ui-duration-normal)
-      var(--ui-easing-standard);
-  }
-
-  .switchThumb {
-    transition: transform var(--ui-duration-normal) var(--ui-easing-standard);
-  }
-
-  /* Safe-area insets (notch / home indicator). Classes because happy-dom and
-     some inline-style sanitizers drop `env()` values. */
   .safeTop {
     padding-top: env(safe-area-inset-top, 0px);
   }
@@ -621,38 +508,11 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* RN `pointerEvents="box-none"`: the layer is transparent to the pointer but
-     its direct children are interactive again. */
   .boxNone {
     pointer-events: none;
   }
 
   .boxNone > * {
     pointer-events: auto;
-  }
-}
-
-/* Skeleton (`skeleton.tsx`): a subtle opacity pulse on the `surface-muted`
-   placeholder. 1.2s, the standard curve; reduced motion holds it still. */
-@layer components {
-  .skeleton {
-    animation: ui-skeleton-pulse 1.2s var(--ui-easing-standard) infinite
-      alternate;
-  }
-
-  @keyframes ui-skeleton-pulse {
-    from {
-      opacity: 1;
-    }
-
-    to {
-      opacity: var(--ui-opacity-muted);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton {
-      animation: none;
-    }
   }
 }

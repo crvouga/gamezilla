@@ -12,7 +12,6 @@ const model = (
 }`;
 
 test('each alternative keeps only its own nonempty draws', () => {
-  // regression: tlc-rechecks-growing-prefixes
   const step = temporalStep(
     model(
       'nondet actor = PEOPLE.oneOf(); nondet wait = Set(1, 2, 4).oneOf();',

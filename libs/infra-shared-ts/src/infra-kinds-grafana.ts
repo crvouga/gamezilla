@@ -1,5 +1,3 @@
-/** Grafana Cloud resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 import { GRAFANA_ADMIN, grafana, link, text } from './infra-kind-helpers';
 
@@ -56,11 +54,6 @@ export const GRAFANA_KINDS: Readonly<Record<string, Kind>> = {
     logo: 'grafana',
     category: 'Observability',
   },
-  grafana_slos: {
-    title: 'SLO listing',
-    logo: 'grafana',
-    category: 'Observability',
-  },
   grafana_dashboard: {
     title: 'Dashboard',
     logo: 'grafana',
@@ -72,12 +65,6 @@ export const GRAFANA_KINDS: Readonly<Record<string, Kind>> = {
     logo: 'grafana',
     category: 'Observability',
     links: (c) => link('Alert rules', grafana(c, '/alerting/list')),
-  },
-  grafana_slo: {
-    title: 'Service level objective',
-    logo: 'grafana',
-    category: 'Observability',
-    links: (c) => link('SLOs', grafana(c, '/a/grafana-slo-app/manage-slos')),
   },
   grafana_contact_point: {
     title: 'Alert contact point',
@@ -136,6 +123,11 @@ export const GRAFANA_KINDS: Readonly<Record<string, Kind>> = {
     category: 'Observability',
     links: (c) =>
       link('Checks', grafana(c, '/a/grafana-synthetic-monitoring-app/checks')),
+  },
+  grafana_cloud_access_policies: {
+    title: 'Access policy lookup',
+    logo: 'grafana',
+    category: 'Plumbing',
   },
   grafana_synthetic_monitoring_probes: {
     title: 'Synthetic Monitoring probes lookup',

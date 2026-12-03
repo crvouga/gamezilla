@@ -1,0 +1,99 @@
+.host {
+  position: fixed;
+  z-index: var(--ui-layer-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  pointer-events: none;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: 100%;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .host:has([data-docked-pill]) {
+    --toast-dock-lift: calc(var(--ui-control-size-md) + var(--ui-space-xs));
+  }
+  .host {
+    --toast-dock-lift: 0px;
+    left: var(--ui-space-4);
+    right: var(--ui-space-4);
+  }
+  .host[data-placement="top"] {
+    top: calc(env(safe-area-inset-top, 0px) + 60px);
+  }
+  .host[data-placement="dialog"] {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ui-space-4));
+  }
+  .host[data-placement="bottom"] {
+    bottom: calc(
+      env(safe-area-inset-bottom, 0px) +
+      96px +
+      var(--toast-dock-lift)
+    );
+  }
+  .host[data-placement="bottom"]:has([data-placement="above-actions"]) {
+    bottom: calc(
+      env(safe-area-inset-bottom, 0px) +
+      176px +
+      var(--toast-dock-lift)
+    );
+  }
+}
+@media (min-width: 768px) {
+  .host {
+    right: var(--ui-space-6);
+    bottom: var(--ui-space-6);
+    width: min(400px, calc(100vw - 2 * var(--ui-space-6)));
+  }
+  .host[data-placement="dialog"] {
+    width: fit-content;
+    max-width: min(400px, 40vw);
+  }
+  .host[data-placement="top"] {
+    top: calc(var(--ui-space-6) + 56px);
+    bottom: auto;
+  }
+}
+.host[data-placement="bottom"]:has([data-placement="above-commands"]) {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 136px);
+}
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1));
+  overflow: hidden;
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-finish-surface) var(--ui-color-surface-overlay);
+  box-shadow: var(--ui-shadow-float);
+  pointer-events: auto;
+}
+.item > :not(.close) {
+  flex: 1 1 auto;
+  width: 100%;
+  margin: 0;
+}
+.item :is([data-component="Notice"], [data-component="ErrorState"]) {
+  align-self: stretch;
+  width: 100%;
+  border-radius: 0;
+  padding-inline-end: var(--ui-space-12);
+}
+.close {
+  position: absolute;
+  top: var(--ui-space-1);
+  right: var(--ui-space-1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .item {
+    animation: ui-dialog-enter var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+  }
+  [data-ending-style] > .item {
+    animation: ui-dialog-exit var(--ui-duration-fast) var(--ui-easing-exit) both;
+  }
+}

@@ -24,7 +24,6 @@ export type SimulationMechanics<S, I> = {
   readonly parseInput: (value: unknown) => I | null;
   readonly result: (state: S) => SimulationResult | null;
   readonly phase?: (state: S) => 'countdown' | 'running' | 'completed';
-  /** Durable progress boundaries, such as a score change, rather than a tick journal. */
   readonly checkpointKey?: (state: S) => string;
   readonly resetInputs?: (state: S) => S;
 };
@@ -36,24 +35,19 @@ export type SimulationBotInputs<S, I> = {
     context: SimulationContext
   ) => I;
 };
-/** A hybrid's command-owned fields, independent of its advancing simulation clock. */
 export type SimulationCommands<S> = {
-  /** Stable across simulation steps; distinguishes every accepted discrete position. */
   readonly key: (state: S) => string;
-  /** Apply command-owned fields without replacing live motion or time. */
   readonly rebase: (current: S, changed: S) => S;
 };
 export type SimulationPresentation<S, I> = {
   readonly interpolate?: SimulationInterpolation<S>;
   readonly mergeLocal?: (presentation: S, predicted: S, player: GameSide) => S;
-  /** Projects only the chosen player's responsive entities; never predicts the result. */
   readonly predict?: (
     state: S,
     player: GameSide,
     input: I,
     deltaMs: number
   ) => S;
-  /** Chosen local entity's normalized distance [0, 1] at one tick; null if incomparable. */
   readonly predictionError?: (
     predicted: S,
     authoritative: S,
@@ -61,19 +55,6 @@ export type SimulationPresentation<S, I> = {
   ) => number | null;
 };
 
-/**
- * How people's controls reach the authority.
- *
- * - `held` (default): a continuously held control is coalesced on the device,
- *   refreshed periodically, and scheduled at a client-requested tick inside
- *   the lead window. Suits paddles and sticks.
- * - `commands`: each discrete command is sent once, in order. The authority
- *   ignores the client's tick as a schedule (it is only the latest
- *   authoritative tick the client saw) and assigns every accepted command to
- *   its next uncommitted tick, in arrival order. A command based on a tick
- *   older than `maxAgeTicks` is refused as late; at most
- *   `maxPendingPerPlayer` commands per player wait for application.
- */
 export type SimulationInputPolicy =
   | { readonly mode: 'held' }
   | {
@@ -81,20 +62,10 @@ export type SimulationInputPolicy =
       readonly maxPendingPerPlayer: number;
       readonly maxAgeTicks: number;
     };
-/** A game-reported round identity; a command issued in another round is refused. */
 export type SimulationRounds<S, I> = {
   readonly current: (state: S) => number;
   readonly ofInput: (input: I) => number;
 };
-/**
- * What an absent controller does to the running game.
- *
- * - `pause` (default): every absence pauses the whole simulation.
- * - `continue`: the simulation keeps running; the absent seat's pending
- *   inputs are fenced, and once it has been absent for `graceMs` the
- *   authority applies the game's pure, idempotent `retire` before and after
- *   every step while the seat stays absent.
- */
 export type SimulationDisconnection<S> =
   | { readonly policy: 'pause' }
   | {
@@ -103,7 +74,6 @@ export type SimulationDisconnection<S> =
       readonly retire: (state: S, side: GameSide) => S;
     };
 
-/** State stays typed inside the game; only this validated registration erases it for composition. */
 export type RegisteredSimulation = {
   readonly timing: SimulationTiming;
   readonly initialize: (seed: string) => unknown;
@@ -124,7 +94,6 @@ export type RegisteredSimulation = {
 
 export const HELD_SIMULATION_INPUT: SimulationInputPolicy = { mode: 'held' };
 
-/** The registered input policy, held unless the game declares commands. */
 export function simulationInputPolicy(
   simulation: Pick<RegisteredSimulation, 'input'>
 ): SimulationInputPolicy {
@@ -161,7 +130,6 @@ function assertExecutionFeatures(features: {
     throw new Error('simulation disconnection grace must be finite');
 }
 
-/** Required execution parts, with independently optional bot and presentation capabilities. */
 export function defineSimulation<S, I>(
   mechanics: SimulationMechanics<S, I>,
   codec: SimulationCodec<S>,
@@ -185,8 +153,6 @@ export function defineSimulation<S, I>(
     timing: Object.freeze({ ...timing }),
     initialize: (seed) =>
       mechanics.initialize(createSeededRng(seed).fork('initial').random),
-    // A state enters this boundary only from initialize, a successful step, or
-    // codec.decode. Incoming controls always pass parseInput before execution.
     step: (state, inputs, context) =>
       mechanics.step(
         state as S,

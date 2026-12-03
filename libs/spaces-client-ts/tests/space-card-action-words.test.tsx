@@ -1,8 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * A lobby card names what pressing it does in one of two words: Open for a
- * space the viewer already belongs to, Join for someone else's.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { FriendLiveSpaceJoinView } from '@libs/spaces-client-ts/friend-live-space';
 import { SpaceCardView } from '@libs/spaces-client-ts/space-card-view';
@@ -14,16 +9,13 @@ import {
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 
 afterEach(cleanup);
 
 function mount(ui: () => JSX.Element): void {
   renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       {ui()}
     </ThemeProvider>
   ));

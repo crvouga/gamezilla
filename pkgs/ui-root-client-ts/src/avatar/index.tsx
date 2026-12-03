@@ -1,15 +1,16 @@
-/** @jsxImportSource solid-js */
-
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { bestOnColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
-import { createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Avatar as SdkAvatar } from '@ui-sdk/solid/avatar';
+import { createMemo, Show } from 'solid-js';
 import { AvatarFace } from '../avatar-face/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { UserIcon } from '../icons';
 import { useThemeTokens } from '../theme-context/index';
 import {
@@ -26,29 +27,34 @@ export {
   YOUR_AVATAR_TONE,
 } from './avatar-identity';
 
-/** The named avatar diameters, on the 4px grid. */
 export const AVATAR_SIZES = {
   xs: 24,
   sm: 32,
   md: 40,
   lg: 56,
   xl: 96,
+  '2xl': 160,
 } as const;
 
 export type AvatarSizeName = keyof typeof AVATAR_SIZES;
 
-/** Diameter in px for a named step or a pixel size. */
+declare const avatarPixelBrand: unique symbol;
+
+export type AvatarPixels = number & { readonly [avatarPixelBrand]: true };
+
+export function avatarPixels(value: number): AvatarPixels {
+  return value as AvatarPixels;
+}
+
 export function avatarSizePx(
-  size: number | AvatarSizeName | undefined
+  size: AvatarPixels | AvatarSizeName | undefined
 ): number {
   if (size === undefined) return AVATAR_SIZES.md;
   return typeof size === 'number' ? size : AVATAR_SIZES[size];
 }
 
-/** Who holds the place the avatar shows. */
 export type AvatarKind = 'person' | 'bot' | 'guest' | 'emptySeat';
 
-/** The seat colors a game may give its places, in seat order. */
 export const AVATAR_SEAT_COLORS = [
   'player1',
   'player2',
@@ -74,6 +80,7 @@ const SEAT_RING: Readonly<Record<AvatarSeatColor, string>> = {
 };
 
 const QUIET_PLATE = 'surfaceMuted';
+const DEFAULT_PLATE = 'avatarBottom';
 const QUIET_RING = 'outline';
 const BOT_INK = 'icon';
 
@@ -81,7 +88,6 @@ type AvatarRing =
   | (typeof AVATAR_TONES)[number]['ring']
   | typeof YOUR_AVATAR_TONE.ring;
 
-/** The 3:1 ring an initials face wears, one class per ring token. */
 const INITIALS_RING: Readonly<Record<AvatarRing, string>> = {
   outline: 'border border-outline',
   info: 'border border-info',
@@ -103,7 +109,7 @@ export type AvatarProps = {
    */
   accentRing?: boolean | undefined;
   /** Diameter: pixels or a named step. Defaults to `md` (40). */
-  size?: number | AvatarSizeName | undefined;
+  size?: AvatarPixels | AvatarSizeName | undefined;
   /**
    * The ring around the face: the hairline, or an initials face's 3:1 tone
    * ring. Defaults to `true`.
@@ -151,7 +157,19 @@ function isNonEmpty(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-/** Whether the face is initials that its `tintKey` should tint. */
+function wearsDefaultPlate(
+  props: AvatarProps,
+  tinted: boolean,
+  placeholder: boolean
+): boolean {
+  return (
+    props.background === undefined &&
+    props.you !== true &&
+    !tinted &&
+    (initialsFace(props, props.kind ?? 'person') || placeholder)
+  );
+}
+
 function tintedInitials(props: AvatarProps, kind: AvatarKind): boolean {
   return (
     isNonEmpty(props.tintKey) &&
@@ -164,7 +182,6 @@ function tintedInitials(props: AvatarProps, kind: AvatarKind): boolean {
   );
 }
 
-/** Whether the face is initials on one of the avatar's own plates. */
 function initialsFace(props: AvatarProps, kind: AvatarKind): boolean {
   return (
     isNonEmpty(props.initials) &&
@@ -175,10 +192,6 @@ function initialsFace(props: AvatarProps, kind: AvatarKind): boolean {
   );
 }
 
-/**
- * The ring: the seat color, the empty seat's dashes, an initials face's
- * tone ring, or the hairline.
- */
 function ringClass(
   avatar: Pick<AvatarProps, 'kind' | 'seatColor' | 'ring' | 'accentRing'>,
   initialsRing: AvatarRing | undefined
@@ -197,7 +210,6 @@ function ringClass(
     : INITIALS_RING[initialsRing];
 }
 
-/** The name the avatar is announced by, or `undefined` when decorative. */
 function useAvatarName(props: AvatarProps): () => string | undefined {
   const { t } = useLingui();
   return () => {
@@ -213,7 +225,6 @@ function useAvatarName(props: AvatarProps): () => string | undefined {
   };
 }
 
-/** The small mark at a guest's lower end. */
 function GuestMark(props: { size: number }): JSX.Element {
   const diameter = (): number =>
     Math.max(12, Math.round((props.size * 0.4) / 4) * 4);
@@ -223,7 +234,10 @@ function GuestMark(props: { size: number }): JSX.Element {
       data-avatar-mark="guest"
       style={{ width: cssPx(diameter()), height: cssPx(diameter()) }}
     >
-      <UserIcon size={Math.round(diameter() * 0.7)} color="textSecondary" />
+      <UserIcon
+        size={iconPixels(Math.round(diameter() * 0.7))}
+        tone="secondary"
+      />
     </span>
   );
 }
@@ -249,7 +263,7 @@ function GuestMark(props: { size: number }): JSX.Element {
  * as one repeated face. Pair it with `avatarInitials(name)`. An initials face
  * wears its tone's ring (the `outline` ring untinted, the accent ring for
  * `you`) instead of the hairline: a soft plate alone nearly vanishes into a
- * dark card, and the ring holds 3:1 against it in both schemes.
+ * dark card, and the ring holds 3:1 against it.
  *
  * `you` marks the person's own face: the `tintSubtle` plate with initials
  * (or the placeholder) in `onPrimarySoft`. `seatColor` draws the seat's
@@ -286,11 +300,13 @@ export function Avatar(props: AvatarProps): JSX.Element {
   const tone = createMemo((): (typeof AVATAR_TONES)[number] | undefined =>
     tintedInitials(props, kind()) ? avatarTone(props.tintKey ?? '') : undefined
   );
+  const defaultPlate = (): boolean =>
+    wearsDefaultPlate(props, tone() !== undefined, isPlaceholder());
   const background = (): string =>
     props.background ??
     (props.you === true
       ? YOUR_AVATAR_TONE.plate
-      : (tone()?.plate ?? QUIET_PLATE));
+      : (tone()?.plate ?? (defaultPlate() ? DEFAULT_PLATE : QUIET_PLATE)));
   const ink = (): string | undefined =>
     props.foreground ??
     (props.you === true
@@ -308,13 +324,12 @@ export function Avatar(props: AvatarProps): JSX.Element {
     if (chosen !== undefined) {
       return resolveColor(chosen, tokens.colors) ?? chosen;
     }
-    const raw = resolveColor(background(), tokens.palette()) ?? background();
+    const raw = resolveColor(background(), tokens.palette) ?? background();
     return bestOnColor(raw).fg;
   });
   return (
-    <span
-      class={`box inline-flex shrink-0 rounded-full items-center justify-center ${ringClass({ kind: props.kind, seatColor: props.seatColor, ring: props.ring, accentRing: props.accentRing }, initialsRing())}`}
-      {...dataAttrs({ component: 'Avatar', ...props.dataSet })}
+    <SdkAvatar
+      class={`box avatarMedallion inline-flex shrink-0 rounded-full items-center justify-center ${ringClass({ kind: props.kind, seatColor: props.seatColor, ring: props.ring, accentRing: props.accentRing }, initialsRing())}`}
       data-kind={kind()}
       data-you={props.you === true ? 'true' : undefined}
       data-seat-color={props.seatColor}
@@ -322,8 +337,11 @@ export function Avatar(props: AvatarProps): JSX.Element {
       data-tone={tone()?.plate}
       data-ring={initialsRing()}
       data-placeholder={isPlaceholder() ? 'true' : undefined}
+      data-default-plate={defaultPlate() ? 'true' : undefined}
+      {...dataAttrs({ component: 'Avatar', ...props.dataSet })}
       role={name() === undefined ? undefined : 'img'}
       aria-label={name()}
+      aria-hidden={name() === undefined ? 'true' : undefined}
       style={{
         'background-color':
           kind() === 'emptySeat'
@@ -342,12 +360,14 @@ export function Avatar(props: AvatarProps): JSX.Element {
           initials={isNonEmpty(props.initials) ? props.initials : undefined}
           icon={props.icon}
           color={foreground()}
-          placeholderFill={ink() === undefined ? undefined : foreground()}
+          placeholderFill={
+            ink() === undefined && !defaultPlate() ? undefined : foreground()
+          }
         />
       </Show>
       <Show when={kind() === 'guest'}>
         <GuestMark size={size()} />
       </Show>
-    </span>
+    </SdkAvatar>
   );
 }

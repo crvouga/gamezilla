@@ -1,8 +1,6 @@
-// @io-wall-ok — persist game evidence in the hosted runner's retained output tree.
 import { writeFile } from 'node:fs/promises';
 import type { TestInfo } from '@playwright/test';
 
-/** Body attachments stay in reporter memory; file attachments survive artifact upload. */
 export async function retainEvidence(
   info: TestInfo,
   name: string,

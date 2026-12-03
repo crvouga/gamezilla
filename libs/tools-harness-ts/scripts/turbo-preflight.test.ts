@@ -31,14 +31,10 @@ describe('planFromDryRun', () => {
       ])
     );
     const lookedUp: string[] = [];
-    const remote = await resolveRemoteHits(
-      plan,
-      async (hash) => {
-        lookedUp.push(hash);
-        return true;
-      },
-      2
-    );
+    const remote = await resolveRemoteHits(plan, async (hashes) => {
+      lookedUp.push(...hashes);
+      return new Set(hashes);
+    });
     expect(remote.toExecute.map((task) => task.taskId)).toEqual([
       '@libs/tools-harness-ts#ci:audit',
     ]);
@@ -87,6 +83,37 @@ describe('planFromDryRun', () => {
       'aaa',
       'bbb',
     ]);
+  });
+
+  // regression: admin-build-transit-dependency
+  test('the product build retains the admin build across the scriptless harness', () => {
+    const admin = '@apps/admin-client-ts#build';
+    const harness = '@apps/harness-ts#build';
+    const product = '@apps/product-ts#build';
+    const plan = planFromDryRun(
+      dryRun([
+        {
+          taskId: product,
+          command: 'vite build',
+          hash: 'product',
+          dependencies: [harness],
+        },
+        {
+          taskId: harness,
+          command: '<NONEXISTENT>',
+          hash: 'transit',
+          dependencies: [admin],
+        },
+        {
+          taskId: admin,
+          command: 'vite build',
+          hash: 'c5db84f96d08acf5',
+          cache: { status: 'HIT', source: 'REMOTE' },
+        },
+      ])
+    );
+    expect(plan.toExecute[0]?.dependencies).toEqual([admin]);
+    expect(plan.remoteHits.map((task) => task.taskId)).toEqual([admin]);
   });
 
   test('splits real tasks into misses and hits', () => {
@@ -204,7 +231,6 @@ function memoryIo(remote: Record<string, string>): {
   return { io, files, fetches };
 }
 
-// prefetchArtifacts builds native paths; the fake store keys must match.
 const CACHE = join('/', 'cache');
 function cached(name: string): string {
   return join(CACHE, name);
@@ -313,7 +339,6 @@ describe('cache flag parts', () => {
 });
 
 describe('resolveRemoteHits', () => {
-  // `a#test` depends on `a#tc`; the local cache has neither, nor `b#tc`.
   const localPlan = planFromDryRun(
     dryRun([
       {
@@ -346,37 +371,26 @@ describe('resolveRemoteHits', () => {
 
   test('a local miss the remote holds becomes a remote hit', async () => {
     const asked: string[] = [];
-    const plan = await resolveRemoteHits(
-      localPlan,
-      (hash) => {
-        asked.push(hash);
-        return Promise.resolve(hash === 'aaa' || hash === 'bbb');
-      },
-      4
-    );
+    const plan = await resolveRemoteHits(localPlan, (hashes) => {
+      asked.push(...hashes);
+      return Promise.resolve(new Set(['aaa', 'bbb']));
+    });
     expect(asked.sort()).toEqual(['aaa', 'bbb', 'ttt']);
     expect(plan.toExecute.map((task) => task.taskId)).toEqual(['@pkgs/a#test']);
     expect(plan.remoteHits.map((task) => task.taskId)).toEqual(['@pkgs/a#tc']);
   });
 
   test('every miss found on the remote leaves nothing to execute', async () => {
-    const plan = await resolveRemoteHits(
-      localPlan,
-      () => Promise.resolve(true),
-      2
+    const plan = await resolveRemoteHits(localPlan, (hashes) =>
+      Promise.resolve(new Set(hashes))
     );
     expect(plan.toExecute).toEqual([]);
     expect(plan.tasks.every((task) => task.hit)).toBe(true);
   });
 
   test('a failed lookup is a miss: the task runs', async () => {
-    const plan = await resolveRemoteHits(
-      localPlan,
-      (hash) =>
-        hash === 'bbb'
-          ? Promise.reject(new Error('network'))
-          : Promise.resolve(false),
-      4
+    const plan = await resolveRemoteHits(localPlan, () =>
+      Promise.reject(new Error('network'))
     );
     expect(plan.toExecute.map((task) => task.taskId).sort()).toEqual([
       '@pkgs/a#tc',

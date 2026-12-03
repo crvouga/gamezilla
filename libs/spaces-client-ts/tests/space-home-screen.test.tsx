@@ -1,10 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * `/space/:id` before a game is picked is the catalogue's choosing screen:
- * the space's stage template with the launcher, wired to the registered
- * games. The app has no other game choice.
- */
-
 import { afterEach, expect, mock, test } from 'bun:test';
 import {
   SpaceHomeScreenView,
@@ -24,7 +17,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type {
   SpaceRole,
   SpacePerson as SpaceShellPerson,
-} from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
@@ -46,7 +39,7 @@ const GUESTS: readonly SpaceShellPerson[] = ['sam', 'jo', 'kit', 'lee'].map(
 function chrome(input: {
   role: SpaceRole;
   people: readonly SpaceShellPerson[];
-  onInvite?: () => void;
+  onSettings?: () => void;
   onPeople?: () => void;
 }): SpaceScreenChromeValue {
   return {
@@ -60,29 +53,19 @@ function chrome(input: {
     status: 'ready',
     onBack: noop,
     backLabel: undefined,
-    menu: [
-      {
-        id: 'people',
-        label: 'People in this space',
-        onPress: input.onPeople ?? noop,
-        testId: Handles.spaceMembersButton,
-      },
-      {
-        id: 'share',
-        label: 'Share',
-        onPress: input.onInvite ?? noop,
-        testId: Handles.spaceShare,
-      },
-    ],
+    onMembers: input.onPeople ?? noop,
+    onSettings: input.role === 'host' ? (input.onSettings ?? noop) : undefined,
+    onMinimize: noop,
     onLeave: noop,
-    onEnd: noop,
-    onInvite: input.onInvite ?? noop,
+    onEnd: input.role === 'host' ? noop : undefined,
     onPersonAction: noop,
     personCapabilities: [],
     testIds: {
       back: Handles.spaceBackToSpaces,
       title: Handles.spaceTitle,
-      settings: Handles.spaceChromeOverflow,
+      people: Handles.spaceMembersButton,
+      settings: Handles.spaceSettings,
+      minimize: Handles.spaceClose,
       leave: Handles.spaceLeave,
       end: Handles.spaceEnd,
     },
@@ -94,16 +77,13 @@ function mount(input: {
   people: readonly SpaceShellPerson[];
   width?: number;
   onSelectGame?: (id: string) => void;
-  onInvite?: () => void;
+  onSettings?: () => void;
   onPeople?: () => void;
 }): HTMLElement {
   const time = createHarnessClock();
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <ThemeProvider
-        colorScheme="light"
-        fixedLayout={{ width: input.width ?? 390, height: 844 }}
-      >
+      <ThemeProvider fixedLayout={{ width: input.width ?? 390, height: 844 }}>
         <SurfaceStackProvider>
           <SpaceScreenChromeValueProvider value={chrome(input)}>
             <SpaceScreenFrame>
@@ -135,11 +115,9 @@ test('the screen is the catalogue template and launcher, in one shell', () => {
     container.querySelectorAll('[data-component="SpaceLauncher"]')
   ).toHaveLength(1);
   expect(screen.getAllByTestId(Handles.spaceTitle)).toHaveLength(1);
-  // The bar says what this screen is, not which space it is in.
   expect(screen.getByTestId(Handles.spaceTitle).textContent).toBe(
-    'Choose game'
+    'Friday game night'
   );
-  // The old list is gone: no menu rows, no second heading for the games.
   expect(
     container.querySelector('[data-component="MainMenuScreen"]')
   ).toBeNull();
@@ -150,13 +128,10 @@ test('the host picks a registered game by its tile', () => {
   const onSelectGame = mock();
   mount({ role: 'host', people: [you(AVERY)], onSelectGame });
   expect(screen.getByText('Pick a game')).toBeTruthy();
-  // Alone, a game for more people is still picked: bots or its own
-  // choices fill the seats.
   fireEvent.click(screen.getByTestId(Handles.gameMenu('example-cards')));
   expect(onSelectGame).toHaveBeenCalledWith('example-cards');
 });
 
-// The spec "Friends watch a puzzle": more people than a game seats watch it.
 test('with more people here than a game seats, the host still picks it', () => {
   const onSelectGame = mock();
   mount({ role: 'host', people: [you(AVERY), ...GUESTS], onSelectGame });
@@ -204,8 +179,6 @@ test('who is here is the top bar\u2019s first action, never a row of faces, at a
       width,
       onPeople,
     });
-    // The room keeps the whole stage: no people row, no stack of faces, no
-    // face drawn twice. Everyone is one press away in the bar.
     expect(
       container.querySelectorAll('[data-component="SpacePeopleRow"]')
     ).toHaveLength(0);
@@ -219,25 +192,23 @@ test('who is here is the top bar\u2019s first action, never a row of faces, at a
     expect(people.closest('[data-space-row="tools"]')).not.toBeNull();
     fireEvent.click(people);
     expect(onPeople).toHaveBeenCalledTimes(1);
-    // The launcher still counts everyone here.
     expect(container.textContent).toContain('avery is choosing a game');
     cleanup();
   }
 });
 
 // regression: space-games-no-visible-invite
-test('Share is one of the space\u2019s actions and opens the share sheet', () => {
-  const onInvite = mock();
-  mount({ role: 'host', people: [you(AVERY)], onInvite });
-  fireEvent.click(screen.getByTestId(Handles.spaceChromeOverflow));
-  fireEvent.click(screen.getByTestId(Handles.spaceShare));
-  expect(onInvite).toHaveBeenCalledTimes(1);
+test('Settings opens the space administration for its host', () => {
+  const onSettings = mock();
+  mount({ role: 'host', people: [you(AVERY)], onSettings });
+  fireEvent.click(screen.getByTestId(Handles.spaceSettings));
+  expect(onSettings).toHaveBeenCalledTimes(1);
 });
 
 // regression: space-seats-explained-twice
 // regression: game-list-watch-rule-unclear
 // regression: space-game-list-repeats-spectator-rule
-test('each tile says only how many play; nothing says who watches twice', () => {
+test('each tile says how many play and how many watch, once', () => {
   const container = mount({ role: 'host', people: [you(AVERY), ...GUESTS] });
   const text = container.textContent ?? '';
   expect(text).toContain('Pick a game for 5 players');
@@ -246,11 +217,29 @@ test('each tile says only how many play; nothing says who watches twice', () => 
     (game) => screen.getByTestId(Handles.gameMenu(game.id)).textContent ?? ''
   );
   expect(marks).toEqual([
-    'ChessUp to 2',
-    'HeartsUp to 4',
-    'Light CyclesUp to 4',
-    'NumberlinkSolo',
+    'Chess2 players · 3 watching',
+    'Hearts4 players · 1 watching',
+    'Light Cycles4 players · 1 watching',
+    'NumberlinkSolo · 4 watching',
   ]);
+});
+
+test('a waiting guest reads every game\u2019s count as the host\u2019s tile says it', () => {
+  const room = (role: SpaceRole): string[] => {
+    const [guest, ...rest] = GUESTS.slice(0, 2);
+    if (guest === undefined) throw new Error('a guest is needed');
+    const people =
+      role === 'host'
+        ? [you(AVERY), guest, ...rest]
+        : [AVERY, you(guest), ...rest];
+    mount({ role, people });
+    const marks = GAMES.map(
+      (game) => screen.getByTestId(Handles.gameMenu(game.id)).textContent ?? ''
+    );
+    cleanup();
+    return marks;
+  };
+  expect(room('guest')).toEqual(room('host'));
 });
 
 test('each registered game becomes one launcher tile with its harness handle', () => {

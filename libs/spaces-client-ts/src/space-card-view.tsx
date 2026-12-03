@@ -1,42 +1,37 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@lingui/solid/macro';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { CurrentBadge, LiveBadge } from '@pkgs/ui-root-client-ts/badge';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
+import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
-import { Index, Match, Show, Switch } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { For, Match, Show, Switch } from 'solid-js';
 import { SpaceMarkView } from './space-mark';
 import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar, SpacePersonName } from './space-person-view';
 
-/** The status tag on a space: open on this device, live, or none (ended). */
 export type SpaceCardBadge = 'current' | 'live' | 'none';
 
-/** What a space card shows about one space. */
 export type SpaceCardData = {
   readonly spaceId: string;
-  /** Custom title, or the localized "<host>'s space" fallback. */
   readonly title: string;
   readonly host: SpacePerson | null;
-  /** The host's stored username, for the card's test handle. */
   readonly hostUsername: string | null;
   readonly badge: SpaceCardBadge;
-  /** The viewer is in this space, so opening it returns to it. */
   readonly active: boolean;
-  /** The viewer hosts this space, so the lobby lists it under their own. */
   readonly hostedByViewer: boolean;
-  /** Guests seated in the space's room, host excluded. */
+  readonly viewerId?: string | undefined;
+  readonly hostHere: boolean;
   readonly guests: readonly SpacePerson[];
 };
 
-const GUEST_AVATAR_SIZE = 24;
+const GUEST_AVATAR_SIZE = 'xs';
 const GUEST_AVATAR_MAX_VISIBLE = 6;
-/** Names spelled out under the faces; the rest are counted. */
 const GUEST_NAMES_SHOWN = 3;
-const ACTION_ICON_SIZE = 16;
+const ACTION_ICON_SIZE = 'sm';
 
 /**
  * "Current" when this device has the space open, otherwise "Live": one tag
@@ -85,13 +80,8 @@ export function SpaceSummaryView(props: {
   );
 }
 
-/**
- * The first few guests by name on one line, then how many more: a long name
- * ends in an ellipsis, and the count always shows after it.
- */
 function SpaceGuestNames(props: {
   readonly guests: readonly SpacePerson[];
-  /** Names spelled out before the count. Default three. */
   readonly shown?: number | undefined;
 }): JSX.Element {
   const { t } = useLingui();
@@ -102,14 +92,14 @@ function SpaceGuestNames(props: {
     <StackHorizontal align="center" gap="xs">
       <StackVertical shrink>
         <P variant="caption" lines={1}>
-          <Index each={named()}>
+          <For keyed={false} each={named()}>
             {(guest, index) => (
               <>
                 {index > 0 ? ', ' : null}
                 <SpacePersonName person={guest()} variant="caption" />
               </>
             )}
-          </Index>
+          </For>
         </P>
       </StackVertical>
       <Show when={more() > 0}>
@@ -143,11 +133,11 @@ export function SpaceGuestsView(props: {
           maxVisible={GUEST_AVATAR_MAX_VISIBLE}
           ringColor="surface"
         >
-          <Index each={props.guests}>
+          <For keyed={false} each={props.guests}>
             {(guest) => (
               <SpacePersonAvatar person={guest()} size={GUEST_AVATAR_SIZE} />
             )}
-          </Index>
+          </For>
         </AvatarGroup>
         <SpaceGuestNames guests={props.guests} />
       </StackVertical>
@@ -155,21 +145,26 @@ export function SpaceGuestsView(props: {
   );
 }
 
-/** What pressing a lobby card does: go back in, open your own, or join. */
 export type SpaceCardAction = 'open' | 'join';
 
-/**
- * "Open" for a space the viewer already belongs to (their own, or the one
- * they are in), "Join" for someone else's: one word per action, the same
- * words a friend's row and the profile use.
- */
 export function spaceCardAction(space: SpaceCardData): SpaceCardAction {
   return space.active || space.hostedByViewer ? 'open' : 'join';
 }
 
-/** Who hosts the space: "Hosted by you", or the host's name. */
+export function spaceCardOthers(space: SpaceCardData): readonly SpacePerson[] {
+  return space.viewerId === undefined
+    ? space.guests
+    : space.guests.filter((guest) => guest.id !== space.viewerId);
+}
+
+/**
+ * Who hosts the space: "Hosted by you", or the host's name. `oneLine` is
+ * for a one-line clamp: the name is plain words, so the line ends in an
+ * ellipsis instead of breaking at the name's `_`, `.` or `-`.
+ */
 export function SpaceHostPhrase(props: {
   readonly space: SpaceCardData;
+  readonly oneLine?: boolean | undefined;
 }): JSX.Element {
   return (
     <Show
@@ -177,105 +172,99 @@ export function SpaceHostPhrase(props: {
       fallback={<Trans>Hosted by you</Trans>}
     >
       <Show when={props.space.host} keyed>
-        {(host) => (
-          <Trans>
-            Hosted by <SpacePersonName person={host} variant="caption" />
-          </Trans>
-        )}
+        {(host) => {
+          const hostName =
+            props.oneLine === true ? host.name : <NameText name={host.name} />;
+          return (
+            <Show
+              when={host.name.trim() !== ''}
+              fallback={<Trans>Hosted by a guest</Trans>}
+            >
+              <Trans>Hosted by {hostName}</Trans>
+            </Show>
+          );
+        }}
       </Show>
     </Show>
   );
 }
 
+export function spaceCardKnowsWhoIsHere(space: SpaceCardData): boolean {
+  return space.hostHere || spaceCardOthers(space).length > 0;
+}
+
 /**
- * Who else is in the space, in words that never break mid-list: "No guests
- * yet", one or two names, or the first name and how many others
+ * Who else is in the space, in words that never break mid-list: "No one
+ * else here", one or two names, or the first name and how many others
  * ("avery and 6 others"). A long name ends the line in an ellipsis; the
  * count is part of the sentence, never a separate "+5 more".
  */
 export function SpaceGuestsPhrase(props: {
   readonly guests: readonly SpacePerson[];
 }): JSX.Element {
-  const first = (): SpacePerson | undefined => props.guests[0];
-  const second = (): SpacePerson | undefined => props.guests[1];
+  const { t } = useLingui();
+  const nameOf = (person: SpacePerson | undefined): string =>
+    person === undefined || person.name.trim() === '' ? t`Guest` : person.name;
   const others = (): number => Math.max(0, props.guests.length - 1);
   return (
-    <Switch fallback={<Trans>No guests yet</Trans>}>
-      <Match when={props.guests.length === 1 && first()} keyed>
-        {(guest) => <SpacePersonName person={guest} variant="caption" />}
+    <Switch fallback={<Trans>No one else here</Trans>}>
+      <Match when={props.guests.length === 1}>{nameOf(props.guests[0])}</Match>
+      <Match when={props.guests.length === 2}>
+        <Trans>
+          {nameOf(props.guests[0])} and {nameOf(props.guests[1])}
+        </Trans>
       </Match>
-      <Match when={props.guests.length === 2 && first()} keyed>
-        {(guest) => (
-          <Trans>
-            <SpacePersonName person={guest} variant="caption" /> and{' '}
-            <SpacePersonName person={second() ?? guest} variant="caption" />
-          </Trans>
-        )}
-      </Match>
-      <Match when={props.guests.length > 2 && first()} keyed>
-        {(guest) => (
-          <Trans>
-            <SpacePersonName person={guest} variant="caption" /> and {others()}{' '}
-            others
-          </Trans>
-        )}
+      <Match when={props.guests.length > 2}>
+        <Trans>
+          {nameOf(props.guests[0])} and {others()} others
+        </Trans>
       </Match>
     </Switch>
   );
 }
 
-/** The row's guest faces: small, a few at most, then a count. */
-const ROW_GUEST_FACE_SIZE = 20;
+const ROW_GUEST_FACE_SIZE = 'xs';
 const ROW_GUEST_FACES_SHOWN = 3;
 
-/**
- * Who is in the space, compactly, at the end of the card's second line:
- * their faces (a few, then "+N"), or "No guests yet".
- */
 function SpaceCardGuests(props: {
-  readonly guests: readonly SpacePerson[];
+  readonly space: SpaceCardData;
 }): JSX.Element {
+  const others = (): readonly SpacePerson[] => spaceCardOthers(props.space);
   return (
-    <Show
-      when={props.guests.length > 0}
-      fallback={
+    <Switch>
+      <Match when={others().length > 0}>
+        <AvatarGroup
+          size={ROW_GUEST_FACE_SIZE}
+          maxVisible={ROW_GUEST_FACES_SHOWN}
+          ringColor="surface"
+        >
+          <For keyed={false} each={others()}>
+            {(guest) => (
+              <SpacePersonAvatar person={guest()} size={ROW_GUEST_FACE_SIZE} />
+            )}
+          </For>
+        </AvatarGroup>
+      </Match>
+      <Match when={props.space.hostHere}>
         <P variant="caption" lines={1}>
-          <Trans>No guests yet</Trans>
+          <Trans>No one else here</Trans>
         </P>
-      }
-    >
-      <AvatarGroup
-        size={ROW_GUEST_FACE_SIZE}
-        maxVisible={ROW_GUEST_FACES_SHOWN}
-        ringColor="surface"
-      >
-        <Index each={props.guests}>
-          {(guest) => (
-            <SpacePersonAvatar person={guest()} size={ROW_GUEST_FACE_SIZE} />
-          )}
-        </Index>
-      </AvatarGroup>
-    </Show>
+      </Match>
+    </Switch>
   );
 }
 
-/**
- * The card's second line: who hosts it, then, at the line's end, who else
- * is in it as a few faces ("Hosted by jordan_plays … [faces +2]"). Host and
- * guests are separate pieces, so a long host name ends in its own ellipsis
- * and the guests never vanish into one ("robin_42 and …").
- */
 function SpaceCardMetaLine(props: {
   readonly space: SpaceCardData;
 }): JSX.Element {
   return (
     <StackHorizontal align="center" justify="between" gap="sm">
       <StackVertical shrink>
-        <P variant="caption" lines={1}>
+        <P variant="caption" lines={2}>
           <SpaceHostPhrase space={props.space} />
         </P>
       </StackVertical>
-      <SpaceCardGuests guests={props.space.guests} />
+      <SpaceCardGuests space={props.space} />
     </StackHorizontal>
   );
 }
@@ -290,18 +279,16 @@ export function SpaceCardActionLabel(props: {
 }): JSX.Element {
   return (
     <StackHorizontal align="center" gap="xs">
-      {/* Medium, like the title: the verb never outweighs the space it opens. */}
       <Text variant="rowTitle" tone="tint">
         <Show when={props.action === 'open'} fallback={<Trans>Join</Trans>}>
           <Trans>Open</Trans>
         </Show>
       </Text>
-      <ChevronRightIcon size={ACTION_ICON_SIZE} color="tint" />
+      <ChevronRightIcon size={ACTION_ICON_SIZE} tone="tint" />
     </StackHorizontal>
   );
 }
 
-/** What pressing a space's card says it does, for assistive tech. */
 export function useSpaceCardLabel(space: () => SpaceCardData): () => string {
   const { t } = useLingui();
   return () => {
@@ -311,7 +298,6 @@ export function useSpaceCardLabel(space: () => SpaceCardData): () => string {
   };
 }
 
-/** The card's handle: by its host's username, once that is known. */
 export function spaceCardTestId(space: SpaceCardData): string | undefined {
   const host = space.hostUsername;
   return host !== null ? Handles.spaceCard(host) : undefined;
@@ -350,12 +336,9 @@ export function SpaceCardView(props: {
           title={props.space.title}
         />
         <StackVertical grow shrink gap="xs">
-          {/* The action shares the title's line, so the line under it can
-              run the card's full width and still name who is in it. */}
           <StackHorizontal align="center" justify="between" gap="sm">
             <StackVertical shrink>
-              {/* The list-row title: medium, as in every panel of rows. */}
-              <Text variant="rowTitle" lines={1}>
+              <Text variant="rowTitle" lines={2}>
                 {props.space.title}
               </Text>
             </StackVertical>

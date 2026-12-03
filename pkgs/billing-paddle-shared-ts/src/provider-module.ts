@@ -1,8 +1,3 @@
-/**
- * Paddle as a membership provider module: the one thing composition roots
- * import from this package. They build, reconcile and register it exactly as
- * they do every other provider.
- */
 import type {
   MembershipProviderEnv,
   MembershipProviderModule,
@@ -22,10 +17,6 @@ export const PADDLE_MEMBERSHIP_PROVIDER: MembershipProviderModule = {
   provider: PADDLE_PROVIDER,
   secrets: billingPaddleSecretDefs,
 
-  /**
-   * `null` without `PADDLE_API_KEY`. The webhook secret and the hosted
-   * checkout link are optional: without the first callbacks fail closed.
-   */
   async create(env) {
     const apiKey = await apiKeyOf(env);
     if (apiKey === null) return null;
@@ -53,8 +44,6 @@ export const PADDLE_MEMBERSHIP_PROVIDER: MembershipProviderModule = {
       env.log
     );
     if (result.newWebhookSecret !== null) {
-      // Never logged: this runs in deploy logs. Paddle shows it in the
-      // dashboard (Developer tools → Notifications).
       env.log.warn(
         `paddle: created notification destination ${result.notificationSettingId}; store its secret key as ${PaddleSecretKeys.webhookSecret}`
       );

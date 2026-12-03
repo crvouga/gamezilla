@@ -1,9 +1,3 @@
-/**
- * The worker bundle loads the AWS SDK's browser XML parser, which
- * constructs `DOMParser`. workerd has none, so a ListObjects response
- * (success or error XML) throws and `/api/reports` is 500. Install xmldom
- * only when this runtime has no parser of its own.
- */
 import { DOMParser } from '@xmldom/xmldom';
 
 const XML_NODE = {

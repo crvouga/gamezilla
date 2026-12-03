@@ -7,7 +7,7 @@ import { i18n } from '@lingui/core';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -17,10 +17,7 @@ test('the court status is formatted once per change of its words, not once per f
   const start = initialPongState(config, () => 0);
   const [position, setPosition] = createSignal(pongPositionCodec.encode(start));
   const view = renderWithI18n(() => (
-    <ThemeProvider
-      colorScheme="light"
-      fixedLayout={{ width: 390, height: 844 }}
-    >
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <PongBoard
         position={position()}
         orientation="white"
@@ -50,7 +47,6 @@ test('the court status is formatted once per change of its words, not once per f
     format.mock.calls.filter((call) =>
       JSON.stringify(call).includes('Serve in')
     ).length;
-  // Thirty frames inside one countdown second: only the paddles move.
   for (let frame = 1; frame <= 30; frame++)
     setPosition(
       pongPositionCodec.encode({
@@ -61,16 +57,17 @@ test('the court status is formatted once per change of its words, not once per f
         },
       })
     );
+  flush();
   const seconds = Math.ceil(start.countdown / config.tickRate);
   expect(view.getByText(`Serve in ${seconds}`)).toBeDefined();
   expect(serves()).toBeLessThanOrEqual(1);
-  // The next countdown second still rewords it.
   setPosition(
     pongPositionCodec.encode({
       ...start,
       countdown: start.countdown - config.tickRate,
     })
   );
+  flush();
   expect(view.getByText(`Serve in ${seconds - 1}`)).toBeDefined();
   format.mockRestore();
 });

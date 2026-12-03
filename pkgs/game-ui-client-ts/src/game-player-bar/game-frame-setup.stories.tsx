@@ -1,0 +1,16 @@
+import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import Example from './game-frame-setup.example';
+import { GamePlayerBar } from './index';
+
+const meta = {
+  id: 'product-game-frame-setup',
+  title: 'Organisms/Games/Shared/GameSetup',
+  component: GamePlayerBar,
+  tags: ['autodocs'],
+} satisfies Meta;
+export default meta;
+
+export const States: StoryObj = {
+  parameters: { controls: { disable: true } },
+  render: () => <Example />,
+};

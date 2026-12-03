@@ -2,11 +2,8 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import { type Accessor, createMemo, mapArray } from 'solid-js';
 import type {
@@ -42,6 +39,7 @@ function currentSpacesSql(
           AND u.deleted_at IS NULL AND u.joined = ${true}
       )
     WHERE s.ended_at IS NULL
+      AND s.deleted_at IS NULL
       AND (
         s.host_member_id = ${memberId}
         OR s.host_account_id = ${memberId}
@@ -57,10 +55,6 @@ function currentSpacesSql(
   `;
 }
 
-/**
- * This install's locally-open live spaces (miniplayer).
- * Visibility is the SQL join of this device's open sessions × live spaces.
- */
 export function useCurrentSpaceIds(): {
   readonly entries: Accessor<readonly CurrentSpaceEntry[]>;
   readonly isLoading: Accessor<boolean>;
@@ -107,7 +101,6 @@ export function useCurrentSpaceIds(): {
   return { entries, isLoading: loading };
 }
 
-/** User ids used for space host/guest checks. */
 export function useReplicationIdentityIds(): Accessor<readonly string[]> {
   const myId = useMyId();
   return createMemo(() => (myId().length > 0 ? [myId()] : []));

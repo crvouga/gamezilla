@@ -3,13 +3,12 @@ import { publishMultiplayerFixture } from '@libs/game-matchmaking-harness-ts/mul
 import { MultiplayerGameChanged } from '@libs/game-matchmaking-shared-ts/match-room';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
-import { outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 // regression: multiplayer-clock-fixture-room-stale
 test('an eleven-second clock fixture publishes its accepted position to the match room', async () => {
-  const db = await openConformanceDb([...MULTIPLAYER_TABLES, outboxEvents]);
-  // Any game's position after both first moves: publishing never reads it.
+  const db = await openConformanceDb([...MULTIPLAYER_TABLES, ...OUTBOX_TABLES]);
   const fen = 'opaque-position-after-two-moves';
   try {
     await db.run(sql`

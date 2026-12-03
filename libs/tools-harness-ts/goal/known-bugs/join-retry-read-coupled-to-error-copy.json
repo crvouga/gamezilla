@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly failed the known-space offline join retry assertion because the harness recognized only the exact text Couldn't join. The reconnect-and-join control can offer the same action with another label. Read visibility and enabled state, refusing hidden or disabled controls.",
+  "regressionTest": "libs/spaces-harness-ts/tests/join-retry-offered.test.ts"
+}

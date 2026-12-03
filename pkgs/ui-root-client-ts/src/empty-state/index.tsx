@@ -1,7 +1,6 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
 import type { StateBlockAlign, StateBlockVariant } from '../state-block/index';
@@ -17,7 +16,7 @@ export type EmptyStateAction = {
 };
 
 export type EmptyStateProps = {
-  /** Optional outline icon in a hairline disc above the title. */
+  /** Optional illustration or system icon above the title. */
   icon?: IconComponent | undefined;
   /** What is empty, in sentence case ("No friends yet"). */
   title: JSX.Element;
@@ -43,7 +42,6 @@ export type EmptyStateProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** `<root testid>-<suffix>`, or undefined without a root testid. */
 function suffixedDataSet(
   dataSet: ComponentDataSet | undefined,
   suffix: string
@@ -54,7 +52,6 @@ function suffixedDataSet(
     : undefined;
 }
 
-/** `<root testid>-action` so spec can tap the primary action (undefined otherwise). */
 export function emptyStateActionDataSet(
   dataSet: ComponentDataSet | undefined
 ): ComponentDataSet | undefined {
@@ -102,22 +99,26 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
         {(icon) => <StateBlockIcon icon={icon()} variant={variant()} />}
       </Show>
       <p
-        class="text w-full"
-        classList={{
-          textSubtitle: isFill(),
-          textLabel: !isFill(),
-          'text-center': centered(),
-        }}
+        class={[
+          'text w-full',
+          {
+            textSubtitle: isFill(),
+            textLabel: !isFill(),
+            'text-center': centered(),
+          },
+        ]}
       >
         {props.title}
       </p>
       <p
-        class="text text-text-secondary w-full"
-        classList={{
-          textBody: isFill(),
-          textCaption: !isFill(),
-          'text-center': centered(),
-        }}
+        class={[
+          'text text-text-secondary w-full',
+          {
+            textBody: isFill(),
+            textCaption: !isFill(),
+            'text-center': centered(),
+          },
+        ]}
       >
         {props.body}
       </p>

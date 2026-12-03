@@ -1,4 +1,4 @@
-// @io-wall-ok — CLI helper: spawns tofu / conftest.
+// @io-wall-ok timers process environment
 
 import type { ConftestRunner } from '@libs/infra-shared-ts/plan-policy';
 import { providerInstallIsTransient } from '@libs/infra-shared-ts/plan-retry';
@@ -16,13 +16,6 @@ export type ToolResult = {
 
 const resolved = new Map<string, readonly string[]>();
 
-/**
- * tofu / conftest at the versions pinned in `mise.toml`, whether or not mise
- * is activated in the calling shell (a bare `tofu` is not on PATH there).
- * The binary is resolved once with `mise which` — `mise exec` per call costs
- * ~1 s of startup; until the tool is installed, `mise exec` installs it on
- * first use.
- */
 export function pinnedTool(bin: string): string[] {
   let cmd = resolved.get(bin);
   if (cmd === undefined) {
@@ -91,10 +84,8 @@ export function tofu(
 }
 
 const INIT_ATTEMPTS = 4;
-/** Registry and GitHub release outages usually clear within a minute. */
 const INIT_RETRY_WAIT_MS = 15_000;
 
-/** `tofu init`, retried while provider downloads fail transiently. */
 export async function tofuInit(
   args: readonly string[],
   env: Record<string, string>

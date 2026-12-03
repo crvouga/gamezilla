@@ -5,11 +5,6 @@ export type OriginRevalidate = {
   readonly revalidate: boolean;
 };
 
-/**
- * A signed-in device rechecks its session when the origin comes back, not
- * only on the minute interval. The first time the origin is reachable is
- * boot, and that already refreshes; only a real outage arms the recheck.
- */
 export function originRevalidate(
   sawUnavailable: boolean,
   phase: OriginAvailabilityPhase

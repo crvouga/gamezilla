@@ -1,4 +1,3 @@
-// @io-wall-ok — production database guard for CLI composition roots.
 import { join } from 'node:path';
 import { PRODUCT_CONFIG } from '@libs/db-shared-ts/product-config';
 import { assertNonProdDatabaseUrlForTooling as assertToolingNonProd } from '@pkgs/database-url-policy-server-ts/database-url-policy-tooling';
@@ -10,11 +9,6 @@ const policyOptions = {
   productionHostnames: PRODUCT_CONFIG.postgres.productionHostnames,
 } as const;
 
-/**
- * Tiger guard for tooling: `url` is not production, compared against the
- * `DATABASE_URL` of every environment in `productionEnvs` (the caller reads
- * which environments are production from their env files).
- */
 export async function assertNonProdDatabaseUrlForTooling(
   url: string,
   productionEnvs: readonly string[],

@@ -1,8 +1,3 @@
-/**
- * The puzzle profile other devices receive is the whole rating state:
- * rating, deviation and volatility. A device that got only part of it would
- * rate its next puzzle from a different state than the device that earned it.
- */
 import { expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { chessPuzzleProfile } from '@libs/game-puzzle-shared-ts/profile-query';
@@ -41,10 +36,7 @@ test('the synced puzzle profile carries rating, deviation and volatility', async
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES])),
-    {
-      ownership: 'declared-only',
-    }
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
   );
   const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate({
     attemptKey: 'first-p1',

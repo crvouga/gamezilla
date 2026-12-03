@@ -10,33 +10,21 @@ import {
 } from './word-tiles-position';
 import { RULESET } from './word-tiles-ruleset';
 
-/**
- * The public transition: the position after one recorded action, judged on
- * public information alone. The authority has already checked what only it
- * can (the tiles were the mover's, the words are in the pinned lexicon); this
- * checks everything else — the geometry, the score, refills, the scoreless
- * run, and that an action ends the game exactly when the rules say it does.
- */
-
 export type PlayedAction = {
   readonly position: WordTilesPosition;
-  /** The placement's scoring; `null` for a pass or an exchange. */
   readonly score: PlacementScore | null;
   readonly label: string;
 };
 
-/** How the game ends after a turn, when it does. */
 export function endingAfter(
   rackLeft: number,
   bagLeft: number,
   scoreless: number
 ): WordTilesEnding | null {
-  // Going out wins over a scoreless run when both would apply.
   if (rackLeft === 0 && bagLeft === 0) return 'out';
   return scoreless >= RULESET.scorelessTurnLimit ? 'scoreless' : null;
 }
 
-/** Final scores: rack values come off; going out, the mover gains them all. */
 export function settledScores(
   scores: readonly number[],
   values: readonly number[],
@@ -106,7 +94,6 @@ function placementLabel(score: PlacementScore, first: number): string {
   return `${words} ${cellName(first)} ${score.total}`;
 }
 
-/** The position after `action`, or `null` when the rules refuse it. */
 export function playAction(
   position: WordTilesPosition,
   action: PublicAction
@@ -151,7 +138,6 @@ export function playAction(
   });
 }
 
-/** `playAction` on the written forms; `null` for anything malformed or refused. */
 export function playEncoded(
   positionText: string,
   actionText: string
@@ -165,7 +151,6 @@ export function playEncoded(
     : { position: encodePosition(played.position), played };
 }
 
-/** The winning seats of an ended game: one, or several sharing the lead. */
 export function winningSeats(position: WordTilesPosition): readonly number[] {
   return position.ended === null ? [] : leadingSeats(position);
 }

@@ -1,4 +1,4 @@
-// @io-wall-ok — keep the admission lease alive while a cancelled verification is cleaned up.
+// @io-wall-ok process environment
 import type { ChildProcess } from 'node:child_process';
 import type { EventEmitter } from 'node:events';
 import { join } from 'node:path';
@@ -7,7 +7,6 @@ import { enterDevOwner } from '@pkgs/dev-owner-server-ts/dev-owner-entry';
 import { openOwnerRun } from '@pkgs/dev-owner-server-ts/dev-owner-run';
 import { spawnOwned as spawn } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 
-/** A launcher crash closes IPC; the worker cancels before releasing its lease. */
 export function watchLocalVerifyCancellation(
   controller: AbortController,
   host: Pick<EventEmitter, 'on' | 'off'>
@@ -24,7 +23,6 @@ export function watchLocalVerifyCancellation(
   };
 }
 
-/** The lightweight launcher remains responsive while its worker holds the lock. */
 export async function launchLocalVerify(
   args: readonly string[]
 ): Promise<number> {

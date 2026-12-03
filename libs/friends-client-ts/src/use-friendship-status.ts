@@ -3,10 +3,8 @@ import { canonicalUserPair } from '@libs/friends-shared-ts/canonical-pair';
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
 type StatusRow = { readonly status: FriendshipStatus };
@@ -62,7 +60,7 @@ function friendshipStatusSql(
 
 export function useFriendshipStatus(
   targetUserId: Accessor<string>
-): Accessor<FriendshipStatus> {
+): Accessor<FriendshipStatus | null> {
   const { paintReady } = useSyncEngine();
   const myId = useMyId();
   const enabled = createMemo(() => {
@@ -74,12 +72,13 @@ export function useFriendshipStatus(
       myId() !== target
     );
   });
-  const query = createQuery(() =>
+  const { rows, isLoading } = createQuery(() =>
     enabled() ? friendshipStatusSql(myId(), targetUserId()) : noneStatusSql()
   );
-  const row = createMemo(() => query.rows()[0] ?? null);
   return createMemo(() => {
-    if (!paintReady() || !enabled()) return 'none';
-    return row()?.status ?? 'none';
+    if (!paintReady()) return null;
+    if (!enabled()) return 'none';
+    if (isLoading()) return null;
+    return rows()[0]?.status ?? 'none';
   });
 }

@@ -24,7 +24,6 @@ type UserAnonRow = {
 type UserAnonState = {
   readonly exists: boolean;
   readonly isAnon: boolean;
-  /** Monitoring proved it drives this account (`synthetic_at`). */
   readonly synthetic: boolean;
 };
 
@@ -35,14 +34,9 @@ function isAnonFlag(value: unknown): boolean {
 export type EnsureAnonUserResult = {
   readonly userId: string;
   readonly isAnon: true;
-  /** Signed-in accounts this device just left (their devices lists change). */
   readonly leftAccountIds: readonly string[];
 };
 
-/**
- * Whether `userId` is a guest (an anonymous user): `null` when no such user
- * exists here. Read only; it mints nothing.
- */
 export async function isGuestUser(
   db: Pick<SqlTx, 'query'>,
   userId: string
@@ -54,7 +48,6 @@ export async function isGuestUser(
   return row === undefined ? null : isAnonFlag(row.is_anon);
 }
 
-/** Transaction-scoped anon user helpers. Open a transaction in a use case. */
 export class AnonUserService {
   constructor(
     private readonly tx: SqlTx,
@@ -64,14 +57,6 @@ export class AnonUserService {
     }
   ) {}
 
-  /**
-   * Ensures the install device is bound to an anon `users` row (caller must be
-   * inside a transaction).
-   *
-   * - Idempotent when already bound to an anon user (unless `forceNew`).
-   * - Mints a new anon user when unbound, bound to a non-anon user, or
-   *   `forceNew` (sign-out).
-   */
   async ensureForDevice(args: {
     readonly deviceId: string;
     readonly forceNew?: boolean;
@@ -111,7 +96,6 @@ export class AnonUserService {
     return { userId, isAnon: true as const, leftAccountIds };
   }
 
-  /** Uses a client-proposed id when unbound (or forceNew), unless it is a non-anon user. */
   private async resolveMintUserId(
     proposed: string | undefined,
     createId: CreateId
@@ -132,7 +116,6 @@ export class AnonUserService {
     return proposed;
   }
 
-  /** Looks up `devices.user_id` for session / sync resolution. */
   async findUserIdByDeviceId(deviceId: string): Promise<string | null> {
     assertDeviceId(deviceId);
     return this.readDeviceUserId(deviceId);
@@ -149,11 +132,6 @@ export class AnonUserService {
     };
   }
 
-  /**
-   * Records that automated monitoring drives the anonymous account bound to
-   * `deviceId`. Idempotent: the first mark's time stays. `null` when the
-   * device has no live anonymous account yet.
-   */
   async markDeviceUserSynthetic(
     deviceId: string,
     now: () => number
@@ -173,7 +151,6 @@ export class AnonUserService {
     return userId;
   }
 
-  /** Clears `is_anon` on an upgraded user row. */
   async clearUserAnonFlag(userId: string, now: () => number): Promise<void> {
     assertUuid(userId, 'userId must be UUID');
     const nowIso = managedUpdatedAtIso(now);
@@ -228,7 +205,6 @@ export class AnonUserService {
     `);
   }
 
-  /** Binds the device to (anon) `userId`; returns the accounts it left. */
   private async bindDeviceToUser(args: {
     readonly deviceId: string;
     readonly userId: string;

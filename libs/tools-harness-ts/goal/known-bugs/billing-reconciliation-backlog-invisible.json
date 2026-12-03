@@ -1,0 +1,4 @@
+{
+  "summary": "Nothing measured how far billing had fallen behind its providers: unsettled checkouts and overdue re-checks, how long the oldest had waited, how stale the last full provider scan was, or how often providers refused reads. Fixed by reporting a reconciliation round from every discovery run (recordReconciliationRound: billing.reconciliation.rounds, backlog, oldest.age, scan.age and billing.provider.unavailable) and counting each membership discovery finds as a missed webhook (billing.webhook.timeliness).",
+  "regressionTest": "libs/billing-server-ts/tests/checkout-settlement.test.ts"
+}

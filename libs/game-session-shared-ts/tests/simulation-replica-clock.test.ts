@@ -1,11 +1,10 @@
 import { expect, test } from 'bun:test';
-import { SimulationStateChanged } from '@libs/game-session-shared-ts/simulation-messages';
-import { SimulationReplica } from '@libs/game-session-shared-ts/simulation-replica';
+import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { continuousRaceGame } from './reference-continuous-game';
 
 test('a newly received snapshot cannot move playback behind already presented progress or reserve future playback', () => {
-  // regression: simulation-presentation-clock-rewinds-on-snapshot
   const time = createHarnessClock();
   const simulation = continuousRaceGame.registration.simulation!;
   const replica = new SimulationReplica({
@@ -41,7 +40,6 @@ test('a newly received snapshot cannot move playback behind already presented pr
   expect(replica.sample()).toMatchObject({ distance: 600 });
   receive(39, 650);
   expect(replica.sample()).toMatchObject({ distance: 600 });
-  // A new execution has its own playback clock and may start from tick zero.
   receive(0, 0, 'race:2');
   receive(3, 50, 'race:2');
   expect(replica.sample()).toMatchObject({ distance: 0 });

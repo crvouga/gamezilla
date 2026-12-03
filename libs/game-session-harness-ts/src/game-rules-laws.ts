@@ -1,4 +1,4 @@
-import { DEFAULT_BOT_DIFFICULTY } from '@libs/game-session-shared-ts/custom-game-state';
+import { DEFAULT_BOT_DIFFICULTY } from '@libs/game-session-shared-ts/game-session-state';
 import {
   type AssertPropertyParams,
   assertProperty,
@@ -21,29 +21,19 @@ import {
   splitDealtPosition,
 } from './played-rules';
 
-/**
- * One law a game's rules keep: a named check that throws, naming the game,
- * when the game breaks it. The shared suites run every law for every game;
- * because each law's expected outcome comes from the game's fixtures or the
- * contract itself, a faulty game fails it rather than agreeing with itself.
- */
 export type GameLaw = { readonly name: string; readonly check: () => void };
 
-/** The furthest a drawn walk goes; a game may finish sooner. */
 const WALK_PLIES = 40;
-/** How far two bots play in one drawn game. */
 const BOT_PLIES = 30;
 
 type Step = {
   readonly position: string;
-  /** The side to move after this action (`PlayedPosition.turn`). */
   readonly turn: GameSide;
   readonly label: string;
   readonly winner: GameWinner | null;
   readonly reason: string | null;
 };
 
-/** A law of `game` named `name`: `check` throws when the game breaks it. */
 export function law(
   game: Pick<HarnessGame, 'label'>,
   name: string,
@@ -61,15 +51,10 @@ export function law(
   };
 }
 
-/** Fail with `problem` unless the law `holds`. */
 export function must(holds: boolean, problem: string): void {
   if (!holds) throw new Error(problem);
 }
 
-/**
- * Whether every side commits at `position`: a bot's choice there is the
- * seats' combined commitments, each held to its side's own hand when played.
- */
 function committingAt(game: TurnHarnessGame, position: string): boolean {
   const commit = game.shared.turnGame.rules.hands?.commit;
   return (
@@ -78,12 +63,6 @@ function committingAt(game: TurnHarnessGame, position: string): boolean {
   );
 }
 
-/**
- * What a side may propose at `position` of `game`'s played rules, as the
- * game's own judge sees it: one of `legal` for most games; for a game with
- * dealt hands (whose `legal` is a bounded sample of what a hand allows),
- * any proposal its authority accepts.
- */
 function offered(
   game: TurnHarnessGame,
   played: { readonly rules: GameRules; readonly position: string },
@@ -93,7 +72,6 @@ function offered(
   const hands = game.shared.turnGame.rules.hands;
   if (hands === undefined)
     return played.rules.legal(played.position).includes(action);
-  // While every side commits, a seat's choice is its own commitment.
   const at = splitDealtPosition(played.position);
   const committing = hands.commit?.sides(at.position) ?? [];
   if (committing.length > 0) {
@@ -111,11 +89,6 @@ function offered(
   return accepted();
 }
 
-/**
- * The public position and the deciding side's own hand at a played-rules
- * position: the side to move, or, while every side commits, the first side
- * still to commit.
- */
 function seat(
   game: TurnHarnessGame,
   position: string
@@ -127,11 +100,6 @@ function seat(
   return { position: at.position, hand: hands.hand(at.hidden, side) };
 }
 
-/**
- * What the deciding seats propose at a played-rules position, each from its
- * own hand: the side to move's choice or, while every side commits, every
- * committing side's commitment together, as the law view plays one phase.
- */
 function seatsProposal(
   game: TurnHarnessGame,
   position: string,
@@ -154,7 +122,6 @@ function seatsProposal(
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** The game from its start, taking the `picks`-th legal action each turn. */
 export function walk(rules: GameRules, picks: readonly number[]) {
   let position = rules.initial();
   let history = '';
@@ -184,17 +151,14 @@ export function walk(rules: GameRules, picks: readonly number[]) {
   return { actions, steps, position, history };
 }
 
-/** Choices of a drawn walk (`walk`): the legal action each turn takes. */
 export const picks = fc.array(fc.nat(), { maxLength: WALK_PLIES });
 const draw = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
-/** Actions a person, a stale client or a hostile one might send. */
 const strangers = fc.oneof(
   fc.string({ maxLength: 6 }),
   fc.stringMatching(/^[a-h][1-8][a-h][1-8][a-z]?$/),
   fc.stringMatching(/^-?[0-9]{1,2}$/)
 );
 
-/** Independent known positions from every execution capability the game offers. */
 export function knownGamePositions(game: HarnessGame): readonly string[] {
   const positions = [game.shared.registration.rules.initial()];
   if (isTurnHarnessGame(game)) {
@@ -211,10 +175,6 @@ export function knownGamePositions(game: HarnessGame): readonly string[] {
   return positions;
 }
 
-/**
- * Near misses of the legal actions — an extra or missing character, another
- * case, stray spaces — which a lenient parser would take for a legal move.
- */
 function misspellings(legal: readonly string[]): readonly string[] {
   return legal
     .slice(0, 6)
@@ -227,7 +187,6 @@ function misspellings(legal: readonly string[]): readonly string[] {
     .filter((candidate) => !legal.includes(candidate));
 }
 
-/** The fixtures' known line, which only its last move wins, and then nothing. */
 function knownVictory(game: TurnHarnessGame): void {
   const rules = playedRulesOf(game);
   const victory = game.fixtures.firstSideVictory;
@@ -261,15 +220,6 @@ function knownVictory(game: TurnHarnessGame): void {
   );
 }
 
-/**
- * Sides take turns: the first side moves first, and every action of an
- * unfinished duel gives the turn to the other side. Custom and matched
- * games require it (`specs/games/game-turns.feature` and the matched-game
- * models). Puzzle-only consumers are held to their declared line layout
- * by the puzzle laws. A duel whose turns do not alternate is refused here
- * rather than deep inside a shared specification
- * (`tests/probes/turn-order.test.ts`).
- */
 function takesTurns(game: TurnHarnessGame): void {
   const rules = playedRulesOf(game);
   assertProperty(
@@ -278,7 +228,6 @@ function takesTurns(game: TurnHarnessGame): void {
       const played = walk(rules, drawn);
       let mover: GameSide = 'white';
       for (const [ply, step] of played.steps.entries()) {
-        // A finished game has no side to move.
         if (step.winner !== null) return;
         const sides = gameSides(rules);
         const other: GameSide =
@@ -293,18 +242,9 @@ function takesTurns(game: TurnHarnessGame): void {
   );
 }
 
-/**
- * Only experiences whose shared specifications promise alternating
- * participants, and only for a game whose turns rotate: a game whose rules
- * name the next side (`turnOrder: 'rules'`, a trick's winner leading) is
- * held to the side its rules name, which every custom game seats.
- */
 function duelRulesLaws(game: TurnHarnessGame): readonly GameLaw[] {
   const offered = game.shared.turnGame.capabilities;
-  if (
-    offered['custom-games'] === undefined &&
-    offered.matchmaking === undefined
-  )
+  if (offered['vs-human'] === undefined && offered.matchmaking === undefined)
     return [];
   const rotating = game.shared.turnGame.rules.turnOrder !== 'rules';
   return [
@@ -326,7 +266,6 @@ function duelRulesLaws(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
-/** Whether `winner` is a draw, one seat, or distinct seats of the game. */
 function resultOfSeats(winner: GameWinner, sides: readonly GameSide[]) {
   if (typeof winner === 'string')
     return winner === 'draw' || sides.includes(winner);
@@ -337,12 +276,6 @@ function resultOfSeats(winner: GameWinner, sides: readonly GameSide[]) {
   );
 }
 
-/**
- * The side to move is always a declared seat (the only check a game whose
- * rules name the next side has), and a result names only seats, at least
- * one, each once. A matched game ends with one winner or a draw: ratings
- * compare one winner.
- */
 function namesItsSeats(game: TurnHarnessGame): void {
   const rules = playedRulesOf(game);
   const sides = gameSides(rules);
@@ -369,12 +302,6 @@ function namesItsSeats(game: TurnHarnessGame): void {
   );
 }
 
-/**
- * A side can lose its chance to win only where the game says so: with no
- * known line where the second side cannot win, both sides can still win
- * wherever bounded play goes; with one, its end is such a position, and
- * both sides can win at the start.
- */
 function cannotWinOnlyWhereKnown(game: TurnHarnessGame): void {
   const rules = playedRulesOf(game);
   const both = (position: string) =>
@@ -401,15 +328,9 @@ function cannotWinOnlyWhereKnown(game: TurnHarnessGame): void {
   );
 }
 
-/**
- * A game is drawn by its own rules only where the game says so: with no
- * known line its rules draw, bounded play never reaches a draw; with one,
- * its end is a draw.
- */
 function drawnOnlyWhereKnown(game: TurnHarnessGame): void {
   const rules = playedRulesOf(game);
   const sides = gameSides(rules);
-  // A result naming every seat is a draw too.
   const isDraw = (winner: GameWinner | null) =>
     winner !== null &&
     resultOfSeats(winner, sides) &&
@@ -434,7 +355,6 @@ function drawnOnlyWhereKnown(game: TurnHarnessGame): void {
   );
 }
 
-/** How the known `line` ends: the result of its last action, if accepted. */
 function walkLine(
   rules: GameRules,
   line: readonly string[]
@@ -454,14 +374,12 @@ function walkLine(
   return winner;
 }
 
-/** A number source cycling through drawn numbers. */
 function cycling(draws: readonly number[]): () => number {
   let next = 0;
   return () => draws[next++ % draws.length]!;
 }
 const draws = fc.array(draw, { minLength: 1, maxLength: 12 });
 
-/** Two setups drawn by the game itself, one for each side. */
 function drawnSetups(
   setup: NonNullable<GameRules['setup']>,
   white: readonly number[],
@@ -473,12 +391,6 @@ function drawnSetups(
   };
 }
 
-/**
- * The laws of a game with private setups, whatever setups its sides
- * prepare: the game draws only complete setups, every proposal it offers
- * resolves to a public action its rules accept, nothing else resolves, and
- * no position or label it shows spells out a setup.
- */
 function privateSetupLaws(game: TurnHarnessGame): readonly GameLaw[] {
   const rules = game.shared.turnGame.rules;
   const setup = rules.setup;
@@ -538,12 +450,6 @@ function privateSetupLaws(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
-/**
- * The laws of a game with dealt hands: whatever the authority draws, it
- * deals a hidden state that shows every side a hand; every proposal it
- * offers a hand resolves to a public action its rules accept; and the same
- * deal and proposals always resolve alike.
- */
 function dealtHandsLaws(game: TurnHarnessGame): readonly GameLaw[] {
   const rules = game.shared.turnGame.rules;
   const hands = rules.hands;
@@ -588,10 +494,6 @@ function dealtHandsLaws(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
-/**
- * Every law of a turn game's rules, for `game`, among the `others` whose
- * positions it must never claim.
- */
 export function gameRulesLaws(
   game: TurnHarnessGame,
   others: readonly HarnessGame[]
@@ -702,11 +604,7 @@ export function gameRulesLaws(
             (drawn, sent) => {
               const played = walk(rules, drawn);
               const legal = rules.legal(played.position);
-              // A game may end by its history (a repetition) while its
-              // position still lists actions: finished, it accepts none.
               const finished = played.steps.at(-1)?.winner != null;
-              // A near miss of a placement may be another placement the hand
-              // allows, so a game with dealt hands is held to strangers alone.
               const near =
                 game.shared.turnGame.rules.hands === undefined
                   ? misspellings(legal)
@@ -745,7 +643,6 @@ export function gameRulesLaws(
           `${game.label}: automation`,
           fc.property(picks, draw, (drawn, r) => {
             const { position, steps } = walk(rules, drawn);
-            // The platform never asks for a move in a finished game.
             if (steps.at(-1)?.winner != null) return;
             const legal = rules.legal(position);
             const own = seat(game, position);
@@ -778,15 +675,14 @@ export function gameRulesLaws(
   ];
 }
 
-/** The laws of a game's bots, for a game offering custom games. */
 export function gameBotLaws(
   game: TurnHarnessGame,
   params?: AssertPropertyParams
 ): readonly GameLaw[] {
   const rules = playedRulesOf(game);
-  const customGames = game.shared.turnGame.capabilities['custom-games'];
-  if (customGames === undefined) return [];
-  const { bots } = customGames;
+  const gameSessions = game.shared.turnGame.capabilities['vs-bot'];
+  if (gameSessions === undefined) return [];
+  const { bots } = gameSessions;
   const choose = bots.choose;
   if (choose === undefined)
     throw new Error('turn-game bot laws require turn choices');
@@ -853,7 +749,6 @@ export function gameBotLaws(
                 actions.push(chosen!);
                 position = played!.position;
                 history = played!.history;
-                // The platform never asks a bot to move in a finished game.
                 if (played!.winner !== null) return;
               }
             }

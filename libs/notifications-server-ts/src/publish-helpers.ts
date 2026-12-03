@@ -14,7 +14,7 @@ type SourceLookup = NotificationSource & {
 };
 
 async function findById(
-  db: SqlTx,
+  db: Pick<SqlTx, 'query'>,
   id: string
 ): Promise<StoredNotificationRow | null> {
   const rows = await db.query(
@@ -163,7 +163,6 @@ function upsertNotificationSql(
       updated_at = excluded.updated_at`;
 }
 
-/** Clears what the person did with a notification; see `resurface`. */
 function resurfaceNotificationSql(id: string): Sql {
   return sql<void>`
     UPDATE notifications

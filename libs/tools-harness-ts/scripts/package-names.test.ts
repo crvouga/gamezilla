@@ -6,7 +6,6 @@ import {
   packageNameViolations,
 } from './package-names';
 
-/** `<tier>/<name>` with a matching scope. */
 const pkg = (
   name: string,
   category: string,
@@ -35,6 +34,9 @@ describe('a name spells runtime, then language', () => {
     );
     expect(categoryOfName('@pkgs/clock-shared-swift')).toBe('isomorphic');
     expect(categoryOfName('@pkgs/friends-root-server-rust')).toBe('server');
+    expect(categoryOfName('@apps/product-api-ts')).toBe('server');
+    expect(categoryOfName('@apps/admin-api-ts')).toBe('server');
+    expect(categoryOfName('@libs/other-api-ts')).toBeUndefined();
     expect(categoryOfName('@libs/harness-ts')).toBe('harness');
     expect(categoryOfName('@pkgs/glicko2-ts')).toBeUndefined();
   });
@@ -45,7 +47,6 @@ describe('a name spells runtime, then language', () => {
     ).toEqual([]);
     expect(check(pkg('clock-shared-swift', 'isomorphic', 'swift'))).toEqual([]);
     expect(check(pkg('sync-contracts', 'isomorphic', 'neutral'))).toEqual([]);
-    // Apps name a product surface, not a runtime.
     expect(check(pkg('client-swift', 'client', 'swift', 'apps'))).toEqual([]);
     expect(check(pkg('product-ts', 'harness', 'typescript', 'apps'))).toEqual(
       []
@@ -56,7 +57,6 @@ describe('a name spells runtime, then language', () => {
     expect(check(pkg('x-client-ts', 'server', 'typescript'))).toEqual([
       '@pkgs/x-client-ts is server, so its name ends in -server before any language suffix',
     ]);
-    // No package is exempt, tooling included.
     expect(check(pkg('tools-ts', 'harness', 'typescript', 'libs'))).toEqual([
       '@libs/tools-ts is harness, so its name ends in -harness before any language suffix',
     ]);

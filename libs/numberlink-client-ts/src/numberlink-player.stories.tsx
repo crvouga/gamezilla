@@ -3,16 +3,18 @@ import {
   type StoryPackPuzzle,
 } from '@libs/game-puzzle-client-ts/content-attempt-story.example';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
-import { createSignal, type JSX, untrack } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, untrack } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { numberlinkContentFrame } from './numberlink-content-frame';
+import { cutThroughWithPointer } from './numberlink-cut-through.example';
 import {
   DENSE_NUMBERLINK,
   LONG_LABEL_NUMBERLINK,
 } from './numberlink-extremes.example';
 import { numberlinkGeometry } from './numberlink-geometry.example';
-import { NumberlinkPlayer } from './numberlink-player';
+import { NumberlinkPlayer, NumberlinkSupport } from './numberlink-player';
 import {
   FIVE_BY_FIVE,
   PATH_1,
@@ -22,12 +24,25 @@ import {
 } from './numberlink-player.example';
 import { recoverWithPointer } from './numberlink-pointer-recovery.example';
 
-/** Progress with `paths` drawn. */
 function progress(paths: typeof SOLUTION): string {
   return JSON.stringify({ paths });
 }
 
-/** The game's own figures for the attempt, as the app's panel shows them. */
+function hasPaths(state: string): boolean {
+  try {
+    const progress: unknown = JSON.parse(state);
+    return (
+      typeof progress === 'object' &&
+      progress !== null &&
+      'paths' in progress &&
+      Array.isArray(progress.paths) &&
+      progress.paths.length > 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 function figures(definition: string, state: string) {
   const values = numberlinkPuzzleContent.statistics?.(definition, state) ?? {};
   return Object.entries(numberlinkContentFrame.stats).map(([key, label]) => ({
@@ -37,7 +52,6 @@ function figures(definition: string, state: string) {
   }));
 }
 
-/** A five-pair puzzle, as a person plays it from a pack. */
 const PUZZLE: StoryPackPuzzle = {
   title: 'Five pairs',
   difficulty: 'Medium',
@@ -50,7 +64,6 @@ const meta = {
   title: 'Screens/Space/Boards/Numberlink/Puzzle',
   component: NumberlinkPlayer,
   tags: ['autodocs'],
-  // The player inside the screen a pack puzzle is played on.
   render: (args) => (
     <StoryPackAttempt
       puzzle={PUZZLE}
@@ -60,9 +73,10 @@ const meta = {
         args.definition,
         args.state
       )}
+      played={hasPaths(args.state)}
       figures={figures(args.definition, args.state)}
-      figuresPlacement={numberlinkContentFrame.figuresPlacement}
       player={<NumberlinkPlayer {...args} />}
+      support={<NumberlinkSupport {...args} />}
     />
   ),
   parameters: { appRouter: true, controls: { exclude: ['onAction'] } },
@@ -79,7 +93,6 @@ type Story = StoryObj<typeof meta>;
 /** A fresh attempt: only the numbered endpoints, every cell to fill. */
 export const Fresh: Story = {
   play: async ({ canvasElement }) => {
-    // regression: numberlink-progress-detached-from-board
     await numberlinkGeometry(canvasElement);
   },
 };
@@ -107,7 +120,6 @@ export const SameColorPairs: Story = {
 /** Two pairs joined and a third begun: joined pairs read as connected. */
 export const InProgress: Story = {
   play: async ({ canvasElement }) => {
-    // regression: numberlink-recovery-displaces-undo
     await numberlinkGeometry(canvasElement);
   },
   args: {
@@ -120,11 +132,9 @@ export const InProgress: Story = {
 };
 
 /** Every pair joined and every cell covered. */
-// regression: solved-pack-story-completion
 export const Solved: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The completion record is where the attempt stands: behind "Solved".
     await userEvent.click(canvas.getByTestId('content-open-progress'));
     await expect(
       canvas.getByTestId('content-attempt-complete')
@@ -152,6 +162,12 @@ export const Solved: Story = {
             state={next() ? progress([]) : args.state}
           />
         }
+        support={
+          <NumberlinkSupport
+            {...args}
+            state={next() ? progress([]) : args.state}
+          />
+        }
       />
     );
   },
@@ -161,16 +177,15 @@ export const NextPuzzle: Story = {
   ...Solved,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByTestId('numberlink-solved')).toBeVisible();
+    await expect(
+      canvas.getAllByRole('button', { name: /endpoint .*, connected$/ })
+    ).toHaveLength(10);
     await userEvent.click(canvas.getByTestId('content-open-progress'));
     await userEvent.click(canvas.getByTestId('content-next-puzzle'));
     await userEvent.click(canvas.getByTestId('content-return-board'));
     await expect(
-      canvas.queryByTestId('numberlink-solved')
-    ).not.toBeInTheDocument();
-    await expect(canvas.getByTestId('numberlink-progress')).toHaveTextContent(
-      '0/5 pairs connected'
-    );
+      canvas.queryAllByRole('button', { name: /endpoint .*, connected$/ })
+    ).toHaveLength(0);
   },
 };
 
@@ -197,35 +212,35 @@ function movementKey(
   return current.y > previous.y ? 'ArrowDown' : 'ArrowUp';
 }
 
-/** Actual rule application feeds each committed gesture back into the player. */
 function DrawPathsAttempt(props: {
   puzzle: StoryPackPuzzle;
   args: Parameters<NonNullable<Story['render']>>[0];
-  /** Paths already saved when the attempt opens. */
   saved?: typeof SOLUTION;
 }): JSX.Element {
-  // Only the opening position: later saves come from the player's actions.
   const [state, setState] = createSignal(
     progress(untrack(() => props.saved) ?? [])
   );
+  const onAction = (action: string) => {
+    const next = numberlinkPuzzleContent.rules.apply(
+      props.args.definition,
+      state(),
+      action
+    );
+    if (!next.accepted) throw new Error('Story gesture was refused');
+    setState(next.state);
+  };
   return (
     <StoryPackAttempt
       puzzle={props.puzzle}
       figures={figures(props.args.definition, state())}
-      figuresPlacement={numberlinkContentFrame.figuresPlacement}
       player={
-        <NumberlinkPlayer
+        <NumberlinkPlayer {...props.args} state={state()} onAction={onAction} />
+      }
+      support={
+        <NumberlinkSupport
           {...props.args}
           state={state()}
-          onAction={(action) => {
-            const next = numberlinkPuzzleContent.rules.apply(
-              props.args.definition,
-              state(),
-              action
-            );
-            if (!next.accepted) throw new Error('Story gesture was refused');
-            setState(next.state);
-          }}
+          onAction={onAction}
         />
       }
     />
@@ -314,13 +329,9 @@ export const CompleteWithKeyboard: Story = {
         })
       ).toBeInTheDocument();
     }
-    // regression: numberlink-solved-keeps-drawing-hints
-    await expect(canvas.getByTestId('numberlink-solved')).toHaveTextContent(
-      'Puzzle solved'
-    );
     await expect(
-      canvas.queryByTestId('numberlink-drawing-status')
-    ).not.toBeInTheDocument();
+      canvas.getAllByRole('button', { name: /endpoint .*, connected$/ })
+    ).toHaveLength(10);
   },
 };
 
@@ -330,19 +341,10 @@ export const RecoverWithPointer: Story = {
   play: async ({ canvasElement }) => recoverWithPointer(canvasElement),
 };
 
-/** Keyboard and backtracking help is discoverable without crowding first use. */
-export const DrawingHelp: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await numberlinkGeometry(canvasElement);
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Drawing and keyboard help' })
-    );
-    await expect(canvas.getByTestId('numberlink-key-hints')).toBeVisible();
-    await expect(
-      canvas.getByText(/Start again at an endpoint to redraw/)
-    ).toBeVisible();
-  },
+/** Drawing across another pair's saved path cuts it back, as in Flow Free. */
+export const CutThroughWithPointer: Story = {
+  ...CompleteWithKeyboard,
+  play: async ({ canvasElement }) => cutThroughWithPointer(canvasElement),
 };
 
 /** Three removable paths share a bounded chooser rather than pushing Undo down. */

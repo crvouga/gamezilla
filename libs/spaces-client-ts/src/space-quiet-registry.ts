@@ -1,15 +1,15 @@
-/** In-process marks, one per room client. The harness calls the same function the timer does. */
-const marks = new Map<string, (quiet: boolean) => void>();
-/** Clients whose own timer has marked them quiet. A later clock must not clear these. */
-const notedQuiet = new Set<string>();
+import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
 
-/** Remember the mark this device just sent, so another device's clock can leave it alone. */
+const QUIET_CLIENT_CAPACITY = 512;
+
+const marks = new Map<string, (quiet: boolean) => void>();
+const notedQuiet = createBoundedCache<string, true>(QUIET_CLIENT_CAPACITY);
+
 export function noteSpaceQuiet(clientId: string, quiet: boolean): void {
-  if (quiet) notedQuiet.add(clientId);
+  if (quiet) notedQuiet.set(clientId, true);
   else notedQuiet.delete(clientId);
 }
 
-/** True after this device marked itself quiet and has not cleared that mark. */
 export function spaceClientIsQuiet(clientId: string): boolean {
   return notedQuiet.has(clientId);
 }

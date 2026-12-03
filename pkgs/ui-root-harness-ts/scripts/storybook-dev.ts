@@ -1,4 +1,4 @@
-// @io-wall-ok — supervised local development process entry.
+// @io-wall-ok timers network filesystem process environment
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,9 +20,7 @@ if (existsSync(manifestPath)) {
   try {
     process.kill(previous.pid, 0);
     active = previous.status !== 'stopped';
-  } catch {
-    /* A stale manifest belongs to an exited launcher. */
-  }
+  } catch {}
   if (active)
     throw new Error(
       `Storybook is already starting or running at ${previous.localUrl}. Stop local services or use another worktree.`
@@ -72,9 +70,7 @@ async function ready() {
         record('ready');
         return;
       }
-    } catch {
-      /* Startup has not opened its listener yet. */
-    }
+    } catch {}
     await Bun.sleep(100);
   }
 }

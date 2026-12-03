@@ -10,36 +10,21 @@
     ]
   },
   "scripts": {
+    "formal-nightly": "bun scripts/formal-nightly.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
-    "prepare:spec": "bun run --tsconfig-override=../../tsconfig.json --conditions=browser --conditions=development --preload=@pkgs/bun-test-solid-client-ts/register ../../libs/harness-ts/scripts/prepare-spec.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test --tsconfig-override ../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload tests",
     "test:spec": "bun run ../../libs/harness-ts/scripts/test-spec.ts",
-    "test:spec:0": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 0/24",
-    "test:spec:1": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 1/24",
-    "test:spec:10": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 10/24",
-    "test:spec:11": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 11/24",
-    "test:spec:12": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 12/24",
-    "test:spec:13": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 13/24",
-    "test:spec:14": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 14/24",
-    "test:spec:15": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 15/24",
-    "test:spec:16": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 16/24",
-    "test:spec:17": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 17/24",
-    "test:spec:18": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 18/24",
-    "test:spec:19": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 19/24",
-    "test:spec:2": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 2/24",
-    "test:spec:20": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 20/24",
-    "test:spec:21": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 21/24",
-    "test:spec:22": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 22/24",
-    "test:spec:23": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 23/24",
-    "test:spec:3": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 3/24",
-    "test:spec:4": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 4/24",
-    "test:spec:5": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 5/24",
-    "test:spec:6": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 6/24",
-    "test:spec:7": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 7/24",
-    "test:spec:8": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 8/24",
-    "test:spec:9": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 9/24",
-    "verify:models": "bun run ../../libs/tools-harness-ts/scripts/verify-models.ts"
+    "test:spec:0": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 0/10",
+    "test:spec:1": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 1/10",
+    "test:spec:2": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 2/10",
+    "test:spec:3": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 3/10",
+    "test:spec:4": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 4/10",
+    "test:spec:5": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 5/10",
+    "test:spec:6": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 6/10",
+    "test:spec:7": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 7/10",
+    "test:spec:8": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 8/10",
+    "test:spec:9": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 9/10"
   },
   "dependencies": {
     "@libs/account-privacy-harness-ts": "workspace:*",
@@ -51,6 +36,7 @@
     "@libs/sub-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@pkgs/billing-stripe-shared-ts": "workspace:*",
+    "@pkgs/gherkin-shared-ts": "workspace:*",
     "@pkgs/harness-root-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
@@ -59,7 +45,6 @@
     "stripe": "catalog:"
   },
   "devDependencies": {
-    "@libs/app-root-shared-ts": "workspace:*",
     "@libs/permissions-harness-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@pkgs/billing-paddle-harness-ts": "workspace:*",
@@ -68,15 +53,21 @@
     "@pkgs/billing-stripe-harness-ts": "workspace:*",
     "@pkgs/billing-stripe-server-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
     "@pkgs/dmn-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*",
-    "@pkgs/quint-shared-ts": "workspace:*",
+    "@pkgs/property-shared-ts": "workspace:*",
+    "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-server-ts": "workspace:*",
+    "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
+    "fast-check": "catalog:",
     "typescript": "catalog:"
   },
   "category": "harness",
@@ -84,5 +75,5 @@
   "specDomains": [
     "billing"
   ],
-  "specParts": 24
+  "specParts": 10
 }

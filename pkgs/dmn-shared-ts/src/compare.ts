@@ -1,11 +1,3 @@
-/**
- * Expected against actual (strategy § 4.2): every generated case a layer
- * governs, answered by the spec and by the layer, compared on the outputs
- * the layer can see. Exported on its own so a product package can run its
- * mutation tests — an inverted permission, a moved limit, a missing server
- * check — straight against it and require a mismatch.
- */
-
 import type { DecisionCase } from './cases';
 import type { DecisionInput, DecisionOutput } from './evaluate';
 import { renderInput, renderOutput } from './evaluate';
@@ -17,15 +9,12 @@ import type { DecisionBinding, DecisionLayer } from './registry';
 export type Mismatch = {
   readonly caseId: string;
   readonly input: DecisionInput;
-  /** The spec's answer on the observed outputs; `null` when it has none. */
   readonly expected: DecisionOutput | null;
-  /** The layer's answer on the observed outputs; `null` when it threw. */
   readonly actual: DecisionOutput | null;
   readonly reason: string;
 };
 
 export type LayerComparison = {
-  /** Cases the layer governs, each compared. Zero proves nothing. */
   readonly checked: number;
   readonly mismatches: readonly Mismatch[];
 };
@@ -34,11 +23,9 @@ export type CompareOptions<World> = {
   readonly decision: DmnDecision;
   readonly cases: readonly DecisionCase[];
   readonly layer: DecisionLayer<World>;
-  /** Handed to `decide` as `context.world`. */
   readonly world?: World;
 };
 
-/** Compare one layer with the spec on every case it governs, in order. */
 export async function compareLayer<World = undefined>(
   options: CompareOptions<World>
 ): Promise<LayerComparison> {
@@ -63,11 +50,6 @@ export async function compareLayer<World = undefined>(
   return { checked, mismatches };
 }
 
-/**
- * What is wrong with a binding for this file: decisions it names that the
- * file lacks, no layers at all, a layer observing an output the decision
- * does not have.
- */
 export function bindingProblems<World>(
   definitions: DmnDefinitions,
   binding: DecisionBinding<World>
@@ -95,7 +77,6 @@ export function bindingProblems<World>(
   return problems;
 }
 
-/** Up to `limit` mismatches as a reader-facing list. */
 export function formatMismatches(
   mismatches: readonly Mismatch[],
   limit = 20

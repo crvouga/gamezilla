@@ -17,8 +17,11 @@ strict_ruleset := {
 			"required_review_thread_resolution": true,
 		}],
 		"required_status_checks": [{
-			"strict_required_status_checks_policy": false,
-			"required_check": [{"context": "verify:end", "integration_id": 15368}],
+			"strict_required_status_checks_policy": true,
+			"required_check": [
+				{"context": "verify:end", "integration_id": 15368},
+				{"context": "budget:guard", "integration_id": 15368},
+			],
 		}],
 	}],
 }
@@ -34,14 +37,15 @@ test_missing_review_gate_denied if {
 
 test_missing_verdict_check_denied if {
 	rules := object.union(strict_ruleset.rules[0], {"required_status_checks": [{
-		"strict_required_status_checks_policy": false,
+		"strict_required_status_checks_policy": true,
 		"required_check": [{"context": "verify:start", "integration_id": 15368}],
 	}]})
 	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
 }
 
-test_admin_pull_request_bypass_allowed if {
-	strict_main(object.union(strict_ruleset, {"bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}]}))
+# regression: cd-admin-verification-bypass
+test_admin_pull_request_bypass_denied if {
+	not strict_main(object.union(strict_ruleset, {"bypass_actors": [{"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}]}))
 }
 
 test_admin_push_bypass_denied if {
@@ -57,9 +61,17 @@ test_nonlinear_history_denied if {
 	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
 }
 
+test_missing_budget_guard_denied if {
+	rules := object.union(strict_ruleset.rules[0], {"required_status_checks": [{
+		"strict_required_status_checks_policy": true,
+		"required_check": [{"context": "verify:end", "integration_id": 15368}],
+	}]})
+	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
+}
+
 test_wrong_check_source_denied if {
 	rules := object.union(strict_ruleset.rules[0], {"required_status_checks": [{
-		"strict_required_status_checks_policy": false,
+		"strict_required_status_checks_policy": true,
 		"required_check": [{"context": "verify:end", "integration_id": 0}],
 	}]})
 	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
@@ -101,4 +113,13 @@ test_public_repository_requires_push_protection if {
 		"secret_scanning": [{"status": "enabled"}],
 		"secret_scanning_push_protection": [{"status": "enabled"}],
 	}]})
+}
+
+# regression: cd-stale-trunk-verdict
+test_stale_trunk_verdict_denied if {
+	rules := object.union(strict_ruleset.rules[0], {"required_status_checks": [{
+		"strict_required_status_checks_policy": false,
+		"required_check": [{"context": "verify:end", "integration_id": 15368}],
+	}]})
+	not strict_main(object.union(strict_ruleset, {"rules": [rules]}))
 }

@@ -2,9 +2,7 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 async function openGame(page: Page, story: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(
-    `/iframe.html?id=${story}&viewMode=story&globals=theme:light`
-  );
+  await page.goto(`/iframe.html?id=${story}&viewMode=story`);
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true'
@@ -12,7 +10,6 @@ async function openGame(page: Page, story: string, width: number) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Named facts and commands must fit their own surface without clipping. */
 async function containedItems(containers: Locator, selector: string) {
   return containers.evaluateAll(
     (elements, itemSelector) =>
@@ -53,15 +50,12 @@ test('storybook integration: three Word Tiles players keep every fact inside its
 }) => {
   const facts =
     '[data-component="GameSeatSwatch"], [data-component="GameSeatStat"], [data-component="Badge"]';
-  // A watcher's table: every seat's score (up to two digits) and rack count.
   await openGame(page, 'screens-games-word-tiles-board--three-players', 390);
   const chips = page.locator('[data-component="GamePlayerChip"]');
   await expect(chips).toHaveCount(3);
   await expect(chips.getByText('7 tiles', { exact: true })).toHaveCount(3);
   await expect(chips.getByText('10', { exact: true })).toBeVisible();
   expect(await containedItems(chips, facts)).toEqual([]);
-  // A seated player's own chip says one thing, `You` (their rack is in
-  // view under the seats); the other seats keep their rack counts.
   await openGame(
     page,
     'screens-games-word-tiles-board--three-player-match',
@@ -88,12 +82,14 @@ for (const sample of [
     page,
   }) => {
     await openGame(page, sample.story, 1440);
+    if (sample.story.includes('quoridor'))
+      await page.getByRole('button', { name: 'Coordinates' }).click();
     const panel = sample.story.includes('quoridor')
-      ? page.getByTestId('custom-game-board-tools')
+      ? page.getByTestId('game-session-board-tools')
       : page.locator('[data-component="WordTileActions"]');
     await expect(panel).toHaveCount(1);
     if (sample.story.includes('word-tiles'))
-      await page.getByTestId('custom-game-board-more').click();
+      await page.getByTestId('game-session-board-more').click();
     for (const name of sample.commands)
       await expect(
         panel.getByRole('button', { name, exact: true })
@@ -132,7 +128,7 @@ for (const width of [390, 1440]) {
   }) => {
     await openGame(page, 'screens-games-light-cycles-stage--finished', width);
     await expect(
-      page.getByRole('heading', { name: 'jordan_plays wins', exact: true })
+      page.getByRole('heading', { name: 'jordan_plays won', exact: true })
     ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Rematch', exact: true })
@@ -155,7 +151,8 @@ test('storybook integration: literal Quoridor wall tools fit their board workspa
   page,
 }) => {
   await openGame(page, 'screens-games-quoridor-hill--opening', 1440);
-  const tools = page.getByTestId('custom-game-board-tools');
+  await page.getByRole('button', { name: 'Coordinates' }).click();
+  const tools = page.getByTestId('game-session-board-tools');
   for (const name of ['Move pawn', 'Horizontal wall', 'Vertical wall'])
     await expect(
       tools.getByRole('button', { name, exact: true })
@@ -169,7 +166,7 @@ test('storybook integration: literal finished Light Cycles keeps next steps with
 }) => {
   await openGame(page, 'screens-games-light-cycles-stage--finished', 390);
   await expect(
-    page.getByRole('heading', { name: 'jordan_plays wins', exact: true })
+    page.getByRole('heading', { name: 'jordan_plays won', exact: true })
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Rematch', exact: true })
@@ -199,7 +196,6 @@ test('storybook integration: social chrome narrow breadcrumb preserves the curre
   expect(await containedItems(trail, '[aria-current="page"]')).toEqual([]);
 });
 
-// Edge-aligned status words must fit as actual glyph ranges, not just boxes.
 test('storybook integration: social chrome narrow steps keep status words inside the track', async ({
   page,
 }) => {

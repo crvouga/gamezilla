@@ -6,6 +6,7 @@ export const applicationEventSchema = z.object({
     'Authenticated',
     'AuthenticationFailed',
     'OpenedSpaces',
+    'ControlUnavailable',
     'CreatedSpace',
     'JoinedSpace',
     'EnteredMatchmaking',

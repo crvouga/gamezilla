@@ -1,9 +1,3 @@
-/**
- * Regression: a parallel spec run removed a report `frames` directory after
- * `mkdir` and before `open` of the temp file. The put failed `ENOENT` and
- * took the trace down. Recreating the directory and retrying must leave the
- * object in place.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

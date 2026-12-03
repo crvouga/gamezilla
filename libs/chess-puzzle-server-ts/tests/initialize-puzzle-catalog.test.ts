@@ -21,8 +21,7 @@ async function openCatalog(csv: string) {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq]),
-    { ownership: 'declared-only' }
+    registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq])
   );
   const store = new ObjectStoreImplInMemory();
   await writeUtf8(store, CHESS_PUZZLES_LOAD_FILE_RELATIVE, csv);
@@ -56,8 +55,6 @@ async function openCatalog(csv: string) {
 }
 
 // regression: deploy-unseeded-chess-puzzle-catalog
-// Production returned zero rows for each fresh device band: 800–1199,
-// 1200–1599 and 1600–1999, after the schema pass had created an empty table.
 test('an empty deployed catalog serves puzzles at the seed rating and wakes devices', async () => {
   const csv = await Bun.file(
     join(chessPackageRootFromLoadFileModule(), CHESS_PUZZLES_LOAD_FILE_RELATIVE)
@@ -88,7 +85,8 @@ test('an empty deployed catalog serves puzzles at the seed rating and wakes devi
         }
       );
       expect(response.status).toBe('ok');
-      if (response.status !== 'ok') throw new Error('pool query failed');
+      if (response.status !== 'ok' || !('tables' in response))
+        throw new Error('pool query failed');
       expect(response.tables['chess_puzzles']!.length).toBeGreaterThan(0);
     }
     expect(catalog.pushes).toEqual([

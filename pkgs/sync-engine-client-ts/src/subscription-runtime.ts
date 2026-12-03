@@ -5,18 +5,25 @@ import type {
   AppLifecycleEvent,
 } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
-import { scopeHash } from '@pkgs/sync-engine-shared-ts/canonical';
+import {
+  resultScopeQualifier,
+  scopeHash,
+} from '@pkgs/sync-engine-shared-ts/canonical';
 import type { QueryRetryNotice } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type {
   QueryRequestItem,
   QueryResponse,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { raceUntilAborted } from '@pkgs/sync-engine-snapshots-client-ts/race-until-aborted';
+import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import type { ScopeActivityStore } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
+import { createScopeActivity } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
 import type { MergeApplierDeps } from './merge';
 import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
 import { createQueryRetryOutcomes } from './query-retry-outcomes';
-import { raceUntilAborted } from './race-until-aborted';
 import {
   QUERY_COALESCE_MS,
   QUERY_RECONCILE_INTERVAL_MS,
@@ -27,13 +34,13 @@ import type {
 } from './subscription-runtime-sweep';
 import { runSubscriptionSweep } from './subscription-runtime-sweep';
 
-/** Runtime/port alias of protocol {@link QueryRequestItem}. */
 export type QueryRequest = QueryRequestItem;
 
 export type QuerySubscriptionSpec = {
   readonly name: string;
   readonly params: Readonly<Record<string, unknown>>;
-  /** Session startup can paint its cache after a failed network attempt. */
+  readonly version?: number;
+  readonly period?: string;
   readonly settleOnNetworkError?: boolean;
   readonly onQueryNotice?: (notice: QueryRetryNotice | null) => void;
 };
@@ -51,7 +58,6 @@ export type ActiveSubscription = {
 
 type Entry = SweepEntry;
 
-/** `'all'` = every active scope; otherwise a scope subset. */
 type PendingSweep = 'all' | Set<string>;
 const STOPPED_QUERY = new Error('Subscription query lifecycle stopped');
 
@@ -61,31 +67,44 @@ export type SubscriptionRuntimeOptions = {
     requests: readonly QueryRequest[]
   ) => Promise<readonly QueryResponse[]>;
   readonly getMergeDeps: () => MergeApplierDeps;
-  /** When set, local content hash is checked before sending `lastHash`. */
-  readonly queryRegistry?: QueryRegistry;
+  readonly queryRegistry?: QueryRegistry | undefined;
   readonly onError: (error: unknown) => void;
   readonly onSynced: () => void;
   readonly onSweepStarted?: (scopes: readonly string[]) => void;
   readonly onScopeSettled?: (scope: string) => void;
-  readonly lifecycle?: AppLifecycle;
+  readonly lifecycle?: AppLifecycle | undefined;
   readonly timers: Timers;
-  /** Coalesce window override (default QUERY_COALESCE_MS). */
   readonly coalesceMs?: number;
-  /**
-   * Safety-net refetch interval (default {@link QUERY_RECONCILE_INTERVAL_MS}).
-   * `<= 0` disables the tick.
-   */
-  readonly reconcileIntervalMs?: number;
+  readonly reconcileIntervalMs?: number | undefined;
+  readonly retention?: RetentionLimits | undefined;
+  readonly actorId: () => string;
 };
 
-function createEntry(spec: QuerySubscriptionSpec): Entry {
+export function scopeOfSpec(
+  spec: QuerySubscriptionSpec,
+  actorId: string
+): string {
+  return scopeHash(
+    spec.name,
+    spec.params,
+    spec.version === undefined
+      ? undefined
+      : resultScopeQualifier({
+          version: spec.version,
+          period: spec.period ?? null,
+          actorId,
+        })
+  );
+}
+
+function createEntry(spec: QuerySubscriptionSpec, scope: string): Entry {
   let resolveFirst = (): void => undefined;
   const firstSync = new Promise<void>((resolve) => {
     resolveFirst = resolve;
   });
   return {
     spec,
-    scope: scopeHash(spec.name, spec.params),
+    scope,
     firstSync,
     resolveFirst,
     firstDone: false,
@@ -120,7 +139,6 @@ function resolveWaiters(waiters: Array<() => void>): void {
   for (const resolve of pending) resolve();
 }
 
-/** A {@link SubscriptionRuntime.wakeAllAndDrain} caller: done once sweep `after` finishes. */
 type FlushWaiter = { readonly after: number; readonly resolve: () => void };
 
 function resolveFlushWaiters(waiters: FlushWaiter[], sweepsDone: number): void {
@@ -132,7 +150,6 @@ function resolveFlushWaiters(waiters: FlushWaiter[], sweepsDone: number): void {
   }
 }
 
-/** Owns event-driven query scopes; applies responses to local SQLite. */
 export class SubscriptionRuntime {
   private readonly queryOutcomes: ReturnType<typeof createQueryRetryOutcomes>;
   private readonly entries = new Map<string, Entry>();
@@ -154,22 +171,20 @@ export class SubscriptionRuntime {
   private requestAbort = new AbortController();
   private inFlightScopes: readonly string[] = [];
   private flushWaiters: FlushWaiter[] = [];
-  /** Sweeps finished so far; orders {@link flushWaiters}. */
   private sweepsDone = 0;
-  /** Resolves when the current in-flight sweep finishes after {@link stop}. */
   private inFlightDrain: Array<() => void> = [];
-  /**
-   * Scopes whose local content matches `sync_engine_scope_meta.last_hash`
-   * since the last successful full merge. Cleared on any table-change bus
-   * emit (local mutate, row images, peer merge of other scopes).
-   */
   private readonly cleanScopes = new Set<string>();
+  private readonly resultSources = new Map<string, readonly string[]>();
+  readonly activity: ScopeActivityStore = createScopeActivity();
 
   constructor(private readonly options: SubscriptionRuntimeOptions) {
     this.lifecycle = options.lifecycle ?? alwaysOnLifecycle();
     this.timers = options.timers;
-    this.queryOutcomes = createQueryRetryOutcomes(this.timers, (scope) =>
-      this.enqueue([scope])
+    this.queryOutcomes = createQueryRetryOutcomes(
+      this.timers,
+      (scope) => this.enqueue([scope]),
+      (scope, notice) =>
+        this.activity.retry(scope, notice === null ? null : notice.retryAfterMs)
     );
     this.queryRetry = createQueryNetworkRetry(this.timers, () =>
       this.wakeAll()
@@ -200,10 +215,13 @@ export class SubscriptionRuntime {
       onError: this.options.onError,
       onSynced: this.options.onSynced,
       onQueryNotice: (scope, notice) => this.queryOutcomes.set(scope, notice),
+      activity: this.activity,
+      recordSources: (scope, sources) => this.resultSources.set(scope, sources),
+      pinnedScopes: () => new Set(this.entries.keys()),
+      retention: this.options.retention ?? DEFAULT_RETENTION_LIMITS,
       onScopeSettled: (scope) => this.options.onScopeSettled?.(scope),
       ensureBusWatch: () => this.ensureBusWatch(),
       cleanScopes: this.cleanScopes,
-      // A restart must not make a prior lifecycle's response current again.
       isRunning: () => this.running && !signal.aborted,
     };
   }
@@ -221,10 +239,6 @@ export class SubscriptionRuntime {
     this.enqueue('all');
   }
 
-  /**
-   * Watch the merge bus so local mutates / row images clear cleanScopes.
-   * Best-effort: unit tests may stub getMergeDeps to throw.
-   */
   private ensureBusWatch(): void {
     if (this.disposeBus !== null) return;
     try {
@@ -232,7 +246,6 @@ export class SubscriptionRuntime {
         this.cleanScopes.clear();
       });
     } catch (error) {
-      // Runtime stubbed getMergeDeps — skip dirty tracking until merge deps exist.
       this.options.onError(error);
     }
   }
@@ -254,10 +267,6 @@ export class SubscriptionRuntime {
     resolveFlushWaiters(this.flushWaiters, Number.POSITIVE_INFINITY);
   }
 
-  /**
-   * Stop waiting for HTTP, then drain any SQL work already running so callers
-   * can safely close the underlying SqlClient afterward.
-   */
   async stopAndDrain(): Promise<void> {
     this.stop();
     if (!this.inFlight) return;
@@ -271,44 +280,29 @@ export class SubscriptionRuntime {
   }
 
   wakeAll(): void {
-    if (!this.running || !this.foregrounded) return;
+    if (!this.canWake()) return;
     this.enqueue('all');
   }
 
-  /**
-   * Invalidate in-flight query sweeps so their responses are dropped.
-   * Used after mutation upload ack so a pre-replay snapshot cannot apply
-   * without a subsequent generation-bumped refetch.
-   */
   bumpGenerations(): void {
     for (const entry of this.entries.values()) entry.generation += 1;
     const needRefetch = [...this.entries.values()]
       .filter((e) => !e.firstDone && !e.stopped && e.refs > 0)
       .map((e) => e.scope);
-    // A push's sole refetch may race the ack, even for an already painted
-    // scope. Replace every invalidated in-flight read rather than lose it.
     needRefetch.push(...this.inFlightScopes);
     if (needRefetch.length > 0) this.enqueue(needRefetch);
   }
 
-  /**
-   * Wake every active scope and resolve after the resulting sweep drains.
-   * Does not reset first-sync gates (no loading flicker for pull-to-refresh).
-   * Later wakes never hold it: sweeps that keep being enqueued after it
-   * would otherwise leave the caller waiting forever.
-   */
   wakeAllAndDrain(): Promise<void> {
-    if (!this.running || !this.foregrounded) return Promise.resolve();
+    if (!this.canWake()) return Promise.resolve();
     this.enqueue('all');
     if (this.pending === null && !this.inFlight) return Promise.resolve();
-    // A sweep in flight started before this wake; the one after it carries it.
     const after = this.sweepsDone + (this.inFlight ? 2 : 1);
     return new Promise((resolve) => {
       this.flushWaiters.push({ after, resolve });
     });
   }
 
-  /** Batch-refetch a subset of active scopes (shared-topic push fanout). */
   wakeScopes(scopes: readonly string[]): void {
     if (!this.running || !this.foregrounded || scopes.length === 0) return;
     this.enqueue(scopes);
@@ -317,6 +311,10 @@ export class SubscriptionRuntime {
   wakeScope(scope: string): void {
     if (!this.running || !this.foregrounded) return;
     this.enqueue([scope]);
+  }
+
+  sourcesOf(scope: string): readonly string[] | null {
+    return this.resultSources.get(scope) ?? null;
   }
 
   listActive(): readonly ActiveSubscription[] {
@@ -334,15 +332,10 @@ export class SubscriptionRuntime {
     };
   }
 
-  /**
-   * Called after a successful sweep applies responses (ok / not_modified /
-   * denied). Used by attachPush to advance `sync_engine_push_applied` after refetch.
-   */
   setAfterSweep(cb: ((scopes: readonly string[]) => void) | null): void {
     this.afterSweep = cb;
   }
 
-  /** Await first sync of the given scopes (or all active if omitted). */
   waitForScopes(scopes?: readonly string[]): Promise<void> {
     const wanted = scopes === undefined ? null : new Set(scopes);
     const waits = [...this.entries.values()]
@@ -372,6 +365,12 @@ export class SubscriptionRuntime {
     };
   }
 
+  private canWake(): boolean {
+    const visible = this.lifecycle.isForeground();
+    const online = this.lifecycle.isOnline();
+    return this.running && visible && this.foregrounded && online;
+  }
+
   private onLifecycle(event: AppLifecycleEvent): void {
     if (event === 'foreground') {
       this.foregrounded = true;
@@ -382,7 +381,6 @@ export class SubscriptionRuntime {
     if (event === 'background') {
       this.foregrounded = false;
       this.clearCoalesceTimer();
-      this.clearReconcileTick();
       return;
     }
     if (event === 'online') {
@@ -400,7 +398,7 @@ export class SubscriptionRuntime {
   private startReconcileTick(): void {
     if (this.reconcileTimer !== null) return;
     if (this.reconcileIntervalMs <= 0) return;
-    if (!this.running || !this.foregrounded) return;
+    if (!this.running) return;
     this.reconcileTimer = this.timers.setInterval(() => {
       this.wakeAll();
     }, this.reconcileIntervalMs);
@@ -413,10 +411,10 @@ export class SubscriptionRuntime {
   }
 
   private ensureEntry(spec: QuerySubscriptionSpec): Entry {
-    const key = scopeHash(spec.name, spec.params);
+    const key = scopeOfSpec(spec, this.options.actorId());
     const existing = this.entries.get(key);
     if (existing !== undefined) return existing;
-    const entry = createEntry(spec);
+    const entry = createEntry(spec, key);
     this.entries.set(key, entry);
     this.emitSubscriptionsChange();
     return entry;
@@ -428,6 +426,7 @@ export class SubscriptionRuntime {
     entry.generation += 1;
     this.entries.delete(entry.scope);
     this.queryOutcomes.remove(entry.scope);
+    this.activity.forget(entry.scope);
     this.emitSubscriptionsChange();
     void detachScope(this.options.getMergeDeps(), entry.scope).catch(
       this.options.onError
@@ -481,10 +480,10 @@ export class SubscriptionRuntime {
     this.inFlightScopes = active.map((e) => e.scope);
     const ctx = this.sweepContext();
     try {
+      this.activity.begin(this.inFlightScopes);
       this.options.onSweepStarted?.(active.map((entry) => entry.scope));
       await runSubscriptionSweep(ctx, active);
       if (ctx.isRunning()) {
-        // An unrelated scope answering must not cancel recovery of a failed link.
         if (pending === 'all') this.queryRetry.reset();
         this.afterSweep?.(
           active
@@ -494,10 +493,11 @@ export class SubscriptionRuntime {
       }
     } catch (error) {
       if (error !== STOPPED_QUERY) {
-        if (ctx.isRunning()) this.queryRetry.failed(error);
+        if (ctx.isRunning()) this.markRetrying(this.queryRetry.failed(error));
         this.options.onError(error);
       }
     } finally {
+      this.activity.end(this.inFlightScopes);
       this.inFlight = false;
       this.inFlightScopes = [];
       this.sweepsDone += 1;
@@ -505,6 +505,12 @@ export class SubscriptionRuntime {
       resolveFlushWaiters(this.flushWaiters, this.sweepsDone);
       if (this.pending !== null) this.scheduleFlush();
     }
+  }
+
+  private markRetrying(retryAfterMs: number | null): void {
+    if (retryAfterMs === null) return;
+    for (const scope of this.inFlightScopes)
+      this.activity.retry(scope, retryAfterMs);
   }
 
   private listSweepEntries(): Entry[] {

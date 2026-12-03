@@ -1,34 +1,46 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, test } from 'bun:test';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameOptionField } from '@pkgs/ui-root-client-ts/game-option-field';
-import { formatOrdinal } from '@pkgs/ui-root-client-ts/game-ordinal';
-import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
+import { accessibleName } from '@pkgs/a11y-shared-ts/accessible-name';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameOptionField } from '@pkgs/game-ui-client-ts/game-option-field';
+import { formatOrdinal } from '@pkgs/game-ui-client-ts/game-ordinal';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
 import {
   GamePlayerChip,
   GamePlayerRail,
-} from '@pkgs/ui-root-client-ts/game-player-rail';
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import {
   type GameStandingRow,
   GameStandings,
-} from '@pkgs/ui-root-client-ts/game-result';
-import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
+} from '@pkgs/game-ui-client-ts/game-result';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import {
   GameSessionHeader,
   GameSessionLayout,
-} from '@pkgs/ui-root-client-ts/game-session-layout';
+} from '@pkgs/game-ui-client-ts/game-session-layout';
 import {
   GameWatcherCount,
   GameWatchingFooter,
-} from '@pkgs/ui-root-client-ts/game-watching';
-import { SpectatorIndicator } from '@pkgs/ui-root-client-ts/spectator-indicator';
+} from '@pkgs/game-ui-client-ts/game-watching';
+import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { createSignal, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
 describe('Game frame: the players', () => {
+  // regression: quoridor-player-chip-spoken-walls
+  test('a Quoridor player button separates the name from the wall count', () => {
+    renderUi(() => (
+      <GamePlayerChip
+        name="bob"
+        swatch={{ color: 'pawn-two', mark: '◆' }}
+        stat={{ label: 'Walls', value: '10' }}
+        onPress={() => {}}
+      />
+    ));
+    expect(accessibleName(screen.getByRole('button'))).toBe('bob Walls 10');
+  });
+
   test('the rail lists every chip and marks only the active one as the current step', () => {
     renderUi(
       () => (
@@ -53,8 +65,6 @@ describe('Game frame: the players', () => {
     ]);
     expect(chips[1]).toHaveAttribute('data-active', 'true');
     expect(rail).toHaveAttribute('data-component', 'GamePlayerRail');
-    // The chips wrap onto rows, never a strip cut off at the screen's edge
-    // (phone-player-rail-clipped); a long name truncates inside its chip.
     expect(rail.className).toContain('playerRail');
     expect(rail.className).not.toContain('scrollHorizontal');
   });
@@ -316,6 +326,23 @@ describe('Game frame: game over', () => {
       />
     ));
     expect(screen.getByRole('listitem')).toHaveTextContent('WinnerErin');
+  });
+
+  test("a winner's place carries the trophy; a table where everyone tied carries none", () => {
+    const trophies = (rows: readonly GameStandingRow[]): string[] => {
+      const view = renderUi(() => (
+        <GameStandings aria-label="Standings" rows={rows} />
+      ));
+      const marked = within(view.container)
+        .getAllByRole('listitem')
+        .filter((item) => item.querySelector('[data-icon-family="artwork"]'))
+        .map((item) => item.getAttribute('data-place') ?? '');
+      view.unmount();
+      return marked;
+    };
+    expect(trophies([1, 2, 3].map(standingRow))).toEqual(['1']);
+    expect(trophies([1, 1, 3].map(standingRow))).toEqual(['1', '1']);
+    expect(trophies([1, 1].map(standingRow))).toEqual([]);
   });
 
   test('ordinals follow the locale ordinal rules', () => {

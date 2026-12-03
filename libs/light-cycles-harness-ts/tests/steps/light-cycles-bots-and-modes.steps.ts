@@ -1,5 +1,4 @@
 import { expect } from 'bun:test';
-import { offeredGameChoices } from '@libs/game-session-harness-ts/game-navigation';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type {
   LightCyclesCell,
@@ -18,13 +17,14 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-game-actions';
 import {
   establishLightCyclesGame,
-  everyoneSeeing,
   type LightCyclesBotLevel,
   type LightCyclesCount,
+  lightCyclesLineup,
   shownNameOf,
   startLightCyclesGame,
 } from '@libs/light-cycles-harness-ts/light-cycles-lineup';
 import {
+  customModeChosen,
   establishPractice,
   findPlayers,
   joinSpaceOf,
@@ -33,7 +33,6 @@ import {
   riderFoundFor,
   startPractice,
   stillFindingPlayers,
-  takeLightCyclesSeat,
 } from '@libs/light-cycles-harness-ts/light-cycles-modes';
 import {
   arenaShown,
@@ -49,13 +48,12 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-riding-actions';
 import { arrangeRoundWins } from '@libs/light-cycles-harness-ts/light-cycles-round-actions';
 
-/** A countdown (3 s) and one step (100 ms): the next step comes within it. */
 const NEXT_STEP_MS = 3200;
 const RESULT_MS = 2000;
 const SHOWN_MS = 5000;
 
 Given(
-  '{actor} has created a Light Cycles {lightCyclesMode} custom game',
+  '{actor} has created a Light Cycles {lightCyclesMode} game session',
   (w, host: string, count: LightCyclesCount) =>
     w.s.apply(establishLightCyclesGame, {
       count,
@@ -64,23 +62,33 @@ Given(
     })
 );
 Given(
-  "{actor} rides {lightCyclesRider} in {actor}'s custom game",
-  (w, person: string, rider: LightCyclesRiderName) =>
-    w.s.apply(takeLightCyclesSeat, person, rider)
+  '{actor} is setting up Light Cycles {lightCyclesMode} practice',
+  (w, actor: string, count: LightCyclesCount) =>
+    w.s.apply(establishPractice, {
+      actor,
+      count,
+      level: 'medium',
+      start: false,
+    })
 );
 Given(
-  '{actor} has started the custom game with {actor} riding {lightCyclesRider} and a {lightCyclesBotLevel} bot riding {lightCyclesRider}',
+  "{actor}'s Light Cycles {lightCyclesMode} practice is under way with a {lightCyclesBotLevel} bot riding {lightCyclesRider}",
   async (
     w,
-    ...[host, , , level, rider]: [
+    ...[actor, count, level, rider]: [
       string,
-      string,
-      LightCyclesRiderName,
+      LightCyclesCount,
       LightCyclesBotLevel,
       LightCyclesRiderName,
     ]
   ) => {
-    await w.s.apply(chooseBot, host, rider, level);
+    await w.s.apply(establishPractice, {
+      actor,
+      count,
+      level: 'medium',
+      start: false,
+    });
+    await w.s.apply(chooseBot, actor, rider, level);
     await w.s.apply(startLightCyclesGame);
     expect(await w.s.read(stageShown)).toBe('under way');
   }
@@ -91,27 +99,35 @@ When(
     w.s.apply(chooseBot, actor, rider, level)
 );
 Then(
-  'everyone in the space sees {lightCyclesRider} shown as a {lightCyclesBotLevel} bot',
+  '{actor} sees {lightCyclesRider} shown as a {lightCyclesBotLevel} bot',
+  async (
+    w,
+    actor: string,
+    rider: LightCyclesRiderName,
+    level: LightCyclesBotLevel
+  ) => {
+    expect(await w.s.read(botShown, actor, rider)).toEqual({
+      bot: true,
+      level,
+    });
+  }
+);
+Then(
+  '{lightCyclesRider} is still shown as a {lightCyclesBotLevel} bot',
   async (w, rider: LightCyclesRiderName, level: LightCyclesBotLevel) => {
-    for (const actor of await w.s.read(everyoneSeeing))
-      expect(await w.s.read(botShown, actor, rider)).toEqual({
-        bot: true,
-        level,
-      });
-  }
-);
-Then(
-  '{actor} is told the bots cannot change once the game has started',
-  async (w, actor: string) => {
-    expect(['already started', 'finished', 'cancelled']).toContain(
-      await w.s.read(refusalTold, actor)
+    const shown = await w.s.read((s) =>
+      botShown(s, lightCyclesLineup(s).host, rider)
     );
+    expect(shown).toEqual({ bot: true, level });
   }
 );
 Then(
-  '{actor} is told only the creator chooses the bots',
-  async (w, actor: string) => {
-    expect(await w.s.read(refusalTold, actor)).toBe('only the creator');
+  '{actor} cannot choose a bot to ride {lightCyclesRider}',
+  async (w, actor: string, rider: LightCyclesRiderName) => {
+    expect(await w.s.read(refusalTold, actor)).toBe(
+      'choose Play Bots to play against a bot'
+    );
+    expect((await w.s.read(seatShown, actor, rider))?.kind).not.toBe('bot');
   }
 );
 Then(
@@ -222,7 +238,6 @@ Given(
   ) => {
     await w.s.apply(establishPractice, { actor, count, level, target });
     await w.s.apply(arrangeRoundWins, { [rider]: wins });
-    // The bot's rider is about to crash, whatever the bot steers.
     await w.s.apply(boxInBotRiders);
   }
 );
@@ -266,23 +281,18 @@ Given("{actor} has joined {actor}'s space", (w, person: string, host: string) =>
   w.s.apply(joinSpaceOf, person, host)
 );
 When(
-  "{actor} picks Light Cycles {lightCyclesMode} as the space's game",
+  '{actor} chooses Light Cycles {lightCyclesMode} for a game session',
   (w, host: string, count: LightCyclesCount) =>
     w.s.apply(pickLightCyclesMode, host, count)
 );
 Then(
-  "{actor} and {actor} are offered Light Cycles {lightCyclesMode}'s custom games and finding players",
-  async (w, first: string, second: string) => {
-    for (const actor of [first, second]) {
-      const offered = await w.s.until((s) => offeredGameChoices(s, actor), {
+  '{actor} and {actor} see Light Cycles {lightCyclesMode} chosen for the game session',
+  async (w, first: string, second: string, count: LightCyclesCount) => {
+    for (const actor of [first, second])
+      await w.s.until((s) => customModeChosen(s, actor, count), {
         maxMs: SHOWN_MS,
-        pred: (choices) =>
-          choices.includes('custom-game') && choices.includes('multiplayer'),
+        pred: Boolean,
       });
-      expect(offered).toEqual(
-        expect.arrayContaining(['custom-game', 'multiplayer'])
-      );
-    }
   }
 );
 Given(

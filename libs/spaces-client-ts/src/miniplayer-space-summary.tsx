@@ -1,12 +1,14 @@
-import { Plural } from '@lingui/solid/macro';
+import { Plural } from '@pkgs/lingui-solid-client-ts/macro';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 import { SpaceHostNameText } from './space-host-name-text';
 import { SpaceMark } from './space-mark';
 import { SpaceTitleText } from './space-title-text';
-import { useSpaceMemberCount } from './use-space-member-count';
+import { useOpenSpacePeople } from './use-open-space-presence';
 
 export type MiniplayerSpaceSummaryProps = {
   spaceId: string;
@@ -15,12 +17,14 @@ export type MiniplayerSpaceSummaryProps = {
 /**
  * One live space at a glance inside the miniplayer and its sheet: the
  * space's own mark, its title, then who hosts it and how many people are
- * there.
+ * there: the people its People list counts. A device that is not in touch
+ * with the space (a guest who stepped out of it) gives no number.
  */
 export function MiniplayerSpaceSummary(
   props: MiniplayerSpaceSummaryProps
 ): JSX.Element {
-  const count = useSpaceMemberCount(props.spaceId);
+  const presence = useOpenSpacePeople(() => props.spaceId);
+  const count = (): number => presence.people().length;
   return (
     <StackHorizontal grow align="center" gap="md">
       <SpaceMark spaceId={props.spaceId} />
@@ -34,15 +38,20 @@ export function MiniplayerSpaceSummary(
               numberOfLines={1}
             />
           </StackVertical>
-          <StackVertical>
-            <P variant="caption" lines={1}>
-              <Plural
-                value={count()}
-                one="# person here"
-                other="# people here"
-              />
-            </P>
-          </StackVertical>
+          <Show
+            when={!presence.isLoading() && count() > 0}
+            fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+          >
+            <StackVertical>
+              <P variant="caption" lines={1}>
+                <Plural
+                  value={count()}
+                  one="# person here"
+                  other="# people here"
+                />
+              </P>
+            </StackVertical>
+          </Show>
         </StackHorizontal>
       </StackVertical>
     </StackHorizontal>

@@ -1,0 +1,4 @@
+{
+  "summary": "A puzzle link opened as the app started on a connected device showed \"You're offline. Puzzles need a connection.\" and never loaded the puzzle (Health, chess-puzzle-history, after #958 made the opening load faster). Until the server's address answers its first health check, the app refuses requests to it without sending them; the connection check swept queries in that window, the refused sweep marked the not-yet-synced engine offline, and the check reported offline without ever sending chessPuzzleById. Fixed in useCheckConnection / onlineAfterRefresh: the check waits (within its budget) for the server's address to answer before it sweeps.",
+  "regressionTest": "libs/spaces-client-ts/tests/check-connection.test.tsx"
+}

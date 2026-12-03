@@ -1,5 +1,5 @@
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import type { ComponentDataSet } from './component-id';
 import type { VirtualListViewport } from './virtual-list-types';
 
@@ -9,9 +9,7 @@ export type ComboboxOption<T extends ComboboxValue = string> = {
   label: JSX.Element;
   value: T;
   preview?: JSX.Element | undefined;
-  /** Used for the default filter when `label` is not a string. */
   searchText?: string | undefined;
-  /** DOM `data-*` identifiers for the option row. */
   dataSet?: ComponentDataSet | undefined;
 };
 

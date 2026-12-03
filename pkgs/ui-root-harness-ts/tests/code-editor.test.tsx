@@ -1,5 +1,3 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import { CodeEditor } from '@pkgs/ui-root-client-ts/code-editor';
@@ -7,12 +5,11 @@ import { CODE_EDITOR_LINE_HEIGHT } from '@pkgs/ui-root-shared-ts/code-editor-hig
 import type { CodeToken } from '@pkgs/ui-root-shared-ts/code-editor-types';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 const label = 'Code' as unknown as LocalizedString;
 
-/** Tiny tokenizer: words starting with `k` are keywords, digits are numbers. */
 function tokenize(src: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
   const re = /k\w*|\d+/g;
@@ -45,8 +42,6 @@ describe('CodeEditor', () => {
     expect(root).toBeTruthy();
     const field = textarea();
     expect(field.value).toBe('keep 42');
-    // happy-dom's cssText parser drops quoted font stacks, so the mono
-    // `font-family` cannot be asserted here; metrics + parity are.
     expect(cssOf(field)).toContain(`line-height:${CODE_EDITOR_LINE_HEIGHT}px`);
     expect(cssOf(field)).toContain(
       'font-size:var(--ui-input-min-font-size,13px)'
@@ -78,6 +73,7 @@ describe('CodeEditor', () => {
       `height:${2 * CODE_EDITOR_LINE_HEIGHT + 20}px`
     );
     setValue('a\nb\nc\nd');
+    flush();
     expect(cssOf(frame)).toContain(
       `height:${4 * CODE_EDITOR_LINE_HEIGHT + 20}px`
     );

@@ -1,5 +1,3 @@
-/* A labelled trigger: icon and word in an outlined pill, 32px tall, its
-   44px hit area kept by the trigger's own target. */
 .labelled {
   display: inline-flex;
   align-items: center;

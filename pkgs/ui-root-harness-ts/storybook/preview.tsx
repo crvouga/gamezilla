@@ -1,33 +1,32 @@
 import { i18n as globalI18n, setupI18n } from '@lingui/core';
 import { compileMessage } from '@lingui/message-utils/compileMessage';
-import { I18nProvider } from '@lingui/solid';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import {
   type AppRouter,
   StaticAppRouterProvider,
 } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { createEffect, type JSX, onCleanup, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createEffect, onCleanup, Show } from 'solid-js';
 import { addons } from 'storybook/preview-api';
 import { fn } from 'storybook/test';
 import { createJSXDecorator, type Preview } from 'storybook-solidjs-vite';
+import { applyDecorators as applySolidDecorators } from 'storybook-solidjs-vite/renderer/solid-next';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
 import { backgrounds, viewports } from './preview-options';
+import { loadStoryCode } from './story-code';
 import { loadStoryFonts } from './story-fonts';
 import { storyReducedMotion } from './story-motion';
 import { trackStoryReadiness } from './story-readiness';
+import { untrackedStory } from './untracked-story';
 
-// Stories render source English from macro descriptors, without the product
-// catalog. Production builds drop Lingui's runtime compiler, so supply it or
-// `{name}` placeholders render verbatim. Product modules also translate
-// through the global instance (`t` from `@lingui/core/macro`).
 globalI18n.setMessagesCompiler(compileMessage);
 globalI18n.loadAndActivate({ locale: 'en', messages: {} });
 
-/** Navigation spies: screen stories record where a crumb or action would go. */
 function createStoryRouter(): AppRouter {
   return {
     push: fn().mockName('router.push'),
@@ -37,7 +36,6 @@ function createStoryRouter(): AppRouter {
   };
 }
 
-/** Screen fixtures use the same navigation and space views as production. */
 function withOptionalRouter(
   parameters: Record<string, unknown>,
   id: string,
@@ -47,7 +45,6 @@ function withOptionalRouter(
   const Shell = parameters['productShell'] as
     | ((props: {
         story: () => JSX.Element;
-        asRail: boolean;
         id: string;
         route: unknown;
       }) => JSX.Element)
@@ -57,12 +54,7 @@ function withOptionalRouter(
     <StaticAppRouterProvider router={createStoryRouter()}>
       <Show when={parameters['appFrame'] !== false} fallback={story()}>
         <div class="box h-dvh min-h-0" data-component="StoryAppViewport">
-          <Shell
-            story={story}
-            asRail={parameters['appFrame'] === 'rail'}
-            id={id}
-            route={parameters['storyRoute']}
-          />
+          <Shell story={story} id={id} route={parameters['storyRoute']} />
         </div>
       </Show>
     </StaticAppRouterProvider>
@@ -89,19 +81,20 @@ const withProviders = createJSXDecorator((Story, context) => {
   onCleanup(() =>
     context.canvasElement.removeEventListener('advance-story-time', advance)
   );
-  createEffect(() => {
-    const ms = Number(context.globals['timeStep'] ?? 0);
-    if (Number.isFinite(ms) && ms > 0) harness.clock.advance(ms);
-  });
+  createEffect(
+    () => Number(context.globals['timeStep'] ?? 0),
+    (ms) => {
+      if (Number.isFinite(ms) && ms > 0) harness.clock.advance(ms);
+    }
+  );
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
   i18n.setMessagesCompiler(compileMessage);
   return (
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={harness.clock} timers={harness.timers}>
         <ThemeProvider
-          colorScheme={context.globals['theme'] === 'dark' ? 'dark' : 'light'}
           reducedMotion={storyReducedMotion(context.globals)}
-          transparent
+          transparent={context.parameters['appRouter'] !== true}
         >
           <SurfaceStackProvider>
             {withOptionalRouter(context.parameters, context.id, () => (
@@ -116,14 +109,19 @@ const withProviders = createJSXDecorator((Story, context) => {
 
 export default {
   decorators: [withProviders],
+  applyDecorators: (story, decorators) =>
+    untrackedStory(applySolidDecorators(story, decorators)),
   loaders: [
     async () => {
       await loadStoryFonts(document.fonts);
       return {};
     },
+    async () => {
+      await loadStoryCode();
+      return {};
+    },
   ],
   initialGlobals: {
-    theme: 'light',
     spaceGame: 'light-cycles',
     spaceRole: 'guest',
     motion: 'reduced',
@@ -149,11 +147,6 @@ export default {
       description: 'Reduced for stable screenshots; system follows the browser',
       toolbar: { icon: 'play', items: ['reduced', 'system'] },
     },
-    theme: {
-      description: 'Production color scheme',
-      toolbar: { icon: 'circlehollow', items: ['light', 'dark'] },
-    },
-    // Space screen stories read these; every other story ignores them.
     spaceGame: {
       description: 'Game shown by the Space screen stories',
       toolbar: {
@@ -185,13 +178,11 @@ export default {
     backgrounds,
     options: {
       storySort: {
-        // Inside a level, folders and components read A-Z.
         method: 'alphabetical',
         locales: 'en-US',
         order: [
           'Start here',
           'Screens',
-          // Everything seen inside a space leads its level.
           ['Space'],
           'Templates',
           'Organisms',

@@ -1,10 +1,4 @@
-/**
- * Loopback HTTP listener for the bun-webview product host.
- * Exposes the harness load balancer on a real port so browser clients hit the wire
- * and get round-robined across the live API instances.
- * Partition / crash stay on `createHarnessNet` at the coordinator.
- */
-
+// @io-wall-ok network environment
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { Harness } from './create-harness';
 import { localhostRoomBridge } from './localhost-room-bridge';
@@ -15,7 +9,6 @@ import {
 
 const DEFAULT_PORT = 8787;
 const ACTOR_HEADER = 'x-harness-actor';
-/** Caller id for wire requests that carry no actor header. */
 const BROWSER_INGRESS_ID = 'browser';
 
 export type HarnessHttpListener = {
@@ -47,7 +40,6 @@ function isHarnessNetFault(err: unknown): boolean {
   );
 }
 
-/** Bind the harness balancer to `127.0.0.1:<port>` (default 8787). */
 export async function listenHarnessHttpServer(
   harness: Harness
 ): Promise<HarnessHttpListener> {

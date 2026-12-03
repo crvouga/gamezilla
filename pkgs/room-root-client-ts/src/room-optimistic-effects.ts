@@ -9,10 +9,6 @@ import type { RoomEffectHandler } from '@pkgs/room-root-shared-ts/handler';
 import { applyRoomEffects } from '@pkgs/room-root-shared-ts/handler';
 import type { RoomEffect } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * Tracks schedule ids armed from optimistic handle effects so rebases can
- * CancelSchedule them before replaying the remaining queue's effects.
- */
 export class OptimisticEffectSession {
   private readonly armedIds = new Set<string>();
   private readonly byCommand = new Map<string, readonly RoomEffect[]>();
@@ -44,7 +40,6 @@ export class OptimisticEffectSession {
     this.byCommand.clear();
   }
 
-  /** Cancel prior optimistic schedules, then re-apply effects in queue order. */
   async refresh(commandIdsInOrder: readonly string[]): Promise<void> {
     if (this.handlers.length === 0) return;
     const cancels = [...this.armedIds].map((id) =>

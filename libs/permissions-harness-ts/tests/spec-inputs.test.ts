@@ -1,11 +1,3 @@
-// @io-wall-ok — reads this package's turbo.json.
-/**
- * The closed-world and mutation tests read the conformance manifest and the
- * decision tables from the repository's specs/ (`specs.ts`). Turbo reruns
- * the package's tests only when a declared input changes, so those specs are
- * the `test` task's inputs: moving or editing a decision table reruns them
- * instead of replaying a stale pass.
- */
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 

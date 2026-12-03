@@ -1,16 +1,13 @@
-/** @jsxImportSource solid-js */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { ModalSize } from '@pkgs/ui-root-shared-ts/modal-size';
-import { type JSX, Show } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import {
   CONTENT_EDGE_PADDING_STEP,
   ContentEdgePaddingProvider,
   SURFACE_BOTTOM_PADDING_STEP,
 } from '../content-edge-padding/index';
-import { useBottomSheetHost } from '../context/index';
 import { ModalBackdrop } from '../modal-backdrop/index';
 import { ModalContent, useModalContentMaxHeight } from '../modal-content/index';
 import { ModalRoot } from '../modal-root/index';
@@ -20,15 +17,18 @@ import {
   PendingOperationScopeContext,
   useConfirmNavigation,
 } from '../pending-navigation';
+import type { PresenceCues } from '../presence';
 import { ResponsiveSurfaceHeader } from '../responsive-surface-header/index';
 import { ScrollView } from '../scroll-view/index';
-import type { ResponsiveSurfacePresentation } from '../should-use-mobile-sheet';
-import { shouldUseMobileSheet } from '../should-use-mobile-sheet';
 import { useLayoutMode } from '../use-layout-mode';
+
+type ResponsiveSurfacePresentation = 'responsive' | 'modal';
 
 export type ResponsiveSurfaceProps = {
   visible: boolean;
   onClose: () => void;
+  /** The sound cues for opening and closing; a modal's by default. */
+  cues?: PresenceCues | undefined;
   /**
    * When `true` (default), show the close icon and dismiss on backdrop /
    * Escape. When `false`, the surface stays until the app closes it.
@@ -36,11 +36,24 @@ export type ResponsiveSurfaceProps = {
   closable?: boolean | undefined;
   /** Optional title row above `children`; also names the dialog. */
   title?: JSX.Element | undefined;
-  /** Centered modal width bucket on wide layouts. Default `medium`. */
+  /**
+   * Modal width bucket on wide layouts. Default `medium`. Compact layouts
+   * use the full width inside the 16px backdrop margin, unless `inset`.
+   */
   size?: ModalSize | undefined;
-  /** Max height of centered modal content in px (wide layouts only). */
+  /** Content-sized by default; stable keeps a tabbed surface's frame in place. */
+  height?: 'content' | 'stable' | undefined;
+  /**
+   * Confirmations only: on compact layouts keep the `size` bucket with a
+   * further inset, so stacked over a surface it reads as its own dialog.
+   */
+  inset?: boolean | undefined;
+  /** Max height of the modal content in px (capped by the viewport). */
   maxHeight?: number | undefined;
-  /** Default `'responsive'`. */
+  /**
+   * Default `'responsive'`. Both values present the centered modal at every
+   * width; kept so call sites can still mark decisions as dialogs.
+   */
   presentation?: ResponsiveSurfacePresentation | undefined;
   /**
    * Fixed pixel height for the body region (everything below the title). Use
@@ -99,21 +112,10 @@ function SurfaceBody(props: {
   );
 }
 
-/** True when the surface owns a body ScrollView (header stays pinned). */
 function surfaceScrolls(surface: ResponsiveSurfaceProps): boolean {
   return surface.bodyHeight === undefined && (surface.scroll ?? true);
 }
 
-/**
- * Pinned header + scrollable (or fixed) body.
- *
- * When scrolling, the shell is a two-row grid (`auto` / `minmax(0, 1fr)`)
- * capped by `maxHeight` (desktop) or by filling a height-clamped sheet
- * parent (`grow` + `min-h-0`). The body {@link ScrollView} is edge-to-edge
- * so the scrollbar tracks the modal frame; horizontal + bottom padding live
- * on {@link ScrollView} content. The header keeps its own inset so title/close
- * stay aligned with body copy.
- */
 function SurfaceChrome(props: {
   surface: ResponsiveSurfaceProps;
   maxHeight: number | undefined;
@@ -138,12 +140,13 @@ function SurfaceChrome(props: {
     >
       <OnColorReset>
         <div
-          class="box grow shrink min-h-0 overflow-hidden w-full"
-          classList={{
-            'px-4 pt-4 pb-6': !scroll(),
-            // Grid, not `.box` flex: the reliable scrollport host.
-            surfaceScrollShell: scroll(),
-          }}
+          class={[
+            'box grow shrink min-h-0 overflow-hidden w-full',
+            {
+              'px-4 pt-4 pb-4': !scroll(),
+              surfaceScrollShell: scroll(),
+            },
+          ]}
           data-component="ResponsiveSurfaceChrome"
           style={shellStyle()}
         >
@@ -174,7 +177,7 @@ function SurfaceChrome(props: {
               flushEdge={false}
               height="full"
               paddingX="lg"
-              paddingBottom="xl"
+              paddingBottom="lg"
             >
               {props.surface.children}
             </ScrollView>
@@ -185,7 +188,7 @@ function SurfaceChrome(props: {
   );
 }
 
-function DesktopModal(props: ResponsiveSurfaceProps): JSX.Element {
+function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
   const maxHeight = useModalContentMaxHeight(() => props.maxHeight);
   const closable = (): boolean => props.closable ?? true;
   const requestClose = (): void => {
@@ -197,6 +200,7 @@ function DesktopModal(props: ResponsiveSurfaceProps): JSX.Element {
       onRequestClose={requestClose}
       stackId={props.stackId}
       label={props.label}
+      cues={props.cues}
     >
       <ModalBackdrop
         onClick={requestClose}
@@ -205,6 +209,8 @@ function DesktopModal(props: ResponsiveSurfaceProps): JSX.Element {
       >
         <ModalContent
           size={props.size ?? 'medium'}
+          height={props.height}
+          inset={props.inset}
           padded={false}
           maxHeight={props.maxHeight}
         >
@@ -215,41 +221,23 @@ function DesktopModal(props: ResponsiveSurfaceProps): JSX.Element {
   );
 }
 
-function MobileSheet(props: ResponsiveSurfaceProps): JSX.Element {
-  const host = useBottomSheetHost();
-  const closable = (): boolean => props.closable ?? true;
-  const requestClose = (): void => {
-    if (closable()) props.onClose();
-  };
-  return (
-    <Dynamic
-      component={host.Sheet}
-      open={props.visible}
-      onClose={requestClose}
-      stackId={props.stackId}
-      label={props.label}
-      dataSet={{ component: 'ResponsiveSurface', ...props.dataSet }}
-    >
-      {/* Sheet/FocusTrap clamp height; chrome fills and grids the body. */}
-      <SurfaceChrome surface={props} maxHeight={undefined} />
-    </Dynamic>
-  );
-}
-
 /**
- * `ResponsiveSurface` -- overlay that uses a bottom sheet on compact layouts
- * and a centered modal on wide ones ({@link useLayoutMode}). Pass
- * `presentation="modal"` to always use the centered modal.
+ * `ResponsiveSurface` -- the design system's one overlay: a centered modal
+ * on the scrim at every width, phone included ({@link ModalContent}:
+ * `surface-elevated`, the 20px sheet radius, the float shadow, a 200ms
+ * `.dialogEnter` fade-and-scale). It never docks to the bottom edge.
+ *
+ * Width: the {@link ModalSize} bucket on wide layouts; on compact layouts
+ * the whole width inside the backdrop's 16px margin, but an `inset` surface
+ * (a confirmation) keeps a further inset, so stacked over another it reads
+ * as a separate, narrower dialog. Height hugs content and
+ * is capped by {@link useModalContentMaxHeight} (viewport minus the margin),
+ * so long content scrolls inside the modal.
  *
  * Content uses {@link CONTENT_EDGE_PADDING_STEP} horizontal inset and
  * {@link SURFACE_BOTTOM_PADDING_STEP} bottom inset via
  * {@link ContentEdgePaddingProvider}, so nested {@link ScrollView}s sit flush
  * with the surface edges.
- *
- * Compact: a sheet rising from the bottom edge (12px top radius, a 36x4
- * grab handle, safe-area bottom inset). Wide: a centered dialog on the scrim
- * (`surface-elevated`, the sheet radius, one hairline, no shadow). Both open
- * with a 250ms ease-out that reduced motion turns off.
  *
  * Default `scroll` pins the title/close header and scrolls only the body.
  * The chrome shell is a CSS grid (`.surfaceScrollShell`: `auto` header +
@@ -259,12 +247,9 @@ function MobileSheet(props: ResponsiveSurfaceProps): JSX.Element {
  * its own inset. Pass `scroll={false}` when children own an internal list
  * scroller (combobox / picker). A fixed `bodyHeight` also disables surface
  * scroll.
- *
- * The sheet comes from {@link useBottomSheetHost} (web CSS sheet by default).
  */
 export function ResponsiveSurface(props: ResponsiveSurfaceProps): JSX.Element {
   const layoutMode = useLayoutMode();
-  const host = useBottomSheetHost();
   const scope = createPendingOperationScope();
   const confirmNavigation = useConfirmNavigation();
   const requestClose = (): void => {
@@ -272,20 +257,13 @@ export function ResponsiveSurface(props: ResponsiveSurfaceProps): JSX.Element {
       confirmNavigation(props.onClose, scope.pendingOperations());
     else props.onClose();
   };
-  const useSheet = (): boolean =>
-    shouldUseMobileSheet({
-      presentation: props.presentation,
-      layoutMode: layoutMode(),
-      supportsSheetPresentation: host.supportsSheetPresentation,
-    });
+  const size = (): ModalSize =>
+    layoutMode() === 'compact' && props.inset !== true
+      ? 'fullWidth'
+      : (props.size ?? 'medium');
   return (
-    <PendingOperationScopeContext.Provider value={scope}>
-      <Show
-        when={useSheet()}
-        fallback={<DesktopModal {...props} onClose={requestClose} />}
-      >
-        <MobileSheet {...props} onClose={requestClose} />
-      </Show>
-    </PendingOperationScopeContext.Provider>
+    <PendingOperationScopeContext value={scope}>
+      <CenteredModal {...props} size={size()} onClose={requestClose} />
+    </PendingOperationScopeContext>
   );
 }

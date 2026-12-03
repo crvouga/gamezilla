@@ -1,0 +1,4 @@
+{
+  "summary": "In a Light Cycles practice game, or any game played live on the creator's own device, a choice the game refused (sent directly rather than through the screen) showed \"the game could not be saved; reopen it to try again\" instead of the reason the game gave. Turn-based practice games already showed the reason.",
+  "regressionTest": "libs/game-session-shared-ts/tests/simulation-local-refusal.contract.test.ts"
+}

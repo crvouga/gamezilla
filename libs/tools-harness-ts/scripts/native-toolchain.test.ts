@@ -32,7 +32,6 @@ describe('toolchain pins', () => {
     expect(pins.xcode).toMatch(/^\d+\.\d+(\.\d+)?$/);
     expect(pins.simulatorRuntime).toMatch(/^\d+\.\d+$/);
     expect(pins.simulatorDevice).not.toBe('');
-    // Linux-only and lazy: no Apple runner and no unrelated job downloads it.
     expect(readFileSync(join(ROOT, 'mise.toml'), 'utf8')).toContain(
       `swift = { version = "${pins.swift}", os = ["linux"], lazy = true }`
     );
@@ -141,7 +140,7 @@ describe('verification hosts', () => {
       '--filter=./apps/*',
       '--filter=./libs/*',
       '--filter=./pkgs/*',
-      '--filter=!@apps/client-swift',
+      '--filter=!@apps/product-client-swift',
     ]);
   });
 
@@ -151,7 +150,7 @@ describe('verification hosts', () => {
     expect(args).toContain('test');
     expect(args).toContain('lint');
     expect(hostFilters(manifests, 'macos')).toEqual([
-      '--filter=@apps/client-swift',
+      '--filter=@apps/product-client-swift',
       '--filter=@pkgs/clock-shared-swift',
     ]);
   });
@@ -161,7 +160,7 @@ describe('verification hosts', () => {
       '--filter=./apps/*',
       '--filter=./libs/*',
       '--filter=./pkgs/*',
-      '--filter=!@apps/client-swift',
+      '--filter=!@apps/product-client-swift',
       '--filter=!@pkgs/clock-shared-swift',
     ]);
     expect(ciVerifyArgs(manifests)).toEqual([
@@ -169,7 +168,7 @@ describe('verification hosts', () => {
       ...ciFilters(manifests),
     ]);
     const workflow = readFileSync(
-      join(ROOT, '.github/workflows/verify-pr.yml'),
+      join(ROOT, '.github/workflows/verify-full.yml'),
       'utf8'
     );
     expect(workflow).not.toContain('verify:macos');

@@ -1,13 +1,11 @@
-/** @jsxImportSource solid-js */
-
 import { describe, expect, mock, test } from 'bun:test';
-import { CatalogDetail } from '@pkgs/ui-root-client-ts/catalog-detail';
-import { CatalogDetailNav } from '@pkgs/ui-root-client-ts/catalog-detail-nav';
-import { CatalogList } from '@pkgs/ui-root-client-ts/catalog-list';
+import { CatalogDetail } from '@pkgs/ui-catalog-client-ts/catalog-detail';
+import { CatalogDetailNav } from '@pkgs/ui-catalog-client-ts/catalog-detail-nav';
+import { CatalogList } from '@pkgs/ui-catalog-client-ts/catalog-list';
 import { ContentEdgePaddingProvider } from '@pkgs/ui-root-client-ts/content-edge-padding';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import { fireEvent, screen } from '@solidjs/testing-library';
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { cssOf, renderUi } from './render';
 
 const ITEMS: readonly CatalogItem[] = [
@@ -82,6 +80,7 @@ describe('CatalogDetailNav', () => {
     fireEvent.click(next);
     expect(onNavigate).toHaveBeenCalledWith('chk');
     setCurrent('misc');
+    flush();
     expect(screen.getByText('4 of 4')).toBeInTheDocument();
     expect(next).toBeDisabled();
     fireEvent.click(prev);

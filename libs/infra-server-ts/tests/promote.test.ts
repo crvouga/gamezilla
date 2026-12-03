@@ -1,0 +1,333 @@
+import { expect, test } from 'bun:test';
+import { type PromotePorts, promote } from '@libs/infra-server-ts/promote';
+import type { CommitRelation } from '@libs/infra-server-ts/promotion';
+import { recover } from '@libs/infra-server-ts/recover';
+import type { CloudflareCall } from '@libs/infra-server-ts/rollback';
+
+const OLD_VERSION = '11111111-1111-4111-8111-111111111111';
+const NEW_VERSION = '22222222-2222-4222-8222-222222222222';
+const OLD_COMMIT = 'a'.repeat(40);
+const NEW_COMMIT = 'b'.repeat(40);
+const URLS = ['https://app.test/api/health', 'https://api.app.test/api/health'];
+const REQUEST = {
+  accountId: 'acct',
+  workerName: 'app-prod',
+  healthUrls: URLS,
+  versionId: NEW_VERSION,
+  commit: NEW_COMMIT,
+  crons: ['* * * * *'],
+};
+
+type Posted = {
+  readonly versions: readonly { version_id: string }[];
+  readonly annotations: Record<string, string>;
+};
+
+function world(options: {
+  readonly relation: CommitRelation;
+  readonly liveCommit?: string | undefined;
+  readonly healthy?: (version: string) => boolean;
+  readonly moveAfterFirstRead?: boolean;
+  readonly schedules?: readonly string[];
+}) {
+  let live = OLD_VERSION;
+  const posts: Posted[] = [];
+  const puts: unknown[] = [];
+  let reads = 0;
+  const call: CloudflareCall = async (method, path, body) => {
+    if (method === 'PUT') {
+      puts.push(body);
+      return {};
+    }
+    if (method === 'POST') {
+      const posted = body as Posted;
+      posts.push(posted);
+      live = posted.versions[0]!.version_id;
+      return {};
+    }
+    if (path.endsWith('/schedules')) {
+      return {
+        schedules: (options.schedules ?? ['* * * * *']).map((cron) => ({
+          cron,
+        })),
+      };
+    }
+    reads += 1;
+    const moved = options.moveAfterFirstRead && reads > 1;
+    const releasedLive = [
+      {
+        created_on: '2026-12-01T00:00:00Z',
+        versions: [{ version_id: OLD_VERSION, percentage: 100 }],
+        annotations:
+          'liveCommit' in options
+            ? options.liveCommit === undefined
+              ? {}
+              : { 'workers/message': options.liveCommit }
+            : { 'workers/message': OLD_COMMIT },
+      },
+    ];
+    const deployments = [
+      ...releasedLive,
+      ...posts.map((posted, index) => ({
+        created_on: `2026-12-01T00:0${String(index + 1)}:00Z`,
+        versions: posted.versions.map((v) => ({
+          version_id: v.version_id,
+          percentage: 100,
+        })),
+        annotations: posted.annotations,
+      })),
+      ...(moved
+        ? [
+            {
+              created_on: '2026-12-01T00:30:00Z',
+              versions: [{ version_id: NEW_VERSION, percentage: 100 }],
+              annotations: { 'workers/message': NEW_COMMIT },
+            },
+          ]
+        : []),
+    ];
+    return { deployments };
+  };
+  const ports: PromotePorts = {
+    call,
+    relation: async () => options.relation,
+    probe: async () => (options.healthy ?? (() => true))(live),
+    sleep: async () => undefined,
+    log: () => undefined,
+  };
+  return { ports, posts, puts, live: () => live };
+}
+
+test('a newer commit switches traffic with exactly one atomic deployment', async () => {
+  const w = world({ relation: 'ahead' });
+  const outcome = await promote(w.ports, REQUEST);
+  expect(outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
+  expect(w.posts).toHaveLength(1);
+  expect(w.posts[0]?.versions).toEqual([
+    { version_id: NEW_VERSION, percentage: 100 },
+  ] as never);
+  expect(w.posts[0]?.annotations['workers/message']).toBe(NEW_COMMIT);
+});
+
+test('an older or identical commit changes nothing', async () => {
+  for (const relation of ['behind', 'identical'] as const) {
+    const w = world({ relation });
+    const outcome = await promote(w.ports, REQUEST);
+    expect(outcome.kind).toBe('skipped');
+    expect(w.posts).toHaveLength(0);
+    expect(w.live()).toBe(OLD_VERSION);
+  }
+});
+
+test('a diverged or unordered candidate deploys nothing and fails', async () => {
+  const diverged = world({ relation: 'diverged' });
+  await expect(promote(diverged.ports, REQUEST)).rejects.toThrow('diverged');
+  expect(diverged.posts).toHaveLength(0);
+});
+
+test('production moving between the decision and the switch deploys nothing', async () => {
+  const w = world({ relation: 'ahead', moveAfterFirstRead: true });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow('production moved');
+  expect(w.posts).toHaveLength(0);
+});
+
+test('a candidate that is already live is a no-op', async () => {
+  const w = world({ relation: 'ahead' });
+  const outcome = await promote(w.ports, {
+    ...REQUEST,
+    versionId: OLD_VERSION,
+  });
+  expect(outcome).toEqual({ kind: 'skipped', reason: 'already live' });
+  expect(w.posts).toHaveLength(0);
+});
+
+test('production with no recorded commit accepts the first promotion', async () => {
+  const w = world({ relation: 'diverged', liveCommit: undefined });
+  await expect(promote(w.ports, REQUEST)).resolves.toMatchObject({
+    kind: 'promoted',
+  });
+  expect(w.posts).toHaveLength(1);
+});
+
+test('a failed smoke check rolls back to the previous version and fails', async () => {
+  const w = world({
+    relation: 'ahead',
+    healthy: (version) => version !== NEW_VERSION,
+  });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow(
+    `rolled back to ${OLD_VERSION}; recovery health checks passed`
+  );
+  expect(w.posts).toHaveLength(2);
+  expect(w.posts[1]?.versions[0]?.version_id).toBe(OLD_VERSION);
+  expect(w.posts[1]?.annotations['workers/message']).toMatch(/^rollback\b/);
+  expect(w.live()).toBe(OLD_VERSION);
+});
+
+test('malformed identifiers deploy nothing', async () => {
+  const w = world({ relation: 'ahead' });
+  await expect(
+    promote(w.ports, { ...REQUEST, versionId: 'latest' })
+  ).rejects.toThrow('not a Worker version id');
+  await expect(
+    promote(w.ports, { ...REQUEST, commit: 'main' })
+  ).rejects.toThrow('not a commit SHA');
+  expect(w.posts).toHaveLength(0);
+});
+
+function recovery(healthy: boolean) {
+  const history = [
+    {
+      created_on: '2026-12-01T00:00:00Z',
+      versions: [{ version_id: OLD_VERSION, percentage: 100 }],
+      annotations: { 'workers/message': OLD_COMMIT },
+    },
+    {
+      created_on: '2026-12-01T00:01:00Z',
+      versions: [{ version_id: NEW_VERSION, percentage: 100 }],
+      annotations: { 'workers/message': NEW_COMMIT },
+    },
+  ];
+  const posts: unknown[] = [];
+  let live = NEW_VERSION;
+  return {
+    posts,
+    options: {
+      accountId: 'acct',
+      workerName: 'app-prod',
+      healthUrls: URLS,
+      call: (async (method: string, _path: string, body?: unknown) => {
+        if (method === 'POST') {
+          posts.push(body);
+          live = OLD_VERSION;
+          return {};
+        }
+        return { deployments: history };
+      }) as CloudflareCall,
+      ports: {
+        probe: async () => healthy || live === OLD_VERSION,
+        sleep: async () => undefined,
+      },
+    },
+  };
+}
+
+test('recovery leaves a healthy production alone', async () => {
+  const r = recovery(true);
+  await expect(recover(r.options)).resolves.toEqual({ action: 'none' });
+  expect(r.posts).toHaveLength(0);
+});
+
+test('recovery rolls an unhealthy production back to the earlier version', async () => {
+  const r = recovery(false);
+  await expect(recover(r.options)).resolves.toEqual({
+    action: 'rolled-back',
+    from: NEW_VERSION,
+    to: OLD_VERSION,
+  });
+  expect(r.posts).toHaveLength(1);
+});
+
+test('a changed cron schedule is applied exactly once after the switch is verified', async () => {
+  const w = world({ relation: 'ahead', schedules: ['* * * * *'] });
+  await promote(w.ports, { ...REQUEST, crons: ['*/5 * * * *', '0 * * * *'] });
+  expect(w.puts).toEqual([[{ cron: '*/5 * * * *' }, { cron: '0 * * * *' }]]);
+});
+
+test('an unchanged cron schedule issues no write, whatever its order', async () => {
+  const w = world({ relation: 'ahead', schedules: ['0 * * * *', '* * * * *'] });
+  await promote(w.ports, { ...REQUEST, crons: ['* * * * *', '0 * * * *'] });
+  expect(w.puts).toEqual([]);
+});
+
+test('removing every cron clears the schedule', async () => {
+  const w = world({ relation: 'ahead' });
+  await promote(w.ports, { ...REQUEST, crons: [] });
+  expect(w.puts).toEqual([[]]);
+});
+
+test('a rolled-back promotion never touches the schedule', async () => {
+  const w = world({
+    relation: 'ahead',
+    healthy: (version) => version !== NEW_VERSION,
+    schedules: [],
+  });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow('rolled back');
+  expect(w.puts).toEqual([]);
+});
+
+test('a superseded commit leaves the schedule alone', async () => {
+  const w = world({ relation: 'behind', schedules: [] });
+  await promote(w.ports, REQUEST);
+  expect(w.puts).toEqual([]);
+});
+
+test('re-running a promotion that is already live still converges the schedule', async () => {
+  const w = world({ relation: 'ahead', schedules: [] });
+  await promote(w.ports, { ...REQUEST, versionId: OLD_VERSION });
+  expect(w.posts).toHaveLength(0);
+  expect(w.puts).toEqual([[{ cron: '* * * * *' }]]);
+});
+
+// regression: promote-read-timeout-fails-release
+test('a transient timeout reading production or comparing commits does not fail the release', async () => {
+  const w = world({ relation: 'ahead' });
+  let readFailures = 1;
+  let relationFailures = 2;
+  const waits: number[] = [];
+  const ports: PromotePorts = {
+    ...w.ports,
+    call: async (method, path, body) => {
+      if (method === 'GET' && readFailures > 0) {
+        readFailures -= 1;
+        throw new DOMException('timeout', 'TimeoutError');
+      }
+      return w.ports.call(method, path, body);
+    },
+    relation: async (live, candidate) => {
+      if (relationFailures > 0) {
+        relationFailures -= 1;
+        throw new DOMException('timeout', 'TimeoutError');
+      }
+      return w.ports.relation(live, candidate);
+    },
+    sleep: async (ms) => {
+      waits.push(ms);
+    },
+  };
+  const outcome = await promote(ports, REQUEST);
+  expect(outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
+  expect(w.posts).toHaveLength(1);
+  expect(waits).toEqual([500, 500, 1000]);
+});
+
+test('reads that keep failing still fail the promotion without switching traffic', async () => {
+  const w = world({ relation: 'ahead' });
+  let attempts = 0;
+  const ports: PromotePorts = {
+    ...w.ports,
+    relation: async () => {
+      attempts += 1;
+      throw new DOMException('timeout', 'TimeoutError');
+    },
+  };
+  await expect(promote(ports, REQUEST)).rejects.toThrow('timeout');
+  expect(attempts).toBe(3);
+  expect(w.posts).toHaveLength(0);
+});
+
+test('the traffic switch is never retried', async () => {
+  const w = world({ relation: 'ahead' });
+  let posts = 0;
+  const ports: PromotePorts = {
+    ...w.ports,
+    call: async (method, path, body) => {
+      if (method === 'POST') {
+        posts += 1;
+        throw new DOMException('timeout', 'TimeoutError');
+      }
+      return w.ports.call(method, path, body);
+    },
+  };
+  await expect(promote(ports, REQUEST)).rejects.toThrow('timeout');
+  expect(posts).toBe(1);
+});

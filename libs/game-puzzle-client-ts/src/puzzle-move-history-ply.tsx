@@ -4,13 +4,13 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { Code, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import { PUZZLE_TEST_ENABLED } from './puzzle-test-enabled';
 import type { PuzzleMoveWriting } from './use-puzzle-notation';
 
 type HistoryPlyChipProps = {
   ply: PuzzleHistoryPly;
-  /** The move's number (`4.`, `4…`), or null when the turn needs none. */
   prefix: string | null;
   selected: boolean;
   interactive: boolean;
@@ -18,11 +18,6 @@ type HistoryPlyChipProps = {
   onSeek: (solveIdx: number) => void;
 };
 
-/**
- * The move's number inside its chip, quiet beside the move, so a reply
- * numbered on its own (`4…`) reads as one move, `4… g6`, never as a cut-off
- * label beside it.
- */
 function MoveNumberLabel(props: { label: string }): JSX.Element {
   return (
     <Text variant="label" tone="secondary" numeral>
@@ -32,17 +27,17 @@ function MoveNumberLabel(props: { label: string }): JSX.Element {
 }
 
 function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
-  // The current move is already shown: pressing it again does nothing.
   const handlePress = (): void => {
     if (props.selected) return;
     props.onSeek(props.ply.solveIdxAfter);
   };
   return (
     <Pressable
-      radius="sm"
+      shape="chip"
       tint={!props.selected}
       testId={`chess-puzzle-move-ply-${props.ply.plyIndex}`}
       disabled={!props.interactive}
+      readableWhenDisabled
       onPress={handlePress}
       pressed={props.selected}
       aria-label={
@@ -51,11 +46,9 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
           : `${props.prefix} ${props.ply.label}`
       }
     >
-      {/* The move on the board is what is chosen, in the selection's blue,
-          never the green that says a move was correct. */}
       <Surface
-        tone={props.selected ? 'tint-subtle' : 'transparent'}
-        radius="sm"
+        kind="mark"
+        selected={props.selected}
         paddingX="sm"
         direction="horizontal"
         align="baseline"
@@ -75,11 +68,6 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
   );
 }
 
-/**
- * Test-only marker on whichever chip the move list is highlighting, rendered
- * from the same `selected` branch as the highlight itself — so a scenario
- * asserts the §7 "current move highlighted" rule, not a parallel signal.
- */
 function SelectedPlyProbe(props: {
   ply: PuzzleHistoryPly;
   selected: boolean;
@@ -101,12 +89,13 @@ export function HistoryPlyCluster(props: {
   writing: PuzzleMoveWriting;
   onSeek: (solveIdx: number) => void;
 }): JSX.Element {
-  const prefix = props.writing.moveNumber(props.ply.before, props.ply.plyIndex);
+  const prefix = () =>
+    props.writing.moveNumber(props.ply.before, props.ply.plyIndex);
   return (
     <StackHorizontal align="center" gap="xs">
       <HistoryPlyChip
         ply={props.ply}
-        prefix={prefix}
+        prefix={prefix()}
         selected={props.ply.solveIdxAfter === props.selectedSolveIdx}
         interactive={props.interactive}
         writing={props.writing}

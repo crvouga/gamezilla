@@ -1,9 +1,3 @@
-/**
- * One card per provider: its logo, how many declared resources it carries,
- * the pinned version, and the account-level identifiers and consoles that
- * come straight from `global.tfvars.json`.
- */
-
 import { text } from './infra-kind-helpers';
 import type { Link } from './infra-kinds';
 import type { InfraModel, ProviderUse } from './infra-model-types';
@@ -13,7 +7,6 @@ import { esc, plural } from './infra-render-text';
 type Facts = {
   readonly title: string;
   readonly logo: string;
-  /** Provider names (in `required_providers`) that roll up into this card. */
   readonly providers: readonly string[];
   readonly facts: (vars: Record<string, unknown>) => [string, string | null][];
   readonly links: (vars: Record<string, unknown>) => Link[];
@@ -34,37 +27,16 @@ const CARDS: readonly Facts[] = [
     providers: ['cloudflare'],
     facts: (v) => [
       ['Account', pick(v, 'state', 'account_id')],
-      ['Zone', pick(v, 'auth_relay', 'zone_name')],
       ['State bucket', pick(v, 'state', 'bucket')],
     ],
     links: (v) => {
       const account = pick(v, 'state', 'account_id');
       if (account === null) return [];
-      const zone = pick(v, 'auth_relay', 'zone_name');
       return present([
         ['Dashboard', `${CLOUDFLARE}/${account}`],
         ['R2', `${CLOUDFLARE}/${account}/r2/default/overview`],
         ['Workers', `${CLOUDFLARE}/${account}/workers-and-pages`],
-        [
-          'DNS',
-          zone === null ? null : `${CLOUDFLARE}/${account}/${zone}/dns/records`,
-        ],
       ]);
-    },
-  },
-  {
-    title: 'AWS',
-    logo: 'aws',
-    providers: ['aws'],
-    facts: (v) => [['Region', pick(v, 'aws', 'region')]],
-    links: (v) => {
-      const region = pick(v, 'aws', 'region') ?? 'us-east-1';
-      const console = `https://${region}.console.aws.amazon.com`;
-      return [
-        { label: 'IoT Core', href: `${console}/iot/home?region=${region}` },
-        { label: 'Lambda', href: `${console}/lambda/home?region=${region}` },
-        { label: 'IAM', href: 'https://console.aws.amazon.com/iam/home' },
-      ];
     },
   },
   {
@@ -146,15 +118,6 @@ const CARDS: readonly Facts[] = [
         { label: 'Rulesets', href: `${base}/settings/rules` },
       ];
     },
-  },
-  {
-    title: 'Railway',
-    logo: 'railway',
-    providers: ['railway'],
-    facts: (v) => [['Workspace', pick(v, 'railway', 'workspace_id')]],
-    links: () => [
-      { label: 'Dashboard', href: 'https://railway.com/dashboard' },
-    ],
   },
   {
     title: 'HashiCorp helpers',

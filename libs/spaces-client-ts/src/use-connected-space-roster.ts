@@ -7,6 +7,7 @@ import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { type Accessor, createMemo } from 'solid-js';
 import {
+  useHasSpaceRoomSession,
   useSpaceRoomClientId,
   useSpaceRoomSessionId,
 } from './space-room-context';
@@ -16,22 +17,20 @@ import {
   useSpaceRoomSelector,
 } from './use-space-room-selector';
 
-/** Current shared presence follows the host; an offline host sees themselves. */
 export function useConnectedSpaceRoster(): Accessor<readonly RoomActor[]> {
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
   const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
   const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const spaceId = useSpaceRoomSessionId();
-  // A standalone presence strip has no space identity to hydrate.
-  if (spaceId() === null)
+  if (!useHasSpaceRoomSession())
     return createMemo(() => (connected() && synced() ? roster() : []));
   const seats = useSpaceRoomSelector(SpaceMembersRoomAttr.seats.from);
   const host = useSpaceColumn(() => spaceId() ?? '', SpaceField.hostMemberId);
   const myId = useMyId();
   const clientId = useSpaceRoomClientId();
   const people = createMemo(() => {
-    const hostId = host();
-    if (hostId === null) return [];
+    const hostId = host.value();
+    if (host.isLoading() || hostId === null) return [];
     if (!connected() || !synced()) {
       const client = clientId();
       return hostId === myId() && client !== null

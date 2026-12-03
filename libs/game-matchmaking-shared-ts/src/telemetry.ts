@@ -63,11 +63,6 @@ export const gameAbortedEvent = createDomainEvent(
     attributes,
   })
 );
-/**
- * A side of a game with private setups chose its setup. It says which
- * sides are ready, never a setup: the team sees a setup phase progress or
- * stall without learning anyone's arrangement.
- */
 const SETUP_READINESS = ['white', 'black', 'white,black'] as const;
 export const gameSetupReadyEvent = createDomainEvent(
   defineEvent({

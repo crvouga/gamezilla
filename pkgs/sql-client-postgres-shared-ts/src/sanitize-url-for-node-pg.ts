@@ -1,28 +1,3 @@
-/**
- * `pg-connection-string` (as of `2.12.0`, used by `pg@8.20`) does not
- * understand libpq sentinel values for TLS material — notably
- * `sslrootcert=system`, which in libpq means "use the operating system's
- * trust store". `pg` instead blindly calls `fs.readFileSync(value)` and
- * crashes with `ENOENT: no such file or directory, open 'system'` while
- * parsing the connection string.
- *
- * Managed providers often emit
- * `?sslmode=verify-full&sslrootcert=system` on the `DATABASE_URL` they hand
- * out, so any script that opens `new Pool({ connectionString })` blows
- * up before sending a single byte.
- *
- * Strip those sentinel values before constructing `pg.Pool` / `pg.Client`.
- * With `sslrootcert` removed, `pg` falls back to Node's bundled CA list,
- * which already covers the public CAs that sign managed Postgres server
- * certificates — so `sslmode=verify-full` still works.
- *
- * Real file paths (e.g. `sslrootcert=/etc/ssl/ca.pem`) are left intact —
- * those work in `pg` and we should not silently drop them.
- *
- * @see https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING-KEYWORD-VALUE
- * @see https://github.com/brianc/node-postgres/issues/2862
- */
-
 const LIBPQ_TLS_PATH_KEYS = [
   'sslrootcert',
   'sslcert',
@@ -31,12 +6,6 @@ const LIBPQ_TLS_PATH_KEYS = [
   'sslidentity',
 ] as const;
 
-/**
- * Values that libpq interprets as "look up TLS material from the OS"
- * rather than as a filesystem path. `pg-connection-string` does not
- * implement any of these, so a literal `readFileSync` crash is the only
- * possible outcome.
- */
 const LIBPQ_SENTINEL_VALUES = new Set<string>(['system']);
 
 function isPostgresProtocol(protocol: string): boolean {
@@ -64,8 +33,6 @@ function normalizeSslModeForNodePg(url: URL): boolean {
   ) {
     return false;
   }
-  // pg@8.20 / pg-connection-string@2.12 warn that these modes are currently
-  // aliased to verify-full; pin explicitly so CI logs stay clean.
   url.searchParams.set('sslmode', 'verify-full');
   return true;
 }

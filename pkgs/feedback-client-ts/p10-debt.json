@@ -1,0 +1,48 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/feedback-client-ts/src/controller.ts": 2
+  },
+  "P10-1-RECURSION": {
+    "pkgs/feedback-client-ts/src/controller.ts": 2
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/feedback-client-ts/src/context-menu-target.ts": 1,
+    "pkgs/feedback-client-ts/tests/controller.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/feedback-client-ts/src/bug-report-form.tsx": 2,
+    "pkgs/feedback-client-ts/src/context-menu.ts": 1,
+    "pkgs/feedback-client-ts/src/mount-bug-reports.ts": 1,
+    "pkgs/feedback-client-ts/src/three-finger-press.ts": 1,
+    "pkgs/feedback-client-ts/src/wall-browser.ts": 1,
+    "pkgs/feedback-client-ts/tests/context-menu.test.ts": 1,
+    "pkgs/feedback-client-ts/tests/controller.test.ts": 2,
+    "pkgs/feedback-client-ts/tests/debug-recording.test.ts": 1,
+    "pkgs/feedback-client-ts/tests/sender.test.ts": 1,
+    "pkgs/feedback-client-ts/tests/shake-control.test.ts": 1,
+    "pkgs/feedback-client-ts/tests/three-finger-press.test.ts": 2
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/feedback-client-ts/tests/context-menu.test.ts": 4,
+    "pkgs/feedback-client-ts/tests/debug-recording.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/feedback-client-ts/src/context-menu-target.ts": 3,
+    "pkgs/feedback-client-ts/src/context-menu.ts": 3,
+    "pkgs/feedback-client-ts/src/controller.ts": 1,
+    "pkgs/feedback-client-ts/src/debug-recording.ts": 8,
+    "pkgs/feedback-client-ts/src/mount-bug-reports.ts": 1,
+    "pkgs/feedback-client-ts/src/request-bug-report.ts": 2,
+    "pkgs/feedback-client-ts/src/storage.ts": 1,
+    "pkgs/feedback-client-ts/src/three-finger-press.ts": 2,
+    "pkgs/feedback-client-ts/src/wall-browser.ts": 4,
+    "pkgs/feedback-client-ts/src/wall.ts": 1,
+    "pkgs/feedback-client-ts/tests/bug-report-form-example.test.tsx": 1,
+    "pkgs/feedback-client-ts/tests/context-menu.test.ts": 2,
+    "pkgs/feedback-client-ts/tests/debug-recording.test.ts": 3,
+    "pkgs/feedback-client-ts/tests/sender.test.ts": 2,
+    "pkgs/feedback-client-ts/tests/shake-control.test.ts": 2,
+    "pkgs/feedback-client-ts/tests/support.ts": 2,
+    "pkgs/feedback-client-ts/tests/three-finger-press.test.ts": 2
+  }
+}

@@ -22,7 +22,6 @@ const BEFORE = 'battleship-before';
 const GAME = 'battleship-game';
 const PLAYERS = ['alice', 'bob'] as const;
 
-/** Both players' boards, kept to compare with after a refused choice. */
 export async function remember(w: BattleshipWorld): Promise<void> {
   const views: Record<string, BattleshipView> = {};
   for (const player of PLAYERS) views[player] = await sees(w, player);
@@ -47,23 +46,16 @@ export async function setupBattleship(
   await remember(w);
 }
 
-/** Both people seated, neither ready, unless the scenario already has its game. */
 export async function setupPlacing(w: BattleshipWorld): Promise<void> {
   if (w.memo.get(GAME) === true) return;
   await setupBattleship(w, { ready: false, active: false });
 }
 
-/**
- * What `actor` sees of Battleship. While the game is set up their fleet is
- * on its own place behind the lobby's row for it: they open it first, as a
- * person looking at their fleet does.
- */
 export async function sees(w: BattleshipWorld, actor: string) {
   await w.s.apply(showFleetSetup, actor);
   return w.s.read(battleshipView, actor);
 }
 
-/** What `actor` sees once `pred` holds, within the time a sync takes. */
 export async function seesOnce(
   w: BattleshipWorld,
   actor: string,
@@ -76,12 +68,10 @@ export async function seesOnce(
   });
 }
 
-/** A cell as the scenario names it (`C3`), as the board names it (`c3`). */
 export function cellNamed(text: string): string {
   return text.toLowerCase();
 }
 
-/** Cells as the scenario lists them: `F1, G1, H1, I1 and J1`, `D5, F5 or E6`. */
 export function cellsNamed(text: string): readonly string[] {
   return text.split(/, | and | or /).map(cellNamed);
 }
@@ -97,7 +87,6 @@ export function orientationNamed(text: string): Orientation {
   throw new Error(`Unknown direction ${text}`);
 }
 
-/** The side `actor` plays, as their own screen shows it. */
 export async function sideOf(w: BattleshipWorld, actor: string) {
   const side = (await sees(w, actor)).screen.mySide;
   if (side === null) throw new Error(`${actor} plays no side`);

@@ -1,9 +1,3 @@
-/** @jsxImportSource solid-js */
-/**
- * The friend requests waiting reach the person on every size: a desktop
- * lists them in the column beside the search, a phone has an entry to them
- * under the search field.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { SearchScreenView } from '@libs/search-client-ts/search-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -27,7 +21,6 @@ const router: AppRouter = {
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 
-/** The search with what the friends sub fills its slots with. */
 function renderSearch(
   size: { width: number; height: number },
   query = 'jor'
@@ -35,7 +28,7 @@ function renderSearch(
   const harness = createHarnessClock();
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
-      <ThemeProvider colorScheme="light" fixedLayout={size}>
+      <ThemeProvider fixedLayout={size}>
         <StaticAppRouterProvider router={router}>
           <TestViewportProvider value={size}>
             <SearchScreenView

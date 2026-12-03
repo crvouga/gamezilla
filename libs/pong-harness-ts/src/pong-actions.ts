@@ -1,15 +1,20 @@
-import { establishCustomGame } from '@libs/game-session-harness-ts/custom-game-lineup';
-import { configureCustomGame } from '@libs/game-session-harness-ts/custom-game-ui';
+import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
+import { configureGameSession } from '@libs/game-session-harness-ts/game-session-ui';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { pongGuidance } from './pong-guidance';
-import { PONG_BOARD, type PongPaddle, pongView } from './pong-view';
+import { holdPaddleUnlessFinished } from './pong-local-actions';
+import {
+  PONG_BOARD,
+  type PongPaddle,
+  pongScoreboard,
+  pongView,
+} from './pong-view';
 
-/** Alice and the second local person share one device; no second account is invented. */
 export const establishLocalPong = scenarioAction({
   name: 'establishLocalPong',
   act: (s, active: boolean = true, targetScore: number = 2) =>
-    establishCustomGame.act(s, 'pong', {
+    establishGameSession.act(s, 'pong', {
       host: 'alice',
       first: 'alice',
       second: 'local',
@@ -21,12 +26,12 @@ export const establishLocalPong = scenarioAction({
 });
 
 async function begin(s: ProductHarness, targetScore = 2): Promise<void> {
-  await configureCustomGame(s, 'alice', {
+  await configureGameSession(s, 'alice', {
     operation: 'rules',
     choice: String(targetScore),
   });
-  await configureCustomGame(s, 'alice', { operation: 'ready' });
-  await configureCustomGame(s, 'alice', { operation: 'start' });
+  await configureGameSession(s, 'alice', { operation: 'ready' });
+  await configureGameSession(s, 'alice', { operation: 'start' });
 }
 
 export const beginLocalPong = scenarioAction({
@@ -34,12 +39,11 @@ export const beginLocalPong = scenarioAction({
   act: begin,
 });
 
-/** Prepare both paddles for the next serve through their ordinary controls. */
 async function countdown(s: ProductHarness): Promise<void> {
   await pollUntil(
     s,
     async () => {
-      const stage = (await pongView(s)).stage;
+      const stage = (await pongScoreboard(s)).stage;
       if (stage === 'playing') return true;
       if (stage === 'countdown') await positionPaddles(s, 500, 500);
       return null;
@@ -67,7 +71,26 @@ async function positionPaddles(
   await ui.get(`${PONG_BOARD}-black-control`).input(String(right));
 }
 
-/** Play until the next actual point. The score oracle is the scenario/model, not this strategy. */
+async function guidePaddles(
+  s: ProductHarness,
+  left: number,
+  right: number
+): Promise<void> {
+  const ui = await actorUi(s, 'alice');
+  const finished = async () => (await pongScoreboard(s)).stage === 'finished';
+  for (const [side, value] of [
+    ['white', left],
+    ['black', right],
+  ] as const) {
+    const held = await holdPaddleUnlessFinished(
+      ui.get(`${PONG_BOARD}-${side}-control`),
+      String(value),
+      finished
+    );
+    if (held === 'finished') return;
+  }
+}
+
 async function winPoint(s: ProductHarness, paddle: PongPaddle): Promise<void> {
   const initial = await pongView(s);
   const before = initial.score;
@@ -79,7 +102,7 @@ async function winPoint(s: ProductHarness, paddle: PongPaddle): Promise<void> {
       if (next.score.left !== before.left || next.score.right !== before.right)
         return true;
       const targets = pongGuidance(next, previous, paddle);
-      await positionPaddles(s, targets.left, targets.right);
+      await guidePaddles(s, targets.left, targets.right);
       previous = next.ball;
       return null;
     },
@@ -99,7 +122,6 @@ type PongScoreSetup = {
   readonly playing?: boolean;
 };
 
-/** Build a scoring precondition with ordinary controls, never an injected position or result. */
 export const arrangePongScore = scenarioAction({
   name: 'arrangePongScore',
   act: async (s, setup: PongScoreSetup) => {

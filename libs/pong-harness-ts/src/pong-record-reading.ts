@@ -1,6 +1,5 @@
 import type { ReadGameRecord } from '@libs/game-session-harness-ts/harness-game';
 
-/** Independent reader of the exported Pong record, with no invented turn history. */
 export function readPongRecord(record: string): Omit<ReadGameRecord, 'moves'> {
   const value: unknown = JSON.parse(record);
   if (

@@ -1,6 +1,5 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
-/** Observe the actual HTTP replay and drain without changing transactions. */
 export function observeForegroundSql(inner: SqlClient) {
   const statements: string[] = [];
   const wrap = (db: SqlClient): SqlClient => ({

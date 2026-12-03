@@ -9,11 +9,9 @@ export type StoredMembership = {
   readonly current_period_end: string | null;
 };
 
-/** Reads of the account's `billing_subscriptions` projection rows. */
 export class MembershipRepository {
   constructor(private readonly tx: SqlTx) {}
 
-  /** The row that governs the account, at whichever provider it is. */
   async governing(accountId: string): Promise<StoredMembership | null> {
     const rows = await this.tx.query(sql<StoredMembership>`
       SELECT provider, status, current_period_end
@@ -24,5 +22,23 @@ export class MembershipRepository {
       LIMIT 50
     `);
     return governingRow(rows);
+  }
+
+  async unendedSubscriptionIds(
+    accountId: string,
+    provider: string
+  ): Promise<readonly string[]> {
+    const rows = await this.tx.query(sql<{
+      readonly provider_subscription_id: string;
+    }>`
+      SELECT provider_subscription_id
+      FROM billing_subscriptions
+      WHERE account_id = ${accountId}
+        AND provider = ${provider}
+        AND status <> ${'ended'}
+        AND deleted_at IS NULL
+      ORDER BY provider_subscription_id
+    `);
+    return rows.map((row) => row.provider_subscription_id);
   }
 }

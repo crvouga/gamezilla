@@ -1,9 +1,3 @@
-/**
- * Driving the harness's payment provider the way a tester drives Stripe in
- * test mode: through its API with the secret key — the provider's clock, test
- * cards, subscription updates, refunds, event redelivery. Never through the
- * app: whatever changes here reaches the app only as a signed webhook.
- */
 import { billingCustomerLinkProvider } from '@libs/auth-shared-ts/external-account-providers';
 import { ExternalAccountRepository } from '@libs/auth-shared-ts/external-account-repository';
 import { letTimePass } from '@libs/harness-ts/actions';
@@ -11,28 +5,24 @@ import type {
   HarnessBillingProvider,
   HarnessBillingProviders,
 } from '@libs/harness-ts/billing';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
+import { HARNESS_FIRST_BILLING_PROVIDER } from '@libs/sub-shared-ts/harness-constants';
 import type Stripe from 'stripe';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Provider statuses with nothing left to cancel. */
 const ENDED_STATUSES: ReadonlySet<string> = new Set([
   'canceled',
   'unpaid',
   'incomplete_expired',
 ]);
 
-/** Stripe's test cards, by what a charge on them does. */
 const TEST_CARDS = {
   visa: 'pm_card_visa',
-  /** Attaches to the customer; every charge on it declines. */
   chargeCustomerFail: 'pm_card_chargeCustomerFail',
-  /** Every charge on it declines with `expired_card`. */
   expired: 'pm_card_chargeDeclinedExpiredCard',
 } as const;
 
-/** A lifecycle transition, in the provider's test-mode vocabulary. */
 export const BILLING_OBSERVE_KINDS = [
   'period_end',
   'payment_failed',
@@ -47,7 +37,6 @@ export const BILLING_OBSERVE_KINDS = [
 
 export type BillingObserveKind = (typeof BILLING_OBSERVE_KINDS)[number];
 
-/** Every payment provider the harness has booted, and where checkouts go. */
 export function billingProviders(s: ProductHarness): HarnessBillingProviders {
   const providers = s.harness.billing;
   if (providers === null) {
@@ -56,7 +45,15 @@ export function billingProviders(s: ProductHarness): HarnessBillingProviders {
   return providers;
 }
 
-/** The customer the app linked to this account at `provider`, if any. */
+export function membershipStripe(
+  s: ProductHarness,
+  provider: HarnessBillingProvider
+): Stripe {
+  return provider.id === HARNESS_FIRST_BILLING_PROVIDER
+    ? (productExtra(s).stackStripe ?? provider.stripe)
+    : provider.stripe;
+}
+
 export async function customerAt(
   s: ProductHarness,
   accountId: string,
@@ -67,11 +64,6 @@ export async function customerAt(
   ).readExternalAccountId(accountId, billingCustomerLinkProvider(provider.id));
 }
 
-/**
- * Where the account's membership lives, as a tester looking at every
- * provider's dashboard sees it: the provider holding its membership that has
- * not ended; failing that, the provider new checkouts go to.
- */
 export async function membershipProviderOf(
   s: ProductHarness,
   accountId: string
@@ -80,7 +72,9 @@ export async function membershipProviderOf(
   for (const provider of providers.all()) {
     const customer = await customerAt(s, accountId, provider);
     if (customer === null) continue;
-    const latest = (await providerSubscriptions(customer, provider))[0];
+    const latest = (
+      await providerSubscriptions(customer, membershipStripe(s, provider))
+    )[0];
     if (latest !== undefined && !ENDED_STATUSES.has(latest.status)) {
       return provider;
     }
@@ -88,10 +82,6 @@ export async function membershipProviderOf(
   return providers.checkout();
 }
 
-/**
- * The provider customer the app linked to this account — at `provider`, or
- * where its membership lives.
- */
 export async function customerOf(
   s: ProductHarness,
   accountId: string,
@@ -105,15 +95,11 @@ export async function customerOf(
   return customer;
 }
 
-/**
- * Every subscription `provider` holds for `customer`, newest first. Reading
- * runs whatever fell due at the provider, as any request to it does.
- */
 export async function providerSubscriptions(
   customer: string,
-  provider: HarnessBillingProvider
+  stripe: Stripe
 ): Promise<readonly Stripe.Subscription[]> {
-  const list = await provider.stripe.subscriptions.list({
+  const list = await stripe.subscriptions.list({
     customer,
     status: 'all',
     limit: 100,
@@ -121,7 +107,6 @@ export async function providerSubscriptions(
   return list.data;
 }
 
-/** The account's subscriptions at every provider it is a customer of. */
 export async function subscriptionsEverywhere(
   s: ProductHarness,
   accountId: string
@@ -137,13 +122,15 @@ export async function subscriptionsEverywhere(
     if (customer === null) continue;
     found.push({
       provider,
-      subscriptions: await providerSubscriptions(customer, provider),
+      subscriptions: await providerSubscriptions(
+        customer,
+        membershipStripe(s, provider)
+      ),
     });
   }
   return found;
 }
 
-/** The provider holding the account's membership, and its customer there. */
 type At = {
   readonly provider: HarnessBillingProvider;
   readonly stripe: Stripe;
@@ -151,23 +138,15 @@ type At = {
 };
 
 async function latestSubscription(at: At): Promise<Stripe.Subscription> {
-  const subscription = (
-    await providerSubscriptions(at.customer, at.provider)
-  )[0];
+  const subscription = (await providerSubscriptions(at.customer, at.stripe))[0];
   if (subscription === undefined) throw new Error('billing: no subscription');
   return subscription;
 }
 
-/** When the subscription's current period ends, in ms. */
 function periodEndMs(subscription: Stripe.Subscription): number {
   return (subscription.items.data[0]?.current_period_end ?? 0) * 1000;
 }
 
-/**
- * The customer's card on file becomes test card `card`: attached, and the
- * default for the customer and for their subscription (checkout set the
- * subscription's own default, which wins over the customer's).
- */
 async function useCard(at: At, card: string): Promise<void> {
   const method = await at.stripe.paymentMethods.attach(card, {
     customer: at.customer,
@@ -181,18 +160,34 @@ async function useCard(at: At, card: string): Promise<void> {
   });
 }
 
-/** Run the provider's clock — not the app's — to `ms`, and what fell due. */
 async function runProviderClockTo(at: At, ms: number): Promise<void> {
+  if (at.stripe !== at.provider.stripe) {
+    const subscription = await latestSubscription(at);
+    const clock = subscription.test_clock;
+    if (clock === null) {
+      throw new Error(
+        'Advancing time on a shared Stripe account requires a customer test clock'
+      );
+    }
+    await at.stripe.testHelpers.testClocks.advance(
+      typeof clock === 'string' ? clock : clock.id,
+      {
+        frozen_time: Math.floor(ms / 1000),
+      }
+    );
+    return;
+  }
   const ahead = ms - at.provider.now();
   if (ahead > 0) await at.provider.advanceClock(ahead);
 }
 
-/** Past the end of the current period: the renewal (or the ending) runs. */
 async function runOutPeriodAtProvider(at: At): Promise<void> {
-  await runProviderClockTo(
-    at,
-    periodEndMs(await latestSubscription(at)) + 1000
-  );
+  const subscription = await latestSubscription(at);
+  if (at.stripe !== at.provider.stripe && subscription.status === 'trialing') {
+    await at.stripe.subscriptions.update(subscription.id, { trial_end: 'now' });
+    return;
+  }
+  await runProviderClockTo(at, periodEndMs(subscription) + 1000);
 }
 
 type Step = (at: At) => Promise<void>;
@@ -210,11 +205,6 @@ const STEPS: Readonly<Record<BillingObserveKind, Step>> = {
     if (id !== undefined) await at.stripe.invoices.pay(id);
   },
   payment_retries_exhausted: async (at) => {
-    // Past the last retry of a failed renewal (Stripe retries for up to a
-    // week), with the account set to cancel the subscription once every retry
-    // failed. The Stripe mock runs no retries yet
-    // (https://github.com/crvouga/mockingbird/issues/161), so after the week the
-    // cancellation that setting makes is made here.
     await runProviderClockTo(at, at.provider.now() + 8 * DAY_MS);
     const subscription = await latestSubscription(at);
     if (!ENDED_STATUSES.has(subscription.status)) {
@@ -264,7 +254,6 @@ const STEPS: Readonly<Record<BillingObserveKind, Step>> = {
   },
 };
 
-/** The provider holding the account's membership, its API and customer. */
 async function atMembershipProvider(
   s: ProductHarness,
   accountId: string
@@ -272,12 +261,11 @@ async function atMembershipProvider(
   const provider = await membershipProviderOf(s, accountId);
   return {
     provider,
-    stripe: provider.stripe,
+    stripe: membershipStripe(s, provider),
     customer: await customerOf(s, accountId, provider),
   };
 }
 
-/** Runs one lifecycle transition at the provider for the account's customer. */
 export async function driveProvider(
   s: ProductHarness,
   accountId: string,
@@ -286,10 +274,6 @@ export async function driveProvider(
   await STEPS[kind](await atMembershipProvider(s, accountId));
 }
 
-/**
- * The provider's support staff refunds the customer's last payment and, as
- * the dashboard offers alongside, cancels the subscription at once.
- */
 export async function refundLastPayment(
   s: ProductHarness,
   accountId: string
@@ -310,10 +294,6 @@ export async function refundLastPayment(
   }
 }
 
-/**
- * The customer's card on file expires: from now on every charge on it
- * declines with `expired_card`, as Stripe's expired test card does.
- */
 export async function expireCardOnFile(
   s: ProductHarness,
   accountId: string
@@ -321,13 +301,6 @@ export async function expireCardOnFile(
   await useCard(await atMembershipProvider(s, accountId), TEST_CARDS.expired);
 }
 
-/**
- * Time runs on for everyone — the device, the server and the provider — to
- * `leftMs` before the end of the customer's current billing period, and the
- * provider runs what fell due. Unlike the provider's clock alone, the app sees
- * the same date the provider bills on, so what it does days after the end is
- * what production does.
- */
 export async function runBillingPeriodOn(
   s: ProductHarness,
   accountId: string,
@@ -337,11 +310,9 @@ export async function runBillingPeriodOn(
   const endMs = periodEndMs(await latestSubscription(at));
   const gapMs = endMs - at.provider.now() - leftMs;
   if (gapMs > 0) await Promise.resolve(letTimePass.act(s, gapMs));
-  // Reading the customer's subscriptions runs what fell due at the provider.
   await latestSubscription(at);
 }
 
-/** Time runs on for everyone to the end of the current billing period. */
 export async function runOutBillingPeriod(
   s: ProductHarness,
   accountId: string
@@ -349,7 +320,6 @@ export async function runOutBillingPeriod(
   await runBillingPeriodOn(s, accountId, 0);
 }
 
-/** When the provider ends the customer's free trial, in ms, or `null`. */
 export async function providerTrialEndMs(
   s: ProductHarness,
   accountId: string
@@ -360,7 +330,6 @@ export async function providerTrialEndMs(
   return trial_end === null ? null : trial_end * 1000;
 }
 
-/** When the customer's latest membership's period ends at the provider, in ms. */
 export async function providerPeriodEndMs(
   s: ProductHarness,
   accountId: string
@@ -370,9 +339,7 @@ export async function providerPeriodEndMs(
   );
 }
 
-/** Which earlier news a provider repeats about a customer's memberships. */
 export type EarlierNews = {
-  /** The news `back` pieces before its latest (0 = the latest; clamped). */
   readonly back: number;
 };
 
@@ -382,11 +349,6 @@ function aboutCustomer(event: Stripe.Event, customer: string): boolean {
   return object.customer === customer;
 }
 
-/**
- * The provider `providerId` delivers again one piece of news it already sent
- * about the account's memberships there, exactly as it sent it then — late,
- * and possibly stale. Nothing happens when it has no such news.
- */
 export async function repeatEarlierNews(
   s: ProductHarness,
   accountId: string,

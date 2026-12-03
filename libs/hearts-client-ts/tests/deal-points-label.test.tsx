@@ -1,4 +1,3 @@
-/** @jsxImportSource solid-js */
 import { expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { byTestId, renderBoard } from './render';
@@ -25,5 +24,6 @@ test('the queen-bearing trick labels thirteen as deal points beside the cumulati
   const west = byTestId('hearts-seat-black');
   expect(west.textContent).toContain('Score 20');
   expect(west.textContent).toContain('Deal points 13');
+  expect(west.textContent).toContain('This trick +13');
   expect(west.textContent).not.toContain('Taken 13');
 });

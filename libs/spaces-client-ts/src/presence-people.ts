@@ -44,11 +44,6 @@ function offlineSelf(input: PresenceInput): readonly PresencePerson[] {
   return [{ id: input.hostId, clientId: input.selfClientId }];
 }
 
-/**
- * Who presence counts: the host if any of their devices is connected
- * (including one that closed the app), and each other person once, only
- * while one of their devices is in the space.
- */
 export function presencePeople(
   input: PresenceInput
 ): readonly PresencePerson[] {

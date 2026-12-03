@@ -1,0 +1,4 @@
+{
+  "summary": "obs errors listed failed traces but expanded only the first, hiding other failure messages and dropping source/environment from its next command. Expand bounded evidence for each returned failure and preserve the requested source and environment in drilldowns.",
+  "regressionTest": "pkgs/observability-cli-shared-ts/tests/cli.test.ts"
+}

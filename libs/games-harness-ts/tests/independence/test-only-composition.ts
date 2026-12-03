@@ -6,7 +6,6 @@ import { pathPattern } from './path-pattern';
 
 const ROOT = realpathSync(join(import.meta.dir, '../../../..'));
 const CONSUMER = join(import.meta.dir, '../probes/setup-race-game.ts');
-/** Only composition exports are substituted; consumers use the real public contracts. */
 const REGISTRIES: Readonly<Record<string, string>> = {
   'libs/games-harness-ts/src/harness-games.ts':
     'export const HARNESS_GAMES = [SETUP_RACE_GAME];',

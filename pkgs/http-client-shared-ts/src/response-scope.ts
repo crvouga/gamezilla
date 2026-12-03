@@ -5,7 +5,6 @@ type PendingBody = {
   readonly cancel: () => Promise<void>;
 };
 
-/** A request owns each outbound body until EOF, cancellation or forwarding. */
 export class HttpResponseScope implements HttpClient {
   readonly #bodies = new Map<ReadableStream<Uint8Array>, PendingBody>();
   #requests = 0;
@@ -97,15 +96,12 @@ export class HttpResponseScope implements HttpClient {
     });
   }
 
-  /** Fail even below the platform connection limit; clean up after reporting. */
   async finish(forwarded?: Response): Promise<void> {
     this.#closed = true;
     if (forwarded?.body !== null && forwarded?.body !== undefined)
       this.#bodies.delete(forwarded.body);
     const leaked = [...this.#bodies.values()];
     if (leaked.length === 0 && this.#requests === 0) return;
-    // Tee cancellation can wait for a forwarded sibling. Reporting must not
-    // wait for that consumer (it cannot start until this invocation returns).
     void Promise.allSettled(leaked.map((entry) => entry.cancel()));
     throw new Error(
       `HTTP response body leak: ${leaked.map((entry) => entry.label).join(', ')}; ${this.#requests} unfinished requests. Read every body to EOF or cancel it.`

@@ -8,21 +8,12 @@ import { z } from 'zod';
 import { decodePuzzleFeedConfig, encodePuzzleFeedConfig } from './feed-config';
 import { isPuzzleNamespace, puzzleOwnerKey } from './puzzle-namespace';
 
-/** Generous bound on the encoded config (every theme fits many times). */
 const MAX_CONFIG_LENGTH = 4_000;
 
-/**
- * Save the player's puzzle feed choices for one game. One row per account
- * and game, keyed by the account id in the game's puzzle namespace (the
- * durable game's row is the account id itself), replaced whole on every save; the stored text is
- * re-encoded, so every device holds byte-identical choices. Customizing the
- * feed is for accounts: a guest is refused with `requires_account`.
- */
 export const savePuzzleFeedSettingsMutation = defineMutation({
   name: 'savePuzzleFeedSettings',
   args: z.object({
     config: z.string().min(2).max(MAX_CONFIG_LENGTH),
-    /** The game's puzzle namespace; the durable game's `''` when left out. */
     namespace: z
       .string()
       .refine(isPuzzleNamespace, 'not a puzzle namespace')

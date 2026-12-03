@@ -3,9 +3,8 @@ import type {
   LiveKind,
   LivePlace,
 } from '@libs/observatory-shared-ts/live-session';
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 
-/** What a row of those online now says about one of them. */
 export type LiveDescription = {
   readonly kind: LiveKind;
   readonly place: LivePlace;
@@ -13,7 +12,6 @@ export type LiveDescription = {
   readonly game: string | null;
 };
 
-/** The words for someone online now: who they are and what they are doing. */
 export function useLiveLabels() {
   const { t } = useLingui();
   const places: Record<LivePlace, () => string> = {

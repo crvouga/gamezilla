@@ -1,9 +1,4 @@
-/**
- * `@synthetic` features and `# live` objectives run against a release,
- * from the package that has `liveDomains`, not on the harness — wherever
- * the file sits. See specs/README.md (live verifications).
- */
-
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { SpecFeature } from '@pkgs/gherkin-shared-ts/parse';
@@ -31,7 +26,6 @@ function filesEnding(suffix: string): readonly string[] {
   });
 }
 
-/** Every feature whose feature line is `@synthetic`. */
 export function syntheticFeatures(): readonly SpecFeature[] {
   return filesEnding('.feature').flatMap((uri) => {
     const feature = parseFeature(
@@ -42,14 +36,12 @@ export function syntheticFeatures(): readonly SpecFeature[] {
   });
 }
 
-/** Every objective file marked `# live` (repo-relative). */
 export function liveObjectivePaths(): readonly string[] {
   return filesEnding('.openslo.yaml').filter((uri) =>
     isLiveObjectiveSource(readFileSync(join(REPO_ROOT, uri), 'utf8'))
   );
 }
 
-/** Harness features: drop `@synthetic`. A live package also runs those. */
 export function featuresFor(
   domainFeatures: readonly SpecFeature[],
   synthetic: readonly SpecFeature[],
@@ -63,7 +55,6 @@ export function featuresFor(
   return [...base, ...synthetic.filter((feature) => !seen.has(feature.uri))];
 }
 
-/** Harness objectives drop `# live` files. A live package runs those. */
 export function objectivesFor(
   domainObjectives: readonly string[],
   liveObjectives: readonly string[],

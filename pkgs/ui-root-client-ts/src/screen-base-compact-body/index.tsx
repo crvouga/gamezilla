@@ -1,6 +1,8 @@
-/** @jsxImportSource solid-js */
-
-import { type JSX, Show } from 'solid-js';
+import { spaceSize } from '@pkgs/ui-root-shared-ts/scale';
+import { controlSize } from '@pkgs/ui-root-shared-ts/sizes';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
+import { useAppFrameDockedPill } from '../app-frame-chrome/index';
 import {
   ContentEdgePaddingProvider,
   CONTENT_EDGE_PADDING_STEP as SCREEN_BODY_PADDING_STEP,
@@ -22,8 +24,11 @@ import {
 } from '../screen-base-primary-action/index';
 import type { ScreenBaseProps } from '../screen-base-types';
 import { ScreenLargeTitle } from '../screen-large-title/index';
+import { createScreenSlot } from '../screen-slot';
 import { ScrollView } from '../scroll-view/index';
 import type { ScreenTitleScrollProps } from '../use-screen-title-scroll';
+
+const DOCKED_PILL_CLEARANCE = controlSize.md + spaceSize.xs;
 
 export type ScreenBaseCompactBodyProps = {
   scroll: boolean;
@@ -46,15 +51,15 @@ function BodyInner(props: {
       step={SCREEN_BODY_PADDING_STEP}
       bottomStep={SCREEN_BODY_PADDING_STEP}
     >
-      {/* 16px page edge (`CONTENT_EDGE_PADDING_STEP`), 12px between
-          sections; a large title brings its own top space. */}
       <div
-        class="box gap-3 px-4 pb-4"
+        class={[
+          'box gap-3 px-4 pb-4',
+          {
+            'flex-1 min-h-0': !props.scroll,
+            'pt-4': !props.largeTitle,
+          },
+        ]}
         data-component="ScreenBody"
-        classList={{
-          'flex-1 min-h-0': !props.scroll,
-          'pt-4': !props.largeTitle,
-        }}
       >
         {props.children}
       </div>
@@ -62,15 +67,13 @@ function BodyInner(props: {
   );
 }
 
-/** Bottom-pinned footer (no surface fill, no hairline). */
 function PinnedFooter(props: {
   children: JSX.Element;
   safeBottom: boolean;
 }): JSX.Element {
   return (
     <div
-      class="box bg-transparent"
-      classList={{ safeBottom: props.safeBottom }}
+      class={['box bg-transparent', { safeBottom: props.safeBottom }]}
       data-component="ScreenFooter"
     >
       <div class="box px-4 py-3">{props.children}</div>
@@ -94,18 +97,20 @@ function FloatingActionHost(props: {
   );
 }
 
-/** Zero-height spacer that pads scroll content by the bottom safe-area inset. */
 function SafeBottomSpacer(): JSX.Element {
-  return (
-    <div class="box" classList={{ safeBottom: true }} aria-hidden="true" />
-  );
+  return <div class={['box', { safeBottom: true }]} aria-hidden="true" />;
 }
 
-function ScrollableBody(props: ScreenBaseCompactBodyProps): JSX.Element {
+function ScrollableBody(
+  props: Pick<
+    ScreenBaseCompactBodyProps,
+    'scroll' | 'largeTitle' | 'content' | 'titleScroll'
+  > & { hasFooter: boolean; hasBottomBar: boolean }
+): JSX.Element {
   const needsSafeBottom = (): boolean =>
     bodyNeedsSafeBottom({
-      hasFooter: props.footer !== undefined,
-      hasBottomBar: props.bottomBar !== undefined,
+      hasFooter: props.hasFooter,
+      hasBottomBar: props.hasBottomBar,
     });
   const inner = (
     <BodyInner scroll={props.scroll} largeTitle={props.largeTitle}>
@@ -124,10 +129,7 @@ function ScrollableBody(props: ScreenBaseCompactBodyProps): JSX.Element {
     <Show
       when={props.scroll}
       fallback={
-        <div
-          class="box flex-1 min-h-0"
-          classList={{ safeBottom: needsSafeBottom() }}
-        >
+        <div class={['box flex-1 min-h-0', { safeBottom: needsSafeBottom() }]}>
           {inner}
         </div>
       }
@@ -135,6 +137,7 @@ function ScrollableBody(props: ScreenBaseCompactBodyProps): JSX.Element {
       <ScrollView
         grow
         fill
+        restorePosition
         paddingBottom="xl"
         onScroll={props.titleScroll?.onScroll}
         dataSet={{ component: 'ScreenBodyScroll' }}
@@ -157,40 +160,45 @@ function ScrollableBody(props: ScreenBaseCompactBodyProps): JSX.Element {
 export function ScreenBaseCompactBody(
   props: ScreenBaseCompactBodyProps
 ): JSX.Element {
+  const footer = createScreenSlot(() => props.footer);
+  const bottomBar = createScreenSlot(() => props.bottomBar);
+  const dockedPill = useAppFrameDockedPill();
+  const actionBottomInset = (): number =>
+    props.primaryActionBottomInset + (dockedPill() ? DOCKED_PILL_CLEARANCE : 0);
   return (
     <div class="box flex-1 min-h-0 relative">
-      {/* Scrollers in the body end with room the FAB covers, so the last
-          row always scrolls clear of it. */}
       <FloatingActionClearanceProvider
         clearance={
           primaryActionVisible(props.primary)
-            ? floatingActionClearance(props.primaryActionBottomInset)
+            ? floatingActionClearance(actionBottomInset())
             : 0
         }
       >
-        <ScrollableBody {...props} />
+        <ScrollableBody
+          scroll={props.scroll}
+          largeTitle={props.largeTitle}
+          content={props.content}
+          titleScroll={props.titleScroll}
+          hasFooter={footer.present()}
+          hasBottomBar={bottomBar.present()}
+        />
       </FloatingActionClearanceProvider>
-      <Show when={props.footer}>
-        {(footer) => (
-          <PinnedFooter safeBottom={props.bottomBar === undefined}>
-            {footer()}
-          </PinnedFooter>
-        )}
+      <Show when={footer.present()}>
+        <PinnedFooter safeBottom={!bottomBar.present()}>
+          {footer.content()}
+        </PinnedFooter>
       </Show>
-      <Show when={props.bottomBar}>
-        {(bottomBar) => (
-          <div
-            class="box bg-transparent"
-            classList={{ safeBottom: true }}
-            data-component="ScreenBottomBar"
-          >
-            {bottomBar()}
-          </div>
-        )}
+      <Show when={bottomBar.present()}>
+        <div
+          class={['box bg-transparent', { safeBottom: true }]}
+          data-component="ScreenBottomBar"
+        >
+          {bottomBar.content()}
+        </div>
       </Show>
       <Show when={primaryActionVisible(props.primary) ? props.primary : null}>
         {(primary) => (
-          <FloatingActionHost extraBottomInset={props.primaryActionBottomInset}>
+          <FloatingActionHost extraBottomInset={actionBottomInset()}>
             <ScreenBasePrimaryFab render={primary()} />
           </FloatingActionHost>
         )}

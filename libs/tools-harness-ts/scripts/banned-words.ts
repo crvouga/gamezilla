@@ -1,64 +1,67 @@
-/**
- * Words the repo no longer uses, run by lint-package.ts over a package's
- * paths and text (and by `@libs/tools-harness-ts#verify:root-lint` over the rest).
- *
- * A banned word is jargon that names a mechanism instead of the thing: a
- * behavior test is a *spec* (`specs/<domain>/`, run by `test:spec`), its
- * composition is the *harness* (`tests/harness/`), and build flags that keep
- * probes on are *test hooks* (`VITE_TEST_HOOKS`). Each entry says what to
- * write instead.
- *
- * Pure over the given paths and texts, so it runs inside the cached `lint`.
- */
-
 type BannedWord = {
   readonly word: string;
-  /** Matches the word as a path segment, prose word or identifier part. */
   readonly pattern: RegExp;
   readonly instead: string;
+  readonly exempt?: RegExp;
 };
+
+const NO_DEBT =
+  'the finished design now: delete the code or move it onto its owner in this change; the repo keeps no debt markers, ledgers, baselines or pinned counts (AGENTS.md, "No technical debt")';
+const DEBT_POLICY_FILES =
+  /^AGENTS\.md$|^docs\/CI_REQUIREMENTS\.md$|^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-hygiene(\.test)?\.ts$/;
 
 const BANNED: readonly BannedWord[] = [
   {
     word: 'e2e',
-    // A word or kebab/snake segment (`e2e`, `test:e2e`, `VITE_E2E`), or the
-    // tail of a camel identifier (`fooE2eBar`). Not a chess move (`e2e4`) or a
-    // hex digest (`fe2edb…`).
     pattern:
       /(?<![0-9A-Za-z])[eE]2[eE](?![0-9a-f])|(?<=[a-z])E2[Ee](?![0-9a-z])/,
     instead:
       'spec (behavior tests, `test:spec`), harness (`tests/harness/`) or test hooks (`VITE_TEST_HOOKS`)',
   },
+  {
+    word: 'debt marker',
+    pattern: /(\/\/|\/\*|^\s*\*|#)\s*(TODO|FIXME|HACK|XXX)\b/,
+    instead: NO_DEBT,
+    exempt: DEBT_POLICY_FILES,
+  },
+  {
+    word: 'technical debt',
+    pattern:
+      /tech(nical)?[ -]debt|feature[ _-]debt|\bstill debt\b|\bdebt ledger\b|\bpinned count\b/i,
+    instead: NO_DEBT,
+    exempt: DEBT_POLICY_FILES,
+  },
+  {
+    word: 'grandfathered',
+    pattern:
+      /\bgrandfather(ed|ing)?\b|known[ -]violations?\b|\bbaseline of violations\b/i,
+    instead: NO_DEBT,
+    exempt: DEBT_POLICY_FILES,
+  },
 ];
 
 export type TextFile = { readonly path: string; readonly text: string };
 
-/** Text worth reading for words; binaries and data dumps are skipped. */
 const TEXT_FILE =
   /\.(ts|tsx|js|mjs|cjs|mts|cts|json|jsonc|md|yml|yaml|feature|qnt|html|css|sh|toml|grit)$/;
-/**
- * This rule's own source and test name the words they ban; third-party skill
- * sources keep their published wording.
- */
 const EXEMPT =
   /(^|\/)libs\/tools-harness-ts\/scripts\/banned-words(\.test)?\.ts$|^scripts\/banned-words(\.test)?\.ts$|(^|\/)\.agents\/skills\/(impeccable|ui-ux-pro-max)\//;
 
-/** Whether `path` is text this rule reads. */
 export function isWordedFile(path: string): boolean {
   return TEXT_FILE.test(path) && !EXEMPT.test(path);
 }
 
-/** Every banned word in `paths` and in the lines of `files`, as messages. */
 export function bannedWordViolations(input: {
   readonly paths: readonly string[];
   readonly files: readonly TextFile[];
 }): readonly string[] {
   const out: string[] = [];
-  for (const { word, pattern, instead } of BANNED) {
+  for (const { word, pattern, instead, exempt } of BANNED) {
     for (const path of input.paths) {
       if (pattern.test(path)) out.push(`${path}: "${word}" — write ${instead}`);
     }
     for (const file of input.files) {
+      if (exempt?.test(file.path)) continue;
       const lines = file.text.split('\n');
       for (let i = 0; i < lines.length; i++) {
         if (pattern.test(lines[i] ?? '')) {

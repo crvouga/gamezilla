@@ -9,31 +9,28 @@ export const battleshipAutomation: TurnGame['turnAutomation'] = {
     battleshipBots.choose(position, strength, random, null),
   async perform(ui, board, action) {
     if (!isCell(action)) throw new Error('Invalid automated Battleship shot');
-    const area =
-      Number(action.charAt(0) >= 'f') +
-      Math.floor((Number(action.slice(1)) - 1) / 2) * 2;
-    const region = ui.get(`${board}-area-${area}`);
-    await region.wait('enabled');
-    await region.key('enter');
-    const target = ui.get(`${board}-aim-${action}`);
+    await ui.get(`${board}-confirmation`).wait('visible');
+    const precise = await ui.get(`${board}-region`).isVisible();
+    if (precise) {
+      const area =
+        Number(action.charAt(0) >= 'f') +
+        Math.floor((Number(action.slice(1)) - 1) / 2) * 2;
+      const region = ui.get(`${board}-area-${area}`);
+      await region.wait('enabled');
+      await region.key('enter');
+    }
+    const target = ui.get(`${board}-${precise ? 'aim' : 'target'}-${action}`);
     await target.wait('enabled');
     await target.key('enter');
     const fire = ui.get(`${board}-fire`);
     await fire.wait('enabled');
     await fire.key('enter');
   },
-  /**
-   * Take every placed ship off the board, so none stands where another
-   * goes; then choose each ship, turn it to its orientation, and press its
-   * bow cell.
-   */
   async arrange(ui, board, setup) {
     const fleet = parseFleet(setup);
     if (fleet === null) throw new Error('Invalid automated Battleship fleet');
-    // regression: battleship-arrange-over-fleet
     for (const { id } of SHIPS) {
       await chooseSetupShip(ui, board, id);
-      // Remove is offered only for a placed ship.
       const remove = ui.get(`${board}-remove`);
       if (await remove.isVisible()) await remove.tap();
     }

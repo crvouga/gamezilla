@@ -1,7 +1,7 @@
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import type { JSX } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { SyntheticPopulationEventsScreenView } from './synthetic-population-events-screen-view';
 import { useSyntheticPopulationOverview } from './use-synthetic-population-overview';
 
@@ -9,14 +9,13 @@ function EventsContent(): JSX.Element {
   const population = useSyntheticPopulationOverview();
   return (
     <SyntheticPopulationEventsScreenView
-      // UI driver actions are a Synthetic User's own record, not the population's.
       events={population
         .shown()
         ?.events.filter((event) => event.event !== 'UiDriverAction')}
-      loading={population.overview.loading}
-      failed={Boolean(population.overview.error)}
+      loading={population.loading()}
+      failed={population.failed()}
       onRefresh={() => {
-        void population.refetch();
+        void population.reread();
       }}
     />
   );

@@ -1,27 +1,22 @@
-import { useLingui } from '@lingui/solid/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import type { ContentAuthorScreenViewProps } from './content-author-screen-view';
 import { ContentDraftMetadata } from './content-draft-metadata';
 
 type View = ContentAuthorScreenViewProps;
 
-/**
- * A stage's way back to the builder's steps, at its foot: an outline, so
- * the stage's own filled command (a pack preview's Continue) stays the one.
- */
 function DoneButton(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
-    // A row of its own, so the button keeps its own width in a column.
     <StackHorizontal>
       <Button
         title={t`Done`}
         intent="neutral"
         variant="outline"
-        onClick={() => props.view.onOpen({ screen: 'builder' })}
+        onClick={() => props.view.onOpen({ screen: 'board' })}
         dataSet={{ testid: 'content-step-done' }}
       />
     </StackHorizontal>
@@ -31,7 +26,7 @@ function DoneButton(props: { view: View }): JSX.Element {
 /**
  * `details`: the draft's title, description and difficulty. Every change
  * is saved as it is typed (the shell's save line says so); Done returns to
- * the steps.
+ * the board.
  */
 export function ContentAuthorDetailsView(props: { view: View }): JSX.Element {
   const { t } = useLingui();
@@ -47,7 +42,7 @@ export function ContentAuthorDetailsView(props: { view: View }): JSX.Element {
           title={t`Done`}
           intent="neutral"
           variant="outline"
-          onClick={() => props.view.onOpen({ screen: 'builder' })}
+          onClick={() => props.view.onOpen({ screen: 'board' })}
           dataSet={{ testid: 'content-details-done' }}
         />
       </StackHorizontal>
@@ -56,29 +51,14 @@ export function ContentAuthorDetailsView(props: { view: View }): JSX.Element {
 }
 
 /**
- * `board`: the game's own editor (a pack: its puzzles), headed by what it
- * is and undo and redo of this session's edits.
+ * `board`: the game's own editor (a pack: its puzzles), the stage itself.
+ * The shell heads it with the way back and the details, says where the
+ * draft stands right above it, and keeps undo and redo in the bar under it.
  */
 export function ContentAuthorBoardView(props: { view: View }): JSX.Element {
-  const { t } = useLingui();
   return (
     <StackVertical gap="md" dataSet={{ testid: 'content-author-stage' }}>
-      <StackHorizontal
-        gap="sm"
-        wrap
-        align="center"
-        justify="between"
-        dataSet={{ testid: 'content-author-tools' }}
-      >
-        <H2 size="navigationTitle" testId="content-author-stage-step">
-          {props.view.kind === 'pack' ? t`Puzzles` : t`Board`}
-        </H2>
-        <StackHorizontal gap="xs" wrap align="center">
-          {props.view.history}
-        </StackHorizontal>
-      </StackHorizontal>
       {props.view.stage}
-      <DoneButton view={props.view} />
     </StackVertical>
   );
 }
@@ -88,7 +68,6 @@ export function ContentAuthorPreviewView(props: { view: View }): JSX.Element {
   return (
     <StackVertical gap="md" dataSet={{ testid: 'content-author-preview' }}>
       {props.view.preview}
-      {/* A pack's previewed puzzle returns to the pack's list instead. */}
       <Show
         when={
           !(

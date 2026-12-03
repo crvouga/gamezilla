@@ -1,15 +1,14 @@
-/** @jsxImportSource solid-js */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import { collectTabbable } from '@pkgs/ui-root-shared-ts/focus-trap-logic';
+import type { JSX } from '@solidjs/web';
+import { PopoverContent, Popover as SdkPopover } from '@ui-sdk/solid/popover';
 import {
   createEffect,
   createMemo,
   createSignal,
   createUniqueId,
-  type JSX,
-  onCleanup,
+  onSettled,
   Show,
   untrack,
 } from 'solid-js';
@@ -18,13 +17,13 @@ import { computeFloatingMenuPosition } from '../floating-menu-position';
 import { OnColorReset } from '../on-color-context/index';
 import type { LayoutRect } from '../portal-host-frame';
 import { measureHostFrame, windowRectToHostLocal } from '../portal-host-frame';
+import { createPresence, endingStyleAttr } from '../presence';
 import {
   SurfaceStackSlot,
   useSurfaceStackHostFrame,
 } from '../surface-stack/index';
 import { useThemeLayout } from '../theme-context/index';
 
-/** What the trigger render prop is handed. */
 export type PopoverTriggerProps = {
   readonly onPress: () => void;
   readonly 'aria-haspopup': 'dialog';
@@ -32,7 +31,6 @@ export type PopoverTriggerProps = {
   readonly 'aria-controls': string | undefined;
 };
 
-/** Panel width: 240, 320 or 400, never wider than the viewport. */
 export type PopoverSize = 'sm' | 'md' | 'lg';
 
 export type PopoverProps = {
@@ -67,15 +65,13 @@ function contains(root: Element | undefined, target: EventTarget | null) {
   return root !== undefined && target instanceof Node && root.contains(target);
 }
 
-/** Focus in on open; Escape, outside press and focus return while open. */
 function usePopoverLifecycle(args: {
   panel: () => HTMLElement | undefined;
   anchor: () => HTMLElement | undefined;
   close: (reason: CloseReason) => void;
 }): void {
-  createEffect(() => {
-    const panel = args.panel();
-    if (panel === undefined) return;
+  createEffect(args.panel, (panel) => {
+    if (panel === undefined) return undefined;
     (collectTabbable(panel)[0] ?? panel).focus();
     const onPointerDown = (event: PointerEvent): void => {
       if (contains(panel, event.target)) return;
@@ -84,10 +80,10 @@ function usePopoverLifecycle(args: {
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     const unsubscribe = pushEscapeDismissHandler(() => args.close('escape'));
-    onCleanup(() => {
+    return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       unsubscribe();
-    });
+    };
   });
 }
 
@@ -98,18 +94,20 @@ function PopoverPanel(props: {
   anchor: LayoutRect;
   placement: FloatingMenuPlacement;
   testId: string | undefined;
+  ending: boolean;
   ref: (el: HTMLElement | undefined) => void;
+  presenceRef: (el: HTMLElement) => void;
   children: JSX.Element;
 }): JSX.Element {
   const hostFrame = useSurfaceStackHostFrame();
   const layout = useThemeLayout();
   const [height, setHeight] = createSignal(0);
   let panel: HTMLDivElement | undefined;
-  createEffect(() => {
-    if (panel === undefined) return;
+  onSettled(() => {
+    if (panel === undefined) return undefined;
     setHeight(panel.getBoundingClientRect().height);
     props.ref(panel);
-    onCleanup(() => props.ref(undefined));
+    return () => props.ref(undefined);
   });
   const viewport = () => {
     const host = hostFrame();
@@ -130,13 +128,21 @@ function PopoverPanel(props: {
       viewport: viewport(),
     });
   return (
-    <div class="box absolute inset-0 boxNone">
+    <div
+      class="box absolute inset-0 boxNone"
+      ref={props.presenceRef}
+      data-ending-style={endingStyleAttr(props.ending)}
+      inert={props.ending}
+    >
       <OnColorReset>
-        <div
+        <PopoverContent
+          inline
+          initialFocus="none"
+          finalFocus="none"
           ref={(el) => {
             panel = el;
           }}
-          class="box absolute z-1 p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
+          class="box surfaceEnter absolute z-1 p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
           style={{
             top: `${position().top}px`,
             left: `${position().left}px`,
@@ -145,12 +151,11 @@ function PopoverPanel(props: {
           id={props.id}
           data-testid={props.testId}
           data-component={componentId('Popover')}
-          role="dialog"
           aria-label={props.label}
-          tabIndex={-1}
+          tabindex={-1}
         >
           {props.children}
-        </div>
+        </PopoverContent>
       </OnColorReset>
     </div>
   );
@@ -176,7 +181,9 @@ function PopoverPanel(props: {
  * - `open` + `onOpenChange` control it; without `open` it keeps its own state.
  *
  * Visual: the overlay surface, a hairline border, the card radius and the
- * one float shadow.
+ * one float shadow. It fades in and settles 4px over 150ms (`.surfaceEnter`)
+ * and fades back out from where it stood on close ({@link createPresence});
+ * reduced motion shows and hides it at once.
  *
  * @example
  * ```tsx
@@ -211,11 +218,24 @@ export function Popover(props: PopoverProps): JSX.Element {
       (collectTabbable(el)[0] ?? el).focus();
     }
   };
-  usePopoverLifecycle({ panel, anchor, close });
   const anchorRect = createMemo((): LayoutRect | null => {
     const el = anchor();
     if (!open() || el === undefined) return null;
     return windowRectToHostLocal(measureHostFrame(el), hostFrame());
+  });
+  const heldRect = createMemo(
+    (prev: LayoutRect | null | undefined): LayoutRect | null =>
+      anchorRect() ?? prev ?? null
+  );
+  const presence = createPresence(() => anchorRect() !== null, {
+    open: 'menu-open',
+  });
+  const shownRect = (): LayoutRect | null =>
+    presence.mounted() ? heldRect() : null;
+  usePopoverLifecycle({
+    panel: () => (presence.ending() ? undefined : panel()),
+    anchor,
+    close,
   });
   const trigger: PopoverTriggerProps = {
     onPress: () => (open() ? close('trigger') : setOpen(true)),
@@ -228,7 +248,12 @@ export function Popover(props: PopoverProps): JSX.Element {
     },
   };
   return (
-    <>
+    <SdkPopover
+      open={open()}
+      modal={false}
+      dismissible={false}
+      onOpenChange={(next) => (next ? setOpen(true) : close('trigger'))}
+    >
       <span
         ref={setAnchor}
         class="inline-flex self-start"
@@ -236,7 +261,7 @@ export function Popover(props: PopoverProps): JSX.Element {
       >
         {props.trigger(trigger)}
       </span>
-      <Show when={anchorRect()}>
+      <Show when={shownRect()}>
         {(rect) => (
           <SurfaceStackSlot id={id} visible>
             <PopoverPanel
@@ -246,13 +271,15 @@ export function Popover(props: PopoverProps): JSX.Element {
               anchor={rect()}
               placement={props.placement ?? 'bottom-start'}
               testId={props.testId}
+              ending={presence.ending()}
               ref={setPanel}
+              presenceRef={presence.ref}
             >
               {props.children}
             </PopoverPanel>
           </SurfaceStackSlot>
         )}
       </Show>
-    </>
+    </SdkPopover>
   );
 }

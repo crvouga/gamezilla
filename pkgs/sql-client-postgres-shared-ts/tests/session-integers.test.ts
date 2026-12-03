@@ -16,7 +16,6 @@ const result = {
   ],
 };
 
-// regression: postgres-session-string-attempts
 test('transaction and prepared rows decode safe bigint strings without changing text or unsafe integers', async () => {
   const client = createPgSessionClient(
     { query: async () => result },

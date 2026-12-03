@@ -1,9 +1,5 @@
-// @io-wall-ok — browser evidence adapter; the test runner owns the browser.
 import type { Page } from '@playwright/test';
 
-/** What sits on top of each text node axe could not judge, and the
- * contrast its own colours give when every layer beneath it is a flat
- * colour. A node over an image or gradient stays undetermined. */
 export type ContrastFinding = {
   target: string;
   text: string;
@@ -64,7 +60,6 @@ export async function diagnoseContrast(
       const bold = Number(style.fontWeight) >= 700;
       return size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
     };
-    /** One element's own backdrop layer, or why the backdrop is unknown. */
     const layerOf = (node: Element, el: Element): Rgba | string | null => {
       const s = getComputedStyle(node);
       if (s.backgroundImage !== 'none')
@@ -74,7 +69,6 @@ export async function diagnoseContrast(
       const bg = parse(s.backgroundColor);
       return bg !== null && bg[3] > 0 ? bg : null;
     };
-    /** The flat colour under `el`, or why it cannot be known. */
     const backdrop = (el: Element): Rgba | string => {
       const layers: Rgba[] = [];
       for (let node: Element | null = el; node; node = node.parentElement) {

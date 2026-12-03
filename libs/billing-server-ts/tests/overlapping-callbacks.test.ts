@@ -10,10 +10,11 @@ import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/provider
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 
 const ACTIVE: Membership = {
@@ -28,7 +29,6 @@ const ENDED: Membership = {
 };
 
 test('a callback read before a newer one committed never overwrites it', async () => {
-  // regression: billing-overlapping-callbacks-stale-write
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
   try {
@@ -37,8 +37,8 @@ test('a callback read before a newer one committed never overwrites it', async (
       registerTables([
         ...AUTH_TABLES,
         ...BILLING_TABLES,
-        outboxEvents,
-        outboxDeliveries,
+        ...OUTBOX_TABLES,
+        syncEngineExternalEvents,
       ])
     );
     const ports = createHarnessAdapters({ seed: 7 });
@@ -46,7 +46,6 @@ test('a callback read before a newer one committed never overwrites it', async (
     await db.run(
       sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'customer-link'}, ${account}, ${'billing:stub'}, ${'cus_alice'})`
     );
-    // What the provider says right now; callbacks re-read it.
     let current = ACTIVE;
     const provider: MembershipBilling = {
       provider: 'stub',
@@ -58,7 +57,15 @@ test('a callback read before a newer one committed never overwrites it', async (
       openPortal: async () => ({ url: 'https://pay.test' }),
       cancelMembership: async () => {},
       refundPayment: async () => {},
-      readMembership: async () => null,
+      readMembership: async () => ({
+        provider: 'stub',
+        customerId: 'cus_alice',
+        subscriptionId: 'sub_alice',
+        offerPriceKey: null,
+        membership: current,
+      }),
+      listMemberships: async () => ({ memberships: [], cursor: null }),
+      readPaidCheckout: async () => null,
       readCallback: async () => ({
         kind: 'membership',
         provider: 'stub',
@@ -68,12 +75,11 @@ test('a callback read before a newer one committed never overwrites it', async (
         membership: current,
       }),
       closeCheckouts: async () => null,
+      readLiveMembership: async () => null,
       readPayments: async () => [],
     };
     let app: ReturnType<BillingApp['build']>;
     let overtaken = false;
-    // The first callback has read "active". Before it writes, the membership
-    // ends and a second callback reports that and commits first.
     const racingDb = new Proxy(db, {
       get(target, key) {
         if (key === 'transaction')
@@ -83,7 +89,7 @@ test('a callback read before a newer one committed never overwrites it', async (
               current = ENDED;
               const second = await app.request('/billing/callback/stub', {
                 method: 'POST',
-                body: '{}',
+                body: '{"delivery":2}',
               });
               expect(second.status).toBe(200);
             }
@@ -97,14 +103,13 @@ test('a callback read before a newer one committed never overwrites it', async (
       getSqlClient: () => racingDb,
       clock: ports.clock,
       createId: ports.createId,
-      requireAuth: async () => ({ accountId: account, deviceId: 'unused' }),
       log: createNoopLogger(),
       billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
       notifyUser: async () => {},
     }).build();
     const first = await app.request('/billing/callback/stub', {
       method: 'POST',
-      body: '{}',
+      body: '{"delivery":1}',
     });
     expect(first.status).toBe(200);
     expect(overtaken).toBe(true);

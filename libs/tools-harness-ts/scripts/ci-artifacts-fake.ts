@@ -1,4 +1,4 @@
-// @io-wall-ok — test double: writes an in-memory artifact's files to a directory.
+// @io-wall-ok filesystem
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { ArtifactsApi, RunArtifact } from './ci-artifacts';
@@ -11,7 +11,6 @@ export interface FakeArtifact {
   readonly expired?: boolean;
 }
 
-/** An in-memory GitHub artifacts API; `removed` records every delete. */
 export function fakeArtifactsApi(
   artifacts: readonly FakeArtifact[]
 ): ArtifactsApi & {

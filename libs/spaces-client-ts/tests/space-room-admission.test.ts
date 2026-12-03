@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readSpaceRoomAdmission } from '@libs/spaces-client-ts/space-room-admission';
 
-// regression: space-unreachable-while-room-reconnects
 describe('what the room gateway said about this device', () => {
   test('only the gateway refusing is a refusal', async () => {
     expect(

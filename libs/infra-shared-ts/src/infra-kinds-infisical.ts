@@ -1,5 +1,3 @@
-/** Infisical resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 import { infisicalOrg, link, secretsEnv } from './infra-kind-helpers';
 

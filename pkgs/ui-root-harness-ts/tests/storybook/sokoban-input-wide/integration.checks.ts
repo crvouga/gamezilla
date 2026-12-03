@@ -9,11 +9,10 @@ test.use({
   trace: 'on',
 });
 
-// regression: sokoban-wide-touch-screen-hides-steering
 test('storybook integration: Sokoban wide touch pad keeps full targets and sends one move per tap', async ({
   page,
 }, info) => {
-  await openSokoban(page, 'puzzle--fresh', 'dark');
+  await openSokoban(page, 'puzzle--fresh');
   const right = page.getByRole('button', { name: 'Move right' });
   const box = await right.boundingBox();
   if (!box) throw new Error('Movement control is missing');

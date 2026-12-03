@@ -1,0 +1,57 @@
+.shell {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+.shell[data-fill="false"] {
+  max-width: calc(
+    var(--columns) *
+    (var(--ui-control-size-md) + 2 * var(--ui-space-hairline)) +
+    var(--ui-space-6) +
+    var(--ui-space-4)
+  );
+}
+.viewport {
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+}
+.plane {
+  transform-origin: top left;
+}
+.fitControl {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-radius: var(--ui-radius-full);
+  background: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-card);
+}
+.viewport[data-scale="1"] {
+  overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plane [data-battleship-surface="fleet"] [data-emphasis="preview"] > span {
+    animation: pickup var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+  .plane [data-shot-arrived] > span {
+    animation: settle var(--ui-duration-fast) var(--ui-easing-spring);
+  }
+}
+@keyframes pickup {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.2);
+  }
+  to {
+    transform: scale(1);
+  }
+}

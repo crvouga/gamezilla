@@ -1,15 +1,11 @@
-// @io-wall-ok — browser measurement adapter; never imported by product code.
+// @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe, { type Result } from 'axe-core';
 import { recordGeometry } from './geometry-evidence';
 import { retainEvidence } from './retained-evidence';
 
-/** Record native input and long tasks; values describe this browser run only. */
 export async function observeInput(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    // Storybook tooling, not the product, inflates timings: the highlight
-    // addon rescans every element's computed style on each DOM mutation, and
-    // the preview forwards window keydown to the manager. Neither ships.
     Object.assign(globalThis, { __STORYBOOK_HIGHLIGHT_INITIALIZED: true });
     Object.defineProperty(window, 'onkeydown', {
       configurable: true,
@@ -45,8 +41,6 @@ export async function observeInput(page: Page): Promise<void> {
           startTime: entry.startTime,
         });
     }).observe({ type: 'longtask', buffered: true });
-    // Long animation frames name the scripts that ran, so product work can be
-    // told apart from Storybook and Playwright's injected scripts.
     type FrameScript = {
       sourceURL: string;
       invoker: string;
@@ -99,7 +93,6 @@ export async function observeInput(page: Page): Promise<void> {
   });
 }
 
-/** Timestamp phase boundaries; long tasks must be attributed by start time, not delivery time. */
 export async function markEvidencePhase(
   page: Page,
   phase: string
@@ -115,18 +108,9 @@ export async function markEvidencePhase(
   }, phase);
 }
 
-/**
- * Await the repository's native Storybook play outcome, including failures.
- * `motion:system` lets the browser's motion preference decide, so videos and
- * timings include real animation instead of the preview's reduced motion.
- */
-export async function openStory(
-  page: Page,
-  story: string,
-  theme: string
-): Promise<void> {
+export async function openStory(page: Page, story: string): Promise<void> {
   await page.goto(
-    `/iframe.html?id=screens-games-word-tiles-board--${story}&viewMode=story&globals=theme:${theme};motion:system`
+    `/iframe.html?id=screens-games-word-tiles-board--${story}&viewMode=story&globals=motion:system`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
@@ -140,7 +124,6 @@ export async function openStory(
   await markEvidencePhase(page, 'ready');
 }
 
-/** Keep images and measurements on failure too; no baseline is auto-accepted. */
 export async function recordEvidence(
   page: Page,
   info: TestInfo
@@ -202,11 +185,6 @@ export async function auditAccessibility(
   ).toEqual([]);
 }
 
-/**
- * Axe leaves contrast incomplete when it cannot resolve a background. For a
- * bounded sample, keep the reason, computed colours, box and hit stack, so the
- * cause is inspected rather than assumed. Zero violations is not coverage.
- */
 async function contrastDiagnostic(
   page: Page,
   incomplete: readonly Result[]

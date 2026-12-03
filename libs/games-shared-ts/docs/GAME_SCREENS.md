@@ -13,14 +13,14 @@ the same way in component and file names, `screenId` (`data-screen`),
 place keys, story titles and story ids:
 
 - **Home** — the root (hub) screen of a level: `SpaceHome` (no game
-  chosen), `GameHome` (a game's menu), `CustomGamesHome`,
+  chosen), `GameHome` (a game's menu), `GameSessionsHome`,
   `MatchmakingHome` (finding an opponent), `PuzzlesHome`,
   `PuzzlePacksHome`, `HistoryHome`.
-- **Setup** — getting a game ready before play: `CustomGameSetup` (the
+- **Setup** — getting a game ready before play: `GameSessionSetup` (the
   lobby) and its sub-screens (`Setup seat`, `Setup invite`, `Setup options`,
   `Setup clock`), and `…PrivateSetup` (a person's own secret setup).
 - **Stage** — where a mode is actually played, around the board:
-  `CustomGameStage`, `MatchmakingStage`, `PuzzleStage`, `PuzzlePackStage`;
+  `GameSessionStage`, `MatchmakingStage`, `PuzzleStage`, `PuzzlePackStage`;
   its menu and moves are `Stage menu` and `Stage moves`.
 - Everything else is named for its one job: `Result`, `Replay`, `Settings`,
   `How to play`, `Searching`, `Time control`, `Link`, `Import`, `Builder`.
@@ -29,22 +29,22 @@ place keys, story titles and story ids:
 | --- | --- | --- | --- | --- |
 | Space home | `SpaceHomeScreenView` | (space template) | — | `Screens/Space/Space home/Home` |
 | Game home | `GameHomeScreenView` | `game-home` | `home` | `Screens/Space/Game home/Home` |
-| Custom games home | `CustomGamesHomePlace` | `custom-games-home` | `home` | `Screens/Space/Custom games/Home` |
-| Custom game setup | `CustomGameSetupPlace` | `custom-game-setup` | `setup` | `Screens/Space/Custom games/Setup` |
-| Custom game stage | `CustomGameStagePlace` | `custom-game-stage` | `stage` | `Screens/Space/Custom games/Stage` |
+| Game sessions home | `GameSessionsHomePlace` | `game-sessions-home` | `home` | `Screens/Space/Game sessions/Home` |
+| Game session setup | `PlayFriendSetupPlace` | `game-session-setup` | `setup` | `Screens/Space/Game sessions/Setup` |
+| Game session stage | `PlayFriendStagePlace` | `game-session-stage` | `stage` | `Screens/Space/Game sessions/Stage` |
 | Matchmaking home | `MatchmakingHomeView` | `matchmaking-home` | `home` | `Screens/Space/Matchmaking/Home` |
 | Matchmaking stage | `MatchmakingStageView` | `matchmaking-stage` | `stage` | `Screens/Space/Matchmaking/Stage` |
 | Puzzles home | `PuzzlesHomeView` | `puzzles-home` | `feed` | `Screens/Space/Puzzles/Home` |
 | Puzzle stage | `PuzzleStageScreenView` | `puzzle-stage` | `play` | `Screens/Space/Puzzles/Stage` |
-| Puzzle packs home | `PuzzlePacksHomeScreenView` | `puzzle-packs-home` / `…-<list>` | `library` | `Screens/Space/Puzzle packs/Home` |
+| Puzzle packs home | `PuzzlePacksHomeScreenView` | `puzzle-packs-home-<list>` | `packs`, `creations`, `history` | `Screens/Space/Puzzle packs/Home` |
 | Puzzle pack stage | `PuzzlePackStageScreenView` | `puzzle-pack-stage` | `attempt` | `Screens/Space/Puzzle packs/Stage` |
 | History home | `GameHistoryHomeScreenView` | `game-history-home` | — | `Screens/Space/History/Home` |
 
 The space-wide game screen (`useGameScreen`, `GamesRoomAttr.screen`) is
 synced room state that every device in a space reads, so its values
-(`choices`, `custom-game`, `multiplayer`, `puzzle`, `puzzle-library`,
-`history`, …) never change; only their names in code
-(`GAME_HOME_SCREEN`, `SHARED_GAME_SCREEN.customGamesHome`, …) follow the
+(`choices`, `game-session`, `multiplayer`, `puzzle`, `puzzle-library`,
+`puzzle-build`, `puzzle-history`, `history`, …) never change; only their names in code
+(`GAME_HOME_SCREEN`, `SHARED_GAME_SCREEN.vsHuman`, …) follow the
 scheme. Places are device-local and in memory, so their keys follow it
 directly.
 
@@ -61,7 +61,7 @@ directly.
    | Hub | Rows that lead onward, each with its current value. No form, no board. | `EmbeddedScreen`, `MenuSection`, `MenuRow` |
    | Choice | One short list of choices. Pressing one applies it and returns. | `EmbeddedScreen`, `MenuSection`, `MenuRow` / `GameChoiceGrid` |
    | Form | One form and its one submit. | `EmbeddedScreen`, fields, one `GameActionButton` |
-   | Stage | The board and only what play needs now: the seats, one status line, the board's own actions, one way to the game's commands. | `GameScreen`, `GameSessionLayout`, `GameBoardStage` |
+   | Stage | The board and only what play needs now: the seats, one status line, the board's own actions, one way to the game's commands. | `GameScreen`, `FixedGameSession`, `GameBoardStage` |
    | Result | What happened, and what to do next: one filled command and at most three quiet ones. | `GameScreen`, `GameResultHeadline`, `GameStandings` |
 
 3. **At most one filled (primary) command per screen.** Everything else is an
@@ -75,32 +75,16 @@ directly.
    empty, failed with a retry, denied, ready); it never infers a state from
    which optional props happen to be set. Connection and refusal notices
    belong to the shell and show on every screen of the template.
-7. **The same screens on every size.** A view does not read the layout mode
-   to pick what it shows. A stage may place its rail beside the board when
-   there is room (`GameLayout`, a container query); that is the only
-   difference between a phone and a desktop.
-8. **A stage is one fixed view, and its board never moves.** Every stage
-   (custom game, matchmaking, puzzles, the moves and the result) is
-   `GameSessionLayout`'s `fixedStage`, top to bottom: the game's facts on
-   one centred line (`Chess · Rated · 10 min`), the line of moves with
-   **All moves** at its end (`allMoves`, there before the first move), the
-   other seats, the board, the person's own seat (highlighted on their
-   turn, with their clock), one status line, and one bar with **every**
-   command of the game (offer a draw, resign in the destructive colour,
-   the game's menu as `⋯`). On a phone the board takes the screen's whole
-   width and sits in the middle of the room left; it is centred once and
-   held there (`GameBoardStage`, `stageCentreOffset`). Every band keeps its
-   height empty or full, and what comes and goes never takes a row: the
-   connection, a refused command and a draw offered lie over the stage's
-   top (`GameStageNotices`), and a finished game's outcome card over its
-   foot (`sheet`). A board taller than the room narrows instead
-   (`GameBoardStage`). A wide window keeps the board beside its rail, at
-   the same measure live and finished. The Storybook check
-   `stage-stability` proves the board's place through a whole game.
-9. **What interrupts the board lies over the board.** Who plays whom before
-   the game (`GameVersusOverlay`) and how it ended (`GameResultOverlay`) are
-   the stage's `overlay`: they cover the board and nothing else, so nothing
-   around it shifts. Which one shows is a state machine of its own (below).
+7. **The same screens on every size.** The host keeps the space bar above the game.
+8. **A game stage is one fixed view.** `FixedGameSession` gives game sessions,
+   matchmaking and replays one reading order. The players, status and move
+   history precede the full-width board region. Its contents keep their
+   natural proportions. A short window can scroll the board within that
+   region, and the action bar stays at the bottom. The result opens over
+   the final position. The Storybook stage stability checks measure the
+   board and action bar through changes of turn, history and outcome.
+9. **Play opens on the board.** The seats identify the players and the
+   stage shows whose turn it is as soon as the game is ready.
 10. **A lobby says what is about to be played and has one command.** It
     opens with the mode card (`GameModeCard`: the mode, the game's name, how
     it is won in a sentence, and what is agreed as three facts), then the
@@ -114,7 +98,7 @@ A template is a set of small screens and one state machine that says which
 is shown. The machine has two parts:
 
 - **Stage** — where the thing itself stands, read from the room or the
-  database: a custom game is `none`, `configuring`, `active`, `completed` or
+  database: a game session is `none`, `configuring`, `active`, `completed` or
   `cancelled`. Nobody navigates a stage; it changes when the game does.
 - **Place** — the screen this device shows within the stage. Each stage has
   one home place and the few places reachable from it. A place is device
@@ -138,37 +122,17 @@ stage, and each place's parent.
   stage, the place and `onOpen(place)`. Stories pass both as args, so every
   place of every stage is a story.
 
-## The stage's overlay: a second explicit machine
-
-What lies over the board is `StageOverlay`
-(`@pkgs/turn-game-client-ts/stage-overlay`), a pure transition function
-with four states:
-
-| State | Shows | Leaves on |
-| --- | --- | --- |
-| `none` | The board | `began` (to `versus`), `ended` (to `outcome`) |
-| `versus` (a count, 3 to 1) | Who plays whom, counting down | `tick` at 1, `skip` (a press), `ended` |
-| `outcome` | The result card | `dismiss` (to `board`), `reset` |
-| `board` | The final board, the card closed | `show` (back to `outcome`), `reset` |
-
-`useStageOverlay` feeds it from the template's stage and from injected
-timers (`useTimers`), one tick a second. A game this device watched begin
-plays the versus card; a game already under way when the screen opened
-does not, and a game already over opens under its result card. The views
-take the state and one `onOverlay(event)`, so every state is a story and
-no view keeps a timer or a flag of its own.
-
 ## The catalogue
 
-Story ids are `screens-<mode>-<screen>` (`screens-custom-games-stage`,
+Story ids are `screens-<mode>-<screen>` (`screens-game-sessions-stage`,
 `screens-matchmaking-home`); every place has stories for
 each of its states, opened at phone and desktop width in both themes.
 
-### Custom game (`custom-game`)
+### Game session (`game-session`)
 
 | Stage | Place | Kind | Job |
 | --- | --- | --- | --- |
-| `none` | `home` | Choice | Play the bots at once, or set a game up |
+| `none` | `home` | Setup | Choose a mode, then invite someone in the space in one press or open the table, or start against the bots in one press |
 | `configuring` | `setup` | Hub | Who sits where, what is agreed, get ready, start |
 | | `seat` (a side) | Choice | Who sits in this seat |
 | | `invite` (a side) | Choice | Which member of the space to invite to it |
@@ -176,7 +140,7 @@ each of its states, opened at phone and desktop width in both themes.
 | | `clock` | Form | The clock, and swapping sides |
 | | `private-setup` | Stage | The person's own private setup, and getting ready with it |
 | `active` | `stage` | Stage | Play the live position |
-| | `commands` | Choice | Offer a draw, resign, cancel, look back |
+| | `commands` | Choice | Offer draw, resign, cancel, look back |
 | | `moves` | Stage | Step through the moves played |
 | `completed`, `cancelled` | `result` | Result | The outcome, the standings, what next |
 | | `moves` | Stage | Step through the moves played |
@@ -191,17 +155,31 @@ notice that says why. The lobby's one filled command is the next thing to do: ta
 seat, arrange an incomplete private setup, get ready, then start. It sits in
 the lobby's dock, under the mode card and the roster.
 
-`stage` opens under the versus card when the game starts on this device, and
-`result` is the final board under the result card: the headline, the
-standings and, once the card is closed, a line that brings it back. The
-commands for what next are the bar under the board on both.
+Play Bots creates nothing when it is opened, so leaving it leaves no
+set-up behind. Its `home` offers Start game, which creates the game, makes
+its creator ready and starts it in one press, and Change options, which
+opens the set-up first. A set-up whose only person is its creator, with a
+bot in every other seat, starts the same way: Start game gives the
+creator's readiness with it. A game whose player arranges a private setup
+opens its set-up first, and a set-up with another person keeps getting
+ready and starting apart.
 
-Code: `libs/game-session-client-ts/src/custom-game-places.ts` (the machine),
-`custom-game-screen-view.tsx` (the switch), `custom-games-home-view.tsx`,
-`custom-game-setup-view.tsx`, `custom-game-stage-view.tsx` and one
+Play Bots shows who is about to be played. Its `home` and its set-up put
+each bot on an opponent card (`GameOpponentCard`): its picture, what it
+says, its name and side. In the set-up the card also holds how strongly
+the bot plays, chosen on the card itself, so a bot game has no `seat`
+place. The people at the table read as rows under the bots.
+
+`stage` shows the live board. In `result`, the card beside the final
+board holds the headline and standings. The action bar offers the next game.
+
+Code: `libs/game-session-client-ts/src/game-session-places.ts` (the machine),
+`game-session-screen-view.tsx` (the switch), `play-bots-screen-view.tsx`,
+`play-bots-entry-view.tsx`, `play-bots-setup-view.tsx`,
+`play-friend-setup-view.tsx`, `play-friend-stage-view.tsx` and one
 `game-frame-*-view.tsx` per other place, and
-`custom-game-screen-view.<place>.stories.tsx`. Drivers move between
-places with `@libs/game-session-harness-ts/custom-game-places`.
+`game-session-screen-view.<place>.stories.tsx`. Drivers move between
+places with `@libs/game-session-harness-ts/game-session-places`.
 
 ### Finding an opponent (`multiplayer`)
 
@@ -214,9 +192,9 @@ places with `@libs/game-session-harness-ts/custom-game-places`.
 | | `guide` | Hub | How finding an opponent works |
 | `searching` | `searching` | Result | Waiting, and stopping |
 | `setup` | `private-setup` | Stage | The person's own private setup before the first move |
-| | `commands` | Choice | Offer a draw, abort, flip the board |
+| | `commands` | Choice | Offer draw, abort, flip the board |
 | `playing` | `stage` | Stage | Play the live position |
-| | `commands` | Choice | Offer a draw, resign, abort, flip the board |
+| | `commands` | Choice | Offer draw, resign, abort, flip the board |
 | | `moves` | Stage | Step through the moves played |
 | `finished` | `result` | Result | The outcome and rating change, rematch or a new opponent |
 | | `moves` | Stage | Step through the moves; copy the game record |
@@ -225,16 +203,14 @@ places with `@libs/game-session-harness-ts/custom-game-places`.
 
 The stage is `multiplayerStageOf` over the game and the search: an
 unfinished game comes before a waiting search, and a search before a
-finished game. Its names follow the product statechart's (`#Multiplayer:
-Choosing a time control` is `idle`, `Finding an opponent` is `searching`,
-`Playing multiplayer` is `playing`, `Finished multiplayer` is `finished`).
+finished game. Its names are `idle` (choosing a time control), `searching`
+(finding an opponent), `playing` and `finished`.
 
-`home` and `searching` are the same lobby as a custom game's: the mode card
+`home` and `searching` are the same lobby as a game session's: the mode card
 (Ranked match, the game, how it is won, the players, the clock in words),
-then one docked command (Find an opponent, Stop). A game found on this
-device opens under the versus card with both ratings; `result` lays the
-result card over the final board, with the rating change in its caption and
-the moves beside a wide board.
+then one docked command (Find an opponent, Stop). Once ready, the game
+shows its board and seats. The result card opens over the final board with
+the rating change in its caption. The move history stays above the board.
 
 Two refinements the specs demand. A finished game keeps the search's hub
 one row from its result, because New opponent seeks at the finished game's
@@ -278,43 +254,48 @@ The stats (`puzzle-stats-places`), and the review:
 | | `log` | Hub | Every puzzle played, each opening its review |
 | (`stats-review`) | review | Stage | Step through a played puzzle; back to the log |
 
-### Puzzles and packs (`puzzle-library`)
+### Play puzzles, Build puzzles, and History and stats (`puzzle-library`, `puzzle-build`, `puzzle-history`)
+
+A game with puzzle content offers three separate choices; playing and
+building never share a screen. Each opens the same template on its own
+section's list, and Back from that list returns to the game's choices.
 
 | Stage | Place | Kind | Job |
 | --- | --- | --- | --- |
-| library | `library` | Hub | Continue, solved, browse, my creations and playtests by their counts; the starter packs; a row each to create a puzzle or a pack |
-| | `continue`, `solved`, `browse`, `mine`, `playtests` | Hub | One list each, with its own empty state and its own "load more" |
-| builder | `builder` | Hub | The draft's steps and where each stands; the one next step as its filled command |
+| play | `packs` | Hub | The named packs with solved over total, the game's own first, then what others published (a pack opens its grid, a puzzle on its own its board) |
+| build | `creations` | Hub | Create a puzzle or a pack (the draft opens on its board), then the person's drafts |
+| | `playtests` | Hub | The practice runs of the person's drafts |
+| history | `history` | Hub | Solved, in progress and packs completed; what is unfinished and what is solved |
+| builder | `board` | Stage | The builder itself, laid out as play is: the game's editor (a pack: its puzzles), then a bar with undo, redo, preview, copies and the one next step |
 | | `details` | Form | Title, description, difficulty |
-| | `board` | Stage | The game's editor (a pack: its puzzles), undo and redo |
 | | `preview` (a pack's puzzle) | Stage | The draft as a solver sees it |
 | | `publish` | Hub | Playtest, validate, publish; why not yet; view and withdraw |
 | | `copies` | Choice | The kept draft copies |
-| edition | `edition` | Hub | A published puzzle or pack: start, continue, edit |
-| attempt | `attempt` | Stage | Solve it: the board, its save line, undo, redo and restart, one control onward |
+| edition | `edition` | Hub | A pack's grid of numbered puzzles, each tile straight to its board; a puzzle: start, continue, edit |
+| attempt | `attempt` | Stage | Solve it: the board, its save line, undo, redo and restart; once solved, the next puzzle |
 | | `progress` | Hub | The pack place and next puzzle, figures, the completion, saved positions |
 
-Here the stage is what the person has open (`ContentSubject`: the library,
-one document's builder, one edition, one attempt), so opening anything
-lands on its home, also another thing of the same kind. Solved attempts and
-playtests are lists of their own (`solved`, `playtests`) so that no list
-screen holds two. The builder's shell (the draft's title, its save line, a
-failed save, a conflicting copy, a refused publication, the confirmation
-dialogs) shows on every builder place. The story ids are
-`screens-puzzle-packs-<stage>` for a home and
-`screens-puzzle-packs-<stage>-<place>` otherwise (the library is the packs'
-`home`, an attempt their `stage`).
+The section's list is the stage while nothing is open; otherwise the stage
+is what the person has open (`ContentSubject`: one document's builder, one
+edition, one attempt), and opening anything lands on its home. Back returns
+to what the open thing was opened from (a puzzle to its pack, a playtest to
+its builder), and the next puzzle replaces the board it was opened from.
+The builder's shell (the draft's title, its save line, a failed save, a
+conflicting copy, a refused publication, the confirmation dialogs) shows on
+every builder place. The story ids are `screens-puzzle-packs-<stage>` for a
+home and `screens-puzzle-packs-<stage>-<place>` otherwise (Play's packs are
+the packs' `home`, an attempt their `stage`).
 
 ### A game's home (`menu`)
 
 | Stage | Place | Kind | Job |
 | --- | --- | --- | --- |
 | `open` | `home` | Hub | The template screens the game's capabilities offer, one emphasised |
-| | `how-to-play` | Hub | The game's own words on how it is played |
+| | `how-to-play` | Hub | The selected mode's guided practice board |
 
 The menu holds rows that lead onward and nothing else. Choosing a template
 screen moves the whole space (`useGameScreen`); how to play is this
-device's own place behind the menu, offered as a row when the game says how.
+device's own place behind the menu, with steps supplied by the selected game client.
 
 ### A game's settings (`settings`)
 
@@ -322,13 +303,11 @@ device's own place behind the menu, offered as a row when the game says how.
 | --- | --- | --- | --- |
 | `open` | `settings` | Hub | The rows of the root group |
 | | `settings/<row>/…` (a group) | Hub | The rows of a nested group |
-| | `settings/<row>/…` (a template screen) | — | The template the row opens, with its own places |
 
 A game's settings are rows it declares as data (`GameClient.settings`: a
 key, a title and caption, an optional permission that hides the row from a
-person it is denied, and what the row opens: a nested group, or one of the
-platform's template screens). The places are derived from that tree, one
-per group and one per template screen (`gameSettingsTree`); Back walks up
+person it is denied, and the nested group the row opens). The places are derived from that tree, one
+per group (`gameSettingsTree`); Back walks up
 the tree and, from the root, returns to the menu. A group none of whose
 rows the person may see says so. The framework draws the hub and every
 screen behind it: `defineGameClient` has no `Screen` to give, and no
@@ -356,8 +335,8 @@ the loader and asks before abandoning the upload; a save that finishes
 lands on the hub, and one that does not returns to `source` beside its
 retry. The hub's one command and why it is unavailable are derived from
 those three (`catalogueLoadCommand`). A game feeds the template with a hook
-of facts and commands and a few words (`CatalogueLoadClient`); the same
-template shows inside a space (from a settings row) and on a routed page.
+of facts and commands and a few words (`CatalogueLoadClient`); the
+app mounts the loader on its own administration page (`/admin/puzzles`).
 Story ids: `screens-puzzles-import`, `-source`, `-status` and
 `-routed`.
 

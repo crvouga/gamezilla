@@ -13,19 +13,8 @@ import type { OpenHarnessOptions } from '@libs/harness-ts/mode';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import { openHarness as openSystemHarness } from '@libs/harness-ts/open-harness';
 
-/**
- * Chess's own suites: chess as the only game, with its puzzles, the people
- * and friends who watch them, and the shared custom-game and opponent
- * sessions every game has.
- */
 const CHESS_SYSTEM = gameSystem('chess', [CHESS_HARNESS_GAME]);
 
-/**
- * The world the chess scenarios run in: the same system, with a feed-sized
- * pool of puzzles on the server as well as the three documented ones, the
- * way a real catalog gives a device far more puzzles than a day's play (a
- * scenario that needs just the three retires the rest first).
- */
 const CHESS_SPEC_SYSTEM = gameSystem('chess', [CHESS_HARNESS_GAME], {
   slices: [
     {
@@ -42,16 +31,13 @@ const CHESS_SPEC_SYSTEM = gameSystem('chess', [CHESS_HARNESS_GAME], {
 });
 
 export function openHarness(
-  testId: string,
   options?: OpenHarnessOptions
 ): Promise<OpenHarness> {
-  return openSystemHarness(CHESS_SYSTEM, testId, options);
+  return openSystemHarness(CHESS_SYSTEM, options);
 }
 
-/** {@link openHarness} for the chess scenarios (see {@link CHESS_SPEC_SYSTEM}). */
 export function openSpecHarness(
-  testId: string,
   options?: OpenHarnessOptions
 ): Promise<OpenHarness> {
-  return openGameHarness(CHESS_SPEC_SYSTEM, testId, options);
+  return openGameHarness(CHESS_SPEC_SYSTEM, options);
 }

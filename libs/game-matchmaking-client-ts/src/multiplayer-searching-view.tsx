@@ -1,34 +1,37 @@
-import { Trans } from '@lingui/solid/macro';
 import {
   GameLobbyDock,
   GameModeCard,
-} from '@pkgs/ui-root-client-ts/game-lobby';
-import { type JSX, Show } from 'solid-js';
+} from '@pkgs/game-ui-client-ts/game-lobby';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 import {
   MultiplayerLobbyPlace,
   type MultiplayerPlaceFrame,
 } from './multiplayer-place-frame';
 import {
   type MultiplayerSearchView,
+  type MultiplayerSearchYou,
   MultiplayerStopSearch,
   MultiplayerWaiting,
 } from './multiplayer-waiting';
-import { timeControlWords } from './time-control-name';
 
 /**
  * A search under way: what will be played (in the search's own one-line
- * card: ranked, rated, its clock), what the search is looking for
- * and how long it has looked, over its one command, stopping it, held at
- * the foot of the screen. An opponent found changes the stage, and the
- * game takes this place under its versus card.
+ * card: ranked, rated), then the wait drawn where the board will be
+ * (`Searching…`, what is sought, how long) over the person's seat with
+ * the clock they chose, and the one command, stopping it, held at the foot
+ * of the screen. An opponent found changes the stage, and the game's board
+ * takes this place once setup is complete.
  */
 export function MultiplayerSearchingView(
   props: MultiplayerPlaceFrame & {
-    readonly title: string;
-    /** How the game is won, in one sentence, where the game says. */
-    readonly goal?: string | undefined;
     readonly search: MultiplayerSearchView;
     readonly onStop: () => Promise<void>;
+    /** Who is searching, for the seat under the waiting board. */
+    readonly you?: MultiplayerSearchYou | undefined;
+    /** No connection: the search card says it waits and resumes. */
+    readonly offline?: boolean | undefined;
   }
 ): JSX.Element {
   return (
@@ -38,6 +41,7 @@ export function MultiplayerSearchingView(
         <GameLobbyDock>
           <MultiplayerStopSearch
             multiple={props.search.players > 2}
+            offline={props.offline === true}
             onStop={props.onStop}
           />
         </GameLobbyDock>
@@ -49,19 +53,20 @@ export function MultiplayerSearchingView(
             <Trans>Ranked match</Trans>
             {'\u00a0· '}
             <Trans>Rated</Trans>
-            {'\u00a0· '}
-            <Show
-              when={props.search.timeControl}
-              fallback={<Trans>Untimed</Trans>}
-            >
-              {(control) => timeControlWords(control())}
+            <Show when={props.search.timeControl === null}>
+              {'\u00a0· '}
+              <Trans>Untimed</Trans>
             </Show>
           </>
         }
-        title={props.title}
-        summary={props.goal}
+        title={props.search.gameName}
+        summary={props.search.goal}
       />
-      <MultiplayerWaiting search={props.search} />
+      <MultiplayerWaiting
+        search={props.search}
+        you={props.you}
+        offline={props.offline}
+      />
     </MultiplayerLobbyPlace>
   );
 }

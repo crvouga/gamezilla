@@ -1,0 +1,4 @@
+{
+  "summary": "Chess scenario setup omitted the required play mode in create commands after the people/bot API split. Explicitly retain its previous people mode.",
+  "regressionTest": "libs/chess-root-harness-ts/tests/game-session-members.test.ts"
+}

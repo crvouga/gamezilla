@@ -1,10 +1,9 @@
-// @io-wall-ok — fingerprints the complete deterministic input to the Quint CLI.
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { quintImportPaths } from '@pkgs/quint-shared-ts/imports';
 
-/** `space-hosting.qnt` → `space_hosting`, the module Quint runs. */
 export function quintModuleName(specPath: string): string {
   return basename(specPath, '.qnt').replaceAll('-', '_');
 }

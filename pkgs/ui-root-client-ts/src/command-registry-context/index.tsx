@@ -1,17 +1,16 @@
-/** @jsxImportSource solid-js */
-
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { useKvOptional } from '@pkgs/kv-root-client-ts/solid';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import type { HistorySnapshot } from '@pkgs/ui-root-shared-ts/history-store';
 import { HistoryStore } from '@pkgs/ui-root-shared-ts/history-store';
+import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
   createEffect,
   createSignal,
-  type JSX,
+  flush,
   untrack,
   useContext,
 } from 'solid-js';
@@ -39,9 +38,7 @@ export type CommandRegistryProviderProps = {
 export type CommandRegistryContextValue = {
   readonly store: CommandRegistryStore;
   readonly historyStore: HistoryStore;
-  /** Reactive registry snapshot. */
   readonly commands: Accessor<CommandRegistrySnapshot>;
-  /** Reactive recent-command ids (most recent first). */
   readonly historyIds: Accessor<HistorySnapshot>;
   readonly isOpen: Accessor<boolean>;
   readonly open: () => void;
@@ -59,7 +56,8 @@ export type CommandRegistryContextValue = {
   readonly invoke: (id: CommandId) => Promise<void>;
 };
 
-const CommandRegistryContext = createContext<CommandRegistryContextValue>();
+const CommandRegistryContext =
+  createContext<CommandRegistryContextValue | null>(null);
 
 type PaletteState = {
   isOpen: Accessor<boolean>;
@@ -77,7 +75,10 @@ type PaletteState = {
 function createPaletteState(): PaletteState {
   const [isOpen, setIsOpen] = createSignal(false);
   const [query, setQuery] = createSignal('');
-  const [selectedIndex, setSelected] = createSignal(0);
+  const [selectedIndex, setSelected] = createSignal(() => {
+    query();
+    return 0;
+  });
   const [runningId, setRunningId] = createSignal<string | null>(null);
   const [errors, setErrorsRaw] = createSignal<ReadonlyMap<string, string>>(
     new Map()
@@ -143,6 +144,7 @@ function createInvoke(args: {
     } finally {
       state.setRunningId(null);
       invoking = false;
+      flush();
     }
   };
 }
@@ -199,7 +201,6 @@ export function CommandRegistryProvider(
   props: CommandRegistryProviderProps
 ): JSX.Element {
   const ambientKv = useKvOptional();
-  // Static configuration: read once, like every other service provider.
   const config = untrack(() => ({
     kv: props.kv !== undefined ? props.kv : (ambientKv ?? null),
     storageKey: props.storageKey,
@@ -215,7 +216,6 @@ export function CommandRegistryProvider(
   void historyStore.hydrate();
   const value = createContextValue({ store, historyStore });
 
-  // Reactive: hosts (harness) gate shortcuts on focus without remounting.
   const shortcutsEnabled = (): boolean => props.enableDefaultShortcuts ?? true;
   useRegistryDocumentShortcuts({
     enabled: shortcutsEnabled,
@@ -224,23 +224,24 @@ export function CommandRegistryProvider(
     toggle: value.toggle,
     invoke: value.invoke,
   });
-  // Close when an enclosing `KeyboardShortcutScope` deactivates (another
-  // overlay took over), regardless of whether default shortcuts are bound.
   const scopeActive = useKeyboardShortcutsEnabled(() => true);
-  createEffect(() => {
-    if (!scopeActive() && value.isOpen()) value.close();
-  });
+  createEffect(
+    () => !scopeActive() && value.isOpen(),
+    (overtaken) => {
+      if (overtaken) value.close();
+    }
+  );
 
   return (
-    <CommandRegistryContext.Provider value={value}>
+    <CommandRegistryContext value={value}>
       {props.children}
-    </CommandRegistryContext.Provider>
+    </CommandRegistryContext>
   );
 }
 
 export function useCommandRegistry(): CommandRegistryContextValue {
   const ctx = useContext(CommandRegistryContext);
-  if (ctx === undefined) {
+  if (ctx === null) {
     throw new Error(
       'useCommandRegistry must be used within CommandRegistryProvider'
     );
@@ -251,5 +252,5 @@ export function useCommandRegistry(): CommandRegistryContextValue {
 export function useCommandRegistryOptional():
   | CommandRegistryContextValue
   | undefined {
-  return useContext(CommandRegistryContext);
+  return useContext(CommandRegistryContext) ?? undefined;
 }

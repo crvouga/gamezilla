@@ -8,6 +8,26 @@ type Config = {
   tasks: Record<string, { inputs?: string[]; dependsOn?: string[] }>;
 };
 
+// regression: game-lesson-story-cache-input
+test('editing the catalog walkthrough rebuilds the hosted Storybook', () => {
+  const story =
+    'libs/game-menu-client-ts/src/game-home-how-to-play.stories.tsx';
+  const build =
+    readTurboTasks(ROOT)['@pkgs/ui-root-harness-ts#storybook:build'];
+  const files = (build?.inputs ?? []).map(
+    (pattern) => new Bun.Glob(pattern.replace('$TURBO_ROOT$/', ''))
+  );
+  for (const file of [
+    story,
+    'libs/games-client-ts/src/game-menu-preview.example.tsx',
+    'pkgs/chess-board-root-client-ts/src/chess-board/space-preview.example.tsx',
+  ])
+    expect(
+      files.some((pattern) => pattern.match(file)),
+      file
+    ).toBe(true);
+});
+
 // regression: flattened-checker-cache-dependencies
 test('cache inputs reference existing package owners after package splits', () => {
   const paths = [
@@ -32,29 +52,8 @@ test('cache inputs reference existing package owners after package splits', () =
   }
 });
 
-// regression: flattened-checker-cache-dependencies
-test('model verdicts depend on the split checker and evidence implementations', () => {
-  const config = JSON.parse(
-    readFileSync(join(ROOT, 'turbo.json'), 'utf8')
-  ) as Config;
-  expect(config.tasks['verify:models']!.dependsOn).toEqual([
-    '@pkgs/quint-server-ts#src',
-    '@pkgs/quint-shared-ts#src',
-    '@pkgs/conformance-server-ts#src',
-    '@pkgs/conformance-shared-ts#src',
-  ]);
-});
-
-/**
- * These tests scan every workspace manifest for the `game` / `gameRegistry`
- * markers, so a game package's `package.json` is an input. They name those
- * manifests instead of globbing every `package.json`: an edit to a manifest
- * with no marker (a dependency bump in an unrelated package) would otherwise
- * rerun every one of them. A new game package must be added to the lists, and
- * this test says which.
- */
 const GAME_MANIFEST_TASKS: readonly string[] = [
-  '@apps/client-ts#test',
+  '@apps/product-client-ts#test',
   '@libs/games-harness-ts#test',
   '@libs/games-harness-ts#test:contract',
   '@libs/games-harness-ts#test:contract:0',
@@ -98,7 +97,6 @@ test('tests that scan manifests for game markers list every marked manifest and 
   }
 });
 
-/** Relative imports reachable from `entry`, as repo-relative paths. */
 function relativeImportClosure(entry: string): Set<string> {
   const seen = new Set<string>();
   const queue = [entry];

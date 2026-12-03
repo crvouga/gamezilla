@@ -1,32 +1,9 @@
-/**
- * Deterministic resource names. The same inputs give the same name in every
- * run, on every machine and in every language; nothing is random, so a
- * routine deployment never invents a new identifier.
- *
- * Algorithm (the contract another language reimplements):
- * 1. Join the parts with `-`; lower-case it when the provider folds case.
- * 2. Replace every character the provider refuses with `-`, collapse runs of
- *    `-`, and trim `-` from both ends.
- * 3. A globally unique kind given `uniqueIn` appends `-<h>`, where `<h>` is
- *    `stableHash(uniqueIn)`: one scope (an account id, a namespace) always
- *    gets the same suffix, and two scopes do not collide.
- * 4. A name longer than the provider allows keeps its first
- *    `maxLength - 9` characters, trims a trailing `-`, and appends
- *    `-<stableHash(full name)>`, so two long names that share a prefix stay
- *    distinct.
- * 5. The result is checked against the provider's rule; a name that still
- *    breaks it is an error, never silently changed.
- *
- * `stableHash` is FNV-1a over the UTF-8 bytes, 64-bit, as the first 8
- * lower-case hex digits.
- */
 import { PROVIDER_RULES, type ResourceKind } from './provider-rules';
 
 const FNV_OFFSET = 0xcbf29ce484222325n;
 const FNV_PRIME = 0x100000001b3n;
 const MASK = 0xffffffffffffffffn;
 
-/** FNV-1a 64-bit of the UTF-8 bytes, first 8 hex digits. */
 export function stableHash(text: string): string {
   let hash = FNV_OFFSET;
   for (const byte of new TextEncoder().encode(text)) {
@@ -37,7 +14,6 @@ export function stableHash(text: string): string {
 }
 
 export type ResourceNameOptions = {
-  /** Stable scope for a globally unique kind (an account id, a namespace). */
   readonly uniqueIn?: string | undefined;
 };
 
@@ -67,7 +43,6 @@ export function resourceName(
   return name;
 }
 
-/** Why `name` is not a valid `kind` name (empty when it is). */
 export function nameViolations(kind: ResourceKind, name: string): string[] {
   const rule = PROVIDER_RULES[kind];
   const out: string[] = [];

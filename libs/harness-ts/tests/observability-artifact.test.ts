@@ -1,4 +1,3 @@
-// @io-wall-ok — failure-fixture subprocess and temporary artifact inspection.
 import { afterAll, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,7 +27,6 @@ test('an ordinary failing spec is queryable by its exact test name', () => {
       `});\n`,
     'utf8'
   );
-  // The artifact query reads only the trace files this test wrote.
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     npm_package_name: '@fixtures/failing-spec',

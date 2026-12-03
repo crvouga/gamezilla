@@ -24,7 +24,6 @@ import {
 import { givenSyntheticUser } from '@libs/synthetic-population-harness-ts/synthetic-user-fixtures';
 import { recallContinuity, rememberContinuity } from './continuity-memo';
 
-// regression: stack-fixtures-publish-to-in-process-broker
 Given(
   '{actor} is authorized to view the Synthetic Population panel',
   async (w, actor: Actor) => {
@@ -121,7 +120,6 @@ When(
     await w.s.apply(pauseSyntheticUser, actor, name);
   }
 );
-// regression: synthetic-pause-assertions-drive-gameplay
 Then('{string} can finish its ongoing game', async (w, name: string) => {
   expect(name).toBe('Cedar');
   const result = await w.s.until(cedarGameResult, {

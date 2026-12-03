@@ -4,16 +4,11 @@ import type { AccessPath } from './types';
 const PK_COL = 'id';
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 
-/** Schema / PK index as plain column tuples (db-indexes stays free of db-schema). */
 export type SchemaIndex = {
   readonly table: string;
   readonly columns: readonly string[];
 };
 
-/**
- * Key columns for an access path: equality, then range, then orderBy
- * (deduped, same order as candidate generation).
- */
 export function pathKeyColumns(path: AccessPath): readonly string[] {
   assert.ok(path !== undefined, 'path required');
   const cols: string[] = [];
@@ -39,7 +34,6 @@ export function pathKeyColumns(path: AccessPath): readonly string[] {
   return cols;
 }
 
-/** True when the path is PK equality / IN on id (ORDER BY id alone is not scoped). */
 export function isPkOnlyPath(path: AccessPath): boolean {
   if (path.equality.length === 0) return false;
   const eqs = [...new Set(path.equality)];
@@ -53,10 +47,6 @@ export function isPkOnlyPath(path: AccessPath): boolean {
   return true;
 }
 
-/**
- * Leftmost-prefix coverage: schema index covers path iff same table and
- * path key columns are a prefix of the index columns (or equal).
- */
 export function schemaCoversPath(
   index: SchemaIndex,
   path: AccessPath
@@ -73,7 +63,6 @@ export function schemaCoversPath(
   return true;
 }
 
-/** True if any schema index (including PK) covers the path leftmost prefix. */
 export function anySchemaCoversPath(
   indexes: readonly SchemaIndex[],
   path: AccessPath
@@ -91,9 +80,6 @@ export function assertSnakeCaseTable(name: string, label: string): void {
   assert.ok(SNAKE.test(name), `${label}: must be snake_case`, { name });
 }
 
-/**
- * Build PK schema indexes for every named table: `[table, 'id']`.
- */
 export function pkSchemaIndexes(
   tables: readonly string[]
 ): readonly SchemaIndex[] {

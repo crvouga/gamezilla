@@ -14,7 +14,6 @@ function peerId(actor: string, row: FriendshipRow): string {
   return row.user_low === actor ? row.user_high : row.user_low;
 }
 
-/** Sentinel so profile IN (...) always has one shape (join([]) throws). */
 const PROFILE_IN_SENTINEL = '__workload_sentinel__';
 
 export const friendships = defineQuery({
@@ -33,7 +32,6 @@ export const friendships = defineQuery({
           .filter((id) => id.length > 0 && id !== actor)
       ),
     ];
-    // Always emit the profile query — one SQL shape per defineQuery (workload extract).
     const idsForIn = peerIds.length > 0 ? peerIds : [PROFILE_IN_SENTINEL];
     const profiles = await ctx.db.query(sql`
       SELECT id, created_at, username, username_norm, avatar_config, username_changed_at, account_kind, deleted_at

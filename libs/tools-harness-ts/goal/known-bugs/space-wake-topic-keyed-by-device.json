@@ -1,0 +1,4 @@
+{
+  "summary": "A space write woke `user:<deviceId>` because the spaces topic map read the hosting device id (`spaces.host_id`) as a user id. No connection is ever granted a device-keyed user topic, so the hub refused every optimistic publish to it and every server publish reached nobody.",
+  "regressionTest": "libs/spaces-shared-ts/tests/space-host-device-topics.test.ts"
+}

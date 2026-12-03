@@ -1,9 +1,9 @@
 import {
   type Accessor,
-  createComputed,
+  createEffect,
   createMemo,
   createSignal,
-  on,
+  untrack,
 } from 'solid-js';
 import {
   type OpenedPlace,
@@ -13,51 +13,83 @@ import {
   type ScreenPlaces,
 } from './screen-places';
 
-/** The place a device shows within a template, and how it moves. */
 export type ScreenPlaceNavigation<Place extends ScreenPlace> = {
-  /** The small screen shown now. */
   readonly place: Accessor<Place>;
-  /** Show another of the stage's places. */
   readonly open: (place: Place) => void;
-  /**
-   * One step back: `true` when it led to another place, `false` from the
-   * stage's home, where Back leaves the template.
-   */
   readonly back: () => boolean;
-  /** Return to the stage's home. */
   readonly home: () => void;
 };
 
-/**
- * A template's place on this device: the stage comes from the data, the
- * place from what the person opened. When the stage changes the device is
- * on the new stage's home.
- */
+export type ScreenPlaceStore = {
+  readonly value: Accessor<string | undefined>;
+  readonly set: (value: string | undefined) => void;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function decodeOpened<Stage extends string, Place extends ScreenPlace>(
+  text: string | undefined
+): OpenedPlace<Stage, Place> | null {
+  if (text === undefined) return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) &&
+      typeof parsed['stage'] === 'string' &&
+      isRecord(parsed['place']) &&
+      typeof parsed['place']['screen'] === 'string'
+      ? (parsed as OpenedPlace<Stage, Place>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useScreenPlace<Stage extends string, Place extends ScreenPlace>(
   places: ScreenPlaces<Stage, Place>,
-  stage: Accessor<Stage>
+  stage: Accessor<Stage>,
+  store?: ScreenPlaceStore
 ): ScreenPlaceNavigation<Place> {
-  const [opened, setOpened] = createSignal<OpenedPlace<Stage, Place> | null>(
-    null
-  );
-  // The stage as a value: the data behind it changes far more often than
-  // the stage it yields (a seat taken, a move played), and only a change
-  // of stage may move the person.
   const current = createMemo(stage);
-  // A place does not outlive its stage: once the stage changes it is
-  // forgotten, so returning to that stage later opens on its home again
-  // (a game menu left open when a game ends is not there for the rematch).
-  createComputed(on(current, () => setOpened(null), { defer: true }));
+  const [remembered, remember] = createSignal<OpenedPlace<Stage, Place> | null>(
+    () => {
+      current();
+      return null;
+    }
+  );
+  const stored = createMemo(() => decodeOpened<Stage, Place>(store?.value()));
+  const opened = (): OpenedPlace<Stage, Place> | null =>
+    store === undefined ? remembered() : stored();
+  const setOpened = (next: OpenedPlace<Stage, Place> | null): void => {
+    if (store === undefined) remember(next);
+    else store.set(next === null ? undefined : JSON.stringify(next));
+  };
+  if (store !== undefined)
+    createEffect(current, (now, before) => {
+      if (
+        before !== undefined &&
+        before !== now &&
+        untrack(stored)?.stage === before
+      )
+        store.set(undefined);
+    });
   const place = createMemo(() => placeIn(places, current(), opened()));
+  const standing = () => untrack(() => ({ stage: current(), place: place() }));
   return {
     place,
-    open: (next) => setOpened({ stage: current(), place: next }),
+    open: (next) => {
+      setOpened({ stage: standing().stage, place: next });
+    },
     back: () => {
-      const behind = placeBehind(places, current(), place());
+      const { stage: from, place: shown } = standing();
+      const behind = placeBehind(places, from, shown);
       if (behind === null) return false;
-      setOpened({ stage: current(), place: behind });
+      setOpened({ stage: from, place: behind });
       return true;
     },
-    home: () => setOpened(null),
+    home: () => {
+      setOpened(null);
+    },
   };
 }

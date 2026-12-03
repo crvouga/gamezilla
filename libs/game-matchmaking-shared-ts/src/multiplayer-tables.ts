@@ -42,7 +42,6 @@ export const multiplayerGames = defineTable({
   indexes: ['white_id', 'black_id', 'red_id', 'blue_id'],
 });
 
-/** One person's multiplayer rating at one speed (Glicko-2, integral). */
 export const multiplayerRatings = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_multiplayer_ratings',
@@ -64,7 +63,6 @@ export const multiplayerPlayers = defineTable({
   uniqueIndexes: ['owner_id'],
 });
 
-/** The actor's synchronized projection of the reusable package's accepted search. */
 export const opponentSearches = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_opponent_searches',
@@ -93,10 +91,6 @@ export const multiplayerCommands = defineTable({
   uniqueIndexes: [['owner_id', 'request_id']],
 });
 
-/**
- * One side's private setup in a matched game. Only its owner's devices and
- * the server ever read it: no watcher, opponent or space reads this table.
- */
 export const multiplayerSetups = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_multiplayer_setups',
@@ -110,10 +104,6 @@ export const multiplayerSetups = defineTable({
   indexes: ['owner_id'],
 });
 
-/**
- * One side's dealt hand in a matched game, rewritten after every action
- * that changes it. Only its owner's devices and the server read it.
- */
 export const multiplayerHands = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_multiplayer_hands',
@@ -127,11 +117,6 @@ export const multiplayerHands = defineTable({
   indexes: ['owner_id'],
 });
 
-/**
- * A matched game's hidden state (the bag, every hand, the random state),
- * for a game whose authority deals hands. The server alone reads it: no
- * query, topic or export ever names this table.
- */
 export const multiplayerHidden = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_multiplayer_hidden',

@@ -7,14 +7,14 @@ import {
   gameSpeed,
   MULTIPLAYER_SPEEDS,
 } from '@libs/game-matchmaking-shared-ts/time-control';
-import { Plural, Trans } from '@lingui/solid/macro';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { type Accessor, createMemo, type JSX, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createMemo, Show } from 'solid-js';
 import { SpeedName } from './speed-name';
 import type { MultiplayerRatingRow } from './use-multiplayer-data';
 
-/** The person's rating in one pool: one game rating, or one per speed. */
 export type MultiplayerRatingView = {
   readonly pool: MultiplayerRatingPool | 'game';
   readonly rating: number;
@@ -23,11 +23,6 @@ export type MultiplayerRatingView = {
 
 const NEW_RATING = { rating: 1500, games: 0 };
 
-/**
- * The person's own rating in every pool the game rates: one per speed for
- * a game with clock choices, else one game rating; a pool never played is
- * the starting rating.
- */
 export function useMultiplayerRatings(
   gameId: Accessor<string>,
   rows: Accessor<readonly MultiplayerRatingRow[]>

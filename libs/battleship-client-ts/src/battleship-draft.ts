@@ -13,11 +13,6 @@ import {
   placementCells,
 } from '@libs/battleship-shared-ts/battleship-fleet';
 
-/**
- * A fleet being arranged: the `fleet:` spelling with only the ships placed
- * so far, in canonical order (`''` before anything is placed). With all five
- * placed it is exactly the canonical fleet.
- */
 export type Draft = ReadonlyMap<ShipId, PlacedShip>;
 export type PlacementRefusal =
   | { readonly kind: 'off-board' }
@@ -26,7 +21,6 @@ export type PlacementOutcome =
   | { readonly ok: true; readonly draft: Draft }
   | { readonly ok: false; readonly refusal: PlacementRefusal };
 export type PlacementPreview = {
-  /** The board cells the ship would cover; fewer than its length off the board. */
   readonly cells: readonly string[];
   readonly valid: boolean;
 };
@@ -43,7 +37,6 @@ function parseEntry(entry: string): PlacedShip | null {
   const cells = placementCells(placement, length);
   return cells === null ? null : { ship, length, ...placement, cells };
 }
-/** The ships `setup` places; anything unreadable, repeated or overlapping is left out. */
 export function parseDraft(setup: string): Draft {
   const draft = new Map<ShipId, PlacedShip>();
   if (!setup.startsWith(FLEET_PREFIX)) return draft;
@@ -57,7 +50,6 @@ export function parseDraft(setup: string): Draft {
   }
   return draft;
 }
-/** The draft's spelling, ships in canonical order. */
 export function encodeDraft(draft: Draft): string {
   const entries = SHIPS.flatMap(({ id }) => {
     const ship = draft.get(id);
@@ -65,16 +57,13 @@ export function encodeDraft(draft: Draft): string {
   });
   return entries.length === 0 ? '' : FLEET_PREFIX + entries.join(';');
 }
-/** The placed ship covering `cell`, or `null` on open water. */
 export function draftShipAt(draft: Draft, cell: string): PlacedShip | null {
   for (const ship of draft.values()) if (ship.cells.includes(cell)) return ship;
   return null;
 }
-/** The ships still to place, in canonical order. */
 export function unplacedShips(draft: Draft): readonly ShipId[] {
   return SHIPS.map((ship) => ship.id).filter((id) => !draft.has(id));
 }
-/** The ship placed elsewhere that `cells` would overlap, if any. */
 function overlapping(
   draft: Draft,
   ship: ShipId,
@@ -86,10 +75,6 @@ function overlapping(
   }
   return null;
 }
-/**
- * `draft` with `ship` at `placement` (moving it when it was placed), or why
- * not: a ship never runs off the board or overlaps another.
- */
 export function placeInDraft(
   draft: Draft,
   ship: ShipId,
@@ -104,13 +89,11 @@ export function placeInDraft(
   next.set(ship, { ship, length, ...placement, cells });
   return { ok: true, draft: next };
 }
-/** `draft` without `ship`. */
 export function removeFromDraft(draft: Draft, ship: ShipId): Draft {
   const next = new Map(draft);
   next.delete(ship);
   return next;
 }
-/** The cells `ship` would cover from `placement`, and whether it may go there. */
 export function previewPlacement(
   draft: Draft,
   ship: ShipId,

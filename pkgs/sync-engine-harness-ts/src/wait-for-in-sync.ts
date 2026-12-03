@@ -18,9 +18,7 @@ export type RecoverAllCtx = {
   readonly network: SyncNetwork;
   readonly clients: ReadonlyMap<string, HarnessClient>;
   readonly netEffects: NetEffectRegistry;
-  /** Restore server/broker after chaos commands. */
   readonly restoreInfra?: () => Promise<void>;
-  /** Drop armed one-shot boundary faults before restoreNetwork. */
   readonly clearEdgeFaults?: () => void;
 };
 
@@ -52,17 +50,10 @@ async function openClientSnapshots(
 function nudgeClients(clients: ReadonlyMap<string, HarnessClient>): void {
   for (const client of clients.values()) {
     client.engine.wakeUploads();
-    void client.engine.refreshQueries().catch(() => {
-      // revoke / disconnect paths may reject refresh
-    });
+    void client.engine.refreshQueries().catch(() => {});
   }
 }
 
-/**
- * Heal network, neutralize faults, restore infra, force clients online/connected.
- * Stimulus only — no domain check, no reconcile (reconcile only after domain
- * agreement inside {@link drainUntilInSyncImpl}).
- */
 export async function recoverAllImpl(ctx: RecoverAllCtx): Promise<void> {
   ctx.clearEdgeFaults?.();
   ctx.network.releaseAll();
@@ -80,10 +71,6 @@ export async function recoverAllImpl(ctx: RecoverAllCtx): Promise<void> {
   }
 }
 
-/**
- * Pure domain agreement + post-restoreNetwork invariant reads. Never heals, never advances
- * time, never nudges — safe for observations.
- */
 export async function checkDomainInSync(
   ctx: DomainInSyncCtx
 ): Promise<InvariantViolation | null> {
@@ -147,11 +134,6 @@ async function drainScheduler(ctx: DrainUntilConvergedCtx): Promise<void> {
   }
 }
 
-/**
- * One settle round matching HEAD `settleOnce`: nudge + drain; reconcile markers
- * only after domain already matches (reconcile while diverged can strand
- * rejected optimistic rows).
- */
 async function settleOnce(
   ctx: DrainUntilConvergedCtx
 ): Promise<InvariantViolation | null> {
@@ -191,7 +173,6 @@ async function settleOnce(
   return checkDomainOnly(ctx);
 }
 
-/** Drain until domain + post invariants agree (no restoreNetwork — call recoverAll first). */
 export async function drainUntilInSyncImpl(
   ctx: DrainUntilConvergedCtx
 ): Promise<void> {

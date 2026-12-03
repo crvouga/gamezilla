@@ -2,10 +2,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 
-/**
- * Whether one of the actor's own apps is being watched live. Only the
- * watched account's devices receive it; it names no watcher.
- */
 export const myLiveWatches = defineQuery({
   name: 'myLiveWatches',
   async run(ctx) {

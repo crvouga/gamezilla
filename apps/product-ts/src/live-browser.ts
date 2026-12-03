@@ -1,12 +1,6 @@
 import { createBrowserNavigation } from '@libs/harness-ts/browser-navigation';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-// @io-wall-ok — live health: a real browser drives the deployed web client.
-/**
- * A real Chrome browser (`Bun.WebView`) against
- * a deployed web client and API — the same bundle, CDN, Worker and database
- * a person hits. One fresh device per scenario: its own storage, nothing
- * carried over.
- */
+// @io-wall-ok environment
 
 import { join } from 'node:path';
 import type { JourneyBrowser } from '@libs/runtime-harness-ts/journey-types';
@@ -15,16 +9,12 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
-import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
-import {
-  browserNetworkEvidence,
-  nativeHealthEvidence,
-} from './browser-network-evidence';
+import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process';
+import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
+import type { Screencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
+import { connectIsolatedBrowser } from '@pkgs/ui-testing-bun-webview-server-ts/wall-io';
+import { nativeHealthEvidence } from './browser-network-evidence';
 
-/** Phone-sized: the layout most people use. */
-const VIEWPORT = { width: 390, height: 844 } as const;
-const CHROME_BACKEND = { type: 'chrome', url: false } as const;
-/** Uploaded by the Health and Release workflows when a journey fails. */
 export const EVIDENCE_DIR =
   process.env['CRITICAL_JOURNEY_EVIDENCE_DIR'] ??
   join(import.meta.dir, '../.cache/critical-journeys');
@@ -33,12 +23,12 @@ export type LiveTarget = {
   readonly googleAuthorizationOrigin: string;
   readonly webOrigin: string;
   readonly apiOrigin: string;
-  /** The OAuth callback relay's origin (`authRelayOrigin`). */
   readonly oauthCallbackOrigin: string;
   readonly http: HttpClient;
 };
 
 export type Device = {
+  readonly screencast: Screencast;
   readonly apiOrigin: string;
   readonly view: Pick<Bun.WebView, 'navigate' | 'evaluate' | 'cdp'> & {
     screenshot(options: { encoding: 'buffer' }): Promise<Buffer>;
@@ -49,61 +39,18 @@ export type Device = {
   close(): Promise<void>;
 };
 
-function formatConsoleArg(arg: unknown): string {
-  if (typeof arg === 'string') return arg;
-  try {
-    return JSON.stringify(arg);
-  } catch {
-    return String(arg);
-  }
-}
-
-/** A fresh device (not yet on the site): its own storage, console captured. */
 export async function openDevice(
   target: Pick<LiveTarget, 'webOrigin' | 'apiOrigin'>,
-  createView: (options: Bun.WebView.ConstructorOptions) => Bun.WebView = (
-    options
-  ) => new Bun.WebView(options)
+  spawn: () => IsolatedWorker = () =>
+    createIsolatedProcess(
+      new URL('./isolated-browser-entry.ts', import.meta.url)
+    )
 ): Promise<Device> {
-  // Chrome shares its first profile for the whole process. Bun owns that
-  // profile's lifetime; closing one device must not remove it under later views.
-  const dataStore = 'ephemeral' as const;
-  const consoleLines: string[] = [];
-  const view = createView({
-    ...VIEWPORT,
-    backend: CHROME_BACKEND,
-    dataStore,
-    console: (type, ...args) => {
-      consoleLines.push(`[${type}] ${args.map(formatConsoleArg).join(' ')}`);
-    },
-  });
-  // Chrome keeps one profile per process (the first view's directory), so
-  // wipe both origins: every scenario starts as a device that never visited.
-  await view.navigate('about:blank');
-  // Chrome associates socket throttling with the session when a socket opens.
-  // Enable it before the app creates rooms, not only when going offline.
-  await view.cdp('Network.enable');
-  const network = browserNetworkEvidence(view);
-  for (const origin of [target.webOrigin, target.apiOrigin]) {
-    await view.cdp('Storage.clearDataForOrigin', {
-      origin,
-      storageTypes: 'all',
-    });
-  }
-  const driver = new BunWebviewDriver({
-    view,
-    baseUrl: target.webOrigin,
-    popupOptions: { dataStore, backend: CHROME_BACKEND },
-    timers: wallTimers,
-  });
-  return {
-    apiOrigin: target.apiOrigin,
-    view,
-    driver,
-    console: consoleLines,
-    network,
-    close: () => driver.close(),
-  };
+  const browser = await connectIsolatedBrowser(
+    { webOrigin: target.webOrigin, apiOrigin: target.apiOrigin },
+    spawn()
+  );
+  return { ...browser, apiOrigin: target.apiOrigin };
 }
 
 export async function readLocation(
@@ -113,31 +60,9 @@ export async function readLocation(
   return typeof href === 'string' ? href : '';
 }
 
-/** Wait for precache installation before the device loses its connection. */
-const SHELL_STATE_SCRIPT = `(function () {
-  var sw = navigator.serviceWorker;
-  if (!sw) throw new Error('the browser has no service worker support');
-  return sw.ready.then(function (reg) {
-    if (!reg.active) throw new Error('the offline shell has no active worker');
-    return 'active';
-  });
-})()`;
-
-export async function waitForCachedShell(
-  view: Pick<Bun.WebView, 'evaluate'>
-): Promise<void> {
-  const state = await view.evaluate(SHELL_STATE_SCRIPT);
-  if (state !== 'active') throw new Error('the offline shell is not ready');
-}
-
-/**
- * The device has no network. Chrome exposes this through CDP
- * (`Network.emulateNetworkConditions`); other engines have no equivalent.
- */
 export async function emulateOffline(
   view: Pick<Bun.WebView, 'evaluate' | 'cdp'>
 ): Promise<void> {
-  await waitForCachedShell(view);
   await view.cdp('Network.emulateNetworkConditions', {
     offline: true,
     latency: 0,
@@ -169,7 +94,6 @@ async function pageUrl(device: Device): Promise<string> {
   }
 }
 
-/** Screenshot, HTML, URL and console of the failed page under `EVIDENCE_DIR/<id>/`. */
 export async function saveEvidence(
   id: string,
   device: Device,
@@ -217,17 +141,13 @@ export async function saveEvidence(
       return JSON.stringify(state);
     })()`);
     await writeUtf8(store, key('connection.json'), String(connection));
-  } catch {
-    // A crashed document cannot report its connection state.
-  }
+  } catch {}
   await writeUtf8(store, key('console.log'), `${device.console.join('\n')}\n`);
   await writeUtf8(store, key('network.log'), `${device.network.join('\n')}\n`);
   try {
     const png = await device.view.screenshot({ encoding: 'buffer' });
     await store.put(key('screenshot.png'), new Uint8Array(png), 'image/png');
-  } catch {
-    // A crashed page cannot be captured; the HTML and console still help.
-  }
+  } catch {}
   try {
     const html = await device.driver.snapshotHtml();
     if (html !== null) {
@@ -238,8 +158,6 @@ export async function saveEvidence(
         'text/html; charset=utf-8'
       );
     }
-  } catch {
-    // As above.
-  }
+  } catch {}
   return join(EVIDENCE_DIR, id);
 }

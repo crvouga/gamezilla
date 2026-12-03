@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import { describe, expect, test } from 'bun:test';
 import type { SecureStorage } from '@pkgs/secure-storage-root-shared-ts/interface';
 import {
@@ -111,7 +112,6 @@ describe('SecureStorageStore', () => {
   });
 
   // regression: stale-tab-acts-as-guest-after-sign-in
-  // Literal input: two tabs open on one browser storage; one signs in.
   test('a tab takes the session another tab saved', async () => {
     const shared = new InMemorySecureStorage();
     const tabs = new Set<(key: string) => void>();
@@ -154,7 +154,6 @@ describe('SecureStorageStore', () => {
     await Bun.sleep(0);
     expect(alreadyOpen.getValue('sessionToken')).toBeNull();
 
-    // A key this tab never read stays unread until it is asked for.
     await writeSecureStorageItem(signingIn, 'deviceId', 'device-1');
     await Bun.sleep(0);
     expect(alreadyOpen.isHydrated('deviceId')).toBe(false);
