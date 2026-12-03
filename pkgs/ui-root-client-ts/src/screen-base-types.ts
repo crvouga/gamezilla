@@ -3,6 +3,7 @@ import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import type { ActionBarOverflowPolicy } from './action-bar-logic';
 import type { IconComponent } from './create-icon/index';
+import type { MutationCompletion } from './mutation-lifecycle';
 import type { OverflowMenuRenderProps } from './overflow-menu-button/index';
 import type { ScreenMeasure } from './screen-measure';
 import type { MutationButtonLabels } from './use-mutation-button/index';
@@ -40,7 +41,7 @@ export type BodyContentProps = {
 
 export type ScreenBasePrimaryAction = {
   labels: MutationButtonLabels;
-  operation: () => Promise<void>;
+  operation: () => MutationCompletion;
   onSuccess?: (() => void) | undefined;
   onError?: ((error: Error) => void) | undefined;
   disabled?: boolean | undefined;

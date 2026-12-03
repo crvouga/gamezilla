@@ -52,6 +52,21 @@ type ElementBackend = PlayerBackend & {
   replace(url: string | null): void;
 };
 
+function createEffectChannel() {
+  let active: PlayerBackend | undefined;
+  return {
+    play(next: PlayerBackend): void | Promise<void> {
+      const previous = active;
+      active = next;
+      if (previous !== next) previous?.pause();
+      if (active === next) return next.play();
+    },
+    release(player: PlayerBackend): void {
+      if (active === player) active = undefined;
+    },
+  };
+}
+
 function createElementBackend(
   url: string | null,
   volume: number,
@@ -95,7 +110,8 @@ function createElementBackend(
 
 function createWebPlayer(
   engine: () => BufferAudioEngine | null,
-  source: unknown
+  source: unknown,
+  effects: ReturnType<typeof createEffectChannel> | undefined
 ): WebPlayer {
   const listeners = new Set<StatusListener>();
   let didJustFinish = false;
@@ -142,9 +158,10 @@ function createWebPlayer(
     },
     play() {
       didJustFinish = false;
-      return backend.play();
+      return effects === undefined ? backend.play() : effects.play(backend);
     },
     pause() {
+      effects?.release(backend);
       backend.pause();
     },
     seekTo(seconds: number) {
@@ -154,12 +171,14 @@ function createWebPlayer(
     replace(next: unknown) {
       didJustFinish = false;
       const previous = backend;
+      effects?.release(previous);
       backend = open(next);
       if (previous === backend) return;
       previous.dispose();
       emit();
     },
     remove() {
+      effects?.release(backend);
       backend.dispose();
       listeners.clear();
     },
@@ -189,6 +208,7 @@ export function createWebAudioPlaybackPort(
   options: WebAudioPlaybackOptions
 ): AudioPlaybackPort {
   let context = options.context;
+  const effects = createEffectChannel();
   const engine = (): BufferAudioEngine | null => {
     if (context === undefined) context = createPageContext();
     if (context === null) return null;
@@ -203,7 +223,8 @@ export function createWebAudioPlaybackPort(
     };
   };
   return {
-    createPlayer: (source) => createWebPlayer(engine, source),
+    createPlayer: (source, kind) =>
+      createWebPlayer(engine, source, kind === 'speech' ? undefined : effects),
     getStatus: (player) => (player as WebPlayer).__status(),
     subscribeStatus(player, listener) {
       const listeners = (player as WebPlayer).__listeners;
