@@ -23,13 +23,13 @@ export function recordAudioPlayback(
     return actual;
   };
   return {
-    createPlayer: (source) => {
+    createPlayer: (source, kind) => {
       if (failWhen?.(source)) {
         failWhen = null;
         failures++;
         throw new Error('Audio device unavailable');
       }
-      const actual = base.createPlayer(source);
+      const actual = base.createPlayer(source, kind);
       const player: AudioPlayerHandle = {
         get volume() {
           return actual.volume;

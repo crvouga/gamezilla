@@ -112,7 +112,7 @@ async function settle(): Promise<void> {
 
 describe('effects play through Web Audio', () => {
   // regression: sounds-overlapping-media-elements-block-page
-  test('two effects asked for back to back both start, on no media element', async () => {
+  test('a new effect interrupts the previous Web Audio source', async () => {
     const fake = fakeEngine();
     const port = createWebAudioPlaybackPort(fake.options);
     const move = port.createPlayer('/sounds/move.mp3');
@@ -126,7 +126,8 @@ describe('effects play through Web Audio', () => {
       '/sounds/move.mp3@0',
       '/sounds/refusal.mp3@0',
     ]);
-    expect(port.getStatus(move).playing).toBe(true);
+    expect(fake.sources[0]?.stopped).toBe(true);
+    expect(port.getStatus(move).playing).toBe(false);
     expect(port.getStatus(refusal).playing).toBe(true);
   });
 
@@ -243,6 +244,36 @@ describe('an effect starts promptly or not at all', () => {
 
     expect(fake.started()).toEqual([]);
   });
+});
+
+// regression: sound-effects-overlap
+test('a delayed effect never starts after another effect replaces it', async () => {
+  const fake = fakeEngine();
+  const port = createWebAudioPlaybackPort(fake.options);
+  const alert = port.createPlayer('/sounds/alert.mp3');
+  await settle();
+  fake.state.loadsHeld = true;
+  const click = port.createPlayer('/sounds/click.mp3');
+  void click.play();
+  void alert.play();
+  fake.release();
+  await settle();
+
+  expect(fake.started()).toEqual(['/sounds/alert.mp3@0']);
+  expect(port.getStatus(alert).playing).toBe(true);
+});
+
+test('a sound effect can play while a spoken clip continues', async () => {
+  const fake = fakeEngine();
+  const port = createWebAudioPlaybackPort(fake.options);
+  const speech = port.createPlayer('/speech.mp3', 'speech');
+  const click = port.createPlayer('/sounds/click.mp3');
+  await settle();
+  void speech.play();
+  void click.play();
+
+  expect(port.getStatus(speech).playing).toBe(true);
+  expect(port.getStatus(click).playing).toBe(true);
 });
 
 test('replacing an effect loads the new sound and stops the old one', async () => {

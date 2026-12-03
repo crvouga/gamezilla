@@ -118,7 +118,7 @@ const PRESS_CUE = {
 } as const satisfies Record<ButtonIntent, UiCue>;
 
 function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
-  if (buttonPhase(input) === 'error') return 'retry';
+  if (input.cue !== 'none' && buttonPhase(input) === 'error') return 'retry';
   if (input.locked === true) return 'warning';
   if (input.cue !== undefined) return input.cue;
   const intent = input.intent ?? 'primary';

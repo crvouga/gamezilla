@@ -12,6 +12,7 @@ import { SurfaceStackSlot, useIsTopSurface } from '../surface-stack/index';
 export type ModalRootProps = {
   visible: boolean;
   onRequestClose: () => void;
+  kind?: 'alert' | undefined;
   /**
    * Stable surface-stack id. Prefer a constant for surfaces that remount
    * (e.g. live-spaces list) so they restore under overlays instead of
@@ -52,9 +53,11 @@ export function ModalRoot(props: ModalRootProps): JSX.Element {
   const active = (): boolean => props.visible && isTop();
   const presence = createPresence(() => props.visible, {
     get open() {
+      if (props.kind === 'alert') return 'warning';
       return props.cues === undefined ? 'modal-open' : props.cues.open;
     },
     get close() {
+      if (props.kind === 'alert') return undefined;
       return props.cues === undefined ? 'modal-close' : props.cues.close;
     },
   });

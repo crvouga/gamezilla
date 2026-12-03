@@ -221,9 +221,9 @@ function MenuRowLink(
           event.preventDefault();
           return;
         }
+        cue('forward');
         if (props.onClick === undefined) return;
         event.preventDefault();
-        cue(menuRowCue(props));
         props.onClick();
       }}
       aria-label={props['aria-label']}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { FloatingActionButton } from '@pkgs/ui-root-client-ts/floating-action-button';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
@@ -7,7 +8,7 @@ import { UiCueProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { flush } from 'solid-js';
+import { flush, Show } from 'solid-js';
 import { renderUi } from './render';
 
 type Outcome = {
@@ -18,6 +19,7 @@ type Outcome = {
 function JoinButton(props: {
   readonly operation: () => Promise<void>;
   readonly outcome: Outcome;
+  readonly floating: boolean;
 }): JSX.Element {
   const mutation = useMutationButton({
     operation: () => props.operation(),
@@ -30,14 +32,22 @@ function JoinButton(props: {
       return props.outcome.errorCue;
     },
   });
-  return <Button {...mutation.buttonProps} />;
+  return (
+    <Show when={props.floating} fallback={<Button {...mutation.buttonProps} />}>
+      <FloatingActionButton {...mutation.fabProps} />
+    </Show>
+  );
 }
 
-function mountJoin(operation: () => Promise<void>, outcome: Outcome = {}) {
+function mountJoin(
+  operation: () => Promise<void>,
+  outcome: Outcome = {},
+  floating = false
+) {
   const cues: UiCue[] = [];
   renderUi(() => (
     <UiCueProvider value={(cue) => cues.push(cue)}>
-      <JoinButton operation={operation} outcome={outcome} />
+      <JoinButton operation={operation} outcome={outcome} floating={floating} />
     </UiCueProvider>
   ));
   return cues;
@@ -50,11 +60,19 @@ async function settle(): Promise<void> {
 }
 
 describe('a mutation names its outcome, never a sound', () => {
-  test('a finished operation plays success after the press', async () => {
+  // regression: immediate-action-double-sound
+  test('an immediate operation plays one sound for its outcome', async () => {
     const cues = mountJoin(() => Promise.resolve());
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
     await settle();
-    expect(cues).toEqual(['press-primary', 'success']);
+    expect(cues).toEqual(['success']);
+  });
+
+  test('a floating mutation button plays one sound for its outcome', async () => {
+    const cues = mountJoin(() => Promise.resolve(), {}, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await settle();
+    expect(cues).toEqual(['success']);
   });
 
   test('a named moment replaces the generic success rather than adding to it', async () => {
@@ -63,14 +81,14 @@ describe('a mutation names its outcome, never a sound', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
     await settle();
-    expect(cues).toEqual(['press-primary', 'space-joined']);
+    expect(cues).toEqual(['space-joined']);
   });
 
   test('a rejected operation plays error', async () => {
     const cues = mountJoin(() => Promise.reject(new Error('no')));
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
     await settle();
-    expect(cues).toEqual(['press-primary', 'error']);
+    expect(cues).toEqual(['error']);
   });
 
   test('a named moment replaces the generic error', async () => {
@@ -79,31 +97,31 @@ describe('a mutation names its outcome, never a sound', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
     await settle();
-    expect(cues).toEqual(['press-primary', 'warning']);
+    expect(cues).toEqual(['warning']);
   });
+});
 
-  test('a mutation modal opens, runs and finishes with cues from its lifecycle', async () => {
-    const cues: UiCue[] = [];
-    renderUi(() => (
-      <UiCueProvider value={(cue) => cues.push(cue)}>
-        <SurfaceStackProvider>
-          <MutationModal
-            visible
-            onClose={() => {}}
-            title="End space?"
-            message="Everyone will leave."
-            submitLabel="End space"
-            variant="destructive"
-            operation={() => Promise.resolve()}
-            successTitle="Space ended"
-            successBody="Everyone is out."
-            successCue="space-left"
-          />
-        </SurfaceStackProvider>
-      </UiCueProvider>
-    ));
-    fireEvent.click(screen.getByRole('button', { name: 'End space' }));
-    await settle();
-    expect(cues).toEqual(['modal-open', 'press-destructive', 'space-left']);
-  });
+test('a mutation modal opens, runs and finishes with cues from its lifecycle', async () => {
+  const cues: UiCue[] = [];
+  renderUi(() => (
+    <UiCueProvider value={(cue) => cues.push(cue)}>
+      <SurfaceStackProvider>
+        <MutationModal
+          visible
+          onClose={() => {}}
+          title="End space?"
+          message="Everyone will leave."
+          submitLabel="End space"
+          variant="destructive"
+          operation={() => Promise.resolve()}
+          successTitle="Space ended"
+          successBody="Everyone is out."
+          successCue="space-left"
+        />
+      </SurfaceStackProvider>
+    </UiCueProvider>
+  ));
+  fireEvent.click(screen.getByRole('button', { name: 'End space' }));
+  await settle();
+  expect(cues).toEqual(['modal-open', 'space-left']);
 });

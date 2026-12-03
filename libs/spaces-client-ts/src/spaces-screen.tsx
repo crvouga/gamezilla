@@ -1,4 +1,5 @@
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import type { ScreenBasePrimaryAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import type { JSX } from '@solidjs/web';
 import { LobbyRefusedChangeNotice } from './space-refused-change-notice';
 import { openSpaceDetail } from './space-routes';
@@ -7,15 +8,15 @@ import { useCreateSpace } from './use-create-space';
 import { useSpacesListReady } from './use-spaces-list-ready';
 import { useSpacesLobby } from './use-spaces-lobby';
 
-function useStartSpace(): () => Promise<void> {
+function useStartSpace(): ScreenBasePrimaryAction['operation'] {
   const router = useRouter();
   const createSpace = useCreateSpace();
-  const start = async (): Promise<void> => {
+  return async () => {
     const result = await createSpace();
-    if (result.kind === 'limited') return;
+    if (result.kind === 'limited') return 'declined';
     openSpaceDetail(router, result.spaceId);
+    return undefined;
   };
-  return start;
 }
 
 /** `/`: wires `SpacesScreenView` to local data, creation and navigation. */
