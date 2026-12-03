@@ -3,6 +3,7 @@ import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { openAppAt } from '@libs/app-root-shared-ts/reload-app';
 import { OriginAvailabilityProvider } from '@pkgs/http-client-client-ts/solid';
+import { ScreenQueryOpening } from '@pkgs/sync-engine-client-ts/screen-query-opening';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { AppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
@@ -106,7 +107,9 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
                           <Loading fallback={<BootLoadingShell />}>
                             <OpeningContent>
                               <PrefetchAfterOpening />
-                              {props.children}
+                              <ScreenQueryOpening value={env.timers}>
+                                {props.children}
+                              </ScreenQueryOpening>
                             </OpeningContent>
                           </Loading>
                         </AppProvidersSession>
