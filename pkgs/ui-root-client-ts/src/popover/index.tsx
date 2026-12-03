@@ -40,6 +40,8 @@ export type PopoverProps = {
   children: JSX.Element;
   /** Accessible name of the panel. */
   label: string;
+  openCue?: 'menu-open' | 'picker-open';
+  anchorWidth?: 'content' | 'fill';
   /** Default `bottom-start`. */
   placement?: FloatingMenuPlacement | undefined;
   /** Default `md`. */
@@ -72,7 +74,8 @@ function usePopoverLifecycle(args: {
 }): void {
   createEffect(args.panel, (panel) => {
     if (panel === undefined) return undefined;
-    (collectTabbable(panel)[0] ?? panel).focus();
+    if (!panel.contains(document.activeElement))
+      (collectTabbable(panel)[0] ?? panel).focus();
     const onPointerDown = (event: PointerEvent): void => {
       if (contains(panel, event.target)) return;
       if (contains(args.anchor(), event.target)) return;
@@ -142,11 +145,12 @@ function PopoverPanel(props: {
           ref={(el) => {
             panel = el;
           }}
-          class="box surfaceEnter absolute z-1 p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
+          class="box surfaceEnter absolute z-1 overflow-y-auto p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
           style={{
             top: `${position().top}px`,
             left: `${position().left}px`,
             width: `${width()}px`,
+            'max-height': `${Math.max(0, viewport().height - 16)}px`,
           }}
           id={props.id}
           data-testid={props.testId}
@@ -221,14 +225,19 @@ export function Popover(props: PopoverProps): JSX.Element {
   const anchorRect = createMemo((): LayoutRect | null => {
     const el = anchor();
     if (!open() || el === undefined) return null;
-    return windowRectToHostLocal(measureHostFrame(el), hostFrame());
+    return windowRectToHostLocal(
+      measureHostFrame(collectTabbable(el)[0] ?? el),
+      hostFrame()
+    );
   });
   const heldRect = createMemo(
     (prev: LayoutRect | null | undefined): LayoutRect | null =>
       anchorRect() ?? prev ?? null
   );
   const presence = createPresence(() => anchorRect() !== null, {
-    open: 'menu-open',
+    get open() {
+      return props.openCue ?? 'menu-open';
+    },
   });
   const shownRect = (): LayoutRect | null =>
     presence.mounted() ? heldRect() : null;
@@ -256,7 +265,9 @@ export function Popover(props: PopoverProps): JSX.Element {
     >
       <span
         ref={setAnchor}
-        class="inline-flex self-start"
+        class={
+          props.anchorWidth === 'fill' ? 'box w-full' : 'inline-flex self-start'
+        }
         data-component={componentId('PopoverAnchor')}
       >
         {props.trigger(trigger)}

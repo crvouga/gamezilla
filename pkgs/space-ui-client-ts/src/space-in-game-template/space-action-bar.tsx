@@ -1,10 +1,10 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createSignal, For, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
-import { SpaceMenuSheet } from '../space-menu-sheet/index';
 import type { SpaceGameAction } from '../space-types';
 import styles from './space-in-game-template.module.css';
 
@@ -42,33 +42,21 @@ function MoreButton(props: {
   testId: string | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  const [open, setOpen] = createSignal(false);
   return (
-    <>
-      <Button
-        title={t`More`}
-        intent="neutral"
-        variant="outline"
-        size="lg"
-        fullWidth
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-        dataSet={spaceDataSet({ action: 'more' }, props.testId)}
-      />
-      <SpaceMenuSheet
-        open={open()}
-        title={t`More actions`}
-        items={props.actions.map((action) => ({
-          id: action.id,
-          label: action.label,
-          tone: action.tone,
-          disabled: action.disabled,
-          onPress: action.onPress,
-          testId: action.testId,
-        }))}
-        onClose={() => setOpen(false)}
-      />
-    </>
+    <OverflowMenuButton
+      label={t`More`}
+      aria-label={t`More actions`}
+      placement="top-end"
+      dataSet={spaceDataSet({ action: 'more' }, props.testId)}
+      actions={props.actions.map((action) => ({
+        id: action.id,
+        label: action.label,
+        tone: action.tone,
+        disabled: action.disabled,
+        onClick: action.onPress,
+        dataSet: spaceDataSet({ action: action.id }, action.testId),
+      }))}
+    />
   );
 }
 
@@ -84,7 +72,7 @@ export type SpaceActionBarProps = {
  * three controls for this exact moment (at most one primary, destructive
  * ones in the destructive tone), or one line saying what the viewer is
  * waiting for. Past three actions the third control is More, which opens
- * the rest in a centered modal. Always present at one height, so the board never
+ * the rest in an anchored menu. Always present at one height, so the board never
  * resizes.
  */
 export function SpaceActionBar(props: SpaceActionBarProps): JSX.Element {

@@ -34,8 +34,6 @@ function accessibleName(
  * `Combobox` -- trigger row that opens a {@link ResponsiveSurface} with a
  * searchable, filterable option list (single or multiple select).
  *
- * Always presents as a centered modal: comboboxes are often nested inside
- * another surface, and a stacked modal keeps focus / Escape ownership simple.
  * The surface uses `scroll={false}` so only the option list scrolls; header
  * and search stay pinned.
  */
@@ -89,7 +87,6 @@ export function Combobox<T extends ComboboxValue = string>(
             t`Choose`
           )}
           label={name()}
-          presentation="modal"
           scroll={false}
         >
           <ComboboxBody

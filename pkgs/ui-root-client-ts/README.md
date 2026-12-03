@@ -638,3 +638,11 @@ the screen. Editors choose `FormScreen` and supply `submit` / `cancel` actions;
 the template places their feedback in the footer.
 
 Within a menu or list, use one family for the leading pictures on sibling rows. Use regular system icons for settings and commands, or Flat illustrations for illustrated choices. Trailing controls and status indicators keep their functional meanings.
+
+## Choosing an overlay
+
+| Task | Component | Behavior |
+| --- | --- | --- |
+| Run a quick command or switch items | `OverflowMenuButton` for commands, `Popover` for mixed controls | Opens beside its trigger. Escape and an outside press dismiss it. |
+| Confirm an important decision | `ConfirmationModal` or `ResponsiveSurface presentation="modal"` | Centers the decision and keeps keyboard focus inside. |
+| Browse or manage substantial content | `ResponsiveSurface` | Opens a side drawer on desktop and a bottom sheet on mobile. The header stays accessible while the body scrolls. |
