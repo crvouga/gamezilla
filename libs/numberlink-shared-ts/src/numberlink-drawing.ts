@@ -56,7 +56,7 @@ export function drawingReachedMatch(
   );
 }
 
-export function extendNumberlinkDrawing(
+function extendOneCell(
   definition: NumberlinkDefinition,
   drawing: NumberlinkAction,
   to: Cell
@@ -80,6 +80,33 @@ export function extendNumberlinkDrawing(
     drawing: { ...drawing, cells: [...drawing.cells, to] },
     outcome: 'extended',
   };
+}
+
+export function extendNumberlinkDrawing(
+  definition: NumberlinkDefinition,
+  drawing: NumberlinkAction,
+  to: Cell
+): DrawingMove {
+  const last = drawing.cells.at(-1);
+  if (
+    !last ||
+    !inBounds(definition, to) ||
+    (last.x !== to.x && last.y !== to.y)
+  )
+    return extendOneCell(definition, drawing, to);
+  const dx = to.x - last.x;
+  const dy = to.y - last.y;
+  let move: DrawingMove = { drawing, outcome: 'unchanged' };
+  for (let step = 1; step <= Math.abs(dx) + Math.abs(dy); step++) {
+    const next = extendOneCell(definition, move.drawing, {
+      x: last.x + step * Math.sign(dx),
+      y: last.y + step * Math.sign(dy),
+    });
+    if (next.outcome === 'blocked') return next;
+    if (next.outcome === 'unchanged') break;
+    move = next;
+  }
+  return move;
 }
 
 function sharedPrefix(a: readonly Cell[], b: readonly Cell[]): number {
