@@ -15,7 +15,6 @@ export type WaitUntilOptions = {
 
 const DEFAULT_TIMEOUT_MS = 5_000;
 const DEFAULT_INTERVAL_MS = 50;
-/** Hard cap on polls; the deadline normally ends the wait long before this. */
 const MAX_POLLS = 10_000_000;
 
 export async function waitUntil<T>(

@@ -119,8 +119,6 @@ const DECLARATION_KINDS: readonly string[] = [
   'interactive-return',
 ];
 
-// Hono wraps middleware-composed handlers, so a declaration can sit several
-// wrappers deep; no mounted route nests anywhere near this many.
 const MAX_COMPOSED_HANDLER_DEPTH = 64;
 
 function isRouteDeclaration(value: unknown): value is RouteDeclaration {

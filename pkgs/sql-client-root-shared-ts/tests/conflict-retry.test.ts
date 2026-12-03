@@ -91,8 +91,6 @@ describe('retryConflictingTransaction', () => {
   });
 });
 
-// A client whose every statement hits a serialization conflict; transactions
-// run the body they are given against this same client.
 function clientOver(onStatement: () => void = () => {}): SqlClient {
   const client: SqlClient = {
     connect: async () => {},

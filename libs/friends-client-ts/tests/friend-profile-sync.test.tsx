@@ -17,7 +17,6 @@ afterEach(cleanup);
 
 type ProfileData = ProfileRow & { deleted_at?: string | null };
 
-/** The local engine's sync status, which tests move by hand. */
 function statusSource(initial: Partial<SyncEngineStatus>) {
   let status: SyncEngineStatus = {
     ...INITIAL_SYNC_STATUS,
@@ -42,7 +41,6 @@ function statusSource(initial: Partial<SyncEngineStatus>) {
   };
 }
 
-/** The local profile rows the hook's read answers with, which tests replace. */
 function rowSource() {
   let rows: readonly ProfileData[] = [];
   const listeners = new Set<() => void>();
@@ -64,7 +62,6 @@ function rowSource() {
   };
 }
 
-/** The first-sync subscriptions the hook opens, each resolved by the test. */
 function subscriptionSource() {
   const subscriptions: { resolve: () => void; closed: boolean }[] = [];
   return {

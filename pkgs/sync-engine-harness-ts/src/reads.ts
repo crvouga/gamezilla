@@ -6,8 +6,6 @@ import sql, { type Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { SyncHarness } from './scenario-system';
 import { clientIds, deviceId } from './sync-observations';
 
-// Rows come back typed by the statement that selected them; the label names
-// the read for diagnostics at the call site.
 async function rows<T extends Record<string, unknown>>(
   s: SyncHarness,
   _label: string,

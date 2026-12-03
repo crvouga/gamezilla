@@ -175,8 +175,6 @@ export function installResizeExperience(args: {
 
 type ResizeFrames = ReturnType<typeof createResizeFrames>;
 
-// Each animation frame re-arms itself through the `pump` dispatch object, so
-// every frame is a separate task rather than a nested call.
 function createResizeDrawing(window: BrowserWindow, frames: ResizeFrames) {
   let handle: number | null = null;
   const pump: { draw(at: number): void } = {

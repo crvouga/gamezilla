@@ -76,7 +76,6 @@ async function sendInProcessBlock(
   };
 }
 
-/** The lookups and effects a block needs, so the flow runs without a live harness. */
 export type BlockSteps = {
   readonly accountOf: (actor: string) => Promise<string | null>;
   readonly ensureActor: (actor: string) => Promise<void>;

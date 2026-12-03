@@ -51,8 +51,6 @@ function walk(value: unknown, identity: ProductIdentity): unknown {
   );
 }
 
-// Children come back in reverse so the stack hands them out in source order:
-// each container receives its entries in the order they appear in the source.
 function expand(slot: Slot, identity: ProductIdentity): Slot[] {
   const { source, place } = slot;
   if (typeof source === 'string') {
@@ -102,8 +100,6 @@ function expandObject(
     .reverse();
 }
 
-// Defines an own enumerable data property, as Object.fromEntries does, so a
-// key such as "__proto__" stays an ordinary entry.
 function defineEntry(
   target: Record<string, unknown>,
   key: string,

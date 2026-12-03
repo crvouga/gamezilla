@@ -7,7 +7,6 @@ import {
 
 type TaskIndex = ReadonlyMap<string, VerifyTask>;
 
-/** Runs `pass` until it stops growing `size`; a pass that changes nothing ends it, and `bound` caps the passes. */
 function untilStable(
   size: () => number,
   pass: () => void,
@@ -87,7 +86,6 @@ function isPrerequisiteRoot(
   );
 }
 
-/** Adds `seed` and every dependency reachable from it that is a known task. */
 function include(
   seed: string,
   byId: TaskIndex,
@@ -109,7 +107,6 @@ function isSettled(
   return !byId.has(id) || prerequisites.has(id) || id.endsWith('#build');
 }
 
-/** Whether every task reachable from `id` is a single-user, cacheable task visited once. */
 function isReady(
   id: string,
   byId: TaskIndex,

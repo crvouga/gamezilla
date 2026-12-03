@@ -37,7 +37,6 @@ export function renderNumberlink(ui: () => JSX.Element) {
   return { ...view, clock: time.clock };
 }
 
-/** Gives a rendered board a square layout box and no-op pointer capture. */
 function stubBoardGeometry(board: HTMLElement, size: number) {
   board.getBoundingClientRect = () => ({
     x: 0,
@@ -70,7 +69,6 @@ function pointerOn(board: HTMLElement) {
     );
 }
 
-/** Applies a player action through the puzzle rules, recording accepted ones. */
 function recordPlayerAction(
   definition: string,
   state: () => string,

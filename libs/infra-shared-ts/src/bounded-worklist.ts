@@ -1,9 +1,5 @@
 export const WORKLIST_STEP_LIMIT = 1_000_000;
 
-// Drains a worklist depth-first. `expand` handles one task and returns the
-// tasks it spawns; spawned tasks run before the task's siblings, in order.
-// The number of steps is capped so a malformed input fails loudly instead of
-// looping forever.
 export function drainWorklist<Task>(
   roots: readonly Task[],
   expand: (task: Task) => readonly Task[],

@@ -100,7 +100,6 @@ export const Watching: Story = {
 
 const MAX_DOM_DEPTH = 10_000;
 
-/** The element and its ancestors up to, not including, `stop`. */
 function ancestorsUpTo(start: Element, stop: Element | null): Element[] {
   const chain: Element[] = [];
   let element: Element | null = start;

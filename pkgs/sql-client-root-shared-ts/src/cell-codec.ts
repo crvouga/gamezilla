@@ -2,8 +2,6 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 import type { SqlDumpValue } from './types';
 
-// Upper bound on the nodes one cell may expand into, so a cyclic value fails
-// with an explicit error instead of growing the work stack forever.
 const MAX_CELL_NODES = 1_000_000;
 
 type EncodeTask = {
@@ -43,8 +41,6 @@ function isNested(value: unknown): value is object {
   );
 }
 
-// Containers are created at once with their keys in order; each child fills
-// its own slot when its task is popped, so no recursion is needed.
 function expandArray(
   input: readonly unknown[],
   store: (encoded: SqlDumpValue) => void,
@@ -116,8 +112,6 @@ export function encodeSqlDumpCell(value: unknown): SqlDumpValue {
   return root.encoded;
 }
 
-// Narrows a dumped cell to a bind value for the driver. Containers are copied
-// so the mutable bind types fit; the runtime values are the same.
 export function toBindValue(value: SqlDumpValue | undefined): Value {
   if (typeof value !== 'object') return value;
   if (value === null) return null;

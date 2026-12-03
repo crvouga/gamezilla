@@ -1,9 +1,5 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
-/**
- * Wraps a client so the first transaction opened through it runs
- * `beforeFirst` (a competing write or request) before it commits.
- */
 export function interleaveFirstTransaction(
   db: SqlClient,
   beforeFirst: () => Promise<void>

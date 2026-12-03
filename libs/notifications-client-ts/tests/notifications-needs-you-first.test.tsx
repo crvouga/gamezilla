@@ -98,7 +98,6 @@ function renderInbox(size: { width: number; height: number }): HTMLElement {
   return container;
 }
 
-/** No inbox is nested anywhere near this deep; the bound only ends a runaway walk. */
 const MAX_ANCESTORS = 1000;
 
 function insetsBetween(heading: HTMLElement, body: Element | null): string[] {

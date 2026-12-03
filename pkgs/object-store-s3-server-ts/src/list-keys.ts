@@ -4,8 +4,6 @@ import {
   type S3Client,
 } from '@aws-sdk/client-s3';
 
-// S3 returns at most 1000 keys per page, so these limits sit far above any
-// realistic listing while still bounding every loop.
 const MAX_LIST_PAGES = 100_000;
 const MAX_LIST_ROUNDS = 100_000;
 const LIST_BATCH_SIZE = 16;

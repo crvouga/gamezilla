@@ -8,8 +8,6 @@ function isRowObject(value: unknown): boolean {
   return typeof value === 'object' && value !== null;
 }
 
-// Runtime check that every fake row is an object; the generic row type is
-// promised by the caller's `Sql<T>`, not produced here.
 function isRowRecords<T extends Record<string, unknown>>(
   rows: readonly unknown[]
 ): rows is T[] {

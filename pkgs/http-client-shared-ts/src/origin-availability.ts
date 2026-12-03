@@ -96,8 +96,6 @@ class HealthOriginAvailability implements OriginAvailability {
   private backoffMs: number;
   private timerHandle: unknown = null;
   private probeAbort: AbortController | null = null;
-  // Timer re-entry is wired once here so the probe methods do not reference
-  // each other by name; each retry is an event fired by the timer, not a call.
   private readonly onTimer: () => void;
 
   constructor(args: CreateHealthOriginAvailabilityArgs) {

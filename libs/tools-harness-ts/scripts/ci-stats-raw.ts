@@ -120,7 +120,6 @@ export function isRawVariable(value: unknown): value is RawVariable {
   return RAW_VARIABLE(value);
 }
 
-/** Parses one JSON document that must be an array of `T` records. */
 export function parseJsonArray<T>(
   text: string,
   guard: (value: unknown) => value is T,
@@ -132,7 +131,6 @@ export function parseJsonArray<T>(
   return value.map((item) => checked(item, guard, what));
 }
 
-/** Parses newline-delimited JSON where every non-blank line is one `T` record. */
 export function parseJsonLines<T>(
   text: string,
   guard: (value: unknown) => value is T,

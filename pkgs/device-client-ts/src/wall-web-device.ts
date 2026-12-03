@@ -104,9 +104,6 @@ function isDocumentValue(value: unknown): value is BrowserDocument {
   );
 }
 
-// Reads a live browser global by name, keeping the object reference so that
-// later reads (navigator.onLine, document.visibilityState) stay current. The
-// value is only exposed when it has the shape this module relies on.
 function readGlobal<T>(
   key: string,
   isType: (value: unknown) => value is T

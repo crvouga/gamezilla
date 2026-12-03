@@ -112,7 +112,6 @@ function isQueryResponse(value: unknown): value is QueryResponse {
   );
 }
 
-/** Reads a query batch body, failing when an entry has no known status. */
 export async function readQueryResponses(
   res: Response
 ): Promise<readonly QueryResponse[]> {

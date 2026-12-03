@@ -4,10 +4,6 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * True when the error, or any error in its `cause` chain, satisfies the predicate.
- * The walk stops after MAX_CAUSE_DEPTH links so a cyclic chain cannot loop forever.
- */
 export function someInErrorChain(
   error: unknown,
   predicate: (node: unknown) => boolean
@@ -21,7 +17,6 @@ export function someInErrorChain(
   return false;
 }
 
-/** True when the error chain's message matches the pattern. */
 export function errorChainMessageMatches(
   error: unknown,
   pattern: RegExp

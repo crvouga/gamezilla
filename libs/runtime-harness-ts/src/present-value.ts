@@ -1,4 +1,3 @@
-/** Narrows a value the caller knows exists; a missing value fails loudly with `what` named. */
 export function requirePresent<T>(
   value: T | null | undefined,
   what: string

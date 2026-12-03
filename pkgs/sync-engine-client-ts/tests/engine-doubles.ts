@@ -2,18 +2,12 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 
-/** A member the test does not reach: if it is called, the test fails loudly. */
 export function unexpectedCall(): never {
   throw new Error('test double: this member was not expected to be called');
 }
 
 const settled = async (): Promise<void> => undefined;
 
-/**
- * An SQL client that answers no rows and reports every write as applied. Only
- * `query`, `run` and `disconnect` are reachable; transactions and prepared
- * statements are not part of this double.
- */
 export function emptySql(onRun: () => Promise<void> = settled): SqlClient {
   return {
     connect: unexpectedCall,
@@ -28,7 +22,6 @@ export function emptySql(onRun: () => Promise<void> = settled): SqlClient {
   };
 }
 
-/** Merge dependencies over `db` with an inert table-change bus. */
 export function mergeDepsDouble(db: SqlClient): MergeApplierDeps {
   return {
     db,
@@ -46,7 +39,6 @@ export function mergeDepsDouble(db: SqlClient): MergeApplierDeps {
   };
 }
 
-/** A sync engine whose only reachable members are its database and disconnect. */
 export function syncEngineDouble(options: {
   readonly db?: SqlClient;
   readonly disconnect?: () => Promise<void>;

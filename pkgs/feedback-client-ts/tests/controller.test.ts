@@ -204,7 +204,6 @@ describe('a bug report kept while the team stays out of reach', () => {
 
 describe('a bug report sent past the daily limit', () => {
   const HOUR_MS = 60 * RETRY_MS;
-  // A day has 24 hours, so the next day always starts within this many steps.
   const DAY_HOURS = 24;
 
   test('is kept, and reaches the team once the next day starts', async () => {

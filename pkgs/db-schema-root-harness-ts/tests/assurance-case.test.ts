@@ -36,7 +36,6 @@ const context = {
   cfgs,
 };
 
-/** The first invariant claims a machine-checked proof its evidence does not support. */
 function withInflatedFirstClaim(assurance: AssuranceCase): AssuranceCase {
   return {
     ...assurance,
@@ -48,7 +47,6 @@ function withInflatedFirstClaim(assurance: AssuranceCase): AssuranceCase {
   };
 }
 
-/** The first invariant cites a missing theorem and a missing test, and the last operation is dropped. */
 function withUnsupportedEvidence(assurance: AssuranceCase): AssuranceCase {
   const unsupported: Evidence[] = [
     {

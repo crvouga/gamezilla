@@ -23,7 +23,6 @@ function prefers(gain: number, bestGain: number, shorter: boolean): boolean {
   return gain > bestGain || (gain === bestGain && gain > 0 && shorter);
 }
 
-/** The trace adding the most uncovered actions; on a tie the shorter, then the earlier. */
 function bestTrace(
   traces: readonly ItfTrace[],
   taken: readonly ReadonlySet<string>[],
@@ -50,8 +49,6 @@ function cover(
   const taken = traces.map((trace) => actionsOf(trace, bound));
   const covered = new Set<string>();
   const chosen: number[] = [];
-  // A chosen trace has no uncovered action left, so it is never chosen again:
-  // there are at most one round per trace.
   for (let round = 0; round < traces.length; round++) {
     const best = bestTrace(traces, taken, covered);
     if (best < 0) break;

@@ -236,6 +236,7 @@ test('AuthBridgeRefresh unavailable connection: a lapsed saved session is droppe
   expect(store.getValue(SIGNED_OUT_NOTICE_KEY)).not.toBeNull();
 });
 
+// regression: sign-in-refresh-race
 test('AuthBridgeRefresh new sign-in: a new sign-in is not the session until its account is bound', async () => {
   const store = createSecureStorageStore(new InMemorySecureStorage());
   await store.write(LAST_LOCAL_ACCOUNT_ID_KEY, LOCAL_ID);

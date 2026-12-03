@@ -4,7 +4,6 @@ import {
   SimulationStateChanged,
 } from './simulation-messages';
 
-/** Admits a state message for the expected epoch that is newer than the latest snapshot. */
 export function acceptedSnapshot(
   message: Message,
   expectedEpoch: string,

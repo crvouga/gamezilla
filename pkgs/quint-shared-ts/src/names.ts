@@ -63,7 +63,6 @@ const BRACKET_DEPTH: ReadonlyMap<string, number> = new Map([
   [']', -1],
 ]);
 
-/** The text of a type body with everything nested inside brackets removed. */
 function topLevelText(body: string): string {
   let depth = 0;
   let flat = '';

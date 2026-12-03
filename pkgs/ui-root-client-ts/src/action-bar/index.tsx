@@ -154,24 +154,6 @@ function ActionBarMenu(props: {
   return <Show when={props.bar.measures()}>{renderMenu()(menu)}</Show>;
 }
 
-/**
- * `ActionBar` -- responsive row of icon actions with an overflow menu.
- *
- * Measures its own width (`ResizeObserver`) and partitions `items` into
- * inline icon buttons plus a "More" trigger using the framework-free
- * {@link partitionActionBarItems}. The dropdown defaults to a `FloatingMenu`
- * anchored to the More trigger; pass `renderMenu` to supply another panel.
- *
- * @example
- * ```tsx
- * <ActionBar
- *   items={[
- *     { id: 'share', label: 'Share', icon: ShareIcon, onClick: share },
- *     { id: 'settings', label: 'Settings', icon: SettingsIcon, onClick: open },
- *   ]}
- * />
- * ```
- */
 type ActionBarControllerInput = Parameters<typeof useActionBarController>[0];
 
 function actionBarControllerInput(

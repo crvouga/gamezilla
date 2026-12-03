@@ -3,14 +3,12 @@ import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 
-/** A member no test in this file exercises; calling it fails loudly instead of answering. */
 function unused(name: string): () => never {
   return () => {
     throw new Error(`${name} is not used by this test`);
   };
 }
 
-/** A complete sync engine whose members all fail when called; a test overrides what it exercises. */
 export function syncEngineDouble(
   overrides: Partial<SyncEngine> = {}
 ): SyncEngine {

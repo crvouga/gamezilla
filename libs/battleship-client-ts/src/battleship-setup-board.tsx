@@ -184,7 +184,6 @@ function SetupOverview(props: {
   );
 }
 
-/** Responsive starts enlarged below 640px; an explicit choice lasts until unmount. */
 function createEnlargement(
   initialPlacement: 'responsive' | 'full' | 'enlarged' | undefined
 ) {

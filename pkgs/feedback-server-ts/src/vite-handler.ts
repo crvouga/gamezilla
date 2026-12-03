@@ -23,7 +23,6 @@ export function createDevReportDispatcher(repoRoot: string) {
     dispatch(request, response, store);
 }
 
-/** Collects the request body, or null when it exceeds the request limit. */
 async function collectBody(
   req: IncomingMessage
 ): Promise<Uint8Array<ArrayBuffer> | null> {

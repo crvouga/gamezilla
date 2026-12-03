@@ -57,7 +57,6 @@ function rowsLevel(
     .chain((keys) => fc.tuple(...keys.map((key) => rowOf(key, nested))));
 }
 
-/** Rows nested `depth` groups deep; each level wraps the one below it. */
 function rowsOf(depth: number): fc.Arbitrary<readonly GameSettingsRow[]> {
   let rows = rowsLevel(fc.constant(undefined));
   for (let level = 0; level < depth; level += 1)

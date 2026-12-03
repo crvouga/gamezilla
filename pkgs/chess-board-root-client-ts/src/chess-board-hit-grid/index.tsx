@@ -50,7 +50,6 @@ const PIECE_NAMES: Readonly<Record<PieceType, string>> = {
   k: 'king',
 };
 
-/** The square a focused hit-grid button names, if the target is one. */
 function focusedSquare(target: EventTarget | null): Square | undefined {
   if (!(target instanceof HTMLElement)) return undefined;
   const square = target.dataset['square'];

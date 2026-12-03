@@ -41,8 +41,6 @@ const MAX_SCHEMA_NODES = 10_000;
 type Entry = readonly [path: readonly string[], leaf: unknown];
 type Frame = { readonly path: readonly string[]; readonly node: JsonSchema };
 
-// Flattens a schema into ordered (path, leaf) pairs, so two schemas have the
-// same shape exactly when their flattened entries are equal.
 function shape(root: JsonSchema): Entry[] {
   const entries: Entry[] = [];
   const pending: Frame[] = [{ path: [], node: root }];

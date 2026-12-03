@@ -42,7 +42,6 @@ function createTestState(sockets: WebSocket[]): {
   };
 }
 
-/** Owns the telemetry started by a test so the suite can shut it down afterwards. */
 function telemetryScope() {
   let active: WorkerTelemetry | null = null;
   return {

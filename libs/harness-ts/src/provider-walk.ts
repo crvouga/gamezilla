@@ -64,8 +64,6 @@ export type ProviderAnswers = {
 
 type ProviderControls = Pick<Driver, 'get'>;
 
-// The slice of a product harness the provider walk reads: the actors'
-// browsers, the session's UI and HTTP ports and what polling needs.
 export type ProviderHarness = {
   readonly actors: ReadonlyMap<string, Pick<HarnessActor, 'browser' | 'ui'>>;
   readonly session: PollHarness['session'] & {

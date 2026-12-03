@@ -18,7 +18,6 @@ async function flush(): Promise<void> {
   for (let turn = 0; turn < 20; turn++) await Promise.resolve();
 }
 
-// An offline boot whose origin probes fail until the fabric heals.
 function offlineBoot() {
   const { clock, timers } = createHarnessClock({ startMs: 12_400 });
   let reachable = false;

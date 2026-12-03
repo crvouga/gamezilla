@@ -25,8 +25,6 @@ export class TelemetryOutbox {
   private pending: Promise<void> | undefined;
   private retry: unknown;
   private stopped = false;
-  // The retry timer's continuation is built once here. Timers call it outside
-  // the stack that scheduled it, so a retry never nests inside a flush.
   private readonly resumeAfterRetry: () => void;
 
   constructor(private readonly options: Options) {
@@ -107,7 +105,6 @@ export class TelemetryOutbox {
         await this.deliver(key);
       }
     }
-    // Leftover batches fail this flush, so the retry timer resumes the drain.
     throw new Error('Telemetry outbox drain pass limit reached');
   }
 

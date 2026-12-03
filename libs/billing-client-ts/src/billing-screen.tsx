@@ -108,7 +108,6 @@ function useCheckoutReturnTracking(): CheckoutReturn {
   return checkoutReturn;
 }
 
-/** Clears the hosting invite and the awaiting flag once the membership turns paid. */
 function useAwaitingPlusClear(
   view: Accessor<BillingView>,
   invite: ReturnType<typeof useHostingInvite>
@@ -125,7 +124,6 @@ function useAwaitingPlusClear(
   return setAwaitingPlus;
 }
 
-/** Clears the checkout-return marker once the membership is shown in a settled state. */
 function useClearShownCheckoutReturn(
   view: Accessor<BillingView>,
   checkoutReturn: CheckoutReturn

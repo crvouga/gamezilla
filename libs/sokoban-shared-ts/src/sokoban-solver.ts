@@ -34,7 +34,6 @@ function positionKey(board: SokobanBoard, position: SokobanPosition): string {
 function witness(visits: ReadonlyMap<string, Visit>, key: string): string[] {
   const actions: string[] = [];
   let at: string | null = key;
-  // Each visit records an earlier parent, so the chain has at most visits.size links.
   for (let link = 0; at !== null && link < visits.size; link += 1) {
     const visit = visits.get(at);
     if (visit === undefined || visit.parent === null) break;

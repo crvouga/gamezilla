@@ -5,13 +5,8 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type { Plugin } from 'vite';
 import { walkDepthFirst } from './depth-first.ts';
 
-/** Conditional export keys, in the order they are tried. */
 const CONDITIONS = ['browser', 'import', 'default'] as const;
 
-/**
- * An export target as written in package.json: a path, a list of fallback
- * paths, or a record of conditions. Shape is checked while walking it.
- */
 type ExportTarget = unknown;
 
 type PackageManifest = {

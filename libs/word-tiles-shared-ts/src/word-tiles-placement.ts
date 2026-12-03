@@ -71,7 +71,6 @@ export function wordCells(
     const c = cellAt(cellRow(cell) + dr * n, cellColumn(cell) + dc * n);
     return c !== null && isOccupied(board, c) ? c : null;
   };
-  // A run lies within one row or column, so it spans at most BOARD_SIZE cells.
   let start = 0;
   for (let step = 0; step < BOARD_SIZE && at(start - 1) !== null; step++)
     start--;

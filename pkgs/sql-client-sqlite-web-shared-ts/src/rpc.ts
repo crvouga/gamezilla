@@ -199,8 +199,6 @@ export function isRpcTimeoutError(error: unknown): boolean {
 }
 
 export type PendingRpc = {
-  // Method syntax keeps this parameter bivariant. Each entry is created with
-  // the result type of the op it answers, which the untyped wire cannot carry.
   resolve(value: unknown): void;
   readonly reject: (error: unknown) => void;
   readonly timerId: unknown;

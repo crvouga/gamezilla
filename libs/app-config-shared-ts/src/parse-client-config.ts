@@ -7,7 +7,6 @@ export type ClientConfigDbRow = {
   readonly deleted_at: string | null;
 };
 
-// A row without a deleted_at key is treated as live, so the parser accepts it.
 export type ClientConfigDbRowInput = Omit<ClientConfigDbRow, 'deleted_at'> & {
   readonly deleted_at?: string | null;
 };

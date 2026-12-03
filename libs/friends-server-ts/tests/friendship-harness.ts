@@ -48,8 +48,6 @@ export type RunnableMutation = {
   ): Promise<void>;
 };
 
-// Managed-id sequences are per database, so ids stay unique within one
-// database without any shared mutable state at module level.
 const managedIdSequences = new WeakMap<SqlClient, { next: number }>();
 
 function nextManagedId(db: SqlClient): string {

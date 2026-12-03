@@ -100,7 +100,6 @@ export class BugReportStorage {
     private readonly createId: () => string
   ) {}
 
-  /** The stored value when it passes `isValue`; anything else reads as absent. */
   private async readJson<T>(
     key: string,
     isValue: (value: unknown) => value is T

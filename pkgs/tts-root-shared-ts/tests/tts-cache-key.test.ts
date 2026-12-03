@@ -63,7 +63,6 @@ describe('ttsCacheKey', () => {
   });
 
   test('renaming a Voice (same voiceId/model, different name) → different key', async () => {
-    // Olivia and Mark share voiceId and model and differ only in name.
     const a = await ttsCacheKey({ ...baseInput, voice: Voices.Olivia });
     const b = await ttsCacheKey({ ...baseInput, voice: Voices.Mark });
     expect(a).not.toBe(b);

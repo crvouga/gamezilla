@@ -72,16 +72,6 @@ function PuzzleFixedRegion(props: {
   );
 }
 
-/**
- * Host-chrome puzzle play: largest fitting square, fixed controls, no second
- * bar. On a phone one column: the title and its facts, the header (feed,
- * coaching), the board, the legend, the actions, the move list; every
- * region's content keeps the page's one inset. Wide, the game screens' template:
- * the title over everything, the board on the left, and beside it one
- * panel card, as a game's record is, top to bottom: the header (feed, the
- * prompt), the actions right under the prompt, the move list, the legend.
- * A square board's panel runs to the column's end, as a game's rail does.
- */
 function PuzzleTitle(props: {
   title: JSX.Element | undefined;
   facts: JSX.Element | undefined;

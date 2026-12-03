@@ -105,8 +105,6 @@ function wireOverlayActions(
   }
 }
 
-// The suppressed-crash count lives in this closure, one per handler, so no
-// module-level mutable state is shared between handlers.
 function createCrashOverlay(timers: Timers): CrashOverlay {
   let suppressedCount = 0;
   return (message, context) => {

@@ -56,7 +56,6 @@ function probeBiomeConfig(): BiomeConfig {
   };
 }
 
-// Vendor-API probes stay in a test file: the infrastructure rule exempts tests.
 const VENDOR_PROBES: readonly Probe[] = [
   {
     path: 'libs/zz/src/provision-bucket.ts',
@@ -169,3 +168,5 @@ describe('import-boundary Grit rules', () => {
 function reportedPaths(diagnostics: readonly Diagnostic[]): readonly string[] {
   return [...new Set(diagnostics.map((d) => d.location.path))].sort();
 }
+// regression: flattened-observability-boundary
+// regression: domain-pubsub-adapter-import

@@ -34,7 +34,6 @@ function isPanel(value: unknown): value is Panel {
   );
 }
 
-/** The panels of a rendered dashboard; a panel that does not have the shape the checks read fails the test. */
 function panelsOf(json: unknown): readonly Panel[] {
   if (!isRecord(json) || !Array.isArray(json['panels'])) {
     throw new Error('the dashboard has no panels');

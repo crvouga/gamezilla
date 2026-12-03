@@ -19,7 +19,6 @@ function bindingOf(value: unknown): Binding {
   throw new Error(`unsupported query binding ${String(value)}`);
 }
 
-/** Creates `name` with the union of the rows' columns and inserts them. */
 function createTable(db: Database, name: string, rows: readonly Row[]): void {
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   db.run(`CREATE TABLE ${name} (${columns.join(', ')})`);
@@ -40,10 +39,6 @@ function readRows<T extends Record<string, unknown>>(
   return db.query<T, Binding[]>(query.sql).all(...query.values.map(bindingOf));
 }
 
-/**
- * A local engine whose tables hold `tables` and whose reads stay empty until
- * `answer()` hydrates it. Reads run real SQL against those tables.
- */
 export function slowLocalEngine(
   tables: Readonly<Record<string, readonly Row[]>>
 ) {

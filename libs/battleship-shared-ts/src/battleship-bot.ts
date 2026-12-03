@@ -32,8 +32,6 @@ function pick(cells: readonly string[], random: () => number): string | null {
 function distinct(cells: readonly string[]): readonly string[] {
   return [...new Set(cells)];
 }
-// A run can never be longer than the board, so the walk is bounded by it:
-// stepping BOARD_SIZE cells along an axis always leaves the board.
 function runEnd(
   cell: string,
   axis: Axis,

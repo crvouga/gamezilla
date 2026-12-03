@@ -71,8 +71,6 @@ function hearingDevice() {
     cohort: () => 'foreground',
   });
   const db = emptySql();
-  // An unstarted runtime lists no subscriptions and ignores wakes, which is the
-  // behaviour this measurement needs from its runtime.
   const runtime = new SubscriptionRuntime({
     actorId: () => 'actor',
     db,

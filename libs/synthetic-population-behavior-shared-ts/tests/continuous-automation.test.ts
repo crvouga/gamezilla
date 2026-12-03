@@ -33,7 +33,6 @@ function ongoingGame(): Map<string, string> {
   ]);
 }
 
-/** Samples the displayed position once per cadence step, never as a move. */
 async function sampleAtCadence(
   application: SyntheticUserApplication,
   attributes: Map<string, string>,
@@ -58,7 +57,6 @@ async function sampleAtCadence(
   expect(actions.at(-1)).toBe('multiplayer-board-black-control:5');
 }
 
-/** Stops input when the game no longer allows moves, then completes it. */
 async function finishGame(run: {
   readonly application: SyntheticUserApplication;
   readonly attributes: Map<string, string>;

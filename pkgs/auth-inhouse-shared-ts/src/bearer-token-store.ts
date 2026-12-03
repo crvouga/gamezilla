@@ -39,8 +39,6 @@ function trimToken(value: string | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-// Persistence is best-effort: a failed storage call must not take the auth
-// client down, but it is recorded so a lost token is visible when debugging.
 function recordStorageFailure(operation: string, error: unknown): void {
   console.warn(`auth bearer store: ${operation} failed`, error);
 }

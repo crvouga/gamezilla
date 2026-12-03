@@ -129,7 +129,6 @@ function clockSpeedOf(speed: string): ClockSpeed | null {
   return MULTIPLAYER_SPEEDS.find((candidate) => candidate === speed) ?? null;
 }
 
-/** The low-on-time threshold, or null when the pool is not a clock speed (a game pool has none). */
 function lowOnTimeLimit(timeControl: string | null | undefined): number | null {
   const control = timeControlOf(timeControl);
   if (control === null) return 0;

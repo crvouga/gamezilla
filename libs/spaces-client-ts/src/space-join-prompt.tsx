@@ -51,7 +51,6 @@ function useRetryConnection(): () => Promise<void> {
   };
 }
 
-/** The join screen's status, or null once the space has ended (the ended screen takes over). */
 function joinScreenStatus(snapshot: SpaceJoinSnapshot): SpaceJoinStatus | null {
   return snapshot.status === 'ended' ? null : snapshot.status;
 }

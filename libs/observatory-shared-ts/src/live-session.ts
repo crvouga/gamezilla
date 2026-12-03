@@ -57,7 +57,6 @@ interface RouteRule {
   readonly prefixes: readonly string[];
 }
 
-// Evaluated in order; the first rule that matches decides the place.
 const ROUTE_RULES: readonly RouteRule[] = [
   { place: 'spaces', exact: ['/', ''], prefixes: [] },
   { place: 'space', exact: [], prefixes: ['/space/'] },

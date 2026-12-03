@@ -127,7 +127,6 @@ type BoardBodyArgs = {
   readonly boardTestId: () => string;
 };
 
-/** The board's painted layers: announcements, background, squares, and pieces. */
 function BoardVisuals(args: BoardBodyArgs): JSX.Element {
   const game = () => args.ctrl.model.game();
   const ix = () => args.ctrl.model.interaction();
@@ -172,7 +171,6 @@ function BoardVisuals(args: BoardBodyArgs): JSX.Element {
   );
 }
 
-/** The board's interactive and annotation layers, drawn above the pieces. */
 function BoardOverlays(args: BoardBodyArgs): JSX.Element {
   const game = () => args.ctrl.model.game();
   const ix = () => args.ctrl.model.interaction();
@@ -233,7 +231,6 @@ function grabColors(
   return player === turn ? turn : `${turn}${player}`;
 }
 
-/** Host sizing and theme variables: a fixed size in pixels, or the fluid aspect-ratio box. */
 function boardHostStyle(
   props: ChessBoardProps,
   ctrl: BoardController,

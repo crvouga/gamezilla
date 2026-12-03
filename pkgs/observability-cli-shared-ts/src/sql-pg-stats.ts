@@ -8,7 +8,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 const MAX_STATEMENTS = 100;
 
-/** The read-only query port the stats source needs. */
 export type PgStatsDb = {
   query(statement: Sql<PgStatementRow>): Promise<PgStatementRow[]>;
 };

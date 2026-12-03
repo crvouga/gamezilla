@@ -46,10 +46,6 @@ type Press = {
   readonly touch: boolean;
 };
 
-/**
- * The listeners a press attaches, kept as values so the press can remove the
- * same functions it added without naming them again.
- */
 type PressListeners = {
   readonly move: (e: PointerEvent) => void;
   readonly up: (e: PointerEvent) => void;

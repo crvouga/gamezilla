@@ -113,7 +113,6 @@ function rackTileAt(target: EventTarget | null): HTMLElement | null {
   return target.closest<HTMLElement>('[data-rack-tile]');
 }
 
-/** The floating copy of a lifted tile, which follows the pointer. */
 function createRackFace(doc: Document, rack: HTMLElement, tile: HTMLElement) {
   let face: HTMLElement | undefined;
   return {
@@ -143,7 +142,6 @@ function mountRackFace(
   return face;
 }
 
-/** The empty square of the named board under a point, when it can take the tile. */
 function dropCellAt(
   doc: Document,
   boardId: string,

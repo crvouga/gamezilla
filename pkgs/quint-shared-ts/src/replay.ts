@@ -197,7 +197,6 @@ function warnHostLimit(
 
 type Step = { readonly index: number; readonly state: ItfState };
 
-/** Replays one step. Resolves true when the world hit a host limit and the trace stops there. */
 async function replayStep(
   args: ReplayArgs,
   w: unknown,

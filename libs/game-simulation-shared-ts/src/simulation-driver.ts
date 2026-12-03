@@ -25,12 +25,6 @@ type DriverState = {
   timer: unknown;
 };
 
-/**
- * The timer re-arm chain is carried by `run.wake`, a function value stored in
- * the run context. Keeping the chain in data rather than in named bindings
- * makes the event loop explicit: each tick is armed by the timer port, never
- * by a stack frame of the previous tick.
- */
 type DriverRun<S, I> = {
   readonly simulation: FixedStepSimulation<S, I>;
   readonly ports: SimulationDriverPorts<S>;
@@ -55,7 +49,6 @@ function assertSnapshotRate(tickRate: number, snapshotRate: number): void {
     );
 }
 
-/** Returns the next publish deadline when a snapshot is due now, otherwise null. */
 function nextPublishAt(
   publishAt: number,
   now: number,

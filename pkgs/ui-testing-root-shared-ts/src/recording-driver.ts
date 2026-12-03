@@ -20,10 +20,6 @@ export type RecordingDriverOptions = {
   readonly recorder: StepRecorder;
 };
 
-/**
- * Wraps a child node. Carried in the context so that each recorded node builds
- * its children lazily through the caller's wrapper, one `get` call per level.
- */
 type NodeWrapper = {
   readonly wrap: (node: DriverNode, ctx: Ctx) => DriverNode;
 };

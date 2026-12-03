@@ -39,11 +39,6 @@ export type ActionBarIconButtonProps = {
   slotWidth: number;
 };
 
-/**
- * Inline icon item for `ActionBar`, with optional click feedback: the glyph
- * swaps to `pressFeedback.successIcon` (default check) in the success color
- * and the tooltip flashes `successLabel` until `resetMs` elapses.
- */
 type ActionBarTimers = ReturnType<typeof useTimers>;
 
 function createSuccessFlash(timers: ActionBarTimers) {

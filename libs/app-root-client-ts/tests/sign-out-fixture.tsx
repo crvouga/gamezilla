@@ -39,7 +39,6 @@ type SignOutFixtureOptions = {
   readonly refresh?: () => Promise<Response>;
 };
 
-/** The scripted answer for the calls that the sign-out flow makes, or undefined for the default. */
 function scriptedResponse(
   url: string,
   options: SignOutFixtureOptions

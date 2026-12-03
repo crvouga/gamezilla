@@ -39,8 +39,6 @@ export function idleSession(): RoomState {
   return session.initialState?.() ?? {};
 }
 
-// The id is derived from everything the command is applied to, so the same
-// command in the same state gets the same id and distinct states never share one.
 function commandIdOf(
   state: RoomState,
   payload: RoomCommandPayload,

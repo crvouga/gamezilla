@@ -19,7 +19,6 @@ type BoardCellProps = {
   onKey: (event: KeyboardEvent, index: number) => void;
 };
 
-/** A press focuses the square, then activates it when the board allows it. */
 function activateCell(
   props: BoardCellProps,
   cell: WordTileBoardCell | undefined,
@@ -65,7 +64,6 @@ function CellContent(props: {
   );
 }
 
-/** Row and column headers, shown on the first column and top row of a fitted board. */
 function BoardCellAxes(props: {
   board: WordTileBoardProps;
   index: number;

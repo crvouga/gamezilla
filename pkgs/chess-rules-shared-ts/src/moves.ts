@@ -180,13 +180,8 @@ export function uciFromSan(fen: string, san: string): string | null {
   }
 }
 
-// Every loop step either descends into a move or pops a finished level, so the
-// step count is bounded by the size of the move tree. A perft count is returned
-// as a JS number, so a tree that needs more steps than a safe integer cannot be
-// counted exactly and is reported instead of silently truncated.
 const PERFT_STEP_LIMIT = Number.MAX_SAFE_INTEGER;
 
-// One open level of the perft walk: the legal moves still to try from a node.
 type PerftLevel = Iterator<LegalMove>;
 
 function playPerftMove(chess: Chess, m: LegalMove): void {

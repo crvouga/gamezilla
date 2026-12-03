@@ -10,11 +10,6 @@ export type LocalControl = {
   base: unknown;
 };
 
-/**
- * Carries a local prediction forward through one input. The carried state is
- * remembered as the control's base so presentation can project the pending
- * input from it.
- */
 export function projectionFor(
   simulation: RegisteredSimulation,
   controls: ReadonlyMap<GameSide, LocalControl>,

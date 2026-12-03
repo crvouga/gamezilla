@@ -52,9 +52,6 @@ type Live = {
   awaitingPong: boolean;
 };
 
-// Socket and timer callbacks re-enter the connection state machine through
-// this table. Each delivery is a separate event turn, so the table keeps the
-// event wiring explicit and out of the direct call graph.
 type LinkEvents = {
   readonly open: (live: Live) => void;
   readonly message: (live: Live, raw: string) => void;

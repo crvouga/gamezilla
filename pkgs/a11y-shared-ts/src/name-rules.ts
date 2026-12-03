@@ -74,11 +74,6 @@ export const imageName: ActRule = {
   passes: hasName,
 };
 
-/**
- * What `visibleText` walks: rendered text, a rendered element (whose block
- * boxes are padded by a space before and after their content), and the
- * closing space that follows a block's content.
- */
 type TextToken =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'element'; readonly element: Element }

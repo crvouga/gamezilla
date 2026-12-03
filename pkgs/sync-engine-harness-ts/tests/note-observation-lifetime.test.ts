@@ -11,8 +11,6 @@ async function existingStep(world: SyncWorld, text: string): Promise<void> {
   await matched.definition.body(world, ...matched.args);
 }
 
-// The same world the Gherkin steps run against, opened directly so the test
-// keeps its SyncWorld type.
 async function openNoteWorld(): Promise<SyncWorld> {
   return {
     s: await exampleSystem.run({ seed: 1, args: { clientCount: 0 } }),

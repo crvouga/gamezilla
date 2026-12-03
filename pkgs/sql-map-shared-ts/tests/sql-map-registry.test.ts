@@ -38,9 +38,6 @@ function registerSafetyTests(): void {
       expect(() =>
         sqlMap({ select: ['id'], from: 'users', limit: 1.5 })
       ).toThrow();
-      // An out-of-range sort direction is deliberately untyped: JSON.parse
-      // yields unknown, and merging it onto the typed base hands the runtime
-      // check a value the Query type would reject.
       const untypedOrder = JSON.parse('{"orderBy":[["id","sideways"]]}');
       expect(() =>
         sqlMap(Object.assign({ select: ['id'], from: 'users' }, untypedOrder))

@@ -7,7 +7,6 @@ import sql, { ident, join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 type IdRow = { readonly id: string };
 
-/** The read-only query port the directory needs: rows are always `{ id }`. */
 export type DirectoryDb = {
   query(statement: Sql<IdRow>): Promise<IdRow[]>;
 };

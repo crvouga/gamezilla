@@ -1,8 +1,3 @@
-/**
- * What one node of a tree contributes to a fold: either a finished result, or
- * the children to fold first together with the combiner for their results, in
- * the order the children are listed.
- */
 export type Expansion<N, R> =
   | { readonly leaf: R }
   | {
@@ -10,16 +5,10 @@ export type Expansion<N, R> =
       readonly combine: (results: readonly R[]) => R;
     };
 
-/** The most nodes one fold may visit; a larger tree is refused, not walked without end. */
 export const MAX_FOLD_NODES = 10_000_000;
 
 type Pending<N> = { readonly node: N };
 
-/**
- * Folds a tree bottom-up without recursion. The tree is first expanded in
- * pre-order with an explicit stack, then combined by walking that list in
- * reverse, so every node's children are finished before the node itself.
- */
 export function foldTree<N, R>(
   root: N,
   expand: (node: N) => Expansion<N, R>,
@@ -74,10 +63,6 @@ function combineSteps<N, R>(planned: readonly Expansion<N, R>[]): R {
   return result;
 }
 
-/**
- * The values of a node's children sit on top of `values`, first child
- * deepest-last; taking them off the top and reversing restores child order.
- */
 function combineStep<N, R>(step: Expansion<N, R>, values: R[]): R {
   if ('leaf' in step) return step.leaf;
   const count = step.children.length;

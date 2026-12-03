@@ -215,7 +215,6 @@ export function enumeratePositions(board: SokobanBoard): {
   )
     ? 0
     : null;
-  // Every depth past the first adds a new position, so depth never exceeds seen.size.
   for (let depth = 1; depth <= seen.size && frontier.length > 0; depth += 1) {
     const expanded = expandPositions(board, frontier, seen, keyOf);
     if (expanded.solvedAt && fewestMoves === null) fewestMoves = depth;

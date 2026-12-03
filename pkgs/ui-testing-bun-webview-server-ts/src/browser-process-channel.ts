@@ -294,8 +294,6 @@ export function browserProcessChannel<Open>(
   const unwatch = process.onError((message) =>
     failPending(state, new Error(message))
   );
-  // The caller names the reply type it expects (as `Bun.WebView.cdp<T>` does);
-  // the wire value stays `unknown` inside the channel.
   function request<T>(
     payload: ChannelRequest<Open>,
     timeoutMs?: number

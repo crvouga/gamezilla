@@ -49,8 +49,6 @@ export async function notePhoneOffline(
 
 export { otherDevice };
 
-// The cut only applies actions and reads the capability list, so any run that
-// offers those two operations can carry it.
 type ConnectionRun = {
   readonly apply: <A extends unknown[]>(
     action: Action<ProductHarness, A>,

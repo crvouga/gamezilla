@@ -1,11 +1,9 @@
-/** The most nodes one walk over a document may visit; a larger tree fails loudly. */
 export const DOM_WALK_LIMIT = 100_000;
 
 export function isElementNode(node: Node): node is Element {
   return node.nodeType === node.ELEMENT_NODE;
 }
 
-/** Strict ancestors of `element`, nearest first. */
 export function ancestorsOf(element: Element): Element[] {
   const chain: Element[] = [];
   let current = element.parentElement;
@@ -19,10 +17,6 @@ export function ancestorsOf(element: Element): Element[] {
   return chain;
 }
 
-/**
- * Depth-first, pre-order visit of a forest described by `children`. The
- * explicit stack replaces recursion; the loop is bounded by DOM_WALK_LIMIT.
- */
 export function visitTree<Item>(
   roots: readonly Item[],
   children: (item: Item) => readonly Item[],

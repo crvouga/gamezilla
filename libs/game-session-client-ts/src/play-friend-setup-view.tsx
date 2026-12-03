@@ -398,11 +398,6 @@ function fillSeatOf(
   };
 }
 
-/**
- * Play a Friend's lobby while the table is set up: who is invited and who
- * is ready, what is agreed, and the one thing to do next. Seats are
- * people. A bot game has its own lobby.
- */
 function FriendTakeSeat(props: FriendSetupProps): JSX.Element {
   return (
     <>

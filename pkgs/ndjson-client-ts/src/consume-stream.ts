@@ -9,9 +9,6 @@ export type CollectIndexedNdjsonOptions = {
 
 export type ParseNdjsonResult<T> = (raw: unknown) => T;
 
-// A response body is read chunk by chunk until the stream reports done; the
-// bound is the largest count a JavaScript number can index, so it never trips
-// on a real body while keeping the read loop a bounded iteration.
 const MAX_STREAM_READS = Number.MAX_SAFE_INTEGER;
 
 function withParsedResult<T>(

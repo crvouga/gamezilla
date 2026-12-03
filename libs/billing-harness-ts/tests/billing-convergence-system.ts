@@ -46,7 +46,6 @@ const settlers = new WeakMap<Session, Settle>();
 
 const PUMP_TURN_LIMIT = 1_000_000;
 
-/** Runs one turn of due work; true once nothing is due before `end`. */
 async function pumpTurn(
   session: Session,
   settle: Settle,

@@ -10,7 +10,6 @@ import { createInMemorySecureStorage } from '@pkgs/secure-storage-root-shared-ts
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { authClientPortDouble } from './auth-client-port-double';
 
-/** A complete client environment backed by in-memory ports; a test overrides what it exercises. */
 export function clientEnvDouble(overrides: Partial<ClientEnv> = {}): ClientEnv {
   const harness = createHarnessClock();
   let ids = 0;

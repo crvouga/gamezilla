@@ -14,7 +14,6 @@ export type TickContext = {
   reservedGames?: readonly string[];
 };
 
-/** Reads what the app currently shows and pairs it with the session state. */
 export async function policyInputsFor(
   driver: Driver,
   hostingWeight: number,

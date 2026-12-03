@@ -177,7 +177,6 @@ function playBattle(position: GameBoardProps['position']) {
 
 type PlayBattle = ReturnType<typeof playBattle>;
 
-/** The viewer's aim and which board they are looking at, kept in step with the position. */
 function createPlayTargeting(
   props: GameBoardProps,
   battle: () => PlayBattle,

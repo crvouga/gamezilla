@@ -28,11 +28,6 @@ export function defineOutboxConsumer<P>(def: {
   };
 }
 
-/**
- * Widens a typed consumer to the registry's erased form. The erased handler
- * re-checks the payload with the consumer's own validator before the typed
- * handler runs, so erasure never hands the handler an unvalidated payload.
- */
 function eraseConsumer<P>(consumer: OutboxConsumerDef<P>): OutboxConsumerDef {
   return {
     ...consumer,

@@ -111,7 +111,6 @@ type BootState =
   | { readonly kind: 'ready'; readonly booted: BootedApp }
   | { readonly kind: 'fatal'; readonly reason: string };
 
-// Boot state lives in a factory-owned closure, not module-level bindings.
 function createBootStore() {
   let wallSeed: bigint | undefined;
   let state: BootState = { kind: 'pending' };
@@ -127,7 +126,6 @@ function createBootStore() {
     markReady(booted: BootedApp): void {
       state = { kind: 'ready', booted };
     },
-    // Returns true only the first time, so the fatal reason is logged once.
     markFatal(reason: string): boolean {
       state = { kind: 'fatal', reason };
       const shouldLog = !fatalLogged;
@@ -356,11 +354,9 @@ type TraceInputs = {
   readonly env: ApiWorkerEnv;
   readonly ctx: ExecutionContext;
   readonly telemetry: WorkerTelemetryRuntime;
-  // Receives the trace id so the top-level error handler can report it.
   readonly trace: { traceId?: string };
 };
 
-// Wraps the request handling in the worker.fetch span.
 function traceFetch({
   request,
   env,

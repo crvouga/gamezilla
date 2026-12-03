@@ -63,7 +63,6 @@ function isSearchTrace(value: unknown): value is SearchTrace {
   );
 }
 
-/** The traces of a Tempo search answer; anything that is not a trace is ignored. */
 function tracesIn(body: unknown): readonly SearchTrace[] {
   if (!isRecord(body) || !Array.isArray(body['traces'])) return [];
   return body['traces'].filter(isSearchTrace);

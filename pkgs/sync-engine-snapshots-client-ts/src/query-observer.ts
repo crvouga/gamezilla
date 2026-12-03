@@ -95,11 +95,9 @@ function schemaAccepts(
   value: unknown
 ): boolean {
   const result = schema['~standard'].validate(value);
-  // Only a synchronous schema can gate a read; an async one never accepts.
   return !(result instanceof Promise) && !result.issues;
 }
 
-/** Checked narrowing of a stored or watched value to the query's value type. */
 function isQueryValue<D extends AnyDef>(
   def: D,
   value: unknown
@@ -110,7 +108,6 @@ function isQueryValue<D extends AnyDef>(
   return Array.isArray(value) && value.every(isRecord);
 }
 
-/** Whether a cached observer was created for exactly this definition object. */
 function isObservedFor<D extends AnyDef>(
   entry: unknown,
   def: D
@@ -167,8 +164,6 @@ class ObservedQuery<D extends AnyDef> {
   } | null = null;
   private refs = 0;
   private stopStatus: (() => void) | null = null;
-  // Deadlines fire through this table: a timer re-arms the observer, not a
-  // static call chain, so the re-arm cycle is driven by the clock.
   private readonly timerActions = {
     deadline: (): void => this.onDeadline(),
   };

@@ -25,8 +25,6 @@ export type CheckedPackage = {
   readonly files: readonly string[];
 };
 
-// Every step towards the filesystem root removes at least one character from
-// a path no longer than the platform path limit, so no real path needs more.
 const MAX_PATH_DEPTH = 4096;
 
 function isWorkspaceRoot(dir: string): boolean {

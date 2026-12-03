@@ -1,4 +1,3 @@
-// Shape guards and manifest types read from package and config JSON.
 export type PackageManifest = {
   name?: string;
   scripts?: Record<string, string>;

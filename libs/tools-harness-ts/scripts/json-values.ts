@@ -1,5 +1,3 @@
-// Every scan below steps through input that is finite by construction, so each
-// loop carries this counted bound; exceeding it means the input is not JSON.
 const MAX_STEPS = Number.MAX_SAFE_INTEGER;
 
 export class JsonValues {

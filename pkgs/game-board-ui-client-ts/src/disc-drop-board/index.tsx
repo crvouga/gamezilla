@@ -136,7 +136,6 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
 
 type BoardInput = ReturnType<typeof createBoardInput>;
 
-/** The drop columns, inside the rack viewport that pans them when enlarged. */
 function DiscColumns(props: {
   board: DiscDropBoardProps;
   input: BoardInput;

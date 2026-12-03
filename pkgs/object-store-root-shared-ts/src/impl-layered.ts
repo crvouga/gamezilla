@@ -8,10 +8,6 @@ export type LayeredObjectStoreOptions = {
   readonly cacheTtlMs: number;
   readonly maxCacheBytes?: number;
   readonly staleOnError?: boolean;
-  /**
-   * Receives every cache failure. Caches are best-effort, so a failing cache
-   * never fails the operation; wire this to a logger to observe the failures.
-   */
   readonly onCacheFailure?: (error: unknown) => void;
 };
 
@@ -168,10 +164,6 @@ export class ObjectStoreImplLayered implements ObjectStore {
     return new ObjectStoreWithPrefix(this, prefix);
   }
 
-  /**
-   * Reads the key from each cache in order. A fresh hit is returned at once;
-   * otherwise the first cached copy is kept as a stale fallback when allowed.
-   */
   private async probeCaches(
     key: string,
     fresh: boolean,
@@ -223,7 +215,6 @@ export class ObjectStoreImplLayered implements ObjectStore {
     this.listings.clear();
   }
 
-  /** Runs one cache operation; a failure is reported and yields the fallback. */
   private async settleCache<Result>(
     operation: () => Promise<Result>,
     fallback: Result

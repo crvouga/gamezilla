@@ -5,7 +5,6 @@ const crashAssert: Assert = Assert.crash();
 const noopAssert: Assert = Assert.noop();
 
 declare global {
-  // Build-time flag injected by the bundler; absent in plain Node runs.
   var __DEV__: unknown;
 }
 

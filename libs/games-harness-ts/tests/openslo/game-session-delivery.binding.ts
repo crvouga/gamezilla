@@ -16,7 +16,6 @@ type Sample = { readonly atMs: number; readonly value: number };
 
 const ARRIVAL_DEADLINE_MS = 10_000;
 const ARRIVAL_POLL_MS = 5;
-// The deadline is reached within ARRIVAL_DEADLINE_MS / ARRIVAL_POLL_MS polls; the slack only bounds the loop.
 const ARRIVAL_POLL_LIMIT = ARRIVAL_DEADLINE_MS / ARRIVAL_POLL_MS + 100;
 
 async function awaitArrival(

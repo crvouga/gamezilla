@@ -7,9 +7,6 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
-// Timer schedules carry their wake payloads as generic messages. The harness
-// forwards each one to the server or client that owns the module, so the
-// forwarding goes through these structural views rather than a payload cast.
 export type ScheduledCommandSink = {
   injectCommand(args: {
     readonly id: string;

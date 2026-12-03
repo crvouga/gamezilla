@@ -115,18 +115,6 @@ function useActionLabel(): (
   };
 }
 
-/**
- * `SpacePersonMenu` -- what the viewer can do to one entry of the people
- * row, in a menu that opens against that entry's avatar, so the pointer
- * that pressed the avatar is already next to the actions. Its header is
- * the name, then the role, status and data in words, which is where the
- * badges are spelled out.
- *
- * The list comes from `spacePersonActions`: the game's actions first, then
- * the space's, then the host's own, destructive ones last in the
- * destructive ink. A toggle says its state as a word. Actions the viewer
- * cannot take are left out.
- */
 type GameEntry = Extract<SpacePersonActionEntry, { source: 'game' }>;
 
 function gameRow(entry: GameEntry, person: SpacePerson): FloatingMenuItemRow {

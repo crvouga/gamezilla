@@ -4,9 +4,9 @@ import {
   storyIndex as index,
   verifyBoardRegression,
 } from './board-regression-verifier';
-import './board-regressions-follow-up';
-import './board-regressions-games';
-import './board-regressions-layout-fixes';
+import './board-regressions-follow-up.checks.ts';
+import './board-regressions-games.checks.ts';
+import './board-regressions-layout-fixes.checks.ts';
 import { verifyStoryScenario } from './verify-story-scenario';
 
 const pinnedExamples = new Set([

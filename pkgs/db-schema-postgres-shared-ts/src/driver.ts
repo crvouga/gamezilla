@@ -57,8 +57,6 @@ function planFor(
   return plan.plan;
 }
 
-// A backfill walks at most this many batches; reaching the cap is a refusal,
-// not a silent stop, so a table larger than the cap is never left half-filled.
 const MAX_BACKFILL_BATCHES = 1_000_000;
 
 async function fetchBackfillBatch(

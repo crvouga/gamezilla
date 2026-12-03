@@ -14,7 +14,6 @@ async function openNarrowPlay(page: Page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// Runs in the page: measures the latest move against its moves line and board.
 function measureLatestMove(latest: Element) {
   const record = latest.closest('[data-testid="game-session-record"]');
   const stage = document.querySelector('[data-game-board]');
@@ -59,7 +58,6 @@ function measureLatestMove(latest: Element) {
   };
 }
 
-// Runs in the page: reports each rounded corner of the latest move that something else paints over.
 function uncoveredCorners(latest: Element, corners: [number, number][]) {
   return corners.flatMap(([x, y]) => {
     const hit = document.elementFromPoint(x, y);

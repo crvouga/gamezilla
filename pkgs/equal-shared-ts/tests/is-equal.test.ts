@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { isEqual } from '@pkgs/equal-shared-ts/is-equal';
 
-// Each group is registered by its own function so no single callback grows
-// past the function-length limit; the describe names and tests are unchanged.
 describe('isEqual', () => {
   primitiveCases();
   nullAndUndefinedCases();

@@ -1,9 +1,5 @@
 import { Chess } from 'chess.js';
 
-/**
- * Runs `body` while counting chess.js legal-move generations, then restores
- * the generator on the prototype, even when `body` throws.
- */
 export function withMoveGenerationCounter<T>(
   body: (generations: () => number) => T
 ): T {

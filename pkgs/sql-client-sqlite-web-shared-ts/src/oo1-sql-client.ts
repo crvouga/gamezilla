@@ -11,7 +11,6 @@ import type { SqliteWorkerDatabase } from './sqlite-worker-host';
 export type Sqlite3Static = Awaited<ReturnType<typeof sqlite3InitModule>>;
 export type WasmDatabase = InstanceType<Sqlite3Static['oo1']['DB']>;
 
-// A query that returns more rows than this fails instead of being cut short.
 const MAX_QUERY_ROWS = 10_000_000;
 
 export function openMemoryDb(
@@ -48,7 +47,6 @@ function isBindableValue(value: unknown): value is BindableValue {
   );
 }
 
-// Rejects what the wasm binder rejects, with the binder's own message.
 function toBindable(value: Value): BindableValue {
   if (isBindableValue(value)) return value;
   throw new Error(`Unsupported bind() argument type: ${typeof value}`);

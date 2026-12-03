@@ -52,8 +52,6 @@ async function executeRefusesNonOwnedName(): Promise<void> {
     table: 'notes',
     priority: 0,
   };
-  // Swap in a db-schema name after construction: the guard under test is
-  // the runtime owned-name check inside execute, not the static type.
   Object.assign(action, { name: 'ix_notes_deadbeef' });
   let threw = false;
   try {

@@ -47,6 +47,7 @@ function playsEverySolutionMove(
 ): void {
   const c = puzzleCase(game);
   const { layout } = c;
+  // regression: chess-automation-keys-before-deferred-board
   test('the automated participant plays each solution move on the puzzle board', async () => {
     for (const fixture of c.known) {
       const trail = c.trail(fixture);

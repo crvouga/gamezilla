@@ -37,7 +37,6 @@ export type HubDurableObjectConfig = {
   readonly logger: Logger;
 };
 
-// Workers runtime globals; they exist only inside a Cloudflare Worker.
 declare const WebSocketPair:
   | (new () => readonly [WebSocket, WebSocket])
   | undefined;

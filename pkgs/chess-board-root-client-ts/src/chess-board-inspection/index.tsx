@@ -24,7 +24,6 @@ type InspectionArgs = {
   readonly setInspecting: (zoomed: boolean) => void;
 };
 
-/** A press may hold to inspect only on an empty square with no piece selected. */
 function mayHoldPress(ctrl: BoardController): boolean {
   const press = ctrl.session.state();
   return (
@@ -50,7 +49,6 @@ function squareAtReadPoint(
   );
 }
 
-/** Applies a camera to the surface: transform, inert while zoomed, and the readout. */
 function paintView(args: InspectionArgs, view: Camera): void {
   const surface = args.surface();
   if (!surface) return;

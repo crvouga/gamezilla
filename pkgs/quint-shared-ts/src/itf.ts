@@ -152,7 +152,6 @@ function isMapValue(value: unknown): value is ReadonlyMap<unknown, unknown> {
   return value instanceof Map;
 }
 
-/** Renders a value the product observed as it is, even when it is not a Quint value. */
 function renderLeaf(value: unknown): string | undefined {
   if (value === null || value === undefined) return String(value);
   if (typeof value === 'string') return JSON.stringify(value);

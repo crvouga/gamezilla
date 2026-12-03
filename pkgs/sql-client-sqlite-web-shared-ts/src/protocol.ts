@@ -39,7 +39,6 @@ export type SqliteWorkerOpenResult = {
   readonly vfs: string;
 };
 
-// Correlates each op with its own args, so a request narrows to exactly one op.
 export type SqliteWorkerRequest<O extends SqliteWorkerOp = SqliteWorkerOp> = {
   readonly [K in O]: {
     readonly id: string;

@@ -181,7 +181,6 @@ const assuranceCaseOf: Parser<AssuranceCase> = objectOf((fields, what) => ({
   refinement: field(fields, 'refinement', what, listOf(refinementOf)),
 }));
 
-/** Validates untrusted JSON into an AssuranceCase, failing with the path of the first wrong field. */
 export function parseAssuranceCase(value: unknown): AssuranceCase {
   return assuranceCaseOf(value, 'assurance case');
 }

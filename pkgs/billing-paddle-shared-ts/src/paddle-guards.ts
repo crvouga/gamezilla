@@ -10,9 +10,6 @@ import type {
   PaddleTransaction,
 } from './wire';
 
-// Runtime guards for values that arrive from Paddle (HTTP responses and
-// webhook bodies). Each guard checks the fields this package reads, so a
-// value that passes is safe to use with the code that consumes it.
 
 export type Guard<T> = (value: unknown) => value is T;
 

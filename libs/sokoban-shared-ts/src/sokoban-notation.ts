@@ -25,7 +25,6 @@ const unknownBoard = { valid: false, issues: [UNREADABLE] } as const;
 function expandRow(text: string): string | null {
   let row = '';
   const cells = /([1-9][0-9]?)?([#@+$*.~-])/guy;
-  // Every match consumes at least one character, so text.length steps reach the end.
   for (
     let step = 0;
     step < text.length && cells.lastIndex < text.length;

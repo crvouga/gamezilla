@@ -42,8 +42,6 @@ export function buildWordTrie(artifact: string): WordTrie {
   return {
     words,
     nodes: size,
-    // Every node is a distinct slot below `capacity`, so a sibling chain
-    // holds at most `capacity` links.
     child: (node, wanted) => {
       let c = present(firstChild[node], 'firstChild[node]');
       for (let step = 0; step < capacity && c !== -1; step++) {

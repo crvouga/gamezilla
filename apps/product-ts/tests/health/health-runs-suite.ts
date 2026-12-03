@@ -32,7 +32,6 @@ export function runHealthRunTests(): void {
 }
 
 function defineCredentialTests(): void {
-  // regression: deploy-health-stale-foundation-secrets
   test('health uses the post-foundation database and monitor credentials', () => {
     const liveDatabase =
       'postgresql://after-foundation.example.invalid/postgres';
@@ -57,7 +56,6 @@ function defineCredentialTests(): void {
 }
 
 function defineStubTests(): void {
-  // regression: health-stale-spec-bridge-paths
   test('health generates feature and objective stubs with resolvable declared bridges', () => {
     const stubDir = mkdtempSync(join(tmpdir(), 'health-spec-bridges-'));
     const dirs = { stubDir, reportDir: join(stubDir, 'report') };
@@ -104,11 +102,7 @@ function defineStubTests(): void {
 }
 
 function defineLiveEntryTests(): void {
-  // regression: game-session-journey-parameter-registration
   test('health loads its live entry and constructs the real S3 transport', () => {
-    // regression: health-solid-preload-after-imports
-    // regression: health-browser-conditions-break-s3
-    // regression: health-environment-name-not-forwarded
     const fixture = resolve(
       import.meta.dir,
       '../../.cache/health-loader-regression.test.ts'
@@ -144,8 +138,6 @@ function defineLiveEntryTests(): void {
 }
 
 function defineLiveRunTests(): void {
-  // regression: health-solid-preload-order
-  // regression: health-journeys-share-monitor-account
   test('live health runs server adapters without the local DOM harness conditions', () => {
     const stub = '.cache/spec-live/runtime-stored-files.feature.test.ts';
     const args = healthTestArguments(parseCli(['--bail']), [stub]);
@@ -165,7 +157,6 @@ function defineLiveRunTests(): void {
     expect(health).toContain("'tests/steps/live-index.ts'");
   });
 
-  // regression: health-reopen-screens-unexpanded-lingui-macro
   test('the live reopening journey lists the app screens without the local DOM harness', async () => {
     const paths = await liveScreenPaths();
     expect(paths).toContain('/');
@@ -175,7 +166,6 @@ function defineLiveRunTests(): void {
 }
 
 function defineMonitorTests(): void {
-  // regression: health-journeys-share-monitor-account
   test('live feature files use one runner for the shared monitor', () => {
     const dir = mkdtempSync(join(tmpdir(), 'health-monitor-'));
     const runners = join(dir, 'runners.txt');
@@ -212,7 +202,6 @@ test(${JSON.stringify(scenario)}, async () => {
 }
 
 function defineBrowserFreeLaneTests(): void {
-  // regression: health-serial-lanes-over-budget
   describe('the browser-free lane runs beside the journeys', () => {
     const uri = (path: string) => slashPath(relative(REPO_ROOT, path));
 

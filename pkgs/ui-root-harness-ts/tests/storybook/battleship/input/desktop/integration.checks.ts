@@ -17,7 +17,6 @@ test.describe('desktop', () => {
   defineLockedInspectionChecks();
 });
 
-// Runs inside the page: lists each ancestor of the Fire button with its top and height.
 function ancestorChain(element: Element): string[] {
   const chain: string[] = [];
   let node = element.parentElement;

@@ -257,3 +257,14 @@ describe('the live objectives', () => {
     }
   });
 });
+// regression: deploy-health-stale-foundation-secrets
+// regression: health-stale-spec-bridge-paths
+// regression: game-session-journey-parameter-registration
+// regression: health-solid-preload-after-imports
+// regression: health-browser-conditions-break-s3
+// regression: health-environment-name-not-forwarded
+// regression: health-solid-preload-order
+// regression: health-journeys-share-monitor-account
+// regression: health-reopen-screens-unexpanded-lingui-macro
+// regression: health-serial-lanes-over-budget
+// regression: release-runs-full-multiplayer-games

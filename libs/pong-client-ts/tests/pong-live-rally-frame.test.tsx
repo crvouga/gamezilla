@@ -8,7 +8,6 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 
-// Replaces the animation frame and clock so the test drives each frame itself.
 function manualFrames(): {
   readonly frame: (time: number) => void;
   readonly restore: () => void;
@@ -55,7 +54,6 @@ function scoreText(rally: Rally): (string | null)[] {
   return [rally.near.textContent, rally.far.textContent];
 }
 
-// Advances frames until either side's score text changes, or the time runs out.
 function playToScore(
   rally: Rally,
   frame: (time: number) => void,

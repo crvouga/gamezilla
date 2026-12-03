@@ -12,7 +12,6 @@ export function inertAuthSession(): AuthSessionStore {
   };
 }
 
-/** A complete auth port whose every member does nothing; a test overrides what it exercises. */
 export function authClientPortDouble(
   overrides: Partial<AuthClientPort> = {}
 ): AuthClientPort {

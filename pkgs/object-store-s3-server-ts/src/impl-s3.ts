@@ -207,7 +207,6 @@ class ObjectStoreImplS3 implements ObjectStore {
     }
   }
 
-  // A failed probe does not prove absence, so the original delete error wins.
   private async isAbsent(key: string): Promise<boolean> {
     const probe = await this.head(key).then(
       (exists) => ({ exists }),

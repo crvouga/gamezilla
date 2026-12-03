@@ -71,8 +71,6 @@ test('a refusal committed during a verdict read never turns the refused move int
 type SharedWatch = ReturnType<typeof createSharedWatchRegistry>;
 type QueuedClient = ReturnType<typeof createMutationClient>;
 
-// Queues one command, retires it, then races its verdict against a repair read
-// that is held open: a refused command answers without waiting for the repair.
 async function checkQueuedCommand(args: {
   readonly db: SqlClientImplBunSqlite;
   readonly client: QueuedClient;

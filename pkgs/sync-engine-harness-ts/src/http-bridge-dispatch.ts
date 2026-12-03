@@ -16,10 +16,6 @@ import { classifyEndpoint } from './traffic';
 
 type Route = 'mutations' | 'query';
 
-/**
- * A success reply as it travels on the wire. The body is `unknown` because a
- * fault can replace it with a deliberately corrupted value.
- */
 type WireReply = {
   readonly kind: Route;
   readonly correlationId: string;
@@ -94,7 +90,6 @@ function takeMatchingRouteFault(
   return faults.takeHttpFault(clientNode, kind);
 }
 
-/** Takes an armed `serverErrorOnNext` for this route; true means the request must fail. */
 function takeServerErrorOnNext(
   faults: EdgeFaultController | undefined,
   clientNode: string | undefined,
@@ -310,7 +305,6 @@ function mutationsHandlerOpts(
   };
 }
 
-/** Applies the faults that act once the mutations have been handled and committed. */
 function applyPostCommitFaults(
   responseFaults: MutationsResponseFaults,
   faults: EdgeFaultController | undefined,

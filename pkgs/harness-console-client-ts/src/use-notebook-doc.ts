@@ -93,7 +93,6 @@ export function useNotebookDoc(args: {
   return { state, setDoc, resetDoc, reload };
 }
 
-/** Starts loading a notebook; the returned cleanup cancels stale results. */
 function startLoad(args: LoadArgs): () => void {
   let cancelled = false;
   args.setState({ status: 'loading' });

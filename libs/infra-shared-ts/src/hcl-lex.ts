@@ -103,9 +103,6 @@ function skipTrivia(s: State): boolean {
   );
 }
 
-// A string or an interpolation that is still open while scanning a template.
-// A quoted scope ends at its closing quote; an interpolation scope ends when
-// its braces balance. Scopes nest by stacking, so no call recurses.
 type Scope = { quoted: boolean; depth: number };
 type ScanEvent =
   | 'escape'
@@ -137,8 +134,6 @@ function eventAt(src: string, i: number, scope: Scope): ScanEvent {
   return scope.quoted ? quotedEvent(src, i) : codeEvent(src.charAt(i));
 }
 
-// Applies an event to the innermost scope and returns how many characters
-// after the current one the event consumes.
 function applyEvent(event: ScanEvent, scopes: Scope[]): number {
   const top = present(scopes.at(-1), 'an open string or interpolation');
   switch (event) {
@@ -197,8 +192,6 @@ const ESCAPES: Readonly<Record<string, string>> = {
 
 type Escape = { readonly text: string; readonly following: number };
 
-// Decodes the escape whose backslash is at `backslash`. `following` counts
-// the characters after the backslash that the escape consumes.
 function escapeAt(raw: string, backslash: number): Escape {
   const next = raw.charAt(backslash + 1);
   if (next !== 'u' && next !== 'U') {
@@ -244,8 +237,6 @@ function flushLiteral(builder: PartsBuilder): void {
   builder.literal = '';
 }
 
-// Records the interpolation that opens at `start` and returns the index just
-// past its closing brace.
 function interpolationPart(
   body: string,
   start: number,
@@ -261,8 +252,6 @@ function interpolationPart(
   return end;
 }
 
-// Consumes the template character at `i` and returns how many following
-// characters it also consumed.
 function templateStep(body: string, i: number, builder: PartsBuilder): number {
   const c = body.charAt(i);
   const marker = body.slice(i, i + 3);
@@ -417,7 +406,6 @@ export function lex(source: string, firstLine = 1): Token[] {
     tokens: [],
     brackets: [],
   };
-  // Every step consumes at least one character, so the loop ends by source length.
   for (let i = 0; i < source.length && s.pos < s.src.length; i += 1) {
     if (!skipTrivia(s)) lexOne(s);
   }

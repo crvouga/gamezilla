@@ -22,8 +22,6 @@ export const BEHAVIOR_EVENTS = [
 
 type BehaviorEvent = { type: (typeof BEHAVIOR_EVENTS)[number] };
 
-// Type carrier only: xstate reads `types` for its event type and never reads
-// the value at runtime, so the first event name is a harmless placeholder.
 const behaviorEventType: BehaviorEvent = { type: BEHAVIOR_EVENTS[0] };
 
 export const behaviorStatechart = setup({

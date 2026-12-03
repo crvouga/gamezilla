@@ -16,8 +16,6 @@ import type { VerifyPlan } from './verify-shards';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-// Bounds on the scans of one shard: a shard has a few hundred tasks at most,
-// so exceeding either bound means the plan is malformed or runaway.
 const MAX_DEPENDENCY_NODES = 100_000;
 const MAX_EXECUTION_PASSES = 1000;
 

@@ -10,7 +10,6 @@ import type {
 } from '@pkgs/ui-testing-root-shared-ts/step-recorder';
 import { performUiOp } from '@pkgs/ui-testing-root-shared-ts/ui-op';
 
-/** Spawns child fake nodes; the children reach it through this value. */
 type FakeTree = { readonly spawn: (path: string[]) => DriverNode };
 
 function fakeTree(log: string[]): FakeTree {

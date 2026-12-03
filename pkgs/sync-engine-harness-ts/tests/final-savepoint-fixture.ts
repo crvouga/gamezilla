@@ -45,7 +45,6 @@ const BatchVerdictsBody = z.object({
   verdicts: z.array(z.object({ status: z.string() })),
 });
 
-/** Reads a batch response's verdict statuses, failing loudly on any other shape. */
 export async function readBatchVerdicts(response: Response) {
   return BatchVerdictsBody.parse(await response.json());
 }

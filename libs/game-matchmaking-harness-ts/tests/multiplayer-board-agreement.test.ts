@@ -39,7 +39,6 @@ function device(name: string, copy: typeof game | typeof ongoing) {
   };
 }
 
-// A world whose reads and waits run directly against the given harness.
 function worldOver(
   surface: ProductHarness,
   memo: Map<string, unknown>

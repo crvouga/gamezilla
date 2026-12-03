@@ -10,15 +10,9 @@ type Walk = {
   readonly recursing: boolean;
 };
 
-/**
- * A name computation asks for the name of another node by yielding a
- * request; the driver in `resolveName` answers it. No name computation calls
- * another one directly, so the work is an explicit stack, not recursion.
- */
 type NameRequest = { readonly node: Element; readonly walk: Walk };
 type NameStep<Result> = Generator<NameRequest, Result, string>;
 
-/** Most name computations one `accessibleName` call may run. */
 const NAME_STEP_LIMIT = 20_000;
 
 export function normalizeName(text: string): string {
@@ -246,11 +240,6 @@ function* nameOf(node: Element, walk: Walk): NameStep<string> {
   return own ?? tooltip(node);
 }
 
-/**
- * Runs the name computation for `request` on an explicit stack of
- * generators. Each yielded request pushes a new computation; each finished
- * computation hands its string to the one that asked for it.
- */
 function resolveName(request: NameRequest): string {
   const stack: NameStep<string>[] = [nameOf(request.node, request.walk)];
   let delivered = '';

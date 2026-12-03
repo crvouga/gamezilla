@@ -41,11 +41,6 @@ function seedTable(raw: Database, seeds: readonly ExternalAccountSeed[]): void {
   });
 }
 
-/**
- * A SqlClient whose external-account reads come from a real in-memory table.
- * External-account inserts are applied to that table and also recorded through
- * `onRun`; every other write is only recorded, and reads of other tables are empty.
- */
 export function externalAccountSql(
   seeds: readonly ExternalAccountSeed[],
   onRun: (statement: StatementRecord) => RunResult

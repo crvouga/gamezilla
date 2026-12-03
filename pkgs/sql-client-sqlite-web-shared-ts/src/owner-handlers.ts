@@ -59,8 +59,6 @@ function isBytesPayload(
   return hasField(value, 'bytes') && value.bytes instanceof Uint8Array;
 }
 
-// Wire payloads arrive untyped from the broker, so each op's payload is
-// checked against its shape before any handler reads it.
 function checkedPayload<T>(
   request: RpcRequest,
   guard: (value: unknown) => value is T

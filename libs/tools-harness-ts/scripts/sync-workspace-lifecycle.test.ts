@@ -10,7 +10,6 @@ import {
 
 type RenderedFile = { readonly path: string; readonly content: string };
 
-/** True when no script in the T3 config runs on worktree create or settle, or has a preview URL. */
 function hasNoExtraHookFlags(config: unknown): boolean {
   const scripts = jsonField(config, 'scripts');
   return (
@@ -61,7 +60,6 @@ function expectRecordHooks(content: string): void {
     expect(jsonField(config, hook)).toEqual([hookCommand(hook)]);
 }
 
-/** Checks one rendered orchestrator config wires every hook to the shared script. */
 function expectHooksWired(file: RenderedFile): void {
   if (file.path === 't3.json') return;
   if (file.path === '.vscode/tasks.json')

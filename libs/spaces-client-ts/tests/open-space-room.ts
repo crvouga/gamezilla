@@ -21,11 +21,6 @@ function offlineTransport(): ClientTransport {
 
 type SpaceRoom = SpaceOpenRoomEntry['room'];
 
-/**
- * A real, offline space room. `overrides` replace the room's public methods
- * so a test can pin exactly what a screen reads from it or which commands
- * reach it.
- */
 export async function openSpaceRoom(
   spaceId: string,
   overrides: Partial<SpaceRoom> = {}

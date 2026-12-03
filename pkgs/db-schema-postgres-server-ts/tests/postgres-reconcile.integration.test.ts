@@ -16,8 +16,6 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-// Wraps every statement of a Postgres client, and of each transaction it
-// opens, so the recording captures the full DDL and DML trail.
 function createRecordingProxy(
   sqlClient: PostgresSqlClient,
   recording: RecordingSqlClient

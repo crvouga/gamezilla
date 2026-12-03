@@ -260,8 +260,6 @@ describe('enum tag', () => {
 
   it('rejects empty values array', () => {
     const ns = createAttrNamespace('demo');
-    // Viewed through a loosely typed method so the empty array reaches the
-    // runtime check without asserting it into the non-empty tuple type.
     const looseNamespace: {
       enum(name: string, values: readonly string[]): unknown;
     } = ns;

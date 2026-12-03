@@ -44,7 +44,6 @@ function splitCsvLine(line: string): string[] {
   return [...end.cells, end.cur];
 }
 
-/** Groups rows into consecutive batches of at most `size` rows each. */
 function batchesOf<Row>(rows: readonly Row[], size: number): Row[][] {
   return Array.from({ length: Math.ceil(rows.length / size) }, (_, index) =>
     rows.slice(index * size, (index + 1) * size)

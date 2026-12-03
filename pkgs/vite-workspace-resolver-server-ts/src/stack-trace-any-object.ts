@@ -2,7 +2,6 @@ type PrepareStackTrace = NonNullable<ErrorConstructor['prepareStackTrace']>;
 
 const nativeIsError: unknown = Reflect.get(Error, 'isError');
 
-/** Marks the hook this module installed, so a repeat call can recognise it. */
 const INSTALLED_HOOK = Symbol('allowStackTracesOnAnyObject');
 
 function isErrorObject(value: unknown): boolean {

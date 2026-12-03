@@ -16,8 +16,6 @@ function faultMatches(stage: FaultStage, text: string): boolean {
   );
 }
 
-// Statements are observed on the root client and on the transaction it opens.
-// A transaction opened inside an observed transaction is delegated unobserved.
 function observeStatements(
   db: SqlClient,
   hooks: StatementHooks,

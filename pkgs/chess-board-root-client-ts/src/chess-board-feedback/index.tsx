@@ -39,7 +39,6 @@ type MarkProps = {
   readonly theme: BoardTheme;
 };
 
-/** The glyph inside a badge: a path icon, or none when the badge carries its own label. */
 function FeedbackGlyph(props: MarkProps): JSX.Element {
   const scale = (BADGE_RADIUS * 2) / 100;
   const path = () =>
@@ -71,7 +70,6 @@ function FeedbackGlyph(props: MarkProps): JSX.Element {
   );
 }
 
-/** The text inside a badge: the feedback's own label, or the kind's text glyph. */
 function FeedbackLabel(props: MarkProps): JSX.Element {
   const text = () =>
     props.badge.feedback.label ?? TEXT_GLYPH[props.badge.feedback.kind];

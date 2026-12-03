@@ -140,7 +140,6 @@ function childrenOf(node: ts.Node): ts.Node[] {
   return out;
 }
 
-// Pre-order syntax tree walk with an explicit stack and a node budget.
 function nodesInOrder(source: ts.SourceFile): ts.Node[] {
   const pending: ts.Node[] = [source];
   const order: ts.Node[] = [];

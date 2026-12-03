@@ -23,7 +23,6 @@ export function actorUsernameOf(
   return Promise.resolve(actorUsername(s, actor));
 }
 
-/** The reads and actions that give an actor a usable, named account. */
 export type NamedFriendSteps = {
   readonly needsSignIn: (actor: string) => Promise<boolean>;
   readonly signIn: (actor: string) => Promise<void>;
@@ -33,7 +32,6 @@ export type NamedFriendSteps = {
   readonly editUsername: (actor: string, username: string) => Promise<void>;
 };
 
-/** The named-friend steps plus the request flow between two actors. */
 export type FriendRequestSteps = NamedFriendSteps & {
   readonly waitForSharedName: (
     actor: string,

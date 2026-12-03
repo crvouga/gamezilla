@@ -171,7 +171,6 @@ function cellShade(index: number, columnCount: number): 'light' | 'dark' {
 
 const EDGE_SIDES: readonly CellGridEdge[] = ['top', 'right', 'bottom', 'left'];
 
-/** One data attribute per side of a cell, telling whether that side has an edge. */
 function edgeMarks(
   edges: readonly CellGridEdge[] | undefined,
   name: 'edge' | 'preview-edge'
@@ -285,12 +284,6 @@ function range(count: number): readonly number[] {
   return Array.from({ length: count }, (_, n) => n);
 }
 
-/**
- * A labelled square grid of cell buttons under column and row headers. One
- * cell is the tab stop; arrow keys move between cells, Home / End to a row's
- * ends (with Ctrl or Cmd, the grid's), Enter or Space activates. Cells stay
- * mounted as their content changes, so focus survives every update.
- */
 function cellCoordinates(
   props: CellGridBoardProps,
   row: number,
@@ -305,7 +298,6 @@ function cellCoordinates(
   };
 }
 
-/** Arrow, Home and End keys move focus within the grid; other keys go to the host. */
 function gridKey(
   board: CellGridBoardProps,
   setFocusIndex: (index: number) => void,

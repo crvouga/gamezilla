@@ -4,8 +4,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import type { SqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/sql-owner';
 
-// The warn side of the logger port (structurally satisfied by `Logger`), used to
-// record best-effort cleanup failures instead of dropping them.
 export type SqlOwnerCleanupLog = {
   readonly warn: (msg: string, context?: Record<string, unknown>) => void;
 };

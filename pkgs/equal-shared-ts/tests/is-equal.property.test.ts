@@ -4,11 +4,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { arbJsonValue } from '@pkgs/property-shared-ts/json';
 import fc from 'fast-check';
 
-// The walks below use an explicit task stack instead of recursion. `expand`
-// turns one task into the tasks it needs, returned in the order they must run.
-// The runner pushes them so the first one runs next and everything a task
-// schedules runs before the tasks after it, so a trailing `finish` task runs
-// only after all of its children have been placed.
 const STEP_LIMIT = Number.MAX_SAFE_INTEGER;
 
 function runTasks<T>(root: T, expand: (task: T) => readonly T[]): void {
@@ -28,7 +23,6 @@ function byKey(a: [string, unknown], b: [string, unknown]): number {
 
 type Entry = { readonly label: string; readonly value: unknown };
 
-// Canonical JSON text: sorted keys, no whitespace.
 
 type CanonicalTask =
   | { readonly kind: 'text'; readonly text: string }
@@ -79,8 +73,6 @@ function wrapEntries(
   return tasks;
 }
 
-// Structural copies: a copy task hands its copy to `place`, and a finish task
-// runs once the copies of its children have been placed.
 
 type Place = (copy: unknown) => void;
 type Store = (

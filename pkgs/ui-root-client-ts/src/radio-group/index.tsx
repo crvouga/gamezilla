@@ -40,28 +40,6 @@ export type RadioProps = {
   testId?: string | undefined;
 };
 
-/**
- * `RadioGroup` + `Radio` -- one choice from a short list, every option in
- * view (the WAI-ARIA radio group pattern). A longer list is a `Select`; two
- * or three modes of one view are a `SegmentedControl`.
- *
- * - The group is one tab stop: the checked radio, or the first enabled one
- *   when none is checked.
- * - Arrow keys move to the next or previous enabled radio, wrapping, and
- *   check it. Space checks the focused radio.
- * - Each radio has a label and an optional description, read with it.
- * - Name the group with `aria-label`, or put it in a `FormField` with
- *   `group` set, which names it with its label.
- *
- * @example
- * ```tsx
- * <RadioGroup value={clock()} onValueChange={setClock} aria-label={t`Clock`}>
- *   <Radio value="blitz" label={t`Blitz`} description={t`5 minutes each`} />
- *   <Radio value="rapid" label={t`Rapid`} description={t`15 minutes each`} />
- *   <Radio value="none" label={t`No clock`} disabled />
- * </RadioGroup>
- * ```
- */
 function radioGroupClass(orientation: RadioGroupProps['orientation']): string {
   return spaced([
     'box gap-ui-xs',

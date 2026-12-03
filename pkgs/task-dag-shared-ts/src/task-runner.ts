@@ -49,8 +49,6 @@ export class TaskRunner implements ITaskRunner {
   }
 
   private async schedule(all: TaskMap, state: SchedulerState): Promise<void> {
-    // Every pass that does not return awaits a race that settles at least one
-    // running task, and each task runs once, so `all.size` awaits suffice.
     const limit = all.size + 1;
     for (let step = 0; step < limit; step++) {
       if (state.remaining.size === 0 && state.running.size === 0) return;
@@ -117,7 +115,6 @@ export class TaskRunner implements ITaskRunner {
   private detectCycles(all: TaskMap): void {
     const color = new Map<string, Color>();
     for (const id of all.keys()) color.set(id, 'white');
-    // Each push or pop is one step, and each dependency edge is examined once.
     const limit = all.size + countEdges(all) + 1;
     for (const id of all.keys()) {
       if (color.get(id) === 'white') walkFrom(all, color, id, limit);
@@ -195,7 +192,6 @@ function enterDep(
   }
 }
 
-// Iterative depth-first search: the stack holds the current dependency path.
 function walkFrom(
   all: TaskMap,
   color: Map<string, Color>,

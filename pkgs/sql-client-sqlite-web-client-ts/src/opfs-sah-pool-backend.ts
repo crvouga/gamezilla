@@ -12,8 +12,6 @@ import { assertDatabaseName } from '@pkgs/sql-root-shared-ts/assert-database-nam
 
 type SahPoolUtil = Awaited<ReturnType<Sqlite3Static['installOpfsSAHPoolVfs']>>;
 
-// The part of an installed OPFS pool that this backend uses. Tests supply their
-// own pool through the same shape, without an sqlite-wasm utility object.
 export type OpfsSahPool = {
   readonly openDb: (filename: string) => WasmDatabase;
   readonly pauseVfs: () => void;

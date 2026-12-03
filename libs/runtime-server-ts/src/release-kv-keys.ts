@@ -14,7 +14,6 @@ function isRegisteredReleaseKey(raw: string): raw is ReleaseKvKey {
   return REGISTERED_RELEASE_KEYS.has(raw);
 }
 
-/** Narrows a release key name to the KV key type; an unregistered name fails loudly. */
 export function releaseKvKey(raw: string): ReleaseKvKey {
   if (isRegisteredReleaseKey(raw)) return raw;
   throw new Error(`release KV key is not registered: ${raw}`);

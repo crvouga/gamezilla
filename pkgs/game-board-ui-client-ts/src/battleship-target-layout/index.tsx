@@ -258,7 +258,6 @@ function fitInput(whole: HTMLElement, room: StageRoom, width: number) {
   };
 }
 
-/** A fit that changes by at most a pixel upward is kept, so resizing never jitters. */
 function steadyFit(
   last: number | undefined,
   next: number | undefined

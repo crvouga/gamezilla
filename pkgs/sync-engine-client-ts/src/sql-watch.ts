@@ -58,7 +58,6 @@ type WatchState<T extends Record<string, unknown>> = {
   readonly scheduleNotify: ScheduleNotify;
   readonly listeners: Set<() => void>;
   readonly dependencies: ReadonlySet<string>;
-  /** Re-runs a refresh; a retry or a pending re-read reaches the refresh through this stored callback. */
   readonly rerun: () => void;
   snapshot: readonly T[];
   hydrated: boolean;

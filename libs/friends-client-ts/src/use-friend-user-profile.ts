@@ -19,7 +19,6 @@ export function readRouteParam(value: string | string[] | undefined): string {
   return '';
 }
 
-/** Whether the first sync for the shown profile id has answered. */
 function useFirstSyncAnswer(
   userId: Accessor<string>,
   engine: ReturnType<typeof useSyncEngine>

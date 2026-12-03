@@ -43,8 +43,6 @@ function resolveNativeCtor(): NativeAlsCtor | null {
   return isNativeCtor(candidate) ? candidate : null;
 }
 
-// Holds the resolved native constructor. The cache is owned by this factory
-// instance rather than by a module-level binding.
 function createNativeCtorCache() {
   let cached: NativeAlsCtor | undefined;
   return {

@@ -16,18 +16,6 @@ export {
   useGameBoardPreview,
 } from './board-presentation';
 
-/**
- * The play surface and the people around it. The game supplies the
- * interactive surface; the stage keeps it the largest thing on the screen,
- * in reading order: everything said about the game over it (the other
- * players, one `GamePlayerBar` or a `GamePlayerRail` at a bigger table,
- * then the turn, `GameTurnPill`, then the person's own strip), then the
- * board, so only commands ever sit under it. An empty slot takes no room.
- * `preview` shows the board as a small thumbnail, in its own colours, over
- * a quiet `previewLabel` instead, while the game is still being set up: it
- * says which board, not where to play, so it never outweighs the setup. A board
- * with turn chrome of its own leaves it out there (`useGameBoardPreview`).
- */
 export type GameBoardStageProps = {
   /** Number of participants in the game, including the viewer's seat. */
   seatCount?: number | undefined;

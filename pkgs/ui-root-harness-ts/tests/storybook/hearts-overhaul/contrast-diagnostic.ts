@@ -38,8 +38,6 @@ type Rgba = [number, number, number, number];
 const WHITE: Rgba = [255, 255, 255, 1];
 const MAX_ANCESTOR_DEPTH = 10_000;
 
-// Runs in the page: it only reads computed geometry and styles, and leaves
-// every colour and contrast calculation to the Node side.
 function collectTarget(target: string): RawTarget {
   const describe = (el: Element) => {
     const style = getComputedStyle(el);

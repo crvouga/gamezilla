@@ -127,7 +127,6 @@ type WebviewView = Pick<
   'documentControls' | 'readyDocument' | 'loadedUrl' | 'navigate' | 'resize'
 > & { readonly evaluate: (script: string) => Promise<unknown> };
 
-// The browser device needs only the tab it opens and where its data lives.
 export type WebviewBrowserStorage = {
   readonly reopenPath?: string | undefined;
   readonly dataStore: ActorBrowserStorage['dataStore'];

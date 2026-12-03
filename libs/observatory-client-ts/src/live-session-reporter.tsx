@@ -57,8 +57,6 @@ function useLiveSessionReport(): void {
   const timers = useTimers();
   const clock = useClock();
   const [watched, setWatched] = createSignal(false);
-  // The next beat falls due as state, so the schedule never calls back into
-  // the function that scheduled it; a fresh object per beat always notifies.
   const [due, setDue] = createSignal<{ readonly doing: LiveHeartbeat } | null>(
     null
   );
@@ -93,7 +91,6 @@ function useLiveSessionReport(): void {
     return () => timers.clearInterval(id);
   });
   const leave = () => report.end();
-  // `leave` is fire-and-forget: a failed end is already reported as `false`.
   globalThis.addEventListener?.('pagehide', leave);
   onCleanup(() => {
     generation += 1;

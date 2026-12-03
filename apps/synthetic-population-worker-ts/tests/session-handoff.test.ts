@@ -41,6 +41,7 @@ async function awaitMatchesInProgress(backend: Backend): Promise<Users> {
         )
       )
         return false;
+      // regression: synthetic-population-handoff-observes-recent-telemetry
       const moves = await backend.acceptedGameMoves();
       return users.every((user) =>
         moves.some(

@@ -47,8 +47,6 @@ function stripRoomMeta(state: RoomState): RoomState {
   return out;
 }
 
-// Stored log entries carry their events as generic messages, so folds run
-// through a view of the module that accepts those messages.
 function eraseEventTypes<
   S extends RoomState,
   C extends RoomCommandPayload,

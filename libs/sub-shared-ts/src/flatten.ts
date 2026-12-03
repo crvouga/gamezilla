@@ -4,7 +4,6 @@ type SubNode<T extends { readonly name: string }> = T & {
   readonly subs?: readonly SubNode<T>[] | undefined;
 };
 
-/** Upper bound on walk steps (one enter and one leave per sub); no real composition comes near it. */
 const MAX_WALK_STEPS = 1_000_000;
 
 type WalkStep<T extends { readonly name: string }> = {

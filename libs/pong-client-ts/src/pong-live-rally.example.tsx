@@ -13,8 +13,6 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, onCleanup } from 'solid-js';
 import { createPongLiveInputs } from './pong-live-inputs.example';
 
-// A frame owes at most MAX_OWED_MS, and at the fastest tick rate (240 per
-// second) that is 61 ticks, so 64 never cuts a catch-up short.
 const MAX_OWED_MS = 250;
 const MAX_TICKS_PER_FRAME = 64;
 
@@ -26,9 +24,6 @@ type FrameLoop = {
   readonly cancel: () => void;
 };
 
-// Runs `onFrame` on each animation frame until it returns false. Each frame
-// requests the next through `loop.next`, so the loop is not a call-stack
-// recursion: it is the browser calling back once per frame.
 function createFrameLoop(onFrame: (now: number) => boolean): FrameLoop {
   const loop: { next: FrameRequestCallback } = { next: () => undefined };
   let frame: number | undefined;
@@ -62,8 +57,6 @@ function openingRally(config: ReturnType<typeof pongConfig>): PongState {
   };
 }
 
-// Steps the rally once per whole tick still owed, and returns the state with
-// the time left over for the next frame.
 function catchUp(
   from: PongState,
   owedMs: number,

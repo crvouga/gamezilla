@@ -234,7 +234,6 @@ function listOf(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** The `data` member of an `obs/v1` answer, or undefined when the answer has none. */
 function dataOf(stdout: string): unknown {
   const parsed = parseJson(stdout);
   return isRecord(parsed) ? parsed['data'] : undefined;

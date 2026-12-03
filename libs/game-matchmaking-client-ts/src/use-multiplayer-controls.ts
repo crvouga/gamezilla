@@ -203,8 +203,6 @@ function useSearchCommands(
     });
   };
   const stop = () => {
-    // The stop mutation's own schema has no spaceId; the space is still sent
-    // with every command, so it travels with the search too.
     const args = {
       spaceId: commands.spaceId(),
       searchId: data.search()?.search_id ?? 'no-search',

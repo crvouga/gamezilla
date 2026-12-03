@@ -271,8 +271,6 @@ function observeFirst(
   return null;
 }
 
-// An unsupported entry type throws on `observe`; that yields null so the
-// caller falls back to the next candidate type.
 function tryObserve(
   Observer: ObserverCtor,
   type: string,

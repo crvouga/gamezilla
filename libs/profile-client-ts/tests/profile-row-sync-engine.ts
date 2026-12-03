@@ -22,16 +22,12 @@ export type ProfileRowSource = {
   readonly onWatch: () => void;
 };
 
-// Every row the fake hands out must carry each profile column, so a row that
-// is missing one fails loudly instead of reaching a query as the wrong shape.
 function isProfileRowsOf<T extends Row>(
   rows: readonly Row[]
 ): rows is readonly T[] {
   return rows.every((row) => PROFILE_ROW_KEYS.every((key) => key in row));
 }
 
-// A sync engine whose only working member is `watch` over the profile row
-// query; every other member throws if a test reaches it.
 export function profileRowSyncEngine(source: ProfileRowSource): SyncEngine {
   const watch: SyncEngine['watch'] = <T extends Row>(
     _query: Parameters<SyncEngine['watch']>[0]

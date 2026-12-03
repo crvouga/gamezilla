@@ -6,7 +6,6 @@ const MAX_TRACE_IDS = 16;
 
 type TraceIdRow = { readonly trace_id: string };
 
-/** The read-only query port the trace index needs. */
 export type MutationTraceDb = {
   query(statement: Sql<TraceIdRow>): Promise<TraceIdRow[]>;
 };

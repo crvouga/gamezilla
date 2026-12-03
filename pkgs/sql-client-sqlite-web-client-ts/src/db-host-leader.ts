@@ -45,9 +45,6 @@ export type LeaderTransport = {
 type RequestResult<O extends RpcOp> =
   RpcResponse<O> extends { ok: true; result: infer R } ? R : never;
 
-// Owner and wire responses carry their result untyped. The op's result type is
-// the caller's `O`, so the value is handed over through a method-syntax
-// resolver, whose parameter is bivariant, the same way PendingRpc carries it.
 type UntypedResolver = { resolve(value: unknown): void };
 
 class LeaderTransportImpl implements LeaderTransport {
@@ -183,8 +180,6 @@ class LeaderTransportImpl implements LeaderTransport {
     return { role: this.role ?? 'proxy' };
   }
 
-  // The heartbeat clock keeps ticking once per interval for as long as the
-  // connection lasts; each tick is a no-op.
   private startHeartbeat(): void {
     this.heartbeatTimer = this.timers.setInterval(
       () => undefined,

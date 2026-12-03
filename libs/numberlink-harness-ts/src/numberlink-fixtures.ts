@@ -130,7 +130,6 @@ function isCell(value: unknown): value is Cell {
   );
 }
 
-/** Checks that a serialized action has the shape of a Numberlink action. */
 export function isNumberlinkAction(value: unknown): value is NumberlinkAction {
   return (
     typeof value === 'object' &&

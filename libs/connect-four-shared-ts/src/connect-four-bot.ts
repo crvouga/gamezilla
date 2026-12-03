@@ -92,8 +92,6 @@ function undo(search: Search, column: number, cell: number): void {
     present(search.heights[column], 'search.heights[column]') - 1;
   search.discs--;
 }
-// One open node of the alpha-beta search, kept on an explicit stack instead of
-// the call stack. `pending` holds the move whose child result is awaited.
 type Frame = {
   readonly depth: number;
   readonly player: number;
@@ -103,9 +101,6 @@ type Frame = {
   next: number;
   pending: { readonly column: number; readonly cell: number } | null;
 };
-// Every stack step either absorbs a child result, pops a finished frame or
-// attempts one column; a frame attempts at most 7 columns and at most
-// MAX_NODES frames open, so 15 * MAX_NODES steps always suffice.
 const STEP_LIMIT = 16 * MAX_NODES;
 function openNode(
   searchState: Search,

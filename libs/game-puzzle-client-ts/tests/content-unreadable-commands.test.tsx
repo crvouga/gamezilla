@@ -28,17 +28,14 @@ import { createMemo, type SourceAccessor } from 'solid-js';
 
 afterEach(cleanup);
 
-/** A member this test never reads; reaching it fails loudly. */
 function unusedMember(): never {
   throw new Error('This test does not read this part of the fixture');
 }
 
-/** A reactive member this test never reads; reading it fails loudly. */
 function unusedAccessor<T>(): SourceAccessor<T> {
   return createMemo<T>(() => unusedMember());
 }
 
-/** A reactive member that always holds the given value. */
 function constant<T>(value: T): SourceAccessor<T> {
   return createMemo(() => value);
 }

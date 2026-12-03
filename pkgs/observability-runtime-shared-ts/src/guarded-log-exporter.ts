@@ -123,9 +123,6 @@ function isOptionalSynthetic(value: unknown): boolean {
   return value === undefined || typeof value === 'boolean';
 }
 
-// Keeps only the values the allowlist can ever emit: scalars and arrays of
-// scalars. Any other value is dropped here, which is exactly what
-// allowlistedAttributes would have dropped after redaction.
 function attributeInput(
   attributes: ReadableLogRecord['attributes']
 ): Record<string, AttributeValue> {

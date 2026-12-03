@@ -37,7 +37,6 @@ const MAX_SQLITE_VARS = 999;
 const IDLE_DELAY_MS = 100;
 const ERROR_DELAY_MS = 2_000;
 const MAX_ERROR_DELAY_MS = 60_000;
-/** The upload loop is a daemon: it runs until stopped, so its turn bound is the largest safe integer. */
 const QUEUE_LOOP_TURNS = Number.MAX_SAFE_INTEGER;
 
 export type MutationUploadRow = MutationRequestItem;
@@ -475,7 +474,6 @@ export class MutationUploadQueue {
     );
   }
 
-  /** One pass of the upload loop; resolves to whether the loop keeps running. */
   private async runTurn(): Promise<boolean> {
     if (!this.running) return false;
     assert.ok(this.running, 'upload queue event loop');

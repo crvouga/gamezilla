@@ -30,7 +30,6 @@ function reach(bow: Point, across: boolean, length: number): Point[] {
   }));
 }
 const onBoard = (p: Point) => p.c >= 0 && p.c < 10 && p.r >= 0 && p.r < 10;
-// The first horizontal spot, scanning row by row, that avoids every used cell.
 function firstFreeSpot(other: string, used: Set<string>): string | null {
   const length = present(LENGTHS[other], 'LENGTHS[other]');
   for (let r = 0; r < 10; r++)

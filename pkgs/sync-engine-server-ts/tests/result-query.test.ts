@@ -273,7 +273,6 @@ async function valueRejectedBySchemaIsServerFault() {
   const runner = implementQuery(wrong, {
     async run({ db }) {
       await db.query(sql`SELECT COUNT(*) FROM games`);
-      // A string where the schema expects a number, as untyped data delivers it.
       return JSON.parse('"not a number"');
     },
   });

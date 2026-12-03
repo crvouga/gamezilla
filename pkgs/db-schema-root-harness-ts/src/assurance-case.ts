@@ -32,9 +32,6 @@ export const TEST_ROLES = [
 
 export type TestRole = (typeof TEST_ROLES)[number];
 
-// The classification of each item is the claim it makes. assuranceViolations
-// checks that claim against the kind of the item, so the type admits every
-// classification and the check reports the mismatches.
 export type Evidence =
   | {
       readonly kind: 'lean-theorem';

@@ -363,7 +363,6 @@ function createBoardView(props: WordTileBoardProps) {
 
 type BoardState = ReturnType<typeof createBoardView>;
 
-/** The scrolling grid of cells, shared by the board itself and its locator. */
 function BoardViewport(props: {
   board: WordTileBoardProps;
   state: BoardState;
@@ -407,7 +406,6 @@ function BoardViewport(props: {
   );
 }
 
-/** The whole-board map shown while a board is located: it only chooses, never moves. */
 function WordTileLocator(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
   return (

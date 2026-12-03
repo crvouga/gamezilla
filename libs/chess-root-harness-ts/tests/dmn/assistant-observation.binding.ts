@@ -11,8 +11,6 @@ const STATUSES: readonly ObservationFacts['status'][] = [
   'unavailable',
 ];
 
-// chooseObservation treats every state outside its table exactly like 'wrong',
-// so an unrecognised state reads as 'wrong' here without changing the result.
 function statusOf(text: unknown): ObservationFacts['status'] {
   return STATUSES.find((status) => status === text) ?? 'wrong';
 }

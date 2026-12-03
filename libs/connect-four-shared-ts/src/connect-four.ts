@@ -41,8 +41,6 @@ export function legalColumns(game: ConnectFour): readonly number[] {
       )
     : [];
 }
-// The four cells starting at `cell` along (dx, dy), or -1 where the line
-// leaves the board.
 function lineFrom(cell: number, dx: number, dy: number): readonly number[] {
   return Array.from({ length: 4 }, (_, n) => {
     const x = (cell % COLUMNS) + dx * n;
@@ -64,8 +62,6 @@ export function winningCells(
   }
   return [...found].sort((a, b) => a - b);
 }
-// Count consecutive `player` discs from `cell` in one direction, up to the
-// three cells that can complete a line of four with `cell` itself.
 function runLength(
   board: readonly Cell[],
   cell: number,

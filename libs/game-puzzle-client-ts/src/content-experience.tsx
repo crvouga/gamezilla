@@ -161,7 +161,6 @@ function contentGameValue(
   };
 }
 
-/** Whether the content has started arriving, or can no longer arrive. */
 function useContentStart(input: {
   readonly gameId: Accessor<string>;
   readonly content: ReturnType<typeof useContentLibrary>;

@@ -40,7 +40,6 @@ child.stderr.on('data', (chunk: Buffer) => {
 });
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => backend.wall.timers.setTimeout(resolve, ms));
-// The 15 s heartbeat deadline polls every 10 ms, so 1_500 polls is the hard cap.
 const heartbeatAttemptLimit = 1_500;
 async function heartbeat() {
   const deadline = backend.wall.clock.now() + 15_000;

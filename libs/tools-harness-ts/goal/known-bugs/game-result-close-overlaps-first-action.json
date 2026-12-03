@@ -1,4 +1,4 @@
 {
   "summary": "The close control of the game-over dialog was drawn over its first command (Rematch, Find a new opponent) whenever the outcome gave no heading above it, and a scrolled body slid its first row under it. The control now sits in the dialog's pinned header row, above the body.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-regressions-follow-up.checks.ts"
 }

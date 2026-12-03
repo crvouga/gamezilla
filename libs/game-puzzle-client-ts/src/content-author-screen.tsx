@@ -143,10 +143,6 @@ type AuthorSlots = {
   readonly confirms: JSX.Element;
 };
 
-/**
- * The author screen's pieces, each a component reading its inputs lazily,
- * so the view keeps tracking every change the way it did when wired inline.
- */
 function authorSlots(input: {
   document: ContentDocument;
   workspace: ContentAuthorWorkspace;
@@ -245,7 +241,6 @@ function AuthorWorkspaceScreen(props: {
   );
 }
 
-/** Shown while the document is loading, gone, missing or denied. */
 function AuthorUnavailable(props: {
   documentId: string;
   status: ContentAuthorScreenViewProps['status'];
@@ -277,7 +272,6 @@ function AuthorUnavailable(props: {
   );
 }
 
-/** The denial for editing this document, once the library has loaded. */
 function useAuthorDenial(
   data: ReturnType<typeof useContentLibraryState>,
   document: Accessor<ContentDocument | undefined>

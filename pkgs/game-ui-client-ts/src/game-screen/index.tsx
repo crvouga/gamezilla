@@ -11,19 +11,6 @@ import { Show } from 'solid-js';
 import styles from '../game-ui.module.css';
 import componentStyles from './game-screen.module.css';
 
-/**
- * A game inside its host's chrome. The host's one top bar carries the back
- * control and the space; the game names itself once in the body and then
- * gets out of the way of the board. Never a second bar. With `facts` (a
- * game in play) a phone shows only the facts: its top bar already names
- * the game, and the title stays for a listener.
- *
- * Every game screen is one column centered in the frame, its title block
- * at the column's start edge: as wide as the board and its rail together
- * when there is a rail (`GameLayout`), as wide as a game menu when there is
- * no board beside a rail (a search, a choice), and the whole frame for
- * anything else. The title therefore lines up with what is under it.
- */
 export type GameScreenProps = {
   screenId: string;
   title: JSX.Element;
@@ -101,15 +88,6 @@ export function GameScreen(props: GameScreenProps): JSX.Element {
   );
 }
 
-/**
- * The board column and its supporting rail. On phones everything stacks in
- * reading order: setup, the stage, the controls, then the rail. On wide
- * screens the stage is one board-wide column with setup, the controls and
- * the rail beside it, top to bottom, in one narrow column, so none of them
- * pushes the board down and the play commands stay in view beside it. An
- * empty slot takes no room, and toggling the rail, setup or controls never
- * remounts the play surface.
- */
 export type GameLayoutProps = {
   children: JSX.Element;
   /** Setup, invitation or waiting controls; beside the stage when wide. */

@@ -106,7 +106,6 @@ type TargetWorkbenchProps = {
   onAim: (cell: string) => void;
 };
 
-/** Ten coarse regions over the whole field, with precise aim inside the chosen one. */
 function TargetWorkbench(props: TargetWorkbenchProps): JSX.Element {
   return (
     <BattleshipTargetLayout
@@ -167,7 +166,6 @@ type TargetSurfaceProps = Omit<TargetWorkbenchProps, 'onAim'> & {
   workbench: boolean;
 };
 
-/** The whole field, or the region workbench when a phone or tablet can aim. */
 function TargetSurface(props: TargetSurfaceProps): JSX.Element {
   return (
     <Show

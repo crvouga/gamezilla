@@ -6,9 +6,6 @@ import { createUniqueId, Show } from 'solid-js';
 import styles from '../game-ui.module.css';
 import componentStyles from './game-section.module.css';
 
-/**
- * Named game content section with optional description and footer. Compose game controls in its body; the generated heading labels the section for assistive technology.
- */
 export type GameSectionProps = {
   title: JSX.Element;
   description?: JSX.Element;

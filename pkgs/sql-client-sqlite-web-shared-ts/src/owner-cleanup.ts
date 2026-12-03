@@ -14,8 +14,6 @@ export function recordCleanupFailure(
   });
 }
 
-// Best-effort: a client that fails to disconnect is still dropped from the slot,
-// and the failure is recorded through the logger rather than silently swallowed.
 export async function disconnectSlot<C extends Disconnectable>(
   slot: ClientSlot<C>,
   logger: Logger

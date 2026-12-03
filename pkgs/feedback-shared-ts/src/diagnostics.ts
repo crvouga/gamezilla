@@ -40,7 +40,6 @@ export function collectDiagnostic(
       try {
         timers.clearTimeout(handle);
       } catch {
-        // The deadline could not be cancelled, so cancel the collection instead.
         controller.abort();
       }
       resolve(diagnostic);

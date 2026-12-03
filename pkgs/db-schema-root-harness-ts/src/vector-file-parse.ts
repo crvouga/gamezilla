@@ -79,7 +79,6 @@ function draftOf(
   }
 }
 
-/** Lists the nodes of an expression breadth-first; a node's children follow it. */
 function draftExpr(root: unknown, path: string): readonly ExprDraft[] {
   const pending: unknown[] = [root];
   const drafts: ExprDraft[] = [];
@@ -116,7 +115,6 @@ function buildNode(draft: ExprDraft, built: readonly ExprJson[]): ExprJson {
   }
 }
 
-/** Builds children before parents by walking the breadth-first node list backwards. */
 function buildExpr(drafts: readonly ExprDraft[]): ExprJson {
   const built: ExprJson[] = [];
   for (let at = drafts.length - 1; at >= 0; at--) {
@@ -283,7 +281,6 @@ function vectorOf(value: unknown, path: string): Vector {
   };
 }
 
-/** Parses the committed Lean vector file, failing with the offending path on any shape mismatch. */
 export function parseVectorFile(text: string): VectorFile {
   const record = expectRecord(JSON.parse(text), 'vector file');
   return {

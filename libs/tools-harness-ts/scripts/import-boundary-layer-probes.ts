@@ -108,7 +108,6 @@ export const LAYER_PROBES: readonly Probe[] = [
     message: null,
   },
   {
-    // regression: flattened-observability-boundary
     path: 'pkgs/observability-root-shared-ts/src/sdk.ts',
     source:
       "import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';",
@@ -229,7 +228,6 @@ export const LAYER_PROBES: readonly Probe[] = [
     message: 'Shared game/domain logic must not import networking',
   },
   {
-    // regression: domain-pubsub-adapter-import
     path: 'libs/zz-shared-ts/src/transport.ts',
     source:
       "export { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';",

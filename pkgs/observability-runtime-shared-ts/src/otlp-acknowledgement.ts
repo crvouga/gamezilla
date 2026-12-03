@@ -1,6 +1,4 @@
 const MAX_ACKNOWLEDGEMENT_BYTES = 65_536;
-// Every non-empty chunk adds at least one byte, so one read more than the byte
-// limit always reaches end-of-stream for an acknowledgement within the limit.
 const MAX_ACKNOWLEDGEMENT_READS = MAX_ACKNOWLEDGEMENT_BYTES + 1;
 const TOO_LARGE = 'OTLP acknowledgement too large';
 

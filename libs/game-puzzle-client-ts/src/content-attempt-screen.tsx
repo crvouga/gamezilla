@@ -283,10 +283,6 @@ type AttemptSlotInput = {
   readonly play: (action: string) => void;
 };
 
-/**
- * The attempt's pieces as getters, so each one is built when the stage view
- * reads it, exactly as when the pieces were wired inline as props.
- */
 function attemptPlaySlots(
   input: AttemptSlotInput
 ): Pick<AttemptSlots, 'player' | 'support' | 'wayOn' | 'replay'> {
@@ -415,7 +411,6 @@ function AttemptBody(props: {
   );
 }
 
-/** The attempt cannot be shown yet: its status, or the denial, stands in. */
 function AttemptUnavailable(props: {
   attemptId: string;
   attempt: ContentAttempt | undefined;

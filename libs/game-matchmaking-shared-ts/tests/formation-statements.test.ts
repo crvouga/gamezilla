@@ -55,8 +55,6 @@ const TABLES = [
   matchmakingWaiting,
 ];
 
-// One person waits in each pool signature, so each pool is a real formation
-// candidate; the database answers the formation reads as it would in production.
 async function seedWaiting(
   db: SqlClient,
   waitingPools: readonly string[]

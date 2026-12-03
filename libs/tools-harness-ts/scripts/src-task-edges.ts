@@ -67,8 +67,6 @@ const TIERS = ['apps', 'libs', 'pkgs'] as const;
 const NAMED_WORKSPACE_PACKAGE =
   /['"](@(?:apps|libs|pkgs)\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g;
 
-// Upper bound on the entries of one directory walk or export map; a real
-// package has a handful, so exceeding this means the input is malformed.
 const MAX_WALK_NODES = 100_000;
 
 function collectEntry(

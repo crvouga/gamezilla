@@ -173,7 +173,6 @@ function createImmediateQuerySubscription(): SyncEngine['subscribeQuery'] {
   });
 }
 
-/** Checked narrowing of watched rows to the query's value type. */
 function isQueryValue<D extends ObservableQuery>(
   def: D,
   value: unknown

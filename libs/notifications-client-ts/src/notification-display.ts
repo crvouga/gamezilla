@@ -30,7 +30,6 @@ function maskedUsernames(
   return out;
 }
 
-/** A handle is whole when no handle character follows it in the text. */
 function endsWholeHandle(following: string): boolean {
   const next = following.charAt(0);
   return next.length === 0 || !HANDLE_CHAR.test(next);
@@ -38,9 +37,6 @@ function endsWholeHandle(following: string): boolean {
 
 function replaceHandle(text: string, snapshot: UsernameSnapshot): string {
   const handle = `@${snapshot.raw}`;
-  // Splitting on the handle finds the same non-overlapping occurrences, left
-  // to right, that an indexOf scan would; each piece after the first starts
-  // right after one occurrence, so its first character decides "whole".
   const [head = '', ...pieces] = text.split(handle);
   return pieces.reduce(
     (result, piece) =>

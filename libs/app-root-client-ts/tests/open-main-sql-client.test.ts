@@ -52,7 +52,6 @@ function startTelemetry(): BrowserTelemetry {
   });
 }
 
-/** Holds the telemetry runtime that one file-wide test run starts and stops. */
 function telemetryRuntime() {
   let current: BrowserTelemetry | undefined;
   return {

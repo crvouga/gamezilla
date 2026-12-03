@@ -19,7 +19,6 @@ type Facts = Awaited<
 
 type OpenedWorld = Awaited<ReturnType<typeof openWorld>>;
 
-/** What one failed reconcile left behind, next to the facts a clean run reaches. */
 type PhaseOutcome = {
   readonly engine: EngineName;
   readonly at: number;
@@ -54,7 +53,6 @@ function schemaChanges(statements: readonly string[]): string[] {
   return statements.filter((s) => SCHEMA_CHANGE.test(s));
 }
 
-/** Runs a clean reconcile to measure how many statements the final version takes. */
 async function measureFinalReconcile(engine: EngineName): Promise<Baseline> {
   const probe = await openWorld({ engine, mutations: MUTATIONS });
   await reconcileOnce(probe, 0);
@@ -73,7 +71,6 @@ async function measureFinalReconcile(engine: EngineName): Promise<Baseline> {
   };
 }
 
-/** A failed table phase is all-or-nothing on postgres and leaves sqlite untouched. */
 function expectNoHalfPhase(outcome: PhaseOutcome): void {
   const { engine, at, before, after, target } = outcome;
   if (engine === 'sqlite') {
@@ -87,7 +84,6 @@ function expectNoHalfPhase(outcome: PhaseOutcome): void {
   expect({ at, whole }).toEqual({ at, whole: true });
 }
 
-/** After a failure, a clean retry converges and a repeat applies nothing. */
 async function expectRetryConverges(
   world: OpenedWorld,
   baseline: Baseline,
@@ -107,7 +103,6 @@ async function expectRetryConverges(
   expect(schemaChanges(world.controller.statements)).toEqual([]);
 }
 
-/** Fails the final reconcile at statement `at` and checks what the failure left behind. */
 async function failAndRecover(
   engine: EngineName,
   kind: 'fail' | 'lose-connection',

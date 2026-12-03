@@ -7,7 +7,6 @@ import { For } from 'solid-js';
 import type { WordTileBoardCell, WordTileBoardProps } from './index';
 import styles from './word-tile-overview.module.css';
 
-/** The corner squares of one of the nine regions, and the square at its centre. */
 function regionAt(
   board: WordTileBoardProps,
   cells: readonly WordTileBoardCell[],

@@ -8,7 +8,6 @@ type HibernatableSocket = WebSocket & {
   deserializeAttachment(): unknown;
 };
 
-/** A hibernated WebSocket whose attachment, sent frames and closes are recorded. */
 export function fakeHibernatableSocket(
   attachment: unknown,
   sent: unknown[] = [],

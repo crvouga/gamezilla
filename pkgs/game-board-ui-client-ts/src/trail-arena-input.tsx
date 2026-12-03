@@ -70,7 +70,6 @@ function sessionKey(enabled: boolean, riders: TrailControls['riders']): string {
   return `${enabled}:${controlled}`;
 }
 
-/** Forgets every pointer swipe when the riders or their control change. */
 function clearSwipesOnNewSession(
   props: TrailControls,
   swipes: Map<number, Swipe>
@@ -237,7 +236,6 @@ function inspectionKey(
   action();
 }
 
-/** Ctrl and pinch zoom about the pointer; other wheel motion pans. */
 function zoomOrPanOnWheel(props: InspectionProps, event: WheelEvent): void {
   if (!event.ctrlKey && props.camera.zoom === 1) return;
   event.preventDefault();

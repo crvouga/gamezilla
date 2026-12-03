@@ -133,8 +133,6 @@ const throughputGuard = objectOf({
   serializedJobs: recordOf(serializedJobGuard),
 });
 
-// Parsed budgets are fresh objects owned by the caller, so the guard yields
-// mutable arrays; that type is assignable to the readonly CiBudgets.
 export const ciBudgetsGuard = objectOf({
   requiredChecks: recordOf(isString),
   mandatedMaxSeconds: recordOf(isNumber),

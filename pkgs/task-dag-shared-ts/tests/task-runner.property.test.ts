@@ -42,8 +42,6 @@ function countEdges(g: Graph): number {
   return g.deps.flat().length;
 }
 
-// Kahn-style model: each productive pass removes at least one node, so
-// `g.n + 1` passes are enough to reach a fixed point.
 function hasCycleModel(g: Graph): boolean {
   const remaining = new Set(Array.from({ length: g.n }, (_, i) => i));
   for (let pass = 0; pass <= g.n; pass++) {
@@ -59,8 +57,6 @@ function hasCycleModel(g: Graph): boolean {
   return remaining.size > 0;
 }
 
-// Each node is added once and contributes its deps once, so the stack
-// receives at most `2 * edges` pops before it drains.
 function ancestors(g: Graph, i: number): Set<number> {
   const out = new Set<number>();
   const stack = [...entryAt(g.deps, i)];
@@ -114,7 +110,6 @@ function permute<T>(items: readonly T[], keys: readonly number[]): T[] {
     .map((x) => x.item);
 }
 
-// Resolves with the rejection value, or null when the run succeeds.
 function outcomeOf(run: Promise<void>): Promise<unknown> {
   return run.then(
     () => null,

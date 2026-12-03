@@ -105,7 +105,6 @@ export class InspectionGesture {
     }
   }
 
-  /** Whether a pointer-down belongs to the board's own handling, not inspection. */
   private ignores(e: PointerEvent): boolean {
     if (!this.opts.mayInspect()) return true;
     if (e.target instanceof Element && e.target.closest('[data-chess-fit]'))
@@ -113,7 +112,6 @@ export class InspectionGesture {
     return e.pointerType !== 'touch' && this.view.scale === 1 && e.button !== 1;
   }
 
-  /** A lone primary press at fit scale waits out the hold before it zooms. */
   private awaitsHold(e: PointerEvent): boolean {
     return (
       this.pointers.size === 1 &&

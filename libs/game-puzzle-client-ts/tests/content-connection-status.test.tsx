@@ -38,7 +38,6 @@ function createDevice() {
   };
 }
 
-/** A sync engine member this test never reads; reaching it fails loudly. */
 function unusedMember(): never {
   throw new Error('This notice does not use this sync engine member');
 }

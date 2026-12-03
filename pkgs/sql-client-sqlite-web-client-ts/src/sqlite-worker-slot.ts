@@ -1,7 +1,5 @@
 import type { SqliteWorkerHandle } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-sql-owner';
 
-// A failed speculative start. The slot stays empty, and the next spawn starts
-// its own worker, which reports any failure as a normal open error.
 export type WarmFailure = { readonly error: unknown };
 
 export type SqliteWorkerSlot = {

@@ -323,13 +323,6 @@ function aloneWithBots(setup: FrameSetup): boolean {
   return setup.seats.every((seat) => seat.own || seat.holder.kind === 'bot');
 }
 
-/**
- * Play Bots' lobby. Every other seat is a bot, shown as the opponent to
- * face, with how strongly it plays chosen on its card. There is no
- * invitation and no open seat.
- * Alone with bots, Start is the one command: nobody else's readiness is
- * waited for, so the creator's own goes with it.
- */
 function BotStartDock(props: Props): JSX.Element {
   return (
     <FrameStartView

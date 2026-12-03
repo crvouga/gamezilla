@@ -111,11 +111,6 @@ function normalizeIndexSpec(
   });
 }
 
-/**
- * Installs the members of a tag onto its callable. `methods` stay enumerable
- * and writable as before; every member of `readonlyMembers` becomes a
- * non-enumerable, non-writable, non-configurable own property.
- */
 function sealTag<F extends object, M extends object, R extends object>(
   fn: F,
   methods: M,
@@ -151,12 +146,6 @@ function singleKeyPatch<K extends string, T>(
   return patch;
 }
 
-/**
- * Builds tags through an explicit factory object. `indexed()` needs to create
- * another tag, and calling `createAttributeTag` by name from inside it would
- * make the builder reach itself. Going through this object hands the builder
- * over as data instead, so each `indexed()` call stays a single construction.
- */
 const attributeTagFactory = { create: createAttributeTag };
 
 function createAttributeTag<

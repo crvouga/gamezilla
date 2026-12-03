@@ -1,7 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-// A single- or double-quoted SQL literal; a doubled quote inside is an escape.
-// An unterminated literal runs to the end of the fragment.
 const STRING_LITERAL = /'(?:[^']|'')*'?|"(?:[^"]|"")*"?/g;
 
 export function countSqlPlaceholders(sql: string): number {

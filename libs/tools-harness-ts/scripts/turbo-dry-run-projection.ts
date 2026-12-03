@@ -202,7 +202,6 @@ function readsAny(
   if (typeof inputs !== 'object' || inputs === null) return false;
   const inputNames = Object.keys(inputs);
   if (inputNames.length === 0) return false;
-  // No directory means the inputs cannot be resolved: assume the change is read.
   const directory = task.directory;
   if (directory === undefined) return true;
   return inputNames.some((input) => paths.has(posix.join(directory, input)));

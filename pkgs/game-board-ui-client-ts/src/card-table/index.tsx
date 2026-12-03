@@ -303,7 +303,6 @@ type HandCardProps = {
   readonly hand: HandProps;
 };
 
-/** Plays a card the rules allow, or says why the card cannot be played. */
 function playCard(props: HandCardProps, cue: UiCuePort): void {
   const card = props.card();
   if (card.enabled) {
@@ -530,45 +529,6 @@ function HandTray(props: CardTableProps): JSX.Element {
   );
 }
 
-/**
- * `CardTable` -- four seats around a card game's shared play, and the
- * viewer's own hand.
- *
- * Each seat is a plate at its edge of the felt: the person sitting there
- * when the host lends them (`player`, a `GameTableSeat`), else the seat's
- * name, then its facts on one quiet line (cards held, score), and whether it
- * is deciding now (`aria-current`; while tricks are played also a strong
- * accent ring, while cards are passed every seat chooses at once and the
- * ring stays off). The middle of the table holds the trick: every seat's
- * card on its own side, an empty place for a seat yet to play; while cards
- * are passed it shows where they go and a place for each card chosen
- * (`pass`). The centre says what the table is doing; a host that already
- * shows that line beside the table keeps it for listeners only
- * (`centerSpokenOnly`). Cards are drawn as cards: the rank and a small pip
- * in the corner and a large pip in the middle, at full contrast; only a card
- * the rules refuse is dimmed. The hand is a row of card buttons side by
- * side, never overlapping, so every face reads whole (more than seven cards
- * lie in two rows, or wrap into rows of five in narrow containers); a chosen card lifts 8px out of its row with a strong ring. Arrow keys, Home and End move between them, Enter or Space plays or
- * selects a card, and a card the rules do not allow says why instead of
- * acting. Focus stays in the hand when a played card leaves it. Suits are
- * written as symbols and named in each card's words, never told by colour
- * alone. An optional action confirms a selection (passing cards), with how
- * far the selection is beside it, and shows when it is sent.
- *
- * The table is a compass at every width: North across the top, West and
- * East beside the trick, the viewer across the bottom. On a phone North and
- * South are strips the felt's width, and every row is as tall as what it
- * holds, so no seat lies over another or over the trick. The felt and the
- * tray under it (hand, action, guidance) keep one height in every phase,
- * hand or none, so nothing on the board moves as the game goes on.
- *
- * @example
- * ```tsx
- * <CardTable label="Table" testId="t" seats={seats} center="Your lead"
- *   hand={hand} handLabel="Your hand" cardTestId={(id) => `t-card-${id}`}
- *   onCard={play} />
- * ```
- */
 type HeartsControls = NonNullable<CardTableProps['hearts']>;
 
 function requireSeat(
@@ -588,7 +548,6 @@ function heartsPan(hearts: HeartsControls): JSX.CSSProperties {
   };
 }
 
-/** The table's felt: the seats around the trick, the pass area and the centre line. */
 function TableFelt(props: CardTableProps): JSX.Element {
   const seatIds = createMemo(() => props.seats.map((seat) => seat.testId));
   const seatsById = createMemo(

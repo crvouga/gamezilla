@@ -33,7 +33,6 @@ const DEFAULTS = {
   setup_ready: null,
 };
 
-// Inserts one matched game row with the columns the matchmaking reads use.
 export async function seedMultiplayerGame(
   db: SqlClient,
   input: SeedMultiplayerGame

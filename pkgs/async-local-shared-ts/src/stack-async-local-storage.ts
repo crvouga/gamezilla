@@ -6,9 +6,6 @@ function isThenable(value: unknown): boolean {
   );
 }
 
-// Chains `onSettled` after a promise-like result and returns the derived
-// promise. The derived promise is a Promise at runtime, but the static type
-// of the callback result is generic, so it is produced through Reflect.apply.
 function chainSettle<R>(result: R, onSettled: () => void): R {
   const finallyOf: Function = Promise.prototype.finally;
   return Reflect.apply(finallyOf, Promise.resolve(result), [onSettled]);

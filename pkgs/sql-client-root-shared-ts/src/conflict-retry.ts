@@ -20,8 +20,6 @@ function retriesConflicts(client: SqlClient): boolean {
   return RETRYING in client && client[RETRYING] === true;
 }
 
-// Every attempt but the last is retried on a confirmed conflict; the last
-// attempt runs bare so its own error reaches the caller unchanged.
 export async function withConflictRetry<T>(
   work: () => Promise<T>,
   backoff?: ConflictBackoff

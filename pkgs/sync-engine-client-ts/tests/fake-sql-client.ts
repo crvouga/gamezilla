@@ -12,7 +12,6 @@ export type FakeSqlHandlers = {
   readonly run: (statement: Sql<unknown>) => Promise<RunResult>;
 };
 
-/** A SqlClient whose reads and writes are answered by the given handlers. */
 export function fakeSqlClient(handlers: FakeSqlHandlers): SqlClient {
   const client: SqlClient = {
     connect: async () => undefined,

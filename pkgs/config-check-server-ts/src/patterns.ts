@@ -33,7 +33,6 @@ const MARKUP_FILE = /\.(html|htm|svg)$/;
 const RELATIVE_SPECIFIER = /^\.\.?\//;
 const MAX_BISECTION_STEPS = 64;
 
-// Declarations that bind a name (the `name` property holds the binding).
 type NamedDeclaration =
   | ts.VariableDeclaration
   | ts.ParameterDeclaration
@@ -269,8 +268,6 @@ function comments(text: string, kind: ts.ScriptKind): readonly Comment[] {
   );
   const out: Comment[] = [];
   let token = scanner.scan();
-  // Every token but the end of file spans at least one character, so the
-  // scan reaches the end of file within text.length tokens.
   for (
     let index = 0;
     index < text.length && token !== ts.SyntaxKind.EndOfFileToken;
@@ -371,8 +368,6 @@ function lineStarts(text: string): readonly number[] {
   return starts;
 }
 
-// Each halving step at least halves the candidate range, so 64 steps cover
-// every array length that fits in a JavaScript number.
 function lineOf(starts: readonly number[], pos: number): number {
   let low = 0;
   let high = starts.length - 1;

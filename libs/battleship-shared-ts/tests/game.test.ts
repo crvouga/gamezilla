@@ -36,7 +36,6 @@ const unusedNode: UiNode = {
   isVisible: unexpectedCall,
   text: unexpectedCall,
 };
-// A driver whose elements implement only the calls the automation makes.
 function fakeDriver(element: (id: string) => FakeElement): Ui {
   const node = (id: string): UiNode => ({ ...unusedNode, ...element(id) });
   return {

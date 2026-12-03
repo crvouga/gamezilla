@@ -49,6 +49,7 @@ function createFakeView(): BunWebView & {
 }
 
 describe('BunWebviewDriver Google sign-in press', () => {
+  // regression: word-tiles-google-post-press-cleanup
   it('completes an acknowledged Google press when the opener stops answering', async () => {
     const view = createFakeView();
     const evaluate = present(

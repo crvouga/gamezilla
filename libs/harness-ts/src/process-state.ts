@@ -1,5 +1,3 @@
-// Process-wide harness state, held in objects that a module creates once and
-// that every reader reaches through a method, never through a module binding.
 
 export type Slot<T> = {
   get(): T | null;

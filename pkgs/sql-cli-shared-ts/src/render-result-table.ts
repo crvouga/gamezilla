@@ -4,7 +4,6 @@ const INDEX_HEADER = '(index)';
 
 const CELL_PADDING = 2;
 
-/** Renders rows as a box-drawn table, one row per record, columns in first-seen key order. */
 export function renderResultTable(rows: readonly ResultRow[]): string {
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const head = [INDEX_HEADER, ...columns];

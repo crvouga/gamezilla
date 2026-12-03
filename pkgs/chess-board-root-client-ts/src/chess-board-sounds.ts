@@ -36,7 +36,6 @@ type Bank = {
 
 const banks = new WeakMap<AudioPlaybackPort, Bank>();
 
-/** One value per board sound, built in the order the sounds are declared. */
 function soundRecord<Value>(
   build: (key: BoardSoundKey) => Value
 ): Record<BoardSoundKey, Value> {
@@ -78,7 +77,6 @@ function warmBank(bank: Bank, handles: readonly PlayFromStartHandle[]): void {
   );
 }
 
-/** This board's view of the shared bank: it plays and pauses only the sounds it owns. */
 function boardPlayers(
   bank: Bank,
   owner: symbol,

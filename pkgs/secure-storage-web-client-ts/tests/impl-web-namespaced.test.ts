@@ -42,8 +42,6 @@ function defineGlobalStorage(
   Object.defineProperty(globalThis, name, { configurable: true, value });
 }
 
-// Swaps in fresh in-memory local and session storage before each test and
-// restores the previous globals afterwards.
 function useMemoryWebStorages(): {
   readonly local: Storage;
   readonly session: Storage;

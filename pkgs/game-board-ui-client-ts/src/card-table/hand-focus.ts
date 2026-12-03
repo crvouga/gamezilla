@@ -10,7 +10,6 @@ const MOVES: Readonly<Record<string, (at: number, last: number) => number>> = {
   End: (_at, last) => last,
 };
 
-/** Roving focus over the hand: one card is the tab stop, arrow keys move between cards. */
 export function createHandFocus(
   ids: () => readonly string[],
   row: () => HTMLDivElement | undefined

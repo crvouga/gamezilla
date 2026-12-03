@@ -18,8 +18,6 @@ const usersSchema = registerTables([
 
 type SqlCli = ReturnType<typeof createSqlCli>;
 
-// Opens a fresh in-memory database seeded with one user, runs the body
-// against a CLI bound to it, and always disconnects afterwards.
 async function withSeededUsersCli(
   run: (cli: SqlCli) => Promise<void>
 ): Promise<void> {

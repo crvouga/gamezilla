@@ -25,8 +25,6 @@ export type SqliteWorkerRpc = {
 };
 
 type Pending = {
-  // Method syntax keeps this parameter bivariant: each entry is created with the
-  // result type of the op it answers, and the worker port cannot carry that type.
   resolve(value: unknown): void;
   readonly reject: (error: Error) => void;
 };
@@ -71,8 +69,6 @@ function toRunResult(result: RunResult): RunResult {
   return { changes: result.changes, lastInsertRowid: result.lastInsertRowid };
 }
 
-// A failed ROLLBACK leaves the worker's transaction state unknown. The caller
-// still gets the original failure, with the rollback failure attached as its cause.
 function attachRollbackFailure(
   error: unknown,
   rollbackError: unknown

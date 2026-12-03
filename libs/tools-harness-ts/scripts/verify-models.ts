@@ -423,7 +423,6 @@ async function runAll(
   const verdicts: Verdict[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {
-    // Each pass takes one unclaimed model; a worker never needs more passes than there are models.
     for (let pass = 0; pass <= verifications.length; pass++) {
       const verify = verifications[next++];
       if (verify === undefined) return;

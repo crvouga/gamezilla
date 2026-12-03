@@ -32,10 +32,7 @@ export const MAX_BACKFILL_SOURCE_LENGTH = 256;
 export const MAX_BACKFILL_DEPTH = 8;
 export const MAX_BACKFILL_TEXT_LENGTH = 128;
 
-// A source of at most MAX_BACKFILL_SOURCE_LENGTH characters yields at most
-// that many tokens, and each token costs at most two parser steps.
 const MAX_BACKFILL_PARSE_STEPS = 4 * MAX_BACKFILL_SOURCE_LENGTH;
-// Upper bound on the nodes visited by a tree walk, so a walk always ends.
 const MAX_BACKFILL_WALK_STEPS = 4096;
 
 type Token =
@@ -184,9 +181,6 @@ function readColumnName(source: string, word: string): BackfillExpression {
   return { kind: 'column', name: word };
 }
 
-// Open constructs of the recursive-descent grammar, kept on an explicit stack:
-// an expression collecting `||` terms, a parenthesised group awaiting `)`, or
-// a function call collecting arguments.
 type ExprFrame = {
   readonly kind: 'expr';
   readonly depth: number;
@@ -204,7 +198,6 @@ type Frame = ExprFrame | GroupFrame | CallFrame;
 class Parser {
   private at = 0;
   private readonly frames: Frame[] = [];
-  // The most recently completed term or expression, waiting for its parent.
   private pending: BackfillExpression | undefined = undefined;
 
   constructor(

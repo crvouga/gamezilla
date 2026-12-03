@@ -1,9 +1,5 @@
 import type { ProductHarness } from '@libs/harness-ts/harness';
 
-/**
- * The parts of a product harness a test fakes. Anything left out is an empty
- * stand-in, so a test only states the surface its subject reads.
- */
 export type FakeHarnessParts = {
   readonly actors: Map<string, object>;
   readonly harness?: object;

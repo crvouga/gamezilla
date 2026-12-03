@@ -193,44 +193,6 @@ function PopoverPanel(props: PopoverPanelProps): JSX.Element {
   );
 }
 
-/**
- * `Popover` -- a small non-modal panel anchored to the control that opened
- * it: a filter form, a definition, a short set of options. The page behind
- * stays live; nothing is dimmed and focus is not trapped. For a list of
- * commands use `FloatingMenu`; for a task that must be finished or
- * cancelled use `ResponsiveSurface`.
- *
- * - **Trigger**: `trigger` is a render prop. Spread what it is handed onto a
- *   `Pressable` (or any control that takes `onPress` and the ARIA props): it
- *   toggles the panel and carries `aria-haspopup="dialog"`,
- *   `aria-expanded` and `aria-controls`.
- * - **Focus** moves to the first focusable element in the panel (or the
- *   panel) on open, and back to the trigger when Escape or the trigger
- *   closes it. A press outside closes it and leaves focus where it landed.
- * - **Placement** is static (`bottom-start` default) and clamped to the
- *   viewport, the same as `FloatingMenu`; the panel lives in the surface
- *   stack so it paints above the page and below later surfaces.
- * - `open` + `onOpenChange` control it; without `open` it keeps its own state.
- *
- * Visual: the overlay surface, a hairline border, the card radius and the
- * one float shadow. It fades in and settles 4px over 150ms (`.surfaceEnter`)
- * and fades back out from where it stood on close ({@link createPresence});
- * reduced motion shows and hides it at once.
- *
- * @example
- * ```tsx
- * <Popover
- *   label={t`Filters`}
- *   trigger={(trigger) => (
- *     <Pressable {...trigger} paddingX="md" minHeight="control" radius="control">
- *       <Text variant="label">{t`Filters`}</Text>
- *     </Pressable>
- *   )}
- * >
- *   <RadioGroup …>…</RadioGroup>
- * </Popover>
- * ```
- */
 function popoverTrigger(args: {
   id: string;
   open: () => boolean;

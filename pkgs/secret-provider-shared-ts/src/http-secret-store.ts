@@ -66,7 +66,6 @@ function readSecretEntries(items: unknown): [string, string][] {
   return entries;
 }
 
-/** Entries from imported folders, last import first, so earlier imports win on conflicts. */
 function readImportedSecretEntries(
   json: Record<string, unknown>
 ): [string, string][] {

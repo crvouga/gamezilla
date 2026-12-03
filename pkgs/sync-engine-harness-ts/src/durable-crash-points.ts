@@ -78,10 +78,6 @@ function noteWrite(writes: string[], text: string): boolean {
   return true;
 }
 
-/**
- * The client a transaction hands to its callback. Each nested transaction
- * gets its own scope, so the wrapping never refers back to itself.
- */
 class TransactionScope implements SqlClient {
   private readonly gen: Generation;
   private readonly tx: SqlClient;

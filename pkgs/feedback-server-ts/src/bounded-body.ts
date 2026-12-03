@@ -1,9 +1,5 @@
 type Chunks = { readonly chunks: readonly Uint8Array[]; readonly size: number };
 
-/**
- * Reads the stream for at most `limit + 1` reads: every read that carries
- * bytes adds at least one byte, so a body within `limit` always ends in time.
- */
 async function readChunks(
   reader: ReadableStreamDefaultReader<Uint8Array>,
   limit: number

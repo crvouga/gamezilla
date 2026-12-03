@@ -13,7 +13,6 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-// True when cells a and b are the two ends of a four-cell line on the board.
 function isFourLine(a: number, b: number): boolean {
   const dx = (b % 7) - (a % 7);
   const dy = Math.floor(b / 7) - Math.floor(a / 7);
@@ -151,7 +150,6 @@ function difficultyCompletesLegalGames(
   pick: number
 ): void {
   let game = newConnectFour();
-  // A game ends within the 42 discs the board holds, so 42 turns always suffice.
   for (let turn = 0; turn < 42 && game.result === 0; turn++) {
     const selected = chooseConnectFourColumn(
       game,

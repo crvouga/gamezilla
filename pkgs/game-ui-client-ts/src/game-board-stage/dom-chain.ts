@@ -1,5 +1,3 @@
-// Upper bound on DOM nesting walked by the layout helpers. Real layouts are
-// a few dozen elements deep; the bound only keeps every walk finite.
 const MAX_DOM_DEPTH = 4096;
 
 export function ancestorsOf(element: HTMLElement): readonly HTMLElement[] {

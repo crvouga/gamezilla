@@ -112,8 +112,6 @@ test('finding an opponent is refused without history, whose record every matched
     matchmaking: matchmaking('counter/'),
     history,
   };
-  // The type rules out matchmaking without history, so the test removes it at
-  // runtime, the way an untyped stored registration would arrive.
   Reflect.deleteProperty(capabilities, 'history');
   expect(() => createTurnGames([registration(capabilities)])).toThrow(
     'counter: offering matchmaking needs history too (every finished matched game offers its game record) — add capabilities.history'

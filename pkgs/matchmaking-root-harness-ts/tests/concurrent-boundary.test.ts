@@ -153,7 +153,6 @@ function defineBackendBoundary(backend: MatchmakingHarnessBackend): void {
 for (const backend of ['sqlite', 'postgres-live'] as const)
   defineBackendBoundary(backend);
 
-/** A promise plus the function that settles it, created without assertions. */
 function gate(): {
   readonly promise: Promise<void>;
   readonly open: () => void;

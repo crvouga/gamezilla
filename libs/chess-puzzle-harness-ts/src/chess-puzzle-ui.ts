@@ -32,7 +32,6 @@ function puzzleBoard(
   );
 }
 
-/** Resolves to whether the wait finished; a wait that gives up resolves to false instead of throwing. */
 function finishedWithin(wait: Promise<unknown>): Promise<boolean> {
   return wait.then(
     () => true,

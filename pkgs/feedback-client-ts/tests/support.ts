@@ -46,7 +46,6 @@ export function chosenVideo(
   };
 }
 
-/** Keeps the declared outcome type, so later answers of any kind can be set. */
 function outcome(value: SendOutcome): SendOutcome {
   return value;
 }

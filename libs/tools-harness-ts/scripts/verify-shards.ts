@@ -24,7 +24,6 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** Follows parent links to the root of `id` and points every node on the way straight at it. */
 function rootIn(parent: Map<string, string>, id: string): string {
   const path: string[] = [];
   let current = id;

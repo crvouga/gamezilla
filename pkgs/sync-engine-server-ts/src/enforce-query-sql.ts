@@ -7,10 +7,6 @@ import {
 } from '@pkgs/sync-engine-shared-ts/classify';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
-/**
- * Types a statement as a row query. The wrapper only nests the statement, so
- * the SQL text and bound values sent to the database are unchanged.
- */
 export function toRowQuery(query: Sql<unknown>): Sql<QueryRow> {
   return sql<QueryRow>`${query}`;
 }

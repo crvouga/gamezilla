@@ -29,27 +29,6 @@ export type ReturnToGameProps = {
   testId?: string | undefined;
 };
 
-/**
- * `ReturnToGame` — the way back to a game the person left unfinished, one
- * step from wherever they are: what waits, and one command that goes there.
- *
- * - `dock`: a bar above the tab bar, like the miniplayer it sits beside:
- *   edge to edge on compact, its words over a full-width command, and on
- *   wide card-shaped, the command beside the words;
- * - `inline`: a card in a screen, in place of a command the unfinished
- *   game keeps the person from (such as seeking an opponent); its command
- *   runs the card's full width.
- *
- * @example
- * ```tsx
- * <ReturnToGame
- *   title={t`Your game is under way`}
- *   caption={t`Chess · Robin's space`}
- *   action={t`Return to your game`}
- *   onReturn={open}
- * />
- * ```
- */
 function commandDataSet(
   testId: string | undefined
 ): ComponentDataSet | undefined {

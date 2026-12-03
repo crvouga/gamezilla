@@ -94,7 +94,6 @@ function scoredRun(
   let letters = 0;
   let multiplier = 1;
   let touched = false;
-  // A run lies within one row or column, so it spans at most BOARD_SIZE cells.
   for (let k = 0; k < BOARD_SIZE; k++) {
     const r = start[0] + k * step[0];
     const c = start[1] + k * step[1];

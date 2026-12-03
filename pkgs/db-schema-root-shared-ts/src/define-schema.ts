@@ -14,7 +14,6 @@ import type {
 } from './types';
 import type { SchemaInput } from './validate-schema-types';
 
-// Upper bound on the objects one freeze pass visits, so the walk always ends.
 const MAX_DEEP_FREEZE_NODES = 65536;
 
 function objectChildren(node: object): object[] {

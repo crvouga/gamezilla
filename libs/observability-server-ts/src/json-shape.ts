@@ -1,4 +1,3 @@
-/** Runtime checks for JSON read from the CLI, GitHub and Tempo; each narrows `unknown` without an assertion. */
 
 export function isRecord(
   value: unknown
@@ -30,7 +29,6 @@ export function parseJson(text: string): unknown {
   }
 }
 
-/** Keeps the items that pass `isItem`, and refuses a value that is not an array of them at all. */
 export function checkedItems<T>(
   value: unknown,
   isItem: (candidate: unknown) => candidate is T,

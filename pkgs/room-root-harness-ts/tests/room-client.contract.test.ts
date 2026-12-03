@@ -85,8 +85,6 @@ test('replacing a subscription during notification waits for the next room chang
   const rig = await openRoom();
   let notifications = 0;
   let unsubscribe: (() => void) | undefined;
-  // The listener re-subscribes itself; it reaches itself through this holder
-  // rather than a named binding, so the same function is registered again.
   const self: { listener: (() => void) | null } = { listener: null };
   const listener = (): void => {
     notifications += 1;

@@ -79,8 +79,6 @@ function virtualClock() {
   };
 }
 
-// Every member the experience code reads from a window; a fake missing one of
-// these would fail at the first read, so the check fails fast instead.
 const FAKE_WINDOW_MEMBERS = [
   'addEventListener',
   'removeEventListener',

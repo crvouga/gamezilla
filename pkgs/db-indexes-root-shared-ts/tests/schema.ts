@@ -16,7 +16,6 @@ const arbIdent = fc
   .stringMatching(/^[a-z][a-z0-9_]{0,11}$/)
   .filter((s) => s !== 'id' && s.length > 0);
 
-// At most 12 tables are generated, so 64 suffixes always find a free name.
 const MAX_NAME_SUFFIX = 64;
 
 function uniqueTableName(base: string, seen: ReadonlySet<string>): string {

@@ -50,12 +50,6 @@ export type QuintWorld<W> = {
 
 export type Picks = Readonly<Record<string, QuintValue>>;
 
-/**
- * One binding action. Declared with method syntax so a binding over a world
- * type W can be stored among the process-wide bindings as QuintBinding<unknown>
- * without a cast: the registry only ever hands a world back to the binding
- * that made it.
- */
 type WorldAction<W> = { run(world: W, picks: Picks): Promise<void> }['run'];
 
 export type QuintBinding<W> = {

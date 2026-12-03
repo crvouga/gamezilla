@@ -78,8 +78,6 @@ export function forEachFrontCoded(
   artifact: string,
   visit: (word: string, shared: number) => void
 ): void {
-  // Every entry consumes at least one character, so the artifact holds at
-  // most `artifact.length` entries.
   const cursor = { at: 0, previous: '' };
   for (
     let entry = 0;

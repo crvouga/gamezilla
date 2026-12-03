@@ -61,9 +61,6 @@ export const partition = defineAction({
   },
 });
 
-// The slice of a product harness the connection-restore actions read: the
-// launched actors, the session's capabilities, network and ui, and the
-// harness's heal and client.
 type RestoreHarness = ActorHarness & {
   readonly session: ActorHarness['session'] & {
     readonly caps: ProductSession['caps'];
@@ -157,7 +154,6 @@ const TIME_PASS_HOP_MS = 60 * 60 * 1000;
 const TIME_PASS_SETTLE_MS = 2_000;
 const TIME_PASS_MAX_HOPS = 100_000;
 
-// The slice of a product harness that letting time pass reads.
 export type TimeHarness = {
   readonly session: Pick<
     ProductSession,

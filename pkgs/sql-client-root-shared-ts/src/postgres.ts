@@ -147,7 +147,6 @@ async function postgresInsertOrder(
   const mustPrecede = parentsByTable(tableNames, edges);
   const remaining = new Set(tableNames);
   const sorted: string[] = [];
-  // Each pass emits at least one table or throws, so n passes always suffice.
   for (
     let pass = 0;
     pass < tableNames.length && remaining.size > 0;

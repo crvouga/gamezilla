@@ -36,7 +36,6 @@ function pointAt(board: HTMLElement): Point {
   };
 }
 
-/** Stubs pointer capture on the board and returns the function that restores it. */
 function withoutPointerCapture(board: HTMLElement): () => void {
   const capture = board.setPointerCapture;
   const release = board.releasePointerCapture;

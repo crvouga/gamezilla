@@ -32,8 +32,6 @@ export type SystemCore<S, Args = void> = {
 
 const registries = new WeakMap<object, unknown>();
 
-// Checks the registry's top-level shape at runtime. The element type S is the
-// caller's contract, set when the system was defined with its registry.
 function isSystemRegistry<S>(value: unknown): value is SystemRegistry<S> {
   if (typeof value !== 'object' || value === null) return false;
   return (

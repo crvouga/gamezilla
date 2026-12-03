@@ -55,7 +55,6 @@ export function isUpdateFormulasResult(
   );
 }
 
-/** Returns the value when it has the expected shape, otherwise throws. */
 export function expectResult<T>(
   value: unknown,
   isExpected: (candidate: unknown) => candidate is T,
@@ -83,7 +82,6 @@ export function expectUpdate(value: unknown): UpdateFormulasResult {
   return expectResult(value, isUpdateFormulasResult, 'update result');
 }
 
-/** Reads a recorded HTTP exchange whose body must match `isBody`. */
 export function expectHttp<T>(
   value: unknown,
   isBody: (candidate: unknown) => candidate is T
@@ -102,7 +100,6 @@ export function expectHttp<T>(
   throw new Error('matchmaking harness: last http result is not a response');
 }
 
-/** Reads a map of statuses keyed by replica or participant, one per entry. */
 export function expectStatusRecord(
   value: Readonly<Record<string, unknown>>
 ): Record<string, StatusResult | null> {

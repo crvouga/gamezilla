@@ -24,7 +24,6 @@ export function WordTileWorkbench(props: {
   );
 }
 
-/** Actions that stay exposed beside the word; the rest sit under the disclosure. */
 function isPrimaryAction(item: GameActionItem): boolean {
   return item.emphasis === 'primary' || item.id === 'exchange-cancel';
 }

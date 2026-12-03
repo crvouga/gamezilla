@@ -18,7 +18,6 @@ export type FailoverSqlClientOptions = {
   readonly openFallback: (reason: unknown) => Promise<SqlClient>;
   readonly prepareFallback?: (fallback: SqlClient) => Promise<void>;
   readonly onFailover?: (reason: unknown) => void;
-  // Receives a throw from onFailover, which never fails the failover itself.
   readonly onFailoverHookError?: (error: unknown) => void;
   readonly deadline?: { readonly timers: FailoverTimers; readonly ms: number };
 };

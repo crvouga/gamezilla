@@ -26,10 +26,6 @@ export type SimulationMechanics<S, I> = {
   readonly checkpointKey?: (state: S) => string;
   readonly resetInputs?: (state: S) => S;
 };
-// Members that take a simulation state are declared as methods so that a
-// registration typed over a concrete state is assignable to its erased form
-// (`unknown` state) without assertions. Method parameters are checked
-// bivariantly, which is what erasing a state type to `unknown` needs.
 export type SimulationBotInputs<S, I> = {
   input(
     state: S,

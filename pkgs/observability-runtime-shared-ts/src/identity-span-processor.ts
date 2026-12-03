@@ -13,8 +13,6 @@ import { stampIdentity } from '@pkgs/observability-root-shared-ts/identity';
 import type { IdentityScope } from '@pkgs/observability-root-shared-ts/identity-scope';
 import { scopeOf } from '@pkgs/observability-root-shared-ts/identity-scope';
 
-// The span is kept beside its scope so that onEnd removes the exact object
-// that onStart added, without re-typing the ended span.
 type OpenSpan = { readonly scope: IdentityScope; readonly span: SdkSpan };
 
 export class IdentitySpanProcessor implements SpanProcessor {

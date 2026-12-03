@@ -131,8 +131,6 @@ export function reachableFrom(
 ): Set<string> {
   const seen = new Set<string>();
   const stack = [root];
-  // Each item's body is visited at most once and pushes at most one name per
-  // identifier occurrence, which is at most one per character of its body.
   let budget = 1;
   for (const item of byName.values()) budget += item.body.length;
   for (let step = 0; step < budget && stack.length > 0; step++) {

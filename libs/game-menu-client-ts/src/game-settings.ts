@@ -73,7 +73,6 @@ function childNodes(node: GameSettingsNode): readonly GameSettingsNode[] {
   }));
 }
 
-/** Depth-first, in declaration order, over at most MAX_SETTINGS_SCREENS nodes; false when the limit stops it first. */
 function walkSettings<Node>(
   roots: readonly Node[],
   children: (node: Node) => readonly Node[],
@@ -150,7 +149,6 @@ function gameSettingsChain(
 ): GameSettingsNode[] {
   const chain: GameSettingsNode[] = [];
   let at = tree.nodes.get(place.screen) ?? tree.root;
-  // A chain of parents never has more nodes than the tree, so the bound is exact.
   for (let hops = 0; at.parent !== null && hops < tree.nodes.size; hops += 1) {
     chain.unshift(at);
     at = tree.nodes.get(at.parent.screen) ?? tree.root;
@@ -188,7 +186,6 @@ export function gameSettingsPermissions(
   return [...seen];
 }
 
-/** A settings row being checked, with the rows declared before it in its group. */
 type RowCheck = {
   readonly group: GameSettingsPlace;
   readonly row: GameSettingsRow;

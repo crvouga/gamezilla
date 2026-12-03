@@ -16,7 +16,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type ControlRow = { readonly time_control: string | null };
 
-/** A game context that is not mounted here reads as absent, not as a failure. */
 function optionalContext<Value>(read: () => Value): Value | null {
   try {
     return read();

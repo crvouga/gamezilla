@@ -320,11 +320,6 @@ function useRevalidateSessionWhenOriginReturns(args: {
   );
 }
 
-/**
- * Reconciles local session capability (`sessionToken` + meta) with identity
- * refresh. IdP `useSession` is a ceremony/reconcile trigger only —
- * chrome reads secure storage.
- */
 type CountUnshared = (accountId: string) => Promise<number | null>;
 
 type BridgeRefs = Pick<

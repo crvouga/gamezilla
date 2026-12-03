@@ -101,7 +101,6 @@ function subdirectories(dir: string): string[] {
 
 const MAX_DIRECTORIES = 200_000;
 
-// Pre-order: every directory is listed before its descendants.
 function collectDirectories(root: string): string[] {
   const stack = subdirectories(root).reverse();
   const ordered: string[] = [];
@@ -131,7 +130,6 @@ function removeIfEmpty(dir: string): void {
   }
 }
 
-// Reversing the pre-order listing removes every descendant before its parent.
 function pruneEmpty(root: string): void {
   for (const dir of collectDirectories(root).reverse()) removeIfEmpty(dir);
 }

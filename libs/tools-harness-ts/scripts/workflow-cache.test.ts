@@ -17,7 +17,6 @@ const root = join(import.meta.dirname, '../../..');
 const SETUP_ACTION = '.github/actions/setup/action.yml';
 const NIGHTLY_ADMISSION = 'verify-nightly-admission';
 
-/** A string field of a parsed document, or '' when it is absent. */
 function text(value: unknown, key: string): string {
   return jsonString(jsonField(value, key)) ?? '';
 }
@@ -100,7 +99,6 @@ function suiteOf(needs: unknown): string {
   return suite;
 }
 
-/** Checks one visual shard waits on admission and the early gate, then reports its suite and slots. */
 function expectVisualShard(
   job: unknown,
   early: unknown
@@ -142,7 +140,6 @@ function releasedFor(
   return present(released.get(suite), `released.get('${suite}')`);
 }
 
-/** The worst-case runner count of a full Nightly, from the gate, early shards and released suites. */
 function nightlyMaximum(
   jobs: JsonRecord,
   early: unknown,

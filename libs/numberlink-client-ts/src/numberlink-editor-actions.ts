@@ -51,10 +51,6 @@ export function resizedNumberlinkBoard(
     : null;
 }
 
-/**
- * The lowest label no pair carries. Pairs hold at most `pairs.length` distinct
- * labels, so one of the first `pairs.length + 1` candidates is always free.
- */
 function firstFreeLabel(pairs: readonly EndpointPair[]): number {
   const taken = new Set(pairs.map((pair) => pair.label));
   for (let label = 1; label <= pairs.length; label++)

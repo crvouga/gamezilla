@@ -17,7 +17,6 @@ import { relayExternalDbChanges } from './table-change-sql-client';
 
 type TableBus = ReturnType<typeof createTableChangeBus>;
 
-/** Reports a background failure from a read-side service through the engine's error policy. */
 export type ServiceErrorSink = (error: unknown) => void;
 
 export function createReadServices(

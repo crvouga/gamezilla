@@ -1,4 +1,3 @@
-/** Pending-sweep bookkeeping for the subscription runtime: which scopes need a flush, and who waits for one. */
 
 export type PendingSweep = 'all' | Set<string>;
 

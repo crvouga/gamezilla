@@ -401,27 +401,8 @@ export type NotificationCardDefaultProps = {
   readonly openLabel?: string | undefined;
 };
 
-/**
- * The inbox's card for one notification, in one compact anatomy: the face;
- * a column whose words wrap (and open the notification) — the title, led
- * by the accent unread dot while it waits on the person, then one caption
- * line saying when and what ("1h ago · Space invite"; on a phone, at the end
- * of the answers' row when the card has answers) — and, beneath on a
- * phone or beside the words on a desktop, the card's answers (the main answer as the solid pill, other choices as
- * outlines, an unavailable answer as its reason in a neutral tag) or, when
- * it waits on the person without answers of its own, one explicit Open
- * pill; and a quiet "…" menu holding Archive at the top trailing corner. A card
- * whose every answer is unavailable (a full space) is plainly inactive:
- * its words drop to the secondary ink and lose their unread dot and
- * weight. The words take the width left beside the fixed-size menu, so
- * a long title wraps instead of pushing a control off the edge.
- *
- * A card with no answers of its own is pressed by its `testID`; a card with
- * answers is addressed by `testID` and opened by `${testID}-open`.
- */
 type CardMode = ReturnType<typeof useLayoutMode>;
 
-/** What the card's parts read: its props, the moderated copy and the layout. */
 type CardView = {
   readonly props: NotificationCardDefaultProps;
   readonly shown: () => Notification;

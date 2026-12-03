@@ -62,11 +62,6 @@ function assertValidMessageSegment(
   assertLocalName(a, value);
 }
 
-/**
- * Makes an existing own data property read-only and non-enumerable, keeping
- * its current value. Used to expose tag and namespace metadata without
- * letting callers enumerate or reassign it.
- */
 function freezeOwnProperty(target: object, key: string): void {
   Object.defineProperty(target, key, {
     enumerable: false,

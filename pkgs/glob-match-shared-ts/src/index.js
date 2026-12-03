@@ -5,7 +5,6 @@ const picomatch = require('picomatch');
 /**
  * @param {number} depth
  * @param {string} character
- * @returns {number}
  */
 function nextNestingDepth(depth, character) {
   if (character === '{' || character === '(' || character === '[') {

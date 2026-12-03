@@ -21,9 +21,6 @@ function isProductHarness(candidate: unknown): candidate is ProductHarness {
   );
 }
 
-// A product harness that carries only the members the code under test reads.
-// Every member is still checked to be present at runtime, so a test that
-// reaches for something it did not provide fails on that member alone.
 export function partialProductHarness(
   parts: Readonly<Record<string, unknown>>
 ): ProductHarness {

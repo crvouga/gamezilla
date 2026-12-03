@@ -35,7 +35,6 @@ const puzzles: PuzzlesCapability = {
   source,
 };
 
-/** The one registered game `puzzle-game`, which offers puzzles and starts at `start`. */
 export const PUZZLE_TURN_GAMES = createTurnGames([
   { rules, capabilities: { puzzles } },
 ]);

@@ -88,10 +88,6 @@ const TAG =
 
 type Components = NonNullable<TransProps['components']>;
 
-/**
- * A message split on its tags. Element nodes keep their inner text parsed as
- * `children`, which is undefined when the inner text is empty.
- */
 type ParsedNode =
   | { readonly kind: 'text'; readonly text: string }
   | {
@@ -100,18 +96,12 @@ type ParsedNode =
       readonly children: ParsedNode[] | undefined;
     };
 
-/** A piece of source text still to be parsed; its nodes are filled in place. */
 type ParseUnit = {
   readonly source: string;
   readonly nodes: ParsedNode[];
   readonly nested: ParseUnit[];
 };
 
-/**
- * Visits every node reachable from `roots` with an explicit stack. `expand`
- * supplies the nodes a visited node reaches next; the walk fails loudly rather
- * than run past `limit` visits.
- */
 function walkBounded<Node>(
   roots: readonly Node[],
   expand: (node: Node) => readonly Node[],
@@ -156,11 +146,6 @@ function parseUnit(unit: ParseUnit): void {
   }
 }
 
-/**
- * Every match consumes at least four source characters and matches never
- * overlap, so a message of `length` characters holds at most `length` parsed
- * units and nodes; the walks are bounded by that.
- */
 function parseMessage(source: string): ParsedNode[] {
   const root: ParseUnit = { source, nodes: [], nested: [] };
   walkBounded([root], (unit) => unit.nested, parseUnit, source.length + 1);
@@ -171,7 +156,6 @@ function childNodes(node: ParsedNode): readonly ParsedNode[] {
   return node.kind === 'element' ? (node.children ?? []) : [];
 }
 
-/** Nodes in post-order, left to right: children before their element. */
 function postOrder(roots: readonly ParsedNode[], limit: number): ParsedNode[] {
   const visited: ParsedNode[] = [];
   walkBounded(
@@ -227,7 +211,6 @@ function formatElements(value: string, components: Components): JSX.Element {
   return collapse(renderList(top, rendered));
 }
 
-/** The lowest index at or above the component count that no component uses. */
 function nextFreeIndex(components: Components): number {
   const start = Object.keys(components).length;
   for (let offset = 0; offset <= start; offset += 1) {

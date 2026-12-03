@@ -26,7 +26,6 @@ const CLOSE_LOCAL_BUDGET_MS = 1_500;
 
 const nextWipeRequestId = createRpcIdFactory('wipe');
 
-// Best-effort cleanup: a failure is recorded and recovery carries on.
 function closeLogged(logger: Logger, message: string, close: () => void): void {
   try {
     close();

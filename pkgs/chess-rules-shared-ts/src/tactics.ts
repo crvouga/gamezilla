@@ -47,8 +47,6 @@ const PIECE_VALUES: Record<PieceSymbol, number> = {
   p: 1,
 };
 
-// The square a captured piece stood on: the destination, except for en passant
-// where the captured pawn sits on the origin rank.
 function capturedSquare(move: Move): Square | null {
   if (!move.isEnPassant()) return move.to;
   const victim = `${move.to[0]}${move.from[1]}`;

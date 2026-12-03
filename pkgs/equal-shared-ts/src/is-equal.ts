@@ -1,6 +1,3 @@
-// Each pair popped from `work` is compared once (see `markSeen`), so the walk
-// is finite; the step limit makes that bound mechanically visible and reports
-// a comparison too large to finish instead of looping without end.
 const STEP_LIMIT = Number.MAX_SAFE_INTEGER;
 
 export function isEqual(a: unknown, b: unknown): boolean {

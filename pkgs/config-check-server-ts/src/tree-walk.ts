@@ -1,6 +1,3 @@
-// Pre-order walk over a tree with an explicit stack instead of recursion.
-// The walk stops with an error if it would visit more than MAX_WALK_NODES
-// nodes, so every traversal has a stated bound.
 
 const MAX_WALK_NODES = 10_000_000;
 

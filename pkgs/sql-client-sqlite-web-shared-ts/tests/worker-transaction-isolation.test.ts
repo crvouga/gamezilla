@@ -13,8 +13,6 @@ import {
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 
-// Connects the real worker RPC client to a host: each request is handled by the
-// host and its response comes back as a message event, as it would over a port.
 function rpcOverHost(host: SqliteWorkerHost): SqliteWorkerRpc {
   const port: SqliteWorkerPort = {
     onmessage: null,

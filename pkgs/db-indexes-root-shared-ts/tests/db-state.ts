@@ -111,7 +111,6 @@ function pushOwnedIndex(
   }
 }
 
-// Budget fixtures that cannot be named are skipped; the caller counts what fits.
 function tryOwnedInfo(def: IndexDefinition): IndexInfo | undefined {
   try {
     return ownedInfo(def, true);

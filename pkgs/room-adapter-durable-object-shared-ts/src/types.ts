@@ -58,7 +58,6 @@ export type DurableObjectClass<Env = unknown> = new (
   env: Env
 ) => DurableObjectInstance;
 
-// Workers runtime global; it exists only inside a Cloudflare Worker.
 declare const WebSocketPair: unknown;
 
 type WebSocketPairCtor = new () => readonly [WebSocket, WebSocket];

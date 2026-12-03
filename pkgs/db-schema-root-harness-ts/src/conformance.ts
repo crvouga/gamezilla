@@ -132,7 +132,6 @@ export function indexOfName(name: string): number {
 
 const EXPR_STEP_LIMIT = 4096;
 
-/** How one node of a tree is folded: its children, and how its value is built from theirs. */
 type FoldShape<Node, Value> = {
   readonly children: readonly Node[];
   readonly build: (values: readonly Value[]) => Value;
@@ -147,10 +146,6 @@ function operand<Value>(values: readonly Value[], at: number): Value {
   return present(values[at], 'expression operand');
 }
 
-/**
- * Folds a tree bottom-up with an explicit stack, evaluating children left to
- * right as a recursive fold would. A tree needing more than `limit` steps fails.
- */
 function foldTree<Node, Value>(
   root: Node,
   shapeOf: (node: Node) => FoldShape<Node, Value>,

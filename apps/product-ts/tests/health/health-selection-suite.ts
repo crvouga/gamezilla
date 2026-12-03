@@ -105,7 +105,6 @@ function defineSyntheticTests(): void {
 function defineReleaseAndTargetTests(): void {
   const uri = (path: string) => slashPath(relative(REPO_ROOT, path));
 
-  // regression: release-runs-full-multiplayer-games
   test('Release checks live service probes and critical journeys while Health retains full games and infrastructure drift', () => {
     const release = scopedSpecs(parseCli(['--release'])).map(uri);
     const hourly = scopedSpecs(parseCli([])).map(uri);

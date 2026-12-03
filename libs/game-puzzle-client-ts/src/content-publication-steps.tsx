@@ -281,15 +281,6 @@ function ProgressStatus(props: {
   );
 }
 
-/**
- * Where the draft stands on its way to publishing: the one next step's
- * action, filled, the one thing to press, with a line beside it saying
- * why (under it where the row is narrow); then every step in order as
- * status, each one short line: its number, its name and its state (done,
- * next or locked). A step behind the person keeps its action as an
- * outline; a step that waits keeps its action locked (muted, still
- * pressable, so it can say what is missing).
- */
 type TrackActions = ReturnType<typeof useTrackActions>;
 type StepLabels = {
   readonly puzzles: string;

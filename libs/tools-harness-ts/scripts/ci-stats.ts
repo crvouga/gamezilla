@@ -159,7 +159,6 @@ async function pool<T, R>(
   task: (item: T) => Promise<R>
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
-  // One shared iterator: each worker claims the next unclaimed item.
   const queue = items.entries();
   const worker = async () => {
     for (const [index, item] of queue) results[index] = await task(item);

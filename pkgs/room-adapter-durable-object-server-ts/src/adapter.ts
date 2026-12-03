@@ -25,10 +25,6 @@ import { RoomDurableObjectAdapterBase } from './adapter-base';
 const DEFAULT_IDENTITY_HEADER = 'x-actor-id' as const;
 const DEFAULT_CLIENT_ID_HEADER = 'x-actor-client-id' as const;
 
-/**
- * Room modules run over wire-level `Message` commands and string identities:
- * the identity is the raw identity header value unless `parseIdentity` maps it.
- */
 type AdapterModule<S extends RoomState> = RoomModule<
   S,
   RoomCommandPayload,

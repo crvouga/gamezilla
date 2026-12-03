@@ -34,16 +34,12 @@ type TaskCheckpointSlot = {
   current: (() => void) | undefined;
 };
 
-// Upper bound on timer callbacks a single clock advance may run. A callback
-// that keeps scheduling immediate timers fails loudly instead of hanging.
 const MAX_FLUSH_CALLBACKS = 1_000_000;
 
 function createTaskCheckpointSlot(): TaskCheckpointSlot {
   return { current: undefined };
 }
 
-// One checkpoint hook is shared by every harness clock in the process; the
-// test preload registers it once, before any clock fires.
 const taskCheckpointSlot = createTaskCheckpointSlot();
 
 export function setHarnessTaskCheckpoint(

@@ -31,8 +31,6 @@ function isTableDump(value: unknown): value is SqlTableDump {
   );
 }
 
-// Cells are JSON values by construction (they come from JSON.parse), so a
-// shallow check of the table shape is the whole validation the type needs.
 export function parseSqlDataDump(raw: unknown): SqlDataDump {
   if (
     !isJsonRecord(raw) ||

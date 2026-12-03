@@ -97,8 +97,6 @@ function groupBlocks(blocks: readonly Block[]): Map<string, Block[]> {
   return grouped;
 }
 
-// Nested blocks get their objects up front (building them evaluates nothing);
-// only attribute values stay lazy, so each one is still computed on first read.
 function defineAttrs({ body, out }: AttrsTask, env: Env): AttrsTask[] {
   const children: AttrsTask[] = [];
   for (const [type, blocks] of groupBlocks(body.blocks)) {
@@ -345,8 +343,6 @@ function childTasks(
   return tasks;
 }
 
-// Each child scope is opened here and expanded later by the worklist, so the
-// module tree is walked without recursion.
 function attachChildren(task: ScopeTask): ScopeTask[] {
   const tasks = childTasks(task.input, task.scope.config, task.scope);
   for (const [name, child] of tasks) {

@@ -15,10 +15,8 @@ type WasmDatabase = InstanceType<Sqlite3Static['oo1']['DB']>;
 type WasmStatement = ReturnType<WasmDatabase['prepare']>;
 type Sqlite3InitModule = typeof sqlite3InitModule;
 
-// A query that returns more rows than this fails instead of being cut short.
 const MAX_QUERY_ROWS = 10_000_000;
 
-// Runs `make` on first call and returns the same result from then on.
 function once<T>(make: () => T): () => T {
   let cached: { readonly value: T } | undefined;
   return () => {
@@ -101,7 +99,6 @@ function isBindableValue(value: unknown): value is BindableValue {
   );
 }
 
-// Rejects what the wasm binder rejects, with the binder's own message.
 function toBindable(value: Value): BindableValue {
   if (isBindableValue(value)) return value;
   throw new Error(`Unsupported bind() argument type: ${typeof value}`);

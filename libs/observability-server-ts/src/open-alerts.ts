@@ -119,7 +119,6 @@ type JobLog =
   | { readonly ok: true; readonly text: string }
   | { readonly ok: false };
 
-/** A job whose failed-step log cannot be read still counts as a failing check; it just names no scenarios. */
 function failedJobLog(gh: GhPort, job: HealthJob): JobLog {
   try {
     const text = gh([

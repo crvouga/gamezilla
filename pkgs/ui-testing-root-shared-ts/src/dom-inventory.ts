@@ -36,7 +36,6 @@ function hidesOwn(document: Document, node: Element): boolean {
   );
 }
 
-/** Decides an ancestor-closed chain top-down, caching every decision. */
 function visibleFrom(
   chain: readonly Element[],
   decided: Map<Element, boolean>,

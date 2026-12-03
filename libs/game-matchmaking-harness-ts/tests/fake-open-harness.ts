@@ -17,8 +17,6 @@ type FakeOpenParts = {
   readonly dispose: () => Promise<void>;
 };
 
-// An open harness that carries only what the code under test calls: `apply`
-// (against the given surface) and disposal. Every other member fails loudly if a test reaches for it.
 export function fakeOpenHarness(parts: FakeOpenParts): OpenHarness {
   return {
     apply: async (action, ...args) => {

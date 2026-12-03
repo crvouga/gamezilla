@@ -39,7 +39,6 @@ function change(result: Validation<SokobanPosition>): PuzzleChange {
     : { accepted: false, issues: result.issues };
 }
 
-// The reader keeps the last checked board in its own closure, never at module level.
 function readersFor(): Reader {
   let lastBoard:
     | { definition: string; checked: { valid: true; value: SokobanBoard } }

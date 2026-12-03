@@ -11,9 +11,6 @@ export const monotonicClock: Clock = {
   now: () => performance.now(),
 };
 
-// Handles come back from the platform timer functions, which return a number
-// in browsers and a timer object in Bun and Node. Anything else is not a
-// handle this adapter issued, so it is ignored, as the platform ignores it.
 function isWallTimerHandle(handle: unknown): handle is WallTimerHandle {
   return (
     typeof handle === 'number' ||

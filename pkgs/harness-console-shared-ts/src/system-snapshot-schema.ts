@@ -20,8 +20,6 @@ function expect(cond: boolean, message: string): asserts cond {
   if (!cond) throw new Error(`parseHarnessSystemSnapshotJson: ${message}`);
 }
 
-// Every value in a parsed dump occupies at least one JSON token, so this bound
-// is far above any snapshot the harness writes while keeping the walk finite.
 const MAX_SQL_DUMP_VALUE_STEPS = 10_000_000;
 
 type PendingSqlDumpValue = {

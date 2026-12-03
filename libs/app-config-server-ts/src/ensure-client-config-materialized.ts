@@ -98,7 +98,6 @@ function snapshotForCompare(
 
 const MAX_MATERIALIZE_ATTEMPTS = 8;
 
-// Serialization failure (40001) and deadlock (40P01) are safe to retry.
 function isRetryableConflict(cause: unknown): boolean {
   const code =
     typeof cause === 'object' && cause !== null && 'code' in cause

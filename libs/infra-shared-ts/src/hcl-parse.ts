@@ -15,10 +15,6 @@ const BINARY_LEVELS: readonly (readonly string[])[] = [
 
 const STEP_LIMIT = 10_000_000;
 
-// Every grammar rule that a nested construct reaches again runs in its own
-// frame, so the grammar recurses through data (a request) rather than through
-// calls. Helpers that only descend into a finite, non-recursive part of the
-// grammar are ordinary generator delegations.
 type ExprRule =
   | { readonly kind: 'conditional' }
   | { readonly kind: 'binary'; readonly level: number }

@@ -53,7 +53,6 @@ function uploadView(facts: UploadFacts): CatalogueSourceUpload | null {
   return null;
 }
 
-/** Ends a save under way when the connection drops, saying why. */
 function abortOnCutOff(input: {
   readonly online: () => boolean;
   readonly uploading: () => boolean;
@@ -79,7 +78,6 @@ type SourceUploadPhases = {
   readonly setOutcome: (outcome: SourceUploadOutcome | null) => void;
 };
 
-/** Stages the chosen file, submits it, and waits for the server's verdict. */
 async function sendSourceFile(
   input: {
     readonly connection: ReturnType<typeof useSyncEngine>;

@@ -142,8 +142,6 @@ export type ActorHandle = Pick<HarnessActor, 'id' | 'ui' | 'currentPath'> & {
   readonly browser?: BrowserNavigation;
 };
 
-// The slice of a product harness that polling reads: the actors it has
-// launched and the session's clock, scheduler and idle wait.
 export type PollHarness = {
   readonly actors: ReadonlyMap<string, Pick<ActorHandle, 'browser' | 'ui'>>;
   readonly session: {

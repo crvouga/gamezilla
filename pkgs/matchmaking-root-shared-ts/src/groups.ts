@@ -30,10 +30,6 @@ function openFrame<T>(
   return { group, remaining, cursor: 0 };
 }
 
-/**
- * Finds the next viable extension of a frame's group, resuming at its cursor.
- * Returns undefined once every remaining candidate has been tried.
- */
 function nextChild<T extends Candidate>(
   frame: SearchFrame<T>,
   search: GroupSearch<T>
@@ -52,11 +48,6 @@ function nextChild<T extends Candidate>(
   return undefined;
 }
 
-/**
- * Upper bound on the frames a group search can open. Every frame is a strictly
- * increasing index sequence of fewer than `groupSize` picks from the root's
- * candidates, so there are at most the sum of candidates^depth such frames.
- */
 function searchFrameBound(candidateCount: number, groupSize: number): number {
   let frames = 0;
   let level = 1;
@@ -67,11 +58,6 @@ function searchFrameBound(candidateCount: number, groupSize: number): number {
   return frames;
 }
 
-/**
- * Depth-first backtracking search over an explicit stack. Each loop step either
- * opens a child frame or pops an exhausted one, so the step count is at most
- * twice the frame bound plus one.
- */
 function completeGroup<T extends Candidate>(
   first: T,
   remaining: readonly T[],

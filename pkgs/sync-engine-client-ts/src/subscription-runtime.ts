@@ -157,7 +157,6 @@ export class SubscriptionRuntime {
   private readonly cleanScopes = new Set<string>();
   private readonly resultSources = new Map<string, readonly string[]>();
   readonly activity: ScopeActivityStore = createScopeActivity();
-  /** Scheduled flushes run through this stored callback, so scheduling never refers back to the flush itself. */
   private readonly runScheduledFlush: () => void;
 
   constructor(private readonly options: SubscriptionRuntimeOptions) {

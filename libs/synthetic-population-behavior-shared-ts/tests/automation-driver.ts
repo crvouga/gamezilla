@@ -42,12 +42,10 @@ const unsupportedNode: DriverNode = {
   expect: { visible: unsupported, hidden: unsupported, text: unsupported },
 };
 
-/** A node whose members are unsupported unless overridden by the test. */
 export function stubNode(overrides: Partial<DriverNode>): DriverNode {
   return { ...unsupportedNode, ...overrides };
 }
 
-/** A driver whose element lookup is supplied by the test. */
 export function stubDriver(get: (testId: string) => DriverNode): Driver {
   return {
     kind: 'automation-contract',
@@ -59,8 +57,6 @@ export function stubDriver(get: (testId: string) => DriverNode): Driver {
   };
 }
 
-/** A scripted element. Child lookups construct a new node instead of
- * recursing through a self-referencing function value. */
 class ScriptedNode implements DriverNode {
   readonly tapAt = unsupported;
   readonly drag = unsupported;

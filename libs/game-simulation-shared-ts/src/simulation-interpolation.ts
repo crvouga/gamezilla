@@ -106,7 +106,6 @@ function restartWindow(clock: PlaybackState): void {
   clock.next = 0;
 }
 
-/** Adds one offset sample to the ring and recomputes the base and jitter from its sorted copy. */
 function recordOffset(
   context: PlaybackContext,
   tick: number,

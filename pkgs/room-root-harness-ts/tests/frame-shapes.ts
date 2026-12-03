@@ -1,9 +1,6 @@
 import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
-// Frames captured from a fake transport arrive untyped. Each shape check
-// names the fields a test reads, and shapedFrames fails loudly on any frame
-// that does not carry them.
 export function shapedFrames<T>(
   frames: readonly unknown[],
   isShape: (frame: unknown) => frame is T

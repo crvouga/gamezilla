@@ -74,7 +74,6 @@ type LocalEngineState = {
   disposeConnectivity: (() => void) | null;
   pushPubSub: PubSub | null;
   readonly mutationDrains: Set<() => Promise<void>>;
-  /** Reports a background failure through this engine's error policy. */
   readonly reportError: (error: unknown) => void;
 };
 

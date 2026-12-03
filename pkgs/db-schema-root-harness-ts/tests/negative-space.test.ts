@@ -84,12 +84,6 @@ const declaredNotes = (extra: object = {}) =>
 
 const ident = asSchemaIdent;
 
-/*
- * A request that arrives from outside the process has no static type until the
- * planner checks it. The planner is reached here through a view that accepts
- * the request as received, so its own checks must refuse what the type system
- * would not let a caller write.
- */
 type ReceivedSealer = {
   seal(
     operations: readonly unknown[],

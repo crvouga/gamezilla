@@ -1,6 +1,5 @@
 const MAX_ANCESTOR_DEPTH = 1024;
 
-/** The element's ancestors, nearest first, bounded to a fixed depth. */
 export function puzzleAncestors(
   element: Element | null | undefined
 ): HTMLElement[] {

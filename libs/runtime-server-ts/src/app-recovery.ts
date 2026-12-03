@@ -66,7 +66,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// Every JSON value is a `Value`, so a parsed row only needs to be an object.
 function isRecoveryCopy(value: unknown): value is RecoveryCopy {
   return (
     isRecord(value) &&

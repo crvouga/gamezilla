@@ -8,7 +8,6 @@ import {
   Z_INDEX_NAMES,
 } from './pattern-vocabulary';
 
-// Nodes whose `name` property is a declaration of a member, not a reference.
 type NamedMember =
   | ts.PropertyAssignment
   | ts.PropertySignature
@@ -34,7 +33,6 @@ const NAMED_MEMBER_TESTS: readonly ((node: ts.Node) => boolean)[] = [
   ts.isNamedTupleMember,
 ];
 
-// Parents under which an identifier never refers to a value.
 const NON_REFERENCE_PARENT_TESTS: readonly ((node: ts.Node) => boolean)[] = [
   ts.isLabeledStatement,
   ts.isBreakOrContinueStatement,

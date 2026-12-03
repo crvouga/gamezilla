@@ -47,10 +47,6 @@ export interface ComposedMessageRouter<TState, TCtx, TOutput> {
   has(msg: Message): boolean;
 }
 
-/**
- * Checks a message's payload against the tag it was routed by. Narrows the
- * message to the tag's payload type only after the runtime check succeeds.
- */
 function assertRoutedPayload<P>(
   validatePayload: MessagePayloadValidator<P>,
   fullType: string,

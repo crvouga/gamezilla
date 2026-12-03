@@ -57,20 +57,16 @@ export function syncEngineDouble(
 
 type Row = Readonly<Record<string, unknown>>;
 
-/** What a test's local database answers for one `watch` read. */
 export type RowSource = {
   readonly rows: () => readonly Row[];
   readonly hydrated: () => boolean;
   readonly subscribe: (listener: () => void) => () => void;
 };
 
-// The fake hands out plain record rows, so each one is checked to be a record
-// before a query reads it as the shape it asked for.
 function isRowsOf<T extends Row>(rows: readonly Row[]): rows is readonly T[] {
   return rows.every((row) => typeof row === 'object');
 }
 
-/** A `watch` that answers every query from the source the test chooses for it. */
 export function watchRows(
   sourceFor: (query: Sql<unknown>) => RowSource
 ): SyncEngine['watch'] {
@@ -89,7 +85,6 @@ export function watchRows(
   };
 }
 
-/** A read that is already answered with no rows. */
 export function answeredEmpty<T>(): WatchSubscription<readonly T[]> {
   return {
     getSnapshot: () => [],
@@ -98,7 +93,6 @@ export function answeredEmpty<T>(): WatchSubscription<readonly T[]> {
   };
 }
 
-/** A query subscription that never needs the network. */
 export function settledQuerySubscription(): QuerySubscription {
   return {
     unsubscribe: () => undefined,

@@ -9,7 +9,6 @@ import {
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-// Runtime guards for values the steps park in `w.memo`, which holds `unknown`.
 
 export type Guard<T> = (value: unknown) => value is T;
 
@@ -107,8 +106,6 @@ const hasMatchedGameIds = objectOf({
   fen: isString,
 });
 
-// The matched-game fields the steps read; the record is the one this package
-// stores under `multiplayer:game` and its offline-board keys.
 export function isMultiplayerGame(value: unknown): value is MultiplayerGame {
   return hasMatchedGameIds(value);
 }

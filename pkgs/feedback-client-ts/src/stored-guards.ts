@@ -6,10 +6,8 @@ import type {
   Diagnostic,
 } from '@pkgs/feedback-shared-ts/types';
 
-/** Accepts or refuses one field of a value that arrived from outside the app. */
 export type Check = (value: unknown) => boolean;
 
-/** Whether `value` is an object whose named fields each pass their check. */
 export function hasFields(
   value: unknown,
   checks: Readonly<Record<string, Check>>
@@ -61,7 +59,6 @@ const isBox: Check = (value) =>
     height: isNumber,
   });
 
-/** A bug report subject as the client describes it; every field is always present. */
 export function isBugReportSubject(value: unknown): value is BugReportSubject {
   return hasFields(value, {
     testIds: listOf(isText),

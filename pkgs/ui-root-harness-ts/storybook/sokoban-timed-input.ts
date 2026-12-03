@@ -13,8 +13,6 @@ export interface SokobanHandle {
   ): Promise<string | null>;
 }
 
-// The subset of a Playwright Page that the timed-input helpers drive. A real
-// Page satisfies it structurally, and tests can provide a plain fake.
 export interface SokobanPage {
   keyboard: { press(key: string): Promise<unknown> };
   mouse: { click(x: number, y: number): Promise<unknown> };

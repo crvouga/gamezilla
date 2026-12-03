@@ -55,7 +55,6 @@ test('planning beats legal random play over reproducible games on either side', 
     for (const side of [1, 2]) {
       const random = createSeededRng(`connect-four-strength-${seed}`).random;
       let game = newConnectFour();
-      // A game ends within the 42 discs the board holds, so 42 turns suffice.
       for (let turn = 0; turn < 42 && game.result === 0; turn++)
         game = present(
           dropDisc(

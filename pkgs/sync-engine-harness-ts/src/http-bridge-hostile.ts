@@ -6,7 +6,6 @@ import type { SyncNetwork } from './network';
 
 type Route = 'mutations' | 'query';
 
-// A captive portal answers with an HTML page where the protocol expects JSON.
 type CaptivePortalReply = {
   readonly kind: Route;
   readonly correlationId: string;

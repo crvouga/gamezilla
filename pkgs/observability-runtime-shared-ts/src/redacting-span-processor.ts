@@ -47,7 +47,6 @@ function redactRecord(
 ): void {
   if (attributes === undefined) return;
   for (const [key, value] of Object.entries(attributes)) {
-    // An absent value carries nothing to redact, so it is removed directly.
     if (value === undefined) {
       delete attributes[key];
       continue;

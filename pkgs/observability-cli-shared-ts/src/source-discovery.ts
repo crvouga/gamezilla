@@ -48,7 +48,6 @@ async function manifestCandidate(
   try {
     return candidate(JSON.parse(await new Response(body).text()));
   } catch {
-    // A manifest that is unreadable or malformed is not a usable source.
     return null;
   }
 }

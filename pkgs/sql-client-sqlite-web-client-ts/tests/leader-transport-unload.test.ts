@@ -5,8 +5,6 @@ import { createLeaderTransport } from '@pkgs/sql-client-sqlite-web-client-ts/db-
 
 type LockGrant = (lock: Lock) => Promise<void> | undefined;
 
-// Replaces navigator.locks and BroadcastChannel for one test and records every
-// lock request, so the test can grant a request after the page has unloaded.
 function stubLocksAndChannels() {
   const previousNavigator = Object.getOwnPropertyDescriptor(
     globalThis,

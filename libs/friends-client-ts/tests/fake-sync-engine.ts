@@ -53,11 +53,6 @@ export function fakeSyncEngine(overrides: Partial<SyncEngine>): SyncEngine {
   };
 }
 
-/**
- * A double whose local reads answer through `watch`, which takes any query
- * and answers with plain rows; the rest of the engine is `overrides` over
- * the unused members.
- */
 export function fakeRowEngine(
   watch: (query: Sql<Row>) => WatchSubscription<readonly Row[]>,
   overrides: Partial<SyncEngine>

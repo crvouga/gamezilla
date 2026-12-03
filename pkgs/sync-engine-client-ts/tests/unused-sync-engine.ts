@@ -18,11 +18,6 @@ function unusedDb(): Db {
   return client;
 }
 
-/**
- * A sync engine whose every member throws when called, except the ones a
- * test overrides. Tests that only exercise a few members pass those members
- * as `overrides` instead of casting a partial object to the full port.
- */
 export function unusedSyncEngine(overrides: Partial<SyncEngine>): SyncEngine {
   return {
     db: unusedDb(),

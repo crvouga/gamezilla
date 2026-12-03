@@ -58,12 +58,10 @@ type Profiles = Readonly<Record<string, string | null | undefined>>;
 
 const DELETED_AT = '2026-11-26T21:44:20Z';
 
-/** Stands in for a member this fixture never reaches: calling it throws. */
 const unused = (member: string) => (): never => {
   throw new Error(`The matchmaking fixture does not use ${member}`);
 };
 
-/** The profile rows the fixture knows, in a real SQLite table. */
 function profileTable(profiles: Profiles): Database {
   const db = new Database(':memory:');
   db.run(
@@ -80,11 +78,6 @@ function profileTable(profiles: Profiles): Database {
   return db;
 }
 
-/**
- * A lookup by profile id answers the id, name and deletion of that profile,
- * as the fixture always has; any other value has no rows. The profiles are
- * read on each snapshot, so a name the caller changes is seen as it changes.
- */
 function profileRows<T extends Record<string, unknown>>(
   profiles: Profiles,
   query: Sql<T>

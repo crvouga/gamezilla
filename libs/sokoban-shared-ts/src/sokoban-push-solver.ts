@@ -179,7 +179,6 @@ type Frontier = {
   readonly order: number;
 };
 
-// A heap over at most 2^32 - 1 entries has no more than 32 levels, so each sift is bounded.
 const HEAP_LEVELS = 32;
 
 class MinHeap {
@@ -290,7 +289,6 @@ function pathBack(
 ): SokobanDirection[] {
   const path: SokobanDirection[] = [];
   let at = to;
-  // Each cell was reached from an earlier cell, so the chain has at most before.size links.
   for (let link = 0; link < before.size; link += 1) {
     const step = before.get(at);
     if (step === null || step === undefined) break;
@@ -334,7 +332,6 @@ function walk(
 function pushChain(goal: Node): Node[] {
   const chain: Node[] = [];
   let at: Node = goal;
-  // Every push adds one node above the root, so the chain has exactly goal.pushes nodes.
   for (let depth = goal.pushes; depth > 0; depth -= 1) {
     chain.push(at);
     at = present(at.parent, 'at.parent');

@@ -14,7 +14,6 @@ import type {
 } from './types';
 
 const INDEX_NAME_RE = /^(?:ix|ux)_[a-z][a-z0-9_]{0,39}_[0-9a-f]{16}$/;
-// The shape every name built by indexFingerprintName takes, whatever the table.
 const FINGERPRINT_NAME_SHAPE = /^(?:ix|ux)_[\s\S]*_[0-9a-f]{16}$/;
 const PHYSICAL_IDENT_RE = /^[a-z_][a-z0-9_]*$/i;
 const MAX_PHYSICAL_IDENT_LENGTH = 63;

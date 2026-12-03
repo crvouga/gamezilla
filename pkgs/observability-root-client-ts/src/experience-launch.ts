@@ -26,8 +26,6 @@ type LaunchRegistry = {
   readonly usableBeforeTracker: number | undefined;
 };
 
-// The app-usable signal is raised from modules that never see the telemetry
-// install, so the registry is one process-wide slot owned by this module.
 const launchRegistry = createLaunchRegistry();
 
 function createLaunchRegistry() {
@@ -67,8 +65,6 @@ function readOpenedBefore(window: BrowserWindow): boolean {
   }
 }
 
-// Best effort: storage can be blocked, so a failed write reports false and
-// leaves only this visit's launch classification unremembered.
 function rememberOpened(window: BrowserWindow): boolean {
   try {
     window.localStorage.setItem(OPENED_KEY, '1');
