@@ -3,7 +3,7 @@ import {
   ACTIVITY_REVOLUTION_MS,
   activityIndicatorMarkup,
 } from './activity-indicator';
-import { COLOR_PALETTE } from './color-palette';
+import { COLOR_PALETTES } from './color-palette';
 import { COLOR_TOKEN_NAMES, colorValue } from './document-palette';
 
 const COLOR =
@@ -47,8 +47,10 @@ function harnessShellIssues(html: string): string[] {
 
 function colorIssues(html: string): string[] {
   const allowed = new Set([
-    ...Object.values(COLOR_PALETTE),
-    ...COLOR_TOKEN_NAMES.map(colorValue),
+    ...Object.values(COLOR_PALETTES.dark),
+    ...Object.values(COLOR_PALETTES.light),
+    ...COLOR_TOKEN_NAMES.map((name) => colorValue(name, 'dark')),
+    ...COLOR_TOKEN_NAMES.map((name) => colorValue(name, 'light')),
   ]);
   return [...html.matchAll(COLOR)]
     .filter((match) => !allowed.has(match[0]))

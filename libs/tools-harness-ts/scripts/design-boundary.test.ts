@@ -70,6 +70,21 @@ describe('what the guard refuses', () => {
     expect(
       hits('libs/x-client-ts/src/a.css', 'a { box-shadow: 0 1px 2px #000000; }')
     ).toHaveLength(2);
+    expect(
+      hits(
+        'libs/x-client-ts/src/a.tsx',
+        'document.documentElement.getAttribute("data-theme")'
+      )
+    ).toHaveLength(1);
+    expect(
+      hits(
+        'apps/product-client-ts/index.html',
+        'matchMedia("(prefers-color-scheme: light)")'
+      )
+    ).toHaveLength(1);
+    expect(
+      hits('libs/x-client-ts/src/a.ts', 'const k = "ui.prefs/color-scheme";')
+    ).toHaveLength(1);
   });
 
   test('token references, rings and the design system itself pass', () => {

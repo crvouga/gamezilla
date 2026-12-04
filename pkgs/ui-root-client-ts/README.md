@@ -63,12 +63,20 @@ from it (`bun run tokens:generate`). Colors come in two tiers: primitives
 a primitive is emitted as `var(--ui-color-<primitive>)`, and a wash as
 `color-mix()` of its primitive (`$extensions` `ui.alpha`), so a
 retheme edits primitives alone, in the JSON or by overriding the variables at
-run time. A light theme is a second primitive set over the same roles. The SwiftUI opening screen and the web
-opening shell use the same palette as the game. The canvas, raised surfaces,
+run time. The light theme (`colorLight` in `design-tokens.json`) is a second
+primitive set over the same roles, switched through `[data-theme="light"]` and
+`@media (prefers-color-scheme: light)` in `tokens.css` and `document-palette.ts`.
+Theme state, persistence (through ambient `KvProvider`), pre-paint boot
+(`documentThemeBootScript()`), and user-facing controls (`ThemePreferenceRow`,
+`useThemeMenuAction`, `ThemeCommands` in `@pkgs/ui-root-client-ts/theme-controls`)
+live exclusively in the design system; product packages never inspect
+`data-theme`, `prefers-color-scheme`, or the preference key
+(`design-boundary.test.ts`). The SwiftUI opening screen and the web
+opening shell use the same dark and light palettes as the game. The canvas, raised surfaces,
 inset wells and controls each have a static finish. Game boards and artwork
 own their paint. `palette-contrast.test.ts` holds every
 text/fill pair to WCAG AA (3:1 for large text, meaningful borders, focus
-rings, icons and seat colors) and keeps the seat colors apart in lightness.
+rings, icons and seat colors) in both dark and light schemes and keeps the seat colors apart in lightness.
 
 | Scale | Steps |
 | --- | --- |

@@ -16,7 +16,7 @@ export default function AvatarHeroExample(): JSX.Element {
   const [n, setN] = createSignal(0);
   const plates = ['info', 'success', 'warning', 'destructive'] as const;
   const svg = (): string =>
-    sampleAvatarSvg(tokens.palette, plates[n() % plates.length]);
+    sampleAvatarSvg(tokens.palette(), plates[n() % plates.length]);
 
   return (
     <ExampleRoot>

@@ -1,5 +1,6 @@
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { BrandIconName } from '../brand-icon/index';
 
 export type SocialSignInProvider = 'google' | 'apple' | 'dev';
@@ -14,14 +15,17 @@ export type SocialButtonPalette = {
 
 export type SocialProviderSpec = {
   brandIcon: BrandIconName;
-  palette: SocialButtonPalette;
+  palette: Readonly<Record<ColorScheme, SocialButtonPalette>>;
   defaultLabels: Record<SocialSignInButtonAction, MessageDescriptor>;
   loadingLabel: MessageDescriptor;
 };
 
 const GOOGLE_SPEC: SocialProviderSpec = {
   brandIcon: 'google',
-  palette: { fill: '#131314', stroke: '#8E918F', font: '#E3E3E3' },
+  palette: {
+    dark: { fill: '#131314', stroke: '#8E918F', font: '#E3E3E3' },
+    light: { fill: '#FFFFFF', stroke: '#747775', font: '#1F1F1F' },
+  },
   defaultLabels: {
     signIn: msg`Sign in with Google`,
     signUp: msg`Sign up with Google`,
@@ -32,7 +36,10 @@ const GOOGLE_SPEC: SocialProviderSpec = {
 
 const APPLE_SPEC: SocialProviderSpec = {
   brandIcon: 'apple',
-  palette: { fill: '#FFFFFF', stroke: null, font: '#000000' },
+  palette: {
+    dark: { fill: '#FFFFFF', stroke: null, font: '#000000' },
+    light: { fill: '#000000', stroke: null, font: '#FFFFFF' },
+  },
   defaultLabels: {
     signIn: msg`Sign in with Apple`,
     signUp: msg`Sign up with Apple`,
@@ -41,12 +48,17 @@ const APPLE_SPEC: SocialProviderSpec = {
   loadingLabel: msg`Signing in…`,
 };
 
+const DEV_PALETTE: SocialButtonPalette = {
+  fill: 'var(--ui-color-surface)',
+  stroke: 'var(--ui-color-outline)',
+  font: 'var(--ui-color-text)',
+};
+
 const DEV_SPEC: SocialProviderSpec = {
   brandIcon: 'dev',
   palette: {
-    fill: 'var(--ui-color-surface)',
-    stroke: 'var(--ui-color-outline)',
-    font: 'var(--ui-color-text)',
+    dark: DEV_PALETTE,
+    light: DEV_PALETTE,
   },
   defaultLabels: {
     signIn: msg`Sign in with dev IDP`,

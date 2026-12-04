@@ -1,7 +1,7 @@
 // @io-wall-ok filesystem process
 import path from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
 import { parseCssColor } from '@pkgs/ui-root-shared-ts/css-color';
 import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 import { kebab } from '@pkgs/ui-root-shared-ts/document-palette';
@@ -20,23 +20,32 @@ async function read(file: string): Promise<string> {
   return (await handle.exists()) ? await handle.text() : '';
 }
 
+function appleSrgb(color: string, role: string) {
+  const value = parseCssColor(color);
+  if (!value) throw new Error(`Invalid color for ${role}`);
+  return {
+    'color-space': 'srgb',
+    components: {
+      red: String(value.r),
+      green: String(value.g),
+      blue: String(value.b),
+      alpha: String(value.a),
+    },
+  };
+}
+
 function appleColorSet(
   role: 'background' | 'surface' | 'surfaceElevated' | 'text'
 ) {
-  const value = parseCssColor(COLOR_PALETTE[role]);
-  if (!value) throw new Error(`Invalid color for ${role}`);
   const colors = [
     {
       idiom: 'universal',
-      color: {
-        'color-space': 'srgb',
-        components: {
-          red: String(value.r),
-          green: String(value.g),
-          blue: String(value.b),
-          alpha: String(value.a),
-        },
-      },
+      color: appleSrgb(COLOR_PALETTES.light[role], role),
+    },
+    {
+      appearances: [{ appearance: 'luminosity', value: 'dark' }],
+      idiom: 'universal',
+      color: appleSrgb(COLOR_PALETTES.dark[role], role),
     },
   ];
   return {

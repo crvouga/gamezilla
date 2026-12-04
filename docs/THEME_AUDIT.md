@@ -86,5 +86,4 @@ and chess also at 2560×1440.
 ## Follow-ups
 
 - Ring outlines read the `--ui-ring-*` width tokens (done: `design-materials.ts` enforces it).
-- A light theme is a second primitive set over the same roles; the bars
-  read only roles, so they follow it.
+- Light mode (`colorLight` in `design-tokens.json`) ships as a second primitive set over the same roles, fully encapsulated in `@pkgs/ui-root-shared-ts` and `@pkgs/ui-root-client-ts` (`ThemeProvider`, `ThemePreferenceRow`, `useThemeMenuAction`, `ThemeCommands`, and `documentThemeBootScript()`), with boundary enforcement in `design-boundary.ts`.

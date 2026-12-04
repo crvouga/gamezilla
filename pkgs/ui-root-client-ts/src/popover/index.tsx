@@ -261,7 +261,7 @@ function createPopoverPresence(args: {
   anchor: () => HTMLElement | undefined;
   open: () => boolean;
   hostFrame: ReturnType<typeof useSurfaceStackHostFrame>;
-  openCue: PopoverProps['openCue'];
+  openCue: () => PopoverProps['openCue'];
 }) {
   const anchorRect = createMemo((): LayoutRect | null => {
     const el = args.anchor();
@@ -277,7 +277,7 @@ function createPopoverPresence(args: {
   );
   const presence = createPresence(() => anchorRect() !== null, {
     get open() {
-      return args.openCue ?? 'menu-open';
+      return args.openCue() ?? 'menu-open';
     },
   });
   const shownRect = (): LayoutRect | null =>
@@ -342,7 +342,7 @@ export function Popover(props: PopoverProps): JSX.Element {
     anchor,
     open,
     hostFrame,
-    openCue: props.openCue,
+    openCue: () => props.openCue,
   });
   usePopoverLifecycle({
     panel: () => (presence.ending() ? undefined : panel()),

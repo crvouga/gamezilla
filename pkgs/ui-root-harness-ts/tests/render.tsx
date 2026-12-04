@@ -3,12 +3,14 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import type { ColorScheme } from '@pkgs/ui-root-shared-ts/colors-types';
 import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 
 type RenderOptions = {
   width?: number;
   height?: number;
+  colorScheme?: ColorScheme;
 };
 
 export function renderUi(ui: () => JSX.Element, options: RenderOptions = {}) {
@@ -18,6 +20,7 @@ export function renderUi(ui: () => JSX.Element, options: RenderOptions = {}) {
     <I18nProvider i18n={i18n}>
       <ClockProvider clock={harness.clock} timers={harness.timers}>
         <ThemeProvider
+          colorScheme={options.colorScheme ?? 'dark'}
           fixedLayout={{
             width: options.width ?? 1024,
             height: options.height ?? 768,

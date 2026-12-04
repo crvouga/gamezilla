@@ -341,7 +341,7 @@ function avatarForeground(
     return resolveColor(paint.ink, tokens.colors) ?? paint.ink;
   }
   const raw =
-    resolveColor(paint.background, tokens.palette) ?? paint.background;
+    resolveColor(paint.background, tokens.palette()) ?? paint.background;
   return bestOnColor(raw).fg;
 }
 
