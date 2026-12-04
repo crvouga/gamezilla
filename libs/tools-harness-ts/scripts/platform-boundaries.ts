@@ -203,6 +203,17 @@ const SNIFFING = new Set([
 const HISTORY_CALLS =
   /^history\.(pushState|replaceState|back|forward|go|scrollRestoration)$/;
 const LOCATION_CALLS = /^location\.(assign|replace|reload)$/;
+const ANIMATION_LIBRARY_IMPORT =
+  /^(framer-motion|motion|gsap|animejs|@formkit\/auto-animate|solid-transition-group|vaul)(\/|$)/;
+
+function directViewTransitionCalls(source: ts.SourceFile): readonly ts.Node[] {
+  return collect(
+    source,
+    (node) =>
+      ts.isPropertyAccessExpression(node) &&
+      node.name.text === 'startViewTransition'
+  );
+}
 
 function locationAssignments(source: ts.SourceFile): readonly ts.Node[] {
   return collect(source, (node) => {
@@ -338,6 +349,22 @@ const RULES: readonly Rule[] = [
           chain
         )
       ),
+  },
+  {
+    id: 'direct-view-transition',
+    message: 'calls startViewTransition directly',
+    instead:
+      'the central transition coordinator in @pkgs/ui-root-client-ts (`useRouter()` for navigation or `runShellTransition` for shell chrome)',
+    owners: ['pkgs/ui-root-client-ts'],
+    find: directViewTransitionCalls,
+  },
+  {
+    id: 'animation-library-import',
+    message: 'imports a third-party animation library',
+    instead:
+      'the central View Transition system and CSS motion primitives in @pkgs/ui-root-client-ts',
+    owners: [],
+    find: importsMatching(ANIMATION_LIBRARY_IMPORT),
   },
   {
     id: 'module-scope-cache',
