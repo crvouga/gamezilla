@@ -41,7 +41,7 @@ function paintedElements(
       .join(' ')} }`;
     document.head.append(style);
     const chrome = '[class^="sb-"], [class*=" sb-"], #storybook-docs';
-    return Array.from(document.body.querySelectorAll('*'))
+    const painted = Array.from(document.body.querySelectorAll('*'))
       .filter((element) => element.closest(chrome) === null)
       .map((element) => {
         const computed = getComputedStyle(element);
@@ -55,6 +55,8 @@ function paintedElements(
           filter: computed.filter,
         };
       });
+    style.remove();
+    return painted;
   }, theme);
 }
 
