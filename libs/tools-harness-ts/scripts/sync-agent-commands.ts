@@ -41,9 +41,14 @@ if (import.meta.main) {
   const verify = process.argv.includes('--check');
   const { errors, drift } = syncAgentCommands(verify);
   const mcpDrift = syncAgentMcp(verify);
-  if (errors.length > 0 || (verify && mcpDrift.length > 0)) {
+  const reported = [...errors, ...drift, ...mcpDrift];
+  const failed =
+    errors.length > 0 ||
+    drift.length > 0 ||
+    (verify && mcpDrift.length > 0);
+  if (failed) {
     console.error('agent-commands gate failed:');
-    for (const line of [...errors, ...mcpDrift]) console.error(`  ${line}`);
+    for (const line of reported) console.error(`  ${line}`);
     process.exit(1);
   }
   for (const line of mcpDrift) console.log(`synced: ${line}`);
