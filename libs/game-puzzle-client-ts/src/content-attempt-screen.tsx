@@ -23,7 +23,6 @@ import {
   useContentAttemptRestart,
 } from './content-attempt-restart';
 import { contentAttemptStatus } from './content-attempt-status';
-import { isTransientConnectionError } from './content-sync-error';
 import {
   type ContentGame,
   useContentGame,
@@ -36,6 +35,7 @@ import {
 } from './content-kept-positions';
 import { useContentLibraryState } from './content-library-context';
 import { contentPlaceOf } from './content-places';
+import { isTransientConnectionError } from './content-sync-error';
 import {
   type AttemptFigure,
   type ContentAttemptPack,
