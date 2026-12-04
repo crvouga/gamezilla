@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
+import { COLOR_PALETTES } from '@pkgs/ui-root-shared-ts/color-palette';
+import type {
+  ColorScheme,
+  ColorTokenName,
+  ColorTokens,
+} from '@pkgs/ui-root-shared-ts/colors-types';
 import {
   compositeOver,
   contrastRatio,
@@ -14,6 +18,7 @@ import {
   materialVariables,
 } from '@pkgs/ui-root-shared-ts/document-palette';
 
+const SCHEMES: readonly ColorScheme[] = ['dark', 'light'];
 const TEXT = 4.5;
 const GLYPH = 3;
 
@@ -78,7 +83,7 @@ const PAIRS: readonly Pair[] = [
   ['boardCardInk', 'boardCardFace', TEXT],
   ['boardCardInkRed', 'boardCardFace', TEXT],
   ['onPrimary', 'tintActive', TEXT],
-  ['onPrimary', 'surfaceMuted', GLYPH],
+  ['onPrimary', 'toggleOff', GLYPH],
   ['onPrimary', 'toggleOn', GLYPH],
   ['onDestructive', 'destructiveActive', TEXT],
   ['onSuccess', 'success', TEXT],
@@ -97,8 +102,7 @@ const PAIRS: readonly Pair[] = [
 
 type Seat = (typeof PLAYERS)[number];
 
-function ratio(fg: ColorTokenName, bg: ColorTokenName) {
-  const colors = COLOR_PALETTE;
+function ratio(colors: ColorTokens, fg: ColorTokenName, bg: ColorTokenName) {
   const canvas = parseCssColor(colors.background);
   const back = parseCssColor(colors[bg]);
   const front = parseColor(colors[fg]);
@@ -117,7 +121,7 @@ function lightness(color: string): number {
 }
 
 function clashesWithLaterSeats(
-  colors: typeof COLOR_PALETTE,
+  colors: ColorTokens,
   a: Seat,
   later: readonly Seat[]
 ): string[] {
@@ -130,16 +134,19 @@ function clashesWithLaterSeats(
 }
 
 describe('player colors', () => {
-  test(`every two seats differ in lightness`, () => {
-    const colors = COLOR_PALETTE;
-    const close = PLAYERS.flatMap((a, i) =>
-      clashesWithLaterSeats(colors, a, PLAYERS.slice(i + 1))
-    );
-    expect(close).toEqual([]);
-  });
+  for (const scheme of SCHEMES) {
+    test(`${scheme}: every two seats differ in lightness`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      const close = PLAYERS.flatMap((a, i) =>
+        clashesWithLaterSeats(colors, a, PLAYERS.slice(i + 1))
+      );
+      expect(close).toEqual([]);
+    });
+  }
 });
 
 function faceColors(
+  colors: ColorTokens,
   finish:
     | 'action-primary'
     | 'action-amber'
@@ -154,108 +161,121 @@ function faceColors(
   const recipe = new Map<string, string>(materialVariables()).get(
     `--ui-finish-${finish}`
   );
-  const base = parseCssColor(COLOR_PALETTE[substrate]);
+  const base = parseCssColor(colors[substrate]);
   if (!recipe || !base)
     throw new Error(`Invalid material: ${finish} on ${substrate}`);
-  let colors = [base];
+  let samples = [base];
   for (const layer of recipe
     .split(/, (?=(?:linear|radial)-gradient\()/)
     .reverse()) {
-    const beneath = colors;
-    colors = [...beneath];
+    const beneath = samples;
+    samples = [...beneath];
     for (const role of COLOR_TOKEN_NAMES.filter((name) =>
       layer.includes(colorVar(name))
     )) {
-      const overlay = parseCssColor(COLOR_PALETTE[role]);
+      const overlay = parseCssColor(colors[role]);
       if (!overlay) throw new Error(`Invalid material color: ${role}`);
-      colors.push(...beneath.map((color) => compositeOver(overlay, color)));
+      samples.push(...beneath.map((color) => compositeOver(overlay, color)));
     }
   }
-  return colors.map(rgbaToRgb8);
+  return samples.map(rgbaToRgb8);
 }
 
 describe('palette contrast', () => {
-  test('every endpoint of a filled control holds AA', () => {
-    for (const [label, finish, substrate] of [
-      ['onPrimary', 'action-primary', 'tintActive'],
-      ['onAmber', 'action-amber', 'amber'],
-      ['text', 'raised', 'surfaceElevated'],
-      ['onDestructive', 'action-danger', 'destructiveActive'],
-      ['onSuccess', 'action-success', 'success'],
-    ] as const) {
-      const ink = parseColor(COLOR_PALETTE[label]);
-      if (!ink) throw new Error(`Invalid label: ${label}`);
-      for (const face of faceColors(finish, substrate)) {
-        expect(
-          contrastRatio(ink, face),
-          `${label} on ${substrate}`
-        ).toBeGreaterThanOrEqual(TEXT);
+  for (const scheme of SCHEMES) {
+    test(`${scheme}: every endpoint of a filled control holds AA`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      for (const [label, finish, substrate] of [
+        ['onPrimary', 'action-primary', 'tintActive'],
+        ['onAmber', 'action-amber', 'amber'],
+        ['text', 'raised', 'surfaceElevated'],
+        ['onDestructive', 'action-danger', 'destructiveActive'],
+        ['onSuccess', 'action-success', 'success'],
+      ] as const) {
+        const ink = parseColor(colors[label]);
+        if (!ink) throw new Error(`Invalid label: ${label}`);
+        for (const face of faceColors(colors, finish, substrate)) {
+          expect(
+            contrastRatio(ink, face),
+            `${scheme} ${label} on ${substrate}`
+          ).toBeGreaterThanOrEqual(TEXT);
+        }
       }
-    }
-  });
+    });
 
-  test('a solid tag keeps its label readable on the finish it is molded in', () => {
-    for (const [label, finish, substrate] of [
-      ['onPrimary', 'action-primary', 'tintActive'],
-      ['onSuccess', 'action-success', 'success'],
-      ['onDestructive', 'action-danger', 'destructiveActive'],
-      ['onDestructive', 'action-danger', 'destructive'],
-      ['onWarning', 'action-amber', 'warning'],
-      ['onAmber', 'action-amber', 'reward'],
-      ['onInfo', 'piece', 'info'],
-      ['background', 'piece', 'text'],
-    ] as const) {
-      const ink = parseColor(COLOR_PALETTE[label]);
-      if (!ink) throw new Error(`Invalid label: ${label}`);
-      for (const face of faceColors(finish, substrate)) {
-        expect(
-          contrastRatio(ink, face),
-          `${label} on ${finish} over ${substrate}`
-        ).toBeGreaterThanOrEqual(TEXT);
+    test(`${scheme}: a solid tag keeps its label readable on the finish it is molded in`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      for (const [label, finish, substrate] of [
+        ['onPrimary', 'action-primary', 'tintActive'],
+        ['onSuccess', 'action-success', 'success'],
+        ['onDestructive', 'action-danger', 'destructiveActive'],
+        ['onDestructive', 'action-danger', 'destructive'],
+        ['onWarning', 'action-amber', 'warning'],
+        ['onAmber', 'action-amber', 'reward'],
+        ['onInfo', 'piece', 'info'],
+        ['background', 'piece', 'text'],
+      ] as const) {
+        const ink = parseColor(colors[label]);
+        if (!ink) throw new Error(`Invalid label: ${label}`);
+        for (const face of faceColors(colors, finish, substrate)) {
+          expect(
+            contrastRatio(ink, face),
+            `${scheme} ${label} on ${finish} over ${substrate}`
+          ).toBeGreaterThanOrEqual(TEXT);
+        }
       }
-    }
-  });
+    });
+  }
 });
 
 describe('palette contrast', () => {
-  test('labels remain readable across lit panels, sheets and overlays', () => {
-    const ink = parseColor(COLOR_PALETTE.textSecondary);
-    if (!ink) throw new Error('Invalid secondary ink');
-    for (const base of [
-      'surface',
-      'surfaceElevated',
-      'surfaceOverlay',
-    ] as const) {
-      for (const face of [
-        ...faceColors('surface', base),
-        ...faceColors('raised', base),
-      ]) {
-        expect(contrastRatio(ink, face), base).toBeGreaterThanOrEqual(TEXT);
-      }
-    }
-  });
-
-  test('the switch thumb remains distinct from the well in either state', () => {
-    for (const thumb of faceColors('piece', 'onPrimary')) {
-      for (const track of ['toggleOn', 'surfaceMuted'] as const) {
-        for (const surface of faceColors('slot', track)) {
-          expect(contrastRatio(thumb, surface), track).toBeGreaterThanOrEqual(
-            GLYPH
-          );
+  for (const scheme of SCHEMES) {
+    test(`${scheme}: labels remain readable across lit panels, sheets and overlays`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      const ink = parseColor(colors.textSecondary);
+      if (!ink) throw new Error('Invalid secondary ink');
+      for (const base of [
+        'surface',
+        'surfaceElevated',
+        'surfaceOverlay',
+      ] as const) {
+        for (const face of [
+          ...faceColors(colors, 'surface', base),
+          ...faceColors(colors, 'raised', base),
+        ]) {
+          expect(
+            contrastRatio(ink, face),
+            `${scheme} ${base}`
+          ).toBeGreaterThanOrEqual(TEXT);
         }
       }
-    }
-  });
-
-  test(`every text and glyph pair meets WCAG AA`, () => {
-    const failures = PAIRS.flatMap(([fg, bg, minimum]) => {
-      const value = ratio(fg, bg);
-      return value >= minimum
-        ? []
-        : [`${fg} on ${bg}: ${value.toFixed(2)} < ${minimum}`];
     });
-    expect(failures).toEqual([]);
-  });
+
+    test(`${scheme}: the switch thumb remains distinct from the well in either state`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      for (const thumb of faceColors(colors, 'piece', 'onPrimary')) {
+        for (const track of ['toggleOn', 'toggleOff'] as const) {
+          for (const surface of faceColors(colors, 'slot', track)) {
+            expect(
+              contrastRatio(thumb, surface),
+              `${scheme} ${track}`
+            ).toBeGreaterThanOrEqual(GLYPH);
+          }
+        }
+      }
+    });
+
+    test(`${scheme}: every text and glyph pair meets WCAG AA`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      const failures = PAIRS.flatMap(([fg, bg, minimum]) => {
+        const value = ratio(colors, fg, bg);
+        return value >= minimum
+          ? []
+          : [`${scheme} ${fg} on ${bg}: ${value.toFixed(2)} < ${minimum}`];
+      });
+      expect(failures).toEqual([]);
+    });
+  }
 });
 
 const CHROME = [
@@ -301,40 +321,48 @@ function hue(color: string): number {
 }
 
 describe('application palette', () => {
-  test(`chrome is one plastic, stepping up in light toward the viewer`, () => {
-    const hues = CHROME.map((name) => hue(COLOR_PALETTE[name]));
-    expect(hues.every(Number.isFinite)).toBe(true);
-    expect(Math.max(...hues) - Math.min(...hues)).toBeLessThanOrEqual(
-      CHROME_HUE_SPAN
-    );
-    const stack = [
-      'surfaceMuted',
-      'background',
-      'surface',
-      'surfaceElevated',
-      'surfaceOverlay',
-    ] as const;
-    const steps = stack.map((name) => lightness(COLOR_PALETTE[name]));
-    expect(steps).toEqual([...steps].sort((a, b) => a - b));
-  });
+  for (const scheme of SCHEMES) {
+    test(`${scheme}: chrome is one plastic, stepping up in light toward the viewer`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      const hues = CHROME.map((name) => hue(colors[name]));
+      expect(hues.every(Number.isFinite)).toBe(true);
+      expect(Math.max(...hues) - Math.min(...hues)).toBeLessThanOrEqual(
+        CHROME_HUE_SPAN
+      );
+      const stack = [
+        'surfaceMuted',
+        'background',
+        'surface',
+        'surfaceElevated',
+        'surfaceOverlay',
+      ] as const;
+      const steps = stack.map((name) => lightness(colors[name]));
+      expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    });
 
-  test(`chrome has exactly one accent hue`, () => {
-    const hues = ACCENT.map((name) => hue(COLOR_PALETTE[name]));
-    expect(hues.every(Number.isFinite)).toBe(true);
-    expect(Math.max(...hues) - Math.min(...hues)).toBeLessThanOrEqual(
-      ACCENT_HUE_SPAN
-    );
-  });
+    test(`${scheme}: chrome has exactly one accent hue`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      const hues = ACCENT.map((name) => hue(colors[name]));
+      expect(hues.every(Number.isFinite)).toBe(true);
+      expect(Math.max(...hues) - Math.min(...hues)).toBeLessThanOrEqual(
+        ACCENT_HUE_SPAN
+      );
+    });
+  }
 });
 
 const YELLOW_ORANGE_STEP = 8;
 
 describe('path colors', () => {
-  // regression: numberlink-light-yellow-olive
-  test(`yellow reads lighter than orange, not as olive`, () => {
-    const colors = COLOR_PALETTE;
-    const step = lightness(colors.pathYellow) - lightness(colors.pathOrange);
-    expect(step).toBeGreaterThanOrEqual(YELLOW_ORANGE_STEP);
-    expect(ratio('pathYellow', 'background')).toBeGreaterThanOrEqual(GLYPH);
-  });
+  for (const scheme of SCHEMES) {
+    // regression: numberlink-light-yellow-olive
+    test(`${scheme}: yellow reads lighter than orange, not as olive`, () => {
+      const colors = COLOR_PALETTES[scheme];
+      const step = lightness(colors.pathYellow) - lightness(colors.pathOrange);
+      expect(step).toBeGreaterThanOrEqual(YELLOW_ORANGE_STEP);
+      expect(ratio(colors, 'pathYellow', 'background')).toBeGreaterThanOrEqual(
+        GLYPH
+      );
+    });
+  }
 });

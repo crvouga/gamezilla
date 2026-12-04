@@ -247,7 +247,7 @@ function IconButtonFace(
     props.background !== undefined && !isAvatar() && !isFaces();
   const bgCss = (): string => plateColor(props.background, tokens.colors);
   const bgContrast = (): string =>
-    plateContrast(props.background, tokens.palette);
+    plateContrast(props.background, tokens.palette());
 
   const handleClick = (): void =>
     pressIconButton({ props, cue, tooltip, timers });
@@ -286,7 +286,7 @@ function IconButtonFace(
         bgCss={bgCss()}
         bgContrast={bgContrast()}
         borderColor={tokens.colors.border}
-        backdrop={tokens.palette.background}
+        backdrop={tokens.palette().background}
       >
         {props.children}
       </IconButtonDisc>

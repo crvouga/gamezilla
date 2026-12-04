@@ -1,9 +1,17 @@
-import { COLOR_PALETTE, COLOR_REFERENCES } from './color-palette.ts';
-import type { ColorTokenName } from './colors-types';
+import {
+  COLOR_PALETTE,
+  COLOR_PALETTES,
+  COLOR_REFERENCES,
+  LIGHT_COLOR_OVERRIDES,
+} from './color-palette.ts';
+import type { ColorScheme, ColorTokenName } from './colors-types';
 import designTokens from './design-tokens.json' with { type: 'json' };
 import { tokenNames } from './design-tokens.ts';
 import { documentMetrics } from './document-metrics.ts';
 import { renderElevations } from './shadows.ts';
+
+export const THEME_PREFERENCE_STORAGE_KEY = 'ui.prefs/color-scheme';
+export const THEME_PREFERENCE_VALUE_ATTR = 'ui.prefs/value';
 
 export const COLOR_TOKEN_NAMES: ColorTokenName[] = tokenNames(
   designTokens.color
@@ -21,7 +29,14 @@ function percent(fraction: number): string {
   return `${Math.round(fraction * 1000) / 10}%`;
 }
 
-export function colorValue(name: ColorTokenName): string {
+export function colorValue(
+  name: ColorTokenName,
+  scheme: ColorScheme = 'dark'
+): string {
+  if (scheme === 'light') {
+    const override = LIGHT_COLOR_OVERRIDES[name];
+    if (override !== undefined) return override;
+  }
   const reference = COLOR_REFERENCES[name];
   if (reference === undefined) return COLOR_PALETTE[name];
   const primitive = colorVar(reference.primitive);
@@ -112,6 +127,17 @@ function growMaterials(
   return chosen;
 }
 
+function documentSchemeDeclarations(
+  needed: ReadonlySet<ColorTokenName>,
+  materials: readonly string[],
+  scheme: ColorScheme
+): string {
+  const colors = [...needed].map(
+    (name) => `--ui-color-${kebab(name)}:${colorValue(name, scheme)}`
+  );
+  return `color-scheme:${scheme};${[...colors, ...materials].join(';')}`;
+}
+
 export function withDocumentPalette(css: string): string {
   const all = materialVariables();
   const chosen = growMaterials(css, all);
@@ -127,8 +153,21 @@ export function withDocumentPalette(css: string): string {
     const primitive = COLOR_REFERENCES[name]?.primitive;
     if (primitive !== undefined) needed.add(primitive);
   }
-  const colors = [...needed].map(
-    (name) => `--ui-color-${kebab(name)}:${colorValue(name)}`
-  );
-  return `:root{color-scheme:dark;${[...colors, ...materials].join(';')}}\n${documentMetrics(css)}\n${css}`;
+  const dark = documentSchemeDeclarations(needed, materials, 'dark');
+  const light = documentSchemeDeclarations(needed, materials, 'light');
+  return [
+    `:root{${dark}}`,
+    `:root[data-theme="light"]{${light}}`,
+    `@media (prefers-color-scheme:light){:root:not([data-theme]){${light}}}`,
+    documentMetrics(css),
+    css,
+  ].join('\n');
+}
+
+export function documentThemeBootScript(): string {
+  const key = JSON.stringify(THEME_PREFERENCE_STORAGE_KEY);
+  const attr = JSON.stringify(THEME_PREFERENCE_VALUE_ATTR);
+  const darkBg = JSON.stringify(COLOR_PALETTES.dark.background);
+  const lightBg = JSON.stringify(COLOR_PALETTES.light.background);
+  return `(function(){var s;try{var r=JSON.parse(localStorage.getItem(${key})||"null");s=r&&r[${attr}];}catch(_){}if(s!=="light"&&s!=="dark"){s=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}document.documentElement.setAttribute("data-theme",s);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",s==="light"?${lightBg}:${darkBg});})();`;
 }

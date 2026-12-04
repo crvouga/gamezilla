@@ -16,6 +16,7 @@ import type {
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
+import { useThemeMenuAction } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo } from 'solid-js';
 
@@ -56,6 +57,7 @@ function useGlobalMenuActions(
 ): Accessor<readonly OverflowMenuAction[]> {
   const { t } = useLingui();
   const connectivityStatusLabel = useConnectivityStatusLabel();
+  const themeAction = useThemeMenuAction();
   const go = (href: string) => () => props.onNavigate(href);
   return createMemo(() => [
     {
@@ -73,6 +75,7 @@ function useGlobalMenuActions(
       endsGroup: true,
       dataSet: { testid: Handles.globalMenuSettings },
     },
+    themeAction(),
     {
       id: 'sound',
       label: props.muted ? t`Unmute sound effects` : t`Mute sound effects`,

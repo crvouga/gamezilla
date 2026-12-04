@@ -4,7 +4,6 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
 import { prefetchAvatarStyles } from './avatar-style';
-import { ProfileScreen } from './profile-screen';
 import SessionProvider from './session-provider';
 
 function profileTabLabel(): string {
@@ -12,6 +11,10 @@ function profileTabLabel(): string {
   return t`Profile`;
 }
 
+const ProfileScreen = deferredComponent(
+  () => import('./profile-screen'),
+  'ProfileScreen'
+);
 const ProfileEditScreen = deferredComponent(() => import('./profile-edit'));
 const ProfileHandleScreen = deferredComponent(() => import('./profile-handle'));
 const ProfileAvatarScreen = deferredComponent(() => import('./profile-avatar'));

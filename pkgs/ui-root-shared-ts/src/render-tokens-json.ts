@@ -1,5 +1,5 @@
 import { present } from '@pkgs/assert-root-shared-ts/present';
-import { COLOR_PALETTE } from './color-palette';
+import { COLOR_PALETTE, COLOR_PALETTES } from './color-palette';
 import { fonts } from './fonts';
 import { duration } from './motion';
 import {
@@ -38,6 +38,7 @@ export function renderTokensJson(): string {
     $description:
       'GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json — do not edit. Every value resolved; px for dimensions, ms for durations.',
     color: COLOR_PALETTE,
+    colorLight: COLOR_PALETTES.light,
     textStyle: resolvedTextStyles(),
     font: fonts,
     space: spaceSize,
