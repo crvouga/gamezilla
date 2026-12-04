@@ -78,14 +78,6 @@
   },
   "category": "harness",
   "externalDeclarations": {
-    "scripts/ci-budget-guard-cli.ts": {
-      "reads": [
-        "filesystem",
-        "process",
-        "environment"
-      ],
-      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
-    },
     "scripts/ci-budget-guard.ts": {
       "reads": [
         "locale"
@@ -95,15 +87,6 @@
     "scripts/ci-budgets-fixture.ts": {
       "reads": [
         "filesystem"
-      ],
-      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
-    },
-    "scripts/ci-watchdog-cli.ts": {
-      "reads": [
-        "clock",
-        "filesystem",
-        "process",
-        "environment"
       ],
       "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
     }

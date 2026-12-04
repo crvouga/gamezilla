@@ -118,9 +118,6 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(present(tools.tasks['test'], 'test').inputs).not.toContain(
       '!scripts/verify-task-costs.json'
     );
-    expect(present(tools.tasks['test'], 'test').inputs).toContain(
-      '$TURBO_ROOT$/docs/CI_REQUIREMENTS.md'
-    );
   });
 });
 

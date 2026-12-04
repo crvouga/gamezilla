@@ -1,4 +1,5 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { EngineBlobRuntime } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
 import {
   createEngineBlobs,
@@ -87,4 +88,20 @@ export function recoveryFor(options: CreateLocalSyncEngineOptions) {
     timers: options.timers,
     uploadsLocally: options.enableMutationUpload !== false,
   });
+}
+
+export function bindSyncConnectivity(
+  lifecycle: AppLifecycle | undefined,
+  status: LocalSyncStatusStore,
+  observe?: (online: boolean) => void
+): () => void {
+  status.patch({ online: lifecycle?.isOnline() ?? true });
+  return (
+    lifecycle?.subscribe((event) => {
+      if (event === 'online' || event === 'offline') {
+        observe?.(event === 'online');
+        status.patch({ online: event === 'online' });
+      }
+    }) ?? (() => undefined)
+  );
 }

@@ -1,8 +1,13 @@
 #!/usr/bin/env bun
 // @io-wall-ok filesystem process
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import {
+  ALLOWED_MARKDOWN_BYTES,
+  byteBudgetErrors,
+  unstructuredTextPathErrors,
+} from './agent-text';
 import { behaviorTestViolations } from './behavior-tests';
 import { dependencyClosure } from './biome-scope';
 import {
@@ -174,6 +179,25 @@ type PackageInput = {
   readonly stylesheets: readonly SourceText[];
 };
 
+function unstructuredTextOk(
+  scope: string,
+  files: readonly string[],
+  checkBudgets: boolean
+): boolean {
+  const sizes = new Map<string, number>();
+  if (checkBudgets) {
+    for (const path of Object.keys(ALLOWED_MARKDOWN_BYTES)) {
+      const full = join(REPO_ROOT, path);
+      if (existsSync(full)) sizes.set(path, statSync(full).size);
+    }
+  }
+  return clean(
+    scope,
+    'unstructured text is forbidden outside the legal and structured-data allowlist (libs/tools-harness-ts/scripts/agent-text.ts)',
+    [...unstructuredTextPathErrors(files), ...byteBudgetErrors(sizes)]
+  );
+}
+
 function sourceRules({
   pkg,
   files,
@@ -186,6 +210,7 @@ function sourceRules({
   const project = tcProject(scripts['tc']);
   return [
     files !== null && namingOk(files),
+    files !== null && unstructuredTextOk(pkg, files, false),
     wordsOk(pkg, files ?? []),
     clean(
       pkg,
@@ -326,6 +351,7 @@ function lintRoot(): Promise<boolean> {
   const tasks = readTurboTasks(REPO_ROOT);
   const rules = [
     namingOk(files),
+    unstructuredTextOk('(root)', files, true),
     wordsOk('(root)', files),
     rootToolchainOk(files),
     tsconfigsOk('', files),

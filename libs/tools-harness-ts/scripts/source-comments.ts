@@ -16,7 +16,7 @@ const PG_OVERLOAD_SUPPRESSION =
 const OXLINT_DIRECTIVE = /^\/\/ oxlint-disable-next-line [\w-]+\/[\w-]+$/;
 
 export function isSourceModule(path: string): boolean {
-  return SOURCE_EXTENSION.test(path) && !path.startsWith('.agents/skills/');
+  return SOURCE_EXTENSION.test(path);
 }
 
 type RegressionTest = (id: string) => string | undefined;
@@ -168,6 +168,6 @@ export function sourceCommentViolations(
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   return forbiddenComments(file, regressionTest).map(
     ({ line, column }) =>
-      `${path}:${line}:${column}: Express this comment in code or documentation.`
+      `${path}:${line}:${column}: Express this comment in code or tests.`
   );
 }

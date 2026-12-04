@@ -1,4 +1,3 @@
-
 export type PendingSweep = 'all' | Set<string>;
 
 export type FlushWaiter = {

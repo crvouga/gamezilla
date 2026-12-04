@@ -135,7 +135,10 @@ function PlacesScreen(props: {
       onOpen={props.nav.open}
       onBack={() => props.nav.back()}
       board={(slots) => (
-        <GameBoardStage information={slots.information}>
+        <GameBoardStage
+          information={slots.information}
+          feedback={slots.feedback}
+        >
           {slots.setup}
           <p data-testid="slot-board">board</p>
         </GameBoardStage>

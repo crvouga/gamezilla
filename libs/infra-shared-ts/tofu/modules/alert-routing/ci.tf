@@ -7,7 +7,6 @@ locals {
     "run: {{ run.get('html_url', '') }}",
     "commit: {{ repo.get('html_url', '') }}/commit/{{ run.get('head_sha', '') }}",
     "workflow_file: {{ repo.get('html_url', '') }}/blob/main/{{ run.get('path', '') }}",
-    "playbook: {{ repo.get('html_url', '') }}/blob/main/.agents/skills/ci-workflows-green/SKILL.md",
     "",
     "next (copy and run):",
     "1. gh run view {{ run.get('id', '') }} --repo {{ repo.get('full_name', '') }} --json jobs --jq '.jobs[] | select(.conclusion == \"failure\") | {name, url}'",

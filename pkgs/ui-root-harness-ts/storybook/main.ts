@@ -28,13 +28,10 @@ const storyDirectories = ['pkgs', 'libs']
   .sort();
 const config: StorybookConfig = {
   framework: 'storybook-solidjs-vite',
-  stories: [
-    '../storybook/introduction.mdx',
-    ...storyDirectories.map((directory) => ({
-      directory,
-      files: '**/*.stories.tsx',
-    })),
-  ],
+  stories: storyDirectories.map((directory) => ({
+    directory,
+    files: '**/*.stories.tsx',
+  })),
   previewAnnotations: previewAnnotations.map((path) => resolve(root, path)),
   addons: [
     '@storybook/addon-docs',

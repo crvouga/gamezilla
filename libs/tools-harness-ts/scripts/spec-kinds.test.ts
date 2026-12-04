@@ -20,10 +20,12 @@ describe('specs/ layout', () => {
       'conformance.yaml',
       'product.machine.json',
       'journeys.yaml',
-      'README.md',
     ]) {
       expect(specsRootEntryProblem(name, false)).toBeNull();
     }
+    expect(specsRootEntryProblem('README.md', false)).toContain(
+      'specs/README.md: specs/ holds only <context>/ directories'
+    );
     expect(specsRootEntryProblem('billing', true)).toBeNull();
     expect(specsRootEntryProblem('notes.txt', false)).toContain(
       'specs/notes.txt: specs/ holds only <context>/ directories'

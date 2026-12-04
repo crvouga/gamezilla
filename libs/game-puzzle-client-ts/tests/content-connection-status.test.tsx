@@ -99,6 +99,29 @@ function createEngineStub(initial: typeof INITIAL_SYNC_STATUS) {
   };
 }
 
+// regression: connection-blip-announces-unsynced-changes
+test('a brief connection miss while online is not announced as unsynced changes', () => {
+  const device = createDevice();
+  const stub = createEngineStub({
+    ...INITIAL_SYNC_STATUS,
+    online: true,
+    hasSynced: true,
+    lastError: 'The connection is currently unavailable.',
+  });
+  renderWithI18n(() => (
+    <device.Phone>
+      <SyncEngineProvider value={stub.engine}>
+        <ContentConnectionStatus>{null}</ContentConnectionStatus>
+      </SyncEngineProvider>
+    </device.Phone>
+  ));
+  device.settle();
+  expect(
+    screen.queryByText('Changes have not reached your other devices')
+  ).toBeNull();
+  expect(screen.queryByText('You are offline')).toBeNull();
+});
+
 test('a late failed request does not insert another panel above offline authoring', () => {
   // regression: offline-authoring-late-error-layout-shift
   const device = createDevice();

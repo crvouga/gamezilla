@@ -83,7 +83,7 @@ export const Offline: Story = {
     })(args),
 };
 
-/** A move was refused: the reason sits above the board. */
+/** A move was refused: the reason sits on the board. */
 export const CommandRefused: Story = {
   args: { error: 'Multiplayer game could not accept that command.' },
 };

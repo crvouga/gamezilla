@@ -107,7 +107,7 @@ export function formatWorkflowMarkdown(input: {
     ...(red.length === 0
       ? []
       : [
-          'Read the red job’s log (not its name), fix the root cause on one pull request, and add the verification that would have caught it (`/ci-workflows-green`). This issue closes when the next run on main passes. Grafana retains the same verdict without push notifications.',
+          'Read the red job’s log (not its name), fix the root cause on one pull request, and add the verification that would have caught it. This issue closes when the next run on main passes. Grafana retains the same verdict without push notifications.',
           '',
         ]),
   ].join('\n');

@@ -11,9 +11,9 @@ import {
   renderAlertRules,
 } from '@libs/observability-server-ts/slo-alert-rules';
 import {
+  ALERTS_SOURCE_PREFIX,
   metricBackedSlos,
   metricIndicatorOf,
-  README_URL,
   runbookFor,
   sloAlertBundle,
   tierOf,
@@ -114,7 +114,7 @@ describe('every alert rule', () => {
       expect(rule.logs_path).toContain(ENVIRONMENT_PLACEHOLDER);
       if (rule.slo !== '') expect(rule.runbook_url).toBe(runbookFor(rule.slo));
       else if (rule.covers === '')
-        expect(rule.runbook_url).toStartWith(README_URL.split('#')[0] ?? '');
+        expect(rule.runbook_url).toStartWith(ALERTS_SOURCE_PREFIX);
     }
   });
 
@@ -346,19 +346,5 @@ describe('the OpenTofu module', () => {
     expect(routing).toContain('value = "page|push"');
     expect(routing).not.toContain('grafana_contact_point.digest');
     expect(routing).toContain('label = "route"');
-  });
-});
-
-describe('the runbook', () => {
-  const runbook = readRepoFile('docs/SLO_RUNBOOK.md');
-  const coverage = readRepoFile('docs/SLO_COVERAGE.md');
-
-  test('has a section for every judged objective, keyed by its name', () => {
-    for (const slo of slos()) expect(runbook).toContain(`\n## ${slo.name}\n`);
-  });
-
-  test('and the coverage matrix names every live objective file', () => {
-    for (const file of objectiveFiles().filter((f) => f.live))
-      expect(coverage).toContain(file.path);
   });
 });
