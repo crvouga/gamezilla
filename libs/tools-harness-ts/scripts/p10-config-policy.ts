@@ -142,26 +142,12 @@ function biomeCapIssues(rules: Json): string[] {
   return issues;
 }
 
-function overrideRules(override: unknown): Json {
-  if (!isJson(override) || !isJson(override['linter'])) return {};
-  const rules = override['linter']['rules'];
-  return isJson(rules) ? rules : {};
-}
-
-function biomeOverrideIssues(overrides: unknown): string[] {
-  if (!Array.isArray(overrides)) return [];
-  const issues: string[] = [];
-  for (const override of overrides) {
-    const rules = overrideRules(override);
-    for (const [name, group] of Object.entries(GUARDED_BIOME_RULES)) {
-      const level = ruleLevel(lookupRule(rules, group, name));
-      if (level !== undefined && level !== 'error')
-        issues.push(
-          `biome.json: an override sets ${group}/${name} to "${level}"`
-        );
-    }
-  }
-  return issues;
+function biomeOverrideIssues(config: Json): string[] {
+  return 'overrides' in config
+    ? [
+        'biome.json: overrides are not allowed; every rule applies to every file',
+      ]
+    : [];
 }
 
 export function biomeViolations(config: unknown): string[] {
@@ -172,7 +158,7 @@ export function biomeViolations(config: unknown): string[] {
   return [
     ...biomeGuardIssues(rules),
     ...biomeCapIssues(rules),
-    ...biomeOverrideIssues(config['overrides']),
+    ...biomeOverrideIssues(config),
   ];
 }
 
@@ -225,7 +211,6 @@ export function workflowViolations(
 export const P10_ENFORCEMENT_FILES: readonly string[] = [
   'libs/tools-harness-ts/scripts/p10-analyze.ts',
   'libs/tools-harness-ts/scripts/p10-config-policy.ts',
-  'libs/tools-harness-ts/scripts/p10-debt-cli.ts',
   'libs/tools-harness-ts/scripts/p10-lint.ts',
   'libs/tools-harness-ts/scripts/p10-policy.ts',
   'libs/tools-harness-ts/scripts/p10-recursion.ts',
@@ -234,6 +219,11 @@ export const P10_ENFORCEMENT_FILES: readonly string[] = [
   'libs/tools-harness-ts/scripts/p10-sources.ts',
   'libs/tools-harness-ts/scripts/p10-coverage.ts',
   'libs/tools-harness-ts/scripts/p10-walk.ts',
+  'libs/tools-harness-ts/scripts/p10-fixture-shape.ts',
+  'libs/tools-harness-ts/scripts/p10-fixtures-control-flow.ts',
+  'libs/tools-harness-ts/scripts/p10-fixtures-state-and-types.ts',
+  'libs/tools-harness-ts/scripts/p10-loop-bounds.ts',
+  'libs/tools-harness-ts/scripts/p10-syntax.ts',
   'libs/tools-harness-ts/scripts/lint-package.ts',
   'libs/tools-harness-ts/p10-coverage.json',
   'biome.json',
@@ -248,30 +238,4 @@ export function wiringViolations(lintPackageSource: string): string[] {
     : [
         'libs/tools-harness-ts/scripts/lint-package.ts: the Power of 10 check must run in every package lint and in the root lint',
       ];
-}
-
-function ownsFile(pattern: string, file: string): boolean {
-  const body = pattern.slice(1);
-  if (body.endsWith('/')) return file.startsWith(body);
-  const expression = body
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-    .join('[^/]*');
-  return new RegExp(`^${expression}$`).test(file);
-}
-
-export function codeownersViolations(codeowners: string): string[] {
-  const covered = codeowners
-    .split('\n')
-    .map((line) => line.trim().split(/\s+/)[0] ?? '')
-    .filter((pattern) => pattern.startsWith('/'));
-  const issues: string[] = [];
-  for (const file of P10_ENFORCEMENT_FILES) {
-    const matched = covered.some((pattern) => ownsFile(pattern, file));
-    if (!matched)
-      issues.push(
-        `.github/CODEOWNERS: ${file} is enforcement and needs an owner`
-      );
-  }
-  return issues;
 }

@@ -143,32 +143,21 @@ function MutationFormError(props: {
   );
 }
 
-export function MutationError(props: {
+function isOutcomeUnknown(error: Error | null): boolean {
+  return error instanceof MutationOutcomeUnknownError;
+}
+
+function MutationErrorBody(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;
   error: Error | null;
-  /** The idle body's fields, kept in place when the outcome is known. */
-  form?: JSX.Element | undefined;
   onRetry: () => void;
   onClose: () => void;
 }): JSX.Element {
   const { t } = useLingui();
-  const unknown = (): boolean =>
-    props.error instanceof MutationOutcomeUnknownError;
+  const unknown = (): boolean => isOutcomeUnknown(props.error);
   return (
-    <Show
-      when={props.form === undefined || unknown()}
-      fallback={
-        <MutationFormError
-          ids={props.ids}
-          labels={props.labels}
-          error={props.error}
-          form={props.form}
-          onRetry={props.onRetry}
-          onClose={props.onClose}
-        />
-      }
-    >
+    <>
       <StateArea>
         <ErrorState
           variant="band"
@@ -205,6 +194,40 @@ export function MutationError(props: {
           dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
         />
       </FooterSlot>
+    </>
+  );
+}
+
+export function MutationError(props: {
+  ids: MutationModalIds;
+  labels: MutationModalLabels;
+  error: Error | null;
+  /** The idle body's fields, kept in place when the outcome is known. */
+  form?: JSX.Element | undefined;
+  onRetry: () => void;
+  onClose: () => void;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.form === undefined || isOutcomeUnknown(props.error)}
+      fallback={
+        <MutationFormError
+          ids={props.ids}
+          labels={props.labels}
+          error={props.error}
+          form={props.form}
+          onRetry={props.onRetry}
+          onClose={props.onClose}
+        />
+      }
+    >
+      <MutationErrorBody
+        ids={props.ids}
+        labels={props.labels}
+        error={props.error}
+        onRetry={props.onRetry}
+        onClose={props.onClose}
+      />
     </Show>
   );
 }

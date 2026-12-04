@@ -103,7 +103,9 @@ describe('Combobox (single)', () => {
       'Blue'
     );
   });
+});
 
+describe('Combobox (single) typing and dismissal', () => {
   test('typing filters options; arrows move aria-activedescendant; Enter picks', async () => {
     const user = userEvent.setup();
     const onChange = mock();

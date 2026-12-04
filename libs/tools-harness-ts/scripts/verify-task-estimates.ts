@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { VerifyTask } from './verify-shards';
 
 function taskFamily(id: string): string {
@@ -16,7 +17,13 @@ export function createTaskEstimator(costs: Readonly<Record<string, number>>) {
   const medians = new Map(
     [...samples].map(([family, values]) => {
       values.sort((a, b) => a - b);
-      return [family, values[Math.floor(values.length / 2)]!] as const;
+      return [
+        family,
+        present(
+          values[Math.floor(values.length / 2)],
+          'values[Math.floor(values.length / 2)]'
+        ),
+      ] as const;
     })
   );
   return (taskId: string) => {
@@ -45,7 +52,10 @@ export function estimateTask(
     .sort((a, b) => a - b);
   if (samples.length)
     return {
-      seconds: samples[Math.floor(samples.length / 2)]!,
+      seconds: present(
+        samples[Math.floor(samples.length / 2)],
+        'samples[Math.floor(samples.length / 2)]'
+      ),
       durationSource: 'family' as const,
     };
   return { seconds: 60, durationSource: 'fallback' as const };

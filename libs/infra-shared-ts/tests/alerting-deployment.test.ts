@@ -213,7 +213,7 @@ test('each alerting stage adopts only what an earlier stage can read', () => {
   );
   for (const [index, stage] of ALERTING_STAGES.entries())
     for (const address of ALERTING_STAGES[index - 1]?.addresses ?? [])
-      expect(stage.addresses as readonly string[]).toContain(address);
+      expect(stage.addresses).toContain(address);
   for (const [lookup, adopts] of [
     ['kept_service_accounts', 'grafana_cloud_stack_service_account.alerting'],
     [

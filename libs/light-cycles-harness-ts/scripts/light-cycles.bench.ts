@@ -10,6 +10,7 @@ import {
   readLightCyclesRoomProfile,
   sampleLightCyclesRoom,
 } from '@libs/light-cycles-harness-ts/light-cycles-room-profile';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
@@ -27,7 +28,13 @@ function botArena() {
       input: (
         state: unknown,
         context: Parameters<NonNullable<typeof simulation.bots>['input']>[3]
-      ) => simulation.bots!.input(state, side, 'hard', context),
+      ) =>
+        present(simulation.bots, 'simulation.bots').input(
+          state,
+          side,
+          'hard',
+          context
+        ),
     })),
     simulation.parseInput
   );
@@ -78,7 +85,12 @@ function measure(
   }
   samples.sort((a, b) => a - b);
   const percentile = (fraction: number) =>
-    Number(samples[Math.ceil(samples.length * fraction) - 1]!.toFixed(3));
+    Number(
+      present(
+        samples[Math.ceil(samples.length * fraction) - 1],
+        'samples[Math.ceil(samples.length * fraction) - 1]'
+      ).toFixed(3)
+    );
   return {
     name,
     samples: samples.length,
@@ -117,6 +129,7 @@ async function profileRoom(spectators: number) {
   };
 }
 
+const rooms: Awaited<ReturnType<typeof profileRoom>>[] = [];
 const report = {
   format: 'light-cycles-profile.v1',
   runtime: `bun ${Bun.version}`,
@@ -140,10 +153,9 @@ const report = {
     ),
     measure('Quad arena encode + decode', codecRoundTrip(), 16),
   ],
-  rooms: [] as Awaited<ReturnType<typeof profileRoom>>[],
+  rooms,
 };
-for (const spectators of [0, 2, 20])
-  report.rooms.push(await profileRoom(spectators));
+for (const spectators of [0, 2, 20]) rooms.push(await profileRoom(spectators));
 const encoded = `${JSON.stringify(report, null, 2)}\n`;
 const output = createNodeFsObjectStore({
   rootDir: join(import.meta.dirname, '..', '.cache', 'performance'),

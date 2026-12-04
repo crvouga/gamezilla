@@ -8,6 +8,7 @@ import {
   pongGameShared,
   pongPositionCodec,
 } from '@libs/pong-shared-ts/pong-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -19,17 +20,23 @@ function replica() {
   const measures: Parameters<
     ConstructorParameters<typeof SimulationReplica>[0]['measure']
   >[0][] = [];
-  const simulation = pongGameShared.registration.simulation!;
-  const state = simulation.initialize('replica');
+  const simulation = present(
+    pongGameShared.registration.simulation,
+    'pongGameShared.registration.simulation'
+  );
+  const encodePosition = (value: unknown) => simulation.codec.encode(value);
+  const decodePosition = (value: unknown) =>
+    present(
+      pongPositionCodec.decode(encodePosition(value)),
+      'decoded Pong position'
+    );
   const initial = SimulationStateChanged({
     version: 1,
     epoch: 'game:1:0',
     revision: 1,
     tick: 10,
     paused: false,
-    state: pongPositionCodec.encode(
-      state as Parameters<typeof pongPositionCodec.encode>[0]
-    ),
+    state: encodePosition(simulation.initialize('replica')),
     acknowledged: {},
   });
   const client = new SimulationReplica({
@@ -42,7 +49,7 @@ function replica() {
     measure: (sample) => measures.push(sample),
   });
   const sample = () =>
-    client.sample() as Parameters<typeof pongPositionCodec.encode>[0];
+    decodePosition(present(client.sample(), 'replica sample'));
   return { ...time, client, sent, initial, sample, measures };
 }
 
@@ -58,7 +65,9 @@ test('selective prediction responds before a snapshot while the ball, score and 
   expect(rig.sample().paddles.right).toEqual(before.paddles.right);
   expect(rig.sample().ball).toEqual(before.ball);
   expect(rig.sample().score).toEqual(before.score);
-  expect(SubmitSimulationInput.is(rig.sent[0]!)).toBe(true);
+  expect(SubmitSimulationInput.is(present(rig.sent[0], 'rig.sent[0]'))).toBe(
+    true
+  );
   const corrected = {
     ...before,
     paddles: { ...before.paddles, left: { ...before.paddles.left, y: 410 } },
@@ -100,7 +109,10 @@ test('stale delivery and a reconnect fence cannot rewind presentation or resend 
   rig.client.pump();
   expect(rig.sent).toHaveLength(1);
   expect(rig.sample()).toEqual(
-    pongPositionCodec.decode(rig.initial.payload.state)!
+    present(
+      pongPositionCodec.decode(rig.initial.payload.state),
+      'pongPositionCodec.decode(rig.initial.payload.state)'
+    )
   );
 });
 
@@ -162,9 +174,12 @@ test('rebasing a future control projects only the ticks still ahead of the recei
   rig.client.pump();
   rig.clock.advance(34);
   rig.client.pump();
-  const input = rig.sent[1]!;
+  const input = present(rig.sent[1], 'rig.sent[1]');
   expect(SubmitSimulationInput.is(input) && input.payload.tick).toBe(16);
-  const before = pongPositionCodec.decode(rig.initial.payload.state)!;
+  const before = present(
+    pongPositionCodec.decode(rig.initial.payload.state),
+    'pongPositionCodec.decode(rig.initial.payload.state)'
+  );
   const authoritative = {
     ...before,
     paddles: { ...before.paddles, left: { ...before.paddles.left, y: 410 } },
@@ -193,7 +208,10 @@ test('same-tick error ignores future movement and future projections rebase befo
   rig.clock.advance(34);
   rig.client.pump();
   expect(rig.sample().paddles.left.y).toBe(430);
-  const before = pongPositionCodec.decode(rig.initial.payload.state)!;
+  const before = present(
+    pongPositionCodec.decode(rig.initial.payload.state),
+    'pongPositionCodec.decode(rig.initial.payload.state)'
+  );
   for (const [revision, tick, sequence, y, error] of [
     [2, 13, 1, 410, 0],
     [3, 16, 2, 440, 0],
@@ -225,7 +243,10 @@ test.each(['phase', 'point'] as const)(
     rig.client.receive(rig.initial, 'game:1:0');
     rig.client.control('white', { kind: 'direction', direction: 1 });
     rig.client.pump();
-    const before = pongPositionCodec.decode(rig.initial.payload.state)!;
+    const before = present(
+      pongPositionCodec.decode(rig.initial.payload.state),
+      'pongPositionCodec.decode(rig.initial.payload.state)'
+    );
     const state =
       boundary === 'phase'
         ? {
@@ -272,7 +293,10 @@ test('normalized error depends only on the chosen paddle at the same tick, indep
           rig.clock.advance(34);
           rig.client.pump();
         }
-        const before = pongPositionCodec.decode(rig.initial.payload.state)!;
+        const before = present(
+          pongPositionCodec.decode(rig.initial.payload.state),
+          'pongPositionCodec.decode(rig.initial.payload.state)'
+        );
         const state = {
           ...before,
           paddles: {

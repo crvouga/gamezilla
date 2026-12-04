@@ -1,4 +1,5 @@
 import { AUTH_LINK_TICKET_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
+import type { AuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type {
   OauthProviderId,
@@ -8,6 +9,7 @@ import type {
 import { runClient } from './actor';
 import { expectOutcome, sessionUserOf, violate } from './checks';
 import { expectedUserOf } from './client-flows';
+import type { Prediction, SeenIdentity } from './model';
 import {
   attachIdentity,
   endToken,
@@ -85,14 +87,31 @@ async function expectSwappedSession(
   });
 }
 
-export async function linkFlow(
+type LinkProbe = {
+  readonly userId: string | null;
+  readonly previous: string | null;
+  readonly bearer: string | null;
+  readonly cached: boolean;
+  readonly seen: SeenIdentity | null;
+  readonly verdict: AuthErrorCode | null;
+};
+
+type LinkJudgement =
+  | { readonly kind: 'refused'; readonly expected: LinkExpected }
+  | {
+      readonly kind: 'accepted';
+      readonly userId: string;
+      readonly seen: SeenIdentity;
+    };
+
+type LinkExpected = 'failed' | { readonly error: string };
+
+async function probeLink(
   s: AuthSurface,
   actor: ActorState,
   provider: OauthProviderId,
   answers: ProviderAnswers
-): Promise<void> {
-  const context = `${actor.id} link ${provider} as ${answers.email}`;
-  actor.answers = answers;
+): Promise<LinkProbe> {
   const userId = expectedUserOf(s, actor);
   const previous = s.model.sessions.get(actor.id)?.token ?? null;
   const bearer = await actor.bearerStore.read();
@@ -103,38 +122,84 @@ export async function linkFlow(
   const verdict = actor.online
     ? await providerVerdict(s.store, provider, answers, seen)
     : null;
+  return { userId, previous, bearer, cached, seen, verdict };
+}
+
+function gateLink(
+  actor: ActorState,
+  probe: LinkProbe
+): 'failed' | 'expired' | null {
+  const gate =
+    probe.bearer === null
+      ? 'failed'
+      : ticketVerdict(actor, {
+          cached: probe.cached,
+          live: probe.userId !== null,
+        });
+  if (probe.bearer !== null && (probe.cached || gate === null)) {
+    actor.ticket = null;
+  }
+  return gate;
+}
+
+function judgeLink(actor: ActorState, probe: LinkProbe): LinkJudgement {
+  const gate = gateLink(actor, probe);
+  if (gate !== null || probe.userId === null) {
+    return {
+      kind: 'refused',
+      expected: gate === 'expired' ? { error: AUTH_ERROR.expired } : 'failed',
+    };
+  }
+  if (probe.verdict !== null || probe.seen === null) {
+    return {
+      kind: 'refused',
+      expected: { error: probe.verdict ?? AUTH_ERROR.cancelled },
+    };
+  }
+  return { kind: 'accepted', userId: probe.userId, seen: probe.seen };
+}
+
+function applyLink(
+  s: AuthSurface,
+  judgement: { readonly userId: string; readonly seen: SeenIdentity },
+  prediction: Prediction
+): void {
+  if (prediction.kind === 'existing') {
+    refreshIdentity(s.model, judgement.seen);
+    return;
+  }
+  attachIdentity(s.model, judgement.userId, judgement.seen);
+}
+
+export async function linkFlow(
+  s: AuthSurface,
+  actor: ActorState,
+  provider: OauthProviderId,
+  answers: ProviderAnswers
+): Promise<void> {
+  const context = `${actor.id} link ${provider} as ${answers.email}`;
+  actor.answers = answers;
+  const probe = await probeLink(s, actor, provider, answers);
   const outcome = await runClient(actor, () =>
     actor.port.linkProvider(provider)
   );
-  const gate =
-    bearer === null
-      ? 'failed'
-      : ticketVerdict(actor, { cached, live: userId !== null });
-  if (bearer !== null && (cached || gate === null)) actor.ticket = null;
-  if (gate !== null || userId === null) {
-    expectOutcome(
-      s,
-      context,
-      outcome,
-      gate === 'expired' ? { error: AUTH_ERROR.expired } : 'failed'
-    );
+  const judgement = judgeLink(actor, probe);
+  if (judgement.kind === 'refused') {
+    expectOutcome(s, context, outcome, judgement.expected);
     return;
   }
-  if (verdict !== null || seen === null) {
-    expectOutcome(s, context, outcome, {
-      error: verdict ?? AUTH_ERROR.cancelled,
-    });
-    return;
-  }
-  const prediction = predictLink(s.model, userId, seen);
+  const prediction = predictLink(s.model, judgement.userId, judgement.seen);
   if (prediction.kind === 'error') {
     expectOutcome(s, context, outcome, { error: prediction.code });
     return;
   }
   if (!expectOutcome(s, context, outcome, 'ok')) return;
-  if (prediction.kind === 'existing') refreshIdentity(s.model, seen);
-  else attachIdentity(s.model, userId, seen);
-  await expectSwappedSession(s, actor, { context, userId, previous });
+  applyLink(s, judgement, prediction);
+  await expectSwappedSession(s, actor, {
+    context,
+    userId: judgement.userId,
+    previous: probe.previous,
+  });
 }
 
 export async function unlinkFlow(

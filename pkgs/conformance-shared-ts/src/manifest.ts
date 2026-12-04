@@ -174,7 +174,7 @@ function known<T extends string>(
   value: string,
   allowed: readonly T[]
 ): value is T {
-  if ((allowed as readonly string[]).includes(value)) return true;
+  if (allowed.some((entry) => entry === value)) return true;
   report(
     where,
     `"${value}" is not one of ${allowed.map((a) => `"${a}"`).join(', ')}`
@@ -253,9 +253,12 @@ function readConformance(
       );
     }
   }
-  return Object.fromEntries(
-    CONFORMANCE_KINDS.map((kind) => [kind, 'required'])
-  ) as Record<ConformanceKind, 'required'>;
+  return {
+    behavior: 'required',
+    decisions: 'required',
+    objectives: 'required',
+    accessibility: 'required',
+  };
 }
 
 function readReadiness(where: At, value: unknown): ProductionReadiness {
@@ -273,10 +276,10 @@ function readReadiness(where: At, value: unknown): ProductionReadiness {
   }
   const require = texts(at(where, 'require'), readiness?.['require']).filter(
     (id, i) => known(at(at(where, 'require'), i), id, REQUIREMENTS)
-  ) as Requirement[];
+  );
   const failOn = texts(at(where, 'fail on'), readiness?.['fail on']).filter(
     (state, i) => known(at(at(where, 'fail on'), i), state, FAIL_STATES)
-  ) as FailState[];
+  );
   if (readiness !== null && Array.isArray(readiness['fail on'])) {
     for (const state of FAIL_STATES) {
       if (!failOn.includes(state)) {

@@ -19,65 +19,98 @@ export type JourneyScreens = {
   ) => void;
 };
 
+type ScreenState = { current: string; readonly taps: string[] };
+
+const unused = (): never => {
+  throw new Error('Unexpected driver operation');
+};
+
+function shownOn(
+  model: JourneyScreens,
+  state: ScreenState,
+  id: string
+): boolean {
+  return id === 'nav-back' || (model.screens[state.current] ?? []).includes(id);
+}
+
+function requireVisible(
+  model: JourneyScreens,
+  state: ScreenState,
+  id: string
+): void {
+  if (!shownOn(model, state, id))
+    throw new Error(`${id} is unavailable on ${state.current}`);
+}
+
+function settle(model: JourneyScreens, state: ScreenState): void {
+  state.current = model.arrives?.[state.current] ?? state.current;
+}
+
+function tapNode(model: JourneyScreens, state: ScreenState, id: string) {
+  return async (): Promise<void> => {
+    requireVisible(model, state, id);
+    const next = model.leads[`${state.current}:${id}`];
+    if (next === undefined)
+      throw new Error(`${id} leads nowhere from ${state.current}`);
+    state.taps.push(id);
+    state.current = next;
+  };
+}
+
+function textNode(model: JourneyScreens, state: ScreenState, id: string) {
+  return async (value: string, options: TextOptions): Promise<void> => {
+    requireVisible(model, state, id);
+    model.expectText?.({ id, screen: state.current }, value, options);
+    state.current =
+      model.textArrives?.[`${state.current}:${id}`] ?? state.current;
+  };
+}
+
+function driverNode(
+  model: JourneyScreens,
+  state: ScreenState,
+  id: string
+): DriverNode {
+  return {
+    get: unused,
+    tapAt: unused,
+    drag: unused,
+    layout: unused,
+    selectFile: unused,
+    input: unused,
+    clear: unused,
+    key: unused,
+    scroll: unused,
+    text: unused,
+    attribute: async (name) => model.attribute?.(id, name) ?? null,
+    isVisible: async () => shownOn(model, state, id),
+    wait: async (_state, options) => {
+      settle(model, state);
+      if (options?.visibleOr?.some((other) => shownOn(model, state, other)))
+        return;
+      requireVisible(model, state, id);
+    },
+    tap: tapNode(model, state, id),
+    expect: {
+      visible: async () => {
+        settle(model, state);
+        requireVisible(model, state, id);
+      },
+      hidden: unused,
+      text: textNode(model, state, id),
+    },
+  };
+}
+
 export function journeyScreensDriver(model: JourneyScreens) {
-  let screen = model.start;
-  const taps: string[] = [];
-  const unused = (): never => {
-    throw new Error('Unexpected driver operation');
-  };
-  const shown = (id: string): boolean =>
-    id === 'nav-back' || (model.screens[screen] ?? []).includes(id);
-  const requireVisible = (id: string): void => {
-    if (!shown(id)) throw new Error(`${id} is unavailable on ${screen}`);
-  };
-  const settle = (): void => {
-    screen = model.arrives?.[screen] ?? screen;
-  };
+  const state: ScreenState = { current: model.start, taps: [] };
   const ui: Driver = {
     kind: 'script',
     launch: unused,
     close: unused,
     key: unused,
     snapshotHtml: unused,
-    get: (id): DriverNode => ({
-      get: unused,
-      tapAt: unused,
-      drag: unused,
-      layout: unused,
-      selectFile: unused,
-      input: unused,
-      clear: unused,
-      key: unused,
-      scroll: unused,
-      text: unused,
-      attribute: async (name) => model.attribute?.(id, name) ?? null,
-      isVisible: async () => shown(id),
-      wait: async (_state, options) => {
-        settle();
-        if (options?.visibleOr?.some(shown)) return;
-        requireVisible(id);
-      },
-      tap: async () => {
-        requireVisible(id);
-        const next = model.leads[`${screen}:${id}`];
-        if (next === undefined)
-          throw new Error(`${id} leads nowhere from ${screen}`);
-        taps.push(id);
-        screen = next;
-      },
-      expect: {
-        visible: async () => {
-          settle();
-          requireVisible(id);
-        },
-        hidden: unused,
-        text: async (value, options) => {
-          requireVisible(id);
-          model.expectText?.({ id, screen }, value, options);
-          screen = model.textArrives?.[`${screen}:${id}`] ?? screen;
-        },
-      },
-    }),
+    get: (id) => driverNode(model, state, id),
   };
-  return { ui, taps, screen: () => screen };
+  return { ui, taps: state.taps, screen: () => state.current };
 }

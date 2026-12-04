@@ -1,6 +1,7 @@
 // @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import axe from 'axe-core';
+import type { Result } from 'axe-core';
+import { isSeriousViolation, messageKeyOf, runStoryAxe } from '../story-axe';
 
 export async function touchSpectatorColumn(page: Page) {
   const column = page.getByTestId('game-session-board-column-4');
@@ -24,9 +25,7 @@ export async function openBoard(
   if (!isolatedPages.has(page)) {
     isolatedPages.add(page);
     await page.addInitScript(() => {
-      (
-        globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-      ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
+      Object.assign(globalThis, { __STORYBOOK_HIGHLIGHT_INITIALIZED: true });
     });
   }
   await page.goto(
@@ -50,6 +49,37 @@ export async function measureDrop(
   column: number,
   input: 'click' | 'touch' | 'keyboard' = 'click'
 ) {
+  await armDropTiming(page);
+  const board = page.getByTestId('game-session-board');
+  const before = await board.getAttribute('data-cells');
+  const control = page.getByTestId(`game-session-board-column-${column}`);
+  if (input === 'touch') await control.tap();
+  else if (input === 'keyboard') await control.press('Space');
+  else await control.click();
+  await expect(board).not.toHaveAttribute('data-cells', before ?? '');
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-input-frame-ms',
+    /.+/
+  );
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-updated-at-frame',
+    'true'
+  );
+  expectSingleCellDropped(before, await board.getAttribute('data-cells'));
+  return {
+    input,
+    milliseconds: Number(
+      await page.locator('#storybook-root').getAttribute('data-input-frame-ms')
+    ),
+    nativeInputToFrameMilliseconds: Number(
+      await page
+        .locator('#storybook-root')
+        .getAttribute('data-native-input-frame-ms')
+    ),
+  };
+}
+
+async function armDropTiming(page: Page) {
   await page.evaluate(() => {
     const root = document.querySelector('#storybook-root');
     if (!root) throw new Error('Missing canvas');
@@ -92,113 +122,34 @@ export async function measureDrop(
     );
     root.removeAttribute('data-input-frame-ms');
   });
-  const board = page.getByTestId('game-session-board');
-  const before = await board.getAttribute('data-cells');
-  const control = page.getByTestId(`game-session-board-column-${column}`);
-  if (input === 'touch') await control.tap();
-  else if (input === 'keyboard') await control.press('Space');
-  else await control.click();
-  await expect(board).not.toHaveAttribute('data-cells', before ?? '');
-  await expect(page.locator('#storybook-root')).toHaveAttribute(
-    'data-input-frame-ms',
-    /.+/
+}
+
+function parseCells(raw: string | null): number[] {
+  const parsed: unknown = JSON.parse(raw ?? '[]');
+  if (!isNumberList(parsed))
+    throw new Error(`Board cells are not a list of numbers: ${String(raw)}`);
+  return parsed;
+}
+
+function isNumberList(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'number')
   );
-  await expect(page.locator('#storybook-root')).toHaveAttribute(
-    'data-updated-at-frame',
-    'true'
-  );
-  const oldCells = JSON.parse(before ?? '[]') as number[];
-  const newCells = JSON.parse(
-    (await board.getAttribute('data-cells')) ?? '[]'
-  ) as number[];
+}
+
+function expectSingleCellDropped(before: string | null, after: string | null) {
+  const oldCells = parseCells(before);
+  const newCells = parseCells(after);
   expect(
     newCells.filter((value, index) => value !== oldCells[index])
   ).toHaveLength(1);
   expect(
     oldCells.every((value, index) => value === 0 || value === newCells[index])
   ).toBe(true);
-  return {
-    input,
-    milliseconds: Number(
-      await page.locator('#storybook-root').getAttribute('data-input-frame-ms')
-    ),
-    nativeInputToFrameMilliseconds: Number(
-      await page
-        .locator('#storybook-root')
-        .getAttribute('data-native-input-frame-ms')
-    ),
-  };
 }
 
 export async function captureBoard(page: Page, info: TestInfo, name: string) {
-  await page.addScriptTag({ content: axe.source });
-  const { accessibility, incomplete, contrastDiagnostics } =
-    await page.evaluate(async () => {
-      const root = document.querySelector<HTMLElement>('#storybook-root');
-      if (!root) throw new Error('Missing canvas');
-      const result = await (window as unknown as { axe: typeof axe }).axe.run(
-        root
-      );
-      const contrast = result.incomplete.find(
-        (rule) => rule.id === 'color-contrast'
-      );
-      const contrastDiagnostics = (contrast?.nodes ?? [])
-        .slice(0, 12)
-        .map((node) => {
-          const selector = String(node.target[0] ?? '');
-          const element = document.querySelector<HTMLElement>(selector);
-          const rect = element?.getBoundingClientRect();
-          const style = element ? getComputedStyle(element) : undefined;
-          const stack = rect
-            ? document
-                .elementsFromPoint(
-                  rect.left + rect.width / 2,
-                  rect.top + rect.height / 2
-                )
-                .slice(0, 5)
-                .map((item) => {
-                  const itemStyle = getComputedStyle(item);
-                  return {
-                    tag: item.tagName.toLowerCase(),
-                    className: (item.getAttribute('class') ?? '').slice(0, 80),
-                    backgroundColor: itemStyle.backgroundColor,
-                    backgroundImage: itemStyle.backgroundImage.slice(0, 80),
-                    opacity: itemStyle.opacity,
-                  };
-                })
-            : [];
-          return {
-            selector,
-            messageKeys: node.any.map(
-              (check) =>
-                (check.data as { messageKey?: string } | null)?.messageKey
-            ),
-            color: style?.color,
-            backgroundColor: style?.backgroundColor,
-            stack,
-          };
-        });
-      return {
-        accessibility: result.violations,
-        incomplete: result.incomplete.map((rule) => ({
-          id: rule.id,
-          impact: rule.impact,
-          nodes: rule.nodes.length,
-          messageKeys: [
-            ...new Set(
-              rule.nodes.flatMap((node) =>
-                node.any.map(
-                  (check) =>
-                    (check.data as { messageKey?: string } | null)
-                      ?.messageKey ?? 'none'
-                )
-              )
-            ),
-          ],
-        })),
-        contrastDiagnostics,
-      };
-    });
+  const audit = await auditBoard(page);
   const columns = await page.locator('[data-column]').evaluateAll((items) =>
     items.map((item) => {
       const rect = item.getBoundingClientRect();
@@ -212,11 +163,7 @@ export async function captureBoard(page: Page, info: TestInfo, name: string) {
     })
   );
   await info.attach(`${name}-audit`, {
-    body: JSON.stringify(
-      { accessibility, incomplete, contrastDiagnostics, columns },
-      null,
-      2
-    ),
+    body: JSON.stringify({ ...audit, columns }, null, 2),
     contentType: 'application/json',
   });
   await info.attach(name, {
@@ -226,14 +173,78 @@ export async function captureBoard(page: Page, info: TestInfo, name: string) {
     }),
     contentType: 'image/png',
   });
-  expect(
-    accessibility.filter((v) =>
-      ['serious', 'critical'].includes(v.impact ?? '')
-    )
-  ).toEqual([]);
+  expect(audit.accessibility.filter(isSeriousViolation)).toEqual([]);
   expect(columns).toHaveLength(7);
   expect(columns.every((column) => column.inViewport)).toBe(true);
   expect(
     columns.every((column) => column.width >= 24 && column.height >= 24)
   ).toBe(true);
+}
+
+async function auditBoard(page: Page) {
+  const report = await runStoryAxe(page);
+  return {
+    accessibility: report.violations,
+    incomplete: summarizeBoardIncomplete(report.incomplete),
+    contrastDiagnostics: await contrastDiagnosticsFor(page, report.incomplete),
+  };
+}
+
+function summarizeBoardIncomplete(rules: readonly Result[]) {
+  return rules.map((rule) => ({
+    id: rule.id,
+    impact: rule.impact,
+    nodes: rule.nodes.length,
+    messageKeys: [
+      ...new Set(
+        rule.nodes.flatMap((node) =>
+          node.any.map((check) => messageKeyOf(check.data) ?? 'none')
+        )
+      ),
+    ],
+  }));
+}
+
+async function contrastDiagnosticsFor(page: Page, rules: readonly Result[]) {
+  const nodes =
+    rules.find((rule) => rule.id === 'color-contrast')?.nodes.slice(0, 12) ??
+    [];
+  const selectors = nodes.map((node) => String(node.target[0] ?? ''));
+  const stacks = await page.evaluate(inspectBoardContrast, selectors);
+  return nodes.map((node, index) => ({
+    ...stacks[index],
+    messageKeys: node.any.map((check) => messageKeyOf(check.data)),
+  }));
+}
+
+function inspectBoardContrast(selectors: string[]) {
+  return selectors.map((selector) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    const rect = element?.getBoundingClientRect();
+    const style = element ? getComputedStyle(element) : undefined;
+    const stack = rect
+      ? document
+          .elementsFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2
+          )
+          .slice(0, 5)
+          .map((item) => {
+            const itemStyle = getComputedStyle(item);
+            return {
+              tag: item.tagName.toLowerCase(),
+              className: (item.getAttribute('class') ?? '').slice(0, 80),
+              backgroundColor: itemStyle.backgroundColor,
+              backgroundImage: itemStyle.backgroundImage.slice(0, 80),
+              opacity: itemStyle.opacity,
+            };
+          })
+      : [];
+    return {
+      selector,
+      color: style?.color,
+      backgroundColor: style?.backgroundColor,
+      stack,
+    };
+  });
 }

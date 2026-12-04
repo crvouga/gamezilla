@@ -1,8 +1,8 @@
 // @io-wall-ok network
 import { expect, test } from 'bun:test';
 import { puzzleClosingTransport } from '@libs/game-session-harness-ts/puzzle-closing-transport';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { fakeProductHarness } from './fake-product-harness';
 
 class Socket {
   static readonly OPEN = 1;
@@ -20,7 +20,7 @@ class Socket {
 // regression: puzzle-close-fixture-uses-detached-room
 test('a hosted closing connection uses the actual device admission and stack room', async () => {
   const time = createHarnessClock();
-  const s = {
+  const s = fakeProductHarness({
     session: {
       ports: { http: { kind: 'stack', origin: 'http://stack.test' } },
     },
@@ -46,10 +46,10 @@ test('a hosted closing connection uses the actual device admission and stack roo
         },
       },
     },
-  } as unknown as ProductHarness;
+  });
   const original = globalThis.WebSocket;
   Socket.opened = [];
-  globalThis.WebSocket = Socket as unknown as typeof WebSocket;
+  Reflect.set(globalThis, 'WebSocket', Socket);
   try {
     const connection = await puzzleClosingTransport(
       s,
@@ -60,7 +60,9 @@ test('a hosted closing connection uses the actual device admission and stack roo
     try {
       await connection.connect();
       await Promise.resolve();
-      const url = new URL(Socket.opened[0]!);
+      const [opened] = Socket.opened;
+      if (opened === undefined) throw new Error('no connection was opened');
+      const url = new URL(opened);
       expect(url.origin + url.pathname).toBe('ws://stack.test/api/room');
       expect(Object.fromEntries(url.searchParams)).toEqual({
         topic: 'space:space-id',

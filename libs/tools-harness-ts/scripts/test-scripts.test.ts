@@ -5,6 +5,41 @@ import { testScriptViolations } from './test-scripts';
 
 const spec = 'bun run ../../libs/harness-ts/scripts/test-spec.ts';
 
+function gateScriptsFor(
+  dirs: readonly string[],
+  withTest: boolean
+): Record<string, string> {
+  const scripts: Record<string, string> = {};
+  if (dirs.length > 0) {
+    scripts['test'] =
+      `bun test --path-ignore-patterns='tests/harness/**' ${dirs.join(' ')}`;
+  }
+  if (withTest) scripts['test:spec'] = spec;
+  return scripts;
+}
+
+function listedViolationLines(
+  scripts: Record<string, string>,
+  files: string[]
+): Set<string> {
+  return new Set(
+    testScriptViolations({ scripts, files })
+      .join('\n')
+      .split('\n')
+      .map((line) => line.trim())
+  );
+}
+
+function isReached(
+  file: string,
+  dirs: readonly string[],
+  withTest: boolean
+): boolean {
+  return file.startsWith('tests/harness/')
+    ? withTest
+    : dirs.some((dir) => file.startsWith(`${dir}/`));
+}
+
 describe('testScriptViolations', () => {
   test('a plain `bun test` over tests/ is clean', () => {
     expect(
@@ -34,6 +69,9 @@ describe('testScriptViolations', () => {
   });
 
   // regression: harness-preload-timeout-first-file-only
+});
+
+describe('testScriptViolations: bans and gate scripts', () => {
   test('a product-harness test script passes its timeout on the command line', () => {
     const harness = 'bun test --preload @libs/harness-ts/preload tests';
     expect(
@@ -58,7 +96,9 @@ describe('testScriptViolations', () => {
       }).join('\n')
     ).toContain('"test" runs no test files');
   });
+});
 
+describe('testScriptViolations: native runners and custom runners', () => {
   test('a native test runner owns every Swift file in tests/', () => {
     const swift =
       'bun run ../../libs/tools-harness-ts/scripts/swift-task.ts test';
@@ -92,7 +132,9 @@ describe('testScriptViolations', () => {
       }).join('\n')
     ).toContain('cannot be verified');
   });
+});
 
+describe('testScriptViolations: spec split and harness runners', () => {
   test('spec split: test ignores tests/harness, the harness runner picks it up', () => {
     expect(
       testScriptViolations({
@@ -123,7 +165,9 @@ describe('testScriptViolations', () => {
       }).join('\n')
     ).toContain('tests/b.test.tsx');
   });
+});
 
+describe('testScriptViolations: env prefixes and render contracts', () => {
   test('an env prefix still reaches the contract part file', () => {
     expect(
       testScriptViolations({
@@ -152,7 +196,9 @@ describe('testScriptViolations', () => {
       })
     ).toEqual([]);
   });
+});
 
+describe('testScriptViolations: disabled files and orphans', () => {
   test('a POSIX-only file is disabled, not orphaned', () => {
     expect(
       testScriptViolations({
@@ -182,23 +228,12 @@ describe('testScriptViolations', () => {
         fc.subarray(['tests', 'src', 'scripts']),
         fc.boolean(),
         (files, dirs, withTest) => {
-          const scripts: Record<string, string> = {};
-          if (dirs.length > 0) {
-            scripts['test'] =
-              `bun test --path-ignore-patterns='tests/harness/**' ${dirs.join(' ')}`;
-          }
-          if (withTest) scripts['test:spec'] = spec;
-          const listed = new Set(
-            testScriptViolations({ scripts, files })
-              .join('\n')
-              .split('\n')
-              .map((line) => line.trim())
+          const listed = listedViolationLines(
+            gateScriptsFor(dirs, withTest),
+            files
           );
           for (const file of files) {
-            const reached = file.startsWith('tests/harness/')
-              ? withTest
-              : dirs.some((dir) => file.startsWith(`${dir}/`));
-            expect(listed.has(file)).toBe(!reached);
+            expect(listed.has(file)).toBe(!isReached(file, dirs, withTest));
           }
         }
       )

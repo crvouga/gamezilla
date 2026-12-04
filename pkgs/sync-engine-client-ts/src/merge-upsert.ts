@@ -2,7 +2,6 @@
 
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { bulk, ident, join, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -52,7 +51,7 @@ function withManagedDefaults(
   localCols: readonly string[],
   env: MutationEnv
 ): QueryRow {
-  const filled: Record<string, unknown> = { ...row };
+  const filled: QueryRow = { ...row };
   const nowIso = env.now().toISOString();
   if (localCols.includes('id') && filled['id'] == null) {
     filled['id'] = env.createId();
@@ -63,7 +62,7 @@ function withManagedDefaults(
   if (localCols.includes('updated_at') && filled['updated_at'] == null) {
     filled['updated_at'] = nowIso;
   }
-  return filled as QueryRow;
+  return filled;
 }
 
 function intersectCols(
@@ -77,6 +76,13 @@ function intersectCols(
 
 function columnSignature(cols: readonly string[]): string {
   return cols.join('\0');
+}
+
+function chunksOf<T>(items: readonly T[], size: number): T[][] {
+  const count = Math.ceil(items.length / size);
+  return Array.from({ length: count }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
 }
 
 async function upsertRowsSameCols(args: {
@@ -95,11 +101,8 @@ async function upsertRowsSameCols(args: {
     .map((c) => sql`${ident(c)} = excluded.${ident(c)}`);
 
   const maxRows = Math.max(1, Math.floor(MAX_SQLITE_VARS / cols.length));
-  for (let offset = 0; offset < filledRows.length; offset += maxRows) {
-    const chunk = filledRows.slice(offset, offset + maxRows);
-    const data = chunk.map((row) =>
-      cols.map((c) => sqliteWireValue(row[c]) as Value)
-    );
+  for (const chunk of chunksOf(filledRows, maxRows)) {
+    const data = chunk.map((row) => cols.map((c) => sqliteWireValue(row[c])));
 
     if (assignments.length === 0) {
       await tx.run(sql`
@@ -167,6 +170,11 @@ export async function upsertRowsIntersect(args: {
 
 const FILLED_COLUMNS = new Set(['id', 'created_at', 'updated_at']);
 
+function validRowIdOf(row: QueryRow): string[] {
+  const id = row['id'];
+  return isValidRowId(id) ? [id] : [];
+}
+
 export class IncompleteRowImageError extends Error {
   override readonly name = 'IncompleteRowImageError';
 }
@@ -186,11 +194,10 @@ export async function assertCompleteNewRowImages(
         (column) => !Object.prototype.hasOwnProperty.call(row, column)
       )
   );
-  const ids = [...new Set(partial.map((row) => row['id'] as string))];
+  const ids = [...new Set(partial.flatMap(validRowIdOf))];
   if (ids.length === 0) return;
   const held = new Set<string>();
-  for (let offset = 0; offset < ids.length; offset += MAX_SQLITE_VARS) {
-    const chunk = ids.slice(offset, offset + MAX_SQLITE_VARS);
+  for (const chunk of chunksOf(ids, MAX_SQLITE_VARS)) {
     const found = await tx.query(sql<{ id: string }>`
       SELECT id FROM ${ident(table)}
       WHERE id IN (${join(chunk.map((id) => sql`${id}`))})

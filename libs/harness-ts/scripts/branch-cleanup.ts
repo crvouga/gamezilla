@@ -36,6 +36,39 @@ type Disposition =
   | { kind: 'remove' }
   | { kind: 'archive' };
 
+function findMergedProof(
+  related: readonly CleanupPull[],
+  base: string,
+  sha: string
+): CleanupPull | undefined {
+  return related.find(
+    (pull) =>
+      pull.merged &&
+      pull.sha === sha &&
+      pull.baseBranch === base &&
+      pull.mergeSha !== null
+  );
+}
+
+async function includedInBase(
+  port: BranchCleanupPort,
+  base: string,
+  related: readonly CleanupPull[],
+  sha: string
+): Promise<boolean> {
+  const mergeSha = findMergedProof(related, base, sha)?.mergeSha;
+  if (mergeSha === null || mergeSha === undefined) return false;
+  return integrated(await port.compare(base, mergeSha));
+}
+
+async function activeWithinWindow(
+  port: BranchCleanupPort,
+  sha: string
+): Promise<boolean> {
+  const idleMs = port.now() - (await port.committedAt(sha));
+  return idleMs < IDLE_DAYS * DAY_MS;
+}
+
 async function disposition(
   port: BranchCleanupPort,
   branch: CleanupBranch,
@@ -47,26 +80,13 @@ async function disposition(
   const related = pulls.filter((pull) => pull.branch === branch.name);
   if (related.some((pull) => pull.state === 'open'))
     return { kind: 'retain', reason: 'open PR' };
-  const proof = related.find(
-    (pull) =>
-      pull.merged &&
-      pull.sha === branch.sha &&
-      pull.baseBranch === base &&
-      pull.mergeSha !== null
-  );
-  const included =
-    proof?.mergeSha !== null &&
-    proof?.mergeSha !== undefined &&
-    integrated(await port.compare(base, proof.mergeSha));
+  const included = await includedInBase(port, base, related, branch.sha);
   const merged = included || integrated(await port.compare(base, branch.sha));
-  if (!merged) {
-    const idleMs = port.now() - (await port.committedAt(branch.sha));
-    if (idleMs < IDLE_DAYS * DAY_MS)
-      return {
-        kind: 'retain',
-        reason: `unmerged, no open PR, active within ${IDLE_DAYS} day`,
-      };
-  }
+  if (!merged && (await activeWithinWindow(port, branch.sha)))
+    return {
+      kind: 'retain',
+      reason: `unmerged, no open PR, active within ${IDLE_DAYS} day`,
+    };
   if ((await port.head(branch.name)) !== branch.sha)
     return { kind: 'retain', reason: 'head advanced during inventory' };
   return { kind: merged ? 'remove' : 'archive' };

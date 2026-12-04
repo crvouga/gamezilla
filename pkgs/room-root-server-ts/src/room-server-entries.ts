@@ -1,9 +1,11 @@
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
+import { RoomCacheInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
 import type {
   LogEntry,
   RoomActor,
   RoomEvent,
+  RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
 const crash: Assert = Assert.crash();
@@ -28,4 +30,16 @@ export function committedRoomEntries<E extends RoomEvent>(args: {
       ts: args.ts,
     };
   });
+}
+
+export function reduceCommittedEntries<S extends RoomState>(
+  module: { reduce(state: S, event: RoomEvent): S },
+  state: S,
+  entries: readonly LogEntry[]
+): S {
+  let next = state;
+  for (const entry of entries)
+    if (!RoomCacheInvalidated.is(entry.event))
+      next = module.reduce(next, entry.event);
+  return next;
 }

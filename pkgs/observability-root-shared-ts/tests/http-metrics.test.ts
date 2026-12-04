@@ -58,17 +58,14 @@ describe('the request metrics', () => {
   });
 
   test('use only dimensions the SDK keeps', () => {
+    const kept: readonly string[] = METRIC_DIMENSION_KEYS;
     for (const key of Object.keys(
       httpMetricContracts(GROUPS).requests.dimensions
     )) {
-      expect(METRIC_DIMENSION_KEYS).toContain(
-        key as (typeof METRIC_DIMENSION_KEYS)[number]
-      );
+      expect(kept).toContain(key);
     }
     for (const key of Object.keys(MUTATION_REPLAYS_METRIC.dimensions)) {
-      expect(METRIC_DIMENSION_KEYS).toContain(
-        key as (typeof METRIC_DIMENSION_KEYS)[number]
-      );
+      expect(kept).toContain(key);
     }
   });
 });

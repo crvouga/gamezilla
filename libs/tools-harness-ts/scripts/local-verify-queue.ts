@@ -10,23 +10,33 @@ export type LocalVerifyQueuePorts = {
   readonly queued: () => void;
 };
 
+const MAX_QUEUE_POLLS = 86_400;
+
+async function waitForLease(
+  lease: VerifyLease,
+  ports: LocalVerifyQueuePorts
+): Promise<void> {
+  let announced = false;
+  for (let poll = 0; poll < MAX_QUEUE_POLLS; poll++) {
+    if (!announced) {
+      ports.queued();
+      announced = true;
+    }
+    await ports.sleep(ports.signal);
+    ports.signal.throwIfAborted();
+    if (lease.tryAcquire()) return;
+  }
+  throw new Error('local verification queue wait exceeded its poll bound');
+}
+
 export async function withLocalVerifySlot<T>(
   work: () => Promise<T>,
   ports: LocalVerifyQueuePorts
 ): Promise<T> {
   ports.signal.throwIfAborted();
   const lease = ports.openLease();
-  let announced = false;
   try {
-    for (;;) {
-      ports.signal.throwIfAborted();
-      if (lease.tryAcquire()) break;
-      if (!announced) {
-        ports.queued();
-        announced = true;
-      }
-      await ports.sleep(ports.signal);
-    }
+    if (!lease.tryAcquire()) await waitForLease(lease, ports);
     ports.signal.throwIfAborted();
     return await work();
   } finally {

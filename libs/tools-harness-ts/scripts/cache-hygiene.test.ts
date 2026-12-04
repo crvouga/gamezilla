@@ -41,6 +41,50 @@ const POLICY: Policy = {
   globalEnv: [],
 };
 
+type TurboTask = { taskId: string; package: string; dependencies: string[] };
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isTurboTask(value: unknown): value is TurboTask {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'taskId' in value &&
+    typeof value.taskId === 'string' &&
+    'package' in value &&
+    typeof value.package === 'string' &&
+    'dependencies' in value &&
+    isStringArray(value.dependencies)
+  );
+}
+
+function turboTasksOf(stdout: string): TurboTask[] {
+  const parsed: unknown = JSON.parse(stdout);
+  const tasks =
+    typeof parsed === 'object' && parsed !== null && 'tasks' in parsed
+      ? parsed.tasks
+      : undefined;
+  if (!Array.isArray(tasks) || !tasks.every(isTurboTask))
+    throw new Error('turbo --dry=json output has an unexpected shape');
+  return tasks;
+}
+
+function exportsField(manifest: unknown): unknown {
+  return typeof manifest === 'object' &&
+    manifest !== null &&
+    'exports' in manifest
+    ? manifest.exports
+    : undefined;
+}
+
+function hashedBy(inputs: readonly string[], sample: string): boolean {
+  return inputs.some((input) => new Bun.Glob(input).match(sample));
+}
+
 function pkg(
   name: string,
   declared: string[],
@@ -379,11 +423,7 @@ test('the blast radius computed here matches the packages Turborepo reruns', () 
     }
   );
   expect(run.status, run.stderr).toBe(0);
-  const tasks = (
-    JSON.parse(run.stdout) as {
-      tasks: { taskId: string; package: string; dependencies: string[] }[];
-    }
-  ).tasks;
+  const tasks = turboTasksOf(run.stdout);
   const waitingOn = new Map<string, string[]>();
   for (const task of tasks)
     for (const dependency of task.dependencies)
@@ -431,17 +471,19 @@ test('the gate and the tools tests hash every directory a package exports', () =
   const tests = inputsOf('@libs/tools-harness-ts#test');
   const missing: string[] = [];
   for (const pkg of readGraph(ROOT)) {
-    const manifest = JSON.parse(
+    const manifest: unknown = JSON.parse(
       readFileSync(join(ROOT, pkg.dir, 'package.json'), 'utf8')
-    ) as { exports?: unknown };
-    for (const visible of visibleDirectories(manifest.exports)) {
+    );
+    for (const visible of visibleDirectories(exportsField(manifest))) {
       const sample = `${pkg.dir}/${visible}/file.ts`;
-      for (const [label, inputs] of [
+      const checks = [
         ['ci:cache-hygiene', gate],
         ['tools-harness test', tests],
-      ] as const)
-        if (!inputs.some((input) => new Bun.Glob(input).match(sample)))
-          missing.push(`${label}: ${pkg.dir}/${visible}/**`);
+      ] as const;
+      for (const [label] of checks.filter(
+        ([, inputs]) => !hashedBy(inputs, sample)
+      ))
+        missing.push(`${label}: ${pkg.dir}/${visible}/**`);
     }
   }
   expect(

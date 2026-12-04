@@ -6,17 +6,20 @@ import type { PlanRole } from './permission-catalog';
 import { ROLE } from './permission-catalog';
 import { DEFAULT_PERMISSION_POLICY } from './permission-policy';
 
-const PLAN_ROLES: ReadonlySet<string> = new Set<PlanRole>([
+const PLAN_ROLES: readonly PlanRole[] = [
   ROLE.planGuest,
   ROLE.planFree,
   ROLE.planPaid,
-]);
+];
+
+function isPlanRole(candidate: string): candidate is PlanRole {
+  return PLAN_ROLES.some((role) => role === candidate);
+}
 
 export function resolvePlanRole(inputs: AccessInputs): PlanRole {
   const subject = resolveSubject(
     DEFAULT_PERMISSION_POLICY,
     resolveAccessFacts(inputs)
   );
-  const role = subject.roles.find((candidate) => PLAN_ROLES.has(candidate));
-  return (role ?? ROLE.planGuest) as PlanRole;
+  return subject.roles.find(isPlanRole) ?? ROLE.planGuest;
 }

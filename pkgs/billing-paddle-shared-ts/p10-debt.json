@@ -1,6 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/billing-paddle-shared-ts/src/paddle-api.ts": 2,
-    "pkgs/billing-paddle-shared-ts/src/paddle-membership.ts": 1
-  }
-}

@@ -62,6 +62,14 @@ function assertValidMessageSegment(
   assertLocalName(a, value);
 }
 
+function freezeOwnProperty(target: object, key: string): void {
+  Object.defineProperty(target, key, {
+    enumerable: false,
+    configurable: false,
+    writable: false,
+  });
+}
+
 function createMessageTag<P>(
   fullType: Keyword,
   validatePayload: MessagePayloadValidator<P>
@@ -75,21 +83,15 @@ function createMessageTag<P>(
     }
     return { type: fullType, payload };
   }
-  Object.defineProperty(tag, 'type', {
-    value: fullType,
-    enumerable: false,
-    configurable: false,
-    writable: false,
+  const messageTag = Object.assign(tag, {
+    type: fullType,
+    validatePayload,
+    is: (msg: Message): msg is Message<P> =>
+      msg.type === fullType && validatePayload(msg.payload),
   });
-  Object.defineProperty(tag, 'validatePayload', {
-    value: validatePayload,
-    enumerable: false,
-    configurable: false,
-    writable: false,
-  });
-  tag.is = (msg: Message): msg is Message<P> =>
-    msg.type === fullType && validatePayload(msg.payload);
-  return tag as MessageTag<P>;
+  freezeOwnProperty(messageTag, 'type');
+  freezeOwnProperty(messageTag, 'validatePayload');
+  return messageTag;
 }
 
 export function createMessageNamespace<
@@ -102,25 +104,22 @@ export function createMessageNamespace<
   for (const seg of segments) {
     assertValidMessageSegment(assert, 'namespace segment', seg);
   }
-  const prefix = joinKeywordSegments(...segments) as JoinDot<Segments>;
+  const prefix = joinKeywordSegments(...segments);
 
   function bind<P>(
     name: string,
     validatePayload: MessagePayloadValidator<P>
   ): MessageTag<P> {
     assertValidMessageSegment(assert, 'message name', name);
-    const fullTypeStr = `${prefix as string}/${name}`;
+    const fullTypeStr = `${prefix}/${name}`;
     assertNamespacedKeyword(assert, fullTypeStr);
     return createMessageTag(fullTypeStr, validatePayload);
   }
 
-  Object.defineProperty(bind, 'prefix', {
-    value: prefix,
-    enumerable: false,
-    configurable: false,
-    writable: false,
+  const namespace = Object.assign(bind, {
+    prefix,
+    owns: (msg: Message): boolean => msg.type.startsWith(`${prefix}/`),
   });
-  bind.owns = (msg: Message): boolean => msg.type.startsWith(`${prefix}/`);
-
-  return bind as MessageNamespace<JoinDot<Segments>>;
+  freezeOwnProperty(namespace, 'prefix');
+  return namespace;
 }

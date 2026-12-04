@@ -1,4 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import {
   capture,
   center,
@@ -58,6 +64,82 @@ async function trackpadAcrossTrace(page: Page) {
   await page.mouse.wheel(100, 8);
 }
 
+type Session = {
+  page: Page;
+  info: TestInfo;
+  phone: boolean;
+  first: Locator;
+  fitWidth: number;
+};
+
+async function inspectBoard({ page, info, phone, first, fitWidth }: Session) {
+  await capture(page, info, 'fit');
+  if (phone) await pinchAcrossTrace(page);
+  else await trackpadAcrossTrace(page);
+  await capture(page, info, 'inspection');
+  const enlarged = await first.boundingBox();
+  expect(enlarged?.width).toBeGreaterThan(fitWidth * 1.1);
+  await expect(
+    page.getByTestId('numberlink-board').locator('[data-path]')
+  ).toHaveCount(0);
+}
+
+async function drawMagnified({ page, info, phone, first, fitWidth }: Session) {
+  await (phone ? touchPath : mousePath)(page, [13, 12]);
+  await expect(
+    page.getByTestId('numberlink-board-cell-12')
+  ).toHaveAccessibleName('C3: path 1, unfinished');
+  await capture(page, info, 'magnified-drawing');
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('0');
+  await expect
+    .poll(async () => (await first.boundingBox())?.width)
+    .toBe(fitWidth);
+}
+
+async function pickUpAndCorrect(page: Page, info: TestInfo, first: Locator) {
+  await first.focus();
+  await page.keyboard.press('Enter');
+  const terminal = first.locator('[data-shape]');
+  await expect(terminal).toHaveAttribute('data-tracing', 'true');
+  await expect
+    .poll(() =>
+      terminal.evaluate((node) =>
+        getComputedStyle(node)
+          .transitionDuration.split(',')
+          .some((value) => parseFloat(value) > 0)
+      )
+    )
+    .toBe(true);
+  await capture(page, info, 'pickup');
+  await page.keyboard.press('Escape');
+  await mousePath(page, [0, 1, 2, 1]);
+  const tip = page.getByTestId('numberlink-board').locator('circle');
+  await expect(tip).toHaveCount(1);
+  await capture(page, info, 'corrected');
+  await mousePath(page, [0, 1, 2, 3, 8, 13]);
+  await expect(tip).toHaveCount(0);
+  await expect(
+    page.getByTestId('numberlink-board-cell-13')
+  ).toHaveAccessibleName('D3: endpoint 1, connected');
+  await expect(first.locator('[data-shape]')).toHaveCSS(
+    'animation-name',
+    /join-path/
+  );
+  await capture(page, info, 'joined');
+}
+
+async function expectReducedMotion(first: Locator) {
+  await expect(first.locator('[data-shape]')).toHaveCSS(
+    'animation-name',
+    'none'
+  );
+  await expect(first.locator('[data-shape]')).toHaveCSS(
+    'transition-duration',
+    '0s'
+  );
+}
+
 for (const width of [390, 1440]) {
   test.describe(`Numberlink board inspection at ${width}`, () => {
     test.use({
@@ -67,65 +149,21 @@ for (const width of [390, 1440]) {
       page,
     }, info) => {
       await openBoard(page);
-      const board = page.getByTestId('numberlink-board');
       const first = page.getByTestId('numberlink-board-cell-0');
       const fit = await first.boundingBox();
       if (!fit) throw new Error('Missing first endpoint');
-      await capture(page, info, 'fit');
-      if (width === 390) await pinchAcrossTrace(page);
-      else await trackpadAcrossTrace(page);
-      await capture(page, info, 'inspection');
-      const enlarged = await first.boundingBox();
-      expect(enlarged?.width).toBeGreaterThan(fit.width * 1.1);
-      await expect(board.locator('[data-path]')).toHaveCount(0);
-      await (width === 390 ? touchPath : mousePath)(page, [13, 12]);
-      await expect(
-        page.getByTestId('numberlink-board-cell-12')
-      ).toHaveAccessibleName('C3: path 1, unfinished');
-      await capture(page, info, 'magnified-drawing');
-      await page.keyboard.press('Delete');
-      await page.keyboard.press('0');
-      await expect
-        .poll(async () => (await first.boundingBox())?.width)
-        .toBe(fit.width);
-      await first.focus();
-      await page.keyboard.press('Enter');
-      const terminal = first.locator('[data-shape]');
-      await expect(terminal).toHaveAttribute('data-tracing', 'true');
-      await expect
-        .poll(() =>
-          terminal.evaluate((node) =>
-            getComputedStyle(node)
-              .transitionDuration.split(',')
-              .some((value) => parseFloat(value) > 0)
-          )
-        )
-        .toBe(true);
-      await capture(page, info, 'pickup');
-      await page.keyboard.press('Escape');
-      await mousePath(page, [0, 1, 2, 1]);
-      const tip = board.locator('circle');
-      await expect(tip).toHaveCount(1);
-      await capture(page, info, 'corrected');
-      await mousePath(page, [0, 1, 2, 3, 8, 13]);
-      await expect(tip).toHaveCount(0);
-      await expect(
-        page.getByTestId('numberlink-board-cell-13')
-      ).toHaveAccessibleName('D3: endpoint 1, connected');
-      await expect(first.locator('[data-shape]')).toHaveCSS(
-        'animation-name',
-        /join-path/
-      );
-      await capture(page, info, 'joined');
+      const session: Session = {
+        page,
+        info,
+        phone: width === 390,
+        first,
+        fitWidth: fit.width,
+      };
+      await inspectBoard(session);
+      await drawMagnified(session);
+      await pickUpAndCorrect(page, info, first);
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expect(first.locator('[data-shape]')).toHaveCSS(
-        'animation-name',
-        'none'
-      );
-      await expect(first.locator('[data-shape]')).toHaveCSS(
-        'transition-duration',
-        '0s'
-      );
+      await expectReducedMotion(first);
     });
   });
 }

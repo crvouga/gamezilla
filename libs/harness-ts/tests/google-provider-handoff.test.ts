@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { globalActionMenuAlwaysVisible } from '@libs/harness-ts/define-product-system';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { ProductHttp } from '@libs/harness-ts/ports';
 import { atConfiguredGoogleHandoff } from '@libs/harness-ts/provider-handoff';
+import type { DocumentControls } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
+import { unwired, unwiredDriver, unwiredDriverNode } from './unwired-driver';
 
 const http: ProductHttp = {
   kind: 'stack',
@@ -58,36 +59,47 @@ test('unexpected external locations and incomplete authorization keep chrome req
   ).toBe(false);
 });
 
+type ChromeHarness = Parameters<typeof globalActionMenuAlwaysVisible.check>[0];
+
 function harnessAt(
   url: string,
   chrome = { document: false, popup: false }
-): ProductHarness {
-  const controls = (visible: boolean) => ({
-    get: () => ({
-      isVisible: async () => visible,
-      wait: async () => {
-        if (!visible) throw new Error('No app chrome');
-      },
-    }),
+): ChromeHarness {
+  const controls = (visible: boolean): DocumentControls => ({
+    get: () =>
+      unwiredDriverNode({
+        isVisible: async () => visible,
+        wait: async () => {
+          if (!visible) throw new Error('No app chrome');
+        },
+      }),
+    visibleRegion: unwired,
+    exposedControl: unwired,
   });
   return {
-    session: { ports: { http, ui: { kind: 'bun-webview' } } },
+    session: {
+      ports: {
+        http,
+        ui: { kind: 'bun-webview', webOrigin: 'http://127.0.0.1:43000' },
+      },
+    },
     actors: new Map([
       [
         'alice',
         {
           browser: {
             ...browser(url),
+            readyDocument: async () => null,
             documentControls: () => controls(chrome.document),
           },
-          ui: {
-            ...controls(chrome.popup),
+          ui: unwiredDriver({
+            get: controls(chrome.popup).get,
             snapshotHtml: async () => '<main></main>',
-          },
+          }),
         },
       ],
     ]),
-  } as unknown as ProductHarness;
+  };
 }
 
 // regression: app-invariants-probe-popup-document

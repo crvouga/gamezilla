@@ -4,6 +4,7 @@ import {
   type GameMenuChoiceView,
 } from '@libs/game-menu-client-ts/game-home-screen-view';
 import type { GameMenuPlace } from '@libs/game-menu-client-ts/game-menu-places';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -143,14 +144,21 @@ test('play and puzzle statistics remain peers in the supplied catalog order', ()
     return keys;
   };
   expect(
-    destinations([FIND_AN_OPPONENT, PLAY_CHOICES[0]!, puzzle, stats])
+    destinations([
+      FIND_AN_OPPONENT,
+      present(PLAY_CHOICES[0], 'PLAY_CHOICES[0]'),
+      puzzle,
+      stats,
+    ])
   ).toEqual([
     'game-choice-multiplayer',
     'game-choice-vs-human',
     'game-choice-puzzle',
     'game-choice-stats',
   ]);
-  expect(destinations([PLAY_CHOICES[0]!, puzzle, stats])).toEqual([
+  expect(
+    destinations([present(PLAY_CHOICES[0], 'PLAY_CHOICES[0]'), puzzle, stats])
+  ).toEqual([
     'game-choice-vs-human',
     'game-choice-puzzle',
     'game-choice-stats',

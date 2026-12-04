@@ -58,6 +58,32 @@ function applyMigration(
   return result;
 }
 
+function detachedMigration(step: RoomMigration) {
+  return {
+    ...step,
+    new_sqlite_classes: step.new_sqlite_classes?.slice(),
+    renamed_classes: step.renamed_classes?.map((item) => ({ ...item })),
+    transferred_classes: step.transferred_classes?.map((item) => ({
+      ...item,
+    })),
+  };
+}
+
+function replayMigrations(
+  migrations: readonly RoomMigration[],
+  inventory: readonly WorkerNamespace[],
+  applied: Set<string>
+): readonly WorkerNamespace[] {
+  return migrations.reduce(
+    (state, migration) => applyMigration(migration, state, applied),
+    inventory
+  );
+}
+
+function namespaceIds(inventory: readonly WorkerNamespace[]): string[] {
+  return inventory.map((ns) => ns.id).sort();
+}
+
 describe('explicit room namespace resolution', () => {
   // regression: room-archive-migration-history
   test('Wrangler validates retention history before upload and on redeployment', () => {
@@ -84,14 +110,7 @@ describe('explicit room namespace resolution', () => {
       [source, archive],
       [active, archive],
     ]) {
-      const migrations = roomMigrations(dev, inventory).map((step) => ({
-        ...step,
-        new_sqlite_classes: step.new_sqlite_classes?.slice(),
-        renamed_classes: step.renamed_classes?.map((item) => ({ ...item })),
-        transferred_classes: step.transferred_classes?.map((item) => ({
-          ...item,
-        })),
-      }));
+      const migrations = roomMigrations(dev, inventory).map(detachedMigration);
       expect(
         unstable_getDurableObjectClassNameToUseSQLiteMap(migrations).get(
           ROOM_ARCHIVE_CLASS
@@ -100,6 +119,9 @@ describe('explicit room namespace resolution', () => {
     }
   });
   // regression: deploy-dev-duplicate-room-namespaces
+});
+
+describe('explicit room namespace resolution: retention', () => {
   test('retains the destination before transferring the still-active legacy rooms', () => {
     expect(roomMigrations(dev, [target, source])).toEqual([
       { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] },
@@ -145,7 +167,9 @@ describe('explicit room namespace resolution', () => {
       assertRoomNamespacePreserved(dev, [source, target], [archive, target])
     ).toThrow('was not preserved');
   });
+});
 
+describe('explicit room namespace resolution: replicas', () => {
   test('new standard replicas can create and redeploy their own namespace', () => {
     expect(roomMigrations(dev, [])[0]?.new_sqlite_classes).toEqual([
       ROOM_CLASS,
@@ -165,7 +189,9 @@ describe('explicit room namespace resolution', () => {
       })
     );
   });
+});
 
+describe('explicit room namespace resolution: migrations', () => {
   test('ordered migrations preserve arbitrary namespace identities through resume and redeploy', () => {
     assertProperty(
       'retention and transfer keep both namespace identities',
@@ -195,20 +221,17 @@ describe('explicit room namespace resolution', () => {
           for (const step of plan) {
             inventory = applyMigration(step, inventory, applied);
             const resumedTags = new Set(applied);
-            const resumed = roomMigrations(env, inventory).reduce(
-              (state, migration) =>
-                applyMigration(migration, state, resumedTags),
-              inventory
+            const resumed = replayMigrations(
+              roomMigrations(env, inventory),
+              inventory,
+              resumedTags
             );
             assertRoomNamespacePreserved(env, before, resumed);
           }
-          expect(inventory.map((ns) => ns.id).sort()).toEqual([...ids].sort());
+          expect(namespaceIds(inventory)).toEqual([...ids].sort());
           assertRoomNamespacePreserved(env, before, inventory);
           expect(
-            roomMigrations(env, inventory).reduce(
-              (state, migration) => applyMigration(migration, state, applied),
-              inventory
-            )
+            replayMigrations(roomMigrations(env, inventory), inventory, applied)
           ).toEqual(inventory);
         }
       )

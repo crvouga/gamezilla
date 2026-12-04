@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { AuthSnapshotRefresher } from '@libs/auth-server-ts/refresh-auth-snapshot';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port';
 import type { AuthUser } from '@pkgs/auth-root-shared-ts/auth-user';
 import type { VerifiedSession } from '@pkgs/auth-root-shared-ts/verified-session';
@@ -46,6 +47,13 @@ function makeFakeAuthServer(args: {
 
 async function migrateAuthTables(db: SqlClient): Promise<void> {
   await reconcileSqliteSchema(db, registerTables([...AUTH_TABLES]));
+}
+
+async function openAuthDb(): Promise<SqlClient> {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  await migrateAuthTables(db);
+  return db;
 }
 
 async function readPrimaryAuthExternalAccount(
@@ -114,13 +122,32 @@ const DEVICE_ATTRS: Record<string, string | null> = {
   app_version: '1.0.0',
 };
 
-describe('AuthSnapshotRefresher', () => {
+const REFRESH_INPUTS = {
+  accountId: ACCOUNT_ID,
+  deviceId: DEVICE_ID,
+  deviceAttributes: DEVICE_ATTRS,
+  now: adapters.clock.now,
+  createId: adapters.createId,
+};
+
+function signedInAuthServer(email: string | null): AuthServerPort {
+  return makeFakeAuthServer({
+    session: {
+      externalUserId: EXTERNAL_USER_ID,
+      accountId: null,
+      email,
+      expiresAt: null,
+      authenticatedAt: null,
+    },
+    user: AUTH_USER,
+  });
+}
+
+describe('AuthSnapshotRefresher mirroring', () => {
   let sqlClient: SqlClient;
 
   beforeEach(async () => {
-    sqlClient = SqlClientImplBunSqlite.open(':memory:');
-    await sqlClient.connect();
-    await migrateAuthTables(sqlClient);
+    sqlClient = await openAuthDb();
   });
 
   afterEach(async () => {
@@ -128,55 +155,28 @@ describe('AuthSnapshotRefresher', () => {
   });
 
   test('mirrors primary auth external account and binds device on first run', async () => {
-    const authServer = makeFakeAuthServer({
-      session: {
-        externalUserId: EXTERNAL_USER_ID,
-        accountId: null,
-        email: 'alice@example.com',
-        expiresAt: null,
-        authenticatedAt: null,
-      },
-      user: AUTH_USER,
-    });
-
-    await new AuthSnapshotRefresher(sqlClient, authServer).refresh({
-      bearerToken: 'token-1',
-      accountId: ACCOUNT_ID,
-      deviceId: DEVICE_ID,
-      deviceAttributes: DEVICE_ATTRS,
-      now: adapters.clock.now,
-      createId: adapters.createId,
-    });
+    await new AuthSnapshotRefresher(
+      sqlClient,
+      signedInAuthServer('alice@example.com')
+    ).refresh({ bearerToken: 'token-1', ...REFRESH_INPUTS });
 
     const primary = await readPrimaryAuthExternalAccount(sqlClient, ACCOUNT_ID);
     expect(primary?.external_id).toBe(EXTERNAL_USER_ID);
-    const metadata = JSON.parse(primary!.metadata!) as Record<string, unknown>;
-    expect(metadata['email']).toBe('alice@example.com');
+    expect(
+      JSON.parse(
+        present(present(primary, 'primary').metadata, 'primary!.metadata')
+      )
+    ).toMatchObject({ email: 'alice@example.com' });
     expect(await readDeviceUserId(sqlClient, DEVICE_ID)).toBe(ACCOUNT_ID);
     expect((await readDevice(sqlClient, DEVICE_ID))?.platform).toBe('web');
   });
 
   test('idempotent: running twice yields one external_account and one device row', async () => {
-    const authServer = makeFakeAuthServer({
-      session: {
-        externalUserId: EXTERNAL_USER_ID,
-        accountId: null,
-        email: 'alice@example.com',
-        expiresAt: null,
-        authenticatedAt: null,
-      },
-      user: AUTH_USER,
-    });
-
-    const refresher = new AuthSnapshotRefresher(sqlClient, authServer);
-    const inputs = {
-      bearerToken: 'token-1',
-      accountId: ACCOUNT_ID,
-      deviceId: DEVICE_ID,
-      deviceAttributes: DEVICE_ATTRS,
-      now: adapters.clock.now,
-      createId: adapters.createId,
-    };
+    const refresher = new AuthSnapshotRefresher(
+      sqlClient,
+      signedInAuthServer('alice@example.com')
+    );
+    const inputs = { bearerToken: 'token-1', ...REFRESH_INPUTS };
 
     await refresher.refresh(inputs);
     await refresher.refresh(inputs);
@@ -189,18 +189,21 @@ describe('AuthSnapshotRefresher', () => {
     expect(rows).toHaveLength(1);
     expect(await readDevice(sqlClient, DEVICE_ID)).not.toBeNull();
   });
+});
+
+describe('AuthSnapshotRefresher external accounts', () => {
+  let sqlClient: SqlClient;
+
+  beforeEach(async () => {
+    sqlClient = await openAuthDb();
+  });
+
+  afterEach(async () => {
+    await sqlClient.disconnect();
+  });
 
   test('updates primary auth metadata without removing other external_account rows', async () => {
-    const authServer = makeFakeAuthServer({
-      session: {
-        externalUserId: EXTERNAL_USER_ID,
-        accountId: null,
-        email: null,
-        expiresAt: null,
-        authenticatedAt: null,
-      },
-      user: AUTH_USER,
-    });
+    const authServer = signedInAuthServer(null);
 
     const now = new Date(adapters.clock.now()).toISOString();
     await sqlClient.run(sql<void>`
@@ -217,11 +220,7 @@ describe('AuthSnapshotRefresher', () => {
 
     await new AuthSnapshotRefresher(sqlClient, authServer).refresh({
       bearerToken: 'token-new',
-      accountId: ACCOUNT_ID,
-      deviceId: DEVICE_ID,
-      deviceAttributes: DEVICE_ATTRS,
-      now: adapters.clock.now,
-      createId: adapters.createId,
+      ...REFRESH_INPUTS,
     });
 
     const billingRows = await sqlClient.query(sql<{
@@ -240,11 +239,21 @@ describe('AuthSnapshotRefresher', () => {
       WHERE user_id = ${ACCOUNT_ID}
         AND provider = ${PRIMARY_AUTH_PROVIDER}
     `);
-    const metadata = JSON.parse(primaryRows[0]!.metadata) as Record<
-      string,
-      unknown
-    >;
-    expect(metadata['email']).toBe('alice@example.com');
+    expect(
+      JSON.parse(present(primaryRows[0], 'primaryRows[0]').metadata)
+    ).toMatchObject({ email: 'alice@example.com' });
+  });
+});
+
+describe('AuthSnapshotRefresher failures', () => {
+  let sqlClient: SqlClient;
+
+  beforeEach(async () => {
+    sqlClient = await openAuthDb();
+  });
+
+  afterEach(async () => {
+    await sqlClient.disconnect();
   });
 
   test('survives verifySessionToken / getUser failures', async () => {
@@ -255,11 +264,7 @@ describe('AuthSnapshotRefresher', () => {
 
     await new AuthSnapshotRefresher(sqlClient, authServer).refresh({
       bearerToken: 'token',
-      accountId: ACCOUNT_ID,
-      deviceId: DEVICE_ID,
-      deviceAttributes: DEVICE_ATTRS,
-      now: adapters.clock.now,
-      createId: adapters.createId,
+      ...REFRESH_INPUTS,
     });
 
     expect(
@@ -267,6 +272,18 @@ describe('AuthSnapshotRefresher', () => {
     ).toBeUndefined();
     expect(await readDeviceUserId(sqlClient, DEVICE_ID)).toBe(ACCOUNT_ID);
     expect(await readDevice(sqlClient, DEVICE_ID)).not.toBeNull();
+  });
+});
+
+describe('AuthSnapshotRefresher device moves', () => {
+  let sqlClient: SqlClient;
+
+  beforeEach(async () => {
+    sqlClient = await openAuthDb();
+  });
+
+  afterEach(async () => {
+    await sqlClient.disconnect();
   });
 
   test('signing the device into another account takes it off the first', async () => {
@@ -285,11 +302,8 @@ describe('AuthSnapshotRefresher', () => {
     const signInAs = (accountId: string) =>
       refresher.refresh({
         bearerToken: 'token-1',
+        ...REFRESH_INPUTS,
         accountId,
-        deviceId: DEVICE_ID,
-        deviceAttributes: DEVICE_ATTRS,
-        now: adapters.clock.now,
-        createId: adapters.createId,
       });
 
     expect(await signInAs(ACCOUNT_ID)).toEqual([]);

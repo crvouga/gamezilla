@@ -9,12 +9,12 @@ import {
 import { isPlatform } from './package-hosts';
 
 export type LanguageManifest = {
-  readonly name?: string;
-  readonly category?: string;
-  readonly language?: string;
+  readonly name?: string | undefined;
+  readonly category?: string | undefined;
+  readonly language?: string | undefined;
   readonly platforms?: unknown;
-  readonly dependencies?: Readonly<Record<string, string>>;
-  readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly dependencies?: Readonly<Record<string, string>> | undefined;
+  readonly devDependencies?: Readonly<Record<string, string>> | undefined;
 };
 
 type Workspace = ReadonlyMap<string, LanguageManifest>;
@@ -38,25 +38,23 @@ function platformsOf(manifest: LanguageManifest): readonly string[] | null {
     : null;
 }
 
-function platformViolations(
-  manifest: LanguageManifest,
-  language: string,
-  workspace: Workspace
-): readonly string[] {
+function platformNameViolations(platforms: readonly string[]): string[] {
   const out: string[] = [];
-  const platforms = platformsOf(manifest);
-  const needs =
-    language !== NEUTRAL && LANGUAGES[language as Language].declaresPlatforms;
-  if (platforms === null)
-    return needs
-      ? [`${language} packages declare "platforms" (package-hosts.ts)`]
-      : [];
   if (platforms.length === 0) out.push('"platforms" is empty');
   for (const platform of platforms)
     if (!isPlatform(platform))
       out.push(
         `"platforms" names ${platform}, which package-hosts.ts does not know`
       );
+  return out;
+}
+
+function workspacePlatformViolations(
+  manifest: LanguageManifest,
+  platforms: readonly string[],
+  workspace: Workspace
+): string[] {
+  const out: string[] = [];
   for (const dep of workspaceDeps(manifest, 'dependencies')) {
     const theirs = platformsOf(workspace.get(dep) ?? {});
     if (theirs === null) continue;
@@ -69,12 +67,24 @@ function platformViolations(
   return out;
 }
 
-function dependencyViolations(
+function platformViolations(
   manifest: LanguageManifest,
   language: string,
-  tier: string,
   workspace: Workspace
 ): readonly string[] {
+  const platforms = platformsOf(manifest);
+  const needs = isLanguage(language) && LANGUAGES[language].declaresPlatforms;
+  if (platforms === null)
+    return needs
+      ? [`${language} packages declare "platforms" (package-hosts.ts)`]
+      : [];
+  return [
+    ...platformNameViolations(platforms),
+    ...workspacePlatformViolations(manifest, platforms, workspace),
+  ];
+}
+
+function tierViolations(manifest: LanguageManifest, tier: string): string[] {
   const out: string[] = [];
   for (const field of ['dependencies', 'devDependencies'] as const)
     for (const dep of workspaceDeps(manifest, field)) {
@@ -86,6 +96,15 @@ function dependencyViolations(
       if (tier === 'pkgs' && depTier === 'libs')
         out.push(`${field} names ${dep}: pkgs/ depend only on pkgs/`);
     }
+  return out;
+}
+
+function languageMeetViolations(
+  manifest: LanguageManifest,
+  language: string,
+  workspace: Workspace
+): string[] {
+  const out: string[] = [];
   for (const dep of workspaceDeps(manifest, 'dependencies')) {
     const theirs = workspace.get(dep)?.language;
     if (theirs === undefined || theirs === language || theirs === NEUTRAL)
@@ -97,6 +116,18 @@ function dependencyViolations(
     );
   }
   return out;
+}
+
+function dependencyViolations(
+  manifest: LanguageManifest,
+  language: string,
+  tier: string,
+  workspace: Workspace
+): readonly string[] {
+  return [
+    ...tierViolations(manifest, tier),
+    ...languageMeetViolations(manifest, language, workspace),
+  ];
 }
 
 export function languageViolations(
@@ -229,32 +260,56 @@ export function nativeGraphViolations(
   return out;
 }
 
+function flatSourceViolations(file: string): string[] {
+  return file.startsWith('src/') && file.slice(4).includes('/')
+    ? [`${file}: src must be flat; split a vertical slice into its own package`]
+    : [];
+}
+
+function swiftImportViolations(
+  file: string,
+  manifest: LanguageManifest,
+  platforms: readonly string[],
+  text: string
+): string[] {
+  const out: string[] = [];
+  for (const match of text.matchAll(
+    /^\s*(?:@\w+\s+)*import\s+(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?(\w+)/gm
+  )) {
+    const module = match[1] ?? '';
+    if (platforms.includes('linux') && APPLE_ONLY.test(module))
+      out.push(`${file} imports ${module}, which does not exist on Linux`);
+    else if (manifest.category === 'isomorphic' && UI_FRAMEWORK.test(module))
+      out.push(`${file} imports ${module}: isomorphic code draws nothing`);
+  }
+  return out;
+}
+
+type SourceContext = {
+  readonly manifest: LanguageManifest;
+  readonly native: NativeFiles;
+  readonly language: Language;
+  readonly platforms: readonly string[];
+};
+
+function sourceViolations(file: string, context: SourceContext): string[] {
+  const { manifest, native, language, platforms } = context;
+  if (!isSourceOf(language, file)) return [];
+  const out = flatSourceViolations(file);
+  if (language !== 'swift' || !file.startsWith('src/')) return out;
+  return [
+    ...out,
+    ...swiftImportViolations(file, manifest, platforms, native.read(file)),
+  ];
+}
+
 export function nativeSourceViolations(
   manifest: LanguageManifest,
   native: NativeFiles
 ): readonly string[] {
   const language = manifest.language;
   if (!isLanguage(language) || language === 'typescript') return [];
-  const out: string[] = [];
   const platforms = platformsOf(manifest) ?? [];
-  for (const file of native.files) {
-    if (!isSourceOf(language, file)) continue;
-    if (file.startsWith('src/') && file.slice(4).includes('/'))
-      out.push(
-        `${file}: src must be flat; split a vertical slice into its own package`
-      );
-    if (language !== 'swift' || !file.startsWith('src/')) continue;
-    for (const match of native
-      .read(file)
-      .matchAll(
-        /^\s*(?:@\w+\s+)*import\s+(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?(\w+)/gm
-      )) {
-      const module = match[1] ?? '';
-      if (platforms.includes('linux') && APPLE_ONLY.test(module))
-        out.push(`${file} imports ${module}, which does not exist on Linux`);
-      else if (manifest.category === 'isomorphic' && UI_FRAMEWORK.test(module))
-        out.push(`${file} imports ${module}: isomorphic code draws nothing`);
-    }
-  }
-  return out;
+  const context: SourceContext = { manifest, native, language, platforms };
+  return native.files.flatMap((file) => sourceViolations(file, context));
 }

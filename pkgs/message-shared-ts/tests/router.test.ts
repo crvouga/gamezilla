@@ -12,7 +12,19 @@ import {
   createMessageRouter,
 } from '@pkgs/message-shared-ts/router';
 
-describe('createMessageRouter', () => {
+function captureError(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (e) {
+    return e;
+  }
+  return undefined;
+}
+
+const NOOP = () => {};
+const MISS = () => 'miss';
+
+function registerDispatchTests(): void {
   it('dispatches to the handler for the registered tag type', () => {
     const ns = createMessageNamespace('app');
     const A = ns('aa', (p): p is number => typeof p === 'number');
@@ -68,7 +80,9 @@ describe('createMessageRouter', () => {
     );
     expect(out).toBe('fb:7:t1:app/ghost');
   });
+}
 
+function registerRegistrationTests(): void {
   it('throws ValidationError when type matches but payload fails validation', () => {
     const ns = createMessageNamespace('app');
     const A = ns('aa', (p): p is number => typeof p === 'number');
@@ -87,20 +101,20 @@ describe('createMessageRouter', () => {
     const ns = createMessageNamespace('app');
     const A = ns('aa', (p): p is number => typeof p === 'number');
     const r = createMessageRouter<void, void, string>().on(A, () => 'hit');
-    try {
+    const error = captureError(() =>
       r.dispatch(
         undefined,
         undefined,
         { type: A.type, payload: false },
         () => 'fb'
-      );
-      expect.unreachable();
-    } catch (e) {
-      expect(e).toBeInstanceOf(ValidationError);
-      const ve = e as ValidationError;
-      expect(ve.context['type']).toBe(A.type);
-      expect(ve.context['payload']).toBe(false);
+      )
+    );
+    expect(error).toBeInstanceOf(ValidationError);
+    if (!(error instanceof ValidationError)) {
+      throw new Error('expected a ValidationError from routed dispatch');
     }
+    expect(error.context['type']).toBe(A.type);
+    expect(error.context['payload']).toBe(false);
   });
 
   it('has returns true only for a registered full type', () => {
@@ -122,7 +136,9 @@ describe('createMessageRouter', () => {
         .on(A, () => {})
     ).toThrow(/duplicate message router registration/);
   });
+}
 
+function registerMultiRouteTests(): void {
   it('supports several independent routes on one router', () => {
     const ns = createMessageNamespace('game');
     const Move = ns(
@@ -144,6 +160,12 @@ describe('createMessageRouter', () => {
     expect(r.dispatch(null, null, Move({ to: 0 }), () => 'x')).toBe('moved');
     expect(r.dispatch(null, null, Chat({ text: 'hi' }), () => 'x')).toBe('HI');
   });
+}
+
+describe('createMessageRouter', () => {
+  registerDispatchTests();
+  registerRegistrationTests();
+  registerMultiRouteTests();
 });
 
 describe('createMessageRouter with namespace', () => {
@@ -152,7 +174,7 @@ describe('createMessageRouter with namespace', () => {
     const nsB = createMessageNamespace('nb');
     const TagB = nsB('xx', acceptUnknownPayload);
     expect(() =>
-      createMessageRouter<void, void, void>(nsA).on(TagB, () => {})
+      createMessageRouter<void, void, void>(nsA).on(TagB, NOOP)
     ).toThrow(/not in router namespace/);
   });
 
@@ -255,7 +277,7 @@ describe('composing message routers (fallback delegation)', () => {
     ).toBe('outer-hit');
     expect(
       outer.dispatch(undefined, undefined, InnerOnly({}), (s, c, m) =>
-        inner.dispatch(s, c, m, () => 'miss')
+        inner.dispatch(s, c, m, MISS)
       )
     ).toBe('inner-hit');
     expect(
@@ -263,7 +285,7 @@ describe('composing message routers (fallback delegation)', () => {
         undefined,
         undefined,
         { type: asKeyword('nope/xx'), payload: {} },
-        (s, c, m) => inner.dispatch(s, c, m, () => 'miss')
+        (s, c, m) => inner.dispatch(s, c, m, MISS)
       )
     ).toBe('miss');
   });

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { replayPuzzleEvidence } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { witnessOf } from './numberlink-catalog-puzzle';
 import {
@@ -22,9 +23,47 @@ const LEVEL_ROW = /\[\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\]/gu;
 
 export function parseTsunagiLevels(source: string): TsunagiLevel[] {
   return [...source.matchAll(LEVEL_ROW)].map((match) => ({
-    layout: match[1]!,
-    answer: match[2]!,
+    layout: present(match[1], 'match[1]'),
+    answer: present(match[2], 'match[2]'),
   }));
+}
+
+function letterMapOf(layout: string): Map<string, string> {
+  const letters = new Map<string, string>();
+  for (const cell of layout)
+    if (cell !== '.' && !letters.has(cell))
+      letters.set(cell, PAIR_LETTERS[letters.size] ?? '');
+  return letters;
+}
+
+function relabel(
+  text: string,
+  letters: ReadonlyMap<string, string>
+): string | null {
+  let out = '';
+  for (const cell of text) {
+    const next = cell === '.' ? '.' : letters.get(cell);
+    if (next === undefined || next === '') return null;
+    out += next;
+  }
+  return out;
+}
+
+function rowsOf(text: string, size: number): string[] {
+  return Array.from({ length: size }, (_, y) =>
+    text.slice(y * size, (y + 1) * size)
+  );
+}
+
+function notationOfLayout(board: string, size: number): string | null {
+  const runs = rowsOf(board, size).map((row) =>
+    row.replace(/\.+/gu, (run) => String(run.length))
+  );
+  const notation = `NL1:${runs.join('/')}`;
+  const parsed = parseNumberlinkNotation(notation);
+  return parsed.valid && formatNumberlinkNotation(parsed.value) === notation
+    ? notation
+    : null;
 }
 
 export function importTsunagiLevel(
@@ -36,33 +75,13 @@ export function importTsunagiLevel(
   if (layout.length !== cells || answer.length !== cells) return null;
   if (!/^[A-Za-z.]+$/u.test(layout) || !/^[A-Za-z]+$/u.test(answer))
     return null;
-  const letters = new Map<string, string>();
-  for (const cell of layout)
-    if (cell !== '.' && !letters.has(cell))
-      letters.set(cell, PAIR_LETTERS[letters.size] ?? '');
-  const relettered = (text: string): string | null => {
-    let out = '';
-    for (const cell of text) {
-      const next = cell === '.' ? '.' : letters.get(cell);
-      if (next === undefined || next === '') return null;
-      out += next;
-    }
-    return out;
-  };
-  const board = relettered(layout);
-  const solved = relettered(answer);
+  const letters = letterMapOf(layout);
+  const board = relabel(layout, letters);
+  const solved = relabel(answer, letters);
   if (board === null || solved === null) return null;
-  const rows = (text: string): string[] =>
-    Array.from({ length: size }, (_, y) =>
-      text.slice(y * size, (y + 1) * size)
-    );
-  const notation = `NL1:${rows(board)
-    .map((row) => row.replace(/\.+/gu, (run) => String(run.length)))
-    .join('/')}`;
-  const parsed = parseNumberlinkNotation(notation);
-  if (!parsed.valid || formatNumberlinkNotation(parsed.value) !== notation)
-    return null;
-  return { board: notation, solution: rows(solved).join('/') };
+  const notation = notationOfLayout(board, size);
+  if (notation === null) return null;
+  return { board: notation, solution: rowsOf(solved, size).join('/') };
 }
 
 export function importedLevelSolves(level: ImportedLevel): boolean {
@@ -83,9 +102,11 @@ export function boardSymmetryKey(board: string): string | null {
 
 export function spreadEvenly<T>(ranked: readonly T[], count: number): T[] {
   if (count >= ranked.length) return [...ranked];
-  return Array.from(
-    { length: count },
-    (_, index) => ranked[Math.floor((index * ranked.length) / count)]!
+  return Array.from({ length: count }, (_, index) =>
+    present(
+      ranked[Math.floor((index * ranked.length) / count)],
+      'ranked[Math.floor((index * ranked.length) / count)]'
+    )
   );
 }
 

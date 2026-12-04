@@ -20,6 +20,7 @@ import {
   lightCyclesStart,
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { RoomHarnessRuntime } from '@pkgs/room-root-harness-ts/api';
 import { createRoomHarnessRuntime } from '@pkgs/room-root-harness-ts/create-room-harness';
@@ -98,14 +99,20 @@ function addPeer(
 ): ModelPeer {
   const { kit, session } = arena;
   const replica = new SimulationReplica({
-    simulation: MODEL_GAMES[arena.game].registration.simulation!,
+    simulation: present(
+      MODEL_GAMES[arena.game].registration.simulation,
+      'MODEL_GAMES[arena.game].registration.simulation'
+    ),
     clock: session.ports.clock,
     send: (message) =>
       kit.clients.get(person)?.room()?.sendSignal(message) ?? null,
     measure: () => {},
   });
   const peer: ModelPeer = { person, replica, latest: null };
-  const room = kit.clients.get(person)!.room()!;
+  const room = present(
+    present(kit.clients.get(person), 'kit.clients.get(person)').room(),
+    'kit.clients.get(person)!.room()'
+  );
   const unsubscribe = room.subscribeSignal((message) => {
     const epoch = deviceGeneration(kit, person);
     if (!SimulationStateChanged.is(message) || epoch === null) return;
@@ -119,7 +126,13 @@ function addPeer(
 }
 
 export async function refreshModelArena(arena: ModelArena): Promise<void> {
-  const room = arena.kit.clients.get(MODEL_WATCHER)!.room()!;
+  const room = present(
+    present(
+      arena.kit.clients.get(MODEL_WATCHER),
+      'arena.kit.clients.get(MODEL_WATCHER)'
+    ).room(),
+    'arena.kit.clients.get(MODEL_WATCHER)!.room()'
+  );
   if (simulationRoomGame(room.getSnapshot())?.status !== 'completed') {
     room.sendSignal(RequestSimulationSnapshot({ version: 1 }));
     await arena.kit.drain();
@@ -129,11 +142,17 @@ export async function refreshModelArena(arena: ModelArena): Promise<void> {
   if (finished) {
     arena.arena = decode(
       arena,
-      simulationRoomCourt(room.getSnapshot())!.position
+      present(
+        simulationRoomCourt(room.getSnapshot()),
+        'simulationRoomCourt(room.getSnapshot())'
+      ).position
     );
     return;
   }
-  const latest = arena.peers.get(MODEL_WATCHER)!.latest;
+  const latest = present(
+    arena.peers.get(MODEL_WATCHER),
+    'arena.peers.get(MODEL_WATCHER)'
+  ).latest;
   if (latest === null) throw new Error('the watcher has no snapshot');
   if (latest.tick !== arena.ticks)
     arena.problems.push(
@@ -150,6 +169,35 @@ export async function tickModelArena(arena: ModelArena): Promise<void> {
   );
   arena.ticks += 1;
   await arena.kit.drain();
+}
+
+async function joinModelPeers(
+  base: Omit<ModelArena, 'arena'>,
+  peers: Map<ModelPerson, ModelPeer>
+): Promise<void> {
+  for (const person of MODEL_PEOPLE) {
+    await base.kit.addClient({ id: person });
+    await base.kit.drain();
+    peers.set(person, addPeer(base, person));
+  }
+}
+
+async function requestModelSnapshots(kit: RoomHarnessRuntime): Promise<void> {
+  for (const person of MODEL_PEOPLE)
+    present(
+      present(kit.clients.get(person), 'kit.clients .get(person)').room(),
+      'kit.clients .get(person)! .room()'
+    ).sendSignal(RequestSimulationSnapshot({ version: 1 }));
+  await kit.drain();
+}
+
+function watcherTick(peers: ReadonlyMap<ModelPerson, ModelPeer>): number {
+  const latest = present(
+    peers.get(MODEL_WATCHER),
+    'peers.get(MODEL_WATCHER)'
+  ).latest;
+  if (latest === null) throw new Error('the watcher has no snapshot');
+  return latest.tick;
 }
 
 export async function createModelArena(
@@ -186,8 +234,7 @@ export async function createModelArena(
     topic: `space:${mode.id}`,
   });
   session.onDispose(kit.dispose);
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
-  const peers = new Map<ModelPerson, ModelPeer>();
+  Object.assign(session, { waitForIdle: kit.drain });
   const base = {
     session,
     kit,
@@ -195,29 +242,18 @@ export async function createModelArena(
     mode,
     tap,
     host,
-    peers,
+    peers: new Map<ModelPerson, ModelPeer>(),
     ticks: 0,
     forged: 0,
     problems: [],
   };
-  for (const person of MODEL_PEOPLE) {
-    await kit.addClient({ id: person });
-    await kit.drain();
-    peers.set(person, addPeer(base, person));
-  }
+  await joinModelPeers(base, base.peers);
   const arena: ModelArena = {
     ...base,
     arena: lightCyclesStart(mode, args.target),
   };
-  for (const person of MODEL_PEOPLE)
-    kit.clients
-      .get(person)!
-      .room()!
-      .sendSignal(RequestSimulationSnapshot({ version: 1 }));
-  await kit.drain();
-  const latest = peers.get(MODEL_WATCHER)!.latest;
-  if (latest === null) throw new Error('the watcher has no snapshot');
-  arena.ticks = latest.tick;
+  await requestModelSnapshots(kit);
+  arena.ticks = watcherTick(base.peers);
   await refreshModelArena(arena);
   return arena;
 }

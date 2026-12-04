@@ -1,4 +1,4 @@
-// @io-wall-ok clock timers network filesystem process environment
+// @io-wall-ok timers network filesystem process environment
 import { type ChildProcess, spawn } from 'node:child_process';
 import {
   existsSync,
@@ -90,18 +90,44 @@ async function compose(
     .toBuffer();
 }
 
+const STORYBOOK_WAIT_MS = 180_000;
+const STORYBOOK_POLL_MS = 500;
+const STORYBOOK_MAX_POLLS = STORYBOOK_WAIT_MS / STORYBOOK_POLL_MS;
+
+type StorybookManifest = {
+  readonly pid: number;
+  readonly status: string;
+};
+
+function isStorybookManifest(value: unknown): value is StorybookManifest {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'pid' in value &&
+    typeof value.pid === 'number' &&
+    'status' in value &&
+    typeof value.status === 'string'
+  );
+}
+
+async function probeStorybook(url: string): Promise<string | true> {
+  try {
+    const response = await fetch(`${url}/iframe.html`);
+    return response.ok ? true : `HTTP ${response.status}`;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 async function waitForStorybook(url: string): Promise<void> {
-  const deadline = Date.now() + 180_000;
   let last = 'no response';
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${url}/iframe.html`);
-      if (response.ok) return;
-      last = `HTTP ${response.status}`;
-    } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
-    }
-    await new Promise((resolveDelay) => setTimeout(resolveDelay, 500));
+  for (let poll = 0; poll < STORYBOOK_MAX_POLLS; poll++) {
+    const outcome = await probeStorybook(url);
+    if (outcome === true) return;
+    last = outcome;
+    await new Promise((resolveDelay) =>
+      setTimeout(resolveDelay, STORYBOOK_POLL_MS)
+    );
   }
   throw new Error(`Storybook did not answer at ${url}: ${last}`);
 }
@@ -109,13 +135,11 @@ async function waitForStorybook(url: string): Promise<void> {
 function storybookAlreadyRunning(): boolean {
   const manifestPath = join(harness, '.cache/storybook-dev.json');
   if (!existsSync(manifestPath)) return false;
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-    pid: number;
-    status: string;
-  };
-  if (manifest.status === 'stopped') return false;
+  const parsed: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  if (!isStorybookManifest(parsed)) return false;
+  if (parsed.status === 'stopped') return false;
   try {
-    process.kill(manifest.pid, 0);
+    process.kill(parsed.pid, 0);
     return true;
   } catch {
     return false;
@@ -218,7 +242,9 @@ async function readScreenshot(file: string): Promise<Shot> {
   };
 }
 
-async function main(): Promise<void> {
+type Screen = (typeof competitorScreens)[number];
+
+function assertScreenCatalog(): void {
   const seen = new Set<string>();
   for (const screen of competitorScreens) {
     if (seen.has(screen.screenshot))
@@ -227,6 +253,61 @@ async function main(): Promise<void> {
     if (!screen.story.includes('--'))
       throw new Error(`${screen.story} is not a story id`);
   }
+}
+
+async function comparisonSection(
+  page: import('@playwright/test').Page,
+  baseUrl: string,
+  screen: Screen
+): Promise<string[]> {
+  const stem = screen.screenshot.replace(/\.png$/i, '');
+  const file = `${stem}.png`;
+  process.stdout.write(`${screen.label}\n`);
+  const [ours, theirs] = await Promise.all([
+    captureStory(page, baseUrl, screen.story),
+    readScreenshot(screen.screenshot),
+  ]);
+  const png = await compose(ours, theirs, 'Ours', screen.label);
+  writeFileSync(join(outDir, file), png);
+  return [
+    `## ${screen.label}`,
+    '',
+    `${screen.storyTitle} (\`${screen.story}\`)`,
+    '',
+    `![${screen.label}: ours beside ${screen.label}](./${file})`,
+    '',
+  ];
+}
+
+async function writeComparison(
+  page: import('@playwright/test').Page,
+  baseUrl: string
+): Promise<void> {
+  const first = competitorScreens[0];
+  if (first) await captureStory(page, baseUrl, first.story);
+  removeTree(outDir, { whenLocked: 'leave' });
+  mkdirSync(outDir, { recursive: true });
+  const lines = [
+    '# Competitor screen comparison',
+    '',
+    'Ours on the left, the competitor on the right. Generated from `pkgs/ui-root-harness-ts/storybook/competitor-screens.ts`.',
+    '',
+  ];
+  for (const screen of competitorScreens) {
+    lines.push(...(await comparisonSection(page, baseUrl, screen)));
+  }
+  writeFileSync(join(outDir, 'comparison.md'), lines.join('\n'));
+  process.stdout.write(`${outDir}\n`);
+}
+
+async function stopStorybook(child: ChildProcess | null): Promise<void> {
+  if (!child || child.killed) return;
+  child.kill('SIGTERM');
+  await new Promise((resolveExit) => child.once('exit', resolveExit));
+}
+
+async function main(): Promise<void> {
+  assertScreenCatalog();
   const network = storybookNetwork(process.env);
   const baseUrl = `http://${network.host}:${network.port}`;
   const owned = !storybookAlreadyRunning();
@@ -234,53 +315,20 @@ async function main(): Promise<void> {
   try {
     await waitForStorybook(baseUrl);
     const browser = await chromium.launch();
-    const page = await browser.newPage({
-      viewport: {
-        width: COMPARISON_VIEWPORT.width,
-        height: COMPARISON_VIEWPORT.height,
-      },
-      deviceScaleFactor: 1,
-    });
     try {
-      const first = competitorScreens[0];
-      if (first) await captureStory(page, baseUrl, first.story);
-      removeTree(outDir, { whenLocked: 'leave' });
-      mkdirSync(outDir, { recursive: true });
-      const lines = [
-        '# Competitor screen comparison',
-        '',
-        'Ours on the left, the competitor on the right. Generated from `pkgs/ui-root-harness-ts/storybook/competitor-screens.ts`.',
-        '',
-      ];
-      for (const screen of competitorScreens) {
-        const stem = screen.screenshot.replace(/\.png$/i, '');
-        const file = `${stem}.png`;
-        process.stdout.write(`${screen.label}\n`);
-        const [ours, theirs] = await Promise.all([
-          captureStory(page, baseUrl, screen.story),
-          readScreenshot(screen.screenshot),
-        ]);
-        const png = await compose(ours, theirs, 'Ours', screen.label);
-        writeFileSync(join(outDir, file), png);
-        lines.push(
-          `## ${screen.label}`,
-          '',
-          `${screen.storyTitle} (\`${screen.story}\`)`,
-          '',
-          `![${screen.label}: ours beside ${screen.label}](./${file})`,
-          ''
-        );
-      }
-      writeFileSync(join(outDir, 'comparison.md'), lines.join('\n'));
-      process.stdout.write(`${outDir}\n`);
+      const page = await browser.newPage({
+        viewport: {
+          width: COMPARISON_VIEWPORT.width,
+          height: COMPARISON_VIEWPORT.height,
+        },
+        deviceScaleFactor: 1,
+      });
+      await writeComparison(page, baseUrl);
     } finally {
       await browser.close();
     }
   } finally {
-    if (child && !child.killed) {
-      child.kill('SIGTERM');
-      await new Promise((resolveExit) => child.once('exit', resolveExit));
-    }
+    await stopStorybook(child);
   }
 }
 

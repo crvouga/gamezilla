@@ -1,8 +1,0 @@
-{
-  "P10-7-NON-NULL": {
-    "pkgs/db-indexes-sqlite-shared-ts/src/create-sqlite-port.ts": 2
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/db-indexes-sqlite-shared-ts/src/create-sqlite-port.ts": 1
-  }
-}

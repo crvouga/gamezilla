@@ -1,7 +1,12 @@
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { chromeScreencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
-import { browserNetworkEvidence } from './browser-network-evidence';
+import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
+import {
+  browserNetworkEvidence,
+  type CdpSession,
+  type NetworkEvents,
+} from './browser-network-evidence';
 import type { LiveTarget } from './live-browser';
 import { LIVE_CRASH_EVIDENCE_SCRIPT } from './live-crash-evidence';
 
@@ -16,9 +21,14 @@ function formatConsoleArg(arg: unknown): string {
   }
 }
 
+export type LiveBrowserView = BunWebView &
+  NetworkEvents &
+  CdpSession &
+  EventTarget;
+
 export async function openBrowserTab(
   target: Pick<LiveTarget, 'webOrigin' | 'apiOrigin'>,
-  createView: (options: Bun.WebView.ConstructorOptions) => Bun.WebView = (
+  createView: (options: Bun.WebView.ConstructorOptions) => LiveBrowserView = (
     options
   ) => new Bun.WebView(options),
   capture?: 'phone' | 'desktop'

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { specificationGames } from '@libs/games-harness-ts/game-conformance';
 import { HARNESS_GAMES } from '@libs/games-harness-ts/harness-games';
 import { measuredChoice } from './openslo/game-session-choice-measure';
+import { present } from './present-value';
 
 // regression: simulation-enrolled-in-turn-only-specifications
 const TURN_GAMES = [
@@ -73,7 +74,7 @@ test('the choice-arrival objective measures a choice every game it holds offers'
   for (const game of games) {
     const [first, second] = [0, 1].map((index) => measuredChoice(game, index));
     expect(first).not.toEqual(second);
-    for (const choice of [first!, second!]) {
+    for (const choice of [present(first, 'first'), present(second, 'second')]) {
       if (choice.operation !== 'rules') continue;
       const rules = game.shared.registration.rules;
       expect(

@@ -12,13 +12,17 @@ import type {
   ClientTransport,
   ClientTransportHandlers,
 } from '@pkgs/room-root-shared-ts/transport';
+import { silentOfflineLogger } from './offline-test-logger';
 
 const KEY = asKeyword('app.prefs/work-offline');
 const VALUE = asKeyword('app.prefs/value');
 
 describe('voluntary offline network boundary', () => {
   test('starts fail-closed, then opens when no offline preference is stored', async () => {
-    const controller = createOfflineNetworkController(new KvImplInMemory());
+    const controller = createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    );
     expect(controller.isOffline()).toBe(true);
 
     await controller.ready();
@@ -30,7 +34,7 @@ describe('voluntary offline network boundary', () => {
     const kv = new KvImplInMemory();
     await kv.put(KEY, { [VALUE]: true });
 
-    const controller = createOfflineNetworkController(kv);
+    const controller = createOfflineNetworkController(kv, silentOfflineLogger);
     await controller.ready();
 
     expect(controller.isOffline()).toBe(true);
@@ -38,7 +42,7 @@ describe('voluntary offline network boundary', () => {
 
   test('a choice made during hydration wins and is persisted', async () => {
     const kv = new KvImplInMemory();
-    const controller = createOfflineNetworkController(kv);
+    const controller = createOfflineNetworkController(kv, silentOfflineLogger);
 
     controller.setOffline(false);
     controller.setOffline(true);
@@ -48,10 +52,12 @@ describe('voluntary offline network boundary', () => {
     expect(controller.isOffline()).toBe(true);
     expect(await kv.get(KEY)).toEqual({ [VALUE]: true });
   });
+});
 
+describe('offline HTTP requests', () => {
   test('switching offline aborts an in-flight request and blocks new requests', async () => {
     const kv = new KvImplInMemory();
-    const controller = createOfflineNetworkController(kv);
+    const controller = createOfflineNetworkController(kv, silentOfflineLogger);
     await controller.ready();
     let signal: AbortSignal | undefined;
     let calls = 0;
@@ -74,7 +80,10 @@ describe('voluntary offline network boundary', () => {
 
   // regression: offline-http-response-body
   test('switching offline aborts a response whose headers have arrived but body is streaming', async () => {
-    const controller = createOfflineNetworkController(new KvImplInMemory());
+    const controller = createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    );
     await controller.ready();
     let signal: AbortSignal | undefined;
     let cancelled = false;
@@ -97,9 +106,14 @@ describe('voluntary offline network boundary', () => {
     await expect(body).rejects.toMatchObject({ name: 'AbortError' });
     expect(cancelled).toBe(true);
   });
+});
 
+describe('offline HTTP responses', () => {
   test('gated responses retain their body and HTTP metadata', async () => {
-    const controller = createOfflineNetworkController(new KvImplInMemory());
+    const controller = createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    );
     await controller.ready();
     const http = createOfflineHttp(
       controller,
@@ -117,9 +131,14 @@ describe('voluntary offline network boundary', () => {
     expect(await response.clone().text()).toBe('hello');
     expect(await response.text()).toBe('hello');
   });
+});
 
+describe('offline push subscriptions', () => {
   test('switching offline closes push and restores subscriptions on a fresh port', async () => {
-    const controller = createOfflineNetworkController(new KvImplInMemory());
+    const controller = createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    );
     await controller.ready();
     const opened: { closed: boolean; subscriptions: number }[] = [];
     const open = (): PubSub => {
@@ -150,9 +169,14 @@ describe('voluntary offline network boundary', () => {
       { closed: false, subscriptions: 1 },
     ]);
   });
+});
 
+describe('offline room transports', () => {
   test('switching offline destroys a room transport before it can send', async () => {
-    const controller = createOfflineNetworkController(new KvImplInMemory());
+    const controller = createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    );
     await controller.ready();
     let destroys = 0;
     let sends = 0;
@@ -180,9 +204,12 @@ describe('voluntary offline network boundary', () => {
 
   // regression: offline-room-reconnect-leak
   test('switching offline destroys a disconnected room whose adapter is waiting to reconnect', async () => {
-    const controller = createOfflineNetworkController(new KvImplInMemory());
+    const controller = createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    );
     await controller.ready();
-    let handlers: ClientTransportHandlers | null = null;
+    const adapters: ClientTransportHandlers[] = [];
     let destroys = 0;
     const room = createOfflineRoomTransport(controller, () => ({
       isConnected: false,
@@ -190,7 +217,7 @@ describe('voluntary offline network boundary', () => {
       sendJson: () => undefined,
       subscribe: () => () => undefined,
       onHandlers: (next) => {
-        handlers = next;
+        adapters.push(next);
         return () => undefined;
       },
       destroy: () => {
@@ -198,7 +225,7 @@ describe('voluntary offline network boundary', () => {
       },
     }));
     await room.connect();
-    (handlers as ClientTransportHandlers | null)?.onClose?.();
+    adapters[0]?.onClose?.();
 
     controller.setOffline(true);
 

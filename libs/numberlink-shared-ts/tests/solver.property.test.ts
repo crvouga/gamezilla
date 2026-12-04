@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { solveNumberlink } from '@libs/numberlink-shared-ts/numberlink-solver';
 import { numberlinkComplete } from '@libs/numberlink-shared-ts/numberlink-state';
 import type { NumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { oracleSolutions, rowBoard, TWO_ROWS } from './numberlink-fixtures';
@@ -27,13 +28,19 @@ test('bounded search agrees with exhaustive independent enumeration of small end
               id: 'first',
               label: '1',
               color: 'red',
-              endpoints: [cells[0]!, cells[1]!],
+              endpoints: [
+                present(cells[0], 'cells[0]'),
+                present(cells[1], 'cells[1]'),
+              ],
             },
             {
               id: 'second',
               label: '2',
               color: 'green',
-              endpoints: [cells[2]!, cells[3]!],
+              endpoints: [
+                present(cells[2], 'cells[2]'),
+                present(cells[3], 'cells[3]'),
+              ],
             },
           ],
         };

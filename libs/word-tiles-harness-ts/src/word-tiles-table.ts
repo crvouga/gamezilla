@@ -28,8 +28,10 @@ import {
 import {
   RULESET,
   WORD_TILES_SEATS,
+  type WordTilesSeatCount,
 } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { BLANK, TILES } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
@@ -82,8 +84,13 @@ function boardWith(words: TableSetup['words']): string {
   return cells.join('');
 }
 
+function seatCountOf(count: number): WordTilesSeatCount {
+  if (count === 2 || count === 3 || count === 4) return count;
+  throw new RangeError(`a word tiles table seats 2 to 4 players, got ${count}`);
+}
+
 export function tableOf(setup: TableSetup): WordTilesTable {
-  const seats = setup.racks.length as 2 | 3 | 4;
+  const seats = seatCountOf(setup.racks.length);
   const taken = new Set<number>();
   const racks = setup.racks.map((letters) => idsOf(letters, taken));
   const board = boardWith(setup.words);
@@ -115,14 +122,20 @@ export function tableOf(setup: TableSetup): WordTilesTable {
 }
 
 function seatOf(actor: string): number {
-  const seat = PEOPLE.indexOf(actor as (typeof PEOPLE)[number]);
+  const seat = PEOPLE.indexOf(actor);
   if (seat < 0) throw new Error(`${actor} has no seat`);
   return seat;
 }
 
 function hiddenOf(s: WordTilesTable): HiddenState {
-  const position = decodePosition(s.position)!;
-  return decodeHidden(s.hidden, position.seats)!;
+  const position = present(
+    decodePosition(s.position),
+    'decodePosition(s.position)'
+  );
+  return present(
+    decodeHidden(s.hidden, position.seats),
+    'decodeHidden(s.hidden, position.seats)'
+  );
 }
 
 function rackTiles(
@@ -134,14 +147,17 @@ function rackTiles(
   return [...letters].map((symbol) => {
     const at = rack.findIndex((id) => TILES[id]?.symbol === symbol);
     if (at < 0) return -1;
-    return rack.splice(at, 1)[0]!;
+    return present(rack.splice(at, 1)[0], 'rack.splice(at, 1)[0]');
   });
 }
 
 function decide(s: WordTilesTable, actor: string, proposal: string): void {
   s.refusal = null;
   s.last = null;
-  const position = decodePosition(s.position)!;
+  const position = present(
+    decodePosition(s.position),
+    'decodePosition(s.position)'
+  );
   if (position.ended !== null) {
     s.refusal = 'the game is over';
     return;
@@ -190,7 +206,10 @@ export function wordPlacements(
   const last = parseCell(span.to);
   if (first === null || last === null) throw new Error('no such square');
   const step = last - first >= 15 ? 15 : 1;
-  const board = decodePosition(table.position)!.board;
+  const board = present(
+    decodePosition(table.position),
+    'decodePosition(table.position)'
+  ).board;
   return [...word].flatMap((letter, n) => {
     const cell = first + n * step;
     if (board[cell] !== '.') return [];
@@ -265,7 +284,10 @@ export const exchangeTiles = defineAction({
 });
 
 export function viewOf(s: WordTilesTable, observer: string) {
-  const position = decodePosition(s.position)!;
+  const position = present(
+    decodePosition(s.position),
+    'decodePosition(s.position)'
+  );
   const rack = hiddenOf(s).racks[seatOf(observer)] ?? [];
   return { position, rack: parseHand(rack.join(',')) ?? [] };
 }
@@ -282,17 +304,24 @@ export function lettersBetween(
   from: string,
   to: string
 ): string {
-  const first = parseCell(from)!;
-  const last = parseCell(to)!;
+  const first = present(parseCell(from), 'parseCell(from)');
+  const last = present(parseCell(to), 'parseCell(to)');
   const step = last - first >= 15 ? 15 : 1;
-  const board = decodePosition(s.position)!.board;
+  const board = present(
+    decodePosition(s.position),
+    'decodePosition(s.position)'
+  ).board;
+  const count = Math.floor((last - first) / step) + 1;
   let word = '';
-  for (let cell = first; cell <= last; cell += step) word += board[cell];
+  for (let n = 0; n < count; n++) word += board[first + n * step];
   return word;
 }
 
 export function boardLetters(s: WordTilesTable): string {
-  return decodePosition(s.position)!.board.replaceAll('.', '');
+  return present(
+    decodePosition(s.position),
+    'decodePosition(s.position)'
+  ).board.replaceAll('.', '');
 }
 
 export const openChallenge = defineAction({

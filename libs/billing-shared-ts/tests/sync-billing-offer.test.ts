@@ -74,7 +74,9 @@ describe('billing deployment', () => {
       expect(f.reconcile).not.toHaveBeenCalled();
     }
   );
+});
 
+describe('billing deployment failures', () => {
   test('production fails when no provider is configured', async () => {
     const f = fixture({ API_URL: 'https://api.example.com' });
     await expect(

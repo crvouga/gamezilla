@@ -7,11 +7,9 @@ import {
   setPuzzleFeedTheme,
 } from '@libs/game-session-harness-ts/puzzle-feed';
 import { writeKnownPuzzlePool } from '@libs/game-session-harness-ts/puzzle-pool';
-import {
-  isEmptyFeedShown,
-  openGamePuzzles,
-  readPuzzleOnBoard,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
+import { isEmptyFeedShown } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { returnToTabs, signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';

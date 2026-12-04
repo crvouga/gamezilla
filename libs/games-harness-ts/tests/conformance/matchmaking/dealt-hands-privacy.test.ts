@@ -7,6 +7,7 @@ import { opponentSearchView } from '@libs/game-matchmaking-harness-ts/opponent-s
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { deviceRowsOf } from '@libs/game-session-harness-ts/private-setup-observation';
 import { openConformanceHarness } from '../../conformance-world';
+import { present } from '../../present-value';
 import { forEveryGame } from '../game-suite';
 import { matched } from '../match-authority-world';
 
@@ -26,14 +27,17 @@ forEveryGame(
       )
         throw new Error(`${game.label} writes no hands of its known deal`);
       const { match, people } = await matched(s, game);
-      const white = people[0]!;
-      const black = people[1]!;
+      const white = present(people[0], 'people[0]');
+      const black = present(people[1], 'people[1]');
       await s.apply(sendMultiplayerCommand, white, {
         name: 'playMultiplayerMove',
         args: {
           gameId: match.id,
           revision: 0,
-          uci: game.fixtures.firstSideVictory[0]!,
+          uci: present(
+            game.fixtures.firstSideVictory[0],
+            'game.fixtures.firstSideVictory[0]'
+          ),
           requestId: 'first-move',
         },
       });

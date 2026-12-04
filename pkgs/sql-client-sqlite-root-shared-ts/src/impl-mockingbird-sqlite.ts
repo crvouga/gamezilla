@@ -1,4 +1,5 @@
 import { Database, Snapshot } from '@crvouga/mockingbird-service-sqlite';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type {
   PreparedStatement,
@@ -36,10 +37,30 @@ export type MockingbirdSqliteOpenOptions = {
   readonly seed?: number;
 };
 
-function toBinds(values: readonly Value[]): MockingbirdSqliteBind[] {
-  return values.map((v) =>
-    v === undefined ? null : (v as MockingbirdSqliteBind)
+function isMockingbirdSqliteBind(
+  value: unknown
+): value is MockingbirdSqliteBind {
+  return (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint' ||
+    value instanceof Uint8Array ||
+    value instanceof ArrayBuffer
   );
+}
+
+function toBind(value: Value): MockingbirdSqliteBind {
+  if (value === undefined) return null;
+  if (isMockingbirdSqliteBind(value)) return value;
+  throw new Error(
+    `SqlClientImplMockingbirdSqlite: unsupported bind value: ${typeof value}`
+  );
+}
+
+function toBinds(values: readonly Value[]): MockingbirdSqliteBind[] {
+  return values.map(toBind);
 }
 
 function toRunResult(result: {
@@ -65,7 +86,7 @@ function hasSqlmMagic(bytes: Uint8Array): boolean {
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]!);
+    binary += String.fromCharCode(present(bytes[i], 'bytes[i]'));
   }
   return btoa(binary);
 }
@@ -106,23 +127,40 @@ function patchTableInfoRows<T extends Record<string, unknown>>(
   });
 }
 
-function parseSnapshotPayload(bytes: Uint8Array): {
-  userVersion: number;
-  sqlm: Uint8Array;
-} {
-  let payload: {
-    v?: unknown;
-    kind?: unknown;
-    userVersion?: unknown;
-    sqlmB64?: unknown;
-  };
+type SnapshotPayloadFields = {
+  v?: unknown;
+  kind?: unknown;
+  userVersion?: unknown;
+  sqlmB64?: unknown;
+};
+
+function isSnapshotPayloadFields(
+  value: unknown
+): value is SnapshotPayloadFields {
+  return typeof value === 'object' && value !== null;
+}
+
+function parseSnapshotJson(bytes: Uint8Array): unknown {
   try {
-    payload = JSON.parse(new TextDecoder().decode(bytes)) as typeof payload;
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     throw new Error(
       'SqlClientImplMockingbirdSqlite.importDatabaseBytes: expected JSON mockingbird-sqlite snapshot'
     );
   }
+}
+
+function parseSnapshotPayload(bytes: Uint8Array): {
+  userVersion: number;
+  sqlm: Uint8Array;
+} {
+  const parsed = parseSnapshotJson(bytes);
+  if (!isSnapshotPayloadFields(parsed)) {
+    throw new Error(
+      'SqlClientImplMockingbirdSqlite.importDatabaseBytes: unsupported snapshot format'
+    );
+  }
+  const payload = parsed;
   if (
     payload.v !== 1 ||
     payload.kind !== SNAPSHOT_KIND ||

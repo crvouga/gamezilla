@@ -52,6 +52,111 @@ async function disconnectedReason(
   throw new Error('A disconnected game choice was unexpectedly confirmed');
 }
 
+type ModifiedDevice = Awaited<ReturnType<ProductHarness['harness']['client']>>;
+
+function modifiedRoomNode(s: ProductHarness, env: ModifiedDevice) {
+  if (env.room === undefined)
+    throw new Error('modified device has no room transport');
+  return { ...s.harness.roomNode, createTransport: env.room };
+}
+
+type BoundaryNode = ReturnType<typeof modifiedRoomNode>;
+
+type BoundaryAttempt = {
+  readonly s: ProductHarness;
+  readonly actor: string;
+  readonly spaceId: string;
+  readonly env: ModifiedDevice;
+  readonly node: BoundaryNode;
+  readonly identity: string;
+  readonly installId: string;
+};
+
+async function modifiedInstallId(
+  s: ProductHarness,
+  actor: string,
+  env: ModifiedDevice
+): Promise<string> {
+  const installId =
+    (await s.actors.get(actor)?.deviceId()) ??
+    env.secureStorage.getValue(DEVICE_ID_KEY);
+  if (installId === null)
+    throw new Error('modified device has no install identity');
+  return installId;
+}
+
+async function sendBoundaryChoice(
+  attempt: BoundaryAttempt,
+  choice: GameSessionChoice
+): Promise<void> {
+  const { s, actor, env } = attempt;
+  const answer = await answerOfRoomCommand(attempt.node, {
+    spaceId: attempt.spaceId,
+    identity: attempt.identity,
+    installId: attempt.installId,
+    payload: ChangeGameSession(choice),
+    commandId: env.createId(),
+    nowMs: s.harness.clock.now(),
+    clock: env.clock,
+    timers: env.timers,
+  });
+  const reason =
+    answer.kind === 'committed'
+      ? ''
+      : 'reason' in answer.error
+        ? (answer.error.reason ?? answer.error.type)
+        : answer.error.type;
+  rememberReply(s, actor, { reason, disclosed: true });
+}
+
+async function probeBoundaryDisclosure(
+  attempt: BoundaryAttempt
+): Promise<void> {
+  const { s, actor, env } = attempt;
+  const transport = attempt.node.createTransport({
+    topic: `space:${attempt.spaceId}`,
+    module: 'space',
+    identity: attempt.identity,
+    installId: attempt.installId,
+    clientId: env.createId(),
+    apiUrl: '',
+    clock: env.clock,
+    timers: env.timers,
+    random: env.random,
+    getSessionToken: () => null,
+  });
+  try {
+    const disclosed = await roomHistoryDisclosed(transport, env.timers);
+    rememberReply(s, actor, {
+      reason: disclosed ? '' : 'not in the space',
+      disclosed,
+    });
+  } finally {
+    transport.destroy();
+  }
+}
+
+async function recordBoundaryFailure(
+  attempt: BoundaryAttempt,
+  cause: unknown,
+  choice: GameSessionChoice | undefined
+): Promise<void> {
+  const { s, actor, env } = attempt;
+  if (
+    cause instanceof Error &&
+    cause.message === 'harness room: server unreachable'
+  ) {
+    rememberReply(s, actor, {
+      reason: await disconnectedReason(env.timers, env.clock, choice),
+      disclosed: false,
+    });
+    return;
+  }
+  if (!(cause instanceof Error) || cause.message !== 'not in the space')
+    throw cause;
+  rememberReply(s, actor, { reason: cause.message, disclosed: false });
+}
+
 export const attemptGameSessionBoundary = scenarioAction({
   name: 'attemptGameSessionBoundary',
   act: async (
@@ -61,71 +166,26 @@ export const attemptGameSessionBoundary = scenarioAction({
   ) => {
     await ensureActor(s, actor);
     const env = await s.harness.client(actor);
-    if (env.room === undefined)
-      throw new Error('modified device has no room transport');
-    const node = { ...s.harness.roomNode, createTransport: env.room };
+    const node = modifiedRoomNode(s, env);
     const identity = await readGameSessionIdentity(s, actor);
-    const installId =
-      (await s.actors.get(actor)?.deviceId()) ??
-      env.secureStorage.getValue(DEVICE_ID_KEY);
-    if (installId === null)
-      throw new Error('modified device has no install identity');
+    const installId = await modifiedInstallId(s, actor, env);
+    const attempt: BoundaryAttempt = {
+      s,
+      actor,
+      spaceId: args.spaceId,
+      env,
+      node,
+      identity,
+      installId,
+    };
     try {
       if (args.choice !== undefined) {
-        const answer = await answerOfRoomCommand(node, {
-          spaceId: args.spaceId,
-          identity,
-          installId,
-          payload: ChangeGameSession(args.choice),
-          commandId: env.createId(),
-          nowMs: s.harness.clock.now(),
-          clock: env.clock,
-          timers: env.timers,
-        });
-        const reason =
-          answer.kind === 'committed'
-            ? ''
-            : 'reason' in answer.error
-              ? (answer.error.reason ?? answer.error.type)
-              : answer.error.type;
-        rememberReply(s, actor, { reason, disclosed: true });
+        await sendBoundaryChoice(attempt, args.choice);
         return;
       }
-      const transport = node.createTransport({
-        topic: `space:${args.spaceId}`,
-        module: 'space',
-        identity,
-        installId,
-        clientId: env.createId(),
-        apiUrl: '',
-        clock: env.clock,
-        timers: env.timers,
-        random: env.random,
-        getSessionToken: () => null,
-      });
-      try {
-        const disclosed = await roomHistoryDisclosed(transport, env.timers);
-        rememberReply(s, actor, {
-          reason: disclosed ? '' : 'not in the space',
-          disclosed,
-        });
-      } finally {
-        transport.destroy();
-      }
+      await probeBoundaryDisclosure(attempt);
     } catch (cause) {
-      if (
-        cause instanceof Error &&
-        cause.message === 'harness room: server unreachable'
-      ) {
-        rememberReply(s, actor, {
-          reason: await disconnectedReason(env.timers, env.clock, args.choice),
-          disclosed: false,
-        });
-        return;
-      }
-      if (!(cause instanceof Error) || cause.message !== 'not in the space')
-        throw cause;
-      rememberReply(s, actor, { reason: cause.message, disclosed: false });
+      await recordBoundaryFailure(attempt, cause, args.choice);
     }
   },
 });

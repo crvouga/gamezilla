@@ -1,16 +1,19 @@
+import { createSlot } from './process-state';
+
 type RealStackBooter = () => Promise<void>;
 
-let booter: RealStackBooter | null = null;
+const booter = createSlot<RealStackBooter>();
 
 export function registerRealStackBooter(boot: RealStackBooter): void {
-  booter = boot;
+  booter.set(boot);
 }
 
 export async function ensureRealStack(): Promise<void> {
-  if (booter === null) {
+  const boot = booter.get();
+  if (boot === null) {
     throw new Error(
       'HARNESS_MODE=real: no real-stack booter registered — run through `bun run --filter @apps/product-ts test:max`, which preloads it'
     );
   }
-  await booter();
+  await boot();
 }

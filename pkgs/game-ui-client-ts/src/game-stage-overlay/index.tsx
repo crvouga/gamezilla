@@ -160,6 +160,42 @@ export function Confetti(props: ConfettiProps): JSX.Element {
   );
 }
 
+function ResultCardHead(
+  props: GameResultCardProps & { dismiss?: JSX.Element | undefined }
+): JSX.Element {
+  return (
+    <div class={styles['cardHead']}>
+      <Show when={props.tone === 'won'}>
+        <span class={styles['trophy']}>
+          <VictoryArt />
+          <span class={styles['burst']} aria-hidden="true">
+            <For each={SPARKS}>{() => <span class={styles['spark']} />}</For>
+          </span>
+        </span>
+      </Show>
+      <div
+        class={styles['cardTitle']}
+        role={props.live === true ? 'status' : undefined}
+        aria-live={props.live === true ? 'polite' : undefined}
+        aria-atomic={props.live === true ? 'true' : undefined}
+      >
+        <Show when={props.eyebrow}>
+          <span class={`text textCaption ${styles['eyebrow']}`}>
+            {props.eyebrow}
+          </span>
+        </Show>
+        <h2 class="text textTitle" {...dataAttrs({ ...props.titleDataSet })}>
+          {props.title}
+        </h2>
+        <Show when={props.caption}>
+          <p class="text textBody text-text-secondary">{props.caption}</p>
+        </Show>
+      </div>
+      {props.dismiss}
+    </div>
+  );
+}
+
 function ResultCard(
   props: GameResultCardProps & {
     docked: boolean;
@@ -182,35 +218,7 @@ function ResultCard(
       <Show when={props.tone === 'won' && props.docked}>
         <Confetti behind />
       </Show>
-      <div class={styles['cardHead']}>
-        <Show when={props.tone === 'won'}>
-          <span class={styles['trophy']}>
-            <VictoryArt />
-            <span class={styles['burst']} aria-hidden="true">
-              <For each={SPARKS}>{() => <span class={styles['spark']} />}</For>
-            </span>
-          </span>
-        </Show>
-        <div
-          class={styles['cardTitle']}
-          role={props.live === true ? 'status' : undefined}
-          aria-live={props.live === true ? 'polite' : undefined}
-          aria-atomic={props.live === true ? 'true' : undefined}
-        >
-          <Show when={props.eyebrow}>
-            <span class={`text textCaption ${styles['eyebrow']}`}>
-              {props.eyebrow}
-            </span>
-          </Show>
-          <h2 class="text textTitle" {...dataAttrs({ ...props.titleDataSet })}>
-            {props.title}
-          </h2>
-          <Show when={props.caption}>
-            <p class="text textBody text-text-secondary">{props.caption}</p>
-          </Show>
-        </div>
-        {props.dismiss}
-      </div>
+      <ResultCardHead {...props} />
       <Show when={details.present()}>
         <ResultDetails label={props.detailsLabel}>
           {details.content()}

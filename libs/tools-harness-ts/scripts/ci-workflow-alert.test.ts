@@ -1,6 +1,16 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  arrayOf,
+  checked,
+  type GuardedType,
+  isAny,
+  isString,
+  objectOf,
+  optional,
+  recordOf,
+} from './checked-shape';
 import { failureIssueTitle } from './ci-failure-issue';
 import {
   formatWorkflowMarkdown,
@@ -41,24 +51,38 @@ test('the issue names the workflow and links the run and its red jobs', () => {
   expect(markdown).toContain('Grafana');
 });
 
-type Job = {
-  readonly needs?: readonly string[] | string;
-  readonly if?: string;
-  readonly permissions?: Readonly<Record<string, string>>;
-  readonly steps?: readonly {
-    readonly name?: string;
-    readonly run?: string;
-    readonly uses?: string;
-    readonly with?: Readonly<Record<string, string>>;
-  }[];
-};
+function isNeeds(value: unknown): value is string | readonly string[] {
+  return isString(value) || arrayOf(isString)(value);
+}
 
-function workflow(file: string): {
-  readonly jobs: Readonly<Record<string, Job>>;
-} {
-  return Bun.YAML.parse(
-    readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
-  ) as { readonly jobs: Readonly<Record<string, Job>> };
+const jobShape = objectOf({
+  needs: optional(isNeeds),
+  if: optional(isString),
+  permissions: optional(recordOf(isString)),
+  steps: optional(
+    arrayOf(
+      objectOf({
+        name: optional(isString),
+        run: optional(isString),
+        uses: optional(isString),
+        with: optional(recordOf(isAny)),
+      })
+    )
+  ),
+});
+
+type Job = GuardedType<typeof jobShape>;
+
+const workflowShape = objectOf({
+  jobs: recordOf(jobShape),
+});
+
+function workflow(file: string): GuardedType<typeof workflowShape> {
+  return checked(
+    workflowShape,
+    Bun.YAML.parse(readFileSync(join(ROOT, '.github/workflows', file), 'utf8')),
+    file
+  );
 }
 
 function runs(job: Job | undefined): string {
@@ -111,6 +135,7 @@ test.each([
     const setup = steps
       .slice(0, publish)
       .find((step) => step.uses === './.github/actions/setup');
-    expect(setup?.with?.['tools']?.split(/\s+/)).toContain('infisical');
+    const tools = setup?.with?.['tools'];
+    expect(isString(tools) ? tools.split(/\s+/) : []).toContain('infisical');
   }
 );

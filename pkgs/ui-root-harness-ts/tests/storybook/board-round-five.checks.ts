@@ -1,16 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
+import { readStoryIndex } from './story-index';
 import { verifyStoryScenario } from './verify-story-scenario';
 
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
-  )
-) as {
-  entries: Record<string, { id: string; type: string; importPath: string }>;
-};
+const index = readStoryIndex(
+  new URL('../../.cache/storybook/index.json', import.meta.url)
+);
 
 // regression: chess-puzzle-board-shifts-on-outcome
 test('screens-games-chess-puzzle--wrong-move-recovery regression chess-puzzle-board-shifts-on-outcome', async ({

@@ -356,7 +356,9 @@ describe('tags and catalogs', () => {
     expect(duplicates[0]?.a).toBe(items[0]);
     expect(duplicates[0]?.b).toBe(items[1]);
   });
+});
 
+describe('test stubs', () => {
   test('generates stable test stubs', () => {
     expect(stubFileName('specs/spaces/live-presence.feature')).toBe(
       'spaces-live-presence.feature.test.ts'

@@ -70,7 +70,7 @@ function productPlugins(analyze: boolean): PluginOption[] {
         gzipSize: true,
         brotliSize: false,
         template: 'treemap',
-      }) as PluginOption
+      })
     );
   }
   return plugins;

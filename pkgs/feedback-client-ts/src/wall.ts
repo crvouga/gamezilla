@@ -19,9 +19,21 @@ type PermissionedMotion = {
   requestPermission?: () => Promise<'granted' | 'denied'>;
 };
 
+function isPermissionedMotion(value: unknown): value is PermissionedMotion {
+  return (
+    typeof value === 'function' &&
+    (!('requestPermission' in value) ||
+      typeof value.requestPermission === 'function')
+  );
+}
+
+function motionConstructor(): PermissionedMotion | undefined {
+  const found: unknown = Reflect.get(globalThis, 'DeviceMotionEvent');
+  return isPermissionedMotion(found) ? found : undefined;
+}
+
 function browserMotion(): MotionPort {
-  const motion = (globalThis as { DeviceMotionEvent?: PermissionedMotion })
-    .DeviceMotionEvent;
+  const motion = motionConstructor();
   const ask = motion?.requestPermission?.bind(motion);
   return {
     available: motion !== undefined && matchMedia('(pointer: coarse)').matches,

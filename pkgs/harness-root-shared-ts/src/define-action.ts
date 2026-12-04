@@ -6,21 +6,23 @@ import type {
 } from './effect';
 import { ACTION_TAG } from './effect';
 
+function weightFunction<S>(
+  weight: ActionDef<S>['weight']
+): Action<S>['weight'] {
+  if (typeof weight === 'function') return weight;
+  const constant = weight ?? 1;
+  return () => constant;
+}
+
 export function defineAction<S, const A extends unknown[] = []>(
   def: ActionDef<S, A>
 ): Action<S, A> {
   if (!def.name) throw new Error('defineAction: name is required');
-  const weightFn =
-    typeof def.weight === 'function'
-      ? def.weight
-      : def.weight !== undefined
-        ? () => def.weight as number
-        : () => 1;
   return {
     [ACTION_TAG]: true,
     name: def.name,
     enabled: def.enabled ?? (() => true),
-    weight: weightFn,
+    weight: weightFunction(def.weight),
     args: def.args,
     sample: def.sample,
     pool: def.pool !== false,

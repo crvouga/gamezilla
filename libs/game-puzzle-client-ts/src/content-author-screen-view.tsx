@@ -263,20 +263,28 @@ function BoardShell(props: {
   );
 }
 
-function AuthorShell(props: ContentAuthorScreenViewProps): JSX.Element {
-  const { t } = useLingui();
-  const name = usePlaceName(props);
-  const dataSet = () => ({
+function authorDataSet(props: ContentAuthorScreenViewProps) {
+  return {
     testid: 'content-author',
     documentid: props.documentId,
     draftid: props.draftId ?? '',
     place: props.place.screen,
-  });
-  const title = (): JSX.Element => (
+  };
+}
+
+function AuthorTitle(props: { title: string }): JSX.Element {
+  const { t } = useLingui();
+  return (
     <Text variant="inherit" testId="content-author-title">
-      {props.body.title || t`Untitled draft`}
+      {props.title || t`Untitled draft`}
     </Text>
   );
+}
+
+function AuthorShell(props: ContentAuthorScreenViewProps): JSX.Element {
+  const name = usePlaceName(props);
+  const dataSet = () => authorDataSet(props);
+  const title = (): JSX.Element => <AuthorTitle title={props.body.title} />;
   const subtitle = (): JSX.Element => (
     <>
       {name()}

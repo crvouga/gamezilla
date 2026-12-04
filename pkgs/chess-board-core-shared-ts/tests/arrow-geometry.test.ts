@@ -46,7 +46,9 @@ describe('arrowGeometry', () => {
     expect(g.shaft[0]).toEqual({ x: 140, y: 60 });
     expect(g.head[0]).toEqual({ x: 140, y: 140 });
   });
+});
 
+describe('arrowGeometry: knight jumps and head', () => {
   test('knight jump bends into an L with the corner on the long leg', () => {
     const g = arrowGeometry({
       from: 'g1',

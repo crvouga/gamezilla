@@ -11,7 +11,7 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection, otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
-import { recall, remember } from '@libs/harness-ts/spec-world';
+import { remember } from '@libs/harness-ts/spec-world';
 import {
   nameEveryoneSeesOf,
   standInNameOf,
@@ -58,6 +58,7 @@ import {
   spaceNotFoundShown,
   spacesNeedConnectionShown,
 } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { recalledActors, recalledText } from './recalled-values';
 
 const SECOND_MS = 1_000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -66,13 +67,13 @@ const NO_SUCH_SPACE_LINK = '/space/no-such-space';
 const SPACE_LINK = 'spaceLink';
 
 export function rememberedSpaceLink(w: HarnessWorld): string {
-  return recall(w, SPACE_LINK) as string;
+  return recalledText(w, SPACE_LINK);
 }
 const SPACE_HOST = 'spaceHost';
 const SPACE_GUESTS = 'spaceGuests';
 
 export function rememberedSpaceGuests(w: HarnessWorld): readonly Actor[] {
-  return (w.memo.get(SPACE_GUESTS) as readonly Actor[] | undefined) ?? [];
+  return recalledActors(w, SPACE_GUESTS, []);
 }
 
 function rememberSpaceGuest(w: HarnessWorld, guest: Actor): void {
@@ -288,14 +289,14 @@ Given('{actor} has ended the space', async (w, actor: Actor) => {
 });
 
 Given("{actor} has opened {actor}'s space link", async (w, actor: Actor) => {
-  await w.s.apply(openSpaceLink, actor, recall(w, SPACE_LINK) as string);
+  await w.s.apply(openSpaceLink, actor, recalledText(w, SPACE_LINK));
 });
 
 export async function joinSpaceFromLink(
   w: HarnessWorld,
   actor: Actor
 ): Promise<void> {
-  await w.s.apply(joinViaLink, actor, recall(w, SPACE_LINK) as string);
+  await w.s.apply(joinViaLink, actor, recalledText(w, SPACE_LINK));
 }
 
 When('{actor} joins the space from the link', async (w, actor: Actor) => {
@@ -303,7 +304,7 @@ When('{actor} joins the space from the link', async (w, actor: Actor) => {
 });
 
 When('{actor} opens the space link again', async (w, actor: Actor) => {
-  await w.s.apply(openSpaceLink, actor, recall(w, SPACE_LINK) as string);
+  await w.s.apply(openSpaceLink, actor, recalledText(w, SPACE_LINK));
 });
 
 Given(
@@ -388,7 +389,7 @@ Given(
   '{actor} has come back to the space after closing the app',
   async (w, actor: Actor) => {
     await w.s.apply(restartApp, actor);
-    await w.s.apply(reopenSpaceLink, actor, recall(w, SPACE_LINK) as string);
+    await w.s.apply(reopenSpaceLink, actor, recalledText(w, SPACE_LINK));
   }
 );
 

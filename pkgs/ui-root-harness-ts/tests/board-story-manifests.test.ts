@@ -1,19 +1,33 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function field(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
+}
+
+function componentsOf(text: string): Record<string, unknown> {
+  const components = field(JSON.parse(text), 'components');
+  if (!isRecord(components)) throw new Error('manifest has no components');
+  return components;
+}
+
+function storiesOf(component: unknown): unknown[] {
+  const stories = field(component, 'stories');
+  return Array.isArray(stories) ? stories : [];
+}
+
 // regression: board-story-manifest-authoring
 test('board interaction stories expose usable generated contracts', () => {
-  const manifest = JSON.parse(
+  const components = componentsOf(
     readFileSync(
       new URL('../.cache/storybook/manifests/components.json', import.meta.url),
       'utf8'
     )
-  ) as {
-    components: Record<
-      string,
-      { error?: unknown; stories: { id: string; error?: unknown }[] }
-    >;
-  };
+  );
   for (const [family, names] of [
     // regression: catalog-lesson-story-manifest
     ['screens-game-home-how-to-play', ['first-move', 'place-a-wall']],
@@ -33,13 +47,14 @@ test('board interaction stories expose usable generated contracts', () => {
       ],
     ],
   ] as const) {
-    expect(manifest.components[family]?.error).toBeUndefined();
+    const component = components[family];
+    expect(field(component, 'error')).toBeUndefined();
     for (const name of names) {
-      const story = manifest.components[family]?.stories.find(
-        (entry) => entry.id === `${family}--${name}`
+      const story = storiesOf(component).find(
+        (entry) => field(entry, 'id') === `${family}--${name}`
       );
       expect(story).toBeDefined();
-      expect(story?.error).toBeUndefined();
+      expect(field(story, 'error')).toBeUndefined();
     }
   }
 });

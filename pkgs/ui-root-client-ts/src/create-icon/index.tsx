@@ -12,12 +12,10 @@ import type { Component } from 'solid-js';
 import { For, Match, Switch } from 'solid-js';
 import { useThemeTokens } from '../theme-context/index';
 
-declare const pixelBrand: unique symbol;
-
-export type IconPixels = number & { readonly [pixelBrand]: true };
+export type IconPixels = number;
 
 export function iconPixels(value: number): IconPixels {
-  return value as IconPixels;
+  return value;
 }
 
 export type IconProps = {

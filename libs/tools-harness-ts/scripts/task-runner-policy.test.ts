@@ -2,6 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  isString,
+  objectOf,
+  optional,
+  parseChecked,
+  recordOf,
+} from './checked-shape';
 import {
   packageScriptViolations,
   ROOT_TERMINAL_COMMANDS,
@@ -13,29 +21,37 @@ import { readTurboTasks } from './turbo-config';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-function json<T>(path: string): T {
-  return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as T;
+const SCRIPTS_MANIFEST = objectOf({ scripts: optional(recordOf(isString)) });
+
+function scriptsOf(path: string): Readonly<Record<string, string>> | undefined {
+  return parseChecked(
+    SCRIPTS_MANIFEST,
+    readFileSync(join(REPO_ROOT, path), 'utf8'),
+    path
+  ).scripts;
 }
 
 const TOOL = { cache: false } as const;
 
-describe('root scripts', () => {
-  const tasks: TurboTasks = {
-    '//#task:report': TOOL,
-    '//#ci:audit': { inputs: [], outputs: [] },
-    '//#verify': { outputs: [] },
-    '@libs/runtime-server-ts#migrate': TOOL,
-    lint: { inputs: [], outputs: [] },
-  };
-  const root = (scripts: Record<string, string>) =>
-    rootScriptViolations({
-      scripts: { ...ROOT_SCRIPTS, ...scripts },
-      tasks,
-    });
-  const ROOT_SCRIPTS = Object.fromEntries(
-    Object.keys(ROOT_TERMINAL_COMMANDS).map((name) => [name, `bun ${name}.ts`])
-  );
+const ROOT_TASKS: TurboTasks = {
+  '//#task:report': TOOL,
+  '//#ci:audit': { inputs: [], outputs: [] },
+  '//#verify': { outputs: [] },
+  '@libs/runtime-server-ts#migrate': TOOL,
+  lint: { inputs: [], outputs: [] },
+};
 
+const ROOT_SCRIPTS = Object.fromEntries(
+  Object.keys(ROOT_TERMINAL_COMMANDS).map((name) => [name, `bun ${name}.ts`])
+);
+
+const root = (scripts: Record<string, string>) =>
+  rootScriptViolations({
+    scripts: { ...ROOT_SCRIPTS, ...scripts },
+    tasks: ROOT_TASKS,
+  });
+
+describe('root scripts', () => {
   test('a command is a Turborepo run of its own task', () => {
     expect(
       root({
@@ -77,7 +93,9 @@ describe('root scripts', () => {
       expect.stringContaining('`report` does not run `//#task:report`'),
     ]);
   });
+});
 
+describe('root scripts', () => {
   test('an alias never reaches past turbo to a task body', () => {
     expect(
       root({
@@ -88,9 +106,9 @@ describe('root scripts', () => {
   });
 
   test('a stale terminal exception is refused', () => {
-    expect(rootScriptViolations({ scripts: {}, tasks })).toHaveLength(
-      Object.keys(ROOT_TERMINAL_COMMANDS).length
-    );
+    expect(
+      rootScriptViolations({ scripts: {}, tasks: ROOT_TASKS })
+    ).toHaveLength(Object.keys(ROOT_TERMINAL_COMMANDS).length);
   });
 });
 
@@ -141,6 +159,23 @@ describe('package scripts', () => {
   });
 });
 
+function packageScriptViolationsIn(tier: string, dir: string): string[] {
+  const manifest = `${tier}/${dir}/package.json`;
+  if (!existsSync(join(REPO_ROOT, manifest))) return [];
+  return packageScriptViolations({
+    pkg: `${tier}/${dir}`,
+    scripts: scriptsOf(manifest) ?? {},
+  }).map((violation) => `${tier}/${dir}: ${violation}`);
+}
+
+function repositoryPackageScriptViolations(): string[] {
+  return ['apps', 'libs', 'pkgs'].flatMap((tier) =>
+    readdirSync(join(REPO_ROOT, tier)).flatMap((dir) =>
+      packageScriptViolationsIn(tier, dir)
+    )
+  );
+}
+
 describe('task caching', () => {
   test('a task is cached on purpose or not at all', () => {
     expect(
@@ -161,9 +196,10 @@ describe('task caching', () => {
 
 describe('this repository', () => {
   const tasks = readTurboTasks(REPO_ROOT);
-  const scripts = json<{ scripts: Record<string, string> }>(
-    'package.json'
-  ).scripts;
+  const scripts = present(
+    scriptsOf('package.json'),
+    'root package.json scripts'
+  );
 
   test('every root command goes through Turborepo', () => {
     expect(rootScriptViolations({ scripts, tasks })).toEqual([]);
@@ -171,19 +207,16 @@ describe('this repository', () => {
   });
 
   test('no package script runs another script', () => {
-    const violations = ['apps', 'libs', 'pkgs'].flatMap((tier) =>
-      readdirSync(join(REPO_ROOT, tier)).flatMap((dir) => {
-        const manifest = `${tier}/${dir}/package.json`;
-        if (!existsSync(join(REPO_ROOT, manifest))) return [];
-        return packageScriptViolations({
-          pkg: `${tier}/${dir}`,
-          scripts:
-            json<{ scripts?: Record<string, string> }>(manifest).scripts ?? {},
-        }).map((violation) => `${tier}/${dir}: ${violation}`);
-      })
-    );
-    expect(violations).toEqual([]);
+    expect(repositoryPackageScriptViolations()).toEqual([]);
   });
+});
+
+describe('this repository', () => {
+  const tasks = readTurboTasks(REPO_ROOT);
+  const scripts = present(
+    scriptsOf('package.json'),
+    'root package.json scripts'
+  );
 
   // regression: generated-source-tracked
   // regression: generated-source-script-typecheck

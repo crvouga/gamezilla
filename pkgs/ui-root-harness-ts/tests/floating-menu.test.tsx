@@ -80,7 +80,7 @@ function Harness(props: {
   );
 }
 
-describe('FloatingMenu', () => {
+function registerFloatingMenu16Part1(): void {
   test('renders a positioned role=menu with ≥44px items and header', () => {
     renderUi(() => (
       <Harness onSettings={() => {}} onSignOut={() => {}} initialOpen />
@@ -112,7 +112,9 @@ describe('FloatingMenu', () => {
     expect(css).toContain(`left:${540 - FLOATING_MENU_DEFAULT_WIDTH}px`);
     expect(css).toContain(`width:${FLOATING_MENU_DEFAULT_WIDTH}px`);
   });
+}
 
+function registerFloatingMenu16Part2(): void {
   test('empty label falls back to aria-label / id; subtitle stays on one line', () => {
     renderUi(() => (
       <SurfaceStackProvider>
@@ -150,7 +152,9 @@ describe('FloatingMenu', () => {
     expect(theme.textContent).toContain('Dark');
     expect(theme.querySelectorAll('p')).toHaveLength(2);
   });
+}
 
+function registerFloatingMenu16Part3(): void {
   // regression: a11y-menu-label-not-in-name
   test('a row is named by what it shows, so a listener hears its visible label', () => {
     renderUi(() => (
@@ -178,7 +182,9 @@ describe('FloatingMenu', () => {
     expect(auditTree(panel, [labelInName]).map(formatFailure)).toEqual([]);
     expect(screen.getByRole('menuitem', { name: 'Theme System' })).toBeTruthy();
   });
+}
 
+function registerFloatingMenu16Part4(): void {
   test('focuses the first item, arrows skip disabled rows, select closes', async () => {
     const user = userEvent.setup();
     const onSettings = mock();
@@ -216,7 +222,9 @@ describe('FloatingMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger).toHaveFocus();
   });
+}
 
+function registerFloatingMenu16Part5(): void {
   // regression: menu-close-steals-focus-from-action
   test('an item that moves focus elsewhere keeps it after the menu closes', async () => {
     const user = userEvent.setup();
@@ -237,7 +245,9 @@ describe('FloatingMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(screen.getByLabelText('Elsewhere')).toHaveFocus();
   });
+}
 
+function registerFloatingMenu16Part6(): void {
   test('Escape and outside click close the menu', async () => {
     const user = userEvent.setup();
     const onClose = mock();
@@ -255,9 +265,18 @@ describe('FloatingMenu', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('menu')).toBeNull();
   });
+}
+
+describe('FloatingMenu', () => {
+  registerFloatingMenu16Part1();
+  registerFloatingMenu16Part2();
+  registerFloatingMenu16Part3();
+  registerFloatingMenu16Part4();
+  registerFloatingMenu16Part5();
+  registerFloatingMenu16Part6();
 });
 
-describe('default overflow menus', () => {
+function registerFloatingMenu17Part1(): void {
   test('OverflowMenuButton renders a FloatingMenu anchored to its trigger', () => {
     const onAction = mock();
     renderUi(() => (
@@ -290,7 +309,9 @@ describe('default overflow menus', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
+}
 
+function registerFloatingMenu17Part2(): void {
   test('ActionBar More trigger opens a FloatingMenu with the overflow rows', () => {
     const onBeta = mock();
     renderUi(() => (
@@ -323,6 +344,11 @@ describe('default overflow menus', () => {
     expect(onBeta).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).toBeNull();
   });
+}
+
+describe('default overflow menus', () => {
+  registerFloatingMenu17Part1();
+  registerFloatingMenu17Part2();
 });
 
 describe('FloatingMenu header badge', () => {

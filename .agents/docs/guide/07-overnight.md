@@ -96,7 +96,7 @@ A [Cursor Project](https://cursor.com/blog/projects) gives one coordinator agent
 
 A few habits help:
 
-- Give each body of work its own Project, such as a feature, a migration, a perf push, or a tech-debt cleanup. Several can run side by side.
+- Give each body of work its own Project, such as a feature, a migration, a perf push, or a cleanup pass. Several can run side by side.
 - Drag related chats into the Project, finished ones included. They become context for every agent in it.
 - Give each PR a verification swarm before it merges, and let Autopilot-stack or Autopilot-full carry the queue.
 - Ask the coordinator for a plan backed by data, and have it answer open questions with prototypes before it asks you.

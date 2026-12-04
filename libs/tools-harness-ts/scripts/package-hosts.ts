@@ -19,7 +19,10 @@ export function isPlatform(value: unknown): value is Platform {
   return typeof value === 'string' && Object.hasOwn(PLATFORMS, value);
 }
 
-type Manifest = { readonly name?: string; readonly platforms?: unknown };
+type Manifest = {
+  readonly name?: string | undefined;
+  readonly platforms?: unknown;
+};
 
 export function hostsOf(manifest: Manifest): readonly Host[] {
   if (!Array.isArray(manifest.platforms)) return DEFAULT_HOSTS;
@@ -37,6 +40,23 @@ export function currentHost(
   return undefined;
 }
 
+function manifestOf(value: unknown, file: string): Manifest {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new TypeError(`${file} must be a JSON object`);
+  const record: Readonly<Record<string, unknown>> = Object.fromEntries(
+    Object.entries(value)
+  );
+  return {
+    name: optionalName(record['name'], `${file} name`),
+    platforms: record['platforms'],
+  };
+}
+
+function optionalName(value: unknown, what: string): string | undefined {
+  if (value === undefined || typeof value === 'string') return value;
+  throw new TypeError(`${what} must be a string`);
+}
+
 export function workspaceManifests(root: string): readonly Manifest[] {
   const out: Manifest[] = [];
   for (const tier of ['apps', 'libs', 'pkgs']) {
@@ -45,7 +65,7 @@ export function workspaceManifests(root: string): readonly Manifest[] {
     for (const entry of readdirSync(dir).sort()) {
       const file = join(dir, entry, 'package.json');
       if (existsSync(file))
-        out.push(JSON.parse(readFileSync(file, 'utf8')) as Manifest);
+        out.push(manifestOf(JSON.parse(readFileSync(file, 'utf8')), file));
     }
   }
   return out;

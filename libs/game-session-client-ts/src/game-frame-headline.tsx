@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { formatOrdinal } from '@pkgs/game-ui-client-ts/game-ordinal';
 import type { GameStanding } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -41,7 +42,7 @@ export function frameHeadlineText(
     return t`You came ${place}`;
   }
   if (headline.winners.length === 1) {
-    const name = nameOf(headline.winners[0]!);
+    const name = nameOf(present(headline.winners[0], 'headline.winners[0]'));
     return t`${name} won`;
   }
   const names = sideNames(headline.winners.map(nameOf));

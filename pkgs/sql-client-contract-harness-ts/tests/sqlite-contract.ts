@@ -1,5 +1,6 @@
 import { afterEach, beforeEach } from 'bun:test';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { disconnectQuietly } from './harness-helpers';
 import { registerSqliteDdlTests } from './sqlite-contract-ddl';
 import { registerSqliteQueryTests } from './sqlite-contract-query';
 import { registerSqliteReturningTests } from './sqlite-contract-returning';
@@ -17,9 +18,7 @@ export function runSqliteContractTests(
   });
 
   afterEach(async () => {
-    try {
-      await client.disconnect();
-    } catch {}
+    await disconnectQuietly(client, 'sqlite contract');
   });
 
   const getClient = (): SqlClient => client;

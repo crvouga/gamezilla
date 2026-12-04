@@ -195,8 +195,8 @@ test('only a view is ever untainted, through its own state-only command', () => 
   const flags = args
     .slice(2, -1)
     .map((arg) => arg.slice(0, arg.indexOf('=') >>> 0));
-  for (const flag of flags)
-    expect(UNTAINT_FLAGS as readonly string[]).toContain(flag);
+  const untaintFlags: readonly string[] = UNTAINT_FLAGS;
+  for (const flag of flags) expect(untaintFlags).toContain(flag);
   expect(args.some((arg) => arg.startsWith('-input'))).toBe(false);
   expect(() => grafanaUntaintArgs(PATHS, target, ACCOUNT)).toThrow();
   expect(() =>

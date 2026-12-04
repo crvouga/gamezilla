@@ -10,6 +10,7 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
+import { jsonField } from './json-field';
 
 type Welcomed = { readonly accountId: string };
 
@@ -18,9 +19,7 @@ const NONE: Welcomed = { accountId: '' };
 const WELCOMED_CODEC = jsonKvCodec<Welcomed>(
   asKeyword('billing.plus-welcome/value'),
   (value): value is Welcomed =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as Welcomed).accountId === 'string'
+    typeof jsonField(value, 'accountId') === 'string'
 );
 
 export type PlusWelcome = {

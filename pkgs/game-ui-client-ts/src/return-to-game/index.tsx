@@ -3,6 +3,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -28,27 +29,12 @@ export type ReturnToGameProps = {
   testId?: string | undefined;
 };
 
-/**
- * `ReturnToGame` — the way back to a game the person left unfinished, one
- * step from wherever they are: what waits, and one command that goes there.
- *
- * - `dock`: a bar above the tab bar, like the miniplayer it sits beside:
- *   edge to edge on compact, its words over a full-width command, and on
- *   wide card-shaped, the command beside the words;
- * - `inline`: a card in a screen, in place of a command the unfinished
- *   game keeps the person from (such as seeking an opponent); its command
- *   runs the card's full width.
- *
- * @example
- * ```tsx
- * <ReturnToGame
- *   title={t`Your game is under way`}
- *   caption={t`Chess · Robin's space`}
- *   action={t`Return to your game`}
- *   onReturn={open}
- * />
- * ```
- */
+function commandDataSet(
+  testId: string | undefined
+): ComponentDataSet | undefined {
+  return testId === undefined ? undefined : { testid: `${testId}-go` };
+}
+
 export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
   const mode = useLayoutMode();
   const inline = (): boolean => props.placement === 'inline';
@@ -62,11 +48,7 @@ export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
       variant="solid"
       size={row() ? 'sm' : inline() ? 'lg' : 'md'}
       fullWidth={!row()}
-      dataSet={
-        props.testId === undefined
-          ? undefined
-          : { testid: `${props.testId}-go` }
-      }
+      dataSet={commandDataSet(props.testId)}
     />
   );
   return (

@@ -97,7 +97,7 @@ export function isAction(v: unknown): v is Action<unknown, unknown[]> {
     typeof v === 'object' &&
     v !== null &&
     ACTION_TAG in v &&
-    (v as { [ACTION_TAG]?: boolean })[ACTION_TAG] === true
+    v[ACTION_TAG] === true
   );
 }
 
@@ -106,6 +106,6 @@ export function isProperty(v: unknown): v is Property<unknown> {
     typeof v === 'object' &&
     v !== null &&
     PROPERTY_TAG in v &&
-    (v as { [PROPERTY_TAG]?: boolean })[PROPERTY_TAG] === true
+    v[PROPERTY_TAG] === true
   );
 }

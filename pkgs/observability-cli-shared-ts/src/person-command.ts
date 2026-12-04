@@ -1,4 +1,7 @@
-import type { IdentityResolver } from '@pkgs/observability-root-shared-ts/identity-resolver';
+import type {
+  IdentityResolver,
+  ResolvedIdentity,
+} from '@pkgs/observability-root-shared-ts/identity-resolver';
 import { parseLocalClock } from '@pkgs/observability-root-shared-ts/local-clock';
 import { DEFAULT_SLOW_MS } from '@pkgs/observability-root-shared-ts/person-timeline';
 import { findPersonTrouble } from '@pkgs/observability-root-shared-ts/person-trouble';
@@ -21,39 +24,61 @@ type PersonContext = {
   readonly store: TraceStore;
 };
 
+type Reply = { readonly code: 0 | 1 | 2; readonly text: string };
+type PeopleLookup = (asked: string) => Promise<readonly ResolvedIdentity[]>;
+type TroubleOptions = Parameters<typeof findPersonTrouble>[2];
+type TroubleReport = Awaited<ReturnType<typeof findPersonTrouble>>;
+
 export async function personCommand(
   ctx: PersonContext,
   args: ObsArgs
-): Promise<{ readonly code: 0 | 1 | 2; readonly text: string }> {
+): Promise<Reply> {
   const name = stringFlag(args, 'name') ?? args.operands[0];
   const at = stringFlag(args, 'at');
   if (name === undefined || at === undefined) return { code: 2, text: HELP };
-  const resolver = ctx.identityResolver;
-  const resolvePeople = resolver?.resolvePeople;
-  if (resolver === undefined || resolvePeople === undefined) {
+  const resolvePeople = peopleLookup(ctx.identityResolver);
+  if (resolvePeople === undefined) {
     return { code: 2, text: DIRECTORY_UNAVAILABLE };
   }
+  const options = troubleOptions(args, ctx.nowMs, name, at);
+  if (options === undefined) return { code: 2, text: HELP };
+  const report = await findPersonTrouble(ctx.store, { resolvePeople }, options);
+  if (report.unavailable) return { code: 2, text: DIRECTORY_UNAVAILABLE };
+  return replyFor(args, report);
+}
+
+function peopleLookup(
+  resolver: IdentityResolver | undefined
+): PeopleLookup | undefined {
+  const resolvePeople = resolver?.resolvePeople;
+  if (resolver === undefined || resolvePeople === undefined) return undefined;
+  return (asked) => resolvePeople.call(resolver, asked);
+}
+
+function troubleOptions(
+  args: ObsArgs,
+  nowMs: number,
+  name: string,
+  at: string
+): TroubleOptions | undefined {
   const windowMs = parseDuration(stringFlag(args, 'window') ?? '30m');
-  if (windowMs === undefined) return { code: 2, text: HELP };
   const slowMs = slowThreshold(args);
-  if (slowMs === undefined) return { code: 2, text: HELP };
+  if (windowMs === undefined || slowMs === undefined) return undefined;
   const place = stringFlag(args, 'place');
   const source = stringFlag(args, 'source');
-  const report = await findPersonTrouble(
-    ctx.store,
-    { resolvePeople: (asked) => resolvePeople.call(resolver, asked) },
-    {
-      name,
-      at: clockText(at, stringFlag(args, 'timezone'), ctx.nowMs),
-      nowMs: ctx.nowMs,
-      windowMs,
-      slowMs,
-      ...(args.flags['all'] === true ? { all: true } : {}),
-      ...(place === undefined ? {} : { place }),
-      ...(source === undefined ? {} : { sourceFlag: source }),
-    }
-  );
-  if (report.unavailable) return { code: 2, text: DIRECTORY_UNAVAILABLE };
+  return {
+    name,
+    at: clockText(at, stringFlag(args, 'timezone'), nowMs),
+    nowMs,
+    windowMs,
+    slowMs,
+    ...(args.flags['all'] === true ? { all: true } : {}),
+    ...(place === undefined ? {} : { place }),
+    ...(source === undefined ? {} : { sourceFlag: source }),
+  };
+}
+
+function replyFor(args: ObsArgs, report: TroubleReport): Reply {
   if (args.flags['json'] === true && report.data !== undefined) {
     return {
       code: report.code,

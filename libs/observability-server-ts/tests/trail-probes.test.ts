@@ -112,56 +112,68 @@ test('a drain that mostly fails is counted, so it cannot hide behind quiet traff
   ).toEqual({ runs: 3, failed: 2 });
 });
 
+const EMITTER_TRACE = '11111111111111111111111111111111';
+
+function emitterSearchAnswer(traceId: string) {
+  return {
+    traces: [
+      {
+        traceID: traceId,
+        rootServiceName: 'worker',
+        rootTraceName: 'worker.http',
+      },
+    ],
+  };
+}
+
+function emitterBatch(traceId: string, environment: string) {
+  return {
+    resource: {
+      attributes: [
+        {
+          key: 'deployment.environment.name',
+          value: { stringValue: environment },
+        },
+        {
+          key: 'service.name',
+          value: {
+            stringValue: environment === 'local' ? 'child' : 'worker',
+          },
+        },
+        { key: 'service.version', value: { stringValue: 'build123' } },
+        {
+          key: 'service.instance.id',
+          value: { stringValue: 'instance123' },
+        },
+      ],
+    },
+    scopeSpans: [
+      {
+        spans: [
+          {
+            traceId,
+            spanId: '2222222222222222',
+            name: 'child.work',
+            startTimeUnixNano: '1792569600000000000',
+            endTimeUnixNano: '1792569600001000000',
+          },
+        ],
+      },
+    ],
+  };
+}
+
 // regression: unowned-trail-environment-hides-emitter
 // regression: unowned-trail-environment-wrong-root
 test('an unowned environment identifies its emitting span instead of the trace root', async () => {
-  const traceId = '11111111111111111111111111111111';
+  const traceId = EMITTER_TRACE;
   const http = tempo((url) => ({
     body: url.pathname.endsWith('/api/search')
-      ? {
-          traces: [
-            {
-              traceID: traceId,
-              rootServiceName: 'worker',
-              rootTraceName: 'worker.http',
-            },
-          ],
-        }
+      ? emitterSearchAnswer(traceId)
       : {
-          batches: ['prd', 'local'].map((environment) => ({
-            resource: {
-              attributes: [
-                {
-                  key: 'deployment.environment.name',
-                  value: { stringValue: environment },
-                },
-                {
-                  key: 'service.name',
-                  value: {
-                    stringValue: environment === 'local' ? 'child' : 'worker',
-                  },
-                },
-                { key: 'service.version', value: { stringValue: 'build123' } },
-                {
-                  key: 'service.instance.id',
-                  value: { stringValue: 'instance123' },
-                },
-              ],
-            },
-            scopeSpans: [
-              {
-                spans: [
-                  {
-                    traceId,
-                    spanId: '2222222222222222',
-                    name: 'child.work',
-                    startTimeUnixNano: '1792569600000000000',
-                    endTimeUnixNano: '1792569600001000000',
-                  },
-                ],
-              },
-            ],
-          })),
+          batches: ['prd', 'local'].map((environment) =>
+            emitterBatch(traceId, environment)
+          ),
         },
   }));
   expect(

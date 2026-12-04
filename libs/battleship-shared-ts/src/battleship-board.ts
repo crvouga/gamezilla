@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export const BOARD_SIZE = 10;
 const COLUMN_LETTERS = 'abcdefghij';
 export const SHIP_IDS = [
@@ -31,7 +32,7 @@ export function cellCoordinates(cell: string): CellCoordinates | null {
   const match = CELL_PATTERN.exec(cell);
   if (match === null) return null;
   return {
-    column: COLUMN_LETTERS.indexOf(match[1]!),
+    column: COLUMN_LETTERS.indexOf(present(match[1], 'match[1]')),
     row: Number(match[2]) - 1,
   };
 }
@@ -70,8 +71,12 @@ export function orthogonalNeighbours(cell: string): readonly string[] {
   );
 }
 export function shipLength(id: ShipId): number {
-  return SHIPS.find((ship) => ship.id === id)!.length;
+  return present(
+    SHIPS.find((ship) => ship.id === id),
+    'SHIPS.find((ship) => ship.id === id)'
+  ).length;
 }
+const SHIP_ID_NAMES: readonly string[] = SHIP_IDS;
 export function isShipId(value: string): value is ShipId {
-  return (SHIP_IDS as readonly string[]).includes(value);
+  return SHIP_ID_NAMES.includes(value);
 }

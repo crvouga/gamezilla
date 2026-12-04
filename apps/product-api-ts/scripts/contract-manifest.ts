@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
@@ -17,8 +17,30 @@ export async function buildContractManifest(): Promise<ContractManifest> {
   };
 }
 
+function isNameList(value: unknown): value is readonly string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function parseContractManifest(value: unknown): ContractManifest {
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    'mutations' in value &&
+    'queries' in value &&
+    isNameList(value.mutations) &&
+    isNameList(value.queries)
+  ) {
+    return { mutations: value.mutations, queries: value.queries };
+  }
+  throw new Error(
+    `${MANIFEST_PATH} must hold mutations and queries as lists of names`
+  );
+}
+
 export function readCommittedContractManifest(): ContractManifest {
-  return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as ContractManifest;
+  return parseContractManifest(JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')));
 }
 
 export function missingNames(
@@ -36,5 +58,5 @@ export function missingNames(
 if (import.meta.main) {
   const manifest = await buildContractManifest();
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log('contract manifest written');
+  process.stdout.write('contract manifest written\n');
 }

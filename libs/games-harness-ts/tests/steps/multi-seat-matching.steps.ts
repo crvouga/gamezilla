@@ -17,8 +17,10 @@ import {
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import { turnGameOf } from './game-world';
 import { readyPeople, timeControlFor } from './matched-game';
+import { isMultiplayerGame } from './memo-guards';
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
@@ -137,7 +139,10 @@ Given('Alice has offered a rematch accepted by Bob', (w) =>
 );
 
 function finishedMatch(w: HarnessWorld): MultiplayerGame {
-  return w.memo.get('four-seat:finished-match') as MultiplayerGame;
+  const game: unknown = w.memo.get('four-seat:finished-match');
+  if (!isMultiplayerGame(game))
+    throw new Error('The four-seat match was not finished');
+  return game;
 }
 
 Then(
@@ -160,7 +165,10 @@ Then('each person has the next side in the declared turn order', async (w) => {
   const game = await matchedGameOf(w);
   const sides = gameSides(turnGameOf(w).shared.turnGame.rules);
   for (const [index, side] of sides.entries()) {
-    const nextSide = sides[(index + 1) % sides.length]!;
+    const nextSide = present(
+      sides[(index + 1) % sides.length],
+      'sides[(index + 1) % sides.length]'
+    );
     expect(multiplayerOwner(game, nextSide)).toBe(
       multiplayerOwner(before, side)
     );

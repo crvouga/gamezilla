@@ -1,17 +1,5 @@
 import type { P10RuleId } from './p10-rules';
 
-export const P10_BURN_DOWN_RULES: readonly P10RuleId[] = [
-  'P10-1-COMPLEXITY',
-  'P10-1-NESTING',
-  'P10-1-RECURSION',
-  'P10-2-UNBOUNDED-LOOP',
-  'P10-4-FUNCTION-LINES',
-  'P10-6-MODULE-MUTABLE',
-  'P10-7-EMPTY-CATCH',
-  'P10-7-NON-NULL',
-  'P10-7-TYPE-ASSERTION',
-];
-
 export type P10Exception = {
   readonly rule: P10RuleId;
   readonly path: string;
@@ -75,30 +63,6 @@ export const P10_EXCEPTIONS: readonly P10Exception[] = [
     DOM_STUB
   ),
   exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/ui-root-client-ts/tests/interaction-primitives.test.tsx',
-    6,
-    DOM_STUB
-  ),
-  exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/ui-root-harness-ts/tests/surface-exit.test.tsx',
-    2,
-    DOM_STUB
-  ),
-  exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/vite-workspace-resolver-server-ts/tests/lingui-macro.test.ts',
-    1,
-    'the regression reproduces a pre-ES2015 constructor whose prototype is an Error instance'
-  ),
-  exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/ui-testing-bun-webview-server-ts/src/browser-process-channel.ts',
-    1,
-    'revives an error serialized across the browser process boundary as its original class without running that class constructor'
-  ),
-  exception(
     'P10-1-DYNAMIC-CODE',
     'pkgs/sync-engine-harness-ts/src/scenario-dispose-hook.ts',
     1,
@@ -111,8 +75,6 @@ export const P10_EXCEPTIONS: readonly P10Exception[] = [
     'the resource probe counts live tick subscriptions by wrapping the one method that creates them'
   ),
 ];
-
-export const P10_DEBT_FILE = 'p10-debt.json';
 
 export type LintSuppression = {
   readonly path: string;

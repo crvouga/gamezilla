@@ -20,10 +20,8 @@ import {
   untilPuzzleImport,
 } from '@libs/game-session-harness-ts/puzzle-import-ui';
 import { openLoaderPlace } from '@libs/game-session-harness-ts/puzzle-loader-places';
-import {
-  openGamePuzzles,
-  readPuzzleState,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleState } from '@libs/game-session-harness-ts/puzzle-probe';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import { followPuzzleStopChoice } from '@libs/game-session-harness-ts/puzzle-stop-choice';
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';

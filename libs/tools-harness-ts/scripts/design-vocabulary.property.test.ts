@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { designVocabularyViolations } from './design-vocabulary';
@@ -71,12 +72,38 @@ const screen = fc.array(
   { minLength: 1, maxLength: 6 }
 );
 
-function render(
-  lines: readonly { classes: readonly string[]; filler: string }[]
-) {
+type ScreenLine = {
+  readonly classes: readonly string[];
+  readonly filler: string;
+};
+
+function render(lines: readonly ScreenLine[]) {
   return lines.map(
     (line) => `${line.filler}const c = '${line.classes.join(' ')}';`
   );
+}
+
+function expectSingleBannedWord(
+  lines: readonly ScreenLine[],
+  banned: string,
+  lineSeed: number,
+  slotSeed: number
+): void {
+  const index = lineSeed % lines.length;
+  const target = present(lines[index], 'screen line');
+  const classes: string[] = [...target.classes];
+  classes.splice(slotSeed % (classes.length + 1), 0, banned);
+  const rendered = render(lines);
+  rendered[index] = present(
+    render([{ ...target, classes }])[0],
+    'rendered line'
+  );
+  const out = designVocabularyViolations([
+    { path: 'src/a.ts', text: rendered.join('\n') },
+  ]);
+  expect(out).toHaveLength(1);
+  expect(out[0]).toContain(`src/a.ts:${index + 1}:`);
+  expect(out[0]).toContain(`"${banned}"`);
 }
 
 describe('designVocabularyViolations', () => {
@@ -100,20 +127,8 @@ describe('designVocabularyViolations', () => {
         fc.constantFrom(...BANNED),
         fc.nat(),
         fc.nat(),
-        (lines, banned, lineSeed, slotSeed) => {
-          const index = lineSeed % lines.length;
-          const target = lines[index]!;
-          const classes: string[] = [...target.classes];
-          classes.splice(slotSeed % (classes.length + 1), 0, banned);
-          const rendered = render(lines);
-          rendered[index] = render([{ ...target, classes }])[0]!;
-          const out = designVocabularyViolations([
-            { path: 'src/a.ts', text: rendered.join('\n') },
-          ]);
-          expect(out).toHaveLength(1);
-          expect(out[0]).toContain(`src/a.ts:${index + 1}:`);
-          expect(out[0]).toContain(`"${banned}"`);
-        }
+        (lines, banned, lineSeed, slotSeed) =>
+          expectSingleBannedWord(lines, banned, lineSeed, slotSeed)
       )
     );
   });

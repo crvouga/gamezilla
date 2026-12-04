@@ -110,21 +110,32 @@ export function indexByName(items: readonly Item[]): Map<string, Item> {
   return new Map(items.map((item) => [item.name, item]));
 }
 
+function visit(
+  name: string,
+  byName: ReadonlyMap<string, Item>,
+  seen: Set<string>,
+  stack: string[]
+): void {
+  if (seen.has(name)) return;
+  seen.add(name);
+  const item = byName.get(name);
+  if (item === undefined) return;
+  for (const id of identifiers(item.body)) {
+    if (byName.has(id) && !seen.has(id)) stack.push(id);
+  }
+}
+
 export function reachableFrom(
   root: string,
   byName: ReadonlyMap<string, Item>
 ): Set<string> {
   const seen = new Set<string>();
   const stack = [root];
-  while (stack.length > 0) {
+  let budget = 1;
+  for (const item of byName.values()) budget += item.body.length;
+  for (let step = 0; step < budget && stack.length > 0; step++) {
     const name = stack.pop();
-    if (name === undefined || seen.has(name)) continue;
-    seen.add(name);
-    const item = byName.get(name);
-    if (item === undefined) continue;
-    for (const id of identifiers(item.body)) {
-      if (byName.has(id) && !seen.has(id)) stack.push(id);
-    }
+    if (name !== undefined) visit(name, byName, seen, stack);
   }
   return seen;
 }

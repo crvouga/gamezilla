@@ -63,14 +63,8 @@ test('Mockingbird switches directly between clients and retains their mounted st
   expect(disposed.sort()).toEqual(['alice', 'bob']);
 });
 
-test('an agent selects preview surfaces by name, including System, and sees changes made by the switcher', async () => {
-  const root = document.createElement('main');
-  const before = window.location.href;
-  window.history.replaceState(null, '', '?surface=system');
-  document.body.append(root);
-  const mounted: string[] = [];
-  const disposed: string[] = [];
-  const apps = ['alice', 'bob'].map((id) => ({
+function recordingDeviceApps(mounted: string[], disposed: string[]) {
+  return ['alice', 'bob'].map((id) => ({
     id,
     label: `Device ${id}`,
     content: () => {
@@ -81,17 +75,40 @@ test('an agent selects preview surfaces by name, including System, and sees chan
       return <input aria-label={id} />;
     },
   }));
+}
+
+function previewSurfacePicker(agent: ReturnType<typeof createAgent>) {
+  return agent.snapshot().find((item) => item.label === 'Preview surfaces');
+}
+
+function selectPreviewSurface(
+  agent: ReturnType<typeof createAgent>,
+  name: string
+) {
+  return agent.act({
+    steps: [{ ref: 'Preview surfaces', action: 'setValue', args: [name] }],
+  });
+}
+
+test('an agent selects preview surfaces by name, including System, and sees changes made by the switcher', async () => {
+  const root = document.createElement('main');
+  const before = window.location.href;
+  window.history.replaceState(null, '', '?surface=system');
+  document.body.append(root);
+  const mounted: string[] = [];
+  const disposed: string[] = [];
   const dispose = render(
-    () => <PreviewShell apps={apps} initial="alice" />,
+    () => (
+      <PreviewShell
+        apps={recordingDeviceApps(mounted, disposed)}
+        initial="alice"
+      />
+    ),
     root
   );
   const agent = createAgent();
-  const picker = () =>
-    agent.snapshot().find((item) => item.label === 'Preview surfaces');
-  const select = (name: string) =>
-    agent.act({
-      steps: [{ ref: 'Preview surfaces', action: 'setValue', args: [name] }],
-    });
+  const picker = () => previewSurfacePicker(agent);
+  const select = (name: string) => selectPreviewSurface(agent, name);
   try {
     expect(picker()?.['value']).toBe('system');
     expect(picker()?.items).toEqual([

@@ -1,17 +1,20 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
-import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
+import {
+  assertJsonValue,
+  type JsonValue,
+} from '@pkgs/harness-root-shared-ts/json';
 import type { MatchmakingHarness } from './facade';
 import { assertReplicaAgreement } from './facade';
 import { mmOf, ownerOf } from './refs';
 
 export function asJson(value: unknown): JsonValue {
-  return (
-    value === undefined ? null : JSON.parse(JSON.stringify(value))
-  ) as JsonValue;
+  if (value === undefined) return null;
+  return assertJsonValue(JSON.parse(JSON.stringify(value)));
 }
 
 export function caps(s: MatchmakingHarness): string[] {
-  return [...s.session.caps] as string[];
+  return [...s.session.caps];
 }
 
 export function pairAllowed(
@@ -43,7 +46,7 @@ export function replicaIds(s: MatchmakingHarness): string[] {
 }
 
 export function participantIds(s: MatchmakingHarness): Record<string, string> {
-  return Object.fromEntries(s.refs) as Record<string, string>;
+  return Object.fromEntries(s.refs);
 }
 
 export async function agreementViolations(
@@ -156,6 +159,6 @@ export const replicasAgree = defineProperty({
   name: 'replicasAgree',
   check: async (s: MatchmakingHarness) => {
     const v = await agreementViolations(s);
-    if (v.length > 0) throw new Error(v[0]!);
+    if (v.length > 0) throw new Error(present(v[0], 'v[0]'));
   },
 });

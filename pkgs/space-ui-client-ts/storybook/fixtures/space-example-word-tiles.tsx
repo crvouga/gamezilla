@@ -277,66 +277,79 @@ function personActionsFor(
   return [];
 }
 
+function wordTilesSetup(
+  readOnly: boolean,
+  press: ActionPress
+): SpaceGame['setup'] {
+  return {
+    settings: [
+      {
+        kind: 'choice',
+        label: 'Players',
+        readOnly,
+        testId: 'space-word-tiles-players',
+        value: '2',
+        options: [
+          { value: '2', label: '2 · up to 4' },
+          { value: '3', label: '3 · up to 4' },
+          { value: '4', label: '4 · up to 4' },
+        ],
+        onChange: (value) => press(`players:${value}`),
+      },
+      {
+        kind: 'choice',
+        label: 'Turn timer',
+        readOnly,
+        testId: 'space-word-tiles-turn-timer',
+        value: 'off',
+        options: [
+          { value: 'off', label: 'Off' },
+          { value: '1m', label: '1 min' },
+          { value: '2m', label: '2 min' },
+        ],
+        onChange: (value) => press(`turnTimer:${value}`),
+      },
+    ],
+  };
+}
+
+function wordTilesPlay(
+  moment: SpaceExampleWordTilesMoment,
+  cast: Cast,
+  press: ActionPress
+): SpaceGame['play'] {
+  const myTurn = moment === 'tilesPlaced';
+  return {
+    status: myTurn ? 'Your turn' : `${cast.opponentName}’s turn`,
+    detail: 'Word Tiles · turn 4',
+    get board(): JSX.Element {
+      return <WordTilesExampleBoard moment={moment} />;
+    },
+    actions: myTurn
+      ? [
+          action('recall', 'Recall', press),
+          action('play', 'Play · 6 pts', press, 'primary'),
+        ]
+      : [],
+    waiting: myTurn ? undefined : `${cast.opponentName} is thinking`,
+    seat: (person) => seatFor(person, moment, cast),
+    personActions: (person) => personActionsFor(person, moment, cast, press),
+  };
+}
+
 export function spaceExampleWordTiles(
   options: SpaceExampleWordTilesOptions = {}
 ): SpaceGame {
   const moment = options.moment ?? 'tilesPlaced';
   const role = options.role ?? 'guest';
-  const readOnly = role === 'guest';
-  const cast = castFor(role);
   const press: ActionPress = (id) => options.onAction?.(id);
-  const myTurn = moment === 'tilesPlaced';
   return {
     key: 'word-tiles',
     name: 'Word Tiles',
     motif: 'letters',
     tagline: 'Build crossing words for points',
     players: { counts: [2, 3, 4], bots: false },
-    setup: {
-      settings: [
-        {
-          kind: 'choice',
-          label: 'Players',
-          readOnly,
-          testId: 'space-word-tiles-players',
-          value: '2',
-          options: [
-            { value: '2', label: '2 · up to 4' },
-            { value: '3', label: '3 · up to 4' },
-            { value: '4', label: '4 · up to 4' },
-          ],
-          onChange: (value) => press(`players:${value}`),
-        },
-        {
-          kind: 'choice',
-          label: 'Turn timer',
-          readOnly,
-          testId: 'space-word-tiles-turn-timer',
-          value: 'off',
-          options: [
-            { value: 'off', label: 'Off' },
-            { value: '1m', label: '1 min' },
-            { value: '2m', label: '2 min' },
-          ],
-          onChange: (value) => press(`turnTimer:${value}`),
-        },
-      ],
-    },
-    play: {
-      status: myTurn ? 'Your turn' : `${cast.opponentName}’s turn`,
-      detail: 'Word Tiles · turn 4',
-      get board(): JSX.Element {
-        return <WordTilesExampleBoard moment={moment} />;
-      },
-      actions: myTurn
-        ? [
-            action('recall', 'Recall', press),
-            action('play', 'Play · 6 pts', press, 'primary'),
-          ]
-        : [],
-      waiting: myTurn ? undefined : `${cast.opponentName} is thinking`,
-      seat: (person) => seatFor(person, moment, cast),
-      personActions: (person) => personActionsFor(person, moment, cast, press),
-    },
+    setup: wordTilesSetup(role === 'guest', press),
+    play: wordTilesPlay(moment, castFor(role), press),
   };
 }

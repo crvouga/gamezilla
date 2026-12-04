@@ -1,11 +1,11 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import {
   createMemorySqliteWorkerBackend,
   MEMORY_VFS_NAME,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/memory-backend';
 import type { Sqlite3Static } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
-import type { SqliteWorkerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
 import {
   createSqliteWorkerRpc,
   createSqliteWorkerSqlClient,
@@ -20,11 +20,11 @@ import { createSqliteWorkerSqlOwner } from '@pkgs/sql-client-sqlite-web-shared-t
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
-let sqlite3: Sqlite3Static;
+const sqlite3Ready: Promise<Sqlite3Static> = sqlite3InitModule();
 
-beforeAll(async () => {
-  sqlite3 = await sqlite3InitModule();
-});
+async function memoryBackend(): Promise<SqliteWorkerBackend> {
+  return createMemorySqliteWorkerBackend(await sqlite3Ready);
+}
 
 function createFakeWorker(
   backend: SqliteWorkerBackend,
@@ -32,8 +32,7 @@ function createFakeWorker(
 ): SqliteWorkerHandle {
   const channel = new MessageChannel();
   const host = createSqliteWorkerHost(backend);
-  const hostPort = channel.port2 as unknown as SqliteWorkerPort;
-  const detach = attachSqliteWorkerHost(hostPort, host);
+  const detach = attachSqliteWorkerHost(channel.port2, host);
   const callerPort = channel.port1;
   callerPort.start();
   channel.port2.start();
@@ -41,10 +40,10 @@ function createFakeWorker(
   return {
     postMessage: (message) => callerPort.postMessage(message),
     get onmessage() {
-      return callerPort.onmessage as SqliteWorkerHandle['onmessage'];
+      return callerPort.onmessage;
     },
     set onmessage(handler) {
-      callerPort.onmessage = handler as typeof callerPort.onmessage;
+      callerPort.onmessage = handler;
     },
     get onerror() {
       return onerror;
@@ -78,7 +77,7 @@ afterAll(() => {
 
 describe('sqlite worker protocol (memory backend)', () => {
   test('open → run → query round-trips rows over the port', async () => {
-    const handle = createFakeWorker(createMemorySqliteWorkerBackend(sqlite3));
+    const handle = createFakeWorker(await memoryBackend());
     allHandles.push(handle);
     const rpc = createSqliteWorkerRpc(handle);
     const opened = await rpc.request('open', { dbName: 'user_test' });
@@ -100,7 +99,7 @@ describe('sqlite worker protocol (memory backend)', () => {
   });
 
   test('errors are rehydrated on the caller side', async () => {
-    const handle = createFakeWorker(createMemorySqliteWorkerBackend(sqlite3));
+    const handle = createFakeWorker(await memoryBackend());
     allHandles.push(handle);
     const rpc = createSqliteWorkerRpc(handle);
     const notOpen = await rejectionOf(
@@ -113,9 +112,11 @@ describe('sqlite worker protocol (memory backend)', () => {
     );
     expect(missing.message).toMatch(/no such table/);
   });
+});
 
+describe('sqlite worker protocol transactions and statements', () => {
   test('transaction rolls back on failure and commits on success', async () => {
-    const handle = createFakeWorker(createMemorySqliteWorkerBackend(sqlite3));
+    const handle = createFakeWorker(await memoryBackend());
     allHandles.push(handle);
     const rpc = createSqliteWorkerRpc(handle);
     await rpc.request('open', { dbName: 'user_test' });
@@ -145,7 +146,7 @@ describe('sqlite worker protocol (memory backend)', () => {
   });
 
   test('prepared statements bind per-call params', async () => {
-    const handle = createFakeWorker(createMemorySqliteWorkerBackend(sqlite3));
+    const handle = createFakeWorker(await memoryBackend());
     allHandles.push(handle);
     const rpc = createSqliteWorkerRpc(handle);
     await rpc.request('open', { dbName: 'user_test' });
@@ -164,9 +165,11 @@ describe('sqlite worker protocol (memory backend)', () => {
     );
     expect(await select.query(['y'])).toEqual([{ v: 'y' }]);
   });
+});
 
+describe('sqlite worker protocol bytes and ordering', () => {
   test('export / import move a byte image across connections', async () => {
-    const handle = createFakeWorker(createMemorySqliteWorkerBackend(sqlite3));
+    const handle = createFakeWorker(await memoryBackend());
     allHandles.push(handle);
     const rpc = createSqliteWorkerRpc(handle);
     await rpc.request('open', { dbName: 'user_test' });
@@ -190,7 +193,7 @@ describe('sqlite worker protocol (memory backend)', () => {
   });
 
   test('requests are served strictly in order', async () => {
-    const handle = createFakeWorker(createMemorySqliteWorkerBackend(sqlite3));
+    const handle = createFakeWorker(await memoryBackend());
     allHandles.push(handle);
     const rpc = createSqliteWorkerRpc(handle);
     await rpc.request('open', { dbName: 'user_test' });
@@ -203,29 +206,33 @@ describe('sqlite worker protocol (memory backend)', () => {
   });
 });
 
-describe('createSqliteWorkerSqlOwner', () => {
-  function createTrackedSpawner(backend: SqliteWorkerBackend) {
-    const events: string[] = [];
-    const spawnWorker = (dbName: string): SqliteWorkerHandle => {
-      events.push(`spawn:${dbName}`);
-      const handle = createFakeWorker(backend, () => {
-        events.push('terminate');
-      });
-      allHandles.push(handle);
-      return handle;
-    };
-    return { events, spawnWorker };
-  }
-
-  test('open spawns one worker; close terminates it', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
+function createTrackedSpawner(backend: SqliteWorkerBackend) {
+  const events: string[] = [];
+  const spawnWorker = (dbName: string): SqliteWorkerHandle => {
+    events.push(`spawn:${dbName}`);
+    const handle = createFakeWorker(backend, () => {
+      events.push('terminate');
     });
+    allHandles.push(handle);
+    return handle;
+  };
+  return { events, spawnWorker };
+}
+
+function trackedOwner(backend: SqliteWorkerBackend) {
+  const { events, spawnWorker } = createTrackedSpawner(backend);
+  const owner = createSqliteWorkerSqlOwner({
+    dbName: 'user_a',
+    spawnWorker,
+    timers: createHarnessClock().timers,
+    logger: createNoopLogger(),
+  });
+  return { events, owner };
+}
+
+describe('createSqliteWorkerSqlOwner open and close', () => {
+  test('open spawns one worker; close terminates it', async () => {
+    const { events, owner } = trackedOwner(await memoryBackend());
     expect(owner.getOpenInfo()).toBeNull();
 
     const client = await owner.open();
@@ -243,16 +250,26 @@ describe('createSqliteWorkerSqlOwner', () => {
     expect(events).toEqual(['spawn:user_a', 'terminate']);
   });
 
+  test('client.disconnect closes the owner', async () => {
+    const { events, owner } = trackedOwner(await memoryBackend());
+    const client = await owner.open();
+    await client.disconnect();
+    expect(events).toEqual(['spawn:user_a', 'terminate']);
+  });
+
+  test('reopen replaces the live worker', async () => {
+    const { events, owner } = trackedOwner(await memoryBackend());
+    await owner.open();
+    await owner.open();
+    expect(events).toEqual(['spawn:user_a', 'terminate', 'spawn:user_a']);
+    await owner.close();
+  });
+});
+
+describe('createSqliteWorkerSqlOwner release', () => {
   // regression: sqlite-release-during-graceful-close-leaks-worker
   test('release terminates a worker whose graceful close is still pending', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
+    const { events, owner } = trackedOwner(await memoryBackend());
     await owner.open();
     const closing = owner.close();
     owner.release();
@@ -274,14 +291,7 @@ describe('createSqliteWorkerSqlOwner', () => {
 
   // regression: sqlite-open-spawns-after-page-release
   test('release during open preparation prevents a late worker from acquiring storage', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
+    const { events, owner } = trackedOwner(await memoryBackend());
     const opening = owner.open();
     const failed = rejectionOf(opening);
     void failed.catch(() => undefined);
@@ -294,45 +304,11 @@ describe('createSqliteWorkerSqlOwner', () => {
     await owner.close();
     expect(events).toEqual(['spawn:user_a', 'terminate']);
   });
+});
 
-  test('client.disconnect closes the owner', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
-    const client = await owner.open();
-    await client.disconnect();
-    expect(events).toEqual(['spawn:user_a', 'terminate']);
-  });
-
-  test('reopen replaces the live worker', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
-    await owner.open();
-    await owner.open();
-    expect(events).toEqual(['spawn:user_a', 'terminate', 'spawn:user_a']);
-    await owner.close();
-  });
-
+describe('createSqliteWorkerSqlOwner superseded opens', () => {
   test('disconnecting an older client cannot close its replacement worker', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
+    const { events, owner } = trackedOwner(await memoryBackend());
     const previous = await owner.open();
     const current = await owner.open();
     await previous.disconnect();
@@ -342,14 +318,7 @@ describe('createSqliteWorkerSqlOwner', () => {
   });
 
   test('a cancelled open cannot clear the replacement worker when it rejects', async () => {
-    const { events, spawnWorker } = createTrackedSpawner(
-      createMemorySqliteWorkerBackend(sqlite3)
-    );
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
+    const { events, owner } = trackedOwner(await memoryBackend());
     const failed = rejectionOf(owner.open());
     await Promise.resolve();
     owner.release();
@@ -365,10 +334,12 @@ describe('createSqliteWorkerSqlOwner', () => {
       'terminate',
     ]);
   });
+});
 
+describe('createSqliteWorkerSqlOwner storage failures', () => {
   test('resetStore wipes through a throwaway worker', async () => {
     const wiped: string[] = [];
-    const memory = createMemorySqliteWorkerBackend(sqlite3);
+    const memory = await memoryBackend();
     const backend: SqliteWorkerBackend = {
       open: memory.open,
       wipe: (dbName) => {
@@ -376,12 +347,7 @@ describe('createSqliteWorkerSqlOwner', () => {
         return Promise.resolve();
       },
     };
-    const { events, spawnWorker } = createTrackedSpawner(backend);
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
+    const { events, owner } = trackedOwner(backend);
     await owner.open();
     await owner.resetStore();
     expect(wiped).toEqual(['user_a']);
@@ -399,18 +365,15 @@ describe('createSqliteWorkerSqlOwner', () => {
       open: () => Promise.reject(new Error('cannot create file')),
       wipe: () => Promise.resolve(),
     };
-    const { events, spawnWorker } = createTrackedSpawner(backend);
-    const owner = createSqliteWorkerSqlOwner({
-      dbName: 'user_a',
-      spawnWorker,
-      timers: createHarnessClock().timers,
-    });
+    const { events, owner } = trackedOwner(backend);
     const failed = await rejectionOf(owner.open());
     expect(failed.message).toBe('cannot create file');
     expect(events).toEqual(['spawn:user_a', 'terminate']);
     expect(owner.getOpenInfo()).toBeNull();
   });
+});
 
+describe('createSqliteWorkerSqlOwner worker errors', () => {
   test('worker onerror rejects open promptly', async () => {
     let captured: SqliteWorkerHandle | undefined;
     const backend: SqliteWorkerBackend = {
@@ -420,6 +383,7 @@ describe('createSqliteWorkerSqlOwner', () => {
     const owner = createSqliteWorkerSqlOwner({
       dbName: 'user_a',
       timers: createHarnessClock().timers,
+      logger: createNoopLogger(),
       spawnWorker: () => {
         const handle = createFakeWorker(backend);
         captured = handle;
@@ -431,9 +395,9 @@ describe('createSqliteWorkerSqlOwner', () => {
     await Promise.resolve();
     const handle = captured;
     expect(handle).toBeDefined();
-    handle?.onerror?.({
-      message: "Unexpected token '<'",
-    } as ErrorEvent);
+    handle?.onerror?.(
+      new ErrorEvent('error', { message: "Unexpected token '<'" })
+    );
     const failed = await rejectionOf(openPromise);
     expect(failed.message).toContain('SQLite worker failed to load');
     expect(failed.message).toContain("Unexpected token '<'");

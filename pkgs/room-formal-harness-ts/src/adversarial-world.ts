@@ -15,6 +15,7 @@ import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedu
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { FaultyRoomStorage } from './faulty-room-storage';
+import { required } from './required';
 
 export const PEOPLE = ['host', 'alice', 'bob', 'eve'] as const;
 export type Person = (typeof PEOPLE)[number];
@@ -71,10 +72,18 @@ export function payloadOf(kind: PayloadKind, tag: number): Message {
     case 'claim':
       return ClaimRoom({});
     case 'turn-away':
-      return TurnAway({ person: PEOPLE[tag % PEOPLE.length]! });
+      return TurnAway({
+        person: required(
+          PEOPLE[tag % PEOPLE.length],
+          'PEOPLE[tag % PEOPLE.length]'
+        ),
+      });
     case 'note':
       return SealNote({
-        to: PEOPLE[tag % PEOPLE.length]!,
+        to: required(
+          PEOPLE[tag % PEOPLE.length],
+          'PEOPLE[tag % PEOPLE.length]'
+        ),
         text: `secret-${String(tag)}`,
       });
     case 'start':
@@ -90,7 +99,9 @@ export class AdversarialWorld {
   private wakes: Promise<void>[] = [];
   private wakeCounter = 0;
   storage = new FaultyRoomStorage();
-  server!: RoomServer<RoomState, Message, Message, string>;
+  private currentServer:
+    | RoomServer<RoomState, Message, Message, string>
+    | undefined;
   readonly frames = new Map<Person, unknown[]>();
   readonly connected = new Set<Person>();
   readonly submissions = new Map<string, Submission>();
@@ -103,13 +114,20 @@ export class AdversarialWorld {
     return world;
   }
 
+  get server(): RoomServer<RoomState, Message, Message, string> {
+    return required(
+      this.currentServer,
+      'the room server (open the world first)'
+    );
+  }
+
   freshId(): string {
     this.freshCounter += 1;
     return `cmd-${String(this.freshCounter)}`;
   }
 
   async restart(): Promise<void> {
-    this.server?.dispose();
+    this.currentServer?.dispose();
     this.disposeSchedule();
     const schedule = createTimerScheduleStack({
       clock: this.time.clock,
@@ -121,7 +139,7 @@ export class AdversarialWorld {
       },
     });
     this.disposeSchedule = schedule.dispose;
-    this.server = new RoomServer({
+    this.currentServer = new RoomServer({
       topic: TOPIC,
       module,
       storage: this.storage,

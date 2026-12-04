@@ -1,5 +1,9 @@
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
+import type {
+  JoinInput,
+  JoinResult,
+} from '@pkgs/matchmaking-root-shared-ts/types';
 import { NameAttr, RatingAttr, RegionAttr, ratingWithin } from './attrs';
 import type { PersonDevice } from './devices';
 import { deviceAt, refreshDevices } from './devices';
@@ -13,8 +17,11 @@ export type WaitForMatchSpec = PersonDevice & {
   readonly pool?: string;
 };
 
-async function begin(s: MatchmakingHarness, spec: WaitForMatchSpec) {
-  const input = {
+function buildBeginInput(
+  s: MatchmakingHarness,
+  spec: WaitForMatchSpec
+): JoinInput {
+  return {
     ownerId: spec.person,
     requestId: spec.requestId ?? s.session.ports.createId(),
     data: {
@@ -32,25 +39,36 @@ async function begin(s: MatchmakingHarness, spec: WaitForMatchSpec) {
     ],
     ...(spec.groupSize === undefined ? {} : { groupSize: spec.groupSize }),
   };
+}
+
+function waitOutcome(
+  outcome: JoinResult['outcome']
+): 'waiting' | 'alreadyWaiting' | 'unavailable' {
+  if (outcome === 'already_waiting') return 'alreadyWaiting';
+  if (outcome === 'started') return 'waiting';
+  return 'unavailable';
+}
+
+function recordBegin(s: MatchmakingHarness, person: string, input: JoinInput) {
+  const records = s.begins.get(person) ?? [];
+  if (!records.some((r) => r.requestId === input.requestId))
+    records.push(input);
+  s.begins.set(person, records);
+}
+
+async function begin(s: MatchmakingHarness, spec: WaitForMatchSpec) {
+  const input = buildBeginInput(s, spec);
   const client = deviceAt(s, spec);
   const result = await client.begin(input);
   s.last.offline = result === null;
   s.last.begin = result;
   if (result === null) return;
-  const records = s.begins.get(spec.person) ?? [];
-  if (!records.some((r) => r.requestId === input.requestId))
-    records.push(input);
-  s.begins.set(spec.person, records);
+  recordBegin(s, spec.person, input);
   if (result.participantId !== null) {
     s.refs.set(spec.person, result.participantId);
     s.owners.set(result.participantId, spec.person);
   }
-  s.last.wait =
-    result.outcome === 'already_waiting'
-      ? 'alreadyWaiting'
-      : result.outcome === 'started'
-        ? 'waiting'
-        : 'unavailable';
+  s.last.wait = waitOutcome(result.outcome);
   await refreshDevices(s);
 }
 

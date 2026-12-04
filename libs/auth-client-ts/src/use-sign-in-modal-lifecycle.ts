@@ -171,6 +171,28 @@ function createSignInStart(args: {
   };
 }
 
+function createLifecycleControls(args: {
+  store: SecureStorageStore;
+  startInFlightRef: { current: boolean };
+  setPhase: (phase: SignInPhase) => void;
+  setError: (error: Error | null) => void;
+  setAwaitingCallback: (value: boolean) => void;
+}): Pick<UseSignInModalLifecycleResult, 'reset' | 'dismiss'> {
+  const reset = () => {
+    args.startInFlightRef.current = false;
+    args.setPhase('idle');
+    args.setError(null);
+    args.setAwaitingCallback(false);
+  };
+
+  const dismiss = () => {
+    void new SignInPendingStore(args.store).clear();
+    reset();
+  };
+
+  return { reset, dismiss };
+}
+
 export function useSignInModalLifecycle({
   resumePending,
   onError,
@@ -223,17 +245,13 @@ export function useSignInModalLifecycle({
     setPhase,
   });
 
-  const reset = () => {
-    startInFlightRef.current = false;
-    setPhase('idle');
-    setError(null);
-    setAwaitingCallback(false);
-  };
+  const controls = createLifecycleControls({
+    store,
+    startInFlightRef,
+    setPhase,
+    setError,
+    setAwaitingCallback,
+  });
 
-  const dismiss = () => {
-    void new SignInPendingStore(store).clear();
-    reset();
-  };
-
-  return { phase, error, start, reset, dismiss };
+  return { phase, error, start, ...controls };
 }

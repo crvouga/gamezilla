@@ -7,6 +7,7 @@ import {
 } from '@libs/observatory-shared-ts/observatory-routes';
 import { SyntheticPopulationAdministration } from '@libs/synthetic-population-server-ts/synthetic-population-administration';
 import { SyntheticPopulationRepository } from '@libs/synthetic-population-server-ts/synthetic-population-repository';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { settleAboveDesired } from './live-synthetic-users';
 import { runDeployedWorker } from './population-worker';
 
@@ -35,14 +36,18 @@ export const openSyntheticPopulationPanel = scenarioAction({
   name: 'openSyntheticPopulationPanel',
   act: async (s, actor: string) => {
     await actorUi(s, actor);
-    await s.actors.get(actor)!.openLink(SYNTHETIC_USERS_PATH);
+    await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+      SYNTHETIC_USERS_PATH
+    );
   },
 });
 export const openSyntheticUserDirectory = scenarioAction({
   name: 'openSyntheticUserDirectory',
   act: async (s, actor: string) => {
     const ui = await actorUi(s, actor);
-    await s.actors.get(actor)!.openLink(SYNTHETIC_USERS_PATH);
+    await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+      SYNTHETIC_USERS_PATH
+    );
     await s.session.waitForIdle();
     if (await ui.get('synthetic-population-denied').isVisible()) return;
     await ui.get('synthetic-population-open-directory').tap();
@@ -54,7 +59,9 @@ export const changeDesiredSyntheticPopulation = scenarioAction({
   act: async (s, actor: string, desired: number) => {
     runDeployedWorker(s, false);
     const ui = await actorUi(s, actor);
-    await s.actors.get(actor)!.openLink(SYNTHETIC_POPULATION_SETTINGS_PATH);
+    await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+      SYNTHETIC_POPULATION_SETTINGS_PATH
+    );
     if (await ui.get('synthetic-population-config-denied').isVisible()) return;
     await ui.get('synthetic-population-desired-input').clear();
     await ui.get('synthetic-population-desired-input').input(String(desired));

@@ -1,7 +1,41 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { HarnessActor, ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { onMultiplayerPlace } from './multiplayer-places';
+
+const SEAT_IDS = ['multiplayer-seat-near', 'multiplayer-seat-far'] as const;
+
+async function wonBy(
+  ui: HarnessActor['ui'],
+  side: string
+): Promise<string | undefined> {
+  let won: string | undefined;
+  for (const seatId of SEAT_IDS) {
+    const seat = ui.get(seatId);
+    if ((await seat.attribute('data-side')) !== side) continue;
+    const name = ((await seat.text()) ?? '')
+      .toLowerCase()
+      .match(/(alice|bob)/)?.[1];
+    if (name !== undefined) won = `${name} won`;
+  }
+  return won;
+}
+
+async function resultOf(
+  ui: HarnessActor['ui'],
+  outcome: string | null,
+  announcement: string
+): Promise<string> {
+  if (outcome === 'ongoing') return 'unfinished';
+  if (outcome === 'aborted' && announcement.includes('aborted'))
+    return 'aborted';
+  if (
+    (outcome === 'white' || outcome === 'black') &&
+    /\b(won|lost)\b/.test(announcement)
+  )
+    return (await wonBy(ui, outcome)) ?? 'missing';
+  return 'missing';
+}
 
 export async function multiplayerEndingView(s: ProductHarness, actor: string) {
   await bringToFront(s, actor);
@@ -12,23 +46,7 @@ export async function multiplayerEndingView(s: ProductHarness, actor: string) {
     outcome === 'ongoing'
       ? ''
       : ((await ui.get('multiplayer-announcement').text()) ?? '');
-  let result = 'missing';
-  if (outcome === 'ongoing') result = 'unfinished';
-  if (outcome === 'aborted' && announcement.includes('aborted'))
-    result = 'aborted';
-  if (
-    (outcome === 'white' || outcome === 'black') &&
-    /\b(won|lost)\b/.test(announcement)
-  ) {
-    for (const seatId of ['multiplayer-seat-near', 'multiplayer-seat-far']) {
-      const seat = ui.get(seatId);
-      if ((await seat.attribute('data-side')) !== outcome) continue;
-      const name = ((await seat.text()) ?? '')
-        .toLowerCase()
-        .match(/(alice|bob)/)?.[1];
-      if (name !== undefined) result = `${name} won`;
-    }
-  }
+  const result = await resultOf(ui, outcome, announcement);
   const gameId = await board.attribute('data-game-id');
   const position = await board.attribute('data-shown-position');
   const leaving = await onMultiplayerPlace(s, actor, 'commands', async () => ({

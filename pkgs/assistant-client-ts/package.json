@@ -17,6 +17,7 @@
     "test": "bun test tests"
   },
   "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/assistant-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",

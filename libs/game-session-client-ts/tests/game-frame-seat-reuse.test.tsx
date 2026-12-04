@@ -11,6 +11,7 @@ import type {
 } from '@libs/game-session-client-ts/game-frame-view-types';
 import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
 import { PlayFriendScreenView } from '@libs/game-session-client-ts/play-friend-screen-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -160,12 +161,12 @@ test('a seat that reads the same stays the same object; a changed one is replace
   setTable(tick(first));
   flush();
   expect(stable().near).toBe(near);
-  expect(stable().others[0]).toBe(others[0]!);
+  expect(stable().others[0]).toBe(present(others[0], 'others[0]'));
   setTable(tick(first, { red: '2' }));
   flush();
   expect(stable().near).toBe(near);
-  expect(stable().others[0]).toBe(others[0]!);
-  expect(stable().others[1]).not.toBe(others[1]!);
+  expect(stable().others[0]).toBe(present(others[0], 'others[0]'));
+  expect(stable().others[1]).not.toBe(present(others[1], 'others[1]'));
   expect(stable().others[1]?.stat?.value).toBe('2');
   dispose();
 });

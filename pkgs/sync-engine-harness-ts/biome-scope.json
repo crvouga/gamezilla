@@ -1,5 +1,4 @@
 {
-  "overrides[8]": ["pkgs/sync-engine-harness-ts/src/http-bridge-dispatch.ts"],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-locale-apis.grit": [
     "**/pkgs/sync-engine-harness-ts/src/**/*.{ts,tsx}"
   ],

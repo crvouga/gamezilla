@@ -2,6 +2,10 @@ import type { AttributeState } from '@pkgs/attribute-shared-ts/attribute';
 import type { FormulaWire } from './formula-wire';
 import type { RadiusOptions } from './types';
 
+function readAttribute(state: AttributeState, path: string): unknown {
+  return Reflect.get(state, path);
+}
+
 export function expandingRadius(
   joinedAtMs: number,
   nowMs: number,
@@ -34,8 +38,8 @@ function pairCompatible(
 ): boolean {
   if (partition === undefined) return true;
   for (const term of partition) {
-    const av = a[term.path as keyof typeof a];
-    const bv = b[term.path as keyof typeof b];
+    const av = readAttribute(a, term.path);
+    const bv = readAttribute(b, term.path);
     if (av !== bv) return false;
   }
   return true;
@@ -48,16 +52,16 @@ export function pairDistance(
 ): number {
   let d = 0;
   for (const term of formula.numeric) {
-    const av = a[term.path as keyof typeof a];
-    const bv = b[term.path as keyof typeof b];
+    const av = readAttribute(a, term.path);
+    const bv = readAttribute(b, term.path);
     if (typeof av !== 'number' || typeof bv !== 'number') {
       return Number.POSITIVE_INFINITY;
     }
     d += term.weight * Math.abs(av - bv);
   }
   for (const term of formula.categorical ?? []) {
-    const av = a[term.path as keyof typeof a];
-    const bv = b[term.path as keyof typeof b];
+    const av = readAttribute(a, term.path);
+    const bv = readAttribute(b, term.path);
     if (av !== bv) d += term.penalty;
   }
   return d;

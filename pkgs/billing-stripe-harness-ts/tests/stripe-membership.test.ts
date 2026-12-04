@@ -119,7 +119,9 @@ describe('StripeMembershipBilling', () => {
         86_400
     ).toBe(7);
   });
+});
 
+describe('StripeMembershipBilling', () => {
   test('startCheckout reuses a supplied customer', async () => {
     const { stripe, billing } = await openAdapter();
     const existing = await stripe.stripe.customers.create({
@@ -162,7 +164,9 @@ describe('StripeMembershipBilling', () => {
     });
     expect(result.url.startsWith(`${stripe.origin}/p/session/`)).toBe(true);
   });
+});
 
+describe('StripeMembershipBilling', () => {
   test('readCallback is unverified without a signing secret', async () => {
     const { stripe, billing } = await openAdapter({ webhookSecret: null });
     const result = await billing.readCallback(
@@ -215,7 +219,9 @@ describe('StripeMembershipBilling', () => {
     });
     expect(await read()).toMatchObject({ kind: 'membership', creditCents: 0 });
   });
+});
 
+describe('StripeMembershipBilling', () => {
   test('readCallback ignores an unrelated event type', async () => {
     const { stripe, billing } = await openAdapter();
     const customer = await stripe.stripe.customers.create({});

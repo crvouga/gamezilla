@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { joinRetryOffered } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 function joinControl(visible: boolean, disabled: boolean): ProductHarness {
-  return {
+  return fakeProductHarness({
     actors: new Map([
       [
         'bob',
@@ -21,7 +22,7 @@ function joinControl(visible: boolean, disabled: boolean): ProductHarness {
         },
       ],
     ]),
-  } as unknown as ProductHarness;
+  });
 }
 
 // regression: join-retry-read-coupled-to-error-copy

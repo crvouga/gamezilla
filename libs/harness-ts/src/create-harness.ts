@@ -1,6 +1,5 @@
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import type { Client } from '@libs/app-root-client-ts/create-client';
-import { createClient } from '@libs/app-root-client-ts/create-client';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
@@ -23,17 +22,13 @@ import {
   openHarnessBillingProviders,
 } from './billing';
 import type { HarnessBrowser } from './browser';
-import { browserLookup } from './browser';
-import { makeHarnessClientEnv } from './client-env';
-import { createHarnessClientNamespaces } from './client-namespace';
 import type { HarnessComposition, HarnessRoomNode } from './composition';
+import { createHarnessHandle } from './create-harness-handle';
 import { type HarnessEmulator, harnessEmulators } from './emulators';
 import { harnessAuthProvider } from './harness-auth-provider';
 import { buildServerEnv } from './harness-server-env';
-import { serverHandles } from './harness-server-handles';
 import type { HarnessIdps } from './idp';
 import {
-  addHarnessIdpAccounts,
   createHarnessIdps,
   HARNESS_APPLE_IDP_ID,
   harnessAppleClientKeys,
@@ -126,7 +121,7 @@ export type Harness = {
   clientSql(id: string): HarnessSql | undefined;
 };
 
-type HarnessKernel = {
+export type HarnessKernel = {
   readonly session: Session;
   readonly composition: HarnessComposition;
   readonly idps: HarnessIdps;
@@ -269,11 +264,116 @@ async function openKernelNotifiers(args: {
   return { notifications, billing };
 }
 
+type KernelServerTierDeps = {
+  readonly session: Session;
+  readonly seed: bigint;
+  readonly timers: Timers;
+  readonly shared: SharedServerServices;
+  readonly pubSubBus: ReturnType<typeof createInMemoryBus>;
+  readonly idps: HarnessIdps;
+  readonly net: ReturnType<typeof createHarnessNet>;
+  readonly billing: HarnessBillingProviders | null;
+  readonly notifications: NotificationGate;
+  readonly rooms: Parameters<typeof createHarnessServerNodes>[0]['rooms'];
+  readonly serverSql: HarnessSql;
+};
+
+function createKernelServerTier(
+  opts: CreateHarnessOptions,
+  deps: KernelServerTierDeps
+): {
+  readonly servers: HarnessServerNodes;
+  readonly serverEgress: HarnessServerEgress;
+  readonly disposed: { value: boolean };
+} {
+  const disposed = { value: false };
+  const serverEgress = createHarnessServerEgress();
+  const servers = createHarnessServerNodes({
+    clientConfigOwner: opts.clientConfigOwner ?? 'this-server',
+    composition: opts.composition,
+    rooms: deps.rooms,
+    serverSql: deps.serverSql.sqlClient,
+    buildEnv: serverEnvBuilder({
+      session: deps.session,
+      seed: deps.seed,
+      timers: deps.timers,
+      shared: deps.shared,
+      pubSubBus: deps.pubSubBus,
+      serverEvents: opts.serverEvents,
+      idps: deps.idps,
+      net: deps.net,
+      billing: deps.billing,
+      egress: serverEgress,
+      notifications: deps.notifications,
+    }),
+    disposed: () => disposed.value,
+  });
+  return { servers, serverEgress, disposed };
+}
+
+async function openKernelServices(
+  session: Session,
+  opts: CreateHarnessOptions,
+  deps: {
+    readonly seed: bigint;
+    readonly timers: Timers;
+    readonly appleKeys: Awaited<ReturnType<typeof harnessAppleClientKeys>>;
+    readonly toApi: Parameters<typeof openKernelNotifiers>[0]['toApi'];
+  }
+) {
+  const serverSql = await openServerSql(session, opts);
+  const teamRules = createHarnessTeamRules(session.ports.clock);
+  const shared = sharedServerServices(opts, {
+    serverSql,
+    appleKeys: deps.appleKeys,
+    clock: session.ports.clock,
+    moderation: teamRules.moderation,
+  });
+  const { notifications, billing } = await openKernelNotifiers({
+    composition: opts.composition,
+    session,
+    timers: deps.timers,
+    toApi: deps.toApi,
+  });
+  const { roomNode, rooms } = createHarnessRooms({
+    session,
+    composition: opts.composition,
+    seed: deps.seed,
+    timers: deps.timers,
+    serverSql,
+    serverRooms: opts.serverRooms,
+  });
+  return {
+    serverSql,
+    teamRules,
+    shared,
+    notifications,
+    billing,
+    roomNode,
+    rooms,
+  };
+}
+
+function emulatorsOf(
+  idps: HarnessIdps,
+  services: {
+    readonly billing: HarnessBillingProviders | null;
+    readonly shared: SharedServerServices;
+  }
+): () => readonly HarnessEmulator[] {
+  return () =>
+    harnessEmulators({
+      idps,
+      billing: services.billing,
+      shared: services.shared.emulators,
+    });
+}
+
 async function bootHarnessKernel(
   session: Session,
   opts: CreateHarnessOptions
 ): Promise<HarnessKernel> {
-  const { composition, serverRooms } = opts;
+  const { composition } = opts;
   const seed = sessionSeed(session);
   const timers = opts.timers ?? session.ports.timers;
   const net = createHarnessNet({
@@ -281,195 +381,51 @@ async function bootHarnessKernel(
   });
   const pubSubBus = createInMemoryBus();
   const appleKeys = await harnessAppleClientKeys();
-  const idps = createHarnessIdps({
-    clock: session.ports.clock,
-    appleKeys,
-    toApi: () => loadBalancer.fetchFrom(HARNESS_APPLE_IDP_ID),
-  });
-  const serverSql = await openServerSql(session, opts);
-  const teamRules = createHarnessTeamRules(session.ports.clock);
-  const shared = sharedServerServices(opts, {
-    serverSql,
-    appleKeys,
-    clock: session.ports.clock,
-    moderation: teamRules.moderation,
-  });
-  const { notifications, billing } = await openKernelNotifiers({
-    composition,
-    session,
-    timers,
-    toApi: (node) => loadBalancer.fetchFrom(node),
-  });
-  const roomPorts = { session, composition, seed, timers, serverSql };
-  const { roomNode, rooms } = createHarnessRooms({ ...roomPorts, serverRooms });
-  const disposed = { value: false };
-  const serverEgress = createHarnessServerEgress();
-  const servers = createHarnessServerNodes({
-    clientConfigOwner: opts.clientConfigOwner ?? 'this-server',
-    composition,
-    rooms,
-    serverSql: serverSql.sqlClient,
-    buildEnv: serverEnvBuilder({
-      session,
-      seed,
-      timers,
-      shared,
-      pubSubBus,
-      idps,
-      net,
-      billing,
-      egress: serverEgress,
-      serverEvents: opts.serverEvents,
-      notifications,
-    }),
-    disposed: () => disposed.value,
-  });
   const loadBalancer = createHarnessLoadBalancer({
     net,
     now: () => session.ports.clock.now(),
     listBackends: () => servers.backends(),
   });
+  const idps = createHarnessIdps({
+    clock: session.ports.clock,
+    appleKeys,
+    toApi: () => loadBalancer.fetchFrom(HARNESS_APPLE_IDP_ID),
+  });
+  const services = await openKernelServices(session, opts, {
+    seed,
+    timers,
+    appleKeys,
+    toApi: (node) => loadBalancer.fetchFrom(node),
+  });
+  const { servers, serverEgress, disposed } = createKernelServerTier(opts, {
+    session,
+    seed,
+    timers,
+    pubSubBus,
+    idps,
+    net,
+    ...services,
+  });
   return {
     session,
     composition,
     idps,
-    billing,
-    notifications,
-    emulators: () =>
-      harnessEmulators({ idps, billing, shared: shared.emulators }),
-    teamRules,
+    billing: services.billing,
+    notifications: services.notifications,
+    emulators: emulatorsOf(idps, services),
+    teamRules: services.teamRules,
     seed,
     timers,
     net,
     pubSubBus,
-    serverSql,
-    roomNode,
+    serverSql: services.serverSql,
+    roomNode: services.roomNode,
     servers,
     loadBalancer,
     primaryEnv: await servers.ensureEnv(HARNESS_PRIMARY_SERVER_ID),
     ...createHarnessDeviceState(),
     serverEgress,
     disposed,
-  };
-}
-
-async function disposeHarness(args: {
-  readonly kernel: HarnessKernel;
-  readonly liveClients: Map<string, Client>;
-  readonly clientSql: Map<string, HarnessSql>;
-}): Promise<void> {
-  const { kernel } = args;
-  if (kernel.disposed.value) return;
-  kernel.net.dispose();
-  for (const live of args.liveClients.values()) await live.close();
-  args.liveClients.clear();
-  await kernel.servers.drainAll();
-  kernel.disposed.value = true;
-  kernel.servers.stopAll();
-  kernel.roomNode.dispose();
-  kernel.teamRules.dispose();
-  for (const handle of args.clientSql.values()) await handle.disconnect();
-  args.clientSql.clear();
-  await kernel.billing?.dispose();
-  kernel.notifications.dispose();
-  await kernel.serverSql.disconnect();
-}
-
-function createClientEnvs(
-  kernel: HarnessKernel,
-  clientSql: Map<string, HarnessSql>,
-  browsers: Map<string, HarnessBrowser>,
-  clientNamespace: (id: string) => string
-): (id: string) => Promise<ClientEnv> {
-  const clientEnvs = new Map<string, ClientEnv>();
-  return (id) => {
-    const namespace = clientNamespace(id);
-    const cached = clientEnvs.get(namespace);
-    if (cached !== undefined) return Promise.resolve(cached);
-    addHarnessIdpAccounts(kernel.idps, id);
-    const built = makeHarnessClientEnv(kernel, { id, clientSql, namespace });
-    browsers.set(id, built.browser);
-    clientEnvs.set(namespace, built.env);
-    return Promise.resolve(built.env);
-  };
-}
-
-function createHarnessHandle(kernel: HarnessKernel): Harness {
-  const { session, net, pubSubBus, serverSql, roomNode, servers, idps } =
-    kernel;
-  const clientSql = new Map<string, HarnessSql>();
-  const browsers = new Map<string, HarnessBrowser>();
-  const liveClients = new Map<string, Client>();
-  const namespaces = createHarnessClientNamespaces();
-  const client = createClientEnvs(
-    kernel,
-    clientSql,
-    browsers,
-    namespaces.namespace
-  );
-  return {
-    session,
-    clientNamespace: namespaces.namespace,
-    composition: kernel.composition,
-    server: kernel.primaryEnv,
-    clock: session.ports.clock,
-    scheduler: session.scheduler.underlying,
-    pubSubBus,
-    net,
-    loadBalancer: kernel.loadBalancer,
-    idps,
-    billing: kernel.billing,
-    notifications: kernel.notifications,
-    emulators: kernel.emulators,
-    teamRules: kernel.teamRules,
-    client,
-    browser: browserLookup(browsers),
-    ...serverHandles(servers, net),
-    async spawnClient(id, env) {
-      const existing = liveClients.get(id);
-      if (existing !== undefined) return existing;
-      const live = createClient(env ?? (await client(id)), {
-        subs: kernel.composition.clients,
-        loadApp: () => Promise.resolve(kernel.composition.app),
-      });
-      liveClients.set(id, live);
-      return live;
-    },
-    async dropClient(id) {
-      const live = liveClients.get(id);
-      if (live === undefined) return;
-      liveClients.delete(id);
-      try {
-        await live.close();
-      } catch {}
-    },
-    clientIds: () => [...liveClients.keys()],
-    bumpClientEpoch: namespaces.bump,
-    appBuilds: kernel.appBuilds,
-    setAccountReadyDelay: (id, delayMs) => {
-      kernel.accountReadyDelays.set(id, delayMs);
-    },
-    hostSyntheticUser: (id) => {
-      if (liveClients.has(id))
-        throw new Error(`${id}'s app is already running as a person's device`);
-      kernel.syntheticUserDevices.add(id);
-    },
-    damageDeviceData: (id) => {
-      kernel.unusableDeviceData.add(id);
-    },
-    unansweredServerRequests: () => kernel.serverEgress.unanswered(),
-    crash: (id) => net.crash(id),
-    restart: (id) => net.restart(id),
-    partition: (a, b) => net.partition(a, b),
-    heal: (a, b) => net.heal(a, b),
-    dispose: async () => {
-      await disposeHarness({ kernel, liveClients, clientSql });
-    },
-    roomNode,
-    serverSql,
-    clientSql: (id) => clientSql.get(id),
-    setRoomNamespace: servers.setRoomNamespace,
-    setPubSubNamespace: servers.setPubSubNamespace,
   };
 }
 

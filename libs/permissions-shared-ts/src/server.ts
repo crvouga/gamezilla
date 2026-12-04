@@ -2,9 +2,8 @@ import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import type { TableDef } from '@pkgs/db-schema-root-shared-ts/define-table';
 import type { DecisionOutput } from '@pkgs/dmn-shared-ts/evaluate';
 import type { DecisionLayer } from '@pkgs/dmn-shared-ts/registry';
-import type { DenialReason } from '@pkgs/permissions-shared-ts/policy';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
   Mutation,
   MutationAuthorize,
@@ -54,7 +53,9 @@ export type ServerLayerOptions = {
   readonly reasons?: ReasonWords;
 };
 
-function isRefusal(error: unknown): boolean {
+function isRefusal(
+  error: unknown
+): error is MutationError | UnauthorizedError | OperationRefused {
   return (
     error instanceof MutationError ||
     error instanceof UnauthorizedError ||
@@ -70,7 +71,7 @@ async function refusalOf(
     await operation(c);
     return null;
   } catch (error) {
-    if (isRefusal(error)) return error as Error;
+    if (isRefusal(error)) return error;
     throw error;
   }
 }
@@ -81,7 +82,7 @@ function refusedAnswer(
 ): DecisionOutput {
   if (reasons === undefined) return { answer: 'no' };
   const code = refusal instanceof MutationError ? refusal.code : refusal.name;
-  const words = reasons[code as DenialReason];
+  const words = Object.entries(reasons).find(([key]) => key === code)?.[1];
   return { answer: 'no', reason: words ?? `unmapped: ${code}` };
 }
 
@@ -217,7 +218,7 @@ export function queryGuardOperation(key: AppGrantKey): ServerOperation {
   return async (c) => {
     const allowed = await authorize({
       db: {
-        query: (query) => c.db.query(query as Sql<Record<string, unknown>>),
+        query: (query) => c.db.query(sql<Record<string, unknown>>`${query}`),
       },
       env: c.env,
     });

@@ -1,6 +1,5 @@
 import { validatePuzzleRecord } from '@libs/chess-puzzle-shared-ts/puzzle-records';
 import type { PuzzleRejectionReason } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
-import { PUZZLE_REJECTION_REASONS } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
 import type { CatalogueRow } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import { puzzleTableRowOf } from './row';
 
@@ -62,7 +61,17 @@ export function partitionPuzzleBatch(
 export class PuzzleIngestTally {
   #accepted = 0;
   #inserted = 0;
-  readonly #skipped = new Map<PuzzleSkipReason, number>();
+  readonly #skipped: Record<PuzzleSkipReason, number> = {
+    missingField: 0,
+    invalidFen: 0,
+    malformedMove: 0,
+    tooShort: 0,
+    illegalMove: 0,
+    oddLength: 0,
+    invalidNumber: 0,
+    duplicateId: 0,
+    duplicatePosition: 0,
+  };
 
   accept(record: Readonly<Record<string, unknown>>): CatalogueRow | null {
     const result = validatePuzzleRecord(record);
@@ -89,18 +98,11 @@ export class PuzzleIngestTally {
   }
 
   skipped(): Readonly<Record<PuzzleSkipReason, number>> {
-    const out = {} as Record<PuzzleSkipReason, number>;
-    for (const reason of [
-      ...PUZZLE_REJECTION_REASONS,
-      ...PUZZLE_DUPLICATE_REASONS,
-    ]) {
-      out[reason] = this.#skipped.get(reason) ?? 0;
-    }
-    return out;
+    return { ...this.#skipped };
   }
 
   #skip(reason: PuzzleSkipReason, count: number): void {
     if (count <= 0) return;
-    this.#skipped.set(reason, (this.#skipped.get(reason) ?? 0) + count);
+    this.#skipped[reason] += count;
   }
 }

@@ -30,13 +30,19 @@ export function keyboardElement(page: HTMLElement): Element | null {
   return active === null || active === page ? null : active;
 }
 
+function isFocusable(
+  element: Element | null
+): element is HTMLElement | SVGElement {
+  return element instanceof HTMLElement || element instanceof SVGElement;
+}
+
 export function keyboardToStart(page: HTMLElement): void {
-  const active = keyboardElement(page) as HTMLElement | null;
-  active?.blur();
+  const active = keyboardElement(page);
+  if (isFocusable(active)) active.blur();
 }
 
 function keyEvent(page: HTMLElement, type: string, shiftKey: boolean): Event {
-  const view = page.ownerDocument.defaultView as typeof globalThis | null;
+  const view = page.ownerDocument.defaultView;
   const Keyboard = view?.KeyboardEvent ?? KeyboardEvent;
   return new Keyboard(type, {
     key: 'Tab',
@@ -57,7 +63,7 @@ export async function pressTab(
   if (proceed) {
     const next = nextInFocusOrder(page, keyboardElement(page), backwards);
     if (next === null) keyboardToStart(page);
-    else (next as HTMLElement).focus();
+    else if (isFocusable(next)) next.focus();
   }
   (keyboardElement(page) ?? page).dispatchEvent(
     keyEvent(page, 'keyup', backwards)

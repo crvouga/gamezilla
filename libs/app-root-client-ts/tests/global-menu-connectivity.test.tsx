@@ -8,6 +8,7 @@ import { screen } from '@solidjs/testing-library';
 import { renderChrome } from './render-chrome';
 
 const ANCHOR = { x: 300, y: 20, width: 40, height: 40 };
+const noop = (): void => undefined;
 
 describe('account menu connectivity row', () => {
   test('says its visible label: "Connectivity Online", not just "Online"', () => {
@@ -15,15 +16,15 @@ describe('account menu connectivity row', () => {
       label: 'Connectivity',
       status: 'online',
       statusLabel: 'Online',
-      onClick: () => undefined,
+      onClick: noop,
     });
     renderChrome(() => (
       <FloatingMenu
         open
-        onClose={() => undefined}
+        onClose={noop}
         anchor={ANCHOR}
         label="Account menu"
-        content={buildOverflowMenuContent([row], () => undefined)}
+        content={buildOverflowMenuContent([row], noop)}
       />
     ));
     expect(auditTree(document.body, [labelInName]).map(formatFailure)).toEqual(

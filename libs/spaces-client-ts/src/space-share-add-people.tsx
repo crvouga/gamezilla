@@ -8,7 +8,7 @@ import {
 import { createAsync } from '@pkgs/async-root-client-ts/solid';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
 import type {
   SpaceAddCandidate,
   SpaceAddition,
@@ -22,6 +22,31 @@ type FoundProfile = {
   readonly avatarConfig?: string | null | undefined;
 };
 
+function useAddCandidates(
+  listedIds: () => ReadonlySet<string>,
+  known: ReturnType<typeof useKnownUserProfiles>,
+  search: ReturnType<typeof useDebouncedUserSearchEffect>
+): Accessor<readonly SpaceAddCandidate[]> {
+  const moderation = useModeration();
+  return createMemo((): readonly SpaceAddCandidate[] =>
+    [
+      ...new Map(
+        [...known.profiles(), ...search.results].map(
+          (profile: FoundProfile) => [profile.userId, profile]
+        )
+      ).values(),
+    ]
+      .filter((profile) => !listedIds().has(profile.userId))
+      .map((profile) => ({
+        id: profile.userId,
+        name: usernameText(moderation(), profile.username, profile.userId),
+        avatarConfig: profile.avatarConfig ?? null,
+        bot: false,
+        searchText: profile.username,
+      }))
+  );
+}
+
 /** Wires {@link SpaceShareAddPeopleView} to people search and adding. */
 export function SpaceShareAddPeople(props: {
   readonly spaceId: string;
@@ -31,7 +56,6 @@ export function SpaceShareAddPeople(props: {
   const [query, setQuery] = createSignal('');
   const search = useDebouncedUserSearchEffect(query);
   const known = useKnownUserProfiles(query);
-  const moderation = useModeration();
   const [lastPick, setLastPick] = createSignal<SpaceAddCandidate | null>(null);
   const addition = createAsync({
     operation: async (_context, id: string, name: string) => {
@@ -44,23 +68,7 @@ export function SpaceShareAddPeople(props: {
     addition.cancelAll('Leaving while adding a person')
   );
 
-  const candidates = createMemo((): readonly SpaceAddCandidate[] =>
-    [
-      ...new Map(
-        [...known.profiles(), ...search.results].map(
-          (profile: FoundProfile) => [profile.userId, profile]
-        )
-      ).values(),
-    ]
-      .filter((profile) => !props.listedIds.has(profile.userId))
-      .map((profile) => ({
-        id: profile.userId,
-        name: usernameText(moderation(), profile.username, profile.userId),
-        avatarConfig: profile.avatarConfig ?? null,
-        bot: false,
-        searchText: profile.username,
-      }))
-  );
+  const candidates = useAddCandidates(() => props.listedIds, known, search);
 
   const state = createMemo((): SpaceAddition => {
     const error = addition.error();

@@ -1,18 +1,21 @@
 import { expect, test } from 'bun:test';
 import { pollUntil } from '@libs/harness-ts/actor-ui';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { HarnessActor } from '@libs/harness-ts/harness';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createVirtualClock } from '@pkgs/harness-root-shared-ts/clock';
 
 // regression: browser-probe-outlives-actor-deadline
 test('browser reads consume the 15 second finding-an-opponent deadline', async () => {
   const clock = createVirtualClock();
   const harness = {
+    actors: new Map<string, HarnessActor>(),
     session: {
       scheduler: { virtual: false, clock, starvedAdvances: () => 0 },
+      ports: { timers: createHarnessClock().timers },
       advanceTime: (ms: number) => Promise.resolve(clock.advance(ms)),
       waitForIdle: () => Promise.resolve(),
     },
-  } as unknown as ProductHarness;
+  };
   let probes = 0;
   const probe = () => {
     probes++;

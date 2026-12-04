@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { VerifyPlan } from './verify-shards';
 import { requiredTasks } from './verify-stage-cache';
 
@@ -29,7 +30,7 @@ export function evidencePaths(
     return (
       cache !== null &&
       (mode === 'prerequisites' ||
-        (mode === 'consumers' && hashes.has(cache[1]!)))
+        (mode === 'consumers' && hashes.has(present(cache[1], 'cache[1]'))))
     );
   });
 }

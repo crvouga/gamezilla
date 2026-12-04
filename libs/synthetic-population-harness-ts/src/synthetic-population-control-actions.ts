@@ -9,6 +9,7 @@ import {
 import { SyntheticUserApplication } from '@libs/synthetic-population-behavior-shared-ts/synthetic-user-application';
 import { SyntheticPopulationSession } from '@libs/synthetic-population-server-ts/synthetic-population-session';
 import type { ApplicationEvent } from '@libs/synthetic-population-shared-ts/application-events';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { playSyntheticCurrentGame } from './play-current-game';
 import { syntheticGameView } from './synthetic-game-actions';
 import { cedarUser, syntheticPopulationPorts } from './synthetic-user-fixtures';
@@ -35,7 +36,9 @@ export const pauseSyntheticUser = scenarioAction({
     if (name !== 'Cedar') throw new Error(`Unknown Synthetic User ${name}`);
     const user = await cedarUser(s);
     const ui = await actorUi(s, actor);
-    await s.actors.get(actor)!.openLink(syntheticUserPath(user.id));
+    await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+      syntheticUserPath(user.id)
+    );
     if (await ui.get('synthetic-population-inspect-denied').isVisible()) return;
     await ui.get('synthetic-population-pause').tap();
     await ui.get('synthetic-population-pause-confirm').tap();
@@ -103,7 +106,9 @@ export const finishPausedSession = scenarioAction({
 export async function cedarAvailable(s: ProductHarness, actor: string) {
   const user = await cedarUser(s);
   const ui = await actorUi(s, actor);
-  await s.actors.get(actor)!.openLink(SYNTHETIC_USER_DIRECTORY_PATH);
+  await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+    SYNTHETIC_USER_DIRECTORY_PATH
+  );
   await s.session.waitForIdle();
   const text = await ui.get(`synthetic-population-user-${user.id}`).text();
   return (

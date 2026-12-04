@@ -32,12 +32,16 @@ export function choiceText(target: EventTarget | null): string | null {
   return `Chose "${label}"${mark}`;
 }
 
+function jsonOf(value: unknown): string | undefined {
+  return JSON.stringify(value);
+}
+
 export function troubleText(trouble: unknown): string {
   if (trouble instanceof Error)
     return `${trouble.name}: ${trouble.message}\n${trouble.stack ?? ''}`.trim();
   if (typeof trouble === 'string') return trouble;
   try {
-    const text = JSON.stringify(trouble) as string | undefined;
+    const text = jsonOf(trouble);
     return text ?? String(trouble);
   } catch {
     return String(trouble);
@@ -50,23 +54,22 @@ function surfacedTrouble(where: string, trouble: unknown): string {
     : troubleText(trouble);
 }
 
-const LOADED_ELEMENT = {
-  script: 'a script',
-  img: 'an image',
-  link: 'a stylesheet or preload',
-  audio: 'an audio file',
-  video: 'a video file',
-  source: 'a media file',
-} as const;
+const LOADED_KIND: ReadonlyMap<string, string> = new Map([
+  ['script', 'a script'],
+  ['img', 'an image'],
+  ['link', 'a stylesheet or preload'],
+  ['audio', 'an audio file'],
+  ['video', 'a video file'],
+  ['source', 'a media file'],
+]);
 
 function loadFailure(
   window: Window,
   target: EventTarget | null
 ): string | null {
   if (!(target instanceof Element)) return null;
-  const tag = target.localName;
-  if (!(tag in LOADED_ELEMENT)) return null;
-  const kind = LOADED_ELEMENT[tag as keyof typeof LOADED_ELEMENT];
+  const kind = LOADED_KIND.get(target.localName);
+  if (kind === undefined) return null;
   const address = target.getAttribute('src') ?? target.getAttribute('href');
   if (address === null) return `Failed to load ${kind}`;
   try {
@@ -87,14 +90,19 @@ function uncaughtError(
       trouble(failedLoad);
       return;
     }
-    const failure = event as ErrorEvent;
+    const failure = event instanceof ErrorEvent ? event : null;
     trouble(
-      surfacedTrouble('An uncaught error', failure.error ?? failure.message)
+      surfacedTrouble('An uncaught error', failure?.error ?? failure?.message)
     );
   };
 }
 
 const TRACE = /^[0-9a-f]{2}-([0-9a-f]{32})-/;
+
+function addressOf(input: RequestInfo | URL): string {
+  if (typeof input === 'string') return input;
+  return input instanceof URL ? input.href : input.url;
+}
 
 function requestLabel(
   window: Window,
@@ -103,8 +111,7 @@ function requestLabel(
 ): string {
   const request = typeof input === 'object' && 'url' in input ? input : null;
   const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
-  const address =
-    request?.url ?? (typeof input === 'string' ? input : (input as URL).href);
+  const address = request ? request.url : addressOf(input);
   try {
     const url = new URL(address, window.location.href);
     return `${method} ${url.origin}${url.pathname}`;
@@ -146,8 +153,19 @@ function recordFailedRequests(window: Window, debug: DebugBuffer): () => void {
   };
 }
 
+function isConsole(value: unknown): value is Console {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'error' in value &&
+    typeof value.error === 'function'
+  );
+}
+
 function recordReportedErrors(window: Window, debug: DebugBuffer): () => void {
-  const console = (window as Window & { console: Console }).console;
+  const hostConsole: unknown = 'console' in window ? window.console : undefined;
+  if (!isConsole(hostConsole)) return () => undefined;
+  const console = hostConsole;
   const original = console.error;
   const recording = (...parts: unknown[]): void => {
     debug.record(
@@ -173,38 +191,42 @@ type Recording = {
 
 type Listener = [EventTarget, string, EventListener];
 
+function rejectionReason(event: Event): unknown {
+  return 'reason' in event ? event.reason : undefined;
+}
+
+function caughtDetail(event: Event): unknown {
+  return 'detail' in event ? event.detail : undefined;
+}
+
+function surfaced(
+  where: string,
+  trouble: (text: string) => void,
+  read: (event: Event) => unknown
+): EventListener {
+  return (event) => trouble(surfacedTrouble(where, read(event)));
+}
+
 function troubleListeners(
   options: Recording,
   trouble: (text: string) => void
 ): Listener[] {
   const { window, document, applicationErrorEvent } = options;
-  const surfaced =
-    (where: string, read: (event: Event) => unknown): EventListener =>
-    (event) =>
-      trouble(surfacedTrouble(where, read(event)));
-  return [
+  const listeners: Listener[] = [
     [window, 'error', uncaughtError(window, trouble)],
     [
       window,
       'unhandledrejection',
-      surfaced(
-        'An unhandled rejection',
-        (event) => (event as PromiseRejectionEvent).reason
-      ),
+      surfaced('An unhandled rejection', trouble, rejectionReason),
     ],
-    ...(applicationErrorEvent
-      ? [
-          [
-            document,
-            applicationErrorEvent,
-            surfaced(
-              'A failure the app caught',
-              (event) => (event as CustomEvent<unknown>).detail
-            ),
-          ] as Listener,
-        ]
-      : []),
   ];
+  if (applicationErrorEvent)
+    listeners.push([
+      document,
+      applicationErrorEvent,
+      surfaced('A failure the app caught', trouble, caughtDetail),
+    ]);
+  return listeners;
 }
 
 function listeners(options: Recording): Listener[] {

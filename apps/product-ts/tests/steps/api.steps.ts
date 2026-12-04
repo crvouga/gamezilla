@@ -32,13 +32,52 @@ function certificateValidTo(host: string): Promise<number> {
   });
 }
 
-type ReadinessJson = {
-  readonly status?: string;
-  readonly checks?: Record<
-    string,
-    readonly { readonly status?: string; readonly output?: string }[]
-  >;
+type CheckJson = {
+  readonly status: string | undefined;
+  readonly output: string | undefined;
 };
+
+type ReadinessJson = {
+  readonly status: string | undefined;
+  readonly checks: Record<string, readonly CheckJson[]>;
+};
+
+function optionalString(record: object, key: string): string | undefined {
+  const found: unknown = Reflect.get(record, key);
+  return typeof found === 'string' ? found : undefined;
+}
+
+function checkJson(value: unknown): CheckJson {
+  if (typeof value !== 'object' || value === null)
+    throw new Error('a readiness check is not an object');
+  return {
+    status: optionalString(value, 'status'),
+    output: optionalString(value, 'output'),
+  };
+}
+
+function checksJson(value: unknown): Record<string, readonly CheckJson[]> {
+  if (typeof value !== 'object' || value === null)
+    throw new Error('readiness checks are not an object');
+  return Object.fromEntries(
+    Object.entries(value).map(([name, results]) => {
+      if (!Array.isArray(results))
+        throw new Error(`readiness check ${name} is not a list`);
+      return [name, results.map(checkJson)];
+    })
+  );
+}
+
+function readinessBody(text: string | null | undefined): ReadinessJson {
+  const parsed: unknown = JSON.parse(text ?? '{}');
+  if (typeof parsed !== 'object' || parsed === null)
+    throw new Error('the readiness body is not an object');
+  const checks: unknown = Reflect.get(parsed, 'checks');
+  return {
+    status: optionalString(parsed, 'status'),
+    checks: checks === undefined ? {} : checksJson(checks),
+  };
+}
 
 function failingChecks(body: ReadinessJson): string[] {
   const failing: string[] = [];
@@ -88,7 +127,7 @@ Then('everything the app needs to answer people is ready', async (w) => {
     label: 'API /api/health/ready',
     maxWaitMs: WARMUP_MS,
   });
-  const body = JSON.parse(result.body ?? '{}') as ReadinessJson;
+  const body = readinessBody(result.body);
   expect(failingChecks(body), 'failing readiness checks').toEqual([]);
   expect(result.status).toBe(200);
   expect(body.status).toBe('pass');
@@ -105,7 +144,9 @@ When('a person on the web finishes signing in', async (w) => {
 });
 
 Then('the app on the web knows whether they are signed in', (w) => {
-  const res = w.memo.get(SIGN_IN_ANSWER) as Response;
+  const res = w.memo.get(SIGN_IN_ANSWER);
+  if (!(res instanceof Response))
+    throw new Error('the sign-in exchange was not recorded');
   expect(res.status, 'the API did not answer the exchange').toBeLessThan(500);
   expect(res.headers.get('access-control-allow-origin')).toBe(w.origins.web);
   expect(res.headers.get('access-control-allow-credentials')).toBe('true');

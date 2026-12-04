@@ -47,6 +47,12 @@ export function decodePersistedRecord<T>(
   return decoded ?? null;
 }
 
+function isUpdater<T>(
+  updater: T | ((prev: T) => T)
+): updater is (prev: T) => T {
+  return typeof updater === 'function';
+}
+
 function persistValue<T>(args: {
   readonly kv: Kv;
   readonly key: Keyword;
@@ -113,10 +119,7 @@ export function createKvState<T>(
   }
 
   const setValue: KvStateSetter<T> = (updater) => {
-    const next =
-      typeof updater === 'function'
-        ? (updater as (prev: T) => T)(latest)
-        : updater;
+    const next = isUpdater(updater) ? updater(latest) : updater;
     write(next);
     if (enabled) {
       generation += 1;

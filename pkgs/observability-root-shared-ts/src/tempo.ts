@@ -1,7 +1,7 @@
 import { ATTR } from './attributes';
 import type { QueryFetch } from './local-explorer';
 import type { NarrateSpan } from './narrate';
-import { spansFromDocument } from './normalize';
+import { isObjectValue, spansFromDocument } from './normalize';
 import type { SearchHit } from './tempo-search';
 import { PAGE_SIZE, pageRange } from './tempo-search';
 import type {
@@ -30,6 +30,13 @@ const KEYS = {
   user: ATTR.USER_ID,
   device: ATTR.APP_DEVICE_ID,
 } as const;
+const TRACE_KINDS: readonly Exclude<TraceIdentifierKind, 'trace'>[] = [
+  'session',
+  'mutation',
+  'test',
+  'user',
+  'device',
+];
 
 type TempoOptions = {
   readonly baseUrl: string;
@@ -217,8 +224,7 @@ export class TempoTraceStore implements TraceStore {
       if (direct !== null)
         return { kind: 'trace', value, traces: [traceRef(direct)] };
     }
-    const kinds = Object.keys(KEYS) as Exclude<TraceIdentifierKind, 'trace'>[];
-    for (const kind of kinds) {
+    for (const kind of TRACE_KINDS) {
       const traces = await this.byAttribute(KEYS[kind], value, window);
       if (traces.length > 0) return { kind, value, traces };
     }
@@ -285,18 +291,17 @@ function unique(values: readonly string[]): string[] {
 }
 
 function searchHits(body: unknown): SearchHit[] {
-  if (body === null || typeof body !== 'object') return [];
-  const traces = (body as Record<string, unknown>)['traces'];
+  if (!isObjectValue(body)) return [];
+  const traces = body['traces'];
   if (!Array.isArray(traces)) return [];
   return traces.flatMap((value) => {
-    if (value === null || typeof value !== 'object') return [];
-    const item = value as Record<string, unknown>;
-    const traceId = item['traceID'];
+    if (!isObjectValue(value)) return [];
+    const traceId = value['traceID'];
     if (typeof traceId !== 'string') return [];
     return [
       {
         traceId: traceId.padStart(32, '0'),
-        startedAtMs: Number(item['startTimeUnixNano'] ?? 0) / 1_000_000,
+        startedAtMs: Number(value['startTimeUnixNano'] ?? 0) / 1_000_000,
       },
     ];
   });
@@ -328,13 +333,13 @@ function traceRef(trace: Trace): TraceRef {
 }
 
 function tagNames(body: unknown): string[] {
-  if (body === null || typeof body !== 'object') return [];
-  const scopes = (body as Record<string, unknown>)['scopes'];
+  if (!isObjectValue(body)) return [];
+  const scopes = body['scopes'];
   if (!Array.isArray(scopes)) return [];
   return scopes
     .flatMap((scope) => {
-      if (scope === null || typeof scope !== 'object') return [];
-      const tags = (scope as Record<string, unknown>)['tags'];
+      if (!isObjectValue(scope)) return [];
+      const tags = scope['tags'];
       return Array.isArray(tags)
         ? tags.filter((tag): tag is string => typeof tag === 'string')
         : [];

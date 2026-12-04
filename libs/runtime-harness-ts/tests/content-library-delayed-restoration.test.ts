@@ -6,6 +6,24 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
+const unused = (): never => {
+  throw new Error('Unexpected driver operation');
+};
+
+function shownOn(screen: string, id: string): boolean {
+  return (
+    (screen === 'games' && id === 'game-menu-numberlink') ||
+    (screen === 'choice' &&
+      ['game-choices', 'game-choice-puzzle-build'].includes(id)) ||
+    (screen === 'library' &&
+      ['content-library', 'content-library-mine'].includes(id))
+  );
+}
+
+function after(place: string): string {
+  return place === 'games' ? 'choice' : 'library';
+}
+
 function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
   let screen = initial;
   let from = initial;
@@ -14,16 +32,7 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
   const original = new Error(
     'Bun.WebView: trusted click missed the selected control; hit DIV; the element is gone'
   );
-  const unused = (): never => {
-    throw new Error('Unexpected driver operation');
-  };
-  const shown = (id: string): boolean =>
-    (screen === 'games' && id === 'game-menu-numberlink') ||
-    (screen === 'choice' &&
-      ['game-choices', 'game-choice-puzzle-build'].includes(id)) ||
-    (screen === 'library' &&
-      ['content-library', 'content-library-mine'].includes(id));
-  const after = (place: string) => (place === 'games' ? 'choice' : 'library');
+  const shown = (id: string): boolean => shownOn(screen, id);
   const visible: DriverNode['expect']['visible'] = async (options) => {
     destinationWaits.push(options?.timeoutMs ?? 0);
     if (screen === 'loading' && destinationAppears) screen = after(from);

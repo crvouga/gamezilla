@@ -3,6 +3,7 @@ import {
   type SimulationSnapshotPayload,
   SimulationStateChanged,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomRuntimePorts } from '@pkgs/room-root-shared-ts/runtime';
 import {
@@ -17,6 +18,49 @@ import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simula
 import { soloGameSession } from './game-session-local';
 import { type GameSession, GameSessionsAttr } from './game-session-state';
 import { simulationCommandKey } from './simulation-command-state';
+
+function simulationFor(
+  current: GameSession | null,
+  rules: TurnGames
+): RegisteredSimulation | undefined {
+  if (current === null) return undefined;
+  return rules.simulation(rules.forPosition(current.fen).id);
+}
+
+function runnableLocalGame(
+  current: GameSession | null,
+  simulation: RegisteredSimulation | undefined,
+  rules: TurnGames
+): GameSession | null {
+  return current?.status === 'active' &&
+    simulation !== undefined &&
+    soloGameSession(current, rules)
+    ? current
+    : null;
+}
+
+function executionChanged(
+  previous: GameSession | null,
+  next: GameSession | null
+): boolean {
+  return (
+    previous?.id !== next?.id ||
+    previous?.execution?.epoch !== next?.execution?.epoch ||
+    previous?.execution?.inputGeneration !== next?.execution?.inputGeneration
+  );
+}
+
+function isGettingReadyEcho(
+  game: GameSession | null,
+  identity: string,
+  command: RoomCommand
+): boolean {
+  return (
+    game?.execution === undefined &&
+    identity === game?.creator &&
+    SimulationStateChanged.is(command.payload)
+  );
+}
 
 export class LocalSimulationRelay {
   private game: GameSession | null = null;
@@ -38,22 +82,9 @@ export class LocalSimulationRelay {
 
   update(state: RoomState): void {
     const current = GameSessionsAttr.from(state).current;
-    const simulation =
-      current === null
-        ? undefined
-        : this.rules.simulation(this.rules.forPosition(current.fen).id);
-    const next =
-      current?.status === 'active' &&
-      simulation !== undefined &&
-      soloGameSession(current, this.rules)
-        ? current
-        : null;
-    if (
-      this.game?.id !== next?.id ||
-      this.game?.execution?.epoch !== next?.execution?.epoch ||
-      this.game?.execution?.inputGeneration !== next?.execution?.inputGeneration
-    )
-      this.dispose();
+    const simulation = simulationFor(current, this.rules);
+    const next = runnableLocalGame(current, simulation, this.rules);
+    if (executionChanged(this.game, next)) this.dispose();
     this.game = next;
     this.simulation = simulation;
     if ((this.latest?.tick ?? 0) < (next?.execution?.tick ?? 0))
@@ -66,22 +97,32 @@ export class LocalSimulationRelay {
     actor: RoomActor
   ): RoomError | null {
     const game = this.game;
-    if (
-      game?.execution === undefined &&
-      identity === game?.creator &&
-      SimulationStateChanged.is(command.payload)
-    )
-      return null;
+    if (isGettingReadyEcho(game, identity, command)) return null;
     if (game?.execution === undefined)
       return this.refuse('the game is getting ready; try again shortly');
-    if (RequestSimulationSnapshot.is(command.payload)) {
-      this.publish(this.latest ?? this.checkpoint(), [identity]);
-      if (this.present())
-        this.ports.publish(RequestSimulationSnapshot({ version: 1 }), [
-          game.creator,
-        ]);
-      return null;
-    }
+    if (RequestSimulationSnapshot.is(command.payload))
+      return this.answerSnapshotRequest(game, identity);
+    return this.receiveShare(game, command, identity, actor);
+  }
+
+  private answerSnapshotRequest(
+    game: GameSession,
+    identity: string
+  ): RoomError | null {
+    this.publish(this.latest ?? this.checkpoint(), [identity]);
+    if (this.present())
+      this.ports.publish(RequestSimulationSnapshot({ version: 1 }), [
+        game.creator,
+      ]);
+    return null;
+  }
+
+  private receiveShare(
+    game: GameSession,
+    command: RoomCommand,
+    identity: string,
+    actor: RoomActor
+  ): RoomError | null {
     if (
       identity !== game.creator ||
       !SimulationStateChanged.is(command.payload)
@@ -135,8 +176,8 @@ export class LocalSimulationRelay {
   }
 
   private valid(snapshot: SimulationSnapshotPayload): boolean {
-    const game = this.game!;
-    const execution = game.execution!;
+    const game = present(this.game, 'this.game');
+    const execution = present(game.execution, 'game.execution');
     return (
       snapshot.epoch === `${execution.epoch}:${execution.inputGeneration}` &&
       snapshot.tick >= execution.tick &&
@@ -148,13 +189,16 @@ export class LocalSimulationRelay {
   }
 
   private checkpoint(): SimulationSnapshotPayload {
-    const execution = this.game!.execution!;
+    const execution = present(
+      present(this.game, 'this.game').execution,
+      'this.game!.execution'
+    );
     return {
       version: 1,
       epoch: `${execution.epoch}:${execution.inputGeneration}`,
       revision: 1,
       tick: execution.tick,
-      state: this.game!.fen,
+      state: present(this.game, 'this.game').fen,
       acknowledged: execution.acknowledged,
       paused: execution.phase === 'paused',
     };

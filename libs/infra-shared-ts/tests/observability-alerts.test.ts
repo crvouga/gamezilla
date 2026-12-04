@@ -2,15 +2,22 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import { z } from 'zod';
 
-type Rule = {
-  readonly key: string;
-  readonly expr: string;
-  readonly owner: string;
-  readonly severity: string;
-  readonly summary: string;
-  readonly runbook_url: string;
-};
+const Rule = z.looseObject({
+  key: z.string(),
+  expr: z.string(),
+  owner: z.string(),
+  severity: z.string(),
+  summary: z.string(),
+  runbook_url: z.string(),
+});
+
+type Rule = z.infer<typeof Rule>;
+
+const AlertArtifact = z.object({
+  groups: z.array(z.object({ rules: z.array(Rule) })),
+});
 
 const MODULE = join(import.meta.dirname, '../tofu/modules/observability-views');
 const README = join(
@@ -20,9 +27,9 @@ const README = join(
 const RUNBOOK = join(import.meta.dirname, '../../../docs/SLO_RUNBOOK.md');
 
 function renderedAlerts(environment: string): Record<string, Rule> {
-  const artifact = JSON.parse(
-    readFileSync(join(MODULE, 'alert-rules.generated.json'), 'utf8')
-  ) as { groups: { rules: Rule[] }[] };
+  const artifact = AlertArtifact.parse(
+    JSON.parse(readFileSync(join(MODULE, 'alert-rules.generated.json'), 'utf8'))
+  );
   return Object.fromEntries(
     artifact.groups
       .flatMap((group) => group.rules)

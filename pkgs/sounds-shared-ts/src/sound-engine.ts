@@ -1,8 +1,9 @@
 // @io-wall-ok platform
+
+import { recordAudioFailure } from './audio-failure';
 import type { AudioPlaybackPort } from './ports';
 import { playAudioOrIgnoreAutoplayBlock } from './safe-audio-play';
 import type { SoundId } from './sound-id';
-import type { SoundAssetUrlId } from './sound-urls';
 import { soundAssetUrls } from './sound-urls';
 import { getManifestVolume } from './sound-volumes';
 
@@ -35,16 +36,26 @@ async function warmPlayer(player: AudioPlayerLike): Promise<void> {
   try {
     await player.seekTo(0);
     player.pause?.();
-  } catch {}
+  } catch (error) {
+    recordAudioFailure('warm', error);
+  }
+}
+
+async function seekToStartForEngine(player: AudioPlayerLike): Promise<void> {
+  try {
+    await player.seekTo(0);
+  } catch (error) {
+    recordAudioFailure('seek to start', error);
+  }
 }
 
 async function playFromStart(player: AudioPlayerLike): Promise<void> {
   try {
-    try {
-      await player.seekTo(0);
-    } catch {}
+    await seekToStartForEngine(player);
     playAudioOrIgnoreAutoplayBlock(() => player.play());
-  } catch {}
+  } catch (error) {
+    recordAudioFailure('play from start', error);
+  }
 }
 
 function isReducedMotionEnabled(): boolean {
@@ -85,7 +96,7 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   function getPlayer(id: SoundId): AudioPlayerLike {
     const existing = players.get(id);
     if (existing) return existing;
-    const source = soundAssetUrls[id as SoundAssetUrlId];
+    const source = soundAssetUrls[id];
     const player = audio.createPlayer(source);
     players.set(id, player);
     return player;

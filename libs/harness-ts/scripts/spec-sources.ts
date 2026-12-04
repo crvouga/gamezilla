@@ -6,10 +6,38 @@ import { isLiveObjectiveSource } from '@pkgs/openslo-shared-ts/live';
 import { SPEC_GLOBS } from './spec-verify-kinds';
 
 export type SpecManifest = {
-  specDomains?: string[];
-  specParts?: number;
-  stackSerial?: boolean;
+  specDomains?: string[] | undefined;
+  specParts?: number | undefined;
+  stackSerial?: boolean | undefined;
 };
+
+function stringListOf(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const strings: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string') return undefined;
+    strings.push(entry);
+  }
+  return strings;
+}
+
+function manifestOf(text: string): SpecManifest {
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== 'object' || parsed === null) return {};
+  return {
+    specDomains: stringListOf(
+      'specDomains' in parsed ? parsed.specDomains : undefined
+    ),
+    specParts:
+      'specParts' in parsed && typeof parsed.specParts === 'number'
+        ? parsed.specParts
+        : undefined,
+    stackSerial:
+      'stackSerial' in parsed && typeof parsed.stackSerial === 'boolean'
+        ? parsed.stackSerial
+        : undefined,
+  };
+}
 
 export function specWorkers(
   env: NodeJS.ProcessEnv,
@@ -24,17 +52,11 @@ export function specWorkers(
 
 export function packageSpecManifest(packageDir: string): SpecManifest {
   if (!existsSync(join(packageDir, 'package.json'))) return {};
-  return JSON.parse(
-    readFileSync(join(packageDir, 'package.json'), 'utf8')
-  ) as SpecManifest;
+  return manifestOf(readFileSync(join(packageDir, 'package.json'), 'utf8'));
 }
 
 export function packageSpecDomains(packageDir: string): readonly string[] {
-  if (!existsSync(join(packageDir, 'package.json'))) return [];
-  const manifest = JSON.parse(
-    readFileSync(join(packageDir, 'package.json'), 'utf8')
-  ) as SpecManifest;
-  return manifest.specDomains ?? [];
+  return packageSpecManifest(packageDir).specDomains ?? [];
 }
 
 export function packageSpecs(packageDir: string, root: string): string[] {

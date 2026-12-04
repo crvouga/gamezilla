@@ -17,6 +17,7 @@ import {
   type SokobanPosition,
   squareName,
 } from '@libs/sokoban-shared-ts/sokoban-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -87,8 +88,11 @@ function checkMove(
     next.crates.forEach((crate, index) =>
       expect(crate).toEqual(
         index === pushed
-          ? shifted(position.crates[index]!, direction)
-          : position.crates[index]!
+          ? shifted(
+              present(position.crates[index], 'position.crates[index]'),
+              direction
+            )
+          : present(position.crates[index], 'position.crates[index]')
       )
     );
   }
@@ -321,7 +325,10 @@ test('a 20 by 20 board plays thousands of moves at the size limit', () => {
   ];
   let position = startOf(board);
   for (let index = 0; index < 4000; index += 1) {
-    const direction = directions[(index * 7 + Math.floor(index / 13)) % 4]!;
+    const direction = present(
+      directions[(index * 7 + Math.floor(index / 13)) % 4],
+      'directions[(index * 7 + Math.floor(index / 13)) % 4]'
+    );
     position = checkMove(board, position, direction);
   }
   expect(position.moves).toBeGreaterThan(0);

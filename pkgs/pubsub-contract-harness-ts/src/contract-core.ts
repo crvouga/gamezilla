@@ -22,7 +22,7 @@ function registerDeliveryTests(env: () => PubSubContractEnv): void {
     const a = await make();
     const { items, unsub } = collect(a, 't1');
     await a.publish('t1', { n: 1 });
-    await waitUntil(() => items.length === 1);
+    await waitUntil(env, () => items.length === 1);
     expect(items[0]).toEqual({ n: 1 });
     unsub();
     a.close();
@@ -34,7 +34,7 @@ function registerDeliveryTests(env: () => PubSubContractEnv): void {
     await a.publish('early', 1);
     const { items, unsub } = collect(a, 'early');
     await a.publish('early', 2);
-    await waitUntil(() => items.length === 1);
+    await waitUntil(env, () => items.length === 1);
     expect(items).toEqual([2]);
     unsub();
     a.close();
@@ -45,10 +45,10 @@ function registerDeliveryTests(env: () => PubSubContractEnv): void {
     const a = await make();
     const { items, unsub } = collect(a, 'u');
     await a.publish('u', 1);
-    await waitUntil(() => items.length === 1);
+    await waitUntil(env, () => items.length === 1);
     unsub();
     await a.publish('u', 2);
-    await waitMs(50);
+    await waitMs(env, 50);
     expect(items).toEqual([1]);
     a.close();
   });
@@ -58,7 +58,7 @@ function registerDeliveryTests(env: () => PubSubContractEnv): void {
     const a = await make();
     const { items, unsub } = collect(a, 'self');
     await a.publish('self', true);
-    await waitUntil(() => items.length === 1);
+    await waitUntil(env, () => items.length === 1);
     expect(items[0]).toBe(true);
     unsub();
     a.close();
@@ -73,10 +73,10 @@ function registerFanoutTests(env: () => PubSubContractEnv): void {
     const u1 = a.subscribe('r', (d) => got.push(['a', d]));
     const u2 = a.subscribe('r', (d) => got.push(['b', d]));
     await a.publish('r', 1);
-    await waitUntil(() => got.length === 2);
+    await waitUntil(env, () => got.length === 2);
     u1();
     await a.publish('r', 2);
-    await waitUntil(() => got.length === 3);
+    await waitUntil(env, () => got.length === 3);
     expect(got).toEqual([
       ['a', 1],
       ['b', 1],
@@ -93,7 +93,7 @@ function registerFanoutTests(env: () => PubSubContractEnv): void {
     const y = collect(a, 'y');
     await a.publish('x', 1);
     await a.publish('y', 2);
-    await waitUntil(() => x.items.length === 1 && y.items.length === 1);
+    await waitUntil(env, () => x.items.length === 1 && y.items.length === 1);
     expect(x.items).toEqual([1]);
     expect(y.items).toEqual([2]);
     x.unsub();
@@ -107,12 +107,13 @@ function registerFanoutTests(env: () => PubSubContractEnv): void {
     const b = await make();
     const aa = collect(a, 'fan');
     const bb = collect(b, 'fan');
-    await awaitSubscriptionLive(a, 'fan', aa.items);
-    await awaitSubscriptionLive(b, 'fan', bb.items);
+    await awaitSubscriptionLive(env, a, 'fan', aa.items);
+    await awaitSubscriptionLive(env, b, 'fan', bb.items);
     await a.publish('fan', 'hi');
     const hi = (items: unknown[]): unknown[] =>
       items.filter((item) => item === 'hi');
     await waitUntil(
+      env,
       () => hi(aa.items).length === 1 && hi(bb.items).length === 1,
       5000
     );
@@ -160,7 +161,7 @@ function registerEdgeTests(env: () => PubSubContractEnv): void {
       a.close();
       throw new Error('malformed-inbound: injectMalformedInbound required');
     }
-    await waitMs(50);
+    await waitMs(env, 50);
     expect(items).toEqual([]);
     expect(a.status()).not.toBe('down');
     unsub();
@@ -176,7 +177,7 @@ function registerEdgeTests(env: () => PubSubContractEnv): void {
     });
     a.subscribe('err', (d) => ok.push(d));
     await a.publish('err', 1);
-    await waitUntil(() => ok.length === 1);
+    await waitUntil(env, () => ok.length === 1);
     expect(ok).toEqual([1]);
     a.close();
   });

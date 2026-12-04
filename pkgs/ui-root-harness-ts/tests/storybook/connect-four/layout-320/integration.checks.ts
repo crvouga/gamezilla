@@ -24,7 +24,8 @@ test('storybook integration: connect-four keyboard help never moves the page', a
   const column = page.getByTestId('game-session-board-column-1');
   const help = page.getByTestId('game-session-board-keyboard-help');
   await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
   });
   await expect(help).toBeHidden();
   const resting = await layout(page);
@@ -187,7 +188,8 @@ test('storybook integration: connect-four pointer focus keeps the keyboard help 
 }) => {
   await openBoard(page, 'drop-a-disc');
   await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) active.blur();
   });
   await page.getByTestId('game-session-board-column-3').hover();
   await page.mouse.down();

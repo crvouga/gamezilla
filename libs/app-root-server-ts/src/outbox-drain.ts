@@ -66,7 +66,22 @@ const observeOutboxDelivery: ObserveDelivery = (info, run) =>
     }
   );
 
-let registry: OutboxConsumerRegistry | null = null;
+type ActiveRegistry = {
+  readonly set: (next: OutboxConsumerRegistry) => void;
+  readonly get: () => OutboxConsumerRegistry | null;
+};
+
+function createActiveRegistry(): ActiveRegistry {
+  let current: OutboxConsumerRegistry | null = null;
+  return {
+    set: (next) => {
+      current = next;
+    },
+    get: () => current,
+  };
+}
+
+const activeRegistry = createActiveRegistry();
 const topicMaps = new WeakMap<OutboxConsumerRegistry, TopicMap>();
 
 export function requestOutboxRegistry(
@@ -91,11 +106,12 @@ export function setOutboxConsumerRegistry(
   next: OutboxConsumerRegistry,
   topicMap: TopicMap
 ): void {
-  registry = next;
+  activeRegistry.set(next);
   topicMaps.set(next, topicMap);
 }
 
 export function getOutboxConsumerRegistry(): OutboxConsumerRegistry {
+  const registry = activeRegistry.get();
   assert.defined(
     registry,
     'outbox registry: not composed — createServer sets it from the sub fold'
@@ -121,6 +137,40 @@ type DrainAndNotifyArgs = {
   readonly service?: ServiceRecorder;
 };
 
+type WrappedCapture = ReturnType<typeof wrapMutationDb>;
+type MeasureDelivery = NonNullable<DrainOutboxDeps['measureDelivery']>;
+type AfterDelivery = NonNullable<DrainOutboxDeps['afterDelivery']>;
+type WrapConsumerTx = NonNullable<DrainOutboxDeps['wrapConsumerTx']>;
+
+type PendingDelivery = {
+  readonly capture: WrappedCapture | undefined;
+  readonly dueAtMs: number | null;
+};
+
+type PassTracker = {
+  readonly attempted: WrappedCapture[];
+  readonly committed: WrappedCapture[];
+  pending: PendingDelivery | undefined;
+  notified: number;
+};
+
+type PassState = {
+  eventIds: Set<string> | undefined;
+  eventTypes: Set<string> | undefined;
+};
+
+type PassContext = {
+  readonly args: DrainAndNotifyArgs;
+  readonly consumers: OutboxConsumerRegistry;
+  readonly targets: OutboxServiceTargets;
+  readonly state: PassState;
+};
+
+type PassOutcome = {
+  readonly processed: number;
+  readonly more: boolean;
+};
+
 export async function drainAndNotifyOutbox(
   args: DrainAndNotifyArgs
 ): Promise<number> {
@@ -131,34 +181,56 @@ export async function drainAndNotifyOutbox(
   const eventIds =
     args.eventIds === undefined ? undefined : new Set(args.eventIds);
   if (eventIds?.size === 0) return 0;
-  let eventTypes =
-    args.eventTypes === undefined ? undefined : new Set(args.eventTypes);
-  const maxPasses = args.maxPasses ?? 8;
+  const state: PassState = {
+    eventIds,
+    eventTypes:
+      args.eventTypes === undefined ? undefined : new Set(args.eventTypes),
+  };
+  return drainPasses(
+    { args: passArgs, consumers, targets, state },
+    args.maxPasses ?? 8
+  );
+}
+
+async function drainPasses(
+  context: PassContext,
+  maxPasses: number
+): Promise<number> {
   let processed = 0;
   for (let pass = 0; pass < maxPasses; pass++) {
-    const capture = capturedPass(
-      passArgs,
-      eventTypes === undefined
-        ? consumers
-        : consumersForEvents(consumers, eventTypes),
-      eventIds === undefined ? undefined : [...eventIds],
-      targets
-    );
-    const result = await drainOutbox(capture.deps);
-    processed += result.processed;
-    const captured = capturedOutboxScope(
-      capture.committed.map((part) => part.getCapture())
-    );
-    for (const id of captured.eventIds) eventIds?.add(id);
-    eventTypes = extendEventTypes(eventTypes, captured.eventTypes);
-    if (result.processed === 0) break;
-    if (pass + 1 >= maxPasses) break;
-    const eventWrites = capture.attempted.some((part) =>
-      part.getCapture().tables.includes('outbox_events')
-    );
-    if (!eventWrites && !(await hasDueOutboxWork(capture.deps))) break;
+    const outcome = await drainPass(context, pass + 1 >= maxPasses);
+    processed += outcome.processed;
+    if (!outcome.more) break;
   }
   return processed;
+}
+
+async function drainPass(
+  context: PassContext,
+  isLastPass: boolean
+): Promise<PassOutcome> {
+  const { args, consumers, targets, state } = context;
+  const capture = capturedPass(
+    args,
+    state.eventTypes === undefined
+      ? consumers
+      : consumersForEvents(consumers, state.eventTypes),
+    state.eventIds === undefined ? undefined : [...state.eventIds],
+    targets
+  );
+  const result = await drainOutbox(capture.deps);
+  const captured = capturedOutboxScope(
+    capture.committed.map((part) => part.getCapture())
+  );
+  for (const id of captured.eventIds) state.eventIds?.add(id);
+  state.eventTypes = extendEventTypes(state.eventTypes, captured.eventTypes);
+  if (result.processed === 0 || isLastPass)
+    return { processed: result.processed, more: false };
+  const eventWrites = capture.attempted.some((part) =>
+    part.getCapture().tables.includes('outbox_events')
+  );
+  const more = eventWrites || (await hasDueOutboxWork(capture.deps));
+  return { processed: result.processed, more };
 }
 
 function drainServiceTargets(args: DrainAndNotifyArgs): OutboxServiceTargets {
@@ -176,64 +248,71 @@ function withComposedTopicMap(
   return topicMap === undefined ? args : { ...args, topicMap };
 }
 
-function capturedPass(
+function measureDeliveryFor(
+  clock: Clock,
+  registry: OutboxConsumerRegistry
+): MeasureDelivery {
+  return (info) =>
+    registry.get(info.consumerId)?.delivery === 'background'
+      ? () => undefined
+      : beginSyncMeasurement('delivery', clock.now() - info.eligibleAtMs);
+}
+
+function observeDeliveryFor(tracker: PassTracker): ObserveDelivery {
+  return (info, run) => {
+    const capture = tracker.attempted.at(-1);
+    return observeOutboxDelivery(info, async () => {
+      const result = await run();
+      if (result.ok) tracker.pending = { capture, dueAtMs: info.dueAtMs };
+      return result;
+    });
+  };
+}
+
+function afterDeliveryFor(
   args: DrainAndNotifyArgs,
   registry: OutboxConsumerRegistry,
-  eventIds: readonly string[] | undefined,
-  targets: OutboxServiceTargets
-) {
-  const attempted: ReturnType<typeof wrapMutationDb>[] = [];
-  const committed: ReturnType<typeof wrapMutationDb>[] = [];
-  let pending:
-    | {
-        readonly capture: ReturnType<typeof wrapMutationDb> | undefined;
-        readonly dueAtMs: number | null;
-      }
-    | undefined;
-  let notified = 0;
-  const deps: DrainOutboxDeps = {
-    db: args.db,
-    clock: args.clock,
-    createId: args.createId,
-    registry,
-    objectStore: args.objectStore,
-    observePhase: (stage, run) => observeSync(stage, run),
-    measureDelivery: (info) =>
-      registry.get(info.consumerId)?.delivery === 'background'
-        ? () => undefined
-        : beginSyncMeasurement(
-            'delivery',
-            args.clock.now() - info.eligibleAtMs
-          ),
-    observeOldestReady: (eligibleAtMs) =>
-      observeOutboxReadyAge(
-        eligibleAtMs === null ? 0 : args.clock.now() - eligibleAtMs
-      ),
-    observeClaimed: targets.claimed,
-    afterDelivery: async (result) => {
-      if (result.processed > 0 && pending?.capture !== undefined) {
-        committed.push(pending.capture);
-        targets.noticesDelivered(pending.dueAtMs, pending.capture.getCapture());
-      }
-      pending = undefined;
-      countExhaustedOutboxDeliveries(result.exhausted);
-      targets.finished(result);
-      await notifyCommittedPass(
-        args,
-        registry,
-        committed.slice(notified),
-        result.notifyUserIds
-      );
-      notified = committed.length;
-    },
-    observeDelivery: (info, run) => {
-      const capture = attempted.at(-1);
-      return observeOutboxDelivery(info, async () => {
-        const result = await run();
-        if (result.ok) pending = { capture, dueAtMs: info.dueAtMs };
-        return result;
-      });
-    },
+  targets: OutboxServiceTargets,
+  tracker: PassTracker
+): AfterDelivery {
+  return async (result) => {
+    const pending = tracker.pending;
+    if (result.processed > 0 && pending?.capture !== undefined) {
+      tracker.committed.push(pending.capture);
+      targets.noticesDelivered(pending.dueAtMs, pending.capture.getCapture());
+    }
+    tracker.pending = undefined;
+    countExhaustedOutboxDeliveries(result.exhausted);
+    targets.finished(result);
+    await notifyCommittedPass(
+      args,
+      registry,
+      tracker.committed.slice(tracker.notified),
+      result.notifyUserIds
+    );
+    tracker.notified = tracker.committed.length;
+  };
+}
+
+function wrapConsumerTxFor(
+  args: DrainAndNotifyArgs,
+  tracker: PassTracker
+): WrapConsumerTx {
+  return (tx) => {
+    const wrapped = wrapMutationDb(tx, accountMutationEnv('', args));
+    tracker.attempted.push(wrapped);
+    return wrapped.tx;
+  };
+}
+
+function optionalDrainBounds(
+  args: DrainAndNotifyArgs,
+  eventIds: readonly string[] | undefined
+): Pick<
+  DrainOutboxDeps,
+  'limit' | 'eventIds' | 'causationIds' | 'reconcileSinceMs'
+> {
+  return {
     ...(args.limit === undefined ? {} : { limit: args.limit }),
     ...(eventIds === undefined ? {} : { eventIds }),
     ...(args.causationIds === undefined
@@ -242,13 +321,40 @@ function capturedPass(
     ...(args.reconcileSinceMs === undefined
       ? {}
       : { reconcileSinceMs: args.reconcileSinceMs }),
-    wrapConsumerTx: (tx) => {
-      const wrapped = wrapMutationDb(tx, accountMutationEnv('', args));
-      attempted.push(wrapped);
-      return wrapped.tx;
-    },
   };
-  return { deps, attempted, committed };
+}
+
+function capturedPass(
+  args: DrainAndNotifyArgs,
+  registry: OutboxConsumerRegistry,
+  eventIds: readonly string[] | undefined,
+  targets: OutboxServiceTargets
+) {
+  const tracker: PassTracker = {
+    attempted: [],
+    committed: [],
+    pending: undefined,
+    notified: 0,
+  };
+  const deps: DrainOutboxDeps = {
+    db: args.db,
+    clock: args.clock,
+    createId: args.createId,
+    registry,
+    objectStore: args.objectStore,
+    observePhase: (stage, run) => observeSync(stage, run),
+    measureDelivery: measureDeliveryFor(args.clock, registry),
+    observeOldestReady: (eligibleAtMs) =>
+      observeOutboxReadyAge(
+        eligibleAtMs === null ? 0 : args.clock.now() - eligibleAtMs
+      ),
+    observeClaimed: targets.claimed,
+    afterDelivery: afterDeliveryFor(args, registry, targets, tracker),
+    observeDelivery: observeDeliveryFor(tracker),
+    ...optionalDrainBounds(args, eventIds),
+    wrapConsumerTx: wrapConsumerTxFor(args, tracker),
+  };
+  return { deps, attempted: tracker.attempted, committed: tracker.committed };
 }
 
 async function notifyCommittedPass(

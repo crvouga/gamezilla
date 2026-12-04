@@ -8,19 +8,39 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { archiveEntries, extractEvidence } from './verify-evidence-archive';
 import { evidencePaths } from './verify-evidence-selection';
-import type { VerifyPlan } from './verify-shards';
+import type { VerifyPlan, VerifyTask } from './verify-shards';
 
 const hash = '0123456789abcdef';
 const otherHash = 'fedcba9876543210';
-const plan = {
-  tasks: [{ taskId: 'producer', hash, dependencies: [] }],
+function planTask(
+  taskId: string,
+  taskHash: string,
+  dependencies: string[]
+): VerifyTask {
+  return {
+    taskId,
+    hash: taskHash,
+    hit: false,
+    source: null,
+    dependencies,
+    command: 'bun test',
+    directory: 'libs/tools-harness-ts',
+    seconds: 1,
+    durationSource: 'fallback',
+  };
+}
+const plan: VerifyPlan = {
+  version: 2,
+  tasks: [planTask('producer', hash, [])],
   shards: [
     {
+      index: 0,
       stage: 'consumers',
-      tasks: [{ taskId: 'consumer', dependencies: ['producer'] }],
+      seconds: 1,
+      tasks: [planTask('consumer', 'consumer', ['producer'])],
     },
   ],
-} as unknown as VerifyPlan;
+};
 const result = '.cache/verify-ci/results/shard-0.json';
 const needed = `.turbo/cache/${hash}.tar.zst`;
 const irrelevant = `.turbo/cache/${otherHash}.tar.zst`;

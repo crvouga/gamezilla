@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { sanitizeBrowserOtlp } from '@pkgs/observability-root-server-ts/browser-otlp';
 
 function payload(
@@ -109,9 +110,16 @@ for (const [target, cohort] of [
 ] as const) {
   test(`browser metrics cannot claim ${target} in ${cohort}`, () => {
     const forged = payload('read-fast');
-    const metric = forged.resourceMetrics[0]!.scopeMetrics[0]!.metrics[0]!;
+    const metric = present(
+      present(
+        present(forged.resourceMetrics[0], 'forged.resourceMetrics[0]')
+          .scopeMetrics[0],
+        'forged.resourceMetrics[0]!.scopeMetrics[0]'
+      ).metrics[0],
+      'forged.resourceMetrics[0]!.scopeMetrics[0]!.metrics[0]'
+    );
     metric.name = 'sync.work.target';
-    metric.sum.dataPoints[0]!.attributes = [
+    present(metric.sum.dataPoints[0], 'metric.sum.dataPoints[0]').attributes = [
       { key: 'app.sync.target', value: { stringValue: target } },
       { key: 'app.sync.cohort', value: { stringValue: cohort } },
       { key: 'app.outcome', value: { stringValue: 'good' } },

@@ -17,7 +17,7 @@ import {
 import { ChevronRightIcon, CopyIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import { colorVar } from '@pkgs/ui-root-shared-ts/document-palette';
-import type { JSX } from '@solidjs/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { TreeGroup, TreeItem, TreeItemLabel } from '@ui-sdk/solid/tree';
 import { createMemo, For, Show } from 'solid-js';
@@ -53,7 +53,15 @@ export type JsonViewNodeProps = {
   depth: number;
   /** Per-row copy sink; rows hide their copy button when undefined. */
   copy: JsonViewCopy | undefined;
+  /**
+   * Renders each child node. The parent injects it, so this module never
+   * references its own node component and the tree is walked one level per
+   * expanded container, bounded by the data the caller supplies.
+   */
+  renderNode: JsonViewNodeRenderer;
 };
+
+export type JsonViewNodeRenderer = (props: JsonViewNodeProps) => JSX.Element;
 
 export function treeItemValue(path: JsonPath): string {
   return encodeURI(formatPathLabel(path));
@@ -93,6 +101,7 @@ export function JsonViewNode(props: JsonViewNodeProps): JSX.Element {
                 path={props.path}
                 depth={props.depth}
                 copy={props.copy}
+                renderNode={props.renderNode}
               />
             </TreeGroup>
           </Show>
@@ -171,18 +180,21 @@ function NodeChildren(props: {
   path: JsonPath;
   depth: number;
   copy: JsonViewCopy | undefined;
+  renderNode: JsonViewNodeRenderer;
 }): JSX.Element {
   const entries = createMemo(() => entriesOf(props.value, props.kind));
+  const ChildNode = dynamic(() => props.renderNode);
   return (
     <>
       <For each={entries()}>
         {([childKey, childValue]) => (
-          <JsonViewNode
+          <ChildNode
             nodeKey={childKey}
             value={childValue}
             path={[...props.path, childKey]}
             depth={props.depth + 1}
             copy={props.copy}
+            renderNode={props.renderNode}
           />
         )}
       </For>

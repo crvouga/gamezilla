@@ -235,7 +235,9 @@ class TwoProviders {
       provider === 'stripe'
         ? await this.stripe.stripe.subscriptions
             .retrieve(id)
-            .then((s) => s.customer as string)
+            .then((s) =>
+              typeof s.customer === 'string' ? s.customer : s.customer.id
+            )
         : this.paddle.subscription(id)?.customerId;
     if (customer === undefined) throw new Error(`no ${provider} ${id}`);
     await this.set(provider, id, customer, 'ended');

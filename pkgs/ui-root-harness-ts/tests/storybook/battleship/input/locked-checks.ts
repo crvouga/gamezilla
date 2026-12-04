@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 import { captureBattleEvidence, openBattleStory } from '../evidence';
 
+function cellLabels(cells: Element[]): (string | null)[] {
+  return cells.map((cell) => cell.getAttribute('aria-label'));
+}
+
 export function defineLockedInspectionChecks() {
   test(`storybook integration: battleship locked fleet inspection dark`, async ({
     page,
   }, info) => {
     await openBattleStory(page, 'screens-games-battleship-setup--locked');
     const grid = page.getByTestId('game-session-setup-grid');
-    const names = await grid
-      .locator('[data-cell]')
-      .evaluateAll((cells) =>
-        cells.map((cell) => cell.getAttribute('aria-label'))
-      );
+    const names = await grid.locator('[data-cell]').evaluateAll(cellLabels);
     try {
       if (
         !(await page.getByTestId('game-session-setup-precision').isVisible())
@@ -43,11 +43,7 @@ export function defineLockedInspectionChecks() {
           page.getByTestId('game-session-setup-precision-cell-g4')
         ).toHaveAccessibleName('G4: Destroyer');
         expect(
-          await grid
-            .locator('[data-cell]')
-            .evaluateAll((cells) =>
-              cells.map((cell) => cell.getAttribute('aria-label'))
-            )
+          await grid.locator('[data-cell]').evaluateAll(cellLabels)
         ).toEqual(names);
       });
     } finally {

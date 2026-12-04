@@ -24,6 +24,16 @@ const FILES = trackedFiles().map((path) => ({
   text: readFileSync(join(ROOT, path), 'utf8'),
 }));
 
+function excusesSomeFile(
+  surface: (typeof STANDALONE_SURFACES)[number]
+): boolean {
+  return FILES.some(
+    (file) =>
+      surface.path.test(file.path) &&
+      boundaryHits(file.path, file.text).length > 0
+  );
+}
+
 describe('the design system owns every aesthetic', () => {
   test('no file outside it writes a raw color, font face or shadow', () => {
     expect(boundaryViolations(FILES)).toEqual([]);
@@ -31,12 +41,7 @@ describe('the design system owns every aesthetic', () => {
 
   test('every standalone surface still has something to be excused for', () => {
     const unused = STANDALONE_SURFACES.filter(
-      (surface) =>
-        !FILES.some(
-          (file) =>
-            surface.path.test(file.path) &&
-            boundaryHits(file.path, file.text).length > 0
-        )
+      (surface) => !excusesSomeFile(surface)
     ).map((surface) => surface.path.source);
     expect(unused).toEqual([]);
   });

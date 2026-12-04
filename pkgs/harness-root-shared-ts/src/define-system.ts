@@ -43,8 +43,8 @@ export function defineSystem<S, Args = void>(def: {
     [SYSTEM_TAG]: true as const,
     name: def.name,
     create: def.create,
-    args: def.args as Args | undefined,
-    sample: def.sample as (() => Gen<Args>) | undefined,
+    args: def.args,
+    sample: def.sample,
     async run(opts: RunOptions<S, Args>): Promise<Run<S>> {
       const { run } = await import('./run');
       return run(system, opts);
@@ -62,6 +62,6 @@ export function defineSystem<S, Args = void>(def: {
     },
   } satisfies System<S, Args>;
 
-  attachSystemRegistry(system as SystemCore<S, unknown>, registry);
+  attachSystemRegistry(system, registry);
   return system;
 }

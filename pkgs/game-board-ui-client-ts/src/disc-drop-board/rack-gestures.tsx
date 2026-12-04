@@ -91,81 +91,102 @@ function verticalSwipe(origin: Point, event: PointerEvent) {
   const dy = Math.abs(event.clientY - origin.y);
   return dy > 12 && dy > 2 * Math.abs(event.clientX - origin.x);
 }
-function rackPointers(frame: HTMLElement, props: RackViewportProps) {
-  const camera = rackCamera(frame, props);
-  const contacts = new Map<number, Point>();
-  let aim: { column: number; cells: readonly number[]; origin: Point } | null =
-    null;
-  let suppressClick = false;
-  const cancel = () => {
-    aim = null;
-    suppressClick = true;
-    props.preview(null);
-  };
-  function down(event: PointerEvent) {
-    if (!event.isTrusted || event.button !== 0) return;
-    const column = rackColumnAt(frame, event);
-    const playable =
-      contacts.size === 0 &&
-      event.isPrimary &&
-      !camera.enlarged() &&
-      props.board.interactive;
-    cancel();
-    contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (playable && column !== null) {
-      aim = {
-        column,
-        cells: props.board.cells,
-        origin: { x: event.clientX, y: event.clientY },
-      };
-      props.preview(column);
-      frame.dataset['aiming'] = 'true';
-    } else delete frame.dataset['aiming'];
-    const target =
-      event.target instanceof Element
-        ? event.target.closest('[data-column]')
-        : null;
-    (target ?? frame).setPointerCapture(event.pointerId);
-  }
-  function up(event: PointerEvent) {
-    if (!contacts.delete(event.pointerId)) return;
-    const start = aim;
-    const column = rackColumnAt(frame, event);
-    cancel();
-    delete frame.dataset['aiming'];
-    if (
-      !start ||
-      column === null ||
-      start.cells !== props.board.cells ||
-      !props.board.interactive ||
-      camera.enlarged()
-    )
-      return;
+type Aim = { column: number; cells: readonly number[]; origin: Point };
+
+type RackGesture = {
+  readonly frame: HTMLElement;
+  readonly props: RackViewportProps;
+  readonly camera: ReturnType<typeof rackCamera>;
+  readonly contacts: Map<number, Point>;
+  readonly session: { aim: Aim | null; suppressClick: boolean };
+};
+
+function cancelAim(gesture: RackGesture): void {
+  gesture.session.aim = null;
+  gesture.session.suppressClick = true;
+  gesture.props.preview(null);
+}
+
+function pointerDown(gesture: RackGesture, event: PointerEvent): void {
+  if (!event.isTrusted || event.button !== 0) return;
+  const { frame, props, camera, contacts, session } = gesture;
+  const column = rackColumnAt(frame, event);
+  const playable =
+    contacts.size === 0 &&
+    event.isPrimary &&
+    !camera.enlarged() &&
+    props.board.interactive;
+  cancelAim(gesture);
+  contacts.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (playable && column !== null) {
+    session.aim = {
+      column,
+      cells: props.board.cells,
+      origin: { x: event.clientX, y: event.clientY },
+    };
     props.preview(column);
-    if (column === start.column) suppressClick = false;
-    else props.commit(column);
-  }
-  function interrupt() {
-    contacts.clear();
-    cancel();
+    frame.dataset['aiming'] = 'true';
+  } else delete frame.dataset['aiming'];
+  const target =
+    event.target instanceof Element
+      ? event.target.closest('[data-column]')
+      : null;
+  (target ?? frame).setPointerCapture(event.pointerId);
+}
+
+function pointerUp(gesture: RackGesture, event: PointerEvent): void {
+  const { frame, props, camera, contacts, session } = gesture;
+  if (!contacts.delete(event.pointerId)) return;
+  const start = session.aim;
+  const column = rackColumnAt(frame, event);
+  cancelAim(gesture);
+  delete frame.dataset['aiming'];
+  if (
+    !start ||
+    column === null ||
+    start.cells !== props.board.cells ||
+    !props.board.interactive ||
+    camera.enlarged()
+  )
+    return;
+  props.preview(column);
+  if (column === start.column) session.suppressClick = false;
+  else props.commit(column);
+}
+
+function pointerMove(gesture: RackGesture, event: PointerEvent): void {
+  const { frame, props, camera, contacts, session } = gesture;
+  if (!contacts.has(event.pointerId)) return;
+  moveContact(event, contacts, camera);
+  if (session.aim && verticalSwipe(session.aim.origin, event)) {
+    cancelAim(gesture);
     delete frame.dataset['aiming'];
   }
+  if (session.aim) props.preview(rackColumnAt(frame, event) ?? -1);
+}
+
+function interruptAll(gesture: RackGesture): void {
+  gesture.contacts.clear();
+  cancelAim(gesture);
+  delete gesture.frame.dataset['aiming'];
+}
+
+function rackPointers(frame: HTMLElement, props: RackViewportProps) {
+  const gesture: RackGesture = {
+    frame,
+    props,
+    camera: rackCamera(frame, props),
+    contacts: new Map<number, Point>(),
+    session: { aim: null, suppressClick: false },
+  };
   return {
-    down,
-    move(event: PointerEvent) {
-      if (!contacts.has(event.pointerId)) return;
-      moveContact(event, contacts, camera);
-      if (aim && verticalSwipe(aim.origin, event)) {
-        cancel();
-        delete frame.dataset['aiming'];
-      }
-      if (aim) props.preview(rackColumnAt(frame, event) ?? -1);
-    },
-    up,
-    interrupt,
-    contacts,
-    camera,
-    suppress: () => suppressClick,
+    down: (event: PointerEvent) => pointerDown(gesture, event),
+    move: (event: PointerEvent) => pointerMove(gesture, event),
+    up: (event: PointerEvent) => pointerUp(gesture, event),
+    interrupt: () => interruptAll(gesture),
+    contacts: gesture.contacts,
+    camera: gesture.camera,
+    suppress: () => gesture.session.suppressClick,
   };
 }
 

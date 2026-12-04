@@ -6,14 +6,13 @@ import {
 import { gameSessionCanMove } from '@libs/game-session-client-ts/game-session-can-move';
 import { useFrameStatus } from '@libs/game-session-client-ts/game-session-status';
 import { frameSeatDeciding } from '@libs/game-session-client-ts/use-frame-seats';
-import type { GameSessionReview } from '@libs/game-session-client-ts/use-game-session-review';
 import { screen } from '@solidjs/testing-library';
 import {
   pendingFrameModel,
   renderPendingFrame,
 } from './frame-pending-status-fixture';
 
-const live = { live: () => true } as GameSessionReview;
+const live = { live: () => true };
 function mount(fixture: ReturnType<typeof pendingFrameModel>) {
   return renderPendingFrame(() => {
     const status = useFrameStatus(fixture.model);

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import type { VirtualClock } from './clock';
 import { waitQuiescence } from './idle';
@@ -30,8 +31,8 @@ export function pushTask(heap: Task[], item: Task): void {
 }
 
 function dueAt(heap: Task[], now: number): Task[] {
-  if (heap.length === 0 || heap[0]!.at > now) return [];
-  const at = heap[0]!.at;
+  if (heap.length === 0 || present(heap[0], 'heap[0]').at > now) return [];
+  const at = present(heap[0], 'heap[0]').at;
   const out: Task[] = [];
   for (const q of heap) {
     if (q.at !== at) break;
@@ -74,7 +75,8 @@ function startTask(ctx: DrainContext, item: Task): InFlightTask {
 
 function pruneInFlight(ctx: DrainContext): void {
   for (let i = ctx.inFlight.length - 1; i >= 0; i -= 1) {
-    if (ctx.inFlight[i]!.settled) ctx.inFlight.splice(i, 1);
+    if (present(ctx.inFlight[i], 'ctx.inFlight[i]').settled)
+      ctx.inFlight.splice(i, 1);
   }
 }
 
@@ -107,7 +109,7 @@ export async function fireOneDue(ctx: DrainContext): Promise<boolean> {
   const picked =
     ctx.choiceRng !== undefined
       ? choose(ctx.choiceRng, 'scheduler/next', due, ctx.trace)
-      : due[0]!;
+      : present(due[0], 'due[0]');
   takeDue(ctx.heap, picked);
   const tracked = startTask(ctx, picked);
 
@@ -119,18 +121,24 @@ export async function fireOneDue(ctx: DrainContext): Promise<boolean> {
   return true;
 }
 
+const BURST_LIMIT = 10_000;
+const MAX_WALL_SPINS_BEFORE_ADVANCE = 512;
+const MAX_LOOP_ROUNDS = 10_000_000;
+const QUIESCENT_ROUNDS_REQUIRED = 3;
+
 export async function fireDueTasks(ctx: DrainContext): Promise<number> {
-  let steps = 0;
-  const burstLimit = 10_000;
-  while (steps < burstLimit) {
+  for (let steps = 0; steps < BURST_LIMIT; steps++) {
     const fired = await fireOneDue(ctx);
-    if (!fired) break;
-    steps += 1;
+    if (!fired) return steps;
   }
-  return steps;
+  return BURST_LIMIT;
 }
 
-const MAX_WALL_SPINS_BEFORE_ADVANCE = 512;
+function roundsExhausted(operation: string): Error {
+  return new Error(
+    `Scheduler.${operation}: did not settle within ${String(MAX_LOOP_ROUNDS)} rounds`
+  );
+}
 
 function throwIfInFlightError(ctx: DrainContext): void {
   const err = firstInFlightError(ctx);
@@ -143,7 +151,7 @@ function inFlightPending(ctx: DrainContext): boolean {
 
 async function drainInFlightWallWork(ctx: DrainContext): Promise<boolean> {
   let spins = 0;
-  for (;;) {
+  for (let round = 0; round < MAX_LOOP_ROUNDS; round++) {
     pruneInFlight(ctx);
     throwIfInFlightError(ctx);
     if (!inFlightPending(ctx)) return true;
@@ -159,20 +167,21 @@ async function drainInFlightWallWork(ctx: DrainContext): Promise<boolean> {
     await waitQuiescence();
     spins += 1;
   }
+  throw roundsExhausted('drainInFlightWallWork');
 }
 
 async function settleOrDeadlock(
   ctx: DrainContext,
   end?: number
 ): Promise<void> {
-  for (;;) {
+  for (let round = 0; round < MAX_LOOP_ROUNDS; round++) {
     const settled = await drainInFlightWallWork(ctx);
     if (settled) return;
 
     if (ctx.heap.length === 0) {
       throw new Error(deadlockMessage(ctx));
     }
-    const nextAt = ctx.heap[0]!.at;
+    const nextAt = present(ctx.heap[0], 'ctx.heap[0]').at;
     if (end !== undefined && nextAt > end) {
       throw new Error(deadlockMessage(ctx));
     }
@@ -180,6 +189,7 @@ async function settleOrDeadlock(
     ctx.clock.set(nextAt);
     await fireOneDue(ctx);
   }
+  throw roundsExhausted('settleOrDeadlock');
 }
 
 export async function runForDuration(
@@ -187,21 +197,18 @@ export async function runForDuration(
   durationMs: number
 ): Promise<void> {
   const end = ctx.clock.now() + Math.max(0, durationMs);
-  for (;;) {
+  for (let round = 0; round < MAX_LOOP_ROUNDS; round++) {
     await fireDueTasks(ctx);
     if (inFlightPending(ctx)) {
       await settleOrDeadlock(ctx, end);
     }
-    if (ctx.heap.length === 0) {
-      ctx.clock.set(end);
-      return;
-    }
-    if (ctx.heap[0]!.at > end) {
+    if (ctx.heap.length === 0 || present(ctx.heap[0], 'ctx.heap[0]').at > end) {
       ctx.clock.set(end);
       return;
     }
     advanceToNextDue(ctx.heap, ctx.clock);
   }
+  throw roundsExhausted('runForDuration');
 }
 
 export async function sleepForDuration(
@@ -213,6 +220,43 @@ export async function sleepForDuration(
   await runForDuration(ctx, 0);
 }
 
+type QuiescenceState = { steps: number; quiescentRounds: number };
+
+async function idleQuiescenceRound(
+  ctx: DrainContext,
+  state: QuiescenceState
+): Promise<void> {
+  if (inFlightPending(ctx)) {
+    await settleOrDeadlock(ctx);
+    state.quiescentRounds = 0;
+    return;
+  }
+  await waitQuiescence();
+  pruneInFlight(ctx);
+  state.quiescentRounds =
+    ctx.heap.length === 0 && ctx.inFlight.length === 0
+      ? state.quiescentRounds + 1
+      : 0;
+}
+
+async function quiescenceRound(
+  ctx: DrainContext,
+  state: QuiescenceState
+): Promise<void> {
+  pruneInFlight(ctx);
+  if (ctx.heap.length === 0) {
+    await idleQuiescenceRound(ctx, state);
+    return;
+  }
+  state.quiescentRounds = 0;
+  state.steps += await fireDueTasks(ctx);
+  if (inFlightPending(ctx)) {
+    await settleOrDeadlock(ctx);
+    return;
+  }
+  advanceToNextDue(ctx.heap, ctx.clock);
+}
+
 export async function runUntilQuiescentHeap(
   ctx: DrainContext,
   opts?: { readonly maxSteps?: number; readonly maxVirtualMs?: number }
@@ -220,41 +264,56 @@ export async function runUntilQuiescentHeap(
   const maxSteps = opts?.maxSteps ?? 100_000;
   const maxVirtualMs = opts?.maxVirtualMs ?? 86_400_000;
   const start = ctx.clock.now();
-  let steps = 0;
-  let quiescentRounds = 0;
-  while (quiescentRounds < 3) {
+  const state: QuiescenceState = { steps: 0, quiescentRounds: 0 };
+  for (
+    let round = 0;
+    round < MAX_LOOP_ROUNDS &&
+    state.quiescentRounds < QUIESCENT_ROUNDS_REQUIRED;
+    round++
+  ) {
     assertQuiescentBudget({
-      steps,
+      steps: state.steps,
       maxSteps,
       clock: ctx.clock,
       start,
       maxVirtualMs,
     });
-    pruneInFlight(ctx);
-    if (ctx.heap.length === 0) {
-      if (inFlightPending(ctx)) {
-        await settleOrDeadlock(ctx);
-        quiescentRounds = 0;
-        continue;
-      }
-      await waitQuiescence();
-      pruneInFlight(ctx);
-      quiescentRounds =
-        ctx.heap.length === 0 && ctx.inFlight.length === 0
-          ? quiescentRounds + 1
-          : 0;
-      continue;
-    }
-    quiescentRounds = 0;
-    steps += await fireDueTasks(ctx);
-    if (inFlightPending(ctx)) {
-      await settleOrDeadlock(ctx);
-      continue;
-    }
-    if (ctx.heap.length > 0 && ctx.heap[0]!.at > ctx.clock.now()) {
-      advanceToNextDue(ctx.heap, ctx.clock);
-    }
+    await quiescenceRound(ctx, state);
   }
+  if (state.quiescentRounds < QUIESCENT_ROUNDS_REQUIRED) {
+    throw roundsExhausted('runUntilQuiescent');
+  }
+}
+
+type PredBudget = {
+  readonly ctx: DrainContext;
+  readonly pred: () => boolean | Promise<boolean>;
+  readonly maxSteps: number;
+  readonly maxVirtualMs: number;
+  readonly start: number;
+  steps: number;
+};
+
+async function predRound(budget: PredBudget): Promise<boolean | undefined> {
+  const { ctx, pred } = budget;
+  const withinBudget = withinRunUntilBudget({
+    steps: budget.steps,
+    maxSteps: budget.maxSteps,
+    clock: ctx.clock,
+    start: budget.start,
+    maxVirtualMs: budget.maxVirtualMs,
+  });
+  if (!withinBudget) return false;
+  budget.steps += await fireDueTasks(ctx);
+  if (await pred()) return true;
+  if (inFlightPending(ctx)) {
+    await settleOrDeadlock(ctx);
+    if (await pred()) return true;
+    return undefined;
+  }
+  if (ctx.heap.length === 0) return await pred();
+  advanceToNextDue(ctx.heap, ctx.clock);
+  return undefined;
 }
 
 export async function runUntilPred(args: {
@@ -267,33 +326,18 @@ export async function runUntilPred(args: {
 }): Promise<boolean> {
   const { ctx, pred, opts } = args;
   if (await pred()) return true;
-  const maxSteps = opts?.maxSteps ?? 100_000;
-  const maxVirtualMs = opts?.maxVirtualMs ?? 86_400_000;
-  const start = ctx.clock.now();
-  let steps = 0;
-  while (ctx.heap.length > 0 || inFlightPending(ctx)) {
-    if (
-      !withinRunUntilBudget({
-        steps,
-        maxSteps,
-        clock: ctx.clock,
-        start,
-        maxVirtualMs,
-      })
-    ) {
-      return false;
-    }
-    steps += await fireDueTasks(ctx);
-    if (await pred()) return true;
-    if (inFlightPending(ctx)) {
-      await settleOrDeadlock(ctx);
-      if (await pred()) return true;
-      continue;
-    }
-    if (ctx.heap.length === 0) return await pred();
-    if (ctx.heap[0]!.at > ctx.clock.now()) {
-      advanceToNextDue(ctx.heap, ctx.clock);
-    }
+  const budget: PredBudget = {
+    ctx,
+    pred,
+    maxSteps: opts?.maxSteps ?? 100_000,
+    maxVirtualMs: opts?.maxVirtualMs ?? 86_400_000,
+    start: ctx.clock.now(),
+    steps: 0,
+  };
+  for (let round = 0; round < MAX_LOOP_ROUNDS; round++) {
+    if (!(ctx.heap.length > 0 || inFlightPending(ctx))) return await pred();
+    const outcome = await predRound(budget);
+    if (outcome !== undefined) return outcome;
   }
-  return await pred();
+  throw roundsExhausted('runUntil');
 }

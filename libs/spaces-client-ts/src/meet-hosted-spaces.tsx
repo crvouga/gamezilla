@@ -24,8 +24,9 @@ function routeSpaceId(path: string): string | null {
 function spaceIdFromArgs(args: string): string | null {
   try {
     const parsed: unknown = JSON.parse(args);
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const id = (parsed as { spaceId?: unknown }).spaceId;
+    if (typeof parsed !== 'object' || parsed === null || !('spaceId' in parsed))
+      return null;
+    const id = parsed.spaceId;
     return typeof id === 'string' && id.length > 0 ? id : null;
   } catch {
     return null;

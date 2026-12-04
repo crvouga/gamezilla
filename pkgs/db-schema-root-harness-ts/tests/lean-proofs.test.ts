@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadAssuranceCase } from '@pkgs/db-schema-root-harness-ts/assurance-case';
+import { loadAssuranceCase } from '@pkgs/db-schema-root-harness-ts/assurance-case-parse';
 import {
   ALLOWED_AXIOMS,
   buildLean,
@@ -14,6 +14,14 @@ import { resolveToolchain } from '@pkgs/db-schema-root-harness-ts/toolchain';
 
 const toolchain = resolveToolchain();
 const modules = modulesInBuildOrder();
+
+function citedLeanTheorems(): string[] {
+  return loadAssuranceCase().invariants.flatMap((invariant) =>
+    invariant.evidence.flatMap((item) =>
+      item.kind === 'lean-theorem' ? [item.name] : []
+    )
+  );
+}
 
 describe('Lean proofs', () => {
   beforeAll(() => {
@@ -41,11 +49,7 @@ describe('Lean proofs', () => {
   });
 
   test('every cited theorem exists and rests only on the standard axioms', () => {
-    const cited = loadAssuranceCase().invariants.flatMap((invariant) =>
-      invariant.evidence.flatMap((item) =>
-        item.kind === 'lean-theorem' ? [item.name] : []
-      )
-    );
+    const cited = citedLeanTheorems();
     const axioms = printAxioms(toolchain, [...new Set(cited)]);
     for (const name of new Set(cited)) {
       const used = axioms.get(name);

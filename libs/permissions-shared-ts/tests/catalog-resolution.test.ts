@@ -33,6 +33,10 @@ function defined(action: AppAction, facts: Facts): boolean {
     : permissionsOf(DEFAULT_PERMISSION_POLICY, subject).has(action);
 }
 
+function isPlanRole(role: string): boolean {
+  return role.startsWith('plan:');
+}
+
 describe('catalog resolution under the shipped policy', () => {
   test('every catalogued action resolves to a defined value for every fixture', () => {
     for (const facts of FIXTURES.slice(0, 3)) {
@@ -65,7 +69,9 @@ describe('catalog resolution under the shipped policy', () => {
       }
     }
   });
+});
 
+describe('catalog resolution under the shipped policy', () => {
   test('property: raw inputs → facts → exactly one plan-shaped role, quota always defined', () => {
     const snapshot = fc.option(
       fc.record({
@@ -96,7 +102,7 @@ describe('catalog resolution under the shipped policy', () => {
           billingEnabled: true,
         });
         const subject = resolveSubject(DEFAULT_PERMISSION_POLICY, facts);
-        const planRoles = subject.roles.filter((r) => r.startsWith('plan:'));
+        const planRoles = subject.roles.filter(isPlanRole);
         expect(planRoles).toHaveLength(1);
         expect(
           quotasOf(DEFAULT_PERMISSION_POLICY, subject).has(

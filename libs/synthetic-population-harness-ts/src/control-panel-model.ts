@@ -22,6 +22,7 @@ import { showSpacesTab } from '@libs/spaces-harness-ts/space-ui';
 import { configureUsername } from '@libs/synthetic-population-behavior-shared-ts/application-actions';
 import { SyntheticUserApplication } from '@libs/synthetic-population-behavior-shared-ts/synthetic-user-application';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   directoryControlPanelOffered,
   directoryRowShown,
@@ -106,7 +107,7 @@ export const startSyntheticGame = scenarioAction({
   name: 'startSyntheticGame',
   act: async (s, name: string, label: string) => {
     const actor = syntheticUserActor(name);
-    const person = OPPONENT[name]!;
+    const person = present(OPPONENT[name], 'OPPONENT[name]');
     const matched = syntheticGame(label).shared.capabilities.matchmaking;
     if (matched === undefined)
       throw new Error(`${label} offers no matchmaking`);

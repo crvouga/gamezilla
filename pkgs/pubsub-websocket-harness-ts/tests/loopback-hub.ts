@@ -22,6 +22,60 @@ type Peer = {
   open: boolean;
 };
 
+function grantsOf(url: URL): readonly Topic[] | null {
+  const raw = url.searchParams.get('grants');
+  return raw === null ? null : raw.split(',').filter((t) => t.length > 0);
+}
+
+function createPeer(
+  connId: string,
+  url: string,
+  handlers: SocketHandlers,
+  drop: (connId: string, peer: Peer) => void
+): Peer {
+  const peer: Peer = {
+    url: new URL(url),
+    handlers,
+    open: true,
+    server: {
+      send: (raw) =>
+        queueMicrotask(() => {
+          if (peer.open) handlers.onMessage(raw);
+        }),
+      close: () => {
+        drop(connId, peer);
+        queueMicrotask(() => handlers.onClose());
+      },
+    },
+  };
+  return peer;
+}
+
+type Link = {
+  readonly hub: PubSubHub;
+  readonly answerPings: boolean;
+  readonly drop: (connId: string, peer: Peer) => void;
+};
+
+function clientSocket(
+  connId: string,
+  peer: Peer,
+  link: Link
+): ReturnType<OpenSocket> {
+  return {
+    send: (frame) =>
+      queueMicrotask(() => {
+        if (!peer.open) return;
+        if (frame === KEEPALIVE_PING) {
+          if (link.answerPings) peer.server.send(KEEPALIVE_PONG);
+          return;
+        }
+        void link.hub.message(connId, frame);
+      }),
+    close: () => link.drop(connId, peer),
+  };
+}
+
 export function loopbackHub(
   logger: Logger,
   options: { readonly answerPings?: boolean } = {}
@@ -34,6 +88,7 @@ export function loopbackHub(
   });
   const urls: string[] = [];
   let next = 0;
+  const answerPings = options.answerPings ?? true;
 
   const drop = (connId: string, peer: Peer): void => {
     if (!peer.open) return;
@@ -46,42 +101,14 @@ export function loopbackHub(
     urls.push(url);
     next += 1;
     const connId = `conn-${String(next)}`;
-    const parsed = new URL(url);
-    const peer: Peer = {
-      url: parsed,
-      handlers,
-      open: true,
-      server: {
-        send: (raw) =>
-          queueMicrotask(() => {
-            if (peer.open) handlers.onMessage(raw);
-          }),
-        close: () => {
-          drop(connId, peer);
-          queueMicrotask(() => handlers.onClose());
-        },
-      },
-    };
+    const peer = createPeer(connId, url, handlers, drop);
     peers.set(connId, peer);
-    const raw = parsed.searchParams.get('grants');
-    const grants: readonly Topic[] | null =
-      raw === null ? null : raw.split(',').filter((t) => t.length > 0);
+    const grants = grantsOf(peer.url);
     queueMicrotask(() => {
       handlers.onOpen();
       void hub.open(connId, grants);
     });
-    return {
-      send: (frame) =>
-        queueMicrotask(() => {
-          if (!peer.open) return;
-          if (frame === KEEPALIVE_PING) {
-            if (options.answerPings ?? true) peer.server.send(KEEPALIVE_PONG);
-            return;
-          }
-          void hub.message(connId, frame);
-        }),
-      close: () => drop(connId, peer),
-    };
+    return clientSocket(connId, peer, { hub, answerPings, drop });
   };
 
   return {

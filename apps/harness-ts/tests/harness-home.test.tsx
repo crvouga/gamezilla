@@ -10,16 +10,16 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { type JSX, render } from '@solidjs/web';
 
-let dispose: (() => void) | null = null;
+const mounted: { dispose: (() => void) | null } = { dispose: null };
 afterEach(() => {
-  dispose?.();
-  dispose = null;
+  mounted.dispose?.();
+  mounted.dispose = null;
   document.body.replaceChildren();
 });
 
 function mount(ui: () => JSX.Element): void {
   const time = createHarnessClock();
-  dispose = render(
+  mounted.dispose = render(
     () => (
       <I18nProvider i18n={setupI18n({ locale: 'en', messages: { en: {} } })}>
         <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>

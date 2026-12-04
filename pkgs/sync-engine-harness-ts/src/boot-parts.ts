@@ -21,8 +21,7 @@ export function resolveBootDomain(
     mutationRegistry:
       clientOpts.mutationRegistry ?? baseDomain.mutationRegistry,
     queryRegistry: clientOpts.queryRegistry ?? baseDomain.queryRegistry,
-    sessionQuery: (clientOpts.sessionQuery ??
-      baseDomain.sessionQuery) as HarnessDomainPack['sessionQuery'],
+    sessionQuery: clientOpts.sessionQuery ?? baseDomain.sessionQuery,
   };
 }
 

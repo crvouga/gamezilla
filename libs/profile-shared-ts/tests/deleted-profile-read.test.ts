@@ -27,6 +27,11 @@ test('a retained tombstone is absent from profile display reads', async () => {
   }
 });
 
+function usernameNormOf(row: QueryRow): string | null {
+  const value = row['username_norm'];
+  return typeof value === 'string' ? value : null;
+}
+
 // regression: deleted-profiles-share-one-username-index-key
 test('two deleted profiles can be synchronized to the same device', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
@@ -57,7 +62,7 @@ test('two deleted profiles can be synchronized to the same device', async () => 
     );
     for (const row of snapshot['profile'] ?? []) {
       await device.run(
-        sql`INSERT INTO profile (id, username, username_norm, deleted_at) VALUES (${String(row['id'])}, ${String(row['username'])}, ${row['username_norm'] as string | null}, ${String(row['deleted_at'])})`
+        sql`INSERT INTO profile (id, username, username_norm, deleted_at) VALUES (${String(row['id'])}, ${String(row['username'])}, ${usernameNormOf(row)}, ${String(row['deleted_at'])})`
       );
     }
     expect(

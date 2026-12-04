@@ -31,6 +31,12 @@ const at = (testId: string): HTMLElement => {
   if (element === null) throw new Error(`nothing is ${testId}`);
   return element;
 };
+const passButton = (): HTMLButtonElement => {
+  const element = at('example-pass');
+  if (!(element instanceof HTMLButtonElement))
+    throw new Error('example-pass is not a button');
+  return element;
+};
 const focused = (): Element => document.activeElement ?? document.body;
 
 test('the table names every seat and card in words, never by colour alone', () => {
@@ -94,7 +100,7 @@ test('a sent pass shows it is in progress and cannot be sent twice', () => {
   example();
   for (const id of ['QS', 'AS', 'KH'])
     fireEvent.click(at(`example-card-${id}`));
-  const pass = () => at('example-pass') as HTMLButtonElement;
+  const pass = () => at('example-pass');
   fireEvent.click(pass());
   expect(pass().getAttribute('aria-busy')).toBe('true');
   expect(at('example-card-QS').getAttribute('aria-pressed')).toBe('true');
@@ -102,13 +108,13 @@ test('a sent pass shows it is in progress and cannot be sent twice', () => {
 
 test('the confirm action waits for the full selection', () => {
   example();
-  const pass = () => at('example-pass') as HTMLButtonElement;
   expect(
-    pass().disabled || pass().getAttribute('aria-disabled') === 'true'
+    passButton().disabled ||
+      passButton().getAttribute('aria-disabled') === 'true'
   ).toBe(true);
   for (const id of ['QS', 'AS', 'KH'])
     fireEvent.click(at(`example-card-${id}`));
-  expect(pass().disabled).toBe(false);
+  expect(passButton().disabled).toBe(false);
 });
 
 test('arrow keys, Home and End move between the cards of the hand', () => {

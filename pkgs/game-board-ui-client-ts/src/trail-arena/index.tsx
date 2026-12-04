@@ -17,6 +17,7 @@ import styles from '@pkgs/game-ui-client-ts/trail-arena-parts/trail-arena.module
 import {
   TRAIL_RIDER_INDICES,
   type TrailArenaProps,
+  type TrailRider,
   type TrailRiderIndex,
 } from '@pkgs/game-ui-client-ts/trail-arena-types';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -67,17 +68,9 @@ function arenaShape(width: number, height: number, room: number) {
  */
 export function TrailArena(props: TrailArenaProps): JSX.Element {
   const arenaId = `trail-arena-${createUniqueId()}`;
-  let drawing!: SVGSVGElement;
   const [camera, setCamera] = createSignal(FIT);
   const controller = inspectionCamera(setCamera);
   const follow = riderCamera(props);
-  function choose(target: TrailRiderIndex | 'arena' | 'free') {
-    follow.select(target === 'free' ? 'arena' : target);
-    controller.fit();
-    if (target === 'free') controller.scale(2);
-    if (controlledSlots(props) > 0)
-      drawing.parentElement?.focus({ preventScroll: true });
-  }
   const input = trailArenaInput(props);
   const interactive = () => props.enabled && controlledSlots(props) > 0;
   return (
@@ -89,15 +82,9 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       style={arenaShape(props.width, props.height, wallRoom(props))}
       data-interactive={String(interactive())}
       data-dimmed={String(props.dimmed === true)}
-      data-zoom={follow.rider() ? FOLLOW_ZOOM : camera().zoom}
+      data-zoom={zoomOf(follow, camera())}
       data-round={props.round}
-      data-clear-corner={
-        follow.rider() &&
-        (follow.rider()?.x ?? 0) >= props.width / 2 &&
-        (follow.rider()?.y ?? 0) < 5
-          ? 'right'
-          : undefined
-      }
+      data-clear-corner={clearCorner(props, follow.rider())}
       data-follow={follow.rider()?.index ?? 'arena'}
       data-width={props.width}
       data-height={props.height}
@@ -116,36 +103,121 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       onPointerCancel={input.pointerUp}
       onLostPointerCapture={input.pointerUp}
     >
+      <ArenaBody
+        board={props}
+        arenaId={arenaId}
+        camera={camera()}
+        controller={controller}
+        follow={follow}
+        interactive={interactive()}
+      />
+    </ArenaSurface>
+  );
+}
+
+function zoomOf(follow: RiderCamera, camera: ArenaCamera): number {
+  return follow.rider() ? FOLLOW_ZOOM : camera.zoom;
+}
+
+function clearCorner(
+  board: TrailArenaProps,
+  rider: TrailRider | undefined
+): 'right' | undefined {
+  if (rider === undefined) return undefined;
+  return rider.x >= board.width / 2 && rider.y < 5 ? 'right' : undefined;
+}
+
+type RiderCamera = ReturnType<typeof riderCamera>;
+
+function mountedDrawing(drawing: SVGSVGElement | undefined): SVGSVGElement {
+  if (drawing === undefined)
+    throw new Error('The arena drawing is not mounted.');
+  return drawing;
+}
+
+function ArenaBody(props: {
+  board: TrailArenaProps;
+  arenaId: string;
+  camera: ArenaCamera;
+  controller: ReturnType<typeof inspectionCamera>;
+  follow: RiderCamera;
+  interactive: boolean;
+}) {
+  let drawing: SVGSVGElement | undefined;
+  return (
+    <>
       <svg
-        ref={drawing}
+        ref={(element) => {
+          drawing = element;
+        }}
         class={styles['drawing']}
-        data-testid={`${props.testId}-drawing`}
-        viewBox={arenaBox(props, follow.rider() ? FIT : camera())}
+        data-testid={`${props.board.testId}-drawing`}
+        viewBox={arenaBox(
+          props.board,
+          props.follow.rider() ? FIT : props.camera
+        )}
         preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
       >
-        <TrackedField board={props} follow={follow} arenaId={arenaId} />
+        <TrackedField
+          board={props.board}
+          follow={props.follow}
+          arenaId={props.arenaId}
+        />
       </svg>
-      <Show when={props.inspectable && !interactive() && !follow.rider()}>
+      <Show
+        when={
+          props.board.inspectable && !props.interactive && !props.follow.rider()
+        }
+      >
         <ArenaInspection
-          drawing={() => drawing}
-          camera={camera()}
-          controller={controller}
+          drawing={() => mountedDrawing(drawing)}
+          camera={props.camera}
+          controller={props.controller}
         />
       </Show>
-      <Show when={props.round !== undefined}>
-        <RiderCameraPicker
-          riders={props.riders}
-          inspectable={props.inspectable === true}
-          selected={String(
-            follow.rider()?.index ?? (camera().zoom > 1 ? 'free' : 'arena')
-          )}
-          choose={choose}
-        />
-      </Show>
-      <TouchRegions regions={props.touchRegions} testId={props.testId} />
-      <ArenaOverlay overlay={props.overlay} testId={props.testId} />
-    </ArenaSurface>
+      <ArenaPicker
+        board={props.board}
+        camera={props.camera}
+        controller={props.controller}
+        follow={props.follow}
+        drawing={() => drawing}
+      />
+      <TouchRegions
+        regions={props.board.touchRegions}
+        testId={props.board.testId}
+      />
+      <ArenaOverlay overlay={props.board.overlay} testId={props.board.testId} />
+    </>
+  );
+}
+
+function ArenaPicker(props: {
+  board: TrailArenaProps;
+  camera: ArenaCamera;
+  controller: ReturnType<typeof inspectionCamera>;
+  follow: RiderCamera;
+  drawing: () => SVGSVGElement | undefined;
+}) {
+  const choose = (target: TrailRiderIndex | 'arena' | 'free') => {
+    props.follow.select(target === 'free' ? 'arena' : target);
+    props.controller.fit();
+    if (target === 'free') props.controller.scale(2);
+    if (controlledSlots(props.board) > 0)
+      props.drawing()?.parentElement?.focus({ preventScroll: true });
+  };
+  return (
+    <Show when={props.board.round !== undefined}>
+      <RiderCameraPicker
+        riders={props.board.riders}
+        inspectable={props.board.inspectable === true}
+        selected={String(
+          props.follow.rider()?.index ??
+            (props.camera.zoom > 1 ? 'free' : 'arena')
+        )}
+        choose={choose}
+      />
+    </Show>
   );
 }
 

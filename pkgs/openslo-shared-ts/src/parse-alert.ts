@@ -62,31 +62,36 @@ function readBurnRate(at: Cursor, condition: Mapping): BurnRate | null {
     field: 'op',
     allowed: OPERATORS,
   });
-  const threshold = condition['threshold'];
   const lookbackWindow = readDuration(at, condition, 'lookbackWindow');
   const alertAfter =
     condition['alertAfter'] === undefined
       ? null
       : readDuration(at, condition, 'alertAfter');
-  if (
-    typeof threshold !== 'number' ||
-    !Number.isFinite(threshold) ||
-    threshold <= 0
-  ) {
-    report(
-      at,
-      `condition.threshold must be a positive number, got ${JSON.stringify(threshold) ?? 'nothing'}`
-    );
-    return null;
-  }
+  const threshold = readThreshold(at, condition);
   if (
     op === null ||
+    threshold === null ||
     lookbackWindow === null ||
     (condition['alertAfter'] !== undefined && alertAfter === null)
   ) {
     return null;
   }
   return { op, threshold, lookbackWindow, alertAfter };
+}
+
+function readThreshold(at: Cursor, condition: Mapping): number | null {
+  const threshold = condition['threshold'];
+  if (
+    typeof threshold === 'number' &&
+    Number.isFinite(threshold) &&
+    threshold > 0
+  ) {
+    return threshold;
+  }
+  return report(
+    at,
+    `condition.threshold must be a positive number, got ${JSON.stringify(threshold) ?? 'nothing'}`
+  );
 }
 
 export function readAlertNotificationTarget(
@@ -143,9 +148,7 @@ export function readAlertPolicy(at: Cursor, from: Mapping): AlertPolicy | null {
   const spec = readMapping(here, from, 'spec');
   if (spec === null) return null;
   const description = readOptionalString(here, spec, 'description');
-  const alertWhenNoData = readBoolean(here, spec, 'alertWhenNoData');
-  const alertWhenResolved = readBoolean(here, spec, 'alertWhenResolved');
-  const alertWhenBreaching = readBoolean(here, spec, 'alertWhenBreaching');
+  const flags = readPolicyFlags(here, spec);
   const conditions = readRefs(here, {
     from: spec,
     field: 'conditions',
@@ -158,18 +161,10 @@ export function readAlertPolicy(at: Cursor, from: Mapping): AlertPolicy | null {
   });
   const labels = readLabels(here, from);
   const andConditions = readAndConditions(here, from);
-  if (conditions !== null && conditions.length > 1) {
-    report(
-      here,
-      `spec.conditions names ${String(conditions.length)} conditions; OpenSLO allows one, so name the rest in metadata.annotations.${AND_CONDITIONS_ANNOTATION}`
-    );
-    return null;
-  }
+  if (refusesMultipleConditions(here, conditions)) return null;
   if (
+    flags === null ||
     andConditions === null ||
-    alertWhenNoData === null ||
-    alertWhenResolved === null ||
-    alertWhenBreaching === null ||
     conditions === null ||
     notificationTargets === null ||
     labels === null
@@ -180,13 +175,43 @@ export function readAlertPolicy(at: Cursor, from: Mapping): AlertPolicy | null {
     name: metadata.name,
     displayName: metadata.displayName,
     description,
-    alertWhenNoData,
-    alertWhenResolved,
-    alertWhenBreaching,
+    ...flags,
     conditions: [...conditions, ...andConditions],
     notificationTargets,
     labels,
   };
+}
+
+function readPolicyFlags(
+  at: Cursor,
+  spec: Mapping
+): Pick<
+  AlertPolicy,
+  'alertWhenNoData' | 'alertWhenResolved' | 'alertWhenBreaching'
+> | null {
+  const alertWhenNoData = readBoolean(at, spec, 'alertWhenNoData');
+  const alertWhenResolved = readBoolean(at, spec, 'alertWhenResolved');
+  const alertWhenBreaching = readBoolean(at, spec, 'alertWhenBreaching');
+  if (
+    alertWhenNoData === null ||
+    alertWhenResolved === null ||
+    alertWhenBreaching === null
+  ) {
+    return null;
+  }
+  return { alertWhenNoData, alertWhenResolved, alertWhenBreaching };
+}
+
+function refusesMultipleConditions(
+  at: Cursor,
+  conditions: readonly string[] | null
+): boolean {
+  if (conditions === null || conditions.length <= 1) return false;
+  report(
+    at,
+    `spec.conditions names ${String(conditions.length)} conditions; OpenSLO allows one, so name the rest in metadata.annotations.${AND_CONDITIONS_ANNOTATION}`
+  );
+  return true;
 }
 
 export function readRefs(

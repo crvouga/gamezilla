@@ -22,7 +22,8 @@
     "@libs/game-session-harness-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",
     "@libs/quoridor-client-ts": "workspace:*",
-    "@libs/quoridor-shared-ts": "workspace:*"
+    "@libs/quoridor-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@libs/spaces-harness-ts": "workspace:*",

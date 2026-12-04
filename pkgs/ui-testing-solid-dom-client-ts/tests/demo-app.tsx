@@ -80,71 +80,97 @@ function ScopedCounter(props: { id: string }): JSX.Element {
   );
 }
 
-function LoginScreen(props: { onLogin: (email: string) => void }): JSX.Element {
+function createLoginState(onLogin: (email: string) => void) {
   const [email, setEmail] = createSignal('');
   const [password, setPassword] = createSignal('');
   const [count, setCount] = createSignal(0);
   const [position, setPosition] = createSignal(500);
   const [help, setHelp] = createSignal(false);
   const submit = (): void => {
-    if (email().length > 0 && password().length > 0) props.onLogin(email());
+    if (email().length > 0 && password().length > 0) onLogin(email());
   };
+  return {
+    email,
+    setEmail,
+    password,
+    setPassword,
+    count,
+    setCount,
+    position,
+    setPosition,
+    help,
+    setHelp,
+    submit,
+  };
+}
+
+type LoginState = ReturnType<typeof createLoginState>;
+
+function LoginFields(props: { state: LoginState }): JSX.Element {
+  return (
+    <div class="box gap-3" data-testid="login-form">
+      <TextInput
+        label="Email"
+        value={props.state.email()}
+        onChangeText={props.state.setEmail}
+        onSubmitEditing={props.state.submit}
+        dataSet={{ testid: 'email' }}
+      />
+      <TextInput
+        label="Password"
+        value={props.state.password()}
+        onChangeText={props.state.setPassword}
+        secureTextEntry
+        dataSet={{ testid: 'password' }}
+      />
+      <Button
+        title="Submit"
+        onClick={props.state.submit}
+        dataSet={{ testid: 'submit' }}
+      />
+      <RangeControl
+        label="Position"
+        min={0}
+        max={1000}
+        value={props.state.position()}
+        onInput={props.state.setPosition}
+        dataSet={{ testid: 'position' }}
+      />
+      <p data-testid="position-value">{props.state.position()}</p>
+      <p class="text" data-testid="count">
+        {String(props.state.count())}
+      </p>
+      <Button
+        title="Increment"
+        onClick={() => props.state.setCount((c) => c + 1)}
+        dataSet={{ testid: 'inc' }}
+      />
+      <Button
+        title="Help"
+        onClick={() => props.state.setHelp(true)}
+        dataSet={{ testid: 'open-help' }}
+      />
+      <div class="box" data-testid="hidden-note" hidden>
+        <p class="text">{'never shown'}</p>
+      </div>
+      <HelpDialog
+        open={props.state.help()}
+        onClose={() => props.state.setHelp(false)}
+      />
+      <ScopedCounter id="counter-one" />
+      <ScopedCounter id="counter-two" />
+    </div>
+  );
+}
+
+function LoginScreen(props: { onLogin: (email: string) => void }): JSX.Element {
+  const state = createLoginState((email) => props.onLogin(email));
   return (
     <ScreenBase
       screenId="login"
       breadcrumbs={[{ name: 'Sign in' }]}
       scroll
-      content={() => (
-        <div class="box gap-3" data-testid="login-form">
-          <TextInput
-            label="Email"
-            value={email()}
-            onChangeText={setEmail}
-            onSubmitEditing={submit}
-            dataSet={{ testid: 'email' }}
-          />
-          <TextInput
-            label="Password"
-            value={password()}
-            onChangeText={setPassword}
-            secureTextEntry
-            dataSet={{ testid: 'password' }}
-          />
-          <Button
-            title="Submit"
-            onClick={submit}
-            dataSet={{ testid: 'submit' }}
-          />
-          <RangeControl
-            label="Position"
-            min={0}
-            max={1000}
-            value={position()}
-            onInput={setPosition}
-            dataSet={{ testid: 'position' }}
-          />
-          <p data-testid="position-value">{position()}</p>
-          <p class="text" data-testid="count">
-            {String(count())}
-          </p>
-          <Button
-            title="Increment"
-            onClick={() => setCount((c) => c + 1)}
-            dataSet={{ testid: 'inc' }}
-          />
-          <Button
-            title="Help"
-            onClick={() => setHelp(true)}
-            dataSet={{ testid: 'open-help' }}
-          />
-          <div class="box" data-testid="hidden-note" hidden>
-            <p class="text">{'never shown'}</p>
-          </div>
-          <HelpDialog open={help()} onClose={() => setHelp(false)} />
-          <ScopedCounter id="counter-one" />
-          <ScopedCounter id="counter-two" />
-        </div>
-      )}
+      content={() => <LoginFields state={state} />}
     />
   );
 }

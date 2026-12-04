@@ -57,6 +57,9 @@ function useLiveSessionReport(): void {
   const timers = useTimers();
   const clock = useClock();
   const [watched, setWatched] = createSignal(false);
+  const [due, setDue] = createSignal<{ readonly doing: LiveHeartbeat } | null>(
+    null
+  );
   let beat: unknown;
   let generation = 0;
   const heartbeat = async (doing: LiveHeartbeat) => {
@@ -66,10 +69,13 @@ function useLiveSessionReport(): void {
     const answer = await report.heartbeat(doing);
     if (mine !== generation) return;
     if (answer !== null) setWatched(answer.watched);
-    beat = timers.setTimeout(() => void heartbeat(doing), LIVE_HEARTBEAT_MS);
+    beat = timers.setTimeout(() => setDue({ doing }), LIVE_HEARTBEAT_MS);
   };
   createEffect(activity, (doing) => {
     if (doing !== null) void heartbeat(doing);
+  });
+  createEffect(due, (next) => {
+    if (next !== null) void heartbeat(next.doing);
   });
   createEffect(watchedHere, (here) => {
     if (here === true) setWatched(true);

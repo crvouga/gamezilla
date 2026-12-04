@@ -9,13 +9,17 @@ import type {
   NumberlinkDefinition,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { rowBoard } from './numberlink-fixtures';
 
 const BOARD = rowBoard(5, 4).definition;
 
 // regression: numberlink-blocked-cell-discards-stroke
 test('pressing against another pair endpoint leaves the stroke intact and still committable', () => {
-  const start = startNumberlinkDrawing(BOARD, { paths: [] }, { x: 0, y: 0 })!;
+  const start = present(
+    startNumberlinkDrawing(BOARD, { paths: [] }, { x: 0, y: 0 }),
+    'startNumberlinkDrawing(BOARD, { paths: [] }, { x: 0, y: 0 })'
+  );
   const down = extendNumberlinkDrawing(BOARD, start, { x: 0, y: 1 });
   expect(down.outcome).toBe('blocked');
   expect(down.drawing).toBe(start);
@@ -91,7 +95,10 @@ test('backtracking over the trail shortens the drawing and a matched endpoint st
       },
     ],
   };
-  let drawing = startNumberlinkDrawing(open, { paths: [] }, { x: 0, y: 0 })!;
+  let drawing = present(
+    startNumberlinkDrawing(open, { paths: [] }, { x: 0, y: 0 }),
+    'startNumberlinkDrawing(open, { paths: [] }, { x: 0, y: 0 })'
+  );
   drawing = extendNumberlinkDrawing(open, drawing, { x: 1, y: 0 }).drawing;
   drawing = extendNumberlinkDrawing(open, drawing, { x: 1, y: 1 }).drawing;
   const back = extendNumberlinkDrawing(open, drawing, { x: 1, y: 0 });

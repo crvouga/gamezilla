@@ -1,14 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
-  generateCommitMessage,
   parseGitSyncArgs,
   parsePorcelainPaths,
   SyncError,
   secretLookingPaths,
-  validateCommitMessage,
   worktreeForBranch,
 } from './git-sync';
+import {
+  generateCommitMessage,
+  validateCommitMessage,
+} from './git-sync-commit-message';
 
 describe('validateCommitMessage', () => {
   test('accepts a conventional header with an optional body', () => {

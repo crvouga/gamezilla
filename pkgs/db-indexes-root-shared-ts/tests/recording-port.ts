@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { parseWithNodeSqlParser } from '@pkgs/db-indexes-root-shared-ts/parse-node-sql';
@@ -85,7 +86,7 @@ export class RecordingPort implements DbPort {
   ): Promise<Eval[]> {
     const out: Eval[] = [];
     for (let i = 0; i < cands.length; i++) {
-      const c = cands[i]!;
+      const c = present(cands[i], 'cands[i]');
       const canned = this.evals.get(c.name);
       if (canned !== undefined) {
         out.push(canned);

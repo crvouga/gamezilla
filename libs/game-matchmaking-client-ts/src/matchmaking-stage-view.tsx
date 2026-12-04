@@ -142,6 +142,68 @@ function QuickCommands(props: PlayProps): JSX.Element {
   );
 }
 
+function allMovesLink(props: PlayProps) {
+  return (props.game.moves?.moves.length ?? 0) > 0
+    ? {
+        label: <Trans>All moves</Trans>,
+        testId: 'multiplayer-all-moves',
+        onPress: () => props.onOpen({ screen: 'moves' }),
+      }
+    : undefined;
+}
+
+function MatchCommandBar(props: PlayProps): JSX.Element {
+  return (
+    <GameActionBar
+      aria-label={t`Game actions`}
+      items={[]}
+      width="content"
+      dataSet={{ answering: String(props.game.draw === 'answer') }}
+    >
+      <DrawAnswer {...props} />
+      <QuickCommands {...props} />
+      <MultiplayerCommandsControl
+        game={props.game}
+        stage={props.stage}
+        onOpen={props.onOpen}
+      />
+    </GameActionBar>
+  );
+}
+
+function MatchHistory(props: PlayProps): JSX.Element {
+  return (
+    <Show when={props.game.moves}>
+      {(moves) => (
+        <GameSection
+          title={<Trans>Moves</Trans>}
+          footer={
+            <GameActions>
+              <Button
+                title={<Trans>Review moves</Trans>}
+                variant="outline"
+                intent="neutral"
+                size="sm"
+                onClick={() => props.onOpen({ screen: 'moves' })}
+                dataSet={{ testid: 'multiplayer-review-jump' }}
+              />
+            </GameActions>
+          }
+        >
+          <MultiplayerMoveList
+            moves={moves()}
+            perTurn={props.game.players}
+            onChoose={(ply) => {
+              props.commands.chooseMove(ply);
+              props.onOpen({ screen: 'moves' });
+            }}
+          />
+        </GameSection>
+      )}
+    </Show>
+  );
+}
+
 /**
  * The matched game in play, on the live position, as one view a phone
  * never scrolls: the seats around the board, and under it the line that
@@ -156,61 +218,9 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
       <FixedGameSession
         notices={props.notices}
         status={props.status}
-        allMoves={
-          (props.game.moves?.moves.length ?? 0) > 0
-            ? {
-                label: <Trans>All moves</Trans>,
-                testId: 'multiplayer-all-moves',
-                onPress: () => props.onOpen({ screen: 'moves' }),
-              }
-            : undefined
-        }
-        actions={
-          <GameActionBar
-            aria-label={t`Game actions`}
-            items={[]}
-            width="content"
-            dataSet={{ answering: String(props.game.draw === 'answer') }}
-          >
-            <DrawAnswer {...props} />
-            <QuickCommands {...props} />
-            <MultiplayerCommandsControl
-              game={props.game}
-              stage={props.stage}
-              onOpen={props.onOpen}
-            />
-          </GameActionBar>
-        }
-        history={
-          <Show when={props.game.moves}>
-            {(moves) => (
-              <GameSection
-                title={<Trans>Moves</Trans>}
-                footer={
-                  <GameActions>
-                    <Button
-                      title={<Trans>Review moves</Trans>}
-                      variant="outline"
-                      intent="neutral"
-                      size="sm"
-                      onClick={() => props.onOpen({ screen: 'moves' })}
-                      dataSet={{ testid: 'multiplayer-review-jump' }}
-                    />
-                  </GameActions>
-                }
-              >
-                <MultiplayerMoveList
-                  moves={moves()}
-                  perTurn={props.game.players}
-                  onChoose={(ply) => {
-                    props.commands.chooseMove(ply);
-                    props.onOpen({ screen: 'moves' });
-                  }}
-                />
-              </GameSection>
-            )}
-          </Show>
-        }
+        allMoves={allMovesLink(props)}
+        actions={<MatchCommandBar {...props} />}
+        history={<MatchHistory {...props} />}
       >
         {(information) =>
           props.board?.({

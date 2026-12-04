@@ -5,6 +5,7 @@ import {
   gameSessionStartable,
   newGameSession,
 } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { fourSeatRoom, PEOPLE } from './four-seat-room';
 
 // regression: four-seat-noncreator-cancel
@@ -65,7 +66,7 @@ test('ownership, stale inputs and terminal fencing use every declared seat', () 
   for (const [ply, actor] of [...PEOPLE, 'alice'].entries()) {
     const before = room.current();
     expect(
-      room.send(PEOPLE[(ply + 1) % 4]!, {
+      room.send(present(PEOPLE[(ply + 1) % 4], 'PEOPLE[(ply + 1) % 4]'), {
         operation: 'move',
         uci: 'advance',
         ply,

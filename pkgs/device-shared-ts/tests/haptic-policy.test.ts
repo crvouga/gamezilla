@@ -32,17 +32,19 @@ const GAPS = [
   OUTCOME_REPEAT_MS,
 ];
 
+function extendScript(shorter: readonly Trigger[]): Trigger[][] {
+  const last = shorter.at(-1)?.at ?? 0;
+  return KINDS.flatMap((kind) =>
+    GAPS.map((gap) => [...shorter, { kind, at: last + gap }])
+  );
+}
+
 function* everyScript(length: number): Generator<readonly Trigger[]> {
-  if (length === 0) {
-    yield [];
-    return;
+  let scripts: Trigger[][] = [[]];
+  for (const _step of Array.from({ length })) {
+    scripts = scripts.flatMap(extendScript);
   }
-  for (const shorter of everyScript(length - 1)) {
-    const last = shorter.at(-1)?.at ?? 0;
-    for (const kind of KINDS) {
-      for (const gap of GAPS) yield [...shorter, { kind, at: last + gap }];
-    }
-  }
+  yield* scripts;
 }
 
 test('the first trigger of any kind is always delivered', () => {

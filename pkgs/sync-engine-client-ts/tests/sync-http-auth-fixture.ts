@@ -70,6 +70,38 @@ function wireData(input: HttpContractCase) {
       };
 }
 
+type HttpRequestRecord = {
+  body: BodyInit | null | undefined;
+  method: string | undefined;
+  path: string;
+  protocol: string | null;
+  device: string | null;
+};
+
+function replyingFetch(
+  data: ReturnType<typeof wireData>,
+  replies: readonly HttpReply[],
+  requests: HttpRequestRecord[],
+  accepted: unknown[]
+) {
+  return async (url: RequestInfo | URL, init?: RequestInit) => {
+    const reply = replies[requests.length];
+    const headers = new Headers(init?.headers);
+    requests.push({
+      body: init?.body,
+      method: init?.method,
+      path: new URL(String(url)).pathname,
+      protocol: headers.get(SYNC_PROTOCOL_HEADER),
+      device: headers.get('x-anon-id'),
+    });
+    if (reply === undefined)
+      throw new Error('Unexpected additional HTTP attempt');
+    if (reply !== 'accept') return new Response(reply.refusal, { status: 401 });
+    accepted.push(JSON.parse(String(init?.body)));
+    return Response.json(data.response);
+  };
+}
+
 export function httpContract(
   input: HttpContractCase,
   replies: readonly HttpReply[]
@@ -77,34 +109,12 @@ export function httpContract(
   const { clock, timers } = createHarnessClock({ startMs: NOW });
   const data = wireData(input);
   const expectedBody = JSON.stringify(data.body);
-  const requests: {
-    body: BodyInit | null | undefined;
-    method: string | undefined;
-    path: string;
-    protocol: string | null;
-    device: string | null;
-  }[] = [];
+  const requests: HttpRequestRecord[] = [];
   const refreshes: { afterRequests: number; skipCache: boolean }[] = [];
   const accepted: unknown[] = [];
   const client = createSyncHttpClient({
     getBaseUrl: () => 'http://api.test',
-    fetchFn: async (url, init) => {
-      const reply = replies[requests.length];
-      const headers = new Headers(init?.headers);
-      requests.push({
-        body: init?.body,
-        method: init?.method,
-        path: new URL(String(url)).pathname,
-        protocol: headers.get(SYNC_PROTOCOL_HEADER),
-        device: headers.get('x-anon-id'),
-      });
-      if (reply === undefined)
-        throw new Error('Unexpected additional HTTP attempt');
-      if (reply !== 'accept')
-        return new Response(reply.refusal, { status: 401 });
-      accepted.push(JSON.parse(String(init?.body)));
-      return Response.json(data.response);
-    },
+    fetchFn: replyingFetch(data, replies, requests, accepted),
     auth: {
       getAccountId: () => 'account-1',
       getDeviceId: () => 'device-1',

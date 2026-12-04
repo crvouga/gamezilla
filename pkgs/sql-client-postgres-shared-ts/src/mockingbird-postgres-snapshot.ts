@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 const PGMM_MAGIC0 = 0x50;
@@ -20,7 +21,7 @@ function hasPgmmMagic(bytes: Uint8Array): boolean {
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]!);
+    binary += String.fromCharCode(present(bytes[i], 'bytes[i]'));
   }
   return btoa(binary);
 }
@@ -45,31 +46,38 @@ export function encodeMockingbirdPostgresSnapshotEnvelope(
   return new TextEncoder().encode(JSON.stringify(payload));
 }
 
-export function parseMockingbirdPostgresSnapshotEnvelope(
-  bytes: Uint8Array
-): Uint8Array {
-  let payload: {
-    v?: unknown;
-    kind?: unknown;
-    pgmmB64?: unknown;
-  };
+function parseSnapshotJson(bytes: Uint8Array): unknown {
   try {
-    payload = JSON.parse(new TextDecoder().decode(bytes)) as typeof payload;
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     throw new Error(
       'SqlClientImplMockingbirdPostgres.importDatabaseBytes: expected JSON mockingbird-postgres snapshot'
     );
   }
-  if (
-    payload.v !== 1 ||
-    payload.kind !== SNAPSHOT_KIND ||
-    typeof payload.pgmmB64 !== 'string'
-  ) {
+}
+
+function readSnapshotPgmmB64(payload: unknown): string | undefined {
+  if (payload === null || typeof payload !== 'object') return undefined;
+  const v = 'v' in payload ? payload.v : undefined;
+  const kind = 'kind' in payload ? payload.kind : undefined;
+  const pgmmB64 = 'pgmmB64' in payload ? payload.pgmmB64 : undefined;
+  if (v !== 1 || kind !== SNAPSHOT_KIND || typeof pgmmB64 !== 'string') {
+    return undefined;
+  }
+  return pgmmB64;
+}
+
+export function parseMockingbirdPostgresSnapshotEnvelope(
+  bytes: Uint8Array
+): Uint8Array {
+  const payload = parseSnapshotJson(bytes);
+  const pgmmB64 = readSnapshotPgmmB64(payload);
+  if (pgmmB64 === undefined) {
     throw new Error(
       'SqlClientImplMockingbirdPostgres.importDatabaseBytes: unsupported snapshot format'
     );
   }
-  const pgmm = base64ToBytes(payload.pgmmB64);
+  const pgmm = base64ToBytes(pgmmB64);
   assert.ok(
     hasPgmmMagic(pgmm),
     'SqlClientImplMockingbirdPostgres.importDatabaseBytes: missing PGMM magic'

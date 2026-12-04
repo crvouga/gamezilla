@@ -25,22 +25,17 @@ type PgConstraintInfo = {
   readonly constraint: string;
 };
 
+function stringField(record: object, key: string): string | undefined {
+  const value: unknown = Reflect.get(record, key);
+  return typeof value === 'string' ? value : undefined;
+}
+
 function readPgConstraint(e: unknown): PgConstraintInfo | undefined {
   if (e === null || typeof e !== 'object') return undefined;
-  const record = e as Record<string, unknown>;
-  const code =
-    typeof record['errno'] === 'string'
-      ? record['errno']
-      : typeof record['code'] === 'string'
-        ? record['code']
-        : undefined;
+  const code = stringField(e, 'errno') ?? stringField(e, 'code');
   if (code !== '23505') return undefined;
   const constraint =
-    typeof record['constraint'] === 'string'
-      ? record['constraint']
-      : typeof record['constraint_name'] === 'string'
-        ? record['constraint_name']
-        : undefined;
+    stringField(e, 'constraint') ?? stringField(e, 'constraint_name');
   if (constraint === undefined || constraint.length === 0) return undefined;
   return { code, constraint };
 }

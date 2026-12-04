@@ -37,21 +37,27 @@ export type TabStripProps = {
 
 type TabCellLookup = (id: string) => HTMLElement | undefined;
 
+function stepTabId(
+  items: readonly TabStripItem[],
+  selectedId: string | null,
+  delta: number
+): string | null {
+  const cur = items.findIndex((i) => i.id === selectedId);
+  const next = cur < 0 ? 0 : (cur + delta + items.length) % items.length;
+  return items[next]?.id ?? null;
+}
+
 function tablistArrowKey(
   key: string,
   items: readonly TabStripItem[],
   selectedId: string | null
 ): string | null {
   if (items.length === 0) return null;
-  const delta = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
-  if (delta === 0) {
-    if (key === 'Home') return items[0]?.id ?? null;
-    if (key === 'End') return items[items.length - 1]?.id ?? null;
-    return null;
-  }
-  const cur = items.findIndex((i) => i.id === selectedId);
-  const next = cur < 0 ? 0 : (cur + delta + items.length) % items.length;
-  return items[next]?.id ?? null;
+  if (key === 'ArrowRight') return stepTabId(items, selectedId, 1);
+  if (key === 'ArrowLeft') return stepTabId(items, selectedId, -1);
+  if (key === 'Home') return items[0]?.id ?? null;
+  if (key === 'End') return items[items.length - 1]?.id ?? null;
+  return null;
 }
 
 function moveTabFocus(
@@ -117,14 +123,11 @@ function TabListOwner(props: {
   );
 }
 
-/** Controlled document tabs. Arrows, Home and End select; Delete closes the selected closable tab. The caller updates items and selection. */
-export function TabStrip(props: TabStripProps): JSX.Element {
-  const { t } = useLingui();
-  const idBase = `ui-tab-${createUniqueId()}`;
-  const cells: HTMLElement[] = [];
-  const cellOf: TabCellLookup = (id) =>
-    cells[untrack(() => props.items).findIndex((item) => item.id === id)];
+function hasSlot(slot: JSX.Element | undefined): boolean {
+  return slot !== undefined && slot !== null;
+}
 
+function useTabStripShortcuts(props: TabStripProps): void {
   useDocumentShortcuts({
     enabled: () => props.keyboardScope === true,
     onKeyDown: (ev) =>
@@ -135,12 +138,81 @@ export function TabStrip(props: TabStripProps): JSX.Element {
         onAdd: props.onAdd,
       }),
   });
+}
 
+function TabStripSlot(props: {
+  readonly class: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  return (
+    <div class={props.class} style={{ height: `${TAB_MIN_HEIGHT}px` }}>
+      {props.children}
+    </div>
+  );
+}
+
+type TabStripCellsProps = {
+  readonly items: readonly TabStripItem[];
+  readonly selectedId: string | null;
+  readonly idBase: string;
+  readonly cells: HTMLElement[];
+};
+
+function TabStripCells(props: TabStripCellsProps): JSX.Element {
+  return (
+    <For keyed={false} each={props.items}>
+      {(item, index) => {
+        const active = (): boolean => item().id === props.selectedId;
+        const prevActive = (): boolean =>
+          index > 0 && props.items[index - 1]?.id === props.selectedId;
+        return (
+          <TabStripTab
+            item={item()}
+            active={active()}
+            reserveSeparatorBefore={index > 0}
+            separatorVisible={index > 0 && !active() && !prevActive()}
+            tabId={`${props.idBase}-${item().id}`}
+            ref={(el) => {
+              props.cells[index] = el;
+            }}
+          />
+        );
+      }}
+    </For>
+  );
+}
+
+function TabStripAddButton(props: {
+  readonly onAdd: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <SdkButton
+      class="clickable clickableTint px-2 py-1 items-center justify-center rounded-tl-lg rounded-tr-lg overflow-hidden self-end"
+      data-component="TabStripAdd"
+      type="button"
+      style={{ height: `${TAB_MIN_HEIGHT}px` }}
+      aria-label={t`Add tab`}
+      onClick={() => props.onAdd?.()}
+    >
+      <PlusIcon size="sm" tone="secondary" />
+    </SdkButton>
+  );
+}
+
+/** Controlled document tabs. Arrows, Home and End select; Delete closes the selected closable tab. The caller updates items and selection. */
+export function TabStrip(props: TabStripProps): JSX.Element {
+  const { t } = useLingui();
+  const idBase = `ui-tab-${createUniqueId()}`;
+  const cells: HTMLElement[] = [];
+  const cellOf: TabCellLookup = (id) =>
+    cells[untrack(() => props.items).findIndex((item) => item.id === id)];
+
+  useTabStripShortcuts(props);
   useSelectedTabVisibility(props, cellOf);
 
   const showStandaloneAdd = (): boolean =>
-    props.onAdd !== undefined &&
-    (props.trailing === undefined || props.trailing === null);
+    props.onAdd !== undefined && !hasSlot(props.trailing);
 
   return (
     <Tabs
@@ -153,13 +225,10 @@ export function TabStrip(props: TabStripProps): JSX.Element {
       {...dataAttrs({ component: 'TabStrip', ...props.dataSet })}
       style={{ height: `${TAB_MIN_HEIGHT + 4}px` }}
     >
-      <Show when={props.leading !== undefined && props.leading !== null}>
-        <div
-          class="box shrink-0 px-1 self-end justify-center"
-          style={{ height: `${TAB_MIN_HEIGHT}px` }}
-        >
+      <Show when={hasSlot(props.leading)}>
+        <TabStripSlot class="box shrink-0 px-1 self-end justify-center">
           {props.leading}
-        </div>
+        </TabStripSlot>
       </Show>
       <TabListOwner
         items={props.items}
@@ -177,45 +246,20 @@ export function TabStrip(props: TabStripProps): JSX.Element {
         tabIndex={-1}
         onKeyDown={(ev) => moveTabFocus(ev, props, cellOf)}
       >
-        <For keyed={false} each={props.items}>
-          {(item, index) => {
-            const active = (): boolean => item().id === props.selectedId;
-            const prevActive = (): boolean =>
-              index > 0 && props.items[index - 1]?.id === props.selectedId;
-            return (
-              <TabStripTab
-                item={item()}
-                active={active()}
-                reserveSeparatorBefore={index > 0}
-                separatorVisible={index > 0 && !active() && !prevActive()}
-                tabId={`${idBase}-${item().id}`}
-                ref={(el) => {
-                  cells[index] = el;
-                }}
-              />
-            );
-          }}
-        </For>
+        <TabStripCells
+          items={props.items}
+          selectedId={props.selectedId}
+          idBase={idBase}
+          cells={cells}
+        />
       </ScrollView>
-      <Show when={props.trailing !== undefined && props.trailing !== null}>
-        <div
-          class="box shrink-0 self-end justify-center pl-1"
-          style={{ height: `${TAB_MIN_HEIGHT}px` }}
-        >
+      <Show when={hasSlot(props.trailing)}>
+        <TabStripSlot class="box shrink-0 self-end justify-center pl-1">
           {props.trailing}
-        </div>
+        </TabStripSlot>
       </Show>
       <Show when={showStandaloneAdd()}>
-        <SdkButton
-          class="clickable clickableTint px-2 py-1 items-center justify-center rounded-tl-lg rounded-tr-lg overflow-hidden self-end"
-          data-component="TabStripAdd"
-          type="button"
-          style={{ height: `${TAB_MIN_HEIGHT}px` }}
-          aria-label={t`Add tab`}
-          onClick={() => props.onAdd?.()}
-        >
-          <PlusIcon size="sm" tone="secondary" />
-        </SdkButton>
+        <TabStripAddButton onAdd={props.onAdd} />
       </Show>
     </Tabs>
   );

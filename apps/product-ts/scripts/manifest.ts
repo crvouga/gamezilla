@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { requireRecord, requireString } from './json-shape';
 import { stackRootDir } from './stack-plan-file';
 
 export const STACK_MANIFEST_ENV = 'LOCALHOST_STACK_MANIFEST';
@@ -64,8 +65,32 @@ export function writeManifest(
   return path;
 }
 
-export function readManifest(path: string): StackManifest {
-  return JSON.parse(readFileSync(path, 'utf8')) as StackManifest;
+export type ManifestEndpoints = Pick<
+  StackManifest,
+  'webOrigin' | 'apiOrigin' | 'billingOrigin' | 'idpOrigins'
+>;
+
+function parseIdpOrigins(value: unknown): ManifestEndpoints['idpOrigins'] {
+  const origins = requireRecord(value, 'manifest idpOrigins');
+  return {
+    google: requireString(origins['google'], 'manifest idpOrigins google'),
+    apple: requireString(origins['apple'], 'manifest idpOrigins apple'),
+  };
+}
+
+function parseManifestEndpoints(value: unknown): ManifestEndpoints {
+  const manifest = requireRecord(value, 'stack manifest');
+  const text = (key: string) => requireString(manifest[key], `manifest ${key}`);
+  return {
+    webOrigin: text('webOrigin'),
+    apiOrigin: text('apiOrigin'),
+    billingOrigin: text('billingOrigin'),
+    idpOrigins: parseIdpOrigins(manifest['idpOrigins']),
+  };
+}
+
+export function readManifest(path: string): ManifestEndpoints {
+  return parseManifestEndpoints(JSON.parse(readFileSync(path, 'utf8')));
 }
 
 export function removeManifest(repoRoot: string, instanceId: string): void {

@@ -18,6 +18,7 @@
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/api-logs": "catalog:",
     "@opentelemetry/semantic-conventions": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*"

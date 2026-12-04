@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { asRecord, asStringMap, requiredField } from './json-checks';
+import { isJsonRecord, jsonField } from './json-fields';
 import { STORYBOOK_PARTS } from './turbo-ci-run';
 import { readTurboTasks } from './turbo-config';
 import {
@@ -18,18 +21,75 @@ type Step = {
   env?: Record<string, string>;
   with?: Record<string, unknown>;
 };
-const workflow = Bun.YAML.parse(
-  readFileSync(
-    new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url),
-    'utf8'
-  )
-) as {
+
+type NightlyJob = { if?: string; 'runs-on'?: string; steps?: Step[] };
+
+type NightlyWorkflow = {
   on: { workflow_dispatch: { inputs: Record<string, { default?: unknown }> } };
-  jobs: Record<string, { if?: string; 'runs-on'?: string; steps: Step[] }>;
+  jobs: Record<string, NightlyJob>;
 };
 
+const STEP_TEXT_FIELDS = ['name', 'if', 'run', 'uses'] as const;
+
+function isStep(value: unknown): value is Step {
+  return (
+    isJsonRecord(value) &&
+    STEP_TEXT_FIELDS.every((field) => {
+      const text = jsonField(value, field);
+      return text === undefined || typeof text === 'string';
+    }) &&
+    ['env', 'with'].every((field) => {
+      const record = jsonField(value, field);
+      return record === undefined || isJsonRecord(record);
+    })
+  );
+}
+
+function isNightlyJob(value: unknown): value is NightlyJob {
+  const steps = jsonField(value, 'steps');
+  return (
+    isJsonRecord(value) &&
+    (steps === undefined || (Array.isArray(steps) && steps.every(isStep)))
+  );
+}
+
+function stepsOf(job: NightlyJob, what: string): Step[] {
+  return present(job.steps, `${what} steps`);
+}
+
+function isNightlyWorkflow(value: unknown): value is NightlyWorkflow {
+  const inputs = jsonField(
+    jsonField(jsonField(value, 'on'), 'workflow_dispatch'),
+    'inputs'
+  );
+  const jobs = jsonField(value, 'jobs');
+  return (
+    isJsonRecord(inputs) &&
+    Object.values(inputs).every(isJsonRecord) &&
+    isJsonRecord(jobs) &&
+    Object.values(jobs).every(isNightlyJob)
+  );
+}
+
+function nightlyWorkflow(): NightlyWorkflow {
+  const parsed: unknown = Bun.YAML.parse(
+    readFileSync(
+      new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url),
+      'utf8'
+    )
+  );
+  if (!isNightlyWorkflow(parsed))
+    throw new TypeError('verify-nightly.yml has an unexpected workflow shape');
+  return parsed;
+}
+
+const workflow = nightlyWorkflow();
+
 test("the Storybook diagnostic runs the gate's browser states, or the selected ones, and authors nothing", () => {
-  const job = workflow.jobs['verify-nightly-storybook']!;
+  const job = present(
+    workflow.jobs['verify-nightly-storybook'],
+    "workflow.jobs['verify-nightly-storybook']"
+  );
   expect(job.if).toBe(
     "${{ github.event_name == 'workflow_dispatch' && inputs.group == 'storybook' }}"
   );
@@ -40,10 +100,12 @@ test("the Storybook diagnostic runs the gate's browser states, or the selected o
     )
   ).toEqual([]);
   expect(
-    job.steps.filter((step) => step.run?.includes('--update-snapshots'))
+    stepsOf(job, 'verify-nightly-storybook').filter((step) =>
+      step.run?.includes('--update-snapshots')
+    )
   ).toEqual([]);
   expect(
-    job.steps.find((step) =>
+    stepsOf(job, 'verify-nightly-storybook').find((step) =>
       [
         'turbo run',
         ...Array.from(
@@ -54,7 +116,7 @@ test("the Storybook diagnostic runs the gate's browser states, or the selected o
     )?.if
   ).toBe('${{ !inputs.storybook-evidence-run && !inputs.storybook-pattern }}');
   // regression: storybook-diagnostic-ignores-pattern
-  const selected = job.steps.find(
+  const selected = stepsOf(job, 'verify-nightly-storybook').find(
     (step) => step.name === 'Check selected Storybook states'
   );
   expect(selected?.if).toBe(
@@ -66,9 +128,12 @@ test("the Storybook diagnostic runs the gate's browser states, or the selected o
   expect(
     readTurboTasks()['@pkgs/ui-root-harness-ts#storybook:test']?.cache
   ).toBe(false);
-  const upload = job.steps.find((step) =>
-    step.uses?.startsWith('actions/upload-artifact@')
-  )!;
+  const upload = present(
+    stepsOf(job, 'verify-nightly-storybook').find((step) =>
+      step.uses?.startsWith('actions/upload-artifact@')
+    ),
+    "job.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@') )"
+  );
   expect(upload.if).toBe(
     '${{ always() && !cancelled() && !inputs.storybook-evidence-run }}'
   );
@@ -149,10 +214,19 @@ test('all eight visual partitions execute the same browser checks and the MCP se
     mcp,
   ]);
   const root = new URL('../../../pkgs/ui-root-harness-ts/', import.meta.url);
-  const { scripts } = JSON.parse(
-    readFileSync(new URL('package.json', root), 'utf8')
-  ) as { scripts: Record<string, string> };
-  const task = readTurboTasks()[partition]!;
+  const scripts = requiredField(
+    asRecord(
+      JSON.parse(readFileSync(new URL('package.json', root), 'utf8')),
+      'package.json'
+    ),
+    'scripts',
+    asStringMap,
+    'package.json'
+  );
+  const task = present(
+    readTurboTasks()[partition],
+    'readTurboTasks()[partition]'
+  );
   expect(scripts['storybook:partition']).toBe(scripts['storybook:test']);
   expect(task.cache ?? true).toBe(true);
   expect(task).toMatchObject({
@@ -171,8 +245,12 @@ test('all eight visual partitions execute the same browser checks and the MCP se
 
 // regression: storybook-evidence-export-missing-gh-token
 test('retained Storybook evidence can authenticate its GitHub artifact lookup', () => {
-  const step = workflow.jobs['verify-nightly-storybook']!.steps.find(
-    (step) => step.name === 'Export retained Storybook evidence only'
-  );
+  const step = stepsOf(
+    present(
+      workflow.jobs['verify-nightly-storybook'],
+      "workflow.jobs['verify-nightly-storybook']"
+    ),
+    'verify-nightly-storybook'
+  ).find((step) => step.name === 'Export retained Storybook evidence only');
   expect(step?.env?.['GH_TOKEN']).toBe('${{ github.token }}');
 });

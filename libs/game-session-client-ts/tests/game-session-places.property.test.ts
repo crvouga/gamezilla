@@ -53,26 +53,39 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   phase.map((next): Step => ({ kind: 'phase', phase: next }))
 );
 
-describe('the game session places', () => {
+type WalkState = {
+  readonly at: FramePhase;
+  readonly opened: OpenedPlace<FramePhase, GameSessionPlace> | null;
+};
+
+function backWalk(
+  state: WalkState
+): OpenedPlace<FramePhase, GameSessionPlace> | null {
+  const behind = placeBehind(
+    GAME_SESSION_PLACES,
+    state.at,
+    placeIn(GAME_SESSION_PLACES, state.at, state.opened)
+  );
+  return behind === null ? null : { stage: state.at, place: behind };
+}
+
+function walkStep(state: WalkState, next: Step): WalkState {
+  if (next.kind === 'phase') return { ...state, at: next.phase };
+  if (next.kind === 'open')
+    return { ...state, opened: { stage: state.at, place: next.place } };
+  return { ...state, opened: backWalk(state) };
+}
+
+function gamePlacesPart1(): void {
   test('any walk of opens, backs and phase changes shows a place its phase allows', () => {
     assertProperty(
       'the shown place belongs to the phase',
       fc.property(fc.array(step, { maxLength: 40 }), (steps) => {
-        let at: FramePhase = 'none';
-        let opened: OpenedPlace<FramePhase, GameSessionPlace> | null = null;
+        let walk: WalkState = { at: 'none', opened: null };
         for (const next of steps) {
-          if (next.kind === 'phase') at = next.phase;
-          if (next.kind === 'open') opened = { stage: at, place: next.place };
-          if (next.kind === 'back') {
-            const behind: GameSessionPlace | null = placeBehind(
-              GAME_SESSION_PLACES,
-              at,
-              placeIn(GAME_SESSION_PLACES, at, opened)
-            );
-            opened = behind === null ? null : { stage: at, place: behind };
-          }
-          const shown = placeIn(GAME_SESSION_PLACES, at, opened);
-          expect(stageShows(GAME_SESSION_PLACES, at, shown)).toBe(true);
+          walk = walkStep(walk, next);
+          const shown = placeIn(GAME_SESSION_PLACES, walk.at, walk.opened);
+          expect(stageShows(GAME_SESSION_PLACES, walk.at, shown)).toBe(true);
         }
       })
     );
@@ -89,7 +102,9 @@ describe('the game session places', () => {
       })
     );
   });
+}
 
+function gamePlacesPart2(): void {
   test('Back reaches the phase home in at most two steps, then leaves', () => {
     assertProperty(
       'back is bounded',
@@ -99,7 +114,7 @@ describe('the game session places', () => {
           place: opened,
         });
         let steps = 0;
-        while (shown !== null && steps < 4) {
+        for (let attempt = 0; attempt < 4 && shown !== null; attempt++) {
           shown = placeBehind(GAME_SESSION_PLACES, at, shown);
           steps += 1;
         }
@@ -118,7 +133,9 @@ describe('the game session places', () => {
       cancelled: { screen: 'result' },
     });
   });
+}
 
+function gamePlacesPart3(): void {
   test('inviting is behind its seat, and the seat behind the lobby', () => {
     const invite: GameSessionPlace = { screen: 'invite', side: 'black' };
     expect(placeBehind(GAME_SESSION_PLACES, 'configuring', invite)).toEqual({
@@ -140,4 +157,10 @@ describe('the game session places', () => {
         at === 'active' || at === 'completed' || at === 'cancelled'
       );
   });
+}
+
+describe('the game session places', () => {
+  gamePlacesPart1();
+  gamePlacesPart2();
+  gamePlacesPart3();
 });

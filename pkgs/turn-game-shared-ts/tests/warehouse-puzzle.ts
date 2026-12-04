@@ -23,22 +23,28 @@ const invalid: PuzzleValidation & { readonly valid: false } = {
   ],
 };
 
+function movement(action: string): -1 | 1 | null {
+  if (action === 'left') return -1;
+  if (action === 'right') return 1;
+  return null;
+}
+
+function isOutside(cell: number): boolean {
+  return cell < 0 || cell > 4;
+}
+
 function apply(
   definition: string,
   state: string,
   action: string
 ): PuzzleChange {
   const current = position(state);
-  if (
-    definition !== 'corridor' ||
-    current === null ||
-    (action !== 'left' && action !== 'right')
-  )
+  const delta = movement(action);
+  if (definition !== 'corridor' || current === null || delta === null)
     return { accepted: false, issues: invalid.issues };
-  const delta = action === 'left' ? -1 : 1;
   const person = current.person + delta;
   const box = person === current.box ? current.box + delta : current.box;
-  if (person < 0 || person > 4 || box < 0 || box > 4)
+  if (isOutside(person) || isOutside(box))
     return {
       accepted: false,
       issues: [{ code: 'wall', message: 'A wall blocks the move.' }],

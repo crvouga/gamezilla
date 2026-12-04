@@ -1,3 +1,4 @@
+import { postorder } from './tree-walk';
 import {
   sumSizes,
   WINDOW_MIN_SHARE,
@@ -81,33 +82,48 @@ function separatorFrame(
   };
 }
 
-function place(
-  node: WindowNode,
-  rect: WindowRect,
-  out: { windows: WindowFrame[]; separators: WindowSeparatorFrame[] }
-): void {
-  if (node.type === 'window') {
-    out.windows.push({ id: node.id, rect });
-    return;
-  }
+type PlacedNode = {
+  readonly node: WindowNode;
+  readonly rect: WindowRect;
+  readonly separator: WindowSeparatorFrame | null;
+};
+
+function placedChildren(placed: PlacedNode): PlacedNode[] {
+  const { node, rect } = placed;
+  if (node.type === 'window') return [];
   const total = sumSizes(node.sizes);
+  const out: PlacedNode[] = [];
   let start = 0;
   for (const [index, child] of node.children.entries()) {
     const size = (node.sizes[index] ?? 1) / total;
-    place(child, childRect(node, rect, [start, size]), out);
-    start += size;
-    if (index < node.children.length - 1)
-      out.separators.push(separatorFrame(node, rect, { index, end: start }));
+    const end = start + size;
+    const isLast = index === node.children.length - 1;
+    out.push({
+      node: child,
+      rect: childRect(node, rect, [start, size]),
+      separator: isLast ? null : separatorFrame(node, rect, { index, end }),
+    });
+    start = end;
   }
+  return out;
 }
 
 export function windowFrames(layout: WindowLayout): WindowFrames {
   if (layout.root === null) return { windows: [], separators: [] };
   if (layout.maximized !== null)
     return { windows: [{ id: layout.maximized, rect: WHOLE }], separators: [] };
-  const out = { windows: [], separators: [] };
-  place(layout.root, WHOLE, out);
-  return out;
+  const placed = postorder(
+    [{ node: layout.root, rect: WHOLE, separator: null }],
+    placedChildren
+  );
+  return {
+    windows: placed.flatMap(({ node, rect }) =>
+      node.type === 'window' ? [{ id: node.id, rect }] : []
+    ),
+    separators: placed.flatMap(({ separator }) =>
+      separator === null ? [] : [separator]
+    ),
+  };
 }
 
 const EPSILON = 1e-6;

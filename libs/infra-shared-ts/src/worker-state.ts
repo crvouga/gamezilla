@@ -13,6 +13,8 @@ const bindingSchema = z.object({
   type: z.string(),
   namespace_id: z.string().optional(),
 });
+const NAMESPACE_PAGE_SIZE = 100;
+const MAX_NAMESPACE_PAGES = 1000;
 const MISSING_WORKER = Symbol('missing-worker');
 const missingWorkerSchema = z.object({
   success: z.literal(false),
@@ -49,17 +51,20 @@ export class WorkerState {
 
   async namespaces(): Promise<readonly WorkerNamespace[]> {
     const namespaces: WorkerNamespace[] = [];
-    for (let page = 1; ; page += 1) {
+    for (let page = 1; page <= MAX_NAMESPACE_PAGES; page += 1) {
       const result = z
         .array(namespaceSchema)
         .parse(
           await this.read(
-            `workers/durable_objects/namespaces?page=${String(page)}&per_page=100`
+            `workers/durable_objects/namespaces?page=${String(page)}&per_page=${String(NAMESPACE_PAGE_SIZE)}`
           )
         );
       namespaces.push(...result);
-      if (result.length < 100) return namespaces;
+      if (result.length < NAMESPACE_PAGE_SIZE) return namespaces;
     }
+    throw new Error(
+      `Cloudflare Durable Object namespaces exceed ${String(MAX_NAMESPACE_PAGES)} pages of ${String(NAMESPACE_PAGE_SIZE)}`
+    );
   }
 
   async domains(): Promise<readonly WorkerDomain[]> {

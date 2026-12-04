@@ -1,6 +1,7 @@
 // @io-wall-ok environment
 import { cliClock } from '@libs/db-shared-ts/cli-io';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { SqlClientImplBunPostgres as SqlClientImplPostgresTcp } from '@pkgs/sql-client-postgres-server-ts/impl-bun-postgres';
 import { raw, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import { fetchSecret } from './secret-io';
@@ -49,6 +50,11 @@ const CLAIM_TABLE_OWNERSHIP_SQL = `
   END$$
 `;
 
+const ownershipLogger = createLogger({
+  name: 'db-table-ownership',
+  now: cliClock.now,
+});
+
 async function verifyDatabaseAndClaimOwnership(
   url: string
 ): Promise<ProbeResult> {
@@ -61,7 +67,11 @@ async function verifyDatabaseAndClaimOwnership(
     }
     try {
       await db.run(unsafe(CLAIM_TABLE_OWNERSHIP_SQL));
-    } catch {}
+    } catch (e) {
+      ownershipLogger.warn('could not claim table ownership; continuing', {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
     return { ok: true };
   } catch (e) {
     return {
@@ -72,8 +82,6 @@ async function verifyDatabaseAndClaimOwnership(
     await db.disconnect().catch(() => undefined);
   }
 }
-
-let databaseUrlVerifiedInProcess = false;
 
 function tryFetchCachedDbUrlFromEnv(): string | null {
   const url = (process.env['DATABASE_URL'] ?? '').trim();
@@ -106,37 +114,43 @@ async function readDbUrlFromSecrets(): Promise<string> {
   return url;
 }
 
-export async function resolveDatabaseUrl(): Promise<string> {
-  if (databaseUrlVerifiedInProcess) {
-    const cached = tryFetchCachedDbUrlFromEnv();
-    if (cached) return cached;
-    const url = await readDbUrlFromSecrets();
-    process.env['DATABASE_URL'] = url;
-    return url;
-  }
+function createDatabaseUrlResolver(): () => Promise<string> {
+  let verifiedInProcess = false;
 
-  const cached = tryFetchCachedDbUrlFromEnv();
-  if (cached) {
-    const probe = await verifyDatabaseAndClaimOwnership(cached);
-    if (probe.ok) {
-      process.env['DATABASE_URL'] = cached;
-      databaseUrlVerifiedInProcess = true;
-      return cached;
+  return async function resolveDatabaseUrl(): Promise<string> {
+    if (verifiedInProcess) {
+      const cached = tryFetchCachedDbUrlFromEnv();
+      if (cached) return cached;
+      const url = await readDbUrlFromSecrets();
+      process.env['DATABASE_URL'] = url;
+      return url;
     }
-  }
 
-  const url = await readDbUrlFromSecrets();
-  const probe = await verifyDatabaseAndClaimOwnership(url);
-  if (!probe.ok) {
-    throw new Error(
-      `DATABASE_URL connectivity check failed (SELECT 1): ${probe.error}`
-    );
-  }
+    const cached = tryFetchCachedDbUrlFromEnv();
+    if (cached) {
+      const probe = await verifyDatabaseAndClaimOwnership(cached);
+      if (probe.ok) {
+        process.env['DATABASE_URL'] = cached;
+        verifiedInProcess = true;
+        return cached;
+      }
+    }
 
-  process.env['DATABASE_URL'] = url;
-  databaseUrlVerifiedInProcess = true;
-  return url;
+    const url = await readDbUrlFromSecrets();
+    const probe = await verifyDatabaseAndClaimOwnership(url);
+    if (!probe.ok) {
+      throw new Error(
+        `DATABASE_URL connectivity check failed (SELECT 1): ${probe.error}`
+      );
+    }
+
+    process.env['DATABASE_URL'] = url;
+    verifiedInProcess = true;
+    return url;
+  };
 }
+
+export const resolveDatabaseUrl = createDatabaseUrlResolver();
 
 export async function pingDatabase(): Promise<DatabasePingResult> {
   const start = cliClock.now();

@@ -4,10 +4,14 @@ import { Assert } from './assert';
 const crashAssert: Assert = Assert.crash();
 const noopAssert: Assert = Assert.noop();
 
-let enabled: boolean = isDevBuild();
+declare global {
+  var __DEV__: unknown;
+}
+
+const hotAssertState: { enabled: boolean } = { enabled: isDevBuild() };
 
 export function isDevBuild(): boolean {
-  const dev = (globalThis as { __DEV__?: unknown }).__DEV__;
+  const dev = globalThis.__DEV__;
   if (typeof dev === 'boolean') return dev;
   if (typeof process !== 'undefined') {
     const mode = process.env.NODE_ENV;
@@ -17,13 +21,13 @@ export function isDevBuild(): boolean {
 }
 
 export function hotAssert(): Assert {
-  return enabled ? crashAssert : noopAssert;
+  return hotAssertState.enabled ? crashAssert : noopAssert;
 }
 
 export function areHotAssertsEnabled(): boolean {
-  return enabled;
+  return hotAssertState.enabled;
 }
 
 export function setHotAssertsEnabled(value: boolean): void {
-  enabled = value;
+  hotAssertState.enabled = value;
 }

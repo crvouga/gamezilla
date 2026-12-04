@@ -299,7 +299,8 @@ with the TypeScript compiler and fails when a file attaches an interaction
 handler to a native or SDK element without calling `useUiCue`, unless the file
 is in its `SILENT` table with the reason; in the board packages that includes
 pointer, touch, key and drag handlers and their listeners. `ui-cues.test.tsx`,
-`board-cues.test.tsx` and `ui-cue-mutations.test.tsx` record the cues each
+`ui-cues-navigation.test.tsx`, `board-cues.test.tsx` and
+`ui-cue-mutations.test.tsx` record the cues each
 component plays and prove it plays none without a theme.
 
 A new component names its moments with `useUiCue()`; a moment the vocabulary

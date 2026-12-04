@@ -1,6 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/kv-root-shared-ts/src/assert-kv-record.ts": 2,
-    "pkgs/kv-root-shared-ts/src/kv-state-codec.ts": 2
-  }
-}

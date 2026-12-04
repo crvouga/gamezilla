@@ -78,7 +78,7 @@ export type AppPolicyKey = AppPermission | AppAction;
 export type AppGrantKey = Exclude<AppPolicyKey, AppQuota>;
 
 export function isQuotaAction(action: string): action is AppQuota {
-  return (QUOTA_ACTIONS as readonly string[]).includes(action);
+  return QUOTA_ACTIONS.some((quota) => quota === action);
 }
 
 export const ROLE = defineCatalog({

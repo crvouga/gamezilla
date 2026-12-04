@@ -29,7 +29,9 @@ const errors = [
 ];
 
 if (args.has('--json')) {
-  console.log(JSON.stringify({ knownBugs: knownBugs.length, errors }, null, 2));
+  process.stdout.write(
+    `${JSON.stringify({ knownBugs: knownBugs.length, errors }, null, 2)}\n`
+  );
   process.exit(errors.length === 0 ? 0 : 1);
 }
 
@@ -39,4 +41,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`ok: ${knownBugs.length} known bugs guarded`);
+process.stdout.write(`ok: ${knownBugs.length} known bugs guarded\n`);

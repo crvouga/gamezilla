@@ -5,14 +5,10 @@ export async function parallelMap<T, R>(
 ): Promise<R[]> {
   const cap = Math.max(1, Math.floor(limit));
   const out = new Array<R>(items.length);
-  let next = 0;
+  const queue = items.entries();
   async function lane(): Promise<void> {
-    while (true) {
-      const i = next;
-      next += 1;
-      if (i >= items.length) return;
-      const item = items[i] as T;
-      out[i] = await worker(item, i);
+    for (const [index, item] of queue) {
+      out[index] = await worker(item, index);
     }
   }
   const lanes: Promise<void>[] = [];

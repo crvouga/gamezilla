@@ -45,7 +45,8 @@ export class Socket {
 
 export async function websocketRig(readClock?: Clock) {
   const original = globalThis.WebSocket;
-  globalThis.WebSocket = Socket as unknown as typeof WebSocket;
+  const globals: { WebSocket: unknown } = globalThis;
+  globals.WebSocket = Socket;
   Socket.instances = [];
   const time = createHarnessClock();
   const milliseconds: number[] = [];

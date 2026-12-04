@@ -17,6 +17,7 @@
         "@libs/profile-client-ts#src",
         "@libs/spaces-client-ts#src",
         "@libs/spaces-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-client-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/game-ui-client-ts#src",

@@ -68,13 +68,13 @@ function tracedDb(base: SqlClient, options: { readonly postgres: boolean }) {
             return tx.query(query);
           },
           transaction: tx.transaction.bind(tx),
-        } as SqlClient)
+        } satisfies SqlClient)
       );
       trace.events.push(`end:${String(id)}`);
       return result;
     },
     ...(options.postgres ? { dbScope: {} } : {}),
-  } as SqlClient;
+  } satisfies SqlClient;
   return { db, trace };
 }
 

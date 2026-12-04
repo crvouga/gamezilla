@@ -88,11 +88,10 @@ function HealthBadge(props: { health: WorkerHealth }): JSX.Element {
   );
 }
 
-function useWorkerColumns(): () => readonly TableColumn<WorkerRow>[] {
+function useIdentityWorkerColumns(): readonly TableColumn<WorkerRow>[] {
   const { t } = useLingui();
   const moment = useMomentLabel();
-  const unavailable = () => t`Unavailable`;
-  return () => [
+  return [
     {
       key: 'id',
       header: t`Worker`,
@@ -119,6 +118,12 @@ function useWorkerColumns(): () => readonly TableColumn<WorkerRow>[] {
       sortValue: (row) => Date.parse(row.heartbeatAt),
       render: (row) => moment(row.heartbeatAt),
     },
+  ];
+}
+
+function useLoadWorkerColumns(): readonly TableColumn<WorkerRow>[] {
+  const { t } = useLingui();
+  return [
     {
       key: 'active',
       header: t`Active Synthetic Users`,
@@ -133,6 +138,13 @@ function useWorkerColumns(): () => readonly TableColumn<WorkerRow>[] {
       sortValue: (row) => row.available,
       render: (row) => String(row.available),
     },
+  ];
+}
+
+function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
+  const { t } = useLingui();
+  const unavailable = () => t`Unavailable`;
+  return [
     {
       key: 'memory',
       header: t`Resident memory`,
@@ -161,6 +173,13 @@ function useWorkerColumns(): () => readonly TableColumn<WorkerRow>[] {
       render: (row) => String(row.leaseFailures),
     },
   ];
+}
+
+function useWorkerColumns(): () => readonly TableColumn<WorkerRow>[] {
+  const identity = useIdentityWorkerColumns();
+  const load = useLoadWorkerColumns();
+  const resources = useResourceWorkerColumns();
+  return () => [...identity, ...load, ...resources];
 }
 
 function WorkersTable(

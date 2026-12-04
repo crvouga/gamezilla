@@ -5,38 +5,64 @@ import { type PongState, parsePongInput } from './pong-state';
 
 const integer = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
-function validPhase(state: PongState, config: PongConfig): boolean {
-  if (state.feedback.points !== state.score.left + state.score.right)
-    return false;
-  if (state.feedback.serves > state.feedback.points + 1) return false;
-  const underTarget =
-    state.score.left < state.targetScore &&
-    state.score.right < state.targetScore;
-  if (state.phase === 'playing')
-    return (
-      underTarget &&
-      state.winner === null &&
-      state.countdown === 0 &&
-      Math.hypot(state.ball.vx, state.ball.vy) >= config.ballSpeed - 1e-8
-    );
-  const centered =
-    state.ball.x === config.width / 2 &&
-    state.ball.y === config.height / 2 &&
-    state.ball.vx === 0 &&
-    state.ball.vy === 0;
-  if (!centered) return false;
-  if (state.phase === 'countdown')
-    return underTarget && state.winner === null && state.countdown > 0;
+function scoresUnderTarget(state: PongState): boolean {
   return (
-    state.winner !== null &&
-    state.countdown === 0 &&
-    state.score[state.winner] === state.targetScore &&
-    state.score[state.winner === 'left' ? 'right' : 'left'] < state.targetScore
+    state.score.left < state.targetScore &&
+    state.score.right < state.targetScore
   );
 }
 
-export function pongCodec(config: PongConfig): SimulationCodec<PongState> {
-  const paddle = z
+function feedbackMatchesScore(state: PongState): boolean {
+  return (
+    state.feedback.points === state.score.left + state.score.right &&
+    state.feedback.serves <= state.feedback.points + 1
+  );
+}
+
+function ballCentered(state: PongState, config: PongConfig): boolean {
+  return (
+    state.ball.x === config.width / 2 &&
+    state.ball.y === config.height / 2 &&
+    state.ball.vx === 0 &&
+    state.ball.vy === 0
+  );
+}
+
+function playingPhaseValid(state: PongState, config: PongConfig): boolean {
+  return (
+    scoresUnderTarget(state) &&
+    state.winner === null &&
+    state.countdown === 0 &&
+    Math.hypot(state.ball.vx, state.ball.vy) >= config.ballSpeed - 1e-8
+  );
+}
+
+function countdownPhaseValid(state: PongState): boolean {
+  return (
+    scoresUnderTarget(state) && state.winner === null && state.countdown > 0
+  );
+}
+
+function completedPhaseValid(state: PongState): boolean {
+  const winner = state.winner;
+  return (
+    winner !== null &&
+    state.countdown === 0 &&
+    state.score[winner] === state.targetScore &&
+    state.score[winner === 'left' ? 'right' : 'left'] < state.targetScore
+  );
+}
+
+function validPhase(state: PongState, config: PongConfig): boolean {
+  if (!feedbackMatchesScore(state)) return false;
+  if (state.phase === 'playing') return playingPhaseValid(state, config);
+  if (!ballCentered(state, config)) return false;
+  if (state.phase === 'countdown') return countdownPhaseValid(state);
+  return completedPhaseValid(state);
+}
+
+function paddleSchema(config: PongConfig) {
+  return z
     .object({
       y: z
         .number()
@@ -48,42 +74,54 @@ export function pongCodec(config: PongConfig): SimulationCodec<PongState> {
       inputTick: integer,
     })
     .strict();
-  const schema = z
+}
+
+function ballSchema(config: PongConfig) {
+  return z
+    .object({
+      x: z
+        .number()
+        .min(-config.ballRadius)
+        .max(config.width + config.ballRadius),
+      y: z
+        .number()
+        .min(config.ballRadius)
+        .max(config.height - config.ballRadius),
+      vx: z.number(),
+      vy: z.number(),
+    })
+    .strict();
+}
+
+const scoreSchema = z
+  .object({
+    left: integer.max(99),
+    right: integer.max(99),
+  })
+  .strict();
+
+const feedbackSchema = z
+  .object({
+    walls: integer,
+    paddles: integer,
+    points: integer,
+    serves: integer,
+  })
+  .strict();
+
+function stateSchema(config: PongConfig) {
+  const paddle = paddleSchema(config);
+  return z
     .object({
       targetScore: integer.min(1).max(99),
       phase: z.enum(['countdown', 'playing', 'completed']),
       countdown: integer.max(config.countdownTicks),
       servingToward: z.enum(['left', 'right']),
       paddles: z.object({ left: paddle, right: paddle }).strict(),
-      ball: z
-        .object({
-          x: z
-            .number()
-            .min(-config.ballRadius)
-            .max(config.width + config.ballRadius),
-          y: z
-            .number()
-            .min(config.ballRadius)
-            .max(config.height - config.ballRadius),
-          vx: z.number(),
-          vy: z.number(),
-        })
-        .strict(),
-      score: z
-        .object({
-          left: integer.max(99),
-          right: integer.max(99),
-        })
-        .strict(),
+      ball: ballSchema(config),
+      score: scoreSchema,
       winner: z.enum(['left', 'right']).nullable(),
-      feedback: z
-        .object({
-          walls: integer,
-          paddles: integer,
-          points: integer,
-          serves: integer,
-        })
-        .strict(),
+      feedback: feedbackSchema,
     })
     .strict()
     .refine(
@@ -91,6 +129,10 @@ export function pongCodec(config: PongConfig): SimulationCodec<PongState> {
         validPhase(state, config) &&
         Math.hypot(state.ball.vx, state.ball.vy) <= config.maxBallSpeed + 1e-8
     );
+}
+
+export function pongCodec(config: PongConfig): SimulationCodec<PongState> {
+  const schema = stateSchema(config);
   return {
     encode: (state) => JSON.stringify(schema.parse(state)),
     decode: (encoded) => {

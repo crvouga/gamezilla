@@ -117,6 +117,51 @@ function surfaceScrolls(surface: ResponsiveSurfaceProps): boolean {
   return surface.bodyHeight === undefined && (surface.scroll ?? true);
 }
 
+function SurfaceContent(props: {
+  surface: ResponsiveSurfaceProps;
+  scroll: boolean;
+}): JSX.Element {
+  const header = (): JSX.Element => (
+    <ResponsiveSurfaceHeader
+      title={props.surface.title}
+      onClose={props.surface.onClose}
+      closable={props.surface.closable}
+      closeDataSet={props.surface.closeDataSet}
+    />
+  );
+  return (
+    <Show
+      when={props.scroll}
+      fallback={
+        <>
+          {header()}
+          <SurfaceBody
+            bodyHeight={props.surface.bodyHeight}
+            fill={
+              props.surface.bodyHeight !== undefined ||
+              props.surface.scroll === false
+            }
+          >
+            {props.surface.children}
+          </SurfaceBody>
+        </>
+      }
+    >
+      <div class="box px-4 pt-4" data-component="ResponsiveSurfaceHeaderPad">
+        {header()}
+      </div>
+      <ScrollView
+        flushEdge={false}
+        height="full"
+        paddingX="lg"
+        paddingBottom="lg"
+      >
+        {props.surface.children}
+      </ScrollView>
+    </Show>
+  );
+}
+
 function SurfaceChrome(props: {
   surface: ResponsiveSurfaceProps;
   maxHeight: number | undefined;
@@ -126,14 +171,6 @@ function SurfaceChrome(props: {
     props.maxHeight === undefined
       ? {}
       : { 'max-height': cssPx(props.maxHeight) };
-  const header = (): JSX.Element => (
-    <ResponsiveSurfaceHeader
-      title={props.surface.title}
-      onClose={props.surface.onClose}
-      closable={props.surface.closable}
-      closeDataSet={props.surface.closeDataSet}
-    />
-  );
   return (
     <ContentEdgePaddingProvider
       step={CONTENT_EDGE_PADDING_STEP}
@@ -151,38 +188,7 @@ function SurfaceChrome(props: {
           data-component="ResponsiveSurfaceChrome"
           style={shellStyle()}
         >
-          <Show
-            when={scroll()}
-            fallback={
-              <>
-                {header()}
-                <SurfaceBody
-                  bodyHeight={props.surface.bodyHeight}
-                  fill={
-                    props.surface.bodyHeight !== undefined ||
-                    props.surface.scroll === false
-                  }
-                >
-                  {props.surface.children}
-                </SurfaceBody>
-              </>
-            }
-          >
-            <div
-              class="box px-4 pt-4"
-              data-component="ResponsiveSurfaceHeaderPad"
-            >
-              {header()}
-            </div>
-            <ScrollView
-              flushEdge={false}
-              height="full"
-              paddingX="lg"
-              paddingBottom="lg"
-            >
-              {props.surface.children}
-            </ScrollView>
-          </Show>
+          <SurfaceContent surface={props.surface} scroll={scroll()} />
         </div>
       </OnColorReset>
     </ContentEdgePaddingProvider>

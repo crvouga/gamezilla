@@ -110,6 +110,45 @@ function base(): Omit<
   };
 }
 
+type PlacesNav = ReturnType<typeof useMultiplayerPlaces>;
+
+function PlacesScreen(props: {
+  readonly screen: Omit<
+    MatchmakingScreenViewProps,
+    'stage' | 'place' | 'onOpen' | 'onBack'
+  >;
+  readonly stage: MultiplayerStage;
+  readonly nav: PlacesNav;
+  readonly chosen: string | null;
+  readonly setChosen: (value: string) => void;
+}): JSX.Element {
+  return (
+    <MatchmakingScreenView
+      {...props.screen}
+      stage={props.stage}
+      place={props.nav.place()}
+      find={{
+        ...props.screen.find,
+        timeControl: props.chosen ?? props.screen.find.timeControl,
+      }}
+      onChooseTimeControl={props.setChosen}
+      onOpen={props.nav.open}
+      onBack={() => props.nav.back()}
+      board={(slots) => (
+        <GameBoardStage
+          information={slots.information}
+          feedback={slots.feedback}
+        >
+          {slots.setup}
+          <p data-testid="slot-board">board</p>
+        </GameBoardStage>
+      )}
+      status={<p data-testid="slot-status">status</p>}
+      setup={<p data-testid="slot-setup">setup</p>}
+    />
+  );
+}
+
 export function mountPlaces(options: {
   readonly stage: MultiplayerStage;
   readonly open?: Exclude<MultiplayerPlace['screen'], 'ratings'>;
@@ -135,28 +174,12 @@ export function mountPlaces(options: {
     place = nav.place;
     back = nav.back;
     return (
-      <MatchmakingScreenView
-        {...props()}
+      <PlacesScreen
+        screen={props()}
         stage={stage()}
-        place={nav.place()}
-        find={{
-          ...props().find,
-          timeControl: chosen() ?? props().find.timeControl,
-        }}
-        onChooseTimeControl={setChosen}
-        onOpen={nav.open}
-        onBack={() => nav.back()}
-        board={(slots) => (
-          <GameBoardStage
-            information={slots.information}
-            feedback={slots.feedback}
-          >
-            {slots.setup}
-            <p data-testid="slot-board">board</p>
-          </GameBoardStage>
-        )}
-        status={<p data-testid="slot-status">status</p>}
-        setup={<p data-testid="slot-setup">setup</p>}
+        nav={nav}
+        chosen={chosen()}
+        setChosen={setChosen}
       />
     );
   }
@@ -174,18 +197,15 @@ export function mountPlaces(options: {
     ...view,
     props,
     place: () => place().screen,
-    back: () => {
-      const went = back();
-      flush();
-      return went;
-    },
-    setStage: (next: MultiplayerStage) => {
-      setStage(next);
-      flush();
-    },
-    set: (next: Overrides) => {
-      setProps((current) => ({ ...current, ...next }));
-      flush();
-    },
+    back: () => settled(back),
+    setStage: (next: MultiplayerStage) => settled(() => setStage(next)),
+    set: (next: Overrides) =>
+      settled(() => setProps((current) => ({ ...current, ...next }))),
   };
+}
+
+function settled<Result>(change: () => Result): Result {
+  const result = change();
+  flush();
+  return result;
 }

@@ -157,7 +157,7 @@ function behaviorOf(
         ? { idTokenSigningKey: 'unpublished' }
         : {}),
     },
-  } as BehaviorInput;
+  };
 }
 
 function faultRulesOf(provider: OauthProviderId, faults: ProviderFaults) {

@@ -19,6 +19,7 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import { hasAuthority, readsHistory } from './room-server-connections';
 
 type Sender = (payload: unknown) => void;
 
@@ -28,8 +29,7 @@ export function viewOf<E extends RoomEvent>(
   module: RoomAudience<E>,
   conn: RoomConnection
 ): EntryView {
-  return (entries) =>
-    entriesFor(module, entries as readonly LogEntry<E>[], conn.actor.id);
+  return (entries) => entriesFor(module, entries, conn.actor.id);
 }
 
 export function sendCommitted<E extends RoomEvent>(args: {
@@ -135,6 +135,19 @@ export async function sendWelcomeFrame(args: {
       },
     });
   }
+}
+
+export function broadcastFrame(
+  connections: Map<string, RoomConnection>,
+  frame: { readonly kind: string; readonly [field: string]: unknown }
+): void {
+  const authority = hasAuthority(connections);
+  broadcastToConnections(
+    connections,
+    frame,
+    (conn) =>
+      readsHistory(conn, authority) || frame.kind === ROOM_WIRE_KIND.roster
+  );
 }
 
 export function broadcastToConnections<

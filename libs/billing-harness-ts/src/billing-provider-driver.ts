@@ -343,10 +343,15 @@ export type EarlierNews = {
   readonly back: number;
 };
 
+function customerFieldOf(object: unknown): unknown {
+  return typeof object === 'object' && object !== null && 'customer' in object
+    ? object.customer
+    : undefined;
+}
+
 function aboutCustomer(event: Stripe.Event, customer: string): boolean {
   if (!event.type.startsWith('customer.subscription.')) return false;
-  const object = event.data.object as { readonly customer?: unknown };
-  return object.customer === customer;
+  return customerFieldOf(event.data.object) === customer;
 }
 
 export async function repeatEarlierNews(

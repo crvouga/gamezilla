@@ -77,6 +77,32 @@ async function openRealPostgresSql(
   return postgresHandle(await isolatedPostgres(composition));
 }
 
+async function readRoomToken(dataDir: string): Promise<string> {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  return await readFile(join(dataDir, 'room-service.token'), 'utf8');
+}
+
+function openStackServerEvents(
+  session: Session,
+  apiOrigin: string,
+  roomToken: string
+) {
+  const serverEvents = createWebSocketPubSub({
+    url: `${apiOrigin.replace(/^http/, 'ws')}/__pubsub-hub/service`,
+    credentials: () => Promise.resolve({ serviceToken: roomToken.trim() }),
+    openSocket: platformSocket(WebSocket),
+    timers: session.ports.timers,
+    random: session.ports.random,
+    logger: createLogger({
+      name: 'stack-fixtures',
+      now: session.ports.clock.now,
+    }),
+  });
+  session.onDispose(() => serverEvents.close());
+  return serverEvents;
+}
+
 async function openStackExtra(
   session: Session
 ): Promise<
@@ -94,25 +120,13 @@ async function openStackExtra(
   const { readStackAddresses } = await import('./stack-manifest');
   const { bootHarnessPostgres } = await import('./boot-harness-postgres');
   const addresses = await readStackAddresses();
-  const { readFile } = await import('node:fs/promises');
-  const { join } = await import('node:path');
-  const roomToken = await readFile(
-    join(addresses.dataDir, 'room-service.token'),
-    'utf8'
-  );
+  const roomToken = await readRoomToken(addresses.dataDir);
   const accountTag = crypto.randomUUID().slice(0, 8);
-  const serverEvents = createWebSocketPubSub({
-    url: `${addresses.apiOrigin.replace(/^http/, 'ws')}/__pubsub-hub/service`,
-    credentials: () => Promise.resolve({ serviceToken: roomToken.trim() }),
-    openSocket: platformSocket(WebSocket),
-    timers: session.ports.timers,
-    random: session.ports.random,
-    logger: createLogger({
-      name: 'stack-fixtures',
-      now: session.ports.clock.now,
-    }),
-  });
-  session.onDispose(() => serverEvents.close());
+  const serverEvents = openStackServerEvents(
+    session,
+    addresses.apiOrigin,
+    roomToken
+  );
   process.env['VITE_API_URL'] = addresses.apiOrigin;
   return {
     serverEvents,

@@ -53,6 +53,14 @@ function titleOf(root: HTMLElement): HTMLElement {
   return title;
 }
 
+function focusableElement(
+  element: Element | undefined
+): HTMLElement | SVGElement | undefined {
+  if (element instanceof HTMLElement || element instanceof SVGElement)
+    return element;
+  return undefined;
+}
+
 function handOver(memory: ScreenFocusMemory): void {
   if (!memory.pending) return;
   const screen = memory.live.findLast((live) => live.root.isConnected);
@@ -62,7 +70,7 @@ function handOver(memory: ScreenFocusMemory): void {
   const index = memory.places.get(screen.id());
   const place =
     index === undefined ? undefined : sequentialFocusOrder(screen.root)[index];
-  const target = (place as HTMLElement | undefined) ?? titleOf(screen.root);
+  const target = focusableElement(place) ?? titleOf(screen.root);
   target.focus({ preventScroll: true });
 }
 
@@ -74,12 +82,15 @@ type Tracked = {
 function trackKeyboard(root: HTMLElement, tracked: Tracked): () => void {
   const onFocusIn = (event: FocusEvent): void => {
     tracked.holding = true;
-    const index = sequentialFocusOrder(root).indexOf(event.target as Element);
+    const index =
+      event.target instanceof Element
+        ? sequentialFocusOrder(root).indexOf(event.target)
+        : -1;
     if (index >= 0) tracked.last = index;
   };
   const onFocusOut = (event: FocusEvent): void => {
-    const next = event.relatedTarget as Node | null;
-    if (next !== null && !root.contains(next)) tracked.holding = false;
+    const next = event.relatedTarget;
+    if (next instanceof Node && !root.contains(next)) tracked.holding = false;
   };
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('focusout', onFocusOut);

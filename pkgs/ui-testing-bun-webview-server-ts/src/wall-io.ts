@@ -4,10 +4,14 @@ import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { browserProcessChannel } from './browser-process-channel';
 import type { ScreencastFrame } from './chrome-screencast';
 import {
+  acknowledged,
   type BrowserCall,
   type BrowserDocument,
   documentControls,
   remoteBrowserDriver,
+  replyDocument,
+  replyFrames,
+  replyString,
 } from './remote-browser-driver';
 
 export type BrowserDeviceOptions = {
@@ -16,12 +20,63 @@ export type BrowserDeviceOptions = {
   readonly dataStore: { readonly directory: string };
 };
 
-function remoteScreencast(rpc: <T>(call: BrowserCall) => Promise<T>) {
-  const call = <T>(method: 'start' | 'stop') =>
-    rpc<T>({ target: 'screencast', path: [], method, args: [] });
+type Rpc = <T = unknown>(call: BrowserCall, timeoutMs?: number) => Promise<T>;
+
+function remoteScreencast(rpc: Rpc) {
+  const call = (method: 'start' | 'stop') =>
+    rpc({ target: 'screencast', path: [], method, args: [] });
   return {
-    start: () => call<void>('start'),
-    stop: () => call<readonly ScreencastFrame[]>('stop'),
+    start: () => acknowledged(call('start')),
+    stop: (): Promise<readonly ScreencastFrame[]> =>
+      call('stop').then(replyFrames),
+  };
+}
+
+function remoteView(rpc: Rpc) {
+  const view = (method: string, ...args: unknown[]) =>
+    rpc({ target: 'view', path: [], method, args });
+  return {
+    documentControls: (remainingMs: () => number) =>
+      documentControls((call) => rpc(call, remainingMs())),
+    readyDocument: (timeoutMs: number): Promise<BrowserDocument | null> =>
+      rpc<unknown>(
+        { target: 'view', path: [], method: 'readyDocument', args: [] },
+        timeoutMs
+      ).then(replyDocument),
+    loadedUrl: () => view('loadedUrl').then(replyString),
+    navigate: (url: string) => acknowledged(view('navigate', url)),
+    evaluate: <T = unknown>(script: string) =>
+      rpc<T>({ target: 'view', path: [], method: 'evaluate', args: [script] }),
+    cdp: <T = unknown>(method: string, params?: Record<string, unknown>) =>
+      rpc<T>({
+        target: 'view',
+        path: [],
+        method: 'cdp',
+        args: [method, params],
+      }),
+    resize: (width: number, height: number) =>
+      acknowledged(view('resize', width, height)),
+    screenshot: async (options: { encoding: 'buffer' }) =>
+      Buffer.from(
+        await view('screenshot', options).then(replyString),
+        'base64'
+      ),
+  };
+}
+
+function closeOnce(
+  close: () => Promise<void>,
+  dispose: () => Promise<void>
+): () => Promise<void> {
+  let closed = false;
+  return async () => {
+    if (closed) return;
+    closed = true;
+    try {
+      await close();
+    } finally {
+      await dispose();
+    }
   };
 }
 
@@ -30,19 +85,10 @@ async function openBrowserTab<Open>(
   open: Open,
   dispose: () => Promise<void>
 ) {
-  const rpc = <T>(call: BrowserCall, timeoutMs?: number) =>
+  const rpc: Rpc = <T = unknown>(call: BrowserCall, timeoutMs?: number) =>
     channel.request<T>({ call }, timeoutMs);
-  const raw = remoteBrowserDriver(rpc);
-  let closed = false;
-  const close = async (): Promise<void> => {
-    if (closed) return;
-    closed = true;
-    try {
-      await raw.close();
-    } finally {
-      await dispose();
-    }
-  };
+  const driver = remoteBrowserDriver(rpc);
+  const close = closeOnce(driver.close, dispose);
   try {
     await channel.request({ open });
   } catch (error) {
@@ -50,64 +96,11 @@ async function openBrowserTab<Open>(
     throw error;
   }
   return {
-    driver: { ...raw, close },
+    driver: { ...driver, close },
     screencast: remoteScreencast(rpc),
     console: channel.consoleLines,
     network: channel.networkLines,
-    view: {
-      documentControls: (remainingMs: () => number) =>
-        documentControls(<T>(call: BrowserCall) => rpc<T>(call, remainingMs())),
-      readyDocument: (timeoutMs: number) =>
-        rpc<BrowserDocument | null>(
-          { target: 'view', path: [], method: 'readyDocument', args: [] },
-          timeoutMs
-        ),
-      loadedUrl: () =>
-        rpc<string>({
-          target: 'view',
-          path: [],
-          method: 'loadedUrl',
-          args: [],
-        }),
-      navigate: (url: string) =>
-        rpc<void>({
-          target: 'view',
-          path: [],
-          method: 'navigate',
-          args: [url],
-        }),
-      evaluate: <T = unknown>(script: string) =>
-        rpc<T>({
-          target: 'view',
-          path: [],
-          method: 'evaluate',
-          args: [script],
-        }),
-      cdp: <T = unknown>(method: string, params?: Record<string, unknown>) =>
-        rpc<T>({
-          target: 'view',
-          path: [],
-          method: 'cdp',
-          args: [method, params],
-        }),
-      resize: (width: number, height: number) =>
-        rpc<void>({
-          target: 'view',
-          path: [],
-          method: 'resize',
-          args: [width, height],
-        }),
-      screenshot: async (options: { encoding: 'buffer' }) =>
-        Buffer.from(
-          await rpc<string>({
-            target: 'view',
-            path: [],
-            method: 'screenshot',
-            args: [options],
-          }),
-          'base64'
-        ),
-    },
+    view: remoteView(rpc),
     close,
   };
 }

@@ -37,7 +37,30 @@ export function createSignals(
   options: TelemetryOptions,
   worker: boolean
 ): TelemetryRuntime {
-  const resource = resourceFromAttributes({
+  const resource = createResource(options);
+  const meter = createMeter(options, resource, worker);
+  const logger = createLoggerProvider(options, resource, meter, worker);
+  if (options.registerGlobal !== false) registerGlobals(options, meter, logger);
+  const measured =
+    meter !== undefined && options.registerGlobal !== false
+      ? options.monotonicNow
+      : undefined;
+  const releasePerformance = startPerformance(options, measured);
+  const releaseExperience = startExperience(options, measured);
+  return {
+    async forceFlush() {
+      await flushProviders(logger, meter);
+    },
+    async shutdown() {
+      releasePerformance?.();
+      releaseExperience?.();
+      await Promise.all([logger?.shutdown(), meter?.shutdown()]);
+    },
+  };
+}
+
+function createResource(options: TelemetryOptions) {
+  return resourceFromAttributes({
     ...(options.instanceId === undefined
       ? {}
       : { [ATTR.SERVICE_INSTANCE_ID]: options.instanceId }),
@@ -46,59 +69,62 @@ export function createSignals(
     [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: options.environment,
     [ATTR.APP_BUILD_SHA]: options.buildSha,
   });
-  const meter = createMeter(options, resource, worker);
-  const logger = createLoggerProvider(options, resource, meter, worker);
-  if (options.registerGlobal !== false) {
-    if (meter !== undefined) {
-      metrics.setGlobalMeterProvider(meter);
-      setMetricEnvironment(options.environment);
-    }
-    if (logger !== undefined) {
-      logs.setGlobalLoggerProvider(logger);
-      installStructuredLogBridge();
-    }
+}
+
+function registerGlobals(
+  options: TelemetryOptions,
+  meter: MeterProvider | undefined,
+  logger: LoggerProvider | undefined
+): void {
+  if (meter !== undefined) {
+    metrics.setGlobalMeterProvider(meter);
+    setMetricEnvironment(options.environment);
   }
-  const measured =
-    meter !== undefined && options.registerGlobal !== false
-      ? options.monotonicNow
-      : undefined;
-  const releasePerformance =
-    measured === undefined
-      ? undefined
-      : installSyncPerformance(measured, {
-          ...(options.performanceTimers === undefined
-            ? {}
-            : { timers: options.performanceTimers }),
-          ...(options.syncCohort === undefined
-            ? {}
-            : { cohort: options.syncCohort }),
-        });
-  const releaseExperience =
-    measured === undefined || options.deviceOs === undefined
-      ? undefined
-      : installExperience(
-          createExperienceRecorder({
-            os: options.deviceOs,
-            now: measured,
-            ...(options.performanceTimers === undefined
-              ? {}
-              : { timers: options.performanceTimers }),
-          })
-        );
-  return {
-    async forceFlush() {
-      try {
-        await logger?.forceFlush();
-      } finally {
-        await meter?.forceFlush();
-      }
-    },
-    async shutdown() {
-      releasePerformance?.();
-      releaseExperience?.();
-      await Promise.all([logger?.shutdown(), meter?.shutdown()]);
-    },
-  };
+  if (logger !== undefined) {
+    logs.setGlobalLoggerProvider(logger);
+    installStructuredLogBridge();
+  }
+}
+
+function startPerformance(
+  options: TelemetryOptions,
+  measured: TelemetryOptions['monotonicNow']
+) {
+  if (measured === undefined) return undefined;
+  return installSyncPerformance(measured, {
+    ...(options.performanceTimers === undefined
+      ? {}
+      : { timers: options.performanceTimers }),
+    ...(options.syncCohort === undefined ? {} : { cohort: options.syncCohort }),
+  });
+}
+
+function startExperience(
+  options: TelemetryOptions,
+  measured: TelemetryOptions['monotonicNow']
+) {
+  if (measured === undefined || options.deviceOs === undefined)
+    return undefined;
+  return installExperience(
+    createExperienceRecorder({
+      os: options.deviceOs,
+      now: measured,
+      ...(options.performanceTimers === undefined
+        ? {}
+        : { timers: options.performanceTimers }),
+    })
+  );
+}
+
+async function flushProviders(
+  logger: LoggerProvider | undefined,
+  meter: MeterProvider | undefined
+): Promise<void> {
+  try {
+    await logger?.forceFlush();
+  } finally {
+    await meter?.forceFlush();
+  }
 }
 
 function createMeter(

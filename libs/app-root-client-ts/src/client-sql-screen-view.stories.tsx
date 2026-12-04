@@ -12,27 +12,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof ClientSqlScreenView>;
 
-/** A synced device: the notebook lists the local tables it can query. */
-export const WithTables: Story = {
-  render: () => (
-    <ClientSqlScreenView
-      notebook={
-        <StorySqlNotebook
-          tables={[
-            'client_config',
-            'friends',
-            'spaces',
-            'sync_engine_mutations',
-          ]}
-        />
-      }
-    />
-  ),
-};
-
 /** A fresh local database with nothing in it yet. */
 export const EmptyDatabase: Story = {
-  render: () => (
-    <ClientSqlScreenView notebook={<StorySqlNotebook tables={[]} />} />
-  ),
+  render: () => <ClientSqlScreenView notebook={<StorySqlNotebook />} />,
 };

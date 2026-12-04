@@ -33,6 +33,16 @@ const NOTICED_MS = 2000;
 const STEP_SEEN_MS = 200;
 const ROUND_WINS = 'round wins before the connection came back';
 
+function isRoundWins(
+  value: unknown
+): value is Partial<Record<LightCyclesRiderName, number>> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((score) => typeof score === 'number')
+  );
+}
+
 Given('{actor} is away', (w, person: string) => w.s.apply(goAway, person));
 Given(
   '{actor}, {actor} and {actor} are all away',
@@ -159,7 +169,9 @@ Then(
   }
 );
 Then("every rider's round wins are unchanged", async (w) => {
-  const before = recall(w, ROUND_WINS) as Record<string, number>;
+  const before = recall(w, ROUND_WINS);
+  if (!isRoundWins(before))
+    throw new Error('the round wins were not remembered');
   expect(await w.s.read(roundWinsShown)).toEqual(before);
 });
 Given(

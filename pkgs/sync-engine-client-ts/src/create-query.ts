@@ -1,3 +1,5 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
@@ -95,15 +97,19 @@ export function createQuery<D extends ObservableQuery>(
   params: Accessor<QueryParams<D>>
 ): Accessor<QueryState<QueryValue<D>>>;
 export function createQuery(
-  first: unknown,
-  params?: Accessor<unknown>
+  first: Accessor<Sql<Record<string, unknown>>> | ObservableQuery,
+  params?: Accessor<QueryParams<ObservableQuery>>
 ): unknown {
-  if (typeof first === 'function' && params === undefined)
-    return createSqlQuery(first as Accessor<Sql<Record<string, unknown>>>);
-  return createDefinedQuery(
-    first as ObservableQuery,
-    params as Accessor<never>
-  );
+  if (params === undefined && typeof first === 'function')
+    return createSqlQuery(first);
+  if (typeof first === 'function')
+    assert.fail(
+      'createQuery takes a definition with params, not a query accessor',
+      {
+        hasParams: params !== undefined,
+      }
+    );
+  return createDefinedQuery(first, present(params, 'query params'));
 }
 
 export function useMutationOutcome<D extends AnyServerMutation>(

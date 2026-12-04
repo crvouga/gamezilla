@@ -25,23 +25,25 @@ const ansi = {
   yellow: (s: string) => `\x1b[33m${s}\x1b[0m`,
 };
 
+const MAX_RENDER_PASSES = 8;
+const ESCAPE = String.fromCharCode(27);
+const TEXT_OR_ESCAPE_SEQUENCE = new RegExp(`${ESCAPE}[^m]*m|[\\s\\S]`, 'g');
+
 function truncateToWidth(text: string, maxWidth: number): string {
   if (maxWidth <= 1) return text;
   const budget = maxWidth - 1;
   let visible = 0;
   let out = '';
-  for (let i = 0; i < text.length; i += 1) {
-    if (text[i] === '\x1b') {
-      const end = text.indexOf('m', i);
-      if (end === -1) break;
-      out += text.slice(i, end + 1);
-      i = end;
+  for (const [token] of text.matchAll(TEXT_OR_ESCAPE_SEQUENCE)) {
+    if (token.startsWith(ESCAPE)) {
+      if (!token.endsWith('m')) break;
+      out += token;
       continue;
     }
     if (visible >= budget) {
-      return `${out}\x1b[0m…`;
+      return `${out}${ESCAPE}[0m…`;
     }
-    out += text[i];
+    out += token;
     visible += 1;
   }
   return out;
@@ -218,12 +220,12 @@ export class PbtSessionUi {
       return;
     }
     this.renderLock = true;
-    this.doRender();
-    this.renderLock = false;
-    if (this.renderQueued) {
+    for (let pass = 0; pass < MAX_RENDER_PASSES; pass++) {
       this.renderQueued = false;
-      this.scheduleRender();
+      this.doRender();
+      if (!this.renderQueued) break;
     }
+    this.renderLock = false;
   }
 
   private buildLines(): string[] {

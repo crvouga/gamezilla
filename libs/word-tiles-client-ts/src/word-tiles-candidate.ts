@@ -46,37 +46,67 @@ function edited(
   };
 }
 
+function rackOf(hand: string | null): readonly number[] {
+  return parseHand(hand ?? '') ?? [];
+}
+
+function rebasedOrder(
+  order: readonly number[],
+  rack: readonly number[],
+  held: ReadonlySet<number>
+): number[] {
+  return [
+    ...order.filter((id) => held.has(id)),
+    ...rack.filter((id) => !order.includes(id)),
+  ];
+}
+
+function keepsPlacedTile(
+  tile: ProposedTile,
+  held: ReadonlySet<number>,
+  board: string
+): boolean {
+  return held.has(tile.tile) && board !== '' && !isOccupied(board, tile.cell);
+}
+
+function rebasedSelected(
+  selected: number | null,
+  held: ReadonlySet<number>
+): number | null {
+  return selected !== null && held.has(selected) ? selected : null;
+}
+
+function rebasedExchange(
+  candidate: Candidate,
+  position: string,
+  held: ReadonlySet<number>
+): readonly number[] | null {
+  const stale = candidate.exchange?.some((id) => !held.has(id)) ?? false;
+  return position !== candidate.exchangeBase && stale
+    ? null
+    : candidate.exchange;
+}
+
 export function rebase(
   candidate: Candidate,
   position: string,
   hand: string | null
 ): Candidate {
-  const rack = parseHand(hand ?? '') ?? [];
+  const rack = rackOf(hand);
   const board = decodePosition(position)?.board ?? '';
   const held = new Set(rack);
-  const order = [
-    ...candidate.order.filter((id) => held.has(id)),
-    ...rack.filter((id) => !candidate.order.includes(id)),
-  ];
-  const placed = candidate.placed.filter(
-    (t) => held.has(t.tile) && board !== '' && !isOccupied(board, t.cell)
+  const placed = candidate.placed.filter((t) =>
+    keepsPlacedTile(t, held, board)
   );
   const same =
     position === candidate.base && placed.length === candidate.placed.length;
   return {
     ...candidate,
     base: position,
-    order,
+    order: rebasedOrder(candidate.order, rack, held),
     placed,
-    selected:
-      candidate.selected !== null && held.has(candidate.selected)
-        ? candidate.selected
-        : null,
-    exchange:
-      position !== candidate.exchangeBase &&
-      candidate.exchange?.some((id) => !held.has(id))
-        ? null
-        : candidate.exchange,
+    selected: rebasedSelected(candidate.selected, held),
+    exchange: rebasedExchange(candidate, position, held),
     blankAt: placed.some((t) => t.cell === candidate.blankAt)
       ? candidate.blankAt
       : null,

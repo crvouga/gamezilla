@@ -21,12 +21,13 @@ import {
   replicaIds,
   statusAcrossReplicas,
 } from '@pkgs/matchmaking-root-harness-ts/observations';
+import {
+  expectLeave,
+  expectStatusRecord,
+  expectUpdate,
+} from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
-import type {
-  LeaveResult,
-  StatusResult,
-  UpdateFormulasResult,
-} from '@pkgs/matchmaking-root-shared-ts/types';
+import type { StatusResult } from '@pkgs/matchmaking-root-shared-ts/types';
 
 type Harness = Run<MatchmakingHarness>;
 
@@ -64,10 +65,9 @@ async function everywhere(
   s: Harness,
   ref: string
 ): Promise<Record<string, StatusResult | null>> {
-  return (await s.read(statusAcrossReplicas, await idOf(s, ref))) as Record<
-    string,
-    StatusResult | null
-  >;
+  return expectStatusRecord(
+    await s.read(statusAcrossReplicas, await idOf(s, ref))
+  );
 }
 
 async function statusesEverywhere(
@@ -102,7 +102,7 @@ describe('matchmaking replicas sharing one store', () => {
     await using s = await open('replicas-leave');
     await waitAt(s, 'alice', { replicaId: 'r0', rating: 1500, points: 50 });
     await s.apply(leave, { ref: 'alice', replicaId: 'r2' });
-    expect(((await s.read(lastLeave)) as LeaveResult).removed).toBe(true);
+    expect(expectLeave(await s.read(lastLeave)).removed).toBe(true);
     expect(await statusesEverywhere(s, 'alice')).toEqual([null, null, null]);
   });
 
@@ -115,9 +115,7 @@ describe('matchmaking replicas sharing one store', () => {
       formulas: [ratingWithin(200)],
       replicaId: 'r1',
     });
-    expect(((await s.read(lastUpdate)) as UpdateFormulasResult).updated).toBe(
-      true
-    );
+    expect(expectUpdate(await s.read(lastUpdate)).updated).toBe(true);
     await s.apply(tick, { replicaId: 'r0' });
     const bob = await idOf(s, 'bob');
     for (const one of Object.values(await everywhere(s, 'alice'))) {

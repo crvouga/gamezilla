@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { loadStoryFonts } from '../storybook/story-fonts';
+import { loadStoryFonts, type StoryFontSet } from '../storybook/story-fonts';
 
-function registeredFonts(load: FontFaceSet['load']) {
+function registeredFonts(load: StoryFontSet['load']): StoryFontSet {
   return {
     [Symbol.iterator]: function* () {
       yield { family: '"Fredoka Variable"', weight: '300 700' };
@@ -9,11 +9,11 @@ function registeredFonts(load: FontFaceSet['load']) {
     },
     load,
     ready: Promise.resolve(),
-  } as unknown as FontFaceSet;
+  };
 }
 
 test('an already-resolved fonts.ready cannot bypass explicit face loads', async () => {
-  const held = Promise.withResolvers<FontFace[]>();
+  const held = Promise.withResolvers<Pick<FontFace, 'status'>[]>();
   const requested: string[] = [];
   const fonts = registeredFonts((font) => {
     requested.push(font);
@@ -31,7 +31,7 @@ test('an already-resolved fonts.ready cannot bypass explicit face loads', async 
     '600 16px "Nunito Sans Variable"',
     '700 16px "Nunito Sans Variable"',
   ]);
-  held.resolve([{ status: 'loaded' } as FontFace]);
+  held.resolve([{ status: 'loaded' }]);
   await loading;
   expect(finished).toBe(true);
 });

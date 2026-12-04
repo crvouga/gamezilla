@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { setCurrentStory } from '../story-channel';
 
 test.use({ trace: 'on' });
 
@@ -63,20 +64,7 @@ async function stageRects(page: Page, drawing: string): Promise<Stage> {
 }
 
 async function switchTo(page: Page, storyId: string): Promise<void> {
-  await page.evaluate((id) => {
-    document
-      .querySelector('#storybook-root')
-      ?.removeAttribute('data-story-ready');
-    const channel = (
-      window as unknown as {
-        __STORYBOOK_ADDONS_CHANNEL__?: {
-          emit: (event: string, payload: unknown) => void;
-        };
-      }
-    ).__STORYBOOK_ADDONS_CHANNEL__;
-    if (!channel) throw new Error('Missing the Storybook channel');
-    channel.emit('setCurrentStory', { storyId: id, viewMode: 'story' });
-  }, storyId);
+  await setCurrentStory(page, storyId);
   await ready(page);
 }
 

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { validateSokobanDefinition } from './sokoban-definition';
 import { writeSokobanNotation } from './sokoban-notation';
 import {
@@ -126,9 +127,11 @@ export function scanBoxobanLevels(
 
 export function spreadEvenly<T>(ranked: readonly T[], count: number): T[] {
   if (count >= ranked.length) return [...ranked];
-  return Array.from(
-    { length: count },
-    (_, index) => ranked[Math.floor((index * ranked.length) / count)]!
+  return Array.from({ length: count }, (_, index) =>
+    present(
+      ranked[Math.floor((index * ranked.length) / count)],
+      'ranked[Math.floor((index * ranked.length) / count)]'
+    )
   );
 }
 

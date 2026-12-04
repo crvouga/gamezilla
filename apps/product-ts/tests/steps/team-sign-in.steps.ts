@@ -80,8 +80,40 @@ async function appAccount(
   return accountId;
 }
 
+function isWebSignIn(value: unknown): value is WebSignIn {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'storage' in value &&
+    typeof value.storage === 'object' &&
+    value.storage !== null &&
+    'deviceId' in value &&
+    typeof value.deviceId === 'string'
+  );
+}
+
+function isKnown(value: unknown): value is Known {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'externalUserId' in value &&
+    typeof value.externalUserId === 'string' &&
+    'accountId' in value &&
+    typeof value.accountId === 'string'
+  );
+}
+
+function remembered<T>(
+  w: LiveWorld,
+  key: string,
+  isValue: (value: unknown) => value is T
+): T | undefined {
+  const value = w.memo.get(key);
+  return isValue(value) ? value : undefined;
+}
+
 function recalled(w: LiveWorld): WebSignIn {
-  const signIn = w.memo.get(SIGNED_IN) as WebSignIn | undefined;
+  const signIn = remembered(w, SIGNED_IN, isWebSignIn);
   if (signIn === undefined)
     throw new Error("the team's own account has not signed in on the web");
   return signIn;
@@ -120,7 +152,7 @@ Then('the app knows who they are', async (w) => {
 
 Then('they are still signed in when they come back to the app', async (w) => {
   const signIn = recalled(w);
-  const known = w.memo.get(KNOWN) as Known | undefined;
+  const known = remembered(w, KNOWN, isKnown);
   if (known === undefined)
     throw new Error('the app was never asked who they are');
   const { client, bearerStore } = webAuthClient(w, signIn.storage);

@@ -137,8 +137,7 @@ test('the fifth queued direction reports the limit without promising it was save
 
 test('a tap beside the worker steps toward it and any other tap does nothing', () => {
   const { actions, board } = player();
-  board.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 500, height: 100 }) as DOMRect;
+  board.getBoundingClientRect = () => new DOMRect(0, 0, 500, 100);
   const tap = (x: number) => {
     fireEvent.pointerDown(board, { clientX: x, clientY: 50 });
     fireEvent.pointerUp(board, { clientX: x, clientY: 50 });
@@ -304,8 +303,7 @@ test('a maximum board has a close view that follows the worker and maps taps to 
   for (let move = 0; move < 5; move++)
     fireEvent.keyDown(board, { key: 'ArrowRight' });
   expect(view.getByRole('img', { name: 'G2: floor, worker' })).toBeTruthy();
-  board.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 288, height: 288 }) as DOMRect;
+  board.getBoundingClientRect = () => new DOMRect(0, 0, 288, 288);
   fireEvent.pointerDown(board, { clientX: 264, clientY: 72 });
   fireEvent.pointerUp(board, { clientX: 264, clientY: 72 });
   expect(actions).toEqual(['r', 'r', 'r', 'r', 'r', 'r']);

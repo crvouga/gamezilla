@@ -14,17 +14,15 @@ test('retained platform failures remain readable without an application trace', 
         expect(String(input)).toEndWith(
           '/accounts/account/workers/observability/telemetry/query'
         );
-        const query = JSON.parse(String(init?.body)) as {
-          timeframe: unknown;
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          timeframe: { from: 1000, to: 2000 },
           parameters: {
-            filters: { value?: string; filters?: { key: string }[] }[];
-          };
-        };
-        expect(query.timeframe).toEqual({ from: 1000, to: 2000 });
-        expect(query.parameters.filters[0]?.value).toBe('example-worker');
-        expect(query.parameters.filters[1]?.filters?.[1]?.key).toBe(
-          '$workers.outcome'
-        );
+            filters: [
+              { value: 'example-worker' },
+              { filters: [{}, { key: '$workers.outcome' }] },
+            ],
+          },
+        });
         return Response.json({
           success: true,
           result: {

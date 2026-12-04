@@ -8,6 +8,20 @@ export type TrailReading =
   | { readonly kind: 'nothing' }
   | { readonly kind: 'refused' };
 
+type StoredTrail = {
+  readonly recordedAt: number;
+  readonly observations: unknown;
+};
+
+function isTrail(value: unknown): value is StoredTrail {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'recordedAt' in value &&
+    typeof value.recordedAt === 'number'
+  );
+}
+
 export class InvestigationTrails {
   constructor(
     private readonly ports: {
@@ -27,10 +41,9 @@ export class InvestigationTrails {
     const key = `investigation/${id}.json`;
     const text = await readUtf8(this.ports.objectStore, key);
     if (text === null) return { kind: 'nothing' };
-    const trail = JSON.parse(text) as {
-      recordedAt: number;
-      observations: unknown;
-    };
+    const trail: unknown = JSON.parse(text);
+    if (!isTrail(trail))
+      throw new Error(`investigation trail ${id} is malformed`);
     if (this.ports.clock.now() - trail.recordedAt >= 30 * 86_400_000) {
       await this.ports.objectStore.delete(key);
       return { kind: 'expired' };

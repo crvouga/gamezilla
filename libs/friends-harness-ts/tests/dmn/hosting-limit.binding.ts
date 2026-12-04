@@ -13,17 +13,18 @@ import {
 import { createSpaceMutation } from '@libs/spaces-shared-ts/create-space-mutation';
 import { bindDecisions } from '@pkgs/dmn-shared-ts/registry';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 const ANOTHER = { spaceId: 'another-space' };
 
 const hostAnother = replayOperation(createSpaceMutation, () => ANOTHER);
 
+function reasonWording(code: string, words: ReasonWords): string {
+  const entry = Object.entries(words).find(([word]) => word === code);
+  return entry?.[1] ?? `unmapped: ${code}`;
+}
+
 function refusedWith(code: string, words: ReasonWords) {
-  return {
-    answer: 'no',
-    reason: words[code as keyof ReasonWords] ?? `unmapped: ${code}`,
-  };
+  return { answer: 'no', reason: reasonWording(code, words) };
 }
 
 function createOnDevice() {
@@ -51,7 +52,7 @@ bindDecisions({
       seed: seedOpenSpaces,
       mutations: {
         [createSpaceMutation.name]: createSpaceMutation,
-      } as MutationRegistry,
+      },
       probe: createOnDevice,
     }),
   },

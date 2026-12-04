@@ -35,8 +35,8 @@ const FROZEN = process.env['PRODUCT_DEV_FROZEN'] === '1';
 
 const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 
-export default defineConfig(({ mode }) => {
-  const plugins: PluginOption[] = [
+function devPlugins(): PluginOption[] {
+  return [
     inlineDocumentFragments(
       {
         'browser-opening.html': resolve(
@@ -63,48 +63,53 @@ export default defineConfig(({ mode }) => {
     linguiMacro({ descriptorFields: 'all', linguiConfig }),
     solid(),
   ];
+}
+
+function devServer() {
   return {
-    root: consoleDir,
-    publicDir,
-    envPrefix: ['VITE_'],
-    plugins,
-    define: {
-      'import.meta.env.APP_CANVAS_COLOR': canvasColor,
-      'import.meta.env.MODE': JSON.stringify(mode),
+    port: DEV_PORT,
+    strictPort: true,
+    watch: workspaceWatchOptions(),
+    warmup: {
+      clientFiles: [
+        './src/root.ts',
+        './src/main.tsx',
+        './src/styles.css',
+        '../../pkgs/feedback-client-ts/src/wall.ts',
+        '../../pkgs/tailwind-shared-ts/src/tailwind.css',
+        '../../pkgs/ui-root-client-ts/src/hosts.css',
+      ],
     },
-    server: {
-      port: DEV_PORT,
-      strictPort: true,
-      watch: workspaceWatchOptions(),
-      warmup: {
-        clientFiles: [
-          './src/root.ts',
-          './src/main.tsx',
-          './src/styles.css',
-          '../../pkgs/feedback-client-ts/src/wall.ts',
-          '../../pkgs/tailwind-shared-ts/src/tailwind.css',
-          '../../pkgs/ui-root-client-ts/src/hosts.css',
-        ],
-      },
-      ...(FROZEN ? { hmr: false, watch: null } : {}),
-    },
-    preview: {
-      port: DEV_PORT,
-      strictPort: true,
-    },
-    worker: {
-      format: 'es',
-    },
-    optimizeDeps: {
-      exclude: ['@sqlite.org/sqlite-wasm', '@ui-sdk/core'],
-    },
-    build: {
-      target: 'es2022',
-      outDir: resolve(consoleDir, 'dist'),
-      emptyOutDir: true,
-      sourcemap: false,
-      cssCodeSplit: true,
-      assetsInlineLimit: 0,
-    },
+    ...(FROZEN ? { hmr: false, watch: null } : {}),
   };
-});
+}
+
+export default defineConfig(({ mode }) => ({
+  root: consoleDir,
+  publicDir,
+  envPrefix: ['VITE_'],
+  plugins: devPlugins(),
+  define: {
+    'import.meta.env.APP_CANVAS_COLOR': canvasColor,
+    'import.meta.env.MODE': JSON.stringify(mode),
+  },
+  server: devServer(),
+  preview: {
+    port: DEV_PORT,
+    strictPort: true,
+  },
+  worker: {
+    format: 'es',
+  },
+  optimizeDeps: {
+    exclude: ['@sqlite.org/sqlite-wasm', '@ui-sdk/core'],
+  },
+  build: {
+    target: 'es2022',
+    outDir: resolve(consoleDir, 'dist'),
+    emptyOutDir: true,
+    sourcemap: false,
+    cssCodeSplit: true,
+    assetsInlineLimit: 0,
+  },
+}));

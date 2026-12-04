@@ -5,8 +5,10 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { resolveQueryHydrates } from '@pkgs/sync-engine-shared-ts/define-query';
 import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryChannelsCtx,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { attachPush } from './attach-push';
@@ -136,10 +138,14 @@ export function detachPush(state: PushAttachState): void {
 function abandonPushAttach(state: PushAttachState): void {
   try {
     state.disposePush?.();
-  } catch {}
+  } catch (error: unknown) {
+    warnPush('[push] dispose failed while abandoning live push', error);
+  }
   try {
     state.pushPubSub?.close();
-  } catch {}
+  } catch (error: unknown) {
+    warnPush('[push] pubsub close failed while abandoning live push', error);
+  }
   state.disposePush = null;
   state.pushPubSub = null;
 }

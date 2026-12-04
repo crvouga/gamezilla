@@ -1,17 +1,21 @@
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
-import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import type { SessionOutput } from './session-messages';
+import type { SessionWorker } from './session-worker';
 import { ownership, type WorkerAssignment, type WorkerRpc } from './worker-rpc';
 
 export type ManagedSessionPorts = {
   clock: Clock;
   timers: Timers;
   rpc: WorkerRpc;
-  thread: IsolatedWorker;
+  thread: SessionWorker;
   log: Logger;
   onClose: () => void;
 };
+type Output<Type extends SessionOutput['type']> = Extract<
+  SessionOutput,
+  { type: Type }
+>;
 export class ManagedSession {
   private expiryTimer: unknown;
   private closed = false;
@@ -25,7 +29,7 @@ export class ManagedSession {
   ) {
     this.unsubscribe = ports.thread.subscribe((message) => {
       this.queue = this.queue
-        .then(() => this.receive(message as SessionOutput))
+        .then(() => this.receive(message))
         .catch((error: unknown) => {
           ports.log.warn('Synthetic User coordination failed', {
             userId: assignment.lease.userId,
@@ -74,56 +78,85 @@ export class ManagedSession {
   }
   private async receive(message: SessionOutput): Promise<void> {
     if (this.closed) return;
-    const json = ownership(this.assignment);
-    const rpc = this.ports.rpc;
-    if (message.type === 'sign-in-link-requested') {
-      const response = await rpc['take-sign-in-link'].$post({ json });
-      const link =
-        response.status === 200 ? (await response.json()).link : null;
-      if (!this.closed) this.ports.thread.post({ type: 'sign-in-link', link });
-    } else if (message.type === 'authenticated') {
-      const response = await rpc['bind-account'].$post({
-        json: { ...json, token: message.token },
+    switch (message.type) {
+      case 'sign-in-link-requested':
+        return this.takeSignInLink();
+      case 'authenticated':
+        return this.bindAccount(message);
+      case 'checkpoint':
+        return this.saveCheckpoint(message);
+      case 'inspection':
+        return this.saveInspection(message);
+      case 'command-completed':
+        return this.completeCommand(message);
+      case 'event':
+        return this.recordEvent(message);
+      case 'closed':
+        return this.releaseClosed();
+    }
+  }
+  private async takeSignInLink(): Promise<void> {
+    const response = await this.ports.rpc['take-sign-in-link'].$post({
+      json: ownership(this.assignment),
+    });
+    const link = response.status === 200 ? (await response.json()).link : null;
+    if (!this.closed) this.ports.thread.post({ type: 'sign-in-link', link });
+  }
+  private async bindAccount(message: Output<'authenticated'>): Promise<void> {
+    const response = await this.ports.rpc['bind-account'].$post({
+      json: { ...ownership(this.assignment), token: message.token },
+    });
+    if (response.status !== 200) {
+      this.abort();
+      return;
+    }
+    if (!this.closed) this.ports.thread.post({ type: 'activate' });
+  }
+  private async saveCheckpoint(message: Output<'checkpoint'>): Promise<void> {
+    const response = await this.ports.rpc.checkpoint.$post({
+      json: {
+        ...ownership(this.assignment),
+        ...message,
+        version: this.version,
+      },
+    });
+    if (response.status !== 200) this.abort();
+  }
+  private async saveInspection(message: Output<'inspection'>): Promise<void> {
+    await this.ports.rpc.inspection.$post({
+      json: {
+        ...ownership(this.assignment),
+        snapshot: message.snapshot,
+        requestedAt: message.requestedAt,
+      },
+    });
+  }
+  private async completeCommand(
+    message: Output<'command-completed'>
+  ): Promise<void> {
+    await this.ports.rpc['complete-command'].$post({
+      json: { ...ownership(this.assignment), operationId: message.operationId },
+    });
+  }
+  private async recordEvent(message: Output<'event'>): Promise<void> {
+    await this.ports.rpc.events.$post({
+      json: {
+        ...ownership(this.assignment),
+        version: this.version,
+        name: message.event.name,
+        action: message.event.action,
+        context: message.event.context,
+      },
+    });
+  }
+  private async releaseClosed(): Promise<void> {
+    try {
+      await this.stopRealm();
+      await this.ports.rpc.release.$post({
+        json: ownership(this.assignment),
       });
-      if (response.status !== 200) {
-        this.abort();
-        return;
-      }
-      if (!this.closed) this.ports.thread.post({ type: 'activate' });
-    } else if (message.type === 'checkpoint') {
-      const response = await rpc.checkpoint.$post({
-        json: { ...json, ...message, version: this.version },
-      });
-      if (response.status !== 200) this.abort();
-    } else if (message.type === 'inspection') {
-      await rpc.inspection.$post({
-        json: {
-          ...json,
-          snapshot: message.snapshot,
-          requestedAt: message.requestedAt,
-        },
-      });
-    } else if (message.type === 'command-completed') {
-      await rpc['complete-command'].$post({
-        json: { ...json, operationId: message.operationId },
-      });
-    } else if (message.type === 'event') {
-      await rpc.events.$post({
-        json: {
-          ...json,
-          version: this.version,
-          name: message.event.name,
-          action: message.event.action,
-          context: message.event.context,
-        },
-      });
-    } else if (message.type === 'closed') {
-      try {
-        await this.stopRealm();
-        await rpc.release.$post({ json });
-      } finally {
-        this.ports.onClose();
-      }
+    } finally {
+      this.ports.onClose();
     }
   }
   abort(): void {

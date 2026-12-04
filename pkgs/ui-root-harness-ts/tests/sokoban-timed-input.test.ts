@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
-import type { Page } from '@playwright/test';
 import {
   prepareSokobanMoves,
   readSokobanMoveFrame,
   runSokobanMoves,
+  type SokobanPage,
   walking,
   withPushAndUndo,
 } from '../storybook/sokoban-timed-input';
@@ -12,7 +12,7 @@ import {
 test('twenty real keys reuse the prepared count and await each expected frame', async () => {
   const events: string[] = [];
   let observed = 6;
-  const page = {
+  const page: SokobanPage = {
     keyboard: {
       press: (key: string) => {
         events.push(key);
@@ -20,13 +20,17 @@ test('twenty real keys reuse the prepared count and await each expected frame', 
         return Promise.resolve();
       },
     },
+    mouse: { click: () => Promise.reject(new Error('unexpected click')) },
+    getByRole: () => {
+      throw new Error('unexpected role lookup');
+    },
     getByTestId: (id: string) => {
       events.push(`query:${id}`);
       return {
-        press: (key: string) => page.keyboard.press(key),
         elementHandle: () =>
           Promise.resolve({
-            evaluate: (_callback: unknown, expected: number) => {
+            focus: () => Promise.reject(new Error('unexpected focus')),
+            evaluate: (_callback, expected) => {
               events.push(`frame:${expected}`);
               return Promise.resolve(String(observed));
             },
@@ -37,7 +41,7 @@ test('twenty real keys reuse the prepared count and await each expected frame', 
           }),
       };
     },
-  } as unknown as Page;
+  };
   const moves = await prepareSokobanMoves(page);
   await runSokobanMoves(page, walking(6), moves.readAfterFrame);
   await moves.dispose();
@@ -53,7 +57,7 @@ test('twenty real keys reuse the prepared count and await each expected frame', 
 
 test('the push-and-undo pass prepares its targets before all twenty timed inputs', async () => {
   const events: string[] = [];
-  const page = {
+  const page: SokobanPage = {
     getByRole: () => {
       events.push('resolve Undo');
       return { evaluate: () => Promise.resolve({ x: 36, y: 724 }) };
@@ -63,14 +67,31 @@ test('the push-and-undo pass prepares its targets before all twenty timed inputs
       return {
         elementHandle: () =>
           Promise.resolve({
-            focus: () => events.push('focus board'),
-            dispose: () => events.push('dispose'),
+            focus: () => {
+              events.push('focus board');
+              return Promise.resolve();
+            },
+            evaluate: () => Promise.reject(new Error('unexpected count read')),
+            dispose: () => {
+              events.push('dispose');
+              return Promise.resolve();
+            },
           }),
       };
     },
-    keyboard: { press: (key: string) => events.push(key) },
-    mouse: { click: (x: number, y: number) => events.push(`click ${x} ${y}`) },
-  } as unknown as Page;
+    keyboard: {
+      press: (key: string) => {
+        events.push(key);
+        return Promise.resolve();
+      },
+    },
+    mouse: {
+      click: (x: number, y: number) => {
+        events.push(`click ${x} ${y}`);
+        return Promise.resolve();
+      },
+    },
+  };
   await withPushAndUndo(page, async (step) => {
     events.push('start timing');
     await runSokobanMoves(page, step, (count) => {
@@ -95,14 +116,21 @@ test('the push-and-undo pass prepares its targets before all twenty timed inputs
 
 test('an incorrect count fails before another input can hide the failure', async () => {
   let keys = 0;
-  const page = {
+  const page: SokobanPage = {
     keyboard: {
       press: () => {
         keys++;
         return Promise.resolve();
       },
     },
-  } as unknown as Page;
+    mouse: { click: () => Promise.reject(new Error('unexpected click')) },
+    getByRole: () => {
+      throw new Error('unexpected role lookup');
+    },
+    getByTestId: () => {
+      throw new Error('unexpected test id lookup');
+    },
+  };
   const result = await runSokobanMoves(page, walking(6), () =>
     Promise.resolve('6')
   ).catch((error: unknown) => error);

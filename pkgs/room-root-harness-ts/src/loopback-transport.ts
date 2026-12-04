@@ -31,7 +31,7 @@ export type HarnessLoopbackRoomTransportArgs<
 function wireKind(payload: unknown): string | null {
   if (typeof payload !== 'object' || payload === null) return null;
   if (!('kind' in payload)) return null;
-  const kind = (payload as { kind: unknown }).kind;
+  const kind = payload.kind;
   return typeof kind === 'string' ? kind : null;
 }
 

@@ -90,7 +90,7 @@ describe('the puzzle stats places', () => {
       fc.property(place, (opened) => {
         const path: string[] = [];
         let current: PuzzleStatsPlace | null = opened;
-        while (current !== null && path.length < 5) {
+        for (let depth = 0; depth < 5 && current !== null; depth++) {
           path.push(current.screen);
           current = placeBehind(PUZZLE_STATS_PLACES, 'ready', current);
         }

@@ -1,9 +1,0 @@
-{
-  "P10-7-NON-NULL": {
-    "libs/room-app-shared-ts/src/create-room-service.ts": 1,
-    "libs/room-app-shared-ts/src/wall-room-server-env.ts": 2
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "libs/room-app-shared-ts/src/create-room-service.ts": 2
-  }
-}

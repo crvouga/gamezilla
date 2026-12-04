@@ -38,7 +38,8 @@
   "dependencies": {
     "@libs/product-brand-shared-ts": "workspace:*",
     "@libs/product-identity": "workspace:*",
-    "@libs/product-identity-shared-ts": "workspace:*"
+    "@libs/product-identity-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@libs/harness-ts": "workspace:*",

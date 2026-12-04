@@ -16,7 +16,11 @@ import {
 } from '@pkgs/turn-game-client-ts/screen-places';
 import fc from 'fast-check';
 
-const STAGES = Object.keys(MULTIPLAYER_PLACES.home) as MultiplayerStage[];
+function isStage(value: string): value is MultiplayerStage {
+  return Object.hasOwn(MULTIPLAYER_PLACES.home, value);
+}
+
+const STAGES = Object.keys(MULTIPLAYER_PLACES.home).filter(isStage);
 const SCREENS = [
   ...new Set(STAGES.flatMap((stage) => MULTIPLAYER_PLACES.screens[stage])),
 ];
@@ -99,126 +103,149 @@ function expectedStage(facts: MultiplayerStanding): MultiplayerStage {
 }
 
 describe('the places of finding an opponent', () => {
-  test('whatever is opened, the place shown is one its stage shows', () => {
-    assertProperty(
-      'shown place belongs to its stage',
-      fc.property(fc.array(step, { maxLength: 30 }), (steps) => {
-        for (const seen of walk(steps))
-          expect(stageShows(MULTIPLAYER_PLACES, seen.stage, seen.place)).toBe(
-            true
-          );
-      })
-    );
-  });
+  test(
+    'whatever is opened, the place shown is one its stage shows',
+    sceneWhateverIsOpenedThePlaceShown
+  );
 
-  test('Back reaches the home, then leaves, in a bounded number of steps', () => {
-    assertProperty(
-      'back terminates at the home',
-      fc.property(stage, place, (at, opened) => {
-        let shown: MultiplayerPlace | null = placeIn(MULTIPLAYER_PLACES, at, {
-          stage: at,
-          place: opened,
-        });
-        let steps = 0;
-        while (
-          shown !== null &&
-          steps <= MULTIPLAYER_PLACES.screens[at].length
-        ) {
-          shown = placeBehind(MULTIPLAYER_PLACES, at, shown);
-          steps += 1;
-        }
-        expect(shown).toBeNull();
-      })
-    );
-  });
+  test(
+    'Back reaches the home, then leaves, in a bounded number of steps',
+    sceneBackReachesTheHomeThenLeaves
+  );
 
-  test('a stage change lands on the new home, except the moves of a game that ends', () => {
-    assertProperty(
-      'only a review outlives its stage',
-      fc.property(stage, place, stage, (from, opened, to) => {
-        fc.pre(from !== to);
-        const before = {
-          stage: from,
-          place: placeIn(MULTIPLAYER_PLACES, from, {
-            stage: from,
-            place: opened,
-          }),
-        };
-        const kept = multiplayerPlaceKept(before, to);
-        const shown = placeIn(
-          MULTIPLAYER_PLACES,
-          to,
-          kept === null
-            ? { stage: from, place: opened }
-            : { stage: to, place: kept }
-        );
-        const reviewing =
-          from === 'playing' && to === 'finished' && opened.screen === 'moves';
-        expect(shown).toEqual(
-          reviewing ? { screen: 'moves' } : MULTIPLAYER_PLACES.home[to]
-        );
-      })
-    );
-  });
+  test(
+    'a stage change lands on the new home, except the moves of a game that ends',
+    sceneAStageChangeLandsOnThe
+  );
 
-  test('the stage is decided by the data alone, in one order', () => {
-    assertProperty(
-      'stage of a standing',
-      fc.property(standing, (facts) => {
-        expect(multiplayerStageOf(facts)).toBe(expectedStage(facts));
-      })
-    );
-  });
+  test(
+    'the stage is decided by the data alone, in one order',
+    sceneTheStageIsDecidedByThe
+  );
 
-  test('every place is reachable in some stage and each stage opens on its own home', () => {
-    const every: MultiplayerPlace['screen'][] = [
-      'commands',
-      'guide',
-      'home',
-      'moves',
-      'private-setup',
-      'ratings',
-      'result',
-      'searching',
-      'stage',
-      'status',
-      'time-control',
-    ];
-    expect(SCREENS.toSorted()).toEqual(every);
-    expect(
-      STAGES.map((at) => [at, MULTIPLAYER_PLACES.home[at].screen])
-    ).toEqual([
-      ['loading', 'status'],
-      ['unavailable', 'status'],
-      ['denied', 'status'],
-      ['idle', 'home'],
-      ['searching', 'searching'],
-      ['setup', 'private-setup'],
-      ['playing', 'stage'],
-      ['finished', 'result'],
-    ]);
-  });
+  test(
+    'every place is reachable in some stage and each stage opens on its own home',
+    sceneEveryPlaceIsReachableInSome
+  );
 
-  test('Back leads to where a place was opened from, and from a home it leaves', () => {
-    const behind = (at: MultiplayerStage, shown: MultiplayerPlace) =>
-      placeBehind(MULTIPLAYER_PLACES, at, shown)?.screen;
-    const at = (
-      screen: Exclude<MultiplayerPlace['screen'], 'ratings'>
-    ): MultiplayerPlace => ({ screen });
-    expect(behind('finished', { screen: 'ratings', from: 'result' })).toBe(
-      'result'
-    );
-    expect(behind('finished', { screen: 'ratings', from: 'home' })).toBe(
-      'home'
-    );
-    expect(behind('idle', { screen: 'ratings', from: 'home' })).toBe('home');
-    expect(behind('finished', at('home'))).toBe('result');
-    expect(behind('finished', at('time-control'))).toBe('home');
-    expect(behind('finished', at('moves'))).toBe('result');
-    expect(behind('playing', at('moves'))).toBe('stage');
-    expect(behind('playing', at('commands'))).toBe('stage');
-    expect(behind('setup', at('commands'))).toBe('private-setup');
-    expect(behind('idle', at('time-control'))).toBe('home');
-    expect(behind('idle', at('home'))).toBeUndefined();
-  });
+  test(
+    'Back leads to where a place was opened from, and from a home it leaves',
+    sceneBackLeadsToWhereAPlace
+  );
 });
+
+function sceneWhateverIsOpenedThePlaceShown() {
+  assertProperty(
+    'shown place belongs to its stage',
+    fc.property(fc.array(step, { maxLength: 30 }), (steps) => {
+      for (const seen of walk(steps))
+        expect(stageShows(MULTIPLAYER_PLACES, seen.stage, seen.place)).toBe(
+          true
+        );
+    })
+  );
+}
+
+function sceneBackReachesTheHomeThenLeaves() {
+  assertProperty(
+    'back terminates at the home',
+    fc.property(stage, place, (at, opened) => {
+      let shown: MultiplayerPlace | null = placeIn(MULTIPLAYER_PLACES, at, {
+        stage: at,
+        place: opened,
+      });
+      const maxSteps = MULTIPLAYER_PLACES.screens[at].length;
+      for (let steps = 0; steps <= maxSteps; steps++) {
+        if (shown === null) break;
+        shown = placeBehind(MULTIPLAYER_PLACES, at, shown);
+      }
+      expect(shown).toBeNull();
+    })
+  );
+}
+
+function sceneAStageChangeLandsOnThe() {
+  assertProperty(
+    'only a review outlives its stage',
+    fc.property(stage, place, stage, (from, opened, to) => {
+      fc.pre(from !== to);
+      const before = {
+        stage: from,
+        place: placeIn(MULTIPLAYER_PLACES, from, {
+          stage: from,
+          place: opened,
+        }),
+      };
+      const kept = multiplayerPlaceKept(before, to);
+      const shown = placeIn(
+        MULTIPLAYER_PLACES,
+        to,
+        kept === null
+          ? { stage: from, place: opened }
+          : { stage: to, place: kept }
+      );
+      const reviewing =
+        from === 'playing' && to === 'finished' && opened.screen === 'moves';
+      expect(shown).toEqual(
+        reviewing ? { screen: 'moves' } : MULTIPLAYER_PLACES.home[to]
+      );
+    })
+  );
+}
+
+function sceneTheStageIsDecidedByThe() {
+  assertProperty(
+    'stage of a standing',
+    fc.property(standing, (facts) => {
+      expect(multiplayerStageOf(facts)).toBe(expectedStage(facts));
+    })
+  );
+}
+
+function sceneEveryPlaceIsReachableInSome() {
+  const every: MultiplayerPlace['screen'][] = [
+    'commands',
+    'guide',
+    'home',
+    'moves',
+    'private-setup',
+    'ratings',
+    'result',
+    'searching',
+    'stage',
+    'status',
+    'time-control',
+  ];
+  expect(SCREENS.toSorted()).toEqual(every);
+  expect(STAGES.map((at) => [at, MULTIPLAYER_PLACES.home[at].screen])).toEqual([
+    ['loading', 'status'],
+    ['unavailable', 'status'],
+    ['denied', 'status'],
+    ['idle', 'home'],
+    ['searching', 'searching'],
+    ['setup', 'private-setup'],
+    ['playing', 'stage'],
+    ['finished', 'result'],
+  ]);
+}
+
+function sceneBackLeadsToWhereAPlace() {
+  const behind = (at: MultiplayerStage, shown: MultiplayerPlace) =>
+    placeBehind(MULTIPLAYER_PLACES, at, shown)?.screen;
+  const at = (
+    screen: Exclude<MultiplayerPlace['screen'], 'ratings'>
+  ): MultiplayerPlace => ({ screen });
+  expect(behind('finished', { screen: 'ratings', from: 'result' })).toBe(
+    'result'
+  );
+  expect(behind('finished', { screen: 'ratings', from: 'home' })).toBe('home');
+  expect(behind('idle', { screen: 'ratings', from: 'home' })).toBe('home');
+  expect(behind('finished', at('home'))).toBe('result');
+  expect(behind('finished', at('time-control'))).toBe('home');
+  expect(behind('finished', at('moves'))).toBe('result');
+  expect(behind('playing', at('moves'))).toBe('stage');
+  expect(behind('playing', at('commands'))).toBe('stage');
+  expect(behind('setup', at('commands'))).toBe('private-setup');
+  expect(behind('idle', at('time-control'))).toBe('home');
+  expect(behind('idle', at('home'))).toBeUndefined();
+}

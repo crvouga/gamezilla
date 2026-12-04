@@ -2,6 +2,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { QuintValue } from '@pkgs/quint-shared-ts/itf';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { presentValue } from './present-value';
 
 type Relation = 'friendship' | 'pending' | 'block' | 'declined';
 type PairRow = {
@@ -49,7 +50,7 @@ function relationshipSets(
     const key = `${row.relation}:${pair.join('>')}`;
     if (seen.has(key)) throw new Error(`Duplicate relationship ${key}`);
     seen.add(key);
-    result[KEY[row.relation]]!.add(
+    presentValue(result[KEY[row.relation]], 'result[KEY[row.relation]]').add(
       row.relation === 'friendship' ? new Set(pair) : pair
     );
   }

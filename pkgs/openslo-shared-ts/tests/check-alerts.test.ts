@@ -187,7 +187,9 @@ describe('alerts that cannot be judged', () => {
     expect(results.every((r) => r.noEvidence === true)).toBe(true);
     expect(results[0]?.detail).toContain('no evidence');
   });
+});
 
+describe('alerts that cannot be judged', () => {
   test('a quiet hour inside a window with events is quiet, not missing evidence', async () => {
     const DAY = 86_400_000;
     const results = await measureAlerts({

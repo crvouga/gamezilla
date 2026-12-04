@@ -26,6 +26,20 @@ function viewingArea(viewport: HTMLDivElement) {
   };
 }
 
+function watchViewingArea(
+  viewport: HTMLDivElement,
+  setBox: (box: ReturnType<typeof viewingArea>) => void
+): () => void {
+  const read = () => setBox(viewingArea(viewport));
+  read();
+  viewport.addEventListener('scroll', read);
+  const stop = observeElementResize(viewport, read);
+  return () => {
+    viewport.removeEventListener('scroll', read);
+    stop();
+  };
+}
+
 /**
  * Whole-board context for the enlarged board, beside it on a wide screen and
  * in the Board tools dialog on a phone; the outline tracks actual scrolling.
@@ -44,17 +58,7 @@ export function WordTileOverview(props: {
   const [box, setBox] = createSignal({ x: 0, y: 0, width: 1, height: 1 });
   createEffect(
     () => props.viewport(),
-    (viewport) => {
-      if (!viewport) return undefined;
-      const read = () => setBox(viewingArea(viewport));
-      read();
-      viewport.addEventListener('scroll', read);
-      const stop = observeElementResize(viewport, read);
-      return () => {
-        viewport.removeEventListener('scroll', read);
-        stop();
-      };
-    }
+    (viewport) => (viewport ? watchViewingArea(viewport, setBox) : undefined)
   );
   return (
     <div class={styles['context']} data-overview>

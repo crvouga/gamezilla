@@ -19,6 +19,9 @@ const SCHEDULER = /^schedule[A-Z]/;
 
 const CONSUMER_TEXT = /\bhandler\b/;
 
+const MAX_TREE_NODES = 1 << 24;
+const MAX_ANCESTORS = 1 << 16;
+
 type Callable = ts.FunctionLikeDeclaration;
 
 type Unit = {
@@ -26,13 +29,37 @@ type Unit = {
   readonly functions: ReadonlyMap<string, Callable>;
 };
 
+type Resolved = { readonly unit: Unit; readonly fn: Callable };
+
 export type ConsumerUnits = {
   unit(path: string): Unit | null;
 };
 
-function walk(node: ts.Node, visit: (node: ts.Node) => boolean | void): void {
-  if (visit(node) === false) return;
-  ts.forEachChild(node, (child) => walk(child, visit));
+function childrenOf(node: ts.Node): ts.Node[] {
+  const children: ts.Node[] = [];
+  ts.forEachChild(node, (child) => {
+    children.push(child);
+  });
+  return children;
+}
+
+function walkTree(
+  root: ts.Node,
+  expand: (node: ts.Node) => readonly ts.Node[]
+): void {
+  const pending: ts.Node[] = [root];
+  for (let visited = 0; visited < MAX_TREE_NODES; visited++) {
+    const node = pending.pop();
+    if (node === undefined) return;
+    pending.push(...[...expand(node)].reverse());
+  }
+  throw new RangeError(
+    `outbox consumer scan visited more than ${String(MAX_TREE_NODES)} syntax nodes`
+  );
+}
+
+function walk(root: ts.Node, visit: (node: ts.Node) => boolean | void): void {
+  walkTree(root, (node) => (visit(node) === false ? [] : childrenOf(node)));
 }
 
 function topLevelFunctions(file: ts.SourceFile): Map<string, Callable> {
@@ -84,6 +111,23 @@ function propertyNamed(
   );
 }
 
+function functionOf(init: ts.Expression, unit: Unit): Callable | null {
+  if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) return init;
+  if (ts.isIdentifier(init)) return unit.functions.get(init.text) ?? null;
+  return null;
+}
+
+function handlerFunction(
+  handler: ts.ObjectLiteralElementLike,
+  unit: Unit
+): Callable | null {
+  if (ts.isMethodDeclaration(handler)) return handler;
+  if (ts.isShorthandPropertyAssignment(handler))
+    return unit.functions.get(handler.name.text) ?? null;
+  if (!ts.isPropertyAssignment(handler)) return null;
+  return functionOf(handler.initializer, unit);
+}
+
 function handlerOf(
   literal: ts.ObjectLiteralExpression,
   unit: Unit
@@ -94,14 +138,42 @@ function handlerOf(
   )
     return null;
   const handler = propertyNamed(literal, 'handler');
-  if (handler === undefined) return null;
-  if (ts.isMethodDeclaration(handler)) return handler;
-  if (ts.isShorthandPropertyAssignment(handler))
-    return unit.functions.get(handler.name.text) ?? null;
-  if (!ts.isPropertyAssignment(handler)) return null;
-  const init = handler.initializer;
-  if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) return init;
-  if (ts.isIdentifier(init)) return unit.functions.get(init.text) ?? null;
+  return handler === undefined ? null : handlerFunction(handler, unit);
+}
+
+type NamedImport = {
+  readonly specifier: string;
+  readonly element: ts.ImportSpecifier;
+};
+
+function namedImport(
+  statement: ts.Statement,
+  name: string
+): NamedImport | undefined {
+  if (
+    !ts.isImportDeclaration(statement) ||
+    !ts.isStringLiteral(statement.moduleSpecifier) ||
+    !statement.moduleSpecifier.text.startsWith('.')
+  )
+    return undefined;
+  const bindings = statement.importClause?.namedBindings;
+  if (bindings === undefined || !ts.isNamedImports(bindings)) return undefined;
+  const element = bindings.elements.find((e) => e.name.text === name);
+  return element === undefined
+    ? undefined
+    : { specifier: statement.moduleSpecifier.text, element };
+}
+
+function firstFunction(
+  target: string,
+  exported: string,
+  units: ConsumerUnits
+): Resolved | null {
+  for (const candidate of [`${target}.ts`, `${target}.tsx`]) {
+    const other = units.unit(candidate);
+    const fn = other?.functions.get(exported);
+    if (other !== null && fn !== undefined) return { unit: other, fn };
+  }
   return null;
 }
 
@@ -109,28 +181,18 @@ function importedFunction(
   unit: Unit,
   name: string,
   units: ConsumerUnits
-): { readonly unit: Unit; readonly fn: Callable } | null {
+): Resolved | null {
   for (const statement of unit.file.statements) {
-    if (
-      !ts.isImportDeclaration(statement) ||
-      !ts.isStringLiteral(statement.moduleSpecifier) ||
-      !statement.moduleSpecifier.text.startsWith('.')
-    )
-      continue;
-    const bindings = statement.importClause?.namedBindings;
-    if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
-    const element = bindings.elements.find((e) => e.name.text === name);
-    if (element === undefined) continue;
+    const imported = namedImport(statement, name);
+    if (imported === undefined) continue;
     const target = posix.join(
       posix.dirname(unit.file.fileName),
-      statement.moduleSpecifier.text
+      imported.specifier
     );
-    const exported = (element.propertyName ?? element.name).text;
-    for (const candidate of [`${target}.ts`, `${target}.tsx`]) {
-      const other = units.unit(candidate);
-      const fn = other?.functions.get(exported);
-      if (other !== null && fn !== undefined) return { unit: other, fn };
-    }
+    const exported = (imported.element.propertyName ?? imported.element.name)
+      .text;
+    const found = firstFunction(target, exported, units);
+    if (found !== null) return found;
   }
   return null;
 }
@@ -146,7 +208,7 @@ function resolveCall(
   unit: Unit,
   call: ts.CallExpression,
   units: ConsumerUnits
-): { readonly unit: Unit; readonly fn: Callable } | null {
+): Resolved | null {
   if (!ts.isIdentifier(call.expression)) return null;
   const name = call.expression.text;
   const local = unit.functions.get(name);
@@ -154,44 +216,70 @@ function resolveCall(
   return importedFunction(unit, name, units);
 }
 
-function isRequestScopedRead(node: ts.Node): boolean {
-  if (!ts.isIdentifier(node) || !REQUEST_SCOPED.has(node.text)) return false;
+function requestScopedRead(node: ts.Node): string | undefined {
+  if (!ts.isIdentifier(node) || !REQUEST_SCOPED.has(node.text))
+    return undefined;
   const parent = node.parent;
-  return !(
+  const keyOrBinding =
     (ts.isPropertyAssignment(parent) && parent.name === node) ||
     ts.isImportSpecifier(parent) ||
-    ts.isBindingElement(parent)
-  );
+    ts.isBindingElement(parent);
+  return keyOrBinding ? undefined : node.text;
+}
+
+function requestStoreFinding(
+  read: string,
+  node: ts.Node,
+  current: Resolved,
+  start: Resolved
+): ConsumerFinding {
+  if (current.unit === start.unit)
+    return {
+      node,
+      message: `an outbox consumer reads ${read}: the scheduled round runs outside any request, so a request-scoped store is missing there; use the delivery's ctx.tx and ports`,
+    };
+  return {
+    node: start.fn,
+    message: `an outbox consumer reaches ${read} through ${current.unit.file.fileName}: the scheduled round runs outside any request; pass the delivery's ctx.tx and ports down instead`,
+  };
 }
 
 function requestStoreReads(
-  start: { readonly unit: Unit; readonly fn: Callable },
+  start: Resolved,
   units: ConsumerUnits
 ): ConsumerFinding[] {
   const findings: ConsumerFinding[] = [];
   const seen = new Set<Callable>();
-  const visit = (current: { readonly unit: Unit; readonly fn: Callable }) => {
-    if (seen.has(current.fn)) return;
+  const pending: Resolved[] = [start];
+  for (const current of pending) {
+    if (seen.has(current.fn)) continue;
     seen.add(current.fn);
     walk(current.fn, (node) => {
-      if (isRequestScopedRead(node) && current.unit === start.unit)
-        findings.push({
-          node,
-          message: `an outbox consumer reads ${(node as ts.Identifier).text}: the scheduled round runs outside any request, so a request-scoped store is missing there; use the delivery's ctx.tx and ports`,
-        });
-      else if (isRequestScopedRead(node))
-        findings.push({
-          node: start.fn,
-          message: `an outbox consumer reaches ${(node as ts.Identifier).text} through ${current.unit.file.fileName}: the scheduled round runs outside any request; pass the delivery's ctx.tx and ports down instead`,
-        });
+      const read = requestScopedRead(node);
+      if (read !== undefined)
+        findings.push(requestStoreFinding(read, node, current, start));
       if (ts.isCallExpression(node)) {
         const callee = resolveCall(current.unit, node, units);
-        if (callee !== null) visit(callee);
+        if (callee !== null) pending.push(callee);
       }
     });
-  };
-  visit(start);
+  }
   return findings;
+}
+
+function isSchedulerCall(call: ts.CallExpression): boolean {
+  const name = calleeIdentifier(call);
+  return name !== null && SCHEDULER.test(name);
+}
+
+function ownCalls(root: ts.Node): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = [];
+  walk(root, (node) => {
+    if (node !== root && ts.isFunctionLike(node)) return false;
+    if (ts.isCallExpression(node)) calls.push(node);
+    return true;
+  });
+  return calls;
 }
 
 function schedulesIn(
@@ -200,28 +288,20 @@ function schedulesIn(
   units: ConsumerUnits,
   seen: Set<Callable>
 ): boolean {
-  let found = false;
-  walk(node, (child) => {
-    if (found) return false;
-    if (child !== node && ts.isFunctionLike(child)) return false;
-    if (!ts.isCallExpression(child)) return true;
-    const name = calleeIdentifier(child);
-    if (name !== null && SCHEDULER.test(name)) {
-      found = true;
-      return false;
-    }
-    const callee = resolveCall(unit, child, units);
-    if (callee !== null && !seen.has(callee.fn)) {
+  const pending: { readonly node: ts.Node; readonly unit: Unit }[] = [
+    { node, unit },
+  ];
+  for (const current of pending) {
+    for (const call of ownCalls(current.node)) {
+      if (isSchedulerCall(call)) return true;
+      const callee = resolveCall(current.unit, call, units);
+      if (callee === null || seen.has(callee.fn)) continue;
       seen.add(callee.fn);
-      if (
-        callee.fn.body !== undefined &&
-        schedulesIn(callee.fn.body, callee.unit, units, seen)
-      )
-        found = true;
+      if (callee.fn.body !== undefined)
+        pending.push({ node: callee.fn.body, unit: callee.unit });
     }
-    return true;
-  });
-  return found;
+  }
+  return false;
 }
 
 function unconditionalPart(statement: ts.Statement): ts.Node | null {
@@ -237,25 +317,23 @@ const SHORT_CIRCUIT = new Set([
   ts.SyntaxKind.QuestionQuestionToken,
 ]);
 
+function unconditionalChildren(child: ts.Node): ts.Node[] {
+  if (ts.isConditionalExpression(child)) return [child.condition];
+  if (
+    ts.isBinaryExpression(child) &&
+    SHORT_CIRCUIT.has(child.operatorToken.kind)
+  )
+    return [child.left];
+  return childrenOf(child);
+}
+
 function unconditionalCalls(node: ts.Node): ts.CallExpression[] {
   const calls: ts.CallExpression[] = [];
-  const visit = (child: ts.Node): void => {
-    if (ts.isFunctionLike(child)) return;
-    if (ts.isConditionalExpression(child)) {
-      visit(child.condition);
-      return;
-    }
-    if (
-      ts.isBinaryExpression(child) &&
-      SHORT_CIRCUIT.has(child.operatorToken.kind)
-    ) {
-      visit(child.left);
-      return;
-    }
+  walkTree(node, (child) => {
+    if (ts.isFunctionLike(child)) return [];
     if (ts.isCallExpression(child)) calls.push(child);
-    ts.forEachChild(child, visit);
-  };
-  visit(node);
+    return unconditionalChildren(child);
+  });
   return calls;
 }
 
@@ -264,8 +342,7 @@ function callSchedules(
   unit: Unit,
   units: ConsumerUnits
 ): boolean {
-  const name = calleeIdentifier(call);
-  if (name !== null && SCHEDULER.test(name)) return true;
+  if (isSchedulerCall(call)) return true;
   const callee = resolveCall(unit, call, units);
   return (
     callee?.fn.body !== undefined &&
@@ -285,6 +362,19 @@ function alwaysSchedules(
   );
 }
 
+function earlierStatementSchedules(
+  node: ts.Node,
+  parent: ts.Node,
+  unit: Unit,
+  units: ConsumerUnits
+): boolean {
+  if (!ts.isBlock(parent) && !ts.isSourceFile(parent)) return false;
+  const index = parent.statements.findIndex((statement) => statement === node);
+  return parent.statements
+    .slice(0, index)
+    .some((statement) => alwaysSchedules(statement, unit, units));
+}
+
 function scheduledBefore(
   point: ts.Statement,
   body: ts.Block,
@@ -292,33 +382,29 @@ function scheduledBefore(
   units: ConsumerUnits
 ): boolean {
   if (alwaysSchedules(point, unit, units)) return true;
-  for (let node: ts.Node = point; node !== body; node = node.parent) {
+  let node: ts.Node = point;
+  for (let step = 0; step < MAX_ANCESTORS && node !== body; step++) {
     const parent = node.parent;
-    if (!ts.isBlock(parent) && !ts.isSourceFile(parent)) continue;
-    const index = parent.statements.indexOf(node as ts.Statement);
-    if (
-      parent.statements
-        .slice(0, index)
-        .some((statement) => alwaysSchedules(statement, unit, units))
-    )
-      return true;
+    if (earlierStatementSchedules(node, parent, unit, units)) return true;
+    node = parent;
   }
-  return false;
+  if (node === body) return false;
+  throw new RangeError(
+    `outbox consumer ancestry is deeper than ${String(MAX_ANCESTORS)} nodes`
+  );
 }
 
 function completesAbruptly(statement: ts.Statement | undefined): boolean {
-  if (statement === undefined) return false;
-  if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement))
-    return true;
-  if (ts.isBlock(statement))
-    return completesAbruptly(statement.statements.at(-1));
-  if (ts.isIfStatement(statement))
-    return (
-      statement.elseStatement !== undefined &&
-      completesAbruptly(statement.thenStatement) &&
-      completesAbruptly(statement.elseStatement)
-    );
-  return false;
+  const pending: (ts.Statement | undefined)[] = [statement];
+  for (const current of pending) {
+    if (current === undefined) return false;
+    if (ts.isReturnStatement(current) || ts.isThrowStatement(current)) continue;
+    if (ts.isBlock(current)) pending.push(current.statements.at(-1));
+    else if (ts.isIfStatement(current) && current.elseStatement !== undefined)
+      pending.push(current.thenStatement, current.elseStatement);
+    else return false;
+  }
+  return true;
 }
 
 function completionPoints(body: ts.Block): ts.Statement[] {

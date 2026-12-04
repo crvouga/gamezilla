@@ -1,10 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql, {
   ident,
   join,
   MAX_BOUND_VALUES,
   raw,
+  type SqlFragment,
 } from '@pkgs/sql-root-shared-ts/sql';
-import { rowToDumpValues } from './cell-codec';
+import { rowToDumpValues, toBindValue } from './cell-codec';
 import type { PostgresSqlClient } from './interface';
 import { quotePgIdent } from './postgres-db-scope';
 import type {
@@ -142,29 +144,15 @@ async function postgresInsertOrder(
     WHERE con.contype = 'f'
       AND nsp.nspname = ${schema}
   `);
-  const allowed = new Set(tableNames);
-  const mustPrecede = new Map<string, Set<string>>();
-  for (const table of tableNames) {
-    mustPrecede.set(table, new Set());
-  }
-  for (const { child_table: child, parent_table: parent } of edges) {
-    if (!allowed.has(child) || !allowed.has(parent) || child === parent) {
-      continue;
-    }
-    mustPrecede.get(child)!.add(parent);
-  }
-
+  const mustPrecede = parentsByTable(tableNames, edges);
   const remaining = new Set(tableNames);
   const sorted: string[] = [];
-  while (remaining.size > 0) {
-    const ready = [...remaining]
-      .filter((table) => {
-        for (const parent of mustPrecede.get(table) ?? []) {
-          if (remaining.has(parent)) return false;
-        }
-        return true;
-      })
-      .sort();
+  for (
+    let pass = 0;
+    pass < tableNames.length && remaining.size > 0;
+    pass += 1
+  ) {
+    const ready = readyTables(remaining, mustPrecede);
     if (ready.length === 0) {
       throw new Error('loadPostgresData: cyclic foreign-key dependencies');
     }
@@ -174,6 +162,38 @@ async function postgresInsertOrder(
     }
   }
   return sorted;
+}
+
+function parentsByTable(
+  tableNames: readonly string[],
+  edges: readonly { child_table: string; parent_table: string }[]
+): Map<string, Set<string>> {
+  const allowed = new Set(tableNames);
+  const mustPrecede = new Map<string, Set<string>>();
+  for (const table of tableNames) {
+    mustPrecede.set(table, new Set());
+  }
+  for (const { child_table: child, parent_table: parent } of edges) {
+    if (!allowed.has(child) || !allowed.has(parent) || child === parent) {
+      continue;
+    }
+    present(mustPrecede.get(child), 'mustPrecede.get(child)').add(parent);
+  }
+  return mustPrecede;
+}
+
+function readyTables(
+  remaining: ReadonlySet<string>,
+  mustPrecede: ReadonlyMap<string, ReadonlySet<string>>
+): string[] {
+  return [...remaining]
+    .filter((table) => {
+      for (const parent of mustPrecede.get(table) ?? []) {
+        if (remaining.has(parent)) return false;
+      }
+      return true;
+    })
+    .sort();
 }
 
 async function insertTableDump(
@@ -201,18 +221,28 @@ async function insertTableDump(
     1,
     Math.min(200, Math.floor(MAX_BOUND_VALUES / columns.length))
   );
-  for (let offset = 0; offset < rows.length; offset += batchSize) {
-    const values = rows.slice(offset, offset + batchSize).map((row) => {
-      const cells = columns.map((column, i) => {
-        const value = row[i];
-        return sql`${jsonColumns.has(column) && value !== null ? JSON.stringify(value) : (value as never)}`;
-      });
-      return sql`(${join(cells)})`;
-    });
+  const batchCount = Math.ceil(rows.length / batchSize);
+  for (let batch = 0; batch < batchCount; batch += 1) {
+    const offset = batch * batchSize;
+    const values = rows
+      .slice(offset, offset + batchSize)
+      .map((row) => insertRowFragment(columns, jsonColumns, row));
     await client.run(
       sql`INSERT INTO ${ident(table)} (${join(
         columns.map((c) => raw(quotePgIdent(c)))
       )}) VALUES ${join(values)}`
     );
   }
+}
+
+function insertRowFragment(
+  columns: readonly string[],
+  jsonColumns: ReadonlySet<string>,
+  row: readonly SqlDumpValue[]
+): SqlFragment {
+  const cells = columns.map((column, i) => {
+    const value = row[i];
+    return sql`${jsonColumns.has(column) && value !== null ? JSON.stringify(value) : toBindValue(value)}`;
+  });
+  return sql`(${join(cells)})`;
 }

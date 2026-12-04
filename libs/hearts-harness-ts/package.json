@@ -24,7 +24,8 @@
     "@libs/harness-ts": "workspace:*",
     "@libs/hearts-client-ts": "workspace:*",
     "@libs/hearts-shared-ts": "workspace:*",
-    "@libs/spaces-harness-ts": "workspace:*"
+    "@libs/spaces-harness-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@pkgs/bun-test-solid-client-ts": "workspace:*",

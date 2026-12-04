@@ -243,10 +243,19 @@ function MatchStatus(
   );
 }
 
+function leaveFrom(props: ScreenProps): () => void {
+  return () => {
+    if (props.data.game() === null) props.onLeave();
+    else
+      props.onBackFromBoard(
+        !props.data.participant() && props.data.game()?.outcome === 'ongoing'
+      );
+  };
+}
+
 function MatchedGameBack(
   props: ScreenProps & {
     screen: ReturnType<typeof useMultiplayerScreen>;
-    leave: () => void;
   }
 ): JSX.Element {
   const { t } = useLingui();
@@ -266,11 +275,54 @@ function MatchedGameBack(
             : t`Your opponent will win this game.`
       }
       backWithinGame={props.screen.nav.back}
-      returnToSpaceScreen={props.leave}
+      returnToSpaceScreen={leaveFrom(props)}
       submit={(action) =>
         action === 'abort' ? props.controls.abort() : props.controls.resign()
       }
       label={home() ? choices() : undefined}
+    />
+  );
+}
+
+function MatchSetup(props: {
+  readonly data: ScreenProps['data'];
+  readonly screen: ReturnType<typeof useMultiplayerScreen>;
+  readonly controls: ScreenProps['controls'];
+}): JSX.Element {
+  return (
+    <Show when={props.data.game()}>
+      {(game) => (
+        <MultiplayerPrivateSetupPanel
+          game={game()}
+          setup={props.screen.setup}
+          onChoose={props.controls.chooseSetup}
+        />
+      )}
+    </Show>
+  );
+}
+
+function MatchBoardSlot(
+  props: ScreenProps & {
+    readonly screen: ReturnType<typeof useMultiplayerScreen>;
+    readonly slots: {
+      readonly information: JSX.Element;
+      readonly setup?: JSX.Element;
+      readonly feedback?: JSX.Element;
+    };
+  }
+): JSX.Element {
+  return (
+    <MatchBoard
+      {...props}
+      setup={props.screen.setup}
+      reviewing={props.screen.nav.place().screen === 'moves'}
+      information={props.slots.information}
+      preparation={props.slots.setup}
+      feedback={props.slots.feedback}
+      onBoardLine={props.screen.boardLine[1]}
+      onSimulation={props.screen.simulated[1]}
+      arrival={props.screen.arrival()}
     />
   );
 }
@@ -286,16 +338,9 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
     screen.confirm.open
   );
   const you = searchYou(data.myId);
-  const leave = (): void => {
-    if (data.game() === null) props.onLeave();
-    else
-      props.onBackFromBoard(
-        !data.participant() && data.game()?.outcome === 'ongoing'
-      );
-  };
   return (
     <>
-      <MatchedGameBack {...props} screen={screen} leave={leave} />
+      <MatchedGameBack {...props} screen={screen} />
       <Show when={data.game()}>
         {(game) => <LowOnTimeWarning game={game()} myId={data.myId()} />}
       </Show>
@@ -327,29 +372,9 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
         manyPlayers={screen.confirm.manyPlayers()}
         onConfirm={screen.confirm.run}
         onCloseConfirm={screen.confirm.close}
-        setup={
-          <Show when={data.game()}>
-            {(game) => (
-              <MultiplayerPrivateSetupPanel
-                game={game()}
-                setup={screen.setup}
-                onChoose={controls.chooseSetup}
-              />
-            )}
-          </Show>
-        }
+        setup={<MatchSetup data={data} screen={screen} controls={controls} />}
         board={(slots) => (
-          <MatchBoard
-            {...props}
-            setup={screen.setup}
-            reviewing={screen.nav.place().screen === 'moves'}
-            information={slots.information}
-            preparation={slots.setup}
-            feedback={slots.feedback}
-            onBoardLine={screen.boardLine[1]}
-            onSimulation={screen.simulated[1]}
-            arrival={screen.arrival()}
-          />
+          <MatchBoardSlot {...props} screen={screen} slots={slots} />
         )}
         status={<MatchStatus data={data} boardLine={screen.boardLine[0]()} />}
         result={screen.result()}

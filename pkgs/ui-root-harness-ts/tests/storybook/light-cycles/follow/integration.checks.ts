@@ -106,25 +106,34 @@ async function bends(
   await expect(rider).toHaveAttribute('data-heading', 'up');
 }
 
+async function openFollowStory(
+  page: Page,
+  phone: boolean,
+  player: boolean,
+  reduced: boolean
+) {
+  await page.setViewportSize(
+    phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+  );
+  await page.emulateMedia({
+    reducedMotion: reduced ? 'reduce' : 'no-preference',
+  });
+  await page.goto(
+    `/iframe.html?id=screens-games-light-cycles-stage--follow-${player ? 'own' : 'watched'}-cycle&viewMode=story&globals=motion:system`
+  );
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-story-ready',
+    'true'
+  );
+}
+
 for (const phone of [true, false]) {
   for (const player of [true, false]) {
     test(`light-cycles rider follow ${phone ? 'phone' : 'desktop'} ${player ? 'player' : 'spectator'}`, async ({
       page,
     }, info) => {
-      await page.setViewportSize(
-        phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }
-      );
       const reduced = phone && !player;
-      await page.emulateMedia({
-        reducedMotion: reduced ? 'reduce' : 'no-preference',
-      });
-      await page.goto(
-        `/iframe.html?id=screens-games-light-cycles-stage--follow-${player ? 'own' : 'watched'}-cycle&viewMode=story&globals=motion:system`
-      );
-      await expect(page.locator('#storybook-root')).toHaveAttribute(
-        'data-story-ready',
-        'true'
-      );
+      await openFollowStory(page, phone, player, reduced);
       const arena = page.getByTestId('game-session-board-arena');
       const rider = arena.getByTestId('game-session-board-arena-rider-0');
       const picker = arena.getByRole('combobox', { name: 'Arena camera' });

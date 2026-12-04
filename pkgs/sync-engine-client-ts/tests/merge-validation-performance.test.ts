@@ -1,16 +1,16 @@
 import { expect, test } from 'bun:test';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import {
   assertCompleteNewRowImages,
   IncompleteRowImageError,
 } from '@pkgs/sync-engine-client-ts/merge-upsert';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import { fakeSqlClient } from './fake-sql-client';
 
 function fixture(held: readonly string[] = []) {
   const reads: Sql<unknown>[] = [];
-  const db = {
-    query: async (statement: Sql<unknown>) => {
+  const db = fakeSqlClient({
+    query: async (statement) => {
       if (statement.text.startsWith('PRAGMA'))
         return ['id', 'body', 'deleted_at', 'created_at', 'updated_at'].map(
           (name) => ({ name })
@@ -18,7 +18,10 @@ function fixture(held: readonly string[] = []) {
       reads.push(statement);
       return held.map((id) => ({ id }));
     },
-  } as unknown as SqlClient;
+    run: async () => {
+      throw new Error('merge validation must not write');
+    },
+  });
   return { db, reads };
 }
 

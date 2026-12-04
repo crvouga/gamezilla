@@ -3,6 +3,7 @@ import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { openAppAt } from '@libs/app-root-shared-ts/reload-app';
 import { OriginAvailabilityProvider } from '@pkgs/http-client-client-ts/solid';
+import type { OriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import { ScreenQueryOpening } from '@pkgs/sync-engine-client-ts/screen-query-opening';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
@@ -56,23 +57,73 @@ function PrefetchAfterOpening(): JSX.Element {
   return null;
 }
 
-export function ProductApp(props: ProductAppProps): JSX.Element {
-  const env = useClientEnv();
-  const subs = useAppSubs();
-  const availability = originAvailabilityFor(env);
-  const navigate = useNavigate();
-  const goToSpaces = (reset: () => void): void => {
-    if (!props.embedded) {
+function createGoToSpaces(
+  embedded: () => boolean,
+  navigate: ReturnType<typeof useNavigate>
+): (reset: () => void) => void {
+  return (reset) => {
+    if (!embedded()) {
       openAppAt('/');
       return;
     }
     navigate('/');
     reset();
   };
+}
+
+function useOriginAvailabilityLifecycle(
+  availability: OriginAvailability
+): void {
   onSettled(() => {
     availability.start();
     return () => availability.stop();
   });
+}
+
+function ProductAppBody(props: ProductAppProps): JSX.Element {
+  const subs = useAppSubs();
+  return (
+    <AppProvidersOuter embedded={props.embedded}>
+      <Show when={props.embedded}>
+        <EmbeddedHrefPersistence />
+      </Show>
+      <SyncStatusRoot>
+        <GlobalMenuIdentityRoot>
+          <subs.Chrome>
+            <AppFrameChromeProvider
+              screenNavigation
+              globalStatus={<AppStatus />}
+              notifications={<SpaceBarDestinations />}
+              globalTrailing={
+                <StackHorizontal align="center" gap="sm">
+                  <AppStatus />
+                  <AppHeaderGlobalMenu />
+                </StackHorizontal>
+              }
+            >
+              <AppFrame header={<AppBarHost />}>
+                <AppProvidersSession>
+                  <Loading fallback={<BootLoadingShell />}>
+                    <OpeningContent>
+                      <PrefetchAfterOpening />
+                      {props.children}
+                    </OpeningContent>
+                  </Loading>
+                </AppProvidersSession>
+              </AppFrame>
+            </AppFrameChromeProvider>
+          </subs.Chrome>
+        </GlobalMenuIdentityRoot>
+      </SyncStatusRoot>
+    </AppProvidersOuter>
+  );
+}
+
+export function ProductApp(props: ProductAppProps): JSX.Element {
+  const env = useClientEnv();
+  const availability = originAvailabilityFor(env);
+  const goToSpaces = createGoToSpaces(() => props.embedded, useNavigate());
+  useOriginAvailabilityLifecycle(availability);
   return (
     <OriginAvailabilityProvider value={availability}>
       <AppThemeProvider kv={env.kv} motion={env.motion}>
@@ -84,41 +135,11 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
             <Show when={!props.embedded}>
               <ScreenExperience />
             </Show>
-            <AppProvidersOuter embedded={props.embedded}>
-              <Show when={props.embedded}>
-                <EmbeddedHrefPersistence />
-              </Show>
-              <SyncStatusRoot>
-                <GlobalMenuIdentityRoot>
-                  <subs.Chrome>
-                    <AppFrameChromeProvider
-                      screenNavigation
-                      globalStatus={<AppStatus />}
-                      notifications={<SpaceBarDestinations />}
-                      globalTrailing={
-                        <StackHorizontal align="center" gap="sm">
-                          <AppStatus />
-                          <AppHeaderGlobalMenu />
-                        </StackHorizontal>
-                      }
-                    >
-                      <AppFrame header={<AppBarHost />}>
-                        <AppProvidersSession>
-                          <Loading fallback={<BootLoadingShell />}>
-                            <OpeningContent>
-                              <PrefetchAfterOpening />
-                              <ScreenQueryOpening value={env.timers}>
-                                {props.children}
-                              </ScreenQueryOpening>
-                            </OpeningContent>
-                          </Loading>
-                        </AppProvidersSession>
-                      </AppFrame>
-                    </AppFrameChromeProvider>
-                  </subs.Chrome>
-                </GlobalMenuIdentityRoot>
-              </SyncStatusRoot>
-            </AppProvidersOuter>
+            <ProductAppBody embedded={props.embedded}>
+              <ScreenQueryOpening value={env.timers}>
+                {props.children}
+              </ScreenQueryOpening>
+            </ProductAppBody>
           </AppRouterProvider>
         </RootErrorBoundary>
       </AppThemeProvider>

@@ -44,15 +44,22 @@ export async function printReleaseQueryEvidence(traceDir: string | null) {
     layout: 'tree',
   });
   const spans: NarrateSpan[] = [];
+  let unreadableLines = 0;
   for (const key of await store.listKeys()) {
     if (!/^spans(?:\.\d+)?\.ndjson$/.test(key)) continue;
     for (const line of ((await readUtf8(store, key)) ?? '').split('\n')) {
       if (line.trim() === '') continue;
       try {
         spans.push(...spansFromDocument(JSON.parse(line)));
-      } catch {}
+      } catch {
+        unreadableLines += 1;
+      }
     }
   }
+  if (unreadableLines > 0)
+    console.error(
+      `release pairing trace: skipped ${String(unreadableLines)} unreadable span line(s)`
+    );
   for (const mutation of spans.filter(
     (span) =>
       span.name === 'mutation.replay' &&

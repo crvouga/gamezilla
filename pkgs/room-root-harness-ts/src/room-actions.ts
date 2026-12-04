@@ -1,6 +1,7 @@
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Action } from '@pkgs/harness-root-shared-ts/effect';
 import { gen } from '@pkgs/harness-root-shared-ts/fast-check';
+import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 import fc from 'fast-check';
 import type { DomainOp } from './actions';
 import type { RoomCrashEvent } from './edge-faults';
@@ -52,7 +53,7 @@ type MalformedMessageSpec = {
 };
 
 function arbClientId(ids: readonly string[]) {
-  return fc.constantFrom(...(ids as [string, ...string[]]));
+  return fc.constantFrom(...ids);
 }
 
 function pickClientId(ids: readonly string[]) {
@@ -70,14 +71,19 @@ export const addClient = defineAction<RoomHarness, [AddClientSpec]>({
 
 export const dispatch = defineAction<
   RoomHarness,
-  [{ readonly clientId: string; readonly payload: unknown }]
+  [
+    {
+      readonly clientId: string;
+      readonly payload: RoomCommandPayload | null | undefined;
+    },
+  ]
 >({
   name: 'dispatch',
   pool: false,
   act: (s, spec) => {
     const c = s.kit.clients.get(spec.clientId);
     if (c === undefined || spec.payload == null) return;
-    c.dispatch(spec.payload as never);
+    c.dispatch(spec.payload);
   },
 });
 

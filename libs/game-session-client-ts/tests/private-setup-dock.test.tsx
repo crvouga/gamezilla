@@ -71,7 +71,7 @@ test('a complete setup docks getting ready as the one filled command', () => {
   const ready = screen.getByTestId('game-session-ready');
   expect(ready.textContent).toBe("I'm ready");
   expect(ready.dataset['variant']).toBe('solid');
-  expect((ready as HTMLButtonElement).disabled).toBe(false);
+  expect(ready.hasAttribute('disabled')).toBe(false);
   expect(dock().textContent).toContain('Your private setup is complete.');
   expect(screen.getByTestId('game-session-setup-hint').textContent).toBe(
     'You can still move pieces until you are ready.'

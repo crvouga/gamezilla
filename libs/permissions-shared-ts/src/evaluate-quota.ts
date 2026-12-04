@@ -10,8 +10,6 @@ import { unitsSince } from './ledger-time';
 import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
 
-type LedgerRow = { readonly amount: unknown; readonly consumed_at: unknown };
-
 async function usedSince(
   db: AccessReader,
   args: {
@@ -20,14 +18,20 @@ async function usedSince(
     readonly startMs: number;
   }
 ): Promise<number> {
-  const rows = await db.query<LedgerRow>(sql<LedgerRow>`
+  const rows = await db.query(sql<Record<string, unknown>>`
     SELECT amount, consumed_at
     FROM permissions_quota_ledger
     WHERE owner_id = ${args.ownerId}
       AND quota = ${args.quota}
       AND deleted_at IS NULL
   `);
-  return unitsSince(rows, args.startMs);
+  return unitsSince(
+    rows.map((row) => ({
+      amount: row['amount'],
+      consumed_at: row['consumed_at'],
+    })),
+    args.startMs
+  );
 }
 
 export async function evaluateQuota(

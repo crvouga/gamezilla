@@ -25,6 +25,26 @@ test('the actor browser finishes a cross-origin HTML callback without a second f
   expect(browser.tab()).toBeNull();
 });
 
+function formRelayResponse(url: string, callback: string): Response {
+  if (url.endsWith('/launch'))
+    return new Response('<form></form>', {
+      headers: { 'content-type': 'text/html' },
+    });
+  if (url.includes('relay.example.invalid'))
+    return new Response(null, {
+      status: 307,
+      headers: {
+        location: 'https://api.example.invalid/auth/callback/apple',
+      },
+    });
+  return new Response(null, {
+    headers: {
+      'content-type': 'text/html',
+      refresh: `0;url=${callback}?code=accepted`,
+    },
+  });
+}
+
 test('a relayed form post keeps its fields before the document refresh begins a GET', async () => {
   const requests: {
     url: string;
@@ -40,29 +60,7 @@ test('a relayed form post keeps its fields before the document refresh begins a 
         method: init?.method ?? 'GET',
         body: init?.body,
       });
-      if (String(url).endsWith('/launch'))
-        return Promise.resolve(
-          new Response('<form></form>', {
-            headers: { 'content-type': 'text/html' },
-          })
-        );
-      if (String(url).includes('relay.example.invalid'))
-        return Promise.resolve(
-          new Response(null, {
-            status: 307,
-            headers: {
-              location: 'https://api.example.invalid/auth/callback/apple',
-            },
-          })
-        );
-      return Promise.resolve(
-        new Response(null, {
-          headers: {
-            'content-type': 'text/html',
-            refresh: `0;url=${callback}?code=accepted`,
-          },
-        })
-      );
+      return Promise.resolve(formRelayResponse(String(url), callback));
     },
   });
   const result = browser.openAuthSession(

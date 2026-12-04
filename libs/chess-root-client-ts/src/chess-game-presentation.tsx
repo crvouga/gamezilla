@@ -32,15 +32,24 @@ function chessEnding(reason: string): string | undefined {
 }
 
 const UCI = /^([a-h][1-8])([a-h][1-8])[qrbn]?$/;
+const SQUARE = /^[a-h][1-8]$/;
 
 type BoardMove = NonNullable<ComponentProps<typeof ChessBoard>['lastMove']>;
+type BoardSquare = BoardMove['from'];
+
+function isBoardSquare(value: string | undefined): value is BoardSquare {
+  return value !== undefined && SQUARE.test(value);
+}
 
 export function chessMoveSquares(
   action: string | null | undefined
 ): BoardMove | null {
   const match = UCI.exec(action ?? '');
   if (match === null) return null;
-  return { from: match[1], to: match[2] } as BoardMove;
+  const from = match[1];
+  const to = match[2];
+  if (!isBoardSquare(from) || !isBoardSquare(to)) return null;
+  return { from, to };
 }
 
 /**

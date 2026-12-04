@@ -1,5 +1,6 @@
 // @io-wall-ok process platform
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type {
   BrokerToTabMessage,
   ConnectResult,
@@ -7,7 +8,6 @@ import type {
   PendingRpc,
   RpcOp,
   RpcRequest,
-  RpcResponse,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
   awaitRpcResponse,
@@ -46,6 +46,8 @@ export type LivenessLocks = Pick<LockManager, 'request'>;
 
 type HeldLock = { readonly name: string; readonly release: () => void };
 
+const MAX_LIVENESS_SLOTS = 1024;
+
 function tryHoldLock(
   locks: LivenessLocks,
   name: string
@@ -66,21 +68,24 @@ async function holdLivenessLock(
   prefix: string
 ): Promise<HeldLock | null> {
   if (locks === undefined) return null;
-  for (let slot = 1; ; slot++) {
+  for (let slot = 1; slot <= MAX_LIVENESS_SLOTS; slot++) {
     const held = await tryHoldLock(locks, `${prefix}:${slot}`);
     if (held !== null) return held;
   }
+  throw new Error(
+    `No free liveness slot for "${prefix}" among ${MAX_LIVENESS_SLOTS} slots`
+  );
 }
 
 function defaultLocks(): LivenessLocks | undefined {
-  return (globalThis as { navigator?: { locks?: LivenessLocks } }).navigator
-    ?.locks;
+  return globalThis.navigator?.locks;
 }
 
 class SharedWorkerTransport implements WebSqlTransport {
   private generation = 0;
   private pageReleased = false;
   private readonly dbName: string;
+  private readonly logger: Logger;
   private readonly timers: Timers;
   private readonly workerUrl: string;
   private readonly protocolVersion: number;
@@ -102,6 +107,7 @@ class SharedWorkerTransport implements WebSqlTransport {
 
   constructor(args: {
     readonly dbName: string;
+    readonly logger: Logger;
     readonly timers: Timers;
     readonly workerUrl: string;
     readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
@@ -110,6 +116,7 @@ class SharedWorkerTransport implements WebSqlTransport {
   }) {
     this.locks = args.locks ?? defaultLocks();
     this.dbName = args.dbName;
+    this.logger = args.logger;
     this.timers = args.timers;
     this.workerUrl = args.workerUrl;
     this.createOwnerRuntimeFn = args.createOwnerRuntimeFn;
@@ -171,7 +178,7 @@ class SharedWorkerTransport implements WebSqlTransport {
       'ok' in message &&
       typeof message.id === 'string'
     ) {
-      settleRpcResponse(this.pending, message as RpcResponse, this.timers);
+      settleRpcResponse(this.pending, message, this.timers);
       return;
     }
     await this.onRpcRequest(message);
@@ -182,11 +189,11 @@ class SharedWorkerTransport implements WebSqlTransport {
       typeof message !== 'object' ||
       message === null ||
       !('op' in message) ||
-      typeof (message as RpcRequest).id !== 'string'
+      typeof message.id !== 'string'
     ) {
       return;
     }
-    const request = message as RpcRequest;
+    const request = message;
     if (request.dbName !== this.dbName) return;
     if (request.op === 'becomeOwner') {
       await this.takeOwnership();
@@ -239,7 +246,7 @@ class SharedWorkerTransport implements WebSqlTransport {
     };
     this.port.start();
     const id = this.nextId();
-    return (await awaitRpcResponse({
+    return await awaitRpcResponse({
       id,
       op: 'connect',
       pending: this.pending,
@@ -253,7 +260,7 @@ class SharedWorkerTransport implements WebSqlTransport {
           payload: liveness === null ? {} : { liveness: liveness.name },
         });
       },
-    })) as ConnectResult;
+    });
   }
 
   private abandonBrokerPort(): void {
@@ -264,21 +271,47 @@ class SharedWorkerTransport implements WebSqlTransport {
     this.releaseLiveness();
   }
 
+  private async attemptBrokerHandshake(
+    generation: number
+  ): Promise<
+    { ok: true; result: ConnectResult } | { ok: false; error: unknown }
+  > {
+    try {
+      return { ok: true, result: await this.openBrokerPort(generation) };
+    } catch (error: unknown) {
+      if (generation === this.generation) this.abandonBrokerPort();
+      return { ok: false, error };
+    }
+  }
+
   private async handshakeWithBroker(
     generation: number
   ): Promise<ConnectResult> {
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return await this.openBrokerPort(generation);
-      } catch (error: unknown) {
-        const retryable =
-          isRpcTimeoutError(error) &&
-          attempt < CONNECT_HANDSHAKE_ATTEMPTS &&
-          generation === this.generation;
-        if (generation === this.generation) this.abandonBrokerPort();
-        if (!retryable) throw error;
-      }
+    for (let attempt = 1; attempt < CONNECT_HANDSHAKE_ATTEMPTS; attempt++) {
+      const outcome = await this.attemptBrokerHandshake(generation);
+      if (outcome.ok) return outcome.result;
+      const retryable =
+        isRpcTimeoutError(outcome.error) && generation === this.generation;
+      if (!retryable) throw outcome.error;
     }
+    const finalOutcome = await this.attemptBrokerHandshake(generation);
+    if (finalOutcome.ok) return finalOutcome.result;
+    throw finalOutcome.error;
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer === null) return;
+    this.timers.clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer = null;
+  }
+
+  private sendHeartbeat(): void {
+    this.post({
+      id: this.nextId(),
+      dbName: this.dbName,
+      op: 'heartbeat',
+      payload: {},
+    });
   }
 
   async connect(): Promise<ConnectResult> {
@@ -291,17 +324,10 @@ class SharedWorkerTransport implements WebSqlTransport {
     if (result.role === 'owner') await this.takeOwnership();
     if (generation !== this.generation) throw new Error('SQLite page released');
     this.connected = true;
-    const beat = () => {
-      const hid = this.nextId();
-      this.post({
-        id: hid,
-        dbName: this.dbName,
-        op: 'heartbeat',
-        payload: {},
-      });
-      this.heartbeatTimer = this.timers.setTimeout(beat, HEARTBEAT_INTERVAL_MS);
-    };
-    this.heartbeatTimer = this.timers.setTimeout(beat, HEARTBEAT_INTERVAL_MS);
+    this.heartbeatTimer = this.timers.setInterval(
+      () => this.sendHeartbeat(),
+      HEARTBEAT_INTERVAL_MS
+    );
     return result;
   }
 
@@ -311,10 +337,7 @@ class SharedWorkerTransport implements WebSqlTransport {
       return;
     }
     this.connected = false;
-    if (this.heartbeatTimer !== null) {
-      this.timers.clearTimeout(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
+    this.stopHeartbeat();
     await this.dropOwnership();
     try {
       const id = this.nextId();
@@ -333,7 +356,12 @@ class SharedWorkerTransport implements WebSqlTransport {
           });
         },
       });
-    } catch {}
+    } catch (error: unknown) {
+      this.logger.warn('broker did not acknowledge disconnect', {
+        dbName: this.dbName,
+        error,
+      });
+    }
     this.port?.close();
     this.port = null;
     if (this.worker !== null) {
@@ -353,10 +381,7 @@ class SharedWorkerTransport implements WebSqlTransport {
     this.generation += 1;
     this.connected = false;
     this.rejectAllPending(new Error('SQLite page released'));
-    if (this.heartbeatTimer !== null) {
-      this.timers.clearTimeout(this.heartbeatTimer);
-      this.heartbeatTimer = null;
-    }
+    this.stopHeartbeat();
     if (this.port === null) {
       this.releaseLiveness();
       return;
@@ -387,7 +412,7 @@ class SharedWorkerTransport implements WebSqlTransport {
         dbName: this.dbName,
         op,
         payload,
-      } as RpcRequest);
+      });
       if (!response.ok) {
         throw Object.assign(new Error(response.error.message), {
           name: response.error.name,
@@ -410,7 +435,7 @@ class SharedWorkerTransport implements WebSqlTransport {
           dbName: this.dbName,
           op,
           payload,
-        } as RpcRequest);
+        });
       },
     });
   }
@@ -433,6 +458,7 @@ class SharedWorkerTransport implements WebSqlTransport {
 
 export function createSharedWorkerTransport(args: {
   readonly dbName: string;
+  readonly logger: Logger;
   readonly timers: Timers;
   readonly workerUrl: string;
   readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
@@ -452,5 +478,10 @@ export function warmSharedWorkerHost(
       name: sqlDbHostSharedWorkerName(protocolVersion),
       type: 'module',
     }).port.close();
-  } catch {}
+  } catch (error: unknown) {
+    console.warn(
+      '[warmSharedWorkerHost] SharedWorker warm-up failed; the first connect will start it',
+      error
+    );
+  }
 }

@@ -41,6 +41,12 @@ type Press = {
   readonly y: number;
 };
 
+type PointerHandlers = {
+  readonly move: (event: PointerEvent) => void;
+  readonly up: (event: PointerEvent) => void;
+  readonly cancel: () => void;
+};
+
 function insertion(
   tabs: readonly HTMLElement[],
   clientX: number,
@@ -56,12 +62,53 @@ function insertion(
 export function captureWindowPointer(
   element: EventTarget | null,
   pointerId: number
-): void {
+): boolean {
   if (!(element instanceof Element) || !('setPointerCapture' in element))
-    return;
+    return false;
   try {
     element.setPointerCapture(pointerId);
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function locateDrag(
+  options: WindowDragOptions,
+  panel: string,
+  event: PointerEvent
+): WindowDragState {
+  const box = options.root()?.getBoundingClientRect();
+  const at = {
+    x: event.clientX - (box?.left ?? 0),
+    y: event.clientY - (box?.top ?? 0),
+  };
+  const base = { panel, ...at, target: null, index: null, marker: null };
+  if (box === undefined || box.width <= 0 || box.height <= 0) return base;
+  const target = windowDropTarget({
+    frames: options.frames(),
+    point: { x: at.x / box.width, y: at.y / box.height },
+    tabBarHeight: WINDOW_TAB_BAR_HEIGHT / box.height,
+  });
+  if (target?.zone !== 'tabs') return { ...base, target };
+  const tabs = options.tabsOf(target.window, panel);
+  return { ...base, target, ...insertion(tabs, event.clientX, box.left) };
+}
+
+function listenToPointer(
+  element: EventTarget | null,
+  handlers: PointerHandlers
+): () => void {
+  const page = element instanceof Node ? element.ownerDocument : null;
+  if (page === null) return () => undefined;
+  page.addEventListener('pointermove', handlers.move, true);
+  page.addEventListener('pointerup', handlers.up, true);
+  page.addEventListener('pointercancel', handlers.cancel, true);
+  return () => {
+    page.removeEventListener('pointermove', handlers.move, true);
+    page.removeEventListener('pointerup', handlers.up, true);
+    page.removeEventListener('pointercancel', handlers.cancel, true);
+  };
 }
 
 export function createWindowDrag(
@@ -70,24 +117,6 @@ export function createWindowDrag(
   const [state, setState] = createSignal<WindowDragState | null>(null);
   let press: Press | null = null;
   let dragged = false;
-
-  const locate = (panel: string, event: PointerEvent): WindowDragState => {
-    const box = options.root()?.getBoundingClientRect();
-    const at = {
-      x: event.clientX - (box?.left ?? 0),
-      y: event.clientY - (box?.top ?? 0),
-    };
-    const base = { panel, ...at, target: null, index: null, marker: null };
-    if (box === undefined || box.width <= 0 || box.height <= 0) return base;
-    const target = windowDropTarget({
-      frames: options.frames(),
-      point: { x: at.x / box.width, y: at.y / box.height },
-      tabBarHeight: WINDOW_TAB_BAR_HEIGHT / box.height,
-    });
-    if (target?.zone !== 'tabs') return { ...base, target };
-    const tabs = options.tabsOf(target.window, panel);
-    return { ...base, target, ...insertion(tabs, event.clientX, box.left) };
-  };
 
   const end = (): void => {
     press?.release();
@@ -103,7 +132,11 @@ export function createWindowDrag(
       if (travel < WINDOW_DRAG_THRESHOLD) return;
       captureWindowPointer(press.element, event.pointerId);
     }
-    setState(locate(press.panel, event));
+    setState(locateDrag(options, press.panel, event));
+  };
+  const cancel = (): void => {
+    end();
+    setState(null);
   };
   const up = (event: PointerEvent): void => {
     if (press === null || event.pointerId !== press.pointerId) return;
@@ -112,24 +145,10 @@ export function createWindowDrag(
     if (current === null) return;
     dragged = true;
     setState(null);
-    options.onDrop(locate(current.panel, event));
+    options.onDrop(locateDrag(options, current.panel, event));
   };
-  const cancel = (): void => {
-    end();
-    setState(null);
-  };
-  const follow = (element: EventTarget | null): (() => void) => {
-    const page = element instanceof Node ? element.ownerDocument : null;
-    if (page === null) return () => undefined;
-    page.addEventListener('pointermove', move, true);
-    page.addEventListener('pointerup', up, true);
-    page.addEventListener('pointercancel', cancel, true);
-    return () => {
-      page.removeEventListener('pointermove', move, true);
-      page.removeEventListener('pointerup', up, true);
-      page.removeEventListener('pointercancel', cancel, true);
-    };
-  };
+  const follow = (element: EventTarget | null): (() => void) =>
+    listenToPointer(element, { move, up, cancel });
 
   return {
     state,

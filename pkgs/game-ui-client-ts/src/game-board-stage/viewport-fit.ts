@@ -3,11 +3,15 @@ import { BREAKPOINT_MIN_TABLET } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { spacing } from '@pkgs/ui-root-shared-ts/scale';
 import { maxWidth } from '@pkgs/ui-root-shared-ts/sizes';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
+import {
+  ancestorsOf,
+  followingSiblingsOf,
+  previousSiblingsOf,
+} from './dom-chain';
 
 export function contentTop(stage: HTMLElement): number {
   let top = stage.getBoundingClientRect().top;
-  for (let parent = stage.parentElement; parent; parent = parent.parentElement)
-    top += parent.scrollTop;
+  for (const parent of ancestorsOf(stage)) top += parent.scrollTop;
   return top;
 }
 
@@ -17,7 +21,7 @@ export function belowStage(stage: HTMLElement, rect: DOMRect): number {
   if (!cell || !layout) return 0;
   const gap = Number.parseFloat(getComputedStyle(layout).rowGap) || 0;
   let below = 0;
-  for (let row = cell.nextElementSibling; row; row = row.nextElementSibling) {
+  for (const row of followingSiblingsOf(cell)) {
     const box = row.getBoundingClientRect();
     const under =
       box.top >= rect.bottom - 1 &&
@@ -30,14 +34,9 @@ export function belowStage(stage: HTMLElement, rect: DOMRect): number {
 
 export function layoutTargets(stage: HTMLElement): ReadonlySet<Element> {
   const targets = new Set<Element>();
-  for (let node: Element | null = stage; node; node = node.parentElement) {
+  for (const node of [stage, ...ancestorsOf(stage)]) {
     targets.add(node);
-    for (
-      let sibling = node.previousElementSibling;
-      sibling;
-      sibling = sibling.previousElementSibling
-    )
-      targets.add(sibling);
+    for (const sibling of previousSiblingsOf(node)) targets.add(sibling);
   }
   return targets;
 }
@@ -76,11 +75,7 @@ export function createViewportSquareFit(
       read();
       const observer = createFrameResizeObserver(view, read);
       for (const target of layoutTargets(stage)) observer?.observe(target);
-      for (
-        let row = stage.parentElement?.nextElementSibling;
-        row;
-        row = row.nextElementSibling
-      )
+      for (const row of followingSiblingsOf(stage.parentElement))
         observer?.observe(row);
       view.addEventListener('resize', read);
       view.visualViewport?.addEventListener('resize', read);

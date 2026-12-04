@@ -20,9 +20,13 @@ export const BEHAVIOR_EVENTS = [
   'FAIL',
 ] as const;
 
+type BehaviorEvent = { type: (typeof BEHAVIOR_EVENTS)[number] };
+
+const behaviorEventType: BehaviorEvent = { type: BEHAVIOR_EVENTS[0] };
+
 export const behaviorStatechart = setup({
   types: {
-    events: {} as { type: (typeof BEHAVIOR_EVENTS)[number] },
+    events: behaviorEventType,
   },
 }).createMachine({
   id: 'synthetic-user',

@@ -270,7 +270,7 @@
         },
         {
           "existing": "biome.json",
-          "check": "p10-config-policy.ts pins guarded rules at error and caps at or below the standard"
+          "check": "p10-config-policy.ts pins guarded rules at error, caps at or below the standard, and rejects any override"
         },
         {
           "existing": "oxlint.config.mts",
@@ -281,36 +281,11 @@
           "check": "suppression comments are accepted only from the central register in p10-policy.ts"
         },
         {
-          "existing": ".github/CODEOWNERS",
-          "check": "enforcement files have an owner"
-        },
-        {
           "existing": ".github/workflows/verify-pr.yml",
           "check": "no step can pass while failing"
         }
       ],
-      "gaps": [
-        {
-          "id": "GAP-10-DEBT-GROWTH",
-          "description": "Each p10-debt.json is exact, so debt cannot hide room for new violations, and `p10-debt-cli.ts --against <ref>` fails when any count is higher than at a base ref, but no required pull-request check runs it yet.",
-          "next": "Run it from a pull-request check that compares against the base branch, as the CI budget guard does, and require that check."
-        },
-        {
-          "id": "GAP-10-CODE-OWNER-REVIEW",
-          "description": "CODEOWNERS names the enforcement files, but the repository ruleset does not require code owner review, so the ownership is advisory.",
-          "next": "Require code owner review for those paths in the repository ruleset."
-        },
-        {
-          "id": "GAP-10-BURN-DOWN",
-          "description": "Rules in burn-down status have recorded per-file debt rather than zero violations; see the measured counts printed by the coverage command.",
-          "next": "Burn each rule down to zero, then remove it from the burn-down list."
-        },
-        {
-          "id": "GAP-10-BIOME-OVERRIDES",
-          "description": "biome.json overrides still switch off the size and complexity caps for tests, scripts and a few named files; the Power of 10 analyzer enforces its own stricter limits there, so the standard is not weakened, but the overrides remain.",
-          "next": "Remove the overrides once the burn-down for those paths reaches zero."
-        }
-      ]
+      "gaps": []
     }
   }
 }

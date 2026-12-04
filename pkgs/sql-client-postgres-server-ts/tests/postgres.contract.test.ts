@@ -29,6 +29,15 @@ afterAll(async () => {
 });
 
 describe('postgres-connect (DATABASE_URL contract)', () => {
+  registerConnectionUrlTests();
+  registerSchemaBootstrapTests();
+  registerPoolSchemaPinTests();
+  registerPooledSessionTests();
+  registerClientAndDriverTests();
+  registerInt8Tests();
+});
+
+function registerConnectionUrlTests(): void {
   // regression: cached-contract-external-credentials
   test('injected DATABASE_URL cannot select an external fixture', () => {
     expect(isLoopbackPostgresUrl(databaseUrl)).toBe(true);
@@ -40,7 +49,9 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
     ).toBe(true);
     expect(typeof isLoopbackPostgresUrl(databaseUrl)).toBe('boolean');
   });
+}
 
+function registerSchemaBootstrapTests(): void {
   test(
     'ensurePostgresSchema skips CREATE SCHEMA for public',
     async () => {
@@ -90,7 +101,9 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
     },
     REMOTE_DB_TIMEOUT_MS
   );
+}
 
+function registerPoolSchemaPinTests(): void {
   test(
     'createPgPool pins every pooled connection to the schema',
     async () => {
@@ -115,7 +128,9 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
     },
     REMOTE_DB_TIMEOUT_MS
   );
+}
 
+function registerPooledSessionTests(): void {
   // regression: postgres-pool-missing-schema-hook
   test('new pooled sessions are pinned before concurrent checkout', async () => {
     const { pool, sqlClient } = createPgPool({
@@ -146,7 +161,9 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
       await pool.end();
     }
   });
+}
 
+function registerClientAndDriverTests(): void {
   test(
     'openPgClient pins the session and can self-bootstrap the schema',
     async () => {
@@ -200,7 +217,9 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
     },
     REMOTE_DB_TIMEOUT_MS
   );
+}
 
+function registerInt8Tests(): void {
   test(
     'int8 rows are JSON-safe (no bigint) on pool + client',
     async () => {
@@ -238,4 +257,4 @@ describe('postgres-connect (DATABASE_URL contract)', () => {
     },
     REMOTE_DB_TIMEOUT_MS
   );
-});
+}

@@ -2,10 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
-import type {
-  ConformanceArea,
-  ConformanceSuite,
-} from '@libs/games-harness-ts/game-conformance';
+import type { ConformanceSuite } from '@libs/games-harness-ts/game-conformance';
 import {
   CONFORMANCE_AREAS,
   codeConformanceSuites,
@@ -27,6 +24,7 @@ import {
   gamesHeldTo,
   sharedSpecifications,
 } from './conformance-world';
+import { present } from './present-value';
 import { COUNTING_RACE_GAME } from './reference-game/counting-race-game';
 
 const TESTS = import.meta.dir;
@@ -106,8 +104,11 @@ test('every area the platform offers has a shared suite', async () => {
 test('what a game does not offer is unsupported, not untested', async () => {
   const [row] = conformanceMatrix([COUNTING_RACE_GAME], await suites());
   const statuses = Object.fromEntries(
-    CONFORMANCE_AREAS.map((area) => [area, row!.cells[area].status])
-  ) as Record<ConformanceArea, string>;
+    CONFORMANCE_AREAS.map((area) => [
+      area,
+      present(row, 'row').cells[area].status,
+    ])
+  );
   expect(statuses).toEqual({
     rules: 'bound',
     simulation: 'unsupported',
@@ -124,13 +125,13 @@ test('an offered capability without a suite is missing evidence', async () => {
     [COUNTING_RACE_GAME],
     (await suites()).filter((suite) => suite.area !== 'history')
   );
-  expect(row!.cells.history.status).toBe('missing');
-  expect(row!.cells.matchmaking.status).toBe('unsupported');
+  expect(present(row, 'row').cells.history.status).toBe('missing');
+  expect(present(row, 'row').cells.matchmaking.status).toBe('unsupported');
 });
 
 test('a shared feature binds only games offering everything it shows', async () => {
   const [row] = conformanceMatrix([COUNTING_RACE_GAME], await suites());
-  const gameSessions = row!.cells['vs-human'];
+  const gameSessions = present(row, 'row').cells['vs-human'];
   expect(gameSessions.status).toBe('bound');
   if (gameSessions.status === 'bound') {
     expect(gameSessions.suites).toContain('specs/games/game-sessions.feature');
@@ -153,7 +154,7 @@ test('a specification needing a trait binds only games whose fixtures show it', 
     ).map((game) => game.label)
   );
   const [row] = conformanceMatrix([COUNTING_RACE_GAME], await suites());
-  const gameSessions = row!.cells['vs-human'];
+  const gameSessions = present(row, 'row').cells['vs-human'];
   if (gameSessions.status === 'bound')
     expect(gameSessions.suites).not.toContain(cannotWin);
 });

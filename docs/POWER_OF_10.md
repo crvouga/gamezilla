@@ -50,21 +50,14 @@ only for a path and rule listed in `LINT_SUPPRESSIONS`, and an exception to an
 analyzer rule only for a path, rule and exact count listed in `P10_EXCEPTIONS`,
 both in [`p10-policy.ts`](../libs/tools-harness-ts/scripts/p10-policy.ts) with a
 reason. An exception is exact: it fails when the file has more or fewer
-occurrences. Enforcement files are listed in `.github/CODEOWNERS`.
+occurrences.
 
-## Burn-down
+## No debt
 
-Rules in `P10_BURN_DOWN_RULES` were not yet at zero when the standard was
-adopted. For those, each package records the exact count per file in its
-`p10-debt.json`. The record is exact in both directions: a file with more
-violations than recorded fails, and a file with fewer fails until the count is
-lowered, so recorded room cannot be reused. A file with no entry, and every file
-of a new package, has no allowance. A rule never carries debt unless it is in
-the burn-down list.
-
-To pay debt down, fix the code, then run `bun run p10:debt`. It rewrites each
-`p10-debt.json` with the lower counts and refuses any increase. `bun run libs/tools-harness-ts/scripts/p10-debt-cli.ts --against <ref>` fails when any count is above its value at `<ref>`. A rule leaves the
-burn-down list when no package records debt for it.
+Every rule is enforced at zero. There is no recorded allowance, no baseline file
+and no burn-down list: a violation anywhere in first-party code fails `lint`,
+and the only way to carry one is an audited, exact-count exception in
+`P10_EXCEPTIONS` with a reason.
 
 ## What is proven and what is not
 

@@ -1,3 +1,5 @@
+import { ancestorChain } from './dom-bounds';
+
 export const ACTOR_ATTR = 'data-actor';
 
 function escapeAttrValue(value: string): string {
@@ -43,11 +45,9 @@ export function elementTestIdPath(
   container: Element | null
 ): readonly string[] {
   const path: string[] = [];
-  let current: Element | null = element;
-  while (current !== null && current !== container) {
+  for (const current of ancestorChain(element, container)) {
     const id = current.getAttribute('data-testid');
     if (id !== null && id !== '') path.unshift(id);
-    current = current.parentElement;
   }
   return path;
 }

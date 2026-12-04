@@ -23,75 +23,117 @@ import {
 } from './storybook-evidence-log';
 import { restoreEvidence } from './storybook-evidence-restore';
 
-async function exportEvidence(runId: string): Promise<void> {
-  if (!/^\d+$/.test(runId))
-    throw new Error('A numeric retained run is required');
+type SealedFile = { readonly path: string; readonly sha256: string };
+
+type SealedResults = {
+  readonly paths: readonly string[];
+  readonly files: readonly SealedFile[];
+};
+
+function recipientPublicKey(): string {
   const publicKey = Buffer.from(
     process.env['STORYBOOK_EVIDENCE_PUBLIC_KEY'] ?? '',
     'base64'
   ).toString('utf8');
   if (!publicKey.trim().startsWith('-----BEGIN PUBLIC KEY-----'))
     throw new Error('An RSA public key is required; never send a private key');
+  return publicKey;
+}
+
+function assertRsaRecipient(publicKey: string): void {
   const parsed = createPublicKey(publicKey);
   if (
     parsed.asymmetricKeyType !== 'rsa' ||
     (parsed.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
   )
     throw new Error('Recipient RSA key must have at least 2048 bits');
-  const emit = (record: string): void => {
-    console.log(sealEvidence(record, publicKey, randomBytes(44)));
-  };
-  const directory = mkdtempSync(join(tmpdir(), 'storybook-evidence-'));
-  const files: { path: string; sha256: string }[] = [];
-  let paths: string[] = [];
-  try {
-    const name = `verify-nightly-storybook-${runId}`;
-    if (
-      !(await downloadArtifact({
-        api: githubArtifactsApi(),
-        runId,
-        name,
-        directory,
-      }))
+}
+
+function filesUnder(directory: string, path: string): string[] {
+  const absolute = join(directory, path);
+  if (!existsSync(absolute)) return [];
+  if (!statSync(absolute).isDirectory()) return [path];
+  return readdirSync(absolute, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      slashPath(relative(directory, join(entry.parentPath, entry.name)))
     )
-      throw new Error(`No retained Storybook evidence: ${runId}`);
-    const under = (path: string): string[] => {
-      const absolute = join(directory, path);
-      if (!existsSync(absolute)) return [];
-      if (!statSync(absolute).isDirectory()) return [path];
-      return readdirSync(absolute, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) =>
-          slashPath(relative(directory, join(entry.parentPath, entry.name)))
-        )
-        .sort();
-    };
-    const results = under(STORYBOOK_RESULTS);
-    if (!results.length)
-      throw new Error(`No retained Storybook evidence: ${runId}`);
-    paths = results;
-    let total = 0;
-    for (const path of paths) {
-      assertEvidencePath(path);
-      if (path === EVIDENCE_MANIFEST) throw new Error('Reserved manifest path');
-      const bytes = new Uint8Array(readFileSync(join(directory, path)));
-      assertEvidenceFits(bytes.byteLength, total);
-      total += bytes.byteLength;
-      const encoded = encodeEvidence(path, bytes);
-      files.push({ path, sha256: decodeEvidence(encoded).sha256 });
-      emit(encoded);
-    }
+    .sort();
+}
+
+function sealResultFiles(
+  directory: string,
+  paths: readonly string[],
+  emit: (record: string) => void
+): SealedFile[] {
+  const files: SealedFile[] = [];
+  let total = 0;
+  for (const path of paths) {
+    assertEvidencePath(path);
+    if (path === EVIDENCE_MANIFEST) throw new Error('Reserved manifest path');
+    const bytes = new Uint8Array(readFileSync(join(directory, path)));
+    assertEvidenceFits(bytes.byteLength, total);
+    total += bytes.byteLength;
+    const encoded = encodeEvidence(path, bytes);
+    files.push({ path, sha256: decodeEvidence(encoded).sha256 });
+    emit(encoded);
+  }
+  return files;
+}
+
+async function sealStorybookResults(
+  runId: string,
+  directory: string,
+  emit: (record: string) => void
+): Promise<SealedResults> {
+  const name = `verify-nightly-storybook-${runId}`;
+  if (
+    !(await downloadArtifact({
+      api: githubArtifactsApi(),
+      runId,
+      name,
+      directory,
+    }))
+  )
+    throw new Error(`No retained Storybook evidence: ${runId}`);
+  const paths = filesUnder(directory, STORYBOOK_RESULTS);
+  if (!paths.length)
+    throw new Error(`No retained Storybook evidence: ${runId}`);
+  return { paths, files: sealResultFiles(directory, paths, emit) };
+}
+
+async function withScratchDirectory<Result>(
+  run: (directory: string) => Promise<Result>
+): Promise<Result> {
+  const directory = mkdtempSync(join(tmpdir(), 'storybook-evidence-'));
+  try {
+    return await run(directory);
   } finally {
     removeTree(directory, { whenLocked: 'leave' });
   }
+}
+
+async function exportEvidence(runId: string): Promise<void> {
+  if (!/^\d+$/.test(runId))
+    throw new Error('A numeric retained run is required');
+  const publicKey = recipientPublicKey();
+  assertRsaRecipient(publicKey);
+  const emit = (record: string): void => {
+    process.stdout.write(
+      `${sealEvidence(record, publicKey, randomBytes(44))}\n`
+    );
+  };
+  const sealed = await withScratchDirectory((directory) =>
+    sealStorybookResults(runId, directory, emit)
+  );
   emit(
     encodeEvidence(
       EVIDENCE_MANIFEST,
-      Buffer.from(JSON.stringify({ runId, files }))
+      Buffer.from(JSON.stringify({ runId, files: sealed.files }))
     )
   );
-  console.log(
-    `Exported ${paths.length} Storybook evidence files from run ${runId}`
+  process.stdout.write(
+    `Exported ${sealed.paths.length} Storybook evidence files from run ${runId}\n`
   );
 }
 

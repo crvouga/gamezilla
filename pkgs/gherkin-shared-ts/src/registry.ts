@@ -9,7 +9,9 @@ import { lastSegment } from '@pkgs/os-shared-ts/slash-path';
 export type StepKind = 'Given' | 'When' | 'Then' | 'Step';
 
 export type StepBody<W> = (world: W, ...args: never[]) => unknown;
-type AnyStepBody = (world: unknown, ...args: unknown[]) => unknown;
+type AnyStepBody = {
+  run(world: unknown, ...args: unknown[]): unknown;
+}['run'];
 
 export type StepDefinition = {
   readonly kind: StepKind;
@@ -50,14 +52,14 @@ export type ScenarioVariants = (
 export type WorldLifecycle<W> = {
   readonly matches?: (ctx: ScenarioContext) => boolean;
   readonly create: (ctx: ScenarioContext) => Promise<W>;
-  readonly dispose: (world: W) => Promise<void>;
-  readonly calls?: (world: W) => readonly string[];
-  readonly failed?: (world: W, cause: unknown) => Promise<void>;
-  readonly record?: <T>(
+  dispose(world: W): Promise<void>;
+  calls?(world: W): readonly string[];
+  failed?(world: W, cause: unknown): Promise<void>;
+  record?<T>(
     world: W,
     step: { readonly keyword: string; readonly text: string },
     fn: () => Promise<T>
-  ) => Promise<T>;
+  ): Promise<T>;
 };
 
 export type StepMatch =
@@ -84,7 +86,8 @@ type Registry = {
 const REGISTRY_KEY = Symbol.for('gherkin.registry');
 
 function registry(): Registry {
-  const host = globalThis as { [REGISTRY_KEY]?: Registry };
+  const host: { [REGISTRY_KEY]?: Registry; [key: string]: unknown } =
+    globalThis;
   host[REGISTRY_KEY] ??= {
     parameterTypes: new ParameterTypeRegistry(),
     parameterSpecs: [],
@@ -139,7 +142,7 @@ function callerLocation(at: Error): string {
 function toParameterType(spec: ParameterTypeSpec): ParameterType<unknown> {
   return new ParameterType(
     spec.name,
-    spec.regexp as RegExp | RegExp[],
+    spec.regexp,
     null,
     spec.transformer,
     true,
@@ -197,7 +200,7 @@ export function stepsFor<W>(): StepDefiners<W> {
   const definer =
     (kind: StepKind): StepDefiner<W> =>
     (text, body) =>
-      define(kind, text, body as unknown as AnyStepBody);
+      define(kind, text, body);
   return {
     Given: definer('Given'),
     When: definer('When'),
@@ -207,7 +210,7 @@ export function stepsFor<W>(): StepDefiners<W> {
 }
 
 export function setWorld<W>(lifecycle: WorldLifecycle<W>): void {
-  const next = lifecycle as WorldLifecycle<unknown>;
+  const next: WorldLifecycle<unknown> = lifecycle;
   if (lifecycle.matches === undefined) registry().world = next;
   else registry().scopedWorlds.push(next);
 }

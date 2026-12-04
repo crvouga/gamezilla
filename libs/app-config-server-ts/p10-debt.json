@@ -1,5 +1,0 @@
-{
-  "P10-2-UNBOUNDED-LOOP": {
-    "libs/app-config-server-ts/src/ensure-client-config-materialized.ts": 1
-  }
-}

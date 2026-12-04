@@ -397,22 +397,85 @@ export const PassAcknowledged: Story = {
   },
 };
 
+const SEAT_IDENTITIES = ['avery', 'jordan_plays', 'morgan', 'robin_42'];
+
+async function expectFullHandInBounds(
+  canvasElement: HTMLElement
+): Promise<void> {
+  const initial = within(canvasElement)
+    .getByTestId('game-session-board-hand')
+    .querySelectorAll('button');
+  await expect(initial).toHaveLength(13);
+  assertHeartsHandBounds(
+    [...initial].map((button) => button.getBoundingClientRect()),
+    { width: window.innerWidth, height: window.innerHeight }
+  );
+}
+
+async function expectTableInView(canvasElement: HTMLElement): Promise<void> {
+  const tableBounds = within(canvasElement)
+    .getByRole('group', { name: 'Hearts table' })
+    .getBoundingClientRect();
+  await expect(tableBounds.top).toBeGreaterThanOrEqual(0);
+  await expect(tableBounds.bottom).toBeLessThanOrEqual(window.innerHeight);
+}
+
+async function expectSeatIdentities(canvasElement: HTMLElement): Promise<void> {
+  const canvas = within(canvasElement);
+  for (const [index, side] of GAME_SIDES.entries()) {
+    const identity = journeyValue(SEAT_IDENTITIES[index]);
+    const plate = canvas.getByTestId(`game-session-board-seat-${side}`);
+    await expect(plate).toHaveTextContent(identity);
+    await expect(
+      plate.querySelectorAll('[data-component="GameTableSeat"]')
+    ).toHaveLength(1);
+  }
+}
+
+async function playLegalLead(
+  canvasElement: HTMLElement,
+  hands: (readonly Card[])[],
+  position: HeartsPosition
+): Promise<HeartsPosition> {
+  checkHeartsSeatRows(canvasElement);
+  const seat = journeyValue(seatToPlay(position));
+  await expectTableInView(canvasElement);
+  const canvas = within(canvasElement);
+  const buttons = canvas
+    .getByTestId('game-session-board-hand')
+    .querySelectorAll('button');
+  await expect(buttons).toHaveLength(journeyValue(hands[seat]).length);
+  assertHeartsHandBounds(
+    [...buttons].map((button) => button.getBoundingClientRect()),
+    { width: window.innerWidth, height: window.innerHeight }
+  );
+  for (const card of journeyValue(hands[seat]))
+    await expect(
+      canvas.getByTestId(`game-session-board-card-${card}`)
+    ).toBeVisible();
+  const card = journeyValue(
+    legalCards(position, seat, journeyValue(hands[seat]))[0]
+  );
+  await userEvent.click(canvas.getByTestId(`game-session-board-card-${card}`));
+  hands[seat] = journeyValue(hands[seat]).filter((held) => held !== card);
+  const next: HeartsPosition = {
+    ...position,
+    plays: [...position.plays, card],
+  };
+  await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
+    'data-position',
+    encodeHearts(next)
+  );
+  await expectSeatIdentities(canvasElement);
+  return next;
+}
+
 /** One uninterrupted accepted exchange and first trick, using real legal-card rules. */
 export const PassThroughFirstTrick: Story = {
   render: (_args, context) => renderPassJourney(context),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const initial = canvas
-      .getByTestId('game-session-board-hand')
-      .querySelectorAll('button');
-    await expect(initial).toHaveLength(13);
-    assertHeartsHandBounds(
-      [...initial].map((button) => button.getBoundingClientRect()),
-      {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }
-    );
+    await expectFullHandInBounds(canvasElement);
     await chooseThree(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-pass'));
     const hands = receivedHands(PASSED);
@@ -421,52 +484,8 @@ export const PassThroughFirstTrick: Story = {
       phase: 'play',
       lead: twoOfClubsSeat({ ...DEAL, hands }),
     };
-    for (let count = 0; count < 4; count++) {
-      checkHeartsSeatRows(canvasElement);
-      const seat = journeyValue(seatToPlay(position));
-      const tableBounds = canvas
-        .getByRole('group', { name: 'Hearts table' })
-        .getBoundingClientRect();
-      await expect(tableBounds.top).toBeGreaterThanOrEqual(0);
-      await expect(tableBounds.bottom).toBeLessThanOrEqual(window.innerHeight);
-      const buttons = canvas
-        .getByTestId('game-session-board-hand')
-        .querySelectorAll('button');
-      await expect(buttons).toHaveLength(journeyValue(hands[seat]).length);
-      assertHeartsHandBounds(
-        [...buttons].map((button) => button.getBoundingClientRect()),
-        {
-          width: window.innerWidth,
-          height: window.innerHeight,
-        }
-      );
-      for (const card of journeyValue(hands[seat]))
-        await expect(
-          canvas.getByTestId(`game-session-board-card-${card}`)
-        ).toBeVisible();
-      const card = journeyValue(
-        legalCards(position, seat, journeyValue(hands[seat]))[0]
-      );
-      await userEvent.click(
-        canvas.getByTestId(`game-session-board-card-${card}`)
-      );
-      hands[seat] = journeyValue(hands[seat]).filter((held) => held !== card);
-      position = { ...position, plays: [...position.plays, card] };
-      await expect(canvas.getByTestId('game-session-board')).toHaveAttribute(
-        'data-position',
-        encodeHearts(position)
-      );
-      for (const [index, side] of GAME_SIDES.entries()) {
-        const identity = journeyValue(
-          ['avery', 'jordan_plays', 'morgan', 'robin_42'][index]
-        );
-        const plate = canvas.getByTestId(`game-session-board-seat-${side}`);
-        await expect(plate).toHaveTextContent(identity);
-        await expect(
-          plate.querySelectorAll('[data-component="GameTableSeat"]')
-        ).toHaveLength(1);
-      }
-    }
+    for (let count = 0; count < 4; count++)
+      position = await playLegalLead(canvasElement, hands, position);
     await expect(
       canvas.getByTestId('game-session-board-center')
     ).toHaveTextContent('took the trick');

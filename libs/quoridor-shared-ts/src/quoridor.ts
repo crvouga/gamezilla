@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   QUORIDOR_MODES,
   type Quoridor,
@@ -36,39 +37,53 @@ export function newQuoridor(mode: QuoridorMode): Quoridor {
   };
 }
 
+function quoridorPass(game: Quoridor, player: number): Quoridor | null {
+  if (!quoridorMustPass(game)) return null;
+  return {
+    ...game,
+    turn: (player + 1) % game.pawns.length,
+    actions: [...game.actions, 'pass'],
+  };
+}
+
+function quoridorActionRefused(
+  game: Quoridor,
+  action: string,
+  target: number | null
+): boolean {
+  return target === null
+    ? wallRefusal(game, action) !== null
+    : !pawnMoves(game).includes(target);
+}
+
+function quoridorWinner(
+  game: Quoridor,
+  player: number,
+  target: number | null
+): number | null {
+  return target !== null && quoridorGoal(game, player, target) ? player : null;
+}
+
 export function playQuoridor(
   game: Quoridor,
   action: string,
   player = game.turn
 ): Quoridor | null {
   if (game.winner !== null || player !== game.turn) return null;
-  if (action === 'pass') {
-    if (!quoridorMustPass(game)) return null;
-    return {
-      ...game,
-      turn: (player + 1) % game.pawns.length,
-      actions: [...game.actions, action],
-    };
-  }
+  if (action === 'pass') return quoridorPass(game, player);
   const target = quoridorCell(action);
-  if (
-    target === null
-      ? wallRefusal(game, action) !== null
-      : !pawnMoves(game).includes(target)
-  )
-    return null;
+  if (quoridorActionRefused(game, action, target)) return null;
   const pawns = [...game.pawns];
   const remaining = [...game.remaining];
   if (target !== null) pawns[player] = target;
-  else remaining[player]!--;
+  else remaining[player] = present(remaining[player], 'remaining[player]') - 1;
   return {
     ...game,
     pawns,
     remaining,
     walls: target === null ? [...game.walls, action] : game.walls,
     turn: (player + 1) % pawns.length,
-    winner:
-      target !== null && quoridorGoal(game, player, target) ? player : null,
+    winner: quoridorWinner(game, player, target),
     actions: [...game.actions, action],
   };
 }
@@ -112,6 +127,11 @@ export function encodeQuoridor(game: Quoridor): string {
   return `quoridor:1:${game.mode}:${game.actions.join(',')}`;
 }
 
+function quoridorModeOf(text: string | undefined): QuoridorMode {
+  if (text === 'classic' || text === 'hill') return text;
+  throw new Error('Invalid Quoridor position');
+}
+
 export function decodeQuoridor(position: string): Quoridor {
   const match =
     /^quoridor:1:(classic|hill):((?:(?:[a-i][1-9][hv]?|pass)(?:,(?:[a-i][1-9][hv]?|pass))*)?)$/.exec(
@@ -119,7 +139,7 @@ export function decodeQuoridor(position: string): Quoridor {
     );
   if (match === null) throw new Error('Invalid Quoridor position');
   return replayQuoridor(
-    match[1] as QuoridorMode,
-    match[2] === '' ? [] : match[2]!.split(',')
+    quoridorModeOf(match[1]),
+    match[2] === '' ? [] : present(match[2], 'match[2]').split(',')
   );
 }

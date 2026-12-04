@@ -95,6 +95,8 @@ const PAIRS: readonly Pair[] = [
   ['mint', 'well', GLYPH],
 ];
 
+type Seat = (typeof PLAYERS)[number];
+
 function ratio(fg: ColorTokenName, bg: ColorTokenName) {
   const colors = COLOR_PALETTE;
   const canvas = parseCssColor(colors.background);
@@ -114,16 +116,24 @@ function lightness(color: string): number {
   return 116 * f - 16;
 }
 
+function clashesWithLaterSeats(
+  colors: typeof COLOR_PALETTE,
+  a: Seat,
+  later: readonly Seat[]
+): string[] {
+  return later.flatMap((b) => {
+    const step = Math.abs(lightness(colors[a]) - lightness(colors[b]));
+    return step >= PLAYER_LIGHTNESS_STEP
+      ? []
+      : [`${a} and ${b}: L* ${step.toFixed(1)} apart`];
+  });
+}
+
 describe('player colors', () => {
   test(`every two seats differ in lightness`, () => {
     const colors = COLOR_PALETTE;
     const close = PLAYERS.flatMap((a, i) =>
-      PLAYERS.slice(i + 1).flatMap((b) => {
-        const step = Math.abs(lightness(colors[a]) - lightness(colors[b]));
-        return step >= PLAYER_LIGHTNESS_STEP
-          ? []
-          : [`${a} and ${b}: L* ${step.toFixed(1)} apart`];
-      })
+      clashesWithLaterSeats(colors, a, PLAYERS.slice(i + 1))
     );
     expect(close).toEqual([]);
   });
@@ -205,7 +215,9 @@ describe('palette contrast', () => {
       }
     }
   });
+});
 
+describe('palette contrast', () => {
   test('labels remain readable across lit panels, sheets and overlays', () => {
     const ink = parseColor(COLOR_PALETTE.textSecondary);
     if (!ink) throw new Error('Invalid secondary ink');

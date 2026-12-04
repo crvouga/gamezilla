@@ -1,15 +1,17 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import {
+  COLOR_PALETTE,
+  isColorTokenName,
+} from '@pkgs/ui-root-shared-ts/color-palette';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
 function tokenHex(name: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
-  );
+  if (!isColorTokenName(name)) return '';
+  return COLOR_PALETTE[name].slice(0, 7);
 }
 
 function luminance(hex: string): number {

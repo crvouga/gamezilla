@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { SAFETY_INDEX } from '@pkgs/db-indexes-root-harness-ts/index-safety-fixtures';
 import type { IndexSafety } from '@pkgs/db-indexes-root-harness-ts/index-safety-system';
 import {
@@ -87,7 +88,7 @@ Then('every protected index is unchanged', async (world) => {
 });
 Then('no action targets a protected index', async (world) => {
   const targets = await world.read((s) =>
-    s.report!.plan.actions.map((a) => a.name as string)
+    present(s.report, 's.report').plan.actions.map((a) => a.name)
   );
   const protectedNames = await world.read((s) =>
     s.fixture.protected.map((ix) => ix.name)
@@ -128,17 +129,21 @@ Then('the owned index is retiring', async (world) => {
   expect(metas.find((m) => m.name === SAFETY_INDEX)?.deprecatedAt).toBe(0);
 });
 Then('the run reports unfinished work', async (world) => {
-  expect(await world.read((s) => s.report!.remaining.length)).toBeGreaterThan(
-    0
-  );
+  expect(
+    await world.read((s) => present(s.report, 's.report').remaining.length)
+  ).toBeGreaterThan(0);
 });
 Then('the run has no unfinished work', async (world) => {
-  expect(await world.read((s) => s.report!.remaining)).toEqual([]);
+  expect(
+    await world.read((s) => present(s.report, 's.report').remaining)
+  ).toEqual([]);
 });
 Then(
   'the run does not report the interrupted action as completed',
   async (world) => {
-    expect(await world.read((s) => s.report!.completed)).toEqual([]);
+    expect(
+      await world.read((s) => present(s.report, 's.report').completed)
+    ).toEqual([]);
   }
 );
 Then('exactly one valid desired index exists', async (world) => {
@@ -154,34 +159,46 @@ Then('both desired indexes are valid', async (world) => {
   expect(owned.every((ix) => ix.isValid)).toBe(true);
 });
 Then('the run reports a deferred action with its reason', async (world) => {
-  expect(await world.read((s) => s.report!.deferred)).toHaveLength(1);
-  expect(await world.read((s) => s.report!.notes)).toContainEqual(
-    expect.stringContaining('lock_timeout')
-  );
-  expect(await world.read((s) => s.report!.completed)).toEqual([]);
+  expect(
+    await world.read((s) => present(s.report, 's.report').deferred)
+  ).toHaveLength(1);
+  expect(
+    await world.read((s) => present(s.report, 's.report').notes)
+  ).toContainEqual(expect.stringContaining('lock_timeout'));
+  expect(
+    await world.read((s) => present(s.report, 's.report').completed)
+  ).toEqual([]);
 });
 Then('the run reports a failed action with its reason', async (world) => {
-  expect(await world.read((s) => s.report!.failed)).toEqual([
-    expect.objectContaining({ reason: 'build rejected' }),
-  ]);
-  expect(await world.read((s) => s.report!.completed)).toEqual([]);
+  expect(await world.read((s) => present(s.report, 's.report').failed)).toEqual(
+    [expect.objectContaining({ reason: 'build rejected' })]
+  );
+  expect(
+    await world.read((s) => present(s.report, 's.report').completed)
+  ).toEqual([]);
 });
 Then('the run reports one completed action', async (world) => {
-  expect(await world.read((s) => s.report!.completed)).toHaveLength(1);
+  expect(
+    await world.read((s) => present(s.report, 's.report').completed)
+  ).toHaveLength(1);
 });
 Then('the plan has {int} desired indexes', async (world, count: number) => {
-  expect(await world.read((s) => s.plan!.desired)).toHaveLength(count);
+  expect(
+    await world.read((s) => present(s.plan, 's.plan').desired)
+  ).toHaveLength(count);
 });
 Then(
   'the plan explains the exclusion as {string}',
   async (world, reason: string) => {
-    expect(await world.read((s) => s.plan!.skipped)).toContainEqual(
-      expect.objectContaining({ reason })
-    );
+    expect(
+      await world.read((s) => present(s.plan, 's.plan').skipped)
+    ).toContainEqual(expect.objectContaining({ reason }));
   }
 );
 Then('the plan has no exclusions', async (world) => {
-  expect(await world.read((s) => s.plan!.skipped)).toEqual([]);
+  expect(await world.read((s) => present(s.plan, 's.plan').skipped)).toEqual(
+    []
+  );
 });
 Then('the mixed reconciliation has converged', async (world) => {
   const indexes = await world.read((s) => s.db.introspectIndexes());
@@ -195,9 +212,14 @@ Then('the mixed reconciliation has converged', async (world) => {
   const metas = await world.read((s) => s.db.readOwnedMeta());
   const retiring = metas.filter((m) => m.deprecatedAt !== null);
   expect(retiring).toHaveLength(1);
-  expect(indexes.find((ix) => ix.name === retiring[0]!.name)?.columns).toEqual([
-    'body',
-  ]);
-  expect(await world.read((s) => s.report!.remaining)).toEqual([]);
-  expect(await world.read((s) => s.report!.failed)).toEqual([]);
+  expect(
+    indexes.find((ix) => ix.name === present(retiring[0], 'retiring[0]').name)
+      ?.columns
+  ).toEqual(['body']);
+  expect(
+    await world.read((s) => present(s.report, 's.report').remaining)
+  ).toEqual([]);
+  expect(await world.read((s) => present(s.report, 's.report').failed)).toEqual(
+    []
+  );
 });

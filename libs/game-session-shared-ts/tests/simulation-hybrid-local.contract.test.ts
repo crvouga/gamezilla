@@ -6,6 +6,7 @@ import {
   SimulationStateChanged,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { hybridRaceGame, timedRaceCodec } from './reference-hybrid-race';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -13,7 +14,10 @@ import { liveSessionRoom } from './reference-live-session-room';
 async function localHybrid() {
   const rig = await liveSessionRoom('players', hybridRaceGame);
   const alice = await rig.connect('alice');
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   const errors: unknown[] = [];
   let sequence = 0;
   const local = new LocalSimulationSession({
@@ -25,7 +29,23 @@ async function localHybrid() {
     onError: (error) => errors.push(error),
   });
   await local.flush();
-  return { rig, alice, local, errors };
+  const current = () =>
+    present(
+      GameSessionsAttr.from(alice.getSnapshot()).current,
+      'current game session'
+    );
+  return { rig, alice, local, errors, current };
+}
+
+async function advanceFrames(
+  local: LocalSimulationSession,
+  advanceClock: () => void,
+  frames: number
+): Promise<void> {
+  for (let index = 0; index < frames; index++) {
+    advanceClock();
+    await local.flush();
+  }
 }
 
 async function snapshot(local: LocalSimulationSession) {
@@ -44,13 +64,9 @@ async function snapshot(local: LocalSimulationSession) {
 // regression: hybrid-local-choice-loses-live-progress
 // regression: local-custom-choice-fractional-timestamp
 test('an offline turn saves current live progress before its choice and replays both on return', async () => {
-  const { rig, alice, local, errors } = await localHybrid();
-  const current = () => GameSessionsAttr.from(alice.getSnapshot()).current!;
+  const { rig, alice, local, errors, current } = await localHybrid();
   try {
-    for (let index = 0; index < 7; index++) {
-      rig.clock.advance(1000 / 60);
-      await local.flush();
-    }
+    await advanceFrames(local, () => rig.clock.advance(1000 / 60), 7);
     const before = await snapshot(local);
     local.send(
       SubmitSimulationInput({
@@ -76,10 +92,7 @@ test('an offline turn saves current live progress before its choice and replays 
     );
     expect(timedRaceCodec.decode(current().fen)?.tokens).toBe(1);
     expect(current().execution?.tick).toBe(7);
-    for (let index = 0; index < 4; index++) {
-      rig.clock.advance(1000 / 60);
-      await local.flush();
-    }
+    await advanceFrames(local, () => rig.clock.advance(1000 / 60), 4);
     const after = await snapshot(local);
     expect(after).toMatchObject({
       epoch: before.epoch,
@@ -90,7 +103,10 @@ test('an offline turn saves current live progress before its choice and replays 
       tokens: 1,
       inputs: ['10:white:1:7'],
     });
-    await rig.transports.get('alice')!.connect();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).connect();
     await alice.untilSynced();
     await rig.settle();
     await local.flush();

@@ -1,10 +1,14 @@
 // @io-wall-ok process environment
 import { execFileSync } from 'node:child_process';
 import {
+  attemptReporting,
+  isRecord,
   type OwnerBoot,
+  ownerBootRecords,
   ownerProcess,
   ownerRecords,
   processSnapshot,
+  type Report,
   sameProcess,
   writeOwnerRecord,
 } from './dev-owner-state';
@@ -15,14 +19,29 @@ export type DevResource = {
   root: string;
   boot: string;
 };
+
+function isDevResource(value: unknown): value is DevResource {
+  return (
+    isRecord(value) &&
+    (value['kind'] === 'simulator' || value['kind'] === 'container') &&
+    typeof value['id'] === 'string' &&
+    typeof value['root'] === 'string' &&
+    typeof value['boot'] === 'string'
+  );
+}
+
+function devResourceRecords(root: string): DevResource[] {
+  return ownerRecords(root, 'resource-', isDevResource);
+}
+
 export function registerDevSimulator(root: string, udid: string): void {
   const rows = processSnapshot();
-  const boot = ownerRecords<OwnerBoot>(root, 'boot-').find((entry) =>
+  const boot = ownerBootRecords(root).find((entry) =>
     rows.some((row) => sameProcess(row, entry.supervisor))
   );
   const supervisor = ownerProcess(process.pid);
   if (!supervisor) throw new Error('Cannot identify simulator launcher');
-  const ownership = boot ?? {
+  const ownership: OwnerBoot = boot ?? {
     id: `simulator-${process.pid}-${supervisor.identity.replace(/[^a-zA-Z0-9]/g, '')}`,
     root,
     supervisor,
@@ -46,11 +65,46 @@ export function registerDevContainer(id: string): void {
       boot,
     });
 }
-export function stopDevResources(
+
+function stopEligibleContainers(
   root: string,
   eligible: (boot: string) => boolean
 ): void {
-  const resources = ownerRecords<DevResource>(root, 'resource-');
+  const output = execFileSync(
+    'docker',
+    [
+      'ps',
+      '--filter',
+      `label=dev.owner.root=${root}`,
+      '--format',
+      '{{.ID}}\t{{.Label "dev.owner.boot"}}',
+    ],
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 2000,
+    }
+  );
+  const ids = output
+    .trim()
+    .split('\n')
+    .flatMap((line) => {
+      const [id, boot] = line.split('\t');
+      return id && boot && eligible(boot) ? [id] : [];
+    });
+  if (ids.length)
+    execFileSync('docker', ['stop', '-t', '3', ...ids], {
+      stdio: 'ignore',
+      timeout: 10000,
+    });
+}
+
+export function stopDevResources(
+  root: string,
+  eligible: (boot: string) => boolean,
+  report: Report
+): void {
+  const resources = devResourceRecords(root);
   for (const resource of resources) {
     if (
       resource.kind !== 'simulator' ||
@@ -58,12 +112,12 @@ export function stopDevResources(
       !eligible(resource.boot)
     )
       continue;
-    try {
+    attemptReporting(report, `simctl shutdown ${resource.id}`, () => {
       execFileSync('xcrun', ['simctl', 'shutdown', resource.id], {
         stdio: 'ignore',
         timeout: 10000,
       });
-    } catch {}
+    });
   }
   if (
     !resources.some(
@@ -71,33 +125,7 @@ export function stopDevResources(
     )
   )
     return;
-  try {
-    const output = execFileSync(
-      'docker',
-      [
-        'ps',
-        '--filter',
-        `label=dev.owner.root=${root}`,
-        '--format',
-        '{{.ID}}\t{{.Label "dev.owner.boot"}}',
-      ],
-      {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-        timeout: 2000,
-      }
-    );
-    const ids = output
-      .trim()
-      .split('\n')
-      .flatMap((line) => {
-        const [id, boot] = line.split('\t');
-        return id && boot && eligible(boot) ? [id] : [];
-      });
-    if (ids.length)
-      execFileSync('docker', ['stop', '-t', '3', ...ids], {
-        stdio: 'ignore',
-        timeout: 10000,
-      });
-  } catch {}
+  attemptReporting(report, 'docker stop', () => {
+    stopEligibleContainers(root, eligible);
+  });
 }

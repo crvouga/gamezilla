@@ -21,14 +21,19 @@ export function traceIdOf(trace: number): string {
   return trace.toString(16).padStart(32, '0');
 }
 
-let spanCounter = 0;
+function generatedSpanIds(): () => string {
+  let counter = 0;
+  return () => {
+    counter += 1;
+    return counter.toString(16).padStart(16, '0');
+  };
+}
 
-function line(span: FixtureSpan): string {
-  spanCounter += 1;
+function line(span: FixtureSpan, generatedSpanId: string): string {
   return JSON.stringify({
     timestamp: new Date(span.atMs).toISOString(),
     traceId: traceIdOf(span.trace),
-    spanId: span.spanId ?? spanCounter.toString(16).padStart(16, '0'),
+    spanId: span.spanId ?? generatedSpanId,
     ...(span.parent === undefined ? {} : { parentSpanId: span.parent }),
     name: span.name,
     durationMs: span.durationMs ?? 5,
@@ -74,8 +79,9 @@ export function objectStoreOf(text: string): ObjectStore {
 }
 
 export function storeOf(spans: readonly FixtureSpan[]): NdjsonTraceStore {
+  const nextSpanId = generatedSpanIds();
   return new NdjsonTraceStore(
-    objectStoreOf(spans.map(line).join('\n')),
+    objectStoreOf(spans.map((span) => line(span, nextSpanId())).join('\n')),
     'fixture'
   );
 }

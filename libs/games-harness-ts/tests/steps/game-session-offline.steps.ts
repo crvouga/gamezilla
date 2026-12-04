@@ -5,7 +5,6 @@ import {
 } from '@libs/game-session-harness-ts/game-session-moves';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { gameSessionShownUnrated } from '@libs/game-session-harness-ts/game-session-reads';
-import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { Given, Then } from '@libs/harness-ts/define';
 import { cutConnection } from '@libs/harness-ts/platform';
 import {
@@ -15,6 +14,7 @@ import {
   inSpace,
 } from './game-session-set-up-world';
 import { gameOf, hostOf, setupGameSession, turnGameOf } from './game-world';
+import { isMoveList } from './memo-guards';
 
 const SECOND_MS = 1000;
 const OFFLINE_MOVES = 'game-session-offline-moves';
@@ -64,7 +64,10 @@ Then('the game session is unrated', async (w) => {
   expect(await w.s.read(gameSessionShownUnrated, hostOf(w))).toBe(true);
 });
 Then("the game session keeps her move and the bot's reply", async (w) => {
-  const kept = w.memo.get(OFFLINE_MOVES) as GameSession['moves'];
+  const remembered: unknown = w.memo.get(OFFLINE_MOVES);
+  if (!isMoveList(remembered))
+    throw new Error('The moves kept while offline were not remembered');
+  const kept = remembered;
   const rules = turnGameOf(w).shared.turnGame.rules;
   if (kept.length === 0) {
     const seen = await w.s.until((s) => gameSessionView(s, hostOf(w)), {

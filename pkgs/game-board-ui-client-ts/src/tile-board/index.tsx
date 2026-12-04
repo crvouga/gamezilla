@@ -74,29 +74,35 @@ export function tileBoardSwipe(
   return dy > 0 ? 'down' : 'up';
 }
 
+type PointerOrigin = { x: number; y: number; pointerId: number };
+type TileBoardPointer = PointerEvent & { currentTarget: HTMLElement };
+
+function tileAt(
+  props: Pick<TileBoardProps, 'columns' | 'rows'>,
+  event: PointerEvent,
+  board: HTMLElement
+): number | null {
+  const box = board.getBoundingClientRect();
+  if (box.width === 0 || box.height === 0) return null;
+  const column = Math.floor(
+    ((event.clientX - box.left) / box.width) * props.columns
+  );
+  const row = Math.floor(((event.clientY - box.top) / box.height) * props.rows);
+  return column < 0 || row < 0 || column >= props.columns || row >= props.rows
+    ? null
+    : row * props.columns + column;
+}
+
 function createTileBoardInput(props: TileBoardProps) {
-  let origin: { x: number; y: number; pointerId: number } | null = null;
+  let origin: PointerOrigin | null = null;
   const interactive = () =>
     props.disabled !== true &&
     (props.onDirection !== undefined || props.onTile !== undefined);
-  const tileAt = (event: PointerEvent, board: HTMLElement): number | null => {
-    const box = board.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) return null;
-    const column = Math.floor(
-      ((event.clientX - box.left) / box.width) * props.columns
-    );
-    const row = Math.floor(
-      ((event.clientY - box.top) / box.height) * props.rows
-    );
-    return column < 0 || row < 0 || column >= props.columns || row >= props.rows
-      ? null
-      : row * props.columns + column;
-  };
-  const release = (event: PointerEvent): void => {
+  const release = (event: TileBoardPointer): void => {
     const from = origin;
     if (from === null || from.pointerId !== event.pointerId) return;
     origin = null;
-    const board = event.currentTarget as HTMLElement;
+    const board = event.currentTarget;
     if (board.hasPointerCapture(event.pointerId))
       board.releasePointerCapture(event.pointerId);
     if (!interactive()) return;
@@ -105,7 +111,7 @@ function createTileBoardInput(props: TileBoardProps) {
       event.clientY - from.y
     );
     if (swipe !== null) return props.onDirection?.(swipe);
-    const index = tileAt(event, event.currentTarget as HTMLElement);
+    const index = tileAt(props, event, board);
     if (index !== null) props.onTile?.(index);
   };
   const keyDown = (event: KeyboardEvent): void => {
@@ -120,7 +126,7 @@ function createTileBoardInput(props: TileBoardProps) {
     event.preventDefault();
     props.onDirection(direction);
   };
-  const pointerDown = (event: PointerEvent): void => {
+  const pointerDown = (event: TileBoardPointer): void => {
     if (
       props.bindPointerInput ||
       !interactive() ||
@@ -129,12 +135,63 @@ function createTileBoardInput(props: TileBoardProps) {
     )
       return;
     origin = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
   const cancel = (event: PointerEvent): void => {
     if (origin?.pointerId === event.pointerId) origin = null;
   };
   return { interactive, keyDown, pointerDown, release, cancel };
+}
+
+function TerrainLayer(props: {
+  tiles: readonly TileBoardTile[];
+  testId: string;
+}): JSX.Element {
+  return (
+    <div class={styles['tiles']} data-board-layer="terrain">
+      <For keyed={false} each={props.tiles}>
+        {(tile, index) => (
+          <span
+            class={styles['tile']}
+            role="img"
+            aria-label={tile().label}
+            data-terrain={tile().terrain}
+            data-marked={String(tile().marked)}
+            data-testid={`${props.testId}-tile-${index}`}
+          >
+            <Show when={tile().marked}>
+              <span class={styles['mark']} aria-hidden="true" />
+            </Show>
+          </span>
+        )}
+      </For>
+    </div>
+  );
+}
+
+function PieceLayer(props: { pieces: readonly TileBoardPiece[] }): JSX.Element {
+  return (
+    <div class={styles['pieces']} data-board-layer="pieces" aria-hidden="true">
+      <For keyed={false} each={props.pieces}>
+        {(piece) => (
+          <span
+            class={styles['piece']}
+            data-tone={piece().tone}
+            data-piece={piece().id}
+            style={{
+              transform: `translate(${piece().column * 100}%, ${piece().row * 100}%)`,
+            }}
+          >
+            <span class={styles['token']}>
+              <Show when={piece().art} keyed fallback={piece().glyph}>
+                {(draw) => draw()}
+              </Show>
+            </span>
+          </span>
+        )}
+      </For>
+    </div>
+  );
 }
 
 /**
@@ -193,48 +250,8 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
           </span>
         )}
       </Show>
-      <div class={styles['tiles']} data-board-layer="terrain">
-        <For keyed={false} each={props.tiles}>
-          {(tile, index) => (
-            <span
-              class={styles['tile']}
-              role="img"
-              aria-label={tile().label}
-              data-terrain={tile().terrain}
-              data-marked={String(tile().marked)}
-              data-testid={`${props.testId}-tile-${index}`}
-            >
-              <Show when={tile().marked}>
-                <span class={styles['mark']} aria-hidden="true" />
-              </Show>
-            </span>
-          )}
-        </For>
-      </div>
-      <div
-        class={styles['pieces']}
-        data-board-layer="pieces"
-        aria-hidden="true"
-      >
-        <For keyed={false} each={props.pieces}>
-          {(piece) => (
-            <span
-              class={styles['piece']}
-              data-tone={piece().tone}
-              data-piece={piece().id}
-              style={{
-                transform: `translate(${piece().column * 100}%, ${piece().row * 100}%)`,
-              }}
-            >
-              <span class={styles['token']}>
-                <Show when={piece().art} keyed fallback={piece().glyph}>
-                  {(draw) => draw()}
-                </Show>
-              </span>
-            </span>
-          )}
-        </For>
-      </div>
+      <TerrainLayer tiles={props.tiles} testId={props.testId} />
+      <PieceLayer pieces={props.pieces} />
       {props.boardTool}
       <Show when={props.feedback}>
         <div class={styles['feedback']}>{props.feedback}</div>

@@ -22,11 +22,12 @@ import { CONFORMANCE_GAMES } from '../conformance-world';
 
 export function suiteArea(suiteFile: string): ConformanceArea {
   const area = basename(dirname(suiteFile));
-  if (!(CONFORMANCE_AREAS as readonly string[]).includes(area))
+  const known = CONFORMANCE_AREAS.find((candidate) => candidate === area);
+  if (known === undefined)
     throw new Error(
       `${suiteFile}: a conformance suite lives in tests/conformance/<${CONFORMANCE_AREAS.join('|')}>/`
     );
-  return area as ConformanceArea;
+  return known;
 }
 
 export function suiteName(suiteFile: string): string {
@@ -37,12 +38,31 @@ export function suiteId(suiteFile: string): string {
   return `conformance/${suiteArea(suiteFile)}/${suiteName(suiteFile)}`;
 }
 
-let planning: Map<
+type PlannedEntries = Map<
   string,
   Pick<PlannedCodeSuite, 'registers' | 'needs'>
-> | null = null;
+>;
+
+function planningSlot() {
+  let active: PlannedEntries | null = null;
+  return {
+    active: (): PlannedEntries | null => active,
+    activate(plans: PlannedEntries): void {
+      active = plans;
+    },
+    deactivate(): void {
+      active = null;
+    },
+  };
+}
+
+const planning = planningSlot();
 
 const REFUSED_INSIDE_A_TEST = /inside a test/;
+
+function isInsideTestRefusal(error: unknown): boolean {
+  return error instanceof Error && REFUSED_INSIDE_A_TEST.test(error.message);
+}
 
 function registersCase(
   suiteFile: string,
@@ -53,8 +73,7 @@ function registersCase(
     suite(game);
     return false;
   } catch (error) {
-    if (error instanceof Error && REFUSED_INSIDE_A_TEST.test(error.message))
-      return true;
+    if (isInsideTestRefusal(error)) return true;
     throw new Error(
       `${suiteId(suiteFile)} [${game.shared.id}]: planning failed`,
       {
@@ -73,11 +92,12 @@ export function forEveryGame(
   const bound = CONFORMANCE_GAMES.filter((candidate) =>
     offersAll(candidate, [area, ...needs])
   );
-  if (planning !== null) {
+  const plans = planning.active();
+  if (plans !== null) {
     const registers: Record<string, boolean> = {};
     for (const game of bound)
       registers[game.shared.id] = registersCase(suiteFile, game, suite);
-    planning.set(suiteId(suiteFile), { registers, needs });
+    plans.set(suiteId(suiteFile), { registers, needs });
     return;
   }
   for (const game of bound)
@@ -130,24 +150,27 @@ export function planCodeSuites(
 
 const plannedSuites = new Map<string, Promise<readonly PlannedCodeSuite[]>>();
 
-async function readPlan(tests: string): Promise<readonly PlannedCodeSuite[]> {
+function refuseTestRegistrationInsideTest(): void {
   try {
     bunTest('the conformance plan is read inside a test', () => {
       throw new Error('call planCodeSuites inside a test body');
     });
-  } catch {}
+  } catch (error) {
+    if (!isInsideTestRefusal(error)) throw error;
+  }
+}
+
+async function readPlan(tests: string): Promise<readonly PlannedCodeSuite[]> {
+  refuseTestRegistrationInsideTest();
   const files = [
     ...new Bun.Glob('conformance/*/*.test.{ts,tsx}').scanSync(tests),
   ].sort();
-  const plans = new Map<
-    string,
-    Pick<PlannedCodeSuite, 'registers' | 'needs'>
-  >();
-  planning = plans;
+  const plans: PlannedEntries = new Map();
+  planning.activate(plans);
   try {
     for (const file of files) await import(`${join(tests, file)}?plan`);
   } finally {
-    planning = null;
+    planning.deactivate();
   }
   return files.map((file) => {
     const path = join(tests, file);

@@ -6,6 +6,8 @@ import { createVirtualScheduler } from '@pkgs/harness-root-shared-ts/scheduler-a
 import { createTimers } from '@pkgs/harness-root-shared-ts/timers';
 import { createTraceRecorder } from '@pkgs/harness-root-shared-ts/trace';
 
+function noop(): void {}
+
 describe('Scheduler contract', () => {
   test('sleep jumps the clock and fires each overdue task once', async () => {
     const clock = createVirtualClock(0);
@@ -22,7 +24,9 @@ describe('Scheduler contract', () => {
     await sched.runFor(100);
     expect(ticks).toEqual([86_400_000, 86_400_100]);
   });
+});
 
+describe('Scheduler contract: same-time ordering', () => {
   test('same-at tasks fire in insertion order without choiceRng', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
@@ -44,7 +48,7 @@ describe('Scheduler contract', () => {
   test('cross-task promise does not hang (quiescence probe)', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
-    let resolveB!: () => void;
+    let resolveB: () => void = () => {};
     const bReady = new Promise<void>((r) => {
       resolveB = r;
     });
@@ -59,7 +63,9 @@ describe('Scheduler contract', () => {
     await sched.runUntilQuiescent();
     expect(aDone).toBe(true);
   });
+});
 
+describe('Scheduler contract: runUntil and seeded choice', () => {
   test('runUntil does not advance clock while wall I/O still pending', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
@@ -72,7 +78,7 @@ describe('Scheduler contract', () => {
       await new Promise<void>((r) => {
         setImmediate(r);
       });
-      sched.scheduleAfter(5_000, () => {});
+      sched.scheduleAfter(5_000, noop);
       scheduledAt = clock.now();
       done = true;
     });
@@ -81,7 +87,9 @@ describe('Scheduler contract', () => {
     expect(ok).toBe(true);
     expect(scheduledAt).toBe(0);
   });
+});
 
+describe('Scheduler contract: seeded choice and due times', () => {
   test('seeded same-at choice is deterministic per seed', async () => {
     const run = async (seed: number) => {
       const clock = createVirtualClock(0);
@@ -121,7 +129,7 @@ describe('Scheduler contract', () => {
 
   test('scheduleAt at<0 throws', () => {
     const sched = createScheduler(createVirtualClock(0));
-    expect(() => sched.scheduleAt(-1, () => {})).toThrow(/bad at/);
+    expect(() => sched.scheduleAt(-1, noop)).toThrow(/bad at/);
   });
 
   test('scheduleAfter negatives clamp to 0', async () => {
@@ -134,7 +142,9 @@ describe('Scheduler contract', () => {
     await sched.runFor(0);
     expect(fired).toBe(true);
   });
+});
 
+describe('Scheduler contract: run endpoints and cancellation', () => {
   test('runFor endpoint includes tasks at end, excludes after', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
@@ -158,17 +168,21 @@ describe('Scheduler contract', () => {
     });
     await sched.runFor(0);
   });
+});
 
+describe('Scheduler contract: nested scheduling and determinism', () => {
   test('task scheduled at now during fire runs in same round', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
     const order: number[] = [];
-    sched.scheduleAt(0, () => {
+    const pushSecond = () => {
+      order.push(2);
+    };
+    const pushFirst = () => {
       order.push(1);
-      sched.scheduleAt(0, () => {
-        order.push(2);
-      });
-    });
+      sched.scheduleAt(0, pushSecond);
+    };
+    sched.scheduleAt(0, pushFirst);
     await sched.runFor(0);
     expect(order).toEqual([1, 2]);
   });

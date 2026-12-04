@@ -51,11 +51,19 @@ Given(
     w.memo.set('multiplayer:boundary-move', [a, position[1]]);
   }
 );
+function isBoundaryMove(value: unknown): value is [string, string] {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === 'string' &&
+    typeof value[1] === 'string'
+  );
+}
 When('the person whose turn it is plays that multiplayer move', async (w) => {
-  const [actor, uci] = w.memo.get('multiplayer:boundary-move') as [
-    string,
-    string,
-  ];
+  const boundary = w.memo.get('multiplayer:boundary-move');
+  if (!isBoundaryMove(boundary))
+    throw new Error('no draw boundary move was arranged');
+  const [actor, uci] = boundary;
   await move(w, actor, uci);
 });
 Then(

@@ -1,8 +1,9 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import { resolveExports } from 'resolve-pkg-maps';
+import { type PathConditions, resolveExports } from 'resolve-pkg-maps';
+import { isJsonRecord, jsonField } from './json-fields';
 import type { WorkspaceExports } from './private-package-imports';
 import {
   cycleGroups,
@@ -12,14 +13,30 @@ import {
   workspaceImports,
 } from './workspace-package-import-graph';
 
+type PackageRef = {
+  dir: string;
+  name: string;
+  manifest: WorkspaceExports;
+};
+
+function isPathConditions(value: unknown): value is PathConditions {
+  return (
+    typeof value === 'string' || Array.isArray(value) || isJsonRecord(value)
+  );
+}
+
+function readManifest(dir: string): WorkspaceExports {
+  const manifest: unknown = JSON.parse(
+    readFileSync(join(dir, 'package.json'), 'utf8')
+  );
+  const exports = jsonField(manifest, 'exports');
+  return isPathConditions(exports) ? { exports } : {};
+}
+
 function localTarget(
   specifier: string,
   importer: string,
-  pkg: {
-    dir: string;
-    name: string;
-    manifest: WorkspaceExports;
-  }
+  pkg: PackageRef
 ): string | undefined {
   try {
     if (specifier.startsWith('.'))
@@ -34,8 +51,28 @@ function localTarget(
         .map((path) => join(pkg.dir, path))
         .find((path) => existsSync(path));
     }
-  } catch {}
+  } catch {
+    return undefined;
+  }
   return undefined;
+}
+
+function isOwnSpecifier(specifier: string, owner: string): boolean {
+  return (
+    specifier.startsWith('.') ||
+    specifier === owner ||
+    specifier.startsWith(owner + '/')
+  );
+}
+
+function moduleTarget(
+  root: string,
+  file: string,
+  specifier: string,
+  pkg: PackageRef
+): string | undefined {
+  const path = localTarget(specifier, join(root, file), pkg);
+  return path === undefined ? undefined : slashPath(relative(root, path));
 }
 
 function packageModuleEdges(root: string, owner: string, imports: FileImports) {
@@ -43,25 +80,18 @@ function packageModuleEdges(root: string, owner: string, imports: FileImports) {
   const unresolved = new Set<string>();
   if (imports.size === 0) return { edges, unresolved };
   const dir = join(root, owner.slice(1));
-  const manifest = JSON.parse(
-    readFileSync(join(dir, 'package.json'), 'utf8')
-  ) as WorkspaceExports;
-  const pkg = { name: owner, dir, manifest };
+  const pkg: PackageRef = {
+    name: owner,
+    dir,
+    manifest: readManifest(dir),
+  };
   for (const [file, references] of imports) {
     const targets = new Set<string>();
     for (const specifier of references) {
-      if (
-        !specifier.startsWith('.') &&
-        specifier !== owner &&
-        !specifier.startsWith(owner + '/')
-      )
-        continue;
-      const path = localTarget(specifier, join(root, file), pkg);
-      if (path === undefined) unresolved.add(`${file} -> ${specifier}`);
-      else {
-        const target = slashPath(relative(root, path));
-        if (imports.has(target)) targets.add(target);
-      }
+      if (!isOwnSpecifier(specifier, owner)) continue;
+      const target = moduleTarget(root, file, specifier, pkg);
+      if (target === undefined) unresolved.add(`${file} -> ${specifier}`);
+      if (target !== undefined && imports.has(target)) targets.add(target);
     }
     edges.set(file, [...targets]);
   }
@@ -108,4 +138,5 @@ export function verifyRuntimeCycles(root: string): string {
   return summary;
 }
 
-if (import.meta.main) console.log(verifyRuntimeCycles(REPO_ROOT));
+if (import.meta.main)
+  process.stdout.write(`${verifyRuntimeCycles(REPO_ROOT)}\n`);

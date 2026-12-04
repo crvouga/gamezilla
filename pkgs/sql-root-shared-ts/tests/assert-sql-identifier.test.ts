@@ -17,13 +17,17 @@ function registerThrowingCrashHandlerForTests(): () => void {
   });
 }
 
-let disposeCrash: () => void;
-beforeAll(() => {
-  disposeCrash = registerThrowingCrashHandlerForTests();
-});
-afterAll(() => {
-  disposeCrash();
-});
+function useThrowingCrashHandler(): void {
+  let disposeCrash: (() => void) | undefined;
+  beforeAll(() => {
+    disposeCrash = registerThrowingCrashHandlerForTests();
+  });
+  afterAll(() => {
+    disposeCrash?.();
+  });
+}
+
+useThrowingCrashHandler();
 
 describe('assertSqlIdentifier', () => {
   test.each(['a', 'foo', 'foo_bar', '_x', 'x123', 'snake_case_99'])(

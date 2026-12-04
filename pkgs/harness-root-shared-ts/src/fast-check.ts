@@ -8,7 +8,7 @@ type RandomGenOver = {
   clone(): RandomGenOver;
   next(): [number, RandomGenOver];
   unsafeNext(): number;
-  getState(): unknown;
+  getState(): readonly number[];
   unsafeJump(): void;
   jump(): RandomGenOver;
 };
@@ -24,8 +24,8 @@ export function randomGeneratorOver(rng: Rng): RandomGenOver {
     unsafeNext(): number {
       return (rng.next() * 0x100000000) | 0;
     },
-    getState() {
-      return null;
+    getState(): readonly number[] {
+      return [];
     },
     unsafeJump() {},
     jump() {
@@ -37,7 +37,7 @@ export function randomGeneratorOver(rng: Rng): RandomGenOver {
 
 export function gen<T>(arbitrary: Arbitrary<T>): Gen<T> {
   return (rng) => {
-    const random = new fc.Random(randomGeneratorOver(rng) as never);
+    const random = new fc.Random(randomGeneratorOver(rng));
     return arbitrary.generate(random, undefined).value;
   };
 }

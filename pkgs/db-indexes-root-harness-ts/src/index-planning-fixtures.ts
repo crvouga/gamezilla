@@ -1,3 +1,4 @@
+import type { Config } from '@pkgs/db-indexes-root-shared-ts/config';
 import { MIGRATE_RECONCILE_CONFIG } from '@pkgs/db-indexes-root-shared-ts/config';
 import type { WorkloadManifest } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { SafetyFixture } from './index-safety-fixtures';
@@ -20,37 +21,48 @@ const MANIFESTS: Readonly<Record<string, WorkloadManifest>> = {
   'empty workload': safetyManifest([]),
 };
 
+function isPlanningFixture(
+  name: string,
+  rows: number | undefined,
+  improvement: number | undefined,
+  manifest: WorkloadManifest | undefined
+): boolean {
+  return (
+    rows !== undefined ||
+    improvement !== undefined ||
+    manifest !== undefined ||
+    name === 'migration on empty table'
+  );
+}
+
+function estimatedRowsFor(name: string, rows: number | undefined): number {
+  if (name === 'migration on empty table') return 0;
+  return rows ?? 50_000;
+}
+
+function planningConfig(name: string): Partial<Config> {
+  return {
+    ...SAFETY_CONFIG,
+    minTableRows: 10_000,
+    ...(name === 'per table cap' ? { maxIndexesPerTable: 1 } : {}),
+    ...(name === 'migration on empty table' ? MIGRATE_RECONCILE_CONFIG : {}),
+  };
+}
+
 export function planningFixture(name: string): SafetyFixture | undefined {
   const rows = ROWS[name];
   const improvement = IMPROVEMENTS[name];
   const manifest = MANIFESTS[name];
-  if (
-    rows === undefined &&
-    improvement === undefined &&
-    manifest === undefined &&
-    name !== 'migration on empty table'
-  )
-    return undefined;
+  if (!isPlanningFixture(name, rows, improvement, manifest)) return undefined;
   return {
     seed: {
-      tables: [
-        {
-          name: 'notes',
-          estimatedRows:
-            name === 'migration on empty table' ? 0 : (rows ?? 50_000),
-        },
-      ],
+      tables: [{ name: 'notes', estimatedRows: estimatedRowsFor(name, rows) }],
       defaultImprovement: improvement ?? 10,
     },
     manifest: manifest ?? safetyManifest(['user_id']),
     protected: [],
     fault: 'none',
     missingUsage: false,
-    config: {
-      ...SAFETY_CONFIG,
-      minTableRows: 10_000,
-      ...(name === 'per table cap' ? { maxIndexesPerTable: 1 } : {}),
-      ...(name === 'migration on empty table' ? MIGRATE_RECONCILE_CONFIG : {}),
-    },
+    config: planningConfig(name),
   };
 }

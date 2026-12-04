@@ -4,6 +4,7 @@ import type {
   GameOwnRoom,
   SharedGameModule,
 } from '@libs/spaces-shared-ts/game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import type {
   ContinuousAutomation,
@@ -110,23 +111,8 @@ class DefinedGame<C extends TurnGameCapabilities = TurnGameCapabilities>
     }
     if (game.puzzleContent !== undefined)
       this.puzzleContent = game.puzzleContent;
-    const turns =
-      isTurnRules(game.rules) && game.turnAutomation !== undefined
-        ? { rules: game.rules, ...game.turnAutomation }
-        : undefined;
-    const continuous =
-      game.continuousAutomation === undefined
-        ? undefined
-        : {
-            ...game.continuousAutomation,
-            parseInput: game.simulation!.parseInput,
-          };
-    if (turns !== undefined || continuous !== undefined)
-      this.automation = {
-        rules: game.rules,
-        ...(turns === undefined ? {} : { turns }),
-        ...(continuous === undefined ? {} : { continuous }),
-      };
+    const automation = automationFor(game);
+    if (automation !== undefined) this.automation = automation;
     this.sharedModules =
       game.capabilities.puzzles === undefined
         ? [GAME_SESSIONS]
@@ -169,6 +155,63 @@ function assertSimulation(
     );
 }
 
+function turnAutomationFor<C extends TurnGameCapabilities>(game: Game<C>) {
+  if (!isTurnRules(game.rules) || game.turnAutomation === undefined)
+    return undefined;
+  return { rules: game.rules, ...game.turnAutomation };
+}
+
+function continuousAutomationFor<C extends TurnGameCapabilities>(
+  game: Game<C>
+) {
+  if (game.continuousAutomation === undefined) return undefined;
+  return {
+    ...game.continuousAutomation,
+    parseInput: present(game.simulation, 'game.simulation').parseInput,
+  };
+}
+
+function automationFor<C extends TurnGameCapabilities>(
+  game: Game<C>
+): GameAutomation<Driver> | undefined {
+  const turns = turnAutomationFor(game);
+  const continuous = continuousAutomationFor(game);
+  if (turns === undefined && continuous === undefined) return undefined;
+  return {
+    rules: game.rules,
+    ...(turns === undefined ? {} : { turns }),
+    ...(continuous === undefined ? {} : { continuous }),
+  };
+}
+
+function assertContinuousAutomation<C extends TurnGameCapabilities>(
+  id: string,
+  game: Game<C>
+): void {
+  if (game.continuousAutomation === undefined) return;
+  if (
+    game.simulation === undefined ||
+    !Number.isFinite(game.continuousAutomation.intervalMs) ||
+    game.continuousAutomation.intervalMs <= 0
+  )
+    throw new Error(
+      `${id}: continuous automation requires a simulation and a positive interval`
+    );
+}
+
+function assertSetupAutomation<C extends TurnGameCapabilities>(
+  id: string,
+  game: Game<C>
+): void {
+  const setups = game.rules.setup !== undefined;
+  if (setups === (game.turnAutomation?.arrange !== undefined)) return;
+  throw new Error(
+    setups
+      ? `${id}: its sides prepare private setups (rules.setup) — give its turnAutomation.arrange(ui, board, setup), the gesture that enters a setup on its setup board`
+      : `${id}: turnAutomation.arrange is only for a game with private setups (rules.setup)`
+  );
+}
+
 function assertParts<C extends TurnGameCapabilities>(game: Game<C>): void {
   const id = game.rules.id;
   assertGameId(id);
@@ -179,22 +222,8 @@ function assertParts<C extends TurnGameCapabilities>(game: Game<C>): void {
     throw new Error(`${id}: supply turn rules or a simulation capability`);
   if (isTurnRules(game.rules) && game.turnAutomation === undefined)
     throw new Error(`${id}: turn rules require board automation`);
-  if (
-    game.continuousAutomation !== undefined &&
-    (game.simulation === undefined ||
-      !Number.isFinite(game.continuousAutomation.intervalMs) ||
-      game.continuousAutomation.intervalMs <= 0)
-  )
-    throw new Error(
-      `${id}: continuous automation requires a simulation and a positive interval`
-    );
-  const setups = game.rules.setup !== undefined;
-  if (setups !== (game.turnAutomation?.arrange !== undefined))
-    throw new Error(
-      setups
-        ? `${id}: its sides prepare private setups (rules.setup) — give its turnAutomation.arrange(ui, board, setup), the gesture that enters a setup on its setup board`
-        : `${id}: turnAutomation.arrange is only for a game with private setups (rules.setup)`
-    );
+  assertContinuousAutomation(id, game);
+  assertSetupAutomation(id, game);
   if (game.simulation !== undefined)
     assertSimulation(id, game.rules, game.simulation);
 }

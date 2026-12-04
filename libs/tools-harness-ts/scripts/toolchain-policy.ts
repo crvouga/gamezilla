@@ -351,35 +351,57 @@ function nodeViolations(input: {
   return violations;
 }
 
+function nativeCompilerViolations(
+  catalog: Readonly<Record<string, string>>
+): readonly string[] {
+  const native = catalog['@typescript/native'] ?? '';
+  const nativeVersion = versionOf(native);
+  if (native.startsWith('npm:typescript@') && (nativeVersion?.[0] ?? 0) >= 7)
+    return [];
+  return [
+    `catalog @typescript/native is "${native}"; it must alias npm:typescript@7 or newer, the native compiler that \`tc\` runs`,
+  ];
+}
+
+function biomeSchemaViolations(
+  catalog: Readonly<Record<string, string>>,
+  biomeSchema: string
+): readonly string[] {
+  const biome = /schemas\/(\d+\.\d+\.\d+)\//.exec(biomeSchema)?.[1];
+  if (biome === catalog['@biomejs/biome']) return [];
+  return [
+    `biome.json $schema is Biome ${biome}; catalog @biomejs/biome is ${catalog['@biomejs/biome']}`,
+  ];
+}
+
+function turboSchemaViolations(
+  catalog: Readonly<Record<string, string>>,
+  turboSchema: string
+): readonly string[] {
+  const turbo = /v(\d+)-(\d+)-(\d+)\.turborepo/.exec(turboSchema);
+  const turboFloor = versionOf(catalog['turbo'] ?? '');
+  if (
+    turbo === null ||
+    turboFloor === null ||
+    atMost([Number(turbo[1]), Number(turbo[2]), Number(turbo[3])], turboFloor)
+  )
+    return [];
+  return [
+    `turbo.json $schema is Turborepo ${turbo[1]}.${turbo[2]}.${turbo[3]}, newer than catalog turbo ${catalog['turbo']}`,
+  ];
+}
+
 function checkerViolations(input: {
   readonly manifest: ToolchainManifest;
   readonly biomeSchema: string;
   readonly turboSchema: string;
 }): readonly string[] {
   const catalog = input.manifest.catalog ?? {};
-  const violations: string[] = [];
-  const native = catalog['@typescript/native'] ?? '';
-  const nativeVersion = versionOf(native);
-  if (!native.startsWith('npm:typescript@') || (nativeVersion?.[0] ?? 0) < 7)
-    violations.push(
-      `catalog @typescript/native is "${native}"; it must alias npm:typescript@7 or newer, the native compiler that \`tc\` runs`
-    );
-  const biome = /schemas\/(\d+\.\d+\.\d+)\//.exec(input.biomeSchema)?.[1];
-  if (biome !== catalog['@biomejs/biome'])
-    violations.push(
-      `biome.json $schema is Biome ${biome}; catalog @biomejs/biome is ${catalog['@biomejs/biome']}`
-    );
-  const turbo = /v(\d+)-(\d+)-(\d+)\.turborepo/.exec(input.turboSchema);
-  const turboFloor = versionOf(catalog['turbo'] ?? '');
-  if (
-    turbo !== null &&
-    turboFloor !== null &&
-    !atMost([Number(turbo[1]), Number(turbo[2]), Number(turbo[3])], turboFloor)
-  )
-    violations.push(
-      `turbo.json $schema is Turborepo ${turbo[1]}.${turbo[2]}.${turbo[3]}, newer than catalog turbo ${catalog['turbo']}`
-    );
-  return violations;
+  return [
+    ...nativeCompilerViolations(catalog),
+    ...biomeSchemaViolations(catalog, input.biomeSchema),
+    ...turboSchemaViolations(catalog, input.turboSchema),
+  ];
 }
 
 function miseToolViolations(

@@ -21,41 +21,57 @@ export const GAME_SESSION_GRANT_KEYS = [
   PERMISSION.gameSessionPlay,
 ] as const;
 
+const GAME_SESSION_OPERATION_PERMISSION: Record<
+  GameSessionOperation,
+  AppGrantKey
+> = {
+  create: PERMISSION.gameSessionCreate,
+  rematch: PERMISSION.gameSessionCreate,
+  invite: PERMISSION.gameSessionInvite,
+  revoke: PERMISSION.gameSessionInvite,
+  difficulty: PERMISSION.gameSessionBot,
+  start: PERMISSION.gameSessionStart,
+  cancel: PERMISSION.gameSessionCancel,
+  accept: PERMISSION.gameSessionJoin,
+  decline: PERMISSION.gameSessionJoin,
+  claim: PERMISSION.gameSessionJoin,
+  release: PERMISSION.gameSessionJoin,
+  ready: PERMISSION.gameSessionJoin,
+  unready: PERMISSION.gameSessionJoin,
+  move: PERMISSION.gameSessionPlay,
+  commit: PERMISSION.gameSessionPlay,
+  reclaim: PERMISSION.gameSessionPlay,
+  resign: PERMISSION.gameSessionPlay,
+  offer: PERMISSION.gameSessionPlay,
+  agree: PERMISSION.gameSessionPlay,
+  reject: PERMISSION.gameSessionPlay,
+  claimWin: PERMISSION.gameSessionPlay,
+  swap: PERMISSION.gameSessionConfigure,
+  untimed: PERMISSION.gameSessionConfigure,
+  take: PERMISSION.gameSessionConfigure,
+  local: PERMISSION.gameSessionConfigure,
+  open: PERMISSION.gameSessionConfigure,
+  close: PERMISSION.gameSessionConfigure,
+  clock: PERMISSION.gameSessionConfigure,
+  rules: PERMISSION.gameSessionConfigure,
+};
+
 export function gameSessionPermission(
   operation: GameSessionOperation
 ): AppGrantKey {
-  switch (operation) {
-    case 'create':
-    case 'rematch':
-      return PERMISSION.gameSessionCreate;
-    case 'invite':
-    case 'revoke':
-      return PERMISSION.gameSessionInvite;
-    case 'difficulty':
-      return PERMISSION.gameSessionBot;
-    case 'start':
-      return PERMISSION.gameSessionStart;
-    case 'cancel':
-      return PERMISSION.gameSessionCancel;
-    case 'accept':
-    case 'decline':
-    case 'claim':
-    case 'release':
-    case 'ready':
-    case 'unready':
-      return PERMISSION.gameSessionJoin;
-    case 'move':
-    case 'commit':
-    case 'reclaim':
-    case 'resign':
-    case 'offer':
-    case 'agree':
-    case 'reject':
-    case 'claimWin':
-      return PERMISSION.gameSessionPlay;
-    default:
-      return PERMISSION.gameSessionConfigure;
-  }
+  return GAME_SESSION_OPERATION_PERMISSION[operation];
+}
+
+const CHANGE_REASONS: Partial<Record<AppGrantKey, string>> = {
+  [PERMISSION.gameSessionCreate]: 'only the host creates a Game Session',
+  [PERMISSION.gameSessionStart]: 'only the creator starts the Game Session',
+  [PERMISSION.gameSessionCancel]: 'only the creator cancels the Game Session',
+  [PERMISSION.gameSessionJoin]: 'not in the space',
+  [PERMISSION.gameSessionPlay]: 'not in the space',
+};
+
+function changeReason(key: AppGrantKey): string {
+  return CHANGE_REASONS[key] ?? 'only the creator configures the Game Session';
 }
 
 export function gameSessionCommandPermission(
@@ -78,16 +94,6 @@ export function gameSessionCommandPermission(
       : null;
   if (choice === null) return null;
   const key = gameSessionPermission(choice.operation);
-  const reason =
-    key === PERMISSION.gameSessionCreate
-      ? 'only the host creates a Game Session'
-      : key === PERMISSION.gameSessionStart
-        ? 'only the creator starts the Game Session'
-        : key === PERMISSION.gameSessionCancel
-          ? 'only the creator cancels the Game Session'
-          : key === PERMISSION.gameSessionJoin ||
-              key === PERMISSION.gameSessionPlay
-            ? 'not in the space'
-            : 'only the creator configures the Game Session';
+  const reason = changeReason(key);
   return { key, reason };
 }

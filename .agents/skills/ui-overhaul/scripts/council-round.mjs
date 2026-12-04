@@ -25,6 +25,7 @@ export const VERDICT = {
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const promptPath = join(packageDir, 'council-review-prompt.md');
+const MAX_TREE_ENTRIES = 10000;
 
 function sha256(content) {
   return createHash('sha256').update(content).digest('hex');
@@ -102,13 +103,24 @@ export function initRun({ skill, roster, minimum, product = '' }) {
   return { ...run, configSha256: configSha256(run) };
 }
 
+// Walks the evidence tree with an explicit stack; the entry bound keeps the walk finite
+// even when a symlink points back up the tree.
 function listFiles(dir) {
-  return readdirSync(dir)
-    .flatMap((name) => {
-      const path = join(dir, name);
-      return statSync(path).isDirectory() ? listFiles(path) : [path];
-    })
-    .sort();
+  const files = [];
+  const pending = [dir];
+  for (
+    let visited = 0;
+    visited < MAX_TREE_ENTRIES && pending.length > 0;
+    visited += 1
+  ) {
+    const path = pending.pop();
+    if (statSync(path).isDirectory())
+      pending.push(...readdirSync(path).map((name) => join(path, name)));
+    else files.push(path);
+  }
+  if (pending.length > 0)
+    throw new Error(`${dir} holds more than ${MAX_TREE_ENTRIES} entries`);
+  return files.sort();
 }
 
 export function buildManifest({ dir, round, sha }) {
@@ -131,14 +143,23 @@ export function buildManifest({ dir, round, sha }) {
 }
 
 const PLACEHOLDER = /\{\{([A-Z_]+)\}\}/g;
+const PROMPT_START = '<!-- prompt:start -->';
+const PROMPT_END = '<!-- prompt:end -->';
+const NO_EVIDENCE_LIST = '- (see the evidence index)';
 
-export function renderPrompt(run, round) {
-  const template = readFileSync(promptPath, 'utf8');
-  const prompt = template.slice(
-    template.indexOf('<!-- prompt:start -->') + '<!-- prompt:start -->'.length,
-    template.indexOf('<!-- prompt:end -->')
+function promptBody(template) {
+  return template.slice(
+    template.indexOf(PROMPT_START) + PROMPT_START.length,
+    template.indexOf(PROMPT_END)
   );
-  const values = {
+}
+
+function bulletList(items, fallback) {
+  return (items ?? []).map((item) => `- ${item}`).join('\n') || fallback;
+}
+
+function promptValues(run, round) {
+  return {
     PRODUCT: run.product || 'the product under review',
     ROUND: String(round.round),
     KIND: round.kind,
@@ -147,15 +168,14 @@ export function renderPrompt(run, round) {
     EVIDENCE_ID: round.evidenceId,
     EVIDENCE_DIR: round.evidenceDir,
     BEFORE_DIR: round.beforeDir ?? '(none: baseline)',
-    JOURNEYS:
-      (round.journeys ?? []).map((journey) => `- ${journey}`).join('\n') ||
-      '- (see the evidence index)',
-    SCREENS:
-      (round.screens ?? []).map((screen) => `- ${screen}`).join('\n') ||
-      '- (see the evidence index)',
+    JOURNEYS: bulletList(round.journeys, NO_EVIDENCE_LIST),
+    SCREENS: bulletList(round.screens, NO_EVIDENCE_LIST),
     CHANGES: round.changes || '(baseline: nothing changed yet)',
     SCORE_BEFORE: round.rescoreBefore ? 'yes' : 'no',
   };
+}
+
+function fillPlaceholders(prompt, values) {
   const missing = [];
   const rendered = prompt.replace(PLACEHOLDER, (_, key) => {
     if (!(key in values) || values[key] === undefined) missing.push(key);
@@ -163,7 +183,12 @@ export function renderPrompt(run, round) {
   });
   if (missing.length > 0)
     throw new Error(`round.json lacks ${[...new Set(missing)].join(', ')}`);
-  return rendered.trim() + '\n';
+  return rendered;
+}
+
+export function renderPrompt(run, round) {
+  const prompt = promptBody(readFileSync(promptPath, 'utf8'));
+  return fillPlaceholders(prompt, promptValues(run, round)).trim() + '\n';
 }
 
 function textOf(opinion) {
@@ -231,128 +256,162 @@ export function readSession(sessionDir) {
   );
 }
 
-function evaluateMembers(run, round, opinions, { rows, incomplete, failing }) {
-  const carried = round.carriedBefore;
-  const carriedApplies = Boolean(
-    carried &&
-      sameSha(carried.sha, round.startSha) &&
-      carried.evidenceId &&
-      carried.evidenceId === round.beforeEvidenceId
-  );
-
-  for (const member of run.roster) {
-    const opinion = opinions[member];
-    const row = {
-      member,
-      designBefore: null,
-      designAfter: null,
-      uxBefore: null,
-      uxAfter: null,
-      meets: false,
-      topFix: null,
-      problem: null,
-    };
-    rows.push(row);
-    if (!opinion) {
-      row.problem = 'no review in the council session';
-    } else if (opinion.status !== 'ok') {
-      row.problem = `review ${opinion.status ?? 'missing'}${opinion.error ? `: ${opinion.error}` : ''}`;
-    } else {
-      const parsed = parseOpinion(opinion);
-      row.topFix = parsed.topFix ?? null;
-      if (!sameSha(parsed.candidate, round.candidateSha))
-        row.problem = `reviewed ${parsed.candidate ?? 'no stated commit'}, not ${round.candidateSha}`;
-      else if (parsed.evidence !== round.evidenceId)
-        row.problem = `reviewed evidence ${parsed.evidence ?? 'not stated'}, not ${round.evidenceId}`;
-      else if (parsed.designAfter === undefined || parsed.uxAfter === undefined)
-        row.problem = 'design or UX score missing or unreadable';
-      else if (!parsed.topFix)
-        row.problem = 'no most important remaining fix named';
-      else {
-        row.designAfter = parsed.designAfter;
-        row.uxAfter = parsed.uxAfter;
-        if (round.kind !== 'baseline') {
-          if (
-            parsed.designBefore !== undefined &&
-            parsed.uxBefore !== undefined
-          ) {
-            row.designBefore = parsed.designBefore;
-            row.uxBefore = parsed.uxBefore;
-          } else if (carriedApplies && carried.scores?.[member]) {
-            row.designBefore = carried.scores[member].design;
-            row.uxBefore = carried.scores[member].ux;
-          } else {
-            row.problem =
-              'no comparable before score: the previous ratings are for another revision or evidence set, so re-score the before set';
-          }
-        }
-        if (!row.problem && !parsed.scope?.startsWith('respected'))
-          failing.push(
-            `${member} says the scope was ${parsed.scope ?? 'not assessed'}`
-          );
-        row.meets =
-          row.designAfter >= run.minimum && row.uxAfter >= run.minimum;
-        if (!row.problem && !row.meets)
-          failing.push(
-            `${member} rated design ${row.designAfter} and UX ${row.uxAfter}; both must be at least ${run.minimum}`
-          );
-      }
-    }
-    if (row.problem) {
-      row.meets = false;
-      incomplete.push(`${member}: ${row.problem}`);
-    }
-  }
-}
-
-export function evaluateRound(run, round, opinions) {
-  const incomplete = [];
-  const failing = [];
-  const rows = [];
-
+function configProblems(run, round) {
+  const problems = [];
   if (configSha256(run) !== run.configSha256)
-    incomplete.push(
+    problems.push(
       'run.json was edited after init: the roster, minimum or rubric changed'
     );
   if (round.configSha256 !== run.configSha256)
-    incomplete.push(
+    problems.push(
       'round.json was made for a different roster, minimum or rubric'
     );
   if (run.rubricSha256 !== rubricSha256())
-    incomplete.push(
+    problems.push(
       'council-review-prompt.md changed during the run: the rubric must stay fixed'
     );
   if (!round.candidateSha || !round.evidenceId)
-    incomplete.push('round.json needs candidateSha and evidenceId');
+    problems.push('round.json needs candidateSha and evidenceId');
+  return problems;
+}
 
-  const checks = Array.isArray(round.checks) ? round.checks : [];
-  if (checks.length === 0)
-    incomplete.push('no check results recorded for the candidate');
-  for (const check of checks) {
-    if (check.status === 'fail') failing.push(`check ${check.name} failed`);
-    else if (check.status !== 'pass')
-      incomplete.push(
-        `check ${check.name} is ${check.status ?? 'unknown'}, not pass`
-      );
-  }
+function recordCheck(check, { incomplete, failing }) {
+  if (check.status === 'fail') failing.push(`check ${check.name} failed`);
+  else if (check.status !== 'pass')
+    incomplete.push(
+      `check ${check.name} is ${check.status ?? 'unknown'}, not pass`
+    );
+}
+
+function recordScope(round, { incomplete, failing }) {
   if (round.scopeRespected === false)
     failing.push(
       `scope audit failed: ${round.scopeNotes || 'see round notes'}`
     );
   else if (round.scopeRespected !== true)
     incomplete.push('scope audit not recorded');
+}
+
+function carriedApplies(round) {
+  const carried = round.carriedBefore;
+  return Boolean(
+    carried &&
+      sameSha(carried.sha, round.startSha) &&
+      carried.evidenceId &&
+      carried.evidenceId === round.beforeEvidenceId
+  );
+}
+
+function previousScores(member, round) {
+  if (!carriedApplies(round)) return undefined;
+  const previous = round.carriedBefore.scores?.[member];
+  return previous ? { design: previous.design, ux: previous.ux } : undefined;
+}
+
+function blankRow(member) {
+  return {
+    member,
+    designBefore: null,
+    designAfter: null,
+    uxBefore: null,
+    uxAfter: null,
+    meets: false,
+    topFix: null,
+    problem: null,
+  };
+}
+
+function opinionProblem(opinion) {
+  if (!opinion) return 'no review in the council session';
+  if (opinion.status !== 'ok')
+    return `review ${opinion.status ?? 'missing'}${opinion.error ? `: ${opinion.error}` : ''}`;
+  return undefined;
+}
+
+function reviewProblem(parsed, round) {
+  if (!sameSha(parsed.candidate, round.candidateSha))
+    return `reviewed ${parsed.candidate ?? 'no stated commit'}, not ${round.candidateSha}`;
+  if (parsed.evidence !== round.evidenceId)
+    return `reviewed evidence ${parsed.evidence ?? 'not stated'}, not ${round.evidenceId}`;
+  if (parsed.designAfter === undefined || parsed.uxAfter === undefined)
+    return 'design or UX score missing or unreadable';
+  if (!parsed.topFix) return 'no most important remaining fix named';
+  return undefined;
+}
+
+// Fills the row's before scores; returns a problem when none are comparable.
+function beforeProblem(row, member, parsed, round) {
+  if (round.kind === 'baseline') return undefined;
+  const before =
+    parsed.designBefore !== undefined && parsed.uxBefore !== undefined
+      ? { design: parsed.designBefore, ux: parsed.uxBefore }
+      : previousScores(member, round);
+  if (before === undefined)
+    return 'no comparable before score: the previous ratings are for another revision or evidence set, so re-score the before set';
+  row.designBefore = before.design;
+  row.uxBefore = before.ux;
+  return undefined;
+}
+
+function scoreOpinion(ctx, member, opinion, row) {
+  const { run, round, failing } = ctx;
+  const parsed = parseOpinion(opinion);
+  row.topFix = parsed.topFix ?? null;
+  row.problem = reviewProblem(parsed, round) ?? null;
+  if (row.problem !== null) return;
+  row.designAfter = parsed.designAfter;
+  row.uxAfter = parsed.uxAfter;
+  row.problem = beforeProblem(row, member, parsed, round) ?? null;
+  if (row.problem !== null) return;
+  if (!parsed.scope?.startsWith('respected'))
+    failing.push(
+      `${member} says the scope was ${parsed.scope ?? 'not assessed'}`
+    );
+  row.meets = row.designAfter >= run.minimum && row.uxAfter >= run.minimum;
+  if (!row.meets)
+    failing.push(
+      `${member} rated design ${row.designAfter} and UX ${row.uxAfter}; both must be at least ${run.minimum}`
+    );
+}
+
+function evaluateMember(ctx, member, opinion) {
+  const row = blankRow(member);
+  row.problem = opinionProblem(opinion) ?? null;
+  if (row.problem === null) scoreOpinion(ctx, member, opinion, row);
+  return row;
+}
+
+function evaluateMembers(run, round, opinions, { rows, incomplete, failing }) {
+  const ctx = { run, round, failing };
+  for (const member of run.roster) {
+    const row = evaluateMember(ctx, member, opinions[member]);
+    rows.push(row);
+    if (row.problem) incomplete.push(`${member}: ${row.problem}`);
+  }
+}
+
+function verdictFor(incomplete, failing) {
+  if (incomplete.length > 0) return VERDICT.incomplete;
+  return failing.length > 0 ? VERDICT.anotherRound : VERDICT.pass;
+}
+
+export function evaluateRound(run, round, opinions) {
+  const incomplete = configProblems(run, round);
+  const failing = [];
+  const rows = [];
+
+  const checks = Array.isArray(round.checks) ? round.checks : [];
+  if (checks.length === 0)
+    incomplete.push('no check results recorded for the candidate');
+  for (const check of checks) recordCheck(check, { incomplete, failing });
+  recordScope(round, { incomplete, failing });
 
   evaluateMembers(run, round, opinions, { rows, incomplete, failing });
 
   const ignored = Object.keys(opinions).filter(
     (member) => !run.roster.includes(member)
   );
-  const verdict =
-    incomplete.length > 0
-      ? VERDICT.incomplete
-      : failing.length > 0
-        ? VERDICT.anotherRound
-        : VERDICT.pass;
+  const verdict = verdictFor(incomplete, failing);
   return {
     verdict,
     finished: verdict === VERDICT.pass,
@@ -392,10 +451,11 @@ export function renderMarkdown(result) {
 function flags(argv) {
   const out = {};
   for (let index = 0; index < argv.length; index += 1) {
-    if (argv[index].startsWith('--'))
-      out[argv[index].slice(2)] = argv[index + 1]?.startsWith('--')
-        ? 'true'
-        : argv[(index += 1)];
+    const name = argv[index];
+    if (name.startsWith('--')) {
+      const next = argv[index + 1];
+      out[name.slice(2)] = next?.startsWith('--') ? 'true' : next;
+    }
   }
   return out;
 }

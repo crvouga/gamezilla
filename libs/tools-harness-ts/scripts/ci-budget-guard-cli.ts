@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import {
@@ -11,7 +11,19 @@ import {
   type LabelEvent,
 } from './ci-budget-guard';
 import { type CiBudgets, parseCiBudgets } from './ci-budgets';
+import {
+  asBoolean,
+  asRecord,
+  asString,
+  optionalField,
+  requiredField,
+} from './json-checks';
+import type { JsonRecord } from './json-fields';
 import type { WorkflowSources } from './workflow-budget-policy';
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 export type Gh = (args: readonly string[]) => string;
 
@@ -75,7 +87,16 @@ export function labelEvents(
       '--jq',
       `.[] | select(.event == "labeled" or .event == "unlabeled") | select(.label.name == "${AUTHORIZATION_LABEL}") | {event, actor: .actor.login, at: .created_at} | tojson`,
     ])
-  ).map((line) => JSON.parse(line) as LabelEvent);
+  ).map((line) => labelEventOf(JSON.parse(line)));
+}
+
+function labelEventOf(value: unknown): LabelEvent {
+  const record = asRecord(value, 'label event');
+  return {
+    event: requiredField(record, 'event', asString, 'label event'),
+    actor: requiredField(record, 'actor', asString, 'label event'),
+    at: requiredField(record, 'at', asString, 'label event'),
+  };
 }
 
 function isAdmin(gh: Gh, repo: string, login: string): boolean {
@@ -88,15 +109,35 @@ function isAdmin(gh: Gh, repo: string, login: string): boolean {
   return permission === 'admin';
 }
 
+function login(record: JsonRecord, key: string): string | undefined {
+  const value = record[key];
+  return value === null
+    ? undefined
+    : optionalField(record, key, asString, 'head commit');
+}
+
+function headCommitOf(value: unknown): HeadCommit {
+  const record = asRecord(value, 'head commit');
+  return {
+    committedAt: requiredField(record, 'committedAt', asString, 'head commit'),
+    verified: requiredField(record, 'verified', asBoolean, 'head commit'),
+    reason: requiredField(record, 'reason', asString, 'head commit'),
+    committer: login(record, 'committer'),
+    author: login(record, 'author'),
+  };
+}
+
 export function headCommit(gh: Gh, repo: string, sha: string): HeadCommit {
-  return JSON.parse(
-    gh([
-      'api',
-      `repos/${repo}/commits/${sha}`,
-      '--jq',
-      '{committedAt: .commit.committer.date, verified: .commit.verification.verified, reason: .commit.verification.reason, committer: .committer.login, author: .author.login} | tojson',
-    ])
-  ) as HeadCommit;
+  return headCommitOf(
+    JSON.parse(
+      gh([
+        'api',
+        `repos/${repo}/commits/${sha}`,
+        '--jq',
+        '{committedAt: .commit.committer.date, verified: .commit.verification.verified, reason: .commit.verification.reason, committer: .committer.login, author: .author.login} | tojson',
+      ])
+    )
+  );
 }
 
 export function authorization(
@@ -170,7 +211,7 @@ function main(): number {
           'CI performance budgets are not intact:',
           ...violations.map((v) => `- ${v}`),
         ].join('\n');
-  console.log(report);
+  printLine(report);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary !== undefined && summary !== '')
     appendFileSync(summary, `${report}\n`);

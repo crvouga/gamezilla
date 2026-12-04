@@ -37,40 +37,58 @@ type RunResult = RunSpec & {
   readonly output: string;
 };
 
-function flagValue(
-  argv: readonly string[],
-  index: number,
-  inline: string | undefined
-): { readonly value: string; readonly consumed: number } {
-  if (inline !== undefined) return { value: inline, consumed: 0 };
-  return { value: argv[index + 1] ?? '', consumed: 1 };
+type ValueFlag = 'jobs' | 'filter';
+
+type OptionState = {
+  filters: string[];
+  jobs: number;
+  verbose: boolean;
+  pending: ValueFlag | undefined;
+};
+
+const VALUE_FLAGS: ReadonlyMap<string, ValueFlag> = new Map([
+  ['--jobs', 'jobs'],
+  ['--filter', 'filter'],
+]);
+
+function applyValue(state: OptionState, flag: ValueFlag, value: string): void {
+  if (flag === 'filter') {
+    state.filters.push(value);
+    return;
+  }
+  const parsed = Number(value);
+  if (Number.isFinite(parsed) && parsed >= 1) state.jobs = Math.floor(parsed);
+}
+
+function applyArg(state: OptionState, arg: string): void {
+  if (state.pending !== undefined) {
+    applyValue(state, state.pending, arg);
+    state.pending = undefined;
+    return;
+  }
+  const separator = arg.indexOf('=');
+  const flag = separator === -1 ? arg : arg.slice(0, separator);
+  const valueFlag = VALUE_FLAGS.get(flag);
+  if (flag === '--verbose' || flag === '-v') {
+    state.verbose = true;
+  } else if (valueFlag !== undefined) {
+    if (separator === -1) state.pending = valueFlag;
+    else applyValue(state, valueFlag, arg.slice(separator + 1));
+  } else if (!arg.startsWith('-') && arg !== '') {
+    state.filters.push(arg);
+  }
 }
 
 export function parseOptions(argv: readonly string[]): Options {
-  const filters: string[] = [];
-  let jobs = DEFAULT_JOBS;
-  let verbose = false;
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index] ?? '';
-    const separator = arg.indexOf('=');
-    const flag = separator === -1 ? arg : arg.slice(0, separator);
-    const inline = separator === -1 ? undefined : arg.slice(separator + 1);
-    if (flag === '--verbose' || flag === '-v') {
-      verbose = true;
-    } else if (flag === '--jobs') {
-      const { value, consumed } = flagValue(argv, index, inline);
-      index += consumed;
-      const parsed = Number(value);
-      if (Number.isFinite(parsed) && parsed >= 1) jobs = Math.floor(parsed);
-    } else if (flag === '--filter') {
-      const { value, consumed } = flagValue(argv, index, inline);
-      index += consumed;
-      filters.push(value);
-    } else if (!arg.startsWith('-') && arg !== '') {
-      filters.push(arg);
-    }
-  }
-  return { filters, jobs, verbose };
+  const state: OptionState = {
+    filters: [],
+    jobs: DEFAULT_JOBS,
+    verbose: false,
+    pending: undefined,
+  };
+  for (const arg of argv) applyArg(state, arg);
+  if (state.pending !== undefined) applyValue(state, state.pending, '');
+  return { filters: state.filters, jobs: state.jobs, verbose: state.verbose };
 }
 
 function matchesFilter(plan: PackagePlan, filters: readonly string[]): boolean {
@@ -138,6 +156,25 @@ async function runSpec(
   };
 }
 
+type DrainContext = {
+  readonly queue: RunSpec[];
+  readonly limit: number;
+  readonly env: NodeJS.ProcessEnv;
+  readonly results: RunResult[];
+  readonly onDone: (result: RunResult) => void;
+};
+
+async function drainQueue(context: DrainContext): Promise<void> {
+  const { queue, limit, env, results, onDone } = context;
+  for (let taken = 0; taken < limit; taken++) {
+    const spec = queue.shift();
+    if (spec === undefined) return;
+    const result = await runSpec(spec, env);
+    results.push(result);
+    onDone(result);
+  }
+}
+
 async function runSpecs(
   specs: readonly RunSpec[],
   jobs: number,
@@ -148,15 +185,7 @@ async function runSpecs(
   const env = coverageWorkerEnv(process.env, availableParallelism(), jobs);
   const workers = Array.from(
     { length: Math.max(1, Math.min(jobs, queue.length)) },
-    async () => {
-      for (;;) {
-        const spec = queue.shift();
-        if (spec === undefined) return;
-        const result = await runSpec(spec, env);
-        results.push(result);
-        onDone(result);
-      }
-    }
+    () => drainQueue({ queue, limit: specs.length, env, results, onDone })
   );
   await Promise.all(workers);
   return results;

@@ -1,3 +1,5 @@
+import { checkDanglingModels, checkQuintSpec } from './glossary-quint';
+
 export type GlossaryTerm = {
   readonly term: string;
   readonly definition: string | null;
@@ -50,8 +52,6 @@ export type LanguageInput = {
 
 export const KERNEL = 'kernel';
 
-export const EVENTS_MODULE = 'events';
-
 const TERM_KEYS = new Set([
   'term',
   'definition',
@@ -67,22 +67,97 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isNonBlankString(item: unknown): item is string {
+  return typeof item === 'string' && item.trim() !== '';
+}
+
 function strings(
   value: unknown,
   where: string,
   problems: string[]
 ): readonly string[] {
   if (value === undefined) return [];
-  const list = Array.isArray(value) ? value : [value];
-  if (!list.every((item) => typeof item === 'string' && item.trim() !== '')) {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  if (!list.every(isNonBlankString)) {
     problems.push(`${where}: expected a string or a list of strings`);
     return [];
   }
-  return list.map((item) => (item as string).trim());
+  return list.map((item) => item.trim());
 }
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+function unknownTermKeyProblems(
+  raw: Record<string, unknown>,
+  at: string
+): string[] {
+  return Object.keys(raw)
+    .filter((key) => !TERM_KEYS.has(key))
+    .map((key) => `${at}: unknown key "${key}"`);
+}
+
+function publishedTypeProblems(
+  raw: Record<string, unknown>,
+  at: string
+): string[] {
+  const published = raw['published'];
+  return published !== undefined && typeof published !== 'boolean'
+    ? [`${at}: "published" is true or false`]
+    : [];
+}
+
+function borrowedTermProblems(
+  term: GlossaryTerm,
+  from: string,
+  at: string
+): string[] {
+  const problems: string[] = [];
+  if (term.definition !== null || term.source !== null) {
+    problems.push(
+      `${at}: a borrowed term (from: ${from}) takes its definition from there; drop "definition" / "source"`
+    );
+  }
+  if (term.avoid.length > 0) {
+    problems.push(
+      `${at}: a borrowed term keeps its owner's "avoid"; declare it in ${from}'s glossary`
+    );
+  }
+  return problems;
+}
+
+function ownershipProblems(term: GlossaryTerm, at: string): string[] {
+  if (term.from !== null) {
+    const problems = borrowedTermProblems(term, term.from, at);
+    return term.published
+      ? [`${at}: only the owning context publishes a term`, ...problems]
+      : problems;
+  }
+  if (term.definition === null && term.source === null) {
+    return [
+      `${at}: needs a "definition", an outside "source", or "from: <domain>"`,
+    ];
+  }
+  return [];
+}
+
+function termFields(
+  raw: Record<string, unknown>,
+  term: string,
+  at: string,
+  problems: string[]
+): GlossaryTerm {
+  return {
+    term,
+    definition: text(raw['definition']),
+    source: text(raw['source']),
+    from: text(raw['from']),
+    forms: strings(raw['forms'], `${at}: forms`, problems),
+    avoid: strings(raw['avoid'], `${at}: avoid`, problems),
+    model: strings(raw['model'], `${at}: model`, problems),
+    published: raw['published'] === true,
+  };
 }
 
 function parseTerm(
@@ -100,55 +175,19 @@ function parseTerm(
     return null;
   }
   const at = `${where} (${term})`;
-  for (const key of Object.keys(raw)) {
-    if (!TERM_KEYS.has(key)) problems.push(`${at}: unknown key "${key}"`);
-  }
-  const parsed: GlossaryTerm = {
-    term,
-    definition: text(raw['definition']),
-    source: text(raw['source']),
-    from: text(raw['from']),
-    forms: strings(raw['forms'], `${at}: forms`, problems),
-    avoid: strings(raw['avoid'], `${at}: avoid`, problems),
-    model: strings(raw['model'], `${at}: model`, problems),
-    published: raw['published'] === true,
-  };
-  if (raw['published'] !== undefined && typeof raw['published'] !== 'boolean') {
-    problems.push(`${at}: "published" is true or false`);
-  }
-  if (parsed.published && parsed.from !== null) {
-    problems.push(`${at}: only the owning context publishes a term`);
-  }
-  if (parsed.from !== null) {
-    if (parsed.definition !== null || parsed.source !== null) {
-      problems.push(
-        `${at}: a borrowed term (from: ${parsed.from}) takes its definition from there; drop "definition" / "source"`
-      );
-    }
-    if (parsed.avoid.length > 0) {
-      problems.push(
-        `${at}: a borrowed term keeps its owner's "avoid"; declare it in ${parsed.from}'s glossary`
-      );
-    }
-  } else if (parsed.definition === null && parsed.source === null) {
-    problems.push(
-      `${at}: needs a "definition", an outside "source", or "from: <domain>"`
-    );
-  }
+  problems.push(...unknownTermKeyProblems(raw, at));
+  const parsed = termFields(raw, term, at, problems);
+  problems.push(
+    ...publishedTypeProblems(raw, at),
+    ...ownershipProblems(parsed, at)
+  );
   return parsed;
 }
 
-export function parseGlossary(
-  data: unknown,
-  uri: string,
-  domain: string | null
-): { readonly glossary: Glossary; readonly problems: readonly string[] } {
+const HEADER_KEYS = ['context', 'purpose', 'terms', 'profile'] as const;
+
+function headerProblems(data: Record<string, unknown>, uri: string): string[] {
   const problems: string[] = [];
-  const empty: Glossary = { uri, domain, context: '', purpose: '', terms: [] };
-  if (!isRecord(data)) {
-    problems.push(`${uri}: expected a mapping with context, purpose and terms`);
-    return { glossary: empty, problems };
-  }
   const context = text(data['context']);
   const purpose = text(data['purpose']);
   const profile = data['profile'] ?? 'app';
@@ -160,32 +199,76 @@ export function parseGlossary(
     problems.push(`${uri}: missing "purpose" (why this context exists)`);
   }
   for (const key of Object.keys(data)) {
-    if (!['context', 'purpose', 'terms', 'profile'].includes(key)) {
+    if (!HEADER_KEYS.some((known) => known === key)) {
       problems.push(`${uri}: unknown key "${key}"`);
     }
   }
-  const rawTerms = Array.isArray(data['terms']) ? data['terms'] : [];
+  return problems;
+}
+
+type TermList = {
+  readonly uri: string;
+  readonly domain: string | null;
+  readonly seen: Map<string, number>;
+};
+
+function termOrderProblems(
+  term: GlossaryTerm,
+  index: number,
+  list: TermList
+): string[] {
+  const problems: string[] = [];
+  if (list.domain === null && term.from !== null) {
+    problems.push(
+      `${list.uri}: ${term.term}: the shared kernel defines its terms`
+    );
+  }
+  const before = list.seen.get(term.term.toLowerCase());
+  if (before !== undefined) {
+    problems.push(
+      `${list.uri}: "${term.term}" is defined twice (terms[${String(before)}] and terms[${String(index)}])`
+    );
+  }
+  return problems;
+}
+
+function parseTermList(
+  data: Record<string, unknown>,
+  uri: string,
+  domain: string | null,
+  problems: string[]
+): GlossaryTerm[] {
   if (!Array.isArray(data['terms'])) problems.push(`${uri}: "terms" is a list`);
+  const rawTerms: unknown[] = Array.isArray(data['terms']) ? data['terms'] : [];
   const terms: GlossaryTerm[] = [];
-  const seen = new Map<string, number>();
+  const list: TermList = { uri, domain, seen: new Map<string, number>() };
   rawTerms.forEach((raw, index) => {
     const term = parseTerm(raw, `${uri}: terms[${String(index)}]`, problems);
     if (term === null) return;
-    if (domain === null && term.from !== null) {
-      problems.push(
-        `${uri}: ${term.term}: the shared kernel defines its terms`
-      );
-    }
-    const key = term.term.toLowerCase();
-    const before = seen.get(key);
-    if (before !== undefined) {
-      problems.push(
-        `${uri}: "${term.term}" is defined twice (terms[${String(before)}] and terms[${String(index)}])`
-      );
-    }
-    seen.set(key, index);
+    problems.push(...termOrderProblems(term, index, list));
+    list.seen.set(term.term.toLowerCase(), index);
     terms.push(term);
   });
+  return terms;
+}
+
+export function parseGlossary(
+  data: unknown,
+  uri: string,
+  domain: string | null
+): { readonly glossary: Glossary; readonly problems: readonly string[] } {
+  const empty: Glossary = { uri, domain, context: '', purpose: '', terms: [] };
+  if (!isRecord(data)) {
+    const problems = [
+      `${uri}: expected a mapping with context, purpose and terms`,
+    ];
+    return { glossary: empty, problems };
+  }
+  const context = text(data['context']);
+  const purpose = text(data['purpose']);
+  const profile = data['profile'] ?? 'app';
+  const problems = headerProblems(data, uri);
+  const terms = parseTermList(data, uri, domain, problems);
   return {
     glossary: {
       uri,
@@ -297,24 +380,30 @@ function checkBorrowing(input: LanguageInput, errors: string[]): void {
   }
 }
 
+function avoidConflictsOf(
+  glossary: Glossary,
+  input: LanguageInput
+): readonly string[] {
+  const vocabulary =
+    glossary.domain === null
+      ? input.kernel.terms
+      : vocabularyOf(glossary.domain, input).terms;
+  const words = new Set(
+    vocabulary.flatMap((t) => phrasesOf(t).map((p) => p.toLowerCase()))
+  );
+  return glossary.terms.flatMap((term) =>
+    term.avoid
+      .filter((avoided) => words.has(avoided.toLowerCase()))
+      .map(
+        (avoided) =>
+          `${glossary.uri}: "${term.term}" avoids "${avoided}", which is itself a term here`
+      )
+  );
+}
+
 function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
   for (const glossary of [input.kernel, ...input.glossaries.values()]) {
-    const vocabulary =
-      glossary.domain === null
-        ? input.kernel.terms
-        : vocabularyOf(glossary.domain, input).terms;
-    const words = new Set(
-      vocabulary.flatMap((t) => phrasesOf(t).map((p) => p.toLowerCase()))
-    );
-    for (const term of glossary.terms) {
-      for (const avoided of term.avoid) {
-        if (words.has(avoided.toLowerCase())) {
-          errors.push(
-            `${glossary.uri}: "${term.term}" avoids "${avoided}", which is itself a term here`
-          );
-        }
-      }
-    }
+    errors.push(...avoidConflictsOf(glossary, input));
   }
 }
 
@@ -351,6 +440,50 @@ function foreignTerms(
   return out;
 }
 
+function avoidedHits(
+  avoided: readonly Hit[],
+  masked: string,
+  where: string
+): string[] {
+  return avoided.flatMap((hit) => {
+    const found = phrasePattern(hit.phrase).exec(masked);
+    if (found === null) return [];
+    return [
+      `${where}: "${found[0].trim()}" — say "${hit.term.term}" (the glossary avoids "${hit.phrase}")`,
+    ];
+  });
+}
+
+function firstPhraseMatch(
+  term: GlossaryTerm,
+  masked: string
+): RegExpExecArray | null {
+  for (const phrase of phrasesOf(term)) {
+    const found = phrasePattern(phrase).exec(masked);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+function foreignHits(
+  foreign: ReadonlyMap<string, readonly GlossaryTerm[]>,
+  domain: string,
+  masked: string,
+  where: string
+): string[] {
+  const out: string[] = [];
+  for (const [owner, terms] of foreign) {
+    for (const term of terms) {
+      const found = firstPhraseMatch(term, masked);
+      if (found === null) continue;
+      out.push(
+        `${where}: "${found[0].trim()}" is ${owner}'s term; borrow it in specs/${domain}/ubiquitous-language.yml (term: ${term.term}, from: ${owner}) or define this context's own`
+      );
+    }
+  }
+  return out;
+}
+
 function checkFeature(
   feature: FeatureProse,
   input: LanguageInput,
@@ -364,118 +497,8 @@ function checkFeature(
   for (const prose of feature.lines) {
     const masked = maskTerms(prose.text, vocabulary.terms);
     const where = `${feature.uri}:${String(prose.line)}`;
-    for (const hit of avoided) {
-      const found = phrasePattern(hit.phrase).exec(masked);
-      if (found !== null) {
-        errors.push(
-          `${where}: "${found[0].trim()}" — say "${hit.term.term}" (the glossary avoids "${hit.phrase}")`
-        );
-      }
-    }
-    for (const [owner, terms] of foreign) {
-      for (const term of terms) {
-        const found = phrasesOf(term)
-          .map((phrase) => phrasePattern(phrase).exec(masked))
-          .find((match) => match !== null);
-        if (found === undefined || found === null) continue;
-        errors.push(
-          `${where}: "${found[0].trim()}" is ${owner}'s term; borrow it in specs/${feature.domain}/ubiquitous-language.yml (term: ${term.term}, from: ${owner}) or define this context's own`
-        );
-      }
-    }
-  }
-}
-
-function exemptName(name: string, kind: string): boolean {
-  if (name === 'init' || name === 'step') return true;
-  if (name.startsWith('_')) return true;
-  if (kind === 'val' && /^inv[A-Z]/.test(name)) return true;
-  if (kind === 'temporal' && /^live[A-Z]/.test(name)) return true;
-  return /^[A-Z][A-Z0-9_]*$/.test(name);
-}
-
-const EVENTS_IMPORT = /^(?:\.\/events|\.\.\/([a-z0-9-]+)\/events)$/;
-
-function checkQuintSpec(
-  spec: QuintSpecNames,
-  input: LanguageInput,
-  errors: string[]
-): void {
-  const allowed = new Set([
-    ...input.kernel.terms.flatMap((t) => t.model),
-    ...(input.glossaries.get(spec.domain)?.terms ?? []).flatMap((t) => t.model),
-  ]);
-  const isEvents = spec.uri.endsWith(`/${EVENTS_MODULE}.qnt`);
-  for (const imported of spec.imports) {
-    const where = `${spec.uri}:${String(imported.line)}`;
-    const match = EVENTS_IMPORT.exec(imported.from);
-    if (match === null) {
-      errors.push(
-        `${where}: imports "${imported.from}"; a context imports only published language — "./events" or "../<domain>/events"`
-      );
-      continue;
-    }
-    const upstream = match[1] ?? spec.domain;
-    const events = input.quint.find(
-      (q) => q.uri === `specs/${upstream}/${EVENTS_MODULE}.qnt`
-    );
-    if (events === undefined) {
-      errors.push(
-        `${where}: imports "${imported.from}", but specs/${upstream}/${EVENTS_MODULE}.qnt does not exist`
-      );
-      continue;
-    }
-    for (const declared of events.declarations) allowed.add(declared.name);
-  }
-  if (isEvents && spec.module !== EVENTS_MODULE) {
-    errors.push(
-      `${spec.uri}: the published language is "module ${EVENTS_MODULE}"`
-    );
-  }
-  for (const declared of spec.declarations) {
-    const where = `${spec.uri}:${String(declared.line)}`;
-    if (isEvents && (declared.kind === 'var' || declared.kind === 'action')) {
-      errors.push(
-        `${where}: ${declared.kind} ${declared.name} — the published language declares types and values only`
-      );
-    }
-    if (exemptName(declared.name, declared.kind)) continue;
-    if (!allowed.has(declared.name)) {
-      errors.push(
-        `${where}: ${declared.kind} "${declared.name}" is not in the ubiquitous language — list it as a term's "model" in specs/${spec.domain}/ubiquitous-language.yml, or prefix a model helper with "_"`
-      );
-    }
-  }
-}
-
-function declaredNames(
-  input: LanguageInput
-): ReadonlyMap<string | null, ReadonlySet<string>> {
-  const out = new Map<string | null, Set<string>>([[null, new Set()]]);
-  for (const spec of input.quint) {
-    const names = out.get(spec.domain) ?? new Set<string>();
-    for (const declared of spec.declarations) {
-      names.add(declared.name);
-      out.get(null)?.add(declared.name);
-    }
-    out.set(spec.domain, names);
-  }
-  return out;
-}
-
-function checkDanglingModels(input: LanguageInput, errors: string[]): void {
-  const declared = declaredNames(input);
-  for (const glossary of [input.kernel, ...input.glossaries.values()]) {
-    const names = declared.get(glossary.domain) ?? new Set<string>();
-    const scope =
-      glossary.domain === null ? '' : `in specs/${glossary.domain}/ `;
-    for (const term of glossary.terms) {
-      for (const name of term.model.filter((n) => !names.has(n))) {
-        errors.push(
-          `${glossary.uri}: "${term.term}" names model "${name}", which no Quint spec ${scope}declares`
-        );
-      }
-    }
+    errors.push(...avoidedHits(avoided, masked, where));
+    errors.push(...foreignHits(foreign, feature.domain, masked, where));
   }
 }
 

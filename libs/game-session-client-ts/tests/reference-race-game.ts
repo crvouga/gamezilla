@@ -8,16 +8,23 @@ type Race = {
 };
 const initial = (): Race => ({ distance: 0, luck: 0, inputs: [] });
 const encode = (state: Race) => `race-live:${JSON.stringify(state)}`;
+function isRace(value: unknown): value is Race {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    'distance' in value &&
+    Number.isFinite(value.distance) &&
+    'luck' in value &&
+    Number.isFinite(value.luck) &&
+    'inputs' in value &&
+    Array.isArray(value.inputs) &&
+    value.inputs.every((input) => typeof input === 'string')
+  );
+}
 function decode(position: string): Race | null {
   if (!position.startsWith('race-live:')) return null;
   try {
-    const value = JSON.parse(position.slice(10)) as Race;
-    return Number.isFinite(value.distance) &&
-      Number.isFinite(value.luck) &&
-      Array.isArray(value.inputs) &&
-      value.inputs.every((input) => typeof input === 'string')
-      ? value
-      : null;
+    const value: unknown = JSON.parse(position.slice(10));
+    return isRace(value) ? value : null;
   } catch {
     return null;
   }

@@ -6,6 +6,7 @@ import {
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
 import { createSignal, onCleanup } from 'solid-js';
+import { storyTimeDetail } from './light-cycles-story-time';
 
 function motionTrace(count: 2 | 3 | 4) {
   const config = lightCyclesConfig();
@@ -40,7 +41,7 @@ export function lightCyclesMotion(count: 2 | 3 | 4, canvas: HTMLElement) {
   const tickRate = lightCyclesConfig().tickRate;
   let elapsed = 0;
   const advanceTime = (event: Event) => {
-    const ms: unknown = (event as CustomEvent<unknown>).detail;
+    const ms = storyTimeDetail(event);
     if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return;
     elapsed += ms;
     const next =

@@ -166,6 +166,117 @@ function ProfileFacts(props: {
   );
 }
 
+function ProfileAvatarButton(
+  props: Pick<ProfileScreenViewProps, 'identity' | 'onChangeAvatar'>
+): JSX.Element {
+  const { t } = useLingui();
+  const layout = useLayoutMode();
+  return (
+    <Pressable
+      onPress={() => props.onChangeAvatar()}
+      shape="round"
+      aria-label={t`Change avatar`}
+      testId="profile-change-avatar"
+    >
+      <StackVertical>
+        <ProfileAvatarFigure>
+          <DeviceAvatar
+            avatarConfig={props.identity?.avatarConfig ?? null}
+            seedFallback={props.identity?.profileId ?? 'pending'}
+            size={layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE}
+            vividBackdrop={false}
+          />
+        </ProfileAvatarFigure>
+        <Layer inset="parent" align="end" justify="end" passThrough aria-hidden>
+          <Surface kind="frame" padding="xs">
+            <SquarePenIcon size={EDIT_BADGE_ICON_SIZE} />
+          </Surface>
+        </Layer>
+      </StackVertical>
+    </Pressable>
+  );
+}
+
+function ProfileIdentityColumn(
+  props: Pick<
+    ProfileScreenViewProps,
+    | 'status'
+    | 'identity'
+    | 'standInName'
+    | 'usernameChange'
+    | 'notice'
+    | 'friendsCount'
+    | 'onRetry'
+    | 'onChooseUsername'
+  >
+): JSX.Element {
+  return (
+    <>
+      <ProfileName
+        status={props.status}
+        identity={props.identity}
+        onRetry={props.onRetry}
+      />
+      <Show when={props.status !== 'loading'}>
+        <ProfileFacts
+          friendsCount={props.friendsCount}
+          joinedAt={props.identity?.joinedAt ?? null}
+        />
+      </Show>
+      <Show when={props.standInName}>
+        {(alias) => <StandInNoticeView alias={alias()} />}
+      </Show>
+      {props.notice}
+      <UsernameChangeFeedbackView
+        change={props.usernameChange}
+        onChoose={() => props.onChooseUsername()}
+      />
+    </>
+  );
+}
+
+function ProfileIdentityActions(
+  props: Pick<ProfileScreenViewProps, 'onEditProfile'>
+): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackHorizontal wrap gap="sm">
+      <Button
+        title={t`Edit profile`}
+        intent="neutral"
+        variant="outline"
+        icon={SquarePenIcon}
+        onClick={() => props.onEditProfile()}
+        dataSet={{ testid: Handles.profileEdit }}
+      />
+    </StackHorizontal>
+  );
+}
+
+function ProfileRail(
+  props: Pick<
+    ProfileScreenViewProps,
+    'leaderboard' | 'friendsStats' | 'friendsActions' | 'onOpenSettings'
+  >
+): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      {props.leaderboard}
+      <MenuSection title={<Trans>People and settings</Trans>}>
+        {props.friendsStats}
+        {props.friendsActions}
+        <MenuRow
+          title={t`Settings`}
+          caption={t`Account, sound and more`}
+          leading={<SettingsArt />}
+          onClick={props.onOpenSettings}
+        />
+      </MenuSection>
+    </>
+  );
+}
+
 /**
  * The player's identity card (picture, name, facts and shortcuts) leads into
  * their stats, recent matches and friends' live rooms. Opponent standings and
@@ -173,93 +284,38 @@ function ProfileFacts(props: {
  * smaller screens.
  */
 export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
-  const { t } = useLingui();
-  const layout = useLayoutMode();
   return (
     <ProfileScreenLayout
       screenId="profile"
       breadcrumbs={[{ name: <Trans>Profile</Trans> }]}
       avatar={
-        <Pressable
-          onPress={() => props.onChangeAvatar()}
-          shape="round"
-          aria-label={t`Change avatar`}
-          testId="profile-change-avatar"
-        >
-          <StackVertical>
-            <ProfileAvatarFigure>
-              <DeviceAvatar
-                avatarConfig={props.identity?.avatarConfig ?? null}
-                seedFallback={props.identity?.profileId ?? 'pending'}
-                size={
-                  layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE
-                }
-                vividBackdrop={false}
-              />
-            </ProfileAvatarFigure>
-            <Layer
-              inset="parent"
-              align="end"
-              justify="end"
-              passThrough
-              aria-hidden
-            >
-              <Surface kind="frame" padding="xs">
-                <SquarePenIcon size={EDIT_BADGE_ICON_SIZE} />
-              </Surface>
-            </Layer>
-          </StackVertical>
-        </Pressable>
+        <ProfileAvatarButton
+          identity={props.identity}
+          onChangeAvatar={props.onChangeAvatar}
+        />
       }
       identity={
-        <>
-          <ProfileName
-            status={props.status}
-            identity={props.identity}
-            onRetry={props.onRetry}
-          />
-          <Show when={props.status !== 'loading'}>
-            <ProfileFacts
-              friendsCount={props.friendsCount}
-              joinedAt={props.identity?.joinedAt ?? null}
-            />
-          </Show>
-          <Show when={props.standInName}>
-            {(alias) => <StandInNoticeView alias={alias()} />}
-          </Show>
-          {props.notice}
-          <UsernameChangeFeedbackView
-            change={props.usernameChange}
-            onChoose={() => props.onChooseUsername()}
-          />
-        </>
+        <ProfileIdentityColumn
+          status={props.status}
+          identity={props.identity}
+          standInName={props.standInName}
+          usernameChange={props.usernameChange}
+          notice={props.notice}
+          friendsCount={props.friendsCount}
+          onRetry={props.onRetry}
+          onChooseUsername={props.onChooseUsername}
+        />
       }
       identityActions={
-        <StackHorizontal wrap gap="sm">
-          <Button
-            title={t`Edit profile`}
-            intent="neutral"
-            variant="outline"
-            icon={SquarePenIcon}
-            onClick={() => props.onEditProfile()}
-            dataSet={{ testid: Handles.profileEdit }}
-          />
-        </StackHorizontal>
+        <ProfileIdentityActions onEditProfile={props.onEditProfile} />
       }
       rail={
-        <>
-          {props.leaderboard}
-          <MenuSection title={<Trans>People and settings</Trans>}>
-            {props.friendsStats}
-            {props.friendsActions}
-            <MenuRow
-              title={t`Settings`}
-              caption={t`Account, sound and more`}
-              leading={<SettingsArt />}
-              onClick={props.onOpenSettings}
-            />
-          </MenuSection>
-        </>
+        <ProfileRail
+          leaderboard={props.leaderboard}
+          friendsStats={props.friendsStats}
+          friendsActions={props.friendsActions}
+          onOpenSettings={props.onOpenSettings}
+        />
       }
     >
       {props.matchActivity}

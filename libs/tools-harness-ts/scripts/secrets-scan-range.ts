@@ -7,19 +7,22 @@ const DEFAULT_BASE_REF = 'origin/main';
 
 type Git = (args: readonly string[]) => string | undefined;
 
+function refOverride(value: string | undefined): string | undefined {
+  const trimmed = value?.trim() ?? '';
+  return trimmed === '' ? undefined : trimmed;
+}
+
 export function secretsScanRange(
   env: NodeJS.ProcessEnv,
   git: Git = wallGit
 ): string {
   const isPullRequest =
     (env['GH_EVENT'] ?? env['GITHUB_EVENT_NAME']) === 'pull_request';
-  const prHead = env['PR_HEAD']?.trim() ?? '';
-  const prBase = env['PR_BASE']?.trim() ?? '';
-  const head =
-    isPullRequest && prHead !== '' ? prHead : git(['rev-parse', 'HEAD']);
+  const prHead = isPullRequest ? refOverride(env['PR_HEAD']) : undefined;
+  const prBase = isPullRequest ? refOverride(env['PR_BASE']) : undefined;
+  const head = prHead ?? git(['rev-parse', 'HEAD']);
   if (head === undefined) throw new Error('secrets scan: no HEAD commit');
-  const baseRef = isPullRequest && prBase !== '' ? prBase : DEFAULT_BASE_REF;
-  const base = git(['merge-base', baseRef, head]);
+  const base = git(['merge-base', prBase ?? DEFAULT_BASE_REF, head]);
   if (base === undefined || base === head) return `${head}~1..${head}`;
   return `${base}..${head}`;
 }

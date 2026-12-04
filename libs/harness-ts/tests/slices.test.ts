@@ -12,7 +12,7 @@ function client(name: string): SubClient {
 }
 
 function server(name: string): SubServer {
-  return { name } as unknown as SubServer;
+  return { name };
 }
 
 const PROFILE: HarnessSlice = { name: 'profile', client: client('profile') };
@@ -53,7 +53,7 @@ describe('composeHarnessSlices', () => {
       'notifications',
     ]);
     expect(
-      composition.servers({ billing: null, rooms }).map((s) => s.name as string)
+      composition.servers({ billing: null, rooms }).map((s) => s.name)
     ).toEqual(['friends', 'notifications', 'population-administration']);
   });
 
@@ -84,7 +84,7 @@ describe('composeHarnessSlices', () => {
     };
     const composition = composeHarnessSlices('probe', [population]);
     expect(
-      composition.servers({ billing: null, rooms }).map((s) => s.name as string)
+      composition.servers({ billing: null, rooms }).map((s) => s.name)
     ).toEqual(['synthetic-population']);
   });
 

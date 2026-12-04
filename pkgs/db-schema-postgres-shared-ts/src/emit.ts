@@ -27,43 +27,69 @@ function columnDdl(col: CreateTableColumn): Sql<void> {
   return sql`${ident(col.name)} ${typeSql}`;
 }
 
+type IndexServerOperation = Extract<
+  ServerOperation,
+  { kind: 'create_index' | 'drop_invalid_index' }
+>;
+
+function emitIndexOperation(
+  op: IndexServerOperation,
+  concurrently: boolean
+): Sql<unknown> {
+  if (op.kind === 'drop_invalid_index') {
+    if (concurrently) {
+      return sql`DROP INDEX CONCURRENTLY IF EXISTS ${ident(op.name)}`;
+    }
+    return sql`DROP INDEX IF EXISTS ${ident(op.name)}`;
+  }
+  const cols = op.columns.map((c) => ident(c));
+  if (concurrently) {
+    return sql`CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+  }
+  return sql`CREATE INDEX IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+}
+
+function emitCreateTable(
+  op: Extract<ServerOperation, { kind: 'create_table' }>
+): Sql<unknown> {
+  const cols = op.columns.map((c) => columnDdl(c));
+  return sql`CREATE TABLE ${ident(op.table)} (${join(cols, ', ')})`;
+}
+
+function emitBackfill(
+  op: Extract<ServerOperation, { kind: 'backfill' }>
+): Sql<unknown> {
+  const expression = raw(printBackfillExpression(op.expression, 'postgres'));
+  return sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE ${ident(op.column)} IS NULL`;
+}
+
+function concurrentlyOption(options?: {
+  readonly concurrently?: boolean;
+}): boolean {
+  return options?.concurrently ?? true;
+}
+
 export function emitServerOperation(
   op: ServerOperation,
   options?: { readonly concurrently?: boolean }
 ): Sql<unknown> {
-  const concurrently = options?.concurrently ?? true;
+  const concurrently = concurrentlyOption(options);
   switch (op.kind) {
-    case 'create_table': {
-      const cols = op.columns.map((c) => columnDdl(c));
-      return sql`CREATE TABLE ${ident(op.table)} (${join(cols, ', ')})`;
-    }
+    case 'create_table':
+      return emitCreateTable(op);
     case 'add_column': {
       const typeSql = pgTypeOf(op);
       return sql`ALTER TABLE ${ident(op.table)} ADD COLUMN ${ident(op.column)} ${typeSql}`;
     }
-    case 'backfill': {
-      const expression = raw(
-        printBackfillExpression(op.expression, 'postgres')
-      );
-      return sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE ${ident(op.column)} IS NULL`;
-    }
+    case 'backfill':
+      return emitBackfill(op);
     case 'create_unique_index': {
       const cols = op.columns.map((c) => ident(c));
       return sql`CREATE UNIQUE INDEX ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
     }
-    case 'create_index': {
-      const cols = op.columns.map((c) => ident(c));
-      if (concurrently) {
-        return sql`CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
-      }
-      return sql`CREATE INDEX IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
-    }
-    case 'drop_invalid_index': {
-      if (concurrently) {
-        return sql`DROP INDEX CONCURRENTLY IF EXISTS ${ident(op.name)}`;
-      }
-      return sql`DROP INDEX IF EXISTS ${ident(op.name)}`;
-    }
+    case 'create_index':
+    case 'drop_invalid_index':
+      return emitIndexOperation(op, concurrently);
     case 'drop_not_null':
       return sql`ALTER TABLE ${ident(op.table)} ALTER COLUMN ${ident(op.column)} DROP NOT NULL`;
     case 'widen_integer':

@@ -4,7 +4,7 @@ import { KvImplWeb } from '@pkgs/kv-web-client-ts/impl-kv-web';
 
 function createLocalStoragePolyfill(): Storage {
   const map = new Map<string, string>();
-  return {
+  const storage = {
     get length() {
       return map.size;
     },
@@ -23,7 +23,8 @@ function createLocalStoragePolyfill(): Storage {
     setItem(key: string, value: string) {
       map.set(key, value);
     },
-  } as unknown as Storage;
+  } satisfies Storage;
+  return storage;
 }
 
 describe('KvImplWeb (port suite)', () => {

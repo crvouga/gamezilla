@@ -10,23 +10,26 @@ import type { PongFrameEvidence } from '@libs/pong-harness-ts/pong-frame-report'
 import type { Measurement } from '@pkgs/openslo-shared-ts/evaluate';
 import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
 
-let played: Promise<readonly PongFrameEvidence[]> | undefined;
-
-function play(): Promise<readonly PongFrameEvidence[]> {
-  played ??= (async () => {
-    const evidence: PongFrameEvidence[] = [];
-    for (const args of Object.values(PONG_FRAME_PROFILES))
-      for (const seed of PONG_FRAME_SEEDS) {
-        await using run = await pongFrameSystem.run({ seed, args });
-        const report = await run.read(measurePongFrames);
-        if (report.errors > 0)
-          throw new Error(`Pong presentation failed ${report.errors} times`);
-        evidence.push(report.evidence);
-      }
-    return evidence;
-  })();
-  return played;
+function playOnce<T>(make: () => T): () => T {
+  let made: { readonly value: T } | undefined;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
 }
+
+const play = playOnce(async (): Promise<readonly PongFrameEvidence[]> => {
+  const evidence: PongFrameEvidence[] = [];
+  for (const args of Object.values(PONG_FRAME_PROFILES))
+    for (const seed of PONG_FRAME_SEEDS) {
+      await using run = await pongFrameSystem.run({ seed, args });
+      const report = await run.read(measurePongFrames);
+      if (report.errors > 0)
+        throw new Error(`Pong presentation failed ${report.errors} times`);
+      evidence.push(report.evidence);
+    }
+  return evidence;
+});
 
 function measure(
   pick: (evidence: PongFrameEvidence) => PongFrameEvidence['ballPace'],

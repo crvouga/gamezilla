@@ -181,7 +181,9 @@ describe('policy/stateful.rego', () => {
       )
     );
   }, 120_000);
+});
 
+describe('policy/stateful.rego: retirements', () => {
   test('the retired Neki databases may be deleted together in production', () => {
     const addresses = [
       'module.database.planetscale_neki_branch.production[0]',
@@ -234,7 +236,9 @@ describe('policy/stateful.rego', () => {
         expect(verdictFor(name, protection).allowed).toBe(false);
     }
   });
+});
 
+describe('policy/stateful.rego: classification', () => {
   test('every managed resource type in tofu/ is classified', () => {
     const declared = new Set<string>();
     for (const file of new Bun.Glob('tofu/**/*.tf').scanSync(PKG)) {

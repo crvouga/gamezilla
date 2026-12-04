@@ -59,13 +59,15 @@ function parseBackfill(value: unknown, path: string): BackfillSpec {
   throw new Error(`${path}: backfill must be { from } or { sql }`);
 }
 
+function isColumnTypeToken(token: unknown): token is ColumnType {
+  return typeof token === 'string' && COLUMN_TYPE_SET.has(token);
+}
+
 export function assertColumnType(token: unknown, path: string): ColumnType {
-  if (typeof token !== 'string' || !COLUMN_TYPE_SET.has(token)) {
-    throw new Error(
-      `${path}: column type must be one of ${[...COLUMN_TYPE_SET].join('|')}`
-    );
-  }
-  return token as ColumnType;
+  if (isColumnTypeToken(token)) return token;
+  throw new Error(
+    `${path}: column type must be one of ${[...COLUMN_TYPE_SET].join('|')}`
+  );
 }
 
 function assertObjectSpecKeys(
@@ -207,6 +209,22 @@ function validateBackfillReferences(args: {
   }
 }
 
+function validateLifecycleSourceOf(args: {
+  readonly path: string;
+  readonly col: DeclaredColumn;
+  readonly liveCols: ReadonlySet<string>;
+  readonly retiredCols: ReadonlySet<string>;
+}): void {
+  const { path, col, liveCols, retiredCols } = args;
+  if (col.renamedFrom !== undefined && col.widenedFrom !== undefined) {
+    throw new Error(`${path}: cannot declare both renamedFrom and widenedFrom`);
+  }
+  const source = col.renamedFrom ?? col.widenedFrom;
+  if (source !== undefined) {
+    validateLifecycleSource({ path, source, liveCols, retiredCols });
+  }
+}
+
 function validateDeclaredColumnLifecycle(args: {
   readonly tableName: string;
   readonly colName: string;
@@ -216,13 +234,7 @@ function validateDeclaredColumnLifecycle(args: {
 }): void {
   const { tableName, colName, col, liveCols, retiredCols } = args;
   const path = `tables.${tableName}.${colName}`;
-  if (col.renamedFrom !== undefined && col.widenedFrom !== undefined) {
-    throw new Error(`${path}: cannot declare both renamedFrom and widenedFrom`);
-  }
-  const source = col.renamedFrom ?? col.widenedFrom;
-  if (source !== undefined) {
-    validateLifecycleSource({ path, source, liveCols, retiredCols });
-  }
+  validateLifecycleSourceOf({ path, col, liveCols, retiredCols });
   if (col.renamedFrom !== undefined && col.backfill !== undefined) {
     throw new Error(
       `${path}: renamedFrom implies copy backfill — do not declare backfill separately`

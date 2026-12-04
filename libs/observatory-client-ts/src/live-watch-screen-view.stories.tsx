@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -11,8 +12,8 @@ import {
   SPACES_FRAME_HTML,
 } from './online-now.example';
 
-const NIGHTOWL = ONLINE_NOW[1]!;
-const LENA = ONLINE_NOW[2]!;
+const NIGHTOWL = present(ONLINE_NOW[1], 'ONLINE_NOW[1]');
+const LENA = present(ONLINE_NOW[2], 'ONLINE_NOW[2]');
 const FRAME = { html: FRAME_HTML, capturedAtMs: Date.parse(OBSERVED_AT) };
 const SPACES_FRAME = {
   html: SPACES_FRAME_HTML,

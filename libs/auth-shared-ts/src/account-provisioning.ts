@@ -49,17 +49,15 @@ export class AccountProvisioningService {
       createId
     );
     const nowIso = new Date(now()).toISOString();
-    if (candidateUserId === upgradeUserId && upgradeUserId !== null) {
-      await anonUsers.clearUserAnonFlag(candidateUserId, now);
-    } else {
-      await externalAccounts.insertUser({
-        userId: candidateUserId,
-        now,
-        createId,
-        createdAt: nowIso,
-        isAnon: false,
-      });
-    }
+    await this.materializeCandidateUser({
+      anonUsers,
+      externalAccounts,
+      candidateUserId,
+      upgradeUserId,
+      now,
+      createId,
+      nowIso,
+    });
 
     const ownerId = await externalAccounts.insertExternalAccountOrGet({
       userId: candidateUserId,
@@ -71,25 +69,64 @@ export class AccountProvisioningService {
     });
     assertUuid(ownerId, 'userId must be UUID');
 
-    if (ownerId !== candidateUserId && candidateUserId === upgradeUserId) {
+    if (ownerId === candidateUserId) {
+      await this.recordProvisioned({
+        ownerId,
+        nowIso,
+        now,
+        createId,
+        synthetic: args.synthetic,
+      });
     }
-
-    if (ownerId === candidateUserId)
-      await accountProvisionedEvent.record(
-        {
-          tx: this.tx,
-          env: {
-            now: () => new Date(nowIso),
-            serverNow: () => new Date(now()),
-            createId,
-            ...(args.synthetic === undefined
-              ? {}
-              : { synthetic: args.synthetic }),
-          },
-        },
-        { id: ownerId, attributes: { 'subject.id': ownerId } }
-      );
     return ownerId;
+  }
+
+  private async materializeCandidateUser(args: {
+    readonly anonUsers: AnonUserService;
+    readonly externalAccounts: ExternalAccountRepository;
+    readonly candidateUserId: string;
+    readonly upgradeUserId: string | null | undefined;
+    readonly now: () => number;
+    readonly createId: CreateId;
+    readonly nowIso: string;
+  }): Promise<void> {
+    const { anonUsers, externalAccounts, candidateUserId, now, createId } =
+      args;
+    if (candidateUserId === args.upgradeUserId && args.upgradeUserId !== null) {
+      await anonUsers.clearUserAnonFlag(candidateUserId, now);
+      return;
+    }
+    await externalAccounts.insertUser({
+      userId: candidateUserId,
+      now,
+      createId,
+      createdAt: args.nowIso,
+      isAnon: false,
+    });
+  }
+
+  private async recordProvisioned(args: {
+    readonly ownerId: string;
+    readonly nowIso: string;
+    readonly now: () => number;
+    readonly createId: CreateId;
+    readonly synthetic: boolean | undefined;
+  }): Promise<void> {
+    const { ownerId, nowIso, now, createId } = args;
+    await accountProvisionedEvent.record(
+      {
+        tx: this.tx,
+        env: {
+          now: () => new Date(nowIso),
+          serverNow: () => new Date(now()),
+          createId,
+          ...(args.synthetic === undefined
+            ? {}
+            : { synthetic: args.synthetic }),
+        },
+      },
+      { id: ownerId, attributes: { 'subject.id': ownerId } }
+    );
   }
 
   private async resolveCandidateUserId(

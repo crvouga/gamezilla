@@ -113,8 +113,10 @@ test('an unreadable browser at dispose preserves the billing step that failed', 
     },
   });
   const error = await replay.catch((cause: unknown) => cause);
-  expect(error).toBeInstanceOf(AggregateError);
-  const combined = error as AggregateError;
+  if (!(error instanceof AggregateError)) {
+    throw new Error(`expected an AggregateError, got ${String(error)}`);
+  }
+  const combined = error;
   expect(combined.message).toContain(input.message);
   expect(combined.message).toContain(cleanup.message);
   expect(combined.errors[0].cause).toBe(input);

@@ -31,6 +31,15 @@ function bodyAt(text: string, open: number): string {
   return text.slice(open + 1);
 }
 
+const DEPTH_STEP: Readonly<Record<string, number>> = {
+  '{': 1,
+  '(': 1,
+  '[': 1,
+  '}': -1,
+  ')': -1,
+  ']': -1,
+};
+
 function pieces(
   body: string
 ): readonly { readonly text: string; readonly at: number }[] {
@@ -39,9 +48,8 @@ function pieces(
   let start = 0;
   for (let i = 0; i <= body.length; i++) {
     const c = body[i];
-    if (c === '{' || c === '(' || c === '[') depth++;
-    else if (c === '}' || c === ')' || c === ']') depth--;
-    else if ((c === ',' || c === undefined) && depth === 0) {
+    depth += DEPTH_STEP[c ?? ''] ?? 0;
+    if ((c === ',' || c === undefined) && depth === 0) {
       out.push({ text: body.slice(start, i), at: start });
       start = i + 1;
     }

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { isRowRecords } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
 import {
   createSqlWatch,
   WATCH_RETRY_FIRST_MS,
@@ -14,7 +15,9 @@ type Row = { id: string; value: number };
 function answered<T extends Record<string, unknown>>(
   rows: readonly Record<string, unknown>[]
 ): T[] {
-  return [...rows] as T[];
+  const copy = [...rows];
+  if (!isRowRecords<T>(copy)) throw new TypeError('query answered a non-row');
+  return copy;
 }
 
 // regression: sql-watch-unchanged-rows-repaint

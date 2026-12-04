@@ -9,7 +9,7 @@ function browserWorld(partition: () => Promise<void>) {
     applied,
     world: {
       s: {
-        read: () => Promise.resolve([] as string[]),
+        read: () => Promise.resolve([]),
         apply: (action: { readonly name: string }, ...args: unknown[]) => {
           applied.push(`${action.name}(${args.join(', ')})`);
           return action.name === 'partition' ? partition() : Promise.resolve();
@@ -23,7 +23,7 @@ describe('cutConnection on a host without a virtual network', () => {
   // regression: browser-cut-connection-refused
   test('a browser device that goes offline is offline, not a failed step', async () => {
     const { world, applied } = browserWorld(() => Promise.resolve());
-    await cutConnection(world as never, 'alice');
+    await cutConnection(world, 'alice');
     expect(applied).toEqual(['partition(alice)']);
   });
 
@@ -31,7 +31,7 @@ describe('cutConnection on a host without a virtual network', () => {
     const { world } = browserWorld(() =>
       Promise.reject(new ActionNotEnabled('partition'))
     );
-    const outcome = await cutConnection(world as never, 'alice').catch(
+    const outcome = await cutConnection(world, 'alice').catch(
       (error: unknown) => error
     );
     expect(isHostLimit(outcome)).toBe(true);

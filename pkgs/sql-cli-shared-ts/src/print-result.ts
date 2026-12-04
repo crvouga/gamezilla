@@ -1,24 +1,31 @@
 // @io-wall-ok process
+import { renderResultTable } from './render-result-table';
 import type { SqlCliResult } from './types';
+
+function writeLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 export function printSqlCliResult(result: SqlCliResult): void {
   switch (result.kind) {
     case 'rows':
-      console.table(result.rows);
+      writeLine(renderResultTable(result.rows));
       return;
     case 'run':
-      console.table([
-        {
-          changes: result.result.changes,
-          lastInsertRowid: result.result.lastInsertRowid,
-        },
-      ]);
+      writeLine(
+        renderResultTable([
+          {
+            changes: result.result.changes,
+            lastInsertRowid: result.result.lastInsertRowid,
+          },
+        ])
+      );
       return;
     case 'message':
-      process.stdout.write(`${result.message}\n`);
+      writeLine(result.message);
       return;
     case 'empty':
-      process.stdout.write('No rows returned\n');
+      writeLine('No rows returned');
       return;
   }
 }
