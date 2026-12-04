@@ -19,6 +19,7 @@ export type SpacesScreenViewProps = {
   readonly spaces: readonly SpaceCardData[];
   /** A refused create / end / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
+  readonly recommended?: JSX.Element | undefined;
   readonly onCreateSpace: ScreenBasePrimaryAction['operation'];
   readonly onOpenSpace: (spaceId: string) => void;
 };
@@ -55,6 +56,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
         status={props.status}
         hostedCount={props.hostedCount}
         spaces={props.spaces}
+        recommended={props.recommended}
         onOpenSpace={props.onOpenSpace}
       />
     </CollectionScreen>
