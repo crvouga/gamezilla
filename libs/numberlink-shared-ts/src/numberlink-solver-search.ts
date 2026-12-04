@@ -99,7 +99,6 @@ function recordSolution(
   paths: readonly NumberlinkPath[]
 ): void {
   if (
-    search.definition.coverage === 'pairs' ||
     search.occupied.size === search.definition.width * search.definition.height
   )
     search.solutions.push({
