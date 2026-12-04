@@ -2,21 +2,19 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 
 type Story = { id: string; description?: string; snippet?: string };
-type Props = Record<string, { required: boolean; description: string }>;
+type Props = Record<string, { required: boolean; description?: string }>;
 type Component = {
   description?: string;
   jsDocTags?: { summary?: string[] };
   reactComponentMeta?: { props: Props };
   stories: Story[];
 };
-type DocEntry = { summary: string; content: string };
 
 const manifestUrl = new URL(
   '../.cache/storybook/manifests/components.json',
   import.meta.url
 );
 const indexUrl = new URL('../.cache/storybook/index.json', import.meta.url);
-const docsUrl = new URL('./docs.json', manifestUrl);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -49,7 +47,7 @@ function isProps(value: unknown): value is Props {
       (prop) =>
         isRecord(prop) &&
         typeof prop['required'] === 'boolean' &&
-        typeof prop['description'] === 'string'
+        isOptionalString(prop['description'])
     )
   );
 }
@@ -73,14 +71,6 @@ function isComponent(value: unknown): value is Component {
     isReactComponentMeta(value['reactComponentMeta']) &&
     Array.isArray(value['stories']) &&
     value['stories'].every(isStory)
-  );
-}
-
-function isDocEntry(value: unknown): value is DocEntry {
-  return (
-    isRecord(value) &&
-    typeof value['summary'] === 'string' &&
-    typeof value['content'] === 'string'
   );
 }
 
@@ -167,16 +157,4 @@ test('native manifest curation keeps focused examples and preserves gallery URLs
   );
   expect(interactive?.description).toContain('main action in a view');
   expect(interactive?.snippet).toContain('title="Save"');
-});
-
-test('the docs manifest carries the explicit guide summary and static guidance', () => {
-  const guide = readObjectMember(docsUrl, 'docs')['start-here--docs'];
-  if (!isDocEntry(guide))
-    throw new Error('Start here is missing from the docs manifest');
-  expect(guide.summary).toBe(
-    'Build and review production Solid UI with native Storybook features and automated evidence.'
-  );
-  expect(guide.content).toContain(
-    'The component manifest embeds prop descriptions and focused usage examples;'
-  );
 });

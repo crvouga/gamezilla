@@ -1,6 +1,7 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
   "ui": "tui",
+  "agentGuidance": false,
   "concurrency": "100%",
   "remoteCache": {
     "apiUrl": "https://api.vercel.com",
@@ -158,6 +159,7 @@
         "$TURBO_ROOT$/pkgs/ui-root-client-ts/src/hosts.css",
         "$TURBO_ROOT$/libs/tools-harness-ts/port/*.json",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/agent-text.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-inputs.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-runners.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lint-package-shapes.ts",
@@ -1906,13 +1908,6 @@
         "libs/app-root-shared-ts/locales/*/messages.ts"
       ],
       "dependsOn": ["@libs/tools-harness-ts#generate:identity"]
-    },
-    "//#task:research:index": {
-      "inputs": [
-        "libs/tools-harness-ts/scripts/market-research-index.ts",
-        "{apps,libs,pkgs}/*/docs/**/MARKET_RESEARCH.md"
-      ],
-      "outputs": ["docs/MARKET_RESEARCH_INDEX.md"]
     },
     "//#task:spec:catalog": {
       "dependsOn": [

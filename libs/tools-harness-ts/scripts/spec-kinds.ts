@@ -3,7 +3,6 @@ export const SPECS_ROOT_FILES: readonly string[] = [
   'conformance.yaml',
   'product.machine.json',
   'journeys.yaml',
-  'README.md',
 ];
 
 export type BindingKind = {

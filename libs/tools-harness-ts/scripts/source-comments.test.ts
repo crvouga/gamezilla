@@ -73,8 +73,10 @@ test('root configuration and package modules share the rule', () => {
     'libs/ui/src/example.jsx',
   ])
     expect(isSourceModule(file)).toBe(true);
-  for (const file of ['README.md', '.agents/skills/statechart/scripts/cli.ts'])
-    expect(isSourceModule(file)).toBe(false);
+  expect(isSourceModule('README.md')).toBe(false);
+  expect(isSourceModule('.agents/skills/statechart/scripts/cli.ts')).toBe(
+    true
+  );
 });
 
 test('JavaScript annotations retain checked types while rejecting prose', () => {

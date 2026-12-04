@@ -5,6 +5,7 @@ import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { EngineBlobRuntime } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
 import { withFrameworkOptions } from './framework-options';
 import {
+  bindSyncConnectivity,
   createBlobServices,
   createReadServices,
   recoveryFor,
@@ -17,7 +18,6 @@ import '@pkgs/sync-engine-shared-ts/tiger-invariants';
 import { isSqliteClosedError } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { attachPushIfConfigured, detachPush } from './attach-configured-push';
-import { bindSyncConnectivity } from './bind-sync-connectivity';
 import { mutationCanceller } from './cancel-unaccepted-mutation';
 import { interruptedOnFailure } from './interrupted-on-failure';
 import { seedLastSyncedAt } from './last-synced';
