@@ -28,7 +28,6 @@ describe('renderStubs', () => {
       '.gemini/commands/git-sync.toml',
       '.github/prompts/git-sync.prompt.md',
       '.windsurf/workflows/git-sync.md',
-      '.agents/skills/git-sync/SKILL.md',
     ]);
     for (const file of files) {
       expect(file.content).toContain('.agents/commands/git-sync.md');

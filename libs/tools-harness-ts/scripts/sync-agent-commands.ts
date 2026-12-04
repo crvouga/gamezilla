@@ -113,23 +113,6 @@ const STUB_TARGETS: StubTarget[] = [
         pointerBody(command.name, `\`${sourcePath(command.name)}\``),
       ].join('\n'),
   },
-  {
-    dir: '.agents/skills',
-    pathFor: (name) => `.agents/skills/${name}/SKILL.md`,
-    render: (command) =>
-      [
-        '---',
-        `name: ${command.name}`,
-        `description: ${yamlString(
-          `Only when the user explicitly invokes /${command.name} or $${command.name}. ${command.description}`
-        )}`,
-        '---',
-        '',
-        `<!-- ${GENERATED_MARKER} -->`,
-        '',
-        pointerBody(command.name, `\`${sourcePath(command.name)}\``),
-      ].join('\n'),
-  },
 ];
 
 export function parseDescription(markdown: string): string | undefined {
