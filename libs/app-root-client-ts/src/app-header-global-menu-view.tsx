@@ -64,6 +64,7 @@ function useGlobalMenuActions(
       id: 'account',
       label: t`Account`,
       icon: UserIcon,
+      cue: 'forward',
       onClick: go('/more/account'),
       dataSet: { testid: Handles.globalMenuAccount },
     },
@@ -71,6 +72,7 @@ function useGlobalMenuActions(
       id: 'settings',
       label: t`Settings`,
       icon: SettingsIcon,
+      cue: 'forward',
       onClick: go('/more'),
       endsGroup: true,
       dataSet: { testid: Handles.globalMenuSettings },
@@ -83,12 +85,15 @@ function useGlobalMenuActions(
       onClick: () => props.onMutedChange(!props.muted),
       dataSet: { testid: Handles.globalMenuSound },
     },
-    connectivityMenuAction({
-      label: t`Connection status`,
-      status: props.connectivity,
-      statusLabel: connectivityStatusLabel(props.connectivity),
-      onClick: go('/more/troubleshooting'),
-    }),
+    {
+      ...connectivityMenuAction({
+        label: t`Connection status`,
+        status: props.connectivity,
+        statusLabel: connectivityStatusLabel(props.connectivity),
+        onClick: go('/more/troubleshooting'),
+      }),
+      cue: 'forward',
+    },
   ]);
 }
 

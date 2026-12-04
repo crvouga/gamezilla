@@ -22,7 +22,7 @@ import {
   TOFU_STATE_PASSPHRASE,
   TOFU_STATE_SECRET_ACCESS_KEY,
 } from '@libs/secrets-shared-ts/infra-secrets';
-import type { Secret } from '@libs/secrets-shared-ts/secret';
+import { Secret } from '@libs/secrets-shared-ts/secret';
 import { SHARED_DATA_SECRETS } from '@libs/secrets-shared-ts/shared-data-credentials';
 import { ELEVEN_LABS_API_KEY } from '@libs/secrets-shared-ts/tts-secrets';
 import { TURBO_TOKEN } from '@libs/secrets-shared-ts/turbo-token';
@@ -53,8 +53,21 @@ import {
   S3_SECRET_ACCESS_KEY,
 } from './s3-credentials';
 
+const ADSENSE_CLIENT_ID = new Secret({
+  name: 'ADSENSE_CLIENT_ID',
+  hint: 'AdSense publisher ID in ca-pub format',
+  optional: true,
+  pushToApiWorker: true,
+  validate: async ({ secretValue }) => {
+    if (!/^ca-pub-\d{16}$/.test(secretValue.trim())) {
+      throw new Error('ADSENSE_CLIENT_ID must be a ca-pub publisher ID.');
+    }
+  },
+});
+
 export const SECRETS: readonly Secret[] = [
   PRODUCT_IDENTITY_JSON,
+  ADSENSE_CLIENT_ID,
   CLOUDFLARE_API_TOKEN,
   CLOUDFLARE_ACCOUNT_ID,
   DATABASE_URL,

@@ -108,6 +108,31 @@ describe('application Worker dispatch', () => {
   });
 });
 
+test('ads.txt serves the declared publisher with ad serving disabled', async () => {
+  const request = new Request(`${APP_ORIGIN}/ads.txt`);
+  const env: AppWorkerEnv = {
+    ASSETS: {
+      fetch: async () => {
+        throw new Error('ads.txt reached the SPA');
+      },
+    },
+    ADS_ENABLED: 'false',
+  };
+  expect((await worker.fetch(request, env, context)).status).toBe(404);
+  const response = await worker.fetch(
+    request,
+    {
+      ...env,
+      ADSENSE_CLIENT_ID: 'ca-pub-1234567890123456',
+    },
+    context
+  );
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe(
+    'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n'
+  );
+});
+
 test('robots.txt is a crawler policy, not the application document', async () => {
   const env: AppWorkerEnv = {
     ASSETS: {

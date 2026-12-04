@@ -16,6 +16,7 @@ import {
   ContentAttemptNext,
   ContentAttemptNextButton,
   useNextPuzzle,
+  usePackCompleted,
 } from './content-attempt-next';
 import {
   ContentAttemptReplay,
@@ -185,6 +186,10 @@ function useAttemptPlay(
 ): (action: string) => void {
   const game = useContentGame();
   const played = createPlayedAction();
+  const packComplete = usePackCompleted(
+    () => props.attempt,
+    () => standing.progress()?.complete ?? false
+  );
   useContentAttemptCues({
     shown: () => ({
       attemptId: props.attempt.id,
@@ -192,6 +197,7 @@ function useAttemptPlay(
       read: standing.read(),
       state: standing.progress()?.state,
       complete: standing.progress()?.complete ?? false,
+      packComplete: packComplete(),
     }),
     played,
     cues: game.client.cues,

@@ -1,5 +1,5 @@
 {
-  "release": 30,
+  "release": 31,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -369,11 +369,41 @@
         "ready_at": "timestamp",
         "requested_at": "timestamp"
       },
+      "profile_activity_posts": {
+        "author_id": "text",
+        "body": "text",
+        "game_id": "text",
+        "kind": "text",
+        "visibility": "text"
+      },
+      "profile_activity_reactions": {
+        "emoji": "text",
+        "target_key": "text",
+        "target_owner_id": "text",
+        "user_id": "text"
+      },
       "profile_deletion_receipts": {
         "cancellation_status": "text",
         "confirmed_at": "timestamp",
         "erase_by": "timestamp",
         "owner_id": "text"
+      },
+      "profile_details": {
+        "bio": "text",
+        "city": "text",
+        "country": "text",
+        "display_name": "text",
+        "favorite_games": "json",
+        "interests": "json",
+        "languages": "json",
+        "latitude_micros": "integer",
+        "longitude_micros": "integer",
+        "owner_id": "text",
+        "play_style": "text",
+        "postal_code": "text",
+        "region": "text",
+        "street_address": "text",
+        "timezone": "text"
       },
       "profile_legal_preservations": {
         "category": "text",
@@ -381,6 +411,21 @@
         "owner_id": "text",
         "preserved_data": "text",
         "purpose": "text"
+      },
+      "profile_privacy_settings": {
+        "account_private": "boolean",
+        "activity_visibility": "text",
+        "discoverable_in_recommendations": "boolean",
+        "discoverable_in_search": "boolean",
+        "friend_requests_policy": "text",
+        "friends_visibility": "text",
+        "location_visibility": "text",
+        "matches_visibility": "text",
+        "owner_id": "text",
+        "presence_visibility": "text",
+        "profile_visibility": "text",
+        "space_invites_policy": "text",
+        "stats_visibility": "text"
       },
       "puzzle_content_attempts": {
         "activity_order": "integer",
@@ -540,6 +585,8 @@
       ["population_sign_in_mail", "email", "created_at"],
       ["population_users", "lease_until"],
       ["population_users", "worker_id"],
+      ["profile_activity_posts", "author_id", "created_at"],
+      ["profile_activity_reactions", "target_owner_id", "target_key"],
       ["puzzle_content_attempts", "owner_id", "activity_order"],
       ["puzzle_content_attempts", "owner_id", "pack_revision_id"],
       ["puzzle_content_attempts", "owner_id"],
@@ -595,7 +642,10 @@
       ["population_users", "email"],
       ["profile", "username_norm"],
       ["profile_account_privacy", "owner_id"],
+      ["profile_activity_reactions", "target_key", "user_id"],
       ["profile_deletion_receipts", "owner_id"],
+      ["profile_details", "owner_id"],
+      ["profile_privacy_settings", "owner_id"],
       ["puzzle_content_completions", "owner_id", "puzzle_revision_id"],
       ["puzzle_content_pack_items", "pack_revision_id", "position"],
       ["puzzle_content_pack_items", "pack_revision_id", "puzzle_id"],

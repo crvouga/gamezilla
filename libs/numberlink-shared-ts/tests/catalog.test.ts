@@ -33,7 +33,7 @@ test('the catalog file has one strict shape', () => {
     .object({
       id: z.string().regex(/^\d{2}$/),
       board: z.string().startsWith('NL1:'),
-      solution: z.string().regex(/^[A-Za-z.]+(\/[A-Za-z.]+)+$/),
+      solution: z.string().regex(/^[A-Za-z]+(\/[A-Za-z]+)+$/),
     })
     .strict();
   const pack = z
@@ -120,9 +120,7 @@ test('packs progress from four-square beginner boards to fifteen-square master b
   );
   expect(Math.max(...present(areas[0], 'areas[0]'))).toBeLessThanOrEqual(25);
   expect(Math.min(...present(areas.at(-1), 'areas.at(-1)'))).toBe(225);
-  expect(
-    shapes.filter((shape) => shape.records.length > 0).length
-  ).toBeGreaterThanOrEqual(24);
+  expect(shapes.every((shape) => shape.records.length === 0)).toBe(true);
   expect(Math.max(...shapes.map((shape) => shape.pairs.length))).toBeLessThan(
     32
   );

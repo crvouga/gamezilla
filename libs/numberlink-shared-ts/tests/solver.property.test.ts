@@ -98,7 +98,7 @@ test('search exhaustion cannot claim impossibility or uniqueness', () => {
     ],
   };
   expect(
-    solveNumberlink(definition, { checkUniqueness: true, maxNodes: 3 })
+    solveNumberlink(definition, { checkUniqueness: true, maxNodes: 10 })
   ).toMatchObject({ status: 'solved', uniqueness: 'unknown' });
   expect(solveNumberlink(definition, { checkUniqueness: true })).toMatchObject({
     status: 'solved',

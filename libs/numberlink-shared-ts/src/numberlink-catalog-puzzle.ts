@@ -93,12 +93,8 @@ export class CatalogPuzzle implements BundledPuzzle {
 function describe(board: string): string {
   const notation = parseNumberlinkNotation(board);
   if (!notation.valid) return '';
-  const { width, height, pairs, records } = notation.value;
-  const rule =
-    records.length > 0
-      ? 'Join every pair; cells may stay empty.'
-      : 'Join every pair and fill every cell.';
-  return `${width} by ${height} board with ${pairs.length} pairs. ${rule}`;
+  const { width, height, pairs } = notation.value;
+  return `${width} by ${height} board with ${pairs.length} pairs. Join every pair and fill every cell.`;
 }
 
 export function witnessOf(board: string, solution: string): readonly string[] {

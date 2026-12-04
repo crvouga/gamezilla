@@ -1,23 +1,52 @@
+// @io-wall-ok platform
+import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
+import { createMemo, createSignal } from 'solid-js';
 import { AvatarRefusedChangeNotice } from './avatar-refused-change-notice';
 import { useProfileScreenSlots } from './profile-screen-slots';
 import { ProfileScreenView } from './profile-screen-view';
+import {
+  type ProfileTabKey,
+  SocialProfileTabsView,
+} from './social-profile-tabs-view';
 import { useOwnProfile } from './use-own-profile';
+import { useUserProfileView } from './use-social-profile';
 import { useUsernameChange } from './use-username-change';
 
-/**
- * `/profile`: wires `ProfileScreenView` to the person's own profile row.
- * While the sync engine's paint gate is closed (sticky on a prior identity)
- * nothing is read, so the wrong person's name and face never flash.
- */
+function useProfileShare(userId: () => string) {
+  const timers = useTimers();
+  const [copied, setCopied] = createSignal(false);
+  const share = () => {
+    const id = userId();
+    if (id.length === 0) return;
+    const url = `${window.location.origin}/profile/user/${id}`;
+    void navigator.clipboard?.writeText(url).then(() => {
+      setCopied(true);
+      timers.setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  return { copied, share };
+}
+
+/** `/profile`: wires `ProfileScreenView` to profile data and Instagram-style tabs. */
 export function ProfileScreen(): JSX.Element {
   const slots = useProfileScreenSlots();
   const router = useRouter();
   const engine = useSyncEngine();
   const { status, identity, standInName } = useOwnProfile();
   const usernameChange = useUsernameChange();
+  const [activeTab, setActiveTab] = createSignal<ProfileTabKey>('activity');
+  const myId = () => identity()?.profileId ?? '';
+  const { copied, share } = useProfileShare(myId);
+  const viewQuery = useUserProfileView(myId);
+  const viewRegion = createMemo(() => queryRegion(viewQuery(), (val) => val));
+  const profileView = () => {
+    const r = viewRegion();
+    return r.kind === 'ready' ? r.values : null;
+  };
   return (
     <ProfileScreenView
       status={status()}
@@ -31,6 +60,26 @@ export function ProfileScreen(): JSX.Element {
       friendsPlaying={slots.playing?.()}
       matchActivity={slots.matchActivity?.()}
       leaderboard={slots.leaderboard?.()}
+      profileView={profileView()}
+      shareCopied={copied()}
+      onSelectTab={setActiveTab}
+      onOpenPrivacy={() => router.push('/profile/social-privacy')}
+      onShareProfile={share}
+      tabsContent={
+        myId().length > 0 ? (
+          <SocialProfileTabsView
+            userId={myId()}
+            isOwnProfile
+            activeTab={activeTab()}
+            onTabChange={setActiveTab}
+            profileView={profileView()}
+            friendsPlaying={slots.playing?.()}
+            recommendedFriends={slots.recommendedFriends?.()}
+            matchActivity={slots.matchActivity?.(myId())}
+            leaderboard={slots.leaderboard?.(myId())}
+          />
+        ) : undefined
+      }
       onChangeAvatar={() => router.push('/profile/avatar')}
       onEditProfile={() => router.push('/profile/edit')}
       onOpenSettings={() => router.push('/more')}
