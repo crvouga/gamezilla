@@ -24,6 +24,11 @@ import {
 } from '../pending-navigation';
 import { PendingNavigationProvider } from '../pending-navigation-provider/index';
 import { ScreenKeyContext, screenScrollMemory } from '../scroll';
+import {
+  interruptActiveViewTransition,
+  type NavigationTransitionDirection,
+  runNavigationTransition,
+} from '../view-transition';
 
 import { DeviceBackContext, prepareDeviceBack } from './device-back';
 
@@ -46,6 +51,24 @@ function screenKeyAt(address: {
 
 function screenKeyOf(path: string): string {
   return path.split('#')[0] ?? path;
+}
+
+function pathnameOf(path: string): string {
+  const withoutHash = path.split('#')[0] ?? path;
+  const withoutSearch = withoutHash.split('?')[0] ?? withoutHash;
+  return normalizePath(withoutSearch);
+}
+
+function isTabToTab(
+  fromPathname: string,
+  toPath: string | undefined,
+  tabPaths: ReadonlySet<string> | undefined
+): boolean {
+  if (tabPaths === undefined || toPath === undefined) return false;
+  return (
+    tabPaths.has(normalizePath(fromPathname)) &&
+    tabPaths.has(pathnameOf(toPath))
+  );
 }
 
 type NavigationStateStore = {
@@ -102,8 +125,18 @@ function createAddressNavigationState(
   };
 }
 
+export type NavigationTransitionEvent = {
+  readonly direction: NavigationTransitionDirection;
+  readonly targetPath: string;
+  readonly commitMs: number;
+};
+
 export type AppRouterProviderProps = {
   readonly documentHistory?: boolean | undefined;
+  readonly tabPaths?: ReadonlySet<string> | undefined;
+  readonly onNavigationTransition?:
+    | ((event: NavigationTransitionEvent) => void)
+    | undefined;
   readonly children: JSX.Element;
 };
 
@@ -114,15 +147,114 @@ type GoOptions = { replace: boolean; scroll?: boolean };
 type HistoryCursor = {
   confirmed: boolean;
   poppingFromApp: boolean;
+  transitioning: boolean;
   deviceBack: (() => void) | undefined;
   depth: number;
+  entries: string[];
+  index: number;
 };
+
+type TransitionConfig = {
+  readonly tabPaths: () => ReadonlySet<string> | undefined;
+  readonly onNavigationTransition: () =>
+    | ((event: NavigationTransitionEvent) => void)
+    | undefined;
+};
+
+function peekHistoryTarget(
+  cursor: HistoryCursor,
+  delta: number
+): string | undefined {
+  const nextIndex = cursor.index + delta;
+  if (nextIndex < 0 || nextIndex >= cursor.entries.length) return undefined;
+  return cursor.entries[nextIndex];
+}
+
+function resolvePopDirection(
+  cursor: HistoryCursor,
+  to: string | number
+): {
+  readonly direction: NavigationTransitionDirection;
+  readonly targetPath: string | undefined;
+  readonly nextIndex: number;
+} | null {
+  if (typeof to === 'number') {
+    if (to === 0) return null;
+    const nextIndex = Math.max(
+      0,
+      Math.min(cursor.entries.length - 1, cursor.index + to)
+    );
+    return {
+      direction: to < 0 ? 'back' : 'forward',
+      targetPath: peekHistoryTarget(cursor, to),
+      nextIndex,
+    };
+  }
+  const targetPathname = pathnameOf(to);
+  if (
+    cursor.index > 0 &&
+    pathnameOf(cursor.entries[cursor.index - 1] ?? '') === targetPathname
+  ) {
+    return { direction: 'back', targetPath: to, nextIndex: cursor.index - 1 };
+  }
+  if (
+    cursor.index + 1 < cursor.entries.length &&
+    pathnameOf(cursor.entries[cursor.index + 1] ?? '') === targetPathname
+  ) {
+    return {
+      direction: 'forward',
+      targetPath: to,
+      nextIndex: cursor.index + 1,
+    };
+  }
+  return null;
+}
+
+function handlePopTransition(
+  event: BeforeLeaveEventArgs,
+  cursor: HistoryCursor,
+  config: TransitionConfig
+): void {
+  const pop = resolvePopDirection(cursor, event.to);
+  if (pop === null) return;
+  if (isTabToTab(event.from.pathname, pop.targetPath, config.tabPaths())) {
+    cursor.index = pop.nextIndex;
+    interruptActiveViewTransition();
+    return;
+  }
+  event.preventDefault();
+  queueMicrotask(() => {
+    runNavigationTransition(
+      pop.direction,
+      () => {
+        cursor.index = pop.nextIndex;
+        cursor.transitioning = true;
+        try {
+          event.retry(true);
+        } finally {
+          cursor.transitioning = false;
+        }
+      },
+      {
+        onCommit: ({ commitMs }) => {
+          config.onNavigationTransition()?.({
+            direction: pop.direction,
+            targetPath: pop.targetPath ?? event.from.pathname,
+            commitMs,
+          });
+        },
+      }
+    );
+  });
+}
 
 function leaveGuard(
   event: BeforeLeaveEventArgs,
   cursor: HistoryCursor,
-  navigation: ReturnType<typeof usePendingNavigation>
+  navigation: ReturnType<typeof usePendingNavigation>,
+  config: TransitionConfig
 ): void {
+  if (cursor.transitioning) return;
   if (typeof event.to === 'number' && event.to < 0) {
     if (cursor.poppingFromApp) {
       cursor.poppingFromApp = false;
@@ -134,10 +266,13 @@ function leaveGuard(
       return;
     }
   }
-  if (cursor.confirmed || event.defaultPrevented || !navigation?.blocked())
+  if (cursor.confirmed || event.defaultPrevented) return;
+  if (navigation?.blocked()) {
+    event.preventDefault();
+    navigation.request(() => event.retry(true));
     return;
-  event.preventDefault();
-  navigation.request(() => event.retry(true));
+  }
+  handlePopTransition(event, cursor, config);
 }
 
 type AppRouterParts = {
@@ -147,10 +282,34 @@ type AppRouterParts = {
   readonly cursor: HistoryCursor;
   readonly moveDepth: (delta: number) => void;
   readonly canGoBack: Accessor<boolean>;
+  readonly config: TransitionConfig;
 };
 
+function commitTransition(args: {
+  readonly direction: NavigationTransitionDirection;
+  readonly fromPathname: string;
+  readonly targetPath: string | undefined;
+  readonly commit: () => void;
+  readonly config: TransitionConfig;
+}): void {
+  if (isTabToTab(args.fromPathname, args.targetPath, args.config.tabPaths())) {
+    interruptActiveViewTransition();
+    args.commit();
+    return;
+  }
+  runNavigationTransition(args.direction, args.commit, {
+    onCommit: ({ commitMs }) => {
+      args.config.onNavigationTransition()?.({
+        direction: args.direction,
+        targetPath: args.targetPath ?? args.fromPathname,
+        commitMs,
+      });
+    },
+  });
+}
+
 function createAppRouter(parts: AppRouterParts): AppRouter {
-  const { location, go, confirmNavigation, cursor, moveDepth } = parts;
+  const { location, go, confirmNavigation, cursor, moveDepth, config } = parts;
   return {
     push(href) {
       const path = normalizePath(hrefToPath(href));
@@ -158,23 +317,48 @@ function createAppRouter(parts: AppRouterParts): AppRouter {
         return;
       confirmNavigation(() => {
         screenScrollMemory.forget(screenKeyOf(path));
-        go(path);
-        moveDepth(1);
+        commitTransition({
+          direction: 'forward',
+          fromPathname: location.pathname,
+          targetPath: path,
+          commit: () => {
+            cursor.entries = [
+              ...cursor.entries.slice(0, cursor.index + 1),
+              path,
+            ];
+            cursor.index = cursor.entries.length - 1;
+            go(path);
+            moveDepth(1);
+          },
+          config,
+        });
       });
     },
     replace(href) {
       const path = normalizePath(hrefToPath(href));
       confirmNavigation(() => {
         screenScrollMemory.forget(screenKeyOf(path));
+        interruptActiveViewTransition();
+        cursor.entries[cursor.index] = path;
         go(path, { replace: true });
       });
     },
     back() {
       if (cursor.depth === 0) return;
       confirmNavigation(() => {
-        moveDepth(-1);
-        cursor.poppingFromApp = true;
-        go(-1);
+        const targetPath = peekHistoryTarget(cursor, -1);
+        commitTransition({
+          direction: 'back',
+          fromPathname: location.pathname,
+          targetPath,
+          commit: () => {
+            moveDepth(-1);
+            if (cursor.index > 0) cursor.index -= 1;
+            cursor.poppingFromApp = true;
+            go(-1);
+          },
+          config,
+        });
       });
     },
     canGoBack: parts.canGoBack,
@@ -198,16 +382,27 @@ function registerDeviceBack(
   };
 }
 
+function createHistoryCursor(initialPathname: string): HistoryCursor {
+  return {
+    confirmed: false,
+    poppingFromApp: false,
+    transitioning: false,
+    deviceBack: undefined,
+    depth: 0,
+    entries: [normalizePath(initialPathname)],
+    index: 0,
+  };
+}
+
 function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
   const navigation = usePendingNavigation();
   const confirmNavigation = useConfirmNavigation();
-  const cursor: HistoryCursor = {
-    confirmed: false,
-    poppingFromApp: false,
-    deviceBack: undefined,
-    depth: 0,
+  const cursor = createHistoryCursor(untrack(() => location.pathname));
+  const config: TransitionConfig = {
+    tabPaths: () => props.tabPaths,
+    onNavigationTransition: () => props.onNavigationTransition,
   };
   const go = (to: string | number, options?: GoOptions): void => {
     cursor.confirmed = true;
@@ -223,7 +418,7 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
       cursor.poppingFromApp = false;
     }
   );
-  useBeforeLeave((event) => leaveGuard(event, cursor, navigation));
+  useBeforeLeave((event) => leaveGuard(event, cursor, navigation, config));
   const [canGoBack, setCanGoBack] = createSignal(false);
   const moveDepth = (delta: number): void => {
     cursor.depth += delta;
@@ -236,6 +431,7 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     cursor,
     moveDepth,
     canGoBack,
+    config,
   });
   const navigationState = createAddressNavigationState(location, go);
   const register = registerDeviceBack(cursor, moveDepth, props);
@@ -263,7 +459,11 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
 export function AppRouterProvider(props: AppRouterProviderProps): JSX.Element {
   return (
     <PendingNavigationProvider>
-      <RoutedAppRouter documentHistory={props.documentHistory}>
+      <RoutedAppRouter
+        documentHistory={props.documentHistory}
+        tabPaths={props.tabPaths}
+        onNavigationTransition={props.onNavigationTransition}
+      >
         {props.children}
       </RoutedAppRouter>
     </PendingNavigationProvider>

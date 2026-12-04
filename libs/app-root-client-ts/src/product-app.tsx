@@ -10,6 +10,7 @@ import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { AppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
+import { normalizePath } from '@pkgs/ui-root-shared-ts/href';
 import { useNavigate } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Loading, onCleanup, onSettled, Show } from 'solid-js';
@@ -23,7 +24,10 @@ import { OpeningContent, useBrowserOpening } from './browser-opening';
 import { ConnectionNotice } from './connection-notice';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
-import { installLongTaskPerfAssertion } from './perf-assertions';
+import {
+  assertRouteTransitionBudget,
+  installLongTaskPerfAssertion,
+} from './perf-assertions';
 import { RootErrorBoundary } from './root-error-boundary';
 import { ScreenExperience } from './screen-experience';
 import { SyncStatusRoot } from './sync-status-context';
@@ -152,6 +156,12 @@ function ProductAppBody(
 
 export function ProductApp(props: ProductAppProps): JSX.Element {
   const env = useClientEnv();
+  const subs = useAppSubs();
+  const tabPaths = new Set(
+    subs.routes
+      .filter((entry) => entry.tab === true)
+      .map((entry) => normalizePath(entry.path))
+  );
   const availability = originAvailabilityFor(env);
   const goToSpaces = createGoToSpaces(() => props.embedded, useNavigate());
   const [openingActive, setOpeningActive] = createSignal(true);
@@ -163,7 +173,13 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
           copyError={env.clipboard.writeText}
           goToSpaces={goToSpaces}
         >
-          <AppRouterProvider documentHistory={!props.embedded}>
+          <AppRouterProvider
+            documentHistory={!props.embedded}
+            tabPaths={tabPaths}
+            onNavigationTransition={({ commitMs, targetPath }) => {
+              assertRouteTransitionBudget(commitMs, targetPath);
+            }}
+          >
             <Show when={!props.embedded}>
               <ScreenExperience />
             </Show>
