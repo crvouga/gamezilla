@@ -14,6 +14,8 @@ import type {
   MutationEnv,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { adRewardQuota, utcDayStartMs } from './ad-reward';
+import { usedSince } from './evaluate-quota';
 import { unitsSince } from './ledger-time';
 import type { AppLimit, AppPolicyKey } from './permission-catalog';
 import { ACTION, LIMIT } from './permission-catalog';
@@ -28,6 +30,7 @@ export function decideMatchedGameAllowance(
     readonly startedAt: readonly unknown[];
     readonly nowMs: number;
     readonly amount?: number;
+    readonly bonus?: number;
   }
 ): Decision {
   const quota = ACTION.matchedGameStart;
@@ -40,7 +43,7 @@ export function decideMatchedGameAllowance(
           window.startMs
         );
   return decideQuota(policy, subject, quota, {
-    used,
+    used: used - (args.bonus ?? 0),
     nowMs: args.nowMs,
     amount: args.amount ?? 1,
   });
@@ -54,7 +57,11 @@ export type MatchedGamesLeft = {
 export function matchedGamesLeftShown(
   policy: PolicyVersion<AppPolicyKey, AppLimit>,
   subject: Subject,
-  args: { readonly startedAt: readonly unknown[]; readonly nowMs: number }
+  args: {
+    readonly startedAt: readonly unknown[];
+    readonly nowMs: number;
+    readonly bonus?: number;
+  }
 ): MatchedGamesLeft | null {
   const now = decideMatchedGameAllowance(policy, subject, {
     ...args,
@@ -72,6 +79,14 @@ export function matchedGamesLeftShown(
   };
 }
 
+function matchedBonus(tx: AccessReader, ownerId: string, nowMs: number) {
+  return usedSince(tx, {
+    ownerId,
+    quota: adRewardQuota(ACTION.matchedGameStart),
+    startMs: utcDayStartMs(nowMs),
+  });
+}
+
 async function allowanceOf(
   tx: AccessReader,
   identity: AccessIdentity,
@@ -86,7 +101,11 @@ async function allowanceOf(
   return decideMatchedGameAllowance(
     policy,
     resolveSubject(policy, access.facts, []),
-    { startedAt: at.startedAt, nowMs: at.nowMs }
+    {
+      startedAt: at.startedAt,
+      nowMs: at.nowMs,
+      bonus: await matchedBonus(tx, identity.actorId, at.nowMs),
+    }
   );
 }
 
@@ -154,6 +173,7 @@ export async function requireMatchedGameLimitsInMutation(
   const decision = limit.allowed
     ? decideMatchedGameAllowance(policy, subject, {
         startedAt: held.startedAt,
+        bonus: await matchedBonus(ctx.tx, ctx.env.actorId, nowMs),
         nowMs,
       })
     : limit;

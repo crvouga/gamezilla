@@ -6,11 +6,13 @@ import {
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { AD_REWARD_UNITS, adRewardQuota, utcDayStartMs } from './ad-reward';
 import { unitsSince } from './ledger-time';
+import { isQuotaAction } from './permission-catalog';
 import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
 
-async function usedSince(
+export async function usedSince(
   db: AccessReader,
   args: {
     readonly ownerId: string;
@@ -58,8 +60,17 @@ export async function evaluateQuota(
           quota: args.quota,
           startMs: window.startMs,
         });
+  const bonus =
+    window !== undefined && isQuotaAction(args.quota)
+      ? AD_REWARD_UNITS[args.quota] *
+        (await usedSince(db, {
+          ownerId: args.identity.actorId,
+          quota: adRewardQuota(args.quota),
+          startMs: utcDayStartMs(args.nowMs),
+        }))
+      : 0;
   return decideQuota(policy, subject, args.quota, {
-    used,
+    used: used - bonus,
     nowMs: args.nowMs,
     amount: args.amount,
   });

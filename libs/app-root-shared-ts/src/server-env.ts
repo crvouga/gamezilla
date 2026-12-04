@@ -28,6 +28,7 @@ export type ServerEnv = {
   readonly events: PubSub | null;
   readonly kv: Kv | null;
   readonly blob: ObjectStore;
+  readonly rewardedAdsPublisher?: string | null;
   readonly billing: MembershipProviders | null;
   readonly tts: TtsProvider | null;
   readonly llm: LlmProvider | null;

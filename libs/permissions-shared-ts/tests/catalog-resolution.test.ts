@@ -50,7 +50,7 @@ describe('catalog resolution under the shipped policy', () => {
     }
   });
 
-  test('every catalogued action is allowed at zero use, only anonymous quotas are limited', () => {
+  test('every catalogued action is allowed at zero use, only Plus quotas are unlimited', () => {
     for (const facts of FIXTURES.slice(0, 3)) {
       const subject = resolveSubject(DEFAULT_PERMISSION_POLICY, facts);
       for (const action of Object.values(ACTION)) {
@@ -64,7 +64,7 @@ describe('catalog resolution under the shipped policy', () => {
         expect(decision.policyVersion).toBe(
           DEFAULT_PERMISSION_POLICY.version ?? ''
         );
-        const limited = facts['auth'] === 'anonymous';
+        const limited = facts.membership !== 'active';
         expect(decision.remaining !== undefined).toBe(limited);
       }
     }

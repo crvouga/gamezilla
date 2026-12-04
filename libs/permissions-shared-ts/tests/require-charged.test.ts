@@ -140,8 +140,8 @@ describe('requireChargedInMutation', () => {
     expect((await verdict('guest', charges)).code).toBe(QUOTA_NOT_CHARGED);
   });
 
-  test('someone with no limit needs no charge', async () => {
-    expect((await verdict('free account', [])).code).toBeNull();
+  test('free accounts need a charge and Plus members do not', async () => {
+    expect((await verdict('free account', [])).code).toBe(QUOTA_NOT_CHARGED);
     expect((await verdict('Plus member', [])).code).toBeNull();
   });
 });

@@ -11,6 +11,7 @@ export function useMatchedGameToday() {
   );
   return {
     decision: allowance.decision,
+    usage: allowance.usage,
     left: () => (begun.isLoading() ? null : allowance.left()),
     isLoading: begun.isLoading,
   };

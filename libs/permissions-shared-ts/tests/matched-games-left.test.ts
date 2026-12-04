@@ -17,7 +17,7 @@ const POLICY = policyAt(DEFAULT_PERMISSION_POLICY, NOW);
 const GUEST = resolveSubject(POLICY, { auth: 'anonymous', membership: 'none' });
 const ACCOUNT = resolveSubject(POLICY, {
   auth: 'verified',
-  membership: 'none',
+  membership: 'active',
 });
 
 function begun(today: number, earlier: number): readonly string[] {
@@ -55,9 +55,9 @@ describe('matched games left today', () => {
     );
   });
 
-  test('an account is never told how many matched games are left', () => {
+  test('a Plus member is never told how many matched games are left', () => {
     assertProperty(
-      'an account is never told how many matched games are left',
+      'a Plus member is never told how many matched games are left',
       fc.property(counts, ({ today, earlier }) => {
         expect(
           matchedGamesLeftShown(POLICY, ACCOUNT, {
@@ -68,4 +68,18 @@ describe('matched games left today', () => {
       })
     );
   });
+});
+
+test('one ad reward restores one game after the daily allowance is exhausted', () => {
+  const startedAt = begun(GUEST_MATCHED_GAMES_PER_DAY, 0);
+  expect(
+    matchedGamesLeftShown(POLICY, GUEST, { startedAt, nowMs: NOW })
+  ).toBeNull();
+  expect(
+    matchedGamesLeftShown(POLICY, GUEST, {
+      startedAt,
+      nowMs: NOW,
+      bonus: 1,
+    })?.left
+  ).toBe(1);
 });

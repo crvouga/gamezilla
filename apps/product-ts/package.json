@@ -31,6 +31,7 @@
     "dev:s3": "bun run scripts/dev-service.ts s3",
     "dev:server": "bun run scripts/dev-service.ts server",
     "dev:web": "bun run scripts/dev-service.ts web",
+    "check:ads-txt": "bun run scripts/check-ads-txt.ts",
     "health": "bun run scripts/health.ts",
     "health:objectives": "bun run scripts/health.ts --objectives",
     "health:release": "bun run scripts/health.ts --release",

@@ -11,6 +11,7 @@ import type { SubRoute } from '@libs/sub-client-ts/client';
 const SHELL_PATHS: readonly string[] = [
   '/more',
   '/more/performance',
+  '/more/usage',
   '/more/sound',
   '/more/about',
   '/more/sync',

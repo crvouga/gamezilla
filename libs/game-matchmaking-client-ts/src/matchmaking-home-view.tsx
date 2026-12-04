@@ -109,7 +109,7 @@ function GamesLeftNotice(props: {
           other="# free games left today"
         />
       }
-      body={<Trans>Accounts play unlimited games.</Trans>}
+      body={<Trans>Plus includes unlimited matched games.</Trans>}
       action={
         props.gamesLeft.action === undefined
           ? undefined

@@ -12,7 +12,7 @@ import {
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   isPuzzleLimitShown,
-  isPuzzleLimitSignInOffered,
+  isPuzzleLimitUsageOffered,
   readPuzzleStartsLeft,
 } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -136,9 +136,9 @@ Then(
 );
 
 Then(
-  '{actor} is invited to sign in for more puzzles',
+  '{actor} is offered the Usage screen for more puzzles',
   async (w, actor: Actor) => {
-    expect(await w.s.read(isPuzzleLimitSignInOffered, actor)).toBe(true);
+    expect(await w.s.read(isPuzzleLimitUsageOffered, actor)).toBe(true);
   }
 );
 

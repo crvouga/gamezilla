@@ -15,6 +15,7 @@ export type ClientRuntimeConfig = {
   readonly google_enabled: boolean;
   readonly apple_enabled: boolean;
   readonly google_web_client_id: string | null;
+  readonly rewarded_ads_publisher: string | null;
   readonly billing_enabled: boolean;
   readonly tts_enabled: boolean;
   readonly llm_enabled: boolean;
@@ -26,6 +27,7 @@ export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
   google_enabled: false,
   apple_enabled: false,
   google_web_client_id: null,
+  rewarded_ads_publisher: null,
   billing_enabled: false,
   tts_enabled: false,
   llm_enabled: false,
@@ -100,6 +102,9 @@ export function parseClientConfigRows(
     ),
     google_web_client_id: parseNullableString(
       liveValue(byId, ClientConfigKey.googleWebClientId)
+    ),
+    rewarded_ads_publisher: parseNullableString(
+      liveValue(byId, ClientConfigKey.rewardedAdsPublisher)
     ),
     billing_enabled: parseBool(
       liveValue(byId, ClientConfigKey.billingEnabled),

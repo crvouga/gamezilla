@@ -5,6 +5,7 @@ import { onSettled } from 'solid-js';
 
 export type AppRouteEntry = SubRoute;
 
+const UsageScreen = deferredComponent(() => import('./usage-screen'));
 const MoreScreen = deferredComponent(() => import('./more'));
 
 const AccountScreen = deferredComponent(() => import('./account'));
@@ -42,6 +43,7 @@ function redirectTo(href: string) {
 
 export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/more', component: MoreScreen },
+  { path: '/more/usage', component: UsageScreen },
   { path: '/more/performance', component: MorePerformanceScreen },
   { path: '/more/sound', component: redirectTo('/more') },
   { path: '/more/about', component: MoreAboutScreen },

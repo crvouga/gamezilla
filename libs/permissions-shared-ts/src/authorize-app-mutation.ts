@@ -1,6 +1,11 @@
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
+  applyClaimAdReward,
+  claimAdRewardArgs,
+  claimAdRewardMutation,
+} from './claim-ad-reward-mutation';
+import {
   applyConsume,
   consumeQuotaArgs,
   consumeQuotaMutation,
@@ -18,6 +23,13 @@ async function consumeWithServerClock(ctx: {
   readonly nowMs: number;
   readonly clientAtMs: number;
 }): Promise<void> {
+  if (ctx.name === claimAdRewardMutation.name) {
+    const parsed = claimAdRewardArgs.safeParse(ctx.args);
+    if (!parsed.success)
+      throw new MutationError('INVALID_ARGS', 'Malformed reward claim.');
+    await applyClaimAdReward(ctx.tx, ctx.env, parsed.data, ctx.nowMs);
+    return;
+  }
   if (ctx.name !== consumeQuotaMutation.name) {
     throw new MutationError(
       'undeclared_action',

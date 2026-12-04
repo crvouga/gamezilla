@@ -79,6 +79,12 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
         onClick={() => props.onNavigate('/more/account')}
         dataSet={{ testid: 'settings-account' }}
       />
+      <MenuRow
+        title={t`Usage`}
+        caption={t`Daily limits and extra plays`}
+        href="/more/usage"
+        onClick={() => props.onNavigate('/more/usage')}
+      />
       <Show when={props.canViewBilling}>
         <MenuRow
           title={t`Billing`}

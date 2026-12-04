@@ -21,6 +21,7 @@
     "configureSyntheticPopulation",
     "confirmAccountDeletion",
     "confirmCheckoutReturn",
+    "claimAdReward",
     "consumeQuota",
     "createPuzzleContent",
     "createPuzzleFromPack",

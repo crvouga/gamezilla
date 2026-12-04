@@ -8,7 +8,7 @@ import type {
 } from './permission-catalog';
 import { ACTION, LIMIT, PERMISSION, ROLE } from './permission-catalog';
 
-export const PERMISSION_POLICY_VERSION = '2026-11-26.1';
+export const PERMISSION_POLICY_VERSION = '2026-12-04.1';
 
 export const ADMIN_PERMISSIONS = [
   PERMISSION.adminAccess,
@@ -138,8 +138,8 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
         [LIMIT.unfinishedMultiplayerGames]: 1,
       },
       quotas: {
-        [ACTION.puzzleRatedSolve]: UNLIMITED,
-        [ACTION.matchedGameStart]: UNLIMITED,
+        [ACTION.puzzleRatedSolve]: ANONYMOUS_RATED,
+        [ACTION.matchedGameStart]: ANONYMOUS_MATCHED,
       },
     },
     [ROLE.planPaid]: {
@@ -262,7 +262,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       quota_exhausted: {
         titleKey: 'unlock.matched.keep-playing.title',
         bodyKey: 'unlock.matched.keep-playing.body',
-        ctaTarget: 'signup',
+        ctaTarget: 'usage',
         secondaryCta: 'wait_for_reset',
       },
     },
@@ -270,7 +270,7 @@ export const DEFAULT_PERMISSION_POLICY: PermissionPolicy<
       quota_exhausted: {
         titleKey: 'unlock.rated.limit.title',
         bodyKey: 'unlock.rated.limit.body',
-        ctaTarget: 'signup',
+        ctaTarget: 'usage',
         secondaryCta: 'wait_for_reset',
       },
     },

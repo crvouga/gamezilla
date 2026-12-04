@@ -80,5 +80,6 @@ export const MUTATION_ACTIONS: Readonly<
   removeFriend: PERMISSION.friendsUse,
   blockUser: PERMISSION.friendsUse,
   unblockUser: PERMISSION.friendsUse,
+  claimAdReward: 'quota',
   consumeQuota: 'quota',
 };

@@ -16,6 +16,7 @@ type ProductSettings = {
   readonly llm: boolean;
   readonly googleWebClientId: string | null;
   readonly pubsubUrl: string | null;
+  readonly rewardedAdsPublisher?: string | null;
   readonly billingGracePeriodMs: number;
 };
 
@@ -78,6 +79,10 @@ function buildDesiredRows(desired: DesiredClientConfig): readonly DesiredRow[] {
     {
       id: ClientConfigKey.pubsubUrl,
       value: trimOrNull(desired.pubsubUrl),
+    },
+    {
+      id: ClientConfigKey.rewardedAdsPublisher,
+      value: desired.rewardedAdsPublisher ?? null,
     },
     {
       id: ClientConfigKey.billingGracePeriodMs,

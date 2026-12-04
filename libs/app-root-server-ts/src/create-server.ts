@@ -202,6 +202,7 @@ function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
 
 function buildDesiredClientConfig(args: {
   readonly auth: AuthProvider;
+  readonly rewardedAdsPublisher: string | null;
   readonly billingConfigured: boolean;
   readonly ttsConfigured: boolean;
   readonly llmConfigured: boolean;
@@ -214,6 +215,7 @@ function buildDesiredClientConfig(args: {
     google: auth.signInMethods.includes('google'),
     apple: auth.signInMethods.includes('apple'),
     billing: args.billingConfigured,
+    rewardedAdsPublisher: args.rewardedAdsPublisher,
     tts: args.ttsConfigured,
     llm: args.llmConfigured,
     googleWebClientId: null,
@@ -408,6 +410,7 @@ function resolveDesiredClientConfig(
   return buildDesiredClientConfig({
     auth: modules.auth,
     billingConfigured: env.billing !== null,
+    rewardedAdsPublisher: env.rewardedAdsPublisher ?? null,
     ttsConfigured: modules.tts.configured,
     llmConfigured: modules.llm.configured,
     adminAccountIds: env.adminAccountIds ?? [],

@@ -38,7 +38,7 @@ export const QuotaExhausted: Story = {
     denial: {
       icon: ClockIcon,
       title: "You've hit today's puzzle limit",
-      body: 'Sign in free for unlimited puzzles, or come back tomorrow.',
+      body: 'Check Usage for extra puzzles. Limits reset at midnight UTC.',
       action: { label: 'Sign in', onPress: signIn },
       dataSet: { testid: 'permission-denial', reason: 'quota_exhausted' },
     },

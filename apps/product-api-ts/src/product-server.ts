@@ -235,6 +235,11 @@ function buildServerEnv(args: {
     kv: null,
     blob: objectStore,
     billing,
+    rewardedAdsPublisher:
+      env.ADS_ENABLED === 'true' &&
+      /^ca-pub-\d{16}$/.test(env.ADSENSE_CLIENT_ID ?? '')
+        ? (env.ADSENSE_CLIENT_ID ?? null)
+        : null,
     tts: localStack ? new InMemoryTtsProvider() : null,
     llm: localStack ? new InMemoryLlmProvider() : null,
     secrets: secretStore,

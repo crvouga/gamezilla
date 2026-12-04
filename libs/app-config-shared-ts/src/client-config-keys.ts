@@ -7,6 +7,7 @@ export const ClientConfigKey = {
   llmEnabled: 'llm_enabled',
   pubsubUrl: 'pubsub_url',
   permissionPolicy: 'permission_policy',
+  rewardedAdsPublisher: 'rewarded_ads_publisher',
   billingGracePeriodMs: 'billing_grace_period_ms',
 } as const;
 
@@ -22,5 +23,6 @@ export const CLIENT_CONFIG_KEYS: readonly ClientConfigKeyId[] = [
   ClientConfigKey.llmEnabled,
   ClientConfigKey.pubsubUrl,
   ClientConfigKey.permissionPolicy,
+  ClientConfigKey.rewardedAdsPublisher,
   ClientConfigKey.billingGracePeriodMs,
 ];

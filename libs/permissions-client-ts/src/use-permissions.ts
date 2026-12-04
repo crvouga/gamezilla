@@ -1,5 +1,10 @@
 import { useIsSignedIn } from '@libs/auth-client-ts/access-facts';
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import {
+  AD_REWARD_UNITS,
+  adRewardQuota,
+  utcDayStartMs,
+} from '@libs/permissions-shared-ts/ad-reward';
 import type { QuotaDenialMeta } from '@libs/permissions-shared-ts/consume-quota-mutation';
 import { consumeQuotaMutation } from '@libs/permissions-shared-ts/consume-quota-mutation';
 import { evaluateQuota } from '@libs/permissions-shared-ts/evaluate-quota';
@@ -37,6 +42,7 @@ import { usePrivacyDecision } from './use-privacy-decision';
 export type Permissions = {
   readonly isLoading: Accessor<boolean>;
   readonly can: (action: AppPolicyKey) => Decision;
+  readonly usage: (quota: AppQuota) => Decision;
   readonly remaining: (quota: AppQuota) => number | null;
   readonly consume: (
     quota: AppQuota,
@@ -63,7 +69,7 @@ function isDenialMeta(meta: unknown): meta is QuotaDenialMeta {
   return typeof meta.decision === 'object' && meta.decision !== null;
 }
 
-function useQuotaLedger(myId: Accessor<string>): {
+export function useQuotaLedger(myId: Accessor<string>): {
   readonly usedIn: (quota: string, startMs: number) => number;
   readonly isLoading: Accessor<boolean>;
 } {
@@ -107,7 +113,10 @@ function quotaDecisionOf(deps: PermissionDeps): QuotaDecisionOf {
     const used =
       window === undefined ? 0 : deps.ledger.usedIn(quota, window.startMs);
     return decideQuota(deps.policy(), deps.subject(), quota, {
-      used,
+      used:
+        used -
+        AD_REWARD_UNITS[quota] *
+          deps.ledger.usedIn(adRewardQuota(quota), utcDayStartMs(nowMs)),
       nowMs,
       amount,
     });
@@ -195,6 +204,7 @@ export function usePermissions(): Permissions {
   return {
     isLoading,
     can,
+    usage: (quota) => quotaDecision(quota, 0),
     remaining: (quota) =>
       isLoading() ? null : (quotaDecision(quota, 0).remaining ?? null),
     consume: consumeOf(deps),

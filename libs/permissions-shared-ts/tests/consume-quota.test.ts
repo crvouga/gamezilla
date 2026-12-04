@@ -29,7 +29,7 @@ const billingSubscriptionsFixture = defineTable({
   },
 });
 
-const [consumeQuota] = PERMISSIONS_MUTATIONS;
+const [consumeQuota, claimAdReward] = PERMISSIONS_MUTATIONS;
 const DAY0 = Date.parse('2026-09-19T10:00:00.000Z');
 const HOUR = 3_600_000;
 
@@ -126,7 +126,7 @@ describe('consumeQuota', () => {
     expect(await consume(db, tomorrow, 'one-more')).toBe('allowed');
   });
 
-  test('a verified account is unlimited (no code branch: roles from facts)', async () => {
+  test('a free account also has a daily limit', async () => {
     const db = await openDb();
     const at = env({
       actorId: 'acct',
@@ -134,9 +134,10 @@ describe('consumeQuota', () => {
       serverMs: DAY0,
       signedIn: true,
     });
-    for (let i = 0; i < LIMIT + 5; i += 1) {
+    for (let i = 0; i < LIMIT; i += 1) {
       expect(await consume(db, at, `k${i}`)).toBe('allowed');
     }
+    expect(await consume(db, at, 'one-more')).toBe('quota_exhausted');
   });
 
   test('server time decides the window: a skewed-forward client cannot reset it', async () => {
@@ -330,4 +331,43 @@ describe('consumeQuota', () => {
       })
     ).rejects.toMatchObject({ code: 'undeclared_action' });
   });
+});
+
+test('reward claims require configuration, increase the daily allowance, and deduplicate retries', async () => {
+  const db = await openDb();
+  const actor = env({
+    actorId: 'free',
+    clientMs: DAY0,
+    serverMs: DAY0,
+    signedIn: true,
+  });
+  const { tx } = wrapMutationDb(db, actor);
+  const claim = (id: string) =>
+    claimAdReward.run(
+      { tx, env: actor },
+      { id, quota: ACTION.puzzleRatedSolve }
+    );
+  try {
+    await expect(claim('reward-1')).rejects.toMatchObject({
+      code: 'not_granted',
+    });
+    await db.run(sql`
+      INSERT INTO client_config (id, value)
+      VALUES ('rewarded_ads_publisher', 'ca-pub-1234567890123456')
+    `);
+    for (let i = 0; i < LIMIT; i += 1) await consume(db, actor, `base-${i}`);
+    expect(await consume(db, actor, 'blocked')).toBe('quota_exhausted');
+    await claim('reward-1');
+    await claim('reward-1');
+    for (let i = 0; i < 5; i += 1) {
+      expect(await consume(db, actor, `bonus-${i}`)).toBe('allowed');
+    }
+    expect(await consume(db, actor, 'blocked')).toBe('quota_exhausted');
+    for (let i = 2; i <= 5; i += 1) await claim(`reward-${i}`);
+    await expect(claim('reward-6')).rejects.toMatchObject({
+      code: 'quota_exhausted',
+    });
+  } finally {
+    await db.disconnect();
+  }
 });

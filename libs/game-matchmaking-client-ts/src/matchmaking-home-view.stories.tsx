@@ -135,7 +135,7 @@ export const GuestAllowanceUsed: Story = {
     commandDenial: {
       icon: ClockIcon,
       title: "You've used today's free games",
-      body: 'Sign in to keep playing: accounts play unlimited matched games and keep their rating. Or come back after midnight UTC for new free games.',
+      body: 'Check Usage for extra games. Limits reset at midnight UTC.',
       action: { label: 'Sign in', onPress: fn() },
       dataSet: {
         testid: 'multiplayer-command-denial',

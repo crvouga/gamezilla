@@ -18,10 +18,10 @@ const COPY: Readonly<Record<string, () => string>> = {
     t`Export and deletion only happen while you are online, so nothing is saved to send later. Reconnect, then try again.`,
   'unlock.rated.limit.title': () => t`You've hit today's puzzle limit`,
   'unlock.rated.limit.body': () =>
-    t`Sign in free for unlimited puzzles, or come back tomorrow.`,
+    t`Check Usage for extra puzzles. Limits reset at midnight UTC.`,
   'unlock.matched.keep-playing.title': () => t`You've used today's free games`,
   'unlock.matched.keep-playing.body': () =>
-    t`Sign in to keep playing: accounts play unlimited matched games and keep their rating. Or come back after midnight UTC for new free games.`,
+    t`Check Usage for extra games. Limits reset at midnight UTC.`,
   'unlock.account.title': () => t`Sign in to continue`,
   'unlock.friends.title': () => t`Sign in to add friends`,
   'unlock.friends.body': () =>
@@ -39,11 +39,13 @@ const COPY: Readonly<Record<string, () => string>> = {
 };
 
 const CTA: Readonly<Record<string, () => string>> = {
+  usage: () => t`View usage`,
   billing: () => t`See plans`,
   signup: () => t`Sign in`,
 };
 
 const CTA_ROUTE: Readonly<Record<string, string>> = {
+  usage: '/more/usage',
   billing: '/more/billing',
 };
 

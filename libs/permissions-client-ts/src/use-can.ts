@@ -1,3 +1,8 @@
+import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import {
+  adRewardQuota,
+  utcDayStartMs,
+} from '@libs/permissions-shared-ts/ad-reward';
 import {
   decideMatchedGameAllowance,
   type MatchedGamesLeft,
@@ -8,6 +13,7 @@ import type {
   AppLimit,
 } from '@libs/permissions-shared-ts/permission-catalog';
 import {
+  ACTION,
   LIMIT,
   PERMISSION,
 } from '@libs/permissions-shared-ts/permission-catalog';
@@ -19,6 +25,7 @@ import { decide, decideLimit } from '@pkgs/permissions-shared-ts/decision';
 import { type Accessor, createMemo } from 'solid-js';
 import type { AccessScopeAccessor } from './use-permission-subject';
 import { usePermissionInputs } from './use-permission-subject';
+import { useQuotaLedger } from './use-permissions';
 import { usePrivacyDecision } from './use-privacy-decision';
 
 export function useLimitDecision(
@@ -43,13 +50,27 @@ export function useMatchedGameAllowance(
   begunAt: Accessor<readonly unknown[]>
 ): {
   readonly decision: Accessor<Decision>;
+  readonly usage: Accessor<Decision>;
   readonly left: Accessor<MatchedGamesLeft | null>;
 } {
   const { policy, subject } = usePermissionInputs();
   const clock = useClock();
-  const at = () => ({ startedAt: begunAt(), nowMs: clock.now() });
+  const ledger = useQuotaLedger(useMyId());
+  const at = () => {
+    const nowMs = clock.now();
+    return {
+      startedAt: begunAt(),
+      nowMs,
+      bonus: ledger.usedIn(
+        adRewardQuota(ACTION.matchedGameStart),
+        utcDayStartMs(nowMs)
+      ),
+    };
+  };
   return {
     decision: () => decideMatchedGameAllowance(policy(), subject(), at()),
+    usage: () =>
+      decideMatchedGameAllowance(policy(), subject(), { ...at(), amount: 0 }),
     left: () => matchedGamesLeftShown(policy(), subject(), at()),
   };
 }
