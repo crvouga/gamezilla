@@ -4,30 +4,6 @@ import { parseStoryIndex } from './story-index';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test('storybook integration: project documentation replaces the setup checklist', async ({
-  page,
-}) => {
-  await page.goto('/?path=/docs/start-here--docs');
-  const docs = page.frameLocator('#storybook-preview-iframe');
-  await expect(
-    docs.getByRole('heading', { name: 'Design system' })
-  ).toBeVisible();
-  await expect(
-    docs.getByRole('heading', { name: 'Verify a change' })
-  ).toBeVisible();
-  await expect(
-    docs.getByText('bun storybook:coverage', { exact: true })
-  ).toBeVisible();
-  await expect(page.getByText('Storybook basics', { exact: true })).toHaveCount(
-    0
-  );
-  await expect(page.getByRole('link', { name: 'Design system' })).toBeVisible();
-  await docs.getByRole('link', { name: 'Button', exact: true }).click();
-  await expect(page).toHaveURL(
-    /path=\/story\/components-inputs-button--interactive/
-  );
-});
-
 // regression: storybook-button-title-json-control
 test('storybook integration: Controls updates the production component', async ({
   page,

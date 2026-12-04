@@ -18,12 +18,6 @@
       "!**/*.lock",
       "!.superset/config.json",
       "!.super.engineering/config.json",
-      "!.agents/skills/**/assets",
-      "!.agents/skills/impeccable",
-      "!.agents/skills/ui-ux-pro-max",
-      "!.agents/skills/poteto-mode/scripts",
-      "!.agents/skills/statechart/scripts",
-      "!.claude/skills",
       "!qa",
       "!!pkgs/postgres/.postgres"
     ]
@@ -77,7 +71,6 @@
       "!apps/product-client-ts/public/sql-workers/**/*.js",
       "!apps/product-ts/public/sql-workers/**/*.js",
       "!apps/harness-ts/public/sql-workers/**/*.js",
-      "!.agents/skills/**/assets",
       "!pkgs/babel-plugins/**"
     ],
     "rules": {

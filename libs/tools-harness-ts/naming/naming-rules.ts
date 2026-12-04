@@ -9,7 +9,6 @@ export const NAMING_EXEMPT = {
     'Makefile',
     'LICENSE',
     'LICENSE.txt',
-    'copilot-instructions.md',
     'mcpServers',
     'components.json',
     '__snapshots__',
@@ -29,32 +28,7 @@ export const NAMING_EXEMPT = {
     'lproj',
   ]),
   bundleBasenames: BUNDLE_BASENAMES,
-  prefixes: [
-    '.superset/attachments/',
-    '.agents/skills/impeccable/',
-    '.agents/skills/ui-sdk/',
-    '.agents/skills/ui-ux-pro-max/',
-    '.agents/skills/ast-grep/',
-    '.agents/skills/create-verification-skill/',
-    '.agents/skills/poteto-help/',
-    '.agents/skills/poteto-mode/',
-    '.agents/skills/statechart/',
-    '.agents/skills/typescript-best-practices/',
-    '.agents/docs/',
-    '.agents/skills/ci-green/',
-    '.agents/skills/ui-overhaul/',
-    '.agents/skills/ui-ux-overhaul/',
-  ],
-  kebabMarkdownPrefixes: [
-    '.agents/commands/',
-    '.claude/agents/',
-    '.factory/commands/',
-    '.roo/commands/',
-    '.clinerules/workflows/',
-    '.claude/commands/',
-    '.github/prompts/',
-    '.windsurf/workflows/',
-  ],
+  prefixes: ['.superset/attachments/'],
 } as const;
 
 export type SegmentKind = 'dir' | 'file';
@@ -125,10 +99,6 @@ function isMarkdown(parts: FileParts): boolean {
   return parts.exts.at(-1)?.toLowerCase() === 'md';
 }
 
-function wantsKebabMarkdown(path: string): boolean {
-  return NAMING_EXEMPT.kebabMarkdownPrefixes.some((p) => path.startsWith(p));
-}
-
 function isBundleBasename(name: string, path: string): boolean {
   const bundle = NAMING_EXEMPT.bundleBasenames[name];
   return bundle !== undefined && path.includes(bundle);
@@ -145,9 +115,9 @@ function convertDirSegment(name: string): string {
   return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
 }
 
-function convertFileSegment(name: string, path: string): string {
+function convertFileSegment(name: string): string {
   const parts = splitFile(name);
-  const screaming = isMarkdown(parts) && !wantsKebabMarkdown(path);
+  const screaming = isMarkdown(parts);
   const stemOk = screaming
     ? SCREAMING.test(parts.stem)
     : KEBAB.test(parts.stem);
@@ -168,7 +138,7 @@ export function convertSegment(
   }
   return kind === 'dir'
     ? convertDirSegment(name)
-    : convertFileSegment(name, path);
+    : convertFileSegment(name);
 }
 
 export function isExemptPath(path: string): boolean {

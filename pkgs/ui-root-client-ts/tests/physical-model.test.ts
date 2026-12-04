@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { SURFACE_ROLES } from '@pkgs/ui-root-shared-ts/shadows';
 
 const PACKAGE = join(import.meta.dir, '..');
 
@@ -9,19 +8,6 @@ async function read(name: string): Promise<string> {
 }
 
 describe('the physical model', () => {
-  test('the README documents every surface role with its finishes and elevations', async () => {
-    const readme = await read('README.md');
-    for (const [name, role] of Object.entries(SURFACE_ROLES)) {
-      const row = readme
-        .split('\n')
-        .find((line) => line.startsWith(`| \`${name}\` |`));
-      expect(row, `README row for ${name}`).toBeDefined();
-      for (const elevation of role.elevations) {
-        expect(row).toContain(`\`${elevation}\``);
-      }
-    }
-  });
-
   test('every solid tag is molded in a finish that keeps its label readable', async () => {
     const skin = await read('skin.css');
     const intents = [

@@ -19,35 +19,6 @@ const HELD: Record<string, string> = {
     'kept equal to the Swift the pinned Xcode ships ([vars] xcode_version, docs/POLYGLOT.md)',
 };
 
-export const AGENT_SKILLS: readonly string[] = ['ast-grep', 'ast-grep-outline'];
-
-export function skillsUpdateCommand(
-  skills: readonly string[]
-): readonly string[] {
-  return [
-    'mise',
-    'exec',
-    '--',
-    'bunx',
-    'skills',
-    'update',
-    ...skills,
-    '-p',
-    '-y',
-  ];
-}
-
-export function graphifyInstallCommand(): readonly string[] {
-  return [
-    'mise',
-    'exec',
-    '--',
-    'bun',
-    'run',
-    'libs/tools-harness-ts/scripts/graphify-install.ts',
-  ];
-}
-
 export const BREW_ENV: Readonly<Record<string, string>> = {
   NONINTERACTIVE: '1',
   HOMEBREW_NO_ASK: '1',
@@ -179,9 +150,7 @@ if (import.meta.main) {
   updateInfisicalCli();
   run(['mise', 'exec', '--', 'bun', 'update', '--recursive']);
   run(['mise', 'exec', '--', 'bun', 'install']);
-  run(graphifyInstallCommand());
-  run(skillsUpdateCommand(AGENT_SKILLS));
   line(
-    'install-system: done — commit mise.toml, package.json files, bun.lock and skills-lock.json'
+    'install-system: done — commit mise.toml, package.json files and bun.lock'
   );
 }

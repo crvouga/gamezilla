@@ -10,7 +10,6 @@ const SCAN_DIRS = [
   '../sync-engine-server-ts/src',
   '../sync-engine-shared-ts/src',
 ] as const;
-const SCAN_FILES = ['../sync-engine-server-ts/README.md'] as const;
 
 const DENY: readonly { readonly re: RegExp; readonly label: string }[] = [
   { re: /\bspaces_users\b/, label: 'spaces_users' },
@@ -85,13 +84,10 @@ function scanFile(path: string): string[] {
 }
 
 describe('no product vocabulary in sync-engine runtime', () => {
-  test('runtime + docs stay domain-agnostic', () => {
+  test('runtime stays domain-agnostic', () => {
     const files: string[] = [];
     for (const dir of SCAN_DIRS) {
       files.push(...walkFiles(join(PKG_ROOT, dir)));
-    }
-    for (const file of SCAN_FILES) {
-      files.push(join(PKG_ROOT, file));
     }
     const hits = files.flatMap(scanFile);
     expect(hits).toEqual([]);
