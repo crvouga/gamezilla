@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -88,4 +89,49 @@ test('alerts rise clear of a live space pill docked above the tab bar', () => {
   setDocked(false);
   flush();
   expect(stack()?.hasAttribute('data-docked-pill')).toBe(false);
+});
+
+// regression: toast-dismiss-clipped-inside-short-alert
+test('a one-line alert is as tall as the close control that sits in its corner', () => {
+  const css = readFileSync(
+    new URL(
+      '../../ui-root-client-ts/src/toast-stack/toast-stack.module.css',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const item = css.slice(
+    css.indexOf('.item {'),
+    css.indexOf('}', css.indexOf('.item {'))
+  );
+  expect(item).toContain(
+    'min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1))'
+  );
+});
+
+// regression: two-alert-stacks-lie-over-each-other
+test('bottom stacks share one host whatever clears they ask for, the top keeps its own', () => {
+  renderUi(() => (
+    <>
+      <ToastStack>
+        <Notice tone="info">The host is offline.</Notice>
+      </ToastStack>
+      <ToastStack>
+        <Notice tone="error">That did not go through.</Notice>
+      </ToastStack>
+      <ToastStack placement="above-commands">
+        <Notice tone="warning">Pick a column.</Notice>
+      </ToastStack>
+      <ToastStack placement="top">
+        <Notice tone="info">Reconnecting.</Notice>
+      </ToastStack>
+    </>
+  ));
+  const stacks = [
+    ...document.querySelectorAll('[data-component="ToastStack"]'),
+  ];
+  expect(stacks).toHaveLength(4);
+  expect(stacks[0]?.parentElement).toBe(stacks[1]?.parentElement);
+  expect(stacks[2]?.parentElement).toBe(stacks[0]?.parentElement);
+  expect(stacks[3]?.parentElement).not.toBe(stacks[0]?.parentElement);
 });

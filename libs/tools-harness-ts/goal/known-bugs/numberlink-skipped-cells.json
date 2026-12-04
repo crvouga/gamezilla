@@ -1,0 +1,4 @@
+{
+  "summary": "A straight stroke could stall after a missed cell.",
+  "regressionTest": "libs/numberlink-shared-ts/tests/cut-through.test.ts"
+}

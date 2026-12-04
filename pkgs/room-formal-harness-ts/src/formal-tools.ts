@@ -5,6 +5,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { required } from './required';
 
 export const PACKAGE_ROOT = join(import.meta.dirname, '..');
 export const FORMAL_DIR = join(PACKAGE_ROOT, 'formal');
@@ -123,8 +124,8 @@ export function parseLeanAxioms(
     const withAxioms = AXIOMS_LINE.exec(line);
     if (withAxioms !== null) {
       found.set(
-        withAxioms[1]!,
-        withAxioms[2]!
+        required(withAxioms[1], 'withAxioms[1]'),
+        required(withAxioms[2], 'withAxioms[2]')
           .split(',')
           .map((name) => name.trim())
           .filter((name) => name !== '')
@@ -132,7 +133,7 @@ export function parseLeanAxioms(
       continue;
     }
     const none = NO_AXIOMS_LINE.exec(line);
-    if (none !== null) found.set(none[1]!, []);
+    if (none !== null) found.set(required(none[1], 'none[1]'), []);
   }
   return found;
 }
@@ -285,12 +286,12 @@ export async function runTlcPool(
   limits: TlcLimits = PULL_REQUEST_LIMITS
 ): Promise<readonly (TlcRun | { readonly error: string })[]> {
   const results: (TlcRun | { readonly error: string })[] = [];
-  const queue = configs.map((config, index) => ({ config, index }));
+  const queue = configs.entries();
   const lanes = Math.max(1, availableParallelism() - 1);
   await Promise.all(
     Array.from({ length: lanes }, async () => {
-      for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
-        results[job.index] = await runTlc(job.config, limits);
+      for (const [index, config] of queue) {
+        results[index] = await runTlc(config, limits);
       }
     })
   );

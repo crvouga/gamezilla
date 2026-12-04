@@ -35,7 +35,7 @@ async function partyUserTopics(
     host?.host_account_id ?? '',
   ]
     .filter((id) => id.length > 0)
-    .map((id) => `user:${id}` as Topic);
+    .map((id) => `user:${id}`);
 }
 
 async function hostFriendTopics(
@@ -74,7 +74,7 @@ async function hostFriendTopics(
             : '';
       if (friendId.length > 0 && !seen.has(friendId)) {
         seen.add(friendId);
-        topics.push(`user:${friendId}` as Topic);
+        topics.push(`user:${friendId}`);
       }
     }
   }
@@ -92,7 +92,7 @@ export const SPACES_TOPIC_MAP = {
     async topics(row, ctx, db) {
       const id = String(row['id'] ?? '');
       const base: Topic[] = [
-        ...(id.length > 0 ? [`room:${id}` as Topic] : []),
+        ...(id.length > 0 ? [`room:${id}`] : []),
         `user:${ctx.actorId}`,
         ...hostTopics(row),
       ];
@@ -125,7 +125,7 @@ export const SPACES_TOPIC_MAP = {
           membership['user_id'] === ctx.actorId &&
           membership['deleted_at'] == null
       );
-      return member ? [`room:${id}` as Topic] : [];
+      return member ? [`room:${id}`] : [];
     },
   },
   spaces_users: {
@@ -141,7 +141,7 @@ export const SPACES_TOPIC_MAP = {
       if (row['user_id'] !== ctx.actorId) return [];
       const spaceId = String(row['space_id'] ?? '');
       if (spaceId.length === 0 || spaceHasEnded(held, spaceId)) return [];
-      return [`room:${spaceId}` as Topic];
+      return [`room:${spaceId}`];
     },
   },
   spaces_open_sessions: {

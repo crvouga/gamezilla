@@ -1,3 +1,4 @@
+import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { JSX } from '@solidjs/web';
@@ -10,6 +11,34 @@ import { ContentPackOverview } from './content-pack-overview';
 import { ContentPreview } from './content-preview';
 import { ContentStartAttempt } from './content-start-attempt';
 import { useDeniedView } from './use-denied-view';
+
+function EditionBody(props: {
+  revisionId: string;
+  isPack: boolean;
+  definition: string;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.isPack}
+      fallback={<ContentPreview definition={props.definition} />}
+    >
+      <ContentPackOverview revisionId={props.revisionId} />
+    </Show>
+  );
+}
+
+function editionOf(current: ContentRevision | undefined) {
+  return current === undefined
+    ? null
+    : {
+        id: current.id,
+        documentId: current.document_id,
+        kind: current.kind,
+        title: current.title,
+        difficulty: current.difficulty,
+        description: current.description,
+      };
+}
 
 /** `ContentEditionScreenView` wired to the library and permissions. */
 export function ContentEditionScreen(props: {
@@ -41,19 +70,7 @@ export function ContentEditionScreen(props: {
       return play();
     },
   });
-  const edition = createMemo(() => {
-    const current = revision();
-    return current === undefined
-      ? null
-      : {
-          id: current.id,
-          documentId: current.document_id,
-          kind: current.kind,
-          title: current.title,
-          difficulty: current.difficulty,
-          description: current.description,
-        };
-  });
+  const edition = createMemo(() => editionOf(revision()));
   return (
     <ContentEditionScreenView
       edition={edition()}
@@ -68,14 +85,11 @@ export function ContentEditionScreen(props: {
         />
       }
       body={
-        <Show
-          when={revision()?.kind === 'pack'}
-          fallback={
-            <ContentPreview definition={revision()?.definition ?? ''} />
-          }
-        >
-          <ContentPackOverview revisionId={props.revisionId} />
-        </Show>
+        <EditionBody
+          revisionId={props.revisionId}
+          isPack={revision()?.kind === 'pack'}
+          definition={revision()?.definition ?? ''}
+        />
       }
       onEditWorkingDraft={() => {
         const documentId = revision()?.document_id;

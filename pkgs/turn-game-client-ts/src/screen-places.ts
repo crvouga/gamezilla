@@ -4,6 +4,7 @@ export type ScreenPlaces<Stage extends string, Place extends ScreenPlace> = {
   readonly home: Readonly<Record<Stage, Place>>;
   readonly screens: Readonly<Record<Stage, readonly Place['screen'][]>>;
   readonly parent: (place: Place) => Place | null;
+  readonly isPlace: (value: unknown) => value is Place;
 };
 
 export type OpenedPlace<Stage extends string, Place extends ScreenPlace> = {
@@ -14,7 +15,16 @@ export type OpenedPlace<Stage extends string, Place extends ScreenPlace> = {
 function stagesOf<Stage extends string>(
   record: Readonly<Record<Stage, unknown>>
 ): readonly Stage[] {
-  return Object.keys(record) as Stage[];
+  return Object.keys(record).filter((key): key is Stage =>
+    Object.hasOwn(record, key)
+  );
+}
+
+export function isStageOf<Stage extends string, Place extends ScreenPlace>(
+  places: ScreenPlaces<Stage, Place>,
+  value: unknown
+): value is Stage {
+  return typeof value === 'string' && Object.hasOwn(places.home, value);
 }
 
 export function defineScreenPlaces<

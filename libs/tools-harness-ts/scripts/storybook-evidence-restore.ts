@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import {
   createReadStream,
   existsSync,
@@ -41,8 +41,8 @@ export async function restoreEvidence(
     );
     if (existsSync(destination)) throw new Error('Destination must not exist');
     renameReplacing(staging, destination);
-    console.log(
-      `Restored ${manifest.files.length} checksum-verified evidence files`
+    process.stdout.write(
+      `Restored ${manifest.files.length} checksum-verified evidence files\n`
     );
   } finally {
     input.destroy();

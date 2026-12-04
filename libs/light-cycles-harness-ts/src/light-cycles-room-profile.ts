@@ -6,6 +6,7 @@ import {
 import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
 import type { LightCyclesSeat } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import { lightCyclesQuadShared } from '@libs/light-cycles-shared-ts/light-cycles-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -64,7 +65,10 @@ function addPeer(profile: LightCyclesProfile, id: string): ProfilePeer {
     measure: () => {},
   });
   const peer: ProfilePeer = { id, seat: seatOf(id), replica, ages: [] };
-  const room = kit.clients.get(id)!.room()!;
+  const room = present(
+    present(kit.clients.get(id), 'kit.clients.get(id)').room(),
+    'kit.clients.get(id)!.room()'
+  );
   const unsubscribe = room.subscribeSignal((message) => {
     const epoch = deviceGeneration(kit, id);
     if (!SimulationStateChanged.is(message) || epoch === null) return;
@@ -116,7 +120,7 @@ async function createProfile(
     topic: 'space:light-cycles-profile',
   });
   session.onDispose(kit.dispose);
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
+  Object.assign(session, { waitForIdle: kit.drain });
   const peers = new Map<string, ProfilePeer>();
   const profile = { session, kit, tap, host, peers, spectators, sample: null };
   for (const id of [...Object.values(LIGHT_CYCLES_RIDERS), ...viewers]) {
@@ -144,11 +148,23 @@ function steer(profile: LightCyclesProfile): void {
 
 async function rejoin(profile: LightCyclesProfile): Promise<void> {
   await profile.kit.node(AWAY).reconnect();
-  profile.peers.get(AWAY)!.replica.reset();
+  present(profile.peers.get(AWAY), 'profile.peers.get(AWAY)').replica.reset();
   profile.kit.clients
     .get(AWAY)
     ?.room()
     ?.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+}
+
+async function fireWorkloadEvents(
+  profile: LightCyclesProfile,
+  frame: number,
+  frames: number
+): Promise<void> {
+  const away = Math.round(frames / 3);
+  if (frame === away) await profile.kit.node(AWAY).disconnect();
+  if (frame === away + W.awayMs / W.frameMs) await rejoin(profile);
+  if (frame === Math.round(frames / 2)) profile.host.stall(W.stallMs);
+  if (frame === Math.round((2 * frames) / 3)) refusedCommandBatch(profile);
 }
 
 async function runWorkload(
@@ -157,15 +173,9 @@ async function runWorkload(
   events: boolean
 ): Promise<void> {
   const frames = Math.ceil(ms / W.frameMs);
-  const away = Math.round(frames / 3);
   for (let frame = 0; frame < frames; frame++) {
     if (frame % (W.steerEveryMs / W.frameMs) === 0) steer(profile);
-    if (events && frame === away) await profile.kit.node(AWAY).disconnect();
-    if (events && frame === away + W.awayMs / W.frameMs) await rejoin(profile);
-    if (events && frame === Math.round(frames / 2))
-      profile.host.stall(W.stallMs);
-    if (events && frame === Math.round((2 * frames) / 3))
-      refusedCommandBatch(profile);
+    if (events) await fireWorkloadEvents(profile, frame, frames);
     await profile.kit.runFor(W.frameMs);
   }
 }

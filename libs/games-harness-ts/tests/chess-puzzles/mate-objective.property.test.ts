@@ -2,9 +2,17 @@ import { expect, test } from 'bun:test';
 import { judgePuzzleAction } from '@libs/game-puzzle-shared-ts/puzzle-judge';
 import { sideToMoveOf } from '@pkgs/chess-rules-shared-ts/fen';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import { Chess, type Square } from 'chess.js';
+import { Chess, SQUARES, type Square } from 'chess.js';
 import fc from 'fast-check';
+import { present } from '../present-value';
 import { CHESS_PUZZLE_GAME } from './chess-puzzle-game';
+
+function squareNamed(name: string): Square {
+  return present(
+    SQUARES.find((square) => square === name),
+    `the square ${name}`
+  );
+}
 
 function judgePuzzleMove(args: {
   fen: string;
@@ -42,12 +50,12 @@ const ladder = fc
     board.put({ type: 'k', color: 'b' }, 'h8');
     board.put(
       { type: 'k', color: 'w' },
-      `${String.fromCharCode(97 + kingFile)}1` as Square
+      squareNamed(`${String.fromCharCode(97 + kingFile)}1`)
     );
     for (const file of files)
       board.put(
         { type: 'r', color: 'w' },
-        `${String.fromCharCode(97 + file)}7` as Square
+        squareNamed(`${String.fromCharCode(97 + file)}7`)
       );
     return board.fen();
   });
@@ -61,8 +69,9 @@ function transform(fen: string, flip: boolean, black: boolean): string {
       if (piece === null) continue;
       const file = piece.square.charCodeAt(0) - 97;
       const rank = Number(piece.square[1]);
-      const square =
-        `${String.fromCharCode(97 + (flip ? 7 - file : file))}${black ? 9 - rank : rank}` as Square;
+      const square = squareNamed(
+        `${String.fromCharCode(97 + (flip ? 7 - file : file))}${black ? 9 - rank : rank}`
+      );
       output.put(
         {
           type: piece.type,
@@ -93,7 +102,10 @@ const legalMates = fc.property(
       oracle.undo();
       if (!checkmate) continue;
       mates += 1;
-      const stored = candidates[preferred % candidates.length]!.lan;
+      const stored = present(
+        candidates[preferred % candidates.length],
+        'candidates[preferred % candidates.length]'
+      ).lan;
       for (const tokens of [
         [],
         ['a2a3', stored],

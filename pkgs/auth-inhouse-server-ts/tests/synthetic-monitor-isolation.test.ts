@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { isSyntheticMonitor } from '@pkgs/auth-inhouse-server-ts/synthetic-monitor';
 import { requestSyntheticMonitorSignIn } from '@pkgs/auth-inhouse-shared-ts/synthetic-monitor';
+import { sessionUserIdOf } from './json-body';
 import {
   API,
   boot,
@@ -26,9 +27,9 @@ test('consecutive multiplayer journeys get disjoint pairs of monitoring accounts
     });
     const response = await exchange(booted, signIn.redirectUrl);
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { user: { id: string } };
-    expect(isSyntheticMonitor(body.user.id)).toBe(true);
-    ids.add(body.user.id);
+    const userId = sessionUserIdOf(await response.json());
+    expect(isSyntheticMonitor(userId)).toBe(true);
+    ids.add(userId);
   }
   expect(ids.size).toBe(4);
   expect(await monitorUserRows(booted)).toBe(4);

@@ -67,7 +67,13 @@ function createSessionPool(sessions: number): SessionPool {
   let peak = 0;
   const waiting: Array<() => boolean> = [];
   const wake = (): void => {
-    while (waiting.length > 0 && inUse < sessions) waiting.shift()?.();
+    const queued = waiting.length;
+    for (
+      let woken = 0;
+      woken < queued && waiting.length > 0 && inUse < sessions;
+      woken++
+    )
+      waiting.shift()?.();
   };
   return {
     tryTake() {
@@ -117,10 +123,11 @@ class LinkConnection {
   private waitedMs = 0;
   private refused = false;
   private readonly statements: string[] = [];
-  private readonly resume = (): boolean => this.takeAndPump();
+  private readonly resume: () => boolean;
 
   constructor(private readonly args: LinkConnectionArgs) {
     const { client, upstream } = args;
+    this.resume = () => this.takeAndPump();
     client.on('data', (chunk) => this.fromClient(chunk));
     upstream.on('data', (chunk) => this.fromServer(chunk));
     for (const socket of [client, upstream]) {
@@ -171,8 +178,10 @@ class LinkConnection {
   }
 
   private pump(): void {
-    while (this.outbox.length > 0 && !this.closed) {
-      const next = this.outbox[0]!;
+    const queued = this.outbox.length;
+    for (let sent = 0; sent < queued; sent++) {
+      const next = this.outbox[0];
+      if (this.closed || next === undefined) return;
       const needsSession = this.ready && next.tag !== TAG.terminate;
       if (needsSession && !this.holding && !this.takeSession()) return;
       this.outbox.shift();
@@ -326,7 +335,10 @@ export async function startDatabaseLink(
     server.once('error', reject);
     server.listen(options.port ?? 0, '127.0.0.1', () => resolve());
   });
-  const port = (server.address() as net.AddressInfo).port;
+  const address = server.address();
+  if (address === null || typeof address === 'string')
+    throw new Error('the database link did not bind a TCP port');
+  const port = address.port;
   const url = new URL(options.upstreamUrl);
   url.hostname = '127.0.0.1';
   url.port = String(port);

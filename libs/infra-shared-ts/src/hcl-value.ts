@@ -72,13 +72,23 @@ export function sortedKeys(value: { readonly [key: string]: Value }): string[] {
   return Object.keys(value).sort();
 }
 
+const MAX_VALUE_NODES = 1_000_000;
+
+function childrenOf(value: Value): readonly Value[] {
+  if (isList(value)) return value;
+  return isObject(value) ? Object.values(value) : [];
+}
+
 export function containsUnknown(value: Value): boolean {
-  if (isUnknown(value)) return true;
-  if (isList(value)) return value.some(containsUnknown);
-  if (isObject(value)) {
-    return Object.values(value as Record<string, Value>).some(containsUnknown);
+  const pending: Value[] = [value];
+  for (let visited = 0; visited < MAX_VALUE_NODES; visited += 1) {
+    const next = pending.pop();
+    if (next === undefined) return false;
+    if (isUnknown(next)) return true;
+    pending.push(...childrenOf(next));
   }
-  return false;
+  if (pending.length === 0) return false;
+  throw new RangeError(`value exceeds ${String(MAX_VALUE_NODES)} nodes`);
 }
 
 export function compareText(a: string, b: string): number {

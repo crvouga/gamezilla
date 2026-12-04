@@ -26,6 +26,7 @@
     "test": "bun test --tsconfig-override ../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload --parallel tests"
   },
   "dependencies": {
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",

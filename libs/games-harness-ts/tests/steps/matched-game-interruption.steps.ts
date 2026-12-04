@@ -107,10 +107,8 @@ When('their clocks resume', (w) => availability(w, true));
 
 Then('both people keep the same time on their clocks', async (w) => {
   for (const person of pairOf(w))
-    expect(await w.s.read(multiplayerClockSeconds, person)).toEqual(
-      w.memo.get(PAUSE_CLOCKS) as Awaited<
-        ReturnType<typeof multiplayerClockSeconds>
-      >
+    expect(await w.s.read(multiplayerClockSeconds, person)).toEqual<unknown>(
+      w.memo.get(PAUSE_CLOCKS)
     );
 });
 Then('{actor} is told the matched game is paused', (w, actor: string) =>

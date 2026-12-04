@@ -3,22 +3,30 @@ type LockDbSessionHooks = {
   resume: () => Promise<void>;
 };
 
-let hooks: LockDbSessionHooks | null = null;
+export type LockDbSession = {
+  register: (next: LockDbSessionHooks | null) => void;
+  withSuspended: <T>(fn: () => Promise<T>) => Promise<T>;
+};
 
-export function registerLockDbSessionHooks(
-  next: LockDbSessionHooks | null
-): void {
-  hooks = next;
-}
+export function createLockDbSession(): LockDbSession {
+  let hooks: LockDbSessionHooks | null = null;
 
-export async function withLockDbSuspended<T>(fn: () => Promise<T>): Promise<T> {
-  if (hooks === null) {
-    return fn();
-  }
-  await hooks.suspend();
-  try {
-    return await fn();
-  } finally {
-    await hooks.resume();
-  }
+  const withSuspended = async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (hooks === null) {
+      return fn();
+    }
+    await hooks.suspend();
+    try {
+      return await fn();
+    } finally {
+      await hooks.resume();
+    }
+  };
+
+  return {
+    register: (next) => {
+      hooks = next;
+    },
+    withSuspended,
+  };
 }

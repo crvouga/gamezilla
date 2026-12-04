@@ -23,6 +23,28 @@ export function createDevReportDispatcher(repoRoot: string) {
     dispatch(request, response, store);
 }
 
+async function collectBody(
+  req: IncomingMessage
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    if (!(chunk instanceof Uint8Array))
+      throw new Error('Unexpected bug report chunk');
+    const bytes = new Uint8Array(chunk);
+    size += bytes.byteLength;
+    if (size > MAX_REQUEST_BYTES) return null;
+    chunks.push(bytes);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 async function dispatch(
   req: IncomingMessage,
   res: ServerResponse,
@@ -35,23 +57,11 @@ async function dispatch(
     res.end('Local reporting only');
     return;
   }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    const bytes = new Uint8Array(chunk as Uint8Array);
-    size += bytes.byteLength;
-    if (size > MAX_REQUEST_BYTES) {
-      res.statusCode = 413;
-      res.end('Bug report too large');
-      return;
-    }
-    chunks.push(bytes);
-  }
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
+  const body = await collectBody(req);
+  if (body === null) {
+    res.statusCode = 413;
+    res.end('Bug report too large');
+    return;
   }
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {

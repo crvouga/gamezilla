@@ -1,14 +1,17 @@
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { z } from 'zod';
 import { appendedTokens, appendNoteToken } from './append-note-mutation';
 import type {
   CrashMoment,
   DurableBoundary,
   DurableCrash,
 } from './durable-crash-points';
-import { HarnessProcessDied } from './durable-crash-points';
+import { HarnessProcessDied } from './harness-process-died';
 import type { SyncHarness } from './scenario-system';
+
+const appendNoteArgs = z.object({ token: z.string() });
 
 export type DurableWriteOutcome =
   | 'acknowledged'
@@ -130,7 +133,7 @@ export async function storedWork(
     : [];
   const queued = pending
     .filter((row) => row.name === appendNoteToken.name)
-    .map((row) => (JSON.parse(row.args) as { token: string }).token);
+    .map((row) => appendNoteArgs.parse(JSON.parse(row.args)).token);
   return {
     present: notes[0] !== undefined,
     shown: appendedTokens(notes[0]?.body ?? ''),

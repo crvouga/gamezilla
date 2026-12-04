@@ -33,6 +33,58 @@ describe('a usable screen', () => {
   });
 });
 
+describe('a report of content that cannot be reached', () => {
+  test('names the box that cuts the label off, or the screen edge', () => {
+    const button = clipper(0, rect(16, 700, 70, 44), {
+      kind: 'control',
+      label: 'button[send]',
+    });
+    const label = node(1, {
+      kind: 'text',
+      parent: 0,
+      block: 0,
+      rect: rect(24, 712, 130, 20),
+    });
+    const [cut] = geometryViolations(snapshot([button, label]));
+    expect(cut?.detail).toContain('inside button[send] 70x44 at 16,700');
+    const [past] = geometryViolations(
+      snapshot([node(2, { rect: rect(330, 16, 120, 48) })])
+    );
+    expect(past?.detail).toContain('past the screen edge');
+  });
+});
+
+describe('text a box shortens with a sign', () => {
+  const frame = clipper(0, rect(16, 100, 120, 24), { textClip: 'ellipsis' });
+  const inner = node(1, {
+    kind: 'text',
+    parent: 0,
+    block: 0,
+    rect: rect(16, 100, 320, 24),
+  });
+
+  // regression: geometry-ellipsis-parent-reported-inner-text-cut-off
+  test('an inner span under an ellipsis or a line clamp is not cut off', () => {
+    expect(rules([frame, inner])).toEqual([]);
+    const clamp = clipper(0, rect(16, 100, 120, 24), { textClip: 'clamp' });
+    expect(rules([clamp, inner])).toEqual([]);
+  });
+
+  test('the same span under a box that shows no sign is cut off', () => {
+    const plain = clipper(0, rect(16, 100, 120, 24));
+    expect(rules([plain, inner])).toEqual(['content-unreachable']);
+  });
+
+  test('a control under an ellipsis is still cut off', () => {
+    const control = node(1, {
+      parent: 0,
+      block: 0,
+      rect: rect(16, 100, 320, 24),
+    });
+    expect(rules([frame, control])).toEqual(['control-unreachable']);
+  });
+});
+
 describe('content that cannot be reached', () => {
   test('a label wider than the button that hides it is cut off', () => {
     const button = clipper(0, rect(16, 700, 70, 44), { kind: 'control' });
@@ -135,6 +187,16 @@ describe('touch targets and overlap', () => {
     expect(rules([first, inner])).toEqual([]);
   });
 
+  test('a control inside a layer over the page may lie over it, two layers may not lie over each other', () => {
+    const cell = node(0, { rect: rect(16, 16, 120, 48) });
+    const dismiss = node(1, { layers: [7], rect: rect(80, 30, 120, 48) });
+    const alert = node(2, { layers: [8], rect: rect(80, 30, 120, 48) });
+    expect(rules([cell, dismiss])).toEqual([]);
+    expect(rules([dismiss, alert])).toEqual(['controls-overlap']);
+    const sibling = node(3, { layers: [7], rect: rect(80, 30, 120, 48) });
+    expect(rules([dismiss, sibling])).toEqual(['controls-overlap']);
+  });
+
   test('a barely touching pair is not an overlap', () => {
     const first = node(0, { rect: rect(16, 16, 120, 48) });
     const second = node(1, { rect: rect(135, 16, 120, 48) });
@@ -166,6 +228,22 @@ describe('dialogs', () => {
       rect: rect(60, 220, 200, 20),
     });
     expect(rules([dialog, text])).toEqual(['modal-without-exit']);
+  });
+
+  // regression: geometry-waiting-dialog-reported-as-trap
+  test('a dialog that is busy finishing something is waiting, not trapping', () => {
+    const dialog = node(0, {
+      kind: 'other',
+      modal: true,
+      waiting: true,
+      rect: rect(40, 200, 310, 240),
+    });
+    const text = node(1, {
+      kind: 'text',
+      parent: 0,
+      rect: rect(60, 220, 200, 20),
+    });
+    expect(rules([dialog, text])).toEqual([]);
   });
 
   test('an exit that sits outside the screen does not count', () => {
@@ -201,6 +279,16 @@ describe('obstruction', () => {
     expect(
       obstructionViolations(base, points, covered).map((v) => v.rule)
     ).toEqual(['control-obscured']);
+  });
+
+  // regression: geometry-keyboard-only-squares-reported-covered
+  test('a control the pointer passes through is neither probed, small nor overlapping', () => {
+    const squares = [
+      node(0, { pressable: false, rect: rect(16, 16, 20, 20) }),
+      node(1, { pressable: false, rect: rect(20, 20, 20, 20) }),
+    ];
+    expect(probePoints(snapshot(squares))).toEqual([]);
+    expect(rules(squares)).toEqual([]);
   });
 
   test('its own content, an ancestor or a sliver of cover is fine', () => {

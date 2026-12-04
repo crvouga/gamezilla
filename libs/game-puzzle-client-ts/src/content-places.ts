@@ -57,6 +57,33 @@ const HOME: { readonly [Stage in ContentStage]: ContentStagePlace[Stage] } = {
   attempt: { screen: 'attempt' },
 };
 
+const PLAIN_CONTENT_SCREENS: readonly string[] = [
+  'packs',
+  'creations',
+  'playtests',
+  'history',
+  'board',
+  'details',
+  'publish',
+  'copies',
+  'edition',
+  'attempt',
+  'progress',
+];
+
+function isPreviewPlace(value: object): boolean {
+  if (!('puzzleId' in value)) return false;
+  return value.puzzleId === null || typeof value.puzzleId === 'string';
+}
+
+function isContentPlace(value: unknown): value is ContentPlace {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  if (screen === 'preview') return isPreviewPlace(value);
+  return typeof screen === 'string' && PLAIN_CONTENT_SCREENS.includes(screen);
+}
+
 export const CONTENT_PLACES = defineScreenPlaces<ContentStage, ContentPlace>({
   home: HOME,
   screens: {
@@ -71,6 +98,7 @@ export const CONTENT_PLACES = defineScreenPlaces<ContentStage, ContentPlace>({
     place.screen === 'preview' && place.puzzleId !== null
       ? { screen: 'preview', puzzleId: null }
       : null,
+  isPlace: isContentPlace,
 });
 
 export function contentStageOf(
@@ -80,13 +108,18 @@ export function contentStageOf(
   return subject.kind === 'library' ? section : subject.kind;
 }
 
+function showsPlaceOf<Stage extends ContentStage>(
+  stage: Stage,
+  place: ContentPlace
+): place is ContentStagePlace[Stage] {
+  return stageShows(CONTENT_PLACES, stage, place);
+}
+
 export function contentPlaceOf<Stage extends ContentStage>(
   stage: Stage,
   place: ContentPlace
 ): ContentStagePlace[Stage] {
-  return stageShows(CONTENT_PLACES, stage, place)
-    ? (place as ContentStagePlace[Stage])
-    : HOME[stage];
+  return showsPlaceOf(stage, place) ? place : HOME[stage];
 }
 
 export function sameContentSubject(
@@ -134,28 +167,61 @@ export function encodeContentTrail(
     : JSON.stringify({ section, trail: opened } satisfies StoredTrail);
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-function subjectOf(value: unknown): ContentSubject | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const entry = value as Record<string, unknown>;
-  if (entry['kind'] === 'builder' && isText(entry['documentId']))
-    return { kind: 'builder', documentId: entry['documentId'] };
-  if (entry['kind'] === 'attempt' && isText(entry['attemptId']))
-    return { kind: 'attempt', attemptId: entry['attemptId'] };
+function isSubject(entry: ContentSubject | null): entry is ContentSubject {
+  return entry !== null;
+}
+
+function builderSubject(entry: Record<string, unknown>): ContentSubject | null {
+  const documentId = entry['documentId'];
+  if (entry['kind'] !== 'builder' || !isText(documentId)) return null;
+  return { kind: 'builder', documentId };
+}
+
+function attemptSubject(entry: Record<string, unknown>): ContentSubject | null {
+  const attemptId = entry['attemptId'];
+  if (entry['kind'] !== 'attempt' || !isText(attemptId)) return null;
+  return { kind: 'attempt', attemptId };
+}
+
+function editionSubject(entry: Record<string, unknown>): ContentSubject | null {
+  const revisionId = entry['revisionId'];
+  const packRevisionId = entry['packRevisionId'];
   if (
-    entry['kind'] === 'edition' &&
-    isText(entry['revisionId']) &&
-    (entry['packRevisionId'] === null || isText(entry['packRevisionId']))
+    entry['kind'] !== 'edition' ||
+    !isText(revisionId) ||
+    !(packRevisionId === null || isText(packRevisionId))
   )
-    return {
-      kind: 'edition',
-      revisionId: entry['revisionId'],
-      packRevisionId: entry['packRevisionId'],
-    };
-  return null;
+    return null;
+  return { kind: 'edition', revisionId, packRevisionId };
+}
+
+function subjectOf(value: unknown): ContentSubject | null {
+  if (!isRecord(value)) return null;
+  return (
+    builderSubject(value) ?? attemptSubject(value) ?? editionSubject(value)
+  );
+}
+
+function trailOf(stored: unknown): readonly ContentSubject[] {
+  if (!Array.isArray(stored)) return LIBRARY_TRAIL;
+  const subjects = stored.map(subjectOf);
+  const opened = subjects.filter(isSubject);
+  if (opened.length === 0 || opened.length !== subjects.length)
+    return LIBRARY_TRAIL;
+  return [...LIBRARY_TRAIL, ...opened];
+}
+
+function storedTrailFor(section: ContentSection, parsed: unknown): unknown {
+  if (!isRecord(parsed) || parsed['section'] !== section) return undefined;
+  return parsed['trail'];
 }
 
 export function decodeContentTrail(
@@ -164,19 +230,7 @@ export function decodeContentTrail(
 ): readonly ContentSubject[] {
   if (text === undefined) return LIBRARY_TRAIL;
   try {
-    const parsed: unknown = JSON.parse(text);
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      (parsed as Record<string, unknown>)['section'] !== section
-    )
-      return LIBRARY_TRAIL;
-    const stored = (parsed as Record<string, unknown>)['trail'];
-    if (!Array.isArray(stored)) return LIBRARY_TRAIL;
-    const subjects = stored.map(subjectOf);
-    return subjects.length === 0 || subjects.some((entry) => entry === null)
-      ? LIBRARY_TRAIL
-      : [...LIBRARY_TRAIL, ...(subjects as ContentSubject[])];
+    return trailOf(storedTrailFor(section, JSON.parse(text)));
   } catch {
     return LIBRARY_TRAIL;
   }

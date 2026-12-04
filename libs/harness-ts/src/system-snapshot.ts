@@ -22,6 +22,7 @@ import {
 } from './client-durable';
 import type { Harness } from './create-harness';
 import { migrateCompositionClientSqlite } from './migrate-composition';
+import { roomReplaceFromDump } from './room-replace-dump';
 import {
   awaitProductHarnessMutationDrain,
   reconcileServerProfilesFromClients,
@@ -100,16 +101,11 @@ function clientTablesForRestore(
   return { ...dump, tables };
 }
 
-export async function captureSystemSnapshot(
-  ctx: SystemSnapshotCtx
-): Promise<HarnessSystemSnapshot> {
-  const clientIds = [...ctx.clientIds];
-  const roomTopics = [...ctx.harness.roomNode.listTopics()];
-  await awaitProductHarnessMutationDrain(drainCtx(ctx), clientIds);
-
-  const server = await dumpData(ctx.harness.serverSql.sqlClient);
+async function captureClientSlices(
+  ctx: SystemSnapshotCtx,
+  clientIds: readonly string[]
+): Promise<Record<string, HarnessSystemSnapshotClientSlice>> {
   const clients: Record<string, HarnessSystemSnapshotClientSlice> = {};
-
   for (const clientId of clientIds) {
     const handle = await ensureClientSqlHandle(ctx, clientId);
     clients[clientId] = {
@@ -119,13 +115,59 @@ export async function captureSystemSnapshot(
       ),
     };
   }
+  return clients;
+}
 
-  const capturedAtMs = ctx.harness.clock.now();
+function captureRooms(
+  ctx: SystemSnapshotCtx,
+  clientIds: readonly string[],
+  roomTopics: readonly string[]
+): HarnessSystemSnapshot['rooms'] {
+  return collectRooms(
+    {
+      harness: ctx.harness,
+      clock: ctx.harness.clock,
+      scheduler: ctx.harness.scheduler,
+      serverHandle: ctx.harness.serverSql,
+      clientSqlByAddress: ctx.clientSqlByAddress,
+      maps: {
+        clients: {
+          keys: () => clientIds[Symbol.iterator](),
+          values: () => clientIds.map((id) => ({ id }))[Symbol.iterator](),
+          size: clientIds.length,
+        },
+        lives: {
+          get: (id: string) => ctx.liveClients.get(id),
+          values: () => ctx.liveClients.values(),
+        },
+      },
+      getClockPaused: () => ctx.getClockPaused?.() ?? false,
+      setClockPaused: () => undefined,
+      spawnClient: () => Promise.resolve({ id: 'noop' }),
+      refreshServers: () => undefined,
+      detachClientsForSnapshotLoad: () => Promise.resolve(),
+      notify: () => undefined,
+      endSnapshotRestoring: () => undefined,
+      runQuiet: async (fn) => fn(),
+    },
+    roomTopics
+  );
+}
+
+export async function captureSystemSnapshot(
+  ctx: SystemSnapshotCtx
+): Promise<HarnessSystemSnapshot> {
+  const clientIds = [...ctx.clientIds];
+  const roomTopics = [...ctx.harness.roomNode.listTopics()];
+  await awaitProductHarnessMutationDrain(drainCtx(ctx), clientIds);
+
+  const server = await dumpData(ctx.harness.serverSql.sqlClient);
+  const clients = await captureClientSlices(ctx, clientIds);
 
   return {
     version: HARNESS_SYSTEM_SNAPSHOT_VERSION,
     localSchemaVersion: getLocalSchemaTargetVersion(),
-    clockMs: capturedAtMs,
+    clockMs: ctx.harness.clock.now(),
     clockPaused: ctx.getClockPaused?.() ?? false,
     clientIds,
     roomTopics,
@@ -135,42 +177,11 @@ export async function captureSystemSnapshot(
     evictedAddresses: [],
     server,
     clients,
-    rooms: collectRooms(
-      {
-        harness: ctx.harness,
-        clock: ctx.harness.clock,
-        scheduler: ctx.harness.scheduler,
-        serverHandle: ctx.harness.serverSql,
-        clientSqlByAddress: ctx.clientSqlByAddress,
-        maps: {
-          clients: {
-            keys: () => clientIds[Symbol.iterator](),
-            values: () => clientIds.map((id) => ({ id }))[Symbol.iterator](),
-            size: clientIds.length,
-          },
-          lives: {
-            get: (id: string) => ctx.liveClients.get(id),
-            values: () => ctx.liveClients.values(),
-          },
-        },
-        getClockPaused: () => ctx.getClockPaused?.() ?? false,
-        setClockPaused: () => undefined,
-        spawnClient: () => Promise.resolve({ id: 'noop' }),
-        refreshServers: () => undefined,
-        detachClientsForSnapshotLoad: () => Promise.resolve(),
-        notify: () => undefined,
-        endSnapshotRestoring: () => undefined,
-        runQuiet: async (fn) => fn(),
-      },
-      roomTopics
-    ),
+    rooms: captureRooms(ctx, clientIds, roomTopics),
   };
 }
 
-export async function restoreSystemSnapshot(
-  ctx: SystemSnapshotCtx,
-  snapshot: HarnessSystemSnapshot
-): Promise<void> {
+function assertRestorableSnapshot(snapshot: HarnessSystemSnapshot): void {
   const version: number = snapshot.version;
   if (version !== 1) {
     throw new Error(
@@ -183,13 +194,12 @@ export async function restoreSystemSnapshot(
       `restoreSystemSnapshot: schema v${String(required)} required, snapshot v${String(snapshot.localSchemaVersion)} — run bun run --filter @apps/product-ts snapshot`
     );
   }
+}
 
-  for (const id of [...ctx.harness.clientIds()]) {
-    await ctx.harness.dropClient(id);
-  }
-
-  await loadData(ctx.harness.serverSql.sqlClient, snapshot.server);
-
+async function restoreClientSlices(
+  ctx: SystemSnapshotCtx,
+  snapshot: HarnessSystemSnapshot
+): Promise<void> {
   for (const clientId of snapshot.clientIds) {
     const slice = snapshot.clients[clientId];
     if (slice === undefined) continue;
@@ -209,7 +219,20 @@ export async function restoreSystemSnapshot(
       )
     );
   }
+}
 
+export async function restoreSystemSnapshot(
+  ctx: SystemSnapshotCtx,
+  snapshot: HarnessSystemSnapshot
+): Promise<void> {
+  assertRestorableSnapshot(snapshot);
+
+  for (const id of [...ctx.harness.clientIds()]) {
+    await ctx.harness.dropClient(id);
+  }
+
+  await loadData(ctx.harness.serverSql.sqlClient, snapshot.server);
+  await restoreClientSlices(ctx, snapshot);
   await reconcileServerProfilesFromClients(drainCtx(ctx), snapshot.clientIds);
 
   await restoreSystemSnapshotRooms(ctx, snapshot);
@@ -247,10 +270,6 @@ async function restoreSystemSnapshotRooms(
   for (const topic of snapshot.roomTopics) {
     const room = snapshot.rooms[topic];
     if (room === undefined) continue;
-    await ctx.harness.roomNode.replaceTopic(topic, {
-      liveCheckpoint: room.liveCheckpoint as never,
-      entries: room.entries as never,
-      dedup: room.dedup as never,
-    });
+    await ctx.harness.roomNode.replaceTopic(topic, roomReplaceFromDump(room));
   }
 }

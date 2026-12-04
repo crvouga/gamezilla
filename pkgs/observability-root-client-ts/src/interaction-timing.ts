@@ -12,7 +12,6 @@ export const RECORDED_INTERACTION_TYPES = [
 export type RecordedInteractionType =
   (typeof RECORDED_INTERACTION_TYPES)[number];
 
-const RECORDED = new Set<string>(RECORDED_INTERACTION_TYPES);
 const FRAME_LIMIT = 8;
 
 export type TimedInput = {
@@ -189,51 +188,65 @@ function inputFromEntry(
   const name = recordedType(entry.name);
   if (name === null || !Number.isFinite(entry.duration) || entry.duration <= 0)
     return null;
-  const timing = entry as PerformanceEntry & {
-    processingStart?: number;
-    processingEnd?: number;
-    target?: EventTarget | null;
-  };
   return {
     name,
     startTimeMs: entry.startTime,
     durationMs: entry.duration,
-    processingStartMs: timing.processingStart ?? entry.startTime,
-    processingEndMs: timing.processingEnd ?? entry.startTime,
-    target: targetName(timing.target ?? null),
+    processingStartMs: numberField(entry, 'processingStart') ?? entry.startTime,
+    processingEndMs: numberField(entry, 'processingEnd') ?? entry.startTime,
+    target: targetName(eventTargetField(entry)),
   };
 }
 
 function frameFromEntry(entry: PerformanceEntry): TimedFrame | null {
   if (!Number.isFinite(entry.duration) || entry.duration <= 0) return null;
-  const scripts = (
-    entry as PerformanceEntry & {
-      scripts?: readonly {
-        sourceFunctionName?: string;
-        sourceURL?: string;
-        duration?: number;
-      }[];
-    }
-  ).scripts;
+  const scripts: unknown = Reflect.get(entry, 'scripts');
   return {
     startTimeMs: entry.startTime,
     durationMs: entry.duration,
-    scripts: (scripts ?? []).flatMap((script) => {
-      const durationMs = script.duration ?? 0;
-      if (!Number.isFinite(durationMs) || durationMs <= 0) return [];
-      return [
-        {
-          functionName: script.sourceFunctionName ?? '',
-          filePath: script.sourceURL ?? '',
-          durationMs,
-        },
-      ];
-    }),
+    scripts: (Array.isArray(scripts) ? scripts : []).flatMap(scriptFrom),
   };
 }
 
+function scriptFrom(script: unknown): TimedScript[] {
+  if (typeof script !== 'object' || script === null) return [];
+  const durationMs = numberField(script, 'duration') ?? 0;
+  if (!Number.isFinite(durationMs) || durationMs <= 0) return [];
+  return [
+    {
+      functionName: stringField(script, 'sourceFunctionName') ?? '',
+      filePath: stringField(script, 'sourceURL') ?? '',
+      durationMs,
+    },
+  ];
+}
+
+function numberField(source: object, key: string): number | undefined {
+  const value: unknown = Reflect.get(source, key);
+  return typeof value === 'number' ? value : undefined;
+}
+
+function stringField(source: object, key: string): string | undefined {
+  const value: unknown = Reflect.get(source, key);
+  return typeof value === 'string' ? value : undefined;
+}
+
+function eventTargetField(source: object): EventTarget | null {
+  const value: unknown = Reflect.get(source, 'target');
+  return isEventTarget(value) ? value : null;
+}
+
+function isEventTarget(value: unknown): value is EventTarget {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'addEventListener' in value &&
+    typeof value.addEventListener === 'function'
+  );
+}
+
 function recordedType(name: string): RecordedInteractionType | null {
-  return RECORDED.has(name) ? (name as RecordedInteractionType) : null;
+  return RECORDED_INTERACTION_TYPES.find((known) => known === name) ?? null;
 }
 
 function elapsedMs(value: number): number {
@@ -242,8 +255,7 @@ function elapsedMs(value: number): number {
 }
 
 function readObserver(): ObserverCtor | undefined {
-  const candidate = (globalThis as { PerformanceObserver?: ObserverCtor })
-    .PerformanceObserver;
+  const candidate = globalThis.PerformanceObserver;
   return typeof candidate === 'function' ? candidate : undefined;
 }
 
@@ -253,15 +265,26 @@ function observeFirst(
   onEntries: (entries: readonly PerformanceEntry[]) => void
 ): EntryObserver | null {
   for (const type of types) {
-    try {
-      const observer = new Observer((list) => {
-        onEntries(list.getEntries());
-      });
-      const options =
-        type === 'event' ? { type, durationThreshold: 16 } : { type };
-      observer.observe(options);
-      return observer;
-    } catch {}
+    const observer = tryObserve(Observer, type, onEntries);
+    if (observer !== null) return observer;
   }
   return null;
+}
+
+function tryObserve(
+  Observer: ObserverCtor,
+  type: string,
+  onEntries: (entries: readonly PerformanceEntry[]) => void
+): EntryObserver | null {
+  try {
+    const observer = new Observer((list) => {
+      onEntries(list.getEntries());
+    });
+    const options =
+      type === 'event' ? { type, durationThreshold: 16 } : { type };
+    observer.observe(options);
+    return observer;
+  } catch {
+    return null;
+  }
 }

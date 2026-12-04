@@ -11,7 +11,7 @@ function isBusy(error: unknown): boolean {
     typeof error === 'object' &&
     error !== null &&
     'code' in error &&
-    BUSY_CODES.has(String((error as { readonly code?: unknown }).code))
+    BUSY_CODES.has(String(error.code))
   );
 }
 

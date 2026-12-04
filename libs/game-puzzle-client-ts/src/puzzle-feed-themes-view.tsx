@@ -11,7 +11,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
 import type {
   PuzzleFeedThemes,
   PuzzleStageScreenViewProps,
@@ -53,6 +53,47 @@ function ChosenCount(props: { readonly count: number }): JSX.Element {
   );
 }
 
+function ThemeOptions(props: {
+  readonly feed: PuzzleStageScreenViewProps['feed'];
+  readonly themes: Accessor<PuzzleFeedThemes>;
+  readonly shown: Accessor<readonly string[]>;
+  readonly chosen: Accessor<readonly string[]>;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.shown().length > 0}
+      fallback={
+        <EmptyState
+          icon={SearchArt}
+          variant="compact"
+          title={<Trans>No matching themes</Trans>}
+          body={<Trans>Try another word.</Trans>}
+        />
+      }
+    >
+      <ChipGroup
+        selection="multiple"
+        aria-label={t`Themes`}
+        options={props.shown().map((theme) => ({
+          key: theme,
+          label: props.themes().label(theme),
+          testid: Handles.chessPuzzleFeedThemeOption(theme),
+        }))}
+        selected={props.chosen()}
+        onSelect={(shownChosen) =>
+          props.feed.onChange({
+            themes: mergeChosen(props.themes(), {
+              chosen: props.chosen(),
+              shown: props.shown(),
+              shownChosen,
+            }),
+          })
+        }
+      />
+    </Show>
+  );
+}
+
 /**
  * The `feed-themes` place: the themes the feed is narrowed to; none means
  * every theme. A search narrows the list, a theme toggles, and each choice
@@ -84,37 +125,12 @@ export function PuzzleFeedThemesView(
           dataSet={{ testid: Handles.chessPuzzleFeedThemeSearch }}
         />
         <ChosenCount count={chosen().length} />
-        <Show
-          when={shown().length > 0}
-          fallback={
-            <EmptyState
-              icon={SearchArt}
-              variant="compact"
-              title={<Trans>No matching themes</Trans>}
-              body={<Trans>Try another word.</Trans>}
-            />
-          }
-        >
-          <ChipGroup
-            selection="multiple"
-            aria-label={t`Themes`}
-            options={shown().map((theme) => ({
-              key: theme,
-              label: themes().label(theme),
-              testid: Handles.chessPuzzleFeedThemeOption(theme),
-            }))}
-            selected={chosen()}
-            onSelect={(shownChosen) =>
-              props.feed.onChange({
-                themes: mergeChosen(themes(), {
-                  chosen: chosen(),
-                  shown: shown(),
-                  shownChosen,
-                }),
-              })
-            }
-          />
-        </Show>
+        <ThemeOptions
+          feed={props.feed}
+          themes={themes}
+          shown={shown}
+          chosen={chosen}
+        />
         <StackHorizontal>
           <Button
             title={<Trans>Back to settings</Trans>}

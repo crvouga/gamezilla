@@ -137,6 +137,27 @@ export const interruptNextCheckpointSave = scenarioAction({
     return Promise.resolve();
   },
 });
+function hasLocalSchemaVersion(
+  manifest: unknown
+): manifest is { readonly localSchemaVersion: number } {
+  return (
+    typeof manifest === 'object' &&
+    manifest !== null &&
+    'localSchemaVersion' in manifest &&
+    typeof manifest.localSchemaVersion === 'number'
+  );
+}
+
+function withLocalSchemaVersionDecremented(raw: string): string {
+  const manifest: unknown = JSON.parse(raw);
+  if (!hasLocalSchemaVersion(manifest))
+    throw new Error('Saved manifest has no schema version');
+  return JSON.stringify({
+    ...manifest,
+    localSchemaVersion: manifest.localSchemaVersion - 1,
+  });
+}
+
 export const saveCheckpoint = scenarioAction({
   name: 'saveCheckpoint',
   act: async (s, label: string, incompatible = false) => {
@@ -152,12 +173,10 @@ export const saveCheckpoint = scenarioAction({
       const key = `snapshots/${saved.id}/manifest.json`;
       const raw = await readUtf8(state.snapshotStore, key);
       if (raw === null) throw new Error('Saved manifest missing');
-      const manifest = JSON.parse(raw) as { localSchemaVersion: number };
-      manifest.localSchemaVersion--;
       await writeUtf8(
         state.snapshotStore,
         key,
-        JSON.stringify(manifest),
+        withLocalSchemaVersionDecremented(raw),
         'application/json'
       );
     }
@@ -178,36 +197,69 @@ export const changeInvestigatedApp = scenarioAction({
     await rememberKept(s);
   },
 });
+type CheckpointOperationContext = {
+  readonly s: ProductHarness;
+  readonly chrome: ReturnType<typeof checkpointChrome>;
+  readonly chosenId: string | undefined;
+};
+
+const CHECKPOINT_OPERATIONS = new Map<
+  string,
+  (ctx: CheckpointOperationContext) => unknown
+>([
+  ['select', ({ chrome, chosenId }) => chrome.setSelectedId(chosenId ?? null)],
+  [
+    'delete',
+    ({ chrome, chosenId }) =>
+      chrome.setPendingDeleteIds(chosenId === undefined ? null : [chosenId]),
+  ],
+  [
+    'confirm-delete',
+    async ({ s, chrome }) => {
+      await chrome.runDelete();
+      tools(s).restoreFailure = 'none';
+    },
+  ],
+  ['cancel-delete', ({ chrome }) => chrome.closeDelete()],
+  [
+    'purge',
+    async ({ chrome }) => {
+      chrome.setPurgeOpen(true);
+      await chrome.runPurge();
+    },
+  ],
+  [
+    'restore',
+    async ({ s, chosenId }) => {
+      assert.defined(chosenId, 'Checkpoint unavailable');
+      await loadProductHarnessSnapshot(await snapshotContext(s), chosenId);
+    },
+  ],
+]);
+
+function chosenCheckpoint(
+  state: ReturnType<typeof tools>,
+  label: string | undefined
+): ReturnType<typeof tools>['snapshots'][number] | undefined {
+  if (label === undefined) return undefined;
+  return state.snapshots.find(
+    (snapshot) => snapshot.id === state.checkpointIds.get(label)
+  );
+}
+
 export const checkpointOperation = scenarioAction({
   name: 'checkpointOperation',
   act: async (s, op: string, label?: string) => {
     const state = tools(s);
     const chrome = checkpointChrome(s);
-    const chosen =
-      label === undefined
-        ? undefined
-        : state.snapshots.find(
-            (snapshot) => snapshot.id === state.checkpointIds.get(label)
-          );
+    const chosen = chosenCheckpoint(state, label);
     if (label !== undefined && chosen === undefined)
       throw new Error('Checkpoint unavailable');
     if (['select', 'delete', 'restore'].includes(op))
       assert.defined(chosen, 'Checkpoint unavailable');
-    const chosenId = chosen?.id;
-    if (op === 'select') chrome.setSelectedId(chosenId ?? null);
-    else if (op === 'delete')
-      chrome.setPendingDeleteIds(chosenId === undefined ? null : [chosenId]);
-    else if (op === 'confirm-delete') {
-      await chrome.runDelete();
-      state.restoreFailure = 'none';
-    } else if (op === 'cancel-delete') chrome.closeDelete();
-    else if (op === 'purge') {
-      chrome.setPurgeOpen(true);
-      await chrome.runPurge();
-    } else if (op === 'restore') {
-      assert.defined(chosenId, 'Checkpoint unavailable');
-      await loadProductHarnessSnapshot(await snapshotContext(s), chosenId);
-    } else throw new Error('Unknown checkpoint operation');
+    const run = CHECKPOINT_OPERATIONS.get(op);
+    if (run === undefined) throw new Error('Unknown checkpoint operation');
+    await run({ s, chrome, chosenId: chosen?.id });
   },
 });
 export const failCheckpointRestore = scenarioAction({

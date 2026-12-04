@@ -1,9 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
 import { useFeedbackDelivery } from '@libs/billing-client-ts/use-feedback-delivery';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import type { WatchSubscription } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { fakeSyncEngine } from './fake-sync-engine';
 
 afterEach(cleanup);
 
@@ -11,21 +12,23 @@ function slowFeedbackRead() {
   let hydrated = false;
   let asked = false;
   const listeners = new Set<() => void>();
-  const subscription = (snapshot: () => readonly unknown[]) => ({
-    getSnapshot: snapshot,
-    getHydrated: () => hydrated,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  });
-  const engine = {
+  function subscription<T>(): WatchSubscription<readonly T[]> {
+    return {
+      getSnapshot: () => [],
+      getHydrated: () => hydrated,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+  }
+  const engine = fakeSyncEngine({
     mutationFeedback: () => {
       asked = true;
-      return subscription(() => []);
+      return subscription();
     },
-    watch: () => subscription(() => []),
-  } as unknown as SyncEngine;
+    watch: <T extends Record<string, unknown>>() => subscription<T>(),
+  });
   function Probe() {
     const delivery = useFeedbackDelivery(() => 'subscription-1');
     return <p data-testid="loading">{String(delivery.isLoading())}</p>;

@@ -15,6 +15,14 @@ function draws(rng: SeededRng, n: number): number[] {
   return Array.from({ length: n }, () => rng.random());
 }
 
+function refusingInt(rng: SeededRng, max: number): () => number {
+  return () => rng.int(max);
+}
+
+function refusingPick(rng: SeededRng): () => unknown {
+  return () => rng.pick([]);
+}
+
 describe('createSeededRng', () => {
   test('same seed ⇒ same stream across random / int / bool / pick', () => {
     assertProperty(
@@ -45,7 +53,9 @@ describe('createSeededRng', () => {
       })
     );
   });
+});
 
+describe('createSeededRng draws and bounds', () => {
   test('draws stay in range', () => {
     assertProperty(
       'draws stay in range',
@@ -89,13 +99,15 @@ describe('createSeededRng', () => {
         ),
         (seed, max) => {
           const rng = createSeededRng(seed);
-          expect(() => rng.int(max)).toThrow();
-          expect(() => rng.pick([])).toThrow();
+          expect(refusingInt(rng, max)).toThrow();
+          expect(refusingPick(rng)).toThrow();
         }
       )
     );
   });
+});
 
+describe('createSeededRng forks', () => {
   test('fork depends only on the root seed and label, not on draws taken', () => {
     assertProperty(
       'fork depends only on the root seed and label, not on draws taken',

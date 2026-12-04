@@ -10,11 +10,11 @@ import {
   lastUpdate,
   statusById,
 } from '@pkgs/matchmaking-root-harness-ts/observations';
+import {
+  expectLeave,
+  expectUpdate,
+} from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
-import type {
-  LeaveResult,
-  UpdateFormulasResult,
-} from '@pkgs/matchmaking-root-shared-ts/types';
 
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 
@@ -35,7 +35,7 @@ describe('a participant id nobody joined with', () => {
   test('leaving removes nothing', async () => {
     await using s = await matchmaking.run({ seed: 'unknown-leave' });
     await s.apply(leave, { participantId: NOBODY });
-    expect(((await s.read(lastLeave)) as LeaveResult).removed).toBe(false);
+    expect(expectLeave(await s.read(lastLeave)).removed).toBe(false);
   });
 
   test('updating formulas updates nothing', async () => {
@@ -44,8 +44,6 @@ describe('a participant id nobody joined with', () => {
       participantId: NOBODY,
       formulas: [ratingWithin(200)],
     });
-    expect(((await s.read(lastUpdate)) as UpdateFormulasResult).updated).toBe(
-      false
-    );
+    expect(expectUpdate(await s.read(lastUpdate)).updated).toBe(false);
   });
 });

@@ -13,7 +13,7 @@ import {
 } from '@pkgs/gherkin-shared-ts/glossary';
 import { quintNames } from '@pkgs/quint-shared-ts/names';
 import { alloyNames } from './spec-alloy-names';
-import { REPO_ROOT, SPECS_DIR } from './spec-packages';
+import { REPO_ROOT, SPECS_DIR } from './spec-constants';
 
 export const GLOSSARY_FILE = 'ubiquitous-language.yml';
 export const KERNEL_GLOSSARY = `${SPECS_DIR}/${GLOSSARY_FILE}`;

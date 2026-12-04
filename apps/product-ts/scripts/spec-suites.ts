@@ -4,9 +4,20 @@ import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { isJsonRecord, stringsOf } from './json-shape';
 import { specProcessExit } from './spec-process';
 
 export const REPO_ROOT = join(import.meta.dirname, '../../..');
+
+function readManifest(dir: string): unknown {
+  return JSON.parse(readFileSync(join(REPO_ROOT, dir, 'package.json'), 'utf8'));
+}
+
+function declaresSpecSuite(manifest: unknown): boolean {
+  if (!isJsonRecord(manifest)) return false;
+  const scripts = manifest['scripts'];
+  return isJsonRecord(scripts) && scripts['test:spec'] !== undefined;
+}
 
 export function specPackageDirs(): string[] {
   const dirs: string[] = [];
@@ -14,10 +25,7 @@ export function specPackageDirs(): string[] {
     for (const name of readdirSync(join(REPO_ROOT, tier))) {
       const manifest = join(REPO_ROOT, tier, name, 'package.json');
       if (!existsSync(manifest)) continue;
-      const pkg = JSON.parse(readFileSync(manifest, 'utf8')) as {
-        readonly scripts?: Record<string, string>;
-      };
-      if (pkg.scripts?.['test:spec'] !== undefined)
+      if (declaresSpecSuite(readManifest(`${tier}/${name}`)))
         dirs.push(`${tier}/${name}`);
     }
   }
@@ -65,10 +73,11 @@ function owningPackage(
     relative(join(REPO_ROOT, 'specs'), resolve(REPO_ROOT, path))
   ).split('/')[0];
   const owners = dirs.filter((dir) => {
-    const manifest = JSON.parse(
-      readFileSync(join(REPO_ROOT, dir, 'package.json'), 'utf8')
-    ) as { specDomains?: string[] };
-    return domain !== undefined && manifest.specDomains?.includes(domain);
+    const manifest = readManifest(dir);
+    const domains = isJsonRecord(manifest)
+      ? stringsOf(manifest['specDomains'])
+      : [];
+    return domain !== undefined && domains.includes(domain);
   });
   return owners.length === 1 ? owners[0] : undefined;
 }

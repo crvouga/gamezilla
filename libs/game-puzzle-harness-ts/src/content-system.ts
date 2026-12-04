@@ -168,6 +168,45 @@ export const contentSystem = defineSystem<
   create: (session, args) => createContentWorld(session, args, COUNTING_GAME),
 });
 
+function contentSyncApp(
+  game: ContentHarnessGame,
+  content: PuzzleContent,
+  initialContent: boolean
+): SyncApp {
+  const contentExampleApp = game.app(content);
+  if (initialContent) return contentExampleApp;
+  return {
+    ...contentExampleApp,
+    pack: {
+      ...contentExampleApp.pack,
+      sessionQuery: {
+        name: exampleContentBootstrapQuery.name,
+        params: {},
+      },
+    },
+  };
+}
+
+async function seedContentPacks(
+  session: Parameters<typeof createSyncHarness>[0],
+  sync: SyncHarness,
+  game: ContentHarnessGame,
+  content: PuzzleContent
+): Promise<void> {
+  if (game.packs === undefined) return;
+  await new SeedPlatformPacks(sync.server.db, {
+    clock: session.ports.clock,
+    logger: createNoopLogger(),
+    pubsub: null,
+  }).run([
+    {
+      gameId: game.id,
+      rulesVersion: content.rulesVersion,
+      packs: game.packs(content),
+    },
+  ]);
+}
+
 export async function createContentWorld(
   session: Parameters<typeof createSyncHarness>[0],
   args: { readonly initialContent: boolean },
@@ -175,37 +214,14 @@ export async function createContentWorld(
 ): Promise<ContentHarness> {
   const rules: ExampleRules = { version: 1 };
   const content = game.content(rules);
-  const contentExampleApp = game.app(content);
-  const app = args.initialContent
-    ? contentExampleApp
-    : {
-        ...contentExampleApp,
-        pack: {
-          ...contentExampleApp.pack,
-          sessionQuery: {
-            name: exampleContentBootstrapQuery.name,
-            params: {},
-          },
-        },
-      };
+  const app = contentSyncApp(game, content, args.initialContent);
   const sync = await createSyncHarness(session, app, {
     clientCount: 0,
     rowImageFanout: false,
     liveResendOnReconnect: false,
     bufferOutboundLive: false,
   });
-  if (game.packs !== undefined)
-    await new SeedPlatformPacks(sync.server.db, {
-      clock: session.ports.clock,
-      logger: createNoopLogger(),
-      pubsub: null,
-    }).run([
-      {
-        gameId: game.id,
-        rulesVersion: content.rulesVersion,
-        packs: game.packs(content),
-      },
-    ]);
+  await seedContentPacks(session, sync, game, content);
   for (const id of ['alice:phone', 'alice:tablet', 'bob:phone', 'bob:tablet'])
     await sync.addClient({
       id,

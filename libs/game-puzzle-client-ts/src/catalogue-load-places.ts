@@ -25,6 +25,13 @@ const LOAD: CatalogueLoadPlace = { screen: 'load' };
 const SOURCE: CatalogueLoadPlace = { screen: 'source' };
 const OPEN = ['load', 'source'] as const;
 
+function isCatalogueLoadPlace(value: unknown): value is CatalogueLoadPlace {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  return screen === 'status' || screen === 'load' || screen === 'source';
+}
+
 export const CATALOGUE_LOAD_PLACES = defineScreenPlaces<
   CatalogueLoadStage,
   CatalogueLoadPlace
@@ -48,6 +55,7 @@ export const CATALOGUE_LOAD_PLACES = defineScreenPlaces<
     stopped: OPEN,
   },
   parent: (place) => (place.screen === 'source' ? LOAD : null),
+  isPlace: isCatalogueLoadPlace,
 });
 
 export type CatalogueLoadStageFacts = {

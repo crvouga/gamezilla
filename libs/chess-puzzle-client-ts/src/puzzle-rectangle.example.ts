@@ -1,3 +1,5 @@
+import { puzzleAncestors } from './puzzle-ancestors';
+
 export function puzzleRectangle(canvas: HTMLElement) {
   const cells = [
     ...canvas.querySelectorAll<HTMLElement>('button[data-square]'),
@@ -9,11 +11,7 @@ export function puzzleRectangle(canvas: HTMLElement) {
   const top = Math.min(...bounds.map((rect) => rect.top));
   let scrollTop = 0;
   let scrollLeft = 0;
-  for (
-    let parent = cells[0]?.parentElement;
-    parent;
-    parent = parent.parentElement
-  ) {
+  for (const parent of puzzleAncestors(cells[0])) {
     scrollTop += parent.scrollTop;
     scrollLeft += parent.scrollLeft;
   }

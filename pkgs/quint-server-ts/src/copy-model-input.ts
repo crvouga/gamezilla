@@ -7,29 +7,34 @@ export function rootlessPath(path: string): string {
   return path.replace(/^[A-Za-z]:/, '').replace(/^[/\\]+/, '');
 }
 
+function writeCopy(root: string, path: string, content: string): void {
+  const target = join(root, rootlessPath(path));
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, content);
+}
+
+function existingDependencies(source: string, path: string): string[] {
+  return quintImportPaths(source)
+    .map((from) =>
+      resolve(dirname(path), from.endsWith('.qnt') ? from : `${from}.qnt`)
+    )
+    .filter((dependency) => existsSync(dependency));
+}
+
 export function copyModelInput(
   specPath: string,
   root: string,
   transform: (source: string, path: string) => string
 ): string {
+  const absolute = resolve(specPath);
   const visited = new Set<string>();
-  const destination = (path: string) => join(root, rootlessPath(path));
-  const copy = (path: string): void => {
-    if (visited.has(path)) return;
+  const pending = [absolute];
+  for (const path of pending) {
+    if (visited.has(path)) continue;
     visited.add(path);
     const source = readFileSync(path, 'utf8');
-    const target = destination(path);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, transform(source, path));
-    for (const from of quintImportPaths(source)) {
-      const dependency = resolve(
-        dirname(path),
-        from.endsWith('.qnt') ? from : `${from}.qnt`
-      );
-      if (existsSync(dependency)) copy(dependency);
-    }
-  };
-  const absolute = resolve(specPath);
-  copy(absolute);
-  return destination(absolute);
+    writeCopy(root, path, transform(source, path));
+    pending.push(...existingDependencies(source, path));
+  }
+  return join(root, rootlessPath(absolute));
 }

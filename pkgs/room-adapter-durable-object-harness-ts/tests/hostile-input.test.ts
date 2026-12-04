@@ -3,6 +3,7 @@ import { createDurableObjectAdapter } from '@pkgs/room-adapter-durable-object-se
 import type { DurableObjectInstanceState } from '@pkgs/room-adapter-durable-object-shared-ts/types';
 import { gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import { MAX_CLIENT_FRAME_BYTES } from '@pkgs/room-root-shared-ts/bounds';
+import { fakeHibernatableSocket } from './fake-socket';
 import { MemoryKv } from './memory-kv';
 
 function roomObject(sockets: readonly WebSocket[] = []) {
@@ -39,20 +40,20 @@ describe('room Durable Object: hostile input', () => {
 
   test('a frame over the platform message limit closes the socket and is never parsed', async () => {
     // regression: room-oversize-frame-parsed
-    const closed: { code: number; reason: string }[] = [];
-    const ws = {
-      close: (code: number, reason: string) => closed.push({ code, reason }),
-      deserializeAttachment: () => ({
+    const closed: { code?: number | undefined; reason?: string | undefined }[] =
+      [];
+    const ws = fakeHibernatableSocket(
+      {
         connId: 'conn-alice',
         identityRaw: 'alice',
         clientId: 'client-alice',
         moduleName: gameRoomModule.name,
         topic: 'topic-1',
         traceparent: null,
-      }),
-      send: () => undefined,
-      serializeAttachment: () => undefined,
-    } as unknown as WebSocket;
+      },
+      [],
+      closed
+    );
     await roomObject([ws]).webSocketMessage?.(
       ws,
       '"'.padEnd(MAX_CLIENT_FRAME_BYTES + 2, 'x')

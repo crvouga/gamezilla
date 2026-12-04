@@ -1,10 +1,14 @@
+import { foldTree } from './tree-walk';
 import {
   applyWindowLayoutCommand,
   createWindowLayout,
+  type WindowGroup,
   type WindowLayout,
   type WindowLayoutSpec,
   type WindowNode,
+  type WindowSplit,
   windowById,
+  windowChildren,
 } from './window-layout';
 
 type PackedWindow = { readonly t: readonly string[]; readonly a?: number };
@@ -21,18 +25,28 @@ function weight(size: number): number {
   return Math.max(0.0001, Math.round(size * 10_000) / 10_000);
 }
 
-function pack(node: WindowNode): PackedNode {
-  if (node.type === 'window') {
-    const active = node.tabs.indexOf(node.active);
-    return active > 0 ? { t: node.tabs, a: active } : { t: node.tabs };
-  }
+function packWindow(node: WindowGroup): PackedWindow {
+  const active = node.tabs.indexOf(node.active);
+  return active > 0 ? { t: node.tabs, a: active } : { t: node.tabs };
+}
+
+function packSplit(
+  node: WindowSplit,
+  children: readonly PackedNode[]
+): PackedSplit {
   const sizes = node.sizes.map(weight);
   const even = sizes.every((size) => size === sizes[0]);
   return {
     d: node.direction === 'row' ? 'r' : 'c',
-    c: node.children.map(pack),
+    c: children,
     ...(even ? {} : { s: sizes }),
   };
+}
+
+function pack(root: WindowNode): PackedNode {
+  return foldTree(root, windowChildren, (node, _index, children) =>
+    node.type === 'window' ? packWindow(node) : packSplit(node, children)
+  );
 }
 
 export function serializeWindowLayout(layout: WindowLayout): string {
@@ -44,14 +58,17 @@ export function serializeWindowLayout(layout: WindowLayout): string {
   });
 }
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function record(value: unknown): Readonly<Record<string, unknown>> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Readonly<Record<string, unknown>>)
-    : null;
+  return isRecord(value) ? value : null;
 }
 
 function strings(value: unknown): readonly string[] | null {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+  return Array.isArray(value) &&
+    value.every((item): item is string => typeof item === 'string')
     ? value
     : null;
 }
@@ -61,18 +78,27 @@ type Unpacked = {
   readonly active: readonly string[];
 };
 
+type RawEntry = { readonly value: unknown; readonly depth: number };
+
+function unpackChildren(entry: RawEntry): readonly RawEntry[] {
+  const node = record(entry.value);
+  if (node === null || entry.depth > MAX_DEPTH) return [];
+  const children = node['c'];
+  if (!Array.isArray(children)) return [];
+  return children.map((value: unknown) => ({ value, depth: entry.depth + 1 }));
+}
+
 function unpackSplit(
   node: Readonly<Record<string, unknown>>,
-  depth: number
+  parts: readonly (Unpacked | null)[]
 ): Unpacked | null {
   const direction = node['d'];
   const children = node['c'];
   if ((direction !== 'r' && direction !== 'c') || !Array.isArray(children))
     return null;
-  const parts = children.map((child) => unpack(child, depth + 1));
-  const sizes = Array.isArray(node['s']) ? node['s'] : [];
-  if (parts.includes(null)) return null;
   const kept = parts.flatMap((part) => (part === null ? [] : [part]));
+  if (kept.length !== parts.length) return null;
+  const sizes = Array.isArray(node['s']) ? node['s'] : [];
   return {
     spec: {
       direction: direction === 'r' ? 'row' : 'column',
@@ -86,14 +112,24 @@ function unpackSplit(
   };
 }
 
-function unpack(value: unknown, depth: number): Unpacked | null {
-  const node = record(value);
-  if (node === null || depth > MAX_DEPTH) return null;
-  const tabs = strings(node['t']);
-  if (tabs === null) return unpackSplit(node, depth);
+function unpackLeaf(
+  node: Readonly<Record<string, unknown>>,
+  tabs: readonly string[]
+): Unpacked {
   const at = node['a'];
   const active = typeof at === 'number' ? tabs[at] : undefined;
   return { spec: tabs, active: active === undefined ? [] : [active] };
+}
+
+function unpackEntry(
+  entry: RawEntry,
+  parts: readonly (Unpacked | null)[]
+): Unpacked | null {
+  const node = record(entry.value);
+  if (node === null || entry.depth > MAX_DEPTH) return null;
+  const tabs = strings(node['t']);
+  if (tabs === null) return unpackSplit(node, parts);
+  return unpackLeaf(node, tabs);
 }
 
 export function parseWindowLayout(text: string): WindowLayout | null {
@@ -106,7 +142,11 @@ export function parseWindowLayout(text: string): WindowLayout | null {
   const top = record(parsed);
   if (top === null) return null;
   if (top['r'] === null) return createWindowLayout([]);
-  const root = unpack(top['r'], 0);
+  const root = foldTree<RawEntry, Unpacked | null>(
+    { value: top['r'], depth: 0 },
+    unpackChildren,
+    (entry, _index, parts) => unpackEntry(entry, parts)
+  );
   if (root === null) return null;
   const focused = top['f'];
   const shown = [

@@ -16,6 +16,7 @@ import {
 import { SHIP_IDS } from '@libs/battleship-shared-ts/battleship-board';
 import { partition } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type BattleshipWorld,
   cellNamed,
@@ -33,7 +34,10 @@ const OFFLINE_WAIT_MS = 5000;
 
 const SPACE_HOST = 'carol';
 
-const MARKS = { hit: ['hit', 'sunk'], miss: ['miss'] } as const;
+const MARKS: Readonly<Partial<Record<string, readonly string[]>>> = {
+  hit: ['hit', 'sunk'],
+  miss: ['miss'],
+};
 
 async function shots(w: BattleshipWorld, cells: readonly string[]) {
   for (const cell of cells) {
@@ -46,8 +50,8 @@ async function shots(w: BattleshipWorld, cells: readonly string[]) {
 function marked(board: BattleshipBoardShown) {
   return shotCells(board).map((cell) => ({
     cell,
-    mark: board[cell]!.mark,
-    ship: board[cell]!.ship,
+    mark: present(board[cell], 'board[cell]').mark,
+    ship: present(board[cell], 'board[cell]').ship,
   }));
 }
 
@@ -124,18 +128,17 @@ When(
     await w.s.apply(
       shootBattleship,
       actor,
-      RED_SHIP_CELLS[shipNamed(ship)].at(-1)!
+      present(
+        RED_SHIP_CELLS[shipNamed(ship)].at(-1),
+        'RED_SHIP_CELLS[shipNamed(ship)].at(-1)'
+      )
     );
   }
 );
 When(
   "{actor} shoots at a second cell of {actor}'s {word}",
   async (w, actor: string, _owner: string, ship: string) => {
-    await w.s.apply(
-      shootBattleship,
-      actor,
-      RED_SHIP_CELLS[shipNamed(ship)][1]!
-    );
+    await w.s.apply(shootBattleship, actor, RED_SHIP_CELLS[shipNamed(ship)][1]);
   }
 );
 
@@ -146,8 +149,7 @@ Then(
     ...[shooter, owner, cell, result]: [string, string, string, string]
   ) => {
     const at = cellNamed(cell);
-    const marks: readonly string[] = MARKS[result as keyof typeof MARKS];
-    expect(marks).toBeDefined();
+    const marks = present(MARKS[result], 'MARKS[result]');
     const shooterSaw = await seesOnce(w, shooter, (v) =>
       marks.includes(shotSeen(v, 'target', at))
     );
@@ -270,7 +272,7 @@ Then(
   async (w, shooter: string, owner: string) => {
     const last = (await sees(w, shooter)).screen.current?.moves.at(-1)?.uci;
     if (last === undefined) throw new Error('No shot was made');
-    const cell = last.split(':')[0]!;
+    const cell = present(last.split(':')[0], "last.split(':')[0]");
     const shooterSaw = await seesOnce(
       w,
       shooter,

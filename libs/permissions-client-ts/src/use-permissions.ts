@@ -59,8 +59,8 @@ type LedgerRow = {
 
 function isDenialMeta(meta: unknown): meta is QuotaDenialMeta {
   if (typeof meta !== 'object' || meta === null) return false;
-  const decision = (meta as { decision?: unknown }).decision;
-  return typeof decision === 'object' && decision !== null;
+  if (!('decision' in meta)) return false;
+  return typeof meta.decision === 'object' && meta.decision !== null;
 }
 
 function useQuotaLedger(myId: Accessor<string>): {
@@ -82,6 +82,92 @@ function useQuotaLedger(myId: Accessor<string>): {
   return { usedIn, isLoading };
 }
 
+type QuotaLedger = ReturnType<typeof useQuotaLedger>;
+
+type PermissionDeps = {
+  readonly policy: ReturnType<typeof usePermissionInputs>['policy'];
+  readonly subject: ReturnType<typeof usePermissionInputs>['subject'];
+  readonly privacyDecision: ReturnType<typeof usePrivacyDecision>;
+  readonly clock: ReturnType<typeof useClock>;
+  readonly myId: ReturnType<typeof useMyId>;
+  readonly signedIn: ReturnType<typeof useIsSignedIn>;
+  readonly createId: ReturnType<typeof useCreateId>;
+  readonly mutationClient: ReturnType<typeof useMutationClient>;
+  readonly ledger: QuotaLedger;
+};
+
+type QuotaDecisionOf = (quota: AppQuota, amount: number) => Decision;
+
+function quotaDecisionOf(deps: PermissionDeps): QuotaDecisionOf {
+  return (quota, amount) => {
+    const nowMs = deps.clock.now();
+    const window = quotaWindowOf(deps.policy(), deps.subject(), quota, {
+      nowMs,
+    });
+    const used =
+      window === undefined ? 0 : deps.ledger.usedIn(quota, window.startMs);
+    return decideQuota(deps.policy(), deps.subject(), quota, {
+      used,
+      nowMs,
+      amount,
+    });
+  };
+}
+
+function canOf(
+  deps: PermissionDeps,
+  quotaDecision: QuotaDecisionOf
+): Permissions['can'] {
+  return (action) => {
+    if (isQuotaAction(action)) return quotaDecision(action, 1);
+    const decision = decide(deps.policy(), deps.subject(), action);
+    return action === PERMISSION.profileDeleteAccount ||
+      action === PERMISSION.profileExportData
+      ? deps.privacyDecision(action, decision)
+      : decision;
+  };
+}
+
+function refusalOf(deps: PermissionDeps, meta: unknown): Decision {
+  if (isDenialMeta(meta)) return meta.decision;
+  return {
+    allowed: false,
+    reason: 'not_granted',
+    policyVersion: policyVersionOf(deps.policy()),
+  };
+}
+
+function grantedOf(deps: PermissionDeps, quota: AppQuota): Promise<Decision> {
+  const nowMs = deps.clock.now();
+  return evaluateQuota(
+    { query: deps.mutationClient.query },
+    {
+      identity: {
+        actorId: deps.myId(),
+        accountId: deps.signedIn() ? deps.myId() : null,
+        isAnon: !deps.signedIn(),
+      },
+      quota,
+      nowMs,
+      clientAtMs: nowMs,
+      amount: 0,
+    }
+  );
+}
+
+function consumeOf(deps: PermissionDeps): Permissions['consume'] {
+  return async (quota, idempotencyKey, amount = 1) => {
+    const result = await deps.mutationClient.mutate(consumeQuotaMutation, {
+      id: deps.createId(),
+      quota,
+      idempotencyKey,
+      amount,
+    });
+    if (!result.ok) return refusalOf(deps, result.failures[0]?.meta);
+    return grantedOf(deps, quota);
+  };
+}
+
 export function usePermissions(): Permissions {
   const { policy, subject, isLoading: inputsLoading } = usePermissionInputs();
   const privacyDecision = usePrivacyDecision();
@@ -91,68 +177,27 @@ export function usePermissions(): Permissions {
   const createId = useCreateId();
   const mutationClient = useMutationClient();
   const ledger = useQuotaLedger(myId);
+  const deps: PermissionDeps = {
+    policy,
+    subject,
+    privacyDecision,
+    clock,
+    myId,
+    signedIn,
+    createId,
+    mutationClient,
+    ledger,
+  };
   const isLoading = (): boolean => inputsLoading() || ledger.isLoading();
-
-  const quotaDecision = (quota: AppQuota, amount: number): Decision => {
-    const nowMs = clock.now();
-    const window = quotaWindowOf(policy(), subject(), quota, { nowMs });
-    const used =
-      window === undefined ? 0 : ledger.usedIn(quota, window.startMs);
-    return decideQuota(policy(), subject(), quota, { used, nowMs, amount });
-  };
-
-  const can = (action: AppPolicyKey): Decision => {
-    if (isQuotaAction(action)) return quotaDecision(action, 1);
-    const decision = decide(policy(), subject(), action);
-    return action === PERMISSION.profileDeleteAccount ||
-      action === PERMISSION.profileExportData
-      ? privacyDecision(action, decision)
-      : decision;
-  };
-
-  const consume = async (
-    quota: AppQuota,
-    idempotencyKey: string,
-    amount = 1
-  ): Promise<Decision> => {
-    const result = await mutationClient.mutate(consumeQuotaMutation, {
-      id: createId(),
-      quota,
-      idempotencyKey,
-      amount,
-    });
-    if (!result.ok) {
-      const meta = result.failures[0]?.meta;
-      if (isDenialMeta(meta)) return meta.decision;
-      return {
-        allowed: false,
-        reason: 'not_granted',
-        policyVersion: policyVersionOf(policy()),
-      };
-    }
-    const nowMs = clock.now();
-    return evaluateQuota(
-      { query: mutationClient.query },
-      {
-        identity: {
-          actorId: myId(),
-          accountId: signedIn() ? myId() : null,
-          isAnon: !signedIn(),
-        },
-        quota,
-        nowMs,
-        clientAtMs: nowMs,
-        amount: 0,
-      }
-    );
-  };
+  const quotaDecision = quotaDecisionOf(deps);
+  const can = canOf(deps, quotaDecision);
 
   return {
     isLoading,
     can,
     remaining: (quota) =>
       isLoading() ? null : (quotaDecision(quota, 0).remaining ?? null),
-    consume,
+    consume: consumeOf(deps),
     gate: (action, onDenied) => {
       const decision = can(action);
       if (!decision.allowed) onDenied(decision);

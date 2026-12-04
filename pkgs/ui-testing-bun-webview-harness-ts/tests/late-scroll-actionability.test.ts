@@ -2,103 +2,151 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
-import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
 import fc from 'fast-check';
+import { microtaskFrames, trustedClick, webViewStub } from './web-view-support';
 
 beforeAll(() => GlobalRegistrator.register());
 afterAll(() => GlobalRegistrator.unregister());
 
-async function lateShift(args: {
+type ShiftArgs = {
   height: number;
   top: number;
   reject: boolean;
   bar: number;
   cover?: boolean;
-}) {
-  document.body.innerHTML =
-    '<button data-testid="content-start-attempt">Start a new attempt</button><footer></footer>';
-  const button = document.querySelector('button')!;
-  const overlay = document.querySelector('footer')!;
-  const originals = {
+};
+
+type ShiftState = {
+  top: number;
+  scrolls: number;
+  clicks: number;
+  actionable: boolean;
+  covered: boolean;
+};
+
+type Globals = {
+  frame: typeof globalThis.requestAnimationFrame;
+  cancel: typeof globalThis.cancelAnimationFrame;
+  hit: typeof document.elementFromPoint;
+  height: number;
+  width: number;
+};
+
+function snapshotGlobals(): Globals {
+  return {
     frame: globalThis.requestAnimationFrame,
     cancel: globalThis.cancelAnimationFrame,
     hit: document.elementFromPoint,
     height: globalThis.innerHeight,
     width: globalThis.innerWidth,
   };
-  const pending = new Set<number>();
-  let sequence = 0;
-  let top = 100;
-  let scrolls = 0;
-  let clicks = 0;
-  let actionable = false;
-  let covered = false;
-  Reflect.deleteProperty(window, '__uiTestingPointerCounts');
+}
+
+function setViewport(height: number, width: number): void {
   Object.defineProperty(globalThis, 'innerHeight', {
     configurable: true,
-    value: args.height,
+    value: height,
   });
   Object.defineProperty(globalThis, 'innerWidth', {
     configurable: true,
-    value: 500,
+    value: width,
   });
-  globalThis.requestAnimationFrame = (callback) => {
-    const id = ++sequence;
-    pending.add(id);
-    queueMicrotask(() => {
-      if (pending.delete(id)) callback(0);
-    });
-    return id;
-  };
+}
+
+function restoreGlobals(originals: Globals): void {
+  globalThis.requestAnimationFrame = originals.frame;
+  globalThis.cancelAnimationFrame = originals.cancel;
+  document.elementFromPoint = originals.hit;
+  setViewport(originals.height, originals.width);
+  Reflect.deleteProperty(window, '__uiTestingPointerCounts');
+}
+
+function stubFrames(pending: Set<number>): void {
+  globalThis.requestAnimationFrame = microtaskFrames(pending);
   globalThis.cancelAnimationFrame = (id) => {
     pending.delete(id);
   };
+}
+
+function stubLayout(
+  button: Element,
+  overlay: Element,
+  args: ShiftArgs,
+  state: ShiftState
+): void {
   button.scrollIntoView = () => {
-    scrolls++;
-    top = (args.height - 44) / 2;
+    state.scrolls++;
+    state.top = (args.height - 44) / 2;
   };
-  button.getBoundingClientRect = () => new DOMRect(16, top, 167.71875, 44);
-  document.elementFromPoint = (_x, y) =>
-    y < 0 || y >= args.height
-      ? null
-      : covered || y < args.bar || y > args.height - args.bar
-        ? overlay
-        : button;
-  const view = {
+  button.getBoundingClientRect = () =>
+    new DOMRect(16, state.top, 167.71875, 44);
+  document.elementFromPoint = (_x, y) => {
+    if (y < 0 || y >= args.height) return null;
+    const hidden = state.covered || y < args.bar || y > args.height - args.bar;
+    return hidden ? overlay : button;
+  };
+}
+
+function hitsButton(button: Element, height: number, y: number): boolean {
+  return y >= 0 && y < height && document.elementFromPoint(100, y) === button;
+}
+
+async function nativeTap(
+  button: Element,
+  args: ShiftArgs,
+  state: ShiftState
+): Promise<void> {
+  state.clicks++;
+  state.top = args.top;
+  state.covered = args.cover === true;
+  let previousTop: number | null = null;
+  for (let frame = 0; frame < 8; frame++) {
+    await new Promise(requestAnimationFrame);
+    const y = state.top + 22;
+    const stable = previousTop === state.top;
+    previousTop = state.top;
+    if (stable && hitsButton(button, args.height, y)) {
+      state.actionable = true;
+      if (args.reject) throw new Error('native dispatch rejected');
+      trustedClick(button);
+      return;
+    }
+  }
+  throw new Error('native actionability deadline');
+}
+
+async function lateShift(args: ShiftArgs) {
+  document.body.innerHTML =
+    '<button data-testid="content-start-attempt">Start a new attempt</button><footer></footer>';
+  const button = present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  );
+  const overlay = present(
+    document.querySelector('footer'),
+    "document.querySelector('footer')"
+  );
+  const originals = snapshotGlobals();
+  const pending = new Set<number>();
+  const state: ShiftState = {
+    top: 100,
+    scrolls: 0,
+    clicks: 0,
+    actionable: false,
+    covered: false,
+  };
+  Reflect.deleteProperty(window, '__uiTestingPointerCounts');
+  setViewport(args.height, 500);
+  stubFrames(pending);
+  stubLayout(button, overlay, args, state);
+  const view = webViewStub({
     evaluate: async (script: string) => runInThisContext(script),
-    click: async () => {
-      clicks++;
-      top = args.top;
-      covered = args.cover === true;
-      let previousTop: number | null = null;
-      for (let frame = 0; frame < 8; frame++) {
-        await new Promise(requestAnimationFrame);
-        const y = top + 22;
-        const stable = previousTop === top;
-        previousTop = top;
-        if (
-          stable &&
-          y >= 0 &&
-          y < args.height &&
-          document.elementFromPoint(100, y) === button
-        ) {
-          actionable = true;
-          if (args.reject) throw new Error('native dispatch rejected');
-          const event = new MouseEvent('click', {
-            bubbles: true,
-            composed: true,
-          });
-          Object.defineProperty(event, 'isTrusted', { value: true });
-          button.dispatchEvent(event);
-          return;
-        }
-      }
-      throw new Error('native actionability deadline');
-    },
-  } as unknown as BunWebView;
+    click: () => nativeTap(button, args, state),
+  });
   try {
     const failure = await new BunWebviewDriver({
       view,
@@ -110,20 +158,15 @@ async function lateShift(args: {
         () => null,
         (error: unknown) => error
       );
-    return { clicks, scrolls, actionable, failure, pending: pending.size };
+    return {
+      clicks: state.clicks,
+      scrolls: state.scrolls,
+      actionable: state.actionable,
+      failure,
+      pending: pending.size,
+    };
   } finally {
-    globalThis.requestAnimationFrame = originals.frame;
-    globalThis.cancelAnimationFrame = originals.cancel;
-    document.elementFromPoint = originals.hit;
-    Object.defineProperty(globalThis, 'innerHeight', {
-      configurable: true,
-      value: originals.height,
-    });
-    Object.defineProperty(globalThis, 'innerWidth', {
-      configurable: true,
-      value: originals.width,
-    });
-    Reflect.deleteProperty(window, '__uiTestingPointerCounts');
+    restoreGlobals(originals);
   }
 }
 

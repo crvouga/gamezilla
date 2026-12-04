@@ -56,7 +56,9 @@ describe('derivePuzzleRatingChange', () => {
       })
     ).toEqual({ kind: 'rated', delta: -12 });
   });
+});
 
+describe('derivePuzzleRatingChange repeats and other puzzles', () => {
   test('a repeat of a puzzle rated in an earlier play is unrated', () => {
     expect(
       derivePuzzleRatingChange({

@@ -1,9 +1,9 @@
 import { expect } from 'bun:test';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { attemptGameSessionChoice } from '@libs/game-session-harness-ts/game-session-ui';
-import type {
-  GameSession,
-  GameSessionSide,
+import {
+  type GameSessionSide,
+  gameSessionSchema,
 } from '@libs/game-session-shared-ts/game-session-state';
 import { restoreNetwork } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -51,7 +51,7 @@ Given(
 When(
   '{actor} opens the {gameSide} with the earlier set-up',
   async (w, actor: string, side: GameSessionSide) => {
-    const earlier = w.memo.get('game-session-earlier') as GameSession;
+    const earlier = gameSessionSchema.parse(w.memo.get('game-session-earlier'));
     await w.s.apply(attemptGameSessionChoice, actor, {
       operation: 'open',
       side,

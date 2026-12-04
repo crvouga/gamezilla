@@ -221,9 +221,32 @@ export function billingViewChangesAtMs(input: BillingViewInput): number | null {
   return changes.length === 0 ? null : Math.min(...changes);
 }
 
+function loadingOf(
+  input: BillingViewInput,
+  row: MembershipRow | null
+): boolean {
+  return input.canManage && input.loading && row === null;
+}
+
+function daysLeftOf(periodEndMs: number | null, nowMs: number): number | null {
+  if (periodEndMs === null || periodEndMs < nowMs) return null;
+  return Math.ceil((periodEndMs - nowMs) / DAY_MS);
+}
+
+function priceKeyOf(
+  state: MembershipState,
+  row: MembershipRow | null
+): string | null {
+  return NO_PLAN.has(state) ? null : (row?.price_key ?? null);
+}
+
+function manageOf(input: BillingViewInput, loading: boolean): boolean {
+  return !loading && input.canView && input.canManage && input.hasCustomer;
+}
+
 export function buildBillingView(input: BillingViewInput): BillingView {
   const row = input.canManage ? input.row : null;
-  const loading = input.canManage && input.loading && row === null;
+  const loading = loadingOf(input, row);
   const state: MembershipState = loading ? 'loading' : membershipStateOf(row);
   const tier: BillingTier = rowGrantsMembership(row, input) ? 'paid' : 'free';
   const periodEndMs = NO_DATE.has(state) ? null : periodEndOf(row);
@@ -235,14 +258,11 @@ export function buildBillingView(input: BillingViewInput): BillingView {
     state,
     periodEndMs,
     accessEndsMs: accessEndsOf(input, state, periodEndMs),
-    daysLeft:
-      periodEndMs === null || periodEndMs < input.nowMs
-        ? null
-        : Math.ceil((periodEndMs - input.nowMs) / DAY_MS),
-    priceKey: NO_PLAN.has(state) ? null : (row?.price_key ?? null),
+    daysLeft: daysLeftOf(periodEndMs, input.nowMs),
+    priceKey: priceKeyOf(state, row),
     primary,
     unlockLabel: primary === 'unlock' ? input.subscribeUnlockLabel : null,
-    manage: !loading && input.canView && input.canManage && input.hasCustomer,
+    manage: manageOf(input, loading),
     checkAgain: checkout === 'unconfirmed' || unverified,
     askProvider: asksProvider(input, state, unverified),
     notice: noticeOf(input, { state, primary, checkout, unverified }),

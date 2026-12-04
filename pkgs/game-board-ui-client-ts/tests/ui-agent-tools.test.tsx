@@ -13,7 +13,7 @@ type BrowserTool = {
   execute: (input: object) => Promise<unknown>;
 };
 
-test('browser agents can discover and follow app links and tools leave with the app', async () => {
+function installModelContext(): Map<string, BrowserTool> {
   const tools = new Map<string, BrowserTool>();
   const modelContext = {
     registerTool(tool: BrowserTool, options?: { signal?: AbortSignal }) {
@@ -29,6 +29,11 @@ test('browser agents can discover and follow app links and tools leave with the 
     configurable: true,
     value: modelContext,
   });
+  return tools;
+}
+
+test('browser agents can discover and follow app links and tools leave with the app', async () => {
+  const tools = installModelContext();
   const host = document.createElement('div');
   host.id = 'agent-test-app';
   document.body.append(host);

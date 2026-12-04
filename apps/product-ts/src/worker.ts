@@ -24,6 +24,17 @@ export default {
     if (path === '/api' || path.startsWith('/api/')) {
       return api.fetch(request, env, ctx);
     }
+    if (path === '/ads.txt') {
+      const publisher = env.ADSENSE_CLIENT_ID;
+      return Promise.resolve(
+        publisher !== undefined && /^ca-pub-\d{16}$/.test(publisher)
+          ? new Response(
+              `google.com, ${publisher.slice(3)}, DIRECT, f08c47fec0942fa0\n`,
+              { headers: { 'content-type': 'text/plain; charset=utf-8' } }
+            )
+          : new Response(null, { status: 404 })
+      );
+    }
     if (path === '/robots.txt') {
       return Promise.resolve(
         new Response('User-agent: *\nAllow: /\n', {

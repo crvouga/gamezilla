@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 // @io-wall-ok locale
 export type CompletionCandidate = {
   readonly label: string;
@@ -22,8 +23,7 @@ export function completeAt(
   catalog: CompletionCatalog
 ): CompletionResult | null {
   const end = clamp(caret, 0, src.length);
-  let start = end;
-  while (start > 0 && isWordChar(src[start - 1]!)) start -= 1;
+  const start = wordStart(src, end);
   const prefix = src.slice(start, end);
   if (prefix.length === 0) return null;
   const lower = prefix.toLowerCase();
@@ -61,6 +61,14 @@ function pushMatches(
       out.push({ label: item, kind });
     }
   }
+}
+
+function wordStart(src: string, end: number): number {
+  for (let back = 1; back <= end; back++) {
+    const index = end - back;
+    if (!isWordChar(present(src[index], 'src[index]'))) return index + 1;
+  }
+  return 0;
 }
 
 function isWordChar(ch: string): boolean {

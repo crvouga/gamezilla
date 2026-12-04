@@ -35,11 +35,23 @@ export async function withModelWorkspace<T>(
     return await verify(workspace);
   } finally {
     try {
-      if (!mergeEvidence)
-        for (const specUri of only) removeModelEvidence(report, specUri);
-      copyModelEvidence(workspace, report);
+      settleModelEvidence(workspace, report, only, mergeEvidence);
     } finally {
       removeTree(workspace, { whenLocked: 'leave' });
     }
   }
+}
+
+function settleModelEvidence(
+  workspace: string,
+  report: string,
+  only: readonly string[],
+  mergeEvidence: boolean
+): void {
+  if (!mergeEvidence) removeEvidenceFor(report, only);
+  copyModelEvidence(workspace, report);
+}
+
+function removeEvidenceFor(report: string, only: readonly string[]): void {
+  for (const specUri of only) removeModelEvidence(report, specUri);
 }

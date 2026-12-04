@@ -15,11 +15,11 @@ export type SonicLayerSpec = {
 };
 
 export const SONIC_LAYERS: Readonly<Record<SonicLayer, SonicLayerSpec>> = {
-  touch: { maxDurationMs: 160, loudnessDecibels: -28 },
-  control: { maxDurationMs: 360, loudnessDecibels: -26 },
-  feedback: { maxDurationMs: 700, loudnessDecibels: -24 },
-  play: { maxDurationMs: 900, loudnessDecibels: -24 },
-  message: { maxDurationMs: 1100, loudnessDecibels: -22 },
+  touch: { maxDurationMs: 160, loudnessDecibels: -32 },
+  control: { maxDurationMs: 360, loudnessDecibels: -31 },
+  feedback: { maxDurationMs: 700, loudnessDecibels: -25 },
+  play: { maxDurationMs: 900, loudnessDecibels: -32 },
+  message: { maxDurationMs: 1100, loudnessDecibels: -24 },
   reward: { maxDurationMs: 2200, loudnessDecibels: -20 },
 };
 

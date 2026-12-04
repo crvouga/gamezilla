@@ -46,6 +46,9 @@ describe('computeFloatingMenuPosition', () => {
   });
 
   // regression: floating-menu-covers-its-anchor
+});
+
+describe('computeFloatingMenuPosition', () => {
   test('flips to the side that fits rather than covering its anchor', () => {
     expect(
       computeFloatingMenuPosition({

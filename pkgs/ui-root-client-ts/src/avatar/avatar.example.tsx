@@ -34,7 +34,7 @@ const TINTED_PEOPLE = [
 
 function Kinds(): JSX.Element {
   const tokens = useThemeTokens();
-  const svg = (): string => sampleAvatarSvg(tokens.palette);
+  const svg = (): string => sampleAvatarSvg(tokens.palette());
   return (
     <>
       <Row title="person: picture, initials, placeholder">

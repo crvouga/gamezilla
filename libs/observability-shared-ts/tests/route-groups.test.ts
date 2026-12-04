@@ -11,6 +11,16 @@ import {
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
+const peopleGroups: readonly string[] = PEOPLE_ROUTE_GROUPS;
+const interactiveGroups: readonly string[] = INTERACTIVE_ROUTE_GROUPS;
+
+function rulesLongerThan(route: string, prefixLength: number) {
+  return ROUTE_RULES.filter(
+    (other) =>
+      other.prefix.length > prefixLength && route.startsWith(`${other.prefix}/`)
+  );
+}
+
 describe('the group a route belongs to', () => {
   test.each([
     ['/api/query', 'sync'],
@@ -38,12 +48,8 @@ describe('the group a route belongs to', () => {
     expect(explicitRouteGroup('/api/something-new/:id')).toBeNull();
     expect(routeGroupOf('/api/something-new/:id')).toBe(DEFAULT_ROUTE_GROUP);
     expect(routeGroupOf('/api/*')).toBe('app');
-    expect(PEOPLE_ROUTE_GROUPS as readonly string[]).toContain(
-      DEFAULT_ROUTE_GROUP
-    );
-    expect(INTERACTIVE_ROUTE_GROUPS as readonly string[]).toContain(
-      DEFAULT_ROUTE_GROUP
-    );
+    expect(peopleGroups).toContain(DEFAULT_ROUTE_GROUP);
+    expect(interactiveGroups).toContain(DEFAULT_ROUTE_GROUP);
   });
 
   test('matches whole path segments only', () => {
@@ -51,7 +57,9 @@ describe('the group a route belongs to', () => {
     expect(explicitRouteGroup('/api/healthcheck')).toBeNull();
     expect(explicitRouteGroup('/api/queryable')).toBeNull();
   });
+});
 
+describe('the group a route belongs to for any pattern', () => {
   test('is always one of the closed list, whatever the pattern', () => {
     assertProperty(
       'route group is in the vocabulary',
@@ -69,11 +77,7 @@ describe('the group a route belongs to', () => {
         fc.array(fc.stringMatching(/^[a-z:]{1,8}$/), { maxLength: 3 }),
         (rule, rest) => {
           const route = [rule.prefix, ...rest].join('/');
-          const longer = ROUTE_RULES.filter(
-            (other) =>
-              other.prefix.length > rule.prefix.length &&
-              route.startsWith(`${other.prefix}/`)
-          );
+          const longer = rulesLongerThan(route, rule.prefix.length);
           fc.pre(longer.length === 0);
           expect(routeGroupOf(route)).toBe(rule.group);
         }
@@ -85,16 +89,14 @@ describe('the group a route belongs to', () => {
 describe('the vocabulary', () => {
   test('keeps machines and uploads out of what people experience', () => {
     for (const machine of ['machine', 'telemetry'] as const) {
-      expect(PEOPLE_ROUTE_GROUPS as readonly string[]).not.toContain(machine);
+      expect(peopleGroups).not.toContain(machine);
     }
   });
 
   test('judges speed only for requests people wait on at once', () => {
-    expect(INTERACTIVE_ROUTE_GROUPS as readonly string[]).not.toContain(
-      'media'
-    );
+    expect(interactiveGroups).not.toContain('media');
     for (const group of INTERACTIVE_ROUTE_GROUPS) {
-      expect(PEOPLE_ROUTE_GROUPS as readonly string[]).toContain(group);
+      expect(peopleGroups).toContain(group);
     }
   });
 

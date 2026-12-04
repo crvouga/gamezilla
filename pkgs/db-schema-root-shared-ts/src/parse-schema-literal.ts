@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertColumnType, parseTableColumnMap } from './column-spec';
 import { fingerprintForIndexDef, indexKey } from './index-fingerprint';
 import { assertSnakeCaseIdent } from './snake-case';
@@ -69,7 +70,7 @@ export function parseRetiredColumnsLiteral(
     for (let i = 0; i < entries.length; i++) {
       const path = `retiredColumns.${tableName}[${i}]`;
       const parsed = parseRetiredColumnEntry(entries[i], path);
-      if (parsed.name in tables[tableName]!) {
+      if (parsed.name in present(tables[tableName], 'tables[tableName]')) {
         throw new Error(
           `${path}: column '${parsed.name}' is still declared on table '${tableName}' — remove it from columns and keep only the retiredColumns entry`
         );
@@ -139,7 +140,10 @@ function assertIndexColumns(
 ): void {
   for (const col of columns) {
     const isManaged = MANAGED_IMPLICIT_SET.has(col);
-    if (!isManaged && !(col in ctx.tables[table]!)) {
+    if (
+      !isManaged &&
+      !(col in present(ctx.tables[table], 'ctx.tables[table]'))
+    ) {
       throw new Error(`${path}: unknown column '${col}' on table '${table}'`);
     }
     if (col === 'id') {
@@ -150,6 +154,10 @@ function assertIndexColumns(
   }
 }
 
+function isStringArray(value: unknown[]): value is string[] {
+  return value.every((x) => typeof x === 'string');
+}
+
 function parseIndexEntry(
   entry: unknown,
   path: string,
@@ -158,15 +166,16 @@ function parseIndexEntry(
   if (!Array.isArray(entry) || entry.length < 2) {
     throw new Error(`${path}: index must be [table, ...columns]`);
   }
-  if (!entry.every((x) => typeof x === 'string')) {
+  if (!isStringArray(entry)) {
     throw new Error(`${path}: index elements must be strings`);
   }
-  const [table, ...columns] = entry as [string, ...string[]];
+  const [firstColumn, ...columns] = entry;
+  const table = present(firstColumn, `${path}: index table`);
   if (!(table in ctx.tables)) {
     throw new Error(`${path}: unknown table '${table}'`);
   }
   assertIndexColumns(path, table, columns, ctx);
-  const def = [table, ...columns] as IndexDef;
+  const def: IndexDef = [table, ...columns];
   if (fingerprintForIndexDef(def).length > 63) {
     throw new Error(`${path}: computed index name exceeds 63 bytes`);
   }

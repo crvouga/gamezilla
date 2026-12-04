@@ -27,7 +27,8 @@ function isEmulatorRequest(data: unknown): data is EmulatorRequest {
   return (
     typeof data === 'object' &&
     data !== null &&
-    (data as { type?: unknown }).type === 'harness-emulator-request'
+    'type' in data &&
+    data.type === 'harness-emulator-request'
   );
 }
 

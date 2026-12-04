@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { tick } from '@pkgs/matchmaking-root-harness-ts/actions';
 import { NameAttr, RatingAttr } from '@pkgs/matchmaking-root-harness-ts/attrs';
 import {
@@ -13,6 +14,11 @@ import {
   participantIds,
   statusOf,
 } from '@pkgs/matchmaking-root-harness-ts/observations';
+import {
+  expectLeave,
+  expectStatus,
+  expectUpdate,
+} from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import type {
   LeaveResult,
   StatusResult,
@@ -50,7 +56,7 @@ export async function standing(
   w: MatchmakingWorld,
   person: string
 ): Promise<StatusResult | null> {
-  return (await w.harness.read(statusOf, person)) as StatusResult | null;
+  return expectStatus(await w.harness.read(statusOf, person));
 }
 
 export async function expectMatchedWith(
@@ -62,19 +68,19 @@ export async function expectMatchedWith(
   expect(seen?.status).toBe('matched');
   if (seen?.status !== 'matched') return;
   const otherWait = (await w.harness.read(participantIds))[other];
-  expect(seen.peers.map((p) => p.participantId as string | undefined)).toEqual([
-    otherWait,
+  expect(seen.peers.map((p) => p.participantId)).toEqual([
+    present(otherWait, 'the other wait'),
   ]);
 }
 
 async function leaveResult(w: MatchmakingWorld): Promise<LeaveResult> {
-  return (await w.harness.read(lastLeave)) as LeaveResult;
+  return expectLeave(await w.harness.read(lastLeave));
 }
 
 async function updateResult(
   w: MatchmakingWorld
 ): Promise<UpdateFormulasResult> {
-  return (await w.harness.read(lastUpdate)) as UpdateFormulasResult;
+  return expectUpdate(await w.harness.read(lastUpdate));
 }
 
 Given('{actor} is waiting for a match', async (w, person: string) => {

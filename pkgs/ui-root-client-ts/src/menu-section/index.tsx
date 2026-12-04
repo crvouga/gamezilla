@@ -35,34 +35,14 @@ export type MenuSectionProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/**
- * `MenuSection` -- titled group of {@link MenuRow}s.
- *
- * The settings idiom: a section label above the group (the `sectionLabel`
- * role: 12/16 semibold, muted, sentence case -- never all caps), one raised
- * panel of rows ({@link MenuList}), and an optional footer note in the
- * caption role. Label and footer sit on the rows' 16px text column, so the
- * eye runs straight down from label to row title. A long label ends in an
- * ellipsis.
- * Stack several in one screen body with `gap-6` so every settings and detail
- * screen reads the same way. On a desktop menu screen
- * ({@link MenuSectionLayoutProvider} `aside`) the label sits in a column of
- * its own beside the rows, so the page uses the width the way desktop
- * settings do and every group's rows share one left edge.
- *
- * @example
- * ```tsx
- * <MenuSection title="Preferences" footer="Sound never changes device volume.">
- *   <MenuRow title="Appearance" value="Dark" onClick={goTheme} />
- *   <MenuRow title="Sound" trailing={<Switch … />} />
- * </MenuSection>
- * ```
- */
-export function MenuSection(props: MenuSectionProps): JSX.Element {
-  const layout = useMenuSectionLayout();
-  const hasTitle = () => props.title !== undefined && props.title !== null;
+function MenuSectionRows(
+  props: Pick<
+    MenuSectionProps,
+    'children' | 'separator' | 'footer' | 'footerInside'
+  >
+): JSX.Element {
   const hasFooter = () => props.footer !== undefined && props.footer !== null;
-  const rows = (): JSX.Element => (
+  return (
     <>
       <MenuList separator={props.separator}>
         {props.children}
@@ -82,6 +62,20 @@ export function MenuSection(props: MenuSectionProps): JSX.Element {
         <p class="text textCaption px-4">{props.footer}</p>
       </Show>
     </>
+  );
+}
+
+export function MenuSection(props: MenuSectionProps): JSX.Element {
+  const layout = useMenuSectionLayout();
+  const hasTitle = () => props.title !== undefined && props.title !== null;
+  const rows = (): JSX.Element => (
+    <MenuSectionRows
+      separator={props.separator}
+      footer={props.footer}
+      footerInside={props.footerInside}
+    >
+      {props.children}
+    </MenuSectionRows>
   );
   return (
     <Show

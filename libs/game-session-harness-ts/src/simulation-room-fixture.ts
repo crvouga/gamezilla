@@ -145,7 +145,7 @@ export function simulationRoomChoice(
     gameId: current.id,
     revision: current.revision,
     operation,
-  } as GameSessionChoice;
+  } satisfies GameSessionChoice;
   return soloGameSession(current, createTurnGames([game.registration]))
     ? ChangeLocalGameSession({ choice, at })
     : ChangeGameSession(choice);

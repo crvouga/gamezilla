@@ -78,11 +78,26 @@ export function neighbors(board: NumberlinkDefinition, cell: Cell): Cell[] {
 const accepted = new WeakMap<object, object>();
 const BOARD = Object.freeze({});
 
+const FREEZE_VISIT_LIMIT = 1_000_000;
+
+function isUnfrozenObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !Object.isFrozen(value);
+}
+
 function freezeDeep<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) freezeDeep(child);
-    Object.freeze(value);
+  const pending: unknown[] = [value];
+  for (
+    let visit = 0;
+    visit < FREEZE_VISIT_LIMIT && pending.length > 0;
+    visit++
+  ) {
+    const node = pending.pop();
+    if (!isUnfrozenObject(node)) continue;
+    for (const child of Object.values(node)) pending.push(child);
+    Object.freeze(node);
   }
+  if (pending.length > 0)
+    throw new RangeError('Numberlink value nests deeper than it can be frozen');
   return value;
 }
 
@@ -91,7 +106,10 @@ export function accept<T extends object>(value: T, board?: object): T {
   return value;
 }
 
-export function wasAccepted(value: unknown, board?: object): boolean {
+export function wasAccepted<T extends object>(
+  value: unknown,
+  board?: object
+): value is T {
   if (typeof value !== 'object' || value === null) return false;
   return accepted.get(value) === (board ?? BOARD);
 }

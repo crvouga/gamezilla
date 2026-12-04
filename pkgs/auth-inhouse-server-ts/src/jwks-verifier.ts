@@ -7,6 +7,7 @@ import {
   type JWTPayload,
   jwtVerify,
 } from 'jose';
+import { isRecordLike } from './json-record';
 
 export const JWT_CLOCK_TOLERANCE_S = 60;
 
@@ -20,6 +21,12 @@ export type JwksVerifier = (
   expect: JwtExpectations
 ) => Promise<JWTPayload>;
 
+function isJsonWebKeySet(value: unknown): value is JSONWebKeySet {
+  if (!isRecordLike(value)) return false;
+  const keys: unknown = value['keys'];
+  return Array.isArray(keys) && keys.every((key) => isRecordLike(key));
+}
+
 async function fetchJwks(
   http: HttpClient,
   url: string
@@ -30,10 +37,10 @@ async function fetchJwks(
     throw new Error(`jwks fetch failed: ${String(res.status)}`);
   }
   const body: unknown = await res.json();
-  if (body === null || typeof body !== 'object' || !('keys' in body)) {
+  if (!isJsonWebKeySet(body)) {
     throw new Error('jwks response invalid');
   }
-  return body as JSONWebKeySet;
+  return body;
 }
 
 export function createJwksVerifier(args: {

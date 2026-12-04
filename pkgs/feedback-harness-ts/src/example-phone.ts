@@ -13,35 +13,56 @@ const PICTURE = new Uint8Array([
 const SHAKE_SAMPLE_MS = 50;
 const SHAKE_SAMPLES = 12;
 
-export function createExamplePhone(session: Session) {
-  let online = true;
+function createScreenshots() {
   let takesScreenshots = true;
-  let asksBeforeMotion = false;
-  let motionAnswer: boolean | null = null;
-  let pressing = false;
-  let asking: ((allowed: boolean) => void)[] = [];
-  const connectionListeners = new Set<() => void>();
-  const motionListeners = new Set<(sample: MotionSample) => void>();
-  const screenshotsTakenWhileOpen: boolean[] = [];
   const marked: (ScreenBox | null)[] = [];
-  const screenshot: ScreenshotPort = {
+  const takenWhileOpen: boolean[] = [];
+  const port: ScreenshotPort = {
     capture(options) {
       if (!takesScreenshots) return Promise.resolve(null);
       marked.push(options?.highlight ?? null);
-      screenshotsTakenWhileOpen.push(
+      takenWhileOpen.push(
         document.querySelector('[data-testid="bug-report-form"]') !== null
       );
       return Promise.resolve({ contentType: 'image/png', bytes: PICTURE });
     },
   };
-  const connection: ConnectionPort = {
+  return {
+    port,
+    setTakes(next: boolean): void {
+      takesScreenshots = next;
+    },
+    lastMarks: (): ScreenBox | null | undefined => marked.at(-1),
+    lastShowsBugReport: (): boolean | null => takenWhileOpen.at(-1) ?? null,
+  };
+}
+
+function createConnection() {
+  let online = true;
+  const listeners = new Set<() => void>();
+  const port: ConnectionPort = {
     online: () => online,
     subscribe(listener) {
-      connectionListeners.add(listener);
-      return () => connectionListeners.delete(listener);
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
   };
-  const motion = (): MotionPort => {
+  return {
+    port,
+    setOnline(next: boolean): void {
+      online = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+function createMotion() {
+  let asksBeforeMotion = false;
+  let motionAnswer: boolean | null = null;
+  let pressing = false;
+  let asking: ((allowed: boolean) => void)[] = [];
+  const listeners = new Set<(sample: MotionSample) => void>();
+  const open = (): MotionPort => {
     asking = [];
     return {
       available: true,
@@ -52,31 +73,21 @@ export function createExamplePhone(session: Session) {
         return new Promise((resolve) => asking.push(resolve));
       },
       subscribe(listener) {
-        motionListeners.add(listener);
-        return () => motionListeners.delete(listener);
+        listeners.add(listener);
+        return () => listeners.delete(listener);
       },
     };
   };
   return {
-    screenshot,
-    connection,
-    motion,
-    picture: PICTURE,
-    setOnline(next: boolean): void {
-      online = next;
-      for (const listener of connectionListeners) listener();
-    },
-    setTakesScreenshots(next: boolean): void {
-      takesScreenshots = next;
-    },
-    setAsksBeforeMotion(next: boolean): void {
+    open,
+    setAsks(next: boolean): void {
       asksBeforeMotion = next;
     },
-    answerMotion(allowed: boolean): void {
+    answer(allowed: boolean): void {
       motionAnswer = allowed;
       for (const tell of asking.splice(0)) tell(allowed);
     },
-    allowsMotion(): 'waiting' | 'allowed' | 'refused' {
+    allows(): 'waiting' | 'allowed' | 'refused' {
       if (!asksBeforeMotion) return 'allowed';
       if (motionAnswer === null) return 'waiting';
       return motionAnswer ? 'allowed' : 'refused';
@@ -89,13 +100,33 @@ export function createExamplePhone(session: Session) {
         pressing = false;
       }
     },
-    lastScreenshotMarks: (): ScreenBox | null | undefined => marked.at(-1),
-    lastScreenshotShowsBugReport: (): boolean | null =>
-      screenshotsTakenWhileOpen.at(-1) ?? null,
+    emit(sample: MotionSample): void {
+      for (const listener of listeners) listener(sample);
+    },
+  };
+}
+
+export function createExamplePhone(session: Session) {
+  const screenshots = createScreenshots();
+  const connection = createConnection();
+  const motion = createMotion();
+  return {
+    screenshot: screenshots.port,
+    connection: connection.port,
+    motion: motion.open,
+    picture: PICTURE,
+    setOnline: connection.setOnline,
+    setTakesScreenshots: screenshots.setTakes,
+    setAsksBeforeMotion: motion.setAsks,
+    answerMotion: motion.answer,
+    allowsMotion: motion.allows,
+    duringPress: motion.duringPress,
+    lastScreenshotMarks: screenshots.lastMarks,
+    lastScreenshotShowsBugReport: screenshots.lastShowsBugReport,
     async shake(): Promise<void> {
       for (let sample = 0; sample < SHAKE_SAMPLES; sample++) {
         const x = sample % 2 === 0 ? 30 : -30;
-        for (const listener of motionListeners) listener({ x, y: 0, z: 9.8 });
+        motion.emit({ x, y: 0, z: 9.8 });
         await session.advanceTime(SHAKE_SAMPLE_MS);
       }
       await session.waitForIdle();

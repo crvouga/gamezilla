@@ -120,8 +120,15 @@ async function completeGoogleRoundTrip(args: {
     body: JSON.stringify({ code: exchangeCode }),
   });
   expect(session.ok).toBe(true);
-  const body = (await session.json()) as { token?: string };
-  return body.token ?? '';
+  const body: unknown = await session.json();
+  return tokenOf(body);
+}
+
+function tokenOf(body: unknown): string {
+  if (typeof body !== 'object' || body === null || !('token' in body)) {
+    return '';
+  }
+  return typeof body.token === 'string' ? body.token : '';
 }
 
 describe('google oauth https callback (black-box)', () => {

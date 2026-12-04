@@ -26,7 +26,10 @@ import { useSignInCapabilities } from './sign-in-capabilities-context';
 import { SignInIdleBody, SignInIdleFooter } from './sign-in-idle-content';
 import { SignInLinkRequiredContent } from './sign-in-link-required';
 import type { SignInPhase } from './use-sign-in-modal-lifecycle';
-import { useSignInModalLifecycle } from './use-sign-in-modal-lifecycle';
+import {
+  type UseSignInModalLifecycleResult,
+  useSignInModalLifecycle,
+} from './use-sign-in-modal-lifecycle';
 
 export type SignInModalProps = {
   visible: boolean;
@@ -89,23 +92,21 @@ function useEmailSurface(args: {
   };
 }
 
-export function SignInModal(props: SignInModalProps): JSX.Element {
-  const { t } = useLingui();
-  const capabilities = useSignInCapabilities();
-  const lifecycle = useSignInModalLifecycle({
-    resumePending: () => props.resumePending,
-    onError: (error) => props.onError?.(error),
-  });
-  useResetOnClose({
-    visible: () => props.visible,
-    phase: lifecycle.phase,
-    reset: lifecycle.reset,
-  });
-  const email = useEmailSurface({
-    visible: () => props.visible,
-    start: lifecycle.start,
-  });
+type EmailSurface = ReturnType<typeof useEmailSurface>;
 
+type SignInActions = {
+  readonly trigger: <A extends unknown[]>(
+    runner: (...args: A) => Promise<void>,
+    ...args: A
+  ) => void;
+  readonly dismissModal: () => void;
+  readonly surfaceClose: () => void;
+};
+
+function useSignInActions(
+  props: SignInModalProps,
+  lifecycle: UseSignInModalLifecycleResult
+): SignInActions {
   const anyMethod = () => props.providers.length > 0;
   const trigger = <A extends unknown[]>(
     runner: (...args: A) => Promise<void>,
@@ -125,44 +126,34 @@ export function SignInModal(props: SignInModalProps): JSX.Element {
     dismissModal();
   };
 
+  return { trigger, dismissModal, surfaceClose };
+}
+
+export function SignInModal(props: SignInModalProps): JSX.Element {
+  const capabilities = useSignInCapabilities();
+  const lifecycle = useSignInModalLifecycle({
+    resumePending: () => props.resumePending,
+    onError: (error) => props.onError?.(error),
+  });
+  useResetOnClose({
+    visible: () => props.visible,
+    phase: lifecycle.phase,
+    reset: lifecycle.reset,
+  });
+  const email = useEmailSurface({
+    visible: () => props.visible,
+    start: lifecycle.start,
+  });
+  const actions = useSignInActions(props, lifecycle);
+
   return (
     <>
-      <ResponsiveSurface
-        visible={props.visible}
-        onClose={surfaceClose}
-        title={t`Sign in`}
-        presentation="modal"
-        closeDataSet={{ testid: Handles.authModalClose }}
-      >
-        <FadeSwitch stateKey={lifecycle.phase()}>
-          <SignInPhaseContent
-            phase={lifecycle.phase}
-            error={lifecycle.error}
-            onClose={props.onClose}
-            onDismiss={dismissModal}
-            onRetry={lifecycle.reset}
-            onProveLink={(provider, token) => {
-              trigger(props.onSignIn, provider, { pendingLink: token });
-            }}
-            onSeparate={(token) => {
-              trigger(props.onCreateSeparate, token);
-            }}
-            onContinueWithEmail={email.open}
-            idleBody={
-              <SignInIdleBody
-                methodsLoading={props.methodsLoading}
-                providers={props.providers}
-                signInUnavailableReason={props.signInUnavailableReason}
-                onContinueWithEmail={email.open}
-                onPress={(provider) => {
-                  trigger(props.onSignIn, provider);
-                }}
-              />
-            }
-            idleFooter={<SignInIdleFooter onClose={props.onClose} />}
-          />
-        </FadeSwitch>
-      </ResponsiveSurface>
+      <SignInPhaseSurface
+        modal={props}
+        lifecycle={lifecycle}
+        email={email}
+        actions={actions}
+      />
       <Show when={capabilities.email}>
         <EmailSignInSurface
           visible={email.visible()}
@@ -172,6 +163,55 @@ export function SignInModal(props: SignInModalProps): JSX.Element {
         />
       </Show>
     </>
+  );
+}
+
+function SignInPhaseSurface(props: {
+  modal: SignInModalProps;
+  lifecycle: UseSignInModalLifecycleResult;
+  email: EmailSurface;
+  actions: SignInActions;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <ResponsiveSurface
+      visible={props.modal.visible}
+      onClose={props.actions.surfaceClose}
+      title={t`Sign in`}
+      presentation="modal"
+      closeDataSet={{ testid: Handles.authModalClose }}
+    >
+      <FadeSwitch stateKey={props.lifecycle.phase()}>
+        <SignInPhaseContent
+          phase={props.lifecycle.phase}
+          error={props.lifecycle.error}
+          onClose={props.modal.onClose}
+          onDismiss={props.actions.dismissModal}
+          onRetry={props.lifecycle.reset}
+          onProveLink={(provider, token) => {
+            props.actions.trigger(props.modal.onSignIn, provider, {
+              pendingLink: token,
+            });
+          }}
+          onSeparate={(token) => {
+            props.actions.trigger(props.modal.onCreateSeparate, token);
+          }}
+          onContinueWithEmail={props.email.open}
+          idleBody={
+            <SignInIdleBody
+              methodsLoading={props.modal.methodsLoading}
+              providers={props.modal.providers}
+              signInUnavailableReason={props.modal.signInUnavailableReason}
+              onContinueWithEmail={props.email.open}
+              onPress={(provider) => {
+                props.actions.trigger(props.modal.onSignIn, provider);
+              }}
+            />
+          }
+          idleFooter={<SignInIdleFooter onClose={props.modal.onClose} />}
+        />
+      </FadeSwitch>
+    </ResponsiveSurface>
   );
 }
 
@@ -187,7 +227,6 @@ function SignInPhaseContent(props: {
   idleBody: JSX.Element;
   idleFooter: JSX.Element;
 }): JSX.Element {
-  const { t } = useLingui();
   return (
     <Switch
       fallback={
@@ -198,50 +237,84 @@ function SignInPhaseContent(props: {
       }
     >
       <Match when={props.phase() === 'loading'}>
-        <StateArea>
-          <LoadingState caption={t`Signing in…`} />
-        </StateArea>
+        <SignInLoadingContent />
       </Match>
       <Match when={props.phase() === 'success'}>
-        <>
-          <StateArea outcome>
-            <SuccessState
-              title={t`Signed in`}
-              body={t`You're signed in on this device.`}
-            />
-          </StateArea>
-          <ModalFooter>
-            <ModalButton
-              label={t`Done`}
-              onClick={props.onDismiss}
-              dataSet={{ testid: Handles.authSignedInDone }}
-            />
-          </ModalFooter>
-        </>
+        <SignInSuccessContent onDismiss={props.onDismiss} />
       </Match>
       <Match when={props.phase() === 'error'}>
-        <Show
-          when={linkRequiredOf(props.error())}
-          fallback={
-            <SignInErrorContent
-              error={props.error}
-              onClose={props.onClose}
-              onRetry={props.onRetry}
-            />
-          }
-        >
-          {(link) => (
-            <SignInLinkRequiredContent
-              link={link()}
-              onProve={(provider) => props.onProveLink(provider, link().token)}
-              onSeparate={() => props.onSeparate(link().token)}
-              onClose={props.onClose}
-              onContinueWithEmail={props.onContinueWithEmail}
-            />
-          )}
-        </Show>
+        <SignInFailureContent
+          error={props.error}
+          onClose={props.onClose}
+          onRetry={props.onRetry}
+          onProveLink={props.onProveLink}
+          onSeparate={props.onSeparate}
+          onContinueWithEmail={props.onContinueWithEmail}
+        />
       </Match>
     </Switch>
+  );
+}
+
+function SignInLoadingContent(): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StateArea>
+      <LoadingState caption={t`Signing in…`} />
+    </StateArea>
+  );
+}
+
+function SignInSuccessContent(props: { onDismiss: () => void }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <StateArea outcome>
+        <SuccessState
+          title={t`Signed in`}
+          body={t`You're signed in on this device.`}
+        />
+      </StateArea>
+      <ModalFooter>
+        <ModalButton
+          label={t`Done`}
+          onClick={props.onDismiss}
+          dataSet={{ testid: Handles.authSignedInDone }}
+        />
+      </ModalFooter>
+    </>
+  );
+}
+
+function SignInFailureContent(props: {
+  error: Accessor<Error | null>;
+  onClose: () => void;
+  onRetry: () => void;
+  onProveLink: (provider: OauthProviderId, token: string) => void;
+  onSeparate: (token: string) => void;
+  onContinueWithEmail: () => void;
+}): JSX.Element {
+  return (
+    <Show
+      when={linkRequiredOf(props.error())}
+      fallback={
+        <SignInErrorContent
+          error={props.error}
+          onClose={props.onClose}
+          onRetry={props.onRetry}
+        />
+      }
+    >
+      {(link) => (
+        <SignInLinkRequiredContent
+          link={link()}
+          onProve={(provider) => props.onProveLink(provider, link().token)}
+          onSeparate={() => props.onSeparate(link().token)}
+          onClose={props.onClose}
+          onContinueWithEmail={props.onContinueWithEmail}
+        />
+      )}
+    </Show>
   );
 }
 

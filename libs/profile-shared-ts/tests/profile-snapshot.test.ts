@@ -11,6 +11,7 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
 test('every profile snapshot carries the current username uniqueness value', async () => {
@@ -31,7 +32,9 @@ test('every profile snapshot carries the current username uniqueness value', asy
     await ensureProfileMutation.run({ tx: db, env }, { username: 'alice_old' });
     await claimUsernameMutation.run({ tx: db, env }, { username: 'ALICE_NEW' });
     const context = {
-      db: { query: (q: Sql<unknown>) => db.query(q as Sql<QueryRow>) },
+      db: {
+        query: (q: Sql<unknown>) => db.query(sql<QueryRow>`${q}`),
+      },
       env,
     };
     const [own, others] = PROFILE_QUERIES;

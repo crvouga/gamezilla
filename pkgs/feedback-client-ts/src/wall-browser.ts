@@ -2,10 +2,22 @@ import type { BrowserPort, EditCommand } from './ports';
 
 const SEARCH = 'https://duckduckgo.com/?q=';
 
+type HostWindow = Window & typeof globalThis;
+
 type HistoryNavigation = {
   readonly canGoBack?: boolean;
   readonly canGoForward?: boolean;
 };
+
+function isHistoryNavigation(value: unknown): value is HistoryNavigation {
+  return typeof value === 'object' && value !== null;
+}
+
+function historyNavigation(window: Window): HistoryNavigation | undefined {
+  const navigation: unknown =
+    'navigation' in window ? window.navigation : undefined;
+  return isHistoryNavigation(navigation) ? navigation : undefined;
+}
 
 async function asPng(window: Window, url: string): Promise<Blob> {
   const response = await window.fetch(url);
@@ -22,10 +34,45 @@ async function asPng(window: Window, url: string): Promise<Blob> {
   );
 }
 
-export function browserPort(window: Window): BrowserPort {
-  const { document, navigator, history, location } = window;
-  const navigation = (window as unknown as { navigation?: HistoryNavigation })
-    .navigation;
+async function copyPicture(window: HostWindow, url: string): Promise<boolean> {
+  try {
+    const png = await asPng(window, url);
+    await window.navigator.clipboard.write([
+      new window.ClipboardItem({ 'image/png': png }),
+    ]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clipboardOf(navigator: Navigator): Clipboard | undefined {
+  return navigator.clipboard;
+}
+
+function clipboardPort(
+  window: HostWindow
+): Pick<BrowserPort, 'writeText' | 'readText' | 'copyImage'> {
+  const { navigator } = window;
+  return {
+    writeText: (text) =>
+      navigator.clipboard.writeText(text).then(
+        () => true,
+        () => false
+      ),
+    readText: () => {
+      const clipboard = clipboardOf(navigator);
+      return clipboard
+        ? clipboard.readText().catch(() => null)
+        : Promise.resolve(null);
+    },
+    copyImage: (url) => copyPicture(window, url),
+  };
+}
+
+function editingPort(
+  document: Document
+): Pick<BrowserPort, 'edit' | 'insertText'> {
   const command = (name: string, value?: string): boolean => {
     try {
       // oxlint-disable-next-line typescript/no-deprecated
@@ -35,32 +82,16 @@ export function browserPort(window: Window): BrowserPort {
     }
   };
   return {
-    writeText: (text) =>
-      navigator.clipboard.writeText(text).then(
-        () => true,
-        () => false
-      ),
-    readText: () => {
-      const clipboard = navigator.clipboard as Clipboard | undefined;
-      return clipboard
-        ? clipboard.readText().catch(() => null)
-        : Promise.resolve(null);
-    },
     edit: (name: EditCommand) => command(name),
     insertText: (text) => command('insertText', text),
-    copyImage: async (url) => {
-      try {
-        const png = await asPng(window, url);
-        await navigator.clipboard.write([
-          new (
-            window as Window & { ClipboardItem: typeof ClipboardItem }
-          ).ClipboardItem({ 'image/png': png }),
-        ]);
-        return true;
-      } catch {
-        return false;
-      }
-    },
+  };
+}
+
+function linkingPort(
+  window: HostWindow
+): Pick<BrowserPort, 'saveImage' | 'openInNewTab' | 'search' | 'follow'> {
+  const { document, location } = window;
+  return {
     saveImage(url) {
       const link = document.createElement('a');
       link.href = url;
@@ -75,7 +106,21 @@ export function browserPort(window: Window): BrowserPort {
         '_blank',
         'noopener'
       ),
-    follow: (link) => (link as HTMLElement).click(),
+    follow: (link) => {
+      if (link instanceof HTMLElement) link.click();
+    },
+  };
+}
+
+function travelPort(
+  window: HostWindow
+): Pick<
+  BrowserPort,
+  'history' | 'back' | 'forward' | 'reload' | 'print' | 'pageUrl'
+> {
+  const { history, location } = window;
+  const navigation = historyNavigation(window);
+  return {
     history: () => ({
       back: navigation?.canGoBack ?? history.length > 1,
       forward: navigation?.canGoForward ?? true,
@@ -85,5 +130,14 @@ export function browserPort(window: Window): BrowserPort {
     reload: () => location.reload(),
     print: () => window.print(),
     pageUrl: () => location.href,
+  };
+}
+
+export function browserPort(window: HostWindow): BrowserPort {
+  return {
+    ...clipboardPort(window),
+    ...editingPort(window.document),
+    ...linkingPort(window),
+    ...travelPort(window),
   };
 }

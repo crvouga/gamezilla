@@ -1,13 +1,4 @@
-export function pressableTargetScript(
-  selector: string,
-  pressId: number
-): string {
-  return `(async function(){
-    var selector = ${JSON.stringify(selector)};
-    var id = ${JSON.stringify(pressId)};
-    window.__uiTestingPressVisibility?.stop();
-    // The page owns the frame and marker until native input lands or the page leaves.
-    function track(target, marked) {
+const TRACK_PRESS_TARGET = `function track(target, marked) {
       var state = { id: id, selector: target, stop: stop };
       var frame = requestAnimationFrame(scrollIfNeeded);
       window.__uiTestingPressVisibility = state;
@@ -31,7 +22,18 @@ export function pressableTargetScript(
         frame = requestAnimationFrame(scrollIfNeeded);
       }
       return target;
-    }
+    }`;
+
+export function pressableTargetScript(
+  selector: string,
+  pressId: number
+): string {
+  return `(async function(){
+    var selector = ${JSON.stringify(selector)};
+    var id = ${JSON.stringify(pressId)};
+    window.__uiTestingPressVisibility?.stop();
+    // The page owns the frame and marker until native input lands or the page leaves.
+    ${TRACK_PRESS_TARGET}
     var all = document.querySelectorAll(selector);
     for (var i = 0; i < all.length; i++) {
       var el = all[i];

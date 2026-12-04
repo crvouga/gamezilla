@@ -10,7 +10,7 @@ import {
 import { signedInAccountOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { openAccount } from '@libs/harness-ts/shell-actions';
-import { recall, remember } from '@libs/harness-ts/spec-world';
+import { remember } from '@libs/harness-ts/spec-world';
 import {
   requestSyntheticUserSignInLink,
   signInLinksWaitingFor,
@@ -25,6 +25,7 @@ import {
   givenSyntheticUser,
 } from '@libs/synthetic-population-harness-ts/synthetic-user-fixtures';
 import { rememberContinuity } from './continuity-memo';
+import { recalledText } from './recalled-text';
 
 const ASKED_AT = 'synthetic-population:sign-in-link-asked-at';
 
@@ -78,7 +79,7 @@ Then(
   "the sign-in link arrives in the Synthetic Population's mailbox",
   async (w) => {
     expect(
-      await w.s.read(signInLinksWaitingFor, recall(w, ASKED_AT) as string)
+      await w.s.read(signInLinksWaitingFor, recalledText(w, ASKED_AT))
     ).toBe(1);
   }
 );

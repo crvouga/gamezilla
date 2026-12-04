@@ -9,7 +9,7 @@ import {
 import type {
   SimulationSessionBinding,
   SimulationSessionView,
-} from './simulation-session-runtime';
+} from './simulation-session-view';
 
 export function publishRecoverableSimulation(args: {
   readonly message: Message;

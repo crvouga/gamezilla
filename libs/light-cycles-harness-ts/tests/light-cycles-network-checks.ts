@@ -1,6 +1,5 @@
 import type { ForgeryKind } from '@libs/light-cycles-harness-ts/light-cycles-network-forgery';
 import {
-  LIGHT_CYCLES_NETWORK_ACTIONS,
   lightCyclesNetworkSystem,
   readLightCyclesNetwork,
   readLightCyclesTimeline,
@@ -12,6 +11,8 @@ import {
   type Step,
   stringifyRecording,
 } from '@pkgs/harness-root-shared-ts/recording';
+import { getSystemRegistry } from '@pkgs/harness-root-shared-ts/registry';
+import { applyRecordedAction, openRun } from '@pkgs/harness-root-shared-ts/run';
 import fc from 'fast-check';
 
 const SEATS = ['white', 'black', 'red', 'blue'] as const;
@@ -113,16 +114,23 @@ export async function verifyLightCyclesRecording(
 
 export async function observeLightCyclesRecording(recording: Recording) {
   const actions = new Map(
-    LIGHT_CYCLES_NETWORK_ACTIONS.map((action) => [action.name, action])
+    getSystemRegistry(lightCyclesNetworkSystem).actions.map((action) => [
+      action.name,
+      action,
+    ])
   );
-  await using run = await lightCyclesNetworkSystem.run({
+  const handle = await openRun(lightCyclesNetworkSystem, {
     seed: recording.seed,
+    runtime: undefined,
+    args: undefined,
   });
-  for (const item of recording.steps)
-    await run.apply(
-      actions.get(item.action) as never,
-      ...(item.args as never[])
-    );
+  await using run = handle.run;
+  for (const item of recording.steps) {
+    const action = actions.get(item.action);
+    if (action === undefined)
+      throw new Error(`unknown light cycles action '${item.action}'`);
+    await applyRecordedAction(handle.internal, action, item.args);
+  }
   return {
     outcome: await run.read(readLightCyclesNetwork),
     timeline: await run.read(readLightCyclesTimeline),

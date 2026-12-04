@@ -61,6 +61,20 @@ function build(drawn: Drawn): DmnDecision {
   });
 }
 
+type RuleInput = Parameters<typeof matchingRules>[1];
+type InputClass = ReturnType<typeof inputClasses>[number];
+
+function ruleIds(decision: DmnDecision, input: RuleInput): string[] {
+  return matchingRules(decision, input).map((r) => r.id);
+}
+
+function homeClassOf(
+  classes: readonly InputClass[],
+  n: number
+): InputClass | undefined {
+  return classes.filter((c) => Number(c.value) <= n).at(-1);
+}
+
 function bruteForce(decision: DmnDecision): { gap: boolean; overlap: boolean } {
   let gap = false;
   let overlap = false;
@@ -95,8 +109,7 @@ describe('analysis over classes', () => {
           expect(matchingRules(decision, gap.input)).toEqual([]);
         }
         for (const overlap of found.overlaps) {
-          const ids = matchingRules(decision, overlap.input).map((r) => r.id);
-          expect(ids).toEqual([...overlap.rules]);
+          expect(ruleIds(decision, overlap.input)).toEqual([...overlap.rules]);
         }
       })
     );
@@ -109,12 +122,12 @@ describe('analysis over classes', () => {
         const decision = build(drawn);
         const classes = inputClasses(decision, 1);
         for (let n = 0; n <= MAX; n += 1) {
-          const home = classes.filter((c) => Number(c.value) <= n).at(-1);
+          const home = homeClassOf(classes, n);
           expect(home).toBeDefined();
           for (const letter of LETTERS) {
-            const ids = (value: number) =>
-              matchingRules(decision, { letter, n: value }).map((r) => r.id);
-            expect(ids(n)).toEqual(ids(Number(home?.value)));
+            expect(ruleIds(decision, { letter, n })).toEqual(
+              ruleIds(decision, { letter, n: Number(home?.value) })
+            );
           }
         }
       })

@@ -42,7 +42,7 @@ import { gameSessionBotMove, gameSessionBots } from './game-session-position';
 import { privateSetupChoice } from './game-session-private-play';
 import { gameSessionRefusal } from './game-session-refusal';
 import { changedGameSessions, refuseGameSession } from './game-session-result';
-import type { GameSession } from './game-session-state';
+import type { GameSession, GameSessions } from './game-session-state';
 import {
   GameSessionsAttr,
   gameSessionBotPlays,
@@ -88,51 +88,66 @@ function createdGameSession(
   });
 }
 
-export function handleGameSessionChoice(
+function choiceAdmissionRefusal(
   state: RoomState,
   ctx: GameCommandContext,
-  choice: GameSessionChoice,
-  rules: TurnGames
-): HandleResult {
-  const games = GameSessionsAttr.from(state);
-  const members = spaceSeatMemberIds(state);
+  admission: {
+    readonly members: readonly string[];
+    readonly game: GameSession | null;
+    readonly rules: TurnGames;
+  }
+): HandleResult | null {
+  const { members, game, rules } = admission;
   if (!members.includes(ctx.identity))
     return refuseGameSession('not in the space');
-  const game = games.current;
   if (
     !GameSessionAvailableAttr.from(state) &&
     (game === null || !soloGameSession(game, rules))
   )
     return refuseGameSession('the Game Session is temporarily unavailable');
-  const expired = game === null ? null : expireGameSession(game, ctx.ts, rules);
-  if (expired !== game)
-    return changedGameSessions({ ...games, current: expired }, ctx, rules, {
-      reason: 'finished',
-    });
-  const reason = gameSessionRefusal(game, choice, ctx.identity, {
-    members,
-    restricted: (a, b) => spaceMembersRestricted(state, a, b),
-    awaySince: (person) => gameSessionAwaySince(state, person),
-    now: ctx.ts,
-  });
-  if (reason !== '') return refuseGameSession(reason);
-  if (choice.operation === 'create' || choice.operation === 'rematch') {
-    const created = createdGameSession(state, ctx, choice, {
-      game,
-      members,
-      rules,
-    });
-    if (created === null)
-      return refuseGameSession('the game offers no Game Sessions');
-    return changedGameSessions(
-      {
-        current: created,
-        history: game === null ? games.history : [...games.history, game],
-      },
-      ctx,
-      rules
-    );
+  return null;
+}
+
+function createChoiceResult(
+  state: RoomState,
+  ctx: GameCommandContext,
+  choice: GameSessionChoice,
+  context: {
+    readonly games: GameSessions;
+    readonly game: GameSession | null;
+    readonly members: readonly string[];
+    readonly rules: TurnGames;
   }
+): HandleResult {
+  const { games, game, members, rules } = context;
+  const created = createdGameSession(state, ctx, choice, {
+    game,
+    members,
+    rules,
+  });
+  if (created === null)
+    return refuseGameSession('the game offers no Game Sessions');
+  return changedGameSessions(
+    {
+      current: created,
+      history: game === null ? games.history : [...games.history, game],
+    },
+    ctx,
+    rules
+  );
+}
+
+function playChoiceResult(
+  state: RoomState,
+  ctx: GameCommandContext,
+  choice: GameSessionChoice,
+  context: {
+    readonly games: GameSessions;
+    readonly game: GameSession | null;
+    readonly rules: TurnGames;
+  }
+): HandleResult {
+  const { games, game, rules } = context;
   if (game === null) return refuseGameSession('no Game Session');
   const decision = { state, ctx, game, rules };
   const privately =
@@ -151,6 +166,43 @@ export function handleGameSessionChoice(
   return next === null
     ? refuseGameSession('move is illegal')
     : changedGameSessions({ ...games, current: next }, ctx, rules);
+}
+
+export function handleGameSessionChoice(
+  state: RoomState,
+  ctx: GameCommandContext,
+  choice: GameSessionChoice,
+  rules: TurnGames
+): HandleResult {
+  const games = GameSessionsAttr.from(state);
+  const members = spaceSeatMemberIds(state);
+  const game = games.current;
+  const refusal = choiceAdmissionRefusal(state, ctx, {
+    members,
+    game,
+    rules,
+  });
+  if (refusal !== null) return refusal;
+  const expired = game === null ? null : expireGameSession(game, ctx.ts, rules);
+  if (expired !== game)
+    return changedGameSessions({ ...games, current: expired }, ctx, rules, {
+      reason: 'finished',
+    });
+  const reason = gameSessionRefusal(game, choice, ctx.identity, {
+    members,
+    restricted: (a, b) => spaceMembersRestricted(state, a, b),
+    awaySince: (person) => gameSessionAwaySince(state, person),
+    now: ctx.ts,
+  });
+  if (reason !== '') return refuseGameSession(reason);
+  if (choice.operation === 'create' || choice.operation === 'rematch')
+    return createChoiceResult(state, ctx, choice, {
+      games,
+      game,
+      members,
+      rules,
+    });
+  return playChoiceResult(state, ctx, choice, { games, game, rules });
 }
 
 function currentWake(
@@ -258,32 +310,32 @@ function playBotWake(
   );
 }
 
-export function handleGameSessionWake(
-  state: RoomState,
+type WakeAction = GameSessionBotWake | (GameSessionWake & { at: number });
+
+function wakeUnauthorized(
   ctx: GameCommandContext,
-  action: {
-    wake: GameSessionBotWake | (GameSessionWake & { at: number });
-    bot: boolean;
-  },
+  action: { readonly wake: WakeAction; readonly bot: boolean },
+  game: GameSession | null,
   rules: TurnGames
-): HandleResult {
-  const { wake, bot } = action;
-  const games = GameSessionsAttr.from(state);
-  const game = games.current;
-  if (
-    ctx.identity !== ROOM_SCHEDULER_IDENTITY &&
-    !(
-      game?.creator === ctx.identity &&
-      'at' in wake &&
-      (bot || soloGameSession(game, rules))
-    )
-  )
-    return refuseGameSession('only the game may move a bot or end a clock');
-  if (choosesRoomBotMove(game, ctx, wake, rules))
-    return refuseGameSession('only the game may move a bot or end a clock');
-  if (!GameSessionAvailableAttr.from(state) && !soloGameSession(game, rules))
-    return changedGameSessions(games, ctx, rules);
-  if (!currentWake(game, wake)) return changedGameSessions(games, ctx, rules);
+): boolean {
+  if (ctx.identity === ROOM_SCHEDULER_IDENTITY) return false;
+  return !(
+    game?.creator === ctx.identity &&
+    'at' in action.wake &&
+    (action.bot || soloGameSession(game, rules))
+  );
+}
+
+function playWakeAt(decision: {
+  readonly state: RoomState;
+  readonly ctx: GameCommandContext;
+  readonly games: GameSessions;
+  readonly game: GameSession;
+  readonly wake: WakeAction;
+  readonly bot: boolean;
+  readonly rules: TurnGames;
+}): HandleResult {
+  const { state, ctx, games, game, wake, bot, rules } = decision;
   const at = 'at' in wake ? Math.min(ctx.ts, wake.at) : ctx.ts;
   if (game.turnStartedAt !== null && at < game.turnStartedAt)
     return refuseGameSession('choices changed');
@@ -293,4 +345,27 @@ export function handleGameSessionWake(
   if (!bot || !gameSessionBotPlays(game, wake.side))
     return changedGameSessions(games, ctx, rules);
   return playBotWake({ state, ctx, game, rules }, wake, at);
+}
+
+export function handleGameSessionWake(
+  state: RoomState,
+  ctx: GameCommandContext,
+  action: {
+    wake: WakeAction;
+    bot: boolean;
+  },
+  rules: TurnGames
+): HandleResult {
+  const { wake, bot } = action;
+  const games = GameSessionsAttr.from(state);
+  const game = games.current;
+  if (
+    wakeUnauthorized(ctx, { wake, bot }, game, rules) ||
+    choosesRoomBotMove(game, ctx, wake, rules)
+  )
+    return refuseGameSession('only the game may move a bot or end a clock');
+  if (!GameSessionAvailableAttr.from(state) && !soloGameSession(game, rules))
+    return changedGameSessions(games, ctx, rules);
+  if (!currentWake(game, wake)) return changedGameSessions(games, ctx, rules);
+  return playWakeAt({ state, ctx, games, game, wake, bot, rules });
 }

@@ -42,26 +42,41 @@ function observeLongFrames(
   }
 }
 
+type MemoryPerformance = Performance & {
+  measureUserAgentSpecificMemory(): Promise<{ readonly bytes: number }>;
+};
+
+function hasUserAgentMemory(
+  performance: Performance
+): performance is MemoryPerformance {
+  return (
+    typeof Reflect.get(performance, 'measureUserAgentSpecificMemory') ===
+    'function'
+  );
+}
+
+function usedHeapBytes(performance: Performance): number | undefined {
+  const memory: unknown = Reflect.get(performance, 'memory');
+  if (typeof memory !== 'object' || memory === null) return undefined;
+  if (!('usedJSHeapSize' in memory)) return undefined;
+  const used = memory.usedJSHeapSize;
+  return typeof used === 'number' && Number.isFinite(used) ? used : undefined;
+}
+
 function readMemory(
   window: BrowserWindow,
   record: (bytes: number) => void
 ): void {
-  const performance = window.performance as Performance & {
-    memory?: { usedJSHeapSize?: number };
-    measureUserAgentSpecificMemory?: () => Promise<{ bytes: number }>;
-  };
-  if (
-    window.crossOriginIsolated &&
-    typeof performance.measureUserAgentSpecificMemory === 'function'
-  ) {
+  const { performance } = window;
+  if (window.crossOriginIsolated && hasUserAgentMemory(performance)) {
     void performance.measureUserAgentSpecificMemory().then(
       (result) => record(result.bytes),
       () => undefined
     );
     return;
   }
-  const used = performance.memory?.usedJSHeapSize;
-  if (typeof used === 'number' && Number.isFinite(used)) record(used);
+  const used = usedHeapBytes(performance);
+  if (used !== undefined) record(used);
 }
 
 function createBusyHeartbeat(
@@ -143,23 +158,39 @@ export function installResizeExperience(args: {
 }): () => void {
   const { window } = args;
   const frames = createResizeFrames();
-  let handle: number | null = null;
-  const draw = (at: number): void => {
-    handle = null;
-    const spacing = frames.frame(at);
-    if (spacing !== null) recordExperience('resize-frame', spacing);
-    if (frames.active(at)) handle = window.requestAnimationFrame(draw);
-  };
+  const drawing = createResizeDrawing(window, frames);
   const resized = (): void => {
     frames.resized(args.now());
-    handle ??= window.requestAnimationFrame(draw);
+    drawing.schedule();
   };
   const orientation = window.screen?.orientation;
   window.addEventListener('resize', resized);
   orientation?.addEventListener('change', resized);
   return () => {
-    if (handle !== null) window.cancelAnimationFrame(handle);
+    drawing.cancel();
     window.removeEventListener('resize', resized);
     orientation?.removeEventListener('change', resized);
+  };
+}
+
+type ResizeFrames = ReturnType<typeof createResizeFrames>;
+
+function createResizeDrawing(window: BrowserWindow, frames: ResizeFrames) {
+  let handle: number | null = null;
+  const pump: { draw(at: number): void } = {
+    draw: (at) => {
+      handle = null;
+      const spacing = frames.frame(at);
+      if (spacing !== null) recordExperience('resize-frame', spacing);
+      if (frames.active(at)) handle = window.requestAnimationFrame(pump.draw);
+    },
+  };
+  return {
+    schedule: (): void => {
+      handle ??= window.requestAnimationFrame(pump.draw);
+    },
+    cancel: (): void => {
+      if (handle !== null) window.cancelAnimationFrame(handle);
+    },
   };
 }

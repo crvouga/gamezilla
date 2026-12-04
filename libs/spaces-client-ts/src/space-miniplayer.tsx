@@ -6,8 +6,8 @@ import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { usePublishLiveSpace } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
-import { ActiveSpacesSheet } from './active-spaces-sheet';
+import { createMemo, Show } from 'solid-js';
+import { ActiveSpacesDropdown } from './active-spaces-dropdown';
 import { useRequestEndSpace } from './end-space-modal-provider';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import { SpaceLivePill } from './space-live-pill';
@@ -15,34 +15,6 @@ import { resolveMiniplayerMode } from './space-miniplayer-layout';
 import { useSpaceMiniplayerVisibleSpaceIds } from './use-space-miniplayer-visible-space-ids';
 
 type Placement = 'bar' | 'dock';
-
-function LivePill(props: {
-  readonly placement: Placement;
-  readonly single: string | null;
-  readonly count: number;
-  readonly onOpenPicker: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <Show
-      when={props.single}
-      keyed
-      fallback={
-        <LiveSpacePill
-          title={t`${props.count} live spaces`}
-          label={t`Show your ${props.count} live spaces`}
-          placement={props.placement}
-          testId={Handles.spaceMiniplayer}
-          onOpen={props.onOpenPicker}
-        />
-      }
-    >
-      {(spaceId) => (
-        <SpaceLivePill spaceId={spaceId} placement={props.placement} />
-      )}
-    </Show>
-  );
-}
 
 function PublishToAppBar(props: { readonly pill: JSX.Element }): JSX.Element {
   usePublishLiveSpace(props.pill);
@@ -53,13 +25,13 @@ function PublishToAppBar(props: { readonly pill: JSX.Element }): JSX.Element {
  * The spaces still running while a person is elsewhere in the app (state C):
  * a `LiveSpacePill` set into the wide app bar, or docked above a phone's
  * tab bar. One space's pill reopens it; several give a count that opens
- * the picker sheet.
+ * the space dropdown.
  */
 export function SpaceMiniplayer(): JSX.Element {
+  const { t } = useLingui();
   const { paintReady } = useSyncEngine();
   const layout = useLayoutMode();
   const spaceIds = useSpaceMiniplayerVisibleSpaceIds();
-  const [sheetOpen, setSheetOpen] = createSignal(false);
   const requestEndSpace = useRequestEndSpace();
   const requestLeaveSpace = useRequestLeaveSpace();
   const mode = createMemo(() => resolveMiniplayerMode(spaceIds()));
@@ -68,20 +40,31 @@ export function SpaceMiniplayer(): JSX.Element {
     return current.mode === 'single' ? current.primarySpaceId : null;
   });
 
-  createEffect(
-    () => mode().mode !== 'stack',
-    (one) => {
-      if (one) setSheetOpen(false);
-    }
-  );
-
   const pill = (placement: Placement): JSX.Element => (
-    <LivePill
-      placement={placement}
-      single={single()}
-      count={spaceIds().length}
-      onOpenPicker={() => setSheetOpen(true)}
-    />
+    <Show
+      when={single()}
+      keyed
+      fallback={
+        <ActiveSpacesDropdown
+          spaceIds={spaceIds()}
+          placement={placement === 'dock' ? 'top-end' : 'bottom-end'}
+          requestEndSpace={requestEndSpace}
+          requestLeaveSpace={requestLeaveSpace}
+          trigger={(trigger) => (
+            <LiveSpacePill
+              {...trigger}
+              title={t`${spaceIds().length} live spaces`}
+              label={t`Show your ${spaceIds().length} live spaces`}
+              placement={placement}
+              testId={Handles.spaceMiniplayer}
+              onOpen={trigger.onPress}
+            />
+          )}
+        />
+      }
+    >
+      {(spaceId) => <SpaceLivePill spaceId={spaceId} placement={placement} />}
+    </Show>
   );
 
   return (
@@ -92,13 +75,6 @@ export function SpaceMiniplayer(): JSX.Element {
       <Show when={layout() === 'wide'} fallback={pill('dock')}>
         <PublishToAppBar pill={pill('bar')} />
       </Show>
-      <ActiveSpacesSheet
-        spaceIds={spaceIds()}
-        visible={sheetOpen()}
-        onClose={() => setSheetOpen(false)}
-        requestEndSpace={requestEndSpace}
-        requestLeaveSpace={requestLeaveSpace}
-      />
     </Show>
   );
 }

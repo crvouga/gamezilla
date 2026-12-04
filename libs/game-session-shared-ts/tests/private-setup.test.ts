@@ -21,11 +21,13 @@ import {
   createSpaceModule,
   type SpaceModule,
 } from '@libs/spaces-shared-ts/space-module';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { ROOM_SCHEDULER_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { commandSequence } from './command-sequence';
 import { bots as raceBots, rules as raceRules } from './reference-game';
 import { secretPickBots, secretPickRules } from './secret-pick';
 
@@ -69,14 +71,14 @@ function space(game: string): RoomState {
   };
 }
 
-let commands = 0;
+const nextCommandId = commandSequence('c');
 function command(state: RoomState, input: GameSessionInput): Message {
   const game = GameSessionsAttr.from(state).current;
   return ChangeGameSession({
     ...input,
     gameId: game?.id ?? null,
     revision: game?.revision ?? 0,
-  } as Parameters<typeof ChangeGameSession>[0]);
+  });
 }
 
 function handle(
@@ -85,8 +87,7 @@ function handle(
   as: string,
   payload: Message
 ): HandleResult {
-  commands += 1;
-  return module.handle(state, { id: `c${commands}`, ts: 1000, payload }, as);
+  return module.handle(state, { id: nextCommandId(), ts: 1000, payload }, as);
 }
 
 function decide(
@@ -134,9 +135,9 @@ test('a setup travels with readiness and is read by its person alone', () => {
   );
   if (!result.ok) throw new Error('refused');
   const [changed, chosen] = result.events;
-  expect(GameSessionSetupChosen.is(chosen!)).toBe(true);
-  expect(ROOM.audience?.(chosen!)).toEqual(['alice']);
-  expect(ROOM.audience?.(changed!)).toBeNull();
+  expect(GameSessionSetupChosen.is(present(chosen, 'chosen'))).toBe(true);
+  expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual(['alice']);
+  expect(ROOM.audience?.(present(changed, 'changed'))).toBeNull();
   expect(JSON.stringify(changed)).not.toContain('n3');
   const after = result.events.reduce((s, e) => ROOM.reduce(s, e), state);
   expect(current(after).ready).toEqual(['white']);

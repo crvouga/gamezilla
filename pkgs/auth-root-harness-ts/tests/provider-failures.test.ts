@@ -61,7 +61,7 @@ const SOUND_QUIRKS: readonly string[] = [
 describe('a provider failing to vouch', () => {
   test('every failure mode is a known provider fault', () => {
     for (const [fault] of [...FAILURES, ...SOUND_QUIRKS.map((f) => [f])]) {
-      expect(AUTH_FAULTS[fault as string]).toBeDefined();
+      expect(AUTH_FAULTS[fault]).toBeDefined();
     }
   });
 

@@ -173,7 +173,9 @@ describe('finding a person from a name, a place, and their own clock', () => {
     );
     expect(report.text).not.toContain(OTHER);
   });
+});
 
+describe('a person found in another place or at another hour', () => {
   test('a Las Vegas connection still returns the Arizona crash and says where it appeared', async () => {
     const report = await findPersonTrouble(
       storeOf([CRASH, CONNECTION]),
@@ -232,7 +234,9 @@ describe('finding a person from a name, a place, and their own clock', () => {
     );
     expect(report.userIds).toEqual([]);
   });
+});
 
+describe('a name shared by two places and an unusable clock', () => {
   test('the same name in two places keeps the city that was asked', async () => {
     const report = await findPersonTrouble(
       storeOf([CRASH, CONNECTION, VEGAS]),

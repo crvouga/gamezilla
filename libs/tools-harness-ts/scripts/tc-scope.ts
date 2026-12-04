@@ -8,12 +8,43 @@ type TsConfig = {
   readonly exclude?: readonly string[];
 };
 
+function stringListOf(
+  value: unknown,
+  key: string
+): readonly string[] | undefined {
+  if (value === undefined) return undefined;
+  if (
+    !Array.isArray(value) ||
+    !value.every((item): item is string => typeof item === 'string')
+  )
+    throw new TypeError(`tsconfig ${key} must be a list of strings`);
+  return value;
+}
+
+function isJsonObject(
+  value: unknown
+): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function tsConfigOf(value: unknown): TsConfig {
+  if (!isJsonObject(value))
+    throw new TypeError('tsconfig must be a JSON object');
+  const { include: rawInclude, exclude: rawExclude } = value;
+  const include = stringListOf(rawInclude, 'include');
+  const exclude = stringListOf(rawExclude, 'exclude');
+  return {
+    ...(include === undefined ? {} : { include }),
+    ...(exclude === undefined ? {} : { exclude }),
+  };
+}
+
 export function parseTsConfig(text: string): TsConfig {
   const withoutComments = text.replace(
     /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
     (_match, string: string | undefined) => string ?? ''
   );
-  return JSON.parse(withoutComments.replace(/,(\s*[}\]])/g, '$1')) as TsConfig;
+  return tsConfigOf(JSON.parse(withoutComments.replace(/,(\s*[}\]])/g, '$1')));
 }
 
 function toGlob(pattern: string): string {

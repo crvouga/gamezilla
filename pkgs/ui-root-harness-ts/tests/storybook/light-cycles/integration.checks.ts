@@ -1,5 +1,6 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import axe from 'axe-core';
+import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 import { verifySharedSwipeCapture } from '../light-cycles-pointer';
 import { verifyStoryScenario } from '../verify-story-scenario';
 import { contrastStacks } from './contrast';
@@ -23,11 +24,7 @@ const variants = ['duel-steering', 'steer-up', 'quad-steering'] as const;
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
-    (
-      globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-    ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
-  });
+  await page.addInitScript(markStorybookHighlightReady);
 });
 
 async function openArena(page: Page, story: string) {
@@ -55,8 +52,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
 async function accessibility(page: Page, info: TestInfo) {
   await page.addScriptTag({ content: axe.source });
   const results = await page.evaluate(async () => {
-    const browser = window as unknown as { axe: typeof axe };
-    return browser.axe.run('#storybook-root');
+    return window.axe.run('#storybook-root');
   });
   await info.attach('accessibility.json', {
     body: JSON.stringify(results, null, 2),
@@ -75,12 +71,7 @@ async function accessibility(page: Page, info: TestInfo) {
       [
         ...new Set(
           item.nodes.flatMap((node) =>
-            node.any.map((check) => {
-              const data = check.data as { messageKey?: unknown } | null;
-              return typeof data?.messageKey === 'string'
-                ? data.messageKey
-                : check.id;
-            })
+            node.any.map((check) => messageKeyOf(check.data) ?? check.id)
           )
         ),
       ],

@@ -6,7 +6,10 @@ import {
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { createMessageNamespace } from '@pkgs/message-shared-ts/message';
+import {
+  createMessageNamespace,
+  isPlainRecord,
+} from '@pkgs/message-shared-ts/message';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
@@ -33,15 +36,56 @@ const Ready = createMessageNamespace('outbox-images')(
   (_value): _value is Record<string, never> => true
 );
 
+type PublishOptions = {
+  failAfterWrite?: boolean;
+  failAtCommit?: boolean;
+  registryTopicMap?: boolean;
+};
+
+function isPushMessage(value: unknown): value is PushMessage {
+  return isPlainRecord(value) && typeof value['pushSeq'] === 'string';
+}
+
+function notesConsumerRegistry(
+  owners: readonly string[],
+  options: PublishOptions
+): OutboxConsumerRegistry {
+  const consumerRegistry = new OutboxConsumerRegistry();
+  consumerRegistry.register({
+    id: 'save-notes',
+    on: Ready,
+    handler: async ({ tx }) => {
+      for (const owner of owners)
+        await tx.run(
+          sql`INSERT INTO notes (id, owner_id, body) VALUES (${owner}, ${owner}, ${owner + '-only'})`
+        );
+      if (options.failAfterWrite)
+        throw new Error('Delivery refused after captured writes');
+      return { notifyUserIds: options.registryTopicMap ? [] : owners };
+    },
+  });
+  return consumerRegistry;
+}
+
+function recordingPubSub(frames: Map<string, PushMessage>): PubSub {
+  return {
+    publish: async (topic, payload) => {
+      if (!isPushMessage(payload))
+        throw new Error('published payload is not a push message');
+      frames.set(topic, payload);
+    },
+    subscribe: () => () => {},
+    status: () => 'connected',
+    onStatus: () => () => {},
+    close: () => {},
+  };
+}
+
 async function publishRows(
   forbidImages: boolean,
   owners: readonly string[] = ['alice', 'bob'],
   fenced = true,
-  options: {
-    failAfterWrite?: boolean;
-    failAtCommit?: boolean;
-    registryTopicMap?: boolean;
-  } = {}
+  options: PublishOptions = {}
 ): Promise<Map<string, PushMessage>> {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
@@ -49,30 +93,9 @@ async function publishRows(
     await reconcileOutbox(db);
     for (const schema of [notes, syncEngineServerSchema])
       await reconcileSqliteSchema(db, schema);
-    const consumerRegistry = new OutboxConsumerRegistry();
-    consumerRegistry.register({
-      id: 'save-notes',
-      on: Ready,
-      handler: async ({ tx }) => {
-        for (const owner of owners)
-          await tx.run(
-            sql`INSERT INTO notes (id, owner_id, body) VALUES (${owner}, ${owner}, ${owner + '-only'})`
-          );
-        if (options.failAfterWrite)
-          throw new Error('Delivery refused after captured writes');
-        return { notifyUserIds: options.registryTopicMap ? [] : owners };
-      },
-    });
+    const consumerRegistry = notesConsumerRegistry(owners, options);
     const frames = new Map<string, PushMessage>();
-    const pubsub: PubSub = {
-      publish: async (topic, payload) => {
-        frames.set(topic, payload as PushMessage);
-      },
-      subscribe: () => () => {},
-      status: () => 'connected',
-      onStatus: () => () => {},
-      close: () => {},
-    };
+    const pubsub = recordingPubSub(frames);
     const env = { now: () => new Date(0), createId: () => 'ready' };
     const topicMap: TopicMap = {
       notes: {

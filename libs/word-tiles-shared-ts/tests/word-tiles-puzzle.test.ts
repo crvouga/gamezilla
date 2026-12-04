@@ -9,6 +9,7 @@ import {
   wordTilesPuzzleContent,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { WORD_TILES_STARTER } from '@libs/word-tiles-shared-ts/word-tiles-starter';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { boardWith, lexicon } from './word-tiles-fixtures';
 
 beforeAll(async () => {
@@ -45,7 +46,7 @@ describe('one-move challenges', () => {
       if (!decoded.valid) throw new Error(puzzle.id);
       expect(scorePlacement(decoded.value, action)).toEqual({
         valid: true,
-        value: STARTER_SCORES[puzzle.id]!,
+        value: present(STARTER_SCORES[puzzle.id], 'STARTER_SCORES[puzzle.id]'),
       });
     }
   });
@@ -75,7 +76,9 @@ describe('one-move challenges', () => {
     ])
       expect(rules.apply(def, start.state, action).accepted).toBe(false);
   });
+});
 
+describe('definitions and publication', () => {
   test('a definition must fit the tile set, join through the centre and spell words', () => {
     const issue = (def: string) => {
       const v = rules.validateDefinition(def);

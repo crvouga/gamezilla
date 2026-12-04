@@ -7,7 +7,6 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test tests"
   },
-  "dependencies": {},
   "devDependencies": {
     "@pkgs/async-local-shared-ts": "workspace:*",
     "@types/bun": "catalog:",

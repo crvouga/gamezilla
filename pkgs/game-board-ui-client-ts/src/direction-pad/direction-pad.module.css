@@ -174,3 +174,12 @@
     height: max(20rem, calc(100dvh - 14rem));
   }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  @container playfield (min-width: 44rem) {
+    .playfield {
+      grid-template-columns: minmax(0, 1fr) 10rem;
+      gap: var(--ui-space-4);
+    }
+  }
+}

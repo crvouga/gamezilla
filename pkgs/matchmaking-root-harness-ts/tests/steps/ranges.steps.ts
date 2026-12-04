@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { deviceRange } from '@pkgs/matchmaking-root-harness-ts/devices';
 import {
   changeRange,
@@ -7,6 +8,7 @@ import {
   timePasses,
 } from '@pkgs/matchmaking-root-harness-ts/lobby';
 import { lastUpdate } from '@pkgs/matchmaking-root-harness-ts/observations';
+import { expectUpdate } from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { waitsForMatch } from './matchmaking.steps';
 import type { MatchmakingWorld } from './world';
 import { Given, Then, When } from './world';
@@ -114,7 +116,10 @@ When(
     w.harness.apply(changeRange, {
       person,
       range,
-      participantId: w.firstWaits.get(person)!,
+      participantId: present(
+        w.firstWaits.get(person),
+        'w.firstWaits.get(person)'
+      ),
     })
 );
 When(
@@ -139,7 +144,5 @@ Then(
     expect(await w.harness.read(deviceRange, { person })).toBeLessThan(points)
 );
 Then('{actor} is told that earlier change already counted', async (w) => {
-  expect(
-    ((await w.harness.read(lastUpdate)) as { updated: boolean })?.updated
-  ).toBe(true);
+  expect(expectUpdate(await w.harness.read(lastUpdate)).updated).toBe(true);
 });

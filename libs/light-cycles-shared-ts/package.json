@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@libs/game-session-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
     "zod": "catalog:"

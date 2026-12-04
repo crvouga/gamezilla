@@ -1,3 +1,8 @@
+export type StoryFontSet = Iterable<Pick<FontFace, 'family' | 'weight'>> & {
+  load: (font: string) => Promise<readonly Pick<FontFace, 'status'>[]>;
+  ready: PromiseLike<unknown>;
+};
+
 export const STORY_FONTS = [
   { family: 'Fredoka Variable', weight: '600' },
   { family: 'Nunito Sans Variable', weight: '400' },
@@ -11,7 +16,7 @@ function covers(registered: string, weight: string): boolean {
   return value >= low && value <= high;
 }
 
-export async function loadStoryFonts(fonts: FontFaceSet): Promise<void> {
+export async function loadStoryFonts(fonts: StoryFontSet): Promise<void> {
   const registered = [...fonts];
   for (const { family, weight } of STORY_FONTS) {
     if (

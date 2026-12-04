@@ -4,9 +4,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
+import { webViewStub } from './web-view-support';
 
 beforeAll(() => {
   GlobalRegistrator.register();
@@ -17,21 +19,24 @@ afterAll(async () => {
 });
 
 function domView(): BunWebView {
-  return {
+  return webViewStub({
     navigate: () => Promise.resolve(),
     click: () => Promise.resolve(),
     press: () => Promise.resolve(),
-    evaluate: (script: string) => Promise.resolve(runInThisContext(script)),
+    evaluate: (script) => Promise.resolve(runInThisContext(script)),
     screenshot: () => Promise.resolve(new Uint8Array()),
     close: () => undefined,
-  } as unknown as BunWebView;
+  });
 }
 
 describe('BunWebviewDriver text fields', () => {
   test('input / clear / text reach the field inside a TextInput wrapper', async () => {
     document.body.innerHTML =
       '<div data-testid="seed"><label>Seed</label><input value="old-seed" /></div>';
-    const field = document.querySelector('input') as HTMLInputElement;
+    const field = present(
+      document.querySelector<HTMLInputElement>('input'),
+      "document.querySelector<HTMLInputElement>('input')"
+    );
     const typed: string[] = [];
     field.addEventListener('input', () => typed.push(field.value));
     const driver = new BunWebviewDriver({

@@ -1,9 +1,11 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Card, parseCards } from './hearts-cards';
 
 export const HEARTS_SIDES = ['white', 'black', 'red', 'blue'] as const;
 export type HeartsSide = (typeof HEARTS_SIDES)[number];
 export type Seat = 0 | 1 | 2 | 3;
+export const SEATS: readonly Seat[] = [0, 1, 2, 3];
 
 export type HeartsPhase = 'pass' | 'play' | 'done';
 export const MATCH_TARGET = 100;
@@ -19,17 +21,30 @@ export type HeartsPosition = {
 
 const PREFIX = 'hearts';
 const SCORE = /^(0|[1-9][0-9]{0,3})$/;
+const DEAL = /^[1-9][0-9]*$/;
+const PHASES: readonly HeartsPhase[] = ['pass', 'play', 'done'];
+
+export function seatAt(index: number): Seat | undefined {
+  return SEATS[index];
+}
+
+export function isHeartsSide(text: string): text is HeartsSide {
+  return HEARTS_SIDES.some((side) => side === text);
+}
 
 export function sideOfSeat(seat: Seat): HeartsSide {
   return HEARTS_SIDES[seat];
 }
 
 export function seatOfSide(side: GameSide): Seat {
-  return HEARTS_SIDES.indexOf(side as HeartsSide) as Seat;
+  return present(seatAt(HEARTS_SIDES.indexOf(side)), `the seat of ${side}`);
 }
 
 export function seatAfter(seat: Seat, steps: number): Seat {
-  return ((((seat + steps) % 4) + 4) % 4) as Seat;
+  return present(
+    seatAt((((seat + steps) % 4) + 4) % 4),
+    'the seat after a seat'
+  );
 }
 
 function parseScores(text: string): number[] | null {
@@ -41,43 +56,55 @@ function parseScores(text: string): number[] | null {
 
 function parseLead(text: string): Seat | null | undefined {
   if (text === '-') return null;
-  return /^[0-3]$/.test(text) ? (Number(text) as Seat) : undefined;
+  return /^[0-3]$/.test(text) ? seatAt(Number(text)) : undefined;
+}
+
+function inPlay(position: HeartsPosition): boolean {
+  return (
+    position.lead !== null &&
+    position.plays.length < 52 &&
+    (position.plays.length === 0 || position.plays[0] === '2C')
+  );
 }
 
 function consistent(position: HeartsPosition): boolean {
   if (position.deal < 1 || position.deal > 9999) return false;
   const over = position.scores.some((score) => score >= MATCH_TARGET);
   if (over !== (position.phase === 'done')) return false;
-  if (position.phase === 'pass' && (position.deal - 1) % 4 === 3) return false;
-  if (position.phase === 'play')
-    return (
-      position.lead !== null &&
-      position.plays.length < 52 &&
-      (position.plays.length === 0 || position.plays[0] === '2C')
-    );
-  return position.lead === null && position.plays.length === 0;
+  if (position.phase === 'play') return inPlay(position);
+  const idle = position.lead === null && position.plays.length === 0;
+  return position.phase === 'pass'
+    ? idle && (position.deal - 1) % 4 !== 3
+    : idle;
 }
 
-export function decodeHearts(text: string): HeartsPosition | null {
+function fieldsOf(text: string): readonly string[] | null {
   const parts = text.split(':');
-  if (parts.length !== 7 || parts[0] !== PREFIX) return null;
-  const [, deal, phase, scores, lead, plays, last] = parts as [
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-    string,
-  ];
-  if (!/^[1-9][0-9]*$/.test(deal)) return null;
-  if (phase !== 'pass' && phase !== 'play' && phase !== 'done') return null;
+  return parts.length === 7 && parts[0] === PREFIX ? parts : null;
+}
+
+function phaseNamed(text: string): HeartsPhase | undefined {
+  return PHASES.find((phase) => phase === text);
+}
+
+function positionFrom(parts: readonly string[]): HeartsPosition | null {
+  const [
+    ,
+    deal = '',
+    phaseText = '',
+    scores = '',
+    lead = '',
+    plays = '',
+    last = '',
+  ] = parts;
+  const phase = phaseNamed(phaseText);
   const cumulative = parseScores(scores);
   const leader = parseLead(lead);
   const played = parseCards(plays);
   const previous = last === '-' ? null : parseScores(last);
-  if (cumulative === null || leader === undefined || played === null)
+  if (!DEAL.test(deal) || phase === undefined || cumulative === null)
     return null;
+  if (leader === undefined || played === null) return null;
   if (last !== '-' && previous === null) return null;
   const position: HeartsPosition = {
     deal: Number(deal),
@@ -88,6 +115,11 @@ export function decodeHearts(text: string): HeartsPosition | null {
     last: previous,
   };
   return consistent(position) ? position : null;
+}
+
+export function decodeHearts(text: string): HeartsPosition | null {
+  const parts = fieldsOf(text);
+  return parts === null ? null : positionFrom(parts);
 }
 
 export function encodeHearts(position: HeartsPosition): string {
@@ -120,7 +152,7 @@ const DIRECTIONS: readonly PassDirection[] = [
 ];
 
 export function passDirection(deal: number): PassDirection {
-  return DIRECTIONS[(deal - 1) % 4]!;
+  return present(DIRECTIONS[(deal - 1) % 4], 'DIRECTIONS[(deal - 1) % 4]');
 }
 
 export function passTarget(seat: Seat, deal: number): Seat {

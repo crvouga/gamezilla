@@ -3,6 +3,7 @@ import {
   battleshipBots,
   chooseBattleshipShot,
 } from '@libs/battleship-shared-ts/battleship-bot';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
@@ -74,17 +75,26 @@ describe('battleship bots', () => {
   });
   test('medium hunts on one colour of the checkerboard', () => {
     for (const draw of DRAWS) {
-      const cell = chooseBattleshipShot(rules.initial(), 'medium', () => draw)!;
-      const column = 'abcdefghij'.indexOf(cell[0]!);
+      const cell = present(
+        chooseBattleshipShot(rules.initial(), 'medium', () => draw),
+        "chooseBattleshipShot(rules.initial(), 'medium', () => draw)"
+      );
+      const column = 'abcdefghij'.indexOf(present(cell[0], 'cell[0]'));
       expect((column + Number(cell.slice(1)) - 1) % 2).toBe(0);
     }
   });
+});
+
+describe('battleship bots', () => {
   test('medium and hard follow up an unresolved hit next to it', () => {
     const position = at(['e5:hit', 'a1:miss']);
     for (const difficulty of ['medium', 'hard'] as const)
       for (const draw of DRAWS)
         expect(ADJACENT_TO_E5).toContain(
-          chooseBattleshipShot(position, difficulty, () => draw)!
+          present(
+            chooseBattleshipShot(position, difficulty, () => draw),
+            'chooseBattleshipShot(position, difficulty, () => draw)'
+          )
         );
   });
   test('medium and hard extend a line of aligned hits', () => {
@@ -92,7 +102,10 @@ describe('battleship bots', () => {
     for (const difficulty of ['medium', 'hard'] as const)
       for (const draw of DRAWS)
         expect(['d5', 'g5']).toContain(
-          chooseBattleshipShot(position, difficulty, () => draw)!
+          present(
+            chooseBattleshipShot(position, difficulty, () => draw),
+            'chooseBattleshipShot(position, difficulty, () => draw)'
+          )
         );
     const capped = at([
       ...['e5:hit', 'a1:miss', 'f5:hit', 'a2:miss', 'd5:miss', 'a3:miss'],
@@ -109,17 +122,21 @@ describe('battleship bots', () => {
           chooseBattleshipShot(missed, difficulty, () => draw)
         );
   });
+});
+
+describe('battleship bots', () => {
   test('the bot never sees a fleet: hidden fleets change its shots only through public outcomes', () => {
     expect(chooseBattleshipShot.length).toBe(3);
     expect(battleshipBots.choose.length).toBe(3);
     for (let seed = 0; seed < 12; seed++)
       for (const difficulty of DIFFICULTIES) {
-        const [left, right] = ['left', 'right'].map((hidden) =>
+        const play = (hidden: string) =>
           playOut(
             seededFleets(`${hidden}-${seed}`),
             botChooser(`noninterference-${seed}`, difficulty, difficulty)
-          )
-        ) as [ReturnType<typeof playOut>, ReturnType<typeof playOut>];
+          );
+        const left = play('left');
+        const right = play('right');
         const diverged = left.actions.findIndex(
           (action, ply) => right.actions[ply] !== action
         );

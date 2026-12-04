@@ -13,10 +13,11 @@ import {
 import { useSpaceHostUsername } from '@libs/spaces-client-ts/use-space-host-username';
 import { useHasSpaceUserLocal } from '@libs/spaces-client-ts/use-space-join-access-flags';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { cleanup, render, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { flush } from 'solid-js';
+import { syncEngineDouble, watchRows } from './sync-engine-double';
 
 afterEach(cleanup);
 
@@ -29,20 +30,24 @@ type Row = Record<string, unknown>;
 function localDatabase(rows: readonly Row[]) {
   let hydrated = false;
   const listeners = new Set<() => void>();
-  const engine = {
-    watch: () => ({
-      getSnapshot: () => (hydrated ? rows : []),
-      getHydrated: () => hydrated,
-      subscribe: (listener: () => void) => {
+  const engine = syncEngineDouble({
+    watch: watchRows(() => ({
+      rows: () => (hydrated ? rows : []),
+      hydrated: () => hydrated,
+      subscribe: (listener) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-    }),
+    })),
     status: {
-      getSnapshot: () => ({ hasEverSynced: true, online: true }),
+      getSnapshot: () => ({
+        ...INITIAL_SYNC_STATUS,
+        hasEverSynced: true,
+        online: true,
+      }),
       subscribe: () => () => undefined,
     },
-  } as unknown as SyncEngine;
+  });
   return {
     engine,
     answer: (): void => {

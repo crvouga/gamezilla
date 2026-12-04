@@ -1,6 +1,7 @@
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
+import type { Logger } from '@pkgs/logger-shared-ts/logger';
 
 const OFFLINE_ROW_KEY = asKeyword('app.prefs/work-offline');
 const OFFLINE_VALUE_ATTR = asKeyword('app.prefs/value');
@@ -20,7 +21,8 @@ export type OfflineNetworkController = {
 };
 
 export function createOfflineNetworkController(
-  kv: Kv
+  kv: Kv,
+  logger: Logger
 ): OfflineNetworkController {
   const listeners = new Set<(offline: boolean) => void>();
   let offline = true;
@@ -36,7 +38,14 @@ export function createOfflineNetworkController(
       offline = storedOffline;
       notify();
     })
-    .catch(() => {});
+    .catch((readFailure: unknown) => {
+      logger.error('work-offline preference could not be read', {
+        error:
+          readFailure instanceof Error
+            ? readFailure.message
+            : String(readFailure),
+      });
+    });
   return {
     isOffline: () => offline,
     setOffline(next) {

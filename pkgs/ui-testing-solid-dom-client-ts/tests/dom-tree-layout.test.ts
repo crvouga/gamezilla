@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { layoutDomTree } from '@pkgs/ui-testing-solid-dom-client-ts/dom-tree-layout';
-import { Window } from 'happy-dom';
 
 describe('layoutDomTree', () => {
   test('places header overflow trigger on the trailing edge', () => {
-    const window = new Window({ url: 'https://localhost/' });
-    const root = window.document.createElement('div');
+    const root = document.createElement('div');
     root.innerHTML = `
       <div class="box flex-row" style="height:56px;width:390px">
         <div class="box flex-1 flex-row">
@@ -15,8 +13,8 @@ describe('layoutDomTree', () => {
           </div>
         </div>
       </div>`;
-    window.document.body.appendChild(root);
-    layoutDomTree(root as unknown as HTMLElement, { width: 390, height: 56 });
+    document.body.appendChild(root);
+    layoutDomTree(root, { width: 390, height: 56 });
     const trigger = root.querySelector('#trigger');
     if (trigger === null) throw new Error('expected #trigger');
     const rect = trigger.getBoundingClientRect();
@@ -28,8 +26,7 @@ describe('layoutDomTree', () => {
   });
 
   test('ScreenBaseHeader AbsoluteCenter does not collapse under a w-full row', () => {
-    const window = new Window({ url: 'https://localhost/' });
-    const root = window.document.createElement('div');
+    const root = document.createElement('div');
     root.innerHTML = `
       <header class="box bg-transparent" data-component="ScreenBaseHeader">
         <div class="box flex-row items-center gap-2 px-3 w-full" style="height:56px;min-height:56px">
@@ -43,8 +40,8 @@ describe('layoutDomTree', () => {
           </div>
         </div>
       </header>`;
-    window.document.body.appendChild(root);
-    layoutDomTree(root as unknown as HTMLElement, { width: 390, height: 844 });
+    document.body.appendChild(root);
+    layoutDomTree(root, { width: 390, height: 844 });
     const header = root.querySelector('header');
     const trigger = root.querySelector('#trigger');
     if (header === null) throw new Error('expected header');

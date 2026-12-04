@@ -3,7 +3,10 @@ import {
   type BEHAVIOR_EVENTS,
   behaviorStatechart,
 } from '@libs/synthetic-population-shared-ts/behavior-statechart';
-import type { Activity } from '@libs/synthetic-population-shared-ts/config';
+import {
+  type Activity,
+  activitySchema,
+} from '@libs/synthetic-population-shared-ts/config';
 import {
   chooseActivity,
   type Decision,
@@ -20,7 +23,6 @@ import { createActor } from 'xstate';
 import { logOutThroughUi } from './application-actions';
 import {
   isMatchParticipant,
-  observeAvailableSpaces,
   openSpaces,
   unanswered,
 } from './application-navigation';
@@ -37,6 +39,7 @@ import {
   streakAfterGame,
   wantsRematch,
 } from './rematch-policy';
+import { policyInputsFor, type TickContext } from './tick-inputs';
 
 export type PlayingPersona = Pick<
   Persona,
@@ -124,9 +127,9 @@ export class SyntheticUserApplication {
   }
   activity(): Activity {
     const value = this.actor.getSnapshot().value;
-    return (
+    return activitySchema.parse(
       typeof value === 'string' ? value : Object.keys(value)[0]
-    ) as Activity;
+    );
   }
   policyDecision() {
     return this.decision;
@@ -155,58 +158,26 @@ export class SyntheticUserApplication {
   ): void {
     this.ports.emit({ name, action, context, activity: this.activity() });
   }
-  async tick(context: {
-    paused: boolean;
-    draining: boolean;
-    elapsedMs: number;
-    sessionMs: number;
-    waitingOpponents?: readonly OpponentDemand[];
-    reservedGames?: readonly string[];
-  }): Promise<boolean> {
+  async tick(context: TickContext): Promise<boolean> {
     const waiting = context.waitingOpponents ?? [];
     this.reserved = context.reservedGames ?? [];
     const preferred = [
       ...waiting.map((demand) => demand.gameId),
       ...this.persona.favoriteGames,
     ];
-    await openMultiplayer(
-      this.driver,
-      this.offeredGames(),
-      this.ports.random,
-      preferred
-    );
+    await this.openGames(preferred);
     if (await this.playCurrentGame()) return true;
     if (this.restoringGame) {
       await this.rejoinRestoredGame();
       return true;
     }
-    const ownSpace = Handles.spaceCard(this.ports.username);
-    if (
-      (await this.driver.get(Handles.spaceCreate).isVisible()) &&
-      (await this.driver.get(ownSpace).isVisible())
-    ) {
-      await this.driver.get(ownSpace).tap();
-      await openMultiplayer(
-        this.driver,
-        this.offeredGames(),
-        this.ports.random,
-        preferred
-      );
-      this.transition({ type: 'HOST' });
-      this.event('SessionRestored', ownSpace);
-      if (waiting.length === 0) return true;
-    }
-    const inputs: PolicyInputs = {
-      hasActiveMatch: false,
-      hasQueueEntry: await this.driver.get('multiplayer-waiting').isVisible(),
-      availableSpaces: await observeAvailableSpaces(this.driver),
-      paused: context.paused,
-      draining: context.draining,
-      sessionElapsedMs: context.elapsedMs,
-      sessionLimitMs: context.sessionMs,
-      hostingWeight: this.persona.hostingWeight,
-      waitingOpponents: waiting,
-    };
+    if (await this.hostOwnSpace(waiting, preferred)) return true;
+    const inputs = await policyInputsFor(
+      this.driver,
+      this.persona.hostingWeight,
+      context,
+      waiting
+    );
     const draws: number[] = [];
     const selected = chooseActivity(inputs, () => {
       const draw = this.ports.random();
@@ -214,6 +185,35 @@ export class SyntheticUserApplication {
       return draw;
     });
     this.decision = { inputs, selected };
+    return this.applyDecision(inputs, selected, draws, preferred);
+  }
+  private async hostOwnSpace(
+    waiting: readonly OpponentDemand[],
+    preferred: readonly string[]
+  ): Promise<boolean> {
+    const ownSpace = Handles.spaceCard(this.ports.username);
+    if (!(await this.driver.get(Handles.spaceCreate).isVisible())) return false;
+    if (!(await this.driver.get(ownSpace).isVisible())) return false;
+    await this.driver.get(ownSpace).tap();
+    await this.openGames(preferred);
+    this.transition({ type: 'HOST' });
+    this.event('SessionRestored', ownSpace);
+    return waiting.length === 0;
+  }
+  private openGames(preferred: readonly string[]): Promise<void> {
+    return openMultiplayer(
+      this.driver,
+      this.offeredGames(),
+      this.ports.random,
+      preferred
+    );
+  }
+  private async applyDecision(
+    inputs: PolicyInputs,
+    selected: Decision,
+    draws: readonly number[],
+    preferred: readonly string[]
+  ): Promise<boolean> {
     if (selected.activity === 'loggingOut') {
       this.transition({ type: 'LOG_OUT' });
       await logOutThroughUi(this.driver);
@@ -257,57 +257,55 @@ export class SyntheticUserApplication {
       const said = unanswered(decision.game);
       this.event(said.name, said.action, said.context);
     }
-    if (await this.driver.get(Handles.spaceJoin).isVisible()) {
-      await this.driver.get(Handles.spaceJoin).tap();
-      await this.driver.get(Handles.spaceJoin).wait('hidden');
-      this.transition({ type: 'JOIN' });
-      this.event('JoinedSpace', Handles.spaceJoin);
-      await openMultiplayer(
-        this.driver,
-        this.offeredGames(),
-        this.ports.random,
-        preferred
-      );
-      return;
-    }
-    await openMultiplayer(
-      this.driver,
-      this.offeredGames(),
-      this.ports.random,
-      preferred
-    );
-    if (
-      this.reserved.length === 0 &&
-      decision.activity !== 'browsing' &&
-      (await reachSearchHub(this.driver))
-    ) {
-      this.transition({ type: 'READY' });
-      await this.driver.get('multiplayer-find').tap();
-      this.transition({ type: 'WAIT' });
-      this.event('EnteredMatchmaking', 'multiplayer-find');
-      return;
-    }
-    if (
-      decision.targetControlId !== null &&
-      (await this.driver.get(decision.targetControlId).isVisible())
-    ) {
-      await this.driver.get(decision.targetControlId).tap();
-      this.transition({ type: 'JOIN' });
-      return;
-    }
-    if (
-      (await this.driver.get(Handles.spaceCreate).isVisible()) &&
-      (decision.activity === 'hosting' || decision.activity === 'matchmaking')
-    ) {
-      await this.driver.get(Handles.spaceCreate).tap();
-      this.transition({ type: 'HOST' });
-      this.event('CreatedSpace', Handles.spaceCreate);
-      return;
-    }
+    if (await this.joinListedSpace(preferred)) return;
+    await this.openGames(preferred);
+    if (await this.enterSearchHub(decision)) return;
+    if (await this.joinTargetControl(decision)) return;
+    if (await this.createSpaceFor(decision)) return;
     const opened = await openSpaces(this.driver, decision);
     this.transition({ type: 'BROWSE' });
     this.event(opened.name, opened.action, opened.context);
     this.idleUntil = this.ports.clock.now() + 15_000;
+  }
+  private async joinListedSpace(
+    preferred: readonly string[]
+  ): Promise<boolean> {
+    if (!(await this.driver.get(Handles.spaceJoin).isVisible())) return false;
+    await this.driver.get(Handles.spaceJoin).tap();
+    await this.driver.get(Handles.spaceJoin).wait('hidden');
+    this.transition({ type: 'JOIN' });
+    this.event('JoinedSpace', Handles.spaceJoin);
+    await this.openGames(preferred);
+    return true;
+  }
+  private async enterSearchHub(decision: Decision): Promise<boolean> {
+    const reachable =
+      this.reserved.length === 0 &&
+      decision.activity !== 'browsing' &&
+      (await reachSearchHub(this.driver));
+    if (!reachable) return false;
+    this.transition({ type: 'READY' });
+    await this.driver.get('multiplayer-find').tap();
+    this.transition({ type: 'WAIT' });
+    this.event('EnteredMatchmaking', 'multiplayer-find');
+    return true;
+  }
+  private async joinTargetControl(decision: Decision): Promise<boolean> {
+    const target = decision.targetControlId;
+    if (target === null || !(await this.driver.get(target).isVisible()))
+      return false;
+    await this.driver.get(target).tap();
+    this.transition({ type: 'JOIN' });
+    return true;
+  }
+  private async createSpaceFor(decision: Decision): Promise<boolean> {
+    if (!(await this.driver.get(Handles.spaceCreate).isVisible())) return false;
+    if (decision.activity !== 'hosting' && decision.activity !== 'matchmaking')
+      return false;
+    await this.driver.get(Handles.spaceCreate).tap();
+    this.transition({ type: 'HOST' });
+    this.event('CreatedSpace', Handles.spaceCreate);
+    return true;
   }
   private async tryRematch(decision: Decision): Promise<boolean> {
     if (this.activity() !== 'postGame') return false;

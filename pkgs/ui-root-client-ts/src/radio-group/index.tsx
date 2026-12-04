@@ -40,37 +40,38 @@ export type RadioProps = {
   testId?: string | undefined;
 };
 
-/**
- * `RadioGroup` + `Radio` -- one choice from a short list, every option in
- * view (the WAI-ARIA radio group pattern). A longer list is a `Select`; two
- * or three modes of one view are a `SegmentedControl`.
- *
- * - The group is one tab stop: the checked radio, or the first enabled one
- *   when none is checked.
- * - Arrow keys move to the next or previous enabled radio, wrapping, and
- *   check it. Space checks the focused radio.
- * - Each radio has a label and an optional description, read with it.
- * - Name the group with `aria-label`, or put it in a `FormField` with
- *   `group` set, which names it with its label.
- *
- * @example
- * ```tsx
- * <RadioGroup value={clock()} onValueChange={setClock} aria-label={t`Clock`}>
- *   <Radio value="blitz" label={t`Blitz`} description={t`5 minutes each`} />
- *   <Radio value="rapid" label={t`Rapid`} description={t`15 minutes each`} />
- *   <Radio value="none" label={t`No clock`} disabled />
- * </RadioGroup>
- * ```
- */
+function radioGroupClass(orientation: RadioGroupProps['orientation']): string {
+  return spaced([
+    'box gap-ui-xs',
+    orientation === 'horizontal' ? 'flex-row flex-wrap' : undefined,
+  ]);
+}
+
+function radioGroupLabelledBy(
+  props: RadioGroupProps,
+  field: ReturnType<typeof useFormField>
+): string | undefined {
+  return (
+    props['aria-labelledby'] ??
+    (props['aria-label'] === undefined ? field?.labelId : undefined)
+  );
+}
+
+function radioGroupInvalid(
+  props: RadioGroupProps,
+  field: ReturnType<typeof useFormField>
+): 'true' | undefined {
+  return props['aria-invalid'] === true || field?.invalid === true
+    ? 'true'
+    : undefined;
+}
+
 export function RadioGroup(props: RadioGroupProps): JSX.Element {
   const field = useFormField();
   const cue = useUiCue();
   return (
     <SdkRadioGroup
-      class={spaced([
-        'box gap-ui-xs',
-        props.orientation === 'horizontal' ? 'flex-row flex-wrap' : undefined,
-      ])}
+      class={radioGroupClass(props.orientation)}
       id={props.id ?? field?.id}
       data-testid={props.testId}
       data-component={componentId('RadioGroup')}
@@ -82,16 +83,9 @@ export function RadioGroup(props: RadioGroupProps): JSX.Element {
       }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}
-      aria-labelledby={
-        props['aria-labelledby'] ??
-        (props['aria-label'] === undefined ? field?.labelId : undefined)
-      }
+      aria-labelledby={radioGroupLabelledBy(props, field)}
       aria-describedby={props['aria-describedby'] ?? field?.describedBy}
-      aria-invalid={
-        props['aria-invalid'] === true || field?.invalid === true
-          ? 'true'
-          : undefined
-      }
+      aria-invalid={radioGroupInvalid(props, field)}
       aria-required={field?.required === true ? 'true' : undefined}
       aria-disabled={props.disabled === true ? 'true' : undefined}
       aria-orientation={props.orientation ?? 'vertical'}

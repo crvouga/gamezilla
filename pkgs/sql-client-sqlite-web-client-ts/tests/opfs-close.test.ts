@@ -1,28 +1,34 @@
 import { expect, test } from 'bun:test';
+import type { OpfsSahPool } from '@pkgs/sql-client-sqlite-web-client-ts/opfs-sah-pool-backend';
 import { OpfsSahPoolBackend } from '@pkgs/sql-client-sqlite-web-client-ts/opfs-sah-pool-backend';
-import type { Sqlite3Static } from '@pkgs/sql-client-sqlite-web-shared-ts/oo1-sql-client';
+import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 
 // regression: opfs-close-keeps-pool-handles
 test('closing the database releases pool handles before the next open reacquires them', async () => {
+  const sqlite = await sqlite3InitModule();
   const events: string[] = [];
-  class Database {
-    private opened = true;
-    constructor() {
+  const pool: OpfsSahPool = {
+    openDb: () => {
       events.push('open');
-    }
-    exec(statement: string) {
-      expect(statement).toContain('synchronous=NORMAL');
-    }
-    isOpen() {
-      return this.opened;
-    }
-    close() {
-      this.opened = false;
-      events.push('close');
-    }
-  }
-  const util = {
-    OpfsSAHPoolDb: Database,
+      const db = new sqlite.oo1.DB(':memory:');
+      return new Proxy(db, {
+        get(target, property) {
+          if (property === 'exec') {
+            return (statement: string) => {
+              expect(statement).toContain('synchronous=NORMAL');
+              return target.exec(statement);
+            };
+          }
+          if (property === 'close') {
+            return () => {
+              events.push('close');
+              target.close();
+            };
+          }
+          return Reflect.get(target, property, target);
+        },
+      });
+    },
     pauseVfs: () => {
       events.push('pause');
     },
@@ -30,11 +36,10 @@ test('closing the database releases pool handles before the next open reacquires
       events.push('unpause');
       return Promise.resolve();
     },
+    importDb: () => Promise.resolve(0),
+    wipeFiles: () => Promise.resolve(),
   };
-  const sqlite = {
-    installOpfsSAHPoolVfs: () => Promise.resolve(util),
-  } as unknown as Sqlite3Static;
-  const backend = new OpfsSahPoolBackend(sqlite);
+  const backend = new OpfsSahPoolBackend(sqlite, () => Promise.resolve(pool));
   const first = await backend.open('user_740c685e6cc0');
   await first.db.disconnect();
   expect(events).toEqual(['open', 'close', 'pause']);

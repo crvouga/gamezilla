@@ -178,7 +178,7 @@ async function runCommand(argv: readonly string[]): Promise<number> {
   const ports = {
     run: must,
     sleep: Bun.sleep,
-    log: (message: string) => console.log(`${command}: ${message}`),
+    log: (message: string) => process.stdout.write(`${command}: ${message}\n`),
     onWorkflow: (workflow: GitHubWorkflow) => {
       current = workflow;
     },
@@ -206,9 +206,11 @@ async function runCommand(argv: readonly string[]): Promise<number> {
   try {
     current = await startWorkflow(target, ports);
     const url = current.url;
-    console.log(`${command}: ${url}`);
+    process.stdout.write(`${command}: ${url}\n`);
     const code = await watchWorkflow(current, target, ports);
-    console.log(`${command}: ${code === 0 ? 'passed' : 'failed'} — ${url}`);
+    process.stdout.write(
+      `${command}: ${code === 0 ? 'passed' : 'failed'} — ${url}\n`
+    );
     return code;
   } finally {
     hold.release();

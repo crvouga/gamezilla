@@ -54,14 +54,15 @@ export function startTab(
   board: SqlClientWebState,
   id: string
 ): SqlWebTabHandle {
+  const logger = createLogger({
+    name: 'sqlite-web',
+    now: () => session.ports.clock.now(),
+  });
   const runtime = createOwnerRuntime({
     dbName: HARNESS_DB_NAME,
     timers: session.ports.timers,
-    logger: createLogger({
-      name: 'sqlite-web',
-      now: () => session.ports.clock.now(),
-    }),
-    createOwner: () => createTabOwner(board),
+    logger,
+    createOwner: () => createTabOwner(board, logger),
     migrate: (client) => migrateToyKv(client, board),
   });
   board.tabs.set(id, { id, runtime, open: false });

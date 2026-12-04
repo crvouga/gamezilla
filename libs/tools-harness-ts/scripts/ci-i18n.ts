@@ -5,6 +5,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const SCRATCH_REL = '.cache/ci-i18n';
 const SCRATCH_CONFIG_REL = `${SCRATCH_REL}/lingui.config.ts`;
@@ -94,7 +98,7 @@ function assertCatalogCompiles(): void {
   const config = ['--config', SCRATCH_CONFIG_REL];
   runLingui('extract', ['--clean', '--overwrite', '--workers', '1', ...config]);
   runLingui('compile', ['--typescript', '--strict', ...config]);
-  console.log('[ci:i18n] catalog extracts from source macros and compiles');
+  printLine('[ci:i18n] catalog extracts from source macros and compiles');
 }
 
 if (import.meta.main) {

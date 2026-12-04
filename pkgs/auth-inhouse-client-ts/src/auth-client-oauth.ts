@@ -5,7 +5,6 @@ import type { AuthSessionStore } from '@pkgs/auth-root-shared-ts/auth-session-st
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
-import type { SessionBody } from './auth-client-http';
 import {
   AUTH_NETWORK_ERROR,
   AUTH_SSO_CANCELLED_ERROR,
@@ -14,6 +13,7 @@ import {
   buildOauthLaunchUrl,
   isPopupBlockedError,
   postJson,
+  sessionBodyOf,
 } from './auth-client-http';
 import type { CallbackOutcome } from './auth-errors';
 import { readCallbackOutcome } from './auth-errors';
@@ -45,14 +45,17 @@ export type SignInCtx = {
   readonly session: AuthSessionStore;
 };
 
+const FAILURE_DETAIL_MAX_CHARS = 200;
+
+function failureDetailOf(text: string): string {
+  const trimmed = text.trim();
+  return trimmed.length > FAILURE_DETAIL_MAX_CHARS
+    ? `${trimmed.slice(0, FAILURE_DETAIL_MAX_CHARS)}…`
+    : trimmed;
+}
+
 async function signInHttpFailureMessage(res: Response): Promise<string> {
-  let detail = '';
-  try {
-    const text = (await res.text()).trim();
-    if (text.length > 0) {
-      detail = text.length > 200 ? `${text.slice(0, 200)}…` : text;
-    }
-  } catch {}
+  const detail = await res.text().then(failureDetailOf, () => '');
   if (detail.length > 0) {
     return `${AUTH_NETWORK_ERROR} (${String(res.status)}: ${detail})`;
   }
@@ -67,9 +70,9 @@ export async function persistSessionFromResponse(
   if (!res.ok) {
     throw new Error(await signInHttpFailureMessage(res));
   }
-  const body = (await res.json()) as SessionBody;
-  if (typeof body.token === 'string' && body.token.length > 0) {
-    await ctx.bearerStore.write(body.token);
+  const { token } = sessionBodyOf(await res.json());
+  if (token !== undefined && token.length > 0) {
+    await ctx.bearerStore.write(token);
   }
   await ctx.session.refresh();
 }

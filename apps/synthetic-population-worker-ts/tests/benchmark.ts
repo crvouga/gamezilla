@@ -40,9 +40,14 @@ child.stderr.on('data', (chunk: Buffer) => {
 });
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => backend.wall.timers.setTimeout(resolve, ms));
+const heartbeatAttemptLimit = 1_500;
 async function heartbeat() {
   const deadline = backend.wall.clock.now() + 15_000;
-  while (backend.wall.clock.now() < deadline) {
+  for (
+    let attempt = 0;
+    attempt < heartbeatAttemptLimit && backend.wall.clock.now() < deadline;
+    attempt++
+  ) {
     const worker = (await backend.repository.workers())[0];
     if (worker !== undefined) return worker;
     await sleep(10);

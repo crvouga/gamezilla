@@ -76,10 +76,13 @@ declare const roomModuleNameBrand: unique symbol;
 
 export type RoomModuleName = string & { readonly [roomModuleNameBrand]: true };
 
+function isRoomModuleName(text: string): text is RoomModuleName {
+  return ROOM_MODULE_NAME_REGEX.test(text);
+}
+
 export function parseRoomModuleName(raw: string): RoomModuleName | null {
-  const t = raw.trim();
-  if (!ROOM_MODULE_NAME_REGEX.test(t)) return null;
-  return t as RoomModuleName;
+  const trimmed = raw.trim();
+  return isRoomModuleName(trimmed) ? trimmed : null;
 }
 
 export function assertRoomModuleName(raw: string): RoomModuleName {

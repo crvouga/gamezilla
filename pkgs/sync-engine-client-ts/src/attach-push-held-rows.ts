@@ -1,8 +1,8 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type {
+  QueryChannelsCtx,
   QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
@@ -67,7 +67,7 @@ function entryTopicsForSub(args: {
 }): readonly Topic[] {
   if (args.query.entryChannel === false) return [];
   return (
-    args.query.entryChannel?.(args.params as never, args.channelsCtx) ??
+    args.query.entryChannel?.(args.params, args.channelsCtx) ??
     args.defaultEntryChannel?.(args.params, args.channelsCtx) ??
     []
   );

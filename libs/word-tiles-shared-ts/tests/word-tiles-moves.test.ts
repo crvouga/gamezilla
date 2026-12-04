@@ -20,6 +20,7 @@ import {
   buildWordTrie,
   trieHas,
 } from '@libs/word-tiles-shared-ts/word-tiles-trie';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { boardWith, idsOf, lexicon } from './word-tiles-fixtures';
@@ -59,6 +60,19 @@ function key(placed: readonly PlacedLetter[]): string {
     .join('.');
 }
 
+function combinations(items: readonly number[], size: number): number[][] {
+  const grown = items.reduce<number[][]>(
+    (subsets, item) => [
+      ...subsets,
+      ...subsets
+        .filter((subset) => subset.length < size)
+        .map((subset) => [...subset, item]),
+    ],
+    [[]]
+  );
+  return grown.filter((subset) => subset.length === size);
+}
+
 function lineSubsets(board: string, size: number): number[][] {
   const subsets: number[][] = [];
   for (const across of [true, false])
@@ -66,42 +80,36 @@ function lineSubsets(board: string, size: number): number[][] {
       const empty = Array.from({ length: BOARD_SIZE }, (_, i) =>
         across ? line * BOARD_SIZE + i : i * BOARD_SIZE + line
       ).filter((cell) => board[cell] === '.');
-      const choose = (from: number, picked: number[]) => {
-        if (picked.length === size) {
-          subsets.push([...picked]);
-          return;
-        }
-        for (let i = from; i < empty.length; i++)
-          choose(i + 1, [...picked, empty[i]!]);
-      };
-      if (size > 1 || across) choose(0, []);
+      if (size > 1 || across) subsets.push(...combinations(empty, size));
     }
   return subsets;
+}
+
+function orderedPicks(rack: readonly number[], count: number): number[][] {
+  let picks: number[][] = [[]];
+  for (let depth = 0; depth < count; depth++)
+    picks = picks.flatMap((chosen) =>
+      rack.flatMap((_, position) =>
+        chosen.includes(position) ? [] : [[...chosen, position]]
+      )
+    );
+  return picks.map((chosen) =>
+    chosen.map((position) => present(rack[position], 'rack[position]'))
+  );
 }
 
 function letterings(
   rack: readonly number[],
   count: number
 ): PlacedLetter[][][] {
-  const out: PlacedLetter[][][] = [];
-  const pick = (left: readonly number[], chosen: number[]) => {
-    if (chosen.length === count) {
-      out.push(
-        chosen.map((id) => {
-          const symbol = tileOf(id)!.symbol;
-          return symbol === BLANK
-            ? ALPHABET.map((letter) => ({ cell: -1, letter, blank: true }))
-            : [{ cell: -1, letter: symbol, blank: false }];
-        })
-      );
-      return;
-    }
-    left.forEach((id, i) =>
-      pick([...left.slice(0, i), ...left.slice(i + 1)], [...chosen, id])
-    );
-  };
-  pick(rack, []);
-  return out;
+  return orderedPicks(rack, count).map((chosen) =>
+    chosen.map((id) => {
+      const symbol = present(tileOf(id), 'tileOf(id)').symbol;
+      return symbol === BLANK
+        ? ALPHABET.map((letter) => ({ cell: -1, letter, blank: true }))
+        : [{ cell: -1, letter: symbol, blank: false }];
+    })
+  );
 }
 
 function product<T>(choices: readonly (readonly T[])[]): T[][] {
@@ -137,19 +145,24 @@ function shapesFor(board: string, size: number): number[][] {
   return shapes;
 }
 
+function addLegalPlacements(
+  found: Set<string>,
+  board: string,
+  cells: readonly number[],
+  permutations: readonly (readonly PlacedLetter[])[]
+): void {
+  for (const letters of permutations) {
+    const placed = letters.map((l, i) => ({ ...l, cell: cells[i] ?? -1 }));
+    if (legalIn(board, placed)) found.add(key(placed));
+  }
+}
+
 function reference(board: string, rack: readonly number[]): Set<string> {
   const found = new Set<string>();
   for (let size = 1; size <= rack.length; size++) {
     const permutations = letterings(rack, size).flatMap(product);
-    for (const cells of shapesFor(board, size)) {
-      for (const letters of permutations) {
-        const placed = letters.map((l, i) => ({
-          ...l,
-          cell: cells[i] ?? -1,
-        }));
-        if (legalIn(board, placed)) found.add(key(placed));
-      }
-    }
+    for (const cells of shapesFor(board, size))
+      addLegalPlacements(found, board, cells, permutations);
   }
   return found;
 }
@@ -257,7 +270,9 @@ describe('move generation', () => {
     const keys = moves.moves.map((m) => key(m.placed));
     expect(new Set(keys).size).toBe(keys.length);
   });
+});
 
+describe('move generation budgets', () => {
   test('a budget bounds the search and says so', () => {
     const rack = idsOf('ACEST??', new Set());
     const bounded = generateMoves({
@@ -295,7 +310,9 @@ describe('move generation', () => {
     expect(sample.moves).toEqual(full.moves.slice(0, 4));
     expect(sampledBranches).toBeLessThan(branches);
   });
+});
 
+describe('move generation regressions', () => {
   // regression: word-tiles-repeated-anchor-discovery
   test('production search stays inside its budget on a full rack', async () => {
     const words = await lexicon();

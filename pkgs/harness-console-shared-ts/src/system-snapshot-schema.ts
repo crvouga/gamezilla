@@ -20,20 +20,92 @@ function expect(cond: boolean, message: string): asserts cond {
   if (!cond) throw new Error(`parseHarnessSystemSnapshotJson: ${message}`);
 }
 
-function parseSqlDumpValue(value: unknown, path: string): SqlDumpValue {
-  if (value === null) return null;
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'number') return value;
-  if (typeof value === 'string') return value;
-  if (Array.isArray(value)) {
-    return value.map((v, i) => parseSqlDumpValue(v, `${path}[${String(i)}]`));
+const MAX_SQL_DUMP_VALUE_STEPS = 10_000_000;
+
+type PendingSqlDumpValue = {
+  readonly source: unknown;
+  readonly path: string;
+  readonly place: (value: SqlDumpValue) => void;
+};
+
+function isSqlDumpScalar(
+  value: unknown
+): value is null | boolean | number | string {
+  return (
+    value === null ||
+    typeof value === 'boolean' ||
+    typeof value === 'number' ||
+    typeof value === 'string'
+  );
+}
+
+function pushInOrder(
+  stack: PendingSqlDumpValue[],
+  children: readonly PendingSqlDumpValue[]
+): void {
+  for (const child of [...children].reverse()) stack.push(child);
+}
+
+function expandSqlDumpValue(
+  item: PendingSqlDumpValue,
+  stack: PendingSqlDumpValue[]
+): void {
+  const { source, path, place } = item;
+  if (isSqlDumpScalar(source)) {
+    place(source);
+    return;
   }
-  expect(isPlainObject(value), `${path}: expected SqlDumpValue`);
+  if (Array.isArray(source)) {
+    const out: SqlDumpValue[] = [];
+    place(out);
+    pushInOrder(
+      stack,
+      source.map((cell, i) => ({
+        source: cell,
+        path: `${path}[${String(i)}]`,
+        place: (value: SqlDumpValue) => {
+          out.push(value);
+        },
+      }))
+    );
+    return;
+  }
+  expect(isPlainObject(source), `${path}: expected SqlDumpValue`);
   const out: Record<string, SqlDumpValue> = {};
-  for (const [k, v] of Object.entries(value)) {
-    out[k] = parseSqlDumpValue(v, `${path}.${k}`);
+  place(out);
+  pushInOrder(
+    stack,
+    Object.entries(source).map(([k, v]) => ({
+      source: v,
+      path: `${path}.${k}`,
+      place: (value: SqlDumpValue) => {
+        out[k] = value;
+      },
+    }))
+  );
+}
+
+function parseSqlDumpValue(value: unknown, path: string): SqlDumpValue {
+  const root: { value: SqlDumpValue } = { value: null };
+  const stack: PendingSqlDumpValue[] = [
+    {
+      source: value,
+      path,
+      place: (parsed: SqlDumpValue) => {
+        root.value = parsed;
+      },
+    },
+  ];
+  for (let steps = 0; steps < MAX_SQL_DUMP_VALUE_STEPS; steps++) {
+    const next = stack.pop();
+    if (next === undefined) return root.value;
+    expandSqlDumpValue(next, stack);
   }
-  return out;
+  expect(
+    stack.length === 0,
+    `${path}: SqlDumpValue exceeds ${String(MAX_SQL_DUMP_VALUE_STEPS)} values`
+  );
+  return root.value;
 }
 
 function parseStringArray(value: unknown, path: string): string[] {
@@ -114,8 +186,8 @@ function parseRoomDump(
   );
   return {
     liveCheckpoint: value['liveCheckpoint'],
-    entries: value['entries'] as unknown[],
-    dedup: value['dedup'] as Record<string, unknown>,
+    entries: value['entries'],
+    dedup: value['dedup'],
   };
 }
 
@@ -164,8 +236,8 @@ function parseSnapshot(value: unknown): HarnessSystemSnapshot {
   return {
     version: HARNESS_SYSTEM_SNAPSHOT_VERSION,
     localSchemaVersion,
-    clockMs: value['clockMs'] as number,
-    clockPaused: value['clockPaused'] as boolean,
+    clockMs: value['clockMs'],
+    clockPaused: value['clockPaused'],
     clientIds: parseStringArray(value['clientIds'], 'clientIds'),
     roomTopics: parseStringArray(value['roomTopics'], 'roomTopics'),
     partitions: parseStringArray(value['partitions'], 'partitions'),

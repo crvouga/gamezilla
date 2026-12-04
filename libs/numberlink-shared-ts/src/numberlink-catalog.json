@@ -1516,168 +1516,168 @@
     {
       "id": "numberlink-open-fields",
       "title": "Open fields",
-      "description": "Only the pairs need joining here: cells may stay empty, but paths still cannot cross.",
+      "description": "Roomy boards where winding paths fill every cell.",
       "difficulty": "Medium",
       "puzzles": [
         {
           "id": "01",
-          "board": "NL1:3AB2/1CDB2D/7/2E3A/2C1E2/7/7;cover=pairs",
-          "solution": "AAAAB../ACDBB.D/ACDDDDD/ACEE..A/ACCEE.A/A.....A/AAAAAAA"
+          "board": "NL1:7/AB2CDE/7/BF5/4EC1/1GAD3/F5G",
+          "solution": "AAAEEEE/ABAECDE/BBAECDD/BFAECCD/FFAEECD/FGADDDD/FGGGGGG"
         },
         {
           "id": "02",
-          "board": "NL1:AB5/5C1/1D5/1A2CB1/7/1D1E1E1/7;cover=pairs",
-          "solution": "ABBB.../AAAB.C./DDABCC./DAABCB./D..BBB./DD.EEE./......."
+          "board": "NL1:6A/5BC/1BD2D1/2AE3/4F2/GHGF3/H1E2C1",
+          "solution": "AAAAAAA/ABBBBBC/ABDDDDC/AAAEEEC/GGGFFEC/GHGFEEC/HHEEECC"
         },
         {
           "id": "03",
-          "board": "NL1:5A1/7/7/2B4/2C1D1B/A6/D1E2EC;cover=pairs",
-          "solution": "....AA./.AAAA../.ABBBBB/.ABCCCB/AACCDCB/ADDDDCC/DDEEEEC"
+          "board": "NL1:7/AB3C1/B4DA/E6/CE2FG1/7/D3GF1",
+          "solution": "AAAAAAA/ABCCCCA/BBCDDDA/EECDFFF/CECDFGF/CCCDGGF/DDDDGFF"
         },
         {
           "id": "04",
-          "board": "NL1:7/4A2/2B4/5C1/4BA1/1CD2E1/5DE;cover=pairs",
-          "solution": "....AAA/.CCCA.A/.CBC..A/.CBCCCA/.CBBBAA/.CDDDEE/....DDE"
+          "board": "NL1:7/3A1B1/CAB2C1/5DE/5F1/D1G2G1/F1E4",
+          "solution": "CCCCCCC/CAAABBC/CABBBCC/DDDDDDE/DFFFFFE/DFGGGGE/FFEEEEE"
         },
         {
           "id": "05",
-          "board": "NL1:A4A1/2BC3/3B3/7/3DE2/1CDE3/7;cover=pairs",
-          "solution": "ACCCAA./ACBCA../ACBBAAA/AC....A/ACDDE.A/ACDEE.A/AAAAAAA"
+          "board": "NL1:A3BC1/BA1DE2/4D2/3F3/3G1C1/1GFH1EH/7",
+          "solution": "AABBBCC/BABDEEC/BBBDDEC/FFFFEEC/FGGGECC/FGFHEEH/FFFHHHH"
         },
         {
           "id": "06",
-          "board": "NL1:2A4/6B/5C1/7/1D3B1/1A5/E1E1DC1;cover=pairs",
-          "solution": "AAABBBB/ABBB..B/AB...CC/ABBBBBC/ADD..BC/AADD..C/EEEDDCC"
+          "board": "NL1:A6/1B3C1/1C3DA/4E1E/7/B4F1/D1GFG2",
+          "solution": "AAAAAAA/BBCCCCA/BCCDDDA/BDDDEEE/BDGGGGG/BDGFFFG/DDGFGGG"
         },
         {
           "id": "07",
-          "board": "NL1:7/4AB1/7/1BAC2D/6E/1D5/C5E;cover=pairs",
-          "solution": "BBBBBB./B..AAB./B.AA.../BBAC.DD/CCCC.DE/CD...DE/CDDDDDE"
+          "board": "NL1:1A1B1AC/1B3C1/5DE/3F1G1/F6/GD5/3E3",
+          "solution": "AABBAAC/ABBAACC/AAAADDE/FFFFDGE/FDDDDGE/GDGGGGE/GGGEEEE"
         },
         {
           "id": "08",
-          "board": "NL1:A6/1B5/3C3/2D2C1/7/1D3BE/1A3E1;cover=pairs",
-          "solution": "ABBBBBB/AB....B/A..CCCB/A.DDDCB/A...DBB/ADD.DBE/AADDDEE"
+          "board": "NL1:7/A1BACD1/E6/3FGD1/5F1/1B2H2/2E1GHC",
+          "solution": "AAAACCC/ABBACDC/EBGGGDC/EBGFGDC/EBGFFFC/EBGGHHC/EEEGGHC"
         },
         {
           "id": "09",
-          "board": "NL1:7/7/2A4/4BC1/2D2B1/E1AD1E1/5C1;cover=pairs",
-          "solution": "......./......./AAA..../A...BCC/AADDBBC/EAADEEC/EEEEECC"
+          "board": "NL1:A3B1A/C1D2B1/3E3/7/2E1F2/1DG1CF1/5G1",
+          "solution": "AAAABBA/CDDAABA/CDEEAAA/CDEGGGG/CDEGFFG/CDGGCFG/CCCCCGG"
         },
         {
           "id": "10",
-          "board": "NL1:4A2/A5B/7/5C1/2D1DB1/E5C/6E;cover=pairs",
-          "solution": "AAAAA../A.....B/......B/.CCCCCB/.CDDDBB/ECCCCCC/EEEEEEE"
+          "board": "NL1:6A/5BC/2D1E2/1EF4/3G3/FA2D2/3GB1C",
+          "solution": "AAAAAAA/AEEEEBC/AEDDEBC/AEFDDBC/AAFGDBC/FAFGDBC/FFFGBBC"
         },
         {
           "id": "11",
-          "board": "NL1:8/8/2A1B2C/3D4/3B2E1/1D2F3/2CA4/F6E;cover=pairs",
-          "solution": "CCCCC.../CDDDCCC./CDADB.CC/CDADB.../CDABB.E./CDAAF.E./CCCAF.EE/FFFFF..E"
+          "board": "NL1:3A3B/1B2C2D/2A5/8/1CE3F1/2GE1H2/1I1I1DH1/2GF4",
+          "solution": "CCCAAABB/CBCCCABD/CBAAAABD/CBBBBBBD/CCEEFFFD/GGGEFHHD/GIIIFDHD/GGGFFDDD"
         },
         {
           "id": "12",
-          "board": "NL1:1AB1C2D/1B6/4C3/EF6/8/E7/AF4D1/8;cover=pairs",
-          "solution": "AAB.C..D/ABB.C..D/AAA.C..D/EFA....D/EFADDDDD/EFAD..../AFAD.DD./AAADDD.."
+          "board": "NL1:A2B4/1C2D1E1/8/1A3FBG/1C6/D4H2/HE3F2/5G2",
+          "solution": "AAABBBBB/CCADDEEB/CAADEEBB/CADDEFBG/CCDEEFFG/DDDEHHFG/HEEEHFFG/HHHHHGGG"
         },
         {
           "id": "13",
-          "board": "NL1:A4ABC/1D6/1B1C4/8/6E1/1F1F1E2/8/6D1;cover=pairs",
-          "solution": "AAAAAABC/DDBBBBBC/DBBCCCCC/DDDDDDDD/......ED/.FFF.EED/.......D/......DD"
+          "board": "NL1:5ABC/5D2/2E1B3/5F2/1A1F1E2/1G6/1D2GC2/4H2H",
+          "solution": "AAAAAABC/ADDDDDBC/ADEEBBBC/ADDEEFFC/AADFEEFC/GGDFFFFC/GDDGGCCC/GGGGHHHH"
         },
         {
           "id": "14",
-          "board": "NL1:A1A5/2B3C1/8/2B4C/4D3/8/E2E1F2/F4D2;cover=pairs",
-          "solution": "A.AA..../A.BACCC./A.BAC.../A.BACCCC/A..AD.../AAAADDD./EEEEFFD./FFFFFDD."
+          "board": "NL1:2A4B/AC6/1D1BE1F1/3G1FHE/2H2G1I/8/1I1CJ1J1/D7",
+          "solution": "AAABBBBB/ACCBEEEE/DDCBEFFE/DCCGGFHE/DCHHGGHI/DCCHHHHI/DICCJJJI/DIIIIIII"
         },
         {
           "id": "15",
-          "board": "NL1:8/1A4B1/5A2/6B1/1C1D4/3E4/E3DCF1/F7;cover=pairs",
-          "solution": "......../.AAAAAB./.CCCCAB./.C..CCB./.C.DDC../...EDC../EEEEDCF./FFFFFFF."
+          "board": "NL1:8/1ABC2D1/6B1/4ADE1/2CFG3/1HI2F2/1I1EG3/2H5",
+          "solution": "CCCCBBBB/CABCBDDB/CABBBDBB/CAAAADEE/CCCFGGGE/HHIFFFGE/HIIEGGGE/HHHEEEEE"
         },
         {
           "id": "16",
-          "board": "NL1:A7/2BC2B1/8/8/8/1C6/2ADE1F1/D5EF;cover=pairs",
-          "solution": "A..CCCCC/A.BCBBBC/A.BBB.CC/A.....C./A...CCC./ACCCC.../AAADE.FF/DDDDEEEF"
+          "board": "NL1:A7/3B4/CD1E3A/4CE1F/5G2/5D2/1G1FB3/8",
+          "solution": "AAAAAAAA/CCCBBBBA/CDCEEEBA/DDCCCEBF/DGGGGGBF/DGDDDDBF/DGDFBBBF/DDDFFFFF"
         },
         {
           "id": "17",
-          "board": "NL1:A3B3/CA6/4DE2/BC5F/8/8/6E1/1D1F4;cover=pairs",
-          "solution": "AABBB.../CAB...../CCB.DE../BCB.DE.F/BBB.DE.F/....DE.F/..DDDEEF/.DDFFFFF"
+          "board": "NL1:6AB/3CD3/4E2F/3G4/4DG2/8/3E4/A2CBF2",
+          "solution": "AAAAAAAB/ACCCDDBB/ACEEEDBF/ACEGDDBF/ACEGDGBF/ACEGGGBF/ACEEBBBF/ACCCBFFF"
         },
         {
           "id": "18",
-          "board": "NL1:8/8/4AB2/3CB1D1/1E4C1/5A2/1EFD3F/8;cover=pairs",
-          "solution": "......../......../..AAAB../..ACBBDD/.EACCCCD/.EAAAADD/.EFDDDDF/..FFFFFF"
+          "board": "NL1:1A2BC1D/1E1FD1C1/4G3/1E6/1A4F1/B7/HG5H/5I1I",
+          "solution": "AABBBCCD/AEBFDDCD/AEBFGDDD/AEBFGGGG/AABFFFFG/BBBGGGGG/HGGGHHHH/HHHHHIII"
         },
         {
           "id": "19",
-          "board": "NL1:A4B2/8/5C2/7B/2D1EA1F/3D2F1/6EC/8;cover=pairs",
-          "solution": "AAAAABBB/CCCCAAAB/C..CCCAB/C.....AB/C.DDEAAF/C..DEEFF/C....EEC/CCCCCCCC"
+          "board": "NL1:1AB5/5CD1/2E1C2B/1D4FG/4AH2/1E2H3/8/F3G3",
+          "solution": "AABBBBBB/ADDDCCDB/ADEDCDDB/ADEDDDFG/AEEAAHFG/AEAAHHFG/AAAFFFFG/FFFFGGGG"
         },
         {
           "id": "20",
-          "board": "NL1:8/8/2A5/2B5/2CB1AC1/8/DE2F3/E5DF;cover=pairs",
-          "solution": "CCCCCCCC/C......C/C.AAAA.C/C.BB.ACC/CCCB.AC./DDD...../DED.FFFF/EEDDDDDF"
+          "board": "NL1:A7/B4C2/D3EA1E/F1B4G/5F2/4HC2/1D2G3/7H",
+          "solution": "AAAAEEEE/BBBAECCE/DDBAEACE/FDBAAACG/FDFFFFCG/FDFHHCCG/FDFHGGGG/FFFHHHHH"
         },
         {
           "id": "21",
-          "board": "NL1:8/1AB3C1/5D2/7D/1EC5/1A5F/8/3E1B1F;cover=pairs",
-          "solution": "CCCCCC../CABBBCC./CAAABD../CCCABD.D/EECABDDD/EAAABBBF/EEEE..BF/...E.BBF"
+          "board": "NL1:8/AB1B2CA/C4D2/5EF1/8/1FG2G2/1H3D1H/3E4",
+          "solution": "AAAAAAAA/ABBBCCCA/CCCCCDDD/EEEEEEFD/EFFFFFFD/EFGGGGDD/EHHHHDDH/EEEEHHHH"
         },
         {
           "id": "22",
-          "board": "NL1:AB5C1/2A6/2D6/D8/9/BE1C4F/8G/5H1F1/5E1HG;cover=pairs",
-          "solution": "ABBB...CC/AAAB....C/DDDB...CC/DBBB.CCC./BB...C.../BE.CCC.FF/EE.....FG/E....HHFG/EEEEEEHHG"
+          "board": "NL1:1A5B1/1C2DE1FB/4E3D/1CF4G1/AH2HI3/6J2/JK1I5/1L1MN2NG/LK6M",
+          "solution": "AAFFFFFBB/ACFDDEFFB/ACFDEEDDD/ACFDDDDGG/AHHHHIIIG/JJJJJJJIG/JKKIIIIIG/LLKMNNNNG/LKKMMMMMM"
         },
         {
           "id": "23",
-          "board": "NL1:8A/1BC3D2/2B2E3/1F7/4G4/E1F2G3/2C1D4/4H1H2/8A;cover=pairs",
-          "solution": ".....EEEA/.BCC.EDEA/.BBC.EDEA/.FFC..DEA/..FCG.DEA/E.FCGGDEA/EECCDDDEA/.EEEHHHEA/...EEEEEA"
+          "board": "NL1:A1B1C1D1E/1B2D1E1F/1A1GH4/1IC3JH1/4G1K1F/2L3M2/1N2N2O1/2P1J1M2/IPL1O3K",
+          "solution": "ABBCCDDEE/ABCCDDEEF/AACGHHHHF/IICGGJJHF/INNNGJKKF/INLNNJMKK/INLLNJMOK/IPPLJJMOK/IPLLOOOOK"
         },
         {
           "id": "24",
-          "board": "NL1:9/AB5C1/B4D3/4E4/9/2D3E2/8C/1A2FG1GF/H2H5;cover=pairs",
-          "solution": "AAAAA..../AB..A.CC./BB.AADC../AAAAEDCCC/A...EDDDC/A.DDEEEDC/A..DDDDDC/AA..FGGGF/HHHHFFFFF"
+          "board": "NL1:A1B3C2/4D2E1/3D3F1/2GH1G3/A2IHE1F1/JB7/1I1KL1M2/1N2NL1K1/2JM3C1",
+          "solution": "ABBGGGCCC/ABGGDGEEC/ABGDDGEFC/ABGHHGEFC/ABIIHEEFC/JBIKKKKKC/JIIKLLMKC/JNNNNLMKC/JJJMMMMCC"
         },
         {
           "id": "25",
-          "board": "NL1:1A2B2CD/1B5D1/9/C2E1F3/1GA6/2E1H4/1G4F2/7H1/9;cover=pairs",
-          "solution": "AA..BBCCD/ABB..BCDD/AABBBBCCC/CAAE.FFFC/CGAE...FC/CGEEHH.FC/CGCCCHFFC/CCC.CHHHC/....CCCCC"
+          "board": "NL1:4ABC1D/7DE/1BF2C3/1G3FG1H/1AI6/I5JE1/KL2M2M1/1K5NH/L2O1OJ1N",
+          "solution": "AAAAABCDD/ABBBBBCDE/ABFFFCCEE/AGGGFFGEH/AAIGGGGEH/IIIJJJJEH/KLLJMMMMH/KKLJJJJNH/LLLOOOJNN"
         },
         {
           "id": "26",
-          "board": "NL1:4A4/1B1AC4/7DE/2F6/C5DE1/9/1G2F1G2/1H2B4/H8;cover=pairs",
-          "solution": "CCCAA..../CBCAC..../CBCCC..DE/CBFFF.DDE/CBBBF.DEE/...BF.GGG/.GGBF.G.G/.HGBB...G/HHGGGGGGG"
+          "board": "NL1:A1B4CD/E2CF1D2/4AF2G/2B1HG1I1/5J1JI/8K/2L3M1M/3HL3K/EN6N",
+          "solution": "AABCCCCCD/EABCFFDDD/EABAAFGGG/EABAHGGII/EAAAHJJJI/EHHHHKKKK/EHLLLKMMM/EHHHLKKKK/ENNNNNNNN"
         },
         {
           "id": "27",
-          "board": "NL1:9/1A2B1BA1/1C7/3D5/E1C4F1/9/2G1E4/1GD4H1/6F1H;cover=pairs",
-          "solution": "........./.AAABBBA./.CCAAAAA./..CDFFFF./E.CDF..F./E..DFF.../EGGDEF.../EGDDEF.H./EEEEEFFHH"
+          "board": "NL1:5AB1C/5D2E/A6C1/D3F2E1/4G4/1F2H1HIB/1J4J2/4KL1MI/GKN2NL1M",
+          "solution": "AAAAAABCC/ADDDDDBCE/ADGGGGBCE/DDGFFGBEE/GGGFGGBBB/GFFFHHHIB/GJJJJJJII/GKKKKLLMI/GKNNNNLMM"
         },
         {
           "id": "28",
-          "board": "NL1:9/1A1BC2D1/2E6/2A6/2E3FD1/G6F1/3GH4/7C1/H7B;cover=pairs",
-          "solution": "...BBBBBB/.A.BCCCDB/.AEE..CDB/.AAE.CCDB/..EE.CFDB/G....CFFB/GGGGHC..B/HHHHHC.CB/H....CCCB"
+          "board": "NL1:A6AB/CD7/6E2/FG2DB1H1/1F2CH1E1/G8/2I1JK2L/1L4M2/IN2NJ1MK",
+          "solution": "AAAAAAAAB/CDDDDBBBB/CCCCDBEEE/FGGCDBHHE/FFGCCHHEE/GGGLLLLLL/IIILJKKKL/ILLLJJMKK/INNNNJMMK"
         },
         {
           "id": "29",
-          "board": "NL1:9/4A4/B5C2/4DC3/AE4F2/2DGH4/6FB1/1G2E2H1/9;cover=pairs",
-          "solution": "BBBBBBBBB/BAAAA...B/BA....C.B/AA.DDCC.B/AEDD..F.B/EEDGH.F.B/EGGGHHFBB/EGEEEHHH./EEE......"
+          "board": "NL1:3A3B1/CD1E3FB/D1C1G4/1H5A1/3E1IF2/H1J3K1L/M1KJI2LN/1G4N2/8M",
+          "solution": "CCCAAAABB/CDCEEEAFB/DDCGGEAFF/HHGGEEAAF/HGGEEIFFF/HGJJIIKLL/MGKJIKKLN/MGKKKKNNN/MMMMMMMMM"
         },
         {
           "id": "30",
-          "board": "NL1:A8/BACB5/9/5D1D1/1E7/4F2GH/3C5/1H1F1E1G1/9;cover=pairs",
-          "solution": "AACCC..../BACBC..../BBBBC..../CCCCCDDD./CEEEEE.../CCCCFE.GH/...CFE.GH/.H.FFE.GH/.HHHHHHHH"
+          "board": "NL1:A1A4B1/C4D1E1/FCEG1HB2/6I2/1JF6/2K3DH1/2G1L3I/J2K2M2/L4N1MN",
+          "solution": "AAAEEEEBB/CCEEDDEEB/FCEGDHBBB/FFFGDHIII/JJFGDHHHI/JKKGDDDHI/JKGGLNNNI/JKKKLNMNN/LLLLLNMMN"
         },
         {
           "id": "31",
-          "board": "NL1:8A/1BC2C2D/5E1D1/4F4/1B7/9/2A1E1G2/9/3H1H1GF;cover=pairs",
-          "solution": "AAAAAAAAA/ABCCCC..D/AB...E.DD/AB.FFE.../AB.FEE.../A..FEFFF./A.AFEFGF./A.AFFFGFF/AAAHHHGGF"
+          "board": "NL1:A1A3B1C/D1D1E2CF/G1G1BH3/4I1H2/1J3FE2/4J4/I1K5L/MN1K1M1LO/5N1O1",
+          "solution": "AAABBBBCC/DDDBEEECF/GGGBBHEEF/IIIIIHHEF/IJJJJFEEF/INNNJFFFF/INKNNNNLL/MNKKMMNLO/MMMMMNNOO"
         },
         {
           "id": "32",
-          "board": "NL1:6A2/1BC1D2E1/7A1/1B6D/9/F8/2F3GC1/1H7/2HE4G;cover=pairs",
-          "solution": "EEEEEEAAA/EBC.DEEEA/EBC.DDDAA/EBC...DDD/EECCC..../FEEEC.GGG/FFFEC.GCG/.HHEC..CG/..HECCCCG"
+          "board": "NL1:4AB3/1C1C3D1/5E3/F1GA5/HF3EG2/5HD2/IJ3KLM1/1IJKN3B/O3ONL1M",
+          "solution": "AAAAABBBB/ACCCGGGDB/AAAAGEGDB/FFGAGEGDB/HFGGGEGDB/HHHHHHDDB/IJJKKKLMB/IIJKNNLMB/OOOOONLMM"
         }
       ]
     },

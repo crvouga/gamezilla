@@ -49,12 +49,27 @@ function holdingPad(keyHintLabel?: string) {
 }
 
 function touchOnlyDevice(touchOnly: boolean): void {
-  window.matchMedia = ((query: string) => ({
-    matches: !touchOnly,
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  })) as unknown as typeof window.matchMedia;
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({
+      matches: !touchOnly,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }),
+  });
+}
+
+function padButton(
+  getByTestId: (id: string) => HTMLElement,
+  heading: string
+): HTMLButtonElement {
+  const element = getByTestId(`pad-${heading}`);
+  if (!(element instanceof HTMLButtonElement)) {
+    throw new Error(`pad-${heading} is not a button`);
+  }
+  return element;
 }
 
 test('four named buttons, each with its own test id', () => {
@@ -103,7 +118,7 @@ test('a cancelled touch does not swallow the next click', () => {
 test('a disabled pad steers nothing', () => {
   const view = pad(true);
   for (const heading of ['up', 'right', 'down', 'left'] as const) {
-    const button = view.getByTestId(`pad-${heading}`) as HTMLButtonElement;
+    const button = padButton(view.getByTestId, heading);
     expect(button.disabled).toBe(true);
     fireEvent.pointerDown(button, { pointerType: 'touch', pointerId: 1 });
     fireEvent.click(button, { detail: 0 });

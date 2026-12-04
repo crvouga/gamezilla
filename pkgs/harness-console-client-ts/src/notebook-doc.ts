@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export type SqlNotebookCell = {
   readonly id: string;
   readonly sql: string;
@@ -74,8 +75,8 @@ export function moveCell(
   const next = idx + dir;
   if (next < 0 || next >= doc.cells.length) return doc;
   const cells = [...doc.cells];
-  const tmp = cells[idx]!;
-  cells[idx] = cells[next]!;
+  const tmp = present(cells[idx], 'cells[idx]');
+  cells[idx] = present(cells[next], 'cells[next]');
   cells[next] = tmp;
   return { ...doc, cells };
 }

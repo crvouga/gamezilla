@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameRecordMetadata } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   decodeBattleshipPosition,
@@ -16,6 +17,8 @@ export function battleshipRecord(
     ruleset: 'classic-10x10-v1',
     metadata,
     position,
-    shots: actions.map((action) => shotLabel(parseShotAction(action)!)),
+    shots: actions.map((action) =>
+      shotLabel(present(parseShotAction(action), 'parseShotAction(action)'))
+    ),
   });
 }

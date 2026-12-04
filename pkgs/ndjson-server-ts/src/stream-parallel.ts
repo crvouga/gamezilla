@@ -25,7 +25,7 @@ export async function* streamParallelIndexed<T>(
       .catch((error: unknown) => ({ index, ok: false as const, error }));
     pending.set(index, p);
   }
-  while (pending.size > 0) {
+  for (let settled = 0; settled < count; settled++) {
     const winner = await Promise.race(pending.values());
     pending.delete(winner.index);
     if (!winner.ok) {

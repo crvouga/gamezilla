@@ -129,6 +129,59 @@ function clientSqlOpener(
   });
 }
 
+function clientNetwork(deps: HarnessClientEnvDeps, id: string) {
+  const server = harnessClientServerFetch({
+    serverUrl: HARNESS_SERVER_URL,
+    fetch: clientServerFetch(deps, id),
+    clock: deps.session.ports.clock,
+    timers: deps.timers,
+  });
+  const browserFetch = harnessBrowserFetch({
+    idps: deps.idps,
+    billing: deps.billing,
+    net: deps.net,
+    from: id,
+    server: server.fetch,
+  });
+  return { server, browserFetch };
+}
+
+function clientRoomTransport(
+  deps: HarnessClientEnvDeps,
+  id: string
+): ClientEnv['room'] {
+  return (roomArgs) =>
+    partitionAwareRoomTransport({
+      open: () => deps.roomNode.createTransport(roomArgs),
+      reachable: () =>
+        deps.net.isReachable(id, HARNESS_PRIMARY_SERVER_ID) &&
+        deps.net.isReachable(id, HARNESS_ROOM_HOST_ID),
+      subscribeReachability: deps.net.subscribe,
+      timers: deps.timers,
+    });
+}
+
+function clientAuthClientFactory(args: {
+  readonly session: Session;
+  readonly timers: Timers;
+  readonly ns: string;
+  readonly browser: HarnessBrowser;
+}): ClientEnv['createAuthClient'] {
+  let authClient: ReturnType<typeof createInhouseAuthClient> | undefined;
+  return (http) =>
+    (authClient ??= createInhouseAuthClient({
+      baseURL: HARNESS_SERVER_URL,
+      clock: args.session.ports.clock,
+      timers: args.timers,
+      fetch: http,
+      bearerStore: createAppBearerTokenStore(
+        createNamespacedAuthClientStorage(args.ns)
+      ),
+      openAuthSession: args.browser.openAuthSession,
+      callbackUrl: `${HARNESS_SERVER_URL}/sso-callback`,
+    }));
+}
+
 export function makeHarnessClientEnv(
   deps: HarnessClientEnvDeps,
   args: {
@@ -137,23 +190,11 @@ export function makeHarnessClientEnv(
     readonly namespace: string;
   }
 ): { readonly env: ClientEnv; readonly browser: HarnessBrowser } {
-  const { session, seed, timers, net, roomNode } = deps;
+  const { session, seed, timers, net } = deps;
   const { id, clientSql } = args;
   const ns = args.namespace;
-  const server = harnessClientServerFetch({
-    serverUrl: HARNESS_SERVER_URL,
-    fetch: clientServerFetch(deps, id),
-    clock: session.ports.clock,
-    timers,
-  });
+  const { server, browserFetch } = clientNetwork(deps, id);
   const serverFetch = server.fetch;
-  const browserFetch = harnessBrowserFetch({
-    idps: deps.idps,
-    billing: deps.billing,
-    net,
-    from: id,
-    server: serverFetch,
-  });
   const browser = createHarnessBrowser({
     network: browserFetch,
     appOrigin: () =>
@@ -162,7 +203,6 @@ export function makeHarnessClientEnv(
       setPendingSignupUsername(env.createAuthClient(env.server), id),
   });
   const events = clientEvents(deps, id);
-  let authClient: ReturnType<typeof createInhouseAuthClient> | undefined;
   const secureStorage = clientSecureStorage(ns);
   const env: ClientEnv = {
     clock: session.ports.clock,
@@ -170,7 +210,7 @@ export function makeHarnessClientEnv(
     createId: createSeededCreateId(
       createSeededRng(`${seed.toString()}:client:${ns}`).random
     ),
-    random: roomNode.clientRandom ?? session.ports.random,
+    random: deps.roomNode.clientRandom ?? session.ports.random,
     seed,
     server: serverFetch,
     get events() {
@@ -180,30 +220,10 @@ export function makeHarnessClientEnv(
     openSqlClient: clientSqlOpener(deps, id, clientSql, secureStorage),
     kv: clientKv(ns),
     secureStorage,
-    room: (roomArgs) => {
-      return partitionAwareRoomTransport({
-        open: () => roomNode.createTransport(roomArgs),
-        reachable: () =>
-          net.isReachable(id, HARNESS_PRIMARY_SERVER_ID) &&
-          net.isReachable(id, HARNESS_ROOM_HOST_ID),
-        subscribeReachability: net.subscribe,
-        timers,
-      });
-    },
+    room: clientRoomTransport(deps, id),
     ...createInMemoryClientPorts(),
     serverUrl: HARNESS_SERVER_URL,
-    createAuthClient: (http) =>
-      (authClient ??= createInhouseAuthClient({
-        baseURL: HARNESS_SERVER_URL,
-        clock: session.ports.clock,
-        timers,
-        fetch: http,
-        bearerStore: createAppBearerTokenStore(
-          createNamespacedAuthClientStorage(ns)
-        ),
-        openAuthSession: browser.openAuthSession,
-        callbackUrl: `${HARNESS_SERVER_URL}/sso-callback`,
-      })),
+    createAuthClient: clientAuthClientFactory({ session, timers, ns, browser }),
     get emailSignIn() {
       return deps.syntheticUserDevices.has(id);
     },

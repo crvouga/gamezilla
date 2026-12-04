@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { RULESET } from './word-tiles-ruleset';
 import { TILE_COUNT, TILES } from './word-tiles-tiles';
 
@@ -40,7 +41,7 @@ export function shuffled(
     const step = nextRandom(rng);
     rng = step.state;
     const j = Math.floor(step.value * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
+    [out[i], out[j]] = [present(out[j], 'out[j]'), present(out[i], 'out[i]')];
   }
   return { ids: out, state: rng };
 }
@@ -134,26 +135,41 @@ export function conserves(hidden: HiddenState): boolean {
   return all.length === TILE_COUNT && new Set(all).size === TILE_COUNT;
 }
 
-export function decodeHidden(text: string, seats: number): HiddenState | null {
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
+function parseRecord(text: string): Readonly<Record<string, unknown>> | null {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     return null;
   }
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { v, bag, racks, board, rng } = raw as Record<string, unknown>;
+  return isRecord(raw) ? raw : null;
+}
+
+function isRack(value: unknown): value is readonly number[] {
+  return ids(value) && value.length <= RULESET.rackSize;
+}
+
+function racksOf(
+  value: unknown,
+  seats: number
+): readonly (readonly number[])[] | null {
+  if (!Array.isArray(value) || value.length !== seats) return null;
+  const racks: readonly unknown[] = value;
+  return racks.every(isRack) ? racks : null;
+}
+
+export function decodeHidden(text: string, seats: number): HiddenState | null {
+  const raw = parseRecord(text);
+  if (raw === null) return null;
+  const { v, bag, racks, board, rng } = raw;
   if (v !== 1 || !ids(bag) || !ids(board)) return null;
-  if (!Array.isArray(racks) || racks.length !== seats) return null;
-  if (!racks.every((rack) => ids(rack) && rack.length <= RULESET.rackSize))
-    return null;
-  if (!validState(rng)) return null;
-  const hidden: HiddenState = {
-    bag,
-    racks: racks as readonly (readonly number[])[],
-    board,
-    rng,
-  };
+  const rackList = racksOf(racks, seats);
+  if (rackList === null || !validState(rng)) return null;
+  const hidden: HiddenState = { bag, racks: rackList, board, rng };
   return conserves(hidden) ? hidden : null;
 }
 

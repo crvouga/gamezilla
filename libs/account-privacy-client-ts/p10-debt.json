@@ -1,9 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "libs/account-privacy-client-ts/src/privacy-explanation.tsx": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "libs/account-privacy-client-ts/src/privacy-denial.ts": 1,
-    "libs/account-privacy-client-ts/tests/account-deletion-waits-for-local-data.test.tsx": 4
-  }
-}

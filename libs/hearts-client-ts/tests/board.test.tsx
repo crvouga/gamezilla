@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsGameClient } from '@libs/hearts-client-ts/hearts-game-client';
 import { heartsGameShared } from '@libs/hearts-shared-ts/hearts-game';
@@ -10,11 +10,9 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { GAME_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import {
-  createSolidDomDriver,
-  type SolidDomDriver,
-} from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
+import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';
@@ -50,6 +48,14 @@ function board(overrides: Partial<GameBoardProps>, played: string[] = []) {
 
 const disabled = (card: string) =>
   byTestId(`hearts-card-${card}`).getAttribute('aria-disabled') === 'true';
+
+function passButton(): HTMLButtonElement {
+  const button = document.querySelector<HTMLButtonElement>(
+    '[data-testid="hearts-pass"]'
+  );
+  if (button === null) throw new Error('No element hearts-pass');
+  return button;
+}
 
 test('the viewer sits nearest, named as their own seat, with every seat around the table', () => {
   board({ orientation: 'red' });
@@ -97,7 +103,7 @@ test('three cards are chosen, then passed together; passing progress shows who h
   board({ committed: ['black'] }, played);
   expect(byTestId('hearts-seat-black').textContent).toContain('Passed');
   expect(byTestId('hearts-seat-red').textContent).toContain('Choosing');
-  const pass = () => byTestId('hearts-pass') as HTMLButtonElement;
+  const pass = passButton;
   expect(pass().disabled).toBe(true);
   for (const card of ['AC', 'KC', 'QC'])
     fireEvent.click(byTestId(`hearts-card-${card}`));
@@ -117,19 +123,13 @@ test('once passed, the cards stay chosen and nothing more can be passed', () => 
   );
 });
 
-let driver: SolidDomDriver | undefined;
-afterEach(async () => {
-  await driver?.close();
-  driver = undefined;
-});
-
 test('the game automation passes three dealt cards once the hand becomes interactive', async () => {
   const played: string[] = [];
   const time = createHarnessClock();
   const Board = heartsGameClient.presentation.Board;
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
   const [interactive, setInteractive] = createSignal(false);
-  driver = createSolidDomDriver({
+  const driver = createSolidDomDriver({
     clock: time.clock,
     pump: async () => {
       time.clock.advance(1);
@@ -160,13 +160,17 @@ test('the game automation passes three dealt cards once the hand becomes interac
       ),
     },
   });
-  await prefetchDeferred();
-  await driver.launch();
-  expect(await driver.get('board-card-4C').attribute('aria-disabled')).toBe(
-    'true'
-  );
-  await heartsGameShared.automation.turns.perform(driver, 'board', '4CJCAC');
-  expect(played).toEqual(['4CJCAC']);
+  try {
+    await prefetchDeferred();
+    await driver.launch();
+    expect(await driver.get('board-card-4C').attribute('aria-disabled')).toBe(
+      'true'
+    );
+    await heartsGameShared.automation.turns.perform(driver, 'board', '4CJCAC');
+    expect(played).toEqual(['4CJCAC']);
+  } finally {
+    await driver.close();
+  }
 });
 
 test('the presentation names the game, its seats and its ending', () => {
@@ -175,11 +179,12 @@ test('the presentation names the game, its seats and its ending', () => {
   expect(presentation.name()).toBe('Hearts');
   expect(presentation.canFlip).toBe(false);
   expect(presentation.SetupBoard).toBeUndefined();
-  expect(
-    ['white', 'black', 'red', 'blue'].map((s) =>
-      presentation.sideLabel(s as 'white')
-    )
-  ).toEqual(['South', 'West', 'North', 'East']);
+  expect(GAME_SIDES.map((side) => presentation.sideLabel(side))).toEqual([
+    'South',
+    'West',
+    'North',
+    'East',
+  ]);
   expect(presentation.endingLabel('lowest score')).toBe('the lowest score');
   expect(presentation.endingDescription('lowest score')).toBe(
     'A score reached 100, and the lowest score wins.'

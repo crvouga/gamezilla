@@ -12,8 +12,7 @@ function openingPlaytest(appears: boolean) {
   const unused = (): never => {
     throw new Error('Unexpected driver operation');
   };
-  const node = (path: string[]): DriverNode => ({
-    get: (id) => node([...path, id]),
+  const common = (path: string[]) => ({
     attribute: unused,
     tap: unused,
     tapAt: unused,
@@ -31,7 +30,7 @@ function openingPlaytest(appears: boolean) {
         screen = 'player';
       }
     },
-    key: async (key) => {
+    key: async (key: string) => {
       keys.push(`${screen}:${path.at(-1)}:${key}`);
     },
     expect: {
@@ -42,13 +41,25 @@ function openingPlaytest(appears: boolean) {
       },
     },
   });
+  const cell = (path: string[]): DriverNode => ({
+    ...common(path),
+    get: unused,
+  });
+  const board = (path: string[]): DriverNode => ({
+    ...common(path),
+    get: (id) => cell([...path, id]),
+  });
+  const attempt = (path: string[]): DriverNode => ({
+    ...common(path),
+    get: (id) => board([...path, id]),
+  });
   const ui: Driver = {
     kind: 'script',
     launch: unused,
     close: unused,
     key: unused,
     snapshotHtml: unused,
-    get: (id) => node([id]),
+    get: (id) => attempt([id]),
   };
   return { ui, keys, saved };
 }

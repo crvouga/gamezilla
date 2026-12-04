@@ -20,6 +20,7 @@ export type PrSelection = {
 const NO_OP = '<NONEXISTENT>';
 const RANGE_TASK = '@libs/tools-harness-ts#verify:secrets';
 const WORKSPACE_TIERS = ['apps', 'libs', 'pkgs'];
+const MAX_GRAPH_STEPS = Number.MAX_SAFE_INTEGER;
 
 export function selectPrTasks(
   dryRun: TurboDryRun,
@@ -63,21 +64,47 @@ function reachedBy(
   changes: readonly Change[]
 ): (taskId: string) => boolean {
   const memo = new Map<string, boolean>();
-  const reached = (taskId: string): boolean => {
+  return (taskId: string): boolean => {
     const known = memo.get(taskId);
     if (known !== undefined) return known;
-    memo.set(taskId, false);
-    const task = byId.get(taskId);
-    const result =
-      task !== undefined &&
-      (task.readsChange === true ||
-        taskId === RANGE_TASK ||
-        ownsChange(task, changes) ||
-        dependencies(task).some(reached));
+    const result = reachesChange(taskId, byId, changes);
     memo.set(taskId, result);
     return result;
   };
-  return reached;
+}
+
+function directlyReached(
+  task: DryRunTask,
+  taskId: string,
+  changes: readonly Change[]
+): boolean {
+  return (
+    task.readsChange === true ||
+    taskId === RANGE_TASK ||
+    ownsChange(task, changes)
+  );
+}
+
+function reachesChange(
+  start: string,
+  byId: ReadonlyMap<string, DryRunTask>,
+  changes: readonly Change[]
+): boolean {
+  const seen = new Set<string>([start]);
+  const pending = [start];
+  for (let step = 0; step < MAX_GRAPH_STEPS; step++) {
+    const taskId = pending.pop();
+    if (taskId === undefined) return false;
+    const task = byId.get(taskId);
+    if (task === undefined) continue;
+    if (directlyReached(task, taskId, changes)) return true;
+    for (const dependency of dependencies(task)) {
+      if (seen.has(dependency)) continue;
+      seen.add(dependency);
+      pending.push(dependency);
+    }
+  }
+  throw new Error(`reachability from ${start} exceeded its step bound`);
 }
 
 function ownsChange(task: DryRunTask, changes: readonly Change[]): boolean {
@@ -126,17 +153,18 @@ function workingPrerequisite(
   byId: ReadonlyMap<string, DryRunTask>
 ): string | undefined {
   const seen = new Set<string>();
-  const stack = [...dependencies(task)];
-  while (stack.length > 0) {
-    const taskId = stack.pop() as string;
+  const pending = [...dependencies(task)];
+  for (let step = 0; step < MAX_GRAPH_STEPS; step++) {
+    const taskId = pending.pop();
+    if (taskId === undefined) return undefined;
     if (seen.has(taskId)) continue;
     seen.add(taskId);
     const dependency = byId.get(taskId);
     if (dependency === undefined) continue;
     if (dependency.command !== NO_OP) return taskId;
-    stack.push(...dependencies(dependency));
+    pending.push(...dependencies(dependency));
   }
-  return undefined;
+  throw new Error(`prerequisites of ${task.taskId} exceeded their step bound`);
 }
 
 function dependencies(task: DryRunTask): readonly string[] {
@@ -156,9 +184,9 @@ export function prChanges(range: string, cwd: string): readonly Change[] {
     throw new Error(`pr-selection: git diff ${range}: ${diff.stderr.trim()}`);
   const fields = diff.stdout.split('\0');
   const changes: Change[] = [];
-  for (let index = 0; index + 1 < fields.length; index += 2)
+  for (let index = 0; index < fields.length - 1; index += 2)
     changes.push({
-      path: fields[index + 1] as string,
+      path: fields[index + 1] ?? '',
       deleted: fields[index] === 'D',
     });
   return changes;

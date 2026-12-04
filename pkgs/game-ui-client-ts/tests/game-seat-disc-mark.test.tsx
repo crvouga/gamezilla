@@ -5,10 +5,10 @@ import { GameSeatSwatch } from '../src/game-seat-swatch/index';
 
 afterEach(cleanup);
 
+const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
+
 function tokenHex(name: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
-  );
+  return palette[name]?.slice(0, 7) ?? '';
 }
 
 function tokenOf(utility: string, prefix: 'text-' | 'bg-'): string {

@@ -58,7 +58,7 @@ test.each([
     send('turbo', 'warn', 'command finished with error, but continuing...');
     expect(logs.join('\n')).not.toContain('error TS2322');
     now = 8197;
-    send('turbo', level!, text!);
+    send('turbo', level, text);
     send('turbo', 'info', 'Failed:    @libs/tools-harness-ts#tc');
     expect(logs.join('\n')).toContain('error TS2322');
     expect(logs.join('\n')).toContain('compiler stderr context [REDACTED]');

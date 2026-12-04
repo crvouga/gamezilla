@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   MatchmakingCapability,
   TurnGames,
@@ -44,6 +45,6 @@ export function offeredMatchChoices(rules: TurnGames): readonly MatchChoice[] {
       matched.clockChoices === true
         ? TIME_CONTROLS.map((clock) => matched.namespace + clock.id)
         : [defaultMatchChoice(matched)];
-    return choices.map((id) => matchChoiceOf(id)!);
+    return choices.map((id) => present(matchChoiceOf(id), 'matchChoiceOf(id)'));
   });
 }

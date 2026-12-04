@@ -5,6 +5,7 @@ import {
   encodeNumberlinkDefinition,
   validateNumberlinkDefinition,
 } from '@libs/numberlink-shared-ts/numberlink-definition';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { rowBoard, TWO_ROWS } from './numberlink-fixtures';
@@ -42,7 +43,7 @@ test('malformed dimensions, endpoint cardinality, identity and occupancy are ref
         )
     )
   );
-  const pair = TWO_ROWS.pairs[0]!;
+  const pair = present(TWO_ROWS.pairs[0], 'TWO_ROWS.pairs[0]');
   const invalid = [
     { ...TWO_ROWS, pairs: [] },
     { ...TWO_ROWS, coverage: undefined },

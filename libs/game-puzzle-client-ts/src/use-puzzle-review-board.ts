@@ -34,17 +34,18 @@ export type PuzzleReviewCursor = {
   readonly seek: (index: number) => void;
 };
 
-export function usePuzzleReviewBoard(
-  fen: string,
-  moves: string,
-  cursor: PuzzleReviewCursor
-): PuzzleReviewBoardModel {
-  const { game } = usePuzzleGame();
-  const firstSolveIdx = puzzleLineLayout(game.puzzles).start;
+type ReviewGame = ReturnType<typeof usePuzzleGame>['game'];
+
+function useReviewPosition(args: {
+  readonly game: ReviewGame;
+  readonly fen: string;
+  readonly moves: string;
+  readonly cursor: PuzzleReviewCursor;
+  readonly firstSolveIdx: number;
+}) {
+  const { game, fen, moves, cursor, firstSolveIdx } = args;
   const setup = createMemo(() => setupPuzzle(game, fen, lineActions(moves)));
   const tokensLength = createMemo(() => lineLength(moves));
-  const [animated, setAnimated] = createSignal(false);
-
   const solveIdx = createMemo(() => {
     const selected = cursor.solveIdx();
     return selected !== null &&
@@ -53,7 +54,6 @@ export function usePuzzleReviewBoard(
       ? selected
       : tokensLength();
   });
-
   const plies = createMemo(() =>
     buildPuzzleMoveHistory(game, {
       position: fen,
@@ -61,22 +61,45 @@ export function usePuzzleReviewBoard(
       throughIdx: tokensLength(),
     })
   );
-
   const displayPosition = createMemo(() => {
     const atIdx = positionAt(game, fen, lineActions(moves), solveIdx());
     if (atIdx !== null) return atIdx;
     const s = setup();
     return s.kind === 'ready' ? s.displayPosition : '';
   });
-
   const orientation = createMemo<GameSide>(() => {
     const s = setup();
     return s.kind === 'ready' ? s.solverSide : 'white';
   });
-
   const ready = createMemo(
     () => setup().kind === 'ready' && displayPosition().length > 0
   );
+  return {
+    tokensLength,
+    solveIdx,
+    plies,
+    displayPosition,
+    orientation,
+    ready,
+  };
+}
+
+export function usePuzzleReviewBoard(
+  fen: string,
+  moves: string,
+  cursor: PuzzleReviewCursor
+): PuzzleReviewBoardModel {
+  const { game } = usePuzzleGame();
+  const firstSolveIdx = puzzleLineLayout(game.puzzles).start;
+  const [animated, setAnimated] = createSignal(false);
+  const position = useReviewPosition({
+    game,
+    fen,
+    moves,
+    cursor,
+    firstSolveIdx,
+  });
+  const { tokensLength, solveIdx } = position;
 
   const canGoBack = createMemo(() => solveIdx() > firstSolveIdx);
   const canGoForward = createMemo(() => solveIdx() < tokensLength());
@@ -108,10 +131,10 @@ export function usePuzzleReviewBoard(
   };
 
   return {
-    ready,
-    displayPosition,
-    orientation,
-    plies,
+    ready: position.ready,
+    displayPosition: position.displayPosition,
+    orientation: position.orientation,
+    plies: position.plies,
     solveIdx,
     lastSolveIdx: tokensLength,
     canGoBack,

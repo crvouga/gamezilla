@@ -13,34 +13,40 @@ export async function checkSetupPlacementBounds(
   await expect(bounds.height).toBeGreaterThanOrEqual(44);
 }
 
-export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
-  const find = (id: string) => {
-    const element = root.querySelector<HTMLElement>(
-      `[data-testid="game-session-setup-${id}"]`
-    );
-    if (!element) throw new Error(`Missing setup ${id}`);
-    return element.getBoundingClientRect();
-  };
-  for (const label of ['Ship to place']) {
-    const control = root.querySelector<HTMLElement>(
-      `button[aria-label^="${label}:"]`
-    );
-    if (!control) throw new Error(`Missing ${label}`);
-    const bounds = control.getBoundingClientRect();
-    const text = control.querySelector<HTMLElement>('p');
-    if (!text) throw new Error('Missing selected ship text');
-    await expect(control).toHaveAccessibleName(
-      `Ship to place: ${text.textContent}`
-    );
-    await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
-    await expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight);
-    await expect(bounds.left).toBeGreaterThanOrEqual(0);
-    await expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
-    await expect(bounds.top).toBeGreaterThanOrEqual(0);
-    await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
-  }
-  const working = find('precision');
-  const overview = find('grid');
+function setupElementBounds(root: HTMLElement, id: string): DOMRect {
+  const element = root.querySelector<HTMLElement>(
+    `[data-testid="game-session-setup-${id}"]`
+  );
+  if (!element) throw new Error(`Missing setup ${id}`);
+  return element.getBoundingClientRect();
+}
+
+async function checkShipPicker(
+  root: HTMLElement,
+  label: string
+): Promise<void> {
+  const control = root.querySelector<HTMLElement>(
+    `button[aria-label^="${label}:"]`
+  );
+  if (!control) throw new Error(`Missing ${label}`);
+  const bounds = control.getBoundingClientRect();
+  const text = control.querySelector<HTMLElement>('p');
+  if (!text) throw new Error('Missing selected ship text');
+  await expect(control).toHaveAccessibleName(
+    `Ship to place: ${text.textContent}`
+  );
+  await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+  await expect(text.scrollHeight).toBeLessThanOrEqual(text.clientHeight);
+  await expect(bounds.left).toBeGreaterThanOrEqual(0);
+  await expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
+  await expect(bounds.top).toBeGreaterThanOrEqual(0);
+  await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
+}
+
+async function checkOverviewSize(
+  overview: DOMRect,
+  working: DOMRect
+): Promise<void> {
   await expect(overview.width).toBe(224);
   await expect(overview.height).toBe(overview.width);
   await expect(overview.height).toBeLessThan(working.height);
@@ -49,6 +55,12 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
   await expect(working.width).toBeGreaterThanOrEqual(270);
   await expect(working.bottom).toBeLessThanOrEqual(window.innerHeight);
   await expect(overview.top).toBeGreaterThanOrEqual(0);
+}
+
+async function checkGuidanceSpacing(
+  root: HTMLElement,
+  working: DOMRect
+): Promise<void> {
   const feedback =
     root.querySelector<HTMLElement>(
       '[data-component="BattleshipPlacementLayout"] [role="alert"]'
@@ -68,7 +80,12 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
     feedback.getBoundingClientRect().top -
       heading.getBoundingClientRect().bottom
   ).toBeLessThanOrEqual(8);
-  await checkOverviewCoordinates(root);
+}
+
+async function checkOverviewPlacement(
+  overview: DOMRect,
+  working: DOMRect
+): Promise<void> {
   if (window.innerWidth >= 640) {
     await expect(overview.left).toBeGreaterThan(working.right);
     await expect(overview.bottom).toBe(working.bottom);
@@ -76,6 +93,16 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
     await expect(overview.bottom).toBeLessThanOrEqual(working.top);
     await expect(overview.width).toBeGreaterThanOrEqual(224);
   }
+}
+
+export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
+  await checkShipPicker(root, 'Ship to place');
+  const working = setupElementBounds(root, 'precision');
+  const overview = setupElementBounds(root, 'grid');
+  await checkOverviewSize(overview, working);
+  await checkGuidanceSpacing(root, working);
+  await checkOverviewCoordinates(root);
+  await checkOverviewPlacement(overview, working);
 }
 
 async function checkOverviewCoordinates(root: HTMLElement): Promise<void> {

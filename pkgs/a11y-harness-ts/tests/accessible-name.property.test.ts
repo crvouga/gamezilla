@@ -23,70 +23,81 @@ function button(content: string): { document: Document; button: Element } {
   return { document, button: element };
 }
 
-describe('accessible name (property)', () => {
-  test('a non-blank aria-label is the name, whatever the content', () => {
-    assertProperty(
-      'aria-label wins',
-      fc.property(spoken, text, (label, content) => {
-        const { button: element } = button(content);
-        element.setAttribute('aria-label', label);
-        expect(accessibleName(element)).toBe(normalizeName(label));
-      })
-    );
-  });
+function ariaLabelWins(): void {
+  assertProperty(
+    'aria-label wins',
+    fc.property(spoken, text, (label, content) => {
+      const { button: element } = button(content);
+      element.setAttribute('aria-label', label);
+      expect(accessibleName(element)).toBe(normalizeName(label));
+    })
+  );
+}
 
-  test('aria-labelledby wins over aria-label and content', () => {
-    assertProperty(
-      'aria-labelledby wins',
-      fc.property(spoken, text, text, (referenced, label, content) => {
+function ariaLabelledByWins(): void {
+  assertProperty(
+    'aria-labelledby wins',
+    fc.property(spoken, text, text, (referenced, label, content) => {
+      const { document, button: element } = button(content);
+      const span = document.createElement('span');
+      span.id = 'ref';
+      span.textContent = referenced;
+      document.body.appendChild(span);
+      element.setAttribute('aria-labelledby', 'ref');
+      element.setAttribute('aria-label', label);
+      expect(accessibleName(element)).toBe(normalizeName(referenced));
+    })
+  );
+}
+
+function hiddenContentIsSilent(): void {
+  assertProperty(
+    'hidden content silent',
+    fc.property(
+      text,
+      spoken,
+      fc.constantFrom('hidden', 'aria-hidden', 'style'),
+      (content, secret, how) => {
         const { document, button: element } = button(content);
+        const before = accessibleName(element);
         const span = document.createElement('span');
-        span.id = 'ref';
-        span.textContent = referenced;
-        document.body.appendChild(span);
-        element.setAttribute('aria-labelledby', 'ref');
-        element.setAttribute('aria-label', label);
-        expect(accessibleName(element)).toBe(normalizeName(referenced));
-      })
-    );
-  });
+        span.textContent = secret;
+        if (how === 'hidden') span.setAttribute('hidden', '');
+        if (how === 'aria-hidden') span.setAttribute('aria-hidden', 'true');
+        if (how === 'style') span.setAttribute('style', 'display:none');
+        element.appendChild(span);
+        expect(accessibleName(element)).toBe(before);
+      }
+    )
+  );
+}
 
-  test('hidden content never adds to the name', () => {
-    assertProperty(
-      'hidden content silent',
-      fc.property(
-        text,
-        spoken,
-        fc.constantFrom('hidden', 'aria-hidden', 'style'),
-        (content, secret, how) => {
-          const { document, button: element } = button(content);
-          const before = accessibleName(element);
-          const span = document.createElement('span');
-          span.textContent = secret;
-          if (how === 'hidden') span.setAttribute('hidden', '');
-          if (how === 'aria-hidden') span.setAttribute('aria-hidden', 'true');
-          if (how === 'style') span.setAttribute('style', 'display:none');
-          element.appendChild(span);
-          expect(accessibleName(element)).toBe(before);
-        }
-      )
-    );
-  });
+function nameIsNormalized(): void {
+  assertProperty(
+    'normalized',
+    fc.property(text, text, (content, title) => {
+      const { button: element } = button(content);
+      element.setAttribute('title', title);
+      const name = accessibleName(element);
+      expect(normalizeName(name)).toBe(name);
+      expect(name).toBe(
+        normalizeName(content).length > 0
+          ? normalizeName(content)
+          : normalizeName(title)
+      );
+    })
+  );
+}
 
-  test('the name is normalized: no leading, trailing or repeated whitespace', () => {
-    assertProperty(
-      'normalized',
-      fc.property(text, text, (content, title) => {
-        const { button: element } = button(content);
-        element.setAttribute('title', title);
-        const name = accessibleName(element);
-        expect(normalizeName(name)).toBe(name);
-        expect(name).toBe(
-          normalizeName(content).length > 0
-            ? normalizeName(content)
-            : normalizeName(title)
-        );
-      })
-    );
-  });
+describe('accessible name (property)', () => {
+  test(
+    'a non-blank aria-label is the name, whatever the content',
+    ariaLabelWins
+  );
+  test('aria-labelledby wins over aria-label and content', ariaLabelledByWins);
+  test('hidden content never adds to the name', hiddenContentIsSilent);
+  test(
+    'the name is normalized: no leading, trailing or repeated whitespace',
+    nameIsNormalized
+  );
 });

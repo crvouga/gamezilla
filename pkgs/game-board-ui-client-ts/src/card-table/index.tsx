@@ -1,8 +1,8 @@
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { moveFocus } from '@pkgs/ui-root-client-ts/move-focus';
 import {
   emitCue,
   type UiCueChoice,
+  type UiCuePort,
   useUiCue,
 } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
@@ -10,16 +10,10 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Show,
-  untrack,
-} from 'solid-js';
+import { createMemo, createSignal, For, Show } from 'solid-js';
 import styles from './card-table.module.css';
 import componentStyles from './card-table-details.module.css';
+import { createHandFocus } from './hand-focus';
 import { CardTableContext } from './table-context';
 
 export type CardSuit = 'clubs' | 'diamonds' | 'spades' | 'hearts';
@@ -232,15 +226,6 @@ function Trick(props: {
   );
 }
 
-const MOVES: Readonly<Record<string, (at: number, last: number) => number>> = {
-  ArrowRight: (at, last) => Math.min(last, at + 1),
-  ArrowDown: (at, last) => Math.min(last, at + 1),
-  ArrowLeft: (at) => Math.max(0, at - 1),
-  ArrowUp: (at) => Math.max(0, at - 1),
-  Home: () => 0,
-  End: (_at, last) => last,
-};
-
 const ONE_ROW_MAX = 7;
 
 export function handSplit(suits: readonly string[]): number {
@@ -298,62 +283,73 @@ function HandCardFace(props: { card: CardTableHandCard }): JSX.Element {
   );
 }
 
-function createHandFocus(
-  ids: () => readonly string[],
-  row: () => HTMLDivElement | undefined
-) {
-  const [current, setCurrent] = createSignal(0);
-  const buttons = () =>
-    row()?.querySelectorAll<HTMLButtonElement>('button') ?? [];
-  const focusAt = (at: number): void => {
-    const next = Math.max(0, Math.min(at, ids().length - 1));
-    setCurrent(next);
-    buttons()[next]?.focus();
-  };
-  let played = false;
-  createEffect(
-    () => ({ last: ids().length - 1, was: untrack(current) }),
-    ({ last, was }) => {
-      const at = Math.min(was, Math.max(0, last));
-      setCurrent(at);
-      const active = row()?.ownerDocument.activeElement;
-      const lost =
-        active === null ||
-        active === undefined ||
-        active === row()?.ownerDocument.body;
-      if (played && lost) moveFocus(buttons()[at]);
-      played = false;
-    },
-    { defer: true }
-  );
-  const move = (event: KeyboardEvent, at: number): void => {
-    const step = MOVES[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    focusAt(step(at, ids().length - 1));
-  };
-  return {
-    current,
-    setCurrent,
-    move,
-    markPlayed: () => {
-      played = true;
-    },
-  };
-}
-
 function selectionCue(card: CardTableHandCard): UiCueChoice {
   if (card.selected === null) return 'none';
   return card.selected ? 'cancel' : 'choose';
 }
 
-function Hand(
-  props: CardTableProps & {
-    readonly onRefused: (reason: string) => void;
-    readonly reasonId: (reason: string) => string | undefined;
+type HandProps = CardTableProps & {
+  readonly onRefused: (reason: string) => void;
+  readonly reasonId: (reason: string) => string | undefined;
+};
+
+type HandFocus = ReturnType<typeof createHandFocus>;
+
+type HandCardProps = {
+  readonly card: () => CardTableHandCard;
+  readonly index: () => number;
+  readonly suits: () => readonly string[];
+  readonly focus: HandFocus;
+  readonly hand: HandProps;
+};
+
+function playCard(props: HandCardProps, cue: UiCuePort): void {
+  const card = props.card();
+  if (card.enabled) {
+    emitCue(cue, selectionCue(card));
+    props.focus.markPlayed();
+    props.hand.onCard(card.id);
+    return;
   }
-): JSX.Element {
+  const reason = card.refusal ?? props.hand.handWaiting;
+  if (reason === undefined) return;
+  cue('warning');
+  props.hand.onRefused(reason);
+}
+
+function HandCard(props: HandCardProps): JSX.Element {
   const cue = useUiCue();
+  const card = () => props.card();
+  const index = () => props.index();
+  return (
+    <SdkButton
+      type="button"
+      class={styles['card']}
+      style={handCardStyle(index(), props.suits())}
+      data-refused={String(card().refusal !== undefined)}
+      data-suit={card().suit}
+      data-testid={props.hand.cardTestId(card().id)}
+      data-card={card().id}
+      aria-label={[spokenName(card()), card().points?.label]
+        .filter(Boolean)
+        .join(', ')}
+      aria-pressed={ariaBoolean(card().selected ?? undefined)}
+      aria-disabled={ariaBoolean(!card().enabled)}
+      aria-describedby={props.hand.reasonId(
+        card().refusal ?? props.hand.handWaiting ?? ''
+      )}
+      title={card().refusal ?? props.hand.handWaiting}
+      tabindex={index() === props.focus.current() ? 0 : -1}
+      onFocus={() => props.focus.setCurrent(index())}
+      onKeyDown={(event) => props.focus.move(event, index())}
+      onClick={() => playCard(props, cue)}
+    >
+      <HandCardFace card={card()} />
+    </SdkButton>
+  );
+}
+
+function Hand(props: HandProps): JSX.Element {
   let row: HTMLDivElement | undefined;
   const ids = createMemo(() => props.hand.map((card) => card.id));
   const suits = createMemo(() => props.hand.map((card) => card.suit));
@@ -378,43 +374,13 @@ function Hand(
         {(id, index) => (
           <Show when={byId().get(id)}>
             {(card) => (
-              <>
-                <SdkButton
-                  type="button"
-                  class={styles['card']}
-                  style={handCardStyle(index(), suits())}
-                  data-refused={String(card().refusal !== undefined)}
-                  data-suit={card().suit}
-                  data-testid={props.cardTestId(id)}
-                  data-card={id}
-                  aria-label={[spokenName(card()), card().points?.label]
-                    .filter(Boolean)
-                    .join(', ')}
-                  aria-pressed={ariaBoolean(card().selected ?? undefined)}
-                  aria-disabled={ariaBoolean(!card().enabled)}
-                  aria-describedby={props.reasonId(
-                    card().refusal ?? props.handWaiting ?? ''
-                  )}
-                  title={card().refusal ?? props.handWaiting}
-                  tabindex={index() === focus.current() ? 0 : -1}
-                  onFocus={() => focus.setCurrent(index())}
-                  onKeyDown={(event) => focus.move(event, index())}
-                  onClick={() => {
-                    if (card().enabled) {
-                      emitCue(cue, selectionCue(card()));
-                      focus.markPlayed();
-                      props.onCard(id);
-                    } else {
-                      const reason = card().refusal ?? props.handWaiting;
-                      if (reason === undefined) return;
-                      cue('warning');
-                      props.onRefused(reason);
-                    }
-                  }}
-                >
-                  <HandCardFace card={card()} />
-                </SdkButton>
-              </>
+              <HandCard
+                card={card}
+                index={index}
+                suits={suits}
+                focus={focus}
+                hand={props}
+              />
             )}
           </Show>
         )}
@@ -563,50 +529,87 @@ function HandTray(props: CardTableProps): JSX.Element {
   );
 }
 
-/**
- * `CardTable` -- four seats around a card game's shared play, and the
- * viewer's own hand.
- *
- * Each seat is a plate at its edge of the felt: the person sitting there
- * when the host lends them (`player`, a `GameTableSeat`), else the seat's
- * name, then its facts on one quiet line (cards held, score), and whether it
- * is deciding now (`aria-current`; while tricks are played also a strong
- * accent ring, while cards are passed every seat chooses at once and the
- * ring stays off). The middle of the table holds the trick: every seat's
- * card on its own side, an empty place for a seat yet to play; while cards
- * are passed it shows where they go and a place for each card chosen
- * (`pass`). The centre says what the table is doing; a host that already
- * shows that line beside the table keeps it for listeners only
- * (`centerSpokenOnly`). Cards are drawn as cards: the rank and a small pip
- * in the corner and a large pip in the middle, at full contrast; only a card
- * the rules refuse is dimmed. The hand is a row of card buttons side by
- * side, never overlapping, so every face reads whole (more than seven cards
- * lie in two rows, or wrap into rows of five in narrow containers); a chosen card lifts 8px out of its row with a strong ring. Arrow keys, Home and End move between them, Enter or Space plays or
- * selects a card, and a card the rules do not allow says why instead of
- * acting. Focus stays in the hand when a played card leaves it. Suits are
- * written as symbols and named in each card's words, never told by colour
- * alone. An optional action confirms a selection (passing cards), with how
- * far the selection is beside it, and shows when it is sent.
- *
- * The table is a compass at every width: North across the top, West and
- * East beside the trick, the viewer across the bottom. On a phone North and
- * South are strips the felt's width, and every row is as tall as what it
- * holds, so no seat lies over another or over the trick. The felt and the
- * tray under it (hand, action, guidance) keep one height in every phase,
- * hand or none, so nothing on the board moves as the game goes on.
- *
- * @example
- * ```tsx
- * <CardTable label="Table" testId="t" seats={seats} center="Your lead"
- *   hand={hand} handLabel="Your hand" cardTestId={(id) => `t-card-${id}`}
- *   onCard={play} />
- * ```
- */
-export function CardTable(props: CardTableProps): JSX.Element {
+type HeartsControls = NonNullable<CardTableProps['hearts']>;
+
+function requireSeat(
+  seats: ReadonlyMap<string, CardTableSeat>,
+  id: string
+): CardTableSeat {
+  const seat = seats.get(id);
+  if (!seat) throw new Error('A rendered seat must exist');
+  return seat;
+}
+
+function heartsPan(hearts: HeartsControls): JSX.CSSProperties {
+  return {
+    '--hearts-pan-x': `${hearts.input.view().x * 100}%`,
+    '--hearts-pan-y': `${hearts.input.view().y * 100}%`,
+    '--hearts-scale': String(hearts.input.view().scale),
+  };
+}
+
+function TableFelt(props: CardTableProps): JSX.Element {
   const seatIds = createMemo(() => props.seats.map((seat) => seat.testId));
   const seatsById = createMemo(
     () => new Map(props.seats.map((seat) => [seat.testId, seat]))
   );
+  return (
+    <div
+      class={[
+        styles['table'],
+        componentStyles['table'],
+        { [componentStyles['felt'] ?? '']: true },
+      ]}
+      data-table-felt=""
+      role="group"
+      aria-label={props.label}
+    >
+      <For each={seatIds()}>
+        {(id) => (
+          <Seat
+            seat={() => requireSeat(seatsById(), id)}
+            trick={props.trick === true}
+          />
+        )}
+      </For>
+      <Show when={props.seats.length > 0}>
+        <Trick seats={props.seats} trick={props.trick === true} />
+      </Show>
+      <Show when={props.trick !== true && props.pass}>
+        {(pass) => <PassArea pass={pass()} />}
+      </Show>
+      <p
+        class={[styles['center'], componentStyles['center']]}
+        data-spoken-only={String(props.centerSpokenOnly === true)}
+        aria-live="polite"
+        data-testid={`${props.testId}-center`}
+      >
+        {props.center}
+      </p>
+    </div>
+  );
+}
+
+function HeartsNavigation(props: {
+  labels: () => HeartsControls;
+}): JSX.Element {
+  return (
+    <div data-hearts-navigation="">
+      <Button
+        size="sm"
+        variant="ghost"
+        title={
+          props.labels().input.view().scale > 1
+            ? props.labels().fit
+            : props.labels().zoom
+        }
+        onClick={props.labels().input.toggle}
+      />
+    </div>
+  );
+}
+
+export function CardTable(props: CardTableProps): JSX.Element {
   return (
     <div
       class={styles['root']}
@@ -624,67 +627,14 @@ export function CardTable(props: CardTableProps): JSX.Element {
       >
         <div
           data-hearts-viewport={props.hearts ? '' : undefined}
-          style={
-            props.hearts && {
-              '--hearts-pan-x': `${props.hearts.input.view().x * 100}%`,
-              '--hearts-pan-y': `${props.hearts.input.view().y * 100}%`,
-              '--hearts-scale': String(props.hearts.input.view().scale),
-            }
-          }
+          style={props.hearts && heartsPan(props.hearts)}
         >
-          <div
-            class={[
-              styles['table'],
-              componentStyles['table'],
-              { [componentStyles['felt'] ?? '']: true },
-            ]}
-            data-table-felt=""
-            role="group"
-            aria-label={props.label}
-          >
-            <For each={seatIds()}>
-              {(id) => (
-                <Seat
-                  seat={() => {
-                    const seat = seatsById().get(id);
-                    if (!seat) throw new Error('A rendered seat must exist');
-                    return seat;
-                  }}
-                  trick={props.trick === true}
-                />
-              )}
-            </For>
-            <Show when={props.seats.length > 0}>
-              <Trick seats={props.seats} trick={props.trick === true} />
-            </Show>
-            <Show when={props.trick !== true && props.pass}>
-              {(pass) => <PassArea pass={pass()} />}
-            </Show>
-            <p
-              class={[styles['center'], componentStyles['center']]}
-              data-spoken-only={String(props.centerSpokenOnly === true)}
-              aria-live="polite"
-              data-testid={`${props.testId}-center`}
-            >
-              {props.center}
-            </p>
-          </div>
+          <TableFelt {...props} />
         </div>
       </CardTableContext>
       <HandTray {...props} />
       <Show when={props.hearts}>
-        {(labels) => (
-          <div data-hearts-navigation="">
-            <Button
-              size="sm"
-              variant="ghost"
-              title={
-                labels().input.view().scale > 1 ? labels().fit : labels().zoom
-              }
-              onClick={labels().input.toggle}
-            />
-          </div>
-        )}
+        {(labels) => <HeartsNavigation labels={labels} />}
       </Show>
     </div>
   );

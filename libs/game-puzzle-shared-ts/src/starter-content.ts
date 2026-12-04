@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
@@ -90,7 +91,8 @@ async function publishPack(
       gameId: game.id,
       id: starter.id,
       kind: 'pack',
-      rulesVersion: game.puzzleContent!.rulesVersion,
+      rulesVersion: present(game.puzzleContent, 'game.puzzleContent')
+        .rulesVersion,
       body: {
         title: starter.title,
         description: starter.description,
@@ -126,7 +128,8 @@ export async function seedStarterContent(
           id: puzzle.id,
           kind: 'puzzle',
           body: puzzle,
-          rulesVersion: game.puzzleContent!.rulesVersion,
+          rulesVersion: present(game.puzzleContent, 'game.puzzleContent')
+            .rulesVersion,
         },
         iso
       );

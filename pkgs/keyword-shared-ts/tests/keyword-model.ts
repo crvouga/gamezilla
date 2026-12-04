@@ -31,17 +31,25 @@ export function modelNamespace(prefix: string): boolean {
   return segments.every(modelSegment);
 }
 
+function splitKeyword(key: string): readonly [string, string] | null {
+  const [ns, local, extra] = key.split('/');
+  if (ns === undefined || local === undefined || extra !== undefined) {
+    return null;
+  }
+  return [ns, local];
+}
+
 export function modelKeyword(key: string): boolean {
   if (key.length > KEYWORD_MAX_LENGTH) return false;
-  const parts = key.split('/');
-  if (parts.length !== 2) return false;
-  const [ns, local] = parts as [string, string];
+  const parts = splitKeyword(key);
+  if (parts === null) return false;
+  const [ns, local] = parts;
   return modelNamespace(ns) && modelSegment(local);
 }
 
 export function modelPrefixOf(key: string): string | null {
-  const parts = key.split('/');
-  if (parts.length !== 2) return null;
-  const ns = parts[0] as string;
+  const parts = splitKeyword(key);
+  if (parts === null) return null;
+  const [ns] = parts;
   return ns.length === 0 ? null : ns;
 }

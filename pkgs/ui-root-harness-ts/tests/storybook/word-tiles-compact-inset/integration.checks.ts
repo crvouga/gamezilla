@@ -32,12 +32,10 @@ for (const width of [320, 768, 1440]) {
       expect(
         await workspace.evaluate((element) => {
           let scrolling = 0;
-          for (
-            let parent = element.parentElement;
-            parent;
-            parent = parent.parentElement
-          ) {
+          let parent = element.parentElement;
+          for (let depth = 0; depth < 512 && parent; depth++) {
             if (getComputedStyle(parent).overflowY === 'auto') scrolling += 1;
+            parent = parent.parentElement;
           }
           return scrolling;
         })

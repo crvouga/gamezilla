@@ -63,7 +63,9 @@ describe('sanitizePostgresUrlForNodePg', () => {
     expect(out).not.toContain('sslrootcert');
     expect(out).toContain('sslmode=verify-full');
   });
+});
 
+describe('sanitizePostgresUrlForNodePg scheme handling', () => {
   test('postgresql:// scheme is also handled', () => {
     const raw =
       'postgresql://u:p@host:5432/db?sslmode=verify-full&sslrootcert=system';

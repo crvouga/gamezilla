@@ -17,103 +17,170 @@ type Recovery = {
   finish: ((success: boolean) => void) | null;
 };
 
+type BacklogRow = { readonly id: string; readonly bytes: number };
+
+type ReadBacklog = (clientId: string) => Promise<readonly BacklogRow[]>;
+
+type RecoveryObservation = {
+  current: Recovery | null;
+  qualificationTimer: unknown;
+  readonly readBacklog: ReadBacklog;
+  readonly clientId: () => string;
+  readonly timers: Timers;
+  readonly uploadsLocally: boolean;
+};
+
 const QUALIFICATION_DEADLINE_MS = Math.max(
   ...SYNC_PERFORMANCE_TARGETS.filter(
     (target) => target.stage === 'reconnect'
   ).map((target) => target.ms)
 );
 
+const MAX_ACKNOWLEDGED_BEFORE_CANCEL = 100;
+
+function clearQualification(state: RecoveryObservation): void {
+  if (state.qualificationTimer !== undefined)
+    state.timers.clearTimeout(state.qualificationTimer);
+  state.qualificationTimer = undefined;
+}
+
+function cancelRecovery(state: RecoveryObservation): void {
+  clearQualification(state);
+  if (state.current?.finish === null) recordUnknownSyncMeasurement('reconnect');
+  state.current?.finish?.(false);
+  state.current = null;
+}
+
+function completeRecovery(state: RecoveryObservation): void {
+  const run = state.current;
+  if (run === null || run.finish === null) return;
+  if (run.pending.size > 0 || run.scopes.size > 0) return;
+  run.finish(true);
+  state.current = null;
+}
+
+async function qualifyRecovery(
+  state: RecoveryObservation,
+  run: Recovery,
+  begin: ReturnType<typeof captureSyncMeasurement>
+): Promise<void> {
+  try {
+    const rows = await state.readBacklog(state.clientId());
+    if (state.current !== run) return;
+    clearQualification(state);
+    if (!isQualifiedBacklog(rows, run.acknowledged)) {
+      recordUnknownSyncMeasurement('reconnect');
+      state.current = null;
+      return;
+    }
+    run.pending = new Set(
+      rows.map((row) => row.id).filter((id) => !run.acknowledged.has(id))
+    );
+    run.finish = begin('reconnect');
+    completeRecovery(state);
+  } catch {
+    if (state.current !== run) return;
+    cancelRecovery(state);
+  }
+}
+
+function startRecovery(
+  state: RecoveryObservation,
+  scopes: readonly string[]
+): void {
+  cancelRecovery(state);
+  if (!syncPerformanceEnabled()) return;
+  if (!state.uploadsLocally) {
+    recordUnknownSyncMeasurement('reconnect');
+    return;
+  }
+  const run = recoveryState(scopes);
+  state.current = run;
+  state.qualificationTimer = state.timers.setTimeout(() => {
+    if (state.current === run && run.finish === null) cancelRecovery(state);
+  }, QUALIFICATION_DEADLINE_MS);
+  void qualifyRecovery(state, run, captureSyncMeasurement());
+}
+
+function markScopesStarted(
+  state: RecoveryObservation,
+  scopes: readonly string[]
+): void {
+  const run = state.current;
+  if (run === null) return;
+  for (const scope of scopes) {
+    if (run.scopes.has(scope)) run.startedScopes.add(scope);
+  }
+}
+
+function settleScope(state: RecoveryObservation, scope: string): void {
+  const run = state.current;
+  if (run?.startedScopes.has(scope)) run.scopes.delete(scope);
+  completeRecovery(state);
+}
+
+function repairOriginalScopes(run: Recovery): void {
+  for (const scope of run.originalScopes) run.scopes.add(scope);
+  run.startedScopes.clear();
+}
+
+function acknowledgeOne(state: RecoveryObservation, id: string): boolean {
+  if (state.current?.finish === null) state.current.acknowledged.add(id);
+  if (
+    state.current !== null &&
+    state.current.acknowledged.size > MAX_ACKNOWLEDGED_BEFORE_CANCEL
+  ) {
+    cancelRecovery(state);
+    return false;
+  }
+  state.current?.pending.delete(id);
+  return true;
+}
+
+function acknowledgeRecovery(
+  state: RecoveryObservation,
+  ids: readonly string[],
+  requiresRepair: boolean
+): void {
+  const run = state.current;
+  if (requiresRepair && run !== null) repairOriginalScopes(run);
+  for (const id of ids) {
+    if (!acknowledgeOne(state, id)) return;
+  }
+  completeRecovery(state);
+}
+
+function retainRecoveryScopesOf(
+  state: RecoveryObservation,
+  scopes: readonly string[]
+): void {
+  retainRecoveryScopes(state.current, scopes);
+  completeRecovery(state);
+}
+
 export function createRecoveryObservation(
   db: SqlClient,
   clientId: () => string,
   options: { readonly timers: Timers; readonly uploadsLocally: boolean }
 ) {
-  let current: Recovery | null = null;
-  let qualificationTimer: unknown;
-  const clearQualification = () => {
-    if (qualificationTimer !== undefined)
-      options.timers.clearTimeout(qualificationTimer);
-    qualificationTimer = undefined;
-  };
-  const cancel = () => {
-    clearQualification();
-    if (current?.finish === null) recordUnknownSyncMeasurement('reconnect');
-    current?.finish?.(false);
-    current = null;
-  };
-  const complete = () => {
-    if (current?.finish === null || current === null) return;
-    if (current.pending.size > 0 || current.scopes.size > 0) return;
-    current.finish(true);
-    current = null;
-  };
-  const qualify = async (
-    run: Recovery,
-    begin: ReturnType<typeof captureSyncMeasurement>
-  ) => {
-    try {
-      const rows = await readBacklog(db, clientId());
-      if (current !== run) return;
-      clearQualification();
-      if (!isQualifiedBacklog(rows, run.acknowledged)) {
-        recordUnknownSyncMeasurement('reconnect');
-        current = null;
-        return;
-      }
-      run.pending = new Set(
-        rows.map((row) => row.id).filter((id) => !run.acknowledged.has(id))
-      );
-      run.finish = begin('reconnect');
-      complete();
-    } catch {
-      if (current !== run) return;
-      cancel();
-    }
-  };
-  const start = (scopes: readonly string[]) => {
-    cancel();
-    if (!syncPerformanceEnabled()) return;
-    if (!options.uploadsLocally) {
-      recordUnknownSyncMeasurement('reconnect');
-      return;
-    }
-    const run = recoveryState(scopes);
-    current = run;
-    qualificationTimer = options.timers.setTimeout(() => {
-      if (current === run && run.finish === null) cancel();
-    }, QUALIFICATION_DEADLINE_MS);
-    void qualify(run, captureSyncMeasurement());
+  const state: RecoveryObservation = {
+    current: null,
+    qualificationTimer: undefined,
+    readBacklog: (id) => readBacklogRows(db, id),
+    clientId,
+    timers: options.timers,
+    uploadsLocally: options.uploadsLocally,
   };
   return {
-    start,
-    scopesStarted(scopes: readonly string[]) {
-      for (const scope of scopes)
-        if (current?.scopes.has(scope)) current.startedScopes.add(scope);
-    },
-    scopeSettled(scope: string) {
-      if (current?.startedScopes.has(scope)) current.scopes.delete(scope);
-      complete();
-    },
-    acknowledged(ids: readonly string[], requiresRepair = false) {
-      if (requiresRepair && current !== null) {
-        for (const scope of current.originalScopes) current.scopes.add(scope);
-        current.startedScopes.clear();
-      }
-      for (const id of ids) {
-        if (current?.finish === null) current.acknowledged.add(id);
-        if (current !== null && current.acknowledged.size > 100) {
-          cancel();
-          return;
-        }
-        current?.pending.delete(id);
-      }
-      complete();
-    },
-    retainScopes(scopes: readonly string[]) {
-      retainRecoveryScopes(current, scopes);
-      complete();
-    },
-    cancel,
+    start: (scopes: readonly string[]) => startRecovery(state, scopes),
+    scopesStarted: (scopes: readonly string[]) =>
+      markScopesStarted(state, scopes),
+    scopeSettled: (scope: string) => settleScope(state, scope),
+    acknowledged: (ids: readonly string[], requiresRepair = false) =>
+      acknowledgeRecovery(state, ids, requiresRepair),
+    retainScopes: (scopes: readonly string[]) =>
+      retainRecoveryScopesOf(state, scopes),
+    cancel: () => cancelRecovery(state),
   };
 }
 
@@ -128,7 +195,7 @@ function recoveryState(scopes: readonly string[]): Recovery {
   };
 }
 
-function readBacklog(db: SqlClient, clientId: string) {
+function readBacklogRows(db: SqlClient, clientId: string) {
   return db.query(sql<{ id: string; bytes: number }>`
     SELECT id, 6 * (LENGTH(CAST(args AS BLOB)) + LENGTH(CAST(name AS BLOB))
       + LENGTH(CAST(id AS BLOB)) + LENGTH(CAST(client_id AS BLOB)))
@@ -140,7 +207,7 @@ function readBacklog(db: SqlClient, clientId: string) {
 }
 
 function isQualifiedBacklog(
-  rows: readonly { id: string; bytes: number }[],
+  rows: readonly BacklogRow[],
   acknowledged: ReadonlySet<string>
 ): boolean {
   return (

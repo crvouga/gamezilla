@@ -132,34 +132,63 @@ async function materializeClientConfigIfNeeded(
   }
 }
 
-async function attachRequestDatabase(
-  args: AttachRequestDatabaseArgs
-): Promise<Response | void> {
-  const { c, next, options, secretStore, clientConfigLatch } = args;
-  const { authServer, clock, timers, createId } = options;
+async function openRequestSqlClient(
+  options: RequestDbMiddlewareOptions
+): Promise<SqlClient> {
   const raw = await openObservedSqlClient(options.openSqlClient);
-  const sqlClient = retryingConflicts(
+  return retryingConflicts(
     wrapSqlClientForObservability(raw),
     timerBackoff({
-      setTimeout: (fn, ms) => timers.setTimeout(fn, ms),
+      setTimeout: (fn, ms) => options.timers.setTimeout(fn, ms),
       random: options.random,
     })
   );
-  const kv = new KvImplPostgres(sqlClient, clock.now);
-  const sessionAuth = new ObservedSessionAuth(
-    authServer,
+}
+
+function createSessionAuth(
+  options: RequestDbMiddlewareOptions
+): ObservedSessionAuth {
+  return new ObservedSessionAuth(
+    options.authServer,
     {
-      clock,
-      createId,
+      clock: options.clock,
+      createId: options.createId,
     },
     async (db, auth) =>
       options.authorizeSession?.({
         db,
         accountId: auth.accountId,
         deviceId: auth.deviceId,
-        nowMs: clock.now(),
+        nowMs: options.clock.now(),
       })
   );
+}
+
+async function disconnectRequestSqlClient(
+  sqlClient: SqlClient,
+  options: RequestDbMiddlewareOptions
+): Promise<void> {
+  if (options.skipDatabaseUrlPolicy === true) return;
+  try {
+    await sqlClient.disconnect();
+  } catch (error: unknown) {
+    await withSpan('db.disconnect', () => Promise.reject(error), {
+      [ATTR.DB_SYSTEM_NAME]: 'postgresql',
+      [ATTR.CODE_FILE_PATH]:
+        'libs/app-root-server-ts/src/request-db-middleware.ts',
+      [ATTR.CODE_FUNCTION_NAME]: 'disconnect',
+    }).catch(() => undefined);
+  }
+}
+
+async function attachRequestDatabase(
+  args: AttachRequestDatabaseArgs
+): Promise<Response | void> {
+  const { c, next, options, secretStore, clientConfigLatch } = args;
+  const { authServer, clock, timers, createId } = options;
+  const sqlClient = await openRequestSqlClient(options);
+  const kv = new KvImplPostgres(sqlClient, clock.now);
+  const sessionAuth = createSessionAuth(options);
   const store = {
     objectStore: options.objectStore,
     http: options.http,
@@ -183,18 +212,7 @@ async function attachRequestDatabase(
       );
       return await next();
     } finally {
-      if (options.skipDatabaseUrlPolicy !== true) {
-        try {
-          await sqlClient.disconnect();
-        } catch (error: unknown) {
-          await withSpan('db.disconnect', () => Promise.reject(error), {
-            [ATTR.DB_SYSTEM_NAME]: 'postgresql',
-            [ATTR.CODE_FILE_PATH]:
-              'libs/app-root-server-ts/src/request-db-middleware.ts',
-            [ATTR.CODE_FUNCTION_NAME]: 'disconnect',
-          }).catch(() => undefined);
-        }
-      }
+      await disconnectRequestSqlClient(sqlClient, options);
     }
   });
 }

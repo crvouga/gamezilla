@@ -3,13 +3,20 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import type { VerifyTask } from './verify-shards';
 import { ensurePublishedHits } from './verify-stage-cache';
 
-type Hit = Parameters<typeof ensurePublishedHits>[0][number];
-const hit = {
+const hit: VerifyTask = {
   taskId: '@pkgs/ui-quality-check-server-ts#build',
   hash: '08d000e88697c7cf',
-} as Hit;
+  hit: true,
+  source: 'REMOTE',
+  dependencies: [],
+  command: 'bun test',
+  directory: 'libs/tools-harness-ts',
+  seconds: 1,
+  durationSource: 'fallback',
+};
 
 function cache(): string {
   return mkdtempSync(

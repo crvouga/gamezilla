@@ -1,4 +1,5 @@
 import { parseCards } from '@libs/hearts-shared-ts/hearts-cards';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   committedProposal,
@@ -14,40 +15,50 @@ function cards(text: string): readonly string[] {
   return parsed;
 }
 
+function perSide<Value>(
+  valueOf: (side: GameSide) => Value
+): Record<GameSide, Value> {
+  return {
+    white: valueOf('white'),
+    black: valueOf('black'),
+    red: valueOf('red'),
+    blue: valueOf('blue'),
+  };
+}
+
 function written(hands: HeartsHands): HeartsHands {
-  return Object.fromEntries(
-    SEATS.map((side) => [side, cards(hands[side]).join('')])
-  ) as Record<GameSide, string>;
+  return perSide((side) => cards(hands[side]).join(''));
 }
 
 function leftOf(side: GameSide): GameSide {
-  return SEATS[(SEATS.indexOf(side) + 1) % 4]!;
+  return present(
+    SEATS[(SEATS.indexOf(side) + 1) % 4],
+    'SEATS[(SEATS.indexOf(side) + 1) % 4]'
+  );
 }
 
 function rightOf(side: GameSide): GameSide {
-  return SEATS[(SEATS.indexOf(side) + 3) % 4]!;
+  return present(
+    SEATS[(SEATS.indexOf(side) + 3) % 4],
+    'SEATS[(SEATS.indexOf(side) + 3) % 4]'
+  );
 }
 
 export function passedLeft(
   after: HeartsHands,
   passes: Partial<HeartsHands> = {}
 ): { readonly hands: HeartsHands; readonly pass: string } {
-  const given = Object.fromEntries(
-    SEATS.map((side) => [
-      side,
-      passes[side] === undefined
-        ? cards(after[leftOf(side)]).slice(-3)
-        : cards(passes[side]),
-    ])
-  ) as Record<GameSide, readonly string[]>;
-  const hands = Object.fromEntries(
-    SEATS.map((side) => {
-      const kept = cards(after[side]).filter(
-        (card) => !given[rightOf(side)].includes(card)
-      );
-      return [side, [...kept, ...given[side]].join('')];
-    })
-  ) as Record<GameSide, string>;
+  const given = perSide((side) =>
+    passes[side] === undefined
+      ? cards(after[leftOf(side)]).slice(-3)
+      : cards(passes[side])
+  );
+  const hands = perSide((side) => {
+    const kept = cards(after[side]).filter(
+      (card) => !given[rightOf(side)].includes(card)
+    );
+    return [...kept, ...given[side]].join('');
+  });
   return {
     hands,
     pass: committedProposal(SEATS.map((side) => given[side].join(''))),

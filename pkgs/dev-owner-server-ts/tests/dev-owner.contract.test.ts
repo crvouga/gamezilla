@@ -18,11 +18,11 @@ const owned = (root: string) =>
     (row) => row.root === root && /(?:bun|node)/.test(row.command)
   );
 async function until(check: () => boolean) {
-  const deadline = Date.now() + 30000;
-  while (!check()) {
-    if (Date.now() > deadline) throw new Error('Process assertion timed out');
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    if (check()) return;
     await Bun.sleep(50);
   }
+  if (!check()) throw new Error('Process assertion timed out');
 }
 const rootDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'dev-owner-')));
 

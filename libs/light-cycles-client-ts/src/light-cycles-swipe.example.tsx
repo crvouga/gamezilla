@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { expect, userEvent, within } from 'storybook/test';
 
 async function swipe(arena: HTMLElement, fraction: number) {
@@ -20,7 +21,10 @@ export async function sharedTouchBounds(canvasElement: HTMLElement) {
   const arena = canvas.getByTestId('game-session-board-arena');
   const left = canvas.getByTestId('game-session-board-arena-touch-0');
   const right = canvas.getByTestId('game-session-board-arena-touch-1');
-  const wall = arena.querySelector('svg > rect:last-of-type')!;
+  const wall = present(
+    arena.querySelector('svg > rect:last-of-type'),
+    "arena.querySelector('svg > rect:last-of-type')"
+  );
   const bounds = arena.getBoundingClientRect();
   const a = left.getBoundingClientRect();
   const b = right.getBoundingClientRect();
@@ -41,7 +45,10 @@ export async function sharedTouchBounds(canvasElement: HTMLElement) {
     const box = pad.getBoundingClientRect();
     await expect(box.top).toBeGreaterThanOrEqual(a.bottom);
     await expect(box.bottom).toBeLessThanOrEqual(
-      canvasElement.ownerDocument.defaultView!.innerHeight
+      present(
+        canvasElement.ownerDocument.defaultView,
+        'canvasElement.ownerDocument.defaultView'
+      ).innerHeight
     );
   }
 }

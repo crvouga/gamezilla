@@ -333,19 +333,25 @@ function runtimeErrorSuffix(report: LighthouseReport): string {
   return reasons.length === 0 ? '' : ` (${reasons.join('; ')})`;
 }
 
+type Category = (typeof CATEGORIES)[number];
+
 export function categoryScores(
   report: LighthouseReport
-): Record<(typeof CATEGORIES)[number], number> {
-  const scores = {} as Record<(typeof CATEGORIES)[number], number>;
-  for (const category of CATEGORIES) {
+): Record<Category, number> {
+  const scoreOf = (category: Category): number => {
     const score = report.categories?.[category]?.score;
     if (typeof score !== 'number')
       throw new Error(
         `Lighthouse report has no ${category} score${runtimeErrorSuffix(report)}`
       );
-    scores[category] = Math.round(score * 100);
-  }
-  return scores;
+    return Math.round(score * 100);
+  };
+  return {
+    performance: scoreOf('performance'),
+    accessibility: scoreOf('accessibility'),
+    'best-practices': scoreOf('best-practices'),
+    seo: scoreOf('seo'),
+  };
 }
 
 export function lighthouseFailures(
@@ -448,6 +454,28 @@ async function runLighthouse(url: string, out: string): Promise<void> {
   });
 }
 
+function isTable(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isLighthouseReport(value: unknown): value is LighthouseReport {
+  if (!isTable(value)) return false;
+  const { runtimeError, categories, audits } = value;
+  return (
+    (runtimeError === undefined ||
+      runtimeError === null ||
+      isTable(runtimeError)) &&
+    (categories === undefined || isTable(categories)) &&
+    (audits === undefined || isTable(audits))
+  );
+}
+
+function parseLighthouseReport(parsed: unknown): LighthouseReport {
+  if (!isLighthouseReport(parsed))
+    throw new Error('Lighthouse wrote a report that is not a JSON object');
+  return parsed;
+}
+
 export async function auditDist(dist: string): Promise<{
   readonly scores: Record<(typeof CATEGORIES)[number], number>;
   readonly failures: readonly string[];
@@ -460,9 +488,9 @@ export async function auditDist(dist: string): Promise<{
   } finally {
     await site.close();
   }
-  const report = JSON.parse(readFileSync(out, 'utf8')) as LighthouseReport;
+  const report = parseLighthouseReport(JSON.parse(readFileSync(out, 'utf8')));
   const diagnostics = performanceDiagnostics(report);
-  console.log(diagnostics.join('\n'));
+  process.stdout.write(`${diagnostics.join('\n')}\n`);
   const scores = categoryScores(report);
   return { scores, failures: lighthouseFailures(scores), diagnostics };
 }
@@ -471,7 +499,7 @@ if (import.meta.main) {
   const dist = resolve(import.meta.dirname, '../dist');
   const result = await auditDist(dist);
   for (const [category, score] of Object.entries(result.scores)) {
-    console.log(`${category} ${String(score)}`);
+    process.stdout.write(`${category} ${String(score)}\n`);
   }
   if (result.failures.length > 0) {
     console.error(result.failures.join('\n'));

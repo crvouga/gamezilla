@@ -96,6 +96,18 @@ function canonJson(value: unknown): SqlDumpValue | undefined {
   }
 }
 
+type Canonicalizer = (value: unknown) => SqlDumpValue | undefined;
+
+const CANONICALIZERS: Partial<Record<LogicalColumnType, Canonicalizer>> = {
+  boolean: canonBoolean,
+  integer: canonInteger,
+  numeric: canonNumeric,
+  timestamp: (value) => canonTemporal(value, 'timestamp'),
+  date: (value) => canonTemporal(value, 'date'),
+  real: canonReal,
+  json: canonJson,
+};
+
 export function canonicalizeCell(
   value: unknown,
   columnType: LogicalColumnType
@@ -105,28 +117,9 @@ export function canonicalizeCell(
       'canonicalizeCell: bigint must be normalized before dump comparison'
     );
   }
-  if (columnType === 'boolean') {
-    return canonBoolean(value) ?? encodeSqlDumpCell(value);
-  }
-  if (columnType === 'integer') {
-    return canonInteger(value) ?? encodeSqlDumpCell(value);
-  }
-  if (columnType === 'numeric') {
-    return canonNumeric(value) ?? encodeSqlDumpCell(value);
-  }
-  if (columnType === 'timestamp' || columnType === 'date') {
-    return canonTemporal(value, columnType) ?? encodeSqlDumpCell(value);
-  }
-  if (columnType === 'real') {
-    return canonReal(value) ?? encodeSqlDumpCell(value);
-  }
-  if (columnType === 'json') {
-    return canonJson(value) ?? encodeSqlDumpCell(value);
-  }
-  if (columnType === 'blob' && value instanceof Uint8Array) {
-    return encodeSqlDumpCell(value);
-  }
-  return encodeSqlDumpCell(value);
+  const canonicalizer = CANONICALIZERS[columnType];
+  if (canonicalizer === undefined) return encodeSqlDumpCell(value);
+  return canonicalizer(value) ?? encodeSqlDumpCell(value);
 }
 
 export function canonicalizeRow(
@@ -157,13 +150,57 @@ export function stableJson(value: unknown): string {
   return JSON.stringify(sortKeys(value));
 }
 
-function sortKeys(value: unknown): unknown {
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map(sortKeys);
-  const obj = value as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
-  for (const key of Object.keys(obj).sort()) {
-    out[key] = sortKeys(obj[key]);
+const MAX_SORTED_NODES = 1_000_000;
+
+type SortSlot = {
+  readonly source: unknown;
+  readonly assign: (sorted: unknown) => void;
+};
+
+function scalarOrContainerSlots(slot: SortSlot): SortSlot[] {
+  const { source, assign } = slot;
+  if (source === null || typeof source !== 'object') {
+    assign(source);
+    return [];
   }
-  return out;
+  if (Array.isArray(source)) {
+    const items: unknown[] = new Array(source.length);
+    assign(items);
+    return source.map((item, index) => ({
+      source: item,
+      assign: (sorted: unknown) => {
+        items[index] = sorted;
+      },
+    }));
+  }
+  const out: Record<string, unknown> = {};
+  assign(out);
+  const keys = Object.keys(source).sort();
+  for (const key of keys) out[key] = undefined;
+  return keys.map((key) => ({
+    source: Reflect.get(source, key),
+    assign: (sorted: unknown) => {
+      out[key] = sorted;
+    },
+  }));
+}
+
+function sortKeys(root: unknown): unknown {
+  let result: unknown = undefined;
+  const pending: SortSlot[] = [
+    {
+      source: root,
+      assign: (sorted: unknown) => {
+        result = sorted;
+      },
+    },
+  ];
+  for (let visited = 0; visited < MAX_SORTED_NODES; visited += 1) {
+    const slot = pending.pop();
+    if (slot === undefined) return result;
+    for (const child of scalarOrContainerSlots(slot)) pending.push(child);
+  }
+  throw new RangeError(
+    `stableJson: value has more than ${MAX_SORTED_NODES} nodes`
+  );
 }

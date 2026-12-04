@@ -10,8 +10,9 @@ import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
+import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-base-types';
 import type { JSX } from '@solidjs/web';
+import { mustQueryHtml } from './html-query';
 import { mustQuery, renderUi } from './render';
 
 const WIDE = { width: 1440, height: 900 };
@@ -25,7 +26,7 @@ function framed(screen: () => JSX.Element): () => JSX.Element {
 }
 
 function style(selector: string): CSSStyleDeclaration {
-  return (mustQuery(selector) as HTMLElement).style;
+  return mustQueryHtml(selector).style;
 }
 
 function classes(selector: string): string {
@@ -83,7 +84,9 @@ describe('wide layout canvas and centered measure', () => {
     );
     expect(style('[data-component="ScreenColumn"]').maxWidth).toBe('');
   });
+});
 
+describe('wide layout canvas and centered measure', () => {
   test('a desktop menu screen puts each section label beside its rows', () => {
     renderUi(
       framed(() => (
@@ -129,7 +132,9 @@ describe('wide layout canvas and centered measure', () => {
       'Playing now'
     );
   });
+});
 
+describe('wide layout canvas and centered measure', () => {
   // regression: header-action-floats-above-title
   test('header actions sit on the title line, under the breadcrumb', () => {
     renderUi(
@@ -175,7 +180,9 @@ describe('wide layout canvas and centered measure', () => {
       /\bitems-center\b/
     );
   });
+});
 
+describe('wide layout canvas and centered measure', () => {
   // regression: wide-layout-canvas-and-centered-measure
   test('a content screen shares the prose measure between title and body', () => {
     renderUi(
@@ -209,17 +216,17 @@ describe('wide layout canvas and centered measure', () => {
         ),
         { width, height: 900 }
       );
-      const column = mustQuery('[data-component="ScrollViewContent"]');
+      const column = mustQueryHtml('[data-component="ScrollViewContent"]');
       expect(column.className).toMatch(/\bmx-auto\b/);
-      expect((column as HTMLElement).style.maxWidth).toBe(
-        SCREEN_MAX_WIDTH.menu
-      );
+      expect(column.style.maxWidth).toBe(SCREEN_MAX_WIDTH.menu);
       expect(column.querySelector('[data-component="ScreenIntro"]')).not.toBe(
         null
       );
     }
   );
+});
 
+describe('wide layout canvas and centered measure', () => {
   test.each([1024, 1440])(
     'an embedded menu centers its title and rows at width %i',
     (width) => {
@@ -233,11 +240,9 @@ describe('wide layout canvas and centered measure', () => {
         ),
         { width, height: 900 }
       );
-      const column = mustQuery('[data-component="ScrollViewContent"]');
+      const column = mustQueryHtml('[data-component="ScrollViewContent"]');
       expect(column.className).toMatch(/\bmx-auto\b/);
-      expect((column as HTMLElement).style.maxWidth).toBe(
-        SCREEN_MAX_WIDTH.menu
-      );
+      expect(column.style.maxWidth).toBe(SCREEN_MAX_WIDTH.menu);
       expect(column.querySelector('[data-component="ScreenIntro"]')).not.toBe(
         null
       );

@@ -50,13 +50,17 @@ test('a reconnect backlog is uploaded in short ordered batches', async () => {
   }
 });
 
+function rowIds(rows: readonly { readonly id: string }[]): string[] {
+  return rows.map((row) => row.id);
+}
+
 describe('mutation uploads over the byte cap', () => {
   // regression: mutation-upload-oversized-retried-forever
   test('a batch the server refuses as too large is split until every write is sent', async () => {
     const db = await queueWith(['{"n":1}', '{"n":2}', '{"n":3}']);
     const sent: string[][] = [];
     const result = await drain(db, async (rows) => {
-      sent.push(rows.map((row) => row.id));
+      sent.push(rowIds(rows));
       if (rows.length > 1) throw new SyncHttpPayloadTooLargeError(1);
       return applied(rows);
     });
@@ -73,7 +77,7 @@ describe('mutation uploads over the byte cap', () => {
     const db = await queueWith(['{"n":1}', huge, '{"n":3}']);
     const sent: string[] = [];
     const result = await drain(db, async (rows) => {
-      sent.push(...rows.map((row) => row.id));
+      sent.push(...rowIds(rows));
       return applied(rows);
     });
     expect(result.errors).toEqual([]);
@@ -86,7 +90,7 @@ describe('mutation uploads over the byte cap', () => {
   test('a single write the server refuses as too large is refused locally', async () => {
     const db = await queueWith(['{"n":1}', '{"n":2}']);
     const result = await drain(db, async (rows) => {
-      if (rows.some((row) => row.id === 'm-1'))
+      if (rowIds(rows).includes('m-1'))
         throw new SyncHttpPayloadTooLargeError(16);
       return applied(rows);
     });

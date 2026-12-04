@@ -20,6 +20,15 @@ function requiredAttribute(element: Element, name: string): string {
   if (value === null) throw new Error(`Missing ${name}`);
   return value;
 }
+function readCells(element: Element): number[] {
+  const parsed: unknown = JSON.parse(requiredAttribute(element, 'data-cells'));
+  if (!Array.isArray(parsed) || !parsed.every(isNumber))
+    throw new Error('data-cells is not a list of numbers');
+  return parsed;
+}
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number';
+}
 function example() {
   const { clock, timers } = createHarnessClock();
   const [interactive, setInteractive] = createSignal(true);
@@ -50,13 +59,9 @@ test('column controls expose occupancy, preserve gravity, and keep full columns 
     1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0,
   ]);
   fireEvent.click(view.getByRole('button', { name: 'Column 2, 0 discs' }));
-  expect(
-    (JSON.parse(requiredAttribute(board, 'data-cells')) as number[])[1]
-  ).toBe(1);
+  expect(readCells(board)[1]).toBe(1);
   fireEvent.click(view.getByRole('button', { name: 'Column 2, 1 discs' }));
-  expect(
-    (JSON.parse(requiredAttribute(board, 'data-cells')) as number[])[5]
-  ).toBe(2);
+  expect(readCells(board)[5]).toBe(2);
   view.unmount();
 });
 test('focus and pointer previews identify the landing cell; navigation wraps and read-only controls refuse actions', () => {
@@ -82,9 +87,7 @@ test('focus and pointer previews identify the landing cell; navigation wraps and
   expect(second.getAttribute('aria-disabled')).toBe('true');
   expect(board.getAttribute('data-preview-cell')).toBe('-1');
   fireEvent.click(second);
-  expect(
-    (JSON.parse(requiredAttribute(board, 'data-cells')) as number[])[1]
-  ).toBe(0);
+  expect(readCells(board)[1]).toBe(0);
   view.unmount();
 });
 

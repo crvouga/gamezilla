@@ -1,5 +1,5 @@
 import { test } from 'bun:test';
-import { gamePuzzleContentLaws } from '@libs/game-session-harness-ts/game-puzzle-laws';
+import { gamePuzzleContentLaws } from '@libs/game-session-harness-ts/game-puzzle-content-laws';
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { CONFORMANCE_GAMES } from '../../conformance-world';
 import { forEveryTurnGame } from '../game-suite';

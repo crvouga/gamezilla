@@ -43,9 +43,10 @@ test('a refused saved answer remains editable with retry and no success claim', 
   expect(screen.getByRole('alert').textContent).toContain(
     'Your answer is still here'
   );
-  const comment = screen.getByTestId(
-    'billing-feedback-comment'
-  ) as HTMLTextAreaElement;
+  const comment = screen.getByTestId('billing-feedback-comment');
+  if (!(comment instanceof HTMLTextAreaElement)) {
+    throw new Error('feedback comment is not a textarea');
+  }
   expect(comment.value).toBe('Too expensive this month.');
   fireEvent.click(screen.getByTestId('billing-feedback-save'));
   await Promise.resolve();

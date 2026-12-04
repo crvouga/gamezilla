@@ -1,5 +1,4 @@
 {
-  "overrides[6]": ["apps/product-client-ts/**"],
   "plugin:./libs/tools-harness-ts/biome-plugins/text-must-be-trans.grit": [
     "**/apps/product-client-ts/src/**/*.{ts,tsx}"
   ],

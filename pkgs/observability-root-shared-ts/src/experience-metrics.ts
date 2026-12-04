@@ -219,7 +219,7 @@ function createTimedRecorder<Stage extends string>(args: {
   readonly now: () => number;
   readonly timers?: Timers;
 }) {
-  const pending = new Set<(success: boolean) => void>();
+  const pending = new Map<object, () => void>();
   let closed = false;
   const record = (stage: Stage, value: number | boolean | null) => {
     if (closed) return;
@@ -233,12 +233,13 @@ function createTimedRecorder<Stage extends string>(args: {
       0,
       ...targetsOf(args.targets, stage).map((target) => target.limit)
     );
+    const token = {};
     let settled = false;
     let timer: unknown;
     const finish = (success: boolean) => {
       if (settled) return;
       settled = true;
-      pending.delete(finish);
+      pending.delete(token);
       if (timer !== undefined) args.timers?.clearTimeout(timer);
       if (success) record(stage, args.now() - start);
       else if (!closed)
@@ -250,20 +251,22 @@ function createTimedRecorder<Stage extends string>(args: {
         () => finish(false),
         Math.max(0, deadline - (args.now() - start)) + 1
       );
-    pending.add(finish);
+    pending.set(token, () => finish(false));
     return finish;
   };
   return {
     record,
     begin,
     dispose: () => {
-      for (const finish of [...pending]) finish(false);
+      for (const failOpen of [...pending.values()]) failOpen();
       closed = true;
     },
   };
 }
 
-let experience: ExperienceRecorder | undefined;
+const installedExperience: { recorder: ExperienceRecorder | undefined } = {
+  recorder: undefined,
+};
 
 export function createExperienceRecorder(args: {
   readonly os: ExperienceOsFamily;
@@ -286,9 +289,10 @@ export function createExperienceRecorder(args: {
 }
 
 export function installExperience(recorder: ExperienceRecorder): () => void {
-  experience = recorder;
+  installedExperience.recorder = recorder;
   return () => {
-    if (experience === recorder) experience = undefined;
+    if (installedExperience.recorder === recorder)
+      installedExperience.recorder = undefined;
     recorder.dispose();
   };
 }
@@ -297,18 +301,21 @@ export function recordExperience(
   stage: ExperienceStage,
   value: number | boolean | null
 ): void {
-  experience?.record(stage, value);
+  installedExperience.recorder?.record(stage, value);
 }
 
 export function beginExperience(
   stage: ExperienceStage,
   elapsedBeforeStartMs = 0
 ): (success: boolean) => void {
-  return experience?.begin(stage, elapsedBeforeStartMs) ?? (() => undefined);
+  return (
+    installedExperience.recorder?.begin(stage, elapsedBeforeStartMs) ??
+    (() => undefined)
+  );
 }
 
 export function experienceEnabled(): boolean {
-  return experience !== undefined;
+  return installedExperience.recorder !== undefined;
 }
 
 export type ServiceRecorder = {

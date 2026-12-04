@@ -79,7 +79,9 @@ describe('finding breaches', () => {
     );
     expect(breaches).toHaveLength(1);
   });
+});
 
+describe('stage ceilings', () => {
   test('a release run is held to 300s and a rollback to 180s', () => {
     expect(
       findBreaches(
@@ -208,18 +210,18 @@ describe('diagnostics', () => {
   });
 });
 
-describe('the watchdog run', () => {
-  function fakeGh(runs: readonly object[], calls: string[][]) {
-    return (args: readonly string[]): string => {
-      calls.push([...args]);
-      const url = args.find((arg) => arg.startsWith('repos/')) ?? '';
-      if (url.endsWith('/actions/runs') && args.includes('status=queued'))
-        return runs.map((entry) => JSON.stringify(entry)).join('\n');
-      if (url.endsWith('/jobs')) return '';
-      return '';
-    };
-  }
+function fakeGh(runs: readonly object[], calls: string[][]) {
+  return (args: readonly string[]): string => {
+    calls.push([...args]);
+    const url = args.find((arg) => arg.startsWith('repos/')) ?? '';
+    if (url.endsWith('/actions/runs') && args.includes('status=queued'))
+      return runs.map((entry) => JSON.stringify(entry)).join('\n');
+    if (url.endsWith('/jobs')) return '';
+    return '';
+  };
+}
 
+describe('the watchdog run', () => {
   test('cancels a run beyond its ceiling and fails', () => {
     const calls: string[][] = [];
     const result = runWatchdog({
@@ -260,7 +262,29 @@ describe('the watchdog run', () => {
     expect(result.failed).toBe(true);
     expect(result.report).toContain('Cancel failed: 403');
   });
+});
 
+describe('a refused cancellation', () => {
+  // regression: watchdog-flags-platform-managed-runs
+  test('a run GitHub refuses to cancel is reported and does not fail the watchdog', () => {
+    const result = runWatchdog({
+      budgets: BUDGETS,
+      gh: (args) => {
+        if (args.some((arg) => arg.endsWith('/cancel')))
+          throw new Error(
+            'Cannot cancel a workflow run that is completed (HTTP 409)'
+          );
+        return args.includes('status=queued') ? JSON.stringify(run()) : '';
+      },
+      repo: 'o/r',
+      nowSeconds: START + 130,
+    });
+    expect(result.failed).toBe(false);
+    expect(result.report).toContain('GitHub refuses to cancel this run');
+  });
+});
+
+describe('a sweep from another workflow', () => {
   test('a sweep from another workflow cancels but never fails its host job', () => {
     const dir = mkdtempSync(join(tmpdir(), 'watchdog-sweep-'));
     try {
@@ -287,25 +311,9 @@ describe('the watchdog run', () => {
       removeTree(dir);
     }
   });
+});
 
-  // regression: watchdog-flags-platform-managed-runs
-  test('a run GitHub refuses to cancel is reported and does not fail the watchdog', () => {
-    const result = runWatchdog({
-      budgets: BUDGETS,
-      gh: (args) => {
-        if (args.some((arg) => arg.endsWith('/cancel')))
-          throw new Error(
-            'Cannot cancel a workflow run that is completed (HTTP 409)'
-          );
-        return args.includes('status=queued') ? JSON.stringify(run()) : '';
-      },
-      repo: 'o/r',
-      nowSeconds: START + 130,
-    });
-    expect(result.failed).toBe(false);
-    expect(result.report).toContain('GitHub refuses to cancel this run');
-  });
-
+describe('the command line', () => {
   test('the command line cancels through the real gh interface', () => {
     const dir = mkdtempSync(join(tmpdir(), 'watchdog-'));
     try {

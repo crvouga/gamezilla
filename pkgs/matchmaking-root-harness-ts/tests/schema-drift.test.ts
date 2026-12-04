@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   exampleAppSchema,
   RatingAttr,
@@ -27,6 +28,59 @@ async function bootExampleApp(
   return mm;
 }
 
+async function refusesConflictingSchema(): Promise<void> {
+  const db = new Database(':memory:');
+  const sqlClient = new SqlClientImplBunSqlite(db);
+  try {
+    const original = await bootExampleApp(
+      sqlClient,
+      exampleAppSchema({ partitionBy: 'region' })
+    );
+    const result = await original.join({
+      ownerId: 'alice',
+      requestId: 'begin-1',
+      data: { ...RatingAttr(1500) },
+      formulas: [ratingWithin(50)],
+    });
+    await expect(
+      bootExampleApp(sqlClient, exampleAppSchema({ partitionBy: 'mode' }))
+    ).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
+    expect(
+      (
+        await original.status(
+          'alice',
+          present(result.participantId, 'result.participantId')
+        )
+      )?.status
+    ).toBe('waiting');
+  } finally {
+    db.close(false);
+  }
+}
+
+async function joinThrowsAfterRemigrate(): Promise<void> {
+  const db = new Database(':memory:');
+  const sqlClient = new SqlClientImplBunSqlite(db);
+  try {
+    const byRegion = await bootExampleApp(
+      sqlClient,
+      exampleAppSchema({ partitionBy: 'region' })
+    );
+    await bootExampleApp(sqlClient, exampleAppSchema({ partitionBy: 'mode' }));
+    const join = () =>
+      byRegion.join({
+        ownerId: 'alice',
+        requestId: 'begin-1',
+        data: { ...RatingAttr(1500) },
+        formulas: [ratingWithin(50)],
+      });
+    await expect(join()).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
+    await expect(join()).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
+  } finally {
+    db.close(false);
+  }
+}
+
 describe('MatchmakingImplSql - schema drift', () => {
   let dispose: () => void;
   beforeAll(() => {
@@ -36,61 +90,9 @@ describe('MatchmakingImplSql - schema drift', () => {
     dispose();
   });
 
-  test('a conflicting schema refuses to replace accepted waiting state', async () => {
-    const db = new Database(':memory:');
-    const sqlClient = new SqlClientImplBunSqlite(db);
-    try {
-      const original = await bootExampleApp(
-        sqlClient,
-        exampleAppSchema({ partitionBy: 'region' })
-      );
-      const result = await original.join({
-        ownerId: 'alice',
-        requestId: 'begin-1',
-        data: { ...RatingAttr(1500) },
-        formulas: [ratingWithin(50)],
-      });
-      await expect(
-        bootExampleApp(sqlClient, exampleAppSchema({ partitionBy: 'mode' }))
-      ).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
-      expect(
-        (await original.status('alice', result.participantId!))?.status
-      ).toBe('waiting');
-    } finally {
-      db.close(false);
-    }
-  });
+  test('a conflicting schema refuses to replace accepted waiting state', () =>
+    refusesConflictingSchema());
 
-  test('join throws MatchmakingSchemaDriftError after remigrate with new schema', async () => {
-    const db = new Database(':memory:');
-    const sqlClient = new SqlClientImplBunSqlite(db);
-    try {
-      const byRegion = await bootExampleApp(
-        sqlClient,
-        exampleAppSchema({ partitionBy: 'region' })
-      );
-      await bootExampleApp(
-        sqlClient,
-        exampleAppSchema({ partitionBy: 'mode' })
-      );
-      await expect(
-        byRegion.join({
-          ownerId: 'alice',
-          requestId: 'begin-1',
-          data: { ...RatingAttr(1500) },
-          formulas: [ratingWithin(50)],
-        })
-      ).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
-      await expect(
-        byRegion.join({
-          ownerId: 'alice',
-          requestId: 'begin-1',
-          data: { ...RatingAttr(1500) },
-          formulas: [ratingWithin(50)],
-        })
-      ).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
-    } finally {
-      db.close(false);
-    }
-  });
+  test('join throws MatchmakingSchemaDriftError after remigrate with new schema', () =>
+    joinThrowsAfterRemigrate());
 });

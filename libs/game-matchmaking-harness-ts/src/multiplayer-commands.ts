@@ -12,7 +12,6 @@ import { actorLocalSql } from '@libs/harness-ts/identity';
 import { actorHtml } from '@libs/harness-ts/observations';
 import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
 import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
-import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { resolveUnlockRef } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
@@ -107,12 +106,7 @@ export const sendMultiplayerCommand = scenarioAction({
     const device = s.actors.get(actor)?.mutations;
     const verdict =
       device === undefined
-        ? await sendInProcess(
-            s,
-            actor,
-            mutation as Mutation<unknown>,
-            commandArgs
-          )
+        ? await sendInProcess(s, actor, mutation, commandArgs)
         : await sendFromDevice(device, command.name, commandArgs);
     const result = await pollUntil(s, verdict, {
       maxMs: 5000,
@@ -163,20 +157,31 @@ export async function multiplayerRefusalCode(
   return tag?.match(/data-reason="([^"]+)"/)?.[1] ?? null;
 }
 
+function unlockRefOf(
+  meta: Record<string, unknown> | undefined
+): string | undefined {
+  const decision = meta?.['decision'];
+  if (typeof decision !== 'object' || decision === null) return undefined;
+  if (!('unlockRef' in decision)) return undefined;
+  return typeof decision.unlockRef === 'string'
+    ? decision.unlockRef
+    : undefined;
+}
+
 export async function multiplayerSignInInvited(
   s: ProductHarness,
   actor: string
 ): Promise<boolean> {
   const reply = multiplayerCommandReply(s, actor);
   if (reply !== null) {
-    const decision = reply.result.ok
+    const unlockRef = reply.result.ok
       ? undefined
-      : (reply.result.failures[0]?.meta?.['decision'] as Decision | undefined);
-    if (decision?.unlockRef === undefined) return false;
+      : unlockRefOf(reply.result.failures[0]?.meta);
+    if (unlockRef === undefined) return false;
     return (
       resolveUnlockRef(
         policyAt(DEFAULT_PERMISSION_POLICY, s.harness.clock.now()),
-        decision.unlockRef
+        unlockRef
       )?.ctaTarget === 'signup'
     );
   }

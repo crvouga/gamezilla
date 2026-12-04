@@ -3,6 +3,7 @@ import {
   defineGame,
   type SimulationGame,
 } from '@libs/game-session-shared-ts/game-definition';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { continuousRaceGame } from './reference-continuous-game';
 
 test('continuous input automation registers without a turn decision or legal move list', () => {
@@ -12,12 +13,16 @@ test('continuous input automation registers without a turn decision or legal mov
     choose: () => 3,
     perform: async () => {},
   };
-  const definition = defineGame({
+  const game: SimulationGame = {
     rules: continuousRaceGame.registration.rules,
-    simulation: continuousRaceGame.registration.simulation!,
+    simulation: present(
+      continuousRaceGame.registration.simulation,
+      'continuousRaceGame.registration.simulation'
+    ),
     capabilities: continuousRaceGame.capabilities,
     continuousAutomation: continuous,
-  } as SimulationGame);
+  };
+  const definition = defineGame(game);
   expect(definition.automation).toMatchObject({ continuous });
   expect(definition.automation).not.toHaveProperty('turns');
 });

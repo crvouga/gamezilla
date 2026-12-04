@@ -16,67 +16,144 @@ export type SimulationDriverPorts<S> = {
   readonly enqueue?: (work: () => void) => void;
 };
 
+type DriverState = {
+  stopped: boolean;
+  suspended: boolean;
+  previous: number;
+  publishAt: number;
+  wakeAt: number;
+  timer: unknown;
+};
+
+type DriverRun<S, I> = {
+  readonly simulation: FixedStepSimulation<S, I>;
+  readonly ports: SimulationDriverPorts<S>;
+  readonly interval: number;
+  readonly publishInterval: number;
+  readonly state: DriverState;
+  readonly wake: () => void;
+};
+
 function reached(now: number, at: number): boolean {
   return now + 1e-9 + Math.abs(at) * Number.EPSILON * 8 >= at;
+}
+
+function assertSnapshotRate(tickRate: number, snapshotRate: number): void {
+  if (
+    !Number.isFinite(snapshotRate) ||
+    snapshotRate <= 0 ||
+    snapshotRate > tickRate
+  )
+    throw new Error(
+      'snapshot rate must be positive and no greater than simulation tick rate'
+    );
+}
+
+function nextPublishAt(
+  publishAt: number,
+  now: number,
+  interval: number,
+  publishInterval: number
+): number | null {
+  const horizon = now + interval / 2;
+  if (!reached(horizon, publishAt)) return null;
+  const next = publishAt + publishInterval;
+  return reached(horizon, next) ? now + publishInterval : next;
+}
+
+function advanceSimulation<S, I>(run: DriverRun<S, I>, now: number): void {
+  const { simulation, ports, interval, publishInterval, state } = run;
+  const elapsed = Math.max(0, now - state.previous);
+  const result = simulation.advance(elapsed);
+  state.previous = Math.max(state.previous, now);
+  const publishAt = nextPublishAt(
+    state.publishAt,
+    now,
+    interval,
+    publishInterval
+  );
+  if (publishAt !== null) {
+    ports.publish(simulation.snapshot());
+    state.publishAt = publishAt;
+  }
+  ports.measure({
+    durationMs: Math.max(0, ports.clock.now() - now),
+    delayMs: Math.max(0, elapsed - interval),
+    droppedTicks: result.dropped,
+  });
+}
+
+function scheduleNext<S, I>(run: DriverRun<S, I>, now: number): void {
+  const { ports, interval, state } = run;
+  state.wakeAt += interval;
+  if (state.wakeAt <= now) state.wakeAt = now + interval;
+  const delay = state.wakeAt - now;
+  state.timer = ports.timers.setTimeout(
+    run.wake,
+    Math.abs(delay - interval) < 0.01 ? interval : delay
+  );
+}
+
+type DriverControls = {
+  readonly stop: () => void;
+  readonly resetElapsed: () => void;
+  readonly suspend: () => void;
+  readonly resume: () => void;
+};
+
+function driverControls<S, I>(
+  run: DriverRun<S, I>,
+  stop: () => void
+): DriverControls {
+  const { ports, interval, publishInterval, state, wake } = run;
+  return {
+    stop,
+    suspend: () => {
+      state.suspended = true;
+      ports.timers.clearTimeout(state.timer);
+    },
+    resume: () => {
+      if (!state.suspended || state.stopped) return;
+      state.suspended = false;
+      const resumedAt = ports.clock.now();
+      state.previous = resumedAt;
+      state.publishAt = resumedAt + publishInterval;
+      state.wakeAt = resumedAt + interval;
+      state.timer = ports.timers.setTimeout(wake, interval);
+    },
+    resetElapsed: () => {
+      state.previous = ports.clock.now();
+    },
+  };
 }
 
 export function driveSimulation<S, I>(
   simulation: FixedStepSimulation<S, I>,
   ports: SimulationDriverPorts<S>
-): {
-  readonly stop: () => void;
-  readonly resetElapsed: () => void;
-  readonly suspend: () => void;
-  readonly resume: () => void;
-} {
-  if (
-    !Number.isFinite(ports.snapshotRate) ||
-    ports.snapshotRate <= 0 ||
-    ports.snapshotRate > simulation.options.tickRate
-  )
-    throw new Error(
-      'snapshot rate must be positive and no greater than simulation tick rate'
-    );
+): DriverControls {
+  assertSnapshotRate(simulation.options.tickRate, ports.snapshotRate);
   const interval = 1000 / simulation.options.tickRate;
   const publishInterval = 1000 / ports.snapshotRate;
-  let stopped = false;
-  let suspended = false;
-  let previous = ports.clock.now();
-  let publishAt = previous + publishInterval;
-  let wakeAt = previous + interval;
-  let timer: unknown;
-  const schedule = (now: number) => {
-    wakeAt += interval;
-    if (wakeAt <= now) wakeAt = now + interval;
-    const delay = wakeAt - now;
-    timer = ports.timers.setTimeout(
-      wake,
-      Math.abs(delay - interval) < 0.01 ? interval : delay
-    );
+  const start = ports.clock.now();
+  const state: DriverState = {
+    stopped: false,
+    suspended: false,
+    previous: start,
+    publishAt: start + publishInterval,
+    wakeAt: start + interval,
+    timer: undefined,
   };
   const stop = () => {
-    stopped = true;
-    ports.timers.clearTimeout(timer);
+    state.stopped = true;
+    ports.timers.clearTimeout(state.timer);
   };
   const execute = () => {
-    if (stopped || suspended) return;
+    if (state.stopped || state.suspended) return;
     const now = ports.clock.now();
     try {
-      const elapsed = Math.max(0, now - previous);
-      const result = simulation.advance(elapsed);
-      previous = Math.max(previous, now);
-      if (reached(now + interval / 2, publishAt)) {
-        ports.publish(simulation.snapshot());
-        publishAt += publishInterval;
-        if (reached(now + interval / 2, publishAt))
-          publishAt = now + publishInterval;
-      }
-      ports.measure({
-        durationMs: Math.max(0, ports.clock.now() - now),
-        delayMs: Math.max(0, elapsed - interval),
-        droppedTicks: result.dropped,
-      });
-      if (!stopped && !suspended) schedule(ports.clock.now());
+      advanceSimulation(run, now);
+      if (!state.stopped && !state.suspended)
+        scheduleNext(run, ports.clock.now());
     } catch (error) {
       stop();
       ports.onError(error);
@@ -84,23 +161,14 @@ export function driveSimulation<S, I>(
   };
   const wake = () =>
     ports.enqueue === undefined ? execute() : ports.enqueue(execute);
-  timer = ports.timers.setTimeout(wake, interval);
-  return {
-    stop,
-    suspend: () => {
-      suspended = true;
-      ports.timers.clearTimeout(timer);
-    },
-    resume: () => {
-      if (!suspended || stopped) return;
-      suspended = false;
-      previous = ports.clock.now();
-      publishAt = previous + publishInterval;
-      wakeAt = previous + interval;
-      timer = ports.timers.setTimeout(wake, interval);
-    },
-    resetElapsed: () => {
-      previous = ports.clock.now();
-    },
+  const run: DriverRun<S, I> = {
+    simulation,
+    ports,
+    interval,
+    publishInterval,
+    state,
+    wake,
   };
+  state.timer = ports.timers.setTimeout(wake, interval);
+  return driverControls(run, stop);
 }

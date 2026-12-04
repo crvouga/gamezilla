@@ -3,7 +3,7 @@ import { readLocalPuzzleRow } from '@libs/chess-puzzle-harness-ts/chess-puzzle-d
 import {
   openPuzzleReviewFromLog,
   readPuzzleReviewMoves,
-} from '@libs/game-session-harness-ts/puzzle-records';
+} from '@libs/game-session-harness-ts/puzzle-review-records';
 import { Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';

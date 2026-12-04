@@ -14,28 +14,80 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { MutationClientContext } from '@pkgs/sync-engine-client-ts/mutation-client-context';
+import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
+import type {
+  PuzzleContent,
+  PuzzleRules,
+} from '@pkgs/turn-game-shared-ts/puzzle-content';
+import type { PuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import { createMemo, type SourceAccessor } from 'solid-js';
 
 afterEach(cleanup);
+
+function unusedMember(): never {
+  throw new Error('This test does not read this part of the fixture');
+}
+
+function unusedAccessor<T>(): SourceAccessor<T> {
+  return createMemo<T>(() => unusedMember());
+}
+
+function constant<T>(value: T): SourceAccessor<T> {
+  return createMemo(() => value);
+}
+
+const CONTENT: PuzzleContent = {
+  get rules(): PuzzleRules {
+    return unusedMember();
+  },
+  rulesVersion: 1,
+  history: 'snapshots',
+};
+
+const CATALOG: PuzzleContentCatalog = { byId: unusedMember };
+
+const MUTATIONS: MutationClient = {
+  query: unusedMember,
+  mutate: unusedMember,
+  drain: unusedMember,
+};
+
+const LIBRARY: ContentLibraryState = {
+  content: unusedMember,
+  play: unusedMember,
+  isLoading: unusedMember,
+  isFetching: unusedMember,
+  get pages(): ContentLibraryState['pages'] {
+    return unusedMember();
+  },
+};
 
 function game(readable?: (definition: string) => boolean): ContentGame {
   return {
     id: 'puzzle-game',
     title: 'Puzzle game',
-    content: { history: 'snapshots' },
+    content: CONTENT,
     client: {
+      get cues(): GameCues {
+        return unusedMember();
+      },
+      Player: unusedMember,
+      frame: { stats: {}, turnStatus: unusedMember },
       authoring: {
         initialDefinition: () => '{}',
         Editor: () => null,
         readable,
       },
     },
-    catalog: {},
+    catalog: CATALOG,
+    section: 'play',
     open: () => undefined,
-  } as unknown as ContentGame;
+    back: () => undefined,
+  };
 }
 
 function mount(value: ContentGame, ui: () => JSX.Element): void {
@@ -43,10 +95,10 @@ function mount(value: ContentGame, ui: () => JSX.Element): void {
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-        <MutationClientContext value={{} as MutationClient}>
+        <MutationClientContext value={MUTATIONS}>
           <IdProvider createId={() => 'id'} random={() => 0.5}>
             <ContentGameProvider value={value}>
-              <ContentLibraryProvider value={{} as ContentLibraryState}>
+              <ContentLibraryProvider value={LIBRARY}>
                 {ui()}
               </ContentLibraryProvider>
             </ContentGameProvider>
@@ -65,14 +117,25 @@ function disabled(testId: string): boolean {
   );
 }
 
-const restart = {
+type ControlsProps = Parameters<typeof ContentAttemptControls>[0];
+type PlaytestProps = Parameters<typeof ContentDraftPlaytest>[0];
+
+const restart: ControlsProps['restart'] = {
   ask: () => undefined,
-  created: () => null,
-} as unknown as Parameters<typeof ContentAttemptControls>[0]['restart'];
-const writer = {
-  pending: () => false,
+  asking: unusedAccessor(),
+  close: unusedMember,
+  restart: unusedMember,
+  created: constant<string | null>(null),
+  open: unusedMember,
+  playAgain: unusedMember,
+};
+const writer: ControlsProps['writer'] = {
+  expected: unusedAccessor(),
+  pending: constant(false),
+  error: unusedAccessor(),
   execute: () => undefined,
-} as unknown as Parameters<typeof ContentAttemptControls>[0]['writer'];
+  retry: unusedMember,
+};
 
 // regression: puzzle-unreadable-content-keeps-commands
 test('unreadable puzzle content disables Undo, Redo and Restart', () => {
@@ -102,18 +165,22 @@ test('readable content with an unopenable position keeps Restart', () => {
   expect(disabled('content-restart')).toBe(false);
 });
 
-function draftWriter(definition: string) {
+function draftWriter(definition: string): PlaytestProps['writer'] {
   return {
-    body: () => ({
+    body: constant({
       title: 'Draft',
       description: '',
       difficulty: '',
       definition,
     }),
     save: async () => undefined,
-    dirty: () => false,
-    draftId: () => 'draft-1',
-  } as unknown as Parameters<typeof ContentDraftPlaytest>[0]['writer'];
+    dirty: constant(false),
+    draftId: constant('draft-1'),
+    saving: unusedAccessor(),
+    error: unusedAccessor(),
+    change: unusedMember,
+    adopt: unusedMember,
+  };
 }
 
 test('a draft its editor cannot read cannot be playtested', () => {

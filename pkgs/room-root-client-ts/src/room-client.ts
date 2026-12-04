@@ -1,4 +1,5 @@
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 import { MAX_PENDING_OUTBOUND_COMMANDS } from '@pkgs/room-root-shared-ts/bounds';
@@ -21,7 +22,10 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
-import type { ClientToServerWire } from '@pkgs/room-root-shared-ts/wire';
+import type {
+  ClientToServerWire,
+  ServerToClientWire,
+} from '@pkgs/room-root-shared-ts/wire';
 import {
   parseServerToClientWire,
   ROOM_WIRE_KIND,
@@ -71,6 +75,23 @@ export type RoomClientConfig<
 
 const EMPTY_ROSTER: readonly RoomActor[] = Object.freeze([]);
 
+type ServerWire<Kind extends ServerToClientWire['kind']> = Extract<
+  ServerToClientWire,
+  { kind: Kind }
+>;
+
+function connectTransport(
+  transport: ClientTransport,
+  onError: ((err: RoomError | Error) => void) | undefined
+): void {
+  const connecting = new Promise<void>((resolve) => {
+    resolve(transport.connect());
+  });
+  void connecting.catch((err: unknown) => {
+    onError?.(err instanceof Error ? err : new Error(String(err)));
+  });
+}
+
 export type RoomCommandResult =
   | { readonly commandId: string; readonly ok: true }
   | {
@@ -81,9 +102,9 @@ export type RoomCommandResult =
 
 function assertHydratable(entries: readonly LogEntry[]): void {
   for (let i = 0; i < entries.length; i++) {
-    if (entries[i]!.seq !== i + 1) {
+    if (present(entries[i], 'entries[i]').seq !== i + 1) {
       throw new Error(
-        `persisted committed log must be contiguous from seq 1 (index=${String(i)} seq=${String(entries[i]!.seq)})`
+        `persisted committed log must be contiguous from seq 1 (index=${String(i)} seq=${String(present(entries[i], 'entries[i]').seq)})`
       );
     }
   }
@@ -125,9 +146,7 @@ export class RoomClient<
       }
     }
     r.attachTransport();
-    try {
-      void Promise.resolve(config.transport.connect()).catch(() => {});
-    } catch {}
+    connectTransport(config.transport, config.onError);
     return r;
   }
 
@@ -196,7 +215,7 @@ export class RoomClient<
             config.clock,
             handlers,
             (args) => {
-              this.dispatch(args.payload as C);
+              this.submitCommand(args.payload);
             }
           );
     this.core = createClientCore({
@@ -221,14 +240,18 @@ export class RoomClient<
       reportError: (err) => this.reportError(err),
       notify: () => this.notify(),
     };
-    this.snapshot = createSnapshotCache<S>(hotAssert().isEnabled());
+    this.snapshot = createSnapshotCache<S>(
+      hotAssert().isEnabled(),
+      this.core.display
+    );
     this.captureSnapshotInputs();
   }
 
   getPendingQueueIds(): readonly string[] {
     const queue = this.core.queue;
     const ids = new Array<string>(queue.length);
-    for (let i = 0; i < queue.length; i++) ids[i] = queue[i]!.id;
+    for (let i = 0; i < queue.length; i++)
+      ids[i] = present(queue[i], 'queue[i]').id;
     return ids;
   }
 
@@ -302,7 +325,7 @@ export class RoomClient<
     const queued = await this.storage.loadQueued();
     resetCommitted(this.core);
     if (entries.length > 0) {
-      appendCommitted(this.core, entries as LogEntry<E>[]);
+      appendCommitted(this.core, entries);
     } else {
       this.core.lastSeq = Math.max(0, Math.floor(lastSeq));
     }
@@ -345,7 +368,7 @@ export class RoomClient<
     if (!this.transport.isConnected || !this.core.synced) return;
     const queue = this.core.queue;
     for (let i = 0; i < queue.length; i++) {
-      this.transport.sendJson(commandFrame(queue[i]!));
+      this.transport.sendJson(commandFrame(present(queue[i], 'queue[i]')));
     }
   }
 
@@ -354,46 +377,69 @@ export class RoomClient<
     const msg = parseServerToClientWire(raw);
     if (msg === null) return;
     switch (msg.kind) {
-      case ROOM_WIRE_KIND.pong:
-        return;
       case ROOM_WIRE_KIND.signal:
-        if (this.core.synced) this.signals.publish(msg.payload);
-        return;
+        return this.onSignalWire(msg.payload);
       case ROOM_WIRE_KIND.roster:
-        this.roster = msg.clients;
-        this.hasRoster = true;
-        this.notify();
-        return;
+        return this.onRosterWire(msg.clients);
       case ROOM_WIRE_KIND.welcome:
-        applyWelcome(this.env, msg);
-        if (this.core.synced) this.readmission.admitted();
-        return;
+        return this.onWelcomeWire(msg);
       case ROOM_WIRE_KIND.committed:
-        applyCommitted(this.env, msg);
-        if (msg.commandId !== undefined)
-          this.notifyCommand({ commandId: msg.commandId, ok: true });
-        return;
+        return this.onCommittedWire(msg);
       case ROOM_WIRE_KIND.rejected:
-        if (!applyRejected(this.env, msg)) return;
-        this.notifyCommand({
-          commandId: msg.commandId,
-          ok: false,
-          error: msg.error,
-        });
-        return;
+        return this.onRejectedWire(msg);
       default:
         return;
     }
   }
 
+  private onSignalWire(
+    payload: ServerWire<typeof ROOM_WIRE_KIND.signal>['payload']
+  ): void {
+    if (this.core.synced) this.signals.publish(payload);
+  }
+
+  private onRosterWire(clients: readonly RoomActor[]): void {
+    this.roster = clients;
+    this.hasRoster = true;
+    this.notify();
+  }
+
+  private onWelcomeWire(msg: ServerWire<typeof ROOM_WIRE_KIND.welcome>): void {
+    applyWelcome(this.env, msg);
+    if (this.core.synced) this.readmission.admitted();
+  }
+
+  private onCommittedWire(
+    msg: ServerWire<typeof ROOM_WIRE_KIND.committed>
+  ): void {
+    applyCommitted(this.env, msg);
+    if (msg.commandId !== undefined)
+      this.notifyCommand({ commandId: msg.commandId, ok: true });
+  }
+
+  private onRejectedWire(
+    msg: ServerWire<typeof ROOM_WIRE_KIND.rejected>
+  ): void {
+    if (!applyRejected(this.env, msg)) return;
+    this.notifyCommand({
+      commandId: msg.commandId,
+      ok: false,
+      error: msg.error,
+    });
+  }
+
   dispatch(payload: C): string | null {
+    return this.submitCommand(payload);
+  }
+
+  private submitCommand(payload: RoomCommandPayload): string | null {
     if (this.destroyed) return null;
     if (this.core.queue.length >= MAX_PENDING_OUTBOUND_COMMANDS) {
       this.reportError({ type: ROOM_ERROR_TYPE.rateLimited });
       this.notify();
       return null;
     }
-    const cmd: RoomCommand<C> = {
+    const cmd: RoomCommand = {
       id: newCommandId(this.createId),
       ts: this.clock.now(),
       payload,

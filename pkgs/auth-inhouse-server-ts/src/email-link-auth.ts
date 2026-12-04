@@ -9,6 +9,7 @@ import type { CreateAuthAppDeps } from './create-auth-app-types';
 import { normalizeEmailAddress } from './email-link-delivery';
 import { EmailLinkRepository } from './email-link-repository';
 import { IdentityLinker } from './identity-linker';
+import { fieldOf } from './json-record';
 import { outcomeParams } from './oauth-handlers';
 import { PendingLinkRepository } from './pending-link-repository';
 import type { ProviderIdentity } from './provider-identity';
@@ -30,8 +31,7 @@ function fromTrustedOrigin(c: Context, deps: CreateAuthAppDeps): boolean {
 }
 
 function optionalField(raw: unknown, key: string): string | null | undefined {
-  if (raw === null || typeof raw !== 'object') return null;
-  const value = (raw as Record<string, unknown>)[key];
+  const value = fieldOf(raw, key);
   if (value === undefined || value === null) return null;
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }

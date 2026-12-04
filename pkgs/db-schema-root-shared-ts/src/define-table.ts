@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ColumnSpecInput } from './column-spec';
 import {
   assertColumnType,
@@ -30,7 +31,7 @@ function normalizeIndexEntries(
   const out: IndexDef[] = [];
   const seen = new Set<string>();
   for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]!;
+    const entry = present(entries[i], 'entries[i]');
     const cols = typeof entry === 'string' ? [entry] : [...entry];
     if (cols.length === 0) {
       throw new Error(`defineTable(${tableName}).${field}[${i}]: empty index`);

@@ -21,7 +21,10 @@ function spawnDetached(cmd: string, args: readonly string[]): void {
   try {
     const child = spawn(cmd, [...args], { stdio: 'ignore', detached: true });
     child.unref();
-  } catch {}
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`jingle: could not play sound with "${cmd}": ${message}`);
+  }
 }
 
 function playSound(success: boolean): void {

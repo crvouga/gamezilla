@@ -87,6 +87,45 @@ function StandingScore(props: {
 
 const STANDING_TROPHY_SIZE = 20;
 
+function StandingPlace(props: {
+  row: GameStandingRow;
+  locale: string;
+  winner: boolean;
+  you: boolean;
+}): JSX.Element {
+  return (
+    <span
+      class={[
+        'text textLabel textNumeral inline-flex items-center gap-1 min-w-12 shrink-0',
+        {
+          'text-reward': props.winner,
+          'text-on-primary-soft': props.you && !props.winner,
+        },
+      ]}
+    >
+      {props.row.ordinal ?? formatOrdinal(props.row.place, props.locale)}
+      <Show when={props.winner}>
+        <VictoryArt size={iconPixels(STANDING_TROPHY_SIZE)} />
+      </Show>
+    </span>
+  );
+}
+
+function StandingAvatar(props: {
+  avatar: GameStandingRow['avatar'];
+}): JSX.Element {
+  return (
+    <span class="box shrink-0" aria-hidden="true">
+      <Show
+        when={props.avatar}
+        fallback={<Avatar size={STANDING_AVATAR_SIZE} />}
+      >
+        {props.avatar}
+      </Show>
+    </span>
+  );
+}
+
 function StandingRow(props: {
   row: GameStandingRow;
   scoreLabel: string | null | undefined;
@@ -110,28 +149,13 @@ function StandingRow(props: {
           { 'bg-tint-subtle border-s-tint': you() },
         ]}
       >
-        <span
-          class={[
-            'text textLabel textNumeral inline-flex items-center gap-1 min-w-12 shrink-0',
-            {
-              'text-reward': winner(),
-              'text-on-primary-soft': you() && !winner(),
-            },
-          ]}
-        >
-          {props.row.ordinal ?? formatOrdinal(props.row.place, i18n().locale)}
-          <Show when={winner()}>
-            <VictoryArt size={iconPixels(STANDING_TROPHY_SIZE)} />
-          </Show>
-        </span>
-        <span class="box shrink-0" aria-hidden="true">
-          <Show
-            when={props.row.avatar}
-            fallback={<Avatar size={STANDING_AVATAR_SIZE} />}
-          >
-            {props.row.avatar}
-          </Show>
-        </span>
+        <StandingPlace
+          row={props.row}
+          locale={i18n().locale}
+          winner={winner()}
+          you={you()}
+        />
+        <StandingAvatar avatar={props.row.avatar} />
         <span
           class={[
             'text textLabel flex-1 min-w-0 truncate',

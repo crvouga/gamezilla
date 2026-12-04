@@ -9,6 +9,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { isArrayValue, isObjectValue, isString } from './checked-shape';
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 type Json = unknown;
 type BiomeConfig = {
@@ -112,13 +117,42 @@ export type Derived = {
   readonly dirs: ReadonlySet<string>;
 };
 
+function isStringList(value: unknown): value is string[] {
+  return isArrayValue(value) && value.every(isString);
+}
+
+function isIncludeScope(value: unknown): value is { includes?: string[] } {
+  if (!isObjectValue(value)) return false;
+  const { includes } = value;
+  return includes === undefined || isStringList(includes);
+}
+
+function isBiomePlugin(value: unknown): boolean {
+  if (isString(value)) return true;
+  if (!isObjectValue(value)) return false;
+  const { path, includes } = value;
+  return isString(path) && (includes === undefined || isStringList(includes));
+}
+
+function isBiomeConfig(value: unknown): value is BiomeConfig {
+  if (!isObjectValue(value)) return false;
+  const { files, overrides, plugins } = value;
+  return (
+    (files === undefined || isIncludeScope(files)) &&
+    (overrides === undefined ||
+      (isArrayValue(overrides) && overrides.every(isIncludeScope))) &&
+    (plugins === undefined ||
+      (isArrayValue(plugins) && plugins.every(isBiomePlugin)))
+  );
+}
+
 export function deriveFromBiomeJson(): Derived {
   const dirs = workspaceDirectories();
+  const config: unknown = readJson(join(ROOT, 'biome.json'));
+  if (!isBiomeConfig(config))
+    throw new TypeError('biome.json is not a Biome configuration');
   return {
-    ...splitBiomeConfig(
-      readJson(join(ROOT, 'biome.json')) as BiomeConfig,
-      dirs
-    ),
+    ...splitBiomeConfig(config, dirs),
     dirs,
   };
 }
@@ -164,5 +198,5 @@ export function syncBiomeSlices(): number {
 }
 
 if (import.meta.main) {
-  console.log(`biome scope slices: ${syncBiomeSlices()} files rewritten`);
+  printLine(`biome scope slices: ${syncBiomeSlices()} files rewritten`);
 }

@@ -47,17 +47,20 @@ export function SyncedMatchActivity(props: {
   );
 }
 
-/** The person's own match record and latest finishes, read from the synced results. */
-export function ProfileMatchActivity(): JSX.Element {
+/** The person's match record and latest finishes, read from the synced results. */
+export function ProfileMatchActivity(props: {
+  readonly userId?: string | undefined;
+}): JSX.Element {
   const permission = useDecisionRead(PERMISSION.matchmakingView);
   const myId = useMyId();
+  const targetId = () => props.userId ?? myId();
   return (
     <Switch>
       <Match when={permission.isLoading()}>
         <MatchActivityPlaceholder />
       </Match>
-      <Match when={permission.decision().allowed && myId() !== ''}>
-        <SyncedMatchActivity userId={myId()} />
+      <Match when={permission.decision().allowed && targetId() !== ''}>
+        <SyncedMatchActivity userId={targetId()} />
       </Match>
     </Switch>
   );

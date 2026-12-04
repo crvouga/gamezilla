@@ -36,6 +36,43 @@ const DELAYS = [
   { label: '500 ms', value: 500 },
 ];
 
+function StatusSelects(props: {
+  fruit: string;
+  onFruit: (value: string) => void;
+}): JSX.Element {
+  return (
+    <>
+      <p class="text textCaption text-text-secondary">
+        {'Open these to see in-surface status (trigger stays enabled):'}
+      </p>
+
+      <Select
+        label="Loading"
+        options={FRUITS}
+        value={props.fruit}
+        onValueChange={props.onFruit}
+        loading
+      />
+
+      <Select
+        label="Error"
+        options={FRUITS}
+        value={props.fruit}
+        onValueChange={props.onFruit}
+        error="ObjectStore HTTP get failed (500): Internal Server Error"
+      />
+
+      <Select
+        label="Disabled"
+        options={FRUITS}
+        value={props.fruit}
+        onValueChange={props.onFruit}
+        disabled
+      />
+    </>
+  );
+}
+
 export default function SelectExample(): JSX.Element {
   const [fruit, setFruit] = createSignal('banana');
   const [delay, setDelay] = createSignal(50);
@@ -74,33 +111,7 @@ export default function SelectExample(): JSX.Element {
           searchable
         />
 
-        <p class="text textCaption text-text-secondary">
-          {'Open these to see in-surface status (trigger stays enabled):'}
-        </p>
-
-        <Select
-          label="Loading"
-          options={FRUITS}
-          value={fruit()}
-          onValueChange={setFruit}
-          loading
-        />
-
-        <Select
-          label="Error"
-          options={FRUITS}
-          value={fruit()}
-          onValueChange={setFruit}
-          error="ObjectStore HTTP get failed (500): Internal Server Error"
-        />
-
-        <Select
-          label="Disabled"
-          options={FRUITS}
-          value={fruit()}
-          onValueChange={setFruit}
-          disabled
-        />
+        <StatusSelects fruit={fruit()} onFruit={setFruit} />
       </div>
     </ExampleRoot>
   );

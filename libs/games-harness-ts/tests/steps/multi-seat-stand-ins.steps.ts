@@ -7,6 +7,7 @@ import { partition } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { cutConnection } from '@libs/harness-ts/platform';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import { present } from '../present-value';
 import {
   choose,
   current,
@@ -216,7 +217,7 @@ Then(
   'the finished game session shows {actor} on the fourth side',
   async (w, actor: string) => {
     const game = await current(w);
-    const fourth = game.sides[3]!;
+    const fourth = present(game.sides[3], 'game.sides[3]');
     expect(game.status).toBe('completed');
     expect(game[fourth]).toMatchObject({
       kind: 'person',

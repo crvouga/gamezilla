@@ -117,13 +117,30 @@ export async function statusCheck(
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function stringField(
+  record: Record<string, unknown>,
+  key: string
+): string | undefined {
+  const value = record[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
 function parseStatus(body: string): string | null {
   try {
-    const parsed = JSON.parse(body) as { status?: unknown };
-    return typeof parsed.status === 'string' ? parsed.status : null;
-  } catch {
-    return null;
+    const parsed: unknown = JSON.parse(body);
+    return isRecord(parsed) ? (stringField(parsed, 'status') ?? null) : null;
+  } catch (error) {
+    return parseFailure(error);
   }
+}
+
+function parseFailure(error: unknown): null {
+  if (error instanceof SyntaxError) return null;
+  throw error;
 }
 
 export async function roundTripCheck(
@@ -171,14 +188,7 @@ export function turboProbeCheck(result: {
       detail: `turbo exited ${String(result.exitCode)}: ${result.stderr.trim().split('\n').at(-1) ?? ''}`,
     };
   }
-  const task = (
-    JSON.parse(result.stdout) as {
-      tasks?: {
-        taskId?: string;
-        cache?: { status?: string; source?: string };
-      }[];
-    }
-  ).tasks?.find((t) => t.taskId === PROBE_TASK);
+  const task = findProbeTask(result.stdout);
   if (task === undefined) {
     return {
       name,
@@ -190,9 +200,29 @@ export function turboProbeCheck(result: {
     name,
     ok: true,
     detail:
-      task.cache?.status === 'HIT'
-        ? `${PROBE_TASK} is a hit (${task.cache.source ?? 'unknown source'})`
+      task.cacheStatus === 'HIT'
+        ? `${PROBE_TASK} is a hit (${task.cacheSource ?? 'unknown source'})`
         : `${PROBE_TASK} is a miss (not built with these inputs yet); no remote error`,
+  };
+}
+
+type ProbeTask = {
+  readonly cacheStatus: string | undefined;
+  readonly cacheSource: string | undefined;
+};
+
+function findProbeTask(stdout: string): ProbeTask | undefined {
+  const parsed: unknown = JSON.parse(stdout);
+  const tasks: unknown = isRecord(parsed) ? parsed['tasks'] : undefined;
+  if (!Array.isArray(tasks)) return undefined;
+  const task: unknown = tasks.find(
+    (candidate) => isRecord(candidate) && candidate['taskId'] === PROBE_TASK
+  );
+  if (!isRecord(task)) return undefined;
+  const cache = isRecord(task['cache']) ? task['cache'] : {};
+  return {
+    cacheStatus: stringField(cache, 'status'),
+    cacheSource: stringField(cache, 'source'),
   };
 }
 
@@ -250,14 +280,25 @@ function runTurboProbe(repoRoot: string): Check {
   }
 }
 
+function remoteCacheOf(turboJson: unknown): RemoteCacheConfig {
+  const config =
+    isRecord(turboJson) && isRecord(turboJson['remoteCache'])
+      ? turboJson['remoteCache']
+      : {};
+  const apiUrl = stringField(config, 'apiUrl');
+  const teamSlug = stringField(config, 'teamSlug');
+  return {
+    ...(apiUrl === undefined ? {} : { apiUrl }),
+    ...(teamSlug === undefined ? {} : { teamSlug }),
+  };
+}
+
 async function main(): Promise<number> {
   const repoRoot = join(import.meta.dirname, '../../..');
-  const turboJson = JSON.parse(
+  const turboJson: unknown = JSON.parse(
     readFileSync(join(repoRoot, 'turbo.json'), 'utf8')
-  ) as {
-    remoteCache?: RemoteCacheConfig;
-  };
-  const remoteCache = turboJson.remoteCache ?? {};
+  );
+  const remoteCache = remoteCacheOf(turboJson);
   const checks = configChecks(process.env, remoteCache);
   const token = process.env['TURBO_TOKEN']?.trim() ?? '';
   if (token !== '') {
@@ -284,12 +325,12 @@ async function main(): Promise<number> {
     );
     checks.push(runTurboProbe(repoRoot));
   }
-  console.log(formatChecks(checks));
+  process.stdout.write(`${formatChecks(checks)}\n`);
   const failed = checks.filter((check) => !check.ok).length;
-  console.log(
+  process.stdout.write(
     failed === 0
-      ? '\nTurborepo remote caching is healthy.'
-      : `\n${String(failed)} check(s) failed.`
+      ? '\nTurborepo remote caching is healthy.\n'
+      : `\n${String(failed)} check(s) failed.\n`
   );
   return failed === 0 ? 0 : 1;
 }

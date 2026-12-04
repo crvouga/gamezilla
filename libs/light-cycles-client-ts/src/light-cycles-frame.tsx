@@ -3,7 +3,6 @@ import {
   LIGHT_CYCLES_RIDERS,
   LIGHT_CYCLES_SEATS,
   type LightCyclesRiderCount,
-  type LightCyclesSeat,
 } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
   lightCyclesDuelShared,
@@ -33,7 +32,9 @@ const LightCyclesBoardView = deferredComponent(
   'LightCyclesBoardView'
 );
 
-const RIDER_COLORS: Readonly<Record<LightCyclesSeat, FrameBoardPaint>> = {
+type PositionReader = (position: string) => LightCyclesState | null;
+
+const RIDER_COLORS: Readonly<Record<GameSide, FrameBoardPaint>> = {
   white: 'trail-one',
   black: 'trail-two',
   red: 'trail-three',
@@ -42,7 +43,7 @@ const RIDER_COLORS: Readonly<Record<LightCyclesSeat, FrameBoardPaint>> = {
 
 function roundWins(state: LightCyclesState | null, side: GameSide): number {
   if (state === null) return 0;
-  return state.scores[state.seats.indexOf(side as LightCyclesSeat)] ?? 0;
+  return state.scores[state.seats.indexOf(side)] ?? 0;
 }
 
 function arenaStatus(state: LightCyclesState): string {
@@ -69,7 +70,7 @@ function rideHere(
 
 function lightCyclesBoard(
   props: GameFrameBoardProps,
-  readPosition: (position: string) => LightCyclesState | null
+  readPosition: PositionReader
 ): GameFrameBoardSession<JSX.Element> {
   const line = createMemo(() => {
     const state = readPosition(props.position);
@@ -82,12 +83,69 @@ function lightCyclesBoard(
   };
 }
 
-function positionReader() {
+function positionReader(): PositionReader {
   let latest: { position: string; state: LightCyclesState | null } | undefined;
   return (position: string): LightCyclesState | null => {
     if (latest === undefined || latest.position !== position)
       latest = { position, state: decodeLightCycles(position) };
     return latest.state;
+  };
+}
+
+function lightCyclesPlayers(
+  count: LightCyclesRiderCount
+): GameFrame<JSX.Element>['players'] {
+  return {
+    min: 2,
+    max: 4,
+    default: count,
+    modes: {
+      2: lightCyclesDuelShared.id,
+      3: lightCyclesTrioShared.id,
+      4: lightCyclesQuadShared.id,
+    },
+  };
+}
+
+function lightCyclesOptions(
+  readPosition: PositionReader
+): GameFrame<JSX.Element>['options'] {
+  return [
+    {
+      kind: 'count',
+      id: 'target-score',
+      label: () => t`Round wins to win`,
+      min: 1,
+      max: 9,
+      default: LIGHT_CYCLES_CONFIG.targetScore,
+      read: (position) =>
+        readPosition(position)?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore,
+      encode: String,
+    },
+  ];
+}
+
+function lightCyclesSeats(
+  readPosition: PositionReader
+): GameFrame<JSX.Element>['seats'] {
+  return {
+    look: (side) => ({
+      color: RIDER_COLORS[side],
+      mark: LIGHT_CYCLES_RIDERS[side].mark,
+    }),
+    stat: (position, side) => ({
+      label: t`${riderName(side)} wins`,
+      value: String(roundWins(readPosition(position), side)),
+    }),
+    facts: () => [],
+    out: (position, side) => {
+      const state = readPosition(position);
+      return (
+        state !== null &&
+        state.phase !== 'completed' &&
+        state.riders.find((rider) => rider.seat === side)?.alive === false
+      );
+    },
   };
 }
 
@@ -98,49 +156,9 @@ export function lightCyclesFrame(
   const readPosition = positionReader();
   return {
     drawOffers: false,
-    players: {
-      min: 2,
-      max: 4,
-      default: count,
-      modes: {
-        2: lightCyclesDuelShared.id,
-        3: lightCyclesTrioShared.id,
-        4: lightCyclesQuadShared.id,
-      },
-    },
-    options: [
-      {
-        kind: 'count',
-        id: 'target-score',
-        label: () => t`Round wins to win`,
-        min: 1,
-        max: 9,
-        default: LIGHT_CYCLES_CONFIG.targetScore,
-        read: (position) =>
-          readPosition(position)?.targetScore ??
-          LIGHT_CYCLES_CONFIG.targetScore,
-        encode: String,
-      },
-    ],
-    seats: {
-      look: (side) => ({
-        color: RIDER_COLORS[side as LightCyclesSeat],
-        mark: LIGHT_CYCLES_RIDERS[side as LightCyclesSeat].mark,
-      }),
-      stat: (position, side) => ({
-        label: t`${riderName(side)} wins`,
-        value: String(roundWins(readPosition(position), side)),
-      }),
-      facts: () => [],
-      out: (position, side) => {
-        const state = readPosition(position);
-        return (
-          state !== null &&
-          state.phase !== 'completed' &&
-          state.riders.find((rider) => rider.seat === side)?.alive === false
-        );
-      },
-    },
+    players: lightCyclesPlayers(count),
+    options: lightCyclesOptions(readPosition),
+    seats: lightCyclesSeats(readPosition),
     target: (position) =>
       t`First to ${readPosition(position)?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore}`,
     createBoard: (props) => lightCyclesBoard(props, readPosition),

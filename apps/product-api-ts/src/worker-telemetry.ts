@@ -13,6 +13,7 @@ import { createBusinessEventDelivery } from '@pkgs/observability-root-server-ts/
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
+import { createOnceCell } from './once-cell';
 
 export const ROOM_SERVICE_NAME = serviceName('room-server');
 
@@ -47,7 +48,8 @@ export type WorkerTelemetryRuntime = {
   readonly forceFlush: () => Promise<void>;
   readonly flushWith: (waitUntil: (promise: Promise<unknown>) => void) => void;
 };
-let workerTelemetry: WorkerTelemetryRuntime | null = null;
+
+const workerTelemetryCell = createOnceCell<WorkerTelemetryRuntime>();
 
 function trailRecordOptions(env: ApiWorkerEnv) {
   if (!isDeployed(env)) return {};
@@ -100,15 +102,26 @@ export function ensureWorkerTelemetry(
   createId: () => string,
   http: HttpClient
 ): WorkerTelemetryRuntime {
-  if (workerTelemetry !== null) return workerTelemetry;
+  return workerTelemetryCell.get(() =>
+    buildWorkerTelemetry(env, createId, http)
+  );
+}
+
+function telemetryIsDisabled(env: ApiWorkerEnv): boolean {
   const collectorUrl = collector(env, env.OBSERVABILITY_COLLECTOR_URL);
-  if (
+  return (
     env.OBSERVABILITY_ENABLED?.trim() === '0' ||
     (collectorUrl === undefined && !isDeployed(env))
-  ) {
-    workerTelemetry = NO_TELEMETRY;
-    return workerTelemetry;
-  }
+  );
+}
+
+function buildWorkerTelemetry(
+  env: ApiWorkerEnv,
+  createId: () => string,
+  http: HttpClient
+): WorkerTelemetryRuntime {
+  if (telemetryIsDisabled(env)) return NO_TELEMETRY;
+  const collectorUrl = collector(env, env.OBSERVABILITY_COLLECTOR_URL);
   const buildSha = env.BUILD_SHA?.trim() || 'development';
   const authorization = otlpAuthorization({
     user: env.OBSERVABILITY_COLLECTOR_USER,
@@ -117,7 +130,7 @@ export function ensureWorkerTelemetry(
   const logsUrl = collector(env, env.OBSERVABILITY_LOGS_URL);
   const metricsUrl = localMetricsCollector(env, env.OBSERVABILITY_METRICS_URL);
   const instanceId = createId();
-  workerTelemetry = createWorkerTelemetry({
+  return createWorkerTelemetry({
     monotonicNow: monotonicClock.now,
     performanceTimers: wallTimers,
     syncCohort: () => 'server',
@@ -136,7 +149,6 @@ export function ensureWorkerTelemetry(
       ? {}
       : { otlpHeaders: { Authorization: authorization } }),
   });
-  return workerTelemetry;
 }
 
 export function telemetryEndpointOptions(env: ApiWorkerEnv) {

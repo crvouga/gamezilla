@@ -12,6 +12,24 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
 
+async function postMutations(
+  app: ReturnType<typeof createSyncApp>,
+  input: unknown
+): Promise<{ verdicts: unknown[] }> {
+  const response = await app.request('http://example.test/mutations', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+    },
+    body: JSON.stringify(input),
+  });
+  expect(response.status).toBe(200);
+  return z
+    .object({ verdicts: z.array(z.unknown()) })
+    .parse(await response.json());
+}
+
 // regression: sync-rejected-retry-verdict
 test('an identical retry retains the permanent rejection verdict', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
@@ -54,24 +72,12 @@ test('an identical retry retains the permanent rejection verdict', async () => {
         },
       ],
     };
-    const post = async () => {
-      const response = await app.request('http://example.test/mutations', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-        },
-        body: JSON.stringify(input),
-      });
-      expect(response.status).toBe(200);
-      return response.json() as Promise<{ verdicts: unknown[] }>;
-    };
-    const first = await post();
+    const first = await postMutations(app, input);
     expect(first.verdicts[0]).toMatchObject({
       status: 'rejected',
       code: 'not_granted',
     });
-    const repeated = await post();
+    const repeated = await postMutations(app, input);
     expect(repeated.verdicts).toEqual(first.verdicts);
     expect(runs).toBe(1);
   } finally {

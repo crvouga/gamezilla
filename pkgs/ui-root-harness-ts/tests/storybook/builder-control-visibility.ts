@@ -1,3 +1,27 @@
+type Point = { readonly x: number; readonly y: number };
+
+function centerOf(control: HTMLElement): Point {
+  const box = control.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+function isInside(point: Point, bounds: DOMRect): boolean {
+  return (
+    point.x >= Math.max(0, bounds.left) &&
+    point.x < Math.min(window.innerWidth, bounds.right) &&
+    point.y >= Math.max(0, bounds.top) &&
+    point.y < Math.min(window.innerHeight, bounds.bottom)
+  );
+}
+
+function controlName(control: HTMLElement): string {
+  return (
+    control.getAttribute('data-testid') ??
+    control.getAttribute('aria-label') ??
+    control.textContent.trim()
+  );
+}
+
 export function builderControlsUncovered() {
   const scroller = document.querySelector<HTMLElement>(
     '[data-screen="puzzle-pack-builder-board"]'
@@ -6,23 +30,12 @@ export function builderControlsUncovered() {
   const controls = scroller.querySelectorAll<HTMLElement>('button, input');
   const covered: string[] = [];
   const check = (control: HTMLElement, at: string, mustReach = false): void => {
-    const box = control.getBoundingClientRect();
-    const bounds = scroller.getBoundingClientRect();
-    const x = box.left + box.width / 2;
-    const y = box.top + box.height / 2;
-    const inView =
-      x >= Math.max(0, bounds.left) &&
-      x < Math.min(window.innerWidth, bounds.right) &&
-      y >= Math.max(0, bounds.top) &&
-      y < Math.min(window.innerHeight, bounds.bottom);
+    const center = centerOf(control);
+    const inView = isInside(center, scroller.getBoundingClientRect());
     if (!inView && !mustReach) return;
-    const top = inView ? document.elementFromPoint(x, y) : null;
+    const top = inView ? document.elementFromPoint(center.x, center.y) : null;
     if (top !== null && control.contains(top)) return;
-    const name =
-      control.getAttribute('data-testid') ??
-      control.getAttribute('aria-label') ??
-      control.textContent.trim();
-    covered.push(`${at}: ${name}`);
+    covered.push(`${at}: ${controlName(control)}`);
   };
   scroller.scrollTop = 0;
   for (const control of controls) check(control, 'top');

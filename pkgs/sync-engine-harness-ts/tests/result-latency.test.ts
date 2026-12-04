@@ -8,11 +8,18 @@ import { openResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 const LOCAL_READ_TURN_BOUND = 40;
 const LIVE_UPDATE_TURN_BOUND = 200;
 
-let world: ResultWorld | undefined;
+const openedWorlds: ResultWorld[] = [];
+
+async function openWorld(
+  ...args: Parameters<typeof openResultWorld>
+): Promise<ResultWorld> {
+  const world = await openResultWorld(...args);
+  openedWorlds.push(world);
+  return world;
+}
 
 afterEach(async () => {
-  await world?.dispose();
-  world = undefined;
+  for (const world of openedWorlds.splice(0)) await world.dispose();
 });
 
 async function turnsUntil(done: () => boolean, bound: number): Promise<number> {
@@ -32,7 +39,7 @@ async function insertNote(w: ResultWorld, id: string): Promise<void> {
 }
 
 test('a persisted result is read from local SQLite with no clock advance and no network answer', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   await insertNote(world, 'n1');
   const db = SqlClientImplBunSqlite.openMemory();
   const first = await world.openClient({ actorId: 'alice', db });
@@ -61,7 +68,7 @@ test('a persisted result is read from local SQLite with no clock advance and no 
 });
 
 test('a push reaches the displayed value within a bounded number of turns and no virtual time', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const client = await world.openClient({ actorId: 'alice' });
   const watch = client.observe(notesTotal, {});
   await client.settle();

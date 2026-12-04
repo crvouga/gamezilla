@@ -28,6 +28,7 @@ import type {
   FrameTable,
 } from './game-frame-view-types';
 import { useBotLevel } from './game-session-person';
+import { sideRecord } from './game-session-side-record';
 import {
   frameViewerHeld,
   usePersonName,
@@ -72,9 +73,7 @@ function useFrameSeat(model: GameSessionScreenModel) {
   const gameSideLabel = useGameSideLabel();
   const names = useSeatNames(model);
   const clocks = useSideClocks(model);
-  const levels = Object.fromEntries(
-    GAME_SESSION_SIDES.map((side) => [side, useBotLevel({ model, side })])
-  ) as Record<GameSessionSide, () => BotDifficulty | undefined>;
+  const levels = sideRecord((side) => useBotLevel({ model, side }));
   return (game: GameSession, side: GameSessionSide): FrameSeat => ({
     side,
     sideLabel: gameSideLabel(game.fen, side),

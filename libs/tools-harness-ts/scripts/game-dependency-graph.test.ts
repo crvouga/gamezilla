@@ -1,20 +1,48 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  optionalOf,
+  requireBoolean,
+  requireRecord,
+  requireString,
+  requireStringRecord,
+} from './checked-json';
 import { forbiddenGamePaths, type GamePackage } from './game-dependency-graph';
-import { gameApiViolations, gameViolations } from './package-boundaries';
+import { gameApiViolations } from './package-boundaries';
+import { gameViolations } from './package-game-rules';
 
 const ROOT = join(import.meta.dir, '../../..');
+
+function gamePackageOf(file: string): GamePackage {
+  const record = requireRecord(
+    JSON.parse(readFileSync(join(ROOT, file), 'utf8')),
+    file
+  );
+  return {
+    name: requireString(record['name'], `${file} name`),
+    game: optionalOf(record['game'], (game) =>
+      requireString(game, `${file} game`)
+    ),
+    gameRegistry: optionalOf(record['gameRegistry'], (flag) =>
+      requireBoolean(flag, `${file} gameRegistry`)
+    ),
+    dependencies: optionalOf(record['dependencies'], (deps) =>
+      requireStringRecord(deps, `${file} dependencies`)
+    ),
+    devDependencies: optionalOf(record['devDependencies'], (deps) =>
+      requireStringRecord(deps, `${file} devDependencies`)
+    ),
+  };
+}
 
 function workspaceManifests(): ReadonlyMap<string, GamePackage> {
   const manifests = [
     ...new Bun.Glob('{libs,pkgs,apps}/*/package.json').scanSync(ROOT),
   ]
     .sort()
-    .map(
-      (file) =>
-        JSON.parse(readFileSync(join(ROOT, file), 'utf8')) as GamePackage
-    );
+    .map(gamePackageOf);
   return new Map(manifests.map((manifest) => [manifest.name, manifest]));
 }
 
@@ -64,7 +92,10 @@ test('an intermediary or a cycle cannot conceal a concrete game or registry', ()
 // regression: concrete-engine-game-ownership
 test('a concrete engine cannot omit its ownership to pass framework boundaries', () => {
   const workspace = workspaceManifests();
-  const engine = workspace.get('@pkgs/chess-rules-shared-ts')!;
+  const engine = present(
+    workspace.get('@pkgs/chess-rules-shared-ts'),
+    "workspace.get('@pkgs/chess-rules-shared-ts')"
+  );
   const { game: _game, ...unowned } = engine;
   expect(engine.game).toBe('chess');
   expect(gameViolations(unowned, workspace)).toContain(

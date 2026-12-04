@@ -41,6 +41,7 @@ export type ModalContentProps = {
   padded?: boolean | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
+  edge?: 'side' | 'bottom' | undefined;
   children?: JSX.Element | undefined;
 };
 
@@ -89,8 +90,12 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
     <OnColorReset>
       <div
         class={[
-          'box dialogEnter rounded-sheet w-full self-center overflow-y-auto bg-surface-elevated shadow-float',
-          { 'p-5': padded() },
+          'box dialogEnter w-full overflow-y-auto bg-surface-elevated shadow-float',
+          {
+            'p-5': padded(),
+            'rounded-sheet self-center': !props.edge,
+            'rounded-t-sheet': props.edge === 'bottom',
+          },
         ]}
         {...dataAttrs({
           component: 'ModalContent',
@@ -99,11 +104,16 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
         })}
         style={{
           height:
-            props.height === 'stable'
-              ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
-              : undefined,
-          'max-width': `${maxWidthPx()}px`,
-          'max-height': `${maxHeightPx()}px`,
+            props.edge === 'side'
+              ? '100%'
+              : props.height === 'stable'
+                ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
+                : undefined,
+          'max-width': props.edge === 'bottom' ? '100%' : `${maxWidthPx()}px`,
+          'max-height':
+            props.edge === 'side' && props.maxHeight === undefined
+              ? '100%'
+              : `${maxHeightPx()}px`,
         }}
       >
         <Show when={padded()} fallback={props.children}>

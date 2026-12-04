@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
@@ -19,7 +20,10 @@ async function tapReplacedButton(control: string, frames: boolean) {
   const markup = `<button data-testid="${control}">Continue</button>`;
   window.document.body.innerHTML = markup;
   const prepare = () => {
-    const target = window.document.querySelector('button')!;
+    const target = present(
+      window.document.querySelector('button'),
+      "window.document.querySelector('button')"
+    );
     target.scrollIntoView = () => undefined;
     target.getBoundingClientRect = () => new window.DOMRect(0, 100, 100, 40);
     window.document.elementFromPoint = () => target;
@@ -49,15 +53,16 @@ async function tapReplacedButton(control: string, frames: boolean) {
       }
       return result;
     },
-    click: async (selector) => {
-      if (
-        typeof selector !== 'string' ||
-        window.document.querySelector(selector) === null
-      )
+    click: async (selector: string | number) => {
+      const target =
+        typeof selector === 'string'
+          ? window.document.querySelector(selector)
+          : null;
+      if (target === null)
         throw new Error(
           'the marked button was replaced before native dispatch'
         );
-      trustedClick(window, window.document.querySelector(selector)!);
+      trustedClick(window, target);
       clicks += 1;
     },
   };
@@ -81,13 +86,24 @@ test('the Google sign-in tap reaches its button once while animation frames are 
   await tapReplacedButton('auth-method-google', false);
 });
 
-test('a late offline notice cannot redirect a draft creation tap', async () => {
-  // regression: browser-tap-stale-target-coordinates
+function lateNoticeWindow() {
   const window = new Window();
   window.document.body.innerHTML =
     '<button data-testid="content-create-pack" style="display:none">Covered screen</button><button id="target" data-testid="content-create-pack">Create pack</button><button id="other">Other action</button>';
-  const target = window.document.querySelector('#target')!;
-  const other = window.document.querySelector('#other')!;
+  const target = present(
+    window.document.querySelector('#target'),
+    "window.document.querySelector('#target')"
+  );
+  const other = present(
+    window.document.querySelector('#other'),
+    "window.document.querySelector('#other')"
+  );
+  return { window, target, other };
+}
+
+test('a late offline notice cannot redirect a draft creation tap', async () => {
+  // regression: browser-tap-stale-target-coordinates
+  const { window, target, other } = lateNoticeWindow();
   let top = 100;
   target.scrollIntoView = () => undefined;
   target.getBoundingClientRect = () => new window.DOMRect(0, top, 100, 40);
@@ -119,7 +135,10 @@ test('a late offline notice cannot redirect a draft creation tap', async () => {
       const hit =
         typeof selectorOrX === 'string'
           ? window.document.querySelector(selectorOrX)
-          : window.document.elementFromPoint(selectorOrX, y!);
+          : window.document.elementFromPoint(
+              selectorOrX,
+              present(y, 'click y coordinate')
+            );
       if (hit) trustedClick(window, hit);
       if (hit === target) created += 1;
       else unintended += 1;

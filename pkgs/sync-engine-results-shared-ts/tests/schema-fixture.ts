@@ -23,5 +23,6 @@ export const idParams = schema(
   (value): value is { readonly id: string } =>
     typeof value === 'object' &&
     value !== null &&
-    typeof (value as { id?: unknown }).id === 'string'
+    'id' in value &&
+    typeof value.id === 'string'
 );

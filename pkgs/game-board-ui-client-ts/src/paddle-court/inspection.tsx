@@ -24,21 +24,43 @@ function contacts(points: Map<number, Point>, rect: DOMRect) {
 
 type ChangeView = (from: Point, to: Point, factor: number) => void;
 
+function pointAt(event: MouseEvent, box: DOMRect): Point {
+  return {
+    x: (event.clientX - box.left) / box.width,
+    y: (event.clientY - box.top) / box.height,
+  };
+}
+
+function wheelChange(
+  event: WheelEvent,
+  box: DOMRect,
+  change: ChangeView
+): void {
+  const unit =
+    event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.height : 1;
+  const focus = pointAt(event, box);
+  if (event.ctrlKey || event.metaKey)
+    change(focus, focus, Math.exp((-event.deltaY * unit) / 300));
+  else
+    change(
+      center,
+      {
+        x: center.x - (event.deltaX * unit) / box.width,
+        y: center.y - (event.deltaY * unit) / box.height,
+      },
+      1
+    );
+}
+
 function useInspectionPointers(active: () => boolean, change: ChangeView) {
   const pointers = new Map<number, Point>();
   let surface: HTMLDivElement | undefined;
-  function point(event: MouseEvent, box: DOMRect) {
-    return {
-      x: (event.clientX - box.left) / box.width,
-      y: (event.clientY - box.top) / box.height,
-    };
-  }
   function down(event: PointerEvent) {
     if (!active() || !surface || event.button !== 0 || pointers.size >= 2)
       return;
     pointers.set(
       event.pointerId,
-      point(event, surface.getBoundingClientRect())
+      pointAt(event, surface.getBoundingClientRect())
     );
     surface.setPointerCapture(event.pointerId);
     surface.focus({ preventScroll: true });
@@ -47,7 +69,7 @@ function useInspectionPointers(active: () => boolean, change: ChangeView) {
     if (!surface || !pointers.has(event.pointerId)) return;
     const box = surface.getBoundingClientRect();
     const before = contacts(pointers, box);
-    pointers.set(event.pointerId, point(event, box));
+    pointers.set(event.pointerId, pointAt(event, box));
     const after = contacts(pointers, box);
     if (before && after)
       change(
@@ -62,21 +84,7 @@ function useInspectionPointers(active: () => boolean, change: ChangeView) {
   function wheel(event: WheelEvent) {
     if (!active() || !surface) return;
     event.preventDefault();
-    const box = surface.getBoundingClientRect();
-    const unit =
-      event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.height : 1;
-    const focus = point(event, box);
-    if (event.ctrlKey || event.metaKey)
-      change(focus, focus, Math.exp((-event.deltaY * unit) / 300));
-    else
-      change(
-        center,
-        {
-          x: center.x - (event.deltaX * unit) / box.width,
-          y: center.y - (event.deltaY * unit) / box.height,
-        },
-        1
-      );
+    wheelChange(event, surface.getBoundingClientRect(), change);
   }
   const clear = () => pointers.clear();
   onSettled(() => {
@@ -120,6 +128,52 @@ function inspectKey(
   else if (event.key === 'Escape' || event.key === 'Home') toggle();
   else return;
   event.preventDefault();
+}
+
+function InspectTools(props: {
+  active: boolean;
+  scale: number;
+  helpId: string;
+  change: ChangeView;
+  toggle: () => void;
+}): JSX.Element {
+  return (
+    <div
+      class={styles['inspectTools']}
+      role="group"
+      aria-label={t`Court view`}
+      aria-describedby={props.helpId}
+    >
+      <VisuallyHidden
+        id={props.helpId}
+      >{t`Pinch or use plus and minus to zoom. Drag or use arrow keys to pan.`}</VisuallyHidden>
+      <Show when={props.active}>
+        <Button
+          title="−"
+          aria-label={t`Zoom out`}
+          size="sm"
+          variant="outline"
+          disabled={props.scale <= 1}
+          onClick={() => props.change(center, center, 1 / 1.5)}
+        />
+        <Button
+          title="+"
+          aria-label={t`Zoom in`}
+          size="sm"
+          variant="outline"
+          disabled={props.scale >= 3}
+          onClick={() => props.change(center, center, 1.5)}
+        />
+      </Show>
+      <Button
+        title={props.active ? t`Fit court` : t`Inspect court`}
+        size="sm"
+        variant="outline"
+        aria-pressed={props.active}
+        onClick={props.toggle}
+      />
+    </div>
+  );
 }
 
 /** Spectator navigation is mounted separately from live paddle input. */
@@ -171,41 +225,13 @@ export function CourtInspection(props: { children: JSX.Element }): JSX.Element {
           {props.children}
         </div>
       </div>
-      <div
-        class={styles['inspectTools']}
-        role="group"
-        aria-label={t`Court view`}
-        aria-describedby={helpId}
-      >
-        <VisuallyHidden
-          id={helpId}
-        >{t`Pinch or use plus and minus to zoom. Drag or use arrow keys to pan.`}</VisuallyHidden>
-        <Show when={active()}>
-          <Button
-            title="−"
-            aria-label={t`Zoom out`}
-            size="sm"
-            variant="outline"
-            disabled={view().scale <= 1}
-            onClick={() => change(center, center, 1 / 1.5)}
-          />
-          <Button
-            title="+"
-            aria-label={t`Zoom in`}
-            size="sm"
-            variant="outline"
-            disabled={view().scale >= 3}
-            onClick={() => change(center, center, 1.5)}
-          />
-        </Show>
-        <Button
-          title={active() ? t`Fit court` : t`Inspect court`}
-          size="sm"
-          variant="outline"
-          aria-pressed={active()}
-          onClick={toggle}
-        />
-      </div>
+      <InspectTools
+        active={active()}
+        scale={view().scale}
+        helpId={helpId}
+        change={change}
+        toggle={toggle}
+      />
     </div>
   );
 }

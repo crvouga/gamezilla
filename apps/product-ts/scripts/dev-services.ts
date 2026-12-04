@@ -7,7 +7,7 @@ import {
   startBillingProvider,
   startWeb,
   stopChild,
-} from './boot-stack';
+} from './boot-stack-services';
 import { waitForHttp } from './free-port';
 import { startLoadBalancer } from './load-balancer';
 import { localAdminEnv } from './local-admin-env';

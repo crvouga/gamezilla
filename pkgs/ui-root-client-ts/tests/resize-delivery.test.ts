@@ -30,6 +30,7 @@ test('measurement publishes outside resize delivery and cancels a pending update
   };
   let dispose = () => {};
   try {
+    const probe = new ResizeObserver(() => {});
     let width = 100;
     const element = document.createElement('div');
     element.getBoundingClientRect = () => new DOMRect(0, 0, width, 80);
@@ -41,10 +42,10 @@ test('measurement publishes outside resize delivery and cancels a pending update
     flush();
     expect(measure.width()).toBe(100);
     width = 240;
-    deliver([], {} as ResizeObserver);
+    deliver([], probe);
     expect(measure.width()).toBe(100);
     width = 320;
-    deliver([], {} as ResizeObserver);
+    deliver([], probe);
     expect(frames.size).toBe(1);
     for (const [id, callback] of frames) {
       frames.delete(id);
@@ -52,7 +53,7 @@ test('measurement publishes outside resize delivery and cancels a pending update
     }
     flush();
     expect(measure.width()).toBe(320);
-    deliver([], {} as ResizeObserver);
+    deliver([], probe);
     dispose();
     expect(frames.size).toBe(0);
   } finally {

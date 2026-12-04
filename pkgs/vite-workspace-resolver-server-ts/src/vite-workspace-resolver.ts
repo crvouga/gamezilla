@@ -3,15 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type { Plugin } from 'vite';
+import { walkDepthFirst } from './depth-first.ts';
 
-type ExportTarget =
-  | string
-  | readonly string[]
-  | Readonly<Record<string, unknown>>;
+const CONDITIONS = ['browser', 'import', 'default'] as const;
+
+type ExportTarget = unknown;
 
 type PackageManifest = {
-  readonly name?: string;
-  readonly exports?: Readonly<Record<string, ExportTarget>>;
+  readonly exports?: Readonly<Record<string, ExportTarget>> | undefined;
 };
 
 export type WorkspaceResolverOptions = {
@@ -21,28 +20,55 @@ export type WorkspaceResolverOptions = {
 
 const manifestCache = new Map<string, PackageManifest | null>();
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringList(value: unknown): value is readonly string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function toPackageManifest(raw: unknown): PackageManifest {
+  if (!isRecord(raw)) return {};
+  const exports = raw['exports'];
+  return isRecord(exports) ? { exports } : {};
+}
+
 function readManifest(dir: string): PackageManifest | null {
   const cached = manifestCache.get(dir);
   if (cached !== undefined) return cached;
   const file = resolve(dir, 'package.json');
   const manifest = existsSync(file)
-    ? (JSON.parse(readFileSync(file, 'utf8')) as PackageManifest)
+    ? toPackageManifest(parseManifestJson(readFileSync(file, 'utf8')))
     : null;
   manifestCache.set(dir, manifest);
   return manifest;
 }
 
+function parseManifestJson(text: string): unknown {
+  const parsed: unknown = JSON.parse(text);
+  return parsed;
+}
+
 function targetCandidates(target: ExportTarget): readonly string[] {
-  if (typeof target === 'string') return [target];
-  if (Array.isArray(target)) return target as readonly string[];
-  const record = target as Readonly<Record<string, unknown>>;
-  const out: string[] = [];
-  for (const key of ['browser', 'import', 'default']) {
-    const value = record[key];
-    if (value !== undefined)
-      out.push(...targetCandidates(value as ExportTarget));
-  }
-  return out;
+  const candidates: string[] = [];
+  walkDepthFirst([target], (node) => {
+    if (typeof node === 'string') {
+      candidates.push(node);
+      return [];
+    }
+    if (isStringList(node)) {
+      candidates.push(...node);
+      return [];
+    }
+    if (!isRecord(node)) return [];
+    return CONDITIONS.map((key) => node[key]).filter(
+      (child) => child !== undefined
+    );
+  });
+  return candidates;
 }
 
 export function expandExportTargets(
@@ -80,10 +106,19 @@ export function workspaceExportsResolver(
       .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
       .join('|')})/([^/]+)(/.*)?$`
   );
+  const resolvedCache = new Map<string, string | null>();
   return {
     name: 'workspace-exports-resolver',
     enforce: 'pre',
+    watchChange(_id, change) {
+      if (change.event !== 'update') {
+        resolvedCache.clear();
+        manifestCache.clear();
+      }
+    },
     resolveId(source) {
+      const cached = resolvedCache.get(source);
+      if (cached !== undefined) return cached;
       const match = scopePattern.exec(source);
       if (match === null) return null;
       const [, scope = '', name = '', rest = ''] = match;
@@ -91,12 +126,20 @@ export function workspaceExportsResolver(
       if (tier === undefined) return null;
       const dir = resolve(options.repoRoot, tier, name);
       const manifest = readManifest(dir);
-      if (manifest?.exports === undefined) return null;
+      if (manifest?.exports === undefined) {
+        resolvedCache.set(source, null);
+        return null;
+      }
       const subpath = rest === '' ? '.' : `.${rest}`;
       for (const target of expandExportTargets(manifest.exports, subpath)) {
         const abs = resolve(dir, target);
-        if (existsSync(abs)) return slashPath(abs);
+        if (existsSync(abs)) {
+          const hit = slashPath(abs);
+          resolvedCache.set(source, hit);
+          return hit;
+        }
       }
+      resolvedCache.set(source, null);
       return null;
     },
   };

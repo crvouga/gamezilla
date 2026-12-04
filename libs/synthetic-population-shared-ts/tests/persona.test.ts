@@ -52,6 +52,13 @@ test('the same identity always provisions the same complete persona, online now'
   );
 });
 
+function usernamesBefore(
+  personas: readonly Persona[],
+  index: number
+): string[] {
+  return personas.slice(0, index).map((p) => p.username);
+}
+
 test('a population of any size never repeats a username and stays varied', () => {
   assertProperty(
     'varied population',
@@ -69,7 +76,7 @@ test('a population of any size never repeats a username and stays varied', () =>
           expect(
             usernameFitsPopulation(
               persona.username,
-              personas.slice(0, index).map((p) => p.username)
+              usernamesBefore(personas, index)
             )
           ).toBe(true);
         });

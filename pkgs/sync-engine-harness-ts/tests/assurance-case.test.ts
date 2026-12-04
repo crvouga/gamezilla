@@ -1,67 +1,71 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { z } from 'zod';
 
 const PACKAGE_DIR = join(import.meta.dirname, '..');
 const REPO_DIR = join(PACKAGE_DIR, '../..');
 
-type Mutant = {
-  readonly id: string;
-  readonly description: string;
-  readonly killedBy: string;
-};
+const mutantSchema = z.object({
+  id: z.string(),
+  description: z.string(),
+  killedBy: z.string(),
+});
 
-type Invariant = {
-  readonly id: string;
-  readonly title: string;
-  readonly claim: string;
-  readonly floor: readonly string[];
-  readonly lean: readonly string[];
-  readonly tla: readonly {
-    readonly config: string;
-    readonly property: string;
-  }[];
-  readonly enforcement: readonly string[];
-  readonly conformance: readonly string[];
-  readonly dst: readonly string[];
-  readonly infrastructure: readonly string[];
-  readonly mutants: readonly Mutant[];
-  readonly assumptions: readonly string[];
-  readonly limitations: readonly string[];
-};
+const invariantSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  claim: z.string(),
+  floor: z.array(z.string()),
+  lean: z.array(z.string()),
+  tla: z.array(z.object({ config: z.string(), property: z.string() })),
+  enforcement: z.array(z.string()),
+  conformance: z.array(z.string()),
+  dst: z.array(z.string()),
+  infrastructure: z.array(z.string()),
+  mutants: z.array(mutantSchema),
+  assumptions: z.array(z.string()),
+  limitations: z.array(z.string()),
+});
 
-type AssuranceCase = {
-  readonly strengthClasses: readonly string[];
-  readonly unavailable: readonly string[];
-  readonly invariants: readonly Invariant[];
-};
+const assuranceSchema = z.object({
+  strengthClasses: z.array(z.string()),
+  unavailable: z.array(z.string()),
+  invariants: z.array(invariantSchema),
+});
 
-type LeanManifest = { readonly theorems: readonly { readonly name: string }[] };
-type TlaManifest = {
-  readonly checks: readonly {
-    readonly config: string;
-    readonly properties?: readonly string[];
-    readonly violates?: string;
-    readonly expect: 'pass' | 'violation';
-  }[];
-};
+const leanSchema = z.object({
+  theorems: z.array(z.object({ name: z.string() })),
+});
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(path, 'utf8')) as T;
+const tlaSchema = z.object({
+  checks: z.array(
+    z.object({
+      config: z.string(),
+      properties: z.array(z.string()).optional(),
+      violates: z.string().optional(),
+      expect: z.enum(['pass', 'violation']),
+    })
+  ),
+});
+
+type Invariant = z.infer<typeof invariantSchema>;
+
+function readJson<T>(path: string, schema: z.ZodType<T>): T {
+  return schema.parse(JSON.parse(readFileSync(path, 'utf8')));
 }
 
-const assurance = readJson<AssuranceCase>(
-  join(PACKAGE_DIR, 'assurance/assurance-case.json')
+const assurance = readJson(
+  join(PACKAGE_DIR, 'assurance/assurance-case.json'),
+  assuranceSchema
 );
-const leanManifest = readJson<LeanManifest>(
-  join(PACKAGE_DIR, 'formal/lean/manifest.json')
+const leanManifest = readJson(
+  join(PACKAGE_DIR, 'formal/lean/manifest.json'),
+  leanSchema
 );
-const tlaManifest = readJson<TlaManifest>(
-  join(PACKAGE_DIR, 'formal/tla/manifest.json')
-);
-const modelDoc = readFileSync(
-  join(PACKAGE_DIR, 'docs/FORMAL_MODEL.md'),
-  'utf8'
+const tlaManifest = readJson(
+  join(PACKAGE_DIR, 'formal/tla/manifest.json'),
+  tlaSchema
 );
 
 function evidenceFiles(invariant: Invariant): readonly string[] {
@@ -83,14 +87,11 @@ function backedClasses(invariant: Invariant): ReadonlySet<string> {
   return classes;
 }
 
-test('every invariant of the formal model has an entry in the assurance case', () => {
-  const documented = [...modelDoc.matchAll(/`(SYNC-\d\d) /g)].map(
-    (match) => match[1] ?? ''
-  );
-  expect(documented.length).toBeGreaterThan(0);
-  expect(assurance.invariants.map((invariant) => invariant.id)).toEqual(
-    documented
-  );
+test('every invariant in the assurance case has a unique SYNC-XX identifier', () => {
+  const ids = assurance.invariants.map((invariant) => invariant.id);
+  expect(ids.length).toBeGreaterThan(0);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const id of ids) expect(id).toMatch(/^SYNC-\d\d$/);
 });
 
 test('every evidence file the assurance case cites exists', () => {

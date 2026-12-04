@@ -22,6 +22,7 @@ import {
   type HarnessWorld,
   isScenarioGuest,
 } from '@libs/harness-ts/spec-world';
+import { present } from '../present-value';
 import { gameOf, turnGameOf } from './game-world';
 
 export function timeControlFor(w: HarnessWorld, clock?: string) {
@@ -67,7 +68,10 @@ function victory(w: HarnessWorld): readonly string[] {
 }
 
 export function firstMoveOf(w: HarnessWorld, actor: string): string {
-  return victory(w)[pairOf(w).indexOf(actor)]!;
+  return present(
+    victory(w)[pairOf(w).indexOf(actor)],
+    'victory(w)[pairOf(w).indexOf(actor)]'
+  );
 }
 
 export function victoryMoveAt(w: HarnessWorld, revision: number): string {
@@ -79,11 +83,17 @@ export function victoryMoveAt(w: HarnessWorld, revision: number): string {
 
 export function nextVictoryMove(w: HarnessWorld, revision: number): string {
   const line = victory(w);
-  return line[Math.min(revision, line.length - 1)]!;
+  return present(
+    line[Math.min(revision, line.length - 1)],
+    'line[Math.min(revision, line.length - 1)]'
+  );
 }
 
 export function refusedMove(w: HarnessWorld): string {
-  return turnGameOf(w).fixtures.refusedOpenings[0]!;
+  return present(
+    turnGameOf(w).fixtures.refusedOpenings[0],
+    'turnGameOf(w).fixtures.refusedOpenings[0]'
+  );
 }
 
 export function firstMoves(w: HarnessWorld) {

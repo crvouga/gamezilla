@@ -59,17 +59,26 @@ export function failureId(failure: ObjectiveFailure): string {
 }
 
 export function isObjectiveFailure(value: unknown): value is ObjectiveFailure {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
-  const check = v['check'] as Record<string, unknown> | null | undefined;
+  if (!isRecord(value)) return false;
   return (
-    typeof v['specUri'] === 'string' &&
-    typeof v['slo'] === 'string' &&
-    typeof v['window'] === 'string' &&
-    typeof v['detail'] === 'string' &&
-    Array.isArray(v['readings']) &&
-    typeof check === 'object' &&
-    check !== null &&
-    (check['kind'] === 'objective' || check['kind'] === 'alert')
+    hasStringFields(value, ['specUri', 'slo', 'window', 'detail']) &&
+    Array.isArray(value['readings']) &&
+    isFailedCheck(value['check'])
   );
+}
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
+function hasStringFields(
+  value: Readonly<Record<string, unknown>>,
+  fields: readonly string[]
+): boolean {
+  return fields.every((field) => typeof value[field] === 'string');
+}
+
+function isFailedCheck(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return value['kind'] === 'objective' || value['kind'] === 'alert';
 }

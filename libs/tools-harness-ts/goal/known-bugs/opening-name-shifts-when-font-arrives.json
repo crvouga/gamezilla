@@ -1,0 +1,4 @@
+{
+  "summary": "The opening document set its name in the app's web font, so the name was drawn in a fallback face and moved (h1.startup-shell-name, 0.000228 of the viewport in every opening on a hosted runner) when the web font arrived. The opening journeys promise nothing on screen moves. The opening document now sets its name in the system face, which never swaps.",
+  "regressionTest": "apps/product-client-ts/tests/startup-shell.test.ts"
+}

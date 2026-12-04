@@ -1,9 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/room-adapter-bun-harness-ts/tests/service.test.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/room-adapter-bun-harness-ts/tests/availability.test.ts": 2,
-    "pkgs/room-adapter-bun-harness-ts/tests/service.test.ts": 2
-  }
-}

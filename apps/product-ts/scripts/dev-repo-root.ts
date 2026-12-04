@@ -6,18 +6,33 @@ const ROOT_MARKERS = [
   'apps/product-ts/package.json',
 ] as const;
 
+function ancestorsOf(start: string): readonly string[] {
+  const chain = [start];
+  let current = start;
+  for (let step = 0; step < start.length; step++) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    chain.push(parent);
+    current = parent;
+  }
+  return chain;
+}
+
+function hasRootMarkers(
+  candidate: string,
+  pathExists: (path: string) => boolean
+): boolean {
+  return ROOT_MARKERS.every((marker) => pathExists(join(candidate, marker)));
+}
+
 export function resolveDevRepoRoot(
   startDir: string,
   pathExists: (path: string) => boolean
 ): string {
-  let candidate = resolve(startDir);
-  while (true) {
-    if (ROOT_MARKERS.every((marker) => pathExists(join(candidate, marker))))
-      return candidate;
-
-    const parent = dirname(candidate);
-    if (parent === candidate)
-      throw new Error(`Unable to find the repository root from ${startDir}`);
-    candidate = parent;
-  }
+  const root = ancestorsOf(resolve(startDir)).find((candidate) =>
+    hasRootMarkers(candidate, pathExists)
+  );
+  if (root === undefined)
+    throw new Error(`Unable to find the repository root from ${startDir}`);
+  return root;
 }

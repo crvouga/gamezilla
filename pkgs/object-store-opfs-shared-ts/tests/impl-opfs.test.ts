@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createOpfsObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-opfs';
 import { createMemoryOpfsRoot } from '@pkgs/object-store-opfs-shared-ts/memory-opfs';
 import { readBytes } from '@pkgs/object-store-root-shared-ts/helpers';
@@ -35,7 +36,9 @@ describe('ObjectStoreImplOpfs', () => {
 
     const stored = await store.get('a/b/c.json');
     expect(stored?.contentType).toBe('application/json');
-    expect(new TextDecoder().decode(await readBytes(stored!.body))).toBe('{}');
+    expect(
+      new TextDecoder().decode(await readBytes(present(stored, 'stored').body))
+    ).toBe('{}');
     expect([...(await store.listKeys('a/'))]).toEqual(['a/b/c.json']);
   });
 

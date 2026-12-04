@@ -96,28 +96,8 @@ export function FrameSeatStripView(props: SeatProps): JSX.Element {
     <GamePlayerBar
       density="compact"
       dataSet={{ testid: `game-session-${props.seat.side}` }}
-      name={
-        <Text
-          variant="inherit"
-          testId={`game-session-${props.seat.side}-person`}
-        >
-          <GameSessionIdentity name={props.seat.plainName}>
-            <FrameHolderName
-              holder={props.seat.holder}
-              plainName={props.seat.plainName}
-              people={props.people}
-            />
-          </GameSessionIdentity>
-        </Text>
-      }
-      avatar={
-        <FrameHolderAvatar
-          holder={props.seat.holder}
-          plainName={props.seat.plainName}
-          size={GAME_PLAYER_COMPACT_AVATAR_SIZE}
-          people={props.people}
-        />
-      }
+      name={<SeatStripName seat={props.seat} people={props.people} />}
+      avatar={<SeatStripAvatar seat={props.seat} people={props.people} />}
       nameTag={
         <Show when={props.own === true}>
           <OwnSeatMark />
@@ -144,15 +124,55 @@ export function FrameSeatStripView(props: SeatProps): JSX.Element {
       }
       onPress={props.seat.onPress}
     >
-      <Show when={props.seat.reclaim}>
-        <GameActionButton
-          title={<Trans>Take back my side</Trans>}
-          variant="solid"
-          dataSet={{ testid: 'game-session-reclaim' }}
-          operation={() => props.onChoose({ operation: 'reclaim' })}
-        />
-      </Show>
+      <SeatStripReclaim seat={props.seat} onChoose={props.onChoose} />
     </GamePlayerBar>
+  );
+}
+
+function SeatStripName(props: {
+  readonly seat: FramePlaySeat;
+  readonly people?: FramePeople | undefined;
+}): JSX.Element {
+  return (
+    <Text variant="inherit" testId={`game-session-${props.seat.side}-person`}>
+      <GameSessionIdentity name={props.seat.plainName}>
+        <FrameHolderName
+          holder={props.seat.holder}
+          plainName={props.seat.plainName}
+          people={props.people}
+        />
+      </GameSessionIdentity>
+    </Text>
+  );
+}
+
+function SeatStripAvatar(props: {
+  readonly seat: FramePlaySeat;
+  readonly people?: FramePeople | undefined;
+}): JSX.Element {
+  return (
+    <FrameHolderAvatar
+      holder={props.seat.holder}
+      plainName={props.seat.plainName}
+      size={GAME_PLAYER_COMPACT_AVATAR_SIZE}
+      people={props.people}
+    />
+  );
+}
+
+function SeatStripReclaim(props: {
+  readonly seat: FramePlaySeat;
+  readonly onChoose: Choose;
+}): JSX.Element {
+  return (
+    <Show when={props.seat.reclaim}>
+      <GameActionButton
+        title={<Trans>Take back my side</Trans>}
+        variant="solid"
+        dataSet={{ testid: 'game-session-reclaim' }}
+        operation={() => props.onChoose({ operation: 'reclaim' })}
+      />
+    </Show>
   );
 }
 
@@ -310,32 +330,34 @@ export function FrameOthersView(props: TableProps): JSX.Element {
           props.table.seatLayout
         )}
       >
-        <GameSessionParticipants>
-          <GamePlayerRail
-            scoreRail={props.table.seatLayout === 'score-rail'}
-            aria-label={
-              nearInRail(props) === null ? t`Other players` : t`Players`
-            }
-          >
-            <Show when={nearInRail(props)}>
-              {(near) => (
-                <FrameSeatChipView
-                  seat={near()}
-                  people={props.people}
-                  near
-                  own={props.viewerSide === near().side}
-                />
-              )}
-            </Show>
-            <For keyed={false} each={props.table.others}>
-              {(seat) => (
-                <FrameSeatChipView seat={seat()} people={props.people} />
-              )}
-            </For>
-          </GamePlayerRail>
-        </GameSessionParticipants>
+        <FrameOthersRail {...props} />
       </Match>
     </Switch>
+  );
+}
+
+function FrameOthersRail(props: TableProps): JSX.Element {
+  return (
+    <GameSessionParticipants>
+      <GamePlayerRail
+        scoreRail={props.table.seatLayout === 'score-rail'}
+        aria-label={nearInRail(props) === null ? t`Other players` : t`Players`}
+      >
+        <Show when={nearInRail(props)}>
+          {(near) => (
+            <FrameSeatChipView
+              seat={near()}
+              people={props.people}
+              near
+              own={props.viewerSide === near().side}
+            />
+          )}
+        </Show>
+        <For keyed={false} each={props.table.others}>
+          {(seat) => <FrameSeatChipView seat={seat()} people={props.people} />}
+        </For>
+      </GamePlayerRail>
+    </GameSessionParticipants>
   );
 }
 

@@ -328,6 +328,53 @@ function TableHeading(props: GameMoveListProps): JSX.Element {
   );
 }
 
+function TurnItem(props: GameMoveListProps & { turn: Turn }): JSX.Element {
+  return (
+    <li class={styles['turn']}>
+      <span class={`${styles['number']} text textCaption`} aria-hidden="true">
+        <Show
+          when={props.layout === 'turn' && props.turnLabel}
+          fallback={props.turn.number}
+        >
+          {(label) => <>{label()(props.turn.number)}</>}
+        </Show>
+      </span>
+      <Show when={props.layout === 'turn' && props.heading}>
+        {(heading) => (
+          <span
+            class={`${styles['heading']} text textCaption`}
+            aria-hidden="true"
+          >
+            {heading()}
+          </span>
+        )}
+      </Show>
+      <For keyed={false} each={props.turn.moves}>
+        {(move) => (
+          <MoveButton
+            move={move()}
+            layout={props.layout}
+            perTurn={props.perTurn}
+            current={props.current === move().ply}
+            onSelect={(ply) => props.onSelect(ply)}
+          />
+        )}
+      </For>
+      <Show
+        when={
+          props.layout === 'turn' && props.wrap === true && props.ended !== true
+        }
+      >
+        <TurnReserve
+          moves={props.turn.moves}
+          perTurn={props.perTurn}
+          layout={props.layout}
+        />
+      </Show>
+    </li>
+  );
+}
+
 function TurnList(props: GameMoveListProps): JSX.Element {
   const turns = createMemo(() => {
     const all = turnsOf(props.moves, props.perTurn);
@@ -374,55 +421,7 @@ function TurnList(props: GameMoveListProps): JSX.Element {
       <TableHeading {...props} />
       <ol class={styles['turns']} aria-label={props['aria-label']}>
         <For keyed={false} each={turns()}>
-          {(turn) => (
-            <li class={styles['turn']}>
-              <span
-                class={`${styles['number']} text textCaption`}
-                aria-hidden="true"
-              >
-                <Show
-                  when={props.layout === 'turn' && props.turnLabel}
-                  fallback={turn().number}
-                >
-                  {(label) => <>{label()(turn().number)}</>}
-                </Show>
-              </span>
-              <Show when={props.layout === 'turn' && props.heading}>
-                {(heading) => (
-                  <span
-                    class={`${styles['heading']} text textCaption`}
-                    aria-hidden="true"
-                  >
-                    {heading()}
-                  </span>
-                )}
-              </Show>
-              <For keyed={false} each={turn().moves}>
-                {(move) => (
-                  <MoveButton
-                    move={move()}
-                    layout={props.layout}
-                    perTurn={props.perTurn}
-                    current={props.current === move().ply}
-                    onSelect={(ply) => props.onSelect(ply)}
-                  />
-                )}
-              </For>
-              <Show
-                when={
-                  props.layout === 'turn' &&
-                  props.wrap === true &&
-                  props.ended !== true
-                }
-              >
-                <TurnReserve
-                  moves={turn().moves}
-                  perTurn={props.perTurn}
-                  layout={props.layout}
-                />
-              </Show>
-            </li>
-          )}
+          {(turn) => <TurnItem {...props} turn={turn()} />}
         </For>
       </ol>
     </div>

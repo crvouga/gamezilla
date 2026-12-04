@@ -2,6 +2,7 @@
 import { describe, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   QuintBinding,
   TraceContext,
@@ -222,10 +223,11 @@ function longestTrace(input: Registration) {
   const traces = input.drawn.traces;
   let at = 0;
   for (const [i, trace] of traces.entries()) {
-    if (trace.states.length > traces[at]!.states.length) at = i;
+    if (trace.states.length > present(traces[at], 'traces[at]').states.length)
+      at = i;
   }
   return {
-    trace: traces[at]!,
+    trace: present(traces[at], 'traces[at]'),
     ctx: traceContext(input.options, input.model, input.drawn.seed, at + 1),
   };
 }

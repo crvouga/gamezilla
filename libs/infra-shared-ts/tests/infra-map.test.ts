@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { drainWorklist } from '@libs/infra-shared-ts/bounded-worklist';
 import { LOGOS } from '@libs/infra-shared-ts/infra-logos';
 import { buildInfraModel } from '@libs/infra-shared-ts/infra-model';
 import type {
@@ -11,6 +12,7 @@ import type {
 import { renderInfraMap } from '@libs/infra-shared-ts/infra-render';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { systemOf } from './infra-system-sources';
 
@@ -18,15 +20,32 @@ const PKG = join(import.meta.dirname, '..');
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 const SKIP = new Set(['.terraform', 'node_modules', '.cache']);
 
+type Listed = {
+  readonly path: string;
+  readonly name: string;
+  readonly directory: boolean;
+};
+
+function listing(dir: string): Listed[] {
+  return readdirSync(dir, { withFileTypes: true }).map((entry) => ({
+    path: join(dir, entry.name),
+    name: entry.name,
+    directory: entry.isDirectory(),
+  }));
+}
+
 function collect(dir: string, into: Map<string, string>): void {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) collect(path, into);
-    else if (SOURCE.test(entry.name)) {
-      into.set(slashPath(relative(PKG, path)), readFileSync(path, 'utf8'));
+  drainWorklist(listing(dir), (entry) => {
+    if (SKIP.has(entry.name)) return [];
+    if (entry.directory) return listing(entry.path);
+    if (SOURCE.test(entry.name)) {
+      into.set(
+        slashPath(relative(PKG, entry.path)),
+        readFileSync(entry.path, 'utf8')
+      );
     }
-  }
+    return [];
+  });
 }
 
 const SOURCES = new Map<string, string>();
@@ -41,22 +60,40 @@ const STACKS: readonly StackModel[] = [
 const SYSTEM = systemOf(MODEL);
 const HTML = renderInfraMap(MODEL, { digest: 'test', system: SYSTEM });
 
-function reachableDirs(dir: string, into: Set<string>): void {
-  if (into.has(dir)) return;
-  into.add(dir);
+function isDeclarationIn(path: string, dir: string): boolean {
+  return (
+    path.startsWith(`${dir}/`) &&
+    path.endsWith('.tf') &&
+    !path.slice(dir.length + 1).includes('/')
+  );
+}
+
+function normalized(path: string): string {
+  const out: string[] = [];
+  for (const part of path.split('/')) {
+    if (part === '..') out.pop();
+    else if (part !== '.') out.push(part);
+  }
+  return out.join('/');
+}
+
+function moduleDirsOf(dir: string): string[] {
+  const dirs: string[] = [];
   for (const [path, text] of SOURCES) {
-    if (!path.startsWith(`${dir}/`) || !path.endsWith('.tf')) continue;
-    if (path.slice(dir.length + 1).includes('/')) continue;
+    if (!isDeclarationIn(path, dir)) continue;
     for (const m of text.matchAll(/^\s*source\s*=\s*"(\.[^"]+)"/gm)) {
-      const parts = `${dir}/${m[1]}`.split('/');
-      const out: string[] = [];
-      for (const part of parts) {
-        if (part === '..') out.pop();
-        else if (part !== '.') out.push(part);
-      }
-      reachableDirs(out.join('/'), into);
+      dirs.push(normalized(`${dir}/${m[1]}`));
     }
   }
+  return dirs;
+}
+
+function reachableDirs(dir: string, into: Set<string>): void {
+  drainWorklist([dir], (current) => {
+    if (into.has(current)) return [];
+    into.add(current);
+    return moduleDirsOf(current);
+  });
 }
 
 function declaredIn(dirs: ReadonlySet<string>): string[] {
@@ -91,12 +128,18 @@ const env = (name: string) => {
   if (found === undefined) throw new Error(`no environment ${name}`);
   return found;
 };
-const stack = (e: ReturnType<typeof env>, name: string) =>
-  e.stacks.find((s) => s.stack === name) as StackModel;
+const stack = (e: ReturnType<typeof env>, name: string): StackModel =>
+  present(
+    e.stacks.find((s) => s.stack === name),
+    `no stack ${name} in ${e.env}`
+  );
 
 describe('infrastructure map model', () => {
   test('shared reference data belongs to the global fleet and survives environment retirement', () => {
-    const fleet = MODEL.globals.find((s) => s.stack === 'fleet')!;
+    const fleet = present(
+      MODEL.globals.find((s) => s.stack === 'fleet'),
+      "MODEL.globals.find((s) => s.stack === 'fleet')"
+    );
     const bucket = find(fleet, 'cloudflare_r2_bucket.shared_data');
     expect(bucket.instances.map((instance) => instance.label)).toEqual([
       technicalName(['shared']),
@@ -145,13 +188,18 @@ describe('infrastructure map model', () => {
     expect([...uncatalogued]).toEqual([]);
     expect([...unlogoed]).toEqual([]);
   });
+});
 
+const hasNoLinks = (n: NodeModel): boolean =>
+  n.instances.every((i) => i.links.length === 0);
+
+describe('infrastructure map model: names and expansion', () => {
   test('every managed resource that has a console also links to it', () => {
     const linkless = STACKS.flatMap((s) => s.nodes)
       .filter((n) => n.mode === 'managed' && n.category !== 'Plumbing')
       .filter((n) => n.category !== 'Secrets')
       .filter((n) => n.instances.length > 0)
-      .filter((n) => n.instances.every((i) => i.links.length === 0))
+      .filter(hasNoLinks)
       .map((n) => n.type);
     expect([...new Set(linkless)].sort()).toEqual([]);
   });
@@ -195,7 +243,9 @@ describe('infrastructure map model', () => {
       technicalName(['prod']),
     ]);
   });
+});
 
+describe('infrastructure map model: wiring and state', () => {
   test('dependencies resolve through variables, locals and module outputs', () => {
     const f = stack(env('prd'), 'foundation');
     const has = (from: string, to: string) =>

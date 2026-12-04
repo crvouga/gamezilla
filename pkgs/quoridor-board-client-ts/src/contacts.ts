@@ -27,6 +27,13 @@ const middle = (a: Point, b: Point) => ({
   y: (a.y + b.y) / 2,
 });
 
+type Release = {
+  wall: string | null;
+  cell: HTMLElement | null;
+  drop: boolean;
+  grip: Grip | null;
+};
+
 export class BoardContacts {
   private readonly points = new Map<number, Point>();
   private grip: Grip | null = null;
@@ -119,36 +126,59 @@ export class BoardContacts {
     const grip = this.grip;
     if (!this.points.has(e.pointerId)) return;
     this.move(e);
-    const wall =
-      !this.navigation && grip?.wall && this.input.interactive
-        ? wallAtPoint(this.camera.board, point(e))
-        : null;
+    const wall = this.wallReleased(grip, e);
     if (grip?.wall) this.suppressClick = true;
-    const drop =
-      !grip?.wall &&
-      !this.navigation &&
-      grip?.dragged &&
-      this.input.interactive &&
-      (this.input.tool !== 'move' ||
-        grip.cell?.dataset['cell'] === this.input.pawn);
+    const drop = this.isPawnDrop(grip);
     const cell = drop ? this.cellAt(point(e)) : null;
     this.points.delete(e.pointerId);
     if (!this.points.size) this.navigation = false;
     this.clearGrip();
+    this.settleRelease({ wall, cell, drop, grip });
+  }
+
+  private wallReleased(grip: Grip | null, e: PointerEvent): string | null {
+    return !this.navigation && grip?.wall && this.input.interactive
+      ? wallAtPoint(this.camera.board, point(e))
+      : null;
+  }
+
+  private isPawnDrop(grip: Grip | null): boolean {
+    return (
+      !grip?.wall &&
+      !this.navigation &&
+      !!grip?.dragged &&
+      this.input.interactive &&
+      (this.input.tool !== 'move' ||
+        grip.cell?.dataset['cell'] === this.input.pawn)
+    );
+  }
+
+  private settleRelease(release: Release): void {
+    const { wall, cell, drop, grip } = release;
+    if (wall !== null) {
+      this.input.onWall(wall);
+      return;
+    }
     const id = cell?.dataset['cell'];
-    if (wall !== null) this.input.onWall(wall);
-    else if (id && cell?.getAttribute('aria-disabled') === 'false')
+    if (id && cell?.getAttribute('aria-disabled') === 'false') {
       this.input.onDrop(id);
-    else if (drop && cell) this.input.onIllegalPawn();
-    else if (
+    } else if (drop && cell) {
+      this.input.onIllegalPawn();
+    } else if (this.isTappedDisabledPawn(grip)) {
+      this.input.onIllegalPawn();
+    }
+  }
+
+  private isTappedDisabledPawn(grip: Grip | null): boolean {
+    const cell = grip?.cell;
+    return (
       this.input.direct &&
       this.input.interactive &&
       !this.suppressClick &&
-      grip?.cell &&
-      grip.cell.dataset['cell'] !== this.input.pawn &&
-      grip.cell.getAttribute('aria-disabled') === 'true'
-    )
-      this.input.onIllegalPawn();
+      !!cell &&
+      cell.dataset['cell'] !== this.input.pawn &&
+      cell.getAttribute('aria-disabled') === 'true'
+    );
   }
 
   lost(e: PointerEvent): void {

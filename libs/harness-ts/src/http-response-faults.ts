@@ -5,6 +5,25 @@ import { HttpResponseBarrier } from './http-response-barrier';
 
 export type HttpFaultStage = 'direct' | 'ingress' | 'server';
 
+type HttpArgs = Parameters<ServerHttp>;
+
+function signalOf(input: HttpArgs[0], init: HttpArgs[1]): AbortSignal | null {
+  return init?.signal ?? (input instanceof Request ? input.signal : null);
+}
+
+async function crossAdmitted(
+  barrier: HttpResponseBarrier,
+  inner: ServerHttp,
+  input: HttpArgs[0],
+  init: HttpArgs[1]
+): Promise<Response> {
+  const incoming = new Request(input, { ...init, signal: null });
+  const body = await incoming.arrayBuffer();
+  if (signalOf(input, init)?.aborted) throw new HttpAbortError();
+  const admitted = new Request(incoming, { body, signal: null });
+  return barrier.cross(() => inner(admitted), signalOf(input, init));
+}
+
 export class HttpResponseFaults {
   private readonly held = new Map<string, HttpResponseBarrier>();
   private readonly barriers = new Set<HttpResponseBarrier>();
@@ -39,35 +58,31 @@ export class HttpResponseFaults {
   ): ServerHttp {
     return async (input, init) => {
       assertReachable();
-      const request = input instanceof Request ? input : null;
-      const path = requestPath(input);
-      const method = requestMethod(input, init);
-      const barrier =
-        method === 'POST' ? this.held.get(`${fromId}:${path}`) : undefined;
-      if (
-        barrier === undefined ||
-        (stage === 'ingress' && barrier.admitted) ||
-        (stage === 'server' && !barrier.admitted)
-      )
-        return inner(input, init);
-      if (barrier.admitted) {
-        const incoming = new Request(input, { ...init, signal: null });
-        const body = await incoming.arrayBuffer();
-        if ((init?.signal ?? request?.signal)?.aborted)
-          throw new HttpAbortError();
-        const admitted = new Request(incoming, { body, signal: null });
-        return barrier.cross(
-          () => inner(admitted),
-          init?.signal ?? request?.signal ?? null
-        );
-      }
+      const barrier = this.barrierToCross(fromId, input, init, stage);
+      if (barrier === undefined) return inner(input, init);
+      if (barrier.admitted)
+        return await crossAdmitted(barrier, inner, input, init);
       return barrier.cross(
         () => {
           assertReachable();
           return inner(input, init);
         },
-        init?.signal ?? request?.signal ?? null
+        signalOf(input, init)
       );
     };
+  }
+
+  private barrierToCross(
+    fromId: string,
+    input: HttpArgs[0],
+    init: HttpArgs[1],
+    stage: HttpFaultStage
+  ): HttpResponseBarrier | undefined {
+    if (requestMethod(input, init) !== 'POST') return undefined;
+    const barrier = this.held.get(`${fromId}:${requestPath(input)}`);
+    if (barrier === undefined) return undefined;
+    if (stage === 'ingress' && barrier.admitted) return undefined;
+    if (stage === 'server' && !barrier.admitted) return undefined;
+    return barrier;
   }
 }

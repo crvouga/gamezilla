@@ -9,13 +9,32 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import {
+  jsonArrayField,
+  jsonField,
+  jsonRecordField,
+  jsonStringArray,
+  requiredString,
+} from './json-fields';
 import { readPackageTurbos } from './turbo-config';
 
 const repo = join(import.meta.dirname, '../../..');
-const config = JSON.parse(readFileSync(join(repo, 'turbo.json'), 'utf8')) as {
-  tasks: Record<string, { inputs: string[]; dependsOn: string[] }>;
-};
+const turboConfig: unknown = JSON.parse(
+  readFileSync(join(repo, 'turbo.json'), 'utf8')
+);
+
+function turboTask(name: string) {
+  const task = jsonRecordField(jsonRecordField(turboConfig, 'tasks'), name);
+  return {
+    inputs: present(
+      jsonStringArray(jsonField(task, 'inputs')),
+      `turbo task ${name} inputs`
+    ),
+    dependsOn: jsonStringArray(jsonField(task, 'dependsOn')),
+  };
+}
 
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'src-test-cache-'));
@@ -33,10 +52,10 @@ function fixture(): string {
     ['src', 'lint', 'tc', 'test'].map((name) => [
       name,
       {
-        inputs: config.tasks[name]!.inputs.filter(
+        inputs: turboTask(name).inputs.filter(
           (input) => !input.startsWith('$TURBO_ROOT$')
         ),
-        dependsOn: config.tasks[name]!.dependsOn,
+        dependsOn: turboTask(name).dependsOn,
         outputs: [],
       },
     ])
@@ -88,10 +107,13 @@ function hashes(root: string): Record<string, string> {
       env: { ...process.env, TURBO_CACHE_DIR: join(root, '.turbo/cache') },
     }
   );
-  const plan = JSON.parse(output) as {
-    tasks: { taskId: string; hash: string }[];
-  };
-  return Object.fromEntries(plan.tasks.map((task) => [task.taskId, task.hash]));
+  const plan: unknown = JSON.parse(output);
+  return Object.fromEntries(
+    present(jsonArrayField(plan, 'tasks'), 'turbo plan tasks').map((task) => [
+      requiredString(task, 'taskId'),
+      requiredString(task, 'hash'),
+    ])
+  );
 }
 
 // regression: test-fixture-invalidates-transitive-consumers
@@ -129,14 +151,24 @@ test('test helpers and data invalidate their owner, while production edits inval
 test('removing verify:start invalidates its owner and keeps product checks reusable', () => {
   const root = fixture();
   try {
-    const config = readPackageTurbos(repo).find(
-      (pkg) => pkg.name === '@libs/infra-shared-ts'
-    )!;
+    const config = present(
+      readPackageTurbos(repo).find(
+        (pkg) => pkg.name === '@libs/infra-shared-ts'
+      ),
+      "readPackageTurbos(repo).find( (pkg) => pkg.name === '@libs/infra-shared-ts' )"
+    );
     writeFileSync(
       join(root, 'pkgs/a/turbo.json'),
       JSON.stringify({
         extends: ['//'],
-        tasks: { src: { inputs: config.file.tasks!['src']!.inputs } },
+        tasks: {
+          src: {
+            inputs: present(
+              present(config.file.tasks, 'config.file.tasks')['src'],
+              "config.file.tasks!['src']"
+            ).inputs,
+          },
+        },
       })
     );
     const directory = join(

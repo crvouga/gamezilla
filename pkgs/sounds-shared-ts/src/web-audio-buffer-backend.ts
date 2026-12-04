@@ -1,3 +1,4 @@
+import { recordAudioFailure } from './audio-failure';
 import type { AudioPlayerStatus } from './ports';
 
 export const START_WINDOW_MS = 400;
@@ -83,7 +84,9 @@ function stop(head: Playhead): void {
   current.source.onended = null;
   try {
     current.source.stop();
-  } catch {}
+  } catch (error) {
+    recordAudioFailure('stop buffer source', error);
+  }
   current.source.disconnect();
 }
 
@@ -133,17 +136,18 @@ function elapsed(head: Playhead): number {
     : head.engine.context.currentTime - head.playback.startedAt;
 }
 
-export function createBufferBackend(args: {
+type BufferBackendArgs = {
   readonly engine: BufferAudioEngine;
   readonly url: string;
   readonly volume: number;
   readonly events: PlayerBackendEvents;
-}): PlayerBackend {
-  const context = args.engine.context;
-  const gain = context.createGain();
-  gain.gain.value = args.volume;
-  gain.connect(context.destination);
-  const head: Playhead = {
+};
+
+function createPlayhead(
+  args: BufferBackendArgs,
+  gain: AudioGainNodeLike
+): Playhead {
+  return {
     engine: args.engine,
     gain,
     events: args.events,
@@ -153,46 +157,69 @@ export function createBufferBackend(args: {
     wantedAt: null,
     disposed: false,
   };
+}
+
+function playBuffered(head: Playhead): void | Promise<void> {
+  const context = head.engine.context;
+  head.wantedAt = head.engine.now();
+  if (context.state === 'running') {
+    startIfWanted(head);
+    return;
+  }
+  return context.resume().then(
+    () => startIfWanted(head),
+    () => undefined
+  );
+}
+
+function pauseBuffered(head: Playhead): void {
+  head.wantedAt = null;
+  if (head.playback === null) return;
+  head.offset += elapsed(head);
+  stop(head);
+  head.events.changed();
+}
+
+function seekBuffered(head: Playhead, seconds: number): void {
+  head.offset = Math.max(0, seconds);
+  if (head.playback !== null && head.buffer !== null) {
+    begin(head, head.buffer);
+  } else head.events.changed();
+}
+
+function statusBuffered(
+  head: Playhead
+): Omit<AudioPlayerStatus, 'didJustFinish'> {
+  return {
+    playing: head.playback !== null,
+    isLoaded: head.buffer !== null,
+    duration: head.buffer?.duration ?? 0,
+    currentTime: head.offset + elapsed(head),
+  };
+}
+
+function disposeBuffered(head: Playhead): void {
+  head.disposed = true;
+  head.wantedAt = null;
+  stop(head);
+  head.gain.disconnect();
+}
+
+export function createBufferBackend(args: BufferBackendArgs): PlayerBackend {
+  const context = args.engine.context;
+  const gain = context.createGain();
+  gain.gain.value = args.volume;
+  gain.connect(context.destination);
+  const head = createPlayhead(args, gain);
   load(head, args.url);
   return {
-    play() {
-      head.wantedAt = args.engine.now();
-      if (context.state === 'running') {
-        startIfWanted(head);
-        return;
-      }
-      return context.resume().then(
-        () => startIfWanted(head),
-        () => undefined
-      );
-    },
-    pause() {
-      head.wantedAt = null;
-      if (head.playback === null) return;
-      head.offset += elapsed(head);
-      stop(head);
-      args.events.changed();
-    },
-    seekTo(seconds) {
-      head.offset = Math.max(0, seconds);
-      if (head.playback !== null && head.buffer !== null) {
-        begin(head, head.buffer);
-      } else args.events.changed();
-    },
+    play: () => playBuffered(head),
+    pause: () => pauseBuffered(head),
+    seekTo: (seconds) => seekBuffered(head, seconds),
     setVolume(value) {
       gain.gain.value = value;
     },
-    status: () => ({
-      playing: head.playback !== null,
-      isLoaded: head.buffer !== null,
-      duration: head.buffer?.duration ?? 0,
-      currentTime: head.offset + elapsed(head),
-    }),
-    dispose() {
-      head.disposed = true;
-      head.wantedAt = null;
-      stop(head);
-      gain.disconnect();
-    },
+    status: () => statusBuffered(head),
+    dispose: () => disposeBuffered(head),
   };
 }

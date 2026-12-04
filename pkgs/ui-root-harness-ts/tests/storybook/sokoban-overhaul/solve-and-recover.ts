@@ -1,4 +1,9 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import {
   walking,
   withPushAndUndo,
@@ -15,19 +20,14 @@ async function controlTops(page: Page) {
   return { pad: await pad.evaluate(top), undo: await undo.evaluate(top) };
 }
 
-export async function solveAndRecover(
+type ControlTops = Awaited<ReturnType<typeof controlTops>>;
+
+async function refuseBlockedMove(
   page: Page,
   info: TestInfo,
-  viewport: { width: number; height: number }
+  board: Locator,
+  resting: ControlTops
 ) {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await openSokoban(page, 'puzzle--fresh');
-  await capture(page, info, 'fresh');
-  await accessibility(page, info, 'fresh');
-  await contrast(page, info, 'fresh');
-  const resting = await controlTops(page);
-  const board = page.getByTestId('sokoban-board');
   await board.focus();
   await board.press('ArrowLeft');
   await expect(page.getByTestId('sokoban-refusal')).toBeVisible();
@@ -36,16 +36,9 @@ export async function solveAndRecover(
   await capture(page, info, 'blocked');
   await accessibility(page, info, 'blocked');
   await contrast(page, info, 'blocked');
-  await board.press('ArrowRight');
-  await board.press('d');
-  await counts(page, 2, 2);
-  await capture(page, info, 'first-crate-on-goal');
-  const rate = viewport.width === 390 ? 4 : 1;
-  await measureSokoban(page, info, rate);
-  await measureSokoban(page, info, rate, {
-    step: walking(22),
-    name: 'responsiveness-pass-2',
-  });
+}
+
+async function restartAndUndoRedo(page: Page, board: Locator) {
   await page.getByRole('button', { name: 'Restart', exact: true }).click();
   await counts(page, 0, 0);
   await board.focus();
@@ -55,6 +48,9 @@ export async function solveAndRecover(
   await expect(page.getByTestId('sokoban-refusal')).toHaveCount(0);
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await counts(page, 1, 1);
+}
+
+async function solveBoard(page: Page, board: Locator, resting: ControlTops) {
   await board.focus();
   for (const key of ['d', 'a', 'a', 'w', 'd', 'd']) await board.press(key);
   await counts(page, 7, 4);
@@ -65,6 +61,9 @@ export async function solveAndRecover(
   await expect(page.getByTestId('sokoban-move-down')).toBeInViewport({
     ratio: 1,
   });
+}
+
+async function continueAfterSolve(page: Page, info: TestInfo) {
   const onward = page.getByTestId('content-open-progress');
   await expect(onward).toHaveAttribute('data-complete', 'true');
   await expect(onward).toBeInViewport({ ratio: 1 });
@@ -95,6 +94,35 @@ export async function solveAndRecover(
   await capture(page, info, 'restarted');
   await accessibility(page, info, 'restarted');
   await contrast(page, info, 'restarted');
+}
+
+export async function solveAndRecover(
+  page: Page,
+  info: TestInfo,
+  viewport: { width: number; height: number }
+) {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openSokoban(page, 'puzzle--fresh');
+  await capture(page, info, 'fresh');
+  await accessibility(page, info, 'fresh');
+  await contrast(page, info, 'fresh');
+  const resting = await controlTops(page);
+  const board = page.getByTestId('sokoban-board');
+  await refuseBlockedMove(page, info, board, resting);
+  await board.press('ArrowRight');
+  await board.press('d');
+  await counts(page, 2, 2);
+  await capture(page, info, 'first-crate-on-goal');
+  const rate = viewport.width === 390 ? 4 : 1;
+  await measureSokoban(page, info, rate);
+  await measureSokoban(page, info, rate, {
+    step: walking(22),
+    name: 'responsiveness-pass-2',
+  });
+  await restartAndUndoRedo(page, board);
+  await solveBoard(page, board, resting);
+  await continueAfterSolve(page, info);
   await withPushAndUndo(page, (step) =>
     measureSokoban(page, info, rate, { step, name: 'responsiveness-push-undo' })
   );

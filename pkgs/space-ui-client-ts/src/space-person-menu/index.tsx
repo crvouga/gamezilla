@@ -115,18 +115,21 @@ function useActionLabel(): (
   };
 }
 
-/**
- * `SpacePersonMenu` -- what the viewer can do to one entry of the people
- * row, in a menu that opens against that entry's avatar, so the pointer
- * that pressed the avatar is already next to the actions. Its header is
- * the name, then the role, status and data in words, which is where the
- * badges are spelled out.
- *
- * The list comes from `spacePersonActions`: the game's actions first, then
- * the space's, then the host's own, destructive ones last in the
- * destructive ink. A toggle says its state as a word. Actions the viewer
- * cannot take are left out.
- */
+type GameEntry = Extract<SpacePersonActionEntry, { source: 'game' }>;
+
+function gameRow(entry: GameEntry, person: SpacePerson): FloatingMenuItemRow {
+  return {
+    type: 'item',
+    id: `game:${entry.action.id}`,
+    label: entry.action.label,
+    icon: person.kind === 'openSeat' ? GamesArt : Gamepad2Icon,
+    tone: entry.destructive ? 'destructive' : 'default',
+    disabled: entry.action.disabled === true,
+    onClick: () => entry.action.onPress(),
+    dataSet: spaceDataSet({ action: entry.action.id }, entry.action.testId),
+  };
+}
+
 export function SpacePersonMenu(props: SpacePersonMenuProps): JSX.Element {
   const { t } = useLingui();
   const words = useSpacePersonWords();
@@ -135,18 +138,7 @@ export function SpacePersonMenu(props: SpacePersonMenuProps): JSX.Element {
     entry: SpacePersonActionEntry,
     person: SpacePerson
   ): FloatingMenuItemRow => {
-    const tone = entry.destructive ? 'destructive' : 'default';
-    if (entry.source === 'game')
-      return {
-        type: 'item',
-        id: `game:${entry.action.id}`,
-        label: entry.action.label,
-        icon: person.kind === 'openSeat' ? GamesArt : Gamepad2Icon,
-        tone,
-        disabled: entry.action.disabled === true,
-        onClick: () => entry.action.onPress(),
-        dataSet: spaceDataSet({ action: entry.action.id }, entry.action.testId),
-      };
+    if (entry.source === 'game') return gameRow(entry, person);
     return {
       type: 'item',
       id: entry.id,
@@ -156,7 +148,7 @@ export function SpacePersonMenu(props: SpacePersonMenuProps): JSX.Element {
         person.kind === 'openSeat' && entry.id === 'removeSeat'
           ? RemoveArt
           : ACTION_ICON[entry.id],
-      tone,
+      tone: entry.destructive ? 'destructive' : 'default',
       onClick: () => props.onAction(person.id, entry.id),
       dataSet: { action: entry.id },
     };

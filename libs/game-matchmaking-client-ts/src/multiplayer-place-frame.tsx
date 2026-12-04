@@ -14,7 +14,7 @@ export type MultiplayerPlaceFrame = {
   readonly clock?: string | undefined;
   /** What an untimed game is played to (`First to 11`), where the clock would be. */
   readonly target?: string | undefined;
-  /** The connection and refusal notices, the same on every place. */
+  /** The connection, and a refusal that is not a move on the live board. */
   readonly notices: JSX.Element;
 };
 

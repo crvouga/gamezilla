@@ -1,19 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { spawnSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
-import {
-  writeFeatureStubs,
-  writeSloStubs,
-} from '@apps/product-ts/scripts/health';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import {
@@ -26,48 +16,29 @@ import {
   objectivesBinding,
 } from '@pkgs/openslo-shared-ts/registry';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import type { Environment } from './health';
-import {
-  allSpecs,
-  BROWSER_FREE_FEATURES,
-  HOST_LIMITS,
-  healthLanes,
-  healthTestArguments,
-  healthTestEnvironment,
-  hostSkips,
-  laneRuns,
-  lanesStatus,
-  parseCli,
-  RELEASE_JOURNEYS,
-  scopedSpecs,
-  selectSpecs,
-  targetEnv,
-} from './health';
+import { REPO_ROOT, readPackageJson } from '../tests/health/health-fixtures';
+import { runHostLimitTests } from '../tests/health/health-host-limits-suite';
+import { runHealthRunTests } from '../tests/health/health-runs-suite';
+import { runHealthSelectionTests } from '../tests/health/health-selection-suite';
+import { HOST_LIMITS } from './health-hosts';
+import { allSpecs, parseCli, selectSpecs } from './health-scope';
 import type { StackManifest } from './manifest';
 import { RELEASE_ENVIRONMENT, releaseSpecs } from './release-selection';
 
-const REPO_ROOT = resolve(import.meta.dir, '../../..');
-
-const PRODUCTION: Environment = {
-  production: true,
-  observability: true,
-  deployment: true,
-};
-const STANDARD: Environment = {
-  production: false,
-  observability: true,
-  deployment: true,
-};
+runHealthRunTests();
+runHealthSelectionTests();
+runHostLimitTests();
 
 // regression: release-smoke-requires-production
 test('the configured pre-deploy smoke selects features the isolated stack can run', () => {
-  const manifest = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
-  ) as {
-    scripts: Record<string, string>;
-  };
+  const manifest = readPackageJson(
+    join(REPO_ROOT, 'apps/product-ts/package.json')
+  );
   const cli = parseCli(
-    manifest.scripts['test:release-journeys:critical']!.split(' ')
+    present(
+      manifest.scripts['test:release-journeys:critical'],
+      'the release-journeys critical script'
+    ).split(' ')
   );
   expect(cli.specPaths.length).toBeGreaterThan(0);
   expect(selectSpecs({ all: releaseSpecs(), cli }).ok).toBe(true);
@@ -145,11 +116,15 @@ function assertJourneyBindings(entry: 'live' | 'release'): void {
     JSON.stringify({
       webOrigin: 'https://web.example.invalid',
       apiOrigin: 'https://api.example.invalid',
+      billingOrigin: 'https://billing.example.invalid',
       idpOrigins: {
         google: 'https://google.example.invalid',
         apple: 'https://apple.example.invalid',
       },
-    } satisfies Pick<StackManifest, 'webOrigin' | 'apiOrigin' | 'idpOrigins'>)
+    } satisfies Pick<
+      StackManifest,
+      'webOrigin' | 'apiOrigin' | 'billingOrigin' | 'idpOrigins'
+    >)
   );
   try {
     const steps = [
@@ -204,405 +179,6 @@ test('the release entry binds the Battleship and Quoridor journey and health ste
   assertJourneyBindings('release');
 });
 
-// regression: deploy-health-stale-foundation-secrets
-test('health uses the post-foundation database and monitor credentials', () => {
-  const liveDatabase = 'postgresql://after-foundation.example.invalid/postgres';
-  const env = healthTestEnvironment({
-    environment: 'prd',
-    tags: '',
-    vars: {
-      DATABASE_URL: 'postgresql://before-foundation.example.invalid/postgres',
-      SYNTHETIC_MONITOR_TOKEN: 'before-foundation',
-      BUN_CHROME_PATH: '/chrome',
-    },
-    secrets: new Map([
-      ['DATABASE_URL', liveDatabase],
-      ['SYNTHETIC_MONITOR_TOKEN', 'after-foundation'],
-    ]),
-  });
-  expect(env['DATABASE_URL']).toBe(liveDatabase);
-  expect(env['SYNTHETIC_MONITOR_TOKEN']).toBe('after-foundation');
-  expect(env['BUN_CHROME_PATH']).toBe('/chrome');
-  expect(env['SECRETS_ENV']).toBe('prd');
-});
-
-// regression: health-stale-spec-bridge-paths
-test('health generates feature and objective stubs with resolvable declared bridges', () => {
-  const stubDir = mkdtempSync(join(tmpdir(), 'health-spec-bridges-'));
-  const dirs = { stubDir, reportDir: join(stubDir, 'report') };
-  try {
-    const featureStubs = writeFeatureStubs(
-      STANDARD,
-      [join(REPO_ROOT, 'specs/runtime/serving-people.feature')],
-      dirs
-    );
-    const objectiveStubs = writeSloStubs(
-      [join(REPO_ROOT, 'specs/runtime/availability.openslo.yaml')],
-      dirs,
-      'prd'
-    );
-    expect(
-      readFileSync(
-        resolve(import.meta.dir, '..', objectiveStubs[0] ?? ''),
-        'utf8'
-      )
-    ).toContain('environment: "prd"');
-    const manifest = JSON.parse(
-      readFileSync(join(import.meta.dir, '../package.json'), 'utf8')
-    ) as { readonly devDependencies: Readonly<Record<string, string>> };
-    for (const [stubs, packageName] of [
-      [featureStubs, '@pkgs/gherkin-server-ts'],
-      [objectiveStubs, '@pkgs/openslo-server-ts'],
-    ] as const) {
-      expect(stubs).toHaveLength(1);
-      const source = readFileSync(
-        resolve(import.meta.dir, '..', stubs[0] ?? ''),
-        'utf8'
-      );
-      expect(source).toContain(
-        JSON.stringify(
-          Bun.resolveSync(`${packageName}/bun-test`, import.meta.dir)
-        )
-      );
-      expect(manifest.devDependencies[packageName]).toBe('workspace:*');
-    }
-  } finally {
-    removeTree(stubDir, { whenLocked: 'leave' });
-  }
-});
-
-// regression: game-session-journey-parameter-registration
-test('health loads its live entry and constructs the real S3 transport', () => {
-  // regression: health-solid-preload-after-imports
-  // regression: health-browser-conditions-break-s3
-  // regression: health-environment-name-not-forwarded
-  const fixture = resolve(
-    import.meta.dir,
-    '../.cache/health-loader-regression.test.ts'
-  );
-  mkdirSync(resolve(import.meta.dir, '../.cache'), { recursive: true });
-  writeFileSync(
-    fixture,
-    "import '../tests/steps/index';\nimport { createS3ObjectStore } from '@pkgs/object-store-s3-server-ts/impl-s3';\nimport { expect, test } from 'bun:test';\ntest('live entry and S3 transport load', () => {\n  expect(process.env['SECRETS_ENV']).toBe('dev');\n  expect(createS3ObjectStore({ endpoint: 'http://127.0.0.1:1', bucket: 'health-loader', region: 'us-east-1', accessKeyId: 'local', secretAccessKey: 'local', rootPrefix: 'health-loader/', http: { fetch: async () => { throw new Error('constructing a transport cannot request HTTP'); } } })).toBeDefined();\n});\n"
-  );
-  try {
-    const result = spawnSync(
-      process.execPath,
-      healthTestArguments(parseCli([]), [fixture]),
-      {
-        cwd: resolve(import.meta.dir, '..'),
-        encoding: 'utf8',
-        env: healthTestEnvironment({
-          environment: 'dev',
-          tags: '',
-          vars: { ...process.env, SECRETS_ENV: undefined },
-          secrets: new Map(),
-        }),
-      }
-    );
-    expect({
-      code: result.status,
-      output: result.stdout + result.stderr,
-    }).toMatchObject({ code: 0 });
-  } finally {
-    rmSync(fixture);
-  }
-});
-
-// regression: health-solid-preload-order
-// regression: health-journeys-share-monitor-account
-test('live health runs server adapters without the local DOM harness conditions', () => {
-  const stub = '.cache/spec-live/runtime-stored-files.feature.test.ts';
-  const args = healthTestArguments(parseCli(['--bail']), [stub]);
-  expect(args).toEqual([
-    'test',
-    '--timeout',
-    '900000',
-    '--max-concurrency',
-    '1',
-    '--bail',
-    stub,
-  ]);
-  const health = readFileSync(join(import.meta.dir, 'health.ts'), 'utf8');
-  expect(health).toContain("'tests/steps/live-index.ts'");
-});
-
-// regression: health-reopen-screens-unexpanded-lingui-macro
-test('the live reopening journey lists the app screens without the local DOM harness', async () => {
-  const paths = await liveScreenPaths();
-  expect(paths).toContain('/');
-  expect(paths.filter((path) => path.includes(':'))).toEqual([]);
-}, 120_000);
-
-// regression: health-journeys-share-monitor-account
-test('live feature files use one runner for the shared monitor', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'health-monitor-'));
-  const runners = join(dir, 'runners.txt');
-  const fixtures = ['host-space', 'join-from-link'].map((scenario) => {
-    const file = join(dir, `${scenario}.test.ts`);
-    writeFileSync(
-      file,
-      `
-import { test } from 'bun:test';
-import { appendFileSync } from 'node:fs';
-test(${JSON.stringify(scenario)}, async () => {
-  appendFileSync(${JSON.stringify(runners)}, String(process.pid) + '\\n');
-  for (let turn = 0; turn < 500_000; turn++) await Promise.resolve();
-});
-`
-    );
-    return file;
-  });
-  try {
-    const result = spawnSync(
-      process.execPath,
-      healthTestArguments(parseCli([]), fixtures),
-      { encoding: 'utf8' }
-    );
-    expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(result.stderr).toContain('2 pass');
-    const processes = readFileSync(runners, 'utf8').trim().split('\n');
-    expect(processes).toHaveLength(2);
-    expect(new Set(processes).size).toBe(1);
-  } finally {
-    removeTree(dir, { whenLocked: 'leave' });
-  }
-});
-
-// regression: health-serial-lanes-over-budget
-describe('the browser-free lane runs beside the journeys', () => {
-  const uri = (path: string) => slashPath(relative(REPO_ROOT, path));
-
-  test('every browser-free feature is a live feature outside the journeys', () => {
-    const live = allSpecs().map(uri);
-    for (const feature of BROWSER_FREE_FEATURES) {
-      expect(live).toContain(feature);
-      expect(feature.startsWith('specs/journeys/')).toBe(false);
-    }
-  });
-
-  test('the Tempo and OpenTofu waits leave the serial browser lane', () => {
-    const lanes = healthLanes(
-      allSpecs().filter((path) => path.endsWith('.feature'))
-    );
-    const browserFree = lanes.browserFree.map(uri);
-    expect(browserFree).toContain('specs/profile/finding-a-person.feature');
-    expect(browserFree).toContain('specs/runtime/declared-environment.feature');
-    const browser = lanes.browser.map(uri);
-    expect(browser).toContain('specs/journeys/numberlink-packs.feature');
-    expect(browser).toContain('specs/battleship/battleship-health.feature');
-    expect(browser.filter((path) => browserFree.includes(path))).toEqual([]);
-  });
-
-  test('only the browser-free lane forbids a browser', () => {
-    const lane = (browser?: boolean) =>
-      healthTestEnvironment({
-        environment: 'dev',
-        tags: '',
-        vars: {},
-        secrets: new Map(),
-        ...(browser === undefined ? {} : { browser }),
-      })['LIVE_BROWSER'];
-    expect(lane(false)).toBe('0');
-    expect(lane(true)).toBeUndefined();
-    expect(lane()).toBeUndefined();
-  });
-
-  test('a browser-free scenario that reaches for a device fails by name', async () => {
-    const { browserFreeJourney } = await import('../tests/steps/live-world');
-    expect(() => browserFreeJourney().open).toThrow('BROWSER_FREE_FEATURES');
-  });
-
-  test('the journeys share one process; each browser-free feature runs alone', () => {
-    expect(laneRuns({ browser: ['a', 'b'], browserFree: ['c', 'd'] })).toEqual([
-      { stubs: ['a', 'b'], browser: true },
-      { stubs: ['c'], browser: false },
-      { stubs: ['d'], browser: false },
-    ]);
-    expect(laneRuns({ browser: [], browserFree: ['c'] })).toEqual([
-      { stubs: ['c'], browser: false },
-    ]);
-  });
-
-  test('the run fails when either lane fails', () => {
-    expect(lanesStatus([0, 0])).toBe(0);
-    expect(lanesStatus([0, 2])).toBe(2);
-    expect(lanesStatus([1, 0])).toBe(1);
-    expect(lanesStatus([null, 0])).toBe(1);
-  });
-});
-
-describe('health host limits', () => {
-  test('a production environment runs every scenario', () => {
-    for (const limit of HOST_LIMITS) {
-      expect(hostSkips(PRODUCTION, limit.feature)).toEqual({
-        wholeFeature: false,
-        scenarios: [],
-      });
-    }
-  });
-
-  test('critical journeys and live payments run only in production', () => {
-    expect(
-      hostSkips(STANDARD, 'specs/journeys/critical-journeys.feature')
-        .wholeFeature
-    ).toBe(true);
-    expect(hostSkips(STANDARD, 'specs/billing/payments.feature')).toEqual({
-      wholeFeature: false,
-      scenarios: ['People can pay for Plus in production'],
-    });
-    expect(hostSkips(STANDARD, 'specs/spaces/spaces.feature')).toEqual({
-      wholeFeature: false,
-      scenarios: [],
-    });
-  });
-
-  test('every environment proves its sign-ins return home; only production asks Google', () => {
-    expect(hostSkips(STANDARD, 'specs/auth/sign-in.feature')).toEqual({
-      wholeFeature: false,
-      scenarios: ['Google agrees to send people back after they sign in'],
-    });
-    expect(hostSkips(PRODUCTION, 'specs/auth/sign-in.feature')).toEqual({
-      wholeFeature: false,
-      scenarios: [],
-    });
-  });
-
-  test('request-record scenarios follow the environment', () => {
-    expect(
-      hostSkips(
-        { ...PRODUCTION, observability: false },
-        'specs/runtime/request-records.feature'
-      ).wholeFeature
-    ).toBe(true);
-    expect(
-      hostSkips(
-        { ...PRODUCTION, observability: false },
-        'specs/profile/finding-a-person.feature'
-      ).wholeFeature
-    ).toBe(true);
-  });
-
-  test('every limit names a feature and scenario that exist', () => {
-    for (const limit of HOST_LIMITS) {
-      const source = readFileSync(join(REPO_ROOT, limit.feature), 'utf8');
-      const names = parseFeature(source, limit.feature).scenarios.map(
-        (s) => s.name
-      );
-      expect(names.length).toBeGreaterThan(0);
-      if (limit.scenario !== undefined) expect(names).toContain(limit.scenario);
-    }
-  });
-});
-
-describe('health runs features, health --objectives runs objectives', () => {
-  const [feature, objective, journeys] = [
-    'specs/runtime/serving-people.feature',
-    'specs/runtime/availability.openslo.yaml',
-    'specs/journeys/critical-journeys.feature',
-  ].map((path) => join(REPO_ROOT, path)) as [string, string, string];
-  const all = [feature, objective, journeys];
-  const select = (argv: readonly string[]) =>
-    selectSpecs({ all, cli: parseCli(argv) });
-
-  test('a plain run checks every feature and no objective', () => {
-    expect(select([])).toEqual({
-      ok: true,
-      specs: [feature, journeys],
-    });
-  });
-
-  test('an objectives run checks every objective and no feature', () => {
-    expect(select(['--objectives'])).toEqual({ ok: true, specs: [objective] });
-  });
-
-  test("a named spec must be of the run's kind", () => {
-    expect(select(['specs/runtime/availability.openslo.yaml'])).toEqual({
-      ok: false,
-      error:
-        'specs/runtime/availability.openslo.yaml is an objective file: run it with --objectives',
-    });
-    expect(
-      select(['--objectives', 'specs/runtime/serving-people.feature'])
-    ).toEqual({
-      ok: false,
-      error: 'specs/runtime/serving-people.feature is not an objective file',
-    });
-    expect(
-      select(['--objectives', 'specs/runtime/availability.openslo.yaml'])
-    ).toEqual({ ok: true, specs: [objective] });
-  });
-
-  test('objectives take no tags, and named specs must be live', () => {
-    expect(select(['--objectives', '--tags', '@synthetic']).ok).toBe(false);
-    expect(select(['specs/games/puzzle-play.feature']).ok).toBe(false);
-  });
-});
-
-describe('synthetic discovery', () => {
-  const uri = (path: string) => slashPath(relative(REPO_ROOT, path));
-
-  test('a live run sees journeys, every synthetic feature, and the live objective', () => {
-    const specs = allSpecs().map(uri);
-    expect(specs).toContain('specs/journeys/critical-journeys.feature');
-    expect(specs).toContain('specs/runtime/reaching-the-app.feature');
-    expect(specs).toContain('specs/auth/sign-in.feature');
-    expect(specs).toContain('specs/billing/payments.feature');
-    expect(specs).toContain('specs/spaces/spaces.feature');
-    expect(specs).toContain('specs/spaces/live-updates.feature');
-    expect(specs).toContain('specs/profile/finding-a-person.feature');
-    expect(specs).toContain('specs/runtime/availability.openslo.yaml');
-    expect(specs).toContain('specs/runtime/request-success.openslo.yaml');
-    expect(specs).toContain('specs/runtime/request-speed.openslo.yaml');
-    expect(specs.some((path) => path.startsWith('specs/health/'))).toBe(false);
-  });
-
-  test('--synthetic keeps tagged features and drops journeys and objectives', () => {
-    const specs = scopedSpecs(parseCli(['--synthetic'])).map(uri);
-    expect(specs).toContain('specs/runtime/serving-people.feature');
-    expect(specs).not.toContain('specs/journeys/critical-journeys.feature');
-    expect(specs).not.toContain('specs/runtime/availability.openslo.yaml');
-    expect(specs.every((path) => path.endsWith('.feature'))).toBe(true);
-  });
-
-  // regression: release-runs-full-multiplayer-games
-  test('Release checks live service probes and critical journeys while Health retains full games and infrastructure drift', () => {
-    const release = scopedSpecs(parseCli(['--release'])).map(uri);
-    const hourly = scopedSpecs(parseCli([])).map(uri);
-    for (const path of release) expect(hourly).toContain(path);
-    for (const path of [
-      ...RELEASE_JOURNEYS,
-      'specs/runtime/reaching-the-app.feature',
-      'specs/spaces/live-updates.feature',
-      'specs/billing/payments.feature',
-    ])
-      expect(release).toContain(path);
-    for (const path of [
-      'specs/battleship/battleship-health.feature',
-      'specs/connect-four/connect-four-health.feature',
-      'specs/quoridor/quoridor-health.feature',
-      'specs/runtime/declared-environment.feature',
-    ]) {
-      expect(hourly).toContain(path);
-      expect(release).not.toContain(path);
-    }
-  });
-
-  test('target aliases and the synthetic flag', () => {
-    expect(targetEnv('dev')).toBe('dev');
-    expect(targetEnv('test')).toBe('dev');
-    expect(targetEnv('prd')).toBe('prd');
-    expect(targetEnv('production')).toBe('prd');
-    expect(targetEnv('staging')).toBeNull();
-    expect(parseCli(['--synthetic', '--target', 'production'])).toMatchObject({
-      synthetic: true,
-      objectives: false,
-      target: 'production',
-    });
-    expect(parseCli(['--target=test']).target).toBe('test');
-  });
-});
-
 // regression: health-ui-step-loader-order
 test('live health avoids local UI steps while local specs preload the macro loader', () => {
   const local = readFileSync(
@@ -624,6 +200,13 @@ test('live health avoids local UI steps while local specs preload the macro load
   expect(live).toContain('useLiveWorld()');
   expect(live).not.toContain('@pkgs/bun-test-solid-client-ts/preload');
   expect(live).not.toContain('@libs/harness-ts/');
+});
+
+describe('the browser-free lane runs beside the journeys', () => {
+  test('a browser-free scenario that reaches for a device fails by name', async () => {
+    const { browserFreeJourney } = await import('../tests/steps/live-world');
+    expect(() => browserFreeJourney().open).toThrow('BROWSER_FREE_FEATURES');
+  });
 });
 
 describe('the live objectives', () => {
@@ -674,3 +257,14 @@ describe('the live objectives', () => {
     }
   });
 });
+// regression: deploy-health-stale-foundation-secrets
+// regression: health-stale-spec-bridge-paths
+// regression: game-session-journey-parameter-registration
+// regression: health-solid-preload-after-imports
+// regression: health-browser-conditions-break-s3
+// regression: health-environment-name-not-forwarded
+// regression: health-solid-preload-order
+// regression: health-journeys-share-monitor-account
+// regression: health-reopen-screens-unexpanded-lingui-macro
+// regression: health-serial-lanes-over-budget
+// regression: release-runs-full-multiplayer-games

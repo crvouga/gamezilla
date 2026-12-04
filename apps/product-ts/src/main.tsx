@@ -5,12 +5,14 @@ import {
   BrowserOpening,
   useBrowserOpening,
 } from '@libs/app-root-client-ts/browser-opening';
-import { createClient } from '@libs/app-root-client-ts/create-client';
+import {
+  createClient,
+  deferredModule,
+} from '@libs/app-root-client-ts/create-client';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
 import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
-import { APP } from '@libs/runtime-shared-ts/app-subs';
 import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transport';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
@@ -23,6 +25,10 @@ import type { JSX } from '@solidjs/web';
 import { onCleanup } from 'solid-js';
 import './polyfill-entry';
 import './styles.css';
+
+const appSubs = deferredModule(
+  () => import('@libs/runtime-shared-ts/app-subs')
+);
 
 const root = document.getElementById('root');
 assert.ok(root !== null, 'root element is missing');
@@ -49,7 +55,7 @@ function AppBoot(): JSX.Element {
   });
   const client = createClient(env, {
     subs: APP_SUB_CLIENTS,
-    loadApp: async () => APP,
+    loadApp: () => appSubs.load().then((loaded) => loaded.APP),
     poolGlobalKey: `__${technicalKey('sync_engine_pool', '_')}__`,
     offlineController: offline,
   });

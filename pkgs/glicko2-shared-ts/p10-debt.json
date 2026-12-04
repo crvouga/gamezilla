@@ -1,8 +1,0 @@
-{
-  "P10-2-UNBOUNDED-LOOP": {
-    "pkgs/glicko2-shared-ts/src/glicko2.ts": 2
-  },
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/glicko2-shared-ts/tests/glicko2.test.ts": 1
-  }
-}

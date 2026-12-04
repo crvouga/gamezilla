@@ -1,4 +1,5 @@
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
+import { present } from '@libs/billing-harness-ts/present-value';
 import {
   asBoolean,
   asNumber,
@@ -69,7 +70,7 @@ export function modelSteps(states: readonly TlaState[]): readonly ModelStep[] {
     for (let version = 0; version <= aver; version++)
       hist.push(content(field(histFn, String(version))));
     const localVer = asNumber(field(local, 'ver'));
-    const authority = hist[aver]!;
+    const authority = present(hist[aver], 'authority');
     const localContent = content(local);
     return {
       act: {
@@ -254,7 +255,8 @@ async function applyReading(
 
 function relationProblem(step: ModelStep, real: Content): string | null {
   for (let version = step.localVer; version <= step.aver; version++) {
-    if (sameContent(step.hist[version]!, real)) return null;
+    if (sameContent(present(step.hist[version], 'history entry'), real))
+      return null;
   }
   return `projection ${JSON.stringify(real)} is no authoritative state between the model's installed read v${String(step.localVer)} and the provider's v${String(step.aver)}`;
 }
@@ -329,7 +331,7 @@ async function replayStep(
   const { readings } = session;
   if (step.act.k === 'read')
     readings.set(step.act.r, {
-      content: step.hist[step.act.v]!,
+      content: present(step.hist[step.act.v], 'read content'),
       readAtMs: session.time.now,
     });
   if (step.act.k === 'apply' || step.act.k === 'fenced') {
@@ -350,9 +352,9 @@ async function replayStep(
 export async function replay(
   steps: readonly ModelStep[]
 ): Promise<ReplayReport> {
-  const first = steps[0]!;
+  const first = present(steps[0], 'first step');
   const provider: ProviderWorld = {
-    authority: first.hist[first.aver]!,
+    authority: present(first.hist[first.aver], 'first authority'),
     up: first.up,
     pending: null,
   };
@@ -367,15 +369,16 @@ export async function replay(
   const { tally } = session;
   try {
     for (const [index, step] of steps.entries()) {
-      provider.authority = step.hist[step.aver]!;
+      provider.authority = present(step.hist[step.aver], 'authority');
       provider.up = step.up;
       time.now = BASE_MS + step.clock * PERIOD_MS + INSIDE_PERIOD_MS + index;
       for (const problem of await replayStep(session, step))
         tally.findings.push({ step: index, problem });
     }
-    const last = steps.at(-1)!;
+    const last = present(steps.at(-1), 'last step');
     const real = rowContent(await projectionRow(session.world.db));
-    if (last.converged && !sameContent(real, last.hist[last.aver]!))
+    const lastAuthority = present(last.hist[last.aver], 'last authority');
+    if (last.converged && !sameContent(real, lastAuthority))
       tally.findings.push({
         step: steps.length - 1,
         problem: `model converged but the projection is ${JSON.stringify(real)}`,

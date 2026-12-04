@@ -2,6 +2,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
@@ -14,7 +15,8 @@ import {
   SQLITE_WEB_COEP,
   SQLITE_WEB_COOP,
 } from './dist-headers';
-import { healthTestArguments, parseCli, selectSpecs } from './health';
+import { healthTestArguments } from './health';
+import { parseCli, selectSpecs } from './health-scope';
 import { LOCAL_MONITOR_TOKEN } from './local-api-env';
 import { removeManifest } from './manifest';
 import { databaseVerdict, profileOf } from './production-database';
@@ -138,11 +140,11 @@ function databaseExitCode(booted: {
   if (booted.databaseLink === null) return 0;
   const summary = booted.databaseLink.summary();
   const verdict = databaseVerdict(summary);
-  console.log(
-    `database link: ${String(summary.connections)} requests, at most ${String(summary.peakSessions)} pooled sessions at once; costliest:\n  ${verdict.costliest.join('\n  ')}`
+  process.stdout.write(
+    `database link: ${String(summary.connections)} requests, at most ${String(summary.peakSessions)} pooled sessions at once; costliest:\n  ${verdict.costliest.join('\n  ')}\n`
   );
   if (!verdict.ok || process.env['STACK_DATABASE_PROFILE'] === '1')
-    console.log(`database link profile:\n${profileOf(summary)}`);
+    process.stdout.write(`database link profile:\n${profileOf(summary)}\n`);
   for (const violation of verdict.violations)
     console.error(`database link: ${violation}`);
   return verdict.ok ? 0 : 1;
@@ -152,49 +154,54 @@ function removeScratch(path: string): void {
   removeTree(path, { whenLocked: 'leave' });
 }
 
-process.env['STACK_DATABASE_PROFILE'] = '1';
-const stack = await bootLocalhostStack(options, true, 'isolated');
-let server: ReturnType<typeof serveRelease> | undefined;
-try {
-  await buildRelease(stack.manifest.apiOrigin);
-  server = serveRelease(stack.manifest.webOrigin);
-  const code = await specProcessExit(
-    spawn('bun', healthTestArguments(cli, journeyStubs()), {
-      cwd: PACKAGE_DIR,
-      stdio: 'inherit',
-      env: {
-        ...process.env,
-        SPEC_WORLD: 'release',
-        CRITICAL_JOURNEY_EVIDENCE_DIR: artifacts.evidenceDir,
-        SYNTHETIC_MONITOR_TOKEN: LOCAL_MONITOR_TOKEN,
-        SPEC_TAGS: '',
-        LOCALHOST_STACK_MANIFEST: stack.manifestPath,
-      },
-    })
-  );
-  printReleaseScenarioPasses(
-    artifacts.reportDir,
-    process.env['VITE_COMMIT_HASH']!
-  );
-  const databaseCode = databaseExitCode(stack);
-  if (code !== 0) {
-    await printReleaseQueryEvidence(stack.manifest.observabilityTraceDir).catch(
-      (error: unknown) =>
-        console.error(`release query evidence failed: ${String(error)}`)
+async function runReleaseJourneys(): Promise<void> {
+  process.env['STACK_DATABASE_PROFILE'] = '1';
+  const stack = await bootLocalhostStack(options, true, 'isolated');
+  let server: ReturnType<typeof serveRelease> | undefined;
+  try {
+    await buildRelease(stack.manifest.apiOrigin);
+    server = serveRelease(stack.manifest.webOrigin);
+    const code = await specProcessExit(
+      spawn('bun', healthTestArguments(cli, journeyStubs()), {
+        cwd: PACKAGE_DIR,
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          SPEC_WORLD: 'release',
+          CRITICAL_JOURNEY_EVIDENCE_DIR: artifacts.evidenceDir,
+          SYNTHETIC_MONITOR_TOKEN: LOCAL_MONITOR_TOKEN,
+          SPEC_TAGS: '',
+          LOCALHOST_STACK_MANIFEST: stack.manifestPath,
+        },
+      })
     );
-    await printReleasePairingEvidence(stack.manifest.databaseUrl).catch(
-      (error: unknown) =>
-        console.error(`release pairing evidence failed: ${String(error)}`)
+    printReleaseScenarioPasses(
+      artifacts.reportDir,
+      present(process.env['VITE_COMMIT_HASH'], 'VITE_COMMIT_HASH')
+    );
+    const databaseCode = databaseExitCode(stack);
+    if (code !== 0) {
+      await printReleaseQueryEvidence(
+        stack.manifest.observabilityTraceDir
+      ).catch((error: unknown) =>
+        console.error(`release query evidence failed: ${String(error)}`)
+      );
+      await printReleasePairingEvidence(stack.manifest.databaseUrl).catch(
+        (error: unknown) =>
+          console.error(`release pairing evidence failed: ${String(error)}`)
+      );
+    }
+    process.exitCode = code === 0 ? databaseCode : code;
+  } finally {
+    await server?.stop(true);
+    await stack.stop();
+    removeManifest(REPO_ROOT, options.instanceId);
+    if (!options.keepData) removeScratch(stack.manifest.dataDir);
+    removeReleaseArtifacts(
+      artifacts,
+      process.env['VERIFY_PROFILE'] === 'nightly'
     );
   }
-  process.exitCode = code === 0 ? databaseCode : code;
-} finally {
-  await server?.stop(true);
-  await stack.stop();
-  removeManifest(REPO_ROOT, options.instanceId);
-  if (!options.keepData) removeScratch(stack.manifest.dataDir);
-  removeReleaseArtifacts(
-    artifacts,
-    process.env['VERIFY_PROFILE'] === 'nightly'
-  );
 }
+
+await runReleaseJourneys();

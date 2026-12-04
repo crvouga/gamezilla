@@ -9,6 +9,37 @@ import {
   type LightCyclesState,
   trailMark,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+
+function insideArena(
+  rider: LightCyclesRider,
+  config: LightCyclesConfig
+): boolean {
+  return (
+    Number.isSafeInteger(rider.x) &&
+    Number.isSafeInteger(rider.y) &&
+    rider.x >= 0 &&
+    rider.y >= 0 &&
+    rider.x < config.width &&
+    rider.y < config.height
+  );
+}
+
+function riderShapeViolations(
+  state: LightCyclesState,
+  config: LightCyclesConfig,
+  rider: LightCyclesRider
+): string[] {
+  const found: string[] = [];
+  if (!insideArena(rider, config)) found.push(`${rider.seat} left the arena`);
+  if (!isLightCyclesHeading(rider.heading)) found.push(`${rider.seat} heading`);
+  if (rider.turns.length > config.maxQueuedTurns)
+    found.push(`${rider.seat} queue overflow`);
+  const index = rider.y * config.width + rider.x;
+  if (state.trails[index] !== trailMark(rider.seat))
+    found.push(`${rider.seat} cell is not its own trail`);
+  return found;
+}
 
 export function shapeViolations(
   state: LightCyclesState,
@@ -17,21 +48,8 @@ export function shapeViolations(
   const found: string[] = [];
   const occupied = new Set<number>();
   for (const rider of state.riders) {
-    const inside =
-      Number.isSafeInteger(rider.x) &&
-      Number.isSafeInteger(rider.y) &&
-      rider.x >= 0 &&
-      rider.y >= 0 &&
-      rider.x < config.width &&
-      rider.y < config.height;
-    if (!inside) found.push(`${rider.seat} left the arena`);
-    if (!isLightCyclesHeading(rider.heading))
-      found.push(`${rider.seat} heading`);
-    if (rider.turns.length > config.maxQueuedTurns)
-      found.push(`${rider.seat} queue overflow`);
+    found.push(...riderShapeViolations(state, config, rider));
     const index = rider.y * config.width + rider.x;
-    if (state.trails[index] !== trailMark(rider.seat))
-      found.push(`${rider.seat} cell is not its own trail`);
     if (rider.alive && occupied.has(index)) found.push('shared cell');
     if (rider.alive) occupied.add(index);
   }
@@ -81,9 +99,33 @@ export function roundViolations(
   return [
     ...found,
     ...before.riders.flatMap((rider, index) =>
-      riderViolations(rider, after.riders[index]!, trails)
+      riderViolations(
+        rider,
+        present(after.riders[index], 'after.riders[index]'),
+        trails
+      )
     ),
   ];
+}
+
+function expectedGain(
+  before: LightCyclesState,
+  after: LightCyclesState
+): number {
+  const ended =
+    before.phase === 'running' &&
+    (after.phase === 'round-over' || after.phase === 'completed');
+  return ended && after.roundWinner !== 'draw' ? 1 : 0;
+}
+
+function scoreMovementViolations(
+  gained: readonly number[],
+  total: number,
+  expected: number
+): string[] {
+  return gained.some((gain) => gain !== 0 && gain !== 1) || total !== expected
+    ? [`scores moved by ${gained.join(',')}`]
+    : [];
 }
 
 export function scoringViolations(
@@ -93,16 +135,15 @@ export function scoringViolations(
   if (before.phase === 'completed')
     return after === before ? [] : ['a completed match changed'];
   const gained = after.scores.map(
-    (score, index) => score - before.scores[index]!
+    (score, index) =>
+      score - present(before.scores[index], 'before.scores[index]')
   );
   const total = gained.reduce((sum, gain) => sum + gain, 0);
-  const ended =
-    before.phase === 'running' &&
-    (after.phase === 'round-over' || after.phase === 'completed');
-  const expected = ended && after.roundWinner !== 'draw' ? 1 : 0;
-  const found: string[] = [];
-  if (gained.some((gain) => gain !== 0 && gain !== 1) || total !== expected)
-    found.push(`scores moved by ${gained.join(',')}`);
+  const found = scoreMovementViolations(
+    gained,
+    total,
+    expectedGain(before, after)
+  );
   if (total === 1 && after.seats[gained.indexOf(1)] !== after.roundWinner)
     found.push('a rider other than the round winner scored');
   if (after.result?.winner === 'draw' && after.result.reason !== 'round limit')

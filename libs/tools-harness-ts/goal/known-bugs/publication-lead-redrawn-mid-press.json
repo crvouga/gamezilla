@@ -1,4 +1,4 @@
 {
   "summary": "Starting a playtest from the builder offline did nothing: each update to the publication steps drew the leading Start playtest button again, even when the leading step had not changed, so a press on the replaced button was lost. The lead is now drawn again only when the leading step or its correction changes.",
-  "regressionTest": "libs/game-puzzle-client-ts/tests/content-publication-steps.test.tsx"
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-publication-recovery.test.tsx"
 }

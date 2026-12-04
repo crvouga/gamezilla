@@ -95,7 +95,9 @@ describe('mutations are detected', () => {
     });
     expect(mismatches.map((m) => m.input['plays today'])).toEqual([19, 19]);
   });
+});
 
+describe('layers that misbehave are caught', () => {
   test('a server that enforces nothing', async () => {
     const allowAll = serverLayer(() => 'done');
     const { checked, mismatches } = await compareLayer({
@@ -142,7 +144,9 @@ describe('mutations are detected', () => {
     expect(mismatches.length).toBe(cases.length);
     expect(mismatches[0]?.reason).toBe('differs on reason');
   });
+});
 
+describe('governed cases and reporting', () => {
   test('a layer that governs no case checks nothing', async () => {
     const idle: DecisionLayer = { applies: () => false, decide: () => ({}) };
     expect(await compareLayer({ decision, cases, layer: idle })).toEqual({

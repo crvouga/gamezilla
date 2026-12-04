@@ -1,9 +1,10 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { ColumnType, ReadonlyDeclaredSchema, Snapshot } from './types';
 
 function sortKeys<T>(obj: Record<string, T>): Record<string, T> {
   const out: Record<string, T> = {};
   for (const key of Object.keys(obj).sort()) {
-    out[key] = obj[key]!;
+    out[key] = present(obj[key], 'obj[key]');
   }
   return out;
 }
@@ -14,8 +15,13 @@ function sortTables(
   const sorted: Record<string, Record<string, ColumnType>> = {};
   for (const table of Object.keys(tables).sort()) {
     const cols: Record<string, ColumnType> = {};
-    for (const name of Object.keys(tables[table]!).sort()) {
-      cols[name] = tables[table]![name]!.type;
+    for (const name of Object.keys(
+      present(tables[table], 'tables[table]')
+    ).sort()) {
+      cols[name] = present(
+        present(tables[table], 'tables[table]')[name],
+        'tables[table]![name]'
+      ).type;
     }
     sorted[table] = cols;
   }
@@ -31,8 +37,13 @@ function sortPhysicalOverrides(
   > = {};
   for (const table of Object.keys(tables).sort()) {
     const cols: Record<string, { postgres?: string; sqlite?: string }> = {};
-    for (const name of Object.keys(tables[table]!).sort()) {
-      const col = tables[table]![name]!;
+    for (const name of Object.keys(
+      present(tables[table], 'tables[table]')
+    ).sort()) {
+      const col = present(
+        present(tables[table], 'tables[table]')[name],
+        'tables[table]![name]'
+      );
       if (
         col.physicalPostgres === undefined &&
         col.physicalSqlite === undefined
@@ -69,14 +80,14 @@ function sortRetiredColumns(
     Record<string, { readonly type: ColumnType; readonly note: string }>
   > = {};
   for (const key of [...retired.keys()].sort(compareCodeUnit)) {
-    const entry = retired.get(key)!;
+    const entry = present(retired.get(key), 'retired.get(key)');
     const table = key.slice(0, key.lastIndexOf('.'));
     const byColumn = sorted[table] ?? {};
     byColumn[entry.name] = { type: entry.type, note: entry.note };
     sorted[table] = byColumn;
   }
   for (const table of Object.keys(sorted)) {
-    sorted[table] = sortKeys(sorted[table]!);
+    sorted[table] = sortKeys(present(sorted[table], 'sorted[table]'));
   }
   return sorted;
 }

@@ -3,7 +3,12 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { CI_RUN_DEADLINE_SECONDS } from './verify-budget';
 import { planShards } from './verify-plan';
-import { balanceShards, type VerifyTask, validatePlan } from './verify-shards';
+import {
+  balanceShards,
+  type VerifyShard,
+  type VerifyTask,
+  validatePlan,
+} from './verify-shards';
 
 function task(
   id: string,
@@ -46,6 +51,21 @@ function coldCorpus(): VerifyTask[] {
       source: 'REMOTE' as const,
     })),
   ];
+}
+
+function sortedTaskIds(tasks: readonly VerifyTask[]): string[] {
+  return tasks.map((item) => item.taskId).sort();
+}
+
+function shardTaskIds(shards: readonly VerifyShard[]): string[] {
+  return sortedTaskIds(shards.flatMap((shard) => shard.tasks));
+}
+
+function holdsAtMostOneModelsVerify(shard: VerifyShard): boolean {
+  return (
+    shard.tasks.filter((item) => item.taskId.endsWith('#verify:models'))
+      .length <= 1
+  );
 }
 
 function chainCorpus(
@@ -151,18 +171,8 @@ test('capped plans retain dependencies and coverage while proof runners share sp
         expect(Math.max(...bins.map((bin) => bin.seconds))).toBeLessThanOrEqual(
           4 * featureSeconds + proofSeconds
         );
-        expect(
-          plan.shards
-            .flatMap((bin) => bin.tasks.map((item) => item.taskId))
-            .sort()
-        ).toEqual(tasks.map((item) => item.taskId).sort());
-        expect(
-          bins.every(
-            (bin) =>
-              bin.tasks.filter((item) => item.taskId.endsWith('#verify:models'))
-                .length <= 1
-          )
-        ).toBe(true);
+        expect(shardTaskIds(plan.shards)).toEqual(sortedTaskIds(tasks));
+        expect(bins.every(holdsAtMostOneModelsVerify)).toBe(true);
         expect(plan.shards).toEqual(
           balanceShards([...tasks].reverse(), count, 180).shards
         );

@@ -12,7 +12,11 @@ import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
-import { DataTable } from '@pkgs/ui-root-client-ts/data-table';
+import {
+  DataTable,
+  type DataTableFilter,
+  type DataTableSearch,
+} from '@pkgs/ui-root-client-ts/data-table';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -133,9 +137,53 @@ function useColumns(): Accessor<readonly TableColumn<OnlineNowEntry>[]> {
   ]);
 }
 
+function useSearchField(
+  props: OnlineNowScreenViewProps
+): Accessor<DataTableSearch> {
+  const { t } = useLingui();
+  return createMemo<DataTableSearch>(() => ({
+    value: props.search,
+    onChange: (value) => props.onSearchChange(value),
+    label: t`Find someone online now`,
+    placeholder: t`Name`,
+    testId: 'online-now-search',
+  }));
+}
+
+function useFilterField(
+  props: OnlineNowScreenViewProps
+): Accessor<DataTableFilter<OnlineNowFilter>> {
+  const { t } = useLingui();
+  return createMemo<DataTableFilter<OnlineNowFilter>>(() => ({
+    label: t`Show who is online now`,
+    options: [
+      {
+        key: 'everyone',
+        label: t`Everyone`,
+        testId: 'online-now-filter-everyone',
+      },
+      {
+        key: 'people',
+        label: t`People`,
+        testId: 'online-now-filter-people',
+      },
+      {
+        key: 'synthetic',
+        label: t`Synthetic Users`,
+        testId: 'online-now-filter-synthetic',
+      },
+    ],
+    selected: props.filter,
+    onSelect: (key) => props.onFilterChange(key),
+    testId: 'online-now-filter',
+  }));
+}
+
 function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const columns = useColumns();
+  const search = useSearchField(props);
+  const filter = useFilterField(props);
   const rows = () =>
     props.entries?.filter((entry) => matches(entry, props.search));
   const count = () => {
@@ -154,36 +202,8 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
         props.canWatch ? (entry) => props.onWatch(entry.sessionId) : undefined
       }
       rowLabel={(entry) => t`Watch ${entry.username} live`}
-      search={{
-        value: props.search,
-        onChange: (value) => props.onSearchChange(value),
-        label: t`Find someone online now`,
-        placeholder: t`Name`,
-        testId: 'online-now-search',
-      }}
-      filter={{
-        label: t`Show who is online now`,
-        options: [
-          {
-            key: 'everyone',
-            label: t`Everyone`,
-            testId: 'online-now-filter-everyone',
-          },
-          {
-            key: 'people',
-            label: t`People`,
-            testId: 'online-now-filter-people',
-          },
-          {
-            key: 'synthetic',
-            label: t`Synthetic Users`,
-            testId: 'online-now-filter-synthetic',
-          },
-        ],
-        selected: props.filter,
-        onSelect: (key) => props.onFilterChange(key),
-        testId: 'online-now-filter',
-      }}
+      search={search()}
+      filter={filter()}
       loading={props.loading}
       loadingLabel={t`Reading who is online now…`}
       failure={

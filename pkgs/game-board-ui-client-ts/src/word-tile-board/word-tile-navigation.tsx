@@ -9,27 +9,34 @@ function middle(a: Contact, b: Contact): Contact {
 
 const distance = (a: Contact, b: Contact) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function bindWordNavigation(
+type BoardZoom = {
+  zoom: (from: Contact, to: Contact, ratio: number) => void;
+  reset: () => void;
+};
+
+function createBoardZoom(
   viewport: HTMLElement,
   board: HTMLElement,
   changed: (custom: boolean) => void
-) {
+): BoardZoom {
   let scale = 1;
   let baseWidth = 0;
+  const engage = (before: DOMRect) => {
+    if (baseWidth) return;
+    viewport.dataset['gestureZoom'] = 'true';
+    baseWidth = before.width;
+    viewport.style.height = `${viewport.getBoundingClientRect().height}px`;
+    board.style.width = `${baseWidth}px`;
+  };
   const zoom = (from: Contact, to: Contact, ratio: number) => {
     const before = board.getBoundingClientRect();
-    if (!baseWidth) {
-      viewport.dataset['gestureZoom'] = 'true';
-      baseWidth = before.width;
-      viewport.style.height = `${viewport.getBoundingClientRect().height}px`;
-      board.style.width = `${baseWidth}px`;
-    }
-    const min = Math.min(
+    engage(before);
+    const fit = Math.min(
       1,
       viewport.clientWidth / baseWidth,
       viewport.clientHeight / (before.height / scale)
     );
-    const next = Math.max(min, Math.min(3, scale * ratio));
+    const next = Math.max(fit, Math.min(3, scale * ratio));
     const growth = next / scale;
     scale = next;
     board.style.zoom = String(next);
@@ -47,23 +54,39 @@ export function bindWordNavigation(
     viewport.style.removeProperty('height');
     changed(false);
   };
+  return { zoom, reset };
+}
+
+function panOrPinch(
+  viewport: HTMLElement,
+  zoom: BoardZoom['zoom'],
+  previous: Contacts,
+  current: Contacts
+): void {
+  const [a, b] = [...previous.values()];
+  const [c, d] = [...current.values()];
+  if (!a || !c) return;
+  if (b && d) {
+    zoom(
+      middle(a, b),
+      middle(c, d),
+      distance(c, d) / Math.max(1, distance(a, b))
+    );
+    return;
+  }
+  viewport.scrollLeft += a.x - c.x;
+  viewport.scrollTop += a.y - c.y;
+}
+
+export function bindWordNavigation(
+  viewport: HTMLElement,
+  board: HTMLElement,
+  changed: (custom: boolean) => void
+) {
+  const { zoom, reset } = createBoardZoom(viewport, board, changed);
   const stop = bindWordPointers(viewport, () => ({
     allowPinch: true,
-    move(previous, current) {
-      const [a, b] = [...previous.values()];
-      const [c, d] = [...current.values()];
-      if (!a || !c) return;
-      if (b && d)
-        zoom(
-          middle(a, b),
-          middle(c, d),
-          distance(c, d) / Math.max(1, distance(a, b))
-        );
-      else {
-        viewport.scrollLeft += a.x - c.x;
-        viewport.scrollTop += a.y - c.y;
-      }
-    },
+    move: (previous, current) => panOrPinch(viewport, zoom, previous, current),
   }));
   const wheel = (e: WheelEvent) => {
     if (!e.ctrlKey) return;
@@ -126,70 +149,116 @@ type Interaction = {
 
 const point = (e: PointerEvent): Contact => ({ x: e.clientX, y: e.clientY });
 
+type ContactState = {
+  readonly contacts: Map<number, Contact>;
+  readonly consumed: Set<number>;
+  active: Interaction | undefined;
+  origin: Contact;
+  moved: boolean;
+};
+
+function insideHost(host: HTMLElement, target: EventTarget | null): boolean {
+  return target instanceof Node && host.contains(target);
+}
+
+function cancelContacts(state: ContactState): void {
+  for (const id of state.contacts.keys()) state.consumed.add(id);
+  state.active?.cancel?.();
+  state.active = undefined;
+}
+
+function beginGesture(
+  host: HTMLElement,
+  state: ContactState,
+  start: (event: PointerEvent) => Interaction | undefined,
+  e: PointerEvent
+): boolean {
+  if (!e.isPrimary || e.button !== 0 || !insideHost(host, e.target))
+    return false;
+  state.active = start(e);
+  if (!state.active) return false;
+  state.origin = point(e);
+  state.moved = false;
+  return true;
+}
+
+function joinGesture(host: HTMLElement, state: ContactState, e: PointerEvent) {
+  state.moved = true;
+  if (
+    !state.active?.allowPinch ||
+    state.contacts.size >= 2 ||
+    !insideHost(host, e.target)
+  )
+    cancelContacts(state);
+}
+
+function pointerDownOn(
+  host: HTMLElement,
+  state: ContactState,
+  start: (event: PointerEvent) => Interaction | undefined,
+  e: PointerEvent
+): void {
+  state.consumed.delete(e.pointerId);
+  if (!state.active && state.contacts.size === 0) {
+    if (!beginGesture(host, state, start, e)) return;
+  } else joinGesture(host, state, e);
+  if (state.active && e.target instanceof Element && e.isTrusted)
+    e.target.setPointerCapture(e.pointerId);
+  state.contacts.set(e.pointerId, point(e));
+  if (state.moved)
+    for (const id of state.contacts.keys()) state.consumed.add(id);
+}
+
+function pointerMoveOn(state: ContactState, e: PointerEvent): void {
+  if (!state.contacts.has(e.pointerId) || !state.active) return;
+  const next = point(e);
+  if (
+    !state.moved &&
+    Math.hypot(next.x - state.origin.x, next.y - state.origin.y) < 6
+  )
+    return;
+  state.moved = true;
+  state.consumed.add(e.pointerId);
+  const previous = new Map(state.contacts);
+  state.contacts.set(e.pointerId, next);
+  state.active.move(previous, state.contacts);
+}
+
+function pointerEndOn(state: ContactState, e: PointerEvent): void {
+  if (!state.contacts.has(e.pointerId)) return;
+  if (e.type !== 'pointerup') cancelContacts(state);
+  state.contacts.delete(e.pointerId);
+  if (state.contacts.size === 0) {
+    if (state.moved) state.active?.release?.(point(e));
+    state.active = undefined;
+  }
+}
+
 function wordContacts(
   host: HTMLElement,
   start: (event: PointerEvent) => Interaction | undefined
 ) {
-  const contacts = new Map<number, Contact>();
-  const consumed = new Set<number>();
-  let active: Interaction | undefined;
-  let origin: Contact = { x: 0, y: 0 };
-  let moved = false;
-  const cancel = () => {
-    for (const id of contacts.keys()) consumed.add(id);
-    active?.cancel?.();
-    active = undefined;
+  const state: ContactState = {
+    contacts: new Map<number, Contact>(),
+    consumed: new Set<number>(),
+    active: undefined,
+    origin: { x: 0, y: 0 },
+    moved: false,
   };
-  const down = (e: PointerEvent) => {
-    consumed.delete(e.pointerId);
-    if (!active && contacts.size === 0) {
-      if (!e.isPrimary || e.button !== 0 || !host.contains(e.target as Node))
-        return;
-      active = start(e);
-      if (!active) return;
-      origin = point(e);
-      moved = false;
-    } else {
-      moved = true;
-      if (
-        !active?.allowPinch ||
-        contacts.size >= 2 ||
-        !host.contains(e.target as Node)
-      )
-        cancel();
-    }
-    if (active && e.target instanceof Element && e.isTrusted)
-      e.target.setPointerCapture(e.pointerId);
-    contacts.set(e.pointerId, point(e));
-    if (moved) for (const id of contacts.keys()) consumed.add(id);
+  return {
+    down: (e: PointerEvent) => pointerDownOn(host, state, start, e),
+    move: (e: PointerEvent) => pointerMoveOn(state, e),
+    end: (e: PointerEvent) => pointerEndOn(state, e),
+    interrupt: () => {
+      cancelContacts(state);
+      state.contacts.clear();
+    },
+    consumed: state.consumed,
+    touchMove: (e: TouchEvent) => {
+      if (state.moved && state.contacts.size > 0 && e.cancelable)
+        e.preventDefault();
+    },
   };
-  const move = (e: PointerEvent) => {
-    if (!contacts.has(e.pointerId) || !active) return;
-    const next = point(e);
-    if (!moved && Math.hypot(next.x - origin.x, next.y - origin.y) < 6) return;
-    moved = true;
-    consumed.add(e.pointerId);
-    const previous = new Map(contacts);
-    contacts.set(e.pointerId, next);
-    active.move(previous, contacts);
-  };
-  const end = (e: PointerEvent) => {
-    if (!contacts.has(e.pointerId)) return;
-    if (e.type !== 'pointerup') cancel();
-    contacts.delete(e.pointerId);
-    if (contacts.size === 0) {
-      if (moved) active?.release?.(point(e));
-      active = undefined;
-    }
-  };
-  const interrupt = () => {
-    cancel();
-    contacts.clear();
-  };
-  const touchMove = (e: TouchEvent) => {
-    if (moved && contacts.size > 0 && e.cancelable) e.preventDefault();
-  };
-  return { down, move, end, interrupt, consumed, touchMove };
 }
 
 export function bindWordPointers(

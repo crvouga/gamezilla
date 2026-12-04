@@ -9,6 +9,7 @@ import { buildBillingView } from '@libs/billing-client-ts/billing-view-model';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { setupI18n } from '@lingui/core';
+import { present as requirePresent } from '@pkgs/assert-root-shared-ts/present';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
@@ -17,16 +18,13 @@ import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
-import type { RowKind } from './billing-matrix';
 import {
-  CALLERS,
   inputFor,
-  ROW_KINDS,
+  MATRIX_CASES,
+  matrixCaseName,
   row,
   UNLOCK_LABEL,
 } from './billing-matrix';
-
-const KINDS = Object.keys(ROW_KINDS) as RowKind[];
 
 const NO_ACTIONS: BillingActions = {
   subscribe: () => Promise.resolve(),
@@ -74,40 +72,32 @@ function expectMarkers(view: BillingView, status: HTMLElement): void {
 }
 
 describe('billing screen: every caller × row × switch × customer', () => {
-  for (const caller of CALLERS) {
-    for (const kind of KINDS) {
-      for (const enabled of [true, false]) {
-        for (const hasCustomer of [true, false]) {
-          const name = `${caller} · ${kind} · billing ${enabled ? 'on' : 'off'} · ${hasCustomer ? 'customer' : 'no customer'}`;
-          test(name, () => {
-            const view = buildBillingView(
-              inputFor(caller, kind, enabled, hasCustomer)
-            );
-            renderView(view);
-            expect(screen.getByTestId(Handles.billingTier).textContent).toBe(
-              view.tier
-            );
-            expect(present(Handles.billingSubscribe)).toBe(
-              view.primary === 'subscribe'
-            );
-            expect(present(Handles.billingUnlock)).toBe(
-              view.primary === 'unlock'
-            );
-            expect(present(Handles.billingManage)).toBe(view.manage);
-            expect(present(Handles.billingNotice)).toBe(view.notice !== null);
-            expect(present(Handles.billingPricing)).toBe(view.showPricing);
-            expect(present(Handles.billingBenefits)).toBe(view.showPricing);
-            const status = screen.getByTestId(Handles.billingStatus);
-            expect(status.getAttribute('data-state')).toBe(view.state);
-            expectMarkers(view, status);
-            const credit = screen.queryByTestId(Handles.billingCredit);
-            expect(credit !== null).toBe(view.creditCents > 0);
-            expect(status.textContent?.length ?? 0).toBeGreaterThan(0);
-            cleanup();
-          });
-        }
-      }
-    }
+  for (const matrixCase of MATRIX_CASES) {
+    test(matrixCaseName(matrixCase), () => {
+      const { caller, kind, enabled, hasCustomer } = matrixCase;
+      const view = buildBillingView(
+        inputFor(caller, kind, enabled, hasCustomer)
+      );
+      renderView(view);
+      expect(screen.getByTestId(Handles.billingTier).textContent).toBe(
+        view.tier
+      );
+      expect(present(Handles.billingSubscribe)).toBe(
+        view.primary === 'subscribe'
+      );
+      expect(present(Handles.billingUnlock)).toBe(view.primary === 'unlock');
+      expect(present(Handles.billingManage)).toBe(view.manage);
+      expect(present(Handles.billingNotice)).toBe(view.notice !== null);
+      expect(present(Handles.billingPricing)).toBe(view.showPricing);
+      expect(present(Handles.billingBenefits)).toBe(view.showPricing);
+      const status = screen.getByTestId(Handles.billingStatus);
+      expect(status.getAttribute('data-state')).toBe(view.state);
+      expectMarkers(view, status);
+      const credit = screen.queryByTestId(Handles.billingCredit);
+      expect(credit !== null).toBe(view.creditCents > 0);
+      expect(status.textContent?.length ?? 0).toBeGreaterThan(0);
+      cleanup();
+    });
   }
 });
 
@@ -197,10 +187,12 @@ describe('billing screen layout', () => {
         </ClockProvider>
       </I18nProvider>
     ));
-    const shell = document.querySelector('[data-screen="billing"]');
-    expect(shell).not.toBeNull();
+    const shell = requirePresent(
+      document.querySelector('[data-screen="billing"]'),
+      'billing screen shell'
+    );
     expect(
-      shell?.querySelector('[data-component="ScreenBodyScroll"]')
+      shell.querySelector('[data-component="ScreenBodyScroll"]')
     ).not.toBeNull();
     expect(screen.getByTestId(Handles.billingScreen)).toBeTruthy();
   });

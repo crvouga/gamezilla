@@ -11,6 +11,15 @@ const ITEMS = [
   { key: 'c', title: 'Light race', onClick: () => undefined },
 ];
 
+function asTile(item: (typeof ITEMS)[number]) {
+  return {
+    ...item,
+    caption: 'Two players, one board, turn by turn.',
+    meta: '2 players',
+    leading: <span data-testid={`tile-${item.key}`}>tile</span>,
+  };
+}
+
 describe('MainMenuScreen wide grid', () => {
   test('wide, a grid menu gives every destination its own card', () => {
     renderUi(
@@ -69,12 +78,7 @@ describe('tiles', () => {
           items={[
             ...ITEMS,
             { key: 'd', title: 'Path puzzle', onClick: () => undefined },
-          ].map((item) => ({
-            ...item,
-            caption: 'Two players, one board, turn by turn.',
-            meta: '2 players',
-            leading: <span data-testid={`tile-${item.key}`}>tile</span>,
-          }))}
+          ].map(asTile)}
           wideLayout="tiles"
         />
       ),

@@ -35,7 +35,7 @@ function emptyBody(): ReadableStream<Uint8Array> {
 }
 
 export function createFetchRequestHandler(http: HttpClient): S3RequestHandler {
-  const handler = {
+  const handler: S3RequestHandler = {
     async handle(request: SdkHttpRequest) {
       const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
       const response = await http.fetch(requestUrl(request), {
@@ -59,5 +59,5 @@ export function createFetchRequestHandler(http: HttpClient): S3RequestHandler {
     updateHttpClientConfig: () => {},
     httpHandlerConfigs: () => ({}),
   };
-  return handler as unknown as S3RequestHandler;
+  return handler;
 }

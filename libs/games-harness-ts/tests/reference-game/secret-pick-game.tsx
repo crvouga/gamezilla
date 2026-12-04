@@ -147,38 +147,61 @@ export const SECRET_PICK_CLIENT: GameClient<typeof SECRET_PICK_SHARED> = {
   },
 };
 
-type SecretPickRecord = {
-  readonly metadata?: {
-    readonly participants?: readonly { readonly name?: string }[];
-    readonly outcome?: string;
-    readonly timeControl?: {
-      readonly minutes: number;
-      readonly incrementSeconds: number;
-      readonly daysPerMove: number;
-    } | null;
-  };
-  readonly guesses?: readonly string[];
-};
+type JsonObject = Readonly<Record<string, unknown>>;
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function fieldOf(value: unknown, key: string): unknown {
+  return isJsonObject(value) ? value[key] : undefined;
+}
+
+function listOf(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function participantName(participant: unknown): string | null {
+  return stringOrNull(fieldOf(participant, 'name'));
+}
+
+function resultOf(outcome: unknown): ReadGameRecord['result'] {
+  return outcome === 'white' || outcome === 'black' || outcome === 'draw'
+    ? outcome
+    : null;
+}
+
+function clockChoiceOf(timeControl: unknown): string | null {
+  const minutes = fieldOf(timeControl, 'minutes');
+  const incrementSeconds = fieldOf(timeControl, 'incrementSeconds');
+  const daysPerMove = fieldOf(timeControl, 'daysPerMove');
+  if (
+    typeof minutes !== 'number' ||
+    typeof incrementSeconds !== 'number' ||
+    typeof daysPerMove !== 'number'
+  )
+    return null;
+  return daysPerMove > 0
+    ? `${String(daysPerMove)}d`
+    : `${String(minutes)}+${String(incrementSeconds)}`;
+}
 
 function readSecretPickRecord(record: string): ReadGameRecord {
-  const read = JSON.parse(record) as SecretPickRecord;
-  const [first, second] = read.metadata?.participants ?? [];
-  const clock = read.metadata?.timeControl;
-  const outcome = read.metadata?.outcome;
+  const parsed: unknown = JSON.parse(record);
+  const metadata = fieldOf(parsed, 'metadata');
+  const [first, second] = listOf(fieldOf(metadata, 'participants'));
   return {
-    firstSide: first?.name ?? null,
-    secondSide: second?.name ?? null,
-    result:
-      outcome === 'white' || outcome === 'black' || outcome === 'draw'
-        ? outcome
-        : null,
-    clockChoice:
-      clock === undefined || clock === null
-        ? null
-        : clock.daysPerMove > 0
-          ? `${String(clock.daysPerMove)}d`
-          : `${String(clock.minutes)}+${String(clock.incrementSeconds)}`,
-    moves: read.guesses ?? [],
+    firstSide: participantName(first),
+    secondSide: participantName(second),
+    result: resultOf(fieldOf(metadata, 'outcome')),
+    clockChoice: clockChoiceOf(fieldOf(metadata, 'timeControl')),
+    moves: listOf(fieldOf(parsed, 'guesses')).filter(
+      (guess): guess is string => typeof guess === 'string'
+    ),
   };
 }
 

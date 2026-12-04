@@ -7,12 +7,17 @@ export function resolveGlobalRadius(
   return radius ?? DEFAULT_RADIUS_OPTIONS;
 }
 
+function attributeValue(data: AttributeState, key: string): unknown {
+  const attributes: Readonly<Record<string, unknown>> = data;
+  return attributes[key];
+}
+
 export function primaryRating(
   data: AttributeState,
   primaryNumericKey: string | undefined
 ): number {
   if (primaryNumericKey === undefined) return 0;
-  const v = data[primaryNumericKey as keyof typeof data];
+  const v = attributeValue(data, primaryNumericKey);
   return typeof v === 'number' && Number.isFinite(v) ? v : 0;
 }
 
@@ -28,6 +33,6 @@ export function partitionSignatureFor(
 ): string {
   if (partitionKeys.length === 0) return GLOBAL_PARTITION_SIGNATURE;
   return JSON.stringify(
-    partitionKeys.map((key) => data[key as keyof typeof data] ?? null)
+    partitionKeys.map((key) => attributeValue(data, key) ?? null)
   );
 }

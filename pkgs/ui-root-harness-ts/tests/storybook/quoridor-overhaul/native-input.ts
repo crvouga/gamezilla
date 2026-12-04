@@ -1,35 +1,46 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 
-export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
-  const activate = async (id: string) => {
-    const target = page.getByTestId(`game-session-board-${id}`);
-    if (page.viewportSize()?.width === 390) await target.tap();
-    else await target.click();
-  };
-  const capture = async (name: string) =>
-    info.attach(name, {
-      body: await page.screenshot({ fullPage: true }),
-      contentType: 'image/png',
-    });
-  await activate('coordinates');
-  await activate('mode-h');
-  await activate('action-d4h');
+async function activate(page: Page, id: string) {
+  const target = page.getByTestId(`game-session-board-${id}`);
+  if (page.viewportSize()?.width === 390) await target.tap();
+  else await target.click();
+}
+
+async function attachScreenshot(page: Page, info: TestInfo, name: string) {
+  await info.attach(name, {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+}
+
+async function previewWithPointer(page: Page, info: TestInfo) {
+  await activate(page, 'coordinates');
+  await activate(page, 'mode-h');
+  await activate(page, 'action-d4h');
   const anchor = page.getByTestId('game-session-board-action-d4h');
   await expect(anchor).toHaveAttribute('data-preview-edge-top', 'true');
   await expect(anchor).toHaveAttribute('data-edge-top', 'false');
   await expect(
     page.getByTestId('game-session-board-wall-commit')
   ).toBeEnabled();
-  await capture('native-horizontal-preview');
-  await activate('mode-v');
+  await attachScreenshot(page, info, 'native-horizontal-preview');
+  await activate(page, 'mode-v');
   await expect(
     page.getByTestId('game-session-board-action-d4v')
   ).toHaveAttribute('data-preview-edge-right', 'true');
-  await capture('native-vertical-preview');
-  await activate('wall-cancel');
+  await attachScreenshot(page, info, 'native-vertical-preview');
+  await activate(page, 'wall-cancel');
   await expect(page.getByTestId('game-session-board-wall-commit')).toHaveCount(
     0
   );
+}
+
+async function previewWithKeyboard(page: Page, info: TestInfo) {
   const keyboardAnchor = page.getByTestId('game-session-board-action-d4v');
   await keyboardAnchor.focus();
   await keyboardAnchor.press('ArrowRight');
@@ -37,7 +48,7 @@ export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
   await expect(next).toBeFocused();
   await next.press('Enter');
   await expect(next).toHaveAttribute('data-preview-edge-right', 'true');
-  await capture('native-keyboard-preview');
+  await attachScreenshot(page, info, 'native-keyboard-preview');
   const cancel = page.getByTestId('game-session-board-wall-cancel');
   await cancel.focus();
   await cancel.press('Enter');
@@ -46,7 +57,11 @@ export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
   );
   await expect(next).toHaveAttribute('data-edge-right', 'false');
   await expect(page.getByTestId('game-session-board-mode-v')).toBeFocused();
-  await capture('native-cancelled');
+  await attachScreenshot(page, info, 'native-cancelled');
+  return next;
+}
+
+async function dismissWithEscape(page: Page, next: Locator) {
   await next.focus();
   await next.press('Enter');
   await expect(
@@ -58,13 +73,18 @@ export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
   );
   await expect(next).toHaveAttribute('data-preview-edge-right', 'false');
   await expect(next).toBeFocused();
+}
+
+export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
+  await previewWithPointer(page, info);
+  const next = await previewWithKeyboard(page, info);
+  await dismissWithEscape(page, next);
+  const metrics: unknown = await page.evaluate(() => {
+    const value: unknown = Reflect.get(window, 'quoridorMetrics');
+    return value;
+  });
   await info.attach('native-input-metrics', {
-    body: JSON.stringify(
-      await page.evaluate(
-        () =>
-          (window as unknown as { quoridorMetrics: unknown }).quoridorMetrics
-      )
-    ),
+    body: JSON.stringify(metrics),
     contentType: 'application/json',
   });
 }

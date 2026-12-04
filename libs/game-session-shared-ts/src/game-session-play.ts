@@ -164,51 +164,81 @@ export function playGameSessionMove(
   );
 }
 
-export function playGameSessionChoice(
+function startGameSession(
+  game: GameSession,
+  now: number,
+  rules: TurnGames
+): GameSession {
+  if (game.status === 'active') return game;
+  const minutesInMs = game.minutes * 60_000;
+  return openedCommitments(
+    {
+      ...game,
+      status: 'active',
+      startedAt: Math.floor(now),
+      turnStartedAt: Math.floor(now),
+      remaining: {
+        white: minutesInMs,
+        black: minutesInMs,
+        red: minutesInMs,
+        blue: minutesInMs,
+      },
+    },
+    rules
+  );
+}
+
+function resignGameSession(
+  game: GameSession,
+  actor: string,
+  now: number,
+  rules: TurnGames
+): GameSession {
+  const side = gameSessionPersonSide(game, actor);
+  if (side === null) return game;
+  if (game.sides.length > 2)
+    return finishGameSession(game, 'draw', now, 'participant withdrew');
+  return finishGameSession(
+    game,
+    gameSessionWinOrDraw(
+      game,
+      otherGameSessionSide(side),
+      'resignation',
+      rules
+    ),
+    now
+  );
+}
+
+function claimGameSessionWin(
+  game: GameSession,
+  actor: string,
+  now: number,
+  rules: TurnGames
+): GameSession {
+  if (game.sides.length > 2)
+    return finishGameSession(game, 'draw', now, 'participant withdrew');
+  const side = gameSessionPersonSide(game, actor);
+  if (side === null) return game;
+  return finishGameSession(
+    game,
+    gameSessionWinOrDraw(game, side, 'away', rules),
+    now
+  );
+}
+
+function reclaimStandIn(game: GameSession, actor: string): GameSession {
+  const side = gameSessionPersonSide(game, actor);
+  return { ...game, standIns: game.standIns.filter((s) => s !== side) };
+}
+
+function playDrawChoice(
   game: GameSession,
   choice: GameSessionChoice,
-  decision: { actor: string; now: number },
-  rules: TurnGames
-): GameSession | null {
-  const { actor, now } = decision;
+  actor: string,
+  now: number
+): GameSession {
   switch (choice.operation) {
-    case 'start':
-      return game.status === 'active'
-        ? game
-        : openedCommitments(
-            {
-              ...game,
-              status: 'active',
-              startedAt: Math.floor(now),
-              turnStartedAt: Math.floor(now),
-              remaining: {
-                white: game.minutes * 60_000,
-                black: game.minutes * 60_000,
-                red: game.minutes * 60_000,
-                blue: game.minutes * 60_000,
-              },
-            },
-            rules
-          );
-    case 'cancel':
-      return finishGameSession(game, 'cancelled', now);
-    case 'resign': {
-      const side = gameSessionPersonSide(game, actor);
-      return side === null
-        ? game
-        : game.sides.length > 2
-          ? finishGameSession(game, 'draw', now, 'participant withdrew')
-          : finishGameSession(
-              game,
-              gameSessionWinOrDraw(
-                game,
-                otherGameSessionSide(side),
-                'resignation',
-                rules
-              ),
-              now
-            );
-    }
     case 'offer':
       return { ...game, drawOfferedBy: actor, drawAcceptedBy: [actor] };
     case 'agree': {
@@ -226,25 +256,32 @@ export function playGameSessionChoice(
         drawAcceptedBy: [],
         declinedOffers: [...game.declinedOffers, game.drawOfferedBy],
       };
-    case 'claimWin': {
-      if (game.sides.length > 2)
-        return finishGameSession(game, 'draw', now, 'participant withdrew');
-      const side = gameSessionPersonSide(game, actor);
-      return side === null
-        ? game
-        : finishGameSession(
-            game,
-            gameSessionWinOrDraw(game, side, 'away', rules),
-            now
-          );
-    }
-    case 'move':
-      return playGameSessionMove(game, choice.uci, now, rules);
-    case 'reclaim': {
-      const side = gameSessionPersonSide(game, actor);
-      return { ...game, standIns: game.standIns.filter((s) => s !== side) };
-    }
     default:
       return game;
+  }
+}
+
+export function playGameSessionChoice(
+  game: GameSession,
+  choice: GameSessionChoice,
+  decision: { actor: string; now: number },
+  rules: TurnGames
+): GameSession | null {
+  const { actor, now } = decision;
+  switch (choice.operation) {
+    case 'start':
+      return startGameSession(game, now, rules);
+    case 'cancel':
+      return finishGameSession(game, 'cancelled', now);
+    case 'resign':
+      return resignGameSession(game, actor, now, rules);
+    case 'claimWin':
+      return claimGameSessionWin(game, actor, now, rules);
+    case 'move':
+      return playGameSessionMove(game, choice.uci, now, rules);
+    case 'reclaim':
+      return reclaimStandIn(game, actor);
+    default:
+      return playDrawChoice(game, choice, actor, now);
   }
 }

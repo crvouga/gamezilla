@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import type { JourneyBrowser } from '@libs/runtime-harness-ts/journey-types';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
@@ -13,7 +14,10 @@ import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process'
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import type { Screencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
 import { connectIsolatedBrowser } from '@pkgs/ui-testing-bun-webview-server-ts/wall-io';
-import { nativeHealthEvidence } from './browser-network-evidence';
+import {
+  type CdpSession,
+  nativeHealthEvidence,
+} from './browser-network-evidence';
 
 export const EVIDENCE_DIR =
   process.env['CRITICAL_JOURNEY_EVIDENCE_DIR'] ??
@@ -60,9 +64,7 @@ export async function readLocation(
   return typeof href === 'string' ? href : '';
 }
 
-export async function emulateOffline(
-  view: Pick<Bun.WebView, 'evaluate' | 'cdp'>
-): Promise<void> {
+export async function emulateOffline(view: CdpSession): Promise<void> {
   await view.cdp('Network.emulateNetworkConditions', {
     offline: true,
     latency: 0,
@@ -94,6 +96,87 @@ async function pageUrl(device: Device): Promise<string> {
   }
 }
 
+type EvidenceStore = ReturnType<typeof createNodeFsObjectStore>;
+
+const evidenceLog = createLogger({
+  name: 'live-browser:evidence',
+  now: () => wallClock.now(),
+});
+
+function connectionProbeScript(apiOrigin: string): string {
+  return `(async () => {
+      const state = {
+        online: navigator.onLine,
+        offlinePreference: localStorage.getItem('app.prefs/work-offline'),
+        requests: performance.getEntriesByType('resource').map(entry => ({
+          url: new URL(entry.name).origin + new URL(entry.name).pathname,
+          status: entry.responseStatus,
+          duration: entry.duration
+        }))
+      };
+      try {
+        const response = await fetch(${JSON.stringify(`${apiOrigin}/api/health`)}, {
+          signal: AbortSignal.timeout(5000)
+        });
+        state.health = { status: response.status, body: await response.text() };
+      } catch (error) {
+        state.health = { error: String(error) };
+      }
+      return JSON.stringify(state);
+    })()`;
+}
+
+async function errorSummary(
+  id: string,
+  device: Device,
+  error: unknown
+): Promise<string> {
+  const message =
+    error instanceof Error ? (error.stack ?? error.message) : String(error);
+  return `scenario: ${id}\nurl: ${await pageUrl(device)}\n\n${message}\n`;
+}
+
+async function writeConnectionEvidence(
+  store: EvidenceStore,
+  key: string,
+  device: Device
+): Promise<void> {
+  const connection = await device.view.evaluate(
+    connectionProbeScript(device.apiOrigin)
+  );
+  await writeUtf8(store, key, String(connection));
+}
+
+async function writeScreenshotEvidence(
+  store: EvidenceStore,
+  key: string,
+  device: Device
+): Promise<void> {
+  const png = await device.view.screenshot({ encoding: 'buffer' });
+  await store.put(key, new Uint8Array(png), 'image/png');
+}
+
+async function writePageHtmlEvidence(
+  store: EvidenceStore,
+  key: string,
+  device: Device
+): Promise<void> {
+  const html = await device.driver.snapshotHtml();
+  if (html === null) return;
+  await writeUtf8(store, key, html, 'text/html; charset=utf-8');
+}
+
+async function captureOptionalEvidence(
+  step: string,
+  capture: () => Promise<void>
+): Promise<void> {
+  try {
+    await capture();
+  } catch (error) {
+    evidenceLog.warn('evidence step failed', { step, error: String(error) });
+  }
+}
+
 export async function saveEvidence(
   id: string,
   device: Device,
@@ -106,10 +189,11 @@ export async function saveEvidence(
     layout: 'tree',
   });
   const key = (name: string): string => `${id}/${name}`;
-  const message =
-    error instanceof Error ? (error.stack ?? error.message) : String(error);
-  const summary = `scenario: ${id}\nurl: ${await pageUrl(device)}\n\n${message}\n`;
-  await writeUtf8(store, key('error.txt'), summary);
+  await writeUtf8(
+    store,
+    key('error.txt'),
+    await errorSummary(id, device, error)
+  );
   await writeUtf8(
     store,
     key('native-health.json'),
@@ -119,45 +203,16 @@ export async function saveEvidence(
       wallTimers
     )
   );
-  try {
-    const connection = await device.view.evaluate(`(async () => {
-      const state = {
-        online: navigator.onLine,
-        offlinePreference: localStorage.getItem('app.prefs/work-offline'),
-        requests: performance.getEntriesByType('resource').map(entry => ({
-          url: new URL(entry.name).origin + new URL(entry.name).pathname,
-          status: entry.responseStatus,
-          duration: entry.duration
-        }))
-      };
-      try {
-        const response = await fetch(${JSON.stringify(`${device.apiOrigin}/api/health`)}, {
-          signal: AbortSignal.timeout(5000)
-        });
-        state.health = { status: response.status, body: await response.text() };
-      } catch (error) {
-        state.health = { error: String(error) };
-      }
-      return JSON.stringify(state);
-    })()`);
-    await writeUtf8(store, key('connection.json'), String(connection));
-  } catch {}
+  await captureOptionalEvidence('connection', () =>
+    writeConnectionEvidence(store, key('connection.json'), device)
+  );
   await writeUtf8(store, key('console.log'), `${device.console.join('\n')}\n`);
   await writeUtf8(store, key('network.log'), `${device.network.join('\n')}\n`);
-  try {
-    const png = await device.view.screenshot({ encoding: 'buffer' });
-    await store.put(key('screenshot.png'), new Uint8Array(png), 'image/png');
-  } catch {}
-  try {
-    const html = await device.driver.snapshotHtml();
-    if (html !== null) {
-      await writeUtf8(
-        store,
-        key('page.html'),
-        html,
-        'text/html; charset=utf-8'
-      );
-    }
-  } catch {}
+  await captureOptionalEvidence('screenshot', () =>
+    writeScreenshotEvidence(store, key('screenshot.png'), device)
+  );
+  await captureOptionalEvidence('html', () =>
+    writePageHtmlEvidence(store, key('page.html'), device)
+  );
   return join(EVIDENCE_DIR, id);
 }

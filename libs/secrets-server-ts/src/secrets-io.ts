@@ -6,21 +6,38 @@ import { readSecretsCacheMap } from '@pkgs/secret-provider-shared-ts/local-secre
 import type { SecretAdminStore } from '@pkgs/secret-store-shared-ts/admin-interface';
 import { REPO_ROOT } from './paths';
 
-let adminStorePromise: Promise<SecretAdminStore> | null = null;
+type LazyAdminStore = {
+  get(): Promise<SecretAdminStore>;
+  reset(): void;
+};
+
+function createLazyAdminStore(): LazyAdminStore {
+  let promise: Promise<SecretAdminStore> | null = null;
+  return {
+    get(): Promise<SecretAdminStore> {
+      if (promise === null) {
+        promise = createSecretAdminStore({
+          repoRoot: REPO_ROOT,
+          configStore: createRepoTreeObjectStore({ rootDir: REPO_ROOT }),
+          clock: cliClock,
+        });
+      }
+      return promise;
+    },
+    reset(): void {
+      promise = null;
+    },
+  };
+}
+
+const adminStore = createLazyAdminStore();
 
 function getAdminStore(): Promise<SecretAdminStore> {
-  if (adminStorePromise === null) {
-    adminStorePromise = createSecretAdminStore({
-      repoRoot: REPO_ROOT,
-      configStore: createRepoTreeObjectStore({ rootDir: REPO_ROOT }),
-      clock: cliClock,
-    });
-  }
-  return adminStorePromise;
+  return adminStore.get();
 }
 
 export function _resetSecretAdminStoreForTesting(): void {
-  adminStorePromise = null;
+  adminStore.reset();
 }
 
 export async function fetchSecret(name: string): Promise<string> {

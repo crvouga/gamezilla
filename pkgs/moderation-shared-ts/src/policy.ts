@@ -58,14 +58,33 @@ function compileKind(policy: ContentKindPolicy): CompiledKindPolicy {
   };
 }
 
+function isCompleteRecord<K extends string, V>(
+  partial: Partial<Record<K, V>>,
+  keys: readonly K[]
+): partial is Record<K, V> {
+  return keys.every((key) => partial[key] !== undefined);
+}
+
+function sortedKindKeys<K extends string>(
+  kinds: Readonly<Record<K, ContentKindPolicy>>
+): K[] {
+  return Object.keys(kinds)
+    .sort()
+    .filter((kind): kind is K => Object.hasOwn(kinds, kind));
+}
+
 export function defineModerationPolicy<K extends string>(
   kinds: Readonly<Record<K, ContentKindPolicy>>
 ): ModerationPolicy<K> {
-  const compiled = {} as Record<K, CompiledKindPolicy>;
+  const keys = sortedKindKeys(kinds);
+  const compiled: Partial<Record<K, CompiledKindPolicy>> = {};
   const parts: string[] = [];
-  for (const kind of Object.keys(kinds).sort() as K[]) {
+  for (const kind of keys) {
     compiled[kind] = compileKind(kinds[kind]);
     parts.push(`${kind}:${kinds[kind].checks.map(checkKey).join(',')}`);
+  }
+  if (!isCompleteRecord(compiled, keys)) {
+    throw new Error('moderation: kind policies could not be compiled');
   }
   return { kinds: compiled, fingerprint: contentKey(parts.join('|')) };
 }

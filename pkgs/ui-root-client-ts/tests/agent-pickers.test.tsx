@@ -26,11 +26,27 @@ function renderPickers(content: () => JSX.Element) {
   ));
 }
 
+const PICKER_OPTIONS = [
+  { value: 1, label: 'One' },
+  { value: 2, label: 'Two' },
+];
+
+async function expectChoicesDiscoverable(
+  agent: ReturnType<typeof createAgent>,
+  labels: readonly string[]
+): Promise<void> {
+  for (const label of labels) {
+    const choices = await agent.query({ within: label });
+    expect(
+      Array.isArray(choices) &&
+        choices.some((choice) =>
+          choice.items?.some((item) => item.label === 'Two')
+        )
+    ).toBe(true);
+  }
+}
+
 test('an agent discovers and selects named options in closed pickers', async () => {
-  const options = [
-    { value: 1, label: 'One' },
-    { value: 2, label: 'Two' },
-  ];
   const [single, setSingle] = createSignal(1);
   const [colour, setColour] = createSignal(1);
   const [multiple, setMultiple] = createSignal<number[]>([]);
@@ -46,35 +62,27 @@ test('an agent discovers and selects named options in closed pickers', async () 
       />
       <Select
         label="Players"
-        options={options}
+        options={PICKER_OPTIONS}
         value={single()}
         onValueChange={setSingle}
       />
       <Combobox
         label="Teams"
-        options={options}
+        options={PICKER_OPTIONS}
         value={colour()}
         onValueChange={setColour}
       />
       <Combobox
         selectionMode="multiple"
         label="Guests"
-        options={options}
+        options={PICKER_OPTIONS}
         value={multiple()}
         onValueChange={setMultiple}
       />
     </>
   ));
   const agent = createAgent();
-  for (const label of ['Players', 'Teams', 'Guests']) {
-    const choices = await agent.query({ within: label });
-    expect(
-      Array.isArray(choices) &&
-        choices.some((choice) =>
-          choice.items?.some((item) => item.label === 'Two')
-        )
-    ).toBe(true);
-  }
+  await expectChoicesDiscoverable(agent, ['Players', 'Teams', 'Guests']);
   const result = await agent.act({
     steps: [
       { ref: 'Rounds', action: 'setValue', args: [3] },

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -57,7 +58,11 @@ test('a 600-second game task timeout records CPU and memory deltas', () => {
     'Runner resources (heartbeat)',
     'Runner resources (task-timeout)',
   ]);
-  const metrics = JSON.parse(lines[1]!.slice(lines[1]!.indexOf(':') + 1));
+  const metrics = JSON.parse(
+    present(lines[1], 'lines[1]').slice(
+      present(lines[1], 'lines[1]').indexOf(':') + 1
+    )
+  );
   expect(metrics).toMatchObject({
     elapsedMs: 30000,
     cpuTicksDelta: 240,
@@ -130,7 +135,9 @@ test('numeric deltas stay exact across counter values and ignore guest double co
       (base, increments) => {
         const beforeFiles = fixture([...base, 50000, 80000]);
         const afterFiles = fixture([
-          ...base.map((value, i) => value + increments[i]!),
+          ...base.map(
+            (value, i) => value + present(increments[i], 'increments[i]')
+          ),
           90000,
           100000,
         ]);
@@ -146,7 +153,7 @@ test('numeric deltas stay exact across counter values and ignore guest double co
           increments.reduce((sum, value) => sum + value, 0)
         );
         expect(resourceMetrics(after, before).cpuStealTicksDelta).toBe(
-          increments[7]!
+          present(increments[7], 'increments[7]')
         );
       }
     )
@@ -174,8 +181,14 @@ test('arbitrary source content cannot escape fixed metrics or exceed read and ou
           (max) => max === RESOURCE_READ_BYTES || max === RESOURCE_MOUNT_BYTES
         )
       ).toBe(true);
-      expect(lines[0]!.length).toBeLessThanOrEqual(RESOURCE_LOG_CHARS);
-      const metrics = JSON.parse(lines[0]!.slice(lines[0]!.indexOf(':') + 1));
+      expect(present(lines[0], 'lines[0]').length).toBeLessThanOrEqual(
+        RESOURCE_LOG_CHARS
+      );
+      const metrics = JSON.parse(
+        present(lines[0], 'lines[0]').slice(
+          present(lines[0], 'lines[0]').indexOf(':') + 1
+        )
+      );
       if (metrics === null || typeof metrics !== 'object')
         throw new Error('resource metrics must be a JSON object');
       expect(

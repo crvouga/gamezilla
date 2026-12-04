@@ -4,11 +4,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
+import type { Subprocess } from 'bun';
 
 const METRICS_DIRECTORY = '.cache/pr-load';
 const GIB = 1024 ** 3;
 
 type Phases = Record<string, number>;
+type ResourceUsage = ReturnType<Subprocess['resourceUsage']>;
 
 export function memoryFraction(meminfo: string): number {
   const read = (field: string) =>
@@ -22,10 +24,11 @@ export function parseGateLog(log: string): {
   readonly counts: Record<string, number>;
 } {
   const phases: Phases = {};
-  for (const [, phase, seconds] of log.matchAll(
-    /\b(plan|prefetch|turbo) ([\d.]+)s/g
-  ))
-    phases[phase as string] = Number(seconds);
+  for (const match of log.matchAll(/\b(plan|prefetch|turbo) ([\d.]+)s/g)) {
+    const [, phase, seconds] = match;
+    if (phase !== undefined && seconds !== undefined)
+      phases[phase] = Number(seconds);
+  }
   const tasks = /(\d+) tasks — (\d+) cached, (\d+) to execute/.exec(log);
   return {
     phases,
@@ -49,26 +52,50 @@ export function turboConcurrency(
   );
 }
 
-async function gateTasks(): Promise<string[]> {
-  const { PR_TASKS } = (await import(
-    join(import.meta.dirname, 'pr-tasks.ts')
-  )) as { PR_TASKS: readonly string[] };
-  return [...PR_TASKS];
+function isGateModule(
+  value: unknown
+): value is { readonly PR_TASKS: readonly string[] } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'PR_TASKS' in value &&
+    Array.isArray(value.PR_TASKS) &&
+    value.PR_TASKS.every((task) => typeof task === 'string')
+  );
 }
 
-async function run(): Promise<number> {
-  const revision = process.env['REVISION'] ?? '';
-  const gate = await gateTasks();
-  const concurrency = turboConcurrency(
-    availableParallelism(),
-    process.availableMemory()
+async function gateTasks(): Promise<string[]> {
+  const loaded: unknown = await import(
+    join(import.meta.dirname, 'pr-tasks.ts')
   );
-  mkdirSync(METRICS_DIRECTORY, { recursive: true });
-  const logPath = join(METRICS_DIRECTORY, 'gate.log');
-  const logFile = openSync(logPath, 'w');
-  const started = performance.now();
-  let peakMemory = memoryFraction(readFileSync('/proc/meminfo', 'utf8'));
-  const child = Bun.spawn(
+  if (!isGateModule(loaded))
+    throw new Error('pr-tasks.ts must export PR_TASKS as a list of strings');
+  return [...loaded.PR_TASKS];
+}
+
+function gateEnvironment(
+  revision: string,
+  concurrency: number
+): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    PR_HEAD: revision,
+    PR_BASE: execFileSync('git', ['rev-parse', 'HEAD^'], {
+      encoding: 'utf8',
+    }).trim(),
+    TURBO_CONCURRENCY: String(concurrency),
+    RAYON_NUM_THREADS: '1',
+    VERIFY_LINT_THREADS: '1',
+    GOMAXPROCS: '1',
+  };
+}
+
+function spawnGate(
+  gate: readonly string[],
+  logFile: number,
+  env: NodeJS.ProcessEnv
+) {
+  return Bun.spawn(
     [
       'bun',
       'run',
@@ -80,34 +107,21 @@ async function run(): Promise<number> {
       'libs/tools-harness-ts/scripts/turbo-ci-run.ts',
       ...gate,
     ],
-    {
-      stdout: logFile,
-      stderr: logFile,
-      env: {
-        ...process.env,
-        PR_HEAD: revision,
-        PR_BASE: execFileSync('git', ['rev-parse', 'HEAD^'], {
-          encoding: 'utf8',
-        }).trim(),
-        TURBO_CONCURRENCY: String(concurrency),
-        RAYON_NUM_THREADS: '1',
-        VERIFY_LINT_THREADS: '1',
-        GOMAXPROCS: '1',
-      },
-    }
+    { stdout: logFile, stderr: logFile, env }
   );
-  const sampler = setInterval(() => {
-    peakMemory = Math.max(
-      peakMemory,
-      memoryFraction(readFileSync('/proc/meminfo', 'utf8'))
-    );
-  }, 1000);
-  const exitCode = await child.exited;
-  clearInterval(sampler);
-  const elapsed = (performance.now() - started) / 1000;
-  const usage = child.resourceUsage();
-  const log = readFileSync(logPath, 'utf8');
-  console.log(log);
+}
+
+function writeMetrics(metrics: {
+  readonly revision: string;
+  readonly exitCode: number;
+  readonly elapsed: number;
+  readonly usage: ResourceUsage | undefined;
+  readonly peakMemory: number;
+  readonly concurrency: number;
+  readonly log: string;
+}): void {
+  const { revision, exitCode, elapsed, usage, peakMemory, concurrency, log } =
+    metrics;
   const cpuSeconds = Number(usage?.cpuTime.total ?? 0n) / 1e6;
   const { phases, counts } = parseGateLog(log);
   writeFileSync(
@@ -125,6 +139,46 @@ async function run(): Promise<number> {
       ...counts,
     })
   );
+}
+
+async function run(): Promise<number> {
+  const revision = process.env['REVISION'] ?? '';
+  const gate = await gateTasks();
+  const concurrency = turboConcurrency(
+    availableParallelism(),
+    process.availableMemory()
+  );
+  mkdirSync(METRICS_DIRECTORY, { recursive: true });
+  const logPath = join(METRICS_DIRECTORY, 'gate.log');
+  const logFile = openSync(logPath, 'w');
+  const started = performance.now();
+  let peakMemory = memoryFraction(readFileSync('/proc/meminfo', 'utf8'));
+  const child = spawnGate(
+    gate,
+    logFile,
+    gateEnvironment(revision, concurrency)
+  );
+  const sampler = setInterval(() => {
+    peakMemory = Math.max(
+      peakMemory,
+      memoryFraction(readFileSync('/proc/meminfo', 'utf8'))
+    );
+  }, 1000);
+  const exitCode = await child.exited;
+  clearInterval(sampler);
+  const elapsed = (performance.now() - started) / 1000;
+  const usage = child.resourceUsage();
+  const log = readFileSync(logPath, 'utf8');
+  process.stdout.write(`${log}\n`);
+  writeMetrics({
+    revision,
+    exitCode,
+    elapsed,
+    usage,
+    peakMemory,
+    concurrency,
+    log,
+  });
   return exitCode;
 }
 

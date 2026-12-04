@@ -1,4 +1,9 @@
-import { parseCards, writeCards } from '@libs/hearts-shared-ts/hearts-cards';
+import {
+  type Card,
+  isCard,
+  parseCards,
+  writeCards,
+} from '@libs/hearts-shared-ts/hearts-cards';
 import {
   decodeHearts,
   passDirection,
@@ -47,9 +52,13 @@ function directionOf(position: string) {
   return passDirection(decodeHearts(position)?.deal ?? 1);
 }
 
+function isPassing(position: string): boolean {
+  return decodeHearts(position)?.phase === 'pass';
+}
+
 function passShown(
   props: GameBoardProps,
-  chosen: readonly string[],
+  chosen: readonly Card[],
   recipient: string | null
 ): CardTablePass | undefined {
   if (props.hand === null) return undefined;
@@ -62,7 +71,7 @@ function passShown(
       recipient
     ),
     size: 3,
-    cards: cards.map((card) => tableCard(card as never)),
+    cards: cards.map((card) => tableCard(card)),
   };
 }
 
@@ -71,9 +80,13 @@ function passControl(
   pass: PassState,
   onSend: () => void
 ): CardTableAction | undefined {
-  const passing = decodeHearts(props.position)?.phase === 'pass';
   const open = props.interactive || pass.sending;
-  if (!passing || props.hand === null || props.commitment !== null || !open)
+  if (
+    !isPassing(props.position) ||
+    props.hand === null ||
+    props.commitment !== null ||
+    !open
+  )
     return undefined;
   return passButton(props, pass, onSend);
 }
@@ -107,7 +120,7 @@ function recipientOf(
 }
 
 type PassState = {
-  readonly chosen: readonly string[];
+  readonly chosen: readonly Card[];
   readonly sending: boolean;
   readonly recipient: string | null;
 };
@@ -143,23 +156,16 @@ function handInstruction(
     : undefined;
 }
 
-function togglePassCard(cards: readonly string[], card: string) {
+function togglePassCard(cards: readonly Card[], card: Card): readonly Card[] {
   if (cards.includes(card)) return cards.filter((other) => other !== card);
   return cards.length < 3 ? [...cards, card] : cards;
 }
 
-/**
- * The Hearts table: four seats around the trick, the viewer nearest, and
- * the viewer's own hand. While passing, three cards are chosen and passed
- * together; while playing, a card the rules allow is played at once, and
- * one they refuse says why. A watcher sees the table and no hand.
- */
-export function HeartsBoard(props: GameBoardProps): JSX.Element {
-  const input = createHeartsInput();
+function usePassSelection(props: GameBoardProps) {
   const position = createMemo(() => props.position);
   const commitment = createMemo(() => props.commitment);
   const syncKey = createMemo(() => props.syncKey);
-  const [selected, setSelected] = createSignal<readonly string[]>(() => {
+  const [selected, setSelected] = createSignal<readonly Card[]>(() => {
     position();
     commitment();
     return [];
@@ -170,19 +176,30 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
     syncKey();
     return false;
   });
-  const passing = () => decodeHearts(props.position)?.phase === 'pass';
   const held = createMemo(() => parseCards(props.hand ?? '') ?? []);
   const chosen = createMemo(() =>
-    selected().filter((card) => held().includes(card as never))
+    selected().filter((card) => held().includes(card))
   );
   const choose = (card: string): void => {
     if (!props.interactive || sending()) return;
-    if (!passing()) {
+    if (!isPassing(props.position)) {
       props.onAction(card);
       return;
     }
-    setSelected((now) => togglePassCard(now, card));
+    if (isCard(card)) setSelected((now) => togglePassCard(now, card));
   };
+  return { chosen, choose, sending, setSending };
+}
+
+/**
+ * The Hearts table: four seats around the trick, the viewer nearest, and
+ * the viewer's own hand. While passing, three cards are chosen and passed
+ * together; while playing, a card the rules allow is played at once, and
+ * one they refuse says why. A watcher sees the table and no hand.
+ */
+export function HeartsBoard(props: GameBoardProps): JSX.Element {
+  const input = createHeartsInput();
+  const { chosen, choose, sending, setSending } = usePassSelection(props);
   const players = useSeatPlayers();
   const nameOf = (side: GameSide) => players?.nameOf(side) ?? null;
   const seats = createMemo(() => tableSeats(props, players?.content));
@@ -203,13 +220,13 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
       centerSpokenOnly={!awaitingHand()}
       trick={decodeHearts(props.position)?.phase === 'play'}
       pass={
-        passing()
+        isPassing(props.position)
           ? passShown(props, chosen(), recipientOf(props, players))
           : undefined
       }
       hand={hand()}
       handLabel={t`Your hand`}
-      handInstruction={handInstruction(props, passing())}
+      handInstruction={handInstruction(props, isPassing(props.position))}
       handWaiting={heartsWaiting(props, nameOf)}
       cardTestId={(id) => `${props.testId}-card-${id}`}
       onCard={choose}
@@ -222,7 +239,7 @@ export function HeartsBoard(props: GameBoardProps): JSX.Element {
         },
         () => {
           setSending(true);
-          props.onAction(writeCards(chosen() as never));
+          props.onAction(writeCards(chosen()));
         }
       )}
       dataSet={{ position: props.position }}

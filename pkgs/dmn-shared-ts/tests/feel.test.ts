@@ -70,7 +70,9 @@ describe('unary tests', () => {
       'say "hi"\\',
     ]);
   });
+});
 
+describe('unary test numbers and refusals', () => {
   test('the numbers a test compares against', () => {
     expect(numericEndpoints(tests('< 20'))).toEqual([20]);
     expect(numericEndpoints(tests('not([1..5], 9, "x")'))).toEqual([1, 5, 9]);

@@ -6,7 +6,10 @@ import { createAuthApp } from '@pkgs/auth-inhouse-server-ts/create-auth-app';
 import { appleEndpointsFor } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
 import { reconcileIdpSqlite } from '@pkgs/auth-inhouse-server-ts/reconcile-idp-sqlite';
 import { oauthClientCallbackUrl } from '@pkgs/auth-inhouse-shared-ts/oauth-client-callback-url';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import {
+  createHarnessClock,
+  type HarnessClock,
+} from '@pkgs/clock-shared-ts/harness-clock';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { Hono } from 'hono';
 
@@ -60,16 +63,8 @@ function providerClock(now: () => number) {
   };
 }
 
-async function bootAppleAuth(): Promise<{
-  readonly wire: Wire;
-  readonly posted: { body: string; handoffPolicy?: string };
-}> {
-  const sql = SqlClientImplMockingbirdSqlite.open({ seed: 1 });
-  await reconcileIdpSqlite(sql);
-  let nextId = 0;
-  const { clock } = createHarnessClock({ startMs: START_MS });
-  const keys = await appleKeys();
-  const apple = createRuntime({
+function appleIdp(clock: HarnessClock, keys: AppleKeys) {
+  return createRuntime({
     provider: 'apple',
     issuer: IDP_URL,
     clock: providerClock(() => clock.now()),
@@ -91,6 +86,18 @@ async function bootAppleAuth(): Promise<{
       },
     ],
   });
+}
+
+async function bootAppleAuth(): Promise<{
+  readonly wire: Wire;
+  readonly posted: { body: string; handoffPolicy?: string };
+}> {
+  const sql = SqlClientImplMockingbirdSqlite.open({ seed: 1 });
+  await reconcileIdpSqlite(sql);
+  let nextId = 0;
+  const { clock } = createHarnessClock({ startMs: START_MS });
+  const keys = await appleKeys();
+  const apple = appleIdp(clock, keys);
   const posted: { body: string; handoffPolicy?: string } = { body: '' };
   const authApp = createAuthApp({
     getSql: () => sql,

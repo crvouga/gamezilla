@@ -14,6 +14,35 @@ async function open(
   await page.evaluate(() => document.fonts.ready);
 }
 
+function measureSokobanTools(radios: Element[]) {
+  return radios.map((radio) => {
+    const target = radio.getBoundingClientRect();
+    const label = radio.lastElementChild;
+    if (label === null) throw new Error('A tool has no visible name');
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const lines = Array.from(range.getClientRects());
+    return {
+      label: label.textContent,
+      height: target.height,
+      top: target.top,
+      firstLineTop: lines[0]?.top ?? null,
+      visible:
+        lines.length > 0 &&
+        lines.every(
+          (line) =>
+            line.left >= target.left &&
+            line.right <= target.right &&
+            line.top >= target.top &&
+            line.bottom <= target.bottom
+        ),
+      fits:
+        label.scrollWidth <= label.clientWidth + 1 &&
+        label.scrollHeight <= label.clientHeight + 1,
+    };
+  });
+}
+
 // regression: numberlink-endpoint-controls-clipped
 for (const viewport of [
   { width: 390, height: 844 },
@@ -130,34 +159,7 @@ for (const viewport of [
     await expect(
       page.getByRole('radio', { name: 'Lift crate', exact: true })
     ).toBeVisible();
-    const measurements = await tools.evaluateAll((radios) =>
-      radios.map((radio) => {
-        const target = radio.getBoundingClientRect();
-        const label = radio.lastElementChild;
-        if (label === null) throw new Error('A tool has no visible name');
-        const range = document.createRange();
-        range.selectNodeContents(label);
-        const lines = Array.from(range.getClientRects());
-        return {
-          label: label.textContent,
-          height: target.height,
-          top: target.top,
-          firstLineTop: lines[0]?.top ?? null,
-          visible:
-            lines.length > 0 &&
-            lines.every(
-              (line) =>
-                line.left >= target.left &&
-                line.right <= target.right &&
-                line.top >= target.top &&
-                line.bottom <= target.bottom
-            ),
-          fits:
-            label.scrollWidth <= label.clientWidth + 1 &&
-            label.scrollHeight <= label.clientHeight + 1,
-        };
-      })
-    );
+    const measurements = await tools.evaluateAll(measureSokobanTools);
     expect(measurements.filter((item) => !item.visible || !item.fits)).toEqual(
       []
     );
@@ -189,34 +191,7 @@ test('storybook integration: literal phone Lift crate label fits its tool', asyn
   await expect(
     page.getByRole('radio', { name: 'Lift crate', exact: true })
   ).toBeVisible();
-  const measurements = await tools.evaluateAll((radios) =>
-    radios.map((radio) => {
-      const target = radio.getBoundingClientRect();
-      const label = radio.lastElementChild;
-      if (label === null) throw new Error('A tool has no visible name');
-      const range = document.createRange();
-      range.selectNodeContents(label);
-      const lines = Array.from(range.getClientRects());
-      return {
-        label: label.textContent,
-        height: target.height,
-        top: target.top,
-        firstLineTop: lines[0]?.top ?? null,
-        visible:
-          lines.length > 0 &&
-          lines.every(
-            (line) =>
-              line.left >= target.left &&
-              line.right <= target.right &&
-              line.top >= target.top &&
-              line.bottom <= target.bottom
-          ),
-        fits:
-          label.scrollWidth <= label.clientWidth + 1 &&
-          label.scrollHeight <= label.clientHeight + 1,
-      };
-    })
-  );
+  const measurements = await tools.evaluateAll(measureSokobanTools);
   expect(measurements.filter((item) => !item.visible || !item.fits)).toEqual(
     []
   );

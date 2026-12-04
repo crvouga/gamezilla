@@ -4,6 +4,14 @@ import { type Accessor, createEffect, createMemo } from 'solid-js';
 
 const MAX_SYNCED_PROFILES = 200;
 
+function chunkIds(list: readonly string[]): string[][] {
+  return Array.from(
+    { length: Math.ceil(list.length / MAX_SYNCED_PROFILES) },
+    (_, index) =>
+      list.slice(index * MAX_SYNCED_PROFILES, (index + 1) * MAX_SYNCED_PROFILES)
+  );
+}
+
 export function useSyncedProfiles(ids: Accessor<readonly string[]>): void {
   const engine = useSyncEngine();
   const wanted = createMemo(
@@ -13,18 +21,9 @@ export function useSyncedProfiles(ids: Accessor<readonly string[]>): void {
   createEffect(
     () => wanted(),
     (list) => {
-      const subscriptions: { unsubscribe: () => void }[] = [];
-      for (
-        let offset = 0;
-        offset < list.length;
-        offset += MAX_SYNCED_PROFILES
-      ) {
-        subscriptions.push(
-          engine.subscribeQuery(profilesByIds.name, {
-            ids: list.slice(offset, offset + MAX_SYNCED_PROFILES),
-          })
-        );
-      }
+      const subscriptions = chunkIds(list).map((ids) =>
+        engine.subscribeQuery(profilesByIds.name, { ids })
+      );
       return () => {
         for (const subscription of subscriptions) subscription.unsubscribe();
       };

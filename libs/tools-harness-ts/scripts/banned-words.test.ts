@@ -39,9 +39,7 @@ describe('bannedWordViolations', () => {
       paths: [],
       files: [{ path: 'a.md', text: 'fine\nan e2e test\nfine' }],
     });
-    expect(out).toEqual([
-      expect.stringContaining('a.md:2:'),
-    ] as unknown as string[]);
+    expect(out).toEqual([expect.stringContaining('a.md:2:')]);
   });
 
   test('debt markers, ledgers and baselines are banned', () => {
@@ -63,7 +61,7 @@ describe('bannedWordViolations', () => {
   test('the policy files may name the rule they enforce', () => {
     const out = bannedWordViolations({
       paths: [],
-      files: [{ path: 'AGENTS.md', text: 'No technical debt.' }],
+      files: [{ path: 'docs/CI_REQUIREMENTS.md', text: 'No technical debt.' }],
     });
     expect(out).toEqual([]);
   });

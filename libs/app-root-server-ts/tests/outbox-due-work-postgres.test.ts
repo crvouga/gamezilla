@@ -17,6 +17,26 @@ const Ping = createMessageNamespace('outbox', 'postgres-witness')(
     isPlainRecord(value) && typeof value['n'] === 'number'
 );
 
+async function sendWitnessWork(
+  db: SqlClientImplMockingbirdPostgres,
+  now: number,
+  createId: () => string
+): Promise<void> {
+  for (const [id, causation, n, delay] of [
+    ['root', 'alice', 1, 0],
+    ['foreign', 'bob', 2, 0],
+    ['future', 'alice', 3, 10],
+  ] as const)
+    await new Outbox({
+      tx: withOutboxCausation(db, causation),
+      env: { now: () => new Date(now), createId },
+    }).send({
+      id,
+      message: Ping({ n }),
+      availableAt: new Date(now + delay),
+    });
+}
+
 test('PostgreSQL witnesses scoped materialized and unmaterialized work with timestamp availability', async () => {
   let now = Date.parse('2026-10-01T00:00:00.000Z');
   const clock = { now: () => now };
@@ -47,19 +67,7 @@ test('PostgreSQL witnesses scoped materialized and unmaterialized work with time
       createId: () => `generated-${++nextId}`,
       causationIds: ['alice'],
     };
-    for (const [id, causation, n, delay] of [
-      ['root', 'alice', 1, 0],
-      ['foreign', 'bob', 2, 0],
-      ['future', 'alice', 3, 10],
-    ] as const)
-      await new Outbox({
-        tx: withOutboxCausation(db, causation),
-        env: { now: () => new Date(now), createId: deps.createId },
-      }).send({
-        id,
-        message: Ping({ n }),
-        availableAt: new Date(now + delay),
-      });
+    await sendWitnessWork(db, now, deps.createId);
     expect(await hasDueOutboxWork({ ...deps, eventIds: ['future'] })).toBe(
       false
     );

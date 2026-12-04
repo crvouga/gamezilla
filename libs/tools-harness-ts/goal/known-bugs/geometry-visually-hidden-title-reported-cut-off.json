@@ -1,0 +1,4 @@
+{
+  "summary": "The story geometry check reported the space bar's screen-reader-only title (a 1px clipped box holding the screen name) as text cut off with no way to scroll to it, failing hundreds of stories. Content inside a pinhole, a clip-path inset(50%) or an empty clip rectangle is for assistive technology only, so the collector leaves the whole subtree out; a focusable scroll region is no longer counted as a control.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-script.test.ts"
+}

@@ -95,23 +95,10 @@ async function collapseExtraSpaces(args: {
   if (args.drop.includes(args.routeId)) args.openKept(args.keep);
 }
 
-function HostingCollapse(props: {
-  readonly note: (decision: Decision) => void;
-}): null {
-  const engine = useSyncEngine();
-  const hosted = useHostedSpaceCount();
-  const spaces = useHostedSpaceIds();
-  const over = useLimitDecision(LIMIT.hostedSpaces, () =>
-    Math.max(0, hosted.count() - 1)
-  );
-  const mutationClient = useMutationClient();
-  const router = useRouter();
-  const routeId = useSpaceRouteId();
-  const collapsing = { current: false };
-  const attempted = new Set<string>();
-  const collapseMutationIds = new Set<string>();
+function useAcknowledgeCollapseRefusals(
+  collapseMutationIds: Set<string>
+): void {
   const unheard = useUnheardRefusals();
-
   createEffect(
     () =>
       unheard
@@ -124,6 +111,30 @@ function HostingCollapse(props: {
       }
     }
   );
+}
+
+function HostingCollapse(props: {
+  readonly note: (decision: Decision) => void;
+}): null {
+  const engine = useSyncEngine();
+  const hosted = useHostedSpaceCount();
+  const spaces = useHostedSpaceIds();
+  const over = useLimitDecision(LIMIT.hostedSpaces, () =>
+    Math.max(0, hosted.count() - 1)
+  );
+  const mutationClient = useMutationClient();
+  const router = useRouter();
+  const routeId = useSpaceRouteId();
+  const collapsing: { current: boolean } = { current: false };
+  const attempted = new Set<string>();
+  const collapseMutationIds = new Set<string>();
+  const endSpace = async (spaceId: string) => {
+    const result = await mutationClient.mutate(endSpaceMutation, { spaceId });
+    if (result.ok) collapseMutationIds.add(result.mutationId);
+    return result;
+  };
+
+  useAcknowledgeCollapseRefusals(collapseMutationIds);
 
   createEffect(
     () => {
@@ -151,13 +162,7 @@ function HostingCollapse(props: {
       void collapseExtraSpaces({
         ...plan,
         drop: takeUnattempted(attempted, plan.drop),
-        mutate: async (spaceId) => {
-          const result = await mutationClient.mutate(endSpaceMutation, {
-            spaceId,
-          });
-          if (result.ok) collapseMutationIds.add(result.mutationId);
-          return result;
-        },
+        mutate: endSpace,
         openKept: (spaceId) => openSpaceDetail(router, spaceId),
       }).finally(() => {
         collapsing.current = false;

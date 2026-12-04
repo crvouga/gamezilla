@@ -91,84 +91,138 @@ function createArrivalGate(busy: () => boolean, settle: () => void) {
   };
 }
 
+type ArrivalGate = ReturnType<typeof createArrivalGate>;
+
+type AnimatorState = {
+  readonly args: PieceAnimatorArgs;
+  readonly resting: WeakMap<HTMLElement, string>;
+  readonly running: Running;
+  readonly grabbed: WeakSet<HTMLElement>;
+  readonly gate: ArrivalGate;
+};
+
+type SlideRequest = {
+  readonly element: HTMLElement;
+  readonly from: string;
+  readonly to: string;
+  readonly durationMs: number;
+};
+
+function stopMotion(state: AnimatorState, element: HTMLElement): boolean {
+  return stopSlide(state.running, element);
+}
+
+function slideElement(state: AnimatorState, slide: SlideRequest): void {
+  if (slide.from === '' || slide.from === slide.to || slide.durationMs <= 0)
+    return;
+  startSlide(state.running, state.args.animate(), slide);
+}
+
+function moveElement(
+  state: AnimatorState,
+  element: HTMLElement,
+  target: string,
+  options: PlaceOptions
+): void {
+  const midFlight = state.running.has(element);
+  let from = element.style.transform;
+  if (midFlight) {
+    if (options.slide)
+      from = translateOfMatrix(state.args.paintedTransform(element));
+    stopMotion(state, element);
+  }
+  state.resting.set(element, target);
+  element.style.transform = target;
+  if (options.slide)
+    slideElement(state, {
+      element,
+      from,
+      to: target,
+      durationMs: options.durationMs,
+    });
+}
+
+function settleAll(running: Running): void {
+  for (const handle of running.values()) handle.cancel();
+  running.clear();
+}
+
+function placeElement(
+  state: AnimatorState,
+  element: HTMLElement,
+  target: string,
+  options: PlaceOptions
+): void {
+  if (options.arrival !== undefined) state.gate.arrive(options.arrival);
+  if (state.grabbed.has(element)) {
+    state.resting.set(element, target);
+    return;
+  }
+  if (isAlreadyAt(state, element, target)) return;
+  const slides =
+    options.slide && (options.arrival === undefined || state.gate.slides());
+  moveElement(state, element, target, { ...options, slide: slides });
+}
+
+function isAlreadyAt(
+  state: AnimatorState,
+  element: HTMLElement,
+  target: string
+): boolean {
+  return (
+    state.resting.get(element) === target &&
+    (state.running.has(element) || element.style.transform === target)
+  );
+}
+
+function grabElement(state: AnimatorState, element: HTMLElement): void {
+  state.grabbed.add(element);
+  if (!state.running.has(element)) return;
+  const painted = translateOfMatrix(state.args.paintedTransform(element));
+  stopMotion(state, element);
+  if (painted !== '') element.style.transform = painted;
+}
+
+function releaseElement(
+  state: AnimatorState,
+  element: HTMLElement,
+  options: PlaceOptions
+): void {
+  if (!state.grabbed.delete(element)) return;
+  const target = state.resting.get(element);
+  if (target === undefined || element.style.transform === target) return;
+  moveElement(state, element, target, options);
+}
+
+function removeElement(state: AnimatorState, element: HTMLElement): void {
+  stopMotion(state, element);
+  state.grabbed.delete(element);
+  state.resting.delete(element);
+}
+
 export function createPieceAnimator(args: PieceAnimatorArgs): PieceAnimator {
-  const resting = new WeakMap<HTMLElement, string>();
   const running: Running = new Map();
-  const grabbed = new WeakSet<HTMLElement>();
-
-  const stop = (element: HTMLElement): boolean => stopSlide(running, element);
-  const slide = (
-    element: HTMLElement,
-    from: string,
-    to: string,
-    durationMs: number
-  ): void => {
-    if (from === '' || from === to || durationMs <= 0) return;
-    startSlide(running, args.animate(), { element, from, to, durationMs });
+  const gate = createArrivalGate(
+    () => running.size > 0,
+    () => settleAll(running)
+  );
+  const state: AnimatorState = {
+    args,
+    resting: new WeakMap(),
+    running,
+    grabbed: new WeakSet(),
+    gate,
   };
-
-  const moveTo = (
-    element: HTMLElement,
-    target: string,
-    options: PlaceOptions
-  ): void => {
-    const midFlight = running.has(element);
-    let from = element.style.transform;
-    if (midFlight) {
-      if (options.slide)
-        from = translateOfMatrix(args.paintedTransform(element));
-      stop(element);
-    }
-    resting.set(element, target);
-    element.style.transform = target;
-    if (options.slide) slide(element, from, target, options.durationMs);
-  };
-
-  const settle = (): void => {
-    for (const handle of running.values()) handle.cancel();
-    running.clear();
-  };
-
-  const gate = createArrivalGate(() => running.size > 0, settle);
 
   return {
-    place(element, target, options) {
-      if (options.arrival !== undefined) gate.arrive(options.arrival);
-      if (grabbed.has(element)) {
-        resting.set(element, target);
-        return;
-      }
-      if (
-        resting.get(element) === target &&
-        (running.has(element) || element.style.transform === target)
-      ) {
-        return;
-      }
-      const slides =
-        options.slide && (options.arrival === undefined || gate.slides());
-      moveTo(element, target, { ...options, slide: slides });
-    },
-    grab(element) {
-      grabbed.add(element);
-      if (!running.has(element)) return;
-      const painted = translateOfMatrix(args.paintedTransform(element));
-      stop(element);
-      if (painted !== '') element.style.transform = painted;
-    },
-    release(element, options) {
-      if (!grabbed.delete(element)) return;
-      const target = resting.get(element);
-      if (target === undefined || element.style.transform === target) return;
-      moveTo(element, target, options);
-    },
-    restingOf: (element) => resting.get(element),
-    remove(element) {
-      stop(element);
-      grabbed.delete(element);
-      resting.delete(element);
-    },
+    place: (element, target, options) =>
+      placeElement(state, element, target, options),
+    grab: (element) => grabElement(state, element),
+    release: (element, options) => releaseElement(state, element, options),
+    restingOf: (element) => state.resting.get(element),
+    remove: (element) => removeElement(state, element),
     arrive: gate.arrive,
     interrupt: gate.interrupt,
-    dispose: settle,
+    dispose: () => settleAll(running),
   };
 }

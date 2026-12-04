@@ -2,44 +2,58 @@ import type { MarkdownEditorCommand } from '@pkgs/ui-root-shared-ts/markdown-edi
 import type { Accessor, Setter } from 'solid-js';
 import type { EditorSuggestion } from './editor-suggestions';
 
-export function suggestionKeyHandler(options: {
+type SuggestionKeyOptions = {
   suggestion: Accessor<EditorSuggestion | null>;
   selected: Accessor<number>;
   setSelected: Setter<number>;
   choose: (command: MarkdownEditorCommand) => void;
   dismiss: (match: EditorSuggestion) => void;
   submit: () => void;
-}) {
+};
+
+const SUGGESTION_KEYS: readonly string[] = [
+  'ArrowDown',
+  'ArrowUp',
+  'Enter',
+  'Tab',
+  'Escape',
+];
+
+function cycleIndex(index: number, step: number, length: number): number {
+  return (index + step + length) % length;
+}
+
+function applySuggestionKey(
+  options: SuggestionKeyOptions,
+  match: EditorSuggestion,
+  key: string
+): void {
+  if (key === 'Escape') {
+    options.dismiss(match);
+    return;
+  }
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    const step = key === 'ArrowDown' ? 1 : -1;
+    options.setSelected((index) =>
+      cycleIndex(index, step, match.commands.length)
+    );
+    return;
+  }
+  const command = match.commands[options.selected()];
+  if (command) options.choose(command);
+}
+
+export function suggestionKeyHandler(options: SuggestionKeyOptions) {
   return (event: KeyboardEvent): boolean => {
+    if (event.isComposing) return false;
     const match = options.suggestion();
-    if (
-      match &&
-      ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key) &&
-      !event.isComposing
-    ) {
+    if (match && SUGGESTION_KEYS.includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      if (event.key === 'Escape') {
-        options.dismiss(match);
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-        options.setSelected(
-          (index) =>
-            (index +
-              (event.key === 'ArrowDown' ? 1 : -1) +
-              match.commands.length) %
-            match.commands.length
-        );
-      else {
-        const command = match.commands[options.selected()];
-        if (command) options.choose(command);
-      }
+      applySuggestionKey(options, match, event.key);
       return true;
     }
-    if (
-      event.key === 'Enter' &&
-      (event.metaKey || event.ctrlKey) &&
-      !event.isComposing
-    ) {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       options.submit();
       return true;
     }

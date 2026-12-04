@@ -7,12 +7,12 @@ import {
 } from '@libs/game-puzzle-shared-ts/derive';
 import type { PuzzleInteractionRow } from '@libs/game-puzzle-shared-ts/interaction-entities';
 
-let at = 0;
+const clock = { ticks: 0 };
 function row(
   kind: PuzzleInteractionRow['kind'],
   over: Partial<PuzzleInteractionRow> = {}
 ): PuzzleInteractionRow {
-  at += 1;
+  clock.ticks += 1;
   return {
     puzzleId: 'p1',
     kind,
@@ -20,7 +20,7 @@ function row(
     uci: null,
     correct: null,
     puzzleRating: 1200,
-    at: `2026-09-19T00:00:${String(at).padStart(2, '0')}.000Z`,
+    at: `2026-09-19T00:00:${String(clock.ticks).padStart(2, '0')}.000Z`,
     ...over,
   };
 }

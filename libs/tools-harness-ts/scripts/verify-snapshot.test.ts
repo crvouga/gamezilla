@@ -10,81 +10,83 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { createVerifySnapshot } from './verify-snapshot';
 import { archiveVerifySnapshot } from './verify-snapshot-archive';
+
+const AUTHOR = [
+  '-c',
+  'user.name=Fixture',
+  '-c',
+  'user.email=fixture@example.com',
+];
+
+function gitIn(cwd: string, args: readonly string[]): Buffer {
+  return execFileSync('git', [...args], { cwd, stdio: 'pipe' });
+}
+
+function commitFixture(cwd: string, message: string, extra: string[] = []) {
+  gitIn(cwd, [...AUTHOR, 'commit', ...extra, '-qm', message]);
+}
+
+function gitHead(cwd: string): string {
+  return gitIn(cwd, ['rev-parse', 'HEAD']).toString().trim();
+}
+
+function writeIsolationFixture(source: string): void {
+  gitIn(source, ['init', '-q']);
+  writeFileSync(
+    join(source, '.gitignore'),
+    'node_modules/\n.cache/\n.turbo/\ndist/\n'
+  );
+  writeFileSync(join(source, 'input.ts'), 'committed');
+  gitIn(source, ['add', '.']);
+  commitFixture(source, 'fixture');
+  writeFileSync(join(source, 'input.ts'), 'dirty input');
+  writeFileSync(join(source, 'untracked.ts'), 'new input');
+  mkdirSync(join(source, 'node_modules'), { recursive: true });
+  symlinkSync(join(source, 'input.ts'), join(source, 'node_modules/input.ts'));
+  mkdirSync(join(source, '.cache'), { recursive: true });
+  writeFileSync(join(source, '.cache/evidence.json'), 'stale');
+}
+
+function expectIsolatedRun(root: string, head: string): void {
+  expect(
+    execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: root,
+      encoding: 'utf8',
+    }).trim()
+  ).toBe(head);
+  expect(readFileSync(join(root, 'node_modules/input.ts'), 'utf8')).toBe(
+    'dirty input'
+  );
+  expect(readFileSync(join(root, 'untracked.ts'), 'utf8')).toBe('new input');
+  expect(existsSync(join(root, '.cache/evidence.json'))).toBe(false);
+  for (const path of ['.cache', '.turbo', 'dist']) mkdirSync(join(root, path));
+  writeFileSync(join(root, '.cache/evidence.json'), root);
+  writeFileSync(join(root, '.turbo/task.log'), root);
+  writeFileSync(join(root, 'dist/bundle.js'), root);
+}
 
 // regression: concurrent-verify-run-isolation
 test('overlapping runs isolate dirty inputs, workspace imports, logs, restores and Git metadata', async () => {
   const source = mkdtempSync(join(tmpdir(), 'verify-isolation-fixture-'));
   const runs: string[] = [];
   try {
-    const git = (...args: string[]) =>
-      execFileSync('git', args, { cwd: source, stdio: 'pipe' });
-    git('init', '-q');
-    writeFileSync(
-      join(source, '.gitignore'),
-      'node_modules/\n.cache/\n.turbo/\ndist/\n'
-    );
-    writeFileSync(join(source, 'input.ts'), 'committed');
-    git('add', '.');
-    git(
-      '-c',
-      'user.name=Fixture',
-      '-c',
-      'user.email=fixture@example.com',
-      'commit',
-      '-qm',
-      'fixture'
-    );
-    writeFileSync(join(source, 'input.ts'), 'dirty input');
-    writeFileSync(join(source, 'untracked.ts'), 'new input');
-    mkdirSync(join(source, 'node_modules'), { recursive: true });
-    symlinkSync(
-      join(source, 'input.ts'),
-      join(source, 'node_modules/input.ts')
-    );
-    mkdirSync(join(source, '.cache'), { recursive: true });
-    writeFileSync(join(source, '.cache/evidence.json'), 'stale');
+    writeIsolationFixture(source);
     // regression: verify-snapshot-head-race
-    const head = git('rev-parse', 'HEAD').toString().trim();
+    const head = gitHead(source);
     const pending = Promise.all([
       createVerifySnapshot(source),
       createVerifySnapshot(source),
     ]);
-    git(
-      '-c',
-      'user.name=Fixture',
-      '-c',
-      'user.email=fixture@example.com',
-      'commit',
-      '--allow-empty',
-      '-qm',
-      'concurrent commit'
-    );
+    commitFixture(source, 'concurrent commit', ['--allow-empty']);
     runs.push(...(await pending));
-    const [first, second] = runs as [string, string];
+    const first = present(runs[0], 'first run');
+    const second = present(runs[1], 'second run');
     expect(first).not.toBe(second);
-    for (const root of runs) {
-      expect(
-        execFileSync('git', ['rev-parse', 'HEAD'], {
-          cwd: root,
-          encoding: 'utf8',
-        }).trim()
-      ).toBe(head);
-      expect(readFileSync(join(root, 'node_modules/input.ts'), 'utf8')).toBe(
-        'dirty input'
-      );
-      expect(readFileSync(join(root, 'untracked.ts'), 'utf8')).toBe(
-        'new input'
-      );
-      expect(existsSync(join(root, '.cache/evidence.json'))).toBe(false);
-      for (const path of ['.cache', '.turbo', 'dist'])
-        mkdirSync(join(root, path));
-      writeFileSync(join(root, '.cache/evidence.json'), root);
-      writeFileSync(join(root, '.turbo/task.log'), root);
-      writeFileSync(join(root, 'dist/bundle.js'), root);
-    }
+    for (const root of runs) expectIsolatedRun(root, head);
     writeFileSync(join(first, 'input.ts'), 'mutated by first');
     removeTree(join(first, '.cache'), { whenLocked: 'leave' });
     removeTree(join(first, '.git'), { whenLocked: 'leave' });
@@ -118,33 +120,23 @@ test('a linked-worktree submodule does not redirect snapshot Git commands', asyn
   const source = mkdtempSync(join(tmpdir(), 'verify-submodule-fixture-'));
   let run: string | undefined;
   try {
-    const git = (...args: string[]) =>
-      execFileSync('git', args, { cwd: source, stdio: 'pipe' });
-    git('init', '-q');
+    gitIn(source, ['init', '-q']);
     writeFileSync(join(source, 'input'), 'fixture');
-    git('add', 'input');
-    git(
-      '-c',
-      'user.name=Fixture',
-      '-c',
-      'user.email=fixture@example.com',
-      'commit',
-      '-qm',
-      'fixture'
-    );
-    const head = git('rev-parse', 'HEAD').toString().trim();
+    gitIn(source, ['add', 'input']);
+    commitFixture(source, 'fixture');
+    const head = gitHead(source);
     mkdirSync(join(source, 'vendor/upstream'), { recursive: true });
     writeFileSync(join(source, 'vendor/upstream/package.json'), '{}');
     writeFileSync(
       join(source, 'vendor/upstream/.git'),
       'gitdir: ../../.git/worktrees/fixture/modules/vendor/upstream\n'
     );
-    git(
+    gitIn(source, [
       'update-index',
       '--add',
       '--cacheinfo',
-      `160000,${head},vendor/upstream`
-    );
+      `160000,${head},vendor/upstream`,
+    ]);
 
     run = await createVerifySnapshot(source);
 
@@ -162,49 +154,52 @@ test('a linked-worktree submodule does not redirect snapshot Git commands', asyn
   }
 });
 
+function writeInstallFixture(source: string): void {
+  gitIn(source, ['init', '-q']);
+  writeFileSync(join(source, '.gitignore'), 'node_modules/\n');
+  writeFileSync(
+    join(source, 'package.json'),
+    JSON.stringify({
+      name: 'fixture',
+      workspaces: ['pkgs/*'],
+      dependencies: { example: 'workspace:*' },
+    })
+  );
+  mkdirSync(join(source, 'pkgs/example'), { recursive: true });
+  writeFileSync(
+    join(source, 'pkgs/example/package.json'),
+    JSON.stringify({
+      name: 'example',
+      version: '1.0.0',
+      exports: './index.ts',
+    })
+  );
+  writeFileSync(join(source, 'pkgs/example/index.ts'), 'export default 42;');
+  execFileSync(process.execPath, ['install', '--offline', '--ignore-scripts'], {
+    cwd: source,
+    stdio: 'pipe',
+  });
+  gitIn(source, ['add', '.']);
+  commitFixture(source, 'fixture');
+}
+
+function plainChildEnv(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value !== undefined && key !== 'CLICOLOR_FORCE') env[key] = value;
+  }
+  env['NO_COLOR'] = '1';
+  env['FORCE_COLOR'] = '0';
+  return env;
+}
+
 // regression: verify-snapshot-dependency-copy-overhead
 // regression: verify-snapshot-native-dependencies
 test('installed native libraries and workspace imports survive private dependency copies', async () => {
   const source = mkdtempSync(join(tmpdir(), 'verify-install-fixture-'));
   let run: string | undefined;
   try {
-    const git = (...args: string[]) =>
-      execFileSync('git', args, { cwd: source, stdio: 'pipe' });
-    git('init', '-q');
-    writeFileSync(join(source, '.gitignore'), 'node_modules/\n');
-    writeFileSync(
-      join(source, 'package.json'),
-      JSON.stringify({
-        name: 'fixture',
-        workspaces: ['pkgs/*'],
-        dependencies: { example: 'workspace:*' },
-      })
-    );
-    mkdirSync(join(source, 'pkgs/example'), { recursive: true });
-    writeFileSync(
-      join(source, 'pkgs/example/package.json'),
-      JSON.stringify({
-        name: 'example',
-        version: '1.0.0',
-        exports: './index.ts',
-      })
-    );
-    writeFileSync(join(source, 'pkgs/example/index.ts'), 'export default 42;');
-    execFileSync(
-      process.execPath,
-      ['install', '--offline', '--ignore-scripts'],
-      { cwd: source, stdio: 'pipe' }
-    );
-    git('add', '.');
-    git(
-      '-c',
-      'user.name=Fixture',
-      '-c',
-      'user.email=fixture@example.com',
-      'commit',
-      '-qm',
-      'fixture'
-    );
+    writeInstallFixture(source);
     const native = join(source, 'node_modules/native');
     mkdirSync(native);
     writeFileSync(join(native, 'libicudata.77.1.dylib'), 'installed library');
@@ -214,16 +209,10 @@ test('installed native libraries and workspace imports survive private dependenc
       readFileSync(join(run, 'node_modules/native/libicudata.77.dylib'), 'utf8')
     ).toBe('installed library');
     writeFileSync(join(source, 'pkgs/example/index.ts'), 'export default 0;');
-    const env: Record<string, string> = {};
-    for (const [key, value] of Object.entries(process.env)) {
-      if (value !== undefined && key !== 'CLICOLOR_FORCE') env[key] = value;
-    }
-    env['NO_COLOR'] = '1';
-    env['FORCE_COLOR'] = '0';
     const result = execFileSync(
       process.execPath,
       ['-e', "import value from 'example'; console.log(value)"],
-      { cwd: run, encoding: 'utf8', env }
+      { cwd: run, encoding: 'utf8', env: plainChildEnv() }
     );
     expect(result.trim()).toBe('42');
     expect(readFileSync(join(run, 'bun.lock'), 'utf8')).toBe(
@@ -380,12 +369,14 @@ test('snapshots include tracked inputs beyond the subprocess output buffer', asy
       cwd: source,
       input: paths.map((path) => `100644 ${blob}\t${path}\n`).join(''),
     });
-    const tail = paths[8191] as string;
+    const tail = present(paths[8191], 'last tracked path');
     writeFileSync(join(source, tail), 'last tracked input');
     run = await createVerifySnapshot(source);
     expect(readFileSync(join(run, tail), 'utf8')).toBe('last tracked input');
     expect(readFileSync(join(run, 'input'), 'utf8')).toBe('fixture');
-    expect(existsSync(join(run, paths[0] as string))).toBe(false);
+    expect(existsSync(join(run, present(paths[0], 'first tracked path')))).toBe(
+      false
+    );
   } finally {
     for (const path of [run === undefined ? undefined : dirname(run), source])
       if (path) removeTree(path, { whenLocked: 'leave' });

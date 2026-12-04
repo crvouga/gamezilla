@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
@@ -16,6 +16,11 @@ const TAB_HANDLES = [
   Handles.tabNotifications,
   Handles.tabProfile,
 ];
+
+type ComposedApp = {
+  readonly harness: HarnessClientEnv;
+  readonly history: ReturnType<typeof memoryHistory>;
+};
 
 function screenNode(screenId: string): Element | null {
   return document.querySelector(`[data-screen="${screenId}"]`);
@@ -49,102 +54,111 @@ function stubHostSize(size: { width: number; height: number }): () => void {
   };
 }
 
-describe('app composition', () => {
-  let harness: HarnessClientEnv | null = null;
-  let restoreHostSize: (() => void) | null = null;
-  afterEach(async () => {
-    restoreHostSize?.();
-    restoreHostSize = null;
-    await harness?.dispose();
-    harness = null;
+async function withComposedApp(
+  options: {
+    readonly seed: number;
+    readonly hostSize?: { readonly width: number; readonly height: number };
+  },
+  body: (app: ComposedApp) => Promise<void>
+): Promise<void> {
+  const restoreHostSize = options.hostSize
+    ? stubHostSize(options.hostSize)
+    : null;
+  const harness = await harnessClientEnv({ seed: options.seed });
+  const client = createClient(harness.env, {
+    subs: APP_SUB_CLIENTS,
+    loadApp: () => Promise.resolve(APP),
   });
-
-  it('boots through the paint gate into the tabbed Spaces screen and routes', async () => {
-    harness = await harnessClientEnv({ seed: 7 });
-    const client = createClient(harness.env, {
-      subs: APP_SUB_CLIENTS,
-      loadApp: () => Promise.resolve(APP),
-    });
-    const history = memoryHistory();
-
-    const view = render(() => <client.App embedded history={history} />);
-
-    expect(bootChromeNode()).not.toBeNull();
-    expect(screenNode('spaces')).toBeNull();
-
-    await harness.session.advanceTime(1_000);
-    await harness.session.waitForIdle();
-    await waitForScreen('spaces');
-    expect(bootChromeNode()).toBeNull();
-
-    for (const handle of TAB_HANDLES) {
-      expect(screen.getByTestId(handle)).toBeInTheDocument();
-    }
-    expect(screen.getByTestId(Handles.tabSpaces)).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-    expect(screen.getByTestId(Handles.statusCurrentUser)).toBeInTheDocument();
-
-    history.set({ value: '/more' });
-    await waitForScreen('more');
-    expect(screenNode('spaces')).toBeNull();
-    expect(screen.queryByTestId(Handles.tabSpaces)).toBeNull();
-
-    history.set({ value: '/admin' });
-    await waitForScreen('admin-denied');
-    history.set({ value: '/admin/observatory' });
-    await waitForScreen('observatory-permission');
-
-    expect(harness.requests).toContain('/api/identity/anon/ensure');
+  const history = memoryHistory();
+  const view = render(() => <client.App embedded history={history} />);
+  try {
+    await body({ harness, history });
+  } finally {
     view.unmount();
     await client.close();
-  }, 30_000);
+    restoreHostSize?.();
+    await harness.dispose();
+  }
+}
 
-  it('paints the wide header island without crashing on notifications chrome', async () => {
-    restoreHostSize = stubHostSize({ width: 1280, height: 900 });
-    harness = await harnessClientEnv({ seed: 11 });
-    const client = createClient(harness.env, {
-      subs: APP_SUB_CLIENTS,
-      loadApp: () => Promise.resolve(APP),
-    });
-    const history = memoryHistory();
+async function advanceToSpaces({ harness }: ComposedApp): Promise<void> {
+  await harness.session.advanceTime(1_000);
+  await harness.session.waitForIdle();
+  await waitForScreen('spaces');
+}
 
-    const view = render(() => <client.App embedded history={history} />);
-    await harness.session.advanceTime(1_000);
-    await harness.session.waitForIdle();
-    await waitForScreen('spaces');
+async function bootsThroughPaintGate(app: ComposedApp): Promise<void> {
+  const { harness, history } = app;
+  expect(bootChromeNode()).not.toBeNull();
+  expect(screenNode('spaces')).toBeNull();
 
-    expect(screen.queryByText('App crashed!')).toBeNull();
-    expect(document.querySelector('[data-component="AppBar"]')).not.toBeNull();
-    expect(
-      document.querySelector('[data-component="AppFrame"]')
-    ).toHaveAttribute('data-mode', 'wide');
-    for (const handle of TAB_HANDLES) {
-      expect(screen.getByTestId(handle)).toBeInTheDocument();
-    }
+  await advanceToSpaces(app);
+  expect(bootChromeNode()).toBeNull();
 
-    view.unmount();
-    await client.close();
-  }, 30_000);
+  for (const handle of TAB_HANDLES) {
+    expect(screen.getByTestId(handle)).toBeInTheDocument();
+  }
+  expect(screen.getByTestId(Handles.tabSpaces)).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
+  expect(screen.getByTestId(Handles.statusCurrentUser)).toBeInTheDocument();
 
-  it('opens the account menu without a surface-stack crash', async () => {
-    harness = await harnessClientEnv({ seed: 13 });
-    const client = createClient(harness.env, {
-      subs: APP_SUB_CLIENTS,
-      loadApp: () => Promise.resolve(APP),
-    });
-    const history = memoryHistory();
-    const view = render(() => <client.App embedded history={history} />);
-    await harness.session.advanceTime(1_000);
-    await harness.session.waitForIdle();
-    await waitForScreen('spaces');
+  history.set({ value: '/more' });
+  await waitForScreen('more');
+  expect(screenNode('spaces')).toBeNull();
+  expect(screen.queryByTestId(Handles.tabSpaces)).toBeNull();
 
-    fireEvent.click(screen.getByTestId(Handles.statusCurrentUser));
-    expect(screen.queryByText('App crashed!')).toBeNull();
-    expect(screen.getByTestId(Handles.globalMenuSettings)).toBeInTheDocument();
+  history.set({ value: '/admin' });
+  await waitForScreen('admin-denied');
+  history.set({ value: '/admin/observatory' });
+  await waitForScreen('observatory-permission');
 
-    view.unmount();
-    await client.close();
-  }, 30_000);
+  expect(harness.requests).toContain('/api/identity/anon/ensure');
+}
+
+async function paintsWideHeaderIsland(app: ComposedApp): Promise<void> {
+  await advanceToSpaces(app);
+
+  expect(screen.queryByText('App crashed!')).toBeNull();
+  expect(document.querySelector('[data-component="AppBar"]')).not.toBeNull();
+  expect(document.querySelector('[data-component="AppFrame"]')).toHaveAttribute(
+    'data-mode',
+    'wide'
+  );
+  for (const handle of TAB_HANDLES) {
+    expect(screen.getByTestId(handle)).toBeInTheDocument();
+  }
+}
+
+async function opensAccountMenu(app: ComposedApp): Promise<void> {
+  await advanceToSpaces(app);
+
+  fireEvent.click(screen.getByTestId(Handles.statusCurrentUser));
+  expect(screen.queryByText('App crashed!')).toBeNull();
+  expect(screen.getByTestId(Handles.globalMenuSettings)).toBeInTheDocument();
+}
+
+describe('app composition', () => {
+  it(
+    'boots through the paint gate into the tabbed Spaces screen and routes',
+    () => withComposedApp({ seed: 7 }, bootsThroughPaintGate),
+    30_000
+  );
+
+  it(
+    'paints the wide header island without crashing on notifications chrome',
+    () =>
+      withComposedApp(
+        { seed: 11, hostSize: { width: 1280, height: 900 } },
+        paintsWideHeaderIsland
+      ),
+    30_000
+  );
+
+  it(
+    'opens the account menu without a surface-stack crash',
+    () => withComposedApp({ seed: 13 }, opensAccountMenu),
+    30_000
+  );
 });

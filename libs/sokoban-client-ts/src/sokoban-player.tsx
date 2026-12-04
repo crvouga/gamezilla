@@ -32,6 +32,41 @@ import {
 import { SokobanPlayBoard } from './sokoban-play-board';
 import { useSokobanWords } from './use-sokoban-words';
 
+type SteeringState = ReturnType<typeof createSokobanSteering>;
+
+function steeringFeedback(
+  steering: SteeringState,
+  disabled: boolean
+): SokobanFeedback {
+  const refused = steering.refusal();
+  if (disabled && steering.queueOverflow()) return { kind: 'overflow' };
+  if (refused) return { kind: 'refusal', ...refused };
+  return null;
+}
+
+function SteeringPad(props: { readonly steering: SteeringState }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <DirectionPad
+      size="xl"
+      layout="arrows"
+      repeat
+      keyHintLabel={t`Move`}
+      labels={{
+        up: t`Move up`,
+        right: t`Move right`,
+        down: t`Move down`,
+        left: t`Move left`,
+      }}
+      disabled={false}
+      testId="sokoban-move"
+      onDirection={(heading, repeated) =>
+        props.steering.steer(heading, repeated)
+      }
+    />
+  );
+}
+
 function Steering(props: {
   tour: boolean;
   board: SokobanBoard;
@@ -39,30 +74,26 @@ function Steering(props: {
   disabled: boolean;
   onAction: (action: string) => void;
 }): JSX.Element {
-  const { t } = useLingui();
   const steering = createSokobanSteering({
     board: () => props.board,
     position: () => props.position,
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(action),
   });
-  const feedback = (): SokobanFeedback => {
-    const refused = steering.refusal();
-    if (props.disabled && steering.queueOverflow()) return { kind: 'overflow' };
-    if (refused) return { kind: 'refusal', ...refused };
-    return null;
-  };
   const board = () => (
     <SokobanPlayBoard
       board={props.board}
       position={props.position}
       onDirection={steering.steer}
+      focusOnEntry={!props.tour}
+      feedback={
+        <SokobanRefusal feedback={steeringFeedback(steering, props.disabled)} />
+      }
       onTile={steering.tap}
     />
   );
   return (
     <>
-      <SokobanRefusal feedback={feedback()} />
       <SokobanLive
         position={props.position}
         complete={sokobanComplete(props.board, props.position)}
@@ -71,25 +102,7 @@ function Steering(props: {
         <PadPlayfield
           testId="sokoban-playfield"
           board={board()}
-          controls={
-            <DirectionPad
-              size="xl"
-              layout="arrows"
-              repeat
-              keyHintLabel={t`Move`}
-              labels={{
-                up: t`Move up`,
-                right: t`Move right`,
-                down: t`Move down`,
-                left: t`Move left`,
-              }}
-              disabled={false}
-              testId="sokoban-move"
-              onDirection={(heading, repeated) =>
-                steering.steer(heading, repeated)
-              }
-            />
-          }
+          controls={<SteeringPad steering={steering} />}
         />
       </Show>
     </>

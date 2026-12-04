@@ -5,12 +5,16 @@ import {
   warmAudioPlayers,
 } from '@pkgs/sounds-client-ts/solid';
 import { chessSoundUrls } from '@pkgs/sounds-shared-ts/chess-sound-urls';
-import type { PlayFromStartHandle } from '@pkgs/sounds-shared-ts/play-from-start';
+import type {
+  PlayableAudioPlayer,
+  PlayFromStartHandle,
+} from '@pkgs/sounds-shared-ts/play-from-start';
 import type {
   AudioPlaybackPort,
   AudioPlayerHandle,
 } from '@pkgs/sounds-shared-ts/ports';
 import { type Accessor, createEffect, onCleanup, untrack } from 'solid-js';
+import { attemptQuietly } from './attempt-quietly';
 
 const BOARD_SOUND_KEYS = [
   'move',
@@ -32,10 +36,22 @@ type Bank = {
 
 const banks = new WeakMap<AudioPlaybackPort, Bank>();
 
+function soundRecord<Value>(
+  build: (key: BoardSoundKey) => Value
+): Record<BoardSoundKey, Value> {
+  return {
+    move: build('move'),
+    capture: build('capture'),
+    check: build('check'),
+    castle: build('castle'),
+    promote: build('promote'),
+    illegal: build('illegal'),
+    gameEnd: build('gameEnd'),
+  };
+}
+
 function createBank(port: AudioPlaybackPort): Bank {
-  const players = Object.fromEntries(
-    BOARD_SOUND_KEYS.map((key) => [key, port.createPlayer(chessSoundUrls[key])])
-  ) as Record<BoardSoundKey, AudioPlayerHandle>;
+  const players = soundRecord((key) => port.createPlayer(chessSoundUrls[key]));
   return { players, boards: 0, owners: new Map() };
 }
 
@@ -44,9 +60,7 @@ function releaseBank(port: AudioPlaybackPort, bank: Bank): void {
   if (bank.boards > 0) return;
   banks.delete(port);
   for (const key of BOARD_SOUND_KEYS) {
-    try {
-      bank.players[key].remove();
-    } catch {}
+    attemptQuietly(() => bank.players[key].remove());
   }
 }
 
@@ -63,6 +77,39 @@ function warmBank(bank: Bank, handles: readonly PlayFromStartHandle[]): void {
   );
 }
 
+function boardPlayers(
+  bank: Bank,
+  owner: symbol,
+  audible: () => boolean
+): Record<BoardSoundKey, PlayableAudioPlayer> {
+  return soundRecord((key) => ({
+    seekTo: (seconds: number) => bank.players[key].seekTo(seconds),
+    pause: () => {
+      if (bank.owners.get(key) === owner) bank.players[key].pause();
+    },
+    play: () => {
+      if (!audible()) return;
+      bank.owners.set(key, owner);
+      void bank.players[key].play();
+    },
+  }));
+}
+
+function cancelBoardSounds(
+  bank: Bank,
+  owner: symbol,
+  handles: Readonly<Record<BoardSoundKey, PlayFromStartHandle>>
+): () => void {
+  return () => {
+    for (const key of BOARD_SOUND_KEYS) {
+      handles[key].cancel();
+      if (bank.owners.get(key) !== owner) continue;
+      bank.owners.delete(key);
+      attemptQuietly(() => bank.players[key].pause());
+    }
+  };
+}
+
 export function createChessBoardSounds(
   enabled: Accessor<boolean>
 ): ChessMoveSoundPlayer & { readonly cancel: () => void } {
@@ -74,34 +121,11 @@ export function createChessBoardSounds(
   let closed = false;
   const audible = (): boolean => !closed && untrack(enabled);
   const owner = Symbol('board-audio');
-  const players = Object.fromEntries(
-    BOARD_SOUND_KEYS.map((key) => [
-      key,
-      {
-        seekTo: (seconds: number) => bank.players[key].seekTo(seconds),
-        pause: () => {
-          if (bank.owners.get(key) === owner) bank.players[key].pause();
-        },
-        play: () => {
-          if (!audible()) return;
-          bank.owners.set(key, owner);
-          void bank.players[key].play();
-        },
-      },
-    ])
-  ) as Record<BoardSoundKey, AudioPlayerHandle>;
-  const handles = createPlayFromStartHandles(players);
+  const handles = createPlayFromStartHandles(
+    boardPlayers(bank, owner, audible)
+  );
   const handleList = BOARD_SOUND_KEYS.map((key) => handles[key]);
-  const cancel = (): void => {
-    for (const key of BOARD_SOUND_KEYS) {
-      handles[key].cancel();
-      if (bank.owners.get(key) !== owner) continue;
-      bank.owners.delete(key);
-      try {
-        bank.players[key].pause();
-      } catch {}
-    }
-  };
+  const cancel = cancelBoardSounds(bank, owner, handles);
   if (existing === undefined) warmBank(bank, handleList);
   createEffect(enabled, (on) => {
     if (!on) cancel();

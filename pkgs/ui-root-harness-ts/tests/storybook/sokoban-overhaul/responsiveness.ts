@@ -10,9 +10,68 @@ import {
   withSokobanTiming,
 } from '../../../storybook/sokoban-timing-probe';
 
+declare global {
+  var sokobanSamples: Samples | undefined;
+}
+
 export type TimingPlan =
   | number
   | { readonly step: TimedStep; readonly name: string };
+
+function sokobanReport(
+  name: string,
+  rate: number,
+  viewport: ReturnType<Page['viewportSize']>,
+  samples: Samples
+) {
+  const sorted = [...samples.inputToFrameMs].sort((a, b) => a - b);
+  return {
+    name,
+    cpuSlowdown: rate,
+    viewport,
+    samples,
+    medianMs: sorted[9],
+    p95Ms: sorted[18],
+    maxMs: sorted[19],
+    harness:
+      'Storybook highlight addon disabled before navigation; preview keydown forwarding to the manager removed while timing.',
+    limits:
+      'Chromium emulation on a hosted runner; key or pointer press to next animation frame after move-count DOM update. Not physical display latency, network saving latency or a physical low-end device benchmark. Reduced motion follows the canonical harness.',
+  };
+}
+
+type SokobanReport = ReturnType<typeof sokobanReport>;
+
+async function publishSokobanReport(
+  info: TestInfo,
+  report: SokobanReport,
+  samples: Samples,
+  rate: number
+): Promise<void> {
+  await info.attach(`${report.name}.json`, {
+    body: JSON.stringify(report, null, 2),
+    contentType: 'application/json',
+  });
+  process.stdout.write(
+    `SOKOBAN_TIMING ${JSON.stringify({
+      test: info.title,
+      name: report.name,
+      viewport: report.viewport,
+      cpuSlowdown: rate,
+      medianMs: report.medianMs,
+      p95Ms: report.p95Ms,
+      maxMs: report.maxMs,
+      longTasks: samples.longTaskMs.length,
+      inputToFrameMs: samples.inputToFrameMs,
+      timeOrigin: samples.timeOrigin,
+      inputs: samples.inputs,
+      frames: samples.frames,
+      longTaskEntries: samples.longTasks,
+      workerIndex: info.workerIndex,
+      parallelIndex: info.parallelIndex,
+    })}\n`
+  );
+}
 
 export async function measureSokoban(
   page: Page,
@@ -30,48 +89,13 @@ export async function measureSokoban(
   try {
     const samples = await withSokobanTiming(page, async () => {
       await runSokobanMoves(page, step, moves.readAfterFrame);
-      return page.evaluate(
-        () => (window as unknown as { sokobanSamples: Samples }).sokobanSamples
-      );
+      const recorded = await page.evaluate(() => window.sokobanSamples);
+      if (!recorded) throw new Error('sokobanSamples was not recorded');
+      return recorded;
     });
     expect(samples.inputToFrameMs).toHaveLength(20);
-    const sorted = [...samples.inputToFrameMs].sort((a, b) => a - b);
-    const report = {
-      name,
-      cpuSlowdown: rate,
-      viewport: page.viewportSize(),
-      samples,
-      medianMs: sorted[9],
-      p95Ms: sorted[18],
-      maxMs: sorted[19],
-      harness:
-        'Storybook highlight addon disabled before navigation; preview keydown forwarding to the manager removed while timing.',
-      limits:
-        'Chromium emulation on a hosted runner; key or pointer press to next animation frame after move-count DOM update. Not physical display latency, network saving latency or a physical low-end device benchmark. Reduced motion follows the canonical harness.',
-    };
-    await info.attach(`${name}.json`, {
-      body: JSON.stringify(report, null, 2),
-      contentType: 'application/json',
-    });
-    process.stdout.write(
-      `SOKOBAN_TIMING ${JSON.stringify({
-        test: info.title,
-        name,
-        viewport: report.viewport,
-        cpuSlowdown: rate,
-        medianMs: report.medianMs,
-        p95Ms: report.p95Ms,
-        maxMs: report.maxMs,
-        longTasks: samples.longTaskMs.length,
-        inputToFrameMs: samples.inputToFrameMs,
-        timeOrigin: samples.timeOrigin,
-        inputs: samples.inputs,
-        frames: samples.frames,
-        longTaskEntries: samples.longTasks,
-        workerIndex: info.workerIndex,
-        parallelIndex: info.parallelIndex,
-      })}\n`
-    );
+    const report = sokobanReport(name, rate, page.viewportSize(), samples);
+    await publishSokobanReport(info, report, samples, rate);
     const frames = rate === 1 ? 2 : 3;
     expect(report.p95Ms ?? Infinity).toBeLessThanOrEqual(frames * 16.7);
     expect(samples.longTaskMs).toEqual([]);

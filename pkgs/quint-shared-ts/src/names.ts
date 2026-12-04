@@ -33,22 +33,51 @@ function blankNoise(source: string): string {
     .replace(/"(?:[^"\\\n]|\\.)*"/g, (m) => `"${' '.repeat(m.length - 2)}"`);
 }
 
+type DeclaredKind = Exclude<QuintDeclarationKind, 'variant'>;
+
+const DECLARED_KINDS: ReadonlyMap<string, DeclaredKind> = new Map<
+  string,
+  DeclaredKind
+>([
+  ['type', 'type'],
+  ['var', 'var'],
+  ['const', 'const'],
+  ['val', 'val'],
+  ['def', 'def'],
+  ['action', 'action'],
+  ['temporal', 'temporal'],
+]);
+
 const MODULE = /^module\s+([A-Za-z_]\w*)/m;
 const IMPORT = /^\s*import\s+([\w.*]+)(?:\s+as\s+\w+)?\s+from\s+"([^"]+)"/;
 const DECLARATION =
   /^ {2}(?:pure\s+)?(type|var|const|val|def|action|temporal)\s+([A-Za-z_]\w*)/;
 const TOP_LEVEL = /^ {0,2}\S/;
 
-function variantsOf(rhs: string): readonly string[] {
-  const body = rhs.trim();
-  if (body.startsWith('{')) return [];
+const BRACKET_DEPTH: ReadonlyMap<string, number> = new Map([
+  ['(', 1],
+  ['{', 1],
+  ['[', 1],
+  [')', -1],
+  ['}', -1],
+  [']', -1],
+]);
+
+function topLevelText(body: string): string {
   let depth = 0;
   let flat = '';
   for (const ch of body) {
-    if (ch === '(' || ch === '{' || ch === '[') depth += 1;
-    else if (ch === ')' || ch === '}' || ch === ']') depth -= 1;
+    const step = BRACKET_DEPTH.get(ch);
+    if (step !== undefined) depth += step;
     else if (depth === 0) flat += ch;
   }
+  return flat;
+}
+
+function variantsOf(rhs: string): readonly string[] {
+  const body = rhs.trim();
+  if (body.startsWith('{')) return [];
+  const flat = topLevelText(body);
   if (!flat.includes('|')) return [];
   return flat
     .split('|')
@@ -79,6 +108,17 @@ function typeVariants(
   });
 }
 
+function importAt(
+  line: string,
+  raw: string,
+  lineNo: number
+): QuintImport | undefined {
+  if (!/^\s*import\b/.test(line)) return undefined;
+  const imported = IMPORT.exec(raw);
+  if (imported === null) return undefined;
+  return { what: imported[1] ?? '', from: imported[2] ?? '', line: lineNo };
+}
+
 export function quintNames(source: string): QuintNames {
   const clean = blankNoise(source);
   const lines = clean.split('\n');
@@ -86,20 +126,14 @@ export function quintNames(source: string): QuintNames {
   const imports: QuintImport[] = [];
   const declarations: QuintDeclaration[] = [];
   lines.forEach((line, i) => {
-    const imported = /^\s*import\b/.test(line)
-      ? IMPORT.exec(raw[i] ?? '')
-      : null;
-    if (imported !== null) {
-      imports.push({
-        what: imported[1] ?? '',
-        from: imported[2] ?? '',
-        line: i + 1,
-      });
+    const imported = importAt(line, raw[i] ?? '', i + 1);
+    if (imported !== undefined) {
+      imports.push(imported);
       return;
     }
     const match = DECLARATION.exec(line);
-    if (match === null) return;
-    const kind = match[1] as Exclude<QuintDeclarationKind, 'variant'>;
+    const kind = DECLARED_KINDS.get(match?.[1] ?? '');
+    if (match === null || kind === undefined) return;
     declarations.push({ name: match[2] ?? '', kind, line: i + 1 });
     if (kind === 'type') declarations.push(...typeVariants(lines, i));
   });

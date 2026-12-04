@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 
@@ -49,10 +50,16 @@ describe('Schema.snapshot() projection', () => {
     ]).snapshot();
 
     expect(Object.keys(snapshot.tables)).toEqual(['alpha', 'gamma']);
-    expect(Object.keys(snapshot.tables['alpha']!)).toEqual(['b', 'm']);
-    expect(Object.keys(snapshot.tables['gamma']!)).toEqual(['a', 'z']);
+    expect(
+      Object.keys(present(snapshot.tables['alpha'], "snapshot.tables['alpha']"))
+    ).toEqual(['b', 'm']);
+    expect(
+      Object.keys(present(snapshot.tables['gamma'], "snapshot.tables['gamma']"))
+    ).toEqual(['a', 'z']);
   });
+});
 
+describe('Schema.snapshot() projection', () => {
   test('retiredColumns and retiredTables project type and note', () => {
     const snapshot = registerTables(
       [
@@ -85,7 +92,9 @@ describe('Schema.snapshot() projection', () => {
       { name: 'gone', note: 'old clients read gone' },
     ]);
   });
+});
 
+describe('Schema.snapshot() projection', () => {
   test('physicalOverrides carry engine overrides and omit plain columns', () => {
     const snapshot = registerTables([
       defineTable({

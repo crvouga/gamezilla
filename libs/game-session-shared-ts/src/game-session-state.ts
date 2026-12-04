@@ -1,5 +1,6 @@
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
 import { simulationExecutionSchema } from '@libs/game-matchmaking-shared-ts/simulation-execution';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import {
   assertGameSides,
@@ -310,7 +311,10 @@ export function rotatedGameSessionSide(
   game: GameSession,
   side: GameSessionSide
 ): GameSessionSide {
-  return game.sides[
-    (game.sides.indexOf(side) + game.sides.length - 1) % game.sides.length
-  ]!;
+  return present(
+    game.sides[
+      (game.sides.indexOf(side) + game.sides.length - 1) % game.sides.length
+    ],
+    'game.sides[ (game.sides.indexOf(side) + game.sides.length - 1) % game.sides.leng'
+  );
 }

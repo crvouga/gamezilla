@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { BattleshipSide } from '@libs/battleship-shared-ts/battleship-position';
 import { decodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -18,16 +19,20 @@ import {
   transformFleet,
 } from './battleship-oracle';
 
+type Drawn = { readonly seed: number; readonly plies: number };
+
 const games = fc.record({
   seed: fc.integer({ min: 0, max: 1_000_000 }),
   plies: fc.integer({ min: 0, max: 200 }),
 });
-function drawnGame(drawn: { readonly seed: number; readonly plies: number }) {
+function drawnGame(drawn: Drawn) {
   const fleets = seededFleets(String(drawn.seed));
   const choose = randomChooser(String(drawn.seed));
   return { fleets, ...playOut(fleets, choose, drawn.plies) };
 }
-const cellOf = (action: string) => action.split(':')[0]!;
+type Game = ReturnType<typeof drawnGame>;
+const cellOf = (action: string) =>
+  present(action.split(':')[0], "action.split(':')[0]");
 function hitTally(
   steps: readonly Step[],
   fleets: Record<BattleshipSide, string>
@@ -39,6 +44,54 @@ function hitTally(
     return new Set(hit[step.mover]);
   });
 }
+function shotCells(steps: readonly Step[], side: BattleshipSide): string[] {
+  return steps
+    .filter((step) => step.mover === side)
+    .map((step) => cellOf(step.action));
+}
+function isWhollyHit(
+  occupied: ReadonlyMap<string, string>,
+  ship: string,
+  hits: ReadonlySet<string>
+): boolean {
+  return [...occupied]
+    .filter(([, id]) => id === ship)
+    .every(([cell]) => hits.has(cell));
+}
+function playedLabels(steps: readonly Step[]): string[] {
+  return steps.map((step) => step.played.label);
+}
+function moveLabels(
+  position: Game['position'],
+  actions: Game['actions']
+): string[] {
+  return rules.moves(position, '', actions).map((move) => move.label);
+}
+function assertSymmetry(drawn: Drawn, name: string): void {
+  const transform = present(TRANSFORMS[name], 'TRANSFORMS[name]');
+  const moved = (cell: string) => token(transform(point(cell)));
+  const original = drawnGame(drawn);
+  const fleets = {
+    white: transformFleet(original.fleets.white, transform),
+    black: transformFleet(original.fleets.black, transform),
+  };
+  expect(setupRules.accept(fleets.white)).toBe(fleets.white);
+  expect(setupRules.accept(fleets.black)).toBe(fleets.black);
+  const proposals = original.steps.map((step) => step.proposal);
+  const mirrored = playOut(
+    fleets,
+    () => {
+      const next = proposals.shift();
+      return next === undefined ? null : moved(next);
+    },
+    drawn.plies
+  );
+  expect(mirrored.actions).toEqual(
+    original.actions.map((action) =>
+      action.replace(/^[a-j]\d+/, (cell) => moved(cell))
+    )
+  );
+}
 
 describe('combat properties', () => {
   test('P-007 a side never shoots the same cell twice', () =>
@@ -47,12 +100,13 @@ describe('combat properties', () => {
       fc.property(games, (drawn) => {
         const { steps } = drawnGame(drawn);
         for (const side of ['white', 'black'] as const) {
-          const cells = steps
-            .filter((step) => step.mover === side)
-            .map((step) => cellOf(step.action));
+          const cells = shotCells(steps, side);
           expect(new Set(cells).size).toBe(cells.length);
         }
-        const fired = { white: [] as string[], black: [] as string[] };
+        const fired: Record<BattleshipSide, string[]> = {
+          white: [],
+          black: [],
+        };
         const offeredAgain: string[] = [];
         for (const step of steps) {
           const legal = new Set(rules.legal(step.before));
@@ -79,6 +133,9 @@ describe('combat properties', () => {
         }
       })
     ));
+});
+
+describe('combat properties', () => {
   test('P-010 P-011 hits are exactly the defender fleet cells', () =>
     assertProperty(
       'hit and miss correctness',
@@ -104,9 +161,7 @@ describe('combat properties', () => {
           const ship = occupied.get(step.proposal);
           const whole =
             ship !== undefined &&
-            [...occupied]
-              .filter(([, id]) => id === ship)
-              .every(([cell]) => tally[ply]!.has(cell));
+            isWhollyHit(occupied, ship, present(tally[ply], 'tally[ply]'));
           expect(step.action).toBe(
             ship === undefined
               ? `${step.proposal}:miss`
@@ -117,6 +172,9 @@ describe('combat properties', () => {
         }
       })
     ));
+});
+
+describe('combat properties', () => {
   test('P-013 the attacker wins exactly when all 17 fleet cells are hit', () =>
     assertProperty(
       'victory correctness',
@@ -124,7 +182,7 @@ describe('combat properties', () => {
         const { steps, fleets } = drawnGame(drawn);
         const tally = hitTally(steps, fleets);
         for (const [ply, step] of steps.entries()) {
-          const all = tally[ply]!.size === 17;
+          const all = present(tally[ply], 'tally[ply]').size === 17;
           expect(step.played.winner).toBe(all ? step.mover : null);
           expect(step.played.reason).toBe(all ? 'fleet sunk' : null);
         }
@@ -148,6 +206,9 @@ describe('combat properties', () => {
         }
       })
     ));
+});
+
+describe('combat properties', () => {
   test('P-015 shots are only ever added', () =>
     assertProperty(
       'damage monotonicity',
@@ -180,9 +241,7 @@ describe('combat properties', () => {
         expect(rules.replay(actions, 0)).toBe(rules.initial());
         for (const [ply, step] of steps.entries())
           expect(rules.replay(actions, ply + 1)).toBe(step.played.position);
-        expect(
-          rules.moves(position, '', actions).map((move) => move.label)
-        ).toEqual(steps.map((step) => step.played.label));
+        expect(moveLabels(position, actions)).toEqual(playedLabels(steps));
         expect(rules.recognizes(position)).toBe(true);
       })
     ));
@@ -195,31 +254,7 @@ describe('P-025 symmetry', () => {
       fc.property(
         games,
         fc.constantFrom(...Object.keys(TRANSFORMS)),
-        (drawn, name) => {
-          const transform = TRANSFORMS[name]!;
-          const moved = (cell: string) => token(transform(point(cell)));
-          const original = drawnGame(drawn);
-          const fleets = {
-            white: transformFleet(original.fleets.white, transform),
-            black: transformFleet(original.fleets.black, transform),
-          };
-          expect(setupRules.accept(fleets.white)).toBe(fleets.white);
-          expect(setupRules.accept(fleets.black)).toBe(fleets.black);
-          const proposals = original.steps.map((step) => step.proposal);
-          const mirrored = playOut(
-            fleets,
-            () => {
-              const next = proposals.shift();
-              return next === undefined ? null : moved(next);
-            },
-            drawn.plies
-          );
-          expect(mirrored.actions).toEqual(
-            original.actions.map((action) =>
-              action.replace(/^[a-j]\d+/, (cell) => moved(cell))
-            )
-          );
-        }
+        assertSymmetry
       )
     ));
 });

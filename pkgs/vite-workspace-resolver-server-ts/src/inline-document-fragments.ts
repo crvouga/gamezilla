@@ -13,10 +13,19 @@ export function inlineDocumentImages(source: string, file: string): string {
   );
 }
 
+export type InlineDocumentFragmentOptions = {
+  readonly bootScript?: string;
+};
+
 export function inlineDocumentFragments(
   files: Readonly<Record<string, string>>,
-  renderCss: (css: string) => string
+  renderCss: (css: string) => string,
+  options?: InlineDocumentFragmentOptions
 ) {
+  const bootTag =
+    options?.bootScript !== undefined
+      ? `<script>${options.bootScript}</script>`
+      : '';
   return {
     name: 'inline-document-fragments',
     transformIndexHtml: {
@@ -30,7 +39,7 @@ export function inlineDocumentFragments(
               throw new Error(`Unknown document fragment: ${name}`);
             const source = readFileSync(file, 'utf8');
             return name.endsWith('.css')
-              ? `<style>${renderCss(source)}</style>`
+              ? `${bootTag}<style>${renderCss(source)}</style>`
               : inlineDocumentImages(source, file);
           }
         ),

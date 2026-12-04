@@ -58,52 +58,63 @@ function PressableTable(): JSX.Element {
   );
 }
 
-export default function TableExample(): JSX.Element {
+const SORTABLE_COLUMNS: readonly TableColumn<Game>[] = COLUMNS.map((column) =>
+  column.key === 'result'
+    ? column
+    : {
+        ...column,
+        sortValue: (game: Game) =>
+          column.key === 'moves' ? game.moves : game.opponent,
+      }
+);
+
+const CENTERED_COLUMNS: readonly TableColumn<Game>[] = [
+  {
+    key: 'opponent',
+    header: 'Opponent',
+    render: (game: Game) => game.opponent,
+  },
+  {
+    key: 'moves',
+    header: 'Moves',
+    align: 'center',
+    render: (game: Game) => String(game.moves),
+  },
+];
+
+function ReadOnlySection(): JSX.Element {
   return (
-    <ExampleRoot>
-      <ExampleSection title="Read-only, with caption (a list of fields on phones)">
-        <Table
-          caption="Standings"
-          columns={COLUMNS}
-          rows={GAMES}
-          rowKey={(game) => game.id}
-        />
-      </ExampleSection>
-      <ExampleSection title="Pressable rows">
-        <PressableTable />
-      </ExampleSection>
-      <ExampleSection title="Sortable columns, most moves first">
-        <Table
-          caption="Longest games"
-          columns={COLUMNS.map((column) =>
-            column.key === 'result'
-              ? column
-              : {
-                  ...column,
-                  sortValue: (game: Game) =>
-                    column.key === 'moves' ? game.moves : game.opponent,
-                }
-          )}
-          rows={GAMES}
-          rowKey={(game) => game.id}
-          defaultSort={{ key: 'moves', direction: 'descending' }}
-        />
-      </ExampleSection>
+    <ExampleSection title="Read-only, with caption (a list of fields on phones)">
+      <Table
+        caption="Standings"
+        columns={COLUMNS}
+        rows={GAMES}
+        rowKey={(game) => game.id}
+      />
+    </ExampleSection>
+  );
+}
+
+function SortableSection(): JSX.Element {
+  return (
+    <ExampleSection title="Sortable columns, most moves first">
+      <Table
+        caption="Longest games"
+        columns={SORTABLE_COLUMNS}
+        rows={GAMES}
+        rowKey={(game) => game.id}
+        defaultSort={{ key: 'moves', direction: 'descending' }}
+      />
+    </ExampleSection>
+  );
+}
+
+function CenteredAndEmptySections(): JSX.Element {
+  return (
+    <>
       <ExampleSection title="Centered column, no caption">
         <Table
-          columns={[
-            {
-              key: 'opponent',
-              header: 'Opponent',
-              render: (game: Game) => game.opponent,
-            },
-            {
-              key: 'moves',
-              header: 'Moves',
-              align: 'center',
-              render: (game: Game) => String(game.moves),
-            },
-          ]}
+          columns={CENTERED_COLUMNS}
           rows={GAMES}
           rowKey={(game) => game.id}
         />
@@ -123,6 +134,19 @@ export default function TableExample(): JSX.Element {
           }
         />
       </ExampleSection>
+    </>
+  );
+}
+
+export default function TableExample(): JSX.Element {
+  return (
+    <ExampleRoot>
+      <ReadOnlySection />
+      <ExampleSection title="Pressable rows">
+        <PressableTable />
+      </ExampleSection>
+      <SortableSection />
+      <CenteredAndEmptySections />
     </ExampleRoot>
   );
 }

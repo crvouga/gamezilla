@@ -5,9 +5,11 @@ import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
 const other = (side: GameSide): GameSide =>
   side === 'white' ? 'black' : 'white';
+const sideOf = (side: string | undefined): GameSide =>
+  side === 'black' ? 'black' : 'white';
 const parse = (position: string) => {
   const [, stones, side] = position.split(':');
-  return { stones: Number(stones), side: side as GameSide };
+  return { stones: Number(stones), side: sideOf(side) };
 };
 const TAKES: Readonly<Record<string, number>> = { take1: 1, take2: 2 };
 

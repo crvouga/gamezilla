@@ -81,10 +81,10 @@ async function clearSession(store: SecureStorageStore): Promise<void> {
 }
 
 function readWebUserAgent(): Record<string, string> {
-  const ua = (globalThis as { navigator?: { userAgent?: unknown } }).navigator
-    ?.userAgent;
-  return typeof ua === 'string' && ua.length > 0
-    ? { 'device/user_agent': ua, 'device/platform': 'web' }
+  const userAgent: unknown =
+    typeof navigator === 'undefined' ? undefined : navigator.userAgent;
+  return typeof userAgent === 'string' && userAgent.length > 0
+    ? { 'device/user_agent': userAgent, 'device/platform': 'web' }
     : { 'device/platform': 'web' };
 }
 

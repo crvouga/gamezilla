@@ -1,14 +1,17 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test } from '@playwright/test';
+import { parseStoryIndex } from '../story-index-entries';
 import { verifyStoryScenario } from '../verify-story-scenario';
 import scope from './scope.json' with { type: 'json' };
 
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
+const index = parseStoryIndex(
+  JSON.parse(
+    readFileSync(
+      new URL('../../../.cache/storybook/index.json', import.meta.url),
+      'utf8'
+    )
   )
-) as { entries: Record<string, { tags: string[] }> };
+);
 const boards = new Map(
   Object.entries(scope.boards).flatMap(([group, ids]) =>
     ids.map((id) => [id, group] as const)

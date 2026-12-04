@@ -2,7 +2,10 @@ import type {
   BoardPromotionPalette,
   BoardTheme,
 } from '@pkgs/chess-board-core-shared-ts/types';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import {
+  COLOR_PALETTE,
+  isColorTokenName,
+} from '@pkgs/ui-root-shared-ts/color-palette';
 import {
   bestOnColor,
   contrastRatio,
@@ -17,8 +20,8 @@ const COLOR_VAR = /var\((--ui-color-[\w-]+)\)/g;
 const PALETTE_BY_VAR: ReadonlyMap<string, string> = new Map(
   Object.entries(CSS_VAR_COLORS).flatMap(([name, reference]) => {
     const match = /^var\((--ui-color-[\w-]+)\)$/.exec(reference);
-    const key = name as keyof typeof COLOR_PALETTE;
-    return match?.[1] === undefined ? [] : [[match[1], COLOR_PALETTE[key]]];
+    if (match?.[1] === undefined || !isColorTokenName(name)) return [];
+    return [[match[1], COLOR_PALETTE[name]]];
   })
 );
 

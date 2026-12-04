@@ -1,4 +1,5 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
 import {
   AddOne,
@@ -97,10 +98,16 @@ export function committed(entries: readonly LogEntry[], commandId?: string) {
     : { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.committed, commandId, entries };
 }
 
+function isCommandFrame(frame: unknown): frame is { id: string } {
+  return (
+    isPlainRecord(frame) &&
+    frame['kind'] === ROOM_WIRE_KIND.command &&
+    typeof frame['id'] === 'string'
+  );
+}
+
 export function sentCommands(rig: ClientRig): readonly { id: string }[] {
-  return rig.transport.sent.filter(
-    (f) => (f as { kind: string }).kind === ROOM_WIRE_KIND.command
-  ) as { id: string }[];
+  return rig.transport.sent.filter(isCommandFrame);
 }
 
 export function commandId(rig: ClientRig, n: number): string {

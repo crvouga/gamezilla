@@ -74,32 +74,55 @@ export async function billingDeviceOffline(
   return partitioned(s).some((pair) => pair.split('|').includes(actor));
 }
 
+function subscriptionStimulus(view: ProviderView): BillingStimulus {
+  return view.status === null ? 'subscribe' : 'redeliver_last_event';
+}
+
+function liveStimuli(view: ProviderView): readonly BillingStimulus[] {
+  if (view.status === null || !LIVE.has(view.status)) return [];
+  return [
+    'period_end',
+    'payment_failed',
+    'cancel_now',
+    'switch_interval',
+    view.cancelAtPeriodEnd ? 'resume' : 'cancel_at_period_end',
+  ];
+}
+
+function pastDueStimuli(view: ProviderView): readonly BillingStimulus[] {
+  if (view.status !== 'past_due') return [];
+  return ['payment_recovered', 'payment_retries_exhausted', 'cancel_now'];
+}
+
+function endedStimuli(view: ProviderView): readonly BillingStimulus[] {
+  return view.status !== null && ENDED.has(view.status) ? ['resubscribe'] : [];
+}
+
+async function deviceStimuli(
+  s: ProductHarness
+): Promise<readonly BillingStimulus[]> {
+  const hasDeviceSeam =
+    s.session.caps.has('partition') ||
+    productExtra(s).ui.kind === 'bun-webview';
+  if (!hasDeviceSeam) return [];
+  return [
+    (await billingDeviceOffline(s, BILLING_SECOND_DEVICE))
+      ? 'second_device_online'
+      : 'second_device_offline',
+  ];
+}
+
 export async function legalStimuli(
   s: ProductHarness
 ): Promise<readonly BillingStimulus[]> {
   const view = await providerView(s);
-  const out: BillingStimulus[] = [];
-  if (view.status === null) out.push('subscribe');
-  else out.push('redeliver_last_event');
-  if (view.status !== null && LIVE.has(view.status)) {
-    out.push('period_end', 'payment_failed', 'cancel_now', 'switch_interval');
-    out.push(view.cancelAtPeriodEnd ? 'resume' : 'cancel_at_period_end');
-  }
-  if (view.status === 'past_due') {
-    out.push('payment_recovered', 'payment_retries_exhausted', 'cancel_now');
-  }
-  if (view.status !== null && ENDED.has(view.status)) out.push('resubscribe');
-  if (
-    s.session.caps.has('partition') ||
-    productExtra(s).ui.kind === 'bun-webview'
-  ) {
-    out.push(
-      (await billingDeviceOffline(s, BILLING_SECOND_DEVICE))
-        ? 'second_device_online'
-        : 'second_device_offline'
-    );
-  }
-  return out;
+  return [
+    subscriptionStimulus(view),
+    ...liveStimuli(view),
+    ...pastDueStimuli(view),
+    ...endedStimuli(view),
+    ...(await deviceStimuli(s)),
+  ];
 }
 
 export async function settleBilling(s: ProductHarness): Promise<void> {

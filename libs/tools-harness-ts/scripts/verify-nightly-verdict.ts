@@ -2,6 +2,13 @@
 // @io-wall-ok filesystem process environment
 import { appendFileSync } from 'node:fs';
 import { failureIssueTitle, fileFailureIssue } from './ci-failure-issue';
+import {
+  isRecord,
+  isString,
+  optional,
+  parseJson,
+  recordOf,
+} from './json-narrow';
 import { GAME_SPEC_NIGHTS } from './nightly-game-spec-turn';
 import { NIGHTLY_SUITES } from './verify-profile';
 
@@ -30,15 +37,17 @@ const GATE_SUMMARY =
 
 const ROTATING_GATE_SUMMARY = `Nightly-depth gate with one of ${GAME_SPEC_NIGHTS} UTC turns of numbered game specs. Dispatch group=gate for all turns.`;
 
+function isSuiteName(name: string): name is keyof typeof NIGHTLY_SUITES {
+  return Object.hasOwn(NIGHTLY_SUITES, name);
+}
+
 function groupSummary(name: string): string {
   if (name === 'pr-load')
     return 'Concurrent verification of historical PR workloads';
   if (name === 'gate') return GATE_SUMMARY;
   if (name === 'storybook')
     return 'Storybook browser comparisons and retained pixel evidence';
-  return Object.hasOwn(NIGHTLY_SUITES, name)
-    ? NIGHTLY_SUITES[name as keyof typeof NIGHTLY_SUITES].summary
-    : 'Unknown group';
+  return isSuiteName(name) ? NIGHTLY_SUITES[name].summary : 'Unknown group';
 }
 
 export function nightlyGroupNames(selection = 'all'): readonly string[] {
@@ -107,9 +116,8 @@ export function scopeNotes(groups: readonly NightlyGroup[]): string[] {
   return groups
     .filter(
       (group) =>
-        Object.hasOwn(NIGHTLY_SUITES, group.name) &&
-        NIGHTLY_SUITES[group.name as keyof typeof NIGHTLY_SUITES]
-          .nightlyScope === 'rotating'
+        isSuiteName(group.name) &&
+        NIGHTLY_SUITES[group.name].nightlyScope === 'rotating'
     )
     .map(
       (group) =>
@@ -176,51 +184,88 @@ export function formatNightlyMarkdown(
   ].join('\n');
 }
 
-function main(env: NodeJS.ProcessEnv): number {
-  const selection = env['NIGHTLY_GROUP'] || 'all';
-  const groups = nightlyGroups(
-    JSON.parse(env['NEEDS'] ?? '{}') as NeedsResults,
-    selection
-  ).map((group) =>
-    env['STORYBOOK_EVIDENCE_RUN'] && group.name === 'storybook'
-      ? {
-          ...group,
-          summary:
-            'Encrypted evidence transfer only; no browser tests executed',
-          reproduce:
-            'Re-dispatch the same evidence run and recipient public key',
-        }
-      : group
-  );
-  const failed = failedGroups(groups);
-  const repository = env['GITHUB_REPOSITORY'] ?? '';
-  const runUrl = `${env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${repository}/actions/runs/${env['GITHUB_RUN_ID'] ?? ''}`;
+function isNeedsJob(value: unknown): value is { readonly result?: string } {
+  return isRecord(value) && optional(isString)(value['result']);
+}
+
+function parseNeeds(text: string): NeedsResults {
+  return parseJson(text, recordOf(isNeedsJob), 'NEEDS');
+}
+
+function withEvidenceNotes(
+  group: NightlyGroup,
+  env: NodeJS.ProcessEnv
+): NightlyGroup {
+  if (!env['STORYBOOK_EVIDENCE_RUN'] || group.name !== 'storybook')
+    return group;
+  return {
+    ...group,
+    summary: 'Encrypted evidence transfer only; no browser tests executed',
+    reproduce: 'Re-dispatch the same evidence run and recipient public key',
+  };
+}
+
+function runUrlFor(env: NodeJS.ProcessEnv): string {
+  const server = env['GITHUB_SERVER_URL'] ?? 'https://github.com';
+  return `${server}/${env['GITHUB_REPOSITORY'] ?? ''}/actions/runs/${env['GITHUB_RUN_ID'] ?? ''}`;
+}
+
+function nightlyMarkdown(
+  groups: readonly NightlyGroup[],
+  env: NodeJS.ProcessEnv,
+  selection: string
+): string {
   const report = formatNightlyMarkdown(
     groups,
-    { url: runUrl, sha: env['GITHUB_SHA'] ?? '' },
+    { url: runUrlFor(env), sha: env['GITHUB_SHA'] ?? '' },
     selection
   );
-  const markdown =
-    selection === 'all'
-      ? report
-      : `Diagnostic scope: ${selection}. This is not a complete Nightly verdict.\n\n${report}`;
+  return selection === 'all'
+    ? report
+    : `Diagnostic scope: ${selection}. This is not a complete Nightly verdict.\n\n${report}`;
+}
+
+function writeCiOutputs(
+  env: NodeJS.ProcessEnv,
+  markdown: string,
+  passed: boolean
+): void {
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(env['GITHUB_STEP_SUMMARY'], markdown);
   if (env['GITHUB_OUTPUT'])
-    appendFileSync(
-      env['GITHUB_OUTPUT'],
-      `passed=${String(failed.length === 0)}\n`
-    );
+    appendFileSync(env['GITHUB_OUTPUT'], `passed=${String(passed)}\n`);
+}
+
+function printVerdict(
+  env: NodeJS.ProcessEnv,
+  groups: readonly NightlyGroup[],
+  failed: readonly NightlyGroup[],
+  selection: string
+): void {
   if (env['STORYBOOK_EVIDENCE_RUN'])
-    console.log('Evidence transfer only; no browser tests executed.');
-  console.log(formatNightlyTable(groups, selection));
-  for (const group of failed)
-    console.log(
-      `::error title=verify-nightly:${group.name}::${group.result} — ${group.summary}`
+    process.stdout.write(
+      'Evidence transfer only; no browser tests executed.\n'
     );
+  process.stdout.write(`${formatNightlyTable(groups, selection)}\n`);
+  for (const group of failed)
+    process.stdout.write(
+      `::error title=verify-nightly:${group.name}::${group.result} — ${group.summary}\n`
+    );
+}
+
+function main(env: NodeJS.ProcessEnv): number {
+  const selection = env['NIGHTLY_GROUP'] || 'all';
+  const groups = nightlyGroups(parseNeeds(env['NEEDS'] ?? '{}'), selection).map(
+    (group) => withEvidenceNotes(group, env)
+  );
+  const failed = failedGroups(groups);
+  const markdown = nightlyMarkdown(groups, env, selection);
+  writeCiOutputs(env, markdown, failed.length === 0);
+  printVerdict(env, groups, failed, selection);
+  const runUrl = runUrlFor(env);
   if (tracksNightlyIssue(selection, env['GITHUB_REF']))
     fileFailureIssue({
-      repository,
+      repository: env['GITHUB_REPOSITORY'] ?? '',
       title: ISSUE_TITLE,
       markdown,
       red: failed.length > 0,

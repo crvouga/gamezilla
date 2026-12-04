@@ -9,6 +9,7 @@ import {
   lightCyclesRider,
   plannedHeading,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
@@ -19,6 +20,7 @@ import {
   MODEL_RIDERS,
   MODEL_WATCHER,
   type ModelArena,
+  type ModelGame,
   type ModelPerson,
   type ModelRider,
   refreshModelArena,
@@ -59,21 +61,27 @@ async function sendRefused(
   rider: ModelRider,
   value: { readonly round: number; readonly heading: string }
 ): Promise<void> {
-  const latest = arena.peers.get(MODEL_WATCHER)!.latest;
+  const latest = present(
+    arena.peers.get(MODEL_WATCHER),
+    'arena.peers.get(MODEL_WATCHER)'
+  ).latest;
   arena.forged += 1;
-  const id = arena.kit.clients
-    .get(person)!
-    .room()!
-    .sendSignal(
-      SubmitSimulationInput({
-        version: 1,
-        epoch: latest?.epoch ?? 'no-game',
-        playerId: MODEL_RIDERS[rider].seat,
-        sequence: FORGED_SEQUENCE_BASE + arena.forged,
-        tick: latest?.tick ?? 0,
-        value,
-      })
-    );
+  const id = present(
+    present(
+      arena.kit.clients.get(person),
+      'arena.kit.clients .get(person)'
+    ).room(),
+    'arena.kit.clients .get(person)! .room()'
+  ).sendSignal(
+    SubmitSimulationInput({
+      version: 1,
+      epoch: latest?.epoch ?? 'no-game',
+      playerId: MODEL_RIDERS[rider].seat,
+      sequence: FORGED_SEQUENCE_BASE + arena.forged,
+      tick: latest?.tick ?? 0,
+      value,
+    })
+  );
   await arena.kit.drain();
   if (id === null)
     arena.problems.push(`${person}'s device could not send its turn`);
@@ -96,9 +104,10 @@ export const steerModelRider = defineAction({
     if (MODEL_RIDERS[rider].person !== person || !seated(arena, rider)) {
       await sendRefused(arena, person, rider, value);
     } else {
-      const sent = arena.peers
-        .get(person)!
-        .replica.control(MODEL_RIDERS[rider].seat, value);
+      const sent = present(
+        arena.peers.get(person),
+        'arena.peers .get(person)'
+      ).replica.control(MODEL_RIDERS[rider].seat, value);
       await arena.kit.drain();
       if (turnQueues(state, rider, heading)) {
         if (!sent)
@@ -175,9 +184,14 @@ export const modelArenaKeepsTime = defineProperty({
   },
 });
 
+const LIGHT_CYCLES_MODEL_SYSTEM_ARGS: { game: ModelGame; target: number } = {
+  game: 'duel',
+  target: 1,
+};
+
 export const lightCyclesModelArena = defineSystem({
   name: 'light-cycles-model-arena',
-  args: { game: 'duel' as 'duel' | 'trio', target: 1 },
+  args: LIGHT_CYCLES_MODEL_SYSTEM_ARGS,
   runtimes: [ROOM_VIRTUAL_RUNTIME],
   create: createModelArena,
   actions: [

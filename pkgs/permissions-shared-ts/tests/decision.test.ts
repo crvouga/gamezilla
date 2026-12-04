@@ -11,7 +11,10 @@ import {
 } from '@pkgs/permissions-shared-ts/decision';
 import type { Facts } from '@pkgs/permissions-shared-ts/facts';
 import { factsHash, matchesPredicate } from '@pkgs/permissions-shared-ts/facts';
-import { parsePolicy } from '@pkgs/permissions-shared-ts/parse';
+import {
+  ANY_POLICY_KEYS,
+  parsePolicy,
+} from '@pkgs/permissions-shared-ts/parse';
 import type { PermissionPolicy } from '@pkgs/permissions-shared-ts/policy';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import {
@@ -169,9 +172,9 @@ describe('merge semantics', () => {
   });
 });
 
-describe('decisions: reasons, remaining, resetsAt, unlockRef', () => {
-  const noon = Date.UTC(2026, 8, 19, 12);
+const NOON = Date.UTC(2026, 8, 19, 12);
 
+describe('decisions: reasons, remaining, resetsAt, unlockRef', () => {
   test('an ungranted action carries its configured reason + unlockRef', () => {
     const decision = decide(
       POLICY,
@@ -197,7 +200,7 @@ describe('decisions: reasons, remaining, resetsAt, unlockRef', () => {
     const subject = resolveSubject(POLICY, VERIFIED);
     const next = Date.UTC(2026, 8, 20);
     expect(
-      decideQuota(POLICY, subject, 'puzzle.solve', { used: 13, nowMs: noon })
+      decideQuota(POLICY, subject, 'puzzle.solve', { used: 13, nowMs: NOON })
     ).toEqual({
       allowed: true,
       remaining: 1,
@@ -206,7 +209,7 @@ describe('decisions: reasons, remaining, resetsAt, unlockRef', () => {
       policyVersion: 'v2',
     });
     expect(
-      decideQuota(POLICY, subject, 'puzzle.solve', { used: 15, nowMs: noon })
+      decideQuota(POLICY, subject, 'puzzle.solve', { used: 15, nowMs: NOON })
     ).toEqual({
       allowed: false,
       reason: 'quota_exhausted',
@@ -217,20 +220,24 @@ describe('decisions: reasons, remaining, resetsAt, unlockRef', () => {
       policyVersion: 'v2',
     });
   });
+});
 
+describe('decisions: unlimited and undeclared quotas', () => {
   test('unlimited quota and undeclared quota', () => {
     const member = resolveSubject(POLICY, MEMBER);
     expect(
-      decideQuota(POLICY, member, 'puzzle.solve', { used: 1e9, nowMs: noon })
+      decideQuota(POLICY, member, 'puzzle.solve', { used: 1e9, nowMs: NOON })
     ).toEqual({ allowed: true, policyVersion: 'v2' });
-    expect(quotaWindowOf(POLICY, member, 'puzzle.solve', { nowMs: noon })).toBe(
+    expect(quotaWindowOf(POLICY, member, 'puzzle.solve', { nowMs: NOON })).toBe(
       undefined
     );
     expect(
-      decideQuota(POLICY, member, 'nope', { used: 0, nowMs: noon }).reason
+      decideQuota(POLICY, member, 'nope', { used: 0, nowMs: NOON }).reason
     ).toBe('not_granted');
   });
+});
 
+describe('decisions: limits', () => {
   test('limit: below the cap allows, at the cap denies with limit_reached', () => {
     const limited: PermissionPolicy = {
       version: 'l1',
@@ -268,7 +275,9 @@ describe('decisions: reasons, remaining, resetsAt, unlockRef', () => {
     expect(decideLimit(limited, paid, 'rooms.hosted', 50).allowed).toBe(true);
     expect(decideLimit(limited, paid, 'undeclared', 50).allowed).toBe(true);
   });
+});
 
+describe('treatments', () => {
   test('treatments come from config, default lock for grants / soft for quotas', () => {
     expect(treatmentOf(POLICY, 'stats.view', 'grant')).toBe('hide');
     expect(treatmentOf(POLICY, 'sync.enable', 'grant')).toBe('lock');
@@ -293,9 +302,14 @@ describe('policy versions', () => {
     expect(decision.allowed).toBe(false);
     expect(decision.policyVersion).toBe('v1');
   });
+});
 
+describe('policy versions through parsePolicy', () => {
   test('the fixture round-trips through parsePolicy', () => {
-    const parsed = parsePolicy(JSON.parse(JSON.stringify(POLICY)));
+    const parsed = parsePolicy(
+      JSON.parse(JSON.stringify(POLICY)),
+      ANY_POLICY_KEYS
+    );
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.policy.history?.[0]?.version).toBe('v1');
@@ -306,26 +320,32 @@ describe('policy versions', () => {
   });
 
   test('parsePolicy rejects malformed quotas, predicates and reasons', () => {
-    const bad = parsePolicy({
-      roles: {
-        a: {
-          when: { x: { nested: true } },
-          quotas: { q: { limit: -1, window: 'day' } },
+    const bad = parsePolicy(
+      {
+        roles: {
+          a: {
+            when: { x: { nested: true } },
+            quotas: { q: { limit: -1, window: 'day' } },
+          },
         },
+        unlockRefs: { q: { upgrade: { titleKey: 't' } } },
+        treatments: { q: 'blink' },
+        history: 'nope',
       },
-      unlockRefs: { q: { upgrade: { titleKey: 't' } } },
-      treatments: { q: 'blink' },
-      history: 'nope',
-    });
+      ANY_POLICY_KEYS
+    );
     expect(bad.ok).toBe(false);
     if (bad.ok) return;
     expect(bad.issues.length).toBe(5);
   });
 
   test('"unlimited" shorthand parses to a null limit', () => {
-    const parsed = parsePolicy({
-      roles: { a: { when: 'always', quotas: { q: 'unlimited' } } },
-    });
+    const parsed = parsePolicy(
+      {
+        roles: { a: { when: 'always', quotas: { q: 'unlimited' } } },
+      },
+      ANY_POLICY_KEYS
+    );
     expect(parsed.ok && parsed.policy.roles['a']?.quotas?.['q']?.limit).toBe(
       null
     );

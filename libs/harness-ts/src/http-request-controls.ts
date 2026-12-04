@@ -45,7 +45,7 @@ function holdUntilReleased(args: {
       },
     };
     const abort = () => {
-      cleanup();
+      held.delete(item);
       reject(new DOMException('Request aborted', 'AbortError'));
     };
     if (signal?.aborted) {

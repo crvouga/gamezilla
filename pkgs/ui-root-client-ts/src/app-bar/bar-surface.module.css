@@ -79,9 +79,10 @@
   line-height: var(--ui-leading-base);
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
     transform var(--ui-duration-fast) var(--ui-easing-spring),
-    box-shadow var(--ui-duration-fast) var(--ui-easing-spring),
     background-color var(--ui-duration-fast) var(--ui-easing-standard);
 }
 
@@ -153,6 +154,7 @@
 
 .appBarFrame {
   container: app-bar / inline-size;
+  contain: layout style;
   width: 100%;
 }
 
@@ -174,6 +176,8 @@
   font-size: var(--ui-font-size-sm);
   line-height: var(--ui-leading-sm);
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   view-transition-name: live-space;
   transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
 }
@@ -265,6 +269,7 @@
   flex-direction: column;
   gap: var(--ui-space-sm);
   flex: none;
+  contain: layout style;
   padding: var(--ui-space-sm) var(--ui-space-sm) var(--ui-space-sm);
 }
 

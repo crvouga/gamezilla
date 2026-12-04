@@ -100,54 +100,51 @@ describe('combobox selection', () => {
   });
 });
 
-describe('handleComboboxKeyNav', () => {
-  function run(
-    key: string,
-    overrides: Partial<Parameters<typeof handleComboboxKeyNav>[0]> = {}
-  ) {
-    const ev = keyEvent(key);
-    const setHighlightedIndex = mock();
-    const onActivate = mock();
-    const onBackspaceEmpty = mock();
-    const handled = handleComboboxKeyNav({
-      event: ev,
-      optionCount: 3,
-      highlightedIndex: 1,
-      setHighlightedIndex,
-      onActivate,
-      onBackspaceEmpty,
-      query: '',
-      ...overrides,
-    });
-    return { ev, handled, setHighlightedIndex, onActivate, onBackspaceEmpty };
-  }
+function run(
+  key: string,
+  overrides: Partial<Parameters<typeof handleComboboxKeyNav>[0]> = {}
+) {
+  const ev = keyEvent(key);
+  const setHighlightedIndex =
+    mock<(updater: (prev: number) => number) => void>();
+  const onActivate = mock();
+  const onBackspaceEmpty = mock();
+  const handled = handleComboboxKeyNav({
+    event: ev,
+    optionCount: 3,
+    highlightedIndex: 1,
+    setHighlightedIndex,
+    onActivate,
+    onBackspaceEmpty,
+    query: '',
+    ...overrides,
+  });
+  return { ev, handled, setHighlightedIndex, onActivate, onBackspaceEmpty };
+}
 
+describe('handleComboboxKeyNav', () => {
   test('arrows and Home / End move the highlight and prevent default', () => {
     const down = run('ArrowDown');
     expect(down.handled).toBe(true);
     expect(down.ev.prevented).toBe(true);
-    const updater = down.setHighlightedIndex.mock.calls[0]?.[0] as (
-      n: number
-    ) => number;
-    expect(updater(1)).toBe(2);
-    expect(updater(2)).toBe(0);
+    const updater = down.setHighlightedIndex.mock.calls[0]?.[0];
+    expect(updater?.(1)).toBe(2);
+    expect(updater?.(2)).toBe(0);
 
     const up = run('ArrowUp');
-    const upd = up.setHighlightedIndex.mock.calls[0]?.[0] as (
-      n: number
-    ) => number;
-    expect(upd(0)).toBe(2);
+    const upward = up.setHighlightedIndex.mock.calls[0]?.[0];
+    expect(upward?.(0)).toBe(2);
 
     const home = run('Home');
-    expect(
-      (home.setHighlightedIndex.mock.calls[0]?.[0] as (n: number) => number)(2)
-    ).toBe(0);
+    const homeUpdater = home.setHighlightedIndex.mock.calls[0]?.[0];
+    expect(homeUpdater?.(2)).toBe(0);
     const end = run('End');
-    expect(
-      (end.setHighlightedIndex.mock.calls[0]?.[0] as (n: number) => number)(0)
-    ).toBe(2);
+    const endUpdater = end.setHighlightedIndex.mock.calls[0]?.[0];
+    expect(endUpdater?.(0)).toBe(2);
   });
+});
 
+describe('handleComboboxKeyNav', () => {
   test('Enter activates the highlighted option', () => {
     const r = run('Enter');
     expect(r.handled).toBe(true);

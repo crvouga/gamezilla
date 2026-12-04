@@ -4,8 +4,6 @@ import fc from 'fast-check';
 
 export type AssertPropertyParams = Parameters<unknown>;
 
-let configured = false;
-
 export function propertyNumRuns(): number {
   const fromEnv = process.env['PBT_NUM_RUNS'];
   const numRuns =
@@ -14,9 +12,6 @@ export function propertyNumRuns(): number {
 }
 
 function configureFastCheck(): void {
-  if (configured) return;
-  configured = true;
-
   const random = process.env['PBT_RANDOM'] === '1';
   const seedRaw = process.env['FC_SEED'];
   const seed = random

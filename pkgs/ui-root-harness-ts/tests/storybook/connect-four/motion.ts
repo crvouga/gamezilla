@@ -2,6 +2,26 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureBoard, openBoard } from './capture';
 
+type DropSample = { time: number; top: number; animations: string[] };
+
+function isDropSample(value: unknown): value is DropSample {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'time' in value &&
+    typeof value.time === 'number' &&
+    'top' in value &&
+    typeof value.top === 'number' &&
+    'animations' in value &&
+    Array.isArray(value.animations) &&
+    value.animations.every((name) => typeof name === 'string')
+  );
+}
+
+function isDropSamples(value: unknown): value is DropSample[] {
+  return Array.isArray(value) && value.every(isDropSample);
+}
+
 async function observeDrop(page: Page) {
   await page.evaluate(() => {
     const root = document.querySelector('#storybook-root');
@@ -11,28 +31,32 @@ async function observeDrop(page: Page) {
       top: number;
       animations: string[];
     }[] = [];
-    let start: number | undefined;
-    const frame = (time: number) => {
-      const disc = root.querySelector('[data-cell="1"] > span');
-      if (disc?.closest('[data-disc="1"]')) {
-        start ??= time;
-        samples.push({
-          time,
-          top: disc.getBoundingClientRect().top,
-          animations: disc
-            .getAnimations()
-            .map((animation) =>
-              animation instanceof CSSAnimation
-                ? animation.animationName
-                : animation.constructor.name
-            ),
-        });
+    const nextFrame = () =>
+      new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    const sampleDrop = async () => {
+      let start: number | undefined;
+      for (let frameIndex = 0; frameIndex < 100_000; frameIndex++) {
+        const time = await nextFrame();
+        const disc = root.querySelector('[data-cell="1"] > span');
+        if (disc?.closest('[data-disc="1"]')) {
+          start ??= time;
+          samples.push({
+            time,
+            top: disc.getBoundingClientRect().top,
+            animations: disc
+              .getAnimations()
+              .map((animation) =>
+                animation instanceof CSSAnimation
+                  ? animation.animationName
+                  : animation.constructor.name
+              ),
+          });
+        }
+        if (start !== undefined && time - start >= 600) break;
       }
-      if (start === undefined || time - start < 600)
-        requestAnimationFrame(frame);
-      else root.setAttribute('data-drop-motion', JSON.stringify(samples));
+      root.setAttribute('data-drop-motion', JSON.stringify(samples));
     };
-    requestAnimationFrame(frame);
+    void sampleDrop();
   });
 }
 
@@ -61,11 +85,14 @@ export async function captureMotion(
       'data-drop-motion',
       /.+/
     );
-    const samples = JSON.parse(
+    const raw: unknown = JSON.parse(
       (await page
         .locator('#storybook-root')
         .getAttribute('data-drop-motion')) ?? '[]'
-    ) as { time: number; top: number; animations: string[] }[];
+    );
+    if (!isDropSamples(raw))
+      throw new Error('The drop motion samples have an unexpected shape');
+    const samples = raw;
     await info.attach('normal-motion-frames', {
       body: JSON.stringify(samples),
       contentType: 'application/json',

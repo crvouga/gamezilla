@@ -34,6 +34,8 @@ export async function openGuestDevice(
 const DOCUMENT_MARK = '__liveJourneyDocument';
 const DOCUMENT_COMMIT_MS = 30_000;
 const DOCUMENT_POLL_MS = 50;
+const DOCUMENT_POLL_LIMIT =
+  Math.ceil(DOCUMENT_COMMIT_MS / DOCUMENT_POLL_MS) + 1;
 
 async function documentMark(device: Device): Promise<unknown> {
   try {
@@ -57,11 +59,12 @@ export async function navigateLiveDevice(
   if (url === undefined) await device.driver.launch();
   else await device.view.navigate(url);
   const deadline = Date.now() + DOCUMENT_COMMIT_MS;
-  while ((await documentMark(device)) === mark) {
-    if (Date.now() > deadline)
-      throw new Error('the reopened app never replaced the previous page');
+  for (let poll = 0; poll < DOCUMENT_POLL_LIMIT; poll++) {
+    if ((await documentMark(device)) !== mark) return;
+    if (Date.now() > deadline) break;
     await Bun.sleep(DOCUMENT_POLL_MS);
   }
+  throw new Error('the reopened app never replaced the previous page');
 }
 
 export async function actOnLiveDevice(

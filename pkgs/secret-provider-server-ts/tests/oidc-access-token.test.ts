@@ -1,5 +1,6 @@
 // @io-wall-ok network
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import {
   MINTED_TOKEN_EXPIRES_AT,
@@ -25,17 +26,23 @@ const ENV_KEYS = [
 const START = new Date('2026-09-28T00:00:00Z');
 const MINUTE = 60_000;
 
-let saved: Record<string, string | undefined>;
-let server: ReturnType<typeof Bun.serve>;
-let logins: number;
-let now: number;
+const fixture: {
+  saved: Record<string, string | undefined>;
+  server: ReturnType<typeof Bun.serve> | null;
+  logins: number;
+  now: number;
+} = { saved: {}, server: null, logins: 0, now: 0 };
+
+function serverBaseUrl(): string {
+  return `http://127.0.0.1:${String(present(fixture.server, 'OIDC test server').port)}`;
+}
 
 async function configStore(): Promise<ObjectStoreImplInMemory> {
   const store = new ObjectStoreImplInMemory();
   const config = {
     projectId: '26137c60-8dea-4d95-a8a3-30901615b026',
     environment: 'dev',
-    endpoint: `http://127.0.0.1:${server.port}`,
+    endpoint: serverBaseUrl(),
   };
   await store.put(
     '.secrets.json',
@@ -46,22 +53,22 @@ async function configStore(): Promise<ObjectStoreImplInMemory> {
 }
 
 function advanceTo(ms: number): void {
-  now = START.getTime() + ms;
+  fixture.now = START.getTime() + ms;
 }
 
 async function resolve(): Promise<string | null> {
   return resolveInfisicalAccessTokenForWrites({
     repoRoot: '/repo',
     configStore: await configStore(),
-    clock: { now: () => now },
+    clock: { now: () => fixture.now },
   });
 }
 
 beforeEach(() => {
-  saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
+  fixture.saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) delete process.env[k];
-  logins = 0;
-  server = Bun.serve({
+  fixture.logins = 0;
+  fixture.server = Bun.serve({
     port: 0,
     fetch(req) {
       const url = new URL(req.url);
@@ -71,23 +78,23 @@ beforeEach(() => {
         return Response.json({ value: 'github-jwt' });
       }
       if (url.pathname === '/api/v1/auth/oidc-auth/login') {
-        logins += 1;
+        fixture.logins += 1;
         return Response.json({
-          accessToken: `minted-${logins}`,
+          accessToken: `minted-${fixture.logins}`,
           expiresIn: 600,
         });
       }
       return new Response('not found', { status: 404 });
     },
   });
-  now = START.getTime();
+  fixture.now = START.getTime();
 });
 
 afterEach(() => {
-  server.stop(true);
+  fixture.server?.stop(true);
   for (const k of ENV_KEYS) {
-    if (saved[k] === undefined) delete process.env[k];
-    else process.env[k] = saved[k];
+    if (fixture.saved[k] === undefined) delete process.env[k];
+    else process.env[k] = fixture.saved[k];
   }
 });
 
@@ -96,7 +103,7 @@ describe('in GitHub Actions', () => {
     process.env['GITHUB_ACTIONS'] = 'true';
     process.env['GITHUB_REPOSITORY'] = 'acme-org/acme';
     process.env['ACTIONS_ID_TOKEN_REQUEST_URL'] =
-      `http://127.0.0.1:${server.port}/github-oidc?x=1`;
+      `${serverBaseUrl()}/github-oidc?x=1`;
     process.env['ACTIONS_ID_TOKEN_REQUEST_TOKEN'] = 'request-token';
     process.env['SECRETS_IDENTITY_ID'] = 'identity-1';
   });
@@ -104,7 +111,7 @@ describe('in GitHub Actions', () => {
   // regression: ci-provider-native-oidc-queryless-url
   test('requests the repository audience when the native OIDC URL has no query', async () => {
     process.env['ACTIONS_ID_TOKEN_REQUEST_URL'] =
-      `http://127.0.0.1:${server.port}/github-oidc`;
+      `${serverBaseUrl()}/github-oidc`;
     expect(await resolve()).toBe('minted-1');
   });
 
@@ -121,7 +128,7 @@ describe('in GitHub Actions', () => {
     await resolve();
     advanceTo(8 * MINUTE);
     expect(await resolve()).toBe('minted-1');
-    expect(logins).toBe(1);
+    expect(fixture.logins).toBe(1);
   });
 
   // regression: infisical-ci-token-expired
@@ -131,14 +138,14 @@ describe('in GitHub Actions', () => {
     expect(await resolve()).toBe('minted-2');
     expect(process.env['INFISICAL_TOKEN']).toBe('minted-2');
     expect(process.env['SECRETS_TOKEN']).toBe('minted-2');
-    expect(logins).toBe(2);
+    expect(fixture.logins).toBe(2);
   });
 
   test("never replaces the caller's own token", async () => {
     process.env['SECRETS_TOKEN'] = 'callers-own';
     advanceTo(60 * MINUTE);
     expect(await resolve()).toBe('callers-own');
-    expect(logins).toBe(0);
+    expect(fixture.logins).toBe(0);
   });
 });
 
@@ -146,5 +153,5 @@ test('outside GitHub Actions an expiring minted token is still returned', async 
   process.env['INFISICAL_TOKEN'] = 'inherited';
   process.env[MINTED_TOKEN_EXPIRES_AT] = String(START.getTime());
   expect(await resolve()).toBe('inherited');
-  expect(logins).toBe(0);
+  expect(fixture.logins).toBe(0);
 });

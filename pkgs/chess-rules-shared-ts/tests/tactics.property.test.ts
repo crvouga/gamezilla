@@ -29,14 +29,16 @@ test('every hanging-piece claim has a legal capture and no legal recapture', () 
         const move = oracle
           .moves({ verbose: true })
           .find((candidate) => candidate.lan === claim.capture);
-        expect(move).toBeDefined();
-        expect(move?.captured).toBe(claim.piece);
-        oracle.move(move!);
+        if (move === undefined) {
+          throw new Error('expected the oracle to offer the claimed capture');
+        }
+        expect(move.captured).toBe(claim.piece);
+        oracle.move(move);
         expect(
           oracle
             .moves({ verbose: true })
             .some(
-              (reply) => reply.to === move!.to && reply.captured !== undefined
+              (reply) => reply.to === move.to && reply.captured !== undefined
             )
         ).toBe(false);
       }

@@ -24,26 +24,34 @@ export const PONG_CONFIG = Object.freeze({
 
 export type PongConfig = { readonly [K in keyof typeof PONG_CONFIG]: number };
 
-export function pongConfig(
-  options: Partial<
-    Pick<PongConfig, 'targetScore' | 'tickRate' | 'snapshotRate'>
-  > = {}
-): PongConfig {
-  const targetScore = options.targetScore ?? PONG_CONFIG.targetScore;
-  const tickRate = options.tickRate ?? PONG_CONFIG.tickRate;
-  const snapshotRate = options.snapshotRate ?? PONG_CONFIG.snapshotRate;
-  if (!Number.isSafeInteger(targetScore) || targetScore < 1 || targetScore > 99)
+type PongRateOptions = Partial<
+  Pick<PongConfig, 'targetScore' | 'tickRate' | 'snapshotRate'>
+>;
+
+function isIntegerInRange(value: number, min: number, max: number): boolean {
+  return Number.isSafeInteger(value) && value >= min && value <= max;
+}
+
+function requireRateOptions(
+  targetScore: number,
+  tickRate: number,
+  snapshotRate: number
+): void {
+  if (!isIntegerInRange(targetScore, 1, 99))
     throw new Error('Pong score target must be an integer from 1 to 99');
-  if (!Number.isSafeInteger(tickRate) || tickRate < 30 || tickRate > 240)
+  if (!isIntegerInRange(tickRate, 30, 240))
     throw new Error('Pong tick rate must be an integer from 30 to 240');
-  if (
-    !Number.isSafeInteger(snapshotRate) ||
-    snapshotRate < 1 ||
-    snapshotRate > tickRate
-  )
+  if (!isIntegerInRange(snapshotRate, 1, tickRate))
     throw new Error(
       'Pong snapshot rate must be an integer from 1 to the tick rate'
     );
+}
+
+export function pongConfig(options: PongRateOptions = {}): PongConfig {
+  const targetScore = options.targetScore ?? PONG_CONFIG.targetScore;
+  const tickRate = options.tickRate ?? PONG_CONFIG.tickRate;
+  const snapshotRate = options.snapshotRate ?? PONG_CONFIG.snapshotRate;
+  requireRateOptions(targetScore, tickRate, snapshotRate);
   return Object.freeze({
     ...PONG_CONFIG,
     targetScore,

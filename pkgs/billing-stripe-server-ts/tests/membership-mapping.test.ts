@@ -60,25 +60,40 @@ type Case = {
   readonly event: (typeof EVENTS)[number];
 };
 
-function times<T, K extends string, V>(
-  rows: readonly T[],
-  key: K,
-  values: readonly V[]
-): (T & Record<K, V>)[] {
-  return rows.flatMap((row) =>
-    values.map((value) => ({ ...row, [key]: value }) as T & Record<K, V>)
-  );
+function pairWith<A, B>(
+  lefts: readonly A[],
+  rights: readonly B[]
+): (readonly [A, B])[] {
+  return lefts.flatMap((left) => rights.map((right) => [left, right] as const));
 }
 
+const FLAGS: readonly boolean[] = [false, true];
+
 function cases(): readonly Case[] {
-  let rows: readonly object[] = [{}];
-  rows = times(rows, 'status', STATUS);
-  rows = times(rows, 'cancel', [false, true]);
-  rows = times(rows, 'endedAt', ENDED_AT);
-  rows = times(rows, 'price', PRICES);
-  rows = times(rows, 'expandedCustomer', [false, true]);
-  rows = times(rows, 'periodOnItem', [false, true]);
-  return times(rows, 'event', EVENTS) as unknown as readonly Case[];
+  const combinations = pairWith(
+    pairWith(
+      pairWith(
+        pairWith(pairWith(pairWith(STATUS, FLAGS), ENDED_AT), PRICES),
+        FLAGS
+      ),
+      FLAGS
+    ),
+    EVENTS
+  );
+  return combinations.map(
+    ([
+      [[[[[status, cancel], endedAt], price], expandedCustomer], periodOnItem],
+      event,
+    ]) => ({
+      status,
+      cancel,
+      endedAt,
+      price,
+      expandedCustomer,
+      periodOnItem,
+      event,
+    })
+  );
 }
 
 function subscriptionOf(c: Case): Record<string, unknown> {

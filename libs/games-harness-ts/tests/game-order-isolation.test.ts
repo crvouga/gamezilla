@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
-import type { GameLaw } from '@libs/game-session-harness-ts/game-rules-laws';
+import type { GameLaw } from '@libs/game-session-harness-ts/game-law-framework';
 import { gameRulesLaws } from '@libs/game-session-harness-ts/game-rules-laws';
 import type { HarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { ConformanceRow } from '@libs/games-harness-ts/game-conformance';

@@ -59,7 +59,9 @@ test('a partial stream read remains a leak even though bodyUsed is true', async 
       ),
   });
   const response = await scope.fetch('https://collector.example/');
-  const reader = response.body!.getReader();
+  if (response.body === null)
+    throw new Error('expected response.body to be present');
+  const reader = response.body.getReader();
   await reader.read();
   reader.releaseLock();
   expect(response.bodyUsed).toBe(true);
@@ -128,15 +130,17 @@ test('request guards preserve the original failure when no body leaked', async (
 });
 
 test('a detached outbound request cannot outlive its owner', async () => {
-  let resolve!: (response: Response) => void;
+  const transport: { resolve?: (response: Response) => void } = {};
   const scope = new HttpResponseScope({
     fetch: () =>
       new Promise((done) => {
-        resolve = done;
+        transport.resolve = done;
       }),
   });
   const pending = scope.fetch('https://collector.example/');
   await expect(scope.finish()).rejects.toThrow('1 unfinished requests');
+  const resolve = transport.resolve;
+  if (resolve === undefined) throw new Error('request was never started');
   resolve(new Response('late'));
   await expect(pending).rejects.toThrow(
     'HTTP response arrived after scope ended'

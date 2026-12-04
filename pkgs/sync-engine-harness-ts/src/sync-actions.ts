@@ -516,4 +516,4 @@ export const pool = {
 } as const;
 
 export const SYNC_POOL_ACTIONS: readonly CatalogAction<SyncHarness>[] =
-  Object.values(pool) as unknown as readonly CatalogAction<SyncHarness>[];
+  Object.values(pool);

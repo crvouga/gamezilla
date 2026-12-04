@@ -72,7 +72,7 @@ export type IsSnakeCase<S extends string> =
   AssertSnakeCase<S> extends S ? true : false;
 
 const SNAKE_CASE_RE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
-const MAX_IDENT_BYTES = 63;
+export const MAX_IDENT_BYTES = 63;
 const encoder = new TextEncoder();
 
 export const RESERVED_SCHEMA_KEYWORDS: ReadonlySet<string> = new Set([

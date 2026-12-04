@@ -1,7 +1,7 @@
 // @io-wall-ok process environment
 export function processLifecycle() {
   return {
-    env: process.env as Readonly<Record<string, string | undefined>>,
+    env: process.env,
     writeOutput: (text: string): void => {
       process.stdout.write(text);
     },

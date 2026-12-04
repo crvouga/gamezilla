@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-import type { MutationBatchResponse } from '@pkgs/sync-engine-shared-ts/v2';
-import { noteRow, openFinalSavepoint } from './final-savepoint-fixture';
+import {
+  noteRow,
+  openFinalSavepoint,
+  readBatchVerdicts,
+} from './final-savepoint-fixture';
 
 test('a single applied HTTP mutation commits without a separate final savepoint release', async () => {
   // regression: sync-final-applied-savepoint-release-round-trip
@@ -116,7 +119,7 @@ test('a final duplicate, inline rejection and thrown refusal retain their releas
     ]) {
       h.statements.length = 0;
       const response = await h.send([row]);
-      const result = (await response.json()) as MutationBatchResponse;
+      const result = await readBatchVerdicts(response);
       expect(result.verdicts[0]?.status).toBe('rejected');
       expect(
         h.statements.filter(
@@ -126,7 +129,7 @@ test('a final duplicate, inline rejection and thrown refusal retain their releas
     }
     h.statements.length = 0;
     const response = await h.send([noteRow('refused', 5)]);
-    const result = (await response.json()) as MutationBatchResponse;
+    const result = await readBatchVerdicts(response);
     expect(result.verdicts[0]?.status).toBe('rejected');
     expect(
       h.statements.filter(

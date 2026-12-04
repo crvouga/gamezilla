@@ -14,18 +14,51 @@ type FakeSource = AudioSourceNodeLike & {
   stopped: boolean;
 };
 
-function fakeEngine(seconds = 0.3) {
-  const sources: FakeSource[] = [];
-  const pending: (() => void)[] = [];
-  const state = {
-    context: 'running',
-    time: 0,
-    nowMs: 0,
-    loadsHeld: false,
-    undecodable: false,
+type FakeState = {
+  context: string;
+  time: number;
+  nowMs: number;
+  loadsHeld: boolean;
+  undecodable: boolean;
+};
+
+function createFakeSource(sources: FakeSource[]): FakeSource {
+  const source: FakeSource = {
+    buffer: null,
+    onended: null,
+    url: '',
+    offsets: [],
+    stopped: false,
+    connect: () => undefined,
+    disconnect: () => undefined,
+    start(_when, offset) {
+      source.offsets.push(offset ?? 0);
+      sources.push(source);
+    },
+    stop() {
+      source.stopped = true;
+    },
   };
-  const urlOf = new WeakMap<AudioBufferLike, string>();
-  const context: AudioContextLike = {
+  return source;
+}
+
+function createFakeGain() {
+  return {
+    gain: { value: 1 },
+    connect: () => undefined,
+    disconnect: () => undefined,
+  };
+}
+
+function createFakeContext(args: {
+  readonly state: FakeState;
+  readonly pending: (() => void)[];
+  readonly sources: FakeSource[];
+  readonly urlOf: WeakMap<AudioBufferLike, string>;
+  readonly seconds: number;
+}): AudioContextLike {
+  const { state, pending, sources, urlOf, seconds } = args;
+  return {
     get state() {
       return state.context;
     },
@@ -40,30 +73,8 @@ function fakeEngine(seconds = 0.3) {
           resolve();
         });
       }),
-    createGain: () => ({
-      gain: { value: 1 },
-      connect: () => undefined,
-      disconnect: () => undefined,
-    }),
-    createBufferSource() {
-      const source: FakeSource = {
-        buffer: null,
-        onended: null,
-        url: '',
-        offsets: [],
-        stopped: false,
-        connect: () => undefined,
-        disconnect: () => undefined,
-        start(_when, offset) {
-          source.offsets.push(offset ?? 0);
-          sources.push(source);
-        },
-        stop() {
-          source.stopped = true;
-        },
-      };
-      return source;
-    },
+    createGain: createFakeGain,
+    createBufferSource: () => createFakeSource(sources),
     decodeAudioData(data, onDecoded, onError) {
       if (state.undecodable) {
         const error = new Error('Decoding failed');
@@ -76,28 +87,56 @@ function fakeEngine(seconds = 0.3) {
       return undefined;
     },
   };
+}
+
+function createFakeFetch(
+  state: FakeState,
+  pending: (() => void)[]
+): (url: string) => Promise<Response> {
+  return (url) =>
+    new Promise<Response>((resolve) => {
+      const deliver = () =>
+        resolve(new Response(new TextEncoder().encode(url)));
+      if (state.loadsHeld) pending.push(deliver);
+      else deliver();
+    });
+}
+
+function bufferUrl(
+  urlOf: WeakMap<AudioBufferLike, string>,
+  buffer: AudioBufferLike | null
+): string {
+  return buffer === null ? '' : (urlOf.get(buffer) ?? '');
+}
+
+function fakeEngine(seconds = 0.3) {
+  const sources: FakeSource[] = [];
+  const pending: (() => void)[] = [];
+  const state: FakeState = {
+    context: 'running',
+    time: 0,
+    nowMs: 0,
+    loadsHeld: false,
+    undecodable: false,
+  };
+  const urlOf = new WeakMap<AudioBufferLike, string>();
+  const context = createFakeContext({
+    state,
+    pending,
+    sources,
+    urlOf,
+    seconds,
+  });
   return {
     options: {
       context,
-      fetch: (url: string) =>
-        new Promise<Response>((resolve) => {
-          const deliver = () =>
-            resolve({
-              ok: true,
-              status: 200,
-              arrayBuffer: () =>
-                Promise.resolve(new TextEncoder().encode(url).buffer),
-            } as Response);
-          if (state.loadsHeld) pending.push(deliver);
-          else deliver();
-        }),
+      fetch: createFakeFetch(state, pending),
       now: () => state.nowMs,
     },
     state,
     started: () =>
       sources.map(
-        (s) =>
-          `${urlOf.get(s.buffer as AudioBufferLike) ?? ''}@${String(s.offsets[0])}`
+        (s) => `${bufferUrl(urlOf, s.buffer)}@${String(s.offsets[0])}`
       ),
     sources,
     release() {
@@ -112,7 +151,7 @@ async function settle(): Promise<void> {
 
 describe('effects play through Web Audio', () => {
   // regression: sounds-overlapping-media-elements-block-page
-  test('two effects asked for back to back both start, on no media element', async () => {
+  test('a new effect interrupts the previous Web Audio source', async () => {
     const fake = fakeEngine();
     const port = createWebAudioPlaybackPort(fake.options);
     const move = port.createPlayer('/sounds/move.mp3');
@@ -126,7 +165,8 @@ describe('effects play through Web Audio', () => {
       '/sounds/move.mp3@0',
       '/sounds/refusal.mp3@0',
     ]);
-    expect(port.getStatus(move).playing).toBe(true);
+    expect(fake.sources[0]?.stopped).toBe(true);
+    expect(port.getStatus(move).playing).toBe(false);
     expect(port.getStatus(refusal).playing).toBe(true);
   });
 
@@ -243,6 +283,36 @@ describe('an effect starts promptly or not at all', () => {
 
     expect(fake.started()).toEqual([]);
   });
+});
+
+// regression: sound-effects-overlap
+test('a delayed effect never starts after another effect replaces it', async () => {
+  const fake = fakeEngine();
+  const port = createWebAudioPlaybackPort(fake.options);
+  const alert = port.createPlayer('/sounds/alert.mp3');
+  await settle();
+  fake.state.loadsHeld = true;
+  const click = port.createPlayer('/sounds/click.mp3');
+  void click.play();
+  void alert.play();
+  fake.release();
+  await settle();
+
+  expect(fake.started()).toEqual(['/sounds/alert.mp3@0']);
+  expect(port.getStatus(alert).playing).toBe(true);
+});
+
+test('a sound effect can play while a spoken clip continues', async () => {
+  const fake = fakeEngine();
+  const port = createWebAudioPlaybackPort(fake.options);
+  const speech = port.createPlayer('/speech.mp3', 'speech');
+  const click = port.createPlayer('/sounds/click.mp3');
+  await settle();
+  void speech.play();
+  void click.play();
+
+  expect(port.getStatus(speech).playing).toBe(true);
+  expect(port.getStatus(click).playing).toBe(true);
 });
 
 test('replacing an effect loads the new sound and stops the old one', async () => {

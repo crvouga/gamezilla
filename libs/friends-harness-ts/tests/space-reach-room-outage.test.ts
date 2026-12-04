@@ -14,6 +14,7 @@ import { openHarness } from './open-friends-harness';
 
 const OUTAGE_MS = 45_000;
 const STEP_MS = 5_000;
+const OUTAGE_STEPS = OUTAGE_MS / STEP_MS;
 
 test('a host whose room connection stays down while online is never told their space cannot be reached', async () => {
   // regression: space-unreachable-while-room-reconnects
@@ -23,7 +24,7 @@ test('a host whose room connection stays down while online is never told their s
   expect(await s.read(activeSpaceVisible, 'alice')).toBe(true);
 
   await s.apply(cutRoomConnection, 'alice');
-  for (let waited = 0; waited < OUTAGE_MS; waited += STEP_MS) {
+  for (let step = 0; step < OUTAGE_STEPS; step++) {
     await s.apply(letTimePass, STEP_MS);
     expect(await s.read(spaceUnreachableShown, 'alice')).toBe(false);
     expect(await s.read(activeSpaceVisible, 'alice')).toBe(true);

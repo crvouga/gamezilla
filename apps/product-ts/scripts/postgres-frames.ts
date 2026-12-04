@@ -18,6 +18,20 @@ export type FrameReader = {
   push(chunk: Buffer): Frame[];
 };
 
+function headerLengthOf(untagged: boolean): number {
+  return untagged ? 4 : 5;
+}
+
+function frameTotalLength(buffer: Buffer, untagged: boolean): number {
+  const length = buffer.readInt32BE(untagged ? 0 : 1);
+  return untagged ? length : length + 1;
+}
+
+function isNegotiationRequest(bytes: Buffer): boolean {
+  const code = bytes.length >= 8 ? bytes.readInt32BE(4) : 0;
+  return code === SSL_REQUEST || code === GSS_REQUEST;
+}
+
 export function createFrameReader(clientSide: boolean): FrameReader {
   let buffer: Buffer = Buffer.alloc(0);
   let untagged = clientSide;
@@ -32,17 +46,19 @@ export function createFrameReader(clientSide: boolean): FrameReader {
   };
 
   const takeFrame = (): Frame | null => {
-    const headerLength = untagged ? 4 : 5;
-    if (buffer.length < headerLength) return null;
-    const length = buffer.readInt32BE(untagged ? 0 : 1);
-    const total = untagged ? length : length + 1;
+    if (buffer.length < headerLengthOf(untagged)) return null;
+    const total = frameTotalLength(buffer, untagged);
     if (buffer.length < total) return null;
     const bytes = buffer.subarray(0, total);
     buffer = buffer.subarray(total);
     if (!untagged) return { tag: bytes[0] ?? null, bytes };
-    const code = bytes.length >= 8 ? bytes.readInt32BE(4) : 0;
-    if (code !== SSL_REQUEST && code !== GSS_REQUEST) untagged = false;
+    if (!isNegotiationRequest(bytes)) untagged = false;
     return { tag: null, bytes };
+  };
+
+  const takeNext = (): Frame | null => {
+    if (rawBytes > 0) return buffer.length === 0 ? null : takeRaw();
+    return takeFrame();
   };
 
   return {
@@ -52,9 +68,9 @@ export function createFrameReader(clientSide: boolean): FrameReader {
     push(chunk) {
       buffer = Buffer.concat([buffer, chunk]);
       const frames: Frame[] = [];
-      for (;;) {
-        if (rawBytes > 0 && buffer.length === 0) break;
-        const frame = rawBytes > 0 ? takeRaw() : takeFrame();
+      const pendingBytes = buffer.length;
+      for (let step = 0; step <= pendingBytes; step++) {
+        const frame = takeNext();
         if (frame === null) break;
         frames.push(frame);
       }

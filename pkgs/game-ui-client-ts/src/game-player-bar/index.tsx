@@ -16,7 +16,12 @@ import {
 import { type GameSeatLook, GameSeatSwatch } from '../game-seat-swatch/index';
 import styles from '../game-ui.module.css';
 import line from './game-player-bar.module.css';
-import { SeatOptions, SeatOptionsToggle, useSeatOptions } from './seat-options';
+import {
+  SeatOptions,
+  type SeatOptionsState,
+  SeatOptionsToggle,
+  useSeatOptions,
+} from './seat-options';
 
 export const GAME_PLAYER_AVATAR_SIZE = 'md';
 
@@ -120,6 +125,49 @@ function PlayerTurn(props: { label: JSX.Element }): JSX.Element {
   );
 }
 
+function PlayerAvatarMark(props: {
+  avatar: JSX.Element;
+  state: GamePlayerState | null | undefined;
+}): JSX.Element {
+  return (
+    <span
+      class={[
+        styles['playerAvatar'],
+        { 'opacity-disabled': props.state?.kind === 'out' },
+      ]}
+      aria-hidden="true"
+    >
+      <Show
+        when={props.avatar}
+        fallback={<Avatar size={GAME_PLAYER_AVATAR_SIZE} />}
+      >
+        {props.avatar}
+      </Show>
+    </span>
+  );
+}
+
+function PlayerTagRow(props: {
+  state: GamePlayerState | null | undefined;
+  tags: ReturnType<typeof createScreenSlot>;
+  inline: boolean;
+}): JSX.Element {
+  return (
+    <span
+      class={[
+        styles['playerTags'],
+        { 'shrink-0': props.inline, [line['tags'] ?? '']: props.inline },
+      ]}
+      style={props.inline ? { '--player-tags-wrap': 'nowrap' } : undefined}
+    >
+      <Show when={props.state}>
+        {(state) => <GamePlayerStateBadge state={state()} />}
+      </Show>
+      {props.tags.content()}
+    </span>
+  );
+}
+
 function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
   const tags = createScreenSlot(() => props.tags);
   const turnLabel = createScreenSlot(() => props.turnLabel);
@@ -133,35 +181,11 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
   const facts = (): boolean =>
     tags.present() || (props.state !== undefined && props.state !== null);
   const tagRow = (): JSX.Element => (
-    <span
-      class={[
-        styles['playerTags'],
-        { 'shrink-0': inline(), [line['tags'] ?? '']: inline() },
-      ]}
-      style={inline() ? { '--player-tags-wrap': 'nowrap' } : undefined}
-    >
-      <Show when={props.state}>
-        {(state) => <GamePlayerStateBadge state={state()} />}
-      </Show>
-      {tags.content()}
-    </span>
+    <PlayerTagRow state={props.state} tags={tags} inline={inline()} />
   );
   return (
     <>
-      <span
-        class={[
-          styles['playerAvatar'],
-          { 'opacity-disabled': props.state?.kind === 'out' },
-        ]}
-        aria-hidden="true"
-      >
-        <Show
-          when={props.avatar}
-          fallback={<Avatar size={GAME_PLAYER_AVATAR_SIZE} />}
-        >
-          {props.avatar}
-        </Show>
-      </span>
+      <PlayerAvatarMark avatar={props.avatar} state={props.state} />
       <span
         class={[
           styles['playerIdentity'],
@@ -202,6 +226,84 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
   );
 }
 
+function PlayerPress(props: GamePlayerBarProps): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <Show
+      when={props.onPress}
+      fallback={
+        <div class={styles['playerPress']}>
+          <PlayerIdentity {...props} />
+        </div>
+      }
+    >
+      {(press) => (
+        <SdkButton
+          type="button"
+          class={`clickable clickableTint rounded-control ${styles['playerPress']}`}
+          onClick={() => {
+            cue('press');
+            press()();
+          }}
+        >
+          <PlayerIdentity {...props} />
+        </SdkButton>
+      )}
+    </Show>
+  );
+}
+
+function PlayerFigure(props: {
+  stat: GameSeatStat | null | undefined;
+  statStyle: 'figure' | 'inline' | undefined;
+  active: boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.stat}>
+      {(stat) => (
+        <Show
+          when={props.statStyle === 'inline'}
+          fallback={<GameSeatStatValue stat={stat()} active={props.active} />}
+        >
+          <GameSeatStatInline stat={stat()} active={props.active} />
+        </Show>
+      )}
+    </Show>
+  );
+}
+
+function PlayerControls(props: {
+  controls: ReturnType<typeof createScreenSlot>;
+}): JSX.Element {
+  return (
+    <Show when={props.controls.present()}>
+      <div class="box gap-3">{props.controls.content()}</div>
+    </Show>
+  );
+}
+
+function PlayerBelow(props: {
+  options: SeatOptionsState;
+  optionsLabel: JSX.Element;
+  optionsDataSet: ComponentDataSet | undefined;
+  controls: ReturnType<typeof createScreenSlot>;
+}): JSX.Element {
+  return (
+    <div class={styles['playerBelow']}>
+      <SeatOptionsToggle
+        state={props.options}
+        label={props.optionsLabel}
+        dataSet={props.optionsDataSet}
+      />
+      <Show when={props.controls.present()}>
+        <div class={styles['playerBelowControls']}>
+          {props.controls.content()}
+        </div>
+      </Show>
+    </div>
+  );
+}
+
 /**
  * `GamePlayerBar` -- one seat at the table, as a full-width strip: who sits
  * there, how their seat looks, a row of facts about them, their figure and
@@ -233,7 +335,6 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
  * ```
  */
 export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
-  const cue = useUiCue();
   const active = (): boolean => props.active === true;
   const controls = createScreenSlot(() => props.children);
   const options = useSeatOptions(() => props.options);
@@ -258,37 +359,12 @@ export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
       {...dataAttrs({ component: 'GamePlayerBar', ...props.dataSet })}
     >
       <div class={styles['playerRow']}>
-        <Show
-          when={props.onPress}
-          fallback={
-            <div class={styles['playerPress']}>
-              <PlayerIdentity {...props} />
-            </div>
-          }
-        >
-          {(press) => (
-            <SdkButton
-              type="button"
-              class={`clickable clickableTint rounded-control ${styles['playerPress']}`}
-              onClick={() => {
-                cue('press');
-                press()();
-              }}
-            >
-              <PlayerIdentity {...props} />
-            </SdkButton>
-          )}
-        </Show>
-        <Show when={props.stat}>
-          {(stat) => (
-            <Show
-              when={props.statStyle === 'inline'}
-              fallback={<GameSeatStatValue stat={stat()} active={active()} />}
-            >
-              <GameSeatStatInline stat={stat()} active={active()} />
-            </Show>
-          )}
-        </Show>
+        <PlayerPress {...props} />
+        <PlayerFigure
+          stat={props.stat}
+          statStyle={props.statStyle}
+          active={active()}
+        />
         <Show when={props.trailing}>
           <div class={styles['playerTrailing']}>{props.trailing}</div>
         </Show>
@@ -300,26 +376,13 @@ export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
           />
         </Show>
       </div>
-      <Show
-        when={below()}
-        fallback={
-          <Show when={controls.present()}>
-            <div class="box gap-3">{controls.content()}</div>
-          </Show>
-        }
-      >
-        <div class={styles['playerBelow']}>
-          <SeatOptionsToggle
-            state={options}
-            label={props.optionsLabel}
-            dataSet={props.optionsDataSet}
-          />
-          <Show when={controls.present()}>
-            <div class={styles['playerBelowControls']}>
-              {controls.content()}
-            </div>
-          </Show>
-        </div>
+      <Show when={below()} fallback={<PlayerControls controls={controls} />}>
+        <PlayerBelow
+          options={options}
+          optionsLabel={props.optionsLabel}
+          optionsDataSet={props.optionsDataSet}
+          controls={controls}
+        />
       </Show>
       <SeatOptions state={options} />
     </section>

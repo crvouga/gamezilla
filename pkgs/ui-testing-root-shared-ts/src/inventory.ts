@@ -23,10 +23,7 @@ export type InventoryCapable = {
 export function hasInventory(
   driver: Driver
 ): driver is Driver & InventoryCapable {
-  return (
-    'inventory' in driver &&
-    typeof (driver as InventoryCapable).inventory === 'function'
-  );
+  return 'inventory' in driver && typeof driver.inventory === 'function';
 }
 
 export const EMPTY_INVENTORY: Inventory = {

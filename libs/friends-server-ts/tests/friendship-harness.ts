@@ -44,20 +44,31 @@ export type RunnableMutation = {
   };
   run(
     ctx: { readonly tx: MutationDb; readonly env: MutationEnv },
-    args: never
+    args: unknown
   ): Promise<void>;
 };
 
-let managedIdSeq = 0;
+const managedIdSequences = new WeakMap<SqlClient, { next: number }>();
 
-function signedInEnv(actorId: string, nowMs: number): MutationEnv {
+function nextManagedId(db: SqlClient): string {
+  const sequence = managedIdSequences.get(db) ?? { next: 0 };
+  managedIdSequences.set(db, sequence);
+  sequence.next += 1;
+  return `managed-${sequence.next}`;
+}
+
+function signedInEnv(
+  db: SqlClient,
+  actorId: string,
+  nowMs: number
+): MutationEnv {
   return {
     actorId,
     deviceId: `${actorId}-device`,
     accountId: actorId,
     isAnon: false,
     now: () => new Date(nowMs),
-    createId: () => `managed-${++managedIdSeq}`,
+    createId: () => nextManagedId(db),
   };
 }
 
@@ -69,14 +80,14 @@ export async function applyMutation(args: {
   readonly input: unknown;
 }): Promise<string> {
   const mutation = args.mutation;
-  const env = signedInEnv(args.actorId, args.nowMs);
+  const env = signedInEnv(args.db, args.actorId, args.nowMs);
   const parsed = await mutation.args['~standard'].validate(args.input);
   if (parsed.issues !== undefined) {
     throw new Error(`invalid args: ${JSON.stringify(parsed.issues)}`);
   }
   const { tx } = wrapMutationDb(args.db, env);
   try {
-    await mutation.run({ tx, env }, parsed.value as never);
+    await mutation.run({ tx, env }, parsed.value);
     return 'ok';
   } catch (error) {
     if (error instanceof MutationError) return error.code;

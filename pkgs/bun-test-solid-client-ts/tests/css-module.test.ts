@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { compileCssModule } from '@pkgs/bun-test-solid-client-ts/css-module';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
@@ -40,7 +41,9 @@ test('module names are portable across worktrees and retain globals, URLs and an
       expect(local).toEqual(ci);
       expect(local.css).toContain('.public');
       expect(local.css).toContain('data:image/svg+xml,');
-      expect(local.css).toContain(local.classes['spin']!);
+      expect(local.css).toContain(
+        present(local.classes['spin'], "local.classes['spin']")
+      );
       expect(local.classes['cell']).not.toBe('cell');
     })
   );

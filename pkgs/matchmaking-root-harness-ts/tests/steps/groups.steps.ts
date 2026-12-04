@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { changeRange } from '@pkgs/matchmaking-root-harness-ts/lobby';
 import {
   pairAllowed,
@@ -21,7 +22,7 @@ async function group(
   };
   for (const person of people)
     await waitsForMatch(w, person, {
-      rating: rating[person]!,
+      rating: present(rating[person], 'rating[person]'),
       range: 200,
       groupSize: size,
     });
@@ -96,7 +97,9 @@ async function sameMatch(
     if (view?.status !== 'matched') throw new Error(`${person} has no match`);
     matchIds.push(view.matchId);
     expect(new Set(view.peers.map((p) => p.participantId))).toEqual(
-      new Set(people.filter((p) => p !== person).map((p) => ids[p]!))
+      new Set(
+        people.filter((p) => p !== person).map((p) => present(ids[p], 'ids[p]'))
+      )
     );
   }
   expect(new Set(matchIds).size).toBe(1);
