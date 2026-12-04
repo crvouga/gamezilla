@@ -16,6 +16,8 @@ export type ApiWorkerEnv = {
   API_URL?: string;
   DATABASE_URL?: string;
   BILLING_PROVIDER?: string;
+  ADS_ENABLED?: string;
+  ADSENSE_CLIENT_ID?: string;
   ELEVEN_LABS_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
