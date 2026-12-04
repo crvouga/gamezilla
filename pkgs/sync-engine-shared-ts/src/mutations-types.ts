@@ -70,6 +70,11 @@ export type Mutation<A> = {
     Record<string, { readonly code: string; readonly message: string }>
   >;
   readonly pendingUx?: 'instant' | 'local' | 'pending';
+  /**
+   * A server refusal keeps the rows this device already applied. The next
+   * snapshot must not treat them as orphans.
+   */
+  readonly retainRowsOnRejection?: boolean;
   readonly contentRulesTime?: 'created' | 'replayed';
   readonly requiresOnline?: boolean;
   readonly run: MutationRun<A>;

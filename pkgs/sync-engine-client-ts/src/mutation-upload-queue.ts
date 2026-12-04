@@ -43,6 +43,12 @@ export type MutationUploadVerdict = MutationVerdict;
 
 export type MutationUploadResult = MutationBatchResponse;
 
+export function retainsLocalRowsOnRejection(
+  mutation: { readonly retainRowsOnRejection?: boolean | undefined } | undefined
+): boolean {
+  return mutation?.retainRowsOnRejection === true;
+}
+
 export type MutationUploadQueueOptions = {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
@@ -57,6 +63,7 @@ export type MutationUploadQueueOptions = {
   ) => void;
   readonly onAckFence?: (() => void) | undefined;
   readonly onRejected?: (() => Promise<void>) | undefined;
+  readonly retainsLocalRows?: ((mutationName: string) => boolean) | undefined;
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
   readonly now: () => number;
@@ -118,6 +125,13 @@ async function applyUploadResult(
   await options.db.transaction(async (tx) => {
     for (const verdict of result.verdicts) {
       if (verdict.status === 'rejected') {
+        const origin = pending.find((row) => row.id === verdict.mutationId);
+        if (
+          origin !== undefined &&
+          options.retainsLocalRows?.(origin.name) === true
+        ) {
+          await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
+        }
         await storeRejection(tx, clientId, verdict, nowIso);
       } else {
         await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
