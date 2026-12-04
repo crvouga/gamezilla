@@ -1,4 +1,5 @@
 // @io-wall-ok environment
+import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
@@ -62,6 +63,35 @@ function devPlugins(): PluginOption[] {
     tailwindcss(),
     linguiMacro({ descriptorFields: 'all', linguiConfig }),
     solid(),
+    {
+      name: 'report-chunk-modules',
+      generateBundle(_options, bundle) {
+        const wanted = new Set(['main', 'game-menu']);
+        const chunks = Object.values(bundle).filter(
+          (item) => item.type === 'chunk' && wanted.has(item.name)
+        );
+        writeFileSync(
+          '/tmp/chunk-modules.json',
+          JSON.stringify(
+            chunks.map((item) =>
+              item.type === 'chunk'
+                ? {
+                    name: item.name,
+                    fileName: item.fileName,
+                    bytes: Buffer.byteLength(item.code),
+                    modules: Object.entries(item.modules)
+                      .map(([id, meta]) => ({
+                        id,
+                        rendered: meta.renderedLength,
+                      }))
+                      .sort((a, b) => b.rendered - a.rendered),
+                  }
+                : null
+            )
+          )
+        );
+      },
+    },
   ];
 }
 

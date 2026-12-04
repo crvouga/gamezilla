@@ -1,10 +1,6 @@
 import { FindOpponentOffer } from '@libs/game-matchmaking-client-ts/find-opponent-offer';
 import MultiplayerScreen from '@libs/game-matchmaking-client-ts/multiplayer-screen';
-import { ContentExperience } from '@libs/game-puzzle-client-ts/content-experience';
 import type { ContentSection } from '@libs/game-puzzle-client-ts/content-places';
-import { PuzzlePlayScreen } from '@libs/game-puzzle-client-ts/puzzle-play-screen';
-import { PuzzleReviewScreen } from '@libs/game-puzzle-client-ts/puzzle-review-screen';
-import { PuzzleStatsScreen } from '@libs/game-puzzle-client-ts/puzzle-stats-screen';
 import { GameHistory } from '@libs/game-session-client-ts/game-history';
 import { PlayBotsScreen } from '@libs/game-session-client-ts/play-bots-screen';
 import { PlayFriendScreen } from '@libs/game-session-client-ts/play-friend-screen';
@@ -13,6 +9,7 @@ import type {
   VisitedGameScreen,
 } from '@libs/spaces-client-ts/use-game-screen';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   type GameCapability,
@@ -24,6 +21,23 @@ import type { GameClient } from './game-client';
 import { GameHistoryHomeScreen } from './game-history-home-screen';
 import { GameSettingsScreen } from './game-settings-screen';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
+
+const ContentExperience = deferredComponent(
+  () => import('@libs/game-puzzle-client-ts/content-experience'),
+  'ContentExperience'
+);
+const PuzzlePlayScreen = deferredComponent(
+  () => import('@libs/game-puzzle-client-ts/puzzle-play-screen'),
+  'PuzzlePlayScreen'
+);
+const PuzzleReviewScreen = deferredComponent(
+  () => import('@libs/game-puzzle-client-ts/puzzle-review-screen'),
+  'PuzzleReviewScreen'
+);
+const PuzzleStatsScreen = deferredComponent(
+  () => import('@libs/game-puzzle-client-ts/puzzle-stats-screen'),
+  'PuzzleStatsScreen'
+);
 
 export type Offers = (capability: GameCapability) => boolean;
 
