@@ -10,7 +10,6 @@ import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { AppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
-import { normalizePath } from '@pkgs/ui-root-shared-ts/href';
 import { useNavigate } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Loading, onCleanup, onSettled, Show } from 'solid-js';
@@ -25,7 +24,7 @@ import { ConnectionNotice } from './connection-notice';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
 import {
-  assertRouteTransitionBudget,
+  assertViewTransitionUpdateBudget,
   installLongTaskPerfAssertion,
 } from './perf-assertions';
 import { RootErrorBoundary } from './root-error-boundary';
@@ -157,14 +156,12 @@ function ProductAppBody(
 export function ProductApp(props: ProductAppProps): JSX.Element {
   const env = useClientEnv();
   const subs = useAppSubs();
-  const tabPaths = new Set(
-    subs.routes
-      .filter((entry) => entry.tab === true)
-      .map((entry) => normalizePath(entry.path))
-  );
   const availability = originAvailabilityFor(env);
   const goToSpaces = createGoToSpaces(() => props.embedded, useNavigate());
   const [openingActive, setOpeningActive] = createSignal(true);
+  const tabPaths = subs.routes
+    .filter((entry) => entry.tab === true)
+    .map((entry) => entry.path);
   useOriginAvailabilityLifecycle(availability);
   return (
     <OriginAvailabilityProvider value={availability}>
@@ -175,9 +172,15 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
         >
           <AppRouterProvider
             documentHistory={!props.embedded}
+            transitions={!props.embedded}
             tabPaths={tabPaths}
-            onNavigationTransition={({ commitMs, targetPath }) => {
-              assertRouteTransitionBudget(commitMs, targetPath);
+            onTransitionMetric={(metric) => {
+              if (metric.started) {
+                assertViewTransitionUpdateBudget(
+                  metric.updateDurationMs,
+                  metric.kind
+                );
+              }
             }}
           >
             <Show when={!props.embedded}>

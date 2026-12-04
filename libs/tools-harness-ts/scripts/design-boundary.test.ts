@@ -114,13 +114,17 @@ describe('what the guard refuses', () => {
     expect(hits('libs/x-client-ts/tests/a.test.ts', "'#ff0000'")).toEqual([]);
     expect(hits('docs/a.md', '#ff0000')).toEqual([]);
   });
+});
 
+describe('view-transition ownership', () => {
   test('direct startViewTransition and view-transition CSS outside their owners are refused', () => {
     expect(
-      hits(
-        'libs/x-client-ts/src/a.css',
-        '.screen { view-transition-name: custom-screen; }'
-      )
+      boundaryViolations([
+        {
+          path: 'libs/x-client-ts/src/a.css',
+          text: '.screen { view-transition-name: custom-screen; }',
+        },
+      ])
     ).toHaveLength(1);
     expect(
       viewTransitionApiViolations([

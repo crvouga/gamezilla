@@ -1,38 +1,65 @@
 // @io-wall-ok clock platform
 import { flush } from 'solid-js';
 
-export type NavigationTransitionDirection = 'forward' | 'back';
+export type NavigationTransitionKind =
+  | 'forward'
+  | 'backward'
+  | 'tab'
+  | 'replace'
+  | 'shell'
+  | 'none';
 
-export type ViewTransitionHandle = {
+export type ActiveViewTransitionKind = 'forward' | 'backward' | 'shell';
+
+export type ViewTransitionMetric = {
+  readonly kind: NavigationTransitionKind;
+  readonly started: boolean;
+  readonly skippedPrevious: boolean;
+  readonly updateDurationMs: number;
+};
+
+export type ViewTransitionOptions = {
+  readonly document?: Document | undefined;
+  readonly onMetric?: ((metric: ViewTransitionMetric) => void) | undefined;
+};
+
+export type ViewTransitionResult = {
+  readonly started: boolean;
+  readonly kind: NavigationTransitionKind;
+  readonly skippedPrevious: boolean;
+};
+
+type ViewTransitionLike = {
   readonly finished?: Promise<unknown> | undefined;
   readonly ready?: Promise<unknown> | undefined;
+  readonly updateCallbackDone?: Promise<unknown> | undefined;
   readonly skipTransition?: (() => void) | undefined;
 };
 
 type TransitionDocument = Document & {
-  startViewTransition: (update: () => void) => unknown;
+  startViewTransition: (update: () => void) => ViewTransitionLike | undefined;
 };
 
-export type NavigationTransitionMetrics = {
-  readonly direction: NavigationTransitionDirection;
-  readonly commitMs: number;
+type TransitionController = {
+  generation: number;
+  active: ViewTransitionLike | null;
 };
 
-export type NavigationTransitionOptions = {
-  readonly onCommit?:
-    | ((metrics: NavigationTransitionMetrics) => void)
-    | undefined;
-};
+const CONTROLLERS = new WeakMap<Document, TransitionController>();
 
-const transitionState: { active: ViewTransitionHandle | null } = {
-  active: null,
-};
+function controllerFor(doc: Document): TransitionController {
+  const existing = CONTROLLERS.get(doc);
+  if (existing !== undefined) return existing;
+  const created: TransitionController = { generation: 0, active: null };
+  CONTROLLERS.set(doc, created);
+  return created;
+}
 
 function nowMs(): number {
   return typeof performance !== 'undefined' &&
     typeof performance.now === 'function'
     ? performance.now()
-    : Date.now();
+    : 0;
 }
 
 function supportsViewTransition(
@@ -45,130 +72,195 @@ function supportsViewTransition(
   );
 }
 
-function isViewTransitionHandle(value: unknown): value is ViewTransitionHandle {
-  return typeof value === 'object' && value !== null;
-}
-
-export function isReducedMotionActive(doc?: Document): boolean {
+function prefersReducedMotion(doc: Document): boolean {
+  const root = doc.documentElement;
   if (
-    typeof globalThis.matchMedia === 'function' &&
-    globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
+    root.getAttribute('data-reduced-motion') === 'true' ||
+    root.querySelector('[data-reduced-motion="true"]') !== null
   ) {
     return true;
   }
-  const targetDoc =
-    doc ?? (typeof document === 'undefined' ? undefined : document);
-  if (targetDoc === undefined) return false;
-  const root = targetDoc.documentElement;
-  if (root.dataset['reducedMotion'] === 'true') return true;
-  return root.querySelector('[data-reduced-motion="true"]') !== null;
+  if (doc.defaultView !== null) {
+    return doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)')
+      .matches;
+  }
+  if (typeof globalThis.matchMedia === 'function') {
+    return globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  return false;
 }
 
-function clearTransitionAttribute(doc: Document | undefined): void {
-  if (doc === undefined) return;
+function isAnimatedKind(
+  kind: NavigationTransitionKind
+): kind is ActiveViewTransitionKind {
+  return kind === 'forward' || kind === 'backward' || kind === 'shell';
+}
+
+function silenceRejection(promise: Promise<unknown> | undefined): void {
+  if (promise === undefined || typeof promise.catch !== 'function') return;
+  void promise.catch(() => undefined);
+}
+
+function safeSkip(handle: ViewTransitionLike): boolean {
+  if (typeof handle.skipTransition !== 'function') return false;
+  try {
+    handle.skipTransition();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearTransitionAttribute(doc: Document): void {
   delete doc.documentElement.dataset['navTransition'];
 }
 
-/**
- * Immediately interrupts any in-flight view transition so rapid navigation
- * never blocks or leaves stale transition state behind.
- */
-export function interruptActiveViewTransition(): void {
-  const current = transitionState.active;
-  transitionState.active = null;
-  if (current !== null && typeof current.skipTransition === 'function') {
-    current.skipTransition();
-  }
-  clearTransitionAttribute(globalThis.document);
+function interruptActive(doc: Document): boolean {
+  const controller = controllerFor(doc);
+  const previous = controller.active;
+  controller.generation += 1;
+  controller.active = null;
+  clearTransitionAttribute(doc);
+  if (previous === null) return false;
+  safeSkip(previous);
+  return true;
 }
 
-function startTrackedTransition(
-  doc: TransitionDocument,
-  direction: NavigationTransitionDirection | null,
-  update: () => void
+function settleOnFinish(
+  doc: Document,
+  controller: TransitionController,
+  generation: number,
+  handle: ViewTransitionLike | undefined
 ): void {
-  interruptActiveViewTransition();
-  if (direction !== null) {
-    doc.documentElement.dataset['navTransition'] = direction;
-  }
-  let handle: ViewTransitionHandle | null = null;
-  try {
-    const result = doc.startViewTransition(() => {
-      update();
-      flush();
-    });
-    if (isViewTransitionHandle(result)) {
-      handle = result;
-      transitionState.active = handle;
-      const finished = handle.finished;
-      if (finished !== undefined && typeof finished.finally === 'function') {
-        void finished
-          .catch(() => undefined)
-          .finally(() => {
-            if (transitionState.active === handle) {
-              transitionState.active = null;
-              clearTransitionAttribute(doc);
-            }
-          });
-      } else {
-        transitionState.active = null;
-        clearTransitionAttribute(doc);
-      }
-    } else {
+  if (handle === undefined) {
+    if (controller.generation === generation) {
+      controller.active = null;
       clearTransitionAttribute(doc);
     }
-  } catch {
-    transitionState.active = null;
-    clearTransitionAttribute(doc);
-    update();
+    return;
   }
+  controller.active = handle;
+  silenceRejection(handle.ready);
+  silenceRejection(handle.updateCallbackDone);
+  const finished = handle.finished;
+  if (finished === undefined || typeof finished.finally !== 'function') {
+    if (controller.generation === generation) {
+      controller.active = null;
+      clearTransitionAttribute(doc);
+    }
+    return;
+  }
+  silenceRejection(finished);
+  silenceRejection(
+    finished.finally(() => {
+      if (controller.generation !== generation) return;
+      controller.active = null;
+      clearTransitionAttribute(doc);
+    })
+  );
 }
 
-/**
- * Runs a native-style forward or backward navigation transition using the
- * browser View Transition API, falling back to an instant synchronous update
- * when unsupported, hidden, or reduced-motion is enabled.
- */
-export function runNavigationTransition(
-  direction: NavigationTransitionDirection,
-  update: () => void,
-  options?: NavigationTransitionOptions
-): void {
+function runInstant(
+  kind: NavigationTransitionKind,
+  change: () => void,
+  doc: Document | undefined,
+  onMetric: ((metric: ViewTransitionMetric) => void) | undefined
+): ViewTransitionResult {
+  const skippedPrevious = doc === undefined ? false : interruptActive(doc);
   const startedAt = nowMs();
-  const commit = (): void => {
-    update();
-    options?.onCommit?.({
-      direction,
-      commitMs: nowMs() - startedAt,
-    });
-  };
-  const doc = globalThis.document;
-  if (
-    !supportsViewTransition(doc) ||
-    doc.visibilityState === 'hidden' ||
-    isReducedMotionActive(doc)
-  ) {
-    interruptActiveViewTransition();
-    commit();
-    return;
-  }
-  startTrackedTransition(doc, direction, commit);
+  change();
+  const updateDurationMs = Math.max(0, nowMs() - startedAt);
+  onMetric?.({
+    kind,
+    started: false,
+    skippedPrevious,
+    updateDurationMs,
+  });
+  return { started: false, kind, skippedPrevious };
 }
 
-/**
- * Runs a shell-level view transition (e.g. minimizing a live space into its
- * pill) through the same centralized View Transition API owner.
- */
-export function runShellTransition(change: () => void): void {
-  const doc = globalThis.document;
-  if (
-    !supportsViewTransition(doc) ||
-    doc.visibilityState === 'hidden' ||
-    isReducedMotionActive(doc)
-  ) {
-    interruptActiveViewTransition();
-    change();
-    return;
+function canAnimate(
+  kind: NavigationTransitionKind,
+  doc: Document | undefined
+): doc is TransitionDocument {
+  return (
+    isAnimatedKind(kind) &&
+    supportsViewTransition(doc) &&
+    doc.visibilityState !== 'hidden' &&
+    !prefersReducedMotion(doc)
+  );
+}
+
+function resolveDocument(doc: Document | undefined): Document | undefined {
+  if (doc !== undefined) return doc;
+  return typeof globalThis.document === 'undefined'
+    ? undefined
+    : globalThis.document;
+}
+
+export function cancelActiveViewTransition(doc?: Document): boolean {
+  const target = resolveDocument(doc);
+  if (target === undefined) return false;
+  return interruptActive(target);
+}
+
+export function runViewTransition(
+  kind: NavigationTransitionKind,
+  change: () => void,
+  options?: ViewTransitionOptions
+): ViewTransitionResult {
+  const doc = resolveDocument(options?.document);
+  if (!canAnimate(kind, doc)) {
+    return runInstant(kind, change, doc, options?.onMetric);
   }
-  startTrackedTransition(doc, null, change);
+  const skippedPrevious = interruptActive(doc);
+  const controller = controllerFor(doc);
+  const generation = controller.generation;
+  doc.documentElement.dataset['navTransition'] = kind;
+  const state = { ran: false };
+  try {
+    const handle = doc.startViewTransition(() => {
+      state.ran = true;
+      const startedAt = nowMs();
+      change();
+      flush();
+      options?.onMetric?.({
+        kind,
+        started: true,
+        skippedPrevious,
+        updateDurationMs: Math.max(0, nowMs() - startedAt),
+      });
+    });
+    settleOnFinish(doc, controller, generation, handle);
+    return { started: true, kind, skippedPrevious };
+  } catch {
+    if (controller.generation === generation) {
+      controller.active = null;
+      clearTransitionAttribute(doc);
+    }
+    let updateDurationMs = 0;
+    if (!state.ran) {
+      const startedAt = nowMs();
+      change();
+      updateDurationMs = Math.max(0, nowMs() - startedAt);
+    }
+    options?.onMetric?.({
+      kind,
+      started: false,
+      skippedPrevious,
+      updateDurationMs,
+    });
+    return { started: false, kind, skippedPrevious };
+  }
+}
+
+export function runShellTransition(
+  change: () => void,
+  options?: ViewTransitionOptions
+): ViewTransitionResult {
+  return runViewTransition('shell', change, options);
+}
+
+export function interruptActiveViewTransition(doc?: Document): boolean {
+  return cancelActiveViewTransition(doc);
 }
