@@ -1,0 +1,341 @@
+import type {
+  UserFriendEntry,
+  UserProfileViewResult,
+} from '@libs/profile-shared-ts/social-result-queries';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
+import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Card } from '@pkgs/ui-root-client-ts/card';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { Grid } from '@pkgs/ui-root-client-ts/grid';
+import { LockIcon, UsersIcon } from '@pkgs/ui-root-client-ts/icons';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Tabs } from '@pkgs/ui-root-client-ts/tabs';
+import { P } from '@pkgs/ui-root-client-ts/text';
+import type { JSX } from '@solidjs/web';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { DeviceAvatar } from './device-avatar';
+import { SocialActivityFeedView } from './social-activity-feed-view';
+import { useUserActivityFeed, useUserFriendsList } from './use-social-profile';
+
+export type ProfileTabKey = 'activity' | 'friends' | 'matches' | 'stats';
+
+function FriendsRowsSection(props: {
+  readonly friends: readonly UserFriendEntry[];
+}): JSX.Element {
+  const { t } = useLingui();
+  const router = useRouter();
+  return (
+    <MenuSection title={<Trans>Friends</Trans>}>
+      <For each={props.friends}>
+        {(friend) => (
+          <MenuRow
+            title={friend.username ?? friend.userId}
+            caption={
+              friend.displayName ??
+              (friend.isMutual ? t`Mutual friend` : undefined)
+            }
+            leading={
+              <DeviceAvatar
+                avatarConfig={null}
+                seedFallback={friend.userId}
+                size="sm"
+                vividBackdrop={false}
+              />
+            }
+            trailing={
+              <Show when={friend.isMutual}>
+                <Badge label={t`Mutual`} intent="info" size="sm" />
+              </Show>
+            }
+            onClick={() => router.push(`/profile/user/${friend.userId}`)}
+          />
+        )}
+      </For>
+    </MenuSection>
+  );
+}
+
+function FriendsTabContent(props: {
+  readonly userId: string;
+  readonly isOwnProfile: boolean;
+  readonly friendsPlaying?: JSX.Element | undefined;
+  readonly recommendedFriends?: JSX.Element | undefined;
+}): JSX.Element {
+  const friendsQuery = useUserFriendsList(() => props.userId);
+  const region = createMemo(() => queryRegion(friendsQuery(), (val) => val));
+  const data = () => {
+    const r = region();
+    return r.kind === 'ready' ? r.values : null;
+  };
+  return (
+    <StackVertical gap="lg">
+      {props.friendsPlaying}
+      <Switch>
+        <Match when={region().kind === 'reading'}>
+          <LoadingState variant="compact" />
+        </Match>
+        <Match when={data()?.restricted === true}>
+          <EmptyState
+            variant="compact"
+            icon={LockIcon}
+            title={<Trans>Friends list is private</Trans>}
+            body={<Trans>This person keeps their friends list private.</Trans>}
+          />
+        </Match>
+        <Match when={(data()?.friends.length ?? 0) === 0}>
+          <EmptyState
+            variant="compact"
+            icon={UsersIcon}
+            title={<Trans>No friends yet</Trans>}
+            body={
+              props.isOwnProfile ? (
+                <Trans>Add friends from search or suggestions below.</Trans>
+              ) : (
+                <Trans>No visible friends to show.</Trans>
+              )
+            }
+          />
+        </Match>
+        <Match when={(data()?.friends.length ?? 0) > 0}>
+          <FriendsRowsSection friends={data()?.friends ?? []} />
+        </Match>
+      </Switch>
+      <Show when={props.isOwnProfile}>{props.recommendedFriends}</Show>
+    </StackVertical>
+  );
+}
+
+function StatsSummaryGrid(props: {
+  readonly view: UserProfileViewResult | null;
+}): JSX.Element {
+  const winRate = () => {
+    const v = props.view;
+    if (v === null || v.matchesCount === null || v.winsCount === null) return 0;
+    return v.matchesCount === 0
+      ? 0
+      : Math.round((v.winsCount / v.matchesCount) * 100);
+  };
+  return (
+    <Show when={props.view}>
+      {(view) => (
+        <Grid columns={3} gap="sm">
+          <Card>
+            <StackVertical gap="xs">
+              <P variant="caption" tone="secondary">
+                <Trans>Matches</Trans>
+              </P>
+              <P variant="label">{String(view().matchesCount ?? 0)}</P>
+            </StackVertical>
+          </Card>
+          <Card>
+            <StackVertical gap="xs">
+              <P variant="caption" tone="secondary">
+                <Trans>Wins</Trans>
+              </P>
+              <P variant="label">{String(view().winsCount ?? 0)}</P>
+            </StackVertical>
+          </Card>
+          <Card>
+            <StackVertical gap="xs">
+              <P variant="caption" tone="secondary">
+                <Trans>Win rate</Trans>
+              </P>
+              <P variant="label">{`${String(winRate())}%`}</P>
+            </StackVertical>
+          </Card>
+        </Grid>
+      )}
+    </Show>
+  );
+}
+
+function MatchesTabContent(props: {
+  readonly canView: boolean;
+  readonly matchActivity?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.canView}
+      fallback={
+        <EmptyState
+          variant="compact"
+          icon={LockIcon}
+          title={<Trans>Match history is private</Trans>}
+          body={
+            <Trans>
+              This person restricts who can view their match history.
+            </Trans>
+          }
+        />
+      }
+    >
+      {props.matchActivity ?? (
+        <EmptyState
+          variant="compact"
+          icon={UsersIcon}
+          title={<Trans>No matches yet</Trans>}
+          body={<Trans>Finished matches will appear here.</Trans>}
+        />
+      )}
+    </Show>
+  );
+}
+
+function StatsTabContent(props: {
+  readonly canView: boolean;
+  readonly view: UserProfileViewResult | null;
+  readonly leaderboard?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.canView}
+      fallback={
+        <EmptyState
+          variant="compact"
+          icon={LockIcon}
+          title={<Trans>Stats are private</Trans>}
+          body={<Trans>This person restricts who can view their stats.</Trans>}
+        />
+      }
+    >
+      <StackVertical gap="md">
+        <StatsSummaryGrid view={props.view} />
+        {props.leaderboard}
+      </StackVertical>
+    </Show>
+  );
+}
+
+function ActivityTabContent(props: {
+  readonly userId: string;
+  readonly isOwnProfile: boolean;
+}): JSX.Element {
+  const feed = useUserActivityFeed(() => props.userId);
+  const feedRegion = createMemo(() => queryRegion(feed.query(), (val) => val));
+  const feedData = () => {
+    const r = feedRegion();
+    return r.kind === 'ready' ? r.values : null;
+  };
+  return (
+    <SocialActivityFeedView
+      ownerId={props.userId}
+      isOwnProfile={props.isOwnProfile}
+      loading={feedRegion().kind === 'reading'}
+      restricted={feedData()?.restricted === true}
+      items={feedData()?.items ?? []}
+      isPosting={feed.isPosting()}
+      onCreatePost={props.isOwnProfile ? feed.createPost : undefined}
+      onDeletePost={
+        props.isOwnProfile ? (id) => void feed.deletePost(id) : undefined
+      }
+      onToggleReaction={(key, owner, emoji) =>
+        void feed.toggleReaction(key, owner, emoji)
+      }
+    />
+  );
+}
+
+function ProfileTabPanel(props: {
+  readonly tab: ProfileTabKey;
+  readonly userId: string;
+  readonly isOwnProfile: boolean;
+  readonly profileView: UserProfileViewResult | null;
+  readonly friendsPlaying?: JSX.Element | undefined;
+  readonly recommendedFriends?: JSX.Element | undefined;
+  readonly matchActivity?: JSX.Element | undefined;
+  readonly leaderboard?: JSX.Element | undefined;
+}): JSX.Element {
+  return (
+    <StackHorizontal>
+      <StackVertical grow gap="md">
+        <Switch>
+          <Match when={props.tab === 'activity'}>
+            <ActivityTabContent
+              userId={props.userId}
+              isOwnProfile={props.isOwnProfile}
+            />
+          </Match>
+          <Match when={props.tab === 'friends'}>
+            <FriendsTabContent
+              userId={props.userId}
+              isOwnProfile={props.isOwnProfile}
+              friendsPlaying={props.friendsPlaying}
+              recommendedFriends={props.recommendedFriends}
+            />
+          </Match>
+          <Match when={props.tab === 'matches'}>
+            <MatchesTabContent
+              canView={props.profileView?.canViewMatches !== false}
+              matchActivity={props.matchActivity}
+            />
+          </Match>
+          <Match when={props.tab === 'stats'}>
+            <StatsTabContent
+              canView={props.profileView?.canViewStats !== false}
+              view={props.profileView}
+              leaderboard={props.leaderboard}
+            />
+          </Match>
+        </Switch>
+      </StackVertical>
+    </StackHorizontal>
+  );
+}
+
+export function SocialProfileTabsView(props: {
+  readonly userId: string;
+  readonly isOwnProfile: boolean;
+  readonly activeTab: ProfileTabKey;
+  readonly onTabChange: (tab: ProfileTabKey) => void;
+  readonly profileView: UserProfileViewResult | null;
+  readonly friendsPlaying?: JSX.Element | undefined;
+  readonly recommendedFriends?: JSX.Element | undefined;
+  readonly matchActivity?: JSX.Element | undefined;
+  readonly leaderboard?: JSX.Element | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  const items = () => [
+    { value: 'activity' as const, label: t`Activity` },
+    {
+      value: 'friends' as const,
+      label: t`Friends`,
+      badge: props.profileView?.friendsCount ?? undefined,
+    },
+    {
+      value: 'matches' as const,
+      label: t`Matches`,
+      badge: props.profileView?.matchesCount ?? undefined,
+    },
+    { value: 'stats' as const, label: t`Stats` },
+  ];
+  return (
+    <StackVertical gap="md">
+      <Tabs<ProfileTabKey>
+        aria-label={t`Profile sections`}
+        variant="underline"
+        value={props.activeTab}
+        onValueChange={(next) => props.onTabChange(next)}
+        items={items()}
+        testId="profile-tabs"
+      >
+        {(tab) => (
+          <ProfileTabPanel
+            tab={tab}
+            userId={props.userId}
+            isOwnProfile={props.isOwnProfile}
+            profileView={props.profileView}
+            friendsPlaying={props.friendsPlaying}
+            recommendedFriends={props.recommendedFriends}
+            matchActivity={props.matchActivity}
+            leaderboard={props.leaderboard}
+          />
+        )}
+      </Tabs>
+    </StackVertical>
+  );
+}

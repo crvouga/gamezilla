@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+import {
+  DeferredFallback,
+  deferredComponent,
+} from '@pkgs/async-root-client-ts/deferred-component';
 import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import { render, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
@@ -107,4 +110,19 @@ describe('deferredComponent', () => {
       ).toBeInTheDocument()
     );
   });
+});
+
+test('under DeferredFallback renders loading screen immediately without suspending, then swaps on arrival', async () => {
+  const module = controlledModule();
+  const Deferred = deferredComponent(module.load, 'Screen');
+  render(() => (
+    <DeferredFallback value={() => <p>Downloading screen…</p>}>
+      <Deferred name="Account" />
+    </DeferredFallback>
+  ));
+  expect(screen.getByText('Downloading screen…')).toBeInTheDocument();
+  module.arrive();
+  await waitFor(() =>
+    expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument()
+  );
 });

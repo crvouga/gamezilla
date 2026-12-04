@@ -4,6 +4,10 @@ import { useClock } from '@pkgs/clock-client-ts/solid';
 import { useBeforeLeave, useIsRouting, useLocation } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { createEffect, onCleanup } from 'solid-js';
+import {
+  assertRouteTransitionBudget,
+  monotonicPerfNow,
+} from './perf-assertions';
 
 type Frames = {
   readonly request: (run: () => void) => number;
@@ -26,7 +30,11 @@ function useScreenExperience(frames: Frames): void {
   const routing = useIsRouting();
   const screens = createScreenExperience(useClock().now);
   let frame: number | null = null;
-  useBeforeLeave(() => screens.leaving());
+  let leaveWallMs: number | null = null;
+  useBeforeLeave(() => {
+    leaveWallMs = monotonicPerfNow();
+    screens.leaving();
+  });
   createEffect(
     () => ({ path: location.pathname, settled: !routing() }),
     ({ path, settled }) => {
@@ -34,6 +42,11 @@ function useScreenExperience(frames: Frames): void {
       if (frame !== null) frames.cancel(frame);
       frame = frames.request(() => {
         frame = null;
+        if (leaveWallMs !== null) {
+          const elapsedMs = monotonicPerfNow() - leaveWallMs;
+          leaveWallMs = null;
+          assertRouteTransitionBudget(elapsedMs, path);
+        }
         screens.shown(path);
       });
     }

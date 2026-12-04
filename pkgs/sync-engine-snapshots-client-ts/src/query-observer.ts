@@ -378,6 +378,9 @@ export function createQueryObservers(deps: ObserverDeps): QueryObservers {
   };
 }
 
+const TOUCH_READ_THROTTLE_MS = 60_000;
+const MAX_TOUCH_HISTORY = 256;
+
 export function createEngineObservers(args: {
   readonly db: SqlClient;
   readonly runtime: {
@@ -392,6 +395,7 @@ export function createEngineObservers(args: {
   readonly actorId: () => string;
   readonly onError: (error: unknown) => void;
 }): QueryObservers {
+  const lastTouched = new Map<string, number>();
   return createQueryObservers({
     subscribeScope: (spec) => args.runtime.subscribe(spec),
     wakeScope: (scope) => args.runtime.wakeScope(scope),
@@ -401,8 +405,20 @@ export function createEngineObservers(args: {
     now: args.now,
     actorId: args.actorId,
     timers: args.timers,
-    touchRead: (scope) =>
-      touchSnapshotRead(args.db, scope, new Date(args.now()).toISOString()),
+    touchRead: (scope) => {
+      const nowMs = args.now();
+      const previous = lastTouched.get(scope);
+      if (previous !== undefined && nowMs - previous < TOUCH_READ_THROTTLE_MS) {
+        return Promise.resolve();
+      }
+      lastTouched.delete(scope);
+      if (lastTouched.size >= MAX_TOUCH_HISTORY) {
+        const oldest = lastTouched.keys().next().value;
+        if (oldest !== undefined) lastTouched.delete(oldest);
+      }
+      lastTouched.set(scope, nowMs);
+      return touchSnapshotRead(args.db, scope, new Date(nowMs).toISOString());
+    },
     onError: args.onError,
   });
 }

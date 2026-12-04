@@ -24,8 +24,8 @@ const ProfileMatchLeaderboard = deferredComponent(
   'ProfileMatchLeaderboard'
 );
 const matchProfile = {
-  matchActivity: () => <ProfileMatchActivity />,
-  leaderboard: () => <ProfileMatchLeaderboard />,
+  matchActivity: (userId?: string) => <ProfileMatchActivity userId={userId} />,
+  leaderboard: (userId?: string) => <ProfileMatchLeaderboard userId={userId} />,
 };
 
 function RegisteredGameLink(props: { rules: TurnGames }): JSX.Element {

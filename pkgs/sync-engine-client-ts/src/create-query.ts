@@ -22,7 +22,11 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
-import { observeQueryRead, ScreenQueryOpening } from './screen-query-opening';
+import {
+  observeQueryRead,
+  resolveScreenQueryOpening,
+  ScreenQueryOpening,
+} from './screen-query-opening';
 import { useSyncEngineInstance } from './sync-engine-context';
 import type { WatchSubscription } from './sync-engine-port';
 
@@ -39,7 +43,7 @@ function createSqlQuery<T extends Record<string, unknown>>(
   query: Accessor<Sql<T>>
 ): QueryResult<T> {
   const engine = useSyncEngineInstance();
-  const timers = useContext(ScreenQueryOpening);
+  const timers = resolveScreenQueryOpening(useContext(ScreenQueryOpening));
   const key = createMemo(() => watchKey(query()));
   const watch = createMemo(() => {
     key();
@@ -70,7 +74,7 @@ function createDefinedQuery<D extends ObservableQuery>(
   params: Accessor<QueryParams<D>>
 ): Accessor<QueryState<QueryValue<D>>> {
   const engine = useSyncEngineInstance();
-  const timers = useContext(ScreenQueryOpening);
+  const timers = resolveScreenQueryOpening(useContext(ScreenQueryOpening));
   const key = createMemo(() => canonicalJson(params()));
   const watch = createMemo(() => {
     key();

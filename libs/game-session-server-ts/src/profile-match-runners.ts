@@ -24,13 +24,80 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 
 type OwnParams = { readonly userId: string };
 
-async function ownMatchHistory(
-  ctx: QueryCtx,
-  params: OwnParams
+async function isFriendPair(
+  db: QueryCtx['db'],
+  userA: string,
+  userB: string
 ): Promise<boolean> {
-  if (params.userId !== ctx.env.actorId) return false;
-  return (await decideInQuery(ctx, PERMISSION.matchmakingView)).allowed;
+  const [low, high] = userA < userB ? [userA, userB] : [userB, userA];
+  const rows = await db.query(sql<{ readonly id: string }>`
+    SELECT id FROM friends_friendships
+    WHERE user_low = ${low} AND user_high = ${high} AND deleted_at IS NULL LIMIT 1
+  `);
+  return rows.length > 0;
 }
+
+async function targetAllowsMatchView(
+  db: QueryCtx['db'],
+  viewerId: string,
+  targetId: string,
+  column: 'matches_visibility' | 'stats_visibility'
+): Promise<boolean> {
+  const blocked = await db.query(sql<{ readonly id: string }>`
+    SELECT id FROM friends_blocks
+    WHERE deleted_at IS NULL AND (
+      (blocker_id = ${viewerId} AND blocked_id = ${targetId})
+      OR (blocker_id = ${targetId} AND blocked_id = ${viewerId})
+    ) LIMIT 1
+  `);
+  if (blocked.length > 0) return false;
+  const rows = await db.query(sql`
+    SELECT account_private, matches_visibility, stats_visibility
+    FROM profile_privacy_settings
+    WHERE owner_id = ${targetId} AND deleted_at IS NULL LIMIT 1
+  `);
+  const row = rows[0];
+  const rawLevel = row?.[column];
+  const level = typeof rawLevel === 'string' ? rawLevel : 'everyone';
+  if (level === 'nobody') return false;
+  const isPrivate =
+    row?.['account_private'] === true || row?.['account_private'] === 1;
+  if (level === 'friends' || isPrivate) {
+    return isFriendPair(db, viewerId, targetId);
+  }
+  return true;
+}
+
+async function canViewUserMatchData(
+  ctx: QueryCtx,
+  params: OwnParams,
+  column: 'matches_visibility' | 'stats_visibility'
+): Promise<boolean> {
+  const viewerId = ctx.env.actorId;
+  if (viewerId.length === 0) return false;
+  if (params.userId === viewerId) {
+    return (await decideInQuery(ctx, PERMISSION.matchmakingView)).allowed;
+  }
+  try {
+    const allowed = await targetAllowsMatchView(
+      ctx.db,
+      viewerId,
+      params.userId,
+      column
+    );
+    if (!allowed) return false;
+    return (await decideInQuery(ctx, PERMISSION.matchmakingView)).allowed;
+  } catch (err) {
+    if (String(err).includes('no such table')) return false;
+    throw err;
+  }
+}
+
+const authorizeMatches = (ctx: QueryCtx, params: OwnParams) =>
+  canViewUserMatchData(ctx, params, 'matches_visibility');
+
+const authorizeStats = (ctx: QueryCtx, params: OwnParams) =>
+  canViewUserMatchData(ctx, params, 'stats_visibility');
 
 function involving(viewer: string) {
   return sql`(white_id = ${viewer} OR black_id = ${viewer} OR red_id = ${viewer} OR blue_id = ${viewer})`;
@@ -39,7 +106,7 @@ function involving(viewer: string) {
 const FINISHED = sql`outcome IN ('white', 'black', 'red', 'blue', 'draw') AND deleted_at IS NULL`;
 
 const matchRecordRunner = implementQuery(matchRecord, {
-  authorize: ownMatchHistory,
+  authorize: authorizeStats,
   async run({ db }, { userId }) {
     const [row] = await db.query(sql<{
       finished: number | string;
@@ -67,7 +134,7 @@ const matchRecordRunner = implementQuery(matchRecord, {
 function activityRunner(rules: TurnGames) {
   const gameOf = matchGameIdOf(rules);
   return implementQuery(matchActivity, {
-    authorize: ownMatchHistory,
+    authorize: authorizeMatches,
     async run({ db }, { userId }) {
       const rows = await db.query(sql`
         SELECT id, fen, time_control, outcome, created_at,
@@ -95,7 +162,7 @@ function activityRunner(rules: TurnGames) {
 function leaderboardRunner(rules: TurnGames) {
   const gameOf = matchGameIdOf(rules);
   return implementQuery(matchLeaderboard, {
-    authorize: ownMatchHistory,
+    authorize: authorizeStats,
     async run({ db }, { userId }) {
       const rows = await db.query(sql`
         SELECT fen, time_control, outcome, white_id, black_id, red_id, blue_id
