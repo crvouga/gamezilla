@@ -10,7 +10,6 @@ export function ContentConnectionStatus(props: {
   const engine = useSyncEngine();
   const lastError = (): string | null => {
     const error = engine.status().lastError;
-    // One missed request while play continues is not unsynced work.
     return isTransientConnectionError(error) ? null : error;
   };
   return (

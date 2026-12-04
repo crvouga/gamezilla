@@ -5,10 +5,6 @@ export type ContentAttemptAvailability = {
   readonly sourceOnDevice: boolean;
   readonly fetching: boolean;
   readonly online: boolean;
-  /**
-   * A request just missed while the device is still online. The attempt was
-   * not removed and does not belong to someone else.
-   */
   readonly connectionInterrupted?: boolean | undefined;
 };
 
