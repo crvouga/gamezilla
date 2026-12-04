@@ -1,6 +1,7 @@
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { ScreenBasePrimaryAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import type { JSX } from '@solidjs/web';
+import { RecommendedSpacesSection } from './recommended-spaces-section';
 import { LobbyRefusedChangeNotice } from './space-refused-change-notice';
 import { openSpaceDetail } from './space-routes';
 import { SpacesScreenView } from './spaces-screen-view';
@@ -31,6 +32,11 @@ export function SpacesScreen(): JSX.Element {
       hostedCount={lobby.hostedCount()}
       spaces={lobby.spaces()}
       notice={<LobbyRefusedChangeNotice />}
+      recommended={
+        <RecommendedSpacesSection
+          onJoinSpace={(spaceId) => openSpaceDetail(router, spaceId)}
+        />
+      }
       onCreateSpace={startSpace}
       onOpenSpace={(spaceId) => openSpaceDetail(router, spaceId)}
     />

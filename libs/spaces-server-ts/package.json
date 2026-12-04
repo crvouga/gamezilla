@@ -17,6 +17,7 @@
     "@libs/auth-shared-ts": "workspace:*",
     "@libs/permissions-server-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
+    "@libs/profile-shared-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@pkgs/attribute-shared-ts": "workspace:*",
@@ -24,7 +25,8 @@
     "@pkgs/outbox-shared-ts": "workspace:*",
     "@pkgs/room-root-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
-    "@pkgs/sql-root-shared-ts": "workspace:*"
+    "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-server-ts": "workspace:*"
   },
   "devDependencies": {
     "@typescript/native": "catalog:",

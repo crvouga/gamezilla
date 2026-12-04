@@ -6,10 +6,16 @@ import type {
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { ProfileBioMetaView } from '@libs/profile-client-ts/profile-bio-meta-view';
+import type { ProfileTabKey } from '@libs/profile-client-ts/social-profile-tabs-view';
+import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
+import { ShareIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
+import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import type { FriendRequestOutcome } from './friend-request-feedback-view';
@@ -40,6 +46,11 @@ export type FriendUserScreenViewProps = {
   readonly denial?: DenialView | undefined;
   /** Inline notice for a refused friend change, under the identity. */
   readonly notice?: JSX.Element;
+  readonly profileView?: UserProfileViewResult | null | undefined;
+  readonly tabsContent?: JSX.Element | undefined;
+  readonly shareCopied?: boolean | undefined;
+  readonly onSelectTab?: ((tab: ProfileTabKey) => void) | undefined;
+  readonly onShareProfile?: (() => void) | undefined;
   readonly onRetry: () => void;
   /** A pill's mutation succeeded: refresh what the profile shows. */
   readonly onChanged: () => void;
@@ -72,6 +83,42 @@ function useHeaderActions(props: FriendUserScreenViewProps) {
   });
 }
 
+function FriendUserActionsColumn(
+  props: Pick<
+    FriendUserScreenViewProps,
+    | 'profile'
+    | 'status'
+    | 'actions'
+    | 'addFailureCode'
+    | 'shareCopied'
+    | 'onChanged'
+    | 'onShareProfile'
+  >
+): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="sm" self="stretch">
+      <FriendUserIdentityActions
+        profile={props.profile}
+        status={props.status}
+        mutations={props.actions}
+        addFailureCode={props.addFailureCode}
+        onChanged={() => props.onChanged()}
+      />
+      <Show when={props.onShareProfile !== undefined}>
+        <Button
+          title={props.shareCopied === true ? t`Link copied` : t`Share profile`}
+          intent="neutral"
+          variant="outline"
+          icon={ShareIcon}
+          onClick={() => props.onShareProfile?.()}
+          dataSet={{ testid: 'friend-profile-share' }}
+        />
+      </Show>
+    </StackVertical>
+  );
+}
+
 function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
   const moderation = useModeration();
   const headerActions = useHeaderActions(props);
@@ -87,9 +134,7 @@ function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
   };
   const breadcrumbs = createMemo(() => [
     { name: <Trans>Profile</Trans>, href: '/profile' },
-    {
-      name: heading(),
-    },
+    { name: heading() },
   ]);
   return (
     <ProfileScreenLayout
@@ -97,27 +142,30 @@ function FriendUserProfileView(props: FriendUserScreenViewProps): JSX.Element {
       breadcrumbs={breadcrumbs()}
       actions={headerActions()}
       identity={
-        <FriendUserIdentity
-          presence={props.presence}
-          profile={props.profile}
-          requestOutcome={props.requestOutcome}
-          notice={props.notice}
-          onRetry={() => props.onRetry()}
-        />
+        <StackVertical gap="sm">
+          <FriendUserIdentity
+            presence={props.presence}
+            profile={props.profile}
+            requestOutcome={props.requestOutcome}
+            notice={props.notice}
+            onRetry={() => props.onRetry()}
+          />
+          <Show when={props.presence === 'shown'}>
+            <ProfileBioMetaView
+              view={props.profileView ?? null}
+              onSelectTab={(tab) => props.onSelectTab?.(tab)}
+            />
+          </Show>
+        </StackVertical>
       }
       identityActions={
         <Show when={props.presence === 'shown'}>
-          <FriendUserIdentityActions
-            profile={props.profile}
-            status={props.status}
-            mutations={props.actions}
-            addFailureCode={props.addFailureCode}
-            onChanged={() => props.onChanged()}
-          />
+          <FriendUserActionsColumn {...props} />
         </Show>
       }
     >
       <Show when={props.presence === 'shown'}>
+        {props.tabsContent}
         <FriendUserDangerModals
           username={props.profile.username}
           removeOpen={props.confirming === 'remove'}

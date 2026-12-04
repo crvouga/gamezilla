@@ -17,6 +17,7 @@ import {
   ProfileFriendsCount,
   ProfileFriendsStats,
 } from './profile-friends-stats-view';
+import { RecommendedFriendsSection } from './recommended-friends-section';
 import { SearchFriendResultRow } from './search-friend-result-row';
 
 const PROFILE_SLOTS = {
@@ -24,6 +25,7 @@ const PROFILE_SLOTS = {
   count: () => <ProfileFriendsCount />,
   actions: () => <ProfileFriendsActions />,
   playing: () => <ProfileFriendsPlaying />,
+  recommendedFriends: () => <RecommendedFriendsSection />,
 };
 
 const SEARCH_SLOTS = {

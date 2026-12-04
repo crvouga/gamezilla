@@ -1,0 +1,396 @@
+// @io-wall-ok locale
+import type { ActivityFeedItem } from '@libs/profile-shared-ts/social-result-queries';
+import {
+  type ActivityPostKind,
+  PROFILE_POST_MAX_LENGTH,
+  REACTION_EMOJIS,
+  type ReactionEmoji,
+  type VisibilityLevel,
+} from '@libs/profile-shared-ts/social-types';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { Card } from '@pkgs/ui-root-client-ts/card';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { LockIcon, Trash2Icon } from '@pkgs/ui-root-client-ts/icons';
+import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import { Select } from '@pkgs/ui-root-client-ts/select';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { P } from '@pkgs/ui-root-client-ts/text';
+import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
+import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
+import type { JSX } from '@solidjs/web';
+import { createSignal, For, Match, Show, Switch } from 'solid-js';
+
+const REACTION_GLYPH: Readonly<Record<ReactionEmoji, string>> = {
+  heart: '❤️',
+  fire: '🔥',
+  clap: '👏',
+  trophy: '🏆',
+  gg: 'GG',
+};
+
+function ComposerControls(props: {
+  readonly kind: ActivityPostKind;
+  readonly visibility: VisibilityLevel;
+  readonly disabled: boolean;
+  readonly onKind: (v: ActivityPostKind) => void;
+  readonly onVisibility: (v: VisibilityLevel) => void;
+  readonly onSubmit: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackHorizontal wrap gap="sm" align="center" justify="between">
+      <StackHorizontal wrap gap="sm">
+        <Select<ActivityPostKind>
+          value={props.kind}
+          onValueChange={props.onKind}
+          options={[
+            { value: 'status', label: t`Status` },
+            { value: 'lfg', label: t`Looking for game` },
+            { value: 'milestone', label: t`Milestone` },
+          ]}
+          aria-label={t`Post type`}
+        />
+        <Select<VisibilityLevel>
+          value={props.visibility}
+          onValueChange={props.onVisibility}
+          options={[
+            { value: 'everyone', label: t`Everyone` },
+            { value: 'friends', label: t`Friends only` },
+          ]}
+          aria-label={t`Post visibility`}
+        />
+      </StackHorizontal>
+      <Button
+        title={t`Post`}
+        intent="primary"
+        size="sm"
+        disabled={props.disabled}
+        onClick={props.onSubmit}
+        dataSet={{ testid: 'activity-post-submit' }}
+      />
+    </StackHorizontal>
+  );
+}
+
+function ActivityComposer(props: {
+  readonly isPosting: boolean;
+  readonly onCreatePost: (args: {
+    readonly body: string;
+    readonly kind: ActivityPostKind;
+    readonly visibility: VisibilityLevel;
+  }) => Promise<void>;
+}): JSX.Element {
+  const { t } = useLingui();
+  const [body, setBody] = createSignal('');
+  const [kind, setKind] = createSignal<ActivityPostKind>('status');
+  const [visibility, setVisibility] = createSignal<VisibilityLevel>('everyone');
+  const submit = async () => {
+    const trimmed = body().trim();
+    if (trimmed.length === 0) return;
+    await props.onCreatePost({
+      body: trimmed,
+      kind: kind(),
+      visibility: visibility(),
+    });
+    setBody('');
+  };
+  return (
+    <Card>
+      <StackVertical gap="sm">
+        <TextInput
+          value={body()}
+          onChangeText={setBody}
+          placeholder={t`Share a status update or look for a game...`}
+          maxlength={PROFILE_POST_MAX_LENGTH}
+          aria-label={t`Status update`}
+          dataSet={{ testid: 'activity-post-input' }}
+        />
+        <ComposerControls
+          kind={kind()}
+          visibility={visibility()}
+          disabled={props.isPosting || body().trim().length === 0}
+          onKind={setKind}
+          onVisibility={setVisibility}
+          onSubmit={() => void submit()}
+        />
+      </StackVertical>
+    </Card>
+  );
+}
+
+function ActivityReactionBar(props: {
+  readonly item: ActivityFeedItem;
+  readonly ownerId: string;
+  readonly onToggleReaction: (
+    targetKey: string,
+    targetOwnerId: string,
+    emoji: ReactionEmoji
+  ) => void;
+}): JSX.Element {
+  const countOf = (emoji: ReactionEmoji) =>
+    props.item.reactions.find((r) => r.emoji === emoji)?.count ?? 0;
+  return (
+    <StackHorizontal wrap gap="xs">
+      <For each={REACTION_EMOJIS}>
+        {(emoji) => {
+          const count = () => countOf(emoji);
+          const active = () => props.item.myReaction === emoji;
+          const label = () =>
+            count() > 0
+              ? `${REACTION_GLYPH[emoji]} ${String(count())}`
+              : REACTION_GLYPH[emoji];
+          return (
+            <Button
+              title={label()}
+              size="sm"
+              variant={active() ? 'solid' : 'ghost'}
+              intent={active() ? 'primary' : 'neutral'}
+              onClick={() =>
+                props.onToggleReaction(
+                  props.item.targetKey,
+                  props.ownerId,
+                  emoji
+                )
+              }
+            />
+          );
+        }}
+      </For>
+    </StackHorizontal>
+  );
+}
+
+function ActivityKindBadge(props: {
+  readonly item: ActivityFeedItem;
+}): JSX.Element {
+  const { t } = useLingui();
+  const postLabel = () => {
+    if (props.item.postKind === 'lfg') return t`Looking for game`;
+    if (props.item.postKind === 'milestone') return t`Milestone`;
+    return t`Status`;
+  };
+  const matchLabel = () => {
+    if (props.item.matchResult === 'won') return t`Won a match`;
+    if (props.item.matchResult === 'draw') return t`Drew a match`;
+    return t`Played a match`;
+  };
+  return (
+    <Switch>
+      <Match when={props.item.kind === 'post'}>
+        <Badge label={postLabel()} intent="info" size="sm" />
+      </Match>
+      <Match when={props.item.kind === 'match'}>
+        <Badge
+          label={matchLabel()}
+          intent={props.item.matchResult === 'won' ? 'success' : 'neutral'}
+          size="sm"
+        />
+      </Match>
+      <Match when={props.item.kind === 'friendship'}>
+        <Badge label={t`New friend`} intent="neutral" size="sm" />
+      </Match>
+      <Match when={props.item.kind === 'space'}>
+        <Badge label={t`Hosted a space`} intent="neutral" size="sm" />
+      </Match>
+    </Switch>
+  );
+}
+
+function ActivityBody(props: { readonly item: ActivityFeedItem }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Switch>
+      <Match when={props.item.kind === 'post'}>
+        <P variant="body">{props.item.body ?? ''}</P>
+      </Match>
+      <Match when={props.item.kind === 'friendship'}>
+        <P variant="body">
+          <Trans>Became friends with</Trans>{' '}
+          <Show
+            when={props.item.relatedUserId}
+            fallback={props.item.relatedUsername ?? t`a player`}
+          >
+            {(uid) => (
+              <TextLink href={`/profile/user/${uid()}`}>
+                {props.item.relatedUsername ?? uid()}
+              </TextLink>
+            )}
+          </Show>
+        </P>
+      </Match>
+      <Match when={props.item.kind === 'space'}>
+        <P variant="body">
+          <Trans>Opened space</Trans>{' '}
+          <Show
+            when={props.item.spaceId}
+            fallback={props.item.spaceTitle ?? ''}
+          >
+            {(sid) => (
+              <TextLink href={`/space/${sid()}`}>
+                {props.item.spaceTitle ?? t`Space`}
+              </TextLink>
+            )}
+          </Show>
+        </P>
+      </Match>
+      <Match when={props.item.kind === 'match'}>
+        <P variant="body">
+          {props.item.matchResult === 'won' ? (
+            <Trans>Finished a match with a win.</Trans>
+          ) : props.item.matchResult === 'draw' ? (
+            <Trans>Finished a match in a draw.</Trans>
+          ) : (
+            <Trans>Completed a multiplayer match.</Trans>
+          )}
+        </P>
+      </Match>
+    </Switch>
+  );
+}
+
+function ActivityCard(props: {
+  readonly item: ActivityFeedItem;
+  readonly ownerId: string;
+  readonly onDeletePost?: ((id: string) => void) | undefined;
+  readonly onToggleReaction: (
+    targetKey: string,
+    targetOwnerId: string,
+    emoji: ReactionEmoji
+  ) => void;
+}): JSX.Element {
+  const { t, i18n } = useLingui();
+  const formattedDate = () => {
+    const d = new Date(props.item.createdAt);
+    return Number.isNaN(d.getTime())
+      ? ''
+      : new Intl.DateTimeFormat(i18n().locale, { dateStyle: 'medium' }).format(
+          d
+        );
+  };
+  return (
+    <Card>
+      <StackVertical gap="sm">
+        <StackHorizontal justify="between" align="center" gap="sm">
+          <StackHorizontal gap="xs" align="center">
+            <ActivityKindBadge item={props.item} />
+            <P variant="caption" tone="secondary">
+              {formattedDate()}
+            </P>
+          </StackHorizontal>
+          <Show when={props.item.canDelete && props.onDeletePost !== undefined}>
+            <Button
+              title={t`Delete`}
+              size="sm"
+              variant="ghost"
+              intent="danger"
+              icon={Trash2Icon}
+              onClick={() => props.onDeletePost?.(props.item.id)}
+            />
+          </Show>
+        </StackHorizontal>
+        <ActivityBody item={props.item} />
+        <ActivityReactionBar
+          item={props.item}
+          ownerId={props.ownerId}
+          onToggleReaction={props.onToggleReaction}
+        />
+      </StackVertical>
+    </Card>
+  );
+}
+
+function ActivityEmptyState(props: {
+  readonly isOwnProfile: boolean;
+}): JSX.Element {
+  return (
+    <EmptyState
+      variant="compact"
+      icon={ProfileArt}
+      title={<Trans>No activity yet</Trans>}
+      body={
+        props.isOwnProfile ? (
+          <Trans>
+            Play matches, add friends, open spaces, or post a status update
+            above.
+          </Trans>
+        ) : (
+          <Trans>Recent activity will show up here.</Trans>
+        )
+      }
+    />
+  );
+}
+
+type FeedViewProps = {
+  readonly ownerId: string;
+  readonly isOwnProfile: boolean;
+  readonly loading: boolean;
+  readonly restricted: boolean;
+  readonly items: readonly ActivityFeedItem[];
+  readonly isPosting: boolean;
+  readonly onCreatePost?:
+    | ((args: {
+        readonly body: string;
+        readonly kind: ActivityPostKind;
+        readonly visibility: VisibilityLevel;
+      }) => Promise<void>)
+    | undefined;
+  readonly onDeletePost?: ((id: string) => void) | undefined;
+  readonly onToggleReaction: (
+    targetKey: string,
+    targetOwnerId: string,
+    emoji: ReactionEmoji
+  ) => void;
+};
+
+export function SocialActivityFeedView(props: FeedViewProps): JSX.Element {
+  return (
+    <StackVertical gap="md">
+      <Show when={props.isOwnProfile && props.onCreatePost !== undefined}>
+        <ActivityComposer
+          isPosting={props.isPosting}
+          onCreatePost={(args) =>
+            props.onCreatePost?.(args) ?? Promise.resolve()
+          }
+        />
+      </Show>
+      <Switch>
+        <Match when={props.loading}>
+          <LoadingState variant="compact" />
+        </Match>
+        <Match when={props.restricted}>
+          <EmptyState
+            variant="compact"
+            icon={LockIcon}
+            title={<Trans>Activity is private</Trans>}
+            body={
+              <Trans>
+                This person restricts who can see their activity feed.
+              </Trans>
+            }
+          />
+        </Match>
+        <Match when={props.items.length === 0}>
+          <ActivityEmptyState isOwnProfile={props.isOwnProfile} />
+        </Match>
+        <Match when={props.items.length > 0}>
+          <StackVertical gap="sm">
+            <For each={props.items}>
+              {(item) => (
+                <ActivityCard
+                  item={item}
+                  ownerId={props.ownerId}
+                  onDeletePost={props.onDeletePost}
+                  onToggleReaction={props.onToggleReaction}
+                />
+              )}
+            </For>
+          </StackVertical>
+        </Match>
+      </Switch>
+    </StackVertical>
+  );
+}

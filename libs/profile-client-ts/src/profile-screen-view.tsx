@@ -1,10 +1,15 @@
 // @io-wall-ok locale
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { UserProfileViewResult } from '@libs/profile-shared-ts/social-result-queries';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  LockIcon,
+  ShareIcon,
+  SquarePenIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { Layer } from '@pkgs/ui-root-client-ts/layer';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -20,6 +25,8 @@ import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { ProfileAvatarFigure } from './profile-avatar-figure';
+import { ProfileBioMetaView } from './profile-bio-meta-view';
+import type { ProfileTabKey } from './social-profile-tabs-view';
 import { UserUsernameView } from './user-username-view';
 import {
   type UsernameChange,
@@ -59,6 +66,12 @@ export type ProfileScreenViewProps = {
   readonly friendsPlaying?: JSX.Element | undefined;
   readonly matchActivity?: JSX.Element;
   readonly leaderboard?: JSX.Element;
+  readonly profileView?: UserProfileViewResult | null | undefined;
+  readonly tabsContent?: JSX.Element | undefined;
+  readonly shareCopied?: boolean | undefined;
+  readonly onSelectTab?: ((tab: ProfileTabKey) => void) | undefined;
+  readonly onOpenPrivacy?: (() => void) | undefined;
+  readonly onShareProfile?: (() => void) | undefined;
   readonly onChangeAvatar: () => void;
   readonly onEditProfile: () => void;
   /** Opens Settings (sound, account and the rest). */
@@ -206,6 +219,8 @@ function ProfileIdentityColumn(
     | 'usernameChange'
     | 'notice'
     | 'friendsCount'
+    | 'profileView'
+    | 'onSelectTab'
     | 'onRetry'
     | 'onChooseUsername'
   >
@@ -222,6 +237,10 @@ function ProfileIdentityColumn(
           friendsCount={props.friendsCount}
           joinedAt={props.identity?.joinedAt ?? null}
         />
+        <ProfileBioMetaView
+          view={props.profileView ?? null}
+          onSelectTab={(tab) => props.onSelectTab?.(tab)}
+        />
       </Show>
       <Show when={props.standInName}>
         {(alias) => <StandInNoticeView alias={alias()} />}
@@ -236,7 +255,10 @@ function ProfileIdentityColumn(
 }
 
 function ProfileIdentityActions(
-  props: Pick<ProfileScreenViewProps, 'onEditProfile'>
+  props: Pick<
+    ProfileScreenViewProps,
+    'onEditProfile' | 'onOpenPrivacy' | 'onShareProfile' | 'shareCopied'
+  >
 ): JSX.Element {
   const { t } = useLingui();
   return (
@@ -249,6 +271,26 @@ function ProfileIdentityActions(
         onClick={() => props.onEditProfile()}
         dataSet={{ testid: Handles.profileEdit }}
       />
+      <Show when={props.onOpenPrivacy !== undefined}>
+        <Button
+          title={t`Privacy`}
+          intent="neutral"
+          variant="outline"
+          icon={LockIcon}
+          onClick={() => props.onOpenPrivacy?.()}
+          dataSet={{ testid: 'profile-open-privacy' }}
+        />
+      </Show>
+      <Show when={props.onShareProfile !== undefined}>
+        <Button
+          title={props.shareCopied === true ? t`Link copied` : t`Share`}
+          intent="neutral"
+          variant="outline"
+          icon={ShareIcon}
+          onClick={() => props.onShareProfile?.()}
+          dataSet={{ testid: 'profile-share' }}
+        />
+      </Show>
     </StackHorizontal>
   );
 }
@@ -302,24 +344,42 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           usernameChange={props.usernameChange}
           notice={props.notice}
           friendsCount={props.friendsCount}
+          profileView={props.profileView}
+          onSelectTab={props.onSelectTab}
           onRetry={props.onRetry}
           onChooseUsername={props.onChooseUsername}
         />
       }
       identityActions={
-        <ProfileIdentityActions onEditProfile={props.onEditProfile} />
+        <ProfileIdentityActions
+          onEditProfile={props.onEditProfile}
+          onOpenPrivacy={props.onOpenPrivacy}
+          onShareProfile={props.onShareProfile}
+          shareCopied={props.shareCopied}
+        />
       }
       rail={
         <ProfileRail
-          leaderboard={props.leaderboard}
+          leaderboard={
+            props.tabsContent === undefined ? props.leaderboard : undefined
+          }
           friendsStats={props.friendsStats}
           friendsActions={props.friendsActions}
           onOpenSettings={props.onOpenSettings}
         />
       }
     >
-      {props.matchActivity}
-      {props.friendsPlaying}
+      <Show
+        when={props.tabsContent}
+        fallback={
+          <>
+            {props.matchActivity}
+            {props.friendsPlaying}
+          </>
+        }
+      >
+        {(tabs) => tabs()}
+      </Show>
     </ProfileScreenLayout>
   );
 }
