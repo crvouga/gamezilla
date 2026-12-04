@@ -277,7 +277,7 @@ describe('wrangler.toml', () => {
         directory: '../dist',
         binding: 'ASSETS',
         not_found_handling: 'none',
-        run_worker_first: ['/api', '/api/*', '/robots.txt'],
+        run_worker_first: ['/api', '/api/*', '/robots.txt', '/ads.txt'],
       });
       expect(rendered['triggers']).toEqual({ crons: ['* * * * *'] });
       expect(rendered['durable_objects']).toEqual({
@@ -371,6 +371,49 @@ describe('wrangler.toml', () => {
         oauthCallbackOrigin(env)
       );
     }
+  });
+
+  test('can publish an AdSense publisher before enabling ads', () => {
+    const production = ENV_FILES['prd'];
+    if (production === undefined)
+      throw new Error('Missing production environment');
+    const publisher = 'ca-pub-1234567890123456';
+    const configured = parseEnvFile(
+      {
+        ...production,
+        worker: { ...production.worker, adsense: { publisher_id: publisher } },
+      },
+      'synthetic production.tfvars.json'
+    );
+    const vars = stringVars(renderWranglerConfig(base, configured));
+    expect(vars['ADSENSE_CLIENT_ID']).toBe(publisher);
+    expect(vars['ADS_ENABLED']).toBe('false');
+  });
+
+  test('the release can use an Infisical publisher with a declarative serving switch', () => {
+    const production = ENV_FILES['prd'];
+    if (production === undefined)
+      throw new Error('Missing production environment');
+    const configured = parseEnvFile(
+      {
+        ...production,
+        worker: { ...production.worker, adsense: { enabled: true } },
+      },
+      'synthetic production.tfvars.json'
+    );
+    const publisher = 'ca-pub-1234567890123456';
+    const bindings = Object.fromEntries(
+      getApiWorkerSecrets().map((entry) => [entry.name, 'fixture-value'])
+    );
+    expect(
+      workerSecretPayload(configured, {
+        ...bindings,
+        ADSENSE_CLIENT_ID: publisher,
+      })['ADSENSE_CLIENT_ID']
+    ).toBe(publisher);
+    const vars = stringVars(renderWranglerConfig(base, configured));
+    expect(vars['ADSENSE_CLIENT_ID']).toBeUndefined();
+    expect(vars['ADS_ENABLED']).toBe('true');
   });
 
   test("binds the environment's Hyperdrive config as HYPERDRIVE", () => {
