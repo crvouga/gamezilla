@@ -62,6 +62,48 @@ function createPageSelection<T>(
   });
 }
 
+function DataTableRows<T>(props: {
+  readonly table: DataTableProps<T>;
+  readonly rows: () => readonly T[];
+  readonly ready: boolean;
+  readonly selection: () => PageSelection;
+}): JSX.Element {
+  const density = () => props.table.density ?? 'comfortable';
+  return (
+    <Show when={props.ready}>
+      <tbody>
+        <For each={props.rows()}>
+          {(row, index) => {
+            const key = () => props.table.getRowId(row, index());
+            const toggleRow = () => props.selection().toggleRow;
+            return (
+              <DataTableRow
+                row={row}
+                rowKey={key()}
+                columns={props.table.columns}
+                density={density()}
+                onClick={
+                  props.table.onRowClick
+                    ? () => props.table.onRowClick?.(row)
+                    : undefined
+                }
+                selection={
+                  toggleRow()
+                    ? {
+                        selected: props.selection().isSelected(key()),
+                        onToggle: (next) => toggleRow()?.(key(), next),
+                      }
+                    : undefined
+                }
+              />
+            );
+          }}
+        </For>
+      </tbody>
+    </Show>
+  );
+}
+
 /**
  * `DataTable` -- loader-driven columnar table with in-memory page cache.
  *
@@ -86,7 +128,6 @@ export function DataTable<T>(props: DataTableProps<T>): JSX.Element {
     defaultOrderBy: () => props.defaultOrderBy ?? null,
     defaultOrderDir: () => props.defaultOrderDir ?? 'asc',
   });
-  const density = () => props.density ?? 'comfortable';
   const rows = createMemo(() => {
     const view = cache.view();
     return view.status === 'ready' ? view.rows : [];
@@ -112,37 +153,12 @@ export function DataTable<T>(props: DataTableProps<T>): JSX.Element {
             onToggleSort={cache.toggleSort}
             selection={selection().header}
           />
-          <Show when={cache.view().status === 'ready'}>
-            <tbody>
-              <For each={rows()}>
-                {(row, index) => {
-                  const key = () => props.getRowId(row, index());
-                  const toggleRow = () => selection().toggleRow;
-                  return (
-                    <DataTableRow
-                      row={row}
-                      rowKey={key()}
-                      columns={props.columns}
-                      density={density()}
-                      onClick={
-                        props.onRowClick
-                          ? () => props.onRowClick?.(row)
-                          : undefined
-                      }
-                      selection={
-                        toggleRow()
-                          ? {
-                              selected: selection().isSelected(key()),
-                              onToggle: (next) => toggleRow()?.(key(), next),
-                            }
-                          : undefined
-                      }
-                    />
-                  );
-                }}
-              </For>
-            </tbody>
-          </Show>
+          <DataTableRows
+            table={props}
+            rows={rows}
+            ready={cache.view().status === 'ready'}
+            selection={selection}
+          />
         </table>
         <Show when={cache.view().status !== 'ready'}>
           <DataTableStatusBody

@@ -60,9 +60,9 @@ describe('seeded faults', () => {
   });
 });
 
-describe('broken adapters', () => {
-  const healthy = deliveryMeasures();
+type DeliveryMeasure = ReturnType<typeof deliveryMeasures>;
 
+function registerMeasureFailureTests(healthy: DeliveryMeasure): void {
   test('a measure that returns nothing is no evidence', async () => {
     const checked = await checkObjectiveSpec({
       text: TEXT,
@@ -99,7 +99,9 @@ describe('broken adapters', () => {
       'the measure for SLI note-delivery-time failed: telemetry unreachable',
     ]);
   });
+}
 
+function registerWrongKindTest(healthy: DeliveryMeasure): void {
   test('a measure of the wrong kind fails', async () => {
     const checked = await checkObjectiveSpec({
       text: TEXT,
@@ -115,7 +117,9 @@ describe('broken adapters', () => {
     );
     expect(latency.every((r) => !r.evaluation.met)).toBe(true);
   });
+}
 
+function registerBindingIssueTest(healthy: DeliveryMeasure): void {
   test('a missing measure and an orphan measure are binding issues', async () => {
     const { 'note-delivery-time': _dropped, ...rest } = healthy;
     const checked = await checkObjectiveSpec({
@@ -134,6 +138,14 @@ describe('broken adapters', () => {
     );
     expect(latency.every((r) => !r.evaluation.met)).toBe(true);
   });
+}
+
+describe('broken adapters', () => {
+  const healthy = deliveryMeasures();
+
+  registerMeasureFailureTests(healthy);
+  registerWrongKindTest(healthy);
+  registerBindingIssueTest(healthy);
 
   test('without an injected clock, now is the latest measured moment', async () => {
     const checked = await checkObjectiveSpec({

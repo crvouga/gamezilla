@@ -8,15 +8,18 @@ import {
 import type { ModerationAction, StaticModerationCheck } from './check';
 import { defineStaticCheck } from './check';
 
-let matcher: RegExpMatcher | null = null;
-
-function englishMatcher(): RegExpMatcher {
-  matcher ??= new RegExpMatcher({
-    ...englishDataset.build(),
-    ...englishRecommendedTransformers,
-  });
-  return matcher;
+function createEnglishMatcherGetter(): () => RegExpMatcher {
+  let matcher: RegExpMatcher | null = null;
+  return () => {
+    matcher ??= new RegExpMatcher({
+      ...englishDataset.build(),
+      ...englishRecommendedTransformers,
+    });
+    return matcher;
+  };
 }
+
+const englishMatcher = createEnglishMatcherGetter();
 
 export function obscenityCheck(options: {
   readonly id: string;

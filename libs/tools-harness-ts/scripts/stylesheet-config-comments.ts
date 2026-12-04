@@ -4,9 +4,7 @@ import { CST, isMap, isScalar, Lexer, LineCounter, parseDocument } from 'yaml';
 
 export function isStylesheetOrConfig(path: string): boolean {
   return (
-    /\.(?:css|ya?ml)$/.test(path) &&
-    !path.startsWith('.agents/skills/') &&
-    !path.startsWith('specs/')
+    /\.(?:css|ya?ml)$/.test(path) && !path.startsWith('specs/')
   );
 }
 
@@ -15,11 +13,15 @@ function cssCommentOffsets(path: string, text: string): number[] {
   const input = new Input(text, { from: path, map: false });
   const tokens = tokenize(input);
   const offsets: number[] = [];
-  for (let token = tokens.nextToken(); token; token = tokens.nextToken()) {
+  for (let consumed = 0; consumed <= text.length; consumed++) {
+    const token = tokens.nextToken();
+    if (token === undefined) return offsets;
     if (token[0] === 'comment')
-      offsets.push(token[2]! + text.length - input.css.length);
+      offsets.push(token[2] + text.length - input.css.length);
   }
-  return offsets;
+  throw new RangeError(
+    `${path}: CSS tokenizer did not finish within its input`
+  );
 }
 
 function isActionDirective(
@@ -37,26 +39,41 @@ function isActionDirective(
   );
 }
 
-function permissionCommentOffsets(path: string, text: string): Set<number> {
-  const offsets = new Set<number>();
-  if (!/^\.github\/workflows\/[^/]+\.ya?ml$/.test(path)) return offsets;
-  const workflow = parseDocument(text);
+type WorkflowDocument = ReturnType<typeof parseDocument>;
+
+function permissionMappings(workflow: WorkflowDocument): unknown[] {
   const jobs = workflow.get('jobs', true);
-  const mappings = [workflow.get('permissions', true)];
+  const mappings: unknown[] = [workflow.get('permissions', true)];
   if (isMap(jobs))
     for (const job of jobs.items)
       if (isMap(job.value)) mappings.push(job.value.get('permissions', true));
-  for (const mapping of mappings) {
+  return mappings;
+}
+
+function permissionCommentOffset(
+  text: string,
+  key: unknown,
+  value: unknown
+): number | undefined {
+  if (!isScalar(key) || !isScalar(value) || !value.comment || !value.range)
+    return undefined;
+  if (key.value === 'contents' && value.value === 'read') return undefined;
+  if (!['read', 'write', 'none'].includes(String(value.value)))
+    return undefined;
+  const [, end, endWithComment] = value.range;
+  const trailing = text.slice(end, endWithComment);
+  if (!/^[ \t]+(#\s*[^\s#])/.test(trailing)) return undefined;
+  return end + trailing.indexOf('#');
+}
+
+function permissionCommentOffsets(path: string, text: string): Set<number> {
+  const offsets = new Set<number>();
+  if (!/^\.github\/workflows\/[^/]+\.ya?ml$/.test(path)) return offsets;
+  for (const mapping of permissionMappings(parseDocument(text))) {
     if (!isMap(mapping)) continue;
     for (const { key, value } of mapping.items) {
-      if (!isScalar(key) || !isScalar(value) || !value.comment || !value.range)
-        continue;
-      if (key.value === 'contents' && value.value === 'read') continue;
-      if (!['read', 'write', 'none'].includes(String(value.value))) continue;
-      const [, end, endWithComment] = value.range;
-      const trailing = text.slice(end, endWithComment);
-      const match = /^[ \t]+(#\s*[^\s#])/.exec(trailing);
-      if (match) offsets.add(end + trailing.indexOf('#'));
+      const offset = permissionCommentOffset(text, key, value);
+      if (offset !== undefined) offsets.add(offset);
     }
   }
   return offsets;

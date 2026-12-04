@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { DefaultLockIdentityProvider } from '@pkgs/distributed-lock-server-ts/default-lock-identity-provider';
 import { DistributedLockImplKv } from '@pkgs/distributed-lock-shared-ts/impl-kv';
 import { LockHeldError } from '@pkgs/distributed-lock-shared-ts/interface';
@@ -18,7 +19,7 @@ export function runDistributedLockContractTests(
     const h = await lock.acquire('deploy');
     const s = await lock.status();
     expect(s).not.toBeNull();
-    expect(s!.operation).toBe('deploy');
+    expect(present(s, 's').operation).toBe('deploy');
     await h.release();
     expect(await lock.status()).toBeNull();
   });
@@ -35,9 +36,9 @@ export function runDistributedLockContractTests(
     const h = await lock.acquire('x');
     const prior = await lock.forceUnlock();
     expect(prior).not.toBeNull();
-    expect(prior!.operation).toBe('x');
+    expect(present(prior, 'prior').operation).toBe('x');
     expect(await lock.status()).toBeNull();
-    await h.release().catch(() => {});
+    await h.release();
   });
 
   test('releaseIfHeldById clears same token after normal release would no-op', async () => {
@@ -55,7 +56,7 @@ export function runDistributedLockContractTests(
     const id = h.id;
     await lock.releaseIfHeldById(id);
     expect(await lock.status()).toBeNull();
-    await h.release().catch(() => {});
+    await h.release();
   });
 }
 

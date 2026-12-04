@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
+import {
+  COLOR_PALETTE,
+  COLOR_PALETTES,
+  isColorTokenName,
+} from '@pkgs/ui-root-shared-ts/color-palette';
 import {
   compositeOver,
   contrastRatio,
@@ -32,7 +35,10 @@ test(`game canvases are distinct and their labels remain readable`, () => {
       ['Muted', 4.5],
       ['Accent', 3],
     ] as const) {
-      const name = `game${game}${role}` as ColorTokenName;
+      const name = `game${game}${role}`;
+      if (!isColorTokenName(name)) {
+        throw new Error(`Invalid palette name: ${name}`);
+      }
       const foreground = parseColor(palette[name]);
       const background = parseColor(canvas);
       if (!foreground || !background)
@@ -54,24 +60,30 @@ test('the Hearts focus ring contrasts with the card face it is drawn inside', ()
   expect(contrastRatio(ring, face)).toBeGreaterThanOrEqual(3);
 });
 
-test('neutral highlights and shade preserve the marks on game pieces and slots', () => {
+function assertGamePieceContrast(scheme: 'dark' | 'light'): void {
+  const palette = COLOR_PALETTES[scheme];
   for (const [ink, base] of [
     ['gameConnectFourInk', 'gameConnectFourOne'],
     ['gameConnectFourCanvas', 'gameConnectFourTwo'],
     ['boardCardInk', 'boardCardFace'],
     ['gameBattleshipMuted', 'gameBattleshipCanvas'],
   ] as const) {
-    const foreground = parseColor(COLOR_PALETTE[ink]);
-    const substrate = parseCssColor(COLOR_PALETTE[base]);
+    const foreground = parseColor(palette[ink]);
+    const substrate = parseCssColor(palette[base]);
     if (!foreground || !substrate) throw new Error(`Invalid ${ink} on ${base}`);
     for (const end of ['sheen', 'shadowInner'] as const) {
-      const light = parseCssColor(COLOR_PALETTE[end]);
+      const light = parseCssColor(palette[end]);
       if (!light) throw new Error(`Invalid material color: ${end}`);
       const face = rgbaToRgb8(compositeOver(light, substrate));
       expect(
         contrastRatio(foreground, face),
-        `${ink} on ${base} at ${end}`
+        `${scheme} ${ink} on ${base} at ${end}`
       ).toBeGreaterThanOrEqual(4.5);
     }
   }
+}
+
+test('neutral highlights and shade preserve the marks on game pieces and slots', () => {
+  assertGamePieceContrast('dark');
+  assertGamePieceContrast('light');
 });

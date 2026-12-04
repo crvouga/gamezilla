@@ -25,6 +25,7 @@ import {
   billingProviders,
   driveProvider,
 } from '@libs/billing-harness-ts/billing-provider-driver';
+import { present } from '@libs/billing-harness-ts/present-value';
 import {
   paymentEraseBy,
   paymentRetentionEnded,
@@ -179,7 +180,7 @@ test(
         ) ?? null,
       { maxMs: BILLING_WAIT_MS, pred: (found) => found !== null }
     );
-    expect(payment).not.toBeNull();
+    const settled = present(payment, 'settled payment');
     const events = await s.read((world) =>
       world.harness.serverSql.sqlClient.query(
         sql<{
@@ -195,10 +196,10 @@ test(
         events.find(
           (event) =>
             event.id ===
-            `billing-payment-retention:stripe:${payment?.payment_id}`
+            `billing-payment-retention:stripe:${settled.payment_id}`
         )?.available_at ?? ''
       )
-    ).toBe(Date.parse(paymentEraseBy(Date.parse(payment!.paid_at))));
+    ).toBe(Date.parse(paymentEraseBy(Date.parse(settled.paid_at))));
     expect(
       events
         .filter(

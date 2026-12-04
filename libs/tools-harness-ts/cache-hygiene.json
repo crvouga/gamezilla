@@ -249,6 +249,10 @@
     }
   },
   "broadInputs": {
+    "@libs/tools-harness-ts#ci:agent-commands": {
+      "patterns": 2,
+      "reason": "repository gate: refuses forbidden unstructured text files anywhere in the workspace"
+    },
     "@libs/tools-harness-ts#ci:cache-hygiene": {
       "patterns": 4,
       "reason": "repository gate: reads every package's manifest, turbo.json, Biome slice and sources"
@@ -258,8 +262,8 @@
       "reason": "repository gate: finds the step definitions of every package"
     },
     "@libs/tools-harness-ts#ci:goals": {
-      "patterns": 4,
-      "reason": "repository gate: scans every package for README files, tests and Quint models"
+      "patterns": 3,
+      "reason": "repository gate: scans every package for tests and Quint models"
     },
     "@libs/tools-harness-ts#ci:package-names": {
       "patterns": 4,
@@ -283,11 +287,11 @@
     },
     "@libs/tools-harness-ts#verify:brand-policy": {
       "patterns": 1,
-      "reason": "repository gate: refuses every brand spelling in every tracked file outside the product identity (docs/BRANDING.md)"
+      "reason": "repository gate: refuses every brand spelling in every tracked file outside the product identity"
     },
     "@libs/tools-harness-ts#verify:rebrand": {
       "patterns": 1,
-      "reason": "repository gate: copies the repository under a synthetic brand, regenerates every artifact and runs the brand-sensitive suites and the web build (docs/BRANDING.md)"
+      "reason": "repository gate: copies the repository under a synthetic brand, regenerates every artifact and runs the brand-sensitive suites and the web build"
     },
     "@libs/tools-harness-ts#verify:root-lint": {
       "patterns": 1,

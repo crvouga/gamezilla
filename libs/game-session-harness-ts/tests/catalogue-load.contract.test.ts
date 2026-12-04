@@ -127,7 +127,7 @@ test('permission decisions guard starting, stopping and status, and concurrent s
   );
   const db = {
     query: (query: Sql<unknown>) =>
-      host.db.query(query as Sql<Record<string, unknown>>),
+      host.db.query(sql<Record<string, unknown>>`${query}`),
   };
   expect(
     await catalogueLoadQuery.authorize?.(

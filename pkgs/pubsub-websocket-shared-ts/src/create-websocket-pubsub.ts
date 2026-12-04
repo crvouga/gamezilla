@@ -52,10 +52,18 @@ type Live = {
   awaitingPong: boolean;
 };
 
+type LinkEvents = {
+  readonly open: (live: Live) => void;
+  readonly message: (live: Live, raw: string) => void;
+  readonly close: (live: Live) => void;
+  readonly reconnectDue: () => void;
+};
+
 class WebSocketPubSub implements PubSub {
   private readonly baseMs: number;
   private readonly maxMs: number;
   private readonly keepaliveMs: number;
+  private readonly linkEvents: LinkEvents;
   private live: Live | null = null;
   private currentStatus: PubSubStatus = 'connecting';
   private closed = false;
@@ -73,6 +81,12 @@ class WebSocketPubSub implements PubSub {
     this.baseMs = options.reconnect?.baseMs ?? 500;
     this.maxMs = options.reconnect?.maxMs ?? 30_000;
     this.keepaliveMs = options.keepaliveMs ?? 25_000;
+    this.linkEvents = {
+      open: (live) => this.startKeepalive(live),
+      message: (live, raw) => this.receive(live, raw),
+      close: (live) => this.connectionLost(live),
+      reconnectDue: () => void this.openConnection(),
+    };
     void this.openConnection();
   }
 
@@ -170,13 +184,14 @@ class WebSocketPubSub implements PubSub {
     let live: Live | null = null;
     const socket = this.options.openSocket(url, {
       onOpen: () => {
-        if (live !== null && this.live === live) this.startKeepalive(live);
+        if (live !== null && this.live === live) this.linkEvents.open(live);
       },
       onMessage: (raw) => {
-        if (live !== null && this.live === live) this.receive(live, raw);
+        if (live !== null && this.live === live)
+          this.linkEvents.message(live, raw);
       },
       onClose: () => {
-        if (live !== null && this.live === live) this.connectionLost(live);
+        if (live !== null && this.live === live) this.linkEvents.close(live);
       },
     });
     live = {
@@ -331,7 +346,7 @@ class WebSocketPubSub implements PubSub {
       this.live = null;
       this.clearTimer('keepaliveTimer');
       old?.socket.close();
-      void this.openConnection();
+      this.linkEvents.reconnectDue();
     }, delay);
   }
 
@@ -362,12 +377,10 @@ class WebSocketPubSub implements PubSub {
     if (this.live?.admitted && this.currentStatus === 'connected')
       return Promise.resolve();
     return new Promise((resolve, reject) => {
-      const finish = () => {
-        this.connectWaiters.delete(finish);
+      this.connectWaiters.add(() => {
         if (this.closed) reject(new PubSubClosedError());
         else resolve();
-      };
-      this.connectWaiters.add(finish);
+      });
     });
   }
 

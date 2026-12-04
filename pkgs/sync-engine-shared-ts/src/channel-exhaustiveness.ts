@@ -11,7 +11,7 @@ export type ChannelGap = {
 function entryChannelEmpty(query: QueryDef<unknown>): boolean {
   if (query.entryChannel === false) return true;
   if (query.entryChannel === undefined) return false;
-  return query.entryChannel({} as never, { actorId: 'actor_x' }).length === 0;
+  return query.entryChannel({}, { actorId: 'actor_x' }).length === 0;
 }
 
 export async function findChannelExhaustivenessGaps(

@@ -12,7 +12,8 @@
     "@opentelemetry/api-logs": "catalog:",
     "@opentelemetry/sdk-logs": "catalog:",
     "@opentelemetry/sdk-metrics": "catalog:",
-    "@opentelemetry/sdk-trace-base": "catalog:"
+    "@opentelemetry/sdk-trace-base": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@pkgs/observability-root-client-ts": "workspace:*",

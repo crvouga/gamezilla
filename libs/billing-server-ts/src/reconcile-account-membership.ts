@@ -150,6 +150,77 @@ async function project(args: {
   return reconciliation.kind === 'projected' && reconciliation.applied;
 }
 
+type ProviderOutcome = {
+  readonly live: boolean;
+  readonly applied: boolean;
+  readonly unavailable: boolean;
+};
+
+const NOT_LINKED: ProviderOutcome = {
+  live: false,
+  applied: false,
+  unavailable: false,
+};
+
+const UNAVAILABLE: ProviderOutcome = {
+  live: false,
+  applied: false,
+  unavailable: true,
+};
+
+async function projectKnown(args: {
+  readonly deps: BillingRouteDeps;
+  readonly provider: MembershipBilling;
+  readonly accountId: string;
+  readonly readings: readonly Reading[];
+}): Promise<boolean> {
+  const { deps, provider, accountId, readings } = args;
+  let applied = false;
+  for (const reading of readings) {
+    const projected = await project({ deps, provider, accountId, reading });
+    applied = projected || applied;
+  }
+  return applied;
+}
+
+async function reconcileProvider(args: {
+  readonly deps: BillingRouteDeps;
+  readonly links: CustomerLinks;
+  readonly provider: MembershipBilling;
+  readonly accountId: string;
+}): Promise<ProviderOutcome> {
+  const { deps, links, provider, accountId } = args;
+  const customerId = await links.customerOf(accountId, provider.provider);
+  if (customerId === null) return NOT_LINKED;
+  let readings: ProviderReadings;
+  try {
+    readings = await readProvider({ deps, provider, accountId, customerId });
+  } catch (error) {
+    if (!(error instanceof ProviderUnavailable)) throw error;
+    return UNAVAILABLE;
+  }
+  const appliedKnown = await projectKnown({
+    deps,
+    provider,
+    accountId,
+    readings: readings.known,
+  });
+  if (readings.live === null) {
+    return { live: false, applied: appliedKnown, unavailable: false };
+  }
+  const projected = await project({
+    deps,
+    provider,
+    accountId,
+    reading: readings.live,
+  });
+  return {
+    live: projected,
+    applied: projected || appliedKnown,
+    unavailable: false,
+  };
+}
+
 export async function reconcileAccountMembership(args: {
   readonly deps: BillingRouteDeps;
   readonly accountId: string;
@@ -160,29 +231,15 @@ export async function reconcileAccountMembership(args: {
   let live = false;
   let applied = false;
   for (const provider of deps.billing?.byId.values() ?? []) {
-    const customerId = await links.customerOf(accountId, provider.provider);
-    if (customerId === null) continue;
-    let readings: ProviderReadings;
-    try {
-      readings = await readProvider({ deps, provider, accountId, customerId });
-    } catch (error) {
-      if (!(error instanceof ProviderUnavailable)) throw error;
-      unavailable = true;
-      continue;
-    }
-    for (const reading of readings.known) {
-      applied =
-        (await project({ deps, provider, accountId, reading })) || applied;
-    }
-    if (readings.live === null) continue;
-    const projected = await project({
+    const outcome = await reconcileProvider({
       deps,
+      links,
       provider,
       accountId,
-      reading: readings.live,
     });
-    applied = projected || applied;
-    live = projected || live;
+    unavailable = unavailable || outcome.unavailable;
+    live = live || outcome.live;
+    applied = applied || outcome.applied;
   }
   if (applied) {
     await deps.notifyUser(accountId, 'billing:membership', [

@@ -142,7 +142,9 @@ describe('§8 ratePuzzleAttempt', () => {
     expect(await readProfile(db)).toEqual(afterFirst);
     expect(await readEvents(db)).toHaveLength(1);
   });
+});
 
+describe('§8 ratePuzzleAttempt repeats', () => {
   test('a second attempt on the same puzzle never re-rates it', async () => {
     const db = await openDb();
     await rate(db, SOLVED_P1);
@@ -189,7 +191,9 @@ describe('§8 ratePuzzleAttempt', () => {
       expect(events[0]?.outcome).toBe(first);
     }
   });
+});
 
+describe('§8 ratePuzzleAttempt batches', () => {
   test('a batch replayed out of order still rates each puzzle exactly once', async () => {
     const forward = await openDb();
     const shuffled = await openDb();
@@ -245,7 +249,9 @@ describe('§8 ratePuzzleAttempt', () => {
       )
     ).rejects.toThrow(/only update your own/);
   });
+});
 
+describe('§8 ratePuzzleAttempt contradictions', () => {
   test('a contradictory result cannot award credit its outcome excludes', async () => {
     // regression: puzzle-inconsistent-result-score
     const db = await openDb();

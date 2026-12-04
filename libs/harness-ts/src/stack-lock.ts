@@ -13,6 +13,21 @@ function busy(error: unknown): boolean {
   );
 }
 
+const MAX_LOCK_ATTEMPTS = 1_000_000;
+
+function tryBeginExclusive(db: Database): boolean {
+  try {
+    db.run('BEGIN EXCLUSIVE');
+    return true;
+  } catch (error) {
+    if (!busy(error)) {
+      db.close();
+      throw error;
+    }
+    return false;
+  }
+}
+
 export async function holdStackLock(
   name: string,
   maxWaitMs: number
@@ -22,24 +37,19 @@ export async function holdStackLock(
   const path = `${manifest}.${name}.lock.sqlite`;
   const db = new Database(path, { create: true });
   db.run('PRAGMA busy_timeout=0');
-  for (let waited = 0; ; waited += SLEEP_MS) {
-    try {
-      db.run('BEGIN EXCLUSIVE');
-      break;
-    } catch (error) {
-      if (!busy(error)) {
-        db.close();
-        throw error;
-      }
-    }
-    if (waited >= maxWaitMs) {
-      db.close();
-      throw new Error(
-        `waited ${String(maxWaitMs)}ms for another run to release ${name}`
-      );
-    }
+  const lastAttempt = Math.ceil(maxWaitMs / SLEEP_MS);
+  for (let attempt = 0; attempt < MAX_LOCK_ATTEMPTS; attempt++) {
+    if (tryBeginExclusive(db)) return releaser(db);
+    if (attempt >= lastAttempt) break;
     await new Promise<void>((resolve) => setTimeout(resolve, SLEEP_MS));
   }
+  db.close();
+  throw new Error(
+    `waited ${String(maxWaitMs)}ms for another run to release ${name}`
+  );
+}
+
+function releaser(db: Database): () => void {
   let released = false;
   return () => {
     if (released) return;

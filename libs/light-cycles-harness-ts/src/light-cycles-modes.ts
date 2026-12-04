@@ -13,6 +13,7 @@ import {
   joinViaLink,
 } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
   type LightCyclesRiderName,
@@ -182,7 +183,7 @@ export const pairPeopleUp = scenarioAction({
       }
       rememberLineup(s, {
         count,
-        host: people[0]!,
+        host: present(people[0], 'people[0]'),
         seats,
         watchers: [],
         guests: [],

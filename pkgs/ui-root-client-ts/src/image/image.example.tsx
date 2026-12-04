@@ -21,9 +21,9 @@ const RATIOS: readonly ImageRatio[] = ['square', '4:3', '16:9', 'auto'];
 const FITS: readonly ImageFit[] = ['cover', 'contain'];
 const SIZES: readonly ImageSize[] = ['sm', 'md', 'lg'];
 
-export default function ImageExample(): JSX.Element {
+function RatioSections(): JSX.Element {
   return (
-    <ExampleRoot>
+    <>
       <ExampleSection title="Ratios (size md)">
         <StackHorizontal gap="md" wrap align="start">
           <For each={RATIOS}>
@@ -42,6 +42,13 @@ export default function ImageExample(): JSX.Element {
           </For>
         </StackHorizontal>
       </ExampleSection>
+    </>
+  );
+}
+
+function FitAndSizeSections(): JSX.Element {
+  return (
+    <>
       <ExampleSection title="Fit in a square frame">
         <StackHorizontal gap="md">
           <For each={FITS}>
@@ -73,6 +80,13 @@ export default function ImageExample(): JSX.Element {
           </For>
         </StackHorizontal>
       </ExampleSection>
+    </>
+  );
+}
+
+function StateSections(): JSX.Element {
+  return (
+    <>
       <ExampleSection title="Full width, eager">
         <Image
           src={PICTURE}
@@ -91,6 +105,16 @@ export default function ImageExample(): JSX.Element {
           shape="control"
         />
       </ExampleSection>
+    </>
+  );
+}
+
+export default function ImageExample(): JSX.Element {
+  return (
+    <ExampleRoot>
+      <RatioSections />
+      <FitAndSizeSections />
+      <StateSections />
     </ExampleRoot>
   );
 }

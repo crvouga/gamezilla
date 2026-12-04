@@ -1,6 +1,6 @@
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
-import type { ColumnType, Schema } from '@pkgs/db-schema-root-shared-ts/types';
+import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 
 export type Mutation =
   | {
@@ -64,53 +64,65 @@ function replaceTable(
   return tables.map((table) => (table === target ? next : table));
 }
 
-export function applyMutation(
+function addTable(
   tables: readonly TableState[],
-  mutation: Mutation,
+  unique: boolean,
   counter: number
 ): readonly TableState[] {
-  if (mutation.kind === 'addTable') {
-    const name = `w_${String(counter)}`;
-    const column = {
-      name: `c${String(counter)}`,
-      type: 'text',
-      backfilled: false,
-    } as const;
-    return [
-      ...tables,
-      {
-        name,
-        columns: [column],
-        retired: [],
-        indexes: [],
-        uniques: mutation.unique ? [column.name] : [],
-      },
-    ];
-  }
-  const table = pick(tables, mutation.table);
-  if (table === undefined) return tables;
-  if (mutation.kind === 'addColumn') {
-    const column: ColumnState = {
-      name: `c${String(counter)}`,
-      type: mutation.type,
-      backfilled: mutation.backfilled && mutation.type === 'integer',
-    };
-    return replaceTable(tables, table, {
-      ...table,
-      columns: [...table.columns, column],
-    });
-  }
-  const column = pick(table.columns, mutation.column);
-  if (column === undefined) return tables;
-  if (mutation.kind === 'retireColumn') {
-    if (table.columns.length <= 1) return tables;
-    return replaceTable(tables, table, {
-      ...table,
-      columns: table.columns.filter((c) => c !== column),
-      retired: [...table.retired, { ...column, backfilled: false }],
-      indexes: table.indexes.filter((index) => index !== column.name),
-    });
-  }
+  const name = `w_${String(counter)}`;
+  const column = {
+    name: `c${String(counter)}`,
+    type: 'text',
+    backfilled: false,
+  } as const;
+  return [
+    ...tables,
+    {
+      name,
+      columns: [column],
+      retired: [],
+      indexes: [],
+      uniques: unique ? [column.name] : [],
+    },
+  ];
+}
+
+function addColumn(
+  tables: readonly TableState[],
+  table: TableState,
+  mutation: Extract<Mutation, { kind: 'addColumn' }>,
+  counter: number
+): readonly TableState[] {
+  const column: ColumnState = {
+    name: `c${String(counter)}`,
+    type: mutation.type,
+    backfilled: mutation.backfilled && mutation.type === 'integer',
+  };
+  return replaceTable(tables, table, {
+    ...table,
+    columns: [...table.columns, column],
+  });
+}
+
+function retireColumn(
+  tables: readonly TableState[],
+  table: TableState,
+  column: ColumnState
+): readonly TableState[] {
+  if (table.columns.length <= 1) return tables;
+  return replaceTable(tables, table, {
+    ...table,
+    columns: table.columns.filter((c) => c !== column),
+    retired: [...table.retired, { ...column, backfilled: false }],
+    indexes: table.indexes.filter((index) => index !== column.name),
+  });
+}
+
+function addIndex(
+  tables: readonly TableState[],
+  table: TableState,
+  column: ColumnState
+): readonly TableState[] {
   if (
     table.indexes.includes(column.name) ||
     table.uniques.includes(column.name)
@@ -120,6 +132,24 @@ export function applyMutation(
     ...table,
     indexes: [...table.indexes, column.name],
   });
+}
+
+export function applyMutation(
+  tables: readonly TableState[],
+  mutation: Mutation,
+  counter: number
+): readonly TableState[] {
+  if (mutation.kind === 'addTable')
+    return addTable(tables, mutation.unique, counter);
+  const table = pick(tables, mutation.table);
+  if (table === undefined) return tables;
+  if (mutation.kind === 'addColumn')
+    return addColumn(tables, table, mutation, counter);
+  const column = pick(table.columns, mutation.column);
+  if (column === undefined) return tables;
+  if (mutation.kind === 'retireColumn')
+    return retireColumn(tables, table, column);
+  return addIndex(tables, table, column);
 }
 
 function toSchema(tables: readonly TableState[]): Schema {
@@ -132,7 +162,7 @@ function toSchema(tables: readonly TableState[]): Schema {
           table.columns.map((column) => [
             column.name,
             column.backfilled
-              ? { type: column.type as ColumnType, backfill: { sql: '0' } }
+              ? { type: column.type, backfill: { sql: '0' } }
               : column.type,
           ])
         ),

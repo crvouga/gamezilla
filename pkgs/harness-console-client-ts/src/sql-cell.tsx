@@ -68,25 +68,9 @@ export function SqlCell(props: SqlCellRenderProps): JSX.Element {
   const [compIndex, setCompIndex] = createSignal(0);
   useRegisterInsert(props, selection);
 
-  const catalog = createMemo(() => ({
-    keywords: sqlKeywordsForDialect(props.dialect()),
-    tables: props.schema.tables().map((t) => t.name),
-    columns: props.schema.allColumns(),
-  }));
-  const completion = createMemo(() =>
-    completeAt(props.cell().sql, selection().start, catalog())
-  );
+  const completion = createCompletionMemo(props, selection);
   const tokenize = (src: string) => tokenizeSql(src, props.dialect());
-  const run = async (andNext: boolean) => {
-    const out = await runSqlCell({
-      execute: (statements) =>
-        executeSqlStatements(props.sqlClient, statements),
-      sql: props.cell().sql,
-      now: () => clock.now(),
-    });
-    if (andNext) props.onRunAndNext(out);
-    else props.onRun(out);
-  };
+  const run = createCellRunner(props, () => clock.now());
 
   return (
     <Pane
@@ -132,6 +116,36 @@ export function SqlCell(props: SqlCellRenderProps): JSX.Element {
   );
 }
 
+function createCompletionMemo(
+  props: SqlCellRenderProps,
+  selection: Accessor<CodeSelection>
+): Accessor<ReturnType<typeof completeAt>> {
+  const catalog = createMemo(() => ({
+    keywords: sqlKeywordsForDialect(props.dialect()),
+    tables: props.schema.tables().map((t) => t.name),
+    columns: props.schema.allColumns(),
+  }));
+  return createMemo(() =>
+    completeAt(props.cell().sql, selection().start, catalog())
+  );
+}
+
+function createCellRunner(
+  props: SqlCellRenderProps,
+  now: () => number
+): (andNext: boolean) => Promise<void> {
+  return async (andNext) => {
+    const out = await runSqlCell({
+      execute: (statements) =>
+        executeSqlStatements(props.sqlClient, statements),
+      sql: props.cell().sql,
+      now,
+    });
+    if (andNext) props.onRunAndNext(out);
+    else props.onRun(out);
+  };
+}
+
 function useRegisterInsert(
   props: SqlCellRenderProps,
   selection: Accessor<CodeSelection>
@@ -156,30 +170,14 @@ function useRegisterInsert(
   );
 }
 
-function CellChrome(props: {
-  readonly index: Accessor<number>;
-  readonly total: Accessor<number>;
-  readonly live: Accessor<boolean>;
-  readonly onRun: () => void;
-  readonly onToggleLive: () => void;
+function CellStructureButtons(props: {
   readonly onAddBelow: () => void;
-  readonly onRemove: () => void;
   readonly onMove: (dir: -1 | 1) => void;
   readonly onDuplicate: () => void;
+  readonly onRemove: () => void;
 }): JSX.Element {
   return (
-    <Toolbar edge="none" wrap aria-label={`Cell ${props.index() + 1}`}>
-      <StackVertical paddingX="xs">
-        <Text variant="footnote" numeral>{`[${props.index() + 1}]`}</Text>
-      </StackVertical>
-      <IconButton
-        label="Run cell"
-        size="xs"
-        tooltip="hover"
-        onClick={props.onRun}
-      >
-        <PlayIcon size="xs" />
-      </IconButton>
+    <>
       <IconButton
         label="Add below"
         size="xs"
@@ -220,6 +218,40 @@ function CellChrome(props: {
       >
         <Trash2Icon size="xs" />
       </IconButton>
+    </>
+  );
+}
+
+function CellChrome(props: {
+  readonly index: Accessor<number>;
+  readonly total: Accessor<number>;
+  readonly live: Accessor<boolean>;
+  readonly onRun: () => void;
+  readonly onToggleLive: () => void;
+  readonly onAddBelow: () => void;
+  readonly onRemove: () => void;
+  readonly onMove: (dir: -1 | 1) => void;
+  readonly onDuplicate: () => void;
+}): JSX.Element {
+  return (
+    <Toolbar edge="none" wrap aria-label={`Cell ${props.index() + 1}`}>
+      <StackVertical paddingX="xs">
+        <Text variant="footnote" numeral>{`[${props.index() + 1}]`}</Text>
+      </StackVertical>
+      <IconButton
+        label="Run cell"
+        size="xs"
+        tooltip="hover"
+        onClick={props.onRun}
+      >
+        <PlayIcon size="xs" />
+      </IconButton>
+      <CellStructureButtons
+        onAddBelow={props.onAddBelow}
+        onMove={props.onMove}
+        onDuplicate={props.onDuplicate}
+        onRemove={props.onRemove}
+      />
       <Spacer />
       <Switch
         label="Live"

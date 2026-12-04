@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { forEachFrontCoded } from './word-tiles-lexicon-codec';
 
 export type WordTrie = {
@@ -26,30 +27,36 @@ export function buildWordTrie(artifact: string): WordTrie {
   forEachFrontCoded(artifact, (word, shared) => {
     path.length = shared + 1;
     for (let at = shared; at < word.length; at++) {
-      const parent = path[path.length - 1]!;
+      const parent = present(path[path.length - 1], 'path[path.length - 1]');
       const node = size++;
       letter[node] = word.charCodeAt(at) - 97;
-      const last = lastChild[parent]!;
+      const last = present(lastChild[parent], 'lastChild[parent]');
       if (last === -1) firstChild[parent] = node;
       else nextSibling[last] = node;
       lastChild[parent] = node;
       path.push(node);
     }
-    terminal[path[path.length - 1]!] = 1;
+    terminal[present(path[path.length - 1], 'path[path.length - 1]')] = 1;
     words++;
   });
   return {
     words,
     nodes: size,
     child: (node, wanted) => {
-      for (let c = firstChild[node]!; c !== -1; c = nextSibling[c]!)
+      let c = present(firstChild[node], 'firstChild[node]');
+      for (let step = 0; step < capacity && c !== -1; step++) {
         if (letter[c] === wanted) return c;
+        c = present(nextSibling[c], 'nextSibling[c]');
+      }
       return -1;
     },
     terminal: (node) => terminal[node] === 1,
     forEachChild: (node, visit) => {
-      for (let c = firstChild[node]!; c !== -1; c = nextSibling[c]!)
-        visit(letter[c]!, c);
+      let c = present(firstChild[node], 'firstChild[node]');
+      for (let step = 0; step < capacity && c !== -1; step++) {
+        visit(present(letter[c], 'letter[c]'), c);
+        c = present(nextSibling[c], 'nextSibling[c]');
+      }
     },
   };
 }

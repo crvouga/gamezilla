@@ -1,5 +1,10 @@
 import type { ResolvedIdentity } from '@pkgs/observability-root-shared-ts/identity-resolver';
 import type { NarrateSpan } from '@pkgs/observability-root-shared-ts/narrate';
+import type {
+  TimeRange,
+  TraceMatch,
+  TraceRef,
+} from '@pkgs/observability-root-shared-ts/types';
 import type { ObsArgs } from './args';
 import { stringFlag } from './args';
 import type { CommandResult, Context } from './command-kit';
@@ -16,6 +21,9 @@ import { HELP } from './help';
 import { mutationCommand } from './mutation-chain';
 import { personCommand } from './person-command';
 import { slow } from './slow-command';
+
+type Search = ReturnType<typeof searching>;
+type Handler = (ctx: Context, args: ObsArgs) => Promise<CommandResult>;
 
 async function last(ctx: Context, args: ObsArgs): Promise<CommandResult> {
   const range = rangeFor(args, ctx.nowMs, '10m');
@@ -42,31 +50,15 @@ async function find(ctx: Context, args: ObsArgs): Promise<CommandResult> {
   if (identifier === undefined || range === undefined)
     return { code: 2, text: HELP };
   const identity = await resolveIdentity(ctx, identifier);
-  if (identifier.includes('@') && ctx.identityResolver === undefined) {
-    return identityUnavailable();
-  }
-  if (identifier.includes('@') && identity === null) {
-    return emptyResult({
-      args,
-      range,
-      store: ctx.store,
-      subject: 'identity',
-      window: '7d',
-    });
-  }
+  const refused = await unresolvedEmail(
+    ctx,
+    { args, range },
+    identifier,
+    identity
+  );
+  if (refused !== undefined) return refused;
   const search = searching(args);
-  const match =
-    identity === null
-      ? await ctx.store.find(identifier, range)
-      : {
-          kind: 'user' as const,
-          value: identity.userId,
-          traces: await ctx.store.findByUser(
-            identity.userId,
-            range,
-            search.options
-          ),
-        };
+  const match = await findMatch(ctx, identifier, identity, { range, search });
   if (match === null) {
     return emptyResult({
       args,
@@ -83,9 +75,66 @@ async function find(ctx: Context, args: ObsArgs): Promise<CommandResult> {
     notes: search.notes,
     subject: identifier,
   });
+  const resolved = identity === null ? '' : ` -> user.id ${identity.userId}`;
+  return withMatchLine(
+    ctx,
+    range,
+    `matched-as: ${identity?.matchedAs ?? match.kind}${resolved} (${match.traces.length} traces)`,
+    result
+  );
+}
+
+type Scope = { readonly args: ObsArgs; readonly range: TimeRange };
+type SearchWindow = { readonly range: TimeRange; readonly search: Search };
+
+async function unresolvedEmail(
+  ctx: Context,
+  scope: Scope,
+  identifier: string,
+  identity: ResolvedIdentity | null
+): Promise<CommandResult | undefined> {
+  if (!identifier.includes('@')) return undefined;
+  if (ctx.identityResolver === undefined) return identityUnavailable();
+  if (identity === null) {
+    return emptyResult({
+      args: scope.args,
+      range: scope.range,
+      store: ctx.store,
+      subject: 'identity',
+      window: '7d',
+    });
+  }
+  return undefined;
+}
+
+async function findMatch(
+  ctx: Context,
+  identifier: string,
+  identity: ResolvedIdentity | null,
+  window: SearchWindow
+): Promise<TraceMatch | null> {
+  if (identity === null) return ctx.store.find(identifier, window.range);
+  return {
+    kind: 'user',
+    value: identity.userId,
+    traces: await ctx.store.findByUser(
+      identity.userId,
+      window.range,
+      window.search.options
+    ),
+  };
+}
+
+function withMatchLine(
+  ctx: Context,
+  range: TimeRange,
+  matchLine: string,
+  result: CommandResult
+): CommandResult {
+  const body = result.text.split('\n').slice(3).join('\n');
   return {
     ...result,
-    text: `${heading(ctx.store, range)}\nmatched-as: ${identity?.matchedAs ?? match.kind}${identity === null ? '' : ` -> user.id ${identity.userId}`} (${match.traces.length} traces)\n${result.text.split('\n').slice(3).join('\n')}`,
+    text: `${heading(ctx.store, range)}\n${matchLine}\n${body}`,
   };
 }
 
@@ -165,13 +214,34 @@ async function correlated(
   if (value === undefined || range === undefined)
     return { code: 2, text: HELP };
   const identity = kind === 'user' ? await resolveIdentity(ctx, value) : null;
-  if (
-    kind === 'user' &&
-    value.includes('@') &&
-    ctx.identityResolver === undefined
-  )
-    return identityUnavailable();
-  if (kind === 'user' && value.includes('@') && identity === null) {
+  const correlation: Correlation = { kind, value, identity, range };
+  const refused = correlatedRefusal(ctx, correlation);
+  if (refused !== undefined) return refused;
+  const search = searching(args);
+  const refs = await correlatedRefs(ctx, args, correlation, search);
+  const result = await renderRefs(ctx, args, {
+    refs,
+    range,
+    notes: search.notes,
+    subject: `${kind} ${identity?.userId ?? value}`,
+  });
+  if (identity === null || args.flags['json'] === true) return result;
+  return withMatchLine(
+    ctx,
+    range,
+    `matched-as: ${identity.matchedAs} -> user.id ${identity.userId}`,
+    result
+  );
+}
+
+function correlatedRefusal(
+  ctx: Context,
+  correlation: Correlation
+): CommandResult | undefined {
+  const { kind, value, identity, range } = correlation;
+  if (kind !== 'user' || !value.includes('@')) return undefined;
+  if (ctx.identityResolver === undefined) return identityUnavailable();
+  if (identity === null) {
     return {
       code: 1,
       text: noResults('identity', {
@@ -181,29 +251,33 @@ async function correlated(
       }),
     };
   }
-  const search = searching(args);
-  let refs =
-    kind === 'test'
-      ? await ctx.store.findByTest(value)
-      : await ctx.store.findByUser(
-          identity?.userId ?? value,
-          range,
-          search.options
-        );
-  if (kind === 'test' && args.flags['last-failure'] === true) {
-    refs = refs.filter((ref) => ref.errorCount > 0).slice(0, 1);
+  return undefined;
+}
+
+type Correlation = {
+  readonly kind: 'test' | 'user';
+  readonly value: string;
+  readonly identity: ResolvedIdentity | null;
+  readonly range: TimeRange;
+};
+
+async function correlatedRefs(
+  ctx: Context,
+  args: ObsArgs,
+  correlation: Correlation,
+  search: Search
+): Promise<readonly TraceRef[]> {
+  const { kind, value, identity, range } = correlation;
+  if (kind === 'user') {
+    return ctx.store.findByUser(
+      identity?.userId ?? value,
+      range,
+      search.options
+    );
   }
-  const result = await renderRefs(ctx, args, {
-    refs,
-    range,
-    notes: search.notes,
-    subject: `${kind} ${identity?.userId ?? value}`,
-  });
-  if (identity === null || args.flags['json'] === true) return result;
-  return {
-    ...result,
-    text: `${heading(ctx.store, range)}\nmatched-as: ${identity.matchedAs} -> user.id ${identity.userId}\n${result.text.split('\n').slice(3).join('\n')}`,
-  };
+  const refs = await ctx.store.findByTest(value);
+  if (args.flags['last-failure'] !== true) return refs;
+  return refs.filter((ref) => ref.errorCount > 0).slice(0, 1);
 }
 
 async function diff(ctx: Context, args: ObsArgs): Promise<CommandResult> {
@@ -250,23 +324,13 @@ async function errors(ctx: Context, args: ObsArgs): Promise<CommandResult> {
     requestedUser === undefined
       ? null
       : await resolveIdentity(ctx, requestedUser);
-  if (
-    requestedUser?.includes('@') === true &&
-    ctx.identityResolver === undefined
-  )
-    return identityUnavailable();
-  if (
-    requestedUser !== undefined &&
-    ctx.identityResolver !== undefined &&
-    resolved === null
-  )
-    return emptyResult({
-      args,
-      range,
-      store: ctx.store,
-      subject: 'identity',
-      window: '7d',
-    });
+  const refused = await errorsRefusal(
+    ctx,
+    { args, range },
+    requestedUser,
+    resolved
+  );
+  if (refused !== undefined) return refused;
   const search = searching(args);
   const candidates =
     requestedUser === undefined
@@ -276,9 +340,8 @@ async function errors(ctx: Context, args: ObsArgs): Promise<CommandResult> {
           range,
           search.options
         );
-  const refs = candidates.filter((ref) => ref.errorCount > 0);
   return renderRefs(ctx, args, {
-    refs,
+    refs: candidates.filter((ref) => ref.errorCount > 0),
     range,
     notes: search.notes,
     searched: 'activity',
@@ -289,40 +352,82 @@ async function errors(ctx: Context, args: ObsArgs): Promise<CommandResult> {
   });
 }
 
+async function errorsRefusal(
+  ctx: Context,
+  scope: Scope,
+  requestedUser: string | undefined,
+  resolved: ResolvedIdentity | null
+): Promise<CommandResult | undefined> {
+  if (
+    requestedUser?.includes('@') === true &&
+    ctx.identityResolver === undefined
+  )
+    return identityUnavailable();
+  if (
+    requestedUser !== undefined &&
+    ctx.identityResolver !== undefined &&
+    resolved === null
+  ) {
+    return emptyResult({
+      args: scope.args,
+      range: scope.range,
+      store: ctx.store,
+      subject: 'identity',
+      window: '7d',
+    });
+  }
+  return undefined;
+}
+
 async function tail(ctx: Context, args: ObsArgs): Promise<CommandResult> {
   const range = rangeFor(args, ctx.nowMs, '1m');
   if (range === undefined) return { code: 2, text: HELP };
   const requestedUser = stringFlag(args, 'user');
-  let resolvedUser: ResolvedIdentity | null = null;
-  if (requestedUser !== undefined) {
-    resolvedUser = await resolveIdentity(ctx, requestedUser);
-    if (requestedUser.includes('@') && ctx.identityResolver === undefined)
-      return identityUnavailable();
-  }
-  const search = searching(args);
-  const refs =
+  const resolvedUser =
     requestedUser === undefined
-      ? await ctx.store.recent(range, search.options)
-      : await ctx.store.findByUser(
-          resolvedUser?.userId ?? requestedUser,
-          range,
-          search.options
-        );
+      ? null
+      : await resolveIdentity(ctx, requestedUser);
+  if (
+    requestedUser?.includes('@') === true &&
+    ctx.identityResolver === undefined
+  )
+    return identityUnavailable();
+  const search = searching(args);
+  const userId =
+    requestedUser === undefined
+      ? undefined
+      : (resolvedUser?.userId ?? requestedUser);
+  const refs = await tailRefs(ctx, range, search, userId);
   const result = await renderRefs(ctx, args, {
     refs,
     range,
     notes: search.notes,
     searched: 'activity',
-    subject:
-      requestedUser === undefined
-        ? 'activity'
-        : `activity for user ${resolvedUser?.userId ?? requestedUser}`,
+    subject: tailSubject(userId),
   });
   if (args.flags['json'] === true) return result;
   return {
     ...result,
-    text: `${result.text}\ntail-mode: bounded snapshot; rerun to follow\nnext: bun obs tail${requestedUser === undefined ? '' : ` --user ${resolvedUser?.userId ?? requestedUser}`}`,
+    text: `${result.text}\ntail-mode: bounded snapshot; rerun to follow\nnext: bun obs tail${tailUserFlag(userId)}`,
   };
+}
+
+function tailRefs(
+  ctx: Context,
+  range: TimeRange,
+  search: Search,
+  userId: string | undefined
+): Promise<readonly TraceRef[]> {
+  if (userId === undefined) return ctx.store.recent(range, search.options);
+  return ctx.store.findByUser(userId, range, search.options);
+}
+
+function tailSubject(userId: string | undefined): string {
+  return userId === undefined ? 'activity' : `activity for user ${userId}`;
+}
+
+function tailUserFlag(userId: string | undefined): string {
+  return userId === undefined ? '' : ` --user ${userId}`;
 }
 
 async function schema(ctx: Context, args: ObsArgs): Promise<CommandResult> {
@@ -342,22 +447,27 @@ async function schema(ctx: Context, args: ObsArgs): Promise<CommandResult> {
   };
 }
 
+const COMMANDS: ReadonlyMap<string, Handler> = new Map<string, Handler>([
+  ['last', last],
+  ['find', find],
+  ['trace', trace],
+  ['span', span],
+  ['mutation', mutationCommand],
+  ['test', (ctx, args) => correlated(ctx, args, 'test')],
+  ['user', (ctx, args) => correlated(ctx, args, 'user')],
+  ['errors', errors],
+  ['slow', slow],
+  ['schema', schema],
+  ['diff', diff],
+  ['person', personCommand],
+  ['tail', tail],
+]);
+
 export async function runCommand(
   ctx: Context,
   args: ObsArgs
 ): Promise<CommandResult> {
-  if (args.command === 'last') return last(ctx, args);
-  if (args.command === 'find') return find(ctx, args);
-  if (args.command === 'trace') return trace(ctx, args);
-  if (args.command === 'span') return span(ctx, args);
-  if (args.command === 'mutation') return mutationCommand(ctx, args);
-  if (args.command === 'test' || args.command === 'user')
-    return correlated(ctx, args, args.command);
-  if (args.command === 'errors') return errors(ctx, args);
-  if (args.command === 'slow') return slow(ctx, args);
-  if (args.command === 'schema') return schema(ctx, args);
-  if (args.command === 'diff') return diff(ctx, args);
-  if (args.command === 'person') return personCommand(ctx, args);
-  if (args.command === 'tail') return tail(ctx, args);
+  const handler = COMMANDS.get(args.command);
+  if (handler !== undefined) return handler(ctx, args);
   return { code: args.command === 'help' ? 0 : 2, text: HELP };
 }

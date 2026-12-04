@@ -15,11 +15,9 @@ import {
   solveKnownPuzzle,
   theKnownPuzzle,
 } from '@libs/game-session-harness-ts/puzzle-moves';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
 import { hasPlayedPuzzle } from '@libs/game-session-harness-ts/puzzle-records';
-import {
-  readPuzzleOnBoard,
-  readPuzzleStartsLeft,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleStartsLeft } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { SOLO_COUNT_GAME } from './probes/solo-count-game';
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { onMultiplayerPlace } from '@libs/game-matchmaking-harness-ts/multiplayer-places';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { partialProductHarness } from './partial-harness-fixture';
 
 // regression: matched-game-menu-covers-back
 test('Alice reads the ending choices and closes their foreground menu while the stage Back is covered', async () => {
@@ -27,10 +27,10 @@ test('Alice reads the ending choices and closes their foreground menu while the 
       },
     }),
   };
-  const harness = {
+  const harness = partialProductHarness({
     session: { scheduler: { virtual: true } },
     actors: new Map([['alice', { ui }]]),
-  } as unknown as ProductHarness;
+  });
   expect(
     await onMultiplayerPlace(harness, 'alice', 'commands', () =>
       ui.get('multiplayer-resign').isVisible()

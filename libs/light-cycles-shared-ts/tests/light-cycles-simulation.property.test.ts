@@ -11,6 +11,7 @@ import {
   type LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -41,10 +42,25 @@ function transitionViolations(
   const moving = before.phase === 'running' && before.phaseTick % 3 === 2;
   const still = after.riders.every(
     (rider, index) =>
-      rider.x === before.riders[index]!.x && rider.y === before.riders[index]!.y
+      rider.x === present(before.riders[index], 'before.riders[index]').x &&
+      rider.y === present(before.riders[index], 'before.riders[index]').y
   );
   if (!moving && !still) found.push('a rider moved between movement steps');
   return [...found, ...roundViolations(before, after)];
+}
+
+function tickViolations(
+  states: readonly LightCyclesState[],
+  index: number,
+  after: LightCyclesState,
+  config: LightCyclesConfig
+): string[] {
+  const shape = shapeViolations(after, config);
+  const before = states[index - 1];
+  if (before === undefined) return shape;
+  return [...shape, ...transitionViolations(before, after)].map(
+    (violation) => `tick ${index}: ${violation}`
+  );
 }
 
 test('random play keeps riders in bounds, trails monotone, motion single-cell and scoring once', () => {
@@ -57,14 +73,9 @@ test('random play keeps riders in bounds, trails monotone, motion single-cell an
         LIGHT_CYCLES_SEATS[count],
         randomSchedule(seed, 1500, count, density)
       );
-      const found = states.flatMap((after, index) => {
-        const shape = shapeViolations(after, config);
-        const before = states[index - 1];
-        if (before === undefined) return shape;
-        return [...shape, ...transitionViolations(before, after)].map(
-          (violation) => `tick ${index}: ${violation}`
-        );
-      });
+      const found = states.flatMap((after, index) =>
+        tickViolations(states, index, after, config)
+      );
       expect(found).toEqual([]);
     })
   );
@@ -110,7 +121,9 @@ test('identical initial state, seed and command schedule replay identically in a
         LIGHT_CYCLES_SEATS[count],
         schedule
       );
-      expect(a.snapshot().state).toEqual(direct.at(-1)!);
+      expect(a.snapshot().state).toEqual(
+        present(direct.at(-1), 'direct.at(-1)')
+      );
     })
   );
 }, 60_000);

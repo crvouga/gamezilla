@@ -101,7 +101,7 @@ function walk(steps: readonly Step[]): Seen[] {
 function backToHome(at: PuzzlePlayStage, from: PuzzlePlayPlace): string[] {
   const path: string[] = [];
   let current: PuzzlePlayPlace | null = from;
-  while (current !== null && path.length < SCREENS.length) {
+  for (let hop = 0; hop < SCREENS.length && current !== null; hop++) {
     path.push(current.screen);
     current = placeBehind(PUZZLE_PLAY_PLACES, at, current);
   }
@@ -157,7 +157,9 @@ describe('the puzzle feed places', () => {
       })
     );
   });
+});
 
+describe('the puzzle feed settings and watchers', () => {
   test('one setting leads back to the settings, and the settings to the home', () => {
     for (const screen of PUZZLE_FEED_SCREENS) {
       const behind: PuzzlePlayPlace | null = placeBehind(

@@ -1,3 +1,16 @@
+function isThenable(value: unknown): boolean {
+  return (
+    (typeof value === 'object' || typeof value === 'function') &&
+    value !== null &&
+    typeof Reflect.get(value, 'then') === 'function'
+  );
+}
+
+function chainSettle<R>(result: R, onSettled: () => void): R {
+  const finallyOf: Function = Promise.prototype.finally;
+  return Reflect.apply(finallyOf, Promise.resolve(result), [onSettled]);
+}
+
 export class StackAsyncLocalStorage<T> {
   private store: T | undefined;
   private readonly stack: Array<T | undefined> = [];
@@ -14,25 +27,19 @@ export class StackAsyncLocalStorage<T> {
     return this.store;
   }
 
-  run<R>(store: T, callback: (...args: unknown[]) => R, ...args: unknown[]): R {
+  run<R>(store: T, callback: (...args: never[]) => R, ...args: never[]): R {
     this.stack.push(this.store);
     this.store = store;
+    const restore = (): void => {
+      this.store = this.stack.pop();
+    };
     try {
       const result = callback(...args);
-      if (
-        result != null &&
-        typeof (result as unknown as { then?: unknown }).then === 'function'
-      ) {
-        return Promise.resolve(
-          result as unknown as PromiseLike<unknown>
-        ).finally(() => {
-          this.store = this.stack.pop();
-        }) as R;
-      }
-      this.store = this.stack.pop();
+      if (isThenable(result)) return chainSettle(result, restore);
+      restore();
       return result;
     } catch (err) {
-      this.store = this.stack.pop();
+      restore();
       throw err;
     }
   }

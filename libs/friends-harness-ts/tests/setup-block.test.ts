@@ -1,29 +1,34 @@
 import { expect, mock, test } from 'bun:test';
-import { setupBlock } from '@libs/friends-harness-ts/setup-block';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import {
+  type BlockSteps,
+  runBlock,
+} from '@libs/friends-harness-ts/setup-block';
 import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
 
-function browserBlocker(mutations: DeviceMutations): ProductHarness {
+const BLOCK_ID = 'abcddcba-0000-4000-8000-000000000001';
+const POLL_ATTEMPTS = 5;
+
+const pollAttempts: BlockSteps['pollVerdict'] = async (probe, description) => {
+  for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
+    const verdict = await probe();
+    if (verdict !== null) return verdict;
+  }
+  throw new Error(`no verdict for ${description}`);
+};
+
+function browserBlocker(mutations: DeviceMutations): BlockSteps {
   return {
-    actors: new Map([['bob', { mutations }]]),
-    harness: {
-      serverSql: {
-        sqlClient: { query: async () => [{ user_id: 'carol-account' }] },
-      },
-      spawnClient: async () => ({
-        env: { secureStorage: { getValue: () => null } },
-      }),
+    accountOf: async () => 'carol-account',
+    ensureActor: async () => {},
+    deviceOf: () => mutations,
+    newBlockId: () => BLOCK_ID,
+    sendInProcess: async () => {
+      throw new Error(
+        'the launched device should block, not the in-process app'
+      );
     },
-    session: {
-      ports: {
-        http: { kind: 'stack', accountTag: 'abcddcba' },
-        createId: () => '00000000-0000-4000-8000-000000000001',
-      },
-      scheduler: { virtual: true, starvedAdvances: () => 0 },
-      advanceTime: async () => {},
-      waitForIdle: async () => {},
-    },
-  } as unknown as ProductHarness;
+    pollVerdict: pollAttempts,
+  };
 }
 
 // regression: block-from-launched-device
@@ -32,9 +37,7 @@ test("Bob blocks Carol from his launched device before claiming Alice's open sid
   const verdict = mock<DeviceMutations['verdict']>()
     .mockResolvedValueOnce(null)
     .mockResolvedValueOnce({ result: { ok: true, mutationId: 'block' } });
-  await Promise.resolve(
-    setupBlock.act(browserBlocker({ send, verdict }), 'bob', 'carol')
-  );
+  await runBlock(browserBlocker({ send, verdict }), 'bob', 'carol');
   expect(send.mock.calls).toEqual([
     [
       'blockUser',
@@ -53,7 +56,7 @@ test("a refused block on Bob's device fails the precondition", async () => {
     send: async () => 'bob-ticket',
     verdict: async () => ({ result: { ok: false, failures: [failure] } }),
   });
-  await expect(setupBlock.act(device, 'bob', 'carol')).rejects.toThrow(
+  await expect(runBlock(device, 'bob', 'carol')).rejects.toThrow(
     'bob could not block carol'
   );
 });

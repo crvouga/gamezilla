@@ -8,6 +8,10 @@ function http() {
   });
 }
 
+function cancelBody(response: Response) {
+  return response.body?.cancel();
+}
+
 test('waitUntil response leaks fail the local invocation instead of being swallowed', async () => {
   const client = http();
   await expect(
@@ -37,9 +41,7 @@ test('background consumption completes before the ownership check', async () => 
         await ack.json();
         consumed = true;
         waitUntil(
-          client
-            .fetch('https://collector.example/v1/logs')
-            .then((log) => log.body?.cancel())
+          client.fetch('https://collector.example/v1/logs').then(cancelBody)
         );
       })
     );

@@ -131,28 +131,48 @@ export async function createVerifySnapshot(source: string): Promise<string> {
   }
 }
 
-function rebaseLinks(
+const MAX_REBASED_DIRECTORIES = 1_000_000;
+
+function subdirectories(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name !== '.git')
+    .map((entry) => join(directory, entry.name));
+}
+
+function rebaseDirectoryLinks(
   directory: string,
   source: string,
   destination: string
 ): void {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (!entry.isSymbolicLink()) continue;
     const path = join(directory, entry.name);
-    if (entry.isSymbolicLink()) {
-      const link = readlinkSync(path);
-      if (link.startsWith(`${source}/`)) {
-        rmSync(path);
-        symlinkSync(
-          slashPath(
-            relative(
-              dirname(path),
-              resolve(destination, relative(source, link))
-            )
-          ),
-          path
-        );
-      }
-    } else if (entry.isDirectory() && entry.name !== '.git')
-      rebaseLinks(path, source, destination);
+    const link = readlinkSync(path);
+    if (!link.startsWith(`${source}/`)) continue;
+    rmSync(path);
+    symlinkSync(
+      slashPath(
+        relative(dirname(path), resolve(destination, relative(source, link)))
+      ),
+      path
+    );
   }
+}
+
+function rebaseLinks(
+  directory: string,
+  source: string,
+  destination: string
+): void {
+  const pending = [directory];
+  for (let visited = 0; visited < MAX_REBASED_DIRECTORIES; visited++) {
+    const next = pending.pop();
+    if (next === undefined) return;
+    rebaseDirectoryLinks(next, source, destination);
+    pending.push(...subdirectories(next));
+  }
+  if (pending.length > 0)
+    throw new Error(
+      `rebaseLinks: ${directory} holds more than ${String(MAX_REBASED_DIRECTORIES)} directories`
+    );
 }

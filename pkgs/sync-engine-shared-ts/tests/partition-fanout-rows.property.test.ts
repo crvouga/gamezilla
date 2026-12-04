@@ -16,8 +16,15 @@ const CTX: TopicMapCtx = {
   deviceId: 'device',
   isAnon: false,
 };
-const destinations = (row: QueryRow): readonly string[] =>
-  row['topics'] as string[];
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+function destinations(row: QueryRow): readonly string[] {
+  const topics = row['topics'];
+  if (!isStringArray(topics))
+    throw new Error('row.topics must be an array of topic strings');
+  return topics;
+}
 const arbRow = fc.record({
   id: fc.constantFrom('same', 'other'),
   topics: fc.array(fc.constantFrom('user:alice', 'user:bob', 'room:shared'), {

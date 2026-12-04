@@ -1,8 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/llm-openai-shared-ts/src/openai-llm-provider.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/llm-openai-shared-ts/src/openai-llm-provider.ts": 4
-  }
-}

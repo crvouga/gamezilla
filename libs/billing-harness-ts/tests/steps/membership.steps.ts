@@ -362,7 +362,9 @@ Step(
 );
 
 Then("{actor}'s renewal date moves later", async (w, actor: Actor) => {
-  const before = recall(w, renewalKey(actor)) as number;
+  const before = recall(w, renewalKey(actor));
+  if (typeof before !== 'number')
+    throw new Error(`${actor}'s renewal date was not remembered`);
   const shown = await shownWhere(
     w,
     actor,

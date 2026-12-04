@@ -60,10 +60,11 @@ async function takeOver(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(ownershipOf(lease)),
   });
+  const body: unknown = await response.json();
   return {
     status: response.status,
     cache: response.headers.get('cache-control'),
-    body: (await response.json()) as { link?: string | null },
+    body,
   };
 }
 
@@ -84,7 +85,7 @@ test('only Synthetic User addresses are ever accepted for a sign-in link', async
       getDb: () => f.db,
       ports: f.ports,
     });
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = await f.claim(f.workers[0]);
     expect(assignment.email.endsWith(`@${SYNTHETIC_ADDRESS_DOMAIN}`)).toBe(
       true
     );
@@ -116,7 +117,7 @@ test('mail for a Synthetic User no worker is running is dropped unread', async (
   const f = await syntheticPopulationFixture();
   try {
     const inbox = new SignInInbox(f.db, f.ports);
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = await f.claim(f.workers[0]);
     await inbox.deliver({
       email: `${f.createId()}@${SYNTHETIC_ADDRESS_DOMAIN}`,
       link: link('unprovisioned'),
@@ -138,7 +139,7 @@ test('the leased worker takes the newest link once and the row keeps no link', a
   const f = await syntheticPopulationFixture();
   try {
     const inbox = new SignInInbox(f.db, f.ports);
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = await f.claim(f.workers[0]);
     await inbox.deliver({
       email: assignment.email,
       link: link('older'),
@@ -180,7 +181,7 @@ test('the leased worker takes the newest link once and the row keeps no link', a
 test('an expired link is never handed out', async () => {
   const f = await syntheticPopulationFixture();
   try {
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = await f.claim(f.workers[0]);
     await new SignInInbox(f.db, f.ports).deliver({
       email: assignment.email,
       link: link('short-lived'),
@@ -202,8 +203,8 @@ test('a worker reads only the inbox of the Synthetic User it holds the lease for
   const f = await syntheticPopulationFixture(2);
   try {
     const inbox = new SignInInbox(f.db, f.ports);
-    const cedar = (await f.controller.claim(f.workers[0]!))!;
-    const birch = (await f.controller.claim(f.workers[1]!))!;
+    const cedar = await f.claim(f.workers[0]);
+    const birch = await f.claim(f.workers[1]);
     expect(birch.lease.userId).not.toBe(cedar.lease.userId);
     await inbox.deliver({
       email: cedar.email,
@@ -236,7 +237,7 @@ test('a worker reads only the inbox of the Synthetic User it holds the lease for
 test('the inbox RPC rejects an unauthenticated caller before reading any mail', async () => {
   const f = await syntheticPopulationFixture();
   try {
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = await f.claim(f.workers[0]);
     await new SignInInbox(f.db, f.ports).deliver({
       email: assignment.email,
       link: link('guarded'),
@@ -282,7 +283,7 @@ test('the inbox RPC rejects an unauthenticated caller before reading any mail', 
 test('no administrative read exposes the inbox, whatever the operator may do', async () => {
   const f = await syntheticPopulationFixture(1, { engine: true });
   try {
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = await f.claim(f.workers[0]);
     await new SignInInbox(f.db, f.ports).deliver({
       email: assignment.email,
       link: link('operator-proof'),

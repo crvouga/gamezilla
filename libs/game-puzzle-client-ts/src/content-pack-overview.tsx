@@ -60,10 +60,100 @@ export function PackPuzzleGrid(props: {
   );
 }
 
+type PackView = NonNullable<ReturnType<typeof packProgress>>;
+type PackPlayer = ReturnType<typeof useContentPlay>;
+
+function PackNextButton(props: {
+  next: PackPuzzleProgress | null;
+  onOpen: (revisionId: string) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show when={props.next}>
+      {(next) => (
+        <Button
+          title={
+            next().status === 'unplayed'
+              ? t`Play ${next().title}`
+              : t`Continue ${next().title}`
+          }
+          fullWidth
+          onClick={() => props.onOpen(next().revisionId)}
+          dataSet={{ testid: 'content-pack-next' }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function PackPlayFailure(props: { player: PackPlayer }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show when={props.player.failure()}>
+      {(failure) => (
+        <ErrorState
+          variant="compact"
+          title={t`The puzzle was not started`}
+          body={failure().message}
+          retry={{ onClick: props.player.retry }}
+          dataSet={{ testid: 'content-play-failed' }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function PackBody(props: {
+  pack: PackView;
+  player: PackPlayer;
+  open: (revisionId: string) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="lg">
+      <P
+        role="status"
+        variant="caption"
+        tone="secondary"
+        dataSet={{ testid: 'content-pack-progress' }}
+      >
+        {t`${props.pack.completedCount} of ${props.pack.total} puzzles completed`}
+      </P>
+      <PackNextButton next={props.pack.next} onOpen={props.open} />
+      <Show when={props.pack.items.length < props.pack.total}>
+        <Notice>
+          <Trans>
+            Some puzzles have not reached this device. Reconnect to load the
+            rest. Your progress stays saved.
+          </Trans>
+        </Notice>
+      </Show>
+      <PackPlayFailure player={props.player} />
+      <Show
+        when={props.pack.total > 0}
+        fallback={
+          <EmptyState
+            icon={PuzzleArt}
+            variant="compact"
+            title={t`This pack has no puzzles yet`}
+            body={t`Its author has not added a puzzle. Go back and choose another pack.`}
+            dataSet={{ testid: 'content-pack-empty' }}
+          />
+        }
+      >
+        <PackPuzzleGrid
+          items={props.pack.items}
+          next={props.pack.next}
+          onOpen={props.open}
+        />
+      </Show>
+    </StackVertical>
+  );
+}
+
 export function ContentPackOverview(props: {
   revisionId: string;
 }): JSX.Element {
-  const { t } = useLingui();
   const data = useContentLibraryState();
   const progress = createMemo(() =>
     packProgress({
@@ -92,69 +182,7 @@ export function ContentPackOverview(props: {
           </Notice>
         }
       >
-        {(pack) => (
-          <StackVertical gap="lg">
-            <P
-              role="status"
-              variant="caption"
-              tone="secondary"
-              dataSet={{ testid: 'content-pack-progress' }}
-            >
-              {t`${pack().completedCount} of ${pack().total} puzzles completed`}
-            </P>
-            <Show when={pack().next}>
-              {(next) => (
-                <Button
-                  title={
-                    next().status === 'unplayed'
-                      ? t`Play ${next().title}`
-                      : t`Continue ${next().title}`
-                  }
-                  fullWidth
-                  onClick={() => open(next().revisionId)}
-                  dataSet={{ testid: 'content-pack-next' }}
-                />
-              )}
-            </Show>
-            <Show when={pack().items.length < pack().total}>
-              <Notice>
-                <Trans>
-                  Some puzzles have not reached this device. Reconnect to load
-                  the rest. Your progress stays saved.
-                </Trans>
-              </Notice>
-            </Show>
-            <Show when={player.failure()}>
-              {(failure) => (
-                <ErrorState
-                  variant="compact"
-                  title={t`The puzzle was not started`}
-                  body={failure().message}
-                  retry={{ onClick: player.retry }}
-                  dataSet={{ testid: 'content-play-failed' }}
-                />
-              )}
-            </Show>
-            <Show
-              when={pack().total > 0}
-              fallback={
-                <EmptyState
-                  icon={PuzzleArt}
-                  variant="compact"
-                  title={t`This pack has no puzzles yet`}
-                  body={t`Its author has not added a puzzle. Go back and choose another pack.`}
-                  dataSet={{ testid: 'content-pack-empty' }}
-                />
-              }
-            >
-              <PackPuzzleGrid
-                items={pack().items}
-                next={pack().next}
-                onOpen={open}
-              />
-            </Show>
-          </StackVertical>
-        )}
+        {(pack) => <PackBody pack={pack()} player={player} open={open} />}
       </Show>
     </Show>
   );

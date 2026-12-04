@@ -74,37 +74,64 @@ function isDirectory(path: string): boolean {
   }
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function clearIgnoredJunk(dir: string): void {
   for (const name of listEntries(dir)) {
     if (!IGNORE_ENTRIES.has(name)) continue;
     const path = join(dir, name);
     try {
       unlinkSync(path);
-    } catch {}
+    } catch (error) {
+      process.stderr.write(
+        `could not remove ${slashPath(relative(REPO_ROOT, path))}: ${errorMessage(error)}\n`
+      );
+    }
   }
 }
 
-function pruneEmpty(dir: string, isRoot: boolean): void {
-  for (const name of listEntries(dir)) {
-    if (IGNORE_ENTRIES.has(name) || SKIP_NAMES.has(name)) continue;
-    const path = join(dir, name);
-    if (isDirectory(path) && !isIgnoredDir(path)) {
-      pruneEmpty(path, false);
-    }
+function subdirectories(dir: string): string[] {
+  return listEntries(dir)
+    .filter((name) => !IGNORE_ENTRIES.has(name) && !SKIP_NAMES.has(name))
+    .map((name) => join(dir, name))
+    .filter((path) => isDirectory(path) && !isIgnoredDir(path));
+}
+
+const MAX_DIRECTORIES = 200_000;
+
+function collectDirectories(root: string): string[] {
+  const stack = subdirectories(root).reverse();
+  const ordered: string[] = [];
+  for (let visited = 0; visited < MAX_DIRECTORIES; visited++) {
+    const dir = stack.pop();
+    if (dir === undefined) return ordered;
+    ordered.push(dir);
+    stack.push(...subdirectories(dir).reverse());
   }
+  if (stack.length > 0)
+    throw new Error(`more than ${MAX_DIRECTORIES} directories under ${root}`);
+  return ordered;
+}
 
-  if (isRoot) return;
-
+function removeIfEmpty(dir: string): void {
   clearIgnoredJunk(dir);
-  const remaining = listEntries(dir);
-  if (remaining.length > 0) return;
-
+  if (listEntries(dir).length > 0) return;
   try {
     rmdirSync(dir);
     process.stdout.write(
       `removed empty dir ${slashPath(relative(REPO_ROOT, dir))}\n`
     );
-  } catch {}
+  } catch (error) {
+    process.stderr.write(
+      `could not remove empty dir ${slashPath(relative(REPO_ROOT, dir))}: ${errorMessage(error)}\n`
+    );
+  }
 }
 
-pruneEmpty(REPO_ROOT, true);
+function pruneEmpty(root: string): void {
+  for (const dir of collectDirectories(root).reverse()) removeIfEmpty(dir);
+}
+
+pruneEmpty(REPO_ROOT);

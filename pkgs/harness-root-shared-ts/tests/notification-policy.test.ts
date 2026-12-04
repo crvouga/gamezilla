@@ -110,45 +110,52 @@ function ids(arrivals: readonly Arrival[]): number[] {
   return arrivals.map((arrival) => arrival.id);
 }
 
+function indexesOf(messages: readonly unknown[]): number[] {
+  return messages.map((_, id) => id);
+}
+
+function routesFollowFault(
+  arrivals: readonly Arrival[],
+  misdirected: boolean
+): boolean {
+  return arrivals.every((a) => (a.route === 'configured') !== misdirected);
+}
+
 type Delivery = {
   readonly sent: readonly number[];
   readonly immediate: number;
   readonly arrivals: readonly Arrival[];
 };
 
-type Promises = {
-  readonly [K in NotificationFault['kind']]: (
-    fault: Extract<NotificationFault, { kind: K }>,
-    delivery: Delivery
-  ) => void;
-};
-
-const PROMISES: Promises = {
-  deliver: (_fault, { sent, immediate, arrivals }) => {
-    expect(ids(arrivals)).toEqual([...sent]);
-    expect(immediate).toBe(sent.length);
-  },
-  suppress: (_fault, { arrivals }) => {
-    expect(arrivals).toEqual([]);
-  },
-  drop: (_fault, { sent, arrivals }) => {
-    expect(sent).toEqual(expect.arrayContaining(ids(arrivals)));
-    expect(new Set(ids(arrivals)).size).toBe(arrivals.length);
-  },
-  duplicate: (fault, { sent, arrivals }) => {
-    expect(arrivals).toHaveLength(sent.length * fault.copies);
-  },
-  delay: (fault, { sent, arrivals }) => {
-    expect(sorted(ids(arrivals))).toEqual([...sent]);
-    expect(arrivals.every((a) => a.atMs >= fault.ms)).toBe(true);
-  },
-  reorder: (_fault, { sent, arrivals }) => {
-    expect(sorted(ids(arrivals))).toEqual([...sent]);
-  },
-  'misconfigure-endpoint': (fault, { sent, arrivals }) => {
-    expect(arrivals.map((a) => a.route)).toEqual(sent.map(() => fault.route));
-  },
-};
+function checkPromise(fault: NotificationFault, delivery: Delivery): void {
+  const { sent, immediate, arrivals } = delivery;
+  switch (fault.kind) {
+    case 'deliver':
+      expect(ids(arrivals)).toEqual([...sent]);
+      expect(immediate).toBe(sent.length);
+      return;
+    case 'suppress':
+      expect(arrivals).toEqual([]);
+      return;
+    case 'drop':
+      expect(sent).toEqual(expect.arrayContaining(ids(arrivals)));
+      expect(new Set(ids(arrivals)).size).toBe(arrivals.length);
+      return;
+    case 'duplicate':
+      expect(arrivals).toHaveLength(sent.length * fault.copies);
+      return;
+    case 'delay':
+      expect(sorted(ids(arrivals))).toEqual([...sent]);
+      expect(arrivals.every((a) => a.atMs >= fault.ms)).toBe(true);
+      return;
+    case 'reorder':
+      expect(sorted(ids(arrivals))).toEqual([...sent]);
+      return;
+    case 'misconfigure-endpoint':
+      expect(arrivals.map((a) => a.route)).toEqual(sent.map(() => fault.route));
+      return;
+  }
+}
 
 function sorted(values: readonly number[]): number[] {
   return [...values].sort((a, b) => a - b);
@@ -182,13 +189,9 @@ describe('a notification policy', () => {
           const delivery = await deliver(seed, fault, messages);
           expect(delivery.pending).toBe(0);
           const misdirected = fault.kind === 'misconfigure-endpoint';
-          expect(
-            delivery.arrivals.every(
-              (a) => (a.route === 'configured') !== misdirected
-            )
-          ).toBe(true);
-          PROMISES[fault.kind](fault as never, {
-            sent: messages.map((_, id) => id),
+          expect(routesFollowFault(delivery.arrivals, misdirected)).toBe(true);
+          checkPromise(fault, {
+            sent: indexesOf(messages),
             immediate: delivery.immediate,
             arrivals: delivery.arrivals,
           });
@@ -208,6 +211,6 @@ describe('a notification policy', () => {
       },
       ['webhook', 'push', 'webhook']
     );
-    expect(await run.read((s) => s.arrivals.map((a) => a.id))).toEqual([1]);
+    expect(await run.read((s) => ids(s.arrivals))).toEqual([1]);
   });
 });

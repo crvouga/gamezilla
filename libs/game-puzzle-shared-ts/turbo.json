@@ -9,6 +9,7 @@
         "@libs/permissions-shared-ts#src",
         "@libs/spaces-shared-ts#src",
         "@libs/sub-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/attribute-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",

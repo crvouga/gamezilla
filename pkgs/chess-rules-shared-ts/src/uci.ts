@@ -8,17 +8,19 @@ export type UciMove = {
 
 const UCI_RE = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 
+export function isPromotion(value: string | undefined): value is Promotion {
+  return value === 'q' || value === 'r' || value === 'b' || value === 'n';
+}
+
 export function parseUci(uci: string): UciMove | null {
   const match = UCI_RE.exec(uci.trim().toLowerCase());
   if (match === null) return null;
-  const [, from, to, promotion] = match as unknown as [
-    string,
-    string,
-    string,
-    Promotion | undefined,
-  ];
-  if (from === to) return null;
-  return promotion === undefined ? { from, to } : { from, to, promotion };
+  const from = match[1];
+  const to = match[2];
+  const promotion = match[3];
+  if (from === undefined || to === undefined || from === to) return null;
+  if (promotion === undefined) return { from, to };
+  return isPromotion(promotion) ? { from, to, promotion } : null;
 }
 
 export function formatUci(move: UciMove): string {

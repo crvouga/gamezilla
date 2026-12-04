@@ -6,6 +6,7 @@ import {
   outboxConsumerObligations,
 } from './outbox-consumer-obligations';
 import { isProductionSource } from './production-source';
+import { walkSyntaxTree } from './source-imports';
 
 export type PolicySource = { readonly path: string; readonly text: string };
 
@@ -73,14 +74,9 @@ function calleeName(call: ts.CallExpression): string | null {
   return null;
 }
 
-function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
-  visit(node);
-  ts.forEachChild(node, (child) => walk(child, visit));
-}
-
 function callsPortHelper(file: ts.SourceFile, helper: string): boolean {
   let found = false;
-  walk(file, (node) => {
+  walkSyntaxTree(file, (node) => {
     if (ts.isCallExpression(node) && calleeName(node) === helper) found = true;
   });
   return found;
@@ -88,7 +84,7 @@ function callsPortHelper(file: ts.SourceFile, helper: string): boolean {
 
 function deferredObligations(file: ts.SourceFile): Finding[] {
   const findings: Finding[] = [];
-  walk(file, (node) => {
+  walkSyntaxTree(file, (node) => {
     if (ts.isCallExpression(node)) {
       const name = calleeName(node);
       if (name !== null && DEFERRED_CALLS.has(name))
@@ -154,7 +150,7 @@ function writeAccess(file: ts.SourceFile): Finding[] {
         message: `imports ${statement.moduleSpecifier.text}: a notification adapter verifies and reads the hint, and only the reconcile entry point may reach the database, mutations, the outbox or publishers`,
       });
   }
-  walk(file, (node) => {
+  walkSyntaxTree(file, (node) => {
     if (ts.isIdentifier(node) && WRITE_ACCESS_NAMES.has(node.text))
       findings.push({
         node,
@@ -197,8 +193,15 @@ function takesRequestContext(node: ts.Node): boolean {
   );
 }
 
+const MAX_ANCESTOR_DEPTH = 10_000;
+
 function insideRequestHandler(node: ts.Node): boolean {
-  for (let current = node.parent; current !== undefined; ) {
+  let current: ts.Node | undefined = node.parent;
+  for (
+    let depth = 0;
+    depth < MAX_ANCESTOR_DEPTH && current !== undefined;
+    depth++
+  ) {
     if (isRouteRegistration(current) || takesRequestContext(current))
       return true;
     current = current.parent;
@@ -221,7 +224,7 @@ function routePath(call: ts.CallExpression): string | null {
 function requestHandlerObligations(file: ts.SourceFile): Finding[] {
   const findings: Finding[] = [];
   const clearsTimers = /\bclear(Timeout|Interval)\b/.test(file.text);
-  walk(file, (node) => {
+  walkSyntaxTree(file, (node) => {
     if (!insideRequestHandler(node)) return;
     if (ts.isCallExpression(node)) {
       const name = calleeName(node);
@@ -281,7 +284,7 @@ function unportedNotificationRoutes(
   adapters: ReadonlySet<string>
 ): Finding[] {
   const findings: Finding[] = [];
-  walk(file, (node) => {
+  walkSyntaxTree(file, (node) => {
     if (!ts.isCallExpression(node) || !isRouteRegistration(node)) return;
     const path = routePath(node);
     if (path === null || !isNotificationShapedPath(path)) return;

@@ -17,7 +17,7 @@ import { refuseConnectionCommand } from './room-server-connections';
 import { sendDedupReplay } from './room-server-fanout';
 import { sessionDenial } from './session-grant';
 
-export async function processRoomCommand(args: {
+export type ProcessRoomCommandArgs = {
   readonly connection: RoomConnection | undefined;
   readonly connections: Map<string, RoomConnection>;
   readonly storage: RoomStorage;
@@ -38,26 +38,27 @@ export async function processRoomCommand(args: {
     send: RoomConnection['send']
   ) => Promise<void>;
   readonly commit: (args: CommitArgs<RoomEvent>) => Promise<void>;
-}): Promise<void> {
+};
+
+const INVALID_ENVELOPE_ERROR: RoomError = {
+  type: ROOM_ERROR_TYPE.invalidCommand,
+  reason: 'not a valid message envelope',
+};
+
+export async function processRoomCommand(
+  args: ProcessRoomCommandArgs
+): Promise<void> {
   const conn = args.connection;
   if (conn === undefined) return;
-  const send = conn.send;
   const commandId = args.parsed.id;
   const prior = await args.storage.getDedupOutcome(args.topic, commandId);
   if (prior !== null && conn.view.mode !== 'presence') {
-    sendDedupReplay(send, commandId, prior, args.view(conn));
+    sendDedupReplay(conn.send, commandId, prior, args.view(conn));
     return;
   }
   if (refuseConnectionCommand(conn, args.connections, commandId)) return;
   if (!isMessageEnvelope(args.parsed.payload)) {
-    await args.reject(
-      commandId,
-      {
-        type: ROOM_ERROR_TYPE.invalidCommand,
-        reason: 'not a valid message envelope',
-      },
-      send
-    );
+    await args.reject(commandId, INVALID_ENVELOPE_ERROR, conn.send);
     return;
   }
   const command: RoomCommand = {
@@ -65,17 +66,10 @@ export async function processRoomCommand(args: {
     ts: args.now(),
     payload: args.parsed.payload,
   };
-  const denied = await args.authorize(command, conn.grants);
-  if (refuseConnectionCommand(conn, args.connections, commandId)) return;
-  const refusal = sessionDenial(denied, conn.grants, args.now());
-  if (refusal !== null) {
-    if (denied === null) send(rejectedFrame(commandId, refusal));
-    else await args.reject(commandId, refusal, send);
-    return;
-  }
+  if (await refuseUnadmitted(args, conn, command)) return;
   const result = args.handle(command);
   if (!result.ok) {
-    await args.reject(commandId, result.error, send);
+    await args.reject(commandId, result.error, conn.send);
     return;
   }
   await args.commit({
@@ -84,4 +78,18 @@ export async function processRoomCommand(args: {
     events: result.events,
     effects: result.effects ?? [],
   });
+}
+
+async function refuseUnadmitted(
+  args: ProcessRoomCommandArgs,
+  conn: RoomConnection,
+  command: RoomCommand
+): Promise<boolean> {
+  const denied = await args.authorize(command, conn.grants);
+  if (refuseConnectionCommand(conn, args.connections, command.id)) return true;
+  const refusal = sessionDenial(denied, conn.grants, args.now());
+  if (refusal === null) return false;
+  if (denied === null) conn.send(rejectedFrame(command.id, refusal));
+  else await args.reject(command.id, refusal, conn.send);
+  return true;
 }

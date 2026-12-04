@@ -9,16 +9,18 @@ import {
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
+function isConfigKey(key: string): key is keyof SyntheticPopulationConfig {
+  return Object.hasOwn(DEFAULT_SYNTHETIC_POPULATION_CONFIG, key);
+}
+
 function fresh(config: SyntheticPopulationConfig): boolean {
-  return (
-    Object.keys(
-      DEFAULT_SYNTHETIC_POPULATION_CONFIG
-    ) as (keyof SyntheticPopulationConfig)[]
-  ).every(
-    (key) =>
-      key === 'revision' ||
-      config[key] === DEFAULT_SYNTHETIC_POPULATION_CONFIG[key]
-  );
+  return Object.keys(DEFAULT_SYNTHETIC_POPULATION_CONFIG)
+    .filter(isConfigKey)
+    .every(
+      (key) =>
+        key === 'revision' ||
+        config[key] === DEFAULT_SYNTHETIC_POPULATION_CONFIG[key]
+    );
 }
 
 export async function retireEarlierPopulation(

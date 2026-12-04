@@ -10,6 +10,7 @@ import { Hono } from 'hono';
 import { createAuthApp } from './create-auth-app';
 import { createAuthServerAdapter } from './create-auth-server-adapter';
 import type { EmailLinkDelivery } from './email-link-delivery';
+import type { InhouseAuthConfig } from './inhouse-auth-config';
 import { readInhouseAuthConfig } from './inhouse-auth-config';
 import { reconcileIdpPostgres } from './reconcile-idp-postgres';
 import { createOauthProviders } from './registry';
@@ -23,14 +24,14 @@ export type InhouseAuthProviderOptions = {
   ) => EmailLinkDelivery | Promise<EmailLinkDelivery>;
 };
 
-async function createInhouseAuthProvider(
+function authAppFor(
   env: AuthProviderEnv,
-  options: InhouseAuthProviderOptions
-): Promise<AuthProvider> {
-  const config = await readInhouseAuthConfig(env);
+  config: InhouseAuthConfig,
+  options: InhouseAuthProviderOptions,
+  emailLinks: EmailLinkDelivery | undefined
+): Hono {
   const { sessionLifetimeMs } = options;
-  const emailLinks = await options.emailLinks?.(env);
-  const app = createAuthApp({
+  return createAuthApp({
     getSql: env.getSql,
     clock: env.clock,
     createId: env.createId,
@@ -55,6 +56,25 @@ async function createInhouseAuthProvider(
       : { syntheticMonitor: config.syntheticMonitor }),
     ...(emailLinks === undefined ? {} : { emailLinks }),
   });
+}
+
+function signInMethodsFor(
+  config: InhouseAuthConfig,
+  emailLinks: EmailLinkDelivery | undefined
+): AuthProvider['signInMethods'] {
+  return [
+    ...OAUTH_PROVIDER_IDS.filter((id) => config.providers[id] !== undefined),
+    ...(emailLinks === undefined ? [] : (['email'] as const)),
+  ];
+}
+
+async function createInhouseAuthProvider(
+  env: AuthProviderEnv,
+  options: InhouseAuthProviderOptions
+): Promise<AuthProvider> {
+  const config = await readInhouseAuthConfig(env);
+  const emailLinks = await options.emailLinks?.(env);
+  const app = authAppFor(env, config, options, emailLinks);
   const hosted =
     env.apiPathPrefix === '' ? app : new Hono().route(env.apiPathPrefix, app);
   const oauth = createOauthProviders({
@@ -72,10 +92,7 @@ async function createInhouseAuthProvider(
         ? {}
         : { syntheticMonitor: config.syntheticMonitor }),
     }),
-    signInMethods: [
-      ...OAUTH_PROVIDER_IDS.filter((id) => config.providers[id] !== undefined),
-      ...(emailLinks === undefined ? [] : (['email'] as const)),
-    ],
+    signInMethods: signInMethodsFor(config, emailLinks),
     handler: {
       pathPrefix: AUTH_PATH_PREFIX,
       fetch: async (request) => await hosted.fetch(request),

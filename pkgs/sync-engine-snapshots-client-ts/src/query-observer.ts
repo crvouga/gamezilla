@@ -9,8 +9,14 @@ import type {
   QueryParams,
   QueryValue,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
-import type { ResultPeriod } from '@pkgs/sync-engine-shared-ts/result-query';
-import { parseParamsSync } from '@pkgs/sync-engine-shared-ts/standard-schema';
+import type {
+  ResultPeriod,
+  ResultQueryDef,
+} from '@pkgs/sync-engine-shared-ts/result-query';
+import {
+  InvalidQueryParams,
+  parseParamsSync,
+} from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type { QueryDescription } from './describe-query';
 import { describeQuery, scopeOfDescription } from './describe-query';
 import type { SnapshotRow } from './query-snapshots';
@@ -19,7 +25,12 @@ import {
   SNAPSHOT_COLUMNS,
   touchSnapshotRead,
 } from './query-snapshots';
-import type { QueryState, QueryWatch, StoredSnapshot } from './query-state';
+import type {
+  QueryState,
+  QueryWatch,
+  StateInputs,
+  StoredSnapshot,
+} from './query-state';
 import { deriveQueryState } from './query-state';
 import type { ScopeActivityStore } from './scope-activity';
 
@@ -59,6 +70,13 @@ export type ObserverDeps = {
 };
 
 type AnyDef = ObservableQuery;
+type ObservedParams = Readonly<Record<string, unknown>>;
+type ObservedSpec<D> = {
+  readonly definition: D;
+  readonly description: QueryDescription;
+  readonly params: ObservedParams;
+  readonly release: () => void;
+};
 type Attached = {
   readonly scope: string;
   readonly period: ResultPeriod | null;
@@ -67,6 +85,44 @@ type Attached = {
   readonly rows: ObservedWatch<readonly Record<string, unknown>[]> | null;
   readonly disposers: readonly (() => void)[];
 };
+
+function isRecord(value: unknown): value is ObservedParams {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function schemaAccepts(
+  schema: ResultQueryDef['result'],
+  value: unknown
+): boolean {
+  const result = schema['~standard'].validate(value);
+  return !(result instanceof Promise) && !result.issues;
+}
+
+function isQueryValue<D extends AnyDef>(
+  def: D,
+  value: unknown
+): value is QueryValue<D> {
+  const contract: AnyDef = def;
+  if (contract.storage === 'result')
+    return schemaAccepts(contract.result, value);
+  return Array.isArray(value) && value.every(isRecord);
+}
+
+function isObservedFor<D extends AnyDef>(
+  entry: unknown,
+  def: D
+): entry is ObservedQuery<D> {
+  return entry instanceof ObservedQuery && entry.definition === def;
+}
+
+function watchOf<D extends AnyDef>(
+  observed: ObservedQuery<D>
+): QueryWatch<QueryValue<D>> {
+  return {
+    getSnapshot: observed.getSnapshot,
+    subscribe: observed.subscribe,
+  };
+}
 
 const PENDING_WRITES = sql<{ c: number | string }>`
   SELECT COUNT(*) AS c FROM sync_engine_mutations WHERE deleted_at IS NULL
@@ -102,17 +158,30 @@ class ObservedQuery<D extends AnyDef> {
   > | null = null;
   private timer: unknown = null;
   private current: QueryState<QueryValue<D>> = { availability: 'reading' };
-  private parsed: { readonly raw: string; readonly value: unknown } | null =
-    null;
+  private parsed: {
+    readonly raw: string;
+    readonly value: QueryValue<D>;
+  } | null = null;
   private refs = 0;
   private stopStatus: (() => void) | null = null;
+  private readonly timerActions = {
+    deadline: (): void => this.onDeadline(),
+  };
+
+  readonly definition: D;
+  private readonly description: QueryDescription;
+  private readonly params: ObservedParams;
+  private readonly release: () => void;
 
   constructor(
     private readonly deps: ObserverDeps,
-    private readonly description: QueryDescription,
-    private readonly params: Readonly<Record<string, unknown>>,
-    private readonly release: () => void
-  ) {}
+    spec: ObservedSpec<D>
+  ) {
+    this.definition = spec.definition;
+    this.description = spec.description;
+    this.params = spec.params;
+    this.release = spec.release;
+  }
 
   getSnapshot = (): QueryState<QueryValue<D>> => this.current;
 
@@ -192,21 +261,28 @@ class ObservedQuery<D extends AnyDef> {
     this.parsed = null;
   }
 
-  private valueOf(row: SnapshotRow | undefined, attached: Attached) {
-    if (row === undefined) return { ok: false } as const;
-    if (attached.rows !== null)
-      return {
-        ok: row.state === 'present',
-        value: attached.rows.getSnapshot(),
-      } as
-        | { readonly ok: true; readonly value: QueryValue<D> }
-        | { readonly ok: false };
+  private valueOf(
+    row: SnapshotRow | undefined,
+    attached: Attached
+  ): StateInputs<QueryValue<D>>['value'] {
+    if (row === undefined) return { ok: false };
+    if (attached.rows !== null) {
+      const rows = attached.rows.getSnapshot();
+      return row.state === 'present' && isQueryValue(this.definition, rows)
+        ? { ok: true, value: rows }
+        : { ok: false };
+    }
     if (this.parsed !== null && this.parsed.raw === row.value)
-      return { ok: true, value: this.parsed.value as QueryValue<D> } as const;
+      return { ok: true, value: this.parsed.value };
     const parsed = parseStoredResultValue(row);
-    if (!parsed.ok || row.value === null) return { ok: false } as const;
+    if (
+      !parsed.ok ||
+      row.value === null ||
+      !isQueryValue(this.definition, parsed.value)
+    )
+      return { ok: false };
     this.parsed = { raw: row.value, value: parsed.value };
-    return { ok: true, value: parsed.value as QueryValue<D> } as const;
+    return { ok: true, value: parsed.value };
   }
 
   private recompute(): void {
@@ -246,7 +322,7 @@ class ObservedQuery<D extends AnyDef> {
         : nowMs + staleAfterMs;
     const deadline = Math.min(attached.period?.endsAtMs ?? Infinity, staleAt);
     this.timer = this.deps.timers.setTimeout(
-      () => this.onDeadline(),
+      this.timerActions.deadline,
       Math.max(1, deadline - nowMs)
     );
   }
@@ -275,26 +351,35 @@ export type QueryObservers = {
 };
 
 export function createQueryObservers(deps: ObserverDeps): QueryObservers {
-  const open = new Map<string, ObservedQuery<AnyDef>>();
+  const open = new Map<string, unknown>();
   return {
-    open<D extends AnyDef>(def: D, params: QueryParams<D>) {
-      const parsed = parseParamsSync(def, params) as Readonly<
-        Record<string, unknown>
-      >;
+    open<D extends AnyDef>(
+      def: D,
+      params: QueryParams<D>
+    ): QueryWatch<QueryValue<D>> {
+      const parsed = parseParamsSync(def, params);
+      if (!isRecord(parsed))
+        throw new InvalidQueryParams(def.name, 'expected an object of params');
       const description = describeQuery(def);
       const key = `${description.name}\0${String(description.version)}\0${canonicalJson(parsed)}`;
-      let observed = open.get(key);
-      if (observed === undefined) {
-        observed = new ObservedQuery<AnyDef>(deps, description, parsed, () => {
-          open.delete(key);
-        });
-        open.set(key, observed);
-      }
-      const shared = observed as unknown as ObservedQuery<D>;
-      return { getSnapshot: shared.getSnapshot, subscribe: shared.subscribe };
+      const cached = open.get(key);
+      if (isObservedFor(cached, def)) return watchOf(cached);
+      const created = new ObservedQuery<D>(deps, {
+        definition: def,
+        description,
+        params: parsed,
+        release: () => {
+          if (open.get(key) === created) open.delete(key);
+        },
+      });
+      open.set(key, created);
+      return watchOf(created);
     },
   };
 }
+
+const TOUCH_READ_THROTTLE_MS = 60_000;
+const MAX_TOUCH_HISTORY = 256;
 
 export function createEngineObservers(args: {
   readonly db: SqlClient;
@@ -310,6 +395,7 @@ export function createEngineObservers(args: {
   readonly actorId: () => string;
   readonly onError: (error: unknown) => void;
 }): QueryObservers {
+  const lastTouched = new Map<string, number>();
   return createQueryObservers({
     subscribeScope: (spec) => args.runtime.subscribe(spec),
     wakeScope: (scope) => args.runtime.wakeScope(scope),
@@ -319,8 +405,20 @@ export function createEngineObservers(args: {
     now: args.now,
     actorId: args.actorId,
     timers: args.timers,
-    touchRead: (scope) =>
-      touchSnapshotRead(args.db, scope, new Date(args.now()).toISOString()),
+    touchRead: (scope) => {
+      const nowMs = args.now();
+      const previous = lastTouched.get(scope);
+      if (previous !== undefined && nowMs - previous < TOUCH_READ_THROTTLE_MS) {
+        return Promise.resolve();
+      }
+      lastTouched.delete(scope);
+      if (lastTouched.size >= MAX_TOUCH_HISTORY) {
+        const oldest = lastTouched.keys().next().value;
+        if (oldest !== undefined) lastTouched.delete(oldest);
+      }
+      lastTouched.set(scope, nowMs);
+      return touchSnapshotRead(args.db, scope, new Date(nowMs).toISOString());
+    },
     onError: args.onError,
   });
 }

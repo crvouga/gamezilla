@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import {
   markEvidencePhase,
   observeInput,
@@ -53,27 +53,7 @@ test.describe('desktop', () => {
     await expect(
       page.locator('[data-state="tentative"][data-cell]')
     ).toHaveCount(0);
-    const src = await point(rackTile(page));
-    const dest = await point(centerCell(page));
-    await markEvidencePhase(page, 'gesture-drag');
-    for (const cancel of [true, false]) {
-      await page.mouse.move(src.x, src.y);
-      await page.mouse.down();
-      await page.mouse.move(dest.x, dest.y, { steps: 12 });
-      await expect(centerCell(page)).toHaveAttribute(
-        'data-drop-target',
-        'true'
-      );
-      await retainEvidence(
-        info,
-        cancel ? 'cancel-target.png' : 'drop-target.png',
-        { body: await viewport(page).screenshot(), contentType: 'image/png' }
-      );
-      if (cancel) await page.keyboard.press('Escape');
-      await page.mouse.up();
-      if (cancel)
-        await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
-    }
+    await dragCancelAndDrop(page, info);
     await assertPlacement(page);
     await saveGestures(page, info);
     await page.getByRole('button', { name: 'Fit board', exact: true }).click();
@@ -82,6 +62,30 @@ test.describe('desktop', () => {
       .toBe(before?.width);
   });
 });
+
+async function dragCancelAndDrop(page: Page, info: TestInfo): Promise<void> {
+  const src = await point(rackTile(page));
+  const dest = await point(centerCell(page));
+  await markEvidencePhase(page, 'gesture-drag');
+  for (const cancel of [true, false]) {
+    await page.mouse.move(src.x, src.y);
+    await page.mouse.down();
+    await page.mouse.move(dest.x, dest.y, { steps: 12 });
+    await expect(centerCell(page)).toHaveAttribute('data-drop-target', 'true');
+    await retainEvidence(
+      info,
+      cancel ? 'cancel-target.png' : 'drop-target.png',
+      {
+        body: await viewport(page).screenshot(),
+        contentType: 'image/png',
+      }
+    );
+    if (cancel) await page.keyboard.press('Escape');
+    await page.mouse.up();
+    if (cancel)
+      await expect(centerCell(page)).toHaveAttribute('data-state', 'empty');
+  }
+}
 
 test('storybook integration: word-tiles gesture assigned blank remains marked after commit', async ({
   page,

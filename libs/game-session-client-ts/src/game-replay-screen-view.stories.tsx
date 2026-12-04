@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createSignal } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -177,7 +178,7 @@ export const Journey: Story = {
             records={[
               {
                 id: 'game-1',
-                players: [PLAYERS[1]!],
+                players: [present(PLAYERS[1], 'PLAYERS[1]')],
                 outcome: 'won',
                 label: 'By four in a row',
                 endedAt: args.endedAt,

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export function isSpaceMiniplayerHidden(args: {
   activeSpaceCount: number;
 }): boolean {
@@ -23,7 +24,7 @@ export function resolveMiniplayerMode(
   if (spaceIds.length === 0) {
     return { mode: 'hidden', spaceIds: [] };
   }
-  const primarySpaceId = spaceIds[0]!;
+  const primarySpaceId = present(spaceIds[0], 'spaceIds[0]');
   if (spaceIds.length === 1) {
     return {
       mode: 'single',

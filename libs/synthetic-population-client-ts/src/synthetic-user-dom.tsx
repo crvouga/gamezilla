@@ -10,6 +10,33 @@ import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { useMomentLabel } from './synthetic-user-labels';
 
+function InspectionDetails(props: { view: Inspection }): JSX.Element {
+  const moment = useMomentLabel();
+  return (
+    <>
+      <For each={props.view.controls}>
+        {(item) => (
+          <MenuRow title={item.name || item.testId} caption={item.role} />
+        )}
+      </For>
+      <For each={props.view.actions}>
+        {(action) => (
+          <MenuRow
+            title={action.action}
+            caption={moment(action.atMs)}
+            value={action.outcome}
+          />
+        )}
+      </For>
+      <StackVertical padding="lg">
+        <CodeBlock wrap testId="synthetic-population-dom">
+          {props.view.html}
+        </CodeBlock>
+      </StackVertical>
+    </>
+  );
+}
+
 /**
  * The in-process UI inspector: a request for a live DOM capture and, once
  * one is current, its route, controls, recent actions and sanitized markup.
@@ -19,7 +46,6 @@ export function SyntheticUserDom(props: {
   inspect: () => Promise<void>;
 }): JSX.Element {
   const { t } = useLingui();
-  const moment = useMomentLabel();
   const inspect = useMutationButton({
     labels: {
       idle: t`Capture live DOM`,
@@ -56,29 +82,7 @@ export function SyntheticUserDom(props: {
         }
       />
       <Show when={props.snapshot} keyed>
-        {(view) => (
-          <>
-            <For each={view.controls}>
-              {(item) => (
-                <MenuRow title={item.name || item.testId} caption={item.role} />
-              )}
-            </For>
-            <For each={view.actions}>
-              {(action) => (
-                <MenuRow
-                  title={action.action}
-                  caption={moment(action.atMs)}
-                  value={action.outcome}
-                />
-              )}
-            </For>
-            <StackVertical padding="lg">
-              <CodeBlock wrap testId="synthetic-population-dom">
-                {view.html}
-              </CodeBlock>
-            </StackVertical>
-          </>
-        )}
+        {(view) => <InspectionDetails view={view} />}
       </Show>
     </MenuSection>
   );

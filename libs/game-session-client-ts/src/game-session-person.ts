@@ -1,10 +1,10 @@
 import type { GameSessionSide } from '@libs/game-session-shared-ts/game-session-state';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type { GameSessionFrameModel } from './use-game-session-screen';
 
 export function useBotLevel(props: {
-  readonly model: GameSessionScreenModel;
+  readonly model: GameSessionFrameModel;
   readonly side: GameSessionSide;
 }): () => BotDifficulty | undefined {
   const rules = useTurnGames();

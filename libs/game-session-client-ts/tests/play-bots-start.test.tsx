@@ -56,7 +56,7 @@ function soloSetup(over: Partial<GameSessionScreenViewProps> = {}) {
 const mountBots = (props: () => GameSessionScreenViewProps) =>
   mountFrame(props, 390, 'vs-bot');
 
-describe('Play Bots before any game', () => {
+function playBotsStartPart1(): void {
   test('opens on one filled Start game, which starts a game in one press', () => {
     let starts = 0;
     const chosen: GameSessionInput[] = [];
@@ -85,7 +85,9 @@ describe('Play Bots before any game', () => {
     expect(starts).toBe(1);
     expect(chosen).toEqual([]);
   });
+}
 
+function playBotsStartPart2(): void {
   test('keeps the options one quiet press away, before anything starts', () => {
     const chosen: GameSessionInput[] = [];
     mountBots(() =>
@@ -118,7 +120,9 @@ describe('Play Bots before any game', () => {
     );
     expect(filled()).toEqual(['game-session-start']);
   });
+}
 
+function playBotsStartPart3(): void {
   test('someone who may not start a game is told who does', () => {
     mountBots(() => entryProps({ canCreate: false }));
     expect(shown('game-session-start')).toBe(false);
@@ -130,9 +134,15 @@ describe('Play Bots before any game', () => {
       'Waiting for the host to start a game.'
     );
   });
+}
+
+describe('Play Bots before any game', () => {
+  playBotsStartPart1();
+  playBotsStartPart2();
+  playBotsStartPart3();
 });
 
-describe('a bot set-up where the creator is the only person', () => {
+function soloBotSetupPart1(): void {
   test('starts in one press, with no readiness to give first', () => {
     let starts = 0;
     const chosen: GameSessionInput[] = [];
@@ -155,7 +165,9 @@ describe('a bot set-up where the creator is the only person', () => {
     expect(starts).toBe(1);
     expect(chosen).toEqual([]);
   });
+}
 
+function soloBotSetupPart2(): void {
   test("chooses the bot's strength on its card, with the clock one press away", () => {
     const opened: GameSessionPlace[] = [];
     const chosen: GameSessionInput[] = [];
@@ -193,7 +205,9 @@ describe('a bot set-up where the creator is the only person', () => {
     expect(opened).toEqual([{ screen: 'clock' }]);
     expect(filled()).toEqual(['game-session-start']);
   });
+}
 
+function soloBotSetupPart3(): void {
   test("the player's own seat only reads, under the bot", () => {
     mountBots(() => soloSetup());
     expect(screen.getByTestId('play-bots-white').tagName).not.toBe('BUTTON');
@@ -232,7 +246,9 @@ describe('a bot set-up where the creator is the only person', () => {
     expect(filled()).toEqual(['game-session-setup-arrange']);
     expect(shown('game-session-start')).toBe(false);
   });
+}
 
+function soloBotSetupPart4(): void {
   test('a start that was refused says why and can be pressed again', () => {
     mountBots(() => soloSetup({ error: 'The room is closed.' }));
     expect(screen.getByTestId('game-session-error').textContent).toContain(
@@ -240,6 +256,13 @@ describe('a bot set-up where the creator is the only person', () => {
     );
     expect(filled()).toEqual(['game-session-start']);
   });
+}
+
+describe('a bot set-up where the creator is the only person', () => {
+  soloBotSetupPart1();
+  soloBotSetupPart2();
+  soloBotSetupPart3();
+  soloBotSetupPart4();
 });
 
 describe('a set-up that includes another person', () => {

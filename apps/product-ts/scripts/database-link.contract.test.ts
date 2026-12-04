@@ -26,44 +26,82 @@ function startup(): Buffer {
   return Buffer.concat([head, body]);
 }
 
+type FakeSession = {
+  status: 'I' | 'T';
+  buffer: Buffer;
+  started: boolean;
+};
+
+function takeStartup(socket: net.Socket, session: FakeSession): boolean {
+  if (
+    session.buffer.length < 4 ||
+    session.buffer.length < session.buffer.readInt32BE(0)
+  )
+    return false;
+  session.buffer = session.buffer.subarray(session.buffer.readInt32BE(0));
+  session.started = true;
+  socket.write(
+    Buffer.concat([frame('R', Buffer.alloc(4)), readyForQuery('I')])
+  );
+  return true;
+}
+
+function takeMessage(
+  session: FakeSession
+): { readonly tag: string; readonly text: string } | null {
+  if (
+    session.buffer.length < 5 ||
+    session.buffer.length < session.buffer.readInt32BE(1) + 1
+  )
+    return null;
+  const total = session.buffer.readInt32BE(1) + 1;
+  const tag = String.fromCharCode(session.buffer[0] ?? 0);
+  const text = session.buffer.toString('utf8', 5, total - 1);
+  session.buffer = session.buffer.subarray(total);
+  return { tag, text };
+}
+
+function answerQuery(
+  socket: net.Socket,
+  session: FakeSession,
+  text: string
+): void {
+  if (text.startsWith('BEGIN')) session.status = 'T';
+  if (text.startsWith('COMMIT')) session.status = 'I';
+  socket.write(
+    Buffer.concat([
+      frame('C', Buffer.from('OK\0')),
+      readyForQuery(session.status),
+    ])
+  );
+}
+
+function serveBufferedFrames(socket: net.Socket, session: FakeSession): void {
+  for (let step = session.buffer.length; step > 0; step--) {
+    if (!session.started) {
+      if (!takeStartup(socket, session)) return;
+      continue;
+    }
+    const message = takeMessage(session);
+    if (message === null) return;
+    if (message.tag === 'X') return void socket.end();
+    if (message.tag === 'Q') answerQuery(socket, session, message.text);
+  }
+}
+
 async function fakeDatabase(): Promise<{ readonly url: string }> {
   const open = new Set<net.Socket>();
   const server = net.createServer((socket) => {
     open.add(socket);
     socket.once('close', () => open.delete(socket));
-    let status: 'I' | 'T' = 'I';
-    let buffer = Buffer.alloc(0);
-    let started = false;
+    const session: FakeSession = {
+      status: 'I',
+      buffer: Buffer.alloc(0),
+      started: false,
+    };
     socket.on('data', (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      for (;;) {
-        if (!started) {
-          if (buffer.length < 4 || buffer.length < buffer.readInt32BE(0))
-            return;
-          buffer = buffer.subarray(buffer.readInt32BE(0));
-          started = true;
-          socket.write(
-            Buffer.concat([frame('R', Buffer.alloc(4)), readyForQuery('I')])
-          );
-          continue;
-        }
-        if (buffer.length < 5 || buffer.length < buffer.readInt32BE(1) + 1)
-          return;
-        const total = buffer.readInt32BE(1) + 1;
-        const tag = String.fromCharCode(buffer[0] ?? 0);
-        const text = buffer.toString('utf8', 5, total - 1);
-        buffer = buffer.subarray(total);
-        if (tag === 'X') return socket.end();
-        if (tag !== 'Q') continue;
-        if (text.startsWith('BEGIN')) status = 'T';
-        if (text.startsWith('COMMIT')) status = 'I';
-        socket.write(
-          Buffer.concat([
-            frame('C', Buffer.from('OK\0')),
-            readyForQuery(status),
-          ])
-        );
-      }
+      session.buffer = Buffer.concat([session.buffer, chunk]);
+      serveBufferedFrames(socket, session);
     });
   });
   await new Promise<void>((resolve) =>
@@ -73,8 +111,10 @@ async function fakeDatabase(): Promise<{ readonly url: string }> {
     server.close();
     for (const socket of open) socket.destroy();
   });
-  const { port } = server.address() as net.AddressInfo;
-  return { url: `postgres://test@127.0.0.1:${String(port)}/app` };
+  const address = server.address();
+  if (address === null || typeof address === 'string')
+    throw new Error('the fake database has no TCP address');
+  return { url: `postgres://test@127.0.0.1:${String(address.port)}/app` };
 }
 
 async function link(
@@ -95,6 +135,21 @@ async function link(
   return started;
 }
 
+const UNTIL_WAKEUP_LIMIT = 10_000;
+
+function completeTags(received: Buffer): string[] {
+  const found: string[] = [];
+  let at = 0;
+  for (let attempt = 0; attempt < received.length; attempt++) {
+    if (received.length - at < 5) break;
+    const total = received.readInt32BE(at + 1) + 1;
+    if (received.length - at < total) break;
+    found.push(String.fromCharCode(received[at] ?? 0));
+    at += total;
+  }
+  return found;
+}
+
 async function connect(started: DatabaseLink) {
   const socket = net.connect(started.port, '127.0.0.1');
   closers.push(() => void socket.destroy());
@@ -104,19 +159,11 @@ async function connect(started: DatabaseLink) {
     received = Buffer.concat([received, chunk]);
     for (const wake of waiters.splice(0)) wake();
   });
-  const tags = (): string[] => {
-    const found: string[] = [];
-    let at = 0;
-    while (received.length - at >= 5) {
-      const total = received.readInt32BE(at + 1) + 1;
-      if (received.length - at < total) break;
-      found.push(String.fromCharCode(received[at] ?? 0));
-      at += total;
-    }
-    return found;
-  };
+  const tags = (): string[] => completeTags(received);
   const until = async (done: () => boolean) => {
-    while (!done()) await new Promise<void>((resolve) => waiters.push(resolve));
+    for (let wakeup = 0; wakeup < UNTIL_WAKEUP_LIMIT && !done(); wakeup++)
+      await new Promise<void>((resolve) => waiters.push(resolve));
+    if (!done()) throw new Error('the connection did not reach its state');
   };
   const closed = new Promise<void>((resolve) =>
     socket.once('close', () => resolve())

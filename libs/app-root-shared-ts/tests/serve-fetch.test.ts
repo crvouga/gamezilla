@@ -35,12 +35,13 @@ describe('serveFetch', () => {
   test('recovers JSON from _bodyInit when stream body was wiped', async () => {
     const payload = JSON.stringify({ accountId: 'acc-1' });
     const fetch = serveFetch(async () => {
-      const wiped = new Response(undefined, {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }) as Response & { _bodyInit?: string };
-      wiped._bodyInit = payload;
-      return wiped;
+      return Object.assign(
+        new Response(undefined, {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+        { _bodyInit: payload }
+      );
     });
     const res = await fetch('http://harness.local/api/identity/refresh', {
       method: 'POST',

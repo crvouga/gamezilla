@@ -67,6 +67,60 @@ function useTopologyRows(session: () => ProductHarnessSession) {
   });
 }
 
+function TopologyAddButtons(props: {
+  readonly busy: boolean;
+  readonly onAddClient: () => void;
+  readonly onAddServer: () => void;
+}) {
+  return (
+    <StackHorizontal align="center" gap="sm">
+      <Button
+        size="sm"
+        title="Add client"
+        disabled={props.busy}
+        onClick={props.onAddClient}
+      />
+      <Button
+        size="sm"
+        title="Add server"
+        disabled={props.busy}
+        onClick={props.onAddServer}
+      />
+    </StackHorizontal>
+  );
+}
+
+function TopologyNodeList(props: {
+  readonly rows: readonly NodeRow[];
+  readonly busy: boolean;
+  readonly onRemove: (row: NodeRow) => void;
+}) {
+  return (
+    <Show
+      when={props.rows.length > 0}
+      fallback={
+        <EmptyState
+          variant="compact"
+          title="No clients and no servers"
+          body="Add a client to use the app, and a server to answer it."
+        />
+      }
+    >
+      <StackVertical>
+        <For each={props.rows}>
+          {(row) => (
+            <NodeRowView
+              row={row}
+              busy={props.busy}
+              onRemove={props.onRemove}
+            />
+          )}
+        </For>
+      </StackVertical>
+    </Show>
+  );
+}
+
 export function ProductHarnessTopologySurface(props: {
   readonly session: ProductHarnessSession;
   readonly open: boolean;
@@ -105,41 +159,15 @@ export function ProductHarnessTopologySurface(props: {
         stackId="product-harness-topology"
       >
         <StackVertical gap="lg">
-          <StackHorizontal align="center" gap="sm">
-            <Button
-              size="sm"
-              title="Add client"
-              disabled={busy()}
-              onClick={() => run(() => props.session.addClient())}
-            />
-            <Button
-              size="sm"
-              title="Add server"
-              disabled={busy()}
-              onClick={() => run(() => props.session.addServer())}
-            />
-          </StackHorizontal>
+          <TopologyAddButtons
+            busy={busy()}
+            onAddClient={() => run(() => props.session.addClient())}
+            onAddServer={() => run(() => props.session.addServer())}
+          />
           <Show when={error()}>
             {(message) => <Notice tone="error">{message()}</Notice>}
           </Show>
-          <Show
-            when={rows().length > 0}
-            fallback={
-              <EmptyState
-                variant="compact"
-                title="No clients and no servers"
-                body="Add a client to use the app, and a server to answer it."
-              />
-            }
-          >
-            <StackVertical>
-              <For each={rows()}>
-                {(row) => (
-                  <NodeRowView row={row} busy={busy()} onRemove={remove} />
-                )}
-              </For>
-            </StackVertical>
-          </Show>
+          <TopologyNodeList rows={rows()} busy={busy()} onRemove={remove} />
         </StackVertical>
       </ResponsiveSurface>
     </>

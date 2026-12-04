@@ -2,6 +2,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createEffect } from 'solid-js';
+import { nearestAncestor } from '../scroll';
 import { Spinner } from '../spinner/index';
 
 export type ListEndLoaderProps = {
@@ -21,12 +22,9 @@ export type ListEndLoaderProps = {
 
 const PRELOAD_AHEAD = '100% 0px';
 
-function nearestScroller(element: HTMLElement): HTMLElement | null {
-  for (let at = element.parentElement; at !== null; at = at.parentElement) {
-    const overflow = getComputedStyle(at).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll') return at;
-  }
-  return null;
+function scrollsVertically(at: HTMLElement): boolean {
+  const overflow = getComputedStyle(at).overflowY;
+  return overflow === 'auto' || overflow === 'scroll';
 }
 
 function watchNearViewport(
@@ -38,7 +36,10 @@ function watchNearViewport(
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) reached();
     },
-    { root: nearestScroller(element), rootMargin: PRELOAD_AHEAD }
+    {
+      root: nearestAncestor(element, scrollsVertically),
+      rootMargin: PRELOAD_AHEAD,
+    }
   );
   observer.observe(element);
   return () => observer.disconnect();

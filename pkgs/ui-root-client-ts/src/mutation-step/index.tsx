@@ -147,6 +147,57 @@ type SettledFace = {
   readonly error: Error | null;
 };
 
+function MutationStepFace(props: {
+  step: MutationStepProps;
+  labels: MutationModalLabels;
+  ids: MutationModalIds;
+  phase: MutationPhase;
+  settledError: Error | null;
+  close: () => void;
+  run: () => void;
+  dismissSuccess: () => void;
+}): JSX.Element {
+  return (
+    <Switch
+      fallback={
+        <MutationIdle
+          labels={props.labels}
+          ids={props.ids}
+          message={props.step.message}
+          subject={props.step.subject}
+          destructive={props.step.variant === 'destructive'}
+          submitDisabled={props.step.submitDisabled ?? false}
+          onRun={props.run}
+          onClose={props.close}
+        >
+          {props.step.children}
+        </MutationIdle>
+      }
+    >
+      <Match when={props.phase === 'loading'}>
+        <MutationLoading labels={props.labels} onClose={props.close} />
+      </Match>
+      <Match when={props.phase === 'success'}>
+        <MutationSuccess
+          labels={props.labels}
+          ids={props.ids}
+          onDismiss={props.dismissSuccess}
+        />
+      </Match>
+      <Match when={props.phase === 'error'}>
+        <MutationError
+          ids={props.ids}
+          labels={props.labels}
+          error={props.settledError}
+          form={props.step.children}
+          onRetry={props.run}
+          onClose={props.close}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
 function MutationStepBody(props: {
   step: MutationStepProps;
   labels: MutationModalLabels;
@@ -173,43 +224,16 @@ function MutationStepBody(props: {
       data-phase={props.phase}
     >
       <MutationPhaseFrame face={face()}>
-        <Switch
-          fallback={
-            <MutationIdle
-              labels={props.labels}
-              ids={props.ids}
-              message={props.step.message}
-              subject={props.step.subject}
-              destructive={props.step.variant === 'destructive'}
-              submitDisabled={props.step.submitDisabled ?? false}
-              onRun={props.run}
-              onClose={close}
-            >
-              {props.step.children}
-            </MutationIdle>
-          }
-        >
-          <Match when={face() === 'loading'}>
-            <MutationLoading labels={props.labels} onClose={close} />
-          </Match>
-          <Match when={face() === 'success'}>
-            <MutationSuccess
-              labels={props.labels}
-              ids={props.ids}
-              onDismiss={props.dismissSuccess}
-            />
-          </Match>
-          <Match when={face() === 'error'}>
-            <MutationError
-              ids={props.ids}
-              labels={props.labels}
-              error={settled().error}
-              form={props.step.children}
-              onRetry={props.run}
-              onClose={close}
-            />
-          </Match>
-        </Switch>
+        <MutationStepFace
+          step={props.step}
+          labels={props.labels}
+          ids={props.ids}
+          phase={face()}
+          settledError={settled().error}
+          close={close}
+          run={props.run}
+          dismissSuccess={props.dismissSuccess}
+        />
       </MutationPhaseFrame>
     </div>
   );

@@ -34,9 +34,9 @@ import {
   modelSegment,
 } from './keyword-model';
 
-let disposeTestCrashHandler: () => void;
+const testCrashHandler = { dispose: (): void => undefined };
 beforeAll(() => {
-  disposeTestCrashHandler = Assert.registerCrashHandler({
+  testCrashHandler.dispose = Assert.registerCrashHandler({
     priority: 0,
     match: () => true,
     crash(message) {
@@ -45,7 +45,7 @@ beforeAll(() => {
   });
 });
 afterAll(() => {
-  disposeTestCrashHandler();
+  testCrashHandler.dispose();
 });
 
 function throws(run: () => unknown): boolean {
@@ -55,6 +55,34 @@ function throws(run: () => unknown): boolean {
   } catch {
     return true;
   }
+}
+
+function asKeywordThrows(key: string): boolean {
+  return throws(() => asKeyword(key));
+}
+
+function assertKeywordThrows(key: string): boolean {
+  return throws(() => assertKeyword(key));
+}
+
+function assertNamespacedKeywordThrows(key: string): boolean {
+  return throws(() => assertNamespacedKeyword(assert, key));
+}
+
+function assertNamespacePrefixThrows(value: string): boolean {
+  return throws(() => assertNamespacePrefix(assert, value));
+}
+
+function assertLocalNameThrows(value: string): boolean {
+  return throws(() => assertLocalName(assert, value));
+}
+
+function assertKeywordRecordThrows(record: Record<string, unknown>): boolean {
+  return throws(() => assertKeywordRecord(assert, record, 'r'));
+}
+
+function joinKeywordSegmentsThrows(segments: string[]): boolean {
+  return throws(() => joinKeywordSegments(...segments));
 }
 
 const arbSegmentCandidate = fc.oneof(
@@ -147,12 +175,10 @@ describe('assertions crash exactly when the predicate is false', () => {
       'keyword assertions ≡ !isNamespacedKeyword',
       fc.property(arbKeywordCandidate(), (key) => {
         const invalid = !isNamespacedKeyword(key);
-        expect(throws(() => asKeyword(key))).toBe(invalid);
-        expect(throws(() => assertKeyword(key))).toBe(invalid);
-        expect(throws(() => assertNamespacedKeyword(assert, key))).toBe(
-          invalid
-        );
-        if (!invalid) expect(asKeyword(key) as string).toBe(key);
+        expect(asKeywordThrows(key)).toBe(invalid);
+        expect(assertKeywordThrows(key)).toBe(invalid);
+        expect(assertNamespacedKeywordThrows(key)).toBe(invalid);
+        if (!invalid) expect(asKeyword(key)).toBe(key);
       })
     );
   });
@@ -161,12 +187,10 @@ describe('assertions crash exactly when the predicate is false', () => {
     assertProperty(
       'segment assertions ≡ !predicate',
       fc.property(arbSegmentCandidate, (value) => {
-        expect(throws(() => assertNamespacePrefix(assert, value))).toBe(
+        expect(assertNamespacePrefixThrows(value)).toBe(
           !isNamespacePrefix(value)
         );
-        expect(throws(() => assertLocalName(assert, value))).toBe(
-          !isLocalName(value)
-        );
+        expect(assertLocalNameThrows(value)).toBe(!isLocalName(value));
       })
     );
   });
@@ -178,9 +202,7 @@ describe('assertions crash exactly when the predicate is false', () => {
         fc.dictionary(arbKeywordCandidate(), fc.nat(), { maxKeys: 5 }),
         (record) => {
           const allValid = Object.keys(record).every(isNamespacedKeyword);
-          expect(throws(() => assertKeywordRecord(assert, record, 'r'))).toBe(
-            !allValid
-          );
+          expect(assertKeywordRecordThrows(record)).toBe(!allValid);
         }
       )
     );
@@ -196,7 +218,7 @@ describe('joinKeywordSegments', () => {
         arbKebabSegment(),
         (segments, local) => {
           const prefix = joinKeywordSegments(...segments);
-          expect(prefix as string).toBe(segments.join('.'));
+          expect(prefix).toBe(segments.join('.'));
           expect(prefix.split('.')).toEqual(segments);
           const key = `${prefix}/${local}`;
           expect(isNamespacedKeyword(key)).toBe(true);
@@ -219,9 +241,7 @@ describe('joinKeywordSegments', () => {
             modelNamespace(joined) &&
             joined.length <=
               KEYWORD_MAX_LENGTH - 1 - KEYWORD_SEGMENT_MIN_LENGTH;
-          expect(throws(() => joinKeywordSegments(...segments))).toBe(
-            !accepted
-          );
+          expect(joinKeywordSegmentsThrows(segments)).toBe(!accepted);
         }
       )
     );

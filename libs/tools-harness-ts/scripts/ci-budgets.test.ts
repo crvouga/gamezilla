@@ -22,6 +22,29 @@ const ROOT = REPOSITORY_ROOT;
 const load = loadBudgets;
 const edit = editBudgets;
 
+function requiredCheckContext(text: string): string {
+  const parsed: unknown = JSON.parse(text);
+  const context =
+    typeof parsed === 'object' && parsed !== null && 'context' in parsed
+      ? parsed.context
+      : undefined;
+  if (typeof context !== 'string')
+    throw new Error('required check has no context');
+  return context;
+}
+
+function requiredCheckContexts(): string[] {
+  const directory = join(
+    ROOT,
+    'libs/infra-shared-ts/tofu/modules/repository/required-checks'
+  );
+  return readdirSync(directory)
+    .map((file) =>
+      requiredCheckContext(readFileSync(join(directory, file), 'utf8'))
+    )
+    .sort();
+}
+
 describe('the budget file', () => {
   test('keeps the mandated absolute maximums', () => {
     const budgets = load();
@@ -48,23 +71,13 @@ describe('the budget file', () => {
   });
 
   test('names exactly the checks the main ruleset requires', () => {
-    const directory = join(
-      ROOT,
-      'libs/infra-shared-ts/tofu/modules/repository/required-checks'
+    expect(Object.keys(load().requiredChecks).sort()).toEqual(
+      requiredCheckContexts()
     );
-    const contexts = readdirSync(directory)
-      .map(
-        (file) =>
-          (
-            JSON.parse(readFileSync(join(directory, file), 'utf8')) as {
-              context: string;
-            }
-          ).context
-      )
-      .sort();
-    expect(Object.keys(load().requiredChecks).sort()).toEqual(contexts);
   });
+});
 
+describe('the budget file rejects edits that break an invariant', () => {
   // regression: release-budget-above-mandated-ceiling
   test('a ceiling above the mandated maximum is refused', () => {
     const budgets = edit((d) => {
@@ -158,6 +171,88 @@ describe('stage lookup', () => {
   });
 });
 
+type LooseningChange = (draft: Draft<CiBudgets>) => void;
+
+const LOOSENING_REFUSALS: [string, LooseningChange, string][] = [
+  [
+    'a higher ceiling',
+    (d) => {
+      stageOf(d, 'pr').ceilingSeconds = 121;
+    },
+    'pr ceiling rose',
+  ],
+  [
+    'a later stop',
+    (d) => {
+      stageOf(d, 'release').stopSeconds = 295;
+    },
+    'release stop rose',
+  ],
+  [
+    'a longer target',
+    (d) => {
+      stageOf(d, 'pr').targetSeconds.max = 90;
+    },
+    'pr target maximum rose',
+  ],
+  [
+    'a removed stage',
+    (d) => {
+      delete d.stages['health'];
+    },
+    'stage health was removed',
+  ],
+  [
+    'an uncovered workflow',
+    (d) => {
+      stageOf(d, 'pr').workflows = [];
+    },
+    'pr no longer covers verify-pr.yml',
+  ],
+  [
+    'no cancellation',
+    (d) => {
+      stageOf(d, 'nightly').cancelOnBreach = false;
+    },
+    'nightly no longer cancels',
+  ],
+  [
+    'fewer deployments',
+    (d) => {
+      d.throughput.requiredDeploymentsPerDay = 400;
+    },
+    'requiredDeploymentsPerDay fell',
+  ],
+  [
+    'a slower rollback',
+    (d) => {
+      d.throughput.rollbackSeconds = 45;
+    },
+    'rollbackSeconds rose',
+  ],
+  [
+    'a longer serialized section',
+    (d) => {
+      serializedJobOf(d, 'release-promote').budgetSeconds = 90;
+    },
+    'release-promote serialized budget rose',
+  ],
+  [
+    'a dropped required check',
+    (d) => {
+      delete d.requiredChecks['budget:guard'];
+    },
+    'budget:guard was removed',
+  ],
+  [
+    'a stage that stops force-cancelling',
+    (d) => {
+      stageOf(d, 'pr').forceCancel = false;
+    },
+    'pr no longer force-cancels',
+  ],
+];
+
 describe('loosening', () => {
   const base = load();
 
@@ -174,85 +269,7 @@ describe('loosening', () => {
     expect(looseningViolations(base, head)).toEqual([]);
   });
 
-  test.each([
-    [
-      'a higher ceiling',
-      (d: Draft<CiBudgets>) => {
-        stageOf(d, 'pr').ceilingSeconds = 121;
-      },
-      'pr ceiling rose',
-    ],
-    [
-      'a later stop',
-      (d: Draft<CiBudgets>) => {
-        stageOf(d, 'release').stopSeconds = 295;
-      },
-      'release stop rose',
-    ],
-    [
-      'a longer target',
-      (d: Draft<CiBudgets>) => {
-        stageOf(d, 'pr').targetSeconds.max = 90;
-      },
-      'pr target maximum rose',
-    ],
-    [
-      'a removed stage',
-      (d: Draft<CiBudgets>) => {
-        delete d.stages['health'];
-      },
-      'stage health was removed',
-    ],
-    [
-      'an uncovered workflow',
-      (d: Draft<CiBudgets>) => {
-        stageOf(d, 'pr').workflows = [];
-      },
-      'pr no longer covers verify-pr.yml',
-    ],
-    [
-      'no cancellation',
-      (d: Draft<CiBudgets>) => {
-        stageOf(d, 'nightly').cancelOnBreach = false;
-      },
-      'nightly no longer cancels',
-    ],
-    [
-      'fewer deployments',
-      (d: Draft<CiBudgets>) => {
-        d.throughput.requiredDeploymentsPerDay = 400;
-      },
-      'requiredDeploymentsPerDay fell',
-    ],
-    [
-      'a slower rollback',
-      (d: Draft<CiBudgets>) => {
-        d.throughput.rollbackSeconds = 45;
-      },
-      'rollbackSeconds rose',
-    ],
-    [
-      'a longer serialized section',
-      (d: Draft<CiBudgets>) => {
-        serializedJobOf(d, 'release-promote').budgetSeconds = 90;
-      },
-      'release-promote serialized budget rose',
-    ],
-    [
-      'a dropped required check',
-      (d: Draft<CiBudgets>) => {
-        delete d.requiredChecks['budget:guard'];
-      },
-      'budget:guard was removed',
-    ],
-    [
-      'a stage that stops force-cancelling',
-      (d: Draft<CiBudgets>) => {
-        stageOf(d, 'pr').forceCancel = false;
-      },
-      'pr no longer force-cancels',
-    ],
-  ])('%s is refused', (_name, change, expected) => {
+  test.each(LOOSENING_REFUSALS)('%s is refused', (_name, change, expected) => {
     expect(looseningViolations(base, edit(change)).join('\n')).toContain(
       expected
     );

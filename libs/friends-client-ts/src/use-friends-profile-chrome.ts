@@ -17,6 +17,7 @@ export function useFriendsProfileNavigation() {
       unlock.run(decision());
       return;
     }
-    router.push(friendsProfilePath(route) as Href);
+    const href: Href = friendsProfilePath(route);
+    router.push(href);
   };
 }

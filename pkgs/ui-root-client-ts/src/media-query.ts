@@ -3,8 +3,7 @@ import { type Accessor, createSignal, onCleanup } from 'solid-js';
 
 function defaultMatchMedia(): ((q: string) => MediaQueryList) | undefined {
   if (typeof window === 'undefined') return undefined;
-  const fn = (window as { matchMedia?: (q: string) => MediaQueryList })
-    .matchMedia;
+  const fn = window.matchMedia;
   return typeof fn === 'function' ? fn.bind(window) : undefined;
 }
 

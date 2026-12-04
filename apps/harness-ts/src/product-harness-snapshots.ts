@@ -24,6 +24,7 @@ import {
 import {
   parseJsonWithSchema,
   productHarnessClientKvDumpSchema,
+  productHarnessRoomDumpSchema,
   productHarnessSnapshotManifestSchema,
 } from './product-harness-snapshot-schema';
 
@@ -306,15 +307,11 @@ async function readRoomDumps(
       `${prefix}rooms/${encodeURIComponent(topic)}.json`
     );
     if (text === null) continue;
-    let room: { entries?: unknown; dedup?: unknown; liveCheckpoint?: unknown };
-    try {
-      room = JSON.parse(text) as typeof room;
-    } catch {
-      continue;
-    }
+    const room = parseJsonWithSchema(text, productHarnessRoomDumpSchema);
+    if (room === null) continue;
     rooms[topic] = {
-      entries: (room.entries ?? []) as never,
-      dedup: (room.dedup ?? {}) as never,
+      entries: room.entries ?? [],
+      dedup: room.dedup ?? {},
       liveCheckpoint: room.liveCheckpoint ?? null,
     };
   }

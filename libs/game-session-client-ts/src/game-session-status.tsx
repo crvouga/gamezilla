@@ -7,7 +7,6 @@ import type {
   GameSessionSide,
 } from '@libs/game-session-shared-ts/game-session-state';
 import {
-  GAME_SESSION_SIDES,
   gameSessionStartable,
   gameSessionTimeLeft,
 } from '@libs/game-session-shared-ts/game-session-state';
@@ -34,8 +33,12 @@ import type {
 } from './game-frame-view-types';
 import { botName } from './game-session-bot-name';
 import { useBotLevel } from './game-session-person';
+import { sideRecord } from './game-session-side-record';
 import { sideNames } from './side-names';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type {
+  GameSessionFrameModel,
+  GameSessionScreenModel,
+} from './use-game-session-screen';
 
 function shownName(
   moderation: AppModeration,
@@ -91,42 +94,61 @@ function realTimeDescription(
   );
 }
 
+function secretChoiceDescription(
+  game: GameSession,
+  viewer: GameSessionSide | null
+): string {
+  const chosen = game.committed.length;
+  const total = game.awaiting.length + chosen;
+  return viewer !== null && game.awaiting.includes(viewer)
+    ? t`Secret choices: ${chosen} of ${total} made. Make yours on the board.`
+    : t`Secret choices: ${chosen} of ${total} made.`;
+}
+
+function activeGameDescription(
+  game: GameSession,
+  presentation: GamePresentation,
+  viewer: GameSessionSide | null,
+  nameOf: GamePlayerName
+): string {
+  if (game.awaiting.length > 0) return secretChoiceDescription(game, viewer);
+  if (game.execution !== undefined)
+    return realTimeDescription(game, presentation, viewer, nameOf);
+  const player = presentation.sideLabel(game.turn);
+  if (game.standIns.includes(game.turn))
+    return t`${player} to move, played by a stand-in bot.`;
+  return (
+    presentation.frame.turnStatus(game.fen, viewer, game.committed, nameOf) ??
+    t`${player} to move.`
+  );
+}
+
+function finishedGameDescription(
+  game: GameSession,
+  presentation: GamePresentation
+): string {
+  if (game.status === 'cancelled') return t`Game cancelled.`;
+  if (game.outcome === 'draw') return drawnDescription(game.outcomeReason);
+  return completedGameDescription(game, presentation);
+}
+
 function gameStateDescription(
   game: GameSession,
   presentation: GamePresentation,
   viewer: GameSessionSide | null,
   nameOf: GamePlayerName
 ): string {
-  if (game.status === 'cancelled') return t`Game cancelled.`;
-  if (game.status === 'completed') {
-    if (game.outcome === 'draw') return drawnDescription(game.outcomeReason);
-    return completedGameDescription(game, presentation);
-  }
-  if (game.status === 'active') {
-    if (game.awaiting.length > 0) {
-      const chosen = game.committed.length;
-      const total = game.awaiting.length + chosen;
-      return viewer !== null && game.awaiting.includes(viewer)
-        ? t`Secret choices: ${chosen} of ${total} made. Make yours on the board.`
-        : t`Secret choices: ${chosen} of ${total} made.`;
-    }
-    if (game.execution !== undefined)
-      return realTimeDescription(game, presentation, viewer, nameOf);
-    const player = presentation.sideLabel(game.turn);
-    if (game.standIns.includes(game.turn))
-      return t`${player} to move, played by a stand-in bot.`;
-    return (
-      presentation.frame.turnStatus(game.fen, viewer, game.committed, nameOf) ??
-      t`${player} to move.`
-    );
-  }
+  if (game.status === 'cancelled' || game.status === 'completed')
+    return finishedGameDescription(game, presentation);
+  if (game.status === 'active')
+    return activeGameDescription(game, presentation, viewer, nameOf);
   return gameSessionStartable(game)
     ? t`Ready to start.`
     : t`Waiting for participants and readiness.`;
 }
 
 export function useSeatName(
-  model: GameSessionScreenModel,
+  model: GameSessionFrameModel,
   side: GameSessionSide
 ): () => string {
   const person = () => model.current()?.[side].person ?? '';
@@ -146,14 +168,12 @@ export function useSeatName(
 }
 
 export function useSeatNames(
-  model: GameSessionScreenModel
+  model: GameSessionFrameModel
 ): Readonly<Record<GameSessionSide, () => string>> {
-  return Object.fromEntries(
-    GAME_SESSION_SIDES.map((side) => [side, useSeatName(model, side)])
-  ) as Record<GameSessionSide, () => string>;
+  return sideRecord((side) => useSeatName(model, side));
 }
 
-function useLineupDescription(model: GameSessionScreenModel): () => string {
+function useLineupDescription(model: GameSessionFrameModel): () => string {
   const gameSideLabel = useGameSideLabel();
   const names = useSeatNames(model);
   return createMemo(() => {
@@ -232,9 +252,7 @@ export function useSideClock(
 export function useSideClocks(
   model: GameSessionScreenModel
 ): Readonly<Record<GameSessionSide, Accessor<FrameClock | null>>> {
-  return Object.fromEntries(
-    GAME_SESSION_SIDES.map((side) => [side, useSideClock(model, side)])
-  ) as Record<GameSessionSide, Accessor<FrameClock | null>>;
+  return sideRecord((side) => useSideClock(model, side));
 }
 
 function plainTurnLine(
@@ -254,7 +272,7 @@ function plainTurnLine(
 }
 
 export function useFrameStatus(
-  model: GameSessionScreenModel
+  model: GameSessionFrameModel
 ): Accessor<FrameStatus | null> {
   const lineup = useLineupDescription(model);
   const names = useSeatNames(model);

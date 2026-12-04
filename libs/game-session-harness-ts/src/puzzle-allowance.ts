@@ -17,11 +17,8 @@ import type { TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
 import { openPuzzleLink, puzzleLinkTo } from './puzzle-link';
 import { knownPuzzlesOf, theKnownPuzzle } from './puzzle-moves';
-import {
-  openGamePuzzles,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
-} from './puzzle-screen';
+import { readPuzzleOnBoard, readPuzzleProbe } from './puzzle-probe';
+import { openGamePuzzles } from './puzzle-screen';
 
 const PUZZLE_START_QUOTA = ACTION.puzzleRatedSolve;
 

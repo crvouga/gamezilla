@@ -1,3 +1,4 @@
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -6,6 +7,7 @@ import type { PuzzleValidationReport } from './puzzle-validation-report';
 import type { ResolvedSource } from './streaming';
 
 const DB_PAGE_SIZE = 5000;
+const MAX_TABLE_PAGES = 1_000_000;
 
 type StoredPuzzleRow = {
   readonly id: string;
@@ -36,7 +38,7 @@ export async function validatePuzzleTable(
   pageSize: number = DB_PAGE_SIZE
 ): Promise<void> {
   let after = '';
-  for (;;) {
+  for (let page = 0; page < MAX_TABLE_PAGES; page += 1) {
     const rows = await db.query(sql<StoredPuzzleRow>`
       SELECT id, fen, moves, rating, rating_deviation, popularity, nb_plays,
         themes, game_url, opening_tags
@@ -50,4 +52,7 @@ export async function validatePuzzleTable(
     if (last === undefined || rows.length < pageSize) return;
     after = last.id;
   }
+  assert.fail('chess_puzzles validation exceeded the page bound', {
+    maxTablePages: MAX_TABLE_PAGES,
+  });
 }

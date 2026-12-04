@@ -7,17 +7,7 @@ type Parameter = {
   readonly end: number;
 };
 
-let lastModel:
-  | {
-      readonly source: string;
-      readonly moduleName: string;
-      readonly parameters: readonly Parameter[];
-    }
-  | undefined;
-
 function parsedModel(source: string, moduleName: string): readonly Parameter[] {
-  if (lastModel?.source === source && lastModel.moduleName === moduleName)
-    return lastModel.parameters;
   const parsed = parsePhase1fromText(newIdGenerator(), source, moduleName);
   if (parsed.errors.length > 0)
     throw new Error(`${moduleName}: cannot instantiate an invalid Quint model`);
@@ -36,7 +26,6 @@ function parsedModel(source: string, moduleName: string): readonly Parameter[] {
       end: span.end.index + 1,
     };
   });
-  lastModel = { source, moduleName, parameters };
   return parameters;
 }
 

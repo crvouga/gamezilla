@@ -148,17 +148,17 @@ describe('a range selector', () => {
   });
 });
 
-describe('a query that cannot be answered', () => {
-  const ask = (response: Response | Error, maxResponseBytes?: number) =>
-    createPrometheusClient({
-      ...OPTIONS,
-      ...(maxResponseBytes === undefined ? {} : { maxResponseBytes }),
-      fetch: async () => {
-        if (response instanceof Error) throw response;
-        return response;
-      },
-    }).instant('x', 0);
+const ask = (response: Response | Error, maxResponseBytes?: number) =>
+  createPrometheusClient({
+    ...OPTIONS,
+    ...(maxResponseBytes === undefined ? {} : { maxResponseBytes }),
+    fetch: async () => {
+      if (response instanceof Error) throw response;
+      return response;
+    },
+  }).instant('x', 0);
 
+describe('a query that cannot be answered', () => {
   test.each([
     [401, 'OBS_PROMETHEUS_USER or the read token OBS_TEMPO_TOKEN is wrong'],
     [403, 'lacks metrics:read'],

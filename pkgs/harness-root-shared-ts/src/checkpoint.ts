@@ -15,8 +15,8 @@ export class PropertyViolation extends Error {
   }
 }
 
-export type MonitorState = {
-  readonly property: Property<unknown>;
+export type MonitorState<S> = {
+  readonly property: Property<S>;
   model: unknown;
   closed: boolean;
 };
@@ -34,11 +34,11 @@ export type CheckpointResult = {
   readonly violations: readonly PropertyViolation[];
 };
 
-export async function bootMonitors(
-  properties: readonly Property<unknown>[],
-  surface: unknown
-): Promise<MonitorState[]> {
-  const monitors: MonitorState[] = [];
+export async function bootMonitors<S>(
+  properties: readonly Property<S>[],
+  surface: S
+): Promise<MonitorState<S>[]> {
+  const monitors: MonitorState<S>[] = [];
   for (const property of properties) {
     const model =
       property.setup !== undefined ? await property.setup(surface) : undefined;
@@ -47,9 +47,9 @@ export async function bootMonitors(
   return monitors;
 }
 
-export async function resumeMonitors(
-  monitors: MonitorState[],
-  surface: unknown,
+export async function resumeMonitors<S>(
+  monitors: MonitorState<S>[],
+  surface: S,
   at: number,
   action: CheckpointAction = null
 ): Promise<PropertyViolation[]> {
@@ -71,9 +71,9 @@ export async function resumeMonitors(
   return violations;
 }
 
-export async function disposeMonitors(
-  monitors: MonitorState[],
-  surface: unknown
+export async function disposeMonitors<S>(
+  monitors: MonitorState<S>[],
+  surface: S
 ): Promise<PropertyViolation[]> {
   const violations: PropertyViolation[] = [];
   for (const m of monitors) {
@@ -98,11 +98,11 @@ export async function checkpoint<S>(args: {
   readonly act: (s: S, ...a: unknown[]) => unknown | Promise<unknown>;
   readonly surface: S;
   readonly waitForIdle: () => Promise<void>;
-  readonly monitors: MonitorState[];
+  readonly monitors: MonitorState<S>[];
   readonly t: number;
 }): Promise<CheckpointResult> {
   const before: Record<string, unknown> = {};
-  await args.act(args.surface, ...(args.applyArgs as never[]));
+  await args.act(args.surface, ...args.applyArgs);
   await args.waitForIdle();
   pushMemoFrame();
   try {
@@ -135,8 +135,7 @@ export async function assertProperty<S>(
 ): Promise<void> {
   pushMemoFrame();
   try {
-    const model =
-      p.setup !== undefined ? await p.setup(surface) : (undefined as never);
+    const model = p.setup !== undefined ? await p.setup(surface) : undefined;
     await p.check(surface, model, null);
   } catch (e) {
     if (e instanceof PropertyViolation) throw e;
@@ -151,5 +150,5 @@ export async function observeRead<S, A extends unknown[], T>(
   surface: S,
   args: A
 ): Promise<T> {
-  return memoRead(read as never, surface, args);
+  return memoRead(read, surface, args);
 }

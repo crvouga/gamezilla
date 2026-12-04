@@ -170,14 +170,12 @@ export function membershipAccessLapsesAtMs(
   return runsOut === null ? null : runsOut + 1;
 }
 
-const STATUSES: ReadonlySet<string> = new Set<MembershipStatus>(
-  Object.keys(RANK) as MembershipStatus[]
-);
+function isMembershipStatus(value: string): value is MembershipStatus {
+  return Object.hasOwn(RANK, value);
+}
 
 export function readMembershipStatus(
   value: string | null | undefined
 ): MembershipStatus | null {
-  return typeof value === 'string' && STATUSES.has(value)
-    ? (value as MembershipStatus)
-    : null;
+  return typeof value === 'string' && isMembershipStatus(value) ? value : null;
 }

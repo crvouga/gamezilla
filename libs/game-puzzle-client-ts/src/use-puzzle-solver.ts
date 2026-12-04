@@ -54,6 +54,56 @@ function usePuzzlePlayRoomSelectors() {
   };
 }
 
+type PuzzlePlayRoom = ReturnType<typeof usePuzzlePlayRoomSelectors>;
+
+function useOpponentStage(args: {
+  readonly puzzleId: Accessor<string>;
+  readonly room: PuzzlePlayRoom;
+  readonly status: Accessor<SolveStatus>;
+}) {
+  const { room, status } = args;
+  return usePuzzleOpponentMoveStage(
+    createMemo(() => ({
+      puzzleId: args.puzzleId(),
+      startPosition: room.startPosition(),
+      moves: room.roomMoves(),
+      displayPosition: status() === 'loading' ? null : room.displayPosition(),
+      solveIdx: room.solveIdx(),
+      furthestSolveIdx: room.furthestSolveIdx(),
+      status: status(),
+    }))
+  );
+}
+
+function useNextAction(
+  room: PuzzlePlayRoom,
+  status: Accessor<SolveStatus>
+): Accessor<string | null> {
+  return createMemo(() =>
+    nextSolutionAction({
+      status: status(),
+      moves: room.roomMoves(),
+      solveIdx: room.solveIdx(),
+    })
+  );
+}
+
+function useBoardPosition(args: {
+  readonly game: ReturnType<typeof usePuzzleGame>['game'];
+  readonly room: PuzzlePlayRoom;
+  readonly status: Accessor<SolveStatus>;
+  readonly displayPosition: Accessor<string | null>;
+}): Accessor<string | null> {
+  const { game, room, status, displayPosition } = args;
+  return createMemo(() =>
+    projectBoardPosition(game, {
+      status: status(),
+      position: displayPosition(),
+      wrongAction: room.wrongAction(),
+    })
+  );
+}
+
 export function usePuzzleSolver(args: { puzzleId: Accessor<string> }): {
   displayPosition: Accessor<string | null>;
   boardPosition: Accessor<string | null>;
@@ -90,28 +140,17 @@ export function usePuzzleSolver(args: { puzzleId: Accessor<string> }): {
 
   const totalTokens = createMemo(() => lineLength(room.roomMoves()));
 
-  const opponentInput = createMemo(() => ({
-    puzzleId: args.puzzleId(),
-    startPosition: room.startPosition(),
-    moves: room.roomMoves(),
-    displayPosition: status() === 'loading' ? null : room.displayPosition(),
-    solveIdx: room.solveIdx(),
-    furthestSolveIdx: room.furthestSolveIdx(),
-    status: status(),
-  }));
-  const opponent = usePuzzleOpponentMoveStage(opponentInput);
+  const opponent = useOpponentStage({
+    puzzleId: args.puzzleId,
+    room,
+    status,
+  });
 
   const displayPosition = (): string | null => opponent().boardPosition;
 
   return {
     displayPosition,
-    boardPosition: createMemo(() =>
-      projectBoardPosition(game, {
-        status: status(),
-        position: displayPosition(),
-        wrongAction: room.wrongAction(),
-      })
-    ),
+    boardPosition: useBoardPosition({ game, room, status, displayPosition }),
     layoutKey: room.layoutKey,
     status,
     orientation: room.orientation,
@@ -123,13 +162,7 @@ export function usePuzzleSolver(args: { puzzleId: Accessor<string> }): {
     wrongMark: room.wrongMark,
     hintFrom: room.hintFrom,
     hintTo: room.hintTo,
-    nextAction: createMemo(() =>
-      nextSolutionAction({
-        status: status(),
-        moves: room.roomMoves(),
-        solveIdx: room.solveIdx(),
-      })
-    ),
+    nextAction: useNextAction(room, status),
     solutionRevealed: room.solutionRevealed,
     opponentAnimating: () => opponent().opponentAnimating,
   };

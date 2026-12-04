@@ -42,10 +42,7 @@ export function gameRecord(
       name: names[side] ?? side,
       rating: game[`${side}_rating`] ?? null,
     })),
-    outcome: game.outcome as Exclude<
-      typeof game.outcome,
-      'ongoing' | 'aborted'
-    >,
+    outcome: game.outcome,
     reason: game.reason,
     timeControl: timeControlOf(game.time_control),
   });

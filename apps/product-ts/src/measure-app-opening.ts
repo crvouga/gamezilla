@@ -19,6 +19,12 @@ const controls: OpeningControls = {
     '[data-testid="boot-loading"], .activity-indicator, [role="progressbar"]:not([aria-valuenow]), [data-activity-indicator]',
 };
 
+const MIN_POLL_MS = 8;
+
+function openingPollMs(tapped: ReadonlySet<string>): number {
+  return tapped.has(controls.settings) ? 80 : MIN_POLL_MS;
+}
+
 type Observation = Omit<Extract<OpeningResult, { kind: 'browser' }>, 'kind'>;
 type Target = { id: string; x: number; y: number };
 type Frame = {
@@ -99,7 +105,12 @@ async function measure(
     runtimeSettingsVisible: false,
     layoutShift: 0,
   };
-  while (monotonicClock.now() < deadline) {
+  const maxPolls = Math.ceil(JOURNEY_WAIT_MS / MIN_POLL_MS);
+  for (
+    let poll = 0;
+    poll < maxPolls && monotonicClock.now() < deadline;
+    poll++
+  ) {
     const frame = await readFrame(view);
     if (frame) {
       observation = frame.result;
@@ -113,7 +124,7 @@ async function measure(
         slowScripts = false;
       }
     }
-    await Bun.sleep(tapped.has(controls.settings) ? 80 : 8);
+    await Bun.sleep(openingPollMs(tapped));
   }
   processLifecycle().writeOutput(
     `App opening measurement (${profile}): ${JSON.stringify(observation)}\n`

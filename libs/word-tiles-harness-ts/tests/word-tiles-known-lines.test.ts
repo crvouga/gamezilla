@@ -6,6 +6,7 @@ import {
 } from '@libs/word-tiles-harness-ts/word-tiles-harness-game';
 import { decodePosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { wordTilesHands } from '@libs/word-tiles-shared-ts/word-tiles-rules';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const FINAL_SCORES = new Map([
   [WORD_TILES_HARNESS_GAME, [27, -6]],
@@ -18,7 +19,10 @@ for (const [game, scores] of FINAL_SCORES)
     test('the known victory ends with the hand-worked scores', () => {
       const rules = game.shared.turnGame.rules;
       let position = rules.initial();
-      let hidden = game.fixtures.knownDeal!.hidden;
+      let hidden = present(
+        game.fixtures.knownDeal,
+        'game.fixtures.knownDeal'
+      ).hidden;
       let history = '';
       for (const proposal of game.fixtures.firstSideVictory) {
         const resolution = wordTilesHands.resolve(position, proposal, hidden);

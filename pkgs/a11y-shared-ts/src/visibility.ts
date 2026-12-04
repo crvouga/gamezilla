@@ -1,3 +1,5 @@
+import { ancestorsOf } from './dom-access';
+
 function computed(element: Element): CSSStyleDeclaration | null {
   const view = element.ownerDocument.defaultView;
   if (view === null) return null;
@@ -8,9 +10,18 @@ function computed(element: Element): CSSStyleDeclaration | null {
   }
 }
 
+function hasInlineStyle(
+  element: Element
+): element is Element & ElementCSSInlineStyle {
+  return (
+    'style' in element &&
+    typeof element.style === 'object' &&
+    element.style !== null
+  );
+}
+
 function inlineStyle(element: Element): CSSStyleDeclaration | null {
-  const style = (element as Partial<ElementCSSInlineStyle>).style;
-  return style ?? null;
+  return hasInlineStyle(element) ? element.style : null;
 }
 
 const NEVER_RENDERED = new Set([
@@ -43,20 +54,17 @@ function visibilityHidden(element: Element): boolean {
   return style === 'hidden' || style === 'collapse';
 }
 
-function* selfAndAncestors(element: Element): Generator<Element> {
-  let current: Element | null = element;
-  while (current !== null) {
-    yield current;
-    current = current.parentElement;
-  }
+function selfAndAncestors(element: Element): Element[] {
+  return [element, ...ancestorsOf(element)];
 }
 
 export function isRendered(element: Element): boolean {
   if (!element.isConnected) return false;
-  for (const node of selfAndAncestors(element)) {
+  const chain = selfAndAncestors(element);
+  for (const node of chain) {
     if (displayNone(node)) return false;
   }
-  for (const node of selfAndAncestors(element)) {
+  for (const node of chain) {
     const own = inlineStyle(node)?.visibility;
     if (own === 'visible') return true;
     if (visibilityHidden(node)) return false;

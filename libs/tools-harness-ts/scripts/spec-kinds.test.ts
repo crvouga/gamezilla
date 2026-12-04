@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import type { BindingKind } from './spec-kinds';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   BINDING_KINDS,
+  type BindingKind,
   bindingProblems,
   contextEntryProblem,
   specsRootEntryProblem,
 } from './spec-kinds';
 
-const DMN = BINDING_KINDS.find((k) => k.field === 'decisions') as BindingKind;
+const DMN: BindingKind = present(
+  BINDING_KINDS.find((k) => k.field === 'decisions'),
+  'the decision binding kind'
+);
 
 describe('specs/ layout', () => {
   test('the root holds contexts and the declared whole-product specs', () => {
@@ -16,10 +20,12 @@ describe('specs/ layout', () => {
       'conformance.yaml',
       'product.machine.json',
       'journeys.yaml',
-      'README.md',
     ]) {
       expect(specsRootEntryProblem(name, false)).toBeNull();
     }
+    expect(specsRootEntryProblem('README.md', false)).toContain(
+      'specs/README.md: specs/ holds only <context>/ directories'
+    );
     expect(specsRootEntryProblem('billing', true)).toBeNull();
     expect(specsRootEntryProblem('notes.txt', false)).toContain(
       'specs/notes.txt: specs/ holds only <context>/ directories'

@@ -69,22 +69,36 @@ const GHOST_FACE = {
   neutral: 'neutral-ghost',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
 
+const FACE_BY_VARIANT = {
+  solid: SOLID_FACE,
+  outline: OUTLINE_FACE,
+  ghost: GHOST_FACE,
+} as const satisfies Record<
+  ButtonVariant,
+  Record<ButtonIntent, ButtonFaceName>
+>;
+
+function isOutlined(variant: ButtonVariant, intent: ButtonIntent): boolean {
+  return variant === 'outline' || (variant === 'solid' && intent === 'neutral');
+}
+
+function disabledFaceName(
+  variant: ButtonVariant,
+  intent: ButtonIntent
+): ButtonFaceName {
+  if (variant === 'ghost') return 'disabled-ghost';
+  return isOutlined(variant, intent) ? 'disabled-outline' : 'disabled';
+}
+
 export function buttonFaceName(input: ButtonRenderInput): ButtonFaceName {
   const phase = buttonPhase(input);
   if (phase === 'success') return 'feedback-success';
   if (phase === 'error') return 'feedback-error';
   const variant = input.variant ?? 'solid';
   const intent = input.intent ?? 'primary';
-  const disabled = input.disabled ?? false;
-  const outlined =
-    variant === 'outline' || (variant === 'solid' && intent === 'neutral');
-  if (disabled && outlined) return 'disabled-outline';
-  if (disabled && variant === 'ghost') return 'disabled-ghost';
-  if (disabled) return 'disabled';
+  if (input.disabled === true) return disabledFaceName(variant, intent);
   if (input.locked === true) return 'locked';
-  if (variant === 'outline') return OUTLINE_FACE[intent];
-  if (variant === 'ghost') return GHOST_FACE[intent];
-  return SOLID_FACE[intent];
+  return FACE_BY_VARIANT[variant][intent];
 }
 
 export type ButtonInteraction = {
@@ -118,7 +132,7 @@ const PRESS_CUE = {
 } as const satisfies Record<ButtonIntent, UiCue>;
 
 function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
-  if (buttonPhase(input) === 'error') return 'retry';
+  if (input.cue !== 'none' && buttonPhase(input) === 'error') return 'retry';
   if (input.locked === true) return 'warning';
   if (input.cue !== undefined) return input.cue;
   const intent = input.intent ?? 'primary';

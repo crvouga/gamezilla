@@ -11,17 +11,44 @@ import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import { HttpResponseScope } from '@pkgs/http-client-shared-ts/response-scope';
 import { Hono } from 'hono';
 
-test('browser diagnostics use only configured endpoints and server-held credentials after privacy filtering', async () => {
-  const calls: {
-    url: string;
-    authorization: string | null;
-    payload: unknown;
-  }[] = [];
-  const env: BrowserTelemetryEnv = {
+type TelemetryCall = {
+  url: string;
+  authorization: string | null;
+  payload: unknown;
+};
+
+const SERVER_URL = brandOrigin('api');
+const LOGS_URL = 'https://collector.example/api/org/v1/logs';
+
+const LOG_BODY = JSON.stringify({
+  resourceLogs: [
+    {
+      scopeLogs: [
+        {
+          logRecords: [
+            {
+              eventName: 'membership.payment.reconciled',
+              body: { stringValue: 'sensitive content' },
+              attributes: [
+                {
+                  key: 'app.log.message',
+                  value: { stringValue: 'Bearer exposed' },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+function productionEnv(calls: TelemetryCall[]): BrowserTelemetryEnv {
+  return {
     protection: 'production',
-    serverUrl: brandOrigin('api'),
+    serverUrl: SERVER_URL,
     observabilityEnvironment: 'prd',
-    observabilityLogsUrl: 'https://collector.example/api/org/v1/logs',
+    observabilityLogsUrl: LOGS_URL,
     observabilityCollectorToken: 'fixture-token',
     async fetch(input, init) {
       calls.push({
@@ -32,45 +59,30 @@ test('browser diagnostics use only configured endpoints and server-held credenti
       return new Response(null, { status: 200 });
     },
   };
+}
+
+async function postStatus(
+  app: Hono<ApiHonoEnv<AuthContext>>,
+  path: string,
+  headers: Record<string, string>,
+  body: string
+): Promise<number> {
+  return (await app.request(path, { method: 'POST', headers, body })).status;
+}
+
+test('browser diagnostics use only configured endpoints and server-held credentials after privacy filtering', async () => {
+  const calls: TelemetryCall[] = [];
   const app = new Hono<ApiHonoEnv<AuthContext>>();
-  mountBrowserTelemetryIngress(app, env);
-  const body = JSON.stringify({
-    resourceLogs: [
-      {
-        scopeLogs: [
-          {
-            logRecords: [
-              {
-                eventName: 'membership.payment.reconciled',
-                body: { stringValue: 'sensitive content' },
-                attributes: [
-                  {
-                    key: 'app.log.message',
-                    value: { stringValue: 'Bearer exposed' },
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  });
+  mountBrowserTelemetryIngress(app, productionEnv(calls));
   const headers = {
-    origin: resolveWebClientOrigin(env.serverUrl!)!,
+    origin: resolveWebClientOrigin(SERVER_URL),
     'content-type': 'application/json',
   };
   expect(
-    (
-      await app.request('/observability/v1/logs', {
-        method: 'POST',
-        headers,
-        body,
-      })
-    ).status
+    await postStatus(app, '/observability/v1/logs', headers, LOG_BODY)
   ).toBe(200);
   expect(calls).toHaveLength(1);
-  expect(calls[0]?.url).toBe(env.observabilityLogsUrl!);
+  expect(calls[0]?.url).toBe(LOGS_URL);
   expect(calls[0]?.authorization).toBe('Bearer fixture-token');
   const serialized = JSON.stringify(calls[0]?.payload);
   expect(serialized).toContain(serviceName('client'));
@@ -78,32 +90,19 @@ test('browser diagnostics use only configured endpoints and server-held credenti
   expect(serialized).not.toContain('sensitive content');
   expect(serialized).not.toContain('membership.payment');
   expect(
-    (
-      await app.request('/observability/v1/metrics', {
-        method: 'POST',
-        headers,
-        body,
-      })
-    ).status
+    await postStatus(app, '/observability/v1/metrics', headers, LOG_BODY)
   ).toBe(503);
   expect(
-    (
-      await app.request('/observability/v1/logs', {
-        method: 'POST',
-        headers: { ...headers, origin: 'https://foreign.example' },
-        body,
-      })
-    ).status
+    await postStatus(
+      app,
+      '/observability/v1/logs',
+      { ...headers, origin: 'https://foreign.example' },
+      LOG_BODY
+    )
   ).toBe(403);
-  expect(
-    (
-      await app.request('/observability/v1/logs', {
-        method: 'POST',
-        headers,
-        body: '{}',
-      })
-    ).status
-  ).toBe(422);
+  expect(await postStatus(app, '/observability/v1/logs', headers, '{}')).toBe(
+    422
+  );
   expect(calls).toHaveLength(1);
 });
 
@@ -140,6 +139,29 @@ test.each([200, 503])(
   }
 );
 
+function spanPayload(span: { traceId: string; spanId: string; name: string }) {
+  return JSON.stringify({
+    resourceSpans: [
+      {
+        resource: {
+          attributes: [
+            {
+              key: 'service.name',
+              value: { stringValue: serviceName('server') },
+            },
+            {
+              key: 'deployment.environment.name',
+              value: { stringValue: 'prod' },
+            },
+            { key: 'service.version', value: { stringValue: '1.2.3' } },
+          ],
+        },
+        scopeSpans: [{ spans: [span] }],
+      },
+    ],
+  });
+}
+
 test('browser spans are stated in the deployment that served them, whatever the page claims', async () => {
   // regression: browser-traces-claim-their-own-environment
   const calls: unknown[] = [];
@@ -158,44 +180,41 @@ test('browser spans are stated in the deployment that served them, whatever the 
   const response = await app.request('/observability/v1/traces', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      resourceSpans: [
-        {
-          resource: {
-            attributes: [
-              {
-                key: 'service.name',
-                value: { stringValue: serviceName('server') },
-              },
-              {
-                key: 'deployment.environment.name',
-                value: { stringValue: 'prod' },
-              },
-              { key: 'service.version', value: { stringValue: '1.2.3' } },
-            ],
-          },
-          scopeSpans: [{ spans: [span] }],
-        },
-      ],
-    }),
+    body: spanPayload(span),
   });
   expect(response.status).toBe(200);
-  const sent = calls[0] as {
-    resourceSpans: {
-      resource: {
-        attributes: { key: string; value: { stringValue: string } }[];
-      };
-      scopeSpans: { spans: unknown[] }[];
-    }[];
-  };
-  const attributes = Object.fromEntries(
-    sent.resourceSpans[0]!.resource.attributes.map((item) => [
-      item.key,
-      item.value.stringValue,
-    ])
-  );
-  expect(attributes['deployment.environment.name']).toBe('dev');
-  expect(attributes['service.name']).toBe(serviceName('client'));
-  expect(attributes['service.version']).toBe('1.2.3');
-  expect(sent.resourceSpans[0]!.scopeSpans[0]!.spans).toEqual([span]);
+  expect(calls[0]).toMatchObject({
+    resourceSpans: [
+      {
+        resource: {
+          attributes: expect.arrayContaining([
+            {
+              key: 'deployment.environment.name',
+              value: { stringValue: 'dev' },
+            },
+            {
+              key: 'service.name',
+              value: { stringValue: serviceName('client') },
+            },
+            { key: 'service.version', value: { stringValue: '1.2.3' } },
+          ]),
+        },
+        scopeSpans: [{ spans: [span] }],
+      },
+    ],
+  });
+  expect(calls[0]).not.toMatchObject({
+    resourceSpans: [
+      {
+        resource: {
+          attributes: expect.arrayContaining([
+            {
+              key: 'deployment.environment.name',
+              value: { stringValue: 'prod' },
+            },
+          ]),
+        },
+      },
+    ],
+  });
 });

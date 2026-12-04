@@ -78,15 +78,107 @@ function createKeepInView(
   };
 }
 
+function WindowManagerTabLabel(props: {
+  readonly active: boolean;
+  readonly title: string;
+}): JSX.Element {
+  return (
+    <span
+      class={[
+        'text line-clamp-1 shrink pointer-events-none',
+        {
+          'textLabel text-text': props.active,
+          'textBody text-text-secondary': !props.active,
+        },
+      ]}
+    >
+      {props.title}
+    </span>
+  );
+}
+
+function WindowManagerTabButton(props: {
+  readonly panel: WindowPanel;
+  readonly windowId: string;
+  readonly active: boolean;
+}): JSX.Element {
+  const api = useWindowManager();
+  const title = (): string => props.panel.title;
+  const Icon = dynamic(() => props.panel.icon);
+  return (
+    <SdkButton
+      ref={(element) =>
+        api.registerTab(
+          untrack(() => props.panel.id),
+          element
+        )
+      }
+      class={[
+        'clickable flex-1 min-w-0 flex-row items-center gap-2 pl-3 rounded-tl-lg rounded-tr-lg overflow-hidden bg-transparent',
+        { clickableTint: !props.active },
+      ]}
+      data-component={componentId('WindowManagerTab')}
+      {...dataAttrs({
+        'window-part': 'tab',
+        'panel-id': props.panel.id,
+        'window-id': props.windowId,
+      })}
+      type="button"
+      style={{
+        height: `${WINDOW_TAB_HEIGHT - 2}px`,
+        'padding-right': `${props.panel.closable !== false ? 2 : 10}px`,
+      }}
+      id={api.tabId(props.panel.id)}
+      role="tab"
+      aria-selected={props.active ? 'true' : 'false'}
+      aria-controls={api.panelId(props.panel.id)}
+      aria-describedby={api.hintId}
+      aria-keyshortcuts={WINDOW_TAB_KEYSHORTCUTS}
+      tabindex={props.active ? 0 : -1}
+      onClick={() => {
+        if (api.drag.consumeClick()) return;
+        api.dispatch({ type: 'select', panel: props.panel.id });
+      }}
+      onKeyDown={(event) => onTabKeyDown(event, api, props.panel)}
+    >
+      <Show when={props.panel.icon}>
+        <Icon
+          size={iconPixels(14)}
+          color={props.active ? 'tabIconSelected' : 'tabIconDefault'}
+        />
+      </Show>
+      <WindowManagerTabLabel active={props.active} title={title()} />
+    </SdkButton>
+  );
+}
+
+function WindowManagerTabClose(props: {
+  readonly panel: WindowPanel;
+}): JSX.Element {
+  const { t } = useLingui();
+  const api = useWindowManager();
+  const title = (): string => props.panel.title;
+  return (
+    <SdkButton
+      class={`clickable clickableTint rounded-sm items-center justify-center shrink-0 w-6 h-6 ${styles['close'] ?? ''}`}
+      data-component={componentId('WindowManagerTabClose')}
+      {...dataAttrs({ 'window-part': 'close', 'panel-id': props.panel.id })}
+      type="button"
+      aria-label={t`Close ${title()}`}
+      tabindex={-1}
+      onClick={() => api.dispatch({ type: 'close', panel: props.panel.id })}
+    >
+      <XIcon size="xs" tone="secondary" />
+    </SdkButton>
+  );
+}
+
 /** A tab in a window's tab bar. Renders inside a `WindowManager`. */
 export function WindowManagerTab(props: WindowManagerTabProps): JSX.Element {
-  const { t } = useLingui();
   const api = useWindowManager();
   const closable = (): boolean => props.panel.closable !== false;
   const dragging = (): boolean => api.drag.state()?.panel === props.panel.id;
-  const title = (): string => props.panel.title;
   const setShell = createKeepInView(() => props.active);
-  const Icon = dynamic(() => props.panel.icon);
   return (
     <div
       ref={setShell}
@@ -107,71 +199,13 @@ export function WindowManagerTab(props: WindowManagerTabProps): JSX.Element {
           aria-hidden="true"
         />
       </Show>
-      <SdkButton
-        ref={(element) =>
-          api.registerTab(
-            untrack(() => props.panel.id),
-            element
-          )
-        }
-        class={[
-          'clickable flex-1 min-w-0 flex-row items-center gap-2 pl-3 rounded-tl-lg rounded-tr-lg overflow-hidden bg-transparent',
-          { clickableTint: !props.active },
-        ]}
-        data-component={componentId('WindowManagerTab')}
-        {...dataAttrs({
-          'window-part': 'tab',
-          'panel-id': props.panel.id,
-          'window-id': props.windowId,
-        })}
-        type="button"
-        style={{
-          height: `${WINDOW_TAB_HEIGHT - 2}px`,
-          'padding-right': `${closable() ? 2 : 10}px`,
-        }}
-        id={api.tabId(props.panel.id)}
-        role="tab"
-        aria-selected={props.active ? 'true' : 'false'}
-        aria-controls={api.panelId(props.panel.id)}
-        aria-describedby={api.hintId}
-        aria-keyshortcuts={WINDOW_TAB_KEYSHORTCUTS}
-        tabindex={props.active ? 0 : -1}
-        onClick={() => {
-          if (api.drag.consumeClick()) return;
-          api.dispatch({ type: 'select', panel: props.panel.id });
-        }}
-        onKeyDown={(event) => onTabKeyDown(event, api, props.panel)}
-      >
-        <Show when={props.panel.icon}>
-          <Icon
-            size={iconPixels(14)}
-            color={props.active ? 'tabIconSelected' : 'tabIconDefault'}
-          />
-        </Show>
-        <span
-          class={[
-            'text line-clamp-1 shrink pointer-events-none',
-            {
-              'textLabel text-text': props.active,
-              'textBody text-text-secondary': !props.active,
-            },
-          ]}
-        >
-          {title()}
-        </span>
-      </SdkButton>
+      <WindowManagerTabButton
+        panel={props.panel}
+        windowId={props.windowId}
+        active={props.active}
+      />
       <Show when={closable()}>
-        <SdkButton
-          class={`clickable clickableTint rounded-sm items-center justify-center shrink-0 w-6 h-6 ${styles['close'] ?? ''}`}
-          data-component={componentId('WindowManagerTabClose')}
-          {...dataAttrs({ 'window-part': 'close', 'panel-id': props.panel.id })}
-          type="button"
-          aria-label={t`Close ${title()}`}
-          tabindex={-1}
-          onClick={() => api.dispatch({ type: 'close', panel: props.panel.id })}
-        >
-          <XIcon size="xs" tone="secondary" />
-        </SdkButton>
+        <WindowManagerTabClose panel={props.panel} />
       </Show>
     </div>
   );

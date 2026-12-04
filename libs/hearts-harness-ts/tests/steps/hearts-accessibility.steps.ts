@@ -5,6 +5,7 @@ import {
   heartsHeard,
   heartsTrickWinnerShown,
 } from '@libs/hearts-harness-ts/hearts-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   deciding,
@@ -15,7 +16,7 @@ import {
   score,
   sees,
   seesOnce,
-  table,
+  setUpTable,
   trick,
 } from './hearts-world';
 
@@ -61,7 +62,7 @@ function hears(w: HeartsWorld, actor: string, words: readonly RegExp[]) {
 }
 
 Given('{actor} is listening to the app', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(listenToHearts, actor);
 });
 
@@ -70,13 +71,18 @@ Then(
   async (w, taker: GameSide, turn: GameSide) => {
     const view = await seesOnce(
       w,
-      people(w)[0]!,
+      present(people(w)[0], 'people(w)[0]'),
       (v) => Object.values(trick(v)).length === 4 && deciding(v) === turn
     );
     const card = trick(view)[taker];
     expect(card).toBeDefined();
     expect(
-      await w.s.read(heartsTrickWinnerShown, people(w)[0]!, taker, card!)
+      await w.s.read(
+        heartsTrickWinnerShown,
+        present(people(w)[0], 'people(w)[0]'),
+        taker,
+        present(card, 'card')
+      )
     ).toBe(true);
     expect(deciding(view)).toBe(turn);
     for (const side of SIDES)
@@ -96,7 +102,10 @@ Then(
     });
     expect(heard).toContain(view.center);
     expect(heard).toMatch(
-      new RegExp(`${RANK_NAMES[card[0]!]} of ${SUIT_NAMES[card[1]!]}`, 'i')
+      new RegExp(
+        `${RANK_NAMES[present(card[0], 'card[0]')]} of ${SUIT_NAMES[present(card[1], 'card[1]')]}`,
+        'i'
+      )
     );
     expect(heard).toMatch(/lead/i);
   }
@@ -104,7 +113,9 @@ Then(
 Then(
   'the board shows {heartsSeat} has passed and {heartsSeat}, {heartsSeat} and {heartsSeat} have not',
   async (w, passed: GameSide, ...others: GameSide[]) => {
-    const view = await seesOnce(w, people(w)[0]!, (v) => hasPassed(v, passed));
+    const view = await seesOnce(w, present(people(w)[0], 'people(w)[0]'), (v) =>
+      hasPassed(v, passed)
+    );
     for (const side of others) expect(hasPassed(view, side)).toBe(false);
   }
 );
@@ -120,8 +131,9 @@ Then(
   async (w, actor: string) => {
     const view = await seesOnce(w, actor, (v) => v.hand.length > 0);
     for (const shown of view.hand) {
-      const rank = shown.card[0] === 'T' ? '10' : shown.card[0]!;
-      const suit = shown.card[1]!;
+      const rank =
+        shown.card[0] === 'T' ? '10' : present(shown.card[0], 'shown.card[0]');
+      const suit = present(shown.card[1], 'shown.card[1]');
       expect(shown.face).toEqual([
         rank,
         SUIT_SYMBOLS[suit] ?? '',
@@ -129,7 +141,7 @@ Then(
         ...(suit === 'H' ? ['+1'] : shown.card === 'QS' ? ['+13'] : []),
       ]);
       expect(shown.label.toLowerCase()).toContain(
-        `${RANK_NAMES[shown.card[0]!]} of ${SUIT_NAMES[suit]}`
+        `${RANK_NAMES[present(shown.card[0], 'shown.card[0]')]} of ${SUIT_NAMES[suit]}`
       );
     }
   }
@@ -137,7 +149,7 @@ Then(
 Then(
   'the board names each player and whose turn it is, not by colour alone',
   async (w) => {
-    const view = await sees(w, people(w)[0]!);
+    const view = await sees(w, present(people(w)[0], 'people(w)[0]'));
     for (const side of SIDES) {
       const seat = view.seats[side];
       expect(seat?.name).toStartWith(SEAT_NAMES[side]);

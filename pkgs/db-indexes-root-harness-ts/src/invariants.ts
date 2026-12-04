@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { isOwnedName } from '@pkgs/db-indexes-root-shared-ts/naming';
 import type {
@@ -14,7 +15,8 @@ export type InvariantViolation = {
 
 function usageScans(usage: readonly UsageInfo[], name: string): number {
   for (let i = 0; i < usage.length; i++) {
-    if (usage[i]!.name === name) return usage[i]!.scans;
+    if (present(usage[i], 'usage[i]').name === name)
+      return present(usage[i], 'usage[i]').scans;
   }
   return 0;
 }
@@ -23,7 +25,7 @@ export function checkInvariants(db: HarnessDb): InvariantViolation[] {
   const violations: InvariantViolation[] = [];
   const indexes = db.getOwnedIndexNames();
   for (let i = 0; i < indexes.length; i++) {
-    const name = indexes[i]!;
+    const name = present(indexes[i], 'indexes[i]');
     if (!isOwnedName(name)) {
       violations.push({
         id: 'I1_owned_name',
@@ -46,7 +48,7 @@ function assertOwnedIndexShape(
 ): Map<string, number> {
   const byTable = new Map<string, number>();
   for (let i = 0; i < indexes.length; i++) {
-    const ix = indexes[i]!;
+    const ix = present(indexes[i], 'indexes[i]');
     if (!(ix.isOwned || isOwnedName(ix.name))) continue;
     if (ix.isUnique || ix.isPrimary) {
       violations.push({
@@ -81,7 +83,7 @@ function assertCompletedDrops(
   violations: InvariantViolation[]
 ): void {
   for (let i = 0; i < lastCompleted.length; i++) {
-    const a = lastCompleted[i]!;
+    const a = present(lastCompleted[i], 'lastCompleted[i]');
     if (a.kind !== 'drop') continue;
     const m = metas.find((x) => x.name === a.name);
     if (m?.deprecatedAt != null && m.usageAtDeprecation != null) {
@@ -105,8 +107,7 @@ function assertUsageHoldInvariant(
   violations: InvariantViolation[]
 ): void {
   const present = new Set(indexes.map((i) => i.name));
-  for (let i = 0; i < metas.length; i++) {
-    const m = metas[i]!;
+  for (const m of metas) {
     if (m.deprecatedAt == null || m.usageAtDeprecation == null) continue;
     const scans = usageScans(usage, m.name);
     if (scans > m.usageAtDeprecation && !present.has(m.name)) {

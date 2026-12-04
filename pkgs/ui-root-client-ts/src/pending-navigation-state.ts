@@ -17,20 +17,37 @@ type Departure = {
   affected: readonly PendingOperation[] | undefined;
 };
 
+function clearedDeparture(
+  departure: Departure | null,
+  blocked: () => boolean
+): Departure | null {
+  if (departure === null) return null;
+  const unfinished = departure.affected
+    ? departure.affected.some((operation) => operation.pending())
+    : blocked();
+  return unfinished ? null : departure;
+}
+
+function interruptedBy(
+  departure: Departure,
+  entries: readonly Registration[]
+): Registration[] {
+  return entries.filter(
+    (operation) =>
+      operation.pending() &&
+      (departure.affected === undefined ||
+        departure.affected.some((item) => item.cancel === operation.cancel))
+  );
+}
+
 export function createPendingNavigation() {
   const [operations, setOperations] = createSignal<Registration[]>([]);
   const [destination, setDestination] = createSignal<Departure | null>(null);
   const blocked = createMemo(() =>
     operations().some((operation) => operation.pending() && !operation.approved)
   );
-  const cleared = (): Departure | null => {
-    const departure = destination();
-    if (departure === null) return null;
-    const unfinished = departure.affected
-      ? departure.affected.some((operation) => operation.pending())
-      : blocked();
-    return unfinished ? null : departure;
-  };
+  const cleared = (): Departure | null =>
+    clearedDeparture(destination(), blocked);
   createEffect(cleared, (departure) => {
     if (departure === null) return;
     setDestination(null);
@@ -55,12 +72,7 @@ export function createPendingNavigation() {
   const confirm = (): void => {
     const departure = untrack(destination);
     if (departure === null) return;
-    const interrupted = untrack(operations).filter(
-      (operation) =>
-        operation.pending() &&
-        (departure.affected === undefined ||
-          departure.affected.some((item) => item.cancel === operation.cancel))
-    );
+    const interrupted = interruptedBy(departure, untrack(operations));
     setDestination(null);
     for (const operation of interrupted) operation.approved = true;
     setOperations((entries) => [...entries]);

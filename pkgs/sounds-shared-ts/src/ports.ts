@@ -16,7 +16,10 @@ export type AudioPlayerStatus = {
 };
 
 export type AudioPlaybackPort = {
-  readonly createPlayer: (source?: unknown) => AudioPlayerHandle;
+  readonly createPlayer: (
+    source?: unknown,
+    kind?: 'effect' | 'speech'
+  ) => AudioPlayerHandle;
   readonly getStatus: (player: AudioPlayerHandle) => AudioPlayerStatus;
   readonly subscribeStatus: (
     player: AudioPlayerHandle,

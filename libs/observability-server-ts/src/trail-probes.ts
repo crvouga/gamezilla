@@ -1,6 +1,7 @@
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { PROBE_ENVIRONMENT } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import { readEnvironmentSpanSources } from './app-trace-probe';
+import { isOptional, isRecord, isString } from './json-shape';
 
 export type TrailAccess = {
   readonly tempoUrl: string;
@@ -45,26 +46,39 @@ async function getJson(
   return response.json();
 }
 
-type SearchBody = {
-  readonly traces?: readonly {
-    readonly startTimeUnixNano?: string;
-    readonly traceID?: string;
-    readonly rootServiceName?: string;
-    readonly rootTraceName?: string;
-  }[];
+type SearchTrace = {
+  readonly startTimeUnixNano?: string;
+  readonly traceID?: string;
+  readonly rootServiceName?: string;
+  readonly rootTraceName?: string;
 };
+
+function isSearchTrace(value: unknown): value is SearchTrace {
+  return (
+    isRecord(value) &&
+    isOptional(value['startTimeUnixNano'], isString) &&
+    isOptional(value['traceID'], isString) &&
+    isOptional(value['rootServiceName'], isString) &&
+    isOptional(value['rootTraceName'], isString)
+  );
+}
+
+function tracesIn(body: unknown): readonly SearchTrace[] {
+  if (!isRecord(body) || !Array.isArray(body['traces'])) return [];
+  return body['traces'].filter(isSearchTrace);
+}
 
 async function search(
   http: HttpClient,
   access: TrailAccess,
   find: { readonly query: string; readonly window: TrailWindow }
-): Promise<NonNullable<SearchBody['traces']>> {
-  const body = (await getJson(
+): Promise<readonly SearchTrace[]> {
+  const body = await getJson(
     http,
     access,
     `/api/search?q=${encodeURIComponent(find.query)}&${bounds(find.window)}&limit=${String(SEARCH_LIMIT)}`
-  )) as SearchBody;
-  return body.traces ?? [];
+  );
+  return tracesIn(body);
 }
 
 export async function newestTrailAgeMs(
@@ -87,13 +101,15 @@ export async function trailEnvironments(
   access: TrailAccess,
   window: TrailWindow
 ): Promise<readonly string[]> {
-  const body = (await getJson(
+  const body = await getJson(
     http,
     access,
     `/api/v2/search/tag/${encodeURIComponent('resource.deployment.environment.name')}/values?${bounds(window)}`
-  )) as { readonly tagValues?: readonly { readonly value?: unknown }[] };
-  return (body.tagValues ?? [])
-    .map((entry) => entry.value)
+  );
+  const tagValues =
+    isRecord(body) && Array.isArray(body['tagValues']) ? body['tagValues'] : [];
+  return tagValues
+    .map((entry: unknown) => (isRecord(entry) ? entry['value'] : undefined))
     .filter((value): value is string => typeof value === 'string');
 }
 

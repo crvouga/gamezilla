@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   GAME_TILE_MOTIFS,
   type GameTileMotif,
@@ -44,7 +45,8 @@ export function spaceLauncherGames(
 ): readonly SpaceLauncherGame[] {
   const families = Map.groupBy(games, (game) => game.family ?? game.id);
   return [...families].map(([family, modes]) => {
-    const opens = modes.find((mode) => mode.id === family) ?? modes[0]!;
+    const opens =
+      modes.find((mode) => mode.id === family) ?? present(modes[0], 'modes[0]');
     const counts = [...new Set(modes.map((mode) => mode.players ?? 1))].sort(
       (a, b) => a - b
     );

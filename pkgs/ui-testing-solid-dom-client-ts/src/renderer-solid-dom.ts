@@ -4,6 +4,7 @@ import { userEventKeyFromDom } from '@pkgs/ui-testing-solid-dom-shared-ts/dom-ke
 import type { SerializeDomHtmlOptions } from '@pkgs/ui-testing-solid-dom-shared-ts/serialize-dom-html';
 import { serializeDomHtml } from '@pkgs/ui-testing-solid-dom-shared-ts/serialize-dom-html';
 import userEvent from '@testing-library/user-event';
+import { ancestorChain } from './dom-bounds';
 import { fireDrag, fireTapAt } from './dom-gestures';
 import type { LayoutProvider } from './dom-layout';
 import { ensureElementLayout, synthesizeLayout } from './dom-layout';
@@ -62,12 +63,7 @@ function findScroller(element: Element): Element {
   for (const candidate of element.querySelectorAll('*')) {
     if (isScroller(candidate)) return candidate;
   }
-  let ancestor = element.parentElement;
-  while (ancestor !== null) {
-    if (isScroller(ancestor)) return ancestor;
-    ancestor = ancestor.parentElement;
-  }
-  return element;
+  return ancestorChain(element).find(isScroller) ?? element;
 }
 
 function scrollBy(
@@ -169,29 +165,13 @@ function keyboardInput(
   };
 }
 
-export function createSolidDomRenderedApp(
-  scope: SolidDomAppScope
-): SolidDomRenderedApp {
-  const user = scope.user ?? createDomUser(scope.document);
-  const provider = scope.layoutProvider ?? synthesizeLayout;
-  const layout = createLayoutSynchronizer(scope.container);
-  const syncLayout = layout.sync;
-  const htmlCache = createHtmlSnapshotCache(scope.document, (options) =>
-    snapshotActorHtml(scope.document, scope.container(), options)
-  );
-  const queryTestId = (testId: string): Element | null => {
-    settle();
-    syncLayout();
-    settle();
-    return queryActorTestId(scope.document, scope.container(), testId);
-  };
+function createGestureMethods(
+  scope: SolidDomAppScope,
+  user: UserEvent,
+  provider: LayoutProvider,
+  syncLayout: () => void
+): Pick<RenderedApp, 'tap' | 'tapAt' | 'drag' | 'layout'> {
   return {
-    query: queryTestId,
-    queryWithin: (parent, testId) =>
-      queryWithinTestId(asElement(parent), testId),
-    isVisible: (element) => isDomVisible(asElement(element)),
-    getText: (element) => readDomText(asElement(element)),
-    getAttribute: (element, name) => asElement(element).getAttribute(name),
     tap: async (element) => {
       const resolved = asElement(element);
       const path = elementTestIdPath(resolved, scope.container());
@@ -221,6 +201,14 @@ export function createSolidDomRenderedApp(
       syncLayout();
       return Promise.resolve(ensureElementLayout(asElement(element), provider));
     },
+  };
+}
+
+function createEntryMethods(
+  scope: SolidDomAppScope,
+  user: UserEvent
+): Pick<RenderedApp, 'typeText' | 'clearText' | 'pressKey' | 'scroll'> {
+  return {
     typeText: (element, text) => {
       inputField(asElement(element), text);
       return Promise.resolve();
@@ -236,6 +224,34 @@ export function createSolidDomRenderedApp(
       scrollBy(asElement(element), direction, amount);
       return Promise.resolve();
     },
+  };
+}
+
+export function createSolidDomRenderedApp(
+  scope: SolidDomAppScope
+): SolidDomRenderedApp {
+  const user = scope.user ?? createDomUser(scope.document);
+  const provider = scope.layoutProvider ?? synthesizeLayout;
+  const layout = createLayoutSynchronizer(scope.container);
+  const syncLayout = layout.sync;
+  const htmlCache = createHtmlSnapshotCache(scope.document, (options) =>
+    snapshotActorHtml(scope.document, scope.container(), options)
+  );
+  const queryTestId = (testId: string): Element | null => {
+    settle();
+    syncLayout();
+    settle();
+    return queryActorTestId(scope.document, scope.container(), testId);
+  };
+  return {
+    query: queryTestId,
+    queryWithin: (parent, testId) =>
+      queryWithinTestId(asElement(parent), testId),
+    isVisible: (element) => isDomVisible(asElement(element)),
+    getText: (element) => readDomText(asElement(element)),
+    getAttribute: (element, name) => asElement(element).getAttribute(name),
+    ...createGestureMethods(scope, user, provider, syncLayout),
+    ...createEntryMethods(scope, user),
     unmount: () => {
       layout.close();
       htmlCache.close();

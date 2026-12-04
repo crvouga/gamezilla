@@ -6,9 +6,14 @@ import {
 } from '@pkgs/room-root-harness-ts/game-room';
 import { MAX_WELCOME_ENTRIES_PER_FRAME } from '@pkgs/room-root-shared-ts/bounds';
 import { ROOM_PRESENCE_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
-import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import { WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import {
+  isEntriesFrame,
+  isErrorFrame,
+  isKindFrame,
+  shapedFrames,
+} from './frame-shapes';
 import type { ServerRig, StartServerOpts } from './server-rig';
 import {
   addOneCommand,
@@ -35,9 +40,10 @@ function tally(rig: ServerRig): number {
 }
 
 function committed(rig: ServerRig, person: string) {
-  return framesOfKind(connection(rig, person).frames, 'committed') as {
-    readonly entries: readonly LogEntry[];
-  }[];
+  return shapedFrames(
+    framesOfKind(connection(rig, person).frames, 'committed'),
+    isEntriesFrame
+  );
 }
 
 function logSeqs(rig: ServerRig): readonly number[] {
@@ -115,10 +121,10 @@ describe('room server: invalid commands are refused', () => {
       ...addOneCommand('unknown'),
       payload: { type: 'game-room-cmd/teleport', payload: {} },
     });
-    const refusals = framesOfKind(
-      connection(rig, 'alice').frames,
-      'rejected'
-    ) as { readonly error: { readonly type: string } }[];
+    const refusals = shapedFrames(
+      framesOfKind(connection(rig, 'alice').frames, 'rejected'),
+      isErrorFrame
+    );
     expect(refusals.map((f) => f.error.type)).toEqual([
       ROOM_ERROR_TYPE.invalidCommand,
       ROOM_ERROR_TYPE.invalidCommand,
@@ -155,11 +161,10 @@ describe('room server: connections are answered', () => {
     }
     const from = connection(rig, 'alice').frames.length;
     await send(rig, 'alice', { v: WIRE_VERSION, kind: 'sync', fromSeq: 0 });
-    const [welcome, next] = connection(rig, 'alice').frames.slice(from) as {
-      readonly kind: string;
-      readonly lastSeq?: number;
-      readonly entries?: readonly LogEntry[];
-    }[];
+    const [welcome, next] = shapedFrames(
+      connection(rig, 'alice').frames.slice(from),
+      isKindFrame
+    );
     expect(welcome?.kind).toBe('welcome');
     expect(welcome?.entries).toHaveLength(MAX_WELCOME_ENTRIES_PER_FRAME);
     expect(welcome?.lastSeq).toBe(MAX_WELCOME_ENTRIES_PER_FRAME + extra);
@@ -235,12 +240,10 @@ describe('room server: the authorize hook', () => {
   test('a denied command is refused as unauthorized and never logged', async () => {
     const rig = await serverWith(['alice', 'eve'], turnAwayEve);
     await sendAddOne(rig, 'eve', 'e1');
-    const refusals = framesOfKind(
-      connection(rig, 'eve').frames,
-      'rejected'
-    ) as {
-      readonly error: { readonly type: string; readonly reason: string };
-    }[];
+    const refusals = shapedFrames(
+      framesOfKind(connection(rig, 'eve').frames, 'rejected'),
+      isErrorFrame
+    );
     expect(refusals.map((f) => f.error)).toEqual([
       { type: ROOM_ERROR_TYPE.unauthorized, reason: 'turned away' },
     ]);

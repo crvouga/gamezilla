@@ -4,6 +4,7 @@ import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permissio
 import { decidePrivacyAccess } from '@libs/permissions-shared-ts/privacy-permission';
 import { bindDecisions } from '@pkgs/dmn-shared-ts/registry';
 import { decide } from '@pkgs/permissions-shared-ts/decision';
+import type { DenialReason } from '@pkgs/permissions-shared-ts/policy';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
 import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
 
@@ -12,6 +13,10 @@ const REASONS = {
   requires_connection: 'needs a connection',
   requires_recent_proof: 'prove the account again',
 } as const;
+
+function hasReasonText(reason: DenialReason): reason is keyof typeof REASONS {
+  return Object.hasOwn(REASONS, reason);
+}
 
 bindDecisions({
   spec: 'privacy-access',
@@ -39,7 +44,9 @@ bindDecisions({
           reason:
             reason === undefined
               ? 'none'
-              : (REASONS[reason as keyof typeof REASONS] ?? reason),
+              : hasReasonText(reason)
+                ? REASONS[reason]
+                : reason,
         };
       },
     },

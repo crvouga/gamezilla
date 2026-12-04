@@ -12,7 +12,7 @@ import { useUsernameChange } from './use-username-change';
 
 function useSyncedUsername(row: Accessor<ProfileRow | null>) {
   const [value, setValue] = createSignal('');
-  const lastPersistedRef = { current: null as string | null };
+  const lastPersistedRef: { current: string | null } = { current: null };
 
   createEffect(
     () => row(),

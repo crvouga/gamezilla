@@ -25,6 +25,12 @@ import {
 } from './chess-puzzle-story.example';
 import { puzzleRectangle } from './puzzle-rectangle.example';
 
+function viewOverride(value: unknown): Partial<PuzzlePlayStoryArgs> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return {};
+  return value;
+}
+
 const meta = {
   id: 'screens-games-chess-puzzle',
   title: 'Screens/Space/Boards/Chess/Puzzle',
@@ -36,9 +42,7 @@ const meta = {
       {
         ...PUZZLE_PLAY_STORY_ARGS,
         boardSizing: 'width',
-        ...(context.parameters['view'] as
-          | Partial<PuzzlePlayStoryArgs>
-          | undefined),
+        ...viewOverride(context.parameters['view']),
       },
       context,
       StoryChessPuzzleBoard

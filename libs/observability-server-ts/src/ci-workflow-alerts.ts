@@ -36,7 +36,7 @@ export function ciWorkflowAlerts(): readonly AlertRule[] {
       slice_label: labelOf(CI_WORKFLOW_DIMENSION),
       summary:
         'The latest Health or Verify Nightly run on main failed (the slice names the workflow). Its GitHub issue "<Workflow> is failing on main" links the run; fix the root cause on one pull request and confirm the next run on main is green.',
-      runbook_url: `${REPOSITORY_URL}/libs/observability-server-ts/README.md#an-important-ci-workflow-is-failing-on-main`,
+      runbook_url: `${REPOSITORY_URL}/libs/observability-server-ts/src/ci-workflow-alerts.ts`,
       investigate_command: 'bun obs errors --since 26h --source prod',
       logs_path: logsPath('1h'),
       traces_path: tracesPath('1h'),

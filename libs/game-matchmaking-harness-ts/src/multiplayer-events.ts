@@ -17,6 +17,7 @@ import {
 } from './multiplayer-fixtures-core';
 import { chooseKnownSetups } from './multiplayer-setups';
 import { multiplayerSpaceId } from './multiplayer-spaces';
+import { present } from './present-value';
 
 export const controlledMultiplayerCommand = scenarioAction({
   name: 'controlledMultiplayerCommand',
@@ -91,7 +92,7 @@ function receiveMatch(
 ) {
   return multiplayerTransaction(
     s,
-    fact.participants[0]!.ownerId,
+    present(fact.participants[0], 'fact.participants[0]').ownerId,
     async (tx) => {
       await acceptGameMatch(
         tx,

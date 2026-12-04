@@ -18,6 +18,7 @@ import type { AlertPolicy, OpenSloDoc, Slo } from './model';
 import type {
   AlertingBinding,
   AlertResponse,
+  Measure,
   ObjectivesBinding,
 } from './registry';
 import { parseDuration, withinBounds } from './window';
@@ -83,20 +84,9 @@ export async function measureAlerts(input: {
       `alerting needs the binding's nowMs and a measure for SLI ${slo.indicator}`
     );
   }
-  const counts = new Map<string, Counts>();
+  let counts: ReadonlyMap<string, Counts>;
   try {
-    const windows = new Set([
-      slo.timeWindow.duration,
-      ...bundle.conditions.map((c) => c.lookbackWindow),
-    ]);
-    for (const window of windows) {
-      const ms = parseDuration(window) ?? 0;
-      const bounds = { startMs: clock - ms, endMs: clock };
-      counts.set(
-        window,
-        countsOf(await measure({ nowMs: clock, ...bounds }), bounds)
-      );
-    }
+    counts = await countsByWindow({ slo, bundle, clock, measure });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     return fail(`the measure for SLI ${slo.indicator} failed: ${message}`);
@@ -123,55 +113,53 @@ export async function measureAlerts(input: {
   );
 }
 
-function policyResult(input: {
+async function countsByWindow(input: {
+  readonly slo: Slo;
+  readonly bundle: AlertBundle;
+  readonly clock: number;
+  readonly measure: Measure;
+}): Promise<Map<string, Counts>> {
+  const { slo, bundle, clock, measure } = input;
+  const counts = new Map<string, Counts>();
+  const windows = new Set([
+    slo.timeWindow.duration,
+    ...bundle.conditions.map((c) => c.lookbackWindow),
+  ]);
+  for (const window of windows) {
+    const ms = parseDuration(window) ?? 0;
+    const bounds = { startMs: clock - ms, endMs: clock };
+    counts.set(
+      window,
+      countsOf(await measure({ nowMs: clock, ...bounds }), bounds)
+    );
+  }
+  return counts;
+}
+
+type PolicyJudgement = {
   readonly slo: Slo;
   readonly policy: AlertPolicy;
   readonly evaluation: PolicyEvaluation;
   readonly target: number;
   readonly alerting: AlertingBinding;
   readonly windowCounts: Counts;
-}): AlertResult {
-  const { slo, policy, evaluation, target, alerting, windowCounts } = input;
+};
+
+type Verdict = {
+  readonly readings: string;
+  readonly budget: string;
+  readonly remaining: number | null;
+};
+
+function policyResult(input: PolicyJudgement): AlertResult {
+  const { slo, policy, evaluation, target, windowCounts } = input;
   const readings = describeReadings(evaluation.readings, target);
   const remaining = budgetRemaining(windowCounts, target);
   const budget = `${percent(remaining)} of the ${slo.timeWindow.duration} error budget remains`;
-  const severity = evaluation.readings[0]?.condition.severity ?? 'alert';
-  if (evaluation.state === 'firing') {
-    const response = alerting.respond({
-      slo,
-      policy,
-      lookbackWindow: longestLookback(evaluation.readings),
-    });
-    return {
-      ...result(
-        slo,
-        policy,
-        false,
-        `${severity.toUpperCase()} ${slo.name} (${policy.name}) is firing: ${readings}; ${budget}. Owner: ${response.owner}. Runbook: ${response.runbook}. Investigate with: ${response.command}`
-      ),
-      firing: {
-        severity,
-        readings: evaluation.readings.map((r) => ({
-          lookbackWindow: r.condition.lookbackWindow,
-          burn: r.burn,
-          threshold: r.condition.threshold,
-          events: r.counts.total,
-        })),
-        budgetRemaining: remaining,
-        response,
-      },
-    };
-  }
+  const verdict: Verdict = { readings, budget, remaining };
+  if (evaluation.state === 'firing') return firingResult(input, verdict);
   if (evaluation.state === 'no-data' && windowCounts.total <= 0) {
-    return {
-      ...result(
-        slo,
-        policy,
-        false,
-        `no evidence: no events were counted over the longest lookback window or the ${slo.timeWindow.duration} window, so no burn rate can be judged (is telemetry reaching the metrics backend?)`
-      ),
-      noEvidence: true,
-    };
+    return noEvidenceResult(slo, policy);
   }
   if (evaluation.state === 'no-data') {
     return result(
@@ -186,6 +174,47 @@ function policyResult(input: {
       ? 'too little traffic in the longest window to judge'
       : 'not firing';
   return result(slo, policy, true, `${why}: ${readings}; ${budget}`);
+}
+
+function firingResult(input: PolicyJudgement, verdict: Verdict): AlertResult {
+  const { slo, policy, evaluation, alerting } = input;
+  const severity = evaluation.readings[0]?.condition.severity ?? 'alert';
+  const response = alerting.respond({
+    slo,
+    policy,
+    lookbackWindow: longestLookback(evaluation.readings),
+  });
+  return {
+    ...result(
+      slo,
+      policy,
+      false,
+      `${severity.toUpperCase()} ${slo.name} (${policy.name}) is firing: ${verdict.readings}; ${verdict.budget}. Owner: ${response.owner}. Runbook: ${response.runbook}. Investigate with: ${response.command}`
+    ),
+    firing: {
+      severity,
+      readings: evaluation.readings.map((r) => ({
+        lookbackWindow: r.condition.lookbackWindow,
+        burn: r.burn,
+        threshold: r.condition.threshold,
+        events: r.counts.total,
+      })),
+      budgetRemaining: verdict.remaining,
+      response,
+    },
+  };
+}
+
+function noEvidenceResult(slo: Slo, policy: AlertPolicy): AlertResult {
+  return {
+    ...result(
+      slo,
+      policy,
+      false,
+      `no evidence: no events were counted over the longest lookback window or the ${slo.timeWindow.duration} window, so no burn rate can be judged (is telemetry reaching the metrics backend?)`
+    ),
+    noEvidence: true,
+  };
 }
 
 function longestLookback(readings: readonly ConditionReading[]): string {

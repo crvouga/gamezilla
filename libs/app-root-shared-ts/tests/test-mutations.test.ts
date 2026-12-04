@@ -1,12 +1,24 @@
 import { describe, expect, test } from 'bun:test';
 import { createTestMutations } from '@libs/app-root-shared-ts/test-mutations';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import type {
   MutateResult,
   Mutation,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-const offer = { name: 'offerDraw' } as unknown as Mutation<unknown>;
+const offer = defineMutation({
+  name: 'offerDraw',
+  args: {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate: (value) => ({ value }),
+    },
+  },
+  async run() {},
+});
 const registry: MutationRegistry = { offerDraw: offer };
 
 describe('createTestMutations', () => {
@@ -24,7 +36,9 @@ describe('createTestMutations', () => {
     expect(hook.verdict(ticket)).toBeNull();
     answer({ ok: true, mutationId: 'm1' });
     await Promise.resolve();
-    expect(JSON.parse(hook.verdict(ticket)!)).toEqual({
+    expect(
+      JSON.parse(present(hook.verdict(ticket), 'hook.verdict(ticket)'))
+    ).toEqual({
       result: { ok: true, mutationId: 'm1' },
     });
   });
@@ -34,12 +48,21 @@ describe('createTestMutations', () => {
       () => Promise.reject(new Error('offline')),
       registry
     );
-    expect(JSON.parse(hook.verdict(hook.send('nope', '{}'))!)).toEqual({
+    expect(
+      JSON.parse(
+        present(
+          hook.verdict(hook.send('nope', '{}')),
+          "hook.verdict(hook.send('nope', '{}'))"
+        )
+      )
+    ).toEqual({
       error: 'Unknown mutation nope',
     });
     const ticket = hook.send('offerDraw', '{}');
     await Promise.resolve();
     await Promise.resolve();
-    expect(JSON.parse(hook.verdict(ticket)!)).toEqual({ error: 'offline' });
+    expect(
+      JSON.parse(present(hook.verdict(ticket), 'hook.verdict(ticket)'))
+    ).toEqual({ error: 'offline' });
   });
 });

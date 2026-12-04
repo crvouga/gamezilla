@@ -56,13 +56,14 @@ describe('parseClientConfigRows', () => {
     expect(config.google_web_client_id).toBe('abc.apps.googleusercontent.com');
     expect(config.llm_enabled).toBe(false);
   });
+});
 
+describe('parseClientConfigRows row liveness', () => {
   test('treats omitted deleted_at as live (null → undefined)', () => {
     const config = parseClientConfigRows([
       {
         id: ClientConfigKey.googleEnabled,
         value: 'true',
-        deleted_at: undefined as unknown as string | null,
       },
     ]);
     expect(config.google_enabled).toBe(true);
@@ -84,7 +85,9 @@ describe('parseClientConfigRows', () => {
     expect(config.google_enabled).toBe(false);
     expect(config.google_web_client_id).toBeNull();
   });
+});
 
+describe('parseClientConfigRows live-update address', () => {
   test('parses the live-update address', () => {
     const config = parseClientConfigRows([
       {

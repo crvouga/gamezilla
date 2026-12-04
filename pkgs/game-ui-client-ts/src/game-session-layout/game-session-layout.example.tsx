@@ -12,42 +12,49 @@ import {
   ScreenExampleStage,
 } from '../../storybook/fixtures/screen-example-game';
 
+function SetupPhases(props: {
+  phase: string;
+  setPhase: (phase: string) => void;
+}): JSX.Element {
+  return (
+    <Switch>
+      <Match when={props.phase === 'setup'}>
+        <ScreenExampleSetup
+          label="Find an opponent"
+          onStart={() => props.setPhase('searching')}
+        />
+      </Match>
+      <Match when={props.phase === 'searching'}>
+        <GameSearchState
+          title="Finding an opponent"
+          description="Looking for someone at your pace."
+          elapsed="0 seconds"
+          actions={
+            <div class="box flex-row flex-wrap gap-2">
+              <Button
+                title="Stop searching"
+                variant="outline"
+                onClick={() => props.setPhase('setup')}
+              />
+              <Button
+                title="Preview a match"
+                onClick={() => props.setPhase('playing')}
+              />
+            </div>
+          }
+        />
+      </Match>
+    </Switch>
+  );
+}
+
 export default function MatchmakingScreenExample(): JSX.Element {
   const [phase, setPhase] = createSignal('setup');
   return (
     <ScreenExampleFrame>
       <GameScreen screenId="example-matchmaking" title="Matchmaking">
         <GameSessionLayout
-          setup={
-            <Switch>
-              <Match when={phase() === 'setup'}>
-                <ScreenExampleSetup
-                  label="Find an opponent"
-                  onStart={() => setPhase('searching')}
-                />
-              </Match>
-              <Match when={phase() === 'searching'}>
-                <GameSearchState
-                  title="Finding an opponent"
-                  description="Looking for someone at your pace."
-                  elapsed="0 seconds"
-                  actions={
-                    <div class="box flex-row flex-wrap gap-2">
-                      <Button
-                        title="Stop searching"
-                        variant="outline"
-                        onClick={() => setPhase('setup')}
-                      />
-                      <Button
-                        title="Preview a match"
-                        onClick={() => setPhase('playing')}
-                      />
-                    </div>
-                  }
-                />
-              </Match>
-            </Switch>
-          }
+          setup={<SetupPhases phase={phase()} setPhase={setPhase} />}
           aside={
             phase() === 'playing' || phase() === 'completed' ? (
               <GameSection title="Your rating">

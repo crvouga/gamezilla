@@ -98,6 +98,80 @@ function createTableNav(args: {
   };
 }
 
+type PageLoader<T> = ReturnType<typeof createPageLoader<T>>;
+
+function createPageLoader<T>(
+  readMaps: () => CacheMaps<T>,
+  loadPage: Accessor<DataTableLoadPage<T>>
+) {
+  return createAsync<DataTablePageCacheEntry<T>, [PageRequest]>({
+    operation: (_ctx, req) =>
+      ensurePageLoad({
+        maps: readMaps(),
+        key: req.key,
+        loadPage: untrack(loadPage),
+        offset: req.offset,
+        pageSize: req.pageSize,
+        orderBy: req.orderBy,
+        orderDir: req.orderDir,
+      }),
+    options: { getKey: (req) => req.key },
+  });
+}
+
+function createPageRequest(
+  nav: ReturnType<typeof createTableNav>,
+  pageSize: Accessor<number>
+): Accessor<PageRequest> {
+  return createMemo<PageRequest>(() => {
+    const size = pageSize();
+    const offset = nav.pageIndex() * size;
+    const orderBy = nav.orderBy();
+    const orderDir = nav.orderDir();
+    return {
+      key: pageCacheKey(orderBy, orderDir, offset, size),
+      offset,
+      pageSize: size,
+      orderBy,
+      orderDir,
+    };
+  });
+}
+
+function followPageRequests<T>(args: {
+  readonly request: Accessor<PageRequest>;
+  readonly epoch: Accessor<number>;
+  readonly readMaps: () => CacheMaps<T>;
+  readonly loader: PageLoader<T>;
+  readonly setView: (view: PageView<T>) => void;
+}): void {
+  createEffect(
+    () => [args.request(), args.epoch()] as const,
+    ([staticRequest, staticEpoch]) => {
+      const cached = args.readMaps().cache.get(staticRequest.key);
+      if (cached != null) {
+        args.setView(entryToView(cached));
+        return;
+      }
+      args.setView({ status: 'loading' });
+      const isCurrent = () =>
+        untrack(args.request).key === staticRequest.key &&
+        untrack(args.epoch) === staticEpoch;
+      args.loader.run(staticRequest).then(
+        (entry) => {
+          if (isCurrent()) args.setView(entryToView(entry));
+        },
+        () => undefined
+      );
+    }
+  );
+}
+
+function pageCountOf<T>(view: PageView<T>, pageSize: Accessor<number>): number {
+  if (view.status !== 'ready') return 1;
+  return Math.max(1, Math.ceil(view.totalCount / pageSize()) || 1);
+}
+
 export function createDataTablePageCache<T>(args: {
   readonly loadPage: Accessor<DataTableLoadPage<T>>;
   readonly sourceKey: Accessor<string | number | undefined>;
@@ -106,6 +180,7 @@ export function createDataTablePageCache<T>(args: {
   readonly defaultOrderDir: Accessor<DataTableOrderDir>;
 }): DataTablePageCache<T> {
   let maps: CacheMaps<T> = createCacheMaps<T>();
+  const readMaps = () => maps;
   const nav = createTableNav({
     defaultOrderBy: args.defaultOrderBy,
     defaultOrderDir: args.defaultOrderDir,
@@ -115,55 +190,15 @@ export function createDataTablePageCache<T>(args: {
     },
   });
   const [view, setView] = createSignal<PageView<T>>({ status: 'loading' });
-
-  const loader = createAsync<DataTablePageCacheEntry<T>, [PageRequest]>({
-    operation: (_ctx, req) =>
-      ensurePageLoad({
-        maps,
-        key: req.key,
-        loadPage: untrack(args.loadPage),
-        offset: req.offset,
-        pageSize: req.pageSize,
-        orderBy: req.orderBy,
-        orderDir: req.orderDir,
-      }),
-    options: { getKey: (req) => req.key },
+  const loader = createPageLoader<T>(readMaps, args.loadPage);
+  const request = createPageRequest(nav, args.pageSize);
+  followPageRequests({
+    request,
+    epoch: nav.epoch,
+    readMaps,
+    loader,
+    setView,
   });
-
-  const request = createMemo<PageRequest>(() => {
-    const pageSize = args.pageSize();
-    const offset = nav.pageIndex() * pageSize;
-    const orderBy = nav.orderBy();
-    const orderDir = nav.orderDir();
-    return {
-      key: pageCacheKey(orderBy, orderDir, offset, pageSize),
-      offset,
-      pageSize,
-      orderBy,
-      orderDir,
-    };
-  });
-
-  createEffect(
-    () => [request(), nav.epoch()] as const,
-    ([staticRequest, staticEpoch]) => {
-      const cached = maps.cache.get(staticRequest.key);
-      if (cached != null) {
-        setView(entryToView(cached));
-        return;
-      }
-      setView({ status: 'loading' });
-      const isCurrent = () =>
-        untrack(request).key === staticRequest.key &&
-        untrack(nav.epoch) === staticEpoch;
-      loader.run(staticRequest).then(
-        (entry) => {
-          if (isCurrent()) setView(entryToView(entry));
-        },
-        () => undefined
-      );
-    }
-  );
 
   const retry = () => {
     const key = untrack(request).key;
@@ -172,11 +207,7 @@ export function createDataTablePageCache<T>(args: {
     nav.bumpEpoch();
   };
 
-  const pageCount = createMemo(() => {
-    const v = view();
-    if (v.status !== 'ready') return 1;
-    return Math.max(1, Math.ceil(v.totalCount / args.pageSize()) || 1);
-  });
+  const pageCount = createMemo(() => pageCountOf(view(), args.pageSize));
 
   return {
     view,

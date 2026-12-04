@@ -14,6 +14,8 @@ export function ProfileEditScreen(): JSX.Element {
       status={profile.status()}
       identity={profile.identity()}
       onRetry={() => void engine.refreshQueries()}
+      onOpenDetails={() => router.push('/profile/details')}
+      onOpenSocialPrivacy={() => router.push('/profile/social-privacy')}
       onOpenPrivacy={() => router.push('/profile/privacy')}
       onOpenUsername={() => router.push('/profile/handle')}
       onOpenAvatar={() => router.push('/profile/avatar')}

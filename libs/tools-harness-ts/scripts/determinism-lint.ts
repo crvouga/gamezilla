@@ -15,6 +15,33 @@ import {
 } from './determinism-policy';
 import { nondeterministicSqlLiterals } from './determinism-sql';
 
+type JsonObject = Readonly<Record<string, unknown>>;
+
+function jsonObject(value: unknown, what: string): JsonObject {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new TypeError(`${what} must be a JSON object`);
+  return Object.fromEntries(Object.entries(value));
+}
+
+function requiredString(value: unknown, what: string): string {
+  if (typeof value === 'string') return value;
+  throw new TypeError(`${what} must be a string`);
+}
+
+function stringRecord(
+  value: unknown,
+  what: string
+): Readonly<Record<string, string>> {
+  const entries = Object.entries(jsonObject(value, what));
+  if (
+    entries.every(
+      (entry): entry is [string, string] => typeof entry[1] === 'string'
+    )
+  )
+    return Object.fromEntries(entries);
+  throw new TypeError(`${what} must map names to strings`);
+}
+
 type Manifest = {
   readonly name?: string;
   readonly category?: string;
@@ -26,19 +53,57 @@ type Manifest = {
   readonly peerDependencies?: Readonly<Record<string, string>>;
 };
 
+const MAX_EXPORT_NODES = 100_000;
+
+function exportChildren(node: unknown): readonly unknown[] | undefined {
+  if (node === null || typeof node === 'string') return [];
+  if (Array.isArray(node)) return node;
+  if (typeof node === 'object' && node !== null) return Object.values(node);
+  return undefined;
+}
+
+function isExportsField(value: unknown): value is PathConditions | null {
+  const pending: unknown[] = [value];
+  for (let visits = 0; visits < MAX_EXPORT_NODES; visits++) {
+    if (pending.length === 0) return true;
+    const children = exportChildren(pending.pop());
+    if (children === undefined) return false;
+    pending.push(...children);
+  }
+  return pending.length === 0;
+}
+
+function workspaceEntry(
+  tier: string,
+  name: string,
+  path: string,
+  manifest: JsonObject
+): WorkspaceEntry {
+  const exportsField = manifest['exports'];
+  const wallModules = manifest['wallModules'];
+  return {
+    dir: `${tier}/${name}`,
+    exports: isExportsField(exportsField) ? exportsField : undefined,
+    wallModules:
+      wallModules === undefined
+        ? undefined
+        : stringRecord(wallModules, `${path} wallModules`),
+  };
+}
+
 function workspaceEntries(root: string): Map<string, WorkspaceEntry> {
   const entries = new Map<string, WorkspaceEntry>();
   for (const tier of ['apps', 'libs', 'pkgs']) {
     for (const name of readdirSync(join(root, tier))) {
       const path = join(root, tier, name, 'package.json');
       if (!existsSync(path)) continue;
-      const manifest = JSON.parse(readFileSync(path, 'utf8')) as Manifest;
-      if (manifest.name !== undefined)
-        entries.set(manifest.name, {
-          dir: `${tier}/${name}`,
-          exports: manifest.exports,
-          wallModules: manifest.wallModules,
-        });
+      const manifest = jsonObject(JSON.parse(readFileSync(path, 'utf8')), path);
+      const packageName = manifest['name'];
+      if (packageName !== undefined)
+        entries.set(
+          requiredString(packageName, `${path} name`),
+          workspaceEntry(tier, name, path, manifest)
+        );
     }
   }
   return entries;

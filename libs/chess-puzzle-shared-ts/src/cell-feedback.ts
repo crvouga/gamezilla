@@ -1,3 +1,4 @@
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type {
   CellFeedback,
   Square,
@@ -8,8 +9,9 @@ export function chessPuzzleCellFeedback(marks: {
   readonly hint: string | null;
 }): Partial<Record<Square, CellFeedback>> {
   const out: Partial<Record<Square, CellFeedback>> = {};
-  if (marks.wrong !== null) out[marks.wrong as Square] = { kind: 'cross' };
-  if (marks.hint !== null)
-    out[marks.hint as Square] = { kind: 'dot', corner: 'center' };
+  if (marks.wrong !== null && isSquare(marks.wrong))
+    out[marks.wrong] = { kind: 'cross' };
+  if (marks.hint !== null && isSquare(marks.hint))
+    out[marks.hint] = { kind: 'dot', corner: 'center' };
   return out;
 }

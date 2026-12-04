@@ -49,6 +49,27 @@ export function endpointLines(label: string): readonly string[] {
   return [`${label.slice(0, split)}-`, label.slice(split)];
 }
 
+function EndpointGlyph(props: { endpoint: PathGridEndpoint }): JSX.Element {
+  const lines = createMemo(() => endpointLines(props.endpoint.label));
+  return (
+    <span
+      class={styles['endpoint']}
+      aria-hidden="true"
+      data-tracing={String(props.endpoint.tracing === true)}
+      data-shape={props.endpoint.label.length > 2 ? 'tag' : 'ring'}
+      style={{
+        '--endpoint-lines': lines().length,
+        '--endpoint-columns': Math.max(...lines().map((line) => line.length)),
+        '--endpoint-glyph': /^\d+$/.test(props.endpoint.label) ? 0.6 : 0.8,
+      }}
+    >
+      <For each={lines()}>
+        {(line) => <span class={styles['endpoint-line']}>{line}</span>}
+      </For>
+    </span>
+  );
+}
+
 function PathCell(props: {
   board: PathGridBoardProps;
   index: number;
@@ -91,28 +112,7 @@ function PathCell(props: {
       }}
     >
       <Show when={props.endpoint}>
-        {(endpoint) => {
-          const lines = createMemo(() => endpointLines(endpoint().label));
-          return (
-            <span
-              class={styles['endpoint']}
-              aria-hidden="true"
-              data-tracing={String(endpoint().tracing === true)}
-              data-shape={endpoint().label.length > 2 ? 'tag' : 'ring'}
-              style={{
-                '--endpoint-lines': lines().length,
-                '--endpoint-columns': Math.max(
-                  ...lines().map((line) => line.length)
-                ),
-                '--endpoint-glyph': /^\d+$/.test(endpoint().label) ? 0.6 : 0.8,
-              }}
-            >
-              <For each={lines()}>
-                {(line) => <span class={styles['endpoint-line']}>{line}</span>}
-              </For>
-            </span>
-          );
-        }}
+        {(endpoint) => <EndpointGlyph endpoint={endpoint()} />}
       </Show>
     </SdkButton>
   );
@@ -208,6 +208,46 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
   );
 }
 
+type BoardNavigation = ReturnType<typeof boardNavigation>;
+
+type BoardListeners = {
+  readonly release: (event: PointerEvent) => void;
+  readonly lose: (event: PointerEvent) => void;
+  readonly blur: () => void;
+};
+
+function attachBoard(
+  element: HTMLDivElement,
+  navigation: BoardNavigation,
+  listeners: BoardListeners
+): void {
+  element.addEventListener('wheel', navigation.wheel, { passive: false });
+  element.ownerDocument.addEventListener(
+    'pointerdown',
+    navigation.outside,
+    true
+  );
+  element.ownerDocument.addEventListener('pointerup', listeners.release);
+  element.ownerDocument.addEventListener('pointercancel', listeners.lose);
+  element.ownerDocument.defaultView?.addEventListener('blur', listeners.blur);
+}
+
+function detachBoard(
+  root: HTMLDivElement | undefined,
+  navigation: BoardNavigation,
+  listeners: BoardListeners
+): void {
+  root?.removeEventListener('wheel', navigation.wheel);
+  root?.ownerDocument.removeEventListener(
+    'pointerdown',
+    navigation.outside,
+    true
+  );
+  root?.ownerDocument.removeEventListener('pointerup', listeners.release);
+  root?.ownerDocument.removeEventListener('pointercancel', listeners.lose);
+  root?.ownerDocument.defaultView?.removeEventListener('blur', listeners.blur);
+}
+
 function boardControls(
   props: PathGridBoardProps,
   resizeFocus: (size: number) => void
@@ -233,24 +273,19 @@ function boardControls(
     () => props.disabled,
     () => untrack(interrupt)
   );
-  const releaseElsewhere = (event: PointerEvent): void => {
-    if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
-      navigation.up(event);
-  };
-  const loseElsewhere = (event: PointerEvent): void => {
-    if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
-      navigation.lost(event);
+  const listeners: BoardListeners = {
+    release: (event) => {
+      if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
+        navigation.up(event);
+    },
+    lose: (event) => {
+      if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
+        navigation.lost(event);
+    },
+    blur: interrupt,
   };
   onCleanup(() => {
-    root?.removeEventListener('wheel', navigation.wheel);
-    root?.ownerDocument.removeEventListener(
-      'pointerdown',
-      navigation.outside,
-      true
-    );
-    root?.ownerDocument.removeEventListener('pointerup', releaseElsewhere);
-    root?.ownerDocument.removeEventListener('pointercancel', loseElsewhere);
-    root?.ownerDocument.defaultView?.removeEventListener('blur', interrupt);
+    detachBoard(root, navigation, listeners);
     pointer.cancel();
   });
   return {
@@ -269,15 +304,7 @@ function boardControls(
     },
     attach(element: HTMLDivElement) {
       root = element;
-      element.addEventListener('wheel', navigation.wheel, { passive: false });
-      element.ownerDocument.addEventListener(
-        'pointerdown',
-        navigation.outside,
-        true
-      );
-      element.ownerDocument.addEventListener('pointerup', releaseElsewhere);
-      element.ownerDocument.addEventListener('pointercancel', loseElsewhere);
-      element.ownerDocument.defaultView?.addEventListener('blur', interrupt);
+      attachBoard(element, navigation, listeners);
     },
   };
 }
@@ -368,6 +395,55 @@ function createCellKeys(
   };
 }
 
+function PathPlane(props: {
+  board: PathGridBoardProps;
+  cells: () => readonly number[];
+  endpoints: () => ReadonlyMap<number, PathGridEndpoint>;
+  focus: () => number;
+  setFocus: (cell: number) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+  transform: () => string;
+}): JSX.Element {
+  return (
+    <div
+      data-plane=""
+      class={styles['plane']}
+      style={{ transform: props.transform() }}
+    >
+      <PathLines board={props.board} />
+      <For each={props.cells()}>
+        {(index) => (
+          <PathCell
+            board={props.board}
+            index={index}
+            endpoint={props.endpoints().get(index)}
+            focusable={props.focus() === index}
+            onFocus={() => props.setFocus(index)}
+            onKey={(event) => props.onKey(event, index)}
+          />
+        )}
+      </For>
+    </div>
+  );
+}
+
+function pointerDownOnBoard(
+  event: PointerEvent,
+  navigation: BoardNavigation,
+  setInput: (input: 'keyboard' | 'pointer') => void
+): void {
+  if (onViewControl(event)) return;
+  setInput('pointer');
+  navigation.down(event);
+}
+
+function keyDownOnBoard(
+  event: KeyboardEvent,
+  view: ReturnType<typeof createViewFocus>
+): void {
+  if (onViewControl(event)) view.key(event);
+}
+
 /**
  * A fitted rectangular path surface. Rules and every interaction decision
  * belong to its consumer. Its game palette supplies the night canvas and bright paths.
@@ -381,6 +457,8 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
   const endpoints = createMemo(
     () => new Map(props.endpoints.map((endpoint) => [endpoint.cell, endpoint]))
   );
+  const tracing = () =>
+    props.disabled !== true && props.onTraceStart !== undefined;
   const controls = boardControls(props, (size) =>
     setFocus((cell) => (cell >= size ? 0 : cell))
   );
@@ -404,45 +482,27 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       aria-describedby={props.describedBy}
       title={viewport.enabled() ? props.navigationHint : undefined}
       data-testid={props.testId}
-      data-tracing={String(
-        props.disabled !== true && props.onTraceStart !== undefined
-      )}
+      data-tracing={String(tracing())}
       data-input={input()}
       data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
       style={{ '--path-columns': props.columns, '--path-rows': props.rows }}
-      onPointerDown={(event) => {
-        if (onViewControl(event)) return;
-        setInput('pointer');
-        navigation.down(event);
-      }}
-      onKeyDown={(event) => {
-        if (onViewControl(event)) view.key(event);
-      }}
+      onPointerDown={(event) => pointerDownOnBoard(event, navigation, setInput)}
+      onKeyDown={(event) => keyDownOnBoard(event, view)}
       onPointerMove={navigation.move}
       onPointerUp={navigation.up}
       onPointerCancel={navigation.lost}
       onLostPointerCapture={navigation.lost}
     >
-      <div
-        data-plane=""
-        class={styles['plane']}
-        style={{ transform: viewport.transform() }}
-      >
-        <PathLines board={props} />
-        <For each={cells()}>
-          {(index) => (
-            <PathCell
-              board={props}
-              index={index}
-              endpoint={endpoints().get(index)}
-              focusable={focus() === index}
-              onFocus={() => setFocus(index)}
-              onKey={(event) => key(event, index)}
-            />
-          )}
-        </For>
-      </div>
+      <PathPlane
+        board={props}
+        cells={cells}
+        endpoints={endpoints}
+        focus={focus}
+        setFocus={setFocus}
+        onKey={key}
+        transform={viewport.transform}
+      />
       <Show when={viewport.zoomed()}>
         <FitControl testId={props.testId} onFit={view.fit} />
       </Show>

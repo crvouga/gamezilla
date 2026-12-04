@@ -2,7 +2,9 @@ import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { asArrayOf, asRecord, asString, requiredField } from './json-checks';
 import { readTurboTasks } from './turbo-config';
 
 const REPO = join(import.meta.dir, '../../..');
@@ -31,7 +33,10 @@ function fixture(root: string): void {
       TASKS.map((name) => [
         name,
         {
-          inputs: policy[`@libs/tools-harness-ts#${name}`]!.inputs,
+          inputs: present(
+            policy[`@libs/tools-harness-ts#${name}`],
+            'policy[`@libs/tools-harness-ts#${name}`]'
+          ).inputs,
           outputs: [],
         },
       ])
@@ -63,11 +68,13 @@ function hashes(root: string): Record<string, string> {
     ],
     { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
   );
-  const summary = JSON.parse(result) as {
-    tasks: { taskId: string; hash: string }[];
-  };
+  const summary = asRecord(JSON.parse(result), 'turbo summary');
+  const tasks = asArrayOf(asRecord)(summary['tasks'], 'turbo summary tasks');
   return Object.fromEntries(
-    summary.tasks.map((task) => [task.taskId, task.hash])
+    tasks.map((task) => [
+      requiredField(task, 'taskId', asString, 'turbo summary task'),
+      requiredField(task, 'hash', asString, 'turbo summary task'),
+    ])
   );
 }
 

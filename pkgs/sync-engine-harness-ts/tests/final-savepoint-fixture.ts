@@ -1,6 +1,8 @@
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { pendingNote } from '@pkgs/sync-engine-harness-ts/mutations';
@@ -13,6 +15,7 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { z } from 'zod';
 import { observeFinalSavepointSql } from './final-savepoint-sql';
 
 export const NOW = 1700000000000;
@@ -35,10 +38,21 @@ export function noteRow(body: string, seq: number): MutationRow {
   };
 }
 
-export async function openFinalSavepoint(
-  driver: 'sqlite' | 'postgres' = 'sqlite'
-) {
-  const raw =
+type SavepointRaw = SqlClientImplBunSqlite | SqlClientImplMockingbirdPostgres;
+type SyncApp = ReturnType<typeof createSyncApp>;
+
+const BatchVerdictsBody = z.object({
+  verdicts: z.array(z.object({ status: z.string() })),
+});
+
+export async function readBatchVerdicts(response: Response) {
+  return BatchVerdictsBody.parse(await response.json());
+}
+
+async function openSavepointRaw(
+  driver: 'sqlite' | 'postgres'
+): Promise<SavepointRaw> {
+  const raw: SavepointRaw =
     driver === 'sqlite'
       ? SqlClientImplBunSqlite.open(':memory:')
       : SqlClientImplMockingbirdPostgres.open({ seed: 1 });
@@ -48,36 +62,48 @@ export async function openFinalSavepoint(
       await reconcilePostgresSchema(raw, schema, raw.dbScope);
     else await reconcileSqliteSchema(raw, schema);
   }
-  const observed = observeFinalSavepointSql(raw);
+  return raw;
+}
+
+function recordingPubSub(publications: unknown[]): PubSub {
+  return {
+    publish: async (_topic, data) => {
+      publications.push(data);
+    },
+    subscribe: () => () => undefined,
+    status: () => 'connected',
+    onStatus: () => () => undefined,
+    close: () => undefined,
+  };
+}
+
+function createSavepointApp(db: SqlClient, publications: unknown[]): SyncApp {
   let id = 0;
-  const publications: unknown[] = [];
-  const app = createSyncApp({
+  return createSyncApp({
     resolveAuth: async () => AUTH,
-    getSql: () => observed.db,
+    getSql: () => db,
     queries: {},
     mutations: mutationRegistry([pendingNote]),
     now: () => NOW,
     createId: () => `id-${++id}`,
-    pubsub: {
-      publish: async (_topic: string, payload: unknown) => {
-        publications.push(payload);
-      },
-    } as never,
+    pubsub: recordingPubSub(publications),
     topicMap: { notes: { topics: () => ['user:alice'] } },
   });
-  app.onError(() => new Response('Transaction failed', { status: 503 }));
+}
+
+function sendBatch(app: SyncApp, mutations: readonly MutationRow[]) {
+  return app.request('http://test/mutations', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+    },
+    body: JSON.stringify({ mutations }),
+  });
+}
+
+function savepointTables(raw: SavepointRaw) {
   return {
-    ...observed,
-    publications,
-    send: (mutations: readonly MutationRow[]) =>
-      app.request('http://test/mutations', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-        },
-        body: JSON.stringify({ mutations }),
-      }),
     notes: () =>
       raw.query(
         sql<{
@@ -105,5 +131,21 @@ export async function openFinalSavepoint(
           mutation_id: string;
         }>`SELECT mutation_id FROM sync_engine_observability_events ORDER BY mutation_id`
       ),
+  };
+}
+
+export async function openFinalSavepoint(
+  driver: 'sqlite' | 'postgres' = 'sqlite'
+) {
+  const raw = await openSavepointRaw(driver);
+  const observed = observeFinalSavepointSql(raw);
+  const publications: unknown[] = [];
+  const app = createSavepointApp(observed.db, publications);
+  app.onError(() => new Response('Transaction failed', { status: 503 }));
+  return {
+    ...observed,
+    publications,
+    send: (mutations: readonly MutationRow[]) => sendBatch(app, mutations),
+    ...savepointTables(raw),
   };
 }

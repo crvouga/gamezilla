@@ -1,4 +1,5 @@
 import { expect, userEvent, within } from 'storybook/test';
+import { ancestorsOf } from './quoridor-ancestors';
 
 export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -30,44 +31,69 @@ export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
     await expectQuoridorTargetVisible(element);
 }
 
+type DocumentView = NonNullable<Document['defaultView']>;
+
 export async function expectQuoridorTargetVisible(element: Element) {
   const view = element.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
   const rect = element.getBoundingClientRect();
-  const failures: string[] = [];
-  if (rect.width < 44 || rect.height < 44)
-    failures.push('target smaller than 44px');
-  if (
-    rect.left < 0 ||
-    rect.top < 0 ||
-    rect.right > view.innerWidth ||
-    rect.bottom > view.innerHeight
-  )
-    failures.push('outside initial viewport');
-  for (
-    let parent = element.parentElement;
-    parent;
-    parent = parent.parentElement
-  ) {
-    const style = view.getComputedStyle(parent);
-    const bounds = parent.getBoundingClientRect();
-    if (
-      style.overflowX !== 'visible' &&
-      (rect.left < bounds.left || rect.right > bounds.right)
-    )
-      failures.push('horizontally clipped');
-    if (
-      style.overflowY !== 'visible' &&
-      (rect.top < bounds.top || rect.bottom > bounds.bottom)
-    )
-      failures.push(
-        `vertically clipped by ${parent.dataset['component'] ?? parent.tagName}: target ${rect.top}..${rect.bottom}, ancestor ${bounds.top}..${bounds.bottom}, overflow ${style.overflowY}`
-      );
-  }
+  const failures = [
+    ...sizeFailures(rect),
+    ...viewportFailures(rect, view),
+    ...clipFailures(element, rect, view),
+  ];
   await expect(
     failures,
     `${element.getAttribute('data-testid') ?? element.tagName}: ${JSON.stringify(failures)}`
   ).toEqual([]);
+}
+
+function sizeFailures(rect: DOMRect): string[] {
+  return rect.width < 44 || rect.height < 44
+    ? ['target smaller than 44px']
+    : [];
+}
+
+function viewportFailures(rect: DOMRect, view: DocumentView): string[] {
+  const outside =
+    rect.left < 0 ||
+    rect.top < 0 ||
+    rect.right > view.innerWidth ||
+    rect.bottom > view.innerHeight;
+  return outside ? ['outside initial viewport'] : [];
+}
+
+function clipFailures(
+  element: Element,
+  rect: DOMRect,
+  view: DocumentView
+): string[] {
+  return ancestorsOf(element).flatMap((parent) =>
+    clippingOf(parent, rect, view)
+  );
+}
+
+function clippingOf(
+  parent: HTMLElement,
+  rect: DOMRect,
+  view: DocumentView
+): string[] {
+  const style = view.getComputedStyle(parent);
+  const bounds = parent.getBoundingClientRect();
+  const failures: string[] = [];
+  if (
+    style.overflowX !== 'visible' &&
+    (rect.left < bounds.left || rect.right > bounds.right)
+  )
+    failures.push('horizontally clipped');
+  if (
+    style.overflowY !== 'visible' &&
+    (rect.top < bounds.top || rect.bottom > bounds.bottom)
+  )
+    failures.push(
+      `vertically clipped by ${parent.dataset['component'] ?? parent.tagName}: target ${rect.top}..${rect.bottom}, ancestor ${bounds.top}..${bounds.bottom}, overflow ${style.overflowY}`
+    );
+  return failures;
 }
 
 export async function chooseQuoridorCoordinate(
@@ -163,12 +189,7 @@ export async function expectQuoridorPawnInk(
     const pawn = within(canvasElement).getByTestId(
       `game-session-board-action-${cell}`
     );
-    let ground: Element | null = pawn;
-    let background = '';
-    while (ground && (background === '' || background.endsWith(', 0)'))) {
-      background = view.getComputedStyle(ground).backgroundColor;
-      ground = ground.parentElement;
-    }
+    const background = paintedBackground(pawn, view);
     await expect(background, `${cell} square is opaque`).not.toMatch(
       /rgba\(.*, 0?\.\d+\)$/
     );
@@ -178,6 +199,17 @@ export async function expectQuoridorPawnInk(
       4.5
     );
   }
+}
+
+function paintedBackground(pawn: HTMLElement, view: DocumentView): string {
+  const colors = [pawn, ...ancestorsOf(pawn)].map(
+    (element) => view.getComputedStyle(element).backgroundColor
+  );
+  return colors.find(isOpaqueColor) ?? colors[colors.length - 1] ?? '';
+}
+
+function isOpaqueColor(color: string): boolean {
+  return color !== '' && !color.endsWith(', 0)');
 }
 
 function luminance(color: string): number {

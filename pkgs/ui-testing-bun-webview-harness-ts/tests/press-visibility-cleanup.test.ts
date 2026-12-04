@@ -2,65 +2,80 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
 import fc from 'fast-check';
+import { microtaskFrames, trustedClick, webViewStub } from './web-view-support';
 
 beforeAll(() => GlobalRegistrator.register());
 afterAll(() => GlobalRegistrator.unregister());
 
-async function tap(reject: boolean, navigate: boolean) {
-  document.body.innerHTML =
-    '<button data-testid="attempt" hidden></button><button data-testid="attempt">Start</button>';
-  const target = document.querySelectorAll('button')[1]!;
-  target.scrollIntoView = () => {};
-  target.getBoundingClientRect = () => new DOMRect(0, 100, 100, 40);
-  const hit = document.elementFromPoint;
-  document.elementFromPoint = () => target;
+type TapRun = {
+  readonly reject: boolean;
+  readonly navigate: boolean;
+  readonly frames: Set<number>;
+  readonly failure: Error;
+  navigated: boolean;
+};
+
+function stubTapEnvironment(target: Element, frames: Set<number>): () => void {
   const request = globalThis.requestAnimationFrame;
   const cancel = globalThis.cancelAnimationFrame;
-  const frames = new Set<number>();
-  let sequence = 0;
-  globalThis.requestAnimationFrame = (callback) => {
-    const frame = ++sequence;
-    frames.add(frame);
-    queueMicrotask(() => {
-      if (frames.delete(frame)) callback(0);
-    });
-    return frame;
-  };
+  const hit = document.elementFromPoint;
+  target.scrollIntoView = () => {};
+  target.getBoundingClientRect = () => new DOMRect(0, 100, 100, 40);
+  document.elementFromPoint = () => target;
+  globalThis.requestAnimationFrame = microtaskFrames(frames);
   globalThis.cancelAnimationFrame = (id) => {
     frames.delete(id);
   };
+  return () => {
+    globalThis.requestAnimationFrame = request;
+    globalThis.cancelAnimationFrame = cancel;
+    document.elementFromPoint = hit;
+  };
+}
 
-  let navigated = false;
-  const failure = new Error('native click failed');
-  const view = {
+function tapView(target: Element, run: TapRun): BunWebView {
+  return webViewStub({
     evaluate: async (script: string) => {
       const value = await runInThisContext(script);
-      if (navigated && Array.isArray(value)) value[3] = 1;
+      if (run.navigated && Array.isArray(value)) value[3] = 1;
       return value;
     },
-    click: async (selector: string) => {
-      expect(frames.size).toBe(1);
-      expect(document.querySelector(selector)).toBe(target);
-      if (navigate) {
+    click: async (selector) => {
+      expect(run.frames.size).toBe(1);
+      expect(document.querySelector(String(selector))).toBe(target);
+      if (run.navigate) {
         window.dispatchEvent(new Event('pagehide'));
-        navigated = true;
+        run.navigated = true;
       }
-      if (reject) throw failure;
-      if (!navigate) {
-        const event = new MouseEvent('click', {
-          bubbles: true,
-          composed: true,
-        });
-        Object.defineProperty(event, 'isTrusted', { value: true });
-        target.dispatchEvent(event);
-      }
+      if (run.reject) throw run.failure;
+      if (!run.navigate) trustedClick(target);
     },
-  } as unknown as BunWebView;
+  });
+}
+
+async function tap(reject: boolean, navigate: boolean) {
+  document.body.innerHTML =
+    '<button data-testid="attempt" hidden></button><button data-testid="attempt">Start</button>';
+  const target = present(
+    document.querySelectorAll('button')[1],
+    "document.querySelectorAll('button')[1]"
+  );
+  const frames = new Set<number>();
+  const restore = stubTapEnvironment(target, frames);
+  const run: TapRun = {
+    reject,
+    navigate,
+    frames,
+    failure: new Error('native click failed'),
+    navigated: false,
+  };
+  const view = tapView(target, run);
   try {
     const error = await new BunWebviewDriver({
       view,
@@ -72,16 +87,14 @@ async function tap(reject: boolean, navigate: boolean) {
         () => null,
         (caught: Error) => caught
       );
-    if (reject) expect(error?.cause).toBe(failure);
+    if (reject) expect(error?.cause).toBe(run.failure);
     else expect(error).toBeNull();
     expect(frames.size).toBe(0);
     expect(target.hasAttribute('data-ui-testing-press-target')).toBe(false);
     expect(Reflect.has(window, '__uiTestingPressVisibility')).toBe(false);
   } finally {
     window.dispatchEvent(new Event('pagehide'));
-    globalThis.requestAnimationFrame = request;
-    globalThis.cancelAnimationFrame = cancel;
-    document.elementFromPoint = hit;
+    restore();
   }
 }
 

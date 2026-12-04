@@ -1,10 +1,8 @@
 import { expect } from 'bun:test';
+import { readPuzzleState } from '@libs/game-session-harness-ts/puzzle-probe';
 import type { HostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
 import { attemptHostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
-import {
-  readPuzzleState,
-  stepThroughPuzzleLine,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+import { stepThroughPuzzleLine } from '@libs/game-session-harness-ts/puzzle-screen';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';

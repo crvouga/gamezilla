@@ -62,6 +62,15 @@ function player(width = 390, definition = CORRIDOR) {
   };
 }
 
+// regression: sokoban-keyboard-needs-click
+test('the first arrow key moves when the player opens', () => {
+  const { actions, board } = player();
+  flush();
+  expect(board.ownerDocument.activeElement).toBe(board);
+  fireEvent.keyDown(board, { key: 'ArrowRight' });
+  expect(actions).toEqual(['r']);
+});
+
 test('arrow keys, W A S D and the buttons send only moves the rules accept', () => {
   const { view, actions, board } = player();
   fireEvent.keyDown(board, { key: 'ArrowLeft' });
@@ -128,8 +137,7 @@ test('the fifth queued direction reports the limit without promising it was save
 
 test('a tap beside the worker steps toward it and any other tap does nothing', () => {
   const { actions, board } = player();
-  board.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 500, height: 100 }) as DOMRect;
+  board.getBoundingClientRect = () => new DOMRect(0, 0, 500, 100);
   const tap = (x: number) => {
     fireEvent.pointerDown(board, { clientX: x, clientY: 50 });
     fireEvent.pointerUp(board, { clientX: x, clientY: 50 });
@@ -295,8 +303,7 @@ test('a maximum board has a close view that follows the worker and maps taps to 
   for (let move = 0; move < 5; move++)
     fireEvent.keyDown(board, { key: 'ArrowRight' });
   expect(view.getByRole('img', { name: 'G2: floor, worker' })).toBeTruthy();
-  board.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 288, height: 288 }) as DOMRect;
+  board.getBoundingClientRect = () => new DOMRect(0, 0, 288, 288);
   fireEvent.pointerDown(board, { clientX: 264, clientY: 72 });
   fireEvent.pointerUp(board, { clientX: 264, clientY: 72 });
   expect(actions).toEqual(['r', 'r', 'r', 'r', 'r', 'r']);
@@ -341,14 +348,12 @@ test('changing from a close maximum board to a small board restores every square
 });
 
 // regression: sokoban-feedback-moves-controls
-test('a blocked move is told in the alerts over the screen, never in the page above the controls', () => {
+test('a blocked move is explained on the board', () => {
   const { board } = player();
-  const page = board.closest('[data-component="ThemeProvider"]');
   fireEvent.keyDown(board, { key: 'ArrowLeft' });
   flush();
   const refusal = screen.getByTestId('sokoban-refusal');
-  expect(refusal.closest('[data-component="ToastStack"]')).not.toBeNull();
-  expect(page?.contains(refusal)).toBe(false);
+  expect(board.contains(refusal)).toBe(true);
   expect(refusal.textContent).toBe("The worker's way is blocked.");
 });
 

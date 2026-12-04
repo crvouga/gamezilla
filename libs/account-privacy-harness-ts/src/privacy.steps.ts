@@ -353,7 +353,8 @@ Then(
 );
 
 Given("{actor}'s phone is offline", async (w, actor: Actor) => {
-  await (w as PrivacySetupWorld).beforePhoneOffline?.(actor);
+  const setup: PrivacySetupWorld = w;
+  await setup.beforePhoneOffline?.(actor);
   await notePhoneOffline(w, actor);
   await cutConnection(w, actor);
 });

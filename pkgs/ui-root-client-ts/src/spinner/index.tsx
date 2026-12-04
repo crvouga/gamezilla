@@ -80,6 +80,28 @@ function SpinnerPetals(): JSX.Element {
   );
 }
 
+function spinnerClass(
+  decorative: boolean,
+  size: SpinnerSize,
+  color: SpinnerColor
+): string {
+  return spaced([
+    'box items-center justify-center rounded-full',
+    decorative ? '' : 'loadingReveal',
+    styles['socket'] ?? '',
+    SIZE[size],
+    colorClass(color),
+  ]);
+}
+
+function spinnerAccessibility(
+  decorative: boolean,
+  label: string
+): JSX.HTMLAttributes<HTMLSpanElement> {
+  if (decorative) return { 'aria-hidden': 'true' };
+  return { role: 'status', 'aria-label': label, 'aria-live': 'polite' };
+}
+
 /**
  * `Spinner` -- the one activity indicator: a recessed activity dial with eight short ticks
  * that advance in discrete steps once per second. Every loading
@@ -110,37 +132,31 @@ function SpinnerPetals(): JSX.Element {
 export function Spinner(props: SpinnerProps): JSX.Element {
   const { t } = useLingui();
   const quiet = quietActivityAtMount();
+  const label = (): string => props.label ?? t`Loading…`;
   return (
     <Show
       when={!quiet}
       fallback={
         <Show when={props.decorative !== true}>
           <span role="status" class="text textCaption">
-            {props.label ?? t`Loading…`}
+            {label()}
           </span>
         </Show>
       }
     >
       <span
-        class={spaced([
-          'box items-center justify-center rounded-full',
-          props.decorative === true ? '' : 'loadingReveal',
-          styles['socket'] ?? '',
-          SIZE[props.size ?? 'md'],
-          colorClass(props.color ?? 'tint'),
-        ])}
+        class={spinnerClass(
+          props.decorative === true,
+          props.size ?? 'md',
+          props.color ?? 'tint'
+        )}
         {...dataAttrs({
           component: 'Spinner',
           size: props.size ?? 'md',
           ...props.dataSet,
         })}
         data-activity-indicator=""
-        role={props.decorative === true ? undefined : 'status'}
-        aria-label={
-          props.decorative === true ? undefined : (props.label ?? t`Loading…`)
-        }
-        aria-live={props.decorative === true ? undefined : 'polite'}
-        aria-hidden={props.decorative === true ? 'true' : undefined}
+        {...spinnerAccessibility(props.decorative === true, label())}
       >
         <SpinnerPetals />
       </span>

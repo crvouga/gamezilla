@@ -14,6 +14,8 @@ import { parsePersona } from '@libs/synthetic-population-shared-ts/persona';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { fixtureWorkerRpc } from './fixture-worker-rpc';
 
+const MIN_CARRY_TICK_MS = 100;
+
 const RENEW_MS = 5_000;
 
 export type LiveSyntheticUser = {
@@ -298,11 +300,16 @@ export async function carryOnSyntheticUsers(
   }
 ): Promise<void> {
   const end = s.harness.clock.now() + options.maxMs;
+  const maxTicks = Math.ceil(options.maxMs / MIN_CARRY_TICK_MS);
   const resting = (await population(s).resting?.()) ?? new Set<string>();
   const members = (await liveSyntheticUsers(s)).filter(
     (member) => !resting.has(member.name) && (options.only?.(member) ?? true)
   );
-  while (s.harness.clock.now() < end) {
+  for (
+    let round = 0;
+    round < maxTicks && s.harness.clock.now() < end;
+    round += 1
+  ) {
     let continuous = false;
     for (const member of members) {
       const run = await running(s, member);

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SyntheticPopulationController } from '@libs/synthetic-population-server-ts/synthetic-population-controller';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
@@ -23,9 +24,9 @@ test('a transient database failure rolls back identity provisioning and lease ac
   const controller = new SyntheticPopulationController(db, f.ports);
   try {
     const notified = f.notifications();
-    await expect(controller.claim(f.workers[0]!)).rejects.toThrow(
-      'before commit'
-    );
+    await expect(
+      controller.claim(present(f.workers[0], 'f.workers[0]'))
+    ).rejects.toThrow('before commit');
     expect(await f.repo.users()).toHaveLength(0);
     expect(
       (await f.repo.events(null)).filter(
@@ -34,10 +35,14 @@ test('a transient database failure rolls back identity provisioning and lease ac
     ).toHaveLength(0);
     expect(f.notifications()).toBe(notified);
     fail = false;
-    const assignment = await controller.claim(f.workers[1]!);
+    const assignment = await controller.claim(
+      present(f.workers[1], 'f.workers[1]')
+    );
     expect(assignment?.lease.generation).toBe(1);
     expect(await f.repo.users()).toHaveLength(1);
-    expect(await controller.claim(f.workers[0]!)).toBeNull();
+    expect(
+      await controller.claim(present(f.workers[0], 'f.workers[0]'))
+    ).toBeNull();
   } finally {
     await f.db.disconnect();
   }

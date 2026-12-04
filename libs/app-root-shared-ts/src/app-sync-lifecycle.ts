@@ -8,17 +8,6 @@ import type {
   AppLifecycleEvent,
 } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 
-type BrowserGlobals = {
-  document?: {
-    visibilityState: string;
-    addEventListener(type: string, listener: () => void): void;
-  };
-  window?: {
-    navigator?: { onLine?: boolean };
-    addEventListener(type: string, listener: () => void): void;
-  };
-};
-
 function alwaysForegroundLifecycle(): AppLifecycle {
   return {
     isForeground: () => true,
@@ -28,19 +17,10 @@ function alwaysForegroundLifecycle(): AppLifecycle {
 }
 
 function browserLifecycle(): AppLifecycle {
-  const globals = globalThis as unknown as BrowserGlobals;
-  const doc = globals.document;
-  const win = globals.window;
-  if (doc === undefined || win === undefined) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
     return alwaysForegroundLifecycle();
   }
-  return createWebAppLifecycle({
-    document: doc,
-    window: {
-      navigator: win.navigator,
-      addEventListener: win.addEventListener.bind(win),
-    },
-  });
+  return createWebAppLifecycle({ document, window });
 }
 
 function reachable(state: NetworkState): boolean {

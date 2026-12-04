@@ -151,9 +151,9 @@ function PeopleAccessRow(props: {
   );
 }
 
-function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
+function SharePeopleIntro(props: { readonly canManage: boolean }): JSX.Element {
   return (
-    <StackVertical gap="sm">
+    <>
       <H3 size="label">
         <Trans>People with access</Trans>
       </H3>
@@ -172,6 +172,23 @@ function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
           </Trans>
         </Show>
       </P>
+    </>
+  );
+}
+
+type SharePeopleRowsProps = Pick<
+  SpaceSharingPanelProps,
+  | 'canManage'
+  | 'peopleStatus'
+  | 'people'
+  | 'hostId'
+  | 'viewerId'
+  | 'onRemovePerson'
+>;
+
+function SharePeopleRows(props: SharePeopleRowsProps): JSX.Element {
+  return (
+    <>
       <Show
         when={props.peopleStatus === 'loading' && props.people.length === 0}
       >
@@ -196,28 +213,48 @@ function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
           </For>
         </List>
       </Show>
-      <Show
-        when={
-          props.peopleStatus === 'ready' &&
-          props.people.every((person) => person.id === props.hostId)
+    </>
+  );
+}
+
+function SharePeopleEmptyState(
+  props: Pick<
+    SpaceSharingPanelProps,
+    'canManage' | 'peopleStatus' | 'people' | 'hostId'
+  >
+): JSX.Element {
+  return (
+    <Show
+      when={
+        props.peopleStatus === 'ready' &&
+        props.people.every((person) => person.id === props.hostId)
+      }
+    >
+      <EmptyState
+        icon={FriendsArt}
+        variant="compact"
+        title={<Trans>No one added yet</Trans>}
+        body={
+          <Show
+            when={props.canManage}
+            fallback={<Trans>Copy the link above to invite people.</Trans>}
+          >
+            <Trans>
+              Search above to add people, or copy the link to invite anyone.
+            </Trans>
+          </Show>
         }
-      >
-        <EmptyState
-          icon={FriendsArt}
-          variant="compact"
-          title={<Trans>No one added yet</Trans>}
-          body={
-            <Show
-              when={props.canManage}
-              fallback={<Trans>Copy the link above to invite people.</Trans>}
-            >
-              <Trans>
-                Search above to add people, or copy the link to invite anyone.
-              </Trans>
-            </Show>
-          }
-        />
-      </Show>
+      />
+    </Show>
+  );
+}
+
+function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
+  return (
+    <StackVertical gap="sm">
+      <SharePeopleIntro canManage={props.canManage} />
+      <SharePeopleRows {...props} />
+      <SharePeopleEmptyState {...props} />
     </StackVertical>
   );
 }

@@ -138,7 +138,10 @@ Then(
   '{actor} does not see the note {string}',
   async (w, actor: string, title: string) => {
     const live = (row: unknown) =>
-      row !== null && (row as { deletedAt: string | null }).deletedAt === null;
+      row !== null &&
+      typeof row === 'object' &&
+      'deletedAt' in row &&
+      row.deletedAt === null;
     await w.s.until((s) => liveNote(s, actor, title), {
       maxMs: SETTLE_MS,
       pred: (row) => !live(row),

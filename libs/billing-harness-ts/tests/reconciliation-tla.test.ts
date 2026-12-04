@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  RECONCILIATION_TLA_DIR,
-  type TlcRun,
-} from '@libs/billing-harness-ts/reconciliation-tlc';
+import { present } from '@libs/billing-harness-ts/present-value';
+import { RECONCILIATION_TLA_DIR } from '@libs/billing-harness-ts/reconciliation-tlc';
 import { manifest, pullRequestRun } from './reconciliation-runs';
 
 const spec = readFileSync(
@@ -16,7 +14,8 @@ test('every pull-request TLC configuration passes or fails exactly as the manife
   for (const check of manifest.checks) {
     const result = await pullRequestRun(check.config);
     expect('error' in result ? result.error : '', check.id).toBe('');
-    const run = result as TlcRun;
+    if ('error' in result) throw new Error(`${check.id}: ${result.error}`);
+    const run = result;
     if (check.expect === 'pass') {
       expect(run.exitCode, `${check.id}\n${run.output.slice(-1500)}`).toBe(0);
       expect(run.output, check.id).toContain(
@@ -39,7 +38,9 @@ test('the manifest covers safety, liveness and mutants, and every mutant names t
     if (check.kind === 'mutant') {
       expect(check.violates).toBeDefined();
       expect(check.violationMessage).toBeDefined();
-      expect(check.properties).toEqual([check.violates!]);
+      expect(check.properties).toEqual([
+        present(check.violates, 'check.violates'),
+      ]);
     }
   }
 });

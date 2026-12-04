@@ -29,6 +29,7 @@ import {
 } from '@libs/spaces-harness-ts/space-actions';
 import { expectJoinPrompt } from '@libs/spaces-harness-ts/space-ui';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type HeartsLine, heartsLineDraws } from './hearts-lines';
 import { type HeartsView, heartsView } from './hearts-view';
@@ -36,6 +37,7 @@ import { type HeartsView, heartsView } from './hearts-view';
 const CATCH_UP_MS = 30_000;
 const STAND_IN_WAIT_MS = 300_000;
 const WAIT_STEP_MS = 500;
+const STAND_IN_POLLS = STAND_IN_WAIT_MS / WAIT_STEP_MS;
 
 export type HeartsLineup = {
   readonly host?: string;
@@ -104,7 +106,7 @@ async function untilSeen(
   description: string
 ): Promise<void> {
   let seen: HeartsView | null = null;
-  for (let waited = 0; waited <= STAND_IN_WAIT_MS; waited += WAIT_STEP_MS) {
+  for (let poll = 0; poll <= STAND_IN_POLLS; poll += 1) {
     seen = await heartsView(s, observer);
     if (holds(seen)) return;
     await s.session.advanceTime(WAIT_STEP_MS);
@@ -165,26 +167,30 @@ async function playThen(
   }
 }
 
+function establishment(host: string, seats: Seats, lineup: HeartsLineup) {
+  const line = lineup.line;
+  return {
+    host,
+    first: seats.white,
+    second: seats.black,
+    third: seats.red,
+    fourth: seats.blue,
+    watchers: lineup.watchers ?? [],
+    ...(lineup.ready === undefined ? {} : { ready: lineup.ready }),
+    ...(lineup.active === undefined ? {} : { active: lineup.active }),
+    ...(line === undefined
+      ? {}
+      : { draws: heartsLineDraws(line), history: line.history }),
+  };
+}
+
 export const establishHearts = scenarioAction({
   name: 'establishHearts',
   act: async (s, lineup: HeartsLineup = {}) => {
     const host = lineup.host ?? 'alice';
     const seats = seatsOf(lineup);
-    const line = lineup.line;
     await Promise.resolve(
-      establishGameSession.act(s, 'hearts', {
-        host,
-        first: seats.white,
-        second: seats.black,
-        third: seats.red,
-        fourth: seats.blue,
-        watchers: lineup.watchers ?? [],
-        ...(lineup.ready === undefined ? {} : { ready: lineup.ready }),
-        ...(lineup.active === undefined ? {} : { active: lineup.active }),
-        ...(line === undefined
-          ? {}
-          : { draws: heartsLineDraws(line), history: line.history }),
-      })
+      establishGameSession.act(s, 'hearts', establishment(host, seats, lineup))
     );
     if (lineup.active === false) return;
     if (lineup.away !== undefined) {
@@ -295,7 +301,9 @@ export const playLastHeartsCard = scenarioAction({
     const hand = (await heartsView(s, actor)).hand;
     if (hand.length !== 1)
       throw new Error(`${actor} holds ${hand.length} cards`);
-    await Promise.resolve(playHeartsCard.act(s, actor, hand[0]!.card));
+    await Promise.resolve(
+      playHeartsCard.act(s, actor, present(hand[0], 'hand[0]').card)
+    );
   },
 });
 

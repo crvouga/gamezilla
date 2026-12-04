@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { packageFamilyProblems } from '@libs/games-harness-ts/conformance-enrollment';
 import { enrollmentProblems } from '@libs/games-harness-ts/game-conformance';
@@ -10,6 +9,8 @@ import {
 } from '@libs/games-shared-ts/game-plugins';
 import { gameFamily } from '@pkgs/turn-game-shared-ts/game-rules';
 import { CONFORMANCE_GAMES } from './conformance-world';
+import { readPackageManifest } from './package-manifest';
+import { present } from './present-value';
 
 test('every registered game is enrolled in the shared suites, in registry order', () => {
   expect(HARNESS_GAMES.map((game) => game.shared.id)).toEqual(
@@ -19,7 +20,12 @@ test('every registered game is enrolled in the shared suites, in registry order'
 
 test('each enrolled game is the very definition production registers', () => {
   for (const [index, game] of HARNESS_GAMES.entries())
-    expect(game.shared).toBe(PLAYABLE_GAME_DEFINITIONS[index]!);
+    expect(game.shared).toBe(
+      present(
+        PLAYABLE_GAME_DEFINITIONS[index],
+        'PLAYABLE_GAME_DEFINITIONS[index]'
+      )
+    );
 });
 
 test('each enrolled game shows the very client production registers', async () => {
@@ -54,9 +60,7 @@ test('every game a package implements is registered, and every registered game h
     for (const manifest of new Bun.Glob(`${tier}/*/package.json`).scanSync(
       root
     )) {
-      const { game } = JSON.parse(
-        readFileSync(join(root, manifest), 'utf8')
-      ) as { game?: string };
+      const { game } = readPackageManifest(join(root, manifest));
       if (game !== undefined) declared.add(game);
     }
   expect(

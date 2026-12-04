@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { balanceShards, type VerifyTask } from './verify-shards';
@@ -39,7 +40,10 @@ test('uncacheable Storybook coverage stays with its checks instead of publishing
     ]),
   ];
   const plan = balanceShards([build, coverage, ...checks], 4);
-  const owner = plan.shards.find((shard) => shard.tasks.includes(coverage))!;
+  const owner = present(
+    plan.shards.find((shard) => shard.tasks.includes(coverage)),
+    'plan.shards.find((shard) => shard.tasks.includes(coverage))'
+  );
   expect(owner.stage).toBe('verifications');
   expect(owner.tasks).toEqual(expect.arrayContaining([coverage, ...checks]));
   for (const shard of plan.shards)
@@ -48,6 +52,22 @@ test('uncacheable Storybook coverage stays with its checks instead of publishing
     ).toBe(true);
   expect(plan.tasks).toHaveLength(4);
 });
+
+function expectChainSharesOwner(
+  plan: ReturnType<typeof balanceShards>,
+  tasks: readonly VerifyTask[],
+  chain: readonly VerifyTask[]
+): void {
+  const owners = new Map(
+    plan.shards.flatMap((shard) =>
+      shard.tasks.map((entry) => [entry.taskId, shard.index])
+    )
+  );
+  for (const entry of tasks)
+    for (const dependency of entry.dependencies)
+      if (chain.some((candidate) => candidate.taskId === dependency))
+        expect(owners.get(entry.taskId)).toBe(owners.get(dependency));
+}
 
 test('every uncacheable dependency executes with its consumers in any discovery order', () => {
   assertProperty(
@@ -67,7 +87,7 @@ test('every uncacheable dependency executes with its consumers in any discovery 
               index > 0 && index % 2 === 1
             )
           );
-        const leaf = chain.at(-1)!;
+        const leaf = present(chain.at(-1), 'chain.at(-1)');
         const independent = task('other-check');
         const checks = Array.from({ length: width }, (_, index) =>
           task(`check-${index}`, [
@@ -78,15 +98,7 @@ test('every uncacheable dependency executes with its consumers in any discovery 
         const tasks = [build, ...chain, independent, ...checks];
         for (const ordered of [tasks, [...tasks].reverse()]) {
           const plan = balanceShards(ordered, 4);
-          const owners = new Map(
-            plan.shards.flatMap((shard) =>
-              shard.tasks.map((entry) => [entry.taskId, shard.index])
-            )
-          );
-          for (const entry of tasks)
-            for (const dependency of entry.dependencies)
-              if (chain.some((candidate) => candidate.taskId === dependency))
-                expect(owners.get(entry.taskId)).toBe(owners.get(dependency));
+          expectChainSharesOwner(plan, tasks, chain);
           expect(plan.shards.flatMap((shard) => shard.tasks)).toHaveLength(
             tasks.length
           );

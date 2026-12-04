@@ -22,27 +22,34 @@ async function verifyUrl(
   return { ok, encoding: encoding || '(none)' };
 }
 
+function reportCompression(
+  url: string,
+  result: { ok: boolean; encoding: string }
+): void {
+  const line = `[prod-compression] ${url} Content-Encoding=${result.encoding}`;
+  if (result.ok) {
+    process.stdout.write(`${line} — OK\n`);
+    return;
+  }
+  console.warn(`${line} — WARN (expected br or gzip)`);
+  if (process.env['GITHUB_ACTIONS'] === 'true') {
+    console.warn(`::warning::${line}`);
+  }
+}
+
+async function checkUrl(url: string): Promise<void> {
+  reportCompression(url, await verifyUrl(url));
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const origin = argValue(argv, '--origin') ?? DEFAULT_ORIGIN;
   const urls = [`${origin}/`, `${origin}/favicon.ico`];
 
   try {
-    let failed = false;
     for (const url of urls) {
-      const { ok, encoding } = await verifyUrl(url);
-      const line = `[prod-compression] ${url} Content-Encoding=${encoding}`;
-      if (ok) {
-        console.log(`${line} — OK`);
-      } else {
-        failed = true;
-        console.warn(`${line} — WARN (expected br or gzip)`);
-        if (process.env['GITHUB_ACTIONS'] === 'true') {
-          console.warn(`::warning::${line}`);
-        }
-      }
+      await checkUrl(url);
     }
-    void failed;
     process.exit(0);
   } catch (err) {
     console.warn(

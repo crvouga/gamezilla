@@ -3,7 +3,7 @@ import type { ElementLayout } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import type { Actor } from '@pkgs/ui-testing-root-shared-ts/observations';
 import type { ProductHarness } from './harness';
-import { nodeAt } from './ui-nodes';
+import { nodeAt, type UiNodeHarness } from './ui-nodes';
 
 export function actor(id: string): Actor<ProductHarness> {
   return (s) => s.actors.get(id)?.ui ?? null;
@@ -50,7 +50,7 @@ export async function bringToFront(
 }
 
 export async function visible(
-  s: ProductHarness,
+  s: UiNodeHarness,
   actorId: string,
   path: readonly string[]
 ): Promise<boolean> {
@@ -60,7 +60,7 @@ export async function visible(
 }
 
 export async function nodeText(
-  s: ProductHarness,
+  s: UiNodeHarness,
   actorId: string,
   path: readonly string[]
 ): Promise<string | null> {
@@ -75,7 +75,7 @@ export async function nodeText(
 }
 
 export async function shownText(
-  s: ProductHarness,
+  s: UiNodeHarness,
   actorId: string,
   path: readonly string[]
 ): Promise<string | null> {

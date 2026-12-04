@@ -1,3 +1,7 @@
+import type {
+  MultiplayerGame,
+  MultiplayerOutcome,
+} from '@libs/game-matchmaking-shared-ts/game-state';
 import {
   DecideMultiplayerGame,
   decideMatchIntent,
@@ -5,6 +9,7 @@ import {
 } from '@libs/game-matchmaking-shared-ts/match-intent';
 import {
   MATCH_GAME_KEY,
+  type MatchRoomGame,
   MultiplayerGameChanged,
   matchRoomGame,
   matchRoomModule,
@@ -23,20 +28,19 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { GameSide, TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import {
   checkpointMatchSimulation,
   expireMatchSimulation,
   refuseMatchSimulation,
   simulationMatchEffects,
 } from './simulation-match-checkpoint';
-import {
-  SessionSimulation,
-  type SimulationSessionView,
-} from './simulation-session-runtime';
+import { SessionSimulation } from './simulation-session-runtime';
 import {
   CheckpointSimulation,
   ExpireSimulation,
 } from './simulation-session-state';
+import type { SimulationSessionView } from './simulation-session-view';
 import {
   simulationFailed,
   simulationInputProcessingMeasures,
@@ -69,6 +73,29 @@ function selectMatchSimulation(
   };
 }
 
+function settledExecution(
+  execution: SimulationExecution,
+  outcome: MultiplayerOutcome
+): SimulationExecution {
+  if (outcome === 'ongoing') return execution;
+  return {
+    ...execution,
+    phase: outcome === 'aborted' ? 'abandoned' : 'completed',
+    expiresAt: null,
+  };
+}
+
+function decidedMatchGame(current: MatchRoomGame, decided: MultiplayerGame) {
+  const execution = current.execution;
+  return {
+    ...decided,
+    revision: current.revision + 1,
+    ...(execution === undefined
+      ? {}
+      : { execution: settledExecution(execution, decided.outcome) }),
+  };
+}
+
 function decideLiveMatch(
   state: RoomState,
   message: ReturnType<typeof DecideMultiplayerGame>,
@@ -93,26 +120,7 @@ function decideLiveMatch(
       result === null ? message.payload : { ...message.payload, kind: 'sync' },
       { started: current.execution?.started === true, nowMs, rules }
     );
-    const execution = current.execution;
-    const next = {
-      ...decided,
-      revision: current.revision + 1,
-      ...(execution === undefined
-        ? {}
-        : {
-            execution:
-              decided.outcome === 'ongoing'
-                ? execution
-                : {
-                    ...execution,
-                    phase:
-                      decided.outcome === 'aborted'
-                        ? ('abandoned' as const)
-                        : ('completed' as const),
-                    expiresAt: null,
-                  },
-          }),
-    };
+    const next = decidedMatchGame(current, decided);
     return {
       ok: true,
       events: [MultiplayerGameChanged(next)],

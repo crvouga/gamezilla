@@ -6,8 +6,9 @@ import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
+import { useScreenActive } from '@pkgs/ui-root-client-ts/screen-focus';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, onSettled, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, Show, untrack } from 'solid-js';
 import { InboxActionOutcomeReporter } from './inbox-action-outcome-reporter';
 import {
   type InboxChoiceFailure,
@@ -31,7 +32,9 @@ function UnlockOnArrival(props: {
 }): JSX.Element {
   const unlock = useUnlock();
   const invitation = useInboxInvitation();
-  onSettled(() => {
+  const active = useScreenActive();
+  createEffect(active, (isActive) => {
+    if (!isActive) return;
     invitation.once(() => unlock.run(untrack(() => props.decision())));
   });
   return null;

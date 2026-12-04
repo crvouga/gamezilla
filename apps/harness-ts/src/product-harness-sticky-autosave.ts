@@ -1,5 +1,6 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { ProductHarnessSession } from '@pkgs/harness-console-shared-ts/ports';
+import type { BestEffortFailures } from './product-harness-best-effort';
 import type { SnapshotSessionCtx } from './product-harness-snapshots';
 import { saveProductHarnessStickySnapshot } from './product-harness-snapshots';
 
@@ -10,15 +11,67 @@ export type StickyAutosaveArgs = {
   readonly timers: Timers;
   readonly snapshotCtx: () => SnapshotSessionCtx;
   readonly disposed: () => boolean;
+  readonly recordFailure: BestEffortFailures;
 };
+
+type AutosaveLifecycle = { stopped: boolean };
+
+function createStickySaver(
+  args: StickyAutosaveArgs,
+  lifecycle: AutosaveLifecycle
+): () => Promise<void> {
+  const { session, snapshotCtx, disposed, recordFailure } = args;
+  let inFlight: Promise<void> | null = null;
+
+  const saveOnce = (): Promise<void> =>
+    saveProductHarnessStickySnapshot(snapshotCtx())
+      .then(async () => {
+        if (disposed() || lifecycle.stopped) return;
+        await session
+          .refreshSnapshotPaletteCommands()
+          .catch((error: unknown) => {
+            recordFailure('palette refresh after sticky autosave', error);
+          });
+      })
+      .catch((error: unknown) => {
+        recordFailure('sticky snapshot autosave', error);
+      })
+      .finally(() => {
+        inFlight = null;
+      });
+
+  return () => {
+    if (disposed() || lifecycle.stopped || session.snapshotRestoring) {
+      return Promise.resolve();
+    }
+    if (inFlight !== null) return inFlight;
+    inFlight = saveOnce();
+    return inFlight;
+  };
+}
+
+function listenForPageHide(
+  flush: () => void,
+  onVisibility: () => void
+): () => void {
+  if (typeof globalThis.addEventListener === 'function') {
+    globalThis.addEventListener('pagehide', flush);
+    globalThis.document?.addEventListener('visibilitychange', onVisibility);
+  }
+  return () => {
+    if (typeof globalThis.removeEventListener !== 'function') return;
+    globalThis.removeEventListener('pagehide', flush);
+    globalThis.document?.removeEventListener('visibilitychange', onVisibility);
+  };
+}
 
 export function installProductHarnessStickyAutosave(
   args: StickyAutosaveArgs
 ): () => void {
-  const { session, timers, snapshotCtx, disposed } = args;
+  const { session, timers, disposed } = args;
+  const lifecycle: AutosaveLifecycle = { stopped: false };
+  const runSave = createStickySaver(args, lifecycle);
   let timer: ReturnType<Timers['setTimeout']> | null = null;
-  let inFlight: Promise<void> | null = null;
-  let stopped = false;
 
   const clearTimer = (): void => {
     if (timer === null) return;
@@ -26,25 +79,8 @@ export function installProductHarnessStickyAutosave(
     timer = null;
   };
 
-  const runSave = (): Promise<void> => {
-    if (disposed() || stopped || session.snapshotRestoring) {
-      return Promise.resolve();
-    }
-    if (inFlight !== null) return inFlight;
-    inFlight = saveProductHarnessStickySnapshot(snapshotCtx())
-      .then(async () => {
-        if (disposed() || stopped) return;
-        await session.refreshSnapshotPaletteCommands().catch(() => {});
-      })
-      .catch(() => {})
-      .finally(() => {
-        inFlight = null;
-      });
-    return inFlight;
-  };
-
   const schedule = (): void => {
-    if (disposed() || stopped || session.snapshotRestoring) return;
+    if (disposed() || lifecycle.stopped || session.snapshotRestoring) return;
     clearTimer();
     timer = timers.setTimeout(() => {
       timer = null;
@@ -64,24 +100,14 @@ export function installProductHarnessStickyAutosave(
   const unsubWake = session.subscribeDomainWake(() => {
     schedule();
   });
-
-  if (typeof globalThis.addEventListener === 'function') {
-    globalThis.addEventListener('pagehide', flush);
-    globalThis.document?.addEventListener('visibilitychange', onVisibility);
-  }
+  const unlistenPageHide = listenForPageHide(flush, onVisibility);
 
   schedule();
 
   return () => {
-    stopped = true;
+    lifecycle.stopped = true;
     clearTimer();
     unsubWake();
-    if (typeof globalThis.removeEventListener === 'function') {
-      globalThis.removeEventListener('pagehide', flush);
-      globalThis.document?.removeEventListener(
-        'visibilitychange',
-        onVisibility
-      );
-    }
+    unlistenPageHide();
   };
 }

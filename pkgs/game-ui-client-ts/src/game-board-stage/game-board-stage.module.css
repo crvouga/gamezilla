@@ -9,6 +9,23 @@
   flex-direction: column;
   min-width: 0;
 }
+.region[data-has-feedback="true"] {
+  position: relative;
+}
+.feedback {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: var(--ui-space-2);
+  inset-inline: var(--ui-space-2);
+  width: fit-content;
+  max-width: calc(100% - (var(--ui-space-2) * 2));
+  margin-inline: auto;
+  padding-inline: var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-surface);
+  text-align: center;
+  pointer-events: none;
+}
 .content {
   flex: none;
   width: 100%;

@@ -24,6 +24,7 @@ import type { HarnessBillingProviders } from './billing';
 import { harnessBillingFetchFrom } from './billing';
 import { requestHref } from './http-request';
 import type { HarnessNet } from './net';
+import { lazyOnce } from './process-state';
 
 export type HarnessIdpProvider = 'google' | 'apple';
 
@@ -114,11 +115,10 @@ async function createAppleClientKeys(): Promise<AppleClientKeys> {
   return { privateJwk, publicJwk };
 }
 
-let appleKeys: Promise<AppleClientKeys> | null = null;
+const appleKeys = lazyOnce(createAppleClientKeys);
 
 export function harnessAppleClientKeys(): Promise<AppleClientKeys> {
-  appleKeys ??= createAppleClientKeys();
-  return appleKeys;
+  return appleKeys();
 }
 
 type ProviderClock = NonNullable<OAuthRuntimeOptions['clock']>;

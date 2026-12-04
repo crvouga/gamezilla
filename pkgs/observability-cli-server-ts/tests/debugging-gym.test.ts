@@ -64,7 +64,7 @@ async function obs(...args: readonly string[]): Promise<string> {
   return result.text;
 }
 
-describe('observability debugging gym', () => {
+function registerServerAndOfflineTests(): void {
   test('server 500 exposes the violated database constraint', async () => {
     const output = await obs('trace', GYM_IDS.constraint);
     expect(output).toContain('db.insert [ERROR]');
@@ -105,7 +105,9 @@ describe('observability debugging gym', () => {
       'offline gap: 300.00s (origin trace unavailable -> reconnect)'
     );
   });
+}
 
+function registerClientAndSpecTests(): void {
   test('successful wrong answer remains visible without an error status', async () => {
     const output = await obs('trace', GYM_IDS.wrongAnswer);
     expect(output).toContain('puzzle.answer [OK]');
@@ -152,7 +154,9 @@ describe('observability debugging gym', () => {
       assertTraceHasSpan(trace, { name: 'test.run', status: 'error' })
     ).not.toThrow();
   });
+}
 
+function registerPersonTextTest(): void {
   test('a person is reconstructed from a name and a clock, problems first', async () => {
     const result = await runCommand(
       {
@@ -196,7 +200,9 @@ describe('observability debugging gym', () => {
     expect(text).toContain('sessions: gym-session-1');
     expect(text).not.toContain(GYM_IDS.constraint);
   });
+}
 
+function registerPersonJsonTest(): void {
   test('the same person as --json is the typed structure', async () => {
     const result = await runCommand(
       {
@@ -218,20 +224,24 @@ describe('observability debugging gym', () => {
         '--json',
       ])
     );
-    const parsed = JSON.parse(result.text) as {
-      readonly format: string;
-      readonly data: {
-        readonly schema: string;
-        readonly status: string;
-        readonly problems: readonly { readonly traceId: string }[];
-      };
-    };
-    expect(parsed.format).toBe('obs/v1');
-    expect(parsed.data.schema).toBe('obs.person/v1');
-    expect(parsed.data.status).toBe('trouble');
-    expect(parsed.data.problems.map((problem) => problem.traceId)).toEqual([
-      GYM_PERSON.ids.crash,
-      GYM_PERSON.ids.rejected,
-    ]);
+    const parsed: unknown = JSON.parse(result.text);
+    expect(parsed).toMatchObject({
+      format: 'obs/v1',
+      data: {
+        schema: 'obs.person/v1',
+        status: 'trouble',
+        problems: [
+          { traceId: GYM_PERSON.ids.crash },
+          { traceId: GYM_PERSON.ids.rejected },
+        ],
+      },
+    });
   });
+}
+
+describe('observability debugging gym', () => {
+  registerServerAndOfflineTests();
+  registerClientAndSpecTests();
+  registerPersonTextTest();
+  registerPersonJsonTest();
 });

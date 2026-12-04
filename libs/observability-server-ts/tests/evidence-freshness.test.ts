@@ -13,6 +13,12 @@ import { objectiveFiles } from './specs';
 const docs = () => objectiveFiles().map((file) => file.doc);
 const rules = () => evidenceFreshnessRules(docs());
 
+function isScheduledIndicator(sli: string): boolean {
+  return metricIndicators().some(
+    (i) => i.sli === sli && i.evidence === 'schedule'
+  );
+}
+
 describe('the evidence-freshness rules', () => {
   test('watch every indicator the team schedules, and none that people cause', () => {
     expect(freshnessIssues()).toEqual([]);
@@ -28,9 +34,7 @@ describe('the evidence-freshness rules', () => {
   test('cover every objective whose evidence is scheduled', () => {
     const covered = new Set(rules().flatMap((r) => r.covers.split(',')));
     const scheduledSlos = metricBackedSlos(docs()).filter((slo) =>
-      metricIndicators().some(
-        (i) => i.sli === slo.indicator && i.evidence === 'schedule'
-      )
+      isScheduledIndicator(slo.indicator)
     );
     expect(scheduledSlos.length).toBeGreaterThan(0);
     for (const slo of scheduledSlos) expect(covered).toContain(slo.name);

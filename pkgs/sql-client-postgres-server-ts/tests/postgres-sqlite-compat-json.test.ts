@@ -53,6 +53,13 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
     }
   });
 
+  registerJsonExtractTests(backends);
+  registerJsonFunctionTests(backends);
+  registerJsonEachTests(backends);
+  registerInstallTests(backends);
+});
+
+function registerJsonExtractTests(backends: Backend[]): void {
   test('json_extract single path', async () => {
     for (const b of backends) {
       const rows = await b.client.query(
@@ -82,7 +89,9 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
       expect(rows[0]?.v, b.name).toBe('xyz');
     }
   });
+}
 
+function registerJsonFunctionTests(backends: Backend[]): void {
   test('json_array_length', async () => {
     for (const b of backends) {
       const rows = await b.client.query(
@@ -118,7 +127,9 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
       expect(rows[0]?.v, b.name).toBe('array');
     }
   });
+}
 
+function registerJsonEachTests(backends: Backend[]): void {
   test('json_each over object', async () => {
     for (const b of backends) {
       if (b.name.startsWith('mockingbird-postgres')) continue;
@@ -160,7 +171,9 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
       ]);
     }
   });
+}
 
+function registerInstallTests(backends: Backend[]): void {
   test('install is idempotent', async () => {
     const pg = backends.find((b) => b.name === 'mockingbird-postgres+compat');
     expect(pg).toBeDefined();
@@ -184,7 +197,7 @@ describe('postgres-sqlite-compat JSON1 goldens', () => {
     );
     expect(String(rows[0]?.v)).toBe('9');
   });
-});
+}
 
 function assertDefined<T>(v: T | undefined): asserts v is T {
   if (v === undefined) throw new Error('expected defined');

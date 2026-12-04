@@ -17,7 +17,7 @@ import { duration, easing } from '@pkgs/ui-root-shared-ts/motion';
 import { radiusRole, spaceSize } from '@pkgs/ui-root-shared-ts/scale';
 import {
   SURFACE_ROLES,
-  type SurfaceRoleName,
+  type SurfaceRole,
 } from '@pkgs/ui-root-shared-ts/shadows';
 import { textStyles } from '@pkgs/ui-root-shared-ts/typography';
 import type { JSX } from '@solidjs/web';
@@ -68,9 +68,7 @@ export default function ThemeTokensExample(): JSX.Element {
       </For>
       <Section title="Surface roles (the physical model)">
         <For each={Object.entries(SURFACE_ROLES)}>
-          {([name, role]) => (
-            <RoleSample name={name as SurfaceRoleName} role={role} />
-          )}
+          {([name, role]) => <RoleSample name={name} role={role} />}
         </For>
       </Section>
       <Section title="Finishes (--ui-finish-*)">
@@ -118,10 +116,7 @@ function ColorSwatch(props: { name: ColorTokenName }): JSX.Element {
   );
 }
 
-function RoleSample(props: {
-  name: SurfaceRoleName;
-  role: (typeof SURFACE_ROLES)[SurfaceRoleName];
-}): JSX.Element {
+function RoleSample(props: { name: string; role: SurfaceRole }): JSX.Element {
   const finish = () => props.role.finishes[0];
   const elevation = () => props.role.elevations[0];
   return (

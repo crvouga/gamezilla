@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   DealtHandsRules,
   GameRules,
@@ -5,7 +6,7 @@ import type {
   GameSide,
   PrivateSetupRules,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
+import { GAME_SIDES, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 
 export function playedRules(rules: GameRules, setups: GameSetups): GameRules;
 export function playedRules(rules: GameRules): GameRules;
@@ -99,21 +100,32 @@ export function playedRulesOf(game: KnownGame): GameRules {
   return playedRules(rules, setups);
 }
 
-export function recordedMove(
+function recordedSetupMove(
   game: KnownGame,
   position: string,
-  proposal: string,
-  before: readonly string[] = []
+  proposal: string
 ): string {
   const rules = game.shared.turnGame.rules;
-  if (rules.hands !== undefined)
-    return recordedLine(game, [...before, proposal]).at(-1)!;
   const setups = game.fixtures.setups;
   if (rules.setup === undefined || setups === undefined) return proposal;
   const action = rules.setup.resolve(position, proposal, setups);
   if (action === null)
     throw new Error(`${game.label}: ${proposal} is not a move at ${position}`);
   return action;
+}
+
+export function recordedMove(
+  game: KnownGame,
+  position: string,
+  proposal: string,
+  before: readonly string[] = []
+): string {
+  if (game.shared.turnGame.rules.hands !== undefined)
+    return present(
+      recordedLine(game, [...before, proposal]).at(-1),
+      'recordedLine(game, [...before, proposal]).at(-1)'
+    );
+  return recordedSetupMove(game, position, proposal);
 }
 
 export function recordedLine(
@@ -126,7 +138,8 @@ export function recordedLine(
   if (rules.hands !== undefined) {
     const played = playedRulesOf(game);
     const resolved = handsLine(rules, rules.hands, {
-      hidden: game.fixtures.knownDeal!.hidden,
+      hidden: present(game.fixtures.knownDeal, 'game.fixtures.knownDeal')
+        .hidden,
       proposals,
     });
     if (resolved.actions.length !== proposals.length)
@@ -139,7 +152,7 @@ export function recordedLine(
   let history = '';
   const actions: string[] = [];
   for (const proposal of proposals) {
-    const action = recordedMove(game, position, proposal);
+    const action = recordedSetupMove(game, position, proposal);
     const played = rules.play(position, action, history, actions);
     if (played === null)
       throw new Error(
@@ -193,7 +206,7 @@ function resolveDealt(
       position,
       side,
       hands.hand(hidden, side),
-      parts[index]!
+      present(parts[index], 'parts[index]')
     );
     if ('refusal' in accepted) return null;
     commitments[side] = accepted.commitment;
@@ -218,7 +231,9 @@ function dealtLegal(
   if (options.some((own) => own.length === 0)) return [];
   const count = Math.max(...options.map((own) => own.length));
   return Array.from({ length: count }, (_, i) =>
-    committedProposal(options.map((own) => own[i % own.length]!))
+    committedProposal(
+      options.map((own) => present(own[i % own.length], 'own[i % own.length]'))
+    )
   );
 }
 
@@ -232,6 +247,12 @@ export function dealtPosition(
   return [position, hidden, turn].join(SEPARATOR);
 }
 
+function gameSideNamed(value: string): GameSide {
+  const side = GAME_SIDES.find((candidate) => candidate === value);
+  if (side === undefined) throw new Error(`${value} is not a side of a game`);
+  return side;
+}
+
 export function splitDealtPosition(composite: string): {
   readonly position: string;
   readonly hidden: string;
@@ -239,7 +260,7 @@ export function splitDealtPosition(composite: string): {
 } {
   const [position = '', hidden = '', turn = 'white'] =
     composite.split(SEPARATOR);
-  return { position, hidden, turn: turn as GameSide };
+  return { position, hidden, turn: gameSideNamed(turn) };
 }
 
 export function publicPosition(position: string): string {
@@ -278,7 +299,7 @@ function handsLine(
         actions: [],
         position: rules.initial(),
         hidden: line.hidden,
-        turn: gameSides(rules)[0]!,
+        turn: present(gameSides(rules)[0], 'gameSides(rules)[0]'),
         history: '',
       };
   for (const proposal of line.proposals.slice(state.actions.length)) {
@@ -307,13 +328,15 @@ function handsLine(
   return state;
 }
 
-function dealtRules(
+type LineOf = (proposals: readonly string[], ply?: number) => HandsLine;
+
+function handsLineReader(
   rules: GameRules,
   hands: DealtHandsRules,
   hidden: string
-): GameRules {
+): LineOf {
   let last: { proposals: readonly string[]; state: HandsLine } | undefined;
-  const line = (proposals: readonly string[], ply = proposals.length) => {
+  return (proposals, ply = proposals.length) => {
     const wanted = proposals.slice(0, ply);
     const state = handsLine(rules, hands, {
       hidden,
@@ -323,23 +346,55 @@ function dealtRules(
     last = { proposals: wanted, state };
     return state;
   };
-  const composite = (state: HandsLine) =>
-    dealtPosition(state.position, state.hidden, state.turn);
+}
+
+function compositeOf(state: HandsLine): string {
+  return dealtPosition(state.position, state.hidden, state.turn);
+}
+
+function dealtLegalAt(
+  rules: GameRules,
+  hands: DealtHandsRules,
+  position: string
+): readonly string[] {
+  const at = splitDealtPosition(position);
+  if (
+    rules.legal(at.position).length === 0 &&
+    committingSides(hands, at.position).length === 0
+  )
+    return [];
+  return dealtLegal(hands, at);
+}
+
+function dealtMoves(
+  rules: GameRules,
+  line: LineOf,
+  proposals: readonly string[]
+): ReturnType<GameRules['moves']> {
+  return proposals.flatMap((_, ply) => {
+    const before = line(proposals, ply);
+    const after = line(proposals, ply + 1);
+    if (after.actions.length !== ply + 1) return [];
+    const label =
+      rules.moves(after.position, after.history, after.actions).at(-1)?.label ??
+      '';
+    return [{ label, before: compositeOf(before), after: compositeOf(after) }];
+  });
+}
+
+function dealtRules(
+  rules: GameRules,
+  hands: DealtHandsRules,
+  hidden: string
+): GameRules {
+  const line = handsLineReader(rules, hands, hidden);
   return {
     id: rules.id,
     ...(rules.sides === undefined ? {} : { sides: rules.sides }),
     recognizes: (position) =>
       rules.recognizes(splitDealtPosition(position).position),
-    initial: () => composite(line([])),
-    legal: (position) => {
-      const at = splitDealtPosition(position);
-      if (
-        rules.legal(at.position).length === 0 &&
-        committingSides(hands, at.position).length === 0
-      )
-        return [];
-      return dealtLegal(hands, at);
-    },
+    initial: () => compositeOf(line([])),
+    legal: (position) => dealtLegalAt(rules, hands, position),
     canWin: (position, side) =>
       rules.canWin(splitDealtPosition(position).position, side),
     play: (position, proposal, history, proposals) => {
@@ -364,16 +419,8 @@ function dealtRules(
             ),
           };
     },
-    replay: (proposals, ply) => composite(line(proposals, ply)),
+    replay: (proposals, ply) => compositeOf(line(proposals, ply)),
     moves: (_position, _history, proposals) =>
-      proposals.flatMap((_, ply) => {
-        const before = line(proposals, ply);
-        const after = line(proposals, ply + 1);
-        if (after.actions.length !== ply + 1) return [];
-        const label =
-          rules.moves(after.position, after.history, after.actions).at(-1)
-            ?.label ?? '';
-        return [{ label, before: composite(before), after: composite(after) }];
-      }),
+      dealtMoves(rules, line, proposals),
   };
 }

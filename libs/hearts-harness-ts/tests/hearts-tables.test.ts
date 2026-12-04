@@ -19,11 +19,14 @@ import {
 } from '@libs/hearts-harness-ts/hearts-lines';
 import * as tables from '@libs/hearts-harness-ts/hearts-tables';
 import { seatToPlay } from '@libs/hearts-shared-ts/hearts-tricks';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+
+function isHeartsTable(value: unknown): value is tables.HeartsTable {
+  return typeof value === 'object' && value !== null && 'stages' in value;
+}
 
 const TABLES = Object.entries(tables).flatMap(([name, value]) =>
-  typeof value === 'object' && value !== null && 'stages' in value
-    ? [[name, value as tables.HeartsTable] as const]
-    : []
+  isHeartsTable(value) ? [[name, value] as const] : []
 );
 
 function hand(line: HeartsLine, side: 'white' | 'black' | 'red' | 'blue') {
@@ -120,12 +123,17 @@ test('each known sixth deal adds exactly the penalty points it is known by', () 
     [0, 11, 2, 13],
     [2, 11, 0, 13],
   ]) {
-    const line = sixthDealButLastCard(taken)!;
-    const last = sixthDealLastCard(taken)!;
+    const line = present(
+      sixthDealButLastCard(taken),
+      'sixthDealButLastCard(taken)'
+    );
+    const last = present(sixthDealLastCard(taken), 'sixthDealLastCard(taken)');
     const at = heartsReached({
       ...line,
       history: [...line.history, last],
     }).position;
-    expect(at.scores).toEqual([12, 90, 14, 14].map((s, i) => s + taken[i]!));
+    expect(at.scores).toEqual(
+      [12, 90, 14, 14].map((s, i) => s + present(taken[i], 'taken[i]'))
+    );
   }
 });

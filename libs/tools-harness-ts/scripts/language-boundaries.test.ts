@@ -74,7 +74,9 @@ describe('platforms and dependencies', () => {
       'builds for linux, which its dependency @pkgs/apple-only-client-swift does not (ios)',
     ]);
   });
+});
 
+describe('platforms and dependencies', () => {
   test('implementations meet only through language-neutral packages', () => {
     expect(
       violations({
@@ -137,16 +139,16 @@ function native(
 const PBXPROJ = (path: string) =>
   `isa = XCLocalSwiftPackageReference;\n\t\t\trelativePath = "${path}";\n`;
 
-describe('the native graph is the package.json graph', () => {
-  const app: LanguageManifest = {
-    language: 'swift',
-    dependencies: { '@pkgs/clock-shared-swift': 'workspace:*' },
-  };
+const SWIFT_APP: LanguageManifest = {
+  language: 'swift',
+  dependencies: { '@pkgs/clock-shared-swift': 'workspace:*' },
+};
 
+describe('the native graph is the package.json graph', () => {
   test('an Xcode project references exactly the declared Swift packages', () => {
     expect(
       nativeGraphViolations(
-        app,
+        SWIFT_APP,
         native({
           'a.xcodeproj/project.pbxproj': PBXPROJ(
             '../../pkgs/clock-shared-swift'
@@ -167,12 +169,17 @@ describe('the native graph is the package.json graph', () => {
       'a.xcodeproj/project.pbxproj depends on @pkgs/clock-shared-swift; declare it in package.json "dependencies" so Turborepo\'s graph has the edge',
     ]);
     expect(
-      nativeGraphViolations(app, native({ 'a.xcodeproj/project.pbxproj': '' }))
+      nativeGraphViolations(
+        SWIFT_APP,
+        native({ 'a.xcodeproj/project.pbxproj': '' })
+      )
     ).toEqual([
       'package.json depends on @pkgs/clock-shared-swift, which no Package.swift or Xcode project references',
     ]);
   });
+});
 
+describe('the native graph is the package.json graph', () => {
   test('a local reference resolves to a workspace package', () => {
     expect(
       nativeGraphViolations(
@@ -187,7 +194,7 @@ describe('the native graph is the package.json graph', () => {
     ]);
     expect(
       nativeGraphViolations(
-        app,
+        SWIFT_APP,
         native(
           {
             'Package.swift':
@@ -198,7 +205,9 @@ describe('the native graph is the package.json graph', () => {
       )
     ).toEqual([]);
   });
+});
 
+describe('the native graph is the package.json graph', () => {
   test('remote packages pin their versions in a committed Package.resolved', () => {
     const remote = '.package(url: "https://example.com/a.git", from: "1.0.0")';
     expect(

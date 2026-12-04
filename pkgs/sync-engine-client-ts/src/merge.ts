@@ -11,7 +11,6 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type {
-  Mutation,
   MutationEnv,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -174,7 +173,9 @@ async function rebasePending(
   }
   const writes: Array<(db: SqlTx) => Promise<void>> = [];
   for (const row of pending) {
-    const mutation = deps.registry[row.name] as Mutation<unknown> | undefined;
+    const mutation = Object.hasOwn(deps.registry, row.name)
+      ? deps.registry[row.name]
+      : undefined;
     if (mutation === undefined) continue;
     let rawArgs: unknown;
     try {

@@ -6,15 +6,25 @@ import fc from 'fast-check';
 import { genSchemaWithManifest } from './manifest';
 import { fixedClock, RecordingPort } from './recording-port';
 
+type TableRow = { readonly name: string; readonly estimatedRows: number };
+
+function sizedTables(tables: readonly TableRow[]): TableRow[] {
+  return tables.map((t) => ({
+    name: t.name,
+    estimatedRows: Math.max(t.estimatedRows, 10_000),
+  }));
+}
+
+function countCreates(actions: readonly { readonly kind: string }[]): number {
+  return actions.filter((a) => a.kind === 'create').length;
+}
+
 describe('analyzer idempotence PBT', () => {
   test('apply creates → re-plan → empty actions', async () => {
     await assertProperty(
       'idempotence',
       fc.asyncProperty(genSchemaWithManifest, async ({ schema, manifest }) => {
-        const tables = schema.tables.map((t) => ({
-          name: t.name,
-          estimatedRows: Math.max(t.estimatedRows, 10_000),
-        }));
+        const tables = sizedTables(schema.tables);
         const clock = fixedClock(1_700_000_000_000);
         const db = new RecordingPort(
           {
@@ -45,8 +55,7 @@ describe('analyzer idempotence PBT', () => {
           clock,
           config: { minTableRows: 1 },
         });
-        const creates = plan.actions.filter((a) => a.kind === 'create');
-        expect(creates.length).toBe(0);
+        expect(countCreates(plan.actions)).toBe(0);
       }),
       { numRuns: 12 }
     );

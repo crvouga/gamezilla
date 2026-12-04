@@ -1,4 +1,5 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { parseNumberList } from '../number-list';
 import { captureBoard, openBoard } from './capture';
 
 export async function captureMixedInput(page: Page, info: TestInfo) {
@@ -13,17 +14,13 @@ export async function captureMixedInput(page: Page, info: TestInfo) {
   const afterPointerExit = await board.getAttribute('data-preview-cell');
   await captureBoard(page, info, 'keyboard-after-pointer-exit');
   await hovered.hover();
-  const before = JSON.parse(
-    (await board.getAttribute('data-cells')) ?? '[]'
-  ) as number[];
+  const before = parseNumberList(await board.getAttribute('data-cells'));
   await focused.press('Enter');
   await expect(page.getByTestId('game-session-board-cell-1')).toHaveAttribute(
     'data-disc',
     '1'
   );
-  const after = JSON.parse(
-    (await board.getAttribute('data-cells')) ?? '[]'
-  ) as number[];
+  const after = parseNumberList(await board.getAttribute('data-cells'));
   expect(after.filter((disc, index) => disc !== before[index])).toHaveLength(1);
   await captureBoard(page, info, 'keyboard-drop-under-hover');
   await info.attach('mixed-input-observations', {

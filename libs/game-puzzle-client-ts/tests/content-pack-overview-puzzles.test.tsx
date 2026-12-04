@@ -4,6 +4,7 @@ import type { PackPuzzleProgress } from '@libs/game-puzzle-shared-ts/pack-progre
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 
 afterEach(cleanup);
 
@@ -27,10 +28,10 @@ const DOCKS = [
   item('Dock 04', 'unplayed'),
 ];
 
-function mount(content: () => unknown): void {
+function mount(content: () => JSX.Element): void {
   renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      {content() as never}
+      {content()}
     </ThemeProvider>
   ));
 }

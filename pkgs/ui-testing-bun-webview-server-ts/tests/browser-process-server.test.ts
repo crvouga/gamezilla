@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type BrowserDevice,
   createBrowserRequestHandler,
 } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { fakeDriver, messageField } from './browser-driver.fixture';
 
 function device() {
   let inFlight = 0;
@@ -28,7 +29,7 @@ function device() {
   };
   let closed = 0;
   const value: BrowserDevice = {
-    driver: {} as Driver,
+    driver: fakeDriver(),
     view,
     close: () => {
       closed += 1;
@@ -72,6 +73,26 @@ test('Bob starts the invitation document in the foreground after using another t
   expect(documents).toEqual([{ url, foreground: true }]);
 });
 
+function hasKey(message: unknown, key: string): boolean {
+  return typeof message === 'object' && message !== null && key in message;
+}
+
+function replyValue(sent: readonly unknown[], id: number): unknown {
+  const reply = sent.find(
+    (message) => messageField(message, 'id') === id && hasKey(message, 'value')
+  );
+  return messageField(reply, 'value');
+}
+
+function replyOutcomes(sent: readonly unknown[]): unknown[][] {
+  return sent.flatMap((message) => {
+    const id = messageField(message, 'id');
+    if (hasKey(message, 'error')) return [[id, messageField(message, 'error')]];
+    if (hasKey(message, 'value')) return [[id, messageField(message, 'value')]];
+    return [];
+  });
+}
+
 async function flush(): Promise<void> {
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
 }
@@ -79,23 +100,22 @@ async function flush(): Promise<void> {
 test('a call sent while another still runs waits its turn instead of colliding in the view', async () => {
   // regression: isolated-browser-concurrent-evaluate
   const d = device();
-  const sent: { id: number; value?: unknown; error?: string }[] = [];
+  const sent: unknown[] = [];
   const handler = createBrowserRequestHandler(
     () => Promise.resolve(d.value),
-    (message) => sent.push(message as (typeof sent)[number])
+    (message) => sent.push(message)
   );
   await handler.handle({ id: 1, open: {} });
   const first = handler.handle(evaluate(2));
   const second = handler.handle(evaluate(3));
   await flush();
   expect(d.settle).toHaveLength(1);
-  d.settle[0]!();
+  present(d.settle[0], 'd.settle[0]')();
   await first;
   await flush();
-  d.settle[1]!();
+  present(d.settle[1], 'd.settle[1]')();
   await second;
-  const replies = sent.filter((m) => 'value' in m || 'error' in m);
-  expect(replies.map((m) => [m.id, m.error ?? m.value])).toEqual([
+  expect(replyOutcomes(sent)).toEqual([
     [1, true],
     [2, 'done'],
     [3, 'done'],
@@ -104,10 +124,10 @@ test('a call sent while another still runs waits its turn instead of colliding i
 
 test('native navigation metadata and closing are answered while a page call is stuck', async () => {
   const d = device();
-  const sent: { id: number; value?: unknown }[] = [];
+  const sent: unknown[] = [];
   const handler = createBrowserRequestHandler(
     () => Promise.resolve(d.value),
-    (message) => sent.push(message as (typeof sent)[number])
+    (message) => sent.push(message)
   );
   await handler.handle({ id: 1, open: {} });
   void handler.handle(evaluate(2));
@@ -121,8 +141,8 @@ test('native navigation metadata and closing are answered while a page call is s
   await handler.handle({ id: 5, call: origin });
   d.view.loading = false;
   await handler.handle({ id: 6, call: origin });
-  expect(sent.find((m) => m.id === 5 && 'value' in m)?.value).toBeNull();
-  expect(sent.find((m) => m.id === 6 && 'value' in m)?.value).toEqual({
+  expect(replyValue(sent, 5)).toBeNull();
+  expect(replyValue(sent, 6)).toEqual({
     origin: 'http://127.0.0.1:33333',
     title: 'Continue to your app · OAuth Emulator',
   });
@@ -134,7 +154,7 @@ test('native navigation metadata and closing are answered while a page call is s
     id: 4,
     call: { target: 'driver', path: [], method: 'close', args: [] },
   });
-  expect(sent.find((m) => m.id === 3 && 'value' in m)?.value).toBe(
+  expect(replyValue(sent, 3)).toBe(
     'http://127.0.0.1:33333/sso-callback?code=x'
   );
   expect(d.closed()).toBe(1);

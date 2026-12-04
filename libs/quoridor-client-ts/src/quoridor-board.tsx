@@ -21,12 +21,10 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { Maximize2Icon, Minimize2Icon } from '@pkgs/ui-root-client-ts/icons';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
-import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,
@@ -224,10 +222,6 @@ function BoardNotes(props: BoardControls & { precise: boolean }): JSX.Element {
           }}
         />
       </Show>
-      <QuoridorRefusalToast
-        testId={props.board.testId}
-        reason={props.selection.refusal()}
-      />
       <P
         id={`${props.board.testId}-wall-status`}
         role="status"
@@ -377,24 +371,6 @@ function WallConfirmation(props: {
         onClick={props.cancel}
       />
     </StackHorizontal>
-  );
-}
-
-function QuoridorRefusalToast(props: {
-  testId: string;
-  reason: string;
-}): JSX.Element {
-  return (
-    <ToastStack placement="above-commands">
-      <Show when={props.reason !== ''}>
-        <Notice
-          tone="warning"
-          dataSet={{ testid: `${props.testId}-wall-refusal` }}
-        >
-          {props.reason}
-        </Notice>
-      </Show>
-    </ToastStack>
   );
 }
 

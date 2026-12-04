@@ -45,7 +45,9 @@ When('{actor} tries to subscribe to Plus again', async (w, actor: Actor) => {
 Then(
   "{actor}'s earlier checkout can no longer take a payment",
   async (w, actor: Actor) => {
-    const checkout = recall(w, earlierCheckoutKey(actor)) as string;
+    const checkout = recall(w, earlierCheckoutKey(actor));
+    if (typeof checkout !== 'string')
+      throw new Error(`${actor}'s earlier checkout is not a checkout id`);
     expect(await w.s.read(checkoutTakesPayment, checkout)).toBe(false);
   }
 );

@@ -4,8 +4,9 @@ import {
   driveProvider,
   subscriptionsEverywhere,
 } from '@libs/billing-harness-ts/billing-provider-driver';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@libs/billing-harness-ts/present-value';
 import { StripeTestMode } from '@pkgs/billing-stripe-harness-ts/stripe-test-mode';
+import { productHarnessDouble } from './product-harness-double';
 
 const now = Date.parse('2026-11-24T23:08:26Z');
 
@@ -21,7 +22,7 @@ test('ending the browser payer’s trial charges that customer at the checkout p
       const checkout = await deployed.stripe.checkout.sessions.create({
         mode: 'subscription',
         customer: customer.id,
-        line_items: [{ price: price!.id, quantity: 1 }],
+        line_items: [{ price: present(price, 'price').id, quantity: 1 }],
         subscription_data: { trial_period_days: 7 },
         success_url: 'http://127.0.0.1:34305/more/billing',
       });
@@ -35,7 +36,7 @@ test('ending the browser payer’s trial charges that customer at the checkout p
       stripe: local.stripe,
       now: () => now,
     };
-    const world = {
+    const world = productHarnessDouble({
       session: { ports: { stackStripe: deployed.stripe } },
       harness: {
         billing: { all: () => [localProvider], checkout: () => localProvider },
@@ -43,7 +44,7 @@ test('ending the browser payer’s trial charges that customer at the checkout p
           sqlClient: { query: async () => [{ external_id: alice }] },
         },
       },
-    } as unknown as ProductHarness;
+    });
     const [first] = await subscriptionsEverywhere(world, 'alice');
     expect(first?.subscriptions[0]?.status).toBe('trialing');
     await driveProvider(world, 'alice', 'period_end');
@@ -64,7 +65,7 @@ test('ending the browser payer’s trial charges that customer at the checkout p
 // regression: billing-native-phone-cannot-lose-connection
 test('the billing phone can go offline and return on the native host', async () => {
   let offline = false;
-  const world = {
+  const world = productHarnessDouble({
     actors: new Map([
       [
         'alice-phone',
@@ -79,7 +80,7 @@ test('the billing phone can go offline and return on the native host', async () 
       caps: new Set(),
     },
     harness: { serverSql: { sqlClient: { query: async () => [] } } },
-  } as unknown as ProductHarness;
+  });
   expect(await legalStimuli(world)).toContain('second_device_offline');
   offline = true;
   expect(await legalStimuli(world)).toContain('second_device_online');

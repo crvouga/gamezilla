@@ -22,6 +22,55 @@ const Step = createMessageNamespace('notification-chain')(
     isPlainRecord(value) && typeof value['n'] === 'number'
 );
 
+type ChainEnv = {
+  readonly now: () => Date;
+  readonly createId: () => string;
+};
+
+function chainEnv(): ChainEnv {
+  let nextId = 0;
+  return {
+    now: () => new Date(0),
+    createId: () => `generated-${++nextId}`,
+  };
+}
+
+function stepRegistry(
+  order: string[],
+  length: number,
+  env: ChainEnv
+): OutboxConsumerRegistry {
+  const consumerRegistry = new OutboxConsumerRegistry();
+  consumerRegistry.register({
+    id: 'chain',
+    on: Step,
+    handler: async (ctx, payload) => {
+      order.push(`deliver:${payload.n}`);
+      if (payload.n < length)
+        await new Outbox({ tx: ctx.tx, env }).send({
+          id: String(payload.n + 1),
+          message: Step({ n: payload.n + 1 }),
+        });
+      return { notifyUserIds: ['alice'] };
+    },
+  });
+  return consumerRegistry;
+}
+
+function recordingPubSub(order: string[]): PubSub {
+  return {
+    publish: async () => {
+      order.push(
+        `push:${order.filter((entry) => entry.startsWith('push:')).length + 1}`
+      );
+    },
+    subscribe: () => () => {},
+    status: () => 'connected',
+    onStatus: () => () => {},
+    close: () => {},
+  };
+}
+
 async function notificationOrder(
   length: number,
   scoped = false
@@ -32,37 +81,8 @@ async function notificationOrder(
     await reconcileOutbox(db);
     await reconcileSqliteSchema(db, syncEngineServerSchema);
     const order: string[] = [];
-    const clock = { now: () => 0 };
-    let nextId = 0;
-    const env = {
-      now: () => new Date(0),
-      createId: () => `generated-${++nextId}`,
-    };
-    const consumerRegistry = new OutboxConsumerRegistry();
-    consumerRegistry.register({
-      id: 'chain',
-      on: Step,
-      handler: async (ctx, payload) => {
-        order.push(`deliver:${payload.n}`);
-        if (payload.n < length)
-          await new Outbox({ tx: ctx.tx, env }).send({
-            id: String(payload.n + 1),
-            message: Step({ n: payload.n + 1 }),
-          });
-        return { notifyUserIds: ['alice'] };
-      },
-    });
-    const pubsub: PubSub = {
-      publish: async () => {
-        order.push(
-          `push:${order.filter((entry) => entry.startsWith('push:')).length + 1}`
-        );
-      },
-      subscribe: () => () => {},
-      status: () => 'connected',
-      onStatus: () => () => {},
-      close: () => {},
-    };
+    const env = chainEnv();
+    const consumerRegistry = stepRegistry(order, length, env);
     if (scoped)
       await new Outbox({ tx: db, env }).send({
         id: 'foreign',
@@ -74,11 +94,11 @@ async function notificationOrder(
     });
     await drainAndNotifyOutbox({
       db,
-      clock,
+      clock: { now: () => 0 },
       createId: env.createId,
       consumerRegistry,
       ...(scoped ? { eventIds: ['1'] } : {}),
-      pubsub,
+      pubsub: recordingPubSub(order),
       objectStore: new ObjectStoreImplInMemory(),
     });
     if (scoped)

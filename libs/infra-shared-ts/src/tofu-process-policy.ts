@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { type Target, type TofuPaths, varFileArgs } from './tofu-command';
 
 export function mayPrintToolStdout(
@@ -40,20 +41,32 @@ export function stateLockKey(target: Target): string {
   return `${target.stack}/${target.env ?? 'global'}.tfstate.tflock`;
 }
 
-export function abandonedLockId(lockObject: string, now: Date): string | null {
-  let info: unknown;
+const LockInfo = z.looseObject({
+  ID: z.string(),
+  Who: z.string(),
+  Created: z.string(),
+});
+
+function lockInfoOf(lockObject: string): z.infer<typeof LockInfo> | null {
+  let json: unknown;
   try {
-    info = JSON.parse(lockObject);
+    json = JSON.parse(lockObject);
   } catch {
     return null;
   }
-  if (typeof info !== 'object' || info === null) return null;
-  const { ID, Who, Created } = info as Record<string, unknown>;
-  if (typeof ID !== 'string' || !LOCK_ID.test(ID)) return null;
-  if (typeof Who !== 'string' || !Who.startsWith('runner@')) return null;
-  if (typeof Created !== 'string') return null;
-  const created = Date.parse(Created);
+  const parsed = LockInfo.safeParse(json);
+  return parsed.success ? parsed.data : null;
+}
+
+function isHostedRunnerLock(info: z.infer<typeof LockInfo>): boolean {
+  return LOCK_ID.test(info.ID) && info.Who.startsWith('runner@');
+}
+
+export function abandonedLockId(lockObject: string, now: Date): string | null {
+  const info = lockInfoOf(lockObject);
+  if (info === null || !isHostedRunnerLock(info)) return null;
+  const created = Date.parse(info.Created);
   if (Number.isNaN(created)) return null;
   const age = now.getTime() - created;
-  return age > HOSTED_JOB_LIMIT_MS + LOCK_AGE_MARGIN_MS ? ID : null;
+  return age > HOSTED_JOB_LIMIT_MS + LOCK_AGE_MARGIN_MS ? info.ID : null;
 }

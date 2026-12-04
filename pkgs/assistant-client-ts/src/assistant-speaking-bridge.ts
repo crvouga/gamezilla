@@ -12,7 +12,7 @@ export function emitAssistantSpeakingMessage<TPayload>(
   message: string | null,
   options?: { readonly bubbleResolving?: boolean }
 ): void {
-  const sink = sinks.get(assistant as object);
+  const sink = sinks.get(assistant);
   if (sink === undefined) {
     return;
   }
@@ -27,7 +27,7 @@ export function subscribeAssistantSpeaking<TPayload>(
   assistant: Assistant<TPayload>,
   onUpdate: (u: AssistantSpeakingUpdate) => void
 ): () => void {
-  const key = assistant as object;
+  const key = assistant;
   sinks.set(key, onUpdate);
   return () => {
     sinks.delete(key);

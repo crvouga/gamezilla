@@ -10,6 +10,21 @@ import fc from 'fast-check';
 
 const SEED = 20260919;
 
+type PuzzleSpec = readonly [number, readonly number[]];
+
+const idOf = (row: { id: string }): string => row.id;
+const positionKeyOf = (row: { position_key: string }): string =>
+  row.position_key;
+
+function rowFromSpec([idPick, picks]: PuzzleSpec, index: number) {
+  const start = walk(START_FEN, picks).fen;
+  const { line } = walk(start, [0, 1]);
+  const result = validateLichessPuzzleRow(
+    row(`id${index % (idPick + 1)}`, start, line)
+  );
+  return result.ok ? [puzzleTableRowOf(result.puzzle)] : [];
+}
+
 function walk(
   fen: string,
   picks: readonly number[]
@@ -84,17 +99,10 @@ describe('validation pass over random legal lines (seeded DST)', () => {
       fc.property(
         fc.array(fc.tuple(fc.nat(3), arbPicks(0, 6)), { maxLength: 12 }),
         (specs) => {
-          const rows = specs.flatMap(([idPick, picks], index) => {
-            const start = walk(START_FEN, picks).fen;
-            const { line } = walk(start, [0, 1]);
-            const result = validateLichessPuzzleRow(
-              row(`id${index % (idPick + 1)}`, start, line)
-            );
-            return result.ok ? [puzzleTableRowOf(result.puzzle)] : [];
-          });
+          const rows = specs.flatMap(rowFromSpec);
           const split = partitionPuzzleBatch(rows, []);
-          const ids = split.novel.map((r) => r.id);
-          const keys = split.novel.map((r) => r.position_key);
+          const ids = split.novel.map(idOf);
+          const keys = split.novel.map(positionKeyOf);
           expect(new Set(ids).size).toBe(ids.length);
           expect(new Set(keys).size).toBe(keys.length);
           expect(

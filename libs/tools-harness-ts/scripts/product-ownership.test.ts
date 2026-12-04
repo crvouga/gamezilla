@@ -56,16 +56,18 @@ test('no product package owns an image, a font or an illustration', () => {
   expect(owned).toEqual([]);
 });
 
+function appearanceOf(file: string): string[] {
+  return parseCssRules(readFileSync(join(ROOT, file), 'utf8')).flatMap((rule) =>
+    rule.declarations
+      .filter((declaration) => !LAYOUT_ONLY.has(declaration.property))
+      .map((declaration) => `${file}: ${declaration.property}`)
+  );
+}
+
 test('the only stylesheets a product owns say how it fills the viewport', () => {
   const stylesheets = PRODUCT.flatMap(sourceFiles).filter((file) =>
     file.endsWith('.css')
   );
-  const appearance = stylesheets.flatMap((file) =>
-    parseCssRules(readFileSync(join(ROOT, file), 'utf8')).flatMap((rule) =>
-      rule.declarations
-        .filter((declaration) => !LAYOUT_ONLY.has(declaration.property))
-        .map((declaration) => `${file}: ${declaration.property}`)
-    )
-  );
+  const appearance = stylesheets.flatMap(appearanceOf);
   expect(appearance).toEqual([]);
 });

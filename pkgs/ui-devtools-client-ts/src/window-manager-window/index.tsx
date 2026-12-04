@@ -22,7 +22,10 @@ import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Show } from 'solid-js';
 import styles from '../window-manager/window-manager.module.css';
-import { useWindowManager } from '../window-manager-context';
+import {
+  useWindowManager,
+  type WindowManagerApi,
+} from '../window-manager-context';
 import { createWindowControlRoom } from '../window-manager-control-room';
 import { useWindowMenuActions } from '../window-manager-menu';
 import { WindowManagerTab } from '../window-manager-tab/index';
@@ -145,6 +148,15 @@ function WindowControls(props: {
   );
 }
 
+function toggleWindowMaximize(api: WindowManagerApi, windowId: string): void {
+  if (api.compact() || windowGroups(api.layout()).length < 2) return;
+  api.dispatch(
+    api.layout().maximized === null
+      ? { type: 'maximize', window: windowId }
+      : { type: 'restore' }
+  );
+}
+
 function WindowTabs(props: {
   readonly windowId: string;
   readonly position: number;
@@ -208,14 +220,6 @@ export function WindowManagerWindow(
   const active = (): string => group()?.active ?? '';
   const focus = (): void =>
     api.dispatch({ type: 'focus', window: props.windowId });
-  const toggleMaximize = (): void => {
-    if (api.compact() || windowGroups(api.layout()).length < 2) return;
-    api.dispatch(
-      api.layout().maximized === null
-        ? { type: 'maximize', window: props.windowId }
-        : { type: 'restore' }
-    );
-  };
   return (
     <section
       ref={setFrame}
@@ -249,7 +253,7 @@ export function WindowManagerWindow(
         style={{ height: `${WINDOW_TAB_BAR_HEIGHT}px` }}
         onPointerDown={focus}
         onFocusIn={focus}
-        onDblClick={toggleMaximize}
+        onDblClick={() => toggleWindowMaximize(api, props.windowId)}
       >
         <WindowTabs windowId={props.windowId} position={props.position} />
         <WindowControls windowId={props.windowId} room={room()} />

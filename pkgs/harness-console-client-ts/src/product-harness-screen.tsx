@@ -139,6 +139,36 @@ function EmulatorDashboard(props: {
   );
 }
 
+type HarnessContextFor = (
+  keyboardPanel: Accessor<string | null>
+) => HarnessNodeWindowContext;
+
+function nodeApps(
+  panels: readonly HarnessPanelRef[],
+  contextFor: HarnessContextFor
+): PreviewShellProps['apps'] {
+  return panels.map((panel) => ({
+    id: panel.id,
+    label: panel.title,
+    content: (active: Accessor<boolean>) => (
+      <HarnessPanelView
+        panel={panel}
+        context={contextFor(() => (active() ? panel.id : null))}
+      />
+    ),
+  }));
+}
+
+function dashboardApps(
+  dashboards: readonly EmulatorView[]
+): PreviewShellProps['apps'] {
+  return dashboards.map((emulator) => ({
+    id: emulator.id,
+    label: emulator.title,
+    content: () => <EmulatorDashboard emulator={emulator} />,
+  }));
+}
+
 function ReadyProductHarnessScreen(props: {
   readonly session: ProductHarnessSession;
   readonly nav: HarnessConsoleNav;
@@ -150,9 +180,7 @@ function ReadyProductHarnessScreen(props: {
     () => props.nav,
     () => emulators().map((e) => e.id)
   );
-  const context = (
-    keyboardPanel: Accessor<string | null>
-  ): HarnessNodeWindowContext => ({
+  const context: HarnessContextFor = (keyboardPanel) => ({
     session: () => props.session,
     revision: view.revision,
     nav: () => props.nav,
@@ -168,21 +196,8 @@ function ReadyProductHarnessScreen(props: {
     return emulators().filter((item) => !fixedIds.has(item.id));
   });
   const apps: PreviewShellProps['apps'] = [
-    ...nodes.map((panel) => ({
-      id: panel.id,
-      label: panel.title,
-      content: (active: Accessor<boolean>) => (
-        <HarnessPanelView
-          panel={panel}
-          context={context(() => (active() ? panel.id : null))}
-        />
-      ),
-    })),
-    ...dashboards.map((emulator) => ({
-      id: emulator.id,
-      label: emulator.title,
-      content: () => <EmulatorDashboard emulator={emulator} />,
-    })),
+    ...nodeApps(nodes, context),
+    ...dashboardApps(dashboards),
     {
       id: 'instances',
       label: 'Instances',
@@ -254,18 +269,34 @@ function SessionInspector(props: {
           {(item) => <EmulatorDashboard emulator={item} />}
         </Match>
       </Switch>
+      <SessionOverlays
+        session={props.session}
+        controls={controls()}
+        onClose={() => setControls(null)}
+      />
+    </CommandRegistryProvider>
+  );
+}
+
+function SessionOverlays(props: {
+  readonly session: ProductHarnessSession;
+  readonly controls: HarnessControls | null;
+  readonly onClose: () => void;
+}) {
+  return (
+    <>
       <ProductHarnessTopologySurface
         session={props.session}
-        open={controls() === 'nodes'}
-        onClose={() => setControls(null)}
+        open={props.controls === 'nodes'}
+        onClose={props.onClose}
       />
       <ProductHarnessSnapshotSurface
         session={props.session}
-        open={controls() === 'snapshots'}
-        onClose={() => setControls(null)}
+        open={props.controls === 'snapshots'}
+        onClose={props.onClose}
       />
       <CommandPalette />
-    </CommandRegistryProvider>
+    </>
   );
 }
 

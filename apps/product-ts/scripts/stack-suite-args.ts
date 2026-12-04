@@ -5,14 +5,13 @@ export function stackSuiteArgs(argv: readonly string[]) {
     /(?:\.test\.[cm]?[jt]sx?|\.feature)$/.test(value);
   const controls: string[] = [];
   const suite: string[] = [];
-  for (let i = 0; i < stack.length; i++) {
-    const value = stack[i]!;
+  const values = stack.values();
+  for (const value of values) {
     if (isSpec(value)) suite.push(value);
     else if (value === '-t' || value === '--test-name-pattern') {
-      const pattern = stack[++i];
-      if (pattern === undefined)
-        throw new Error(`${value} needs a scenario pattern`);
-      suite.push(value, pattern);
+      const pattern = values.next();
+      if (pattern.done) throw new Error(`${value} needs a scenario pattern`);
+      suite.push(value, pattern.value);
     } else controls.push(value);
   }
   controls.push('--no-local-seed');

@@ -46,7 +46,8 @@ const ENV_ASSIGNMENT = /^[A-Z][A-Z0-9_]*=\S+\s+/;
 
 function stripEnvironment(command: string): string {
   let rest = command.trim();
-  for (;;) {
+  const limit = rest.length;
+  for (let pass = 0; pass <= limit; pass++) {
     const assignment = ENV_ASSIGNMENT.exec(rest);
     const prefix = LAUNCHER_PREFIXES.find((wrapper) =>
       rest.startsWith(wrapper)
@@ -55,6 +56,7 @@ function stripEnvironment(command: string): string {
     else if (prefix !== undefined) rest = rest.slice(prefix.length);
     else return rest;
   }
+  return rest;
 }
 
 function scriptCalls(command: string, scripts: Scripts): readonly string[] {
@@ -168,6 +170,86 @@ function taskIsDeclared(id: string, tasks: TurboTasks): boolean {
   return !id.startsWith('//#') && Object.hasOwn(tasks, generic);
 }
 
+function outsideViolation(name: string): string {
+  return `\`${name}\` runs outside Turborepo — move its command to \`task:${name}\`, declare \`//#task:${name}\` in turbo.json, and make \`${name}\` \`turbo run //#task:${name} --\``;
+}
+
+function launcherViolations(
+  name: string,
+  command: string,
+  taskIds: readonly string[],
+  tasks: TurboTasks
+): string[] {
+  if (/&&|\|\||[;|]|(?<!&)&(?!&)/.test(command))
+    return [
+      `\`${name}\` chains commands around turbo — a launcher is one \`turbo run\`; the order of its tasks is dependsOn`,
+    ];
+  const out: string[] = [];
+  if (taskIds.length === 0)
+    out.push(`\`${name}\` runs turbo without naming a task`);
+  for (const task of taskIds) {
+    if (!taskIsDeclared(task, tasks))
+      out.push(
+        `\`${name}\` runs \`${task}\`, which turbo.json does not declare`
+      );
+  }
+  return out;
+}
+
+function bodyViolations(
+  name: string,
+  command: string,
+  scripts: Scripts,
+  kinds: ReadonlyMap<string, RootScript>
+): string[] {
+  const out = [...compositionViolations(name, command, scripts)];
+  const own = /^task:(.+)$/.exec(name)?.[1];
+  if (own === undefined) return out;
+  const launcher = kinds.get(own);
+  if (launcher?.kind !== 'launcher' || !launcher.tasks.includes(`//#${name}`))
+    out.push(
+      `\`${name}\` is the body of the command \`${own}\`, but \`${own}\` does not run \`//#${name}\``
+    );
+  return out;
+}
+
+type RootView = {
+  readonly scripts: Scripts;
+  readonly tasks: TurboTasks;
+  readonly kinds: ReadonlyMap<string, RootScript>;
+};
+
+function rootKindViolations(
+  name: string,
+  kind: RootScript,
+  view: RootView
+): readonly string[] {
+  const { scripts, tasks, kinds } = view;
+  if (kind.kind === 'outside') return [outsideViolation(name)];
+  if (kind.kind === 'launcher')
+    return launcherViolations(name, scripts[name] ?? '', kind.tasks, tasks);
+  if (kind.kind === 'alias') {
+    const target = kinds.get(kind.of)?.kind;
+    return target === 'body' || target === 'outside'
+      ? [
+          `\`${name}\` runs the task body \`${kind.of}\` directly — run it through turbo (\`turbo run //#${kind.of}\`)`,
+        ]
+      : [];
+  }
+  if (kind.kind === 'body')
+    return bodyViolations(name, scripts[name] ?? '', scripts, kinds);
+  return [];
+}
+
+function terminalViolations(scripts: Scripts): string[] {
+  return Object.keys(ROOT_TERMINAL_COMMANDS)
+    .filter((name) => !Object.hasOwn(scripts, name))
+    .map(
+      (name) =>
+        `\`${name}\` is listed as a terminal command but is not a root script — remove it from ROOT_TERMINAL_COMMANDS`
+    );
+}
+
 export function rootScriptViolations(args: {
   readonly scripts: Scripts;
   readonly tasks: TurboTasks;
@@ -180,60 +262,9 @@ export function rootScriptViolations(args: {
     ])
   );
   const out: string[] = [];
-  for (const [name, kind] of kinds) {
-    const command = scripts[name] ?? '';
-    if (kind.kind === 'outside') {
-      out.push(
-        `\`${name}\` runs outside Turborepo — move its command to \`task:${name}\`, declare \`//#task:${name}\` in turbo.json, and make \`${name}\` \`turbo run //#task:${name} --\``
-      );
-      continue;
-    }
-    if (kind.kind === 'launcher') {
-      if (/&&|\|\||[;|]|(?<!&)&(?!&)/.test(command)) {
-        out.push(
-          `\`${name}\` chains commands around turbo — a launcher is one \`turbo run\`; the order of its tasks is dependsOn`
-        );
-        continue;
-      }
-      if (kind.tasks.length === 0)
-        out.push(`\`${name}\` runs turbo without naming a task`);
-      for (const task of kind.tasks) {
-        if (!taskIsDeclared(task, tasks))
-          out.push(
-            `\`${name}\` runs \`${task}\`, which turbo.json does not declare`
-          );
-      }
-      continue;
-    }
-    if (kind.kind === 'alias') {
-      const target = kinds.get(kind.of)?.kind;
-      if (target === 'body' || target === 'outside')
-        out.push(
-          `\`${name}\` runs the task body \`${kind.of}\` directly — run it through turbo (\`turbo run //#${kind.of}\`)`
-        );
-      continue;
-    }
-    if (kind.kind === 'body') {
-      out.push(...compositionViolations(name, command, scripts));
-      const own = /^task:(.+)$/.exec(name)?.[1];
-      if (own === undefined) continue;
-      const launcher = kinds.get(own);
-      if (
-        launcher?.kind !== 'launcher' ||
-        !launcher.tasks.includes(`//#${name}`)
-      )
-        out.push(
-          `\`${name}\` is the body of the command \`${own}\`, but \`${own}\` does not run \`//#${name}\``
-        );
-    }
-  }
-  for (const name of Object.keys(ROOT_TERMINAL_COMMANDS)) {
-    if (!Object.hasOwn(scripts, name))
-      out.push(
-        `\`${name}\` is listed as a terminal command but is not a root script — remove it from ROOT_TERMINAL_COMMANDS`
-      );
-  }
-  return [...out, ...hookViolations(scripts)];
+  for (const [name, kind] of kinds)
+    out.push(...rootKindViolations(name, kind, { scripts, tasks, kinds }));
+  return [...out, ...terminalViolations(scripts), ...hookViolations(scripts)];
 }
 
 export function taskCachingViolations(tasks: TurboTasks): readonly string[] {

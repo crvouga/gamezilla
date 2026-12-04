@@ -38,15 +38,8 @@ import type {
   MutationStatus,
   UnackedWriteRejection,
 } from './mutation-status';
-import type {
-  MutationUploadResult,
-  MutationUploadRow,
-} from './mutation-upload-queue';
+import type { MutationUploadRow } from './mutation-upload-queue';
 import type { ScheduleNotify } from './sql-watch';
-import type {
-  SubscribeQueriesHandle,
-  SyncEngineQuerySubscriptionSpec,
-} from './subscribe-queries-types';
 import type {
   QueryRequest,
   QuerySubscription,
@@ -54,6 +47,16 @@ import type {
 } from './subscription-runtime';
 import type { SyncStatusSubscription } from './sync-status';
 import type { WriteRefusal } from './write-outcome-reads';
+
+export type SyncEngineQuerySubscriptionSpec = {
+  readonly name: string;
+  readonly params: Readonly<Record<string, unknown>>;
+};
+
+export type SubscribeQueriesHandle = {
+  readonly ready: Promise<boolean>;
+  readonly unsubscribe: () => void;
+};
 
 export type WatchSubscription<T> = {
   readonly getSnapshot: () => T;
@@ -126,7 +129,7 @@ export type CreateLocalSyncEngineOptions = {
   ) => Promise<readonly QueryResponse[]>;
   readonly postMutations: (
     mutations: readonly MutationUploadRow[]
-  ) => Promise<MutationUploadResult>;
+  ) => Promise<unknown>;
   readonly isAuthRevoked: (error: unknown) => boolean;
   readonly deleteDatabase: () => Promise<void>;
   readonly blobs?: BlobTransport;

@@ -116,6 +116,18 @@ function StoryPackAttemptControls(props: {
   );
 }
 
+function storyAttempt(puzzle: StoryPackPuzzle) {
+  return {
+    id: 'a77e0000-0000-4000-8000-0000000000b1',
+    sourceId: '7c1e0a00-0000-4000-8000-0000000000b1',
+    packRevisionId:
+      puzzle.pack === null ? null : '7c1e0a00-0000-4000-8000-0000000000b2',
+    title: puzzle.title,
+    difficulty: puzzle.difficulty,
+    description: puzzle.description,
+  };
+}
+
 export function StoryPackAttempt(props: {
   readonly puzzle: StoryPackPuzzle;
   readonly complete?: boolean | undefined;
@@ -143,17 +155,7 @@ export function StoryPackAttempt(props: {
         onOpen={setPlace}
         figures={props.figures}
         figuresPlacement={props.figuresPlacement}
-        attempt={{
-          id: 'a77e0000-0000-4000-8000-0000000000b1',
-          sourceId: '7c1e0a00-0000-4000-8000-0000000000b1',
-          packRevisionId:
-            props.puzzle.pack === null
-              ? null
-              : '7c1e0a00-0000-4000-8000-0000000000b2',
-          title: props.puzzle.title,
-          difficulty: props.puzzle.difficulty,
-          description: props.puzzle.description,
-        }}
+        attempt={storyAttempt(props.puzzle)}
         pack={props.puzzle.pack}
         playtest={false}
         saving={props.saving === true}

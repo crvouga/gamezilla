@@ -18,6 +18,7 @@ import {
   trailMark,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -73,8 +74,8 @@ function duel(
     phaseTick: 2,
     trails: cells.join(''),
     riders: [
-      { ...running.riders[0]!, ...white },
-      { ...running.riders[1]!, ...black },
+      { ...present(running.riders[0], 'running.riders[0]'), ...white },
+      { ...present(running.riders[1], 'running.riders[1]'), ...black },
     ],
   };
 }

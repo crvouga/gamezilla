@@ -1,5 +1,6 @@
 import { gameSessionCancelRefusal } from '@libs/game-session-shared-ts/game-session-refusal';
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   useGamePresentation,
   useTurnGames,
@@ -23,9 +24,12 @@ import type {
 import { useRefusalText } from './game-session-error';
 import { frameViewerHeld, usePersonName } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type {
+  GameSessionFrameModel,
+  GameSessionScreenModel,
+} from './use-game-session-screen';
 
-export function awayOpponent(model: GameSessionScreenModel): string | null {
+export function awayOpponent(model: GameSessionFrameModel): string | null {
   const game = model.current();
   const side = model.mySide();
   if (game === null || side === null) return null;
@@ -44,7 +48,7 @@ const allPeople = (game: GameSession): boolean =>
   game.sides.every((side) => game[side].kind === 'person');
 
 function drawFacts(
-  model: GameSessionScreenModel,
+  model: GameSessionFrameModel,
   game: GameSession,
   drawOffers: boolean
 ) {
@@ -62,7 +66,7 @@ function drawFacts(
 }
 
 export function useFramePlay(
-  model: GameSessionScreenModel,
+  model: GameSessionFrameModel,
   board: FrameBoard
 ): Accessor<FramePlay> {
   const away = createMemo(() =>
@@ -77,35 +81,49 @@ export function useFramePlay(
   const presentation = useGamePresentation();
   return createMemo((): FramePlay => {
     const game = model.current();
-    const actions = frameActionItems(
-      board.session()?.actions() ?? [],
-      BOARD_TEST_ID
-    );
+    const actions = framePlayActions(board);
     if (game === null) return { ...FRAME_NO_PLAY, ...actions };
     const person = away();
+    const by = offerer();
     const twoSided = game.sides.length === 2;
-    const unfinished =
-      game.status === 'configuring' || game.status === 'active';
-    const resigns =
-      game.status === 'active' && model.mySide() !== null && model.canPlay();
     return {
       ...drawFacts(model, game, presentation(game.fen).frame.drawOffers),
-      drawOfferer: ((by) =>
-        by === null ? null : { person: by, plainName: offererName() })(
-        offerer()
-      ),
+      drawOfferer:
+        by === null ? null : { person: by, plainName: offererName() },
       away:
         person === null ? null : { person, plainName: awayName(), twoSided },
       canClaimWin: person !== null && model.canPlay() && twoSided,
-      canResign: resigns && !frameViewerHeld(model),
-      heldResign: resigns && frameViewerHeld(model),
-      canCancel:
-        unfinished &&
-        model.canCancel() &&
-        gameSessionCancelRefusal(game, model.myId()) === '',
+      ...frameResignFacts(model, game),
+      canCancel: frameCancelable(model, game),
       ...actions,
     };
   });
+}
+
+function framePlayActions(board: FrameBoard) {
+  return frameActionItems(board.session()?.actions() ?? [], BOARD_TEST_ID);
+}
+
+function frameCancelable(
+  model: GameSessionFrameModel,
+  game: GameSession
+): boolean {
+  const unfinished = game.status === 'configuring' || game.status === 'active';
+  return (
+    unfinished &&
+    model.canCancel() &&
+    gameSessionCancelRefusal(game, model.myId()) === ''
+  );
+}
+
+function frameResignFacts(
+  model: GameSessionFrameModel,
+  game: GameSession
+): { readonly canResign: boolean; readonly heldResign: boolean } {
+  const resigns =
+    game.status === 'active' && model.mySide() !== null && model.canPlay();
+  const held = frameViewerHeld(model);
+  return { canResign: resigns && !held, heldResign: resigns && held };
 }
 
 export function useFrameNext(
@@ -145,7 +163,9 @@ function useRecordMovers(review: GameSessionReview) {
     }));
     return {
       perTurn: seats.length,
-      movers: game.moves.map((_, index) => seats[index % seats.length]!),
+      movers: game.moves.map((_, index) =>
+        present(seats[index % seats.length], 'the seat for this move')
+      ),
     };
   });
 }

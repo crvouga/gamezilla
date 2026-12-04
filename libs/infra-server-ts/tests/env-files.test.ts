@@ -56,7 +56,9 @@ describe('environment files', () => {
   test('no two environments share a stateful identity or hostname', () => {
     expect(sharedIdentities(Object.values(ENV_FILES))).toEqual([]);
   });
+});
 
+describe('environment files: physical names', () => {
   test('no two environments share a physical resource name', () => {
     const seen = new Map<string, string>();
     for (const env of Object.values(ENV_FILES)) {

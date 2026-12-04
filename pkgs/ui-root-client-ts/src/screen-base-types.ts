@@ -3,8 +3,9 @@ import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import type { ActionBarOverflowPolicy } from './action-bar-logic';
 import type { IconComponent } from './create-icon/index';
+import type { MutationCompletion } from './mutation-lifecycle';
 import type { OverflowMenuRenderProps } from './overflow-menu-button/index';
-import type { ScreenMeasure } from './screen-measure';
+import type { UiCue } from './theme-context/index';
 import type { MutationButtonLabels } from './use-mutation-button/index';
 import type { ScreenTitleScrollProps } from './use-screen-title-scroll';
 
@@ -40,9 +41,11 @@ export type BodyContentProps = {
 
 export type ScreenBasePrimaryAction = {
   labels: MutationButtonLabels;
-  operation: () => Promise<void>;
+  operation: () => MutationCompletion;
   onSuccess?: (() => void) | undefined;
   onError?: ((error: Error) => void) | undefined;
+  successCue?: UiCue | undefined;
+  errorCue?: UiCue | undefined;
   disabled?: boolean | undefined;
   successHoldMs?: number | undefined;
   icon?: IconComponent | undefined;
@@ -149,4 +152,13 @@ export type ScreenBaseHeaderProps = {
   renderActionsMenu?:
     | ((menu: OverflowMenuRenderProps) => JSX.Element)
     | undefined;
+};
+
+export type ScreenMeasure = 'menu' | 'prose' | 'list' | 'full';
+
+export const SCREEN_MAX_WIDTH: Readonly<Record<ScreenMeasure, string>> = {
+  menu: '720px',
+  prose: '720px',
+  list: '720px',
+  full: '100%',
 };

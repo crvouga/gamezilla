@@ -17,25 +17,25 @@ export function backoffWindowMs(attempt: number): number {
 const RETRYING = Symbol('retries-conflicting-transactions');
 
 function retriesConflicts(client: SqlClient): boolean {
-  return (client as { [RETRYING]?: true })[RETRYING] === true;
+  return RETRYING in client && client[RETRYING] === true;
 }
 
 export async function withConflictRetry<T>(
   work: () => Promise<T>,
   backoff?: ConflictBackoff
 ): Promise<T> {
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = 1; attempt < CONFLICT_RETRY_ATTEMPTS; attempt += 1) {
     try {
       return await work();
     } catch (error) {
-      if (attempt >= CONFLICT_RETRY_ATTEMPTS || !isTransientConflict(error))
-        throw error;
+      if (!isTransientConflict(error)) throw error;
       if (backoff !== undefined)
         await backoff.wait(
           Math.floor(backoff.random() * backoffWindowMs(attempt))
         );
     }
   }
+  return work();
 }
 
 export async function retryConflictingTransaction<T>(

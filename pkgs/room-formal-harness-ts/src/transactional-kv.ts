@@ -20,8 +20,9 @@ export class TransactionalKv implements DurableObjectKvStorage {
     this.pending = fault;
   }
 
-  async get<T>(key: string): Promise<T | undefined> {
-    return structuredClone(this.values.get(key)) as T | undefined;
+  async get<T>(key: string): Promise<T | undefined>;
+  async get(key: string): Promise<unknown> {
+    return structuredClone(this.values.get(key));
   }
 
   async put(key: string, value: unknown): Promise<void>;
@@ -45,7 +46,12 @@ export class TransactionalKv implements DurableObjectKvStorage {
     prefix?: string;
     startAfter?: string;
     limit?: number;
-  }): Promise<Map<string, T>> {
+  }): Promise<Map<string, T>>;
+  async list(options?: {
+    prefix?: string;
+    startAfter?: string;
+    limit?: number;
+  }): Promise<Map<string, unknown>> {
     this.listCalls.push({ limit: options?.limit });
     const ordered = [...this.values]
       .filter(
@@ -54,7 +60,7 @@ export class TransactionalKv implements DurableObjectKvStorage {
           (options?.startAfter === undefined || key > options.startAfter)
       )
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, item]) => [key, structuredClone(item)] as [string, T]);
+      .map(([key, item]): [string, unknown] => [key, structuredClone(item)]);
     return new Map(
       options?.limit === undefined ? ordered : ordered.slice(0, options.limit)
     );

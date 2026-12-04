@@ -17,6 +17,57 @@ import {
 
 const CALLBACK = 'https://web.local.test/sso-callback';
 
+type Providers = Awaited<ReturnType<typeof localAdminProviders>>;
+type AuthApp = ReturnType<typeof createAuthApp>;
+type ProviderFetch = (
+  input: string | URL | Request,
+  init?: RequestInit
+) => ReturnType<Providers['google']['fetch']>;
+type SessionBody = { token: string; user: { id: string } };
+
+function routeProviderRequest(
+  providers: Providers,
+  request: Request
+): ReturnType<Providers['google']['fetch']> {
+  if (request.url.startsWith(GOOGLE)) return providers.google.fetch(request);
+  if (request.url.startsWith(APPLE)) return providers.apple.fetch(request);
+  throw new Error(`Unexpected provider URL: ${request.url}`);
+}
+
+function sessionFromBody(body: unknown): SessionBody {
+  if (typeof body !== 'object' || body === null)
+    throw new Error('Session exchange returned no session');
+  const token: unknown = Reflect.get(body, 'token');
+  const user: unknown = Reflect.get(body, 'user');
+  if (typeof token !== 'string' || typeof user !== 'object' || user === null)
+    throw new Error('Session exchange returned no token or user');
+  const id: unknown = Reflect.get(user, 'id');
+  if (typeof id !== 'string') throw new Error('Session user has no id');
+  return { token, user: { id } };
+}
+
+function openSignIn(
+  auth: AuthApp,
+  providerFetch: ProviderFetch,
+  email: string
+) {
+  return createInProcessOpenAuthSession({
+    account: { email },
+    fetch: async (input, init) => {
+      const request = new Request(input, init);
+      const response = await (request.url.startsWith(GOOGLE) ||
+      request.url.startsWith(APPLE)
+        ? providerFetch(request)
+        : auth.fetch(request));
+      if (!response.ok && response.status !== 302)
+        throw new Error(
+          `${request.url}: ${response.status} ${await response.text()}`
+        );
+      return response;
+    },
+  });
+}
+
 export async function localAdminFixture() {
   const db = SqlClientImplMockingbirdSqlite.open({ seed: 71 });
   await reconcileIdpSqlite(db);
@@ -26,12 +77,8 @@ export async function localAdminFixture() {
   );
   const ports = createHarnessAdapters({ seed: 71 });
   const providers = await localAdminProviders(ports.clock);
-  const providerFetch = (input: string | URL | Request, init?: RequestInit) => {
-    const request = new Request(input, init);
-    if (request.url.startsWith(GOOGLE)) return providers.google.fetch(request);
-    if (request.url.startsWith(APPLE)) return providers.apple.fetch(request);
-    throw new Error(`Unexpected provider URL: ${request.url}`);
-  };
+  const providerFetch: ProviderFetch = (input, init) =>
+    routeProviderRequest(providers, new Request(input, init));
   const auth = createAuthApp({
     getSql: () => db,
     ...ports,
@@ -44,22 +91,8 @@ export async function localAdminFixture() {
   const signIn = async (
     email: string,
     provider: 'google' | 'apple' = 'google'
-  ) => {
-    const open = createInProcessOpenAuthSession({
-      account: { email },
-      fetch: async (input, init) => {
-        const request = new Request(input, init);
-        const response = await (request.url.startsWith(GOOGLE) ||
-        request.url.startsWith(APPLE)
-          ? providerFetch(request)
-          : auth.fetch(request));
-        if (!response.ok && response.status !== 302)
-          throw new Error(
-            `${request.url}: ${response.status} ${await response.text()}`
-          );
-        return response;
-      },
-    });
+  ): Promise<SessionBody> => {
+    const open = openSignIn(auth, providerFetch, email);
     const result = await open(
       `${API}/auth/oauth/launch?provider=${provider}&callbackUrl=${encodeURIComponent(CALLBACK)}`,
       CALLBACK
@@ -75,7 +108,7 @@ export async function localAdminFixture() {
     });
     if (!response.ok)
       throw new Error(`Session exchange failed: ${await response.text()}`);
-    return (await response.json()) as { token: string; user: { id: string } };
+    return sessionFromBody(await response.json());
   };
   return { db, ports, signIn, identities: providers.identities };
 }

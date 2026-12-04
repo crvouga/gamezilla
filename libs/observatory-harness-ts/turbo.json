@@ -12,7 +12,8 @@
         "@libs/observatory-actions-harness-ts#src",
         "@libs/observatory-shared-ts#src",
         "@libs/permissions-shared-ts#src",
-        "@libs/synthetic-population-harness-ts#src"
+        "@libs/synthetic-population-harness-ts#src",
+        "@pkgs/assert-root-shared-ts#src"
       ]
     }
   }

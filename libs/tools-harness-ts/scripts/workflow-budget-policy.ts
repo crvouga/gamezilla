@@ -4,6 +4,7 @@ import {
   stageForJob,
   stagesForFile,
 } from './ci-budgets';
+import { jsonField } from './json-fields';
 
 type Step = {
   readonly id?: string;
@@ -31,7 +32,7 @@ type Workflow = {
 export type WorkflowSources = Readonly<Record<string, string>>;
 
 function parse(source: string): Workflow {
-  return (Bun.YAML.parse(source) ?? {}) as Workflow;
+  return Bun.YAML.parse(source) ?? {};
 }
 
 function numbersIn(value: unknown): number[] {
@@ -48,14 +49,12 @@ function timeoutMinutes(job: Job): number[] {
 
 function concurrencyGroup(value: unknown): string | undefined {
   if (typeof value === 'string') return value;
-  const group = (value as { group?: unknown } | undefined)?.group;
+  const group = jsonField(value, 'group');
   return typeof group === 'string' ? group : undefined;
 }
 
 function cancelsInProgress(value: unknown): boolean {
-  const flag = (value as { 'cancel-in-progress'?: unknown } | undefined)?.[
-    'cancel-in-progress'
-  ];
+  const flag = jsonField(value, 'cancel-in-progress');
   return flag === true || (typeof flag === 'string' && flag !== 'false');
 }
 
@@ -105,6 +104,39 @@ function hasAdmission(job: Job): boolean {
   );
 }
 
+function timeoutProblems(
+  where: string,
+  job: Job,
+  ceilingMinutes: number
+): string[] {
+  const minutes = timeoutMinutes(job);
+  if (minutes.length === 0)
+    return [`${where}: declare timeout-minutes; the default is 360`];
+  return minutes
+    .filter((value) => value > ceilingMinutes)
+    .map(
+      (value) =>
+        `${where}: timeout-minutes ${String(value)} exceeds the ${String(ceilingMinutes)} minute stage ceiling`
+    );
+}
+
+function admissionProblems(where: string, job: Job, stop: number): string[] {
+  const short = timeoutMinutes(job).every((value) => value <= 1);
+  const missingAdmission =
+    hasAdmission(job) || short
+      ? []
+      : [
+          `${where}: check the remaining stage time before doing work (a step with id budget and STAGE_SECONDS)`,
+        ];
+  const mismatched = stageSecondsValues(job)
+    .filter((value) => value !== stop)
+    .map(
+      (value) =>
+        `${where}: STAGE_SECONDS ${String(value)} differs from the stage stop of ${String(stop)}s in ci-budgets.json`
+    );
+  return [...missingAdmission, ...mismatched];
+}
+
 function jobViolations(
   file: string,
   id: string,
@@ -112,32 +144,16 @@ function jobViolations(
   match: StageMatch
 ): string[] {
   const where = `${file} job ${id} (${match.name})`;
-  const problems: string[] = [];
   const ceilingMinutes = match.stage.ceilingSeconds / 60;
-  if (job.uses === undefined) {
-    const minutes = timeoutMinutes(job);
-    if (minutes.length === 0)
-      problems.push(`${where}: declare timeout-minutes; the default is 360`);
-    for (const value of minutes)
-      if (value > ceilingMinutes)
-        problems.push(
-          `${where}: timeout-minutes ${String(value)} exceeds the ${String(ceilingMinutes)} minute stage ceiling`
-        );
-  }
   const stop = match.stage.stopSeconds;
-  if (stop !== undefined && job.steps !== undefined) {
-    const short = timeoutMinutes(job).every((value) => value <= 1);
-    if (!hasAdmission(job) && !short)
-      problems.push(
-        `${where}: check the remaining stage time before doing work (a step with id budget and STAGE_SECONDS)`
-      );
-    for (const value of stageSecondsValues(job))
-      if (value !== stop)
-        problems.push(
-          `${where}: STAGE_SECONDS ${String(value)} differs from the stage stop of ${String(stop)}s in ci-budgets.json`
-        );
-  }
-  return problems;
+  return [
+    ...(job.uses === undefined
+      ? timeoutProblems(where, job, ceilingMinutes)
+      : []),
+    ...(stop !== undefined && job.steps !== undefined
+      ? admissionProblems(where, job, stop)
+      : []),
+  ];
 }
 
 function requiredCheckViolations(

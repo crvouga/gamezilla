@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { SpacesScreenView } from '@libs/spaces-client-ts/spaces-screen-view';
 import { LOBBY_SPACES } from '@libs/spaces-client-ts/spaces-story.example';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -63,18 +64,18 @@ test('the lobby titles its groups as headings on phone and desktop', () => {
 // regression: lobby-last-card-under-new-space
 test('on a phone the lobby ends with room for the floating New space', () => {
   const container = mount({ width: 390, height: 844 });
-  const clearance = container.querySelector(
-    '[data-component="FloatingActionClearance"]'
-  ) as HTMLElement | null;
-  expect(clearance).not.toBeNull();
-  expect(clearance?.style.height).toBe(`${floatingActionClearance(0)}px`);
+  const clearance = present(
+    container.querySelector<HTMLElement>(
+      '[data-component="FloatingActionClearance"]'
+    ),
+    'the floating action clearance'
+  );
+  expect(clearance.style.height).toBe(`${floatingActionClearance(0)}px`);
   const cards = [
     ...container.querySelectorAll('[data-testid^="space-lobby-card"]'),
   ];
-  const last = cards.at(-1) ?? null;
-  expect(last).not.toBeNull();
+  const last = present(cards.at(-1), 'the last lobby card');
   expect(
-    (last as Element).compareDocumentPosition(clearance as Node) &
-      Node.DOCUMENT_POSITION_FOLLOWING
+    last.compareDocumentPosition(clearance) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy();
 });

@@ -6,19 +6,44 @@ import type { OpfsDirHandle } from '@pkgs/object-store-opfs-shared-ts/opfs';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
 type BrowserStorageGlobals = {
-  navigator?: { storage?: { getDirectory?: () => Promise<OpfsDirHandle> } };
+  navigator?: { storage?: { getDirectory?: () => Promise<unknown> } };
   caches?: CacheStorageLike;
 };
 
+const OPFS_DIR_METHODS = [
+  'getFileHandle',
+  'getDirectoryHandle',
+  'removeEntry',
+  'keys',
+] as const;
+
 function browserGlobals(): BrowserStorageGlobals {
-  return globalThis as unknown as BrowserStorageGlobals;
+  return globalThis;
+}
+
+function isOpfsDirHandle(value: unknown): value is OpfsDirHandle {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    OPFS_DIR_METHODS.every(
+      (name) => typeof Reflect.get(value, name) === 'function'
+    )
+  );
 }
 
 export function wallOpfsRoot(): (() => Promise<OpfsDirHandle>) | null {
   const storage = browserGlobals().navigator?.storage;
   const getDirectory = storage?.getDirectory;
   if (storage === undefined || typeof getDirectory !== 'function') return null;
-  return () => getDirectory.call(storage);
+  return async () => {
+    const root: unknown = await getDirectory.call(storage);
+    if (!isOpfsDirHandle(root)) {
+      throw new Error(
+        'wallOpfsRoot: navigator.storage.getDirectory did not return a directory handle'
+      );
+    }
+    return root;
+  };
 }
 
 export function wallCacheStorage(): CacheStorageLike | null {

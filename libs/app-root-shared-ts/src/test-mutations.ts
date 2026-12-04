@@ -18,13 +18,13 @@ export type TestMutations = {
 
 type Mutate = <A>(mutation: Mutation<A>, args: A) => Promise<MutateResult>;
 
-const env = import.meta.env as { VITE_TEST_HOOKS?: string };
+const env = import.meta.env;
 
 export function exposeMutationsForTests(
   mutate: Mutate,
   registry: MutationRegistry
 ): void {
-  if (env.VITE_TEST_HOOKS !== '1') return;
+  if (env['VITE_TEST_HOOKS'] !== '1') return;
   Reflect.set(
     globalThis,
     TEST_MUTATIONS_GLOBAL,

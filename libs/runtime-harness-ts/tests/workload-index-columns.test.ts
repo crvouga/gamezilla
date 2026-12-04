@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { requirePresent } from '@libs/runtime-harness-ts/present-value';
 import { runMigrateIndexReconcile } from '@libs/runtime-server-ts/run-migrate-index-reconcile';
 import { APP_QUERIES } from '@libs/runtime-shared-ts/app-queries';
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
@@ -24,14 +25,16 @@ test('fresh database workload reconciliation uses only declared columns', async 
   db.execute = async (action, deadline) => {
     if (action.kind === 'create' && action.definition !== null) {
       const definition = action.definition;
-      const columns = schema.tables[definition.table];
-      expect(columns).toBeDefined();
+      const columns = requirePresent(
+        schema.tables[definition.table],
+        `the declared table ${definition.table}`
+      );
       for (const column of [
         ...definition.columns.map((key) => key.name),
         ...definition.include,
       ]) {
         expect(
-          [...MANAGED_IMPLICIT_COLUMN_NAMES, ...Object.keys(columns!)],
+          [...MANAGED_IMPLICIT_COLUMN_NAMES, ...Object.keys(columns)],
           `${definition.table}.${column}`
         ).toContain(column);
       }

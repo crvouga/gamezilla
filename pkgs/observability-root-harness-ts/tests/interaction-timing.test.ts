@@ -4,6 +4,7 @@ import {
   InMemorySpanExporter,
   type ReadableSpan,
 } from '@opentelemetry/sdk-trace-base';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import { createBrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import {
@@ -52,12 +53,11 @@ class RecordingObserver {
 }
 
 const created: RecordingObserver[] = [];
-let exporter: InMemorySpanExporter;
-let runtime: BrowserTelemetry;
+const exporter = new InMemorySpanExporter();
+const telemetry: { runtime?: BrowserTelemetry } = {};
 
 beforeAll(() => {
-  exporter = new InMemorySpanExporter();
-  runtime = createBrowserTelemetry({
+  telemetry.runtime = createBrowserTelemetry({
     serviceName: 'interaction-timing',
     serviceVersion: '1',
     environment: 'test',
@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-  await runtime.shutdown();
+  await present(telemetry.runtime, 'browser telemetry').shutdown();
   trace.disable();
 });
 
@@ -192,11 +192,11 @@ function entry(
     duration,
     toJSON: () => ({}),
     ...extra,
-  } as PerformanceEntry;
+  };
 }
 
 async function onlySpan(): Promise<ReadableSpan> {
-  await runtime.forceFlush();
+  await present(telemetry.runtime, 'browser telemetry').forceFlush();
   const spans = exporter.getFinishedSpans();
   expect(spans).toHaveLength(1);
   const span = spans[0];

@@ -55,7 +55,9 @@ describe('quotaWindowBounds', () => {
       quotaWindowBounds({ grant: { limit: 1, window: 'lifetime' }, nowMs: now })
     ).toEqual({ startMs: 0, resetsAtMs: null });
   });
+});
 
+describe('quotaWindowBounds in a user zone', () => {
   test('userLocalMidnight in New York, standard and daylight time', () => {
     expect(bounds(localDay, '2026-01-15T03:00:00Z', NY)).toEqual({
       startMs: Date.parse('2026-01-14T05:00:00Z'),
@@ -89,7 +91,9 @@ describe('quotaWindowBounds', () => {
       bounds({ limit: 1, window: 'day' }, '2026-07-15T02:00:00Z', NY).startMs
     ).toBe(Date.parse('2026-07-15T00:00:00Z'));
   });
+});
 
+describe('quotaWindowBounds properties', () => {
   test('property: every instant lies in [start, reset) and reset is the next start', () => {
     const zones = [
       'UTC',
@@ -106,9 +110,7 @@ describe('quotaWindowBounds', () => {
           max: Date.parse('2028-01-01'),
         }),
         fc.constantFrom(...zones),
-        fc.constantFrom('day', 'week', 'month') as fc.Arbitrary<
-          'day' | 'week' | 'month'
-        >,
+        fc.constantFrom('day', 'week', 'month'),
         (nowMs, timeZone, window) => {
           const grant: QuotaGrant = {
             limit: 1,

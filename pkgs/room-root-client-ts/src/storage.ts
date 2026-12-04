@@ -36,6 +36,10 @@ function isFiniteNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
+function isObjectRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null;
+}
+
 const RoomStorageAttr = {
   lastSeq: Committed.integer('last-seq', (v): number =>
     isNonNegativeInt(v) ? v : 0
@@ -43,11 +47,11 @@ const RoomStorageAttr = {
   segments: Committed.integer('segments', (v): number =>
     isNonNegativeInt(v) ? v : 0
   ),
-  entries: Committed.array('entries', (v): LogEntry[] =>
-    Array.isArray(v) ? (v as LogEntry[]) : []
+  entries: Committed.array('entries', (v): unknown[] =>
+    Array.isArray(v) ? v : []
   ),
-  commands: Queue.array('commands', (v): QueuedCommand[] =>
-    Array.isArray(v) ? (v as QueuedCommand[]) : []
+  commands: Queue.array('commands', (v): unknown[] =>
+    Array.isArray(v) ? v : []
   ),
 } as const;
 
@@ -68,11 +72,10 @@ function softEntries(raw: KvRecord): LogEntry[] | null {
   if (!Array.isArray(entriesRaw)) return null;
   const entries: LogEntry[] = [];
   for (const item of entriesRaw) {
-    if (item === null || typeof item !== 'object') return null;
-    const o = item as Record<string, unknown>;
-    if (!isFiniteNumber(o['seq'])) return null;
-    if (!isMessageEnvelope(o['event'])) return null;
-    entries.push(o as unknown as LogEntry);
+    if (!isObjectRecord(item)) return null;
+    if (!isFiniteNumber(item['seq'])) return null;
+    if (!isMessageEnvelope(item['event'])) return null;
+    entries.push({ ...item, seq: item['seq'], event: item['event'] });
   }
   return entries;
 }
@@ -82,8 +85,8 @@ function softQueued(raw: KvRecord): QueuedCommand[] | null {
   if (!Array.isArray(commandsRaw)) return null;
   const out: QueuedCommand[] = [];
   for (const item of commandsRaw) {
-    if (item === null || typeof item !== 'object') return null;
-    const o = item as Record<string, unknown>;
+    if (!isObjectRecord(item)) return null;
+    const o = item;
     if (typeof o['id'] !== 'string' || o['id'].length === 0) return null;
     if (!isFiniteNumber(o['ts'])) return null;
     if (!isMessageEnvelope(o['payload'])) return null;

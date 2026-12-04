@@ -32,7 +32,9 @@ test('the feedback example retains each keystroke through submission', async () 
   ));
   const field = view.getByRole('textbox', {
     name: 'What happened?',
-  }) as HTMLTextAreaElement;
+  });
+  if (!(field instanceof HTMLTextAreaElement))
+    throw new Error('the description is not a text area');
   for (const letter of 'It froze') {
     field.value += letter;
     field.dispatchEvent(

@@ -13,6 +13,7 @@
         "@libs/spaces-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/a11y-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/chess-board-core-shared-ts#src",
         "@pkgs/chess-rules-shared-ts#src",
         "@pkgs/harness-root-shared-ts#src",

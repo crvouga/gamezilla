@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import {
   fingerprintForIndexDef,
@@ -21,9 +22,9 @@ const notesTable: IntrospectedTable = {
     ['body', 'text'],
     ['slug', 'text'],
   ].map(([name, physical]) => ({
-    name: name!,
+    name: present(name, 'name'),
     type: physical === 'timestamptz' ? 'timestamp' : 'text',
-    physical: physical!,
+    physical: present(physical, 'physical'),
     nullable: name !== 'id',
     isPrimaryKey: name === 'id',
   })),

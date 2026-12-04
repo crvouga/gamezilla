@@ -51,7 +51,7 @@ function renderJourney(
       setGame(next);
     },
   });
-  const story = (context.parameters['table'] ?? {}) as GameTableStory;
+  const story = context.parameters['table'] ?? {};
   const table: GameTableStory = merge(story, {
     get turn() {
       return sideOf(game().turn);

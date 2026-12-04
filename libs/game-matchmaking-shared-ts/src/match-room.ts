@@ -76,6 +76,36 @@ function readinessWithdrawn(
   return current.revision === game.revision && sides(current) > sides(game);
 }
 
+function isStaleUpdate(current: MatchRoomGame, game: MatchRoomGame): boolean {
+  return (
+    current.id !== game.id ||
+    current.revision > game.revision ||
+    (current.outcome !== 'ongoing' && game.outcome === 'ongoing') ||
+    readinessWithdrawn(current, game)
+  );
+}
+
+function keepDeletedPeople(
+  current: MatchRoomGame,
+  game: MatchRoomGame
+): MatchRoomGame {
+  return {
+    ...game,
+    white_id: current.white_id.startsWith('deleted:')
+      ? current.white_id
+      : game.white_id,
+    ...(current.red_id?.startsWith('deleted:')
+      ? { red_id: current.red_id }
+      : {}),
+    ...(current.blue_id?.startsWith('deleted:')
+      ? { blue_id: current.blue_id }
+      : {}),
+    black_id: current.black_id.startsWith('deleted:')
+      ? current.black_id
+      : game.black_id,
+  };
+}
+
 export const matchRoomModule = defineRoomModule<
   RoomState,
   Message,
@@ -98,32 +128,10 @@ export const matchRoomModule = defineRoomModule<
       };
     const game = command.payload.payload;
     const current = matchRoomGame(state);
-    if (
-      current !== null &&
-      (current.id !== game.id ||
-        current.revision > game.revision ||
-        (current.outcome !== 'ongoing' && game.outcome === 'ongoing') ||
-        readinessWithdrawn(current, game))
-    )
+    if (current !== null && isStaleUpdate(current, game))
       return { ok: true, events: [] };
     const published =
-      current === null
-        ? game
-        : {
-            ...game,
-            white_id: current.white_id.startsWith('deleted:')
-              ? current.white_id
-              : game.white_id,
-            ...(current.red_id?.startsWith('deleted:')
-              ? { red_id: current.red_id }
-              : {}),
-            ...(current.blue_id?.startsWith('deleted:')
-              ? { blue_id: current.blue_id }
-              : {}),
-            black_id: current.black_id.startsWith('deleted:')
-              ? current.black_id
-              : game.black_id,
-          };
+      current === null ? game : keepDeletedPeople(current, game);
     return { ok: true, events: [MultiplayerGameChanged(published)] };
   },
   reduce(state, event) {

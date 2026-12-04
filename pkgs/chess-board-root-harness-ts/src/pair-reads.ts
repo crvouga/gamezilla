@@ -44,6 +44,13 @@ export const readPairModel = (w: BoardWorld) => {
     heardBoardSounds: pair.audio.played(),
   };
 };
+const LAYER_NAMES = [
+  'squares',
+  'arrows',
+  'shapes',
+  'feedback',
+  'pieces',
+] as const;
 function evidence(app: PairApp) {
   const shared = {
     closed: app.closed(),
@@ -57,9 +64,7 @@ function evidence(app: PairApp) {
     ...shared,
     probe: app.probe(),
     pieces: app.view().pieces,
-    layers: ['squares', 'arrows', 'shapes', 'feedback', 'pieces'].map((name) =>
-      app.layer(name as Parameters<PairApp['layer']>[0])
-    ),
+    layers: LAYER_NAMES.map((name) => app.layer(name)),
     focus: app.host.contains(document.activeElement)
       ? document.activeElement?.getAttribute('data-square')
       : null,

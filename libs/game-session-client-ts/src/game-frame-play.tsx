@@ -10,7 +10,7 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { JSX } from '@solidjs/web';
+import { type JSX, mergeProps } from '@solidjs/web';
 import {
   type Accessor,
   createMemo,
@@ -23,7 +23,10 @@ import type { FrameStatus } from './game-frame-view-types';
 import { gameSessionCanMove } from './game-session-can-move';
 import { useSeatNames } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type {
+  GameSessionFrameModel,
+  GameSessionScreenModel,
+} from './use-game-session-screen';
 
 export const BOARD_TEST_ID = 'game-session-board';
 
@@ -39,9 +42,7 @@ function gestureChoice(
     : { operation: 'move', uci: action, ply };
 }
 
-export function gameSessionDrawToAnswer(
-  model: GameSessionScreenModel
-): boolean {
+export function gameSessionDrawToAnswer(model: GameSessionFrameModel): boolean {
   const game = model.current();
   if (game === null || model.mySide() === null || !model.canPlay())
     return false;
@@ -69,43 +70,32 @@ type BoardState = {
   readonly onAction: (action: string) => void;
 };
 
-function useFrameBoardProps(
+type FrameBoardPresentation = ReturnType<typeof useGamePresentation>;
+type FrameBoardSounds = ReturnType<typeof useSoundsPreference>;
+
+function frameBoardSimulationProps(
   model: GameSessionScreenModel,
-  review: GameSessionReview,
-  state: BoardState
-): GameFrameBoardProps {
-  const sounds = useSoundsPreference();
-  const presentation = useGamePresentation();
-  const names = useSeatNames(model);
+  review: GameSessionReview
+) {
   const simulation = model.simulation;
-  const live = (): boolean => review.live();
   return {
     get simulation() {
-      return live() && simulation.active() ? simulation.controls() : undefined;
-    },
-    get position() {
-      return state.position();
+      return review.live() && simulation.active()
+        ? simulation.controls()
+        : undefined;
     },
     get lastAction() {
-      return live() && simulation.active() ? null : review.lastAction();
+      return review.live() && simulation.active() ? null : review.lastAction();
     },
-    get orientation() {
-      return state.orientation();
-    },
-    get interactive() {
-      return state.interactive();
-    },
-    get sound() {
-      return !sounds.muted();
-    },
-    get syncKey() {
-      return state.syncKey();
-    },
-    get arrival() {
-      return state.arrival();
-    },
-    onAction: state.onAction,
-    testId: BOARD_TEST_ID,
+  };
+}
+
+function frameBoardOwnProps(
+  model: GameSessionScreenModel,
+  review: GameSessionReview
+) {
+  const live = (): boolean => review.live();
+  return {
     get setup() {
       return model.privateSetup.own();
     },
@@ -124,17 +114,67 @@ function useFrameBoardProps(
     get viewer() {
       return model.mySide();
     },
-    get seats() {
-      const game = model.current();
-      if (game === null) return [];
-      const frame = presentation(game.fen).frame;
-      return game.sides.map((side) => ({
-        side,
-        look: frame.seats.look(side),
-        name: names[side](),
-      }));
-    },
   };
+}
+
+function frameBoardSeats(
+  model: GameSessionScreenModel,
+  presentation: FrameBoardPresentation,
+  names: ReturnType<typeof useSeatNames>
+) {
+  const game = model.current();
+  if (game === null) return [];
+  const frame = presentation(game.fen).frame;
+  return game.sides.map((side) => ({
+    side,
+    look: frame.seats.look(side),
+    name: names[side](),
+  }));
+}
+
+function frameBoardStateProps(state: BoardState, sounds: FrameBoardSounds) {
+  return {
+    get position() {
+      return state.position();
+    },
+    get orientation() {
+      return state.orientation();
+    },
+    get interactive() {
+      return state.interactive();
+    },
+    get sound() {
+      return !sounds.muted();
+    },
+    get syncKey() {
+      return state.syncKey();
+    },
+    get arrival() {
+      return state.arrival();
+    },
+    onAction: state.onAction,
+    testId: BOARD_TEST_ID,
+  };
+}
+
+function useFrameBoardProps(
+  model: GameSessionScreenModel,
+  review: GameSessionReview,
+  state: BoardState
+): GameFrameBoardProps {
+  const sounds = useSoundsPreference();
+  const presentation = useGamePresentation();
+  const names = useSeatNames(model);
+  return mergeProps(
+    frameBoardSimulationProps(model, review),
+    frameBoardStateProps(state, sounds),
+    frameBoardOwnProps(model, review),
+    {
+      get seats() {
+        return frameBoardSeats(model, presentation, names);
+      },
+    }
+  );
 }
 
 export function useFrameBoard(

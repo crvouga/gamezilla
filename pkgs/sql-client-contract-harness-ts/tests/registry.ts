@@ -4,6 +4,7 @@ import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { dropTables } from './drop-tables';
+import { harnessLogger } from './harness-helpers';
 import type { BackendFactory, MatrixBackend } from './types';
 
 const FIXED_NOW = () => new Date('2020-01-01T00:00:00.000Z');
@@ -124,23 +125,26 @@ export const ALWAYS_FACTORIES: readonly BackendFactory[] = [
   MOCKINGBIRD_POSTGRES_FACTORY,
 ];
 
-let cachedAvailable: BackendFactory[] | null = null;
+async function probeSqliteWasm(): Promise<BackendFactory | null> {
+  const wasm = await trySqliteWasm();
+  if (wasm === null) return null;
+  try {
+    const probe = await wasm.open();
+    await probe.close();
+    return wasm;
+  } catch (error: unknown) {
+    harnessLogger.info('sqlite-wasm backend is unavailable', {
+      error: String(error),
+    });
+    return null;
+  }
+}
 
 export async function loadAvailableFactories(): Promise<
   readonly BackendFactory[]
 > {
-  if (cachedAvailable !== null) return cachedAvailable;
-  const out: BackendFactory[] = [...ALWAYS_FACTORIES];
-  const wasm = await trySqliteWasm();
-  if (wasm !== null) {
-    try {
-      const probe = await wasm.open();
-      await probe.close();
-      out.push(wasm);
-    } catch {}
-  }
-  cachedAvailable = out;
-  return out;
+  const wasm = await probeSqliteWasm();
+  return wasm === null ? [...ALWAYS_FACTORIES] : [...ALWAYS_FACTORIES, wasm];
 }
 
 export async function openBackend(

@@ -29,6 +29,12 @@ export function useScreenBasePrimaryAction(
     },
     onSuccess: () => config().onSuccess?.(),
     onError: (error) => config().onError?.(error),
+    get successCue() {
+      return config().successCue;
+    },
+    get errorCue() {
+      return config().errorCue;
+    },
     get disabled() {
       return config().disabled;
     },

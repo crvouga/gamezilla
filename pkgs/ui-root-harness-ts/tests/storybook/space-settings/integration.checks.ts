@@ -1,17 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../../storybook/scenarios';
+import { parseStoryIndex } from '../story-index-entries';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
 const STORY_ID = 'screens-spaces-members--settings';
 
-type Entry = { id: string; type: string; importPath: string };
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
+const index = parseStoryIndex(
+  JSON.parse(
+    readFileSync(
+      new URL('../../../.cache/storybook/index.json', import.meta.url),
+      'utf8'
+    )
   )
-) as { entries: Record<string, Entry> };
+);
 
 // regression: space-settings-modal-height
 test('storybook integration: Space settings keeps its frame height across tabs', async ({

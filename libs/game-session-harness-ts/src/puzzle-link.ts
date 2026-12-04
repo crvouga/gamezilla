@@ -13,11 +13,11 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { leavePuzzleFeedUnsaved, openPuzzleFeed } from './puzzle-places';
+import { readPuzzleOnBoard } from './puzzle-probe';
 import {
   isPuzzleLimitShown,
   isPuzzleOfflineNoticeShown,
-  readPuzzleOnBoard,
-} from './puzzle-screen';
+} from './puzzle-screen-observations';
 
 const WAIT_MS = 15_000;
 const POLL_MS = 100;

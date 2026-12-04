@@ -5,6 +5,7 @@ import {
   type GameSession,
   newGameSession,
 } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
@@ -260,7 +261,7 @@ test('a challenge only ever invites its person to the table its own create opene
             expect(invite).toEqual({
               operation: 'invite',
               side: 'black',
-              person: people[0] as string,
+              person: present(people[0], 'challenged person'),
               gameId: 'table-1',
               revision: 0,
             });

@@ -124,10 +124,9 @@ export function createOutboundLiveBuffer(): OutboundLiveBuffer {
   const queue: OutboundLiveItem[] = [];
   return {
     enqueue(items) {
-      for (const item of items) {
-        queue.push(item);
-        while (queue.length > MAX_OUTBOUND_LIVE) queue.shift();
-      }
+      for (const item of items) queue.push(item);
+      const overflow = queue.length - MAX_OUTBOUND_LIVE;
+      if (overflow > 0) queue.splice(0, overflow);
     },
     async flush(pubsub) {
       if (pubsub.status() !== 'connected' || queue.length === 0) return;

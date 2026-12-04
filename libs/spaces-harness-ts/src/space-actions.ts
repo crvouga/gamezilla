@@ -183,18 +183,32 @@ async function keepOthersAwake(
   }
 }
 
+const QUIET_MAX_SLICES = 100_000;
+
+async function advanceQuietly(
+  s: ProductHarness,
+  actorId: string,
+  totalMs: number
+): Promise<void> {
+  let left = totalMs;
+  for (let slice = 0; slice < QUIET_MAX_SLICES && left > 0; slice += 1) {
+    const step = Math.min(QUIET_SLICE_MS, left);
+    await s.session.advanceTime(step);
+    left -= step;
+    if (left > 0) await keepOthersAwake(s, actorId);
+  }
+  if (left > 0)
+    throw new Error(
+      `stayQuiet waits at most ${QUIET_MAX_SLICES} slices of ${QUIET_SLICE_MS}ms`
+    );
+}
+
 export const stayQuiet = scenarioAction({
   name: 'stayQuiet',
   act: async (s, actorId: string, minutes: number) => {
     await ensureActor(s, actorId);
     await keepOthersAwake(s, actorId);
-    let left = minutes * QUIET_MINUTE_MS;
-    while (left > 0) {
-      const slice = Math.min(QUIET_SLICE_MS, left);
-      await s.session.advanceTime(slice);
-      left -= slice;
-      if (left > 0) await keepOthersAwake(s, actorId);
-    }
+    await advanceQuietly(s, actorId, minutes * QUIET_MINUTE_MS);
     await s.session.waitForIdle();
   },
 });

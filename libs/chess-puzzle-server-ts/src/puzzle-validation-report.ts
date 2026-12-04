@@ -1,6 +1,5 @@
 import { validatePuzzleRecord } from '@libs/chess-puzzle-shared-ts/puzzle-records';
 import type { PuzzleRejectionReason } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
-import { PUZZLE_REJECTION_REASONS } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
 
 export type PuzzleValidationFailureReason =
   | PuzzleRejectionReason
@@ -26,7 +25,16 @@ const DEFAULT_MAX_SAMPLES = 20;
 export class PuzzleValidationReport {
   readonly #maxSamples: number;
   readonly #positionKeys = new Map<string, string>();
-  readonly #byReason = new Map<PuzzleValidationFailureReason, number>();
+  readonly #byReason: Record<PuzzleValidationFailureReason, number> = {
+    missingField: 0,
+    invalidFen: 0,
+    malformedMove: 0,
+    tooShort: 0,
+    illegalMove: 0,
+    oddLength: 0,
+    invalidNumber: 0,
+    duplicatePosition: 0,
+  };
   readonly #samples: PuzzleValidationFailure[] = [];
   #checked = 0;
   #valid = 0;
@@ -64,27 +72,17 @@ export class PuzzleValidationReport {
   }
 
   summary(): PuzzleValidationSummary {
-    const byReason = {} as Record<PuzzleValidationFailureReason, number>;
-    for (const reason of [
-      ...PUZZLE_REJECTION_REASONS,
-      'duplicatePosition',
-    ] as const) {
-      byReason[reason] = this.#byReason.get(reason) ?? 0;
-    }
     return {
       checked: this.#checked,
       valid: this.#valid,
       invalid: this.#checked - this.#valid,
-      byReason,
+      byReason: { ...this.#byReason },
       samples: [...this.#samples],
     };
   }
 
   #fail(failure: PuzzleValidationFailure): void {
-    this.#byReason.set(
-      failure.reason,
-      (this.#byReason.get(failure.reason) ?? 0) + 1
-    );
+    this.#byReason[failure.reason] += 1;
     if (this.#samples.length < this.#maxSamples) this.#samples.push(failure);
   }
 }

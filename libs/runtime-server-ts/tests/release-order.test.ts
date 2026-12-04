@@ -7,9 +7,9 @@ import {
 } from '@libs/runtime-server-ts/release-order';
 
 function memoryStore(): SequenceStore {
-  let record: Record<string, unknown> | null = null;
+  let record: Awaited<ReturnType<SequenceStore['get']>> = null;
   return {
-    get: async () => record as never,
+    get: async () => record,
     put: async (_key, value) => {
       record = value;
     },
@@ -57,10 +57,13 @@ test('a rerun of an applied sequence publishes again, an older rerun never does'
 
 function everySequenceOfLength(length: number): readonly (readonly number[])[] {
   const values = [1, 2, 3, 4];
-  if (length === 0) return [[]];
-  return everySequenceOfLength(length - 1).flatMap((prefix) =>
-    values.map((value) => [...prefix, value])
-  );
+  let sequences: readonly (readonly number[])[] = [[]];
+  for (let step = 0; step < length; step += 1) {
+    sequences = sequences.flatMap((prefix) =>
+      values.map((value) => [...prefix, value])
+    );
+  }
+  return sequences;
 }
 
 test('every interleaving of up to five builds publishes non-decreasing sequences ending at the newest', async () => {

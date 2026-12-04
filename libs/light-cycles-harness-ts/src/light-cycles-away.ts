@@ -1,5 +1,6 @@
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
   type LightCyclesDirection,
@@ -64,24 +65,31 @@ const SIDES: Readonly<
   right: ['up', 'down'],
 };
 
+function isOpenCell(
+  taken: ReadonlySet<string>,
+  column: number,
+  row: number
+): boolean {
+  return (
+    column >= 1 &&
+    column <= WIDTH &&
+    row >= 1 &&
+    row <= HEIGHT &&
+    !taken.has(`${String(column)},${String(row)}`)
+  );
+}
+
 function openRoad(
   taken: ReadonlySet<string>,
   from: { readonly column: number; readonly row: number },
   heading: LightCyclesDirection
 ): number {
   const [dx, dy] = STEP[heading];
-  let cells = 0;
-  for (
-    let column = from.column + dx, row = from.row + dy;
-    column >= 1 &&
-    column <= WIDTH &&
-    row >= 1 &&
-    row <= HEIGHT &&
-    !taken.has(`${String(column)},${String(row)}`);
-    column += dx, row += dy
-  )
-    cells += 1;
-  return cells;
+  const reach = Math.max(WIDTH, HEIGHT);
+  for (let step = 1; step <= reach; step++)
+    if (!isOpenCell(taken, from.column + dx * step, from.row + dy * step))
+      return step - 1;
+  return reach;
 }
 
 async function keepRiding(
@@ -107,7 +115,10 @@ function riderOf(s: ProductHarness, person: string): LightCyclesRiderName {
     (holder) => 'person' in holder && holder.person === person
   );
   if (index < 0) throw new Error(`${person} rides no rider`);
-  return LIGHT_CYCLES_RIDER_NAMES[index]!;
+  return present(
+    LIGHT_CYCLES_RIDER_NAMES[index],
+    'LIGHT_CYCLES_RIDER_NAMES[index]'
+  );
 }
 
 export const stayAwayInRound = scenarioAction({

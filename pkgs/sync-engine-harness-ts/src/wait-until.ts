@@ -28,8 +28,8 @@ function isHarnessPollable(
   return (
     typeof value === 'object' &&
     value !== null &&
-    typeof (value as HarnessPollablePromise<unknown>).__harnessPoll ===
-      'function'
+    '__harnessPoll' in value &&
+    typeof value.__harnessPoll === 'function'
   );
 }
 

@@ -1,7 +1,9 @@
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correlation';
 import { bindIdentity } from '@pkgs/observability-root-shared-ts/identity-scope';
+import { recordStructuredError } from '@pkgs/observability-root-shared-ts/log';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
 import type { ResolvedAdapterConfig } from '@pkgs/room-adapter-durable-object-shared-ts/adapter-base-types';
 import {
@@ -52,6 +54,8 @@ const WS_CLOSE = {
   sessionTakenOver: 4000,
 } as const;
 
+const LOGGER_NAME = 'room-adapter-durable-object';
+
 function errorResponse(status: number, error: string): Response {
   return new Response(JSON.stringify({ error }), {
     status,
@@ -59,14 +63,24 @@ function errorResponse(status: number, error: string): Response {
   });
 }
 
-type AcceptUpgradeArgs<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-  Identity,
-> = {
-  server: RoomServer<S, C, E, Identity>;
-  identity: Identity;
+type AdapterConfig<S extends RoomState, Env> = ResolvedAdapterConfig<
+  S,
+  RoomCommandPayload,
+  RoomEvent,
+  string,
+  Env
+>;
+
+type AdapterServer<S extends RoomState> = RoomServer<
+  S,
+  RoomCommandPayload,
+  RoomEvent,
+  string
+>;
+
+type AcceptUpgradeArgs<S extends RoomState> = {
+  server: AdapterServer<S>;
+  identity: string;
   identityRaw: string;
   clientId: string;
   grants: readonly string[];
@@ -74,34 +88,26 @@ type AcceptUpgradeArgs<
   topic: string;
 };
 
-export class RoomDurableObjectAdapterBase<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-  Identity,
-  Env,
-> implements DurableObjectInstance
+export class RoomDurableObjectAdapterBase<S extends RoomState, Env>
+  implements DurableObjectInstance
 {
   protected readonly ctx: DurableObjectInstanceState;
   readonly _env: Env;
-  private readonly config: ResolvedAdapterConfig<S, C, E, Identity, Env>;
-  private readonly servers = new Map<
-    RoomModuleName,
-    RoomServer<S, C, E, Identity>
-  >();
+  private readonly config: AdapterConfig<S, Env>;
+  private readonly servers = new Map<RoomModuleName, AdapterServer<S>>();
   private readonly scheduleFire = new Map<
     RoomModuleName,
     () => Promise<void>
   >();
   private readonly alarmHub: DoAlarmHub;
-  private readonly wsMeta = new WeakMap<WebSocket, WsMeta<Identity>>();
+  private readonly wsMeta = new WeakMap<WebSocket, WsMeta<string>>();
   private restored = false;
   private readonly telemetry;
 
   constructor(
     ctx: DurableObjectInstanceState,
     env: Env,
-    config: ResolvedAdapterConfig<S, C, E, Identity, Env>
+    config: AdapterConfig<S, Env>
   ) {
     this.ctx = ctx;
     this._env = env;
@@ -220,7 +226,7 @@ export class RoomDurableObjectAdapterBase<
 
   private parseUpgradeIdentity(
     request: Request
-  ): { identity: Identity; identityRaw: string } | Response {
+  ): { identity: string; identityRaw: string } | Response {
     const identityRaw =
       request.headers.get(this.config.identityHeader)?.trim() ?? '';
     const identity = this.config.parseIdentity(identityRaw);
@@ -314,7 +320,7 @@ export class RoomDurableObjectAdapterBase<
 
   private routeSocket(
     ws: WebSocket
-  ): { server: RoomServer<S, C, E, Identity>; meta: WsMeta<Identity> } | null {
+  ): { server: AdapterServer<S>; meta: WsMeta<string> } | null {
     const meta = this.wsMeta.get(ws);
     if (meta === undefined) {
       ws.close(WS_CLOSE.sessionLost, 'socket lost adapter routing state');
@@ -343,7 +349,7 @@ export class RoomDurableObjectAdapterBase<
   private async createServerLocked(
     topic: string,
     moduleName: RoomModuleName
-  ): Promise<RoomServer<S, C, E, Identity>> {
+  ): Promise<AdapterServer<S>> {
     const existing = this.servers.get(moduleName);
     if (existing !== undefined) {
       crash.ok(
@@ -360,7 +366,7 @@ export class RoomDurableObjectAdapterBase<
       { moduleName }
     );
     const storage = this.config.createStorage(this.ctx, this._env, moduleName);
-    let server!: RoomServer<S, C, E, Identity>;
+    let server: AdapterServer<S> | undefined;
     const schedule = await openDoModuleSchedule({
       storage: this.ctx.storage,
       moduleName,
@@ -369,10 +375,10 @@ export class RoomDurableObjectAdapterBase<
       hub: this.alarmHub,
       topic,
       injectCommand: (cmd) =>
-        server.injectCommand({
+        present(server, 'room server').injectCommand({
           id: cmd.id,
-          payload: cmd.payload as C,
-          identity: cmd.identity as Identity,
+          payload: cmd.payload,
+          identity: cmd.identity,
         }),
     });
     server = new RoomServer({
@@ -404,13 +410,13 @@ export class RoomDurableObjectAdapterBase<
   private async getOrCreateServer(
     topic: string,
     moduleName: RoomModuleName
-  ): Promise<RoomServer<S, C, E, Identity>> {
+  ): Promise<AdapterServer<S>> {
     return await this.ctx.blockConcurrencyWhile(() =>
       this.createServerLocked(topic, moduleName)
     );
   }
 
-  private acceptUpgrade(args: AcceptUpgradeArgs<S, C, E, Identity>): Response {
+  private acceptUpgrade(args: AcceptUpgradeArgs<S>): Response {
     const { server, identity, identityRaw, clientId, moduleName, topic } = args;
     const { grants } = args;
     this.supersedeActorSession(server, identityRaw, clientId);
@@ -442,10 +448,11 @@ export class RoomDurableObjectAdapterBase<
       { grants }
     );
     this.ctx.acceptWebSocket(serverWs, [connId, moduleName]);
-    return new Response(null, {
+    const init: WebSocketUpgradeResponseInit = {
       status: 101,
       webSocket: client,
-    } as WebSocketUpgradeResponseInit);
+    };
+    return new Response(null, init);
   }
 
   private flushTelemetry(): void {
@@ -453,7 +460,7 @@ export class RoomDurableObjectAdapterBase<
   }
 
   private supersedeActorSession(
-    server: RoomServer<S, C, E, Identity>,
+    server: AdapterServer<S>,
     identityRaw: string,
     clientId: string
   ): void {
@@ -464,7 +471,9 @@ export class RoomDurableObjectAdapterBase<
         if (meta === undefined || meta.id !== connId) continue;
         try {
           ws.close(WS_CLOSE.sessionTakenOver, 'session taken over');
-        } catch {}
+        } catch (error: unknown) {
+          recordSocketFailure(error, 'supersede');
+        }
       }
       server.unregisterConnection(connId);
     }
@@ -495,8 +504,17 @@ function serializeFrame(payload: unknown): string {
   return text;
 }
 
+function recordSocketFailure(error: unknown, operation: string): void {
+  recordStructuredError(
+    error instanceof Error ? error : new Error(String(error)),
+    `${LOGGER_NAME}.${operation}`
+  );
+}
+
 function sendJson(ws: WebSocket, payload: unknown): void {
   try {
     ws.send(serializeFrame(payload));
-  } catch {}
+  } catch (error: unknown) {
+    recordSocketFailure(error, 'send');
+  }
 }

@@ -39,6 +39,62 @@ async function refreshSnapshotLoads(
   notify();
 }
 
+function paletteCommandsFor(
+  session: ProductHarnessSession,
+  commands: SnapshotSessionApiArgs['commands'],
+  getSnapshotLoads: () => ProductHarnessPaletteCommand[],
+  fireDomainWake: (label: string) => void
+): ProductHarnessPaletteCommand[] {
+  const seed: ProductHarnessPaletteCommand[] = commands.map((c) => ({
+    id: `cmd:${c.id}`,
+    title: c.label,
+    category: 'Commands',
+    keywords: [c.id, c.label],
+    run: () => session.runCommand(c.id),
+  }));
+  return [
+    ...buildProductHarnessPaletteCommands(session).map((cmd) =>
+      wrapPaletteWake(cmd, fireDomainWake)
+    ),
+    ...getSnapshotLoads(),
+    ...seed,
+  ];
+}
+
+function snapshotWriteMethods(
+  args: SnapshotSessionApiArgs,
+  refreshLoads: () => Promise<void>
+): Pick<
+  ProductHarnessSession,
+  | 'saveSnapshot'
+  | 'deleteSnapshot'
+  | 'deleteSnapshots'
+  | 'purgeIncompatibleSnapshots'
+> {
+  const { snapshotStore, snapshotCtx } = args;
+  return {
+    async saveSnapshot(label) {
+      const info = await saveProductHarnessSnapshot(snapshotCtx(), label);
+      await refreshLoads();
+      return info;
+    },
+    async deleteSnapshot(id) {
+      await deleteProductHarnessSnapshot(snapshotStore, id);
+      await refreshLoads();
+    },
+    async deleteSnapshots(ids) {
+      await deleteProductHarnessSnapshots(snapshotStore, ids);
+      await refreshLoads();
+    },
+    async purgeIncompatibleSnapshots() {
+      const n =
+        await purgeIncompatibleProductHarnessSnapshotsFromStore(snapshotStore);
+      await refreshLoads();
+      return n;
+    },
+  };
+}
+
 export function snapshotSessionMethods(
   args: SnapshotSessionApiArgs
 ): Pick<
@@ -67,48 +123,22 @@ export function snapshotSessionMethods(
     if (s === null) throw new Error('harness session not ready');
     return s;
   };
+  const refreshLoads = async (): Promise<void> => {
+    await refreshSnapshotLoads(live(), setSnapshotLoads, notify);
+  };
   return {
     listPaletteCommands() {
-      const s = live();
-      const seed: ProductHarnessPaletteCommand[] = commands.map((c) => ({
-        id: `cmd:${c.id}`,
-        title: c.label,
-        category: 'Commands',
-        keywords: [c.id, c.label],
-        run: () => s.runCommand(c.id),
-      }));
-      return [
-        ...buildProductHarnessPaletteCommands(s).map((cmd) =>
-          wrapPaletteWake(cmd, fireDomainWake)
-        ),
-        ...getSnapshotLoads(),
-        ...seed,
-      ];
+      return paletteCommandsFor(
+        live(),
+        commands,
+        getSnapshotLoads,
+        fireDomainWake
+      );
     },
-    async refreshSnapshotPaletteCommands() {
-      await refreshSnapshotLoads(live(), setSnapshotLoads, notify);
-    },
+    refreshSnapshotPaletteCommands: refreshLoads,
     listSnapshots: () => listProductHarnessSnapshots(snapshotStore),
-    async saveSnapshot(label) {
-      const info = await saveProductHarnessSnapshot(snapshotCtx(), label);
-      await refreshSnapshotLoads(live(), setSnapshotLoads, notify);
-      return info;
-    },
     loadSnapshot: (id) => loadProductHarnessSnapshot(snapshotCtx(), id),
-    async deleteSnapshot(id) {
-      await deleteProductHarnessSnapshot(snapshotStore, id);
-      await refreshSnapshotLoads(live(), setSnapshotLoads, notify);
-    },
-    async deleteSnapshots(ids) {
-      await deleteProductHarnessSnapshots(snapshotStore, ids);
-      await refreshSnapshotLoads(live(), setSnapshotLoads, notify);
-    },
-    async purgeIncompatibleSnapshots() {
-      const n =
-        await purgeIncompatibleProductHarnessSnapshotsFromStore(snapshotStore);
-      await refreshSnapshotLoads(live(), setSnapshotLoads, notify);
-      return n;
-    },
+    ...snapshotWriteMethods(args, refreshLoads),
   };
 }
 

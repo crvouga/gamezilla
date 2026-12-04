@@ -6,14 +6,13 @@ import { defineNotificationRoute } from '@pkgs/notification-adapter-shared-ts/no
 import type { AppleNotification } from './apple-notifications';
 import { verifyAppleNotification } from './apple-notifications';
 import type { AppleProvider } from './apple-oauth';
+import { fieldOf } from './json-record';
 import type { ReconcileAppleNotification } from './reconcile-apple-notification';
 
 function signedPayload(rawBody: string): unknown {
   try {
     const raw: unknown = JSON.parse(rawBody);
-    return raw !== null && typeof raw === 'object'
-      ? (raw as Record<string, unknown>)['payload']
-      : undefined;
+    return fieldOf(raw, 'payload');
   } catch {
     return undefined;
   }

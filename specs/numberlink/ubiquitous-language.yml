@@ -10,8 +10,7 @@ terms:
       with a continuous path. Paths join neighboring cells horizontally or
       vertically, never overlap, and stop at their matching endpoint. A path
       drawn through another path cuts it.
-      The usual rule requires every cell to be covered. An author may
-      explicitly choose endpoint-only coverage instead.
+      Completion requires every cell to be covered.
     published: true
   - term: puzzle
     definition: >-
@@ -61,10 +60,8 @@ terms:
     forms: [cuts, cutting, cut path, cut paths]
   - term: coverage
     definition: >-
-      Whether completing the puzzle requires every cell to be covered or
-      only every pair to be connected. Full-board coverage is the default;
-      endpoint-only coverage must be chosen explicitly.
-    forms: [full-board coverage, endpoint-only coverage, coverage rule]
+      Every cell must belong to a path in a completed puzzle.
+    forms: [full-board coverage, coverage rule]
   - term: complete
     definition: >-
       All pairs are connected and the coverage rule is met. Until then
@@ -74,5 +71,5 @@ terms:
     definition: Remove every path while keeping the puzzle's endpoints and coverage rule.
     forms: [clears the Numberlink board, cleared board]
   - term: solution
-    definition: A complete drawing that connects every pair and meets the chosen coverage rule.
+    definition: A complete drawing that connects every pair and covers every cell.
     forms: [solutions]

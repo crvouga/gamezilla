@@ -1,13 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { MAX_SPEC_PARTS, MODELS_RUNNER } from './spec-constants';
 import { liveObjectivePaths } from './spec-live';
-import {
-  importedSteps,
-  MAX_SPEC_PARTS,
-  MODELS_RUNNER,
-  modelTaskProblems,
-  specPackages,
-  specPartProblems,
-} from './spec-packages';
+import { modelTaskProblems } from './spec-model-tasks';
+import { importedSteps, specPackages } from './spec-packages';
+import { specPartProblems } from './spec-part-problems';
 
 const RUNNER = 'bun run ../../libs/harness-ts/scripts/test-spec.ts';
 
@@ -57,49 +53,53 @@ describe('specPartProblems', () => {
   });
 });
 
-describe('modelTaskProblems', () => {
-  const pkg = {
-    dir: 'libs/a',
-    name: '@libs/a',
-    models: ['specs/a/door.qnt', 'specs/b/lock.qnt'],
-  };
-  const scripts = { 'verify:models': MODELS_RUNNER };
-  const inputs = [
-    '$TURBO_EXTENDS$',
-    '$TURBO_ROOT$/specs/a/*.qnt',
-    '$TURBO_ROOT$/specs/b/*.qnt',
-  ];
+const MODEL_PKG = {
+  dir: 'libs/a',
+  name: '@libs/a',
+  models: ['specs/a/door.qnt', 'specs/b/lock.qnt'],
+};
+const MODEL_SCRIPTS = { 'verify:models': MODELS_RUNNER };
+const MODEL_INPUTS = [
+  '$TURBO_EXTENDS$',
+  '$TURBO_ROOT$/specs/a/*.qnt',
+  '$TURBO_ROOT$/specs/b/*.qnt',
+];
 
+describe('modelTaskProblems', () => {
   test("a package verifying its models, hashing only their domains' models, is clean", () => {
-    expect(modelTaskProblems(pkg, scripts, inputs)).toEqual([]);
+    expect(modelTaskProblems(MODEL_PKG, MODEL_SCRIPTS, MODEL_INPUTS)).toEqual(
+      []
+    );
   });
 
   test('a package with models must verify them', () => {
-    expect(modelTaskProblems(pkg, {}, inputs)).toEqual([
+    expect(modelTaskProblems(MODEL_PKG, {}, MODEL_INPUTS)).toEqual([
       `libs/a/package.json: "verify:models" must be "${MODELS_RUNNER}" — it has Quint models to verify`,
     ]);
   });
 
   test('a package without models has no models verification', () => {
     expect(
-      modelTaskProblems({ ...pkg, models: [] }, scripts, undefined)
+      modelTaskProblems({ ...MODEL_PKG, models: [] }, MODEL_SCRIPTS, undefined)
     ).toEqual([
       'libs/a/package.json: "verify:models" verifies no Quint models — delete it',
     ]);
-    expect(modelTaskProblems({ ...pkg, models: [] }, {}, undefined)).toEqual(
-      []
-    );
+    expect(
+      modelTaskProblems({ ...MODEL_PKG, models: [] }, {}, undefined)
+    ).toEqual([]);
   });
+});
 
+describe('modelTaskProblems', () => {
   test('a split models verification has every part, each hashing the models, and no whole verification', () => {
     const part = (index: number) =>
       `${MODELS_RUNNER} --part ${String(index)}/2`;
     const split = { 'verify:models:0': part(0), 'verify:models:1': part(1) };
-    const parts = { count: 2, inputsOf: () => inputs };
-    expect(modelTaskProblems(pkg, split, undefined, parts)).toEqual([]);
+    const parts = { count: 2, inputsOf: () => MODEL_INPUTS };
+    expect(modelTaskProblems(MODEL_PKG, split, undefined, parts)).toEqual([]);
     expect(
       modelTaskProblems(
-        pkg,
+        MODEL_PKG,
         {
           ...split,
           'verify:models': MODELS_RUNNER,
@@ -113,34 +113,36 @@ describe('modelTaskProblems', () => {
       'libs/a/package.json: "verify:models:2" is past modelParts (2) — delete it',
     ]);
     expect(
-      modelTaskProblems(pkg, { 'verify:models:0': part(0) }, undefined, {
+      modelTaskProblems(MODEL_PKG, { 'verify:models:0': part(0) }, undefined, {
         count: 2,
         inputsOf: (task) =>
-          task === 'verify:models:0' ? inputs : inputs.slice(0, 2),
+          task === 'verify:models:0' ? MODEL_INPUTS : MODEL_INPUTS.slice(0, 2),
       })
     ).toEqual([
       `libs/a/package.json: "verify:models:1" must be "${part(1)}"`,
       'libs/a/turbo.json: verify:models:1 inputs must include "$TURBO_ROOT$/specs/b/*.qnt" so a model change re-verifies @libs/a',
     ]);
     expect(
-      modelTaskProblems(pkg, split, undefined, { ...parts, count: 3 })
+      modelTaskProblems(MODEL_PKG, split, undefined, { ...parts, count: 3 })
     ).toEqual([
       "libs/a/package.json: modelParts must be an integer from 2 to 2 — a part holds at least one of the package's 2 models",
     ]);
     expect(
       modelTaskProblems(
-        pkg,
-        { ...scripts, 'verify:models:0': part(0) },
-        inputs,
-        { count: undefined, inputsOf: () => inputs }
+        MODEL_PKG,
+        { ...MODEL_SCRIPTS, 'verify:models:0': part(0) },
+        MODEL_INPUTS,
+        { count: undefined, inputsOf: () => MODEL_INPUTS }
       )
     ).toEqual([
       'libs/a/package.json: "verify:models:0" is a part of no split — declare modelParts or delete it',
     ]);
   });
+});
 
+describe('modelTaskProblems', () => {
   test('proof groups partition one model and a stray phase names its part', () => {
-    const one = { ...pkg, models: ['specs/a/door.qnt'] };
+    const one = { ...MODEL_PKG, models: ['specs/a/door.qnt'] };
     const inputsOf = () => ['$TURBO_ROOT$/specs/a/*.qnt'];
     const grouped = {
       'verify:models:0': `${MODELS_RUNNER} --phase 1/3`,
@@ -169,12 +171,12 @@ describe('modelTaskProblems', () => {
     ).toContain('past 2 proof groups');
     expect(
       modelTaskProblems(
-        pkg,
+        MODEL_PKG,
         { 'verify:models:1:0': `${MODELS_RUNNER}` },
         undefined,
         {
           count: 2,
-          inputsOf: () => inputs,
+          inputsOf: () => MODEL_INPUTS,
         }
       )
     ).toEqual([
@@ -185,17 +187,21 @@ describe('modelTaskProblems', () => {
   });
 
   test("the task must hash every domain's models, or an edit is served stale", () => {
-    expect(modelTaskProblems(pkg, scripts, inputs.slice(0, 2))).toEqual([
+    expect(
+      modelTaskProblems(MODEL_PKG, MODEL_SCRIPTS, MODEL_INPUTS.slice(0, 2))
+    ).toEqual([
       'libs/a/turbo.json: verify:models inputs must include "$TURBO_ROOT$/specs/b/*.qnt" so a model change re-verifies @libs/a',
     ]);
   });
 });
 
-describe('specPackages', () => {
-  const packages = specPackages();
-  const inDomain = (path: string, domains: readonly string[]) =>
-    domains.some((domain) => path.startsWith(`specs/${domain}/`));
+const packages = specPackages();
 
+function inDomain(path: string, domains: readonly string[]): boolean {
+  return domains.some((domain) => path.startsWith(`specs/${domain}/`));
+}
+
+describe('specPackages', () => {
   // regression: nested-journey-step-discovery
   test('the live runner discovers Numberlink steps imported by its shared journey entry', () => {
     const live = packages.find((pkg) => pkg.name === '@apps/product-ts');
@@ -227,7 +233,9 @@ describe('specPackages', () => {
     expect(indexing?.definitions.length).toBeGreaterThan(0);
     expect(indexing?.problems).toEqual([]);
   });
+});
 
+describe('specPackages', () => {
   test('decision tables and structures come from the harness domains', () => {
     for (const pkg of packages) {
       for (const path of pkg.decisions) {

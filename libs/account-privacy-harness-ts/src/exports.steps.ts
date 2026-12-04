@@ -8,6 +8,7 @@ import {
   remember,
   signedInAccountKey,
 } from '@libs/harness-ts/spec-world';
+import { exportDetailCategories, parseExportDetail } from './export-detail';
 import {
   askForExport,
   completeExport,
@@ -147,10 +148,9 @@ Then(
     });
     expect(data).not.toBeNull();
     expect(data?.export_summary).toContain('Personal data');
-    expect(
-      (JSON.parse(data?.export_detail ?? '{}') as { accountId: string })
-        .accountId
-    ).toBe(String(recall(w, signedInAccountKey(actor))));
+    expect(parseExportDetail(data?.export_detail)['accountId']).toBe(
+      String(recall(w, signedInAccountKey(actor)))
+    );
     expect(
       Date.parse(data?.ready_at ?? '') - Date.parse(data?.requested_at ?? '')
     ).toBeLessThanOrEqual(hours * 3_600_000);
@@ -160,11 +160,9 @@ Then(
   "the export includes every category of {actor}'s retained personal data",
   async (w, actor: Actor) => {
     const data = await w.s.read(downloadedExport, actor);
-    const categories = (
-      JSON.parse(data?.export_detail ?? '{}') as {
-        categories: Record<string, unknown>;
-      }
-    ).categories;
+    const categories = exportDetailCategories(
+      parseExportDetail(data?.export_detail)
+    );
     expect(Object.keys(categories).sort()).toEqual(
       (await w.s.read(exportCategories)).sort()
     );

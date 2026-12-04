@@ -15,6 +15,7 @@ import {
   WEST_VOID_TABLE,
 } from '@libs/hearts-harness-ts/hearts-tables';
 import { heartsTrickWinnerShown } from '@libs/hearts-harness-ts/hearts-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   deciding,
@@ -29,7 +30,8 @@ import {
   seated,
   sees,
   seesOnce,
-  table,
+  setUpTable,
+  sideNamed,
   trick,
 } from './hearts-world';
 
@@ -96,8 +98,8 @@ Given(
   '{heartsSeat} has played {heartsCard} and {heartsSeat} {heartsCard}',
   (w, ...played: string[]) => {
     plan(w, { stage: 'north and east played' });
-    inTrick(w, played[0] as GameSide, played[1]!);
-    inTrick(w, played[2] as GameSide, played[3]!);
+    inTrick(w, sideNamed(played[0]), present(played[1], 'played[1]'));
+    inTrick(w, sideNamed(played[2]), present(played[3], 'played[3]'));
   }
 );
 Given(
@@ -187,23 +189,23 @@ Given(
 );
 
 When('{actor} plays {heartsCard}', async (w, actor: string, card: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(playHeartsCard, actor, card);
 });
 When(
   '{actor} plays {heartsCard} with the keyboard',
   async (w, actor: string, card: string) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(playHeartsCard, actor, card, true);
   }
 );
 When('{actor} leads {heartsCard}', async (w, actor: string, card: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(playHeartsCard, actor, card);
 });
 
 function host(w: HeartsWorld): string {
-  return people(w)[0]!;
+  return present(people(w)[0], 'people(w)[0]');
 }
 
 Then('{heartsCard} leads the first trick', async (w, card: string) => {

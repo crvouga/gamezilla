@@ -65,12 +65,22 @@ export type NoticeReconcile = {
   readonly opponent: NoticeOpponent;
 };
 
+export type TurnNoticeReconcile = Omit<
+  NoticeReconcile,
+  'notifications' | 'game'
+> & {
+  readonly notifications: {
+    readonly send: (input: PublishNotificationInput) => Promise<unknown>;
+  };
+  readonly game: Pick<MultiplayerGame, 'id' | 'revision'>;
+};
+
 type HeldTurnNotice = {
   readonly thisTurn: boolean;
   readonly reminderLeft: string | null;
 };
 
-async function heldTurnNotice(r: NoticeReconcile): Promise<HeldTurnNotice> {
+async function heldTurnNotice(r: TurnNoticeReconcile): Promise<HeldTurnNotice> {
   const existing = await findNotificationBySource(r.tx, {
     userId: r.person.userId,
     source: multiplayerTurnNoticeSource(r.game.id),
@@ -91,7 +101,7 @@ async function heldTurnNotice(r: NoticeReconcile): Promise<HeldTurnNotice> {
 }
 
 export async function sendTurnNotice(
-  r: NoticeReconcile,
+  r: TurnNoticeReconcile,
   remindLeft: string | null
 ): Promise<void> {
   const held = await heldTurnNotice(r);

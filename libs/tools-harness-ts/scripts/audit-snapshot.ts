@@ -4,6 +4,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { redactSecrets } from './verify-shard-stream';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export const AUDIT_SNAPSHOT = '.cache/verify-ci/audit.json';
 export type AuditSnapshot = {
   version: 1;
@@ -30,15 +34,17 @@ export function recordVerdict(
   return { ...snapshot, status: 0, reported: snapshot.status };
 }
 
+function sortedKeys(_key: string, value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  );
+}
+
 function ordered(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(ordered);
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-        .map(([key, item]) => [key, ordered(item)])
-    );
-  return value;
+  const text = JSON.stringify(value, sortedKeys);
+  const parsed: unknown = JSON.parse(text ?? 'null');
+  return parsed;
 }
 
 export function captureAudit(
@@ -82,7 +88,7 @@ export function captureAudit(
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(snapshot));
   const milliseconds = Number(process.hrtime.bigint() - started) / 1e6;
-  console.log(
+  printLine(
     `Current advisory evidence: ${milliseconds.toFixed(1)}ms; verdict ${snapshot.status}${snapshot.reported === undefined ? '' : ` (registry ${snapshot.reported}, reported not enforced)`}; no task hashes depend on fetch time`
   );
   return milliseconds;

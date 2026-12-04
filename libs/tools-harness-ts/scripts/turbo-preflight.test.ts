@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PrefetchIo } from './turbo-preflight';
 import {
   artifactUrl,
@@ -41,6 +42,9 @@ describe('planFromDryRun', () => {
     expect(lookedUp).toEqual([]);
     expect(remote.tasks[0]?.hit).toBe(false);
   });
+});
+
+describe('planFromDryRun prefetch', () => {
   test('prefetches only remote hits the misses depend on', () => {
     const plan = planFromDryRun(
       dryRun([
@@ -84,7 +88,9 @@ describe('planFromDryRun', () => {
       'bbb',
     ]);
   });
+});
 
+describe('planFromDryRun build retention', () => {
   // regression: admin-build-transit-dependency
   test('the product build retains the admin build across the scriptless harness', () => {
     const admin = '@apps/admin-client-ts#build';
@@ -115,7 +121,9 @@ describe('planFromDryRun', () => {
     expect(plan.toExecute[0]?.dependencies).toEqual([admin]);
     expect(plan.remoteHits.map((task) => task.taskId)).toEqual([admin]);
   });
+});
 
+describe('planFromDryRun hits and misses', () => {
   test('splits real tasks into misses and hits', () => {
     const plan = planFromDryRun(
       dryRun([
@@ -148,7 +156,9 @@ describe('planFromDryRun', () => {
     expect(plan.toExecute.map((task) => task.taskId)).toEqual(['@pkgs/c#test']);
     expect(plan.remoteHits.map((task) => task.hash)).toEqual(['bbb']);
   });
+});
 
+describe('planFromDryRun placeholders and dry-run output', () => {
   test('drops <NONEXISTENT> placeholders, which report MISS but never run', () => {
     const plan = planFromDryRun(
       dryRun([
@@ -264,7 +274,9 @@ describe('prefetchArtifacts', () => {
     expect(fetches).toEqual([]);
     expect(files.get(cached('aaa.tar.zst'))).toBe('old');
   });
+});
 
+describe('prefetchArtifacts shared prerequisites', () => {
   // regression: overlapping-cache-prefetch-downloads
   test('overlapping prerequisites download each artifact only once', async () => {
     const { io, fetches } = memoryIo({ aaa: 'a', bbb: 'b' });
@@ -298,12 +310,21 @@ describe('prefetchArtifacts', () => {
       failed: 0,
     });
     expect(fetches).toEqual(['aaa', 'aaa']);
-    expect(JSON.parse(files.get(cached('aaa-meta.json'))!)).toEqual({
+    expect(
+      JSON.parse(
+        present(
+          files.get(cached('aaa-meta.json')),
+          "files.get(cached('aaa-meta.json'))"
+        )
+      )
+    ).toEqual({
       hash: 'aaa',
       duration: 0,
     });
   });
+});
 
+describe('prefetchArtifacts failures', () => {
   test('counts missing and failing artifacts without writing them', async () => {
     const { io, files } = memoryIo({ aaa: 'a', ccc: 'c' });
     const result = await prefetchArtifacts(
@@ -408,7 +429,7 @@ describe('retryRateLimited', () => {
     const res = await retryRateLimited(
       async () =>
         new Response(null, {
-          status: statuses.shift()!,
+          status: present(statuses.shift(), 'statuses.shift()'),
           headers: { 'retry-after': '2' },
         }),
       async (ms) => {

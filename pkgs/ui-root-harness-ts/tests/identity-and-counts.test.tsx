@@ -30,7 +30,7 @@ function avatar(id: string): HTMLElement {
   return el;
 }
 
-describe('Avatar kinds', () => {
+function registerIdentity16Part1(): void {
   test('a bot is the bot glyph and is announced as a bot', () => {
     renderUi(() => (
       <>
@@ -62,7 +62,9 @@ describe('Avatar kinds', () => {
     expect(guest.querySelector('svg[viewBox="0 0 40 40"]')).not.toBeNull();
     expect(guest.querySelector('[data-avatar-mark="guest"]')).not.toBeNull();
   });
+}
 
+function registerIdentity16Part2(): void {
   test('an empty seat is a dashed outline ring with nobody in it', () => {
     renderUi(() => (
       <Avatar kind="emptySeat" dataSet={{ component: 'EmptySeat' }} />
@@ -87,7 +89,9 @@ describe('Avatar kinds', () => {
     expect(avatar('Anon')).toHaveAttribute('data-kind', 'person');
     expect(screen.getByRole('img', { name: 'Jane Doe' })).toBe(avatar('Jane'));
   });
+}
 
+function registerIdentity16Part3(): void {
   test('your avatar is the soft blue plate with soft blue initials', () => {
     renderUi(() => <Avatar you initials="ME" dataSet={{ component: 'You' }} />);
     const you = avatar('You');
@@ -120,6 +124,12 @@ describe('Avatar kinds', () => {
     expect(open.className).toMatch(/\bborder-player5\b/);
     expect(open.className).toMatch(/\bborder-dashed\b/);
   });
+}
+
+describe('Avatar kinds', () => {
+  registerIdentity16Part1();
+  registerIdentity16Part2();
+  registerIdentity16Part3();
 });
 
 describe('Fixed tags', () => {
@@ -157,7 +167,7 @@ describe('Fixed tags', () => {
   });
 });
 
-describe('Compact counts', () => {
+function registerIdentity18Part1(): void {
   test('a stat pill shows 12.4K and keeps the exact count', () => {
     renderUi(() => <StatPill value={12_400} label="watching" />);
     const pill = avatar('StatPill');
@@ -189,7 +199,9 @@ describe('Compact counts', () => {
     expect(badges).toHaveLength(1);
     expect(badges[0]).toHaveTextContent('12.4K');
   });
+}
 
+function registerIdentity18Part2(): void {
   test('a menu row action mark marks its row and stays out of its name', () => {
     renderUi(() => (
       <>
@@ -225,6 +237,11 @@ describe('Compact counts', () => {
     ));
     expect(avatar('AvatarGroup')).toHaveTextContent('+1.2K');
   });
+}
+
+describe('Compact counts', () => {
+  registerIdentity18Part1();
+  registerIdentity18Part2();
 });
 
 describe('Rows and panels', () => {

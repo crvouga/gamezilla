@@ -20,7 +20,14 @@ export type RecordingDriverOptions = {
   readonly recorder: StepRecorder;
 };
 
-type Ctx = RecordingDriverOptions & { readonly path: readonly string[] };
+type NodeWrapper = {
+  readonly wrap: (node: DriverNode, ctx: Ctx) => DriverNode;
+};
+
+type Ctx = RecordingDriverOptions & {
+  readonly path: readonly string[];
+  readonly nodes: NodeWrapper;
+};
 
 function describeWait(
   state: WaitState | WaitTextCondition,
@@ -86,7 +93,7 @@ function gestureTitle(op: string, options: GestureOptions | undefined): string {
 function recordingNode(node: DriverNode, ctx: Ctx): DriverNode {
   return {
     get: (testId: string) =>
-      recordingNode(node.get(testId), { ...ctx, path: [...ctx.path, testId] }),
+      ctx.nodes.wrap(node.get(testId), { ...ctx, path: [...ctx.path, testId] }),
     tap: (options?: UiWaitOptions) =>
       step(ctx, ui('tap'), () => node.tap(options)),
     tapAt: (position: TapPosition, options?: GestureOptions) =>
@@ -128,7 +135,12 @@ export function recordingDriver(
   driver: Driver,
   options: RecordingDriverOptions
 ): Driver {
-  const rootCtx = (path: readonly string[]): Ctx => ({ ...options, path });
+  const nodes: NodeWrapper = { wrap: recordingNode };
+  const rootCtx = (path: readonly string[]): Ctx => ({
+    ...options,
+    path,
+    nodes,
+  });
   const wrapped: Driver = {
     kind: driver.kind,
     launch: () => driver.launch(),

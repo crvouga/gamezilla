@@ -172,6 +172,44 @@ async function writeProfile(
   `);
 }
 
+function isPuzzleAttemptScoreValid(
+  args: Pick<RatePuzzleAttemptArgs, 'outcome' | 'scorePermille'>
+): boolean {
+  if (!isPuzzleScorePermille(args.scorePermille)) return false;
+  if (args.outcome === 'solved') return args.scorePermille !== 0;
+  if (args.outcome === 'failed') return args.scorePermille !== 1000;
+  return args.scorePermille === 0;
+}
+
+async function applyNewRating(
+  tx: MutationDb,
+  args: RatePuzzleAttemptArgs,
+  at: string
+): Promise<void> {
+  const key: ProfileKey = {
+    id: puzzleOwnerKey(puzzleNamespaceOf(args.puzzleId), args.ownerId),
+    ownerId: args.ownerId,
+  };
+  const profile = await readProfile(tx, key);
+  const after = applyPuzzleAttemptRating({
+    player: profile.state,
+    puzzleRating: args.puzzleRating,
+    puzzleRatingDeviation: args.puzzleRatingDeviation,
+    scorePermille: args.scorePermille,
+  });
+  await insertRatingEvent(tx, args, {
+    before: profile.state,
+    after,
+    at,
+  });
+  await writeProfile(tx, key, {
+    state: after,
+    before: profile.state,
+    at,
+    exists: profile.exists,
+  });
+}
+
 export const ratePuzzleAttemptMutation = defineMutation({
   name: 'ratePuzzleAttempt',
   args: ratePuzzleAttemptArgs,
@@ -182,12 +220,7 @@ export const ratePuzzleAttemptMutation = defineMutation({
         'You can only update your own puzzle activity.'
       );
     }
-    if (
-      !isPuzzleScorePermille(args.scorePermille) ||
-      (args.outcome === 'solved' && args.scorePermille === 0) ||
-      (args.outcome === 'failed' && args.scorePermille === 1000) ||
-      (args.outcome === 'abandoned' && args.scorePermille !== 0)
-    ) {
+    if (!isPuzzleAttemptScoreValid(args)) {
       throw new MutationError(
         'CHESS_RATING_SCORE_INVALID',
         'A puzzle attempt scores 0, 500 or 1000 permille.'
@@ -205,28 +238,6 @@ export const ratePuzzleAttemptMutation = defineMutation({
       );
     const at = env.now().toISOString();
     await recordOutcome(tx, args, at);
-    if (rated) return;
-    const key: ProfileKey = {
-      id: puzzleOwnerKey(puzzleNamespaceOf(args.puzzleId), args.ownerId),
-      ownerId: args.ownerId,
-    };
-    const profile = await readProfile(tx, key);
-    const after = applyPuzzleAttemptRating({
-      player: profile.state,
-      puzzleRating: args.puzzleRating,
-      puzzleRatingDeviation: args.puzzleRatingDeviation,
-      scorePermille: args.scorePermille,
-    });
-    await insertRatingEvent(tx, args, {
-      before: profile.state,
-      after,
-      at,
-    });
-    await writeProfile(tx, key, {
-      state: after,
-      before: profile.state,
-      at,
-      exists: profile.exists,
-    });
+    if (!rated) await applyNewRating(tx, args, at);
   },
 });

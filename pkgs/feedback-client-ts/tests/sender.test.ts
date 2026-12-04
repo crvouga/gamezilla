@@ -69,9 +69,14 @@ describe('sending a bug report', () => {
       })
     ).toBe('sent');
     const request = requests[0];
-    const form = request?.body as FormData;
+    const form = request?.body;
+    if (!(form instanceof FormData))
+      throw new Error('the report was not sent as form data');
     expect(request?.credentials).toBe('omit');
-    expect(JSON.parse(form.get('report') as string)).toEqual(SUBMISSION);
+    const report = form.get('report');
+    if (typeof report !== 'string')
+      throw new Error('the report was not sent as text');
+    expect(JSON.parse(report)).toEqual(SUBMISSION);
     expect(form.getAll('screenshot')).toHaveLength(1);
     const [attachment] = form.getAll('attachment');
     if (!(attachment instanceof File))
@@ -79,7 +84,9 @@ describe('sending a bug report', () => {
     expect(attachment.name).toBe('froze.mp4');
     expect(attachment.type).toBe('video/mp4');
   });
+});
 
+describe('the answer the team gives a bug report', () => {
   test.each([
     [201, 'sent'],
     [429, 'limit'],

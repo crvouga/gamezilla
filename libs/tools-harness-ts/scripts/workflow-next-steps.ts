@@ -22,10 +22,6 @@ export function nextStepsMarkdown(run: FailedRun): string {
       `gh run download ${run.runId} --repo ${run.repo} -p 'critical-journeys-*' -D artifacts`
     );
   }
-  lines.push(
-    '```',
-    '',
-    `Playbook: ${run.server}/${run.repo}/blob/main/.agents/skills/ci-workflows-green/SKILL.md`
-  );
+  lines.push('```');
   return lines.join('\n');
 }

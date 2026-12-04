@@ -1,5 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import type { MutationModalProps } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
@@ -16,6 +17,17 @@ export type LeaveSpaceConfirmModalProps = {
   /** The space's name, so the question says which space it is about. */
   spaceName?: string | undefined;
 };
+
+type LeaveSpaceCopy = Pick<
+  MutationModalProps,
+  | 'message'
+  | 'submitLabel'
+  | 'variant'
+  | 'loadingLabel'
+  | 'successTitle'
+  | 'successBody'
+  | 'errorTitle'
+>;
 
 function LeaveSpaceTitle(props: {
   readonly asHost: boolean;
@@ -40,6 +52,42 @@ function LeaveSpaceTitle(props: {
   );
 }
 
+function memberLeaveCopy(): LeaveSpaceCopy {
+  return {
+    message: (
+      <Trans>
+        You'll leave on all your devices. You can join again while the space is
+        live.
+      </Trans>
+    ),
+    submitLabel: <Trans>Leave space</Trans>,
+    variant: 'default',
+    loadingLabel: <Trans>Leaving…</Trans>,
+    successTitle: <Trans>You left the space</Trans>,
+    successBody: (
+      <Trans>You can join again from Spaces or the link while it's live.</Trans>
+    ),
+    errorTitle: <Trans>Couldn't leave space</Trans>,
+  };
+}
+
+function hostEndCopy(): LeaveSpaceCopy {
+  return {
+    message: (
+      <Trans>
+        Everyone in it leaves and the space closes for good. This can't be
+        undone.
+      </Trans>
+    ),
+    submitLabel: <Trans>End space</Trans>,
+    variant: 'destructive',
+    loadingLabel: <Trans>Ending space…</Trans>,
+    successTitle: <Trans>Space ended</Trans>,
+    successBody: <Trans>Everyone in it is back in Spaces.</Trans>,
+    errorTitle: <Trans>Couldn't end space</Trans>,
+  };
+}
+
 /** Confirm-leave shell (space-agnostic; action wiring lives at the call site). */
 export function LeaveSpaceConfirmModal(
   props: LeaveSpaceConfirmModalProps
@@ -59,57 +107,23 @@ export function LeaveSpaceConfirmModal(
     props.onSuccess?.();
   };
   const asHost = () => confirmedAsHost() ?? props.asHost ?? false;
+  const copy = (): LeaveSpaceCopy =>
+    asHost() ? hostEndCopy() : memberLeaveCopy();
   return (
     <MutationModal
       visible={props.visible}
       onClose={props.onClose}
       title={<LeaveSpaceTitle asHost={asHost()} spaceName={props.spaceName} />}
-      message={
-        asHost() ? (
-          <Trans>
-            Everyone in it leaves and the space closes for good. This can't be
-            undone.
-          </Trans>
-        ) : (
-          <Trans>
-            You'll leave on all your devices. You can join again while the space
-            is live.
-          </Trans>
-        )
-      }
-      submitLabel={
-        asHost() ? <Trans>End space</Trans> : <Trans>Leave space</Trans>
-      }
-      variant={asHost() ? 'destructive' : 'default'}
+      message={copy().message}
+      submitLabel={copy().submitLabel}
+      variant={copy().variant}
       operation={operation}
       onSuccess={onSuccess}
       successCue="space-left"
-      loadingLabel={
-        asHost() ? <Trans>Ending space…</Trans> : <Trans>Leaving…</Trans>
-      }
-      successTitle={
-        asHost() ? (
-          <Trans>Space ended</Trans>
-        ) : (
-          <Trans>You left the space</Trans>
-        )
-      }
-      successBody={
-        asHost() ? (
-          <Trans>Everyone in it is back in Spaces.</Trans>
-        ) : (
-          <Trans>
-            You can join again from Spaces or the link while it's live.
-          </Trans>
-        )
-      }
-      errorTitle={
-        asHost() ? (
-          <Trans>Couldn't end space</Trans>
-        ) : (
-          <Trans>Couldn't leave space</Trans>
-        )
-      }
+      loadingLabel={copy().loadingLabel}
+      successTitle={copy().successTitle}
+      successBody={copy().successBody}
+      errorTitle={copy().errorTitle}
       stackId="leave-space-confirm"
       submitDataSet={{ testid: Handles.spaceLeaveConfirm }}
       dismissDataSet={{ testid: Handles.spaceMutationDismiss }}

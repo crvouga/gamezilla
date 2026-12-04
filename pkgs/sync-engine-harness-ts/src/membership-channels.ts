@@ -1,6 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
+import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 
 export function createHarnessMembershipChannels(args: {
   readonly db: SqlClient;

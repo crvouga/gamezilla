@@ -1,5 +1,4 @@
 {
-  "overrides[1]": ["libs/secrets-server-ts/src/**/*.ts"],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-di-container.grit": [
     "!**/libs/secrets-server-ts/src/**"
   ],

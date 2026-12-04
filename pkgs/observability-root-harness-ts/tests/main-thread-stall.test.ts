@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
 import { trace } from '@opentelemetry/api';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import { createBrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
 import {
@@ -12,12 +13,11 @@ import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 
 const START_MS = 1_700_000_000_000;
 
-let exporter: InMemorySpanExporter;
-let runtime: BrowserTelemetry;
+const exporter = new InMemorySpanExporter();
+const telemetry: { runtime?: BrowserTelemetry } = {};
 
 beforeAll(() => {
-  exporter = new InMemorySpanExporter();
-  runtime = createBrowserTelemetry({
+  telemetry.runtime = createBrowserTelemetry({
     serviceName: 'main-thread-stall',
     serviceVersion: '1',
     environment: 'test',
@@ -31,7 +31,7 @@ beforeAll(() => {
 afterEach(() => exporter.reset());
 
 afterAll(async () => {
-  await runtime.shutdown();
+  await present(telemetry.runtime, 'browser telemetry').shutdown();
   trace.disable();
 });
 
@@ -77,7 +77,7 @@ function page() {
 }
 
 async function stalls() {
-  await runtime.forceFlush();
+  await present(telemetry.runtime, 'browser telemetry').forceFlush();
   return exporter
     .getFinishedSpans()
     .filter((span) => span.name === 'main_thread.stall')

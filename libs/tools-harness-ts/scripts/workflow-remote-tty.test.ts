@@ -8,22 +8,16 @@ describe('WORKFLOW_DISPATCH', () => {
   // regression: verify-tty-exit-before-output
   test('scroll keys are not echoed while the watch holds the tty', async () => {
     const chunks: Uint8Array[] = [];
-    let signalReady!: () => void;
-    let signalDone!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      signalReady = resolve;
-    });
-    const done = new Promise<void>((resolve) => {
-      signalDone = resolve;
-    });
+    const ready = Promise.withResolvers<void>();
+    const done = Promise.withResolvers<void>();
     const terminal = new Bun.Terminal({
       cols: 80,
       rows: 24,
       data(_term, data) {
         chunks.push(Uint8Array.from(data));
         const text = Buffer.concat(chunks).toString('utf8');
-        if (text.includes('READY')) signalReady();
-        if (text.includes('DONE')) signalDone();
+        if (text.includes('READY')) ready.resolve();
+        if (text.includes('DONE')) done.resolve();
       },
     });
     const proc = Bun.spawn(
@@ -32,10 +26,10 @@ describe('WORKFLOW_DISPATCH', () => {
     );
     const shown = (): string => Buffer.concat(chunks).toString('utf8');
     try {
-      await ready;
+      await ready.promise;
       expect(shown()).toContain('READY');
       terminal.write(SCROLL_DOWN + SCROLL_DOWN + SCROLL_DOWN);
-      await done;
+      await done.promise;
       expect(await proc.exited).toBe(0);
       const out = shown();
       expect(out).toContain('DONE');

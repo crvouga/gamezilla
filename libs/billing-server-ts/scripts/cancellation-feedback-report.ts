@@ -15,7 +15,7 @@ try {
     sqlClient,
     process.argv.slice(2)
   );
-  console.log(JSON.stringify(report, null, 2));
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } finally {
   await sqlClient.disconnect();
 }

@@ -34,6 +34,19 @@ export type LocalSimulationRoom = {
   readonly saveLiveCheckpoint: (message: Message) => Promise<boolean>;
 };
 
+export type LocalSimulationOptions = {
+  readonly room: LocalSimulationRoom;
+  readonly refusal: LocalSimulationRefusal;
+  readonly owner: string;
+  readonly rules: TurnGames;
+  readonly clock: Clock;
+  readonly timers: Timers;
+  readonly createId: CreateId;
+  readonly onError: (error: unknown) => void;
+};
+
+const FLUSH_ATTEMPT_LIMIT = 1_000_000;
+
 export class LocalSimulationSession {
   private readonly session: SessionSimulation;
   private readonly unsubscribe: () => void;
@@ -44,19 +57,17 @@ export class LocalSimulationSession {
   private receiving = false;
   private elsewhere = false;
 
-  constructor(
-    private readonly options: {
-      readonly room: LocalSimulationRoom;
-      readonly refusal: LocalSimulationRefusal;
-      readonly owner: string;
-      readonly rules: TurnGames;
-      readonly clock: Clock;
-      readonly timers: Timers;
-      readonly createId: CreateId;
-      readonly onError: (error: unknown) => void;
-    }
-  ) {
-    this.session = new SessionSimulation(
+  constructor(private readonly options: LocalSimulationOptions) {
+    this.session = this.createSession(options);
+    this.session.presence([{ id: options.owner, clientId: 'local' }]);
+    this.unsubscribe = options.room.subscribe(() => {
+      if (this.ready) this.session.update(options.room.getSnapshot());
+    });
+    this.enqueue(() => this.restore()).catch(options.onError);
+  }
+
+  private createSession(options: LocalSimulationOptions): SessionSimulation {
+    return new SessionSimulation(
       {
         clock: options.clock,
         timers: options.timers,
@@ -100,11 +111,6 @@ export class LocalSimulationSession {
         inputProcessed: simulationInputProcessingMeasures('local'),
       }
     );
-    this.session.presence([{ id: options.owner, clientId: 'local' }]);
-    this.unsubscribe = options.room.subscribe(() => {
-      if (this.ready) this.session.update(options.room.getSnapshot());
-    });
-    this.enqueue(() => this.restore()).catch(options.onError);
   }
 
   private async restore(): Promise<void> {
@@ -195,12 +201,15 @@ export class LocalSimulationSession {
   }
 
   async flush(): Promise<void> {
-    let chain: Promise<void>;
-    do {
-      chain = this.chain;
+    for (let attempt = 0; attempt < FLUSH_ATTEMPT_LIMIT; attempt++) {
+      const chain = this.chain;
       await chain;
       await this.options.room.flushIo();
-    } while (chain !== this.chain);
+      if (chain === this.chain) return;
+    }
+    throw new Error(
+      `local game work did not settle within ${String(FLUSH_ATTEMPT_LIMIT)} flushes`
+    );
   }
 
   dispose(): void {

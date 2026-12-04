@@ -25,8 +25,12 @@ type DeliverWire = {
 
 function isPubWire(value: unknown): value is PubWire {
   if (value === null || typeof value !== 'object') return false;
-  const r = value as Record<string, unknown>;
-  return r['kind'] === 'pubsub' && typeof r['topic'] === 'string';
+  return (
+    'kind' in value &&
+    value.kind === 'pubsub' &&
+    'topic' in value &&
+    typeof value.topic === 'string'
+  );
 }
 
 export type HarnessPubSubBroker = {

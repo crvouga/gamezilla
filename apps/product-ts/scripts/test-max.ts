@@ -1,4 +1,4 @@
-// @io-wall-ok clock timers network process environment
+// @io-wall-ok timers network process environment
 import { runSpecSuites } from './spec-suites';
 
 process.env['HARNESS_MODE'] = 'real';
@@ -11,37 +11,41 @@ process.env['HARNESS_WITH_DOM'] = '0';
 
 const origin = process.env['HARNESS_WEB_ORIGIN'];
 const pkgRoot = `${import.meta.dir}/..`;
+const POLL_MS = 200;
+const MAX_POLLS = 300;
 
-async function waitForHttp(url: string, timeoutMs = 60_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(url);
-      if (res.ok || res.status < 500) return;
-    } catch {}
-    await Bun.sleep(200);
+async function isServing(url: string): Promise<boolean> {
+  const response = await fetch(url).catch(() => null);
+  return response !== null && (response.ok || response.status < 500);
+}
+
+async function waitForHttp(url: string): Promise<void> {
+  for (let poll = 0; poll < MAX_POLLS; poll += 1) {
+    if (await isServing(url)) return;
+    await Bun.sleep(POLL_MS);
   }
   throw new Error(`timed out waiting for ${url}`);
 }
 
-const web = Bun.spawn(['bun', './scripts/serve-max-web.ts'], {
-  cwd: pkgRoot,
-  stdout: 'inherit',
-  stderr: 'inherit',
-  env: process.env,
-});
-
-let code = 1;
-try {
-  await waitForHttp(origin);
-  code = await runSpecSuites(
-    {
-      ...process.env,
-      HARNESS_PRELOAD: `${pkgRoot}/src/real-stack-preload.ts`,
-    },
-    process.argv.slice(2)
-  );
-} finally {
-  web.kill();
+async function runMaxSuites(): Promise<number> {
+  const web = Bun.spawn(['bun', './scripts/serve-max-web.ts'], {
+    cwd: pkgRoot,
+    stdout: 'inherit',
+    stderr: 'inherit',
+    env: process.env,
+  });
+  try {
+    await waitForHttp(origin);
+    return await runSpecSuites(
+      {
+        ...process.env,
+        HARNESS_PRELOAD: `${pkgRoot}/src/real-stack-preload.ts`,
+      },
+      process.argv.slice(2)
+    );
+  } finally {
+    web.kill();
+  }
 }
-process.exit(code);
+
+process.exit(await runMaxSuites());

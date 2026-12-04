@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { chooseChessMove } from '@libs/chess-rules-shared-ts/automated-move';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 import { Chess } from 'chess.js';
@@ -14,7 +15,9 @@ const legalChessDecision = fc.property(
     for (let index = 0; index < plies && !chess.isGameOver(); index += 1) {
       const move = chooseChessMove(chess.fen(), random);
       expect(move).not.toBeNull();
-      expect(chess.move(move!).lan).toBe(move!.lan);
+      expect(chess.move(present(move, 'move')).lan).toBe(
+        present(move, 'move').lan
+      );
     }
   }
 );

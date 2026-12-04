@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createNoopLogger, type Logger } from '@pkgs/logger-shared-ts/logger';
 import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';
@@ -16,7 +17,8 @@ async function settle(): Promise<void> {
 function manualHub() {
   const sockets: { handlers: SocketHandlers; sent: string[] }[] = [];
   const openSocket: OpenSocket = (_url, handlers) => {
-    const socket = { handlers, sent: [] as string[] };
+    const sent: string[] = [];
+    const socket = { handlers, sent };
     sockets.push(socket);
     return { send: (raw) => socket.sent.push(raw), close: () => undefined };
   };
@@ -41,8 +43,7 @@ test('connected is announced only once the hub has accepted every subscription',
   });
   try {
     await settle();
-    const socket = hub.sockets[0];
-    if (socket === undefined) throw new Error('no socket opened');
+    const socket = present(hub.sockets[0], 'socket');
     pubsub.subscribe('room:space', () => {
       screen = server;
     });
@@ -82,8 +83,7 @@ test('a refused batch of topics warns once per attempt, not once per topic', asy
   });
   try {
     await settle();
-    const socket = hub.sockets[0];
-    if (socket === undefined) throw new Error('no socket opened');
+    const socket = present(hub.sockets[0], 'socket');
     for (let room = 0; room < 33; room++) {
       pubsub.subscribe(`room:space-${String(room)}`, () => {});
     }

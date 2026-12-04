@@ -12,6 +12,7 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
+import { jsonField } from './json-field';
 
 export type CheckoutReturn = {
   readonly returnedAtMs: Accessor<number | null>;
@@ -29,11 +30,9 @@ const NO_RETURN: StoredReturn = { accountId: '', atMs: 0 };
 const STORED_RETURN_CODEC = jsonKvCodec<StoredReturn>(
   asKeyword('billing.checkout-return/value'),
   (value): value is StoredReturn =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as StoredReturn).accountId === 'string' &&
-    typeof (value as StoredReturn).atMs === 'number' &&
-    Number.isFinite((value as StoredReturn).atMs)
+    typeof jsonField(value, 'accountId') === 'string' &&
+    typeof jsonField(value, 'atMs') === 'number' &&
+    Number.isFinite(jsonField(value, 'atMs'))
 );
 
 export function storedReturnFor(

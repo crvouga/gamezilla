@@ -13,6 +13,7 @@ import {
   openAlertsJson,
   renderOpenAlerts,
 } from '@libs/observability-server-ts/open-alerts';
+import { requiredValue } from './required-value';
 
 const NOW = Date.parse('2026-11-09T12:00:00Z');
 
@@ -206,7 +207,9 @@ describe('bun alerts', () => {
       },
     ]);
   });
+});
 
+describe('bun alerts: environments and failed jobs', () => {
   test("--env keeps one environment's items and checks", () => {
     const found = findOpenAlerts(fakeGh(RUNS, []), NOW);
     if ('error' in found) throw new Error(found.error);
@@ -215,14 +218,13 @@ describe('bun alerts', () => {
       'dev:the-app-serves-people',
     ]);
     expect(dev.failingChecks).toEqual([]);
-    const json = JSON.parse(openAlertsJson(forEnvironment(found, 'prd'))) as {
-      items: { id: string }[];
-      failingChecks: { job: string }[];
-      run: { databaseId: number };
-    };
-    expect(json.run.databaseId).toBe(2);
-    expect(json.items.map((i) => i.id)).toEqual(['prd:the-app-serves-people']);
-    expect(json.failingChecks.map((c) => c.job)).toEqual(['health:prd']);
+    expect(
+      JSON.parse(openAlertsJson(forEnvironment(found, 'prd')))
+    ).toMatchObject({
+      run: { databaseId: 2 },
+      items: [{ id: 'prd:the-app-serves-people' }],
+      failingChecks: [{ job: 'health:prd' }],
+    });
   });
 
   test('a failed objectives job with no work items is itself a failing check', () => {
@@ -252,9 +254,14 @@ describe('bun alerts', () => {
       ],
     ]);
   });
+});
 
+describe('bun alerts: when nothing is open', () => {
   test('no run with work items is an error that says what to do', () => {
-    const found = findOpenAlerts(fakeGh([RUNS[0]!], []), NOW);
+    const found = findOpenAlerts(
+      fakeGh([requiredValue(RUNS[0], 'RUNS[0]')], []),
+      NOW
+    );
     expect(found).toEqual({
       error:
         'none of the last 20 completed Health runs on main left work items (1 looked at); dispatch one with: gh workflow run health.yml --ref main',

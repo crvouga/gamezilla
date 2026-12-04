@@ -1,15 +1,17 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureChessState, openChessStory, squareCenter } from './evidence';
 
+async function clickSquareInDom(page: Page, square: string) {
+  await page.locator(`[data-square="${square}"]`).evaluate((node) => {
+    if (node instanceof HTMLButtonElement) node.click();
+  });
+}
+
 export async function captureAssistiveActivation(page: Page, info: TestInfo) {
   await openChessStory(page, 'product-chessboard--initial');
-  await page.locator('[data-square="e2"]').evaluate((node) => {
-    (node as HTMLButtonElement).click();
-  });
+  await clickSquareInDom(page, 'e2');
   await captureChessState(page, info, 'assistive-source');
-  await page.locator('[data-square="e4"]').evaluate((node) => {
-    (node as HTMLButtonElement).click();
-  });
+  await clickSquareInDom(page, 'e4');
   const taskCompleted =
     (await page
       .getByRole('button', {

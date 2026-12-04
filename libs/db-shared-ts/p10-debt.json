@@ -1,5 +1,0 @@
-{
-  "P10-6-MODULE-MUTABLE": {
-    "libs/db-shared-ts/src/lock-db-session.ts": 1
-  }
-}

@@ -33,13 +33,13 @@ test('a phase task runs only its indexes and refuses a drifted count', () => {
     phases: [second],
   });
   expect(selectVerifyPhase(phases, { indexes: [0], count: 3 })).toEqual({
-    error: expect.stringContaining('3') as string,
+    error: expect.stringContaining('3'),
   });
   expect(selectVerifyPhase(phases, { indexes: [2], count: 2 })).toEqual({
-    error: expect.stringContaining('not among') as string,
+    error: expect.stringContaining('not among'),
   });
   expect(selectVerifyPhase(phases, { indexes: [], count: 2 })).toEqual({
-    error: expect.stringContaining('no proof phase') as string,
+    error: expect.stringContaining('no proof phase'),
   });
 });
 

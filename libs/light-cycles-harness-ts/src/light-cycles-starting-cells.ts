@@ -1,4 +1,5 @@
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   cellName,
   LIGHT_CYCLES_RIDER_NAMES,
@@ -26,7 +27,10 @@ export function startingCellOf(
   round: number
 ): StartingCell {
   const seat = LIGHT_CYCLES_RIDER_NAMES.indexOf(rider);
-  return FIRST_ROUND[(seat + round - 1) % count]!;
+  return present(
+    FIRST_ROUND[(seat + round - 1) % count],
+    'FIRST_ROUND[(seat + round - 1) % count]'
+  );
 }
 
 export async function onStartingCells(

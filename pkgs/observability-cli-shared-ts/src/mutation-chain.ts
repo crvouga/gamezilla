@@ -98,11 +98,13 @@ async function loadMutationChain(
   const missing: PendingTrace[] = [];
   const traces: Trace[] = [];
   let truncated = seedIds.length > MAX_DIRECT_MUTATION_TRACES;
-  let fetched = 0;
-  while (pending.length > 0 && fetched < MAX_CAUSAL_TRACES) {
+  for (
+    let fetched = 0;
+    pending.length > 0 && fetched < MAX_CAUSAL_TRACES;
+    fetched++
+  ) {
     const requested = pending.shift();
     if (requested === undefined) break;
-    fetched += 1;
     const found = await ctx.store.getTrace(requested.traceId);
     if (found === null) {
       missing.push(requested);

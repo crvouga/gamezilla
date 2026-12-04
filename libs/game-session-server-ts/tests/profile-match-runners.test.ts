@@ -3,28 +3,55 @@ import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer
 import { profileMatchRunners } from '@libs/game-session-server-ts/profile-match-runners';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import sql, { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { ComputedResult } from '@pkgs/sync-engine-shared-ts/result-query';
 import { isComputedResult } from '@pkgs/sync-engine-shared-ts/result-query';
-import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  createTurnGames,
+  type GameRules,
+  type RegisteredGame,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 
+const chessRules = {
+  id: 'game-a',
+  recognizes: (fen: string) => fen === 'game-a-fen',
+  initial: () => 'game-a-fen',
+  play: () => null,
+  replay: () => '',
+  legal: () => [],
+  canWin: () => false,
+  moves: () => [],
+} satisfies GameRules;
 const chess = {
-  rules: { id: 'game-a', recognizes: (fen: string) => fen === 'game-a-fen' },
-  capabilities: { matchmaking: { namespace: '', clockChoices: true } },
-};
-const rules = {
-  games: [chess],
-  forControl: () => chess.rules,
-} as unknown as TurnGames;
+  rules: chessRules,
+  unprefixedNamespace: true,
+  capabilities: {
+    matchmaking: {
+      namespace: '',
+      clockChoices: true,
+      notice: {
+        side: () => '',
+        ending: () => undefined,
+        timeoutDraw: () => '',
+      },
+    },
+    history: { record: () => '' },
+  },
+} satisfies RegisteredGame;
+const rules = createTurnGames([chess]);
 
 function plain<R>(output: R | ComputedResult<R>): R {
   return isComputedResult(output) ? output.value : output;
 }
 
+function rowStatement(statement: Sql<unknown>): Sql<Record<string, unknown>> {
+  return new Sql<Record<string, unknown>>(statement.strings, statement.values);
+}
+
 function ctxFor(db: SqlClient, actorId: string): QueryCtx {
   return {
-    db: { query: (query) => db.query(query as never) },
+    db: { query: (statement) => db.query(rowStatement(statement)) },
     env: {
       actorId,
       deviceId: 'device',

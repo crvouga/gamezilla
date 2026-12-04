@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 import { createRuntime } from '@crvouga/mockingbird-service-paddle';
 import { PaddleApi } from '@pkgs/billing-paddle-shared-ts/paddle-api';
-import type {
-  PaddleCustomer,
-  PaddleNotificationSetting,
-  PaddlePortalSession,
-} from '@pkgs/billing-paddle-shared-ts/wire';
+import {
+  arrayOf,
+  isPaddleCustomer,
+  isPaddleNotificationSetting,
+  isPaddlePortalSession,
+} from '@pkgs/billing-paddle-shared-ts/paddle-guards';
 
 function open() {
   const runtime = createRuntime();
@@ -19,12 +20,13 @@ function open() {
 // regression: mockingbird-paddle-portal-sessions
 test('the production Paddle client creates a customer portal session', async () => {
   const api = open();
-  const customer = await api.data<PaddleCustomer>('POST', '/customers', {
+  const customer = await api.data('POST', '/customers', isPaddleCustomer, {
     email: 'fixture@example.com',
   });
-  const portal = await api.data<PaddlePortalSession>(
+  const portal = await api.data(
     'POST',
     `/customers/${customer.id}/portal-sessions`,
+    isPaddlePortalSession,
     {}
   );
   expect(new URL(portal.urls.general.overview).protocol).toBe('https:');
@@ -34,14 +36,16 @@ test('the production Paddle client creates a customer portal session', async () 
 test('Paddle notification settings can be reconciled through the vendor API', async () => {
   const api = open();
   expect(
-    await api.data<readonly PaddleNotificationSetting[]>(
+    await api.data(
       'GET',
-      '/notification-settings'
+      '/notification-settings',
+      arrayOf(isPaddleNotificationSetting)
     )
   ).toEqual([]);
-  const created = await api.data<PaddleNotificationSetting>(
+  const created = await api.data(
     'POST',
     '/notification-settings',
+    isPaddleNotificationSetting,
     {
       description: 'Example webhook',
       destination: 'https://example.com/callback',
@@ -51,12 +55,13 @@ test('Paddle notification settings can be reconciled through the vendor API', as
     }
   );
   expect(created.endpoint_secret_key).toBeString();
-  await api.data('PATCH', `/notification-settings/${created.id}`, {
+  await api.send('PATCH', `/notification-settings/${created.id}`, {
     destination: 'https://example.com/new-callback',
   });
-  const settings = await api.data<readonly PaddleNotificationSetting[]>(
+  const settings = await api.data(
     'GET',
-    '/notification-settings'
+    '/notification-settings',
+    arrayOf(isPaddleNotificationSetting)
   );
   expect(settings).toHaveLength(1);
   expect(settings[0]?.destination).toBe('https://example.com/new-callback');

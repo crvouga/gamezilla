@@ -12,11 +12,21 @@ export type CreateSpaceResult =
   | { readonly kind: 'created'; readonly spaceId: string }
   | { readonly kind: 'limited'; readonly decision: Decision };
 
+function isDecision(value: unknown): value is Decision {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'allowed' in value &&
+    typeof value.allowed === 'boolean' &&
+    'policyVersion' in value &&
+    typeof value.policyVersion === 'string'
+  );
+}
+
 function denialOf(meta: unknown): Decision | null {
-  if (typeof meta !== 'object' || meta === null) return null;
-  const decision = (meta as { decision?: unknown }).decision;
-  if (typeof decision !== 'object' || decision === null) return null;
-  return decision as Decision;
+  if (typeof meta !== 'object' || meta === null || !('decision' in meta))
+    return null;
+  return isDecision(meta.decision) ? meta.decision : null;
 }
 
 export function useCreateSpace(): () => Promise<CreateSpaceResult> {

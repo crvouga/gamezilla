@@ -6,6 +6,10 @@ import {
 } from '@libs/auth-shared-ts/refresh-auth-fetch';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
+function expectRefreshStatus(error: unknown, status: number): void {
+  expect(error instanceof RefreshAuthError ? error.status : null).toBe(status);
+}
+
 describe('isUnauthorizedRefreshError', () => {
   test('true for 401 / 403 RefreshAuthError', () => {
     expect(isUnauthorizedRefreshError(new RefreshAuthError(401, 'nope'))).toBe(
@@ -44,7 +48,7 @@ describe('refreshAuth', () => {
       expect.unreachable('expected RefreshAuthError');
     } catch (e) {
       expect(e).toBeInstanceOf(RefreshAuthError);
-      expect((e as RefreshAuthError).status).toBe(401);
+      expectRefreshStatus(e, 401);
       expect(isUnauthorizedRefreshError(e)).toBe(true);
     }
   });
@@ -82,7 +86,7 @@ describe('refreshAuth', () => {
       expect.unreachable('expected RefreshAuthError');
     } catch (e) {
       expect(e).toBeInstanceOf(RefreshAuthError);
-      expect((e as RefreshAuthError).status).toBe(401);
+      expectRefreshStatus(e, 401);
       expect(isUnauthorizedRefreshError(e)).toBe(true);
     }
   });

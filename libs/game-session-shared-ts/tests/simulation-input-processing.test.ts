@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SimulationInputProcessing } from '@libs/game-session-shared-ts/simulation-input-processing';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
@@ -13,7 +14,7 @@ test('receipt times are bounded globally and arbitrary player names stay indepen
   const timing = new SimulationInputProcessing(3);
   const inputs = [input('first:1', 2), input('first', 1), input('first:1', 1)];
   for (const entry of inputs) expect(timing.record(entry, 5)).toBe(true);
-  expect(timing.record(inputs[0]!, 9)).toBe(false);
+  expect(timing.record(present(inputs[0], 'inputs[0]'), 9)).toBe(false);
   expect(timing.record(input('fourth', 1), 9)).toBe(false);
   expect(timing.applied(1, [...inputs].reverse(), 17)).toEqual([12, 12, 12]);
   expect(timing.applied(1, inputs, 18)).toEqual([]);

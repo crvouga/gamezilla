@@ -41,6 +41,8 @@ function fakeConnection(server: FakeServer, id: number): ClientTransport {
   };
 }
 
+const TIMER_PASS_LIMIT = 100_000;
+
 function manualTimers(): Timers & { readonly advance: (ms: number) => void } {
   let now = 0;
   const intervals = new Map<
@@ -57,20 +59,23 @@ function manualTimers(): Timers & { readonly advance: (ms: number) => void } {
       return id;
     },
     clearInterval: (handle) => {
-      intervals.delete(handle as number);
+      if (typeof handle === 'number') intervals.delete(handle);
     },
     advance(ms) {
       const until = now + ms;
-      for (;;) {
+      for (let pass = 0; pass < TIMER_PASS_LIMIT; pass++) {
         const due = [...intervals.values()].filter((i) => i.at <= until);
-        if (due.length === 0) break;
+        if (due.length === 0) {
+          now = until;
+          return;
+        }
         for (const i of due) {
           now = i.at;
           i.at += i.ms;
           i.fn();
         }
       }
-      now = until;
+      throw new Error('manual timers did not settle');
     },
   };
 }
@@ -101,7 +106,9 @@ function setup() {
   };
 }
 
-describe('partition-aware room transport', () => {
+const SUITE = 'partition-aware room transport';
+
+describe(SUITE, () => {
   // regression: room-short-partition-loses-commands
   test('an unsent frame closes even a partition shorter than one heartbeat', async () => {
     const t = setup();
@@ -129,7 +136,9 @@ describe('partition-aware room transport', () => {
     expect(t.server.received).toEqual([]);
     expect(t.events).toEqual(['open', 'close']);
   });
+});
 
+describe(SUITE, () => {
   test('healing reconnects exactly once', async () => {
     const t = setup();
     await t.transport.connect();

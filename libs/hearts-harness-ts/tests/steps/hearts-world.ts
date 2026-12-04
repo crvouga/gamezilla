@@ -15,6 +15,7 @@ import {
   type HeartsView,
   heartsView,
 } from '@libs/hearts-harness-ts/hearts-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
 export type HeartsWorld = Pick<HarnessWorld, 's' | 'memo'>;
@@ -35,8 +36,31 @@ export function planned(w: HeartsWorld): Plan {
   return planOf(w);
 }
 
+function isObjectValue(value: unknown): boolean {
+  return typeof value === 'object' && value !== null;
+}
+
+function isPlan(value: unknown): value is Plan {
+  return isObjectValue(value);
+}
+
+function memoValue<Value>(
+  w: HeartsWorld,
+  key: string,
+  isValue: (value: unknown) => value is Value
+): Value | undefined {
+  const value = w.memo.get(key);
+  return isValue(value) ? value : undefined;
+}
+
 function planOf(w: HeartsWorld): Plan {
-  return (w.memo.get(PLAN) as Plan | undefined) ?? {};
+  return memoValue(w, PLAN, isPlan) ?? {};
+}
+
+export function sideNamed(name: string | undefined): GameSide {
+  const side = SIDES.find((each) => each === name);
+  if (side === undefined) throw new Error(`${name} is not a Hearts side`);
+  return side;
 }
 
 export function plan(w: HeartsWorld, more: Plan): void {
@@ -97,7 +121,7 @@ export function people(w: HeartsWorld): readonly string[] {
   ];
 }
 
-export async function table(w: HeartsWorld): Promise<void> {
+export async function setUpTable(w: HeartsWorld): Promise<void> {
   if (w.memo.get(SET_UP) === true) return;
   const known = planOf(w);
   const { line, then } = linesOf(known);
@@ -130,10 +154,12 @@ export async function remember(w: HeartsWorld): Promise<void> {
   w.memo.set(BEFORE, views);
 }
 
+function isViewsByPerson(value: unknown): value is Record<string, HeartsView> {
+  return isObjectValue(value);
+}
+
 export function remembered(w: HeartsWorld, actor: string): HeartsView {
-  const view = (w.memo.get(BEFORE) as Record<string, HeartsView> | undefined)?.[
-    actor
-  ];
+  const view = memoValue(w, BEFORE, isViewsByPerson)?.[actor];
   if (view === undefined) throw new Error(`No earlier view of ${actor}`);
   return view;
 }
@@ -179,7 +205,7 @@ export function hasPassed(view: HeartsView, side: GameSide): boolean {
 
 export function deciding(view: HeartsView): GameSide | null {
   const marked = SIDES.filter((side) => view.seats[side]?.deciding === true);
-  return marked.length === 1 ? marked[0]! : null;
+  return marked.length === 1 ? present(marked[0], 'marked[0]') : null;
 }
 
 export async function holds(
@@ -197,12 +223,16 @@ export function sorted(cards: readonly string[]): string[] {
   return [...cards].sort();
 }
 
+function isPassedBy(
+  value: unknown
+): value is Partial<Record<GameSide, readonly string[]>> {
+  return isObjectValue(value);
+}
+
 export function passedBy(
   w: HeartsWorld
 ): Partial<Record<GameSide, readonly string[]>> {
-  return (
-    (w.memo.get(PASSED) as Partial<Record<GameSide, readonly string[]>>) ?? {}
-  );
+  return memoValue(w, PASSED, isPassedBy) ?? {};
 }
 
 export function sideOf(w: HeartsWorld, actor: string): GameSide {

@@ -6,13 +6,14 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-test('accepting a rematch waits for the connection before the command', async () => {
-  let online = false;
-  let accepted = false;
-  const unused = (): never => {
-    throw new Error('Unexpected gesture');
-  };
-  const ui: Driver = {
+const unused = (): never => {
+  throw new Error('Unexpected gesture');
+};
+
+type RematchState = { online: boolean; accepted: boolean };
+
+function reconnectingPong(state: RematchState): Driver {
+  return {
     kind: 'reconnecting-pong',
     launch: unused,
     close: unused,
@@ -31,15 +32,15 @@ test('accepting a rematch waits for the connection before the command', async ()
       key: unused,
       isVisible: unused,
       text: unused,
-      wait: async (state) => {
+      wait: async (waitState) => {
         expect(id).toBe('multiplayer-accept-rematch');
-        expect(state).toBe('enabled');
-        online = true;
+        expect(waitState).toBe('enabled');
+        state.online = true;
       },
       tap: async () => {
-        if (!online) throw new Error('This action needs a connection.');
+        if (!state.online) throw new Error('This action needs a connection.');
         expect(id).toBe('multiplayer-accept-rematch');
-        accepted = true;
+        state.accepted = true;
       },
       expect: {
         visible: unused,
@@ -50,8 +51,11 @@ test('accepting a rematch waits for the connection before the command', async ()
       },
     }),
   };
+}
+
+function hostOn(ui: Driver): JourneyHost {
   const act: JourneyHost['act'] = async (_name, gestures) => gestures(ui);
-  const host: JourneyHost = {
+  return {
     runId: 'reconnecting-pong',
     browser: null,
     showsPuzzleAnswers: false,
@@ -79,6 +83,10 @@ test('accepting a rematch waits for the connection before the command', async ()
       anotherSignedInDevice: unused,
     },
   };
-  await acceptPongRematch(host, 'alice');
-  expect(accepted).toBe(true);
+}
+
+test('accepting a rematch waits for the connection before the command', async () => {
+  const state: RematchState = { online: false, accepted: false };
+  await acceptPongRematch(hostOn(reconnectingPong(state)), 'alice');
+  expect(state.accepted).toBe(true);
 });

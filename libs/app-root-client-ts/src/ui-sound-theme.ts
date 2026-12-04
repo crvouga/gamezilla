@@ -1,9 +1,11 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { SONIC_LAYER_NAMES } from '@pkgs/sounds-shared-ts/sonic-identity';
+import type { PlaySoundOptions } from '@pkgs/sounds-shared-ts/sound-engine';
 import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
 import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import { getSoundLayer } from '@pkgs/sounds-shared-ts/sound-layers';
 import type { UiCue, UiCuePort } from '@pkgs/ui-root-client-ts/theme-context';
+import { createUiCuePort } from '@pkgs/ui-root-client-ts/ui-cue-policy';
 
 export const UI_SOUND_THEME: Readonly<Record<UiCue, SoundId>> = {
   press: Sounds.navigation.click,
@@ -65,81 +67,28 @@ export const HOT_CUES: readonly UiCue[] = [
   'press-primary',
   'press-secondary',
   'tab',
+  'forward',
   'toggle-on',
   'toggle-off',
   'modal-open',
   'modal-close',
   'success',
   'error',
+  'warning',
 ];
 
-export const REPEAT_QUIET_MS = 30;
-export const TICK_QUIET_MS = 45;
-export const OUTCOME_QUIET_MS = 250;
-
-const OUTCOME_CUES: ReadonlySet<UiCue> = new Set<UiCue>([
-  'success',
-  'error',
-  'warning',
-  'info',
-  'toast',
-  'copy',
-  'space-joined',
-  'space-left',
-  'friend-request-sent',
-  'friend-request-accepted',
-  'friend-request-declined',
-  'validation-error',
-  'validation-success',
-  'notification',
-  'connection-lost',
-  'connection-restored',
-  'space-person-joined',
-  'space-person-left',
-  'friend-online',
-  'friend-offline',
-]);
-
-export function quietMsAfter(cue: UiCue): number {
-  if (cue === 'tick') return TICK_QUIET_MS;
-  return OUTCOME_CUES.has(cue) ? OUTCOME_QUIET_MS : REPEAT_QUIET_MS;
-}
-
-export function heaviestSound(sounds: readonly SoundId[]): SoundId | undefined {
-  let heaviest: SoundId | undefined;
-  let heaviestWeight = -1;
-  for (const sound of sounds) {
-    const weight = layerWeight(sound);
-    if (weight > heaviestWeight) {
-      heaviest = sound;
-      heaviestWeight = weight;
-    }
-  }
-  return heaviest;
-}
-
-function layerWeight(sound: SoundId): number {
-  const layer = getSoundLayer(sound);
+function cueWeight(cue: UiCue): number {
+  const layer = getSoundLayer(UI_SOUND_THEME[cue]);
   return layer === undefined ? 0 : SONIC_LAYER_NAMES.indexOf(layer);
 }
 
 export function createPolicedCuePort(
-  play: (sound: SoundId) => void,
+  play: (sound: SoundId, options?: PlaySoundOptions) => void,
   clock: Clock
 ): UiCuePort {
-  const lastAt = new Map<UiCue, number>();
-  let gesture: SoundId[] = [];
-  const settleGesture = (): void => {
-    const heaviest = heaviestSound(gesture);
-    gesture = [];
-    if (heaviest !== undefined) play(heaviest);
-  };
-  return (cue) => {
-    const now = clock.now();
-    const last = lastAt.get(cue);
-    if (last !== undefined && now - last < quietMsAfter(cue)) return;
-    lastAt.set(cue, now);
-    gesture.push(UI_SOUND_THEME[cue]);
-    if (gesture.length === 1) void Promise.resolve().then(settleGesture);
-  };
+  return createUiCuePort({
+    now: () => clock.now(),
+    play: (cue, options) => play(UI_SOUND_THEME[cue], options),
+    weight: cueWeight,
+  });
 }

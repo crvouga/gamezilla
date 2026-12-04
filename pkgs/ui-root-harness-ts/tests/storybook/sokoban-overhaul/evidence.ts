@@ -1,5 +1,5 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import axe from 'axe-core';
+import { runStoryAxe } from '../story-axe';
 
 export async function openSokoban(
   page: Page,
@@ -12,9 +12,7 @@ export async function openSokoban(
       : route.abort()
   );
   await page.addInitScript(() => {
-    (
-      globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-    ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
+    Object.assign(globalThis, { __STORYBOOK_HIGHLIGHT_INITIALIZED: true });
   });
   await page.goto(
     `/iframe.html?id=screens-games-sokoban-${story}&viewMode=story${motion ? '&globals=motion:system' : ''}`
@@ -53,12 +51,7 @@ export async function accessibility(
   info: TestInfo,
   state = 'fresh'
 ) {
-  await page.addScriptTag({ content: axe.source });
-  const result = await page.evaluate(async () => {
-    const root = document.querySelector<HTMLElement>('#storybook-root');
-    if (!root) throw new Error('Missing canvas');
-    return (window as unknown as { axe: typeof axe }).axe.run(root);
-  });
+  const result = await runStoryAxe(page);
   await info.attach(`accessibility-${state}.json`, {
     body: JSON.stringify(result, null, 2),
     contentType: 'application/json',

@@ -1,7 +1,11 @@
 import { expect, test } from 'bun:test';
-import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
+import {
+  type GameSession,
+  GameSessionsAttr,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
 import { SimulationStateChanged } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { continuousRaceGame } from './reference-continuous-game';
@@ -14,19 +18,13 @@ class DelayedLiveStorage extends InMemoryClientStorage {
   private wait: (() => Promise<void>) | null = null;
 
   blockNextWrite() {
-    let entered!: () => void;
-    let release!: () => void;
-    const blocked = new Promise<void>((resolve) => {
-      entered = resolve;
-    });
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const entered = Promise.withResolvers<void>();
+    const gate = Promise.withResolvers<void>();
     this.wait = () => {
-      entered();
-      return gate;
+      entered.resolve();
+      return gate.promise;
     };
-    return { blocked, release };
+    return { blocked: entered.promise, release: () => gate.resolve() };
   }
 
   override async replaceLiveCheckpoint(
@@ -44,7 +42,10 @@ test('a slow local store holds publication and future wakes behind its pending w
   const rig = await liveSessionRoom('players');
   const storage = new DelayedLiveStorage();
   const room = await rig.connect('alice', storage);
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   let sequence = 0;
   const errors: unknown[] = [];
   const local = new LocalSimulationSession({
@@ -89,12 +90,32 @@ test('a slow local store holds publication and future wakes behind its pending w
   }
 });
 
+function observeTokens(
+  local: LocalSimulationSession,
+  current: () => GameSession
+) {
+  const observed: number[] = [];
+  const unsubscribe = local.subscribe((message) => {
+    if (SimulationStateChanged.is(message) && current().moves.length === 1)
+      observed.push(
+        present(
+          timedRaceCodec.decode(message.payload.state),
+          'decoded race state'
+        ).tokens
+      );
+  });
+  return { observed, unsubscribe };
+}
+
 test('a frame saved before a queued local choice cannot publish the earlier token afterwards', async () => {
   // regression: simulation-published-frame-reverts-accepted-choice
   const rig = await liveSessionRoom('players', hybridRaceGame);
   const storage = new DelayedLiveStorage();
   const room = await rig.connect('alice', storage);
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   let sequence = 0;
   const errors: unknown[] = [];
   const local = new LocalSimulationSession({
@@ -111,12 +132,12 @@ test('a frame saved before a queued local choice cannot publish the earlier toke
     rig.clock.advance(100);
     await local.flush();
     await requestLocalState(local);
-    const current = () => GameSessionsAttr.from(room.getSnapshot()).current!;
-    const observed: number[] = [];
-    const unsubscribe = local.subscribe((message) => {
-      if (SimulationStateChanged.is(message) && current().moves.length === 1)
-        observed.push(timedRaceCodec.decode(message.payload.state)!.tokens);
-    });
+    const current = () =>
+      present(
+        GameSessionsAttr.from(room.getSnapshot()).current,
+        'current game session'
+      );
+    const { observed, unsubscribe } = observeTokens(local, current);
     const gate = storage.blockNextWrite();
     release = gate.release;
     rig.clock.advance(50);

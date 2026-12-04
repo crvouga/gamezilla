@@ -355,6 +355,21 @@ function ReviewingLine(props: { readonly record: FrameRecord }): JSX.Element {
   );
 }
 
+function ReviewHistory(props: RecordProps): JSX.Element {
+  return (
+    <>
+      <Show when={recordPlayed(props.record)}>
+        <RecordMoves {...props} onSelect={props.onSeek} />
+      </Show>
+      <StageDetails label={t`Go to move`} testId="game-session-go-to-move">
+        <RecordSelect {...props} />
+        <ReviewJumpField {...props} />
+        <FrameErrorView text={props.record.error} />
+      </StageDetails>
+    </>
+  );
+}
+
 /**
  * The moves place: the board at one position of the record, the four
  * steps under it, and every move beside it. It never plays: leaving it
@@ -396,21 +411,7 @@ export function FrameMovesPlace(props: RecordProps): JSX.Element {
             />
           </>
         }
-        history={
-          <>
-            <Show when={recordPlayed(props.record)}>
-              <RecordMoves {...props} onSelect={props.onSeek} />
-            </Show>
-            <StageDetails
-              label={t`Go to move`}
-              testId="game-session-go-to-move"
-            >
-              <RecordSelect {...props} />
-              <ReviewJumpField {...props} />
-              <FrameErrorView text={props.record.error} />
-            </StageDetails>
-          </>
-        }
+        history={<ReviewHistory {...props} />}
       >
         {(information) => (
           <>

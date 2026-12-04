@@ -1,3 +1,5 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+
 export type JsonPrimitive = string | number | boolean | null;
 
 export type JsonValue =
@@ -13,41 +15,103 @@ export function isPlainObject(
   return proto === Object.prototype || proto === null;
 }
 
-export function assertJsonValue(value: unknown, path = 'value'): JsonValue {
-  if (value === null) return null;
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
+const JSON_NODE_LIMIT = 10_000_000;
+
+type JsonFrame = {
+  readonly source: unknown;
+  readonly path: string;
+  readonly place: (json: JsonValue) => void;
+};
+
+function expandArray(frame: JsonFrame, items: readonly unknown[]): JsonFrame[] {
+  const out: JsonValue[] = [];
+  frame.place(out);
+  return items.map((item, index) => ({
+    source: item,
+    path: `${frame.path}[${String(index)}]`,
+    place: (json) => {
+      out[index] = json;
+    },
+  }));
+}
+
+function expandObject(
+  frame: JsonFrame,
+  source: Record<string, unknown>
+): JsonFrame[] {
+  const out: Record<string, JsonValue> = {};
+  frame.place(out);
+  return Object.keys(source)
+    .sort()
+    .map((key) => ({
+      source: source[key],
+      path: `${frame.path}.${key}`,
+      place: (json) => {
+        out[key] = json;
+      },
+    }));
+}
+
+function expandJsonFrame(frame: JsonFrame): JsonFrame[] {
+  const { source, path, place } = frame;
+  if (
+    source === null ||
+    typeof source === 'boolean' ||
+    typeof source === 'string'
+  ) {
+    place(source);
+    return [];
+  }
+  if (typeof source === 'number') {
+    if (!Number.isFinite(source)) {
       throw new Error(`JsonValue: non-finite number at ${path}`);
     }
-    return value;
+    place(source);
+    return [];
   }
-  if (Array.isArray(value)) {
-    return value.map((item, i) =>
-      assertJsonValue(item, `${path}[${String(i)}]`)
-    );
-  }
-  if (isPlainObject(value)) {
-    const out: Record<string, JsonValue> = {};
-    for (const key of Object.keys(value).sort()) {
-      out[key] = assertJsonValue(value[key], `${path}.${key}`);
-    }
-    return out;
-  }
+  if (Array.isArray(source)) return expandArray(frame, source);
+  if (isPlainObject(source)) return expandObject(frame, source);
   throw new Error(`JsonValue: unsupported type at ${path}`);
 }
 
-export function canonicalJsonStringify(value: JsonValue): string {
-  return JSON.stringify(sortJson(value));
+function copyJsonTree(root: JsonFrame): void {
+  const pending: JsonFrame[] = [root];
+  for (let visited = 0; visited < JSON_NODE_LIMIT; visited++) {
+    const next = pending.pop();
+    if (next === undefined) return;
+    for (const child of expandJsonFrame(next).reverse()) pending.push(child);
+  }
+  if (pending.length > 0) {
+    throw new Error(
+      `JsonValue: more than ${String(JSON_NODE_LIMIT)} nodes at ${root.path}`
+    );
+  }
 }
 
-function sortJson(value: JsonValue): unknown {
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map(sortJson);
-  const out: Record<string, unknown> = {};
-  for (const key of Object.keys(value).sort()) {
-    out[key] = sortJson(value[key]!);
+export function assertJsonValue(value: unknown, path = 'value'): JsonValue {
+  const root: { json?: JsonValue } = {};
+  copyJsonTree({
+    source: value,
+    path,
+    place: (json) => {
+      root.json = json;
+    },
+  });
+  if (root.json === undefined) {
+    throw new Error(`JsonValue: no value produced at ${path}`);
   }
-  return out;
+  return root.json;
+}
+
+function sortedObjectReplacer(_key: string, value: unknown): unknown {
+  if (!isPlainObject(value)) return value;
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(value).sort()) {
+    sorted[key] = present(value[key], 'value[key]');
+  }
+  return sorted;
+}
+
+export function canonicalJsonStringify(value: JsonValue): string {
+  return JSON.stringify(value, sortedObjectReplacer);
 }

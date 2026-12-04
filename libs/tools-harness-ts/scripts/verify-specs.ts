@@ -11,13 +11,12 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { randomWalkViolations } from './behavior-tests';
 import { modelShapeProblems } from './model-shape';
 import { campaignProblems, specCampaigns } from './spec-campaigns';
+import { REPO_ROOT, SPECS_DIR } from './spec-constants';
 import { decouplingProblems } from './spec-decoupling';
 import { languageProblems, productVocabulary } from './spec-glossary';
 import { specLocationProblems } from './spec-location';
 import {
   externalSteps,
-  REPO_ROOT,
-  SPECS_DIR,
   sharedSteps,
   specPackages,
   specsLayoutProblems,
@@ -156,6 +155,6 @@ const scenarios = packages.reduce(
 );
 const count = (of: (pkg: (typeof packages)[number]) => readonly unknown[]) =>
   String(packages.reduce((n, pkg) => n + of(pkg).length, 0));
-console.log(
-  `ok: ${String(packages.length)} packages, ${String(scenarios)} scenarios, ${count((p) => p.models)} Quint models, ${count((p) => p.decisions)} decision tables, ${count((p) => p.structures)} structures, ${count((p) => p.objectives)} objective files, ${String(allDefinitions.length)} step definitions, ${String(uniqueSoft.length)} wording warnings`
+process.stdout.write(
+  `ok: ${String(packages.length)} packages, ${String(scenarios)} scenarios, ${count((p) => p.models)} Quint models, ${count((p) => p.decisions)} decision tables, ${count((p) => p.structures)} structures, ${count((p) => p.objectives)} objective files, ${String(allDefinitions.length)} step definitions, ${String(uniqueSoft.length)} wording warnings\n`
 );

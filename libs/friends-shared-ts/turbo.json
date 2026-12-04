@@ -7,6 +7,7 @@
         "@libs/permissions-shared-ts#src",
         "@libs/sub-shared-ts#src",
         "@libs/user-search-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/matchmaking-sql-shared-ts#src",
         "@pkgs/message-shared-ts#src",

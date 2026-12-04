@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { partialProductHarness } from './partial-harness-fixture';
 
 // regression: finished-game-session-result-covers-search
 test.each(['already open', 'opens at Back'])(
@@ -47,7 +47,7 @@ test.each(['already open', 'opens at Back'])(
       sessionToken: async () => null,
       memberId: async () => null,
     };
-    const s = {
+    const s = partialProductHarness({
       actors: new Map([['alice', alice]]),
       harness: {
         client: async () => ({}),
@@ -59,7 +59,7 @@ test.each(['already open', 'opens at Back'])(
         scheduler: { virtual: true, starvedAdvances: () => 0 },
         ports: { clock: { now: () => 0 } },
       },
-    } as unknown as ProductHarness;
+    });
     await Promise.resolve(openFindingAnOpponent.act(s, 'alice', 'any-game'));
     expect(taps).toEqual(['game-result-close', Handles.navBack, multiplayer]);
     expect(place).toBe('search');

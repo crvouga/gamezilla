@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/chess-rules-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/attribute-shared-ts": "workspace:*",
     "@pkgs/chess-board-core-shared-ts": "workspace:*",
     "@pkgs/chess-rules-shared-ts": "workspace:*",

@@ -17,6 +17,20 @@ test('an attempt missing while online and not arriving is gone', () => {
   expect(contentAttemptStatus(absent)).toBe('gone');
 });
 
+// regression: connection-blip-says-attempt-removed
+test('a connection miss while online does not say the attempt was removed', () => {
+  expect(contentAttemptStatus({ ...absent, connectionInterrupted: true })).toBe(
+    'missing'
+  );
+  expect(
+    contentAttemptStatus({
+      ...absent,
+      connectionInterrupted: true,
+      fetching: true,
+    })
+  ).toBe('loading');
+});
+
 test('an attempt still arriving is loading, online or not', () => {
   expect(contentAttemptStatus({ ...absent, fetching: true })).toBe('loading');
   expect(

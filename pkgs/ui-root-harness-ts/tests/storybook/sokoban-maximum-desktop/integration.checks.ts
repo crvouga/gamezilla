@@ -26,3 +26,22 @@ test('storybook integration: Sokoban 20x20 board leaves the whole pad on a 1440x
     await capture(page, info, `${story}-1440x844`);
   }
 });
+
+// regression: sokoban-desktop-pad-takes-board-room
+test('storybook integration: Sokoban gives the warehouse the wide desktop playfield', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1318 });
+  await openSokoban(page, 'puzzle--maximum-board');
+  const field = page.getByTestId('sokoban-playfield');
+  const board = await page.getByTestId('sokoban-board').boundingBox();
+  const controls = await field
+    .locator('[data-playfield-slot="controls"]')
+    .boundingBox();
+  expect(board).not.toBeNull();
+  expect(controls).not.toBeNull();
+  if (board === null || controls === null)
+    throw new Error('Playfield is missing');
+  expect(board.x + board.width).toBeLessThanOrEqual(controls.x);
+  expect(board.width).toBeGreaterThan(controls.width * 3);
+});

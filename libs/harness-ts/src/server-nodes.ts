@@ -109,7 +109,7 @@ function createServerNodeFetch(args: {
   });
 }
 
-export function createHarnessServerNodes(args: {
+export type HarnessServerNodesArgs = {
   readonly clientConfigOwner: NonNullable<
     CreateServerArgs['clientConfigOwner']
   >;
@@ -118,88 +118,116 @@ export function createHarnessServerNodes(args: {
   readonly buildEnv: (id: string) => Promise<ServerEnv>;
   readonly serverSql: SqlClient;
   readonly disposed: () => boolean;
-}): HarnessServerNodes {
-  const envs = new Map<string, ServerEnv>();
-  const nodes = new Map<string, HarnessServerNode>();
-  const order: string[] = [];
-  const bindings: WorkerBindings = {};
+};
 
-  async function ensureEnv(id: string): Promise<ServerEnv> {
-    const cached = envs.get(id);
-    if (cached !== undefined) return cached;
-    const env = await args.buildEnv(id);
-    envs.set(id, env);
-    return env;
-  }
+type ServerNodeState = {
+  readonly args: HarnessServerNodesArgs;
+  readonly envs: Map<string, ServerEnv>;
+  readonly nodes: Map<string, HarnessServerNode>;
+  readonly order: string[];
+  readonly bindings: WorkerBindings;
+};
 
+export function createHarnessServerNodes(
+  args: HarnessServerNodesArgs
+): HarnessServerNodes {
+  const state: ServerNodeState = {
+    args,
+    envs: new Map<string, ServerEnv>(),
+    nodes: new Map<string, HarnessServerNode>(),
+    order: [],
+    bindings: {},
+  };
   return {
     setRoomNamespace: (namespace) => {
-      bindings.room = namespace;
+      state.bindings.room = namespace;
     },
     setPubSubNamespace: (namespace) => {
-      bindings.pubsub = namespace;
+      state.bindings.pubsub = namespace;
     },
-    ensureEnv,
-    async spawn(id) {
-      const instanceId = instanceIdFor(id, nodes.keys());
-      const existing = nodes.get(instanceId);
-      if (existing !== undefined) return existing;
-      if (args.disposed()) {
-        throw new Error('createHarness: server disposed');
-      }
-      const { http, env, subServers, app } = await openHarnessServer({
-        clientConfigOwner: args.clientConfigOwner,
-        env: await ensureEnv(instanceId),
-        composition: args.composition,
-        rooms: args.rooms,
-      });
-      await syncOutboxSubscriptions(args.serverSql, {
-        clock: env.clock,
-        registry: subServers.outboxConsumers,
-      });
-      const serialized = createServerNodeFetch({
-        app,
-        bindings,
-        disposed: args.disposed,
-        instanceId,
-        http,
-      });
-      const node: HarnessServerNode = {
-        id: instanceId,
-        env,
-        app,
-        outboxConsumers: subServers.outboxConsumers,
-        authorizeMutation: subServers.authorizeMutation,
-        fetch: serialized.fetch,
-        drain: serialized.drain,
-      };
-      nodes.set(instanceId, node);
-      order.push(instanceId);
-      return node;
-    },
-    async drop(id) {
-      const node = nodes.get(id);
-      if (node === undefined) return;
-      nodes.delete(id);
-      const at = order.indexOf(id);
-      if (at >= 0) order.splice(at, 1);
-      await node.drain();
-    },
-    get: (id) => nodes.get(id),
-    ids: () => [...order],
+    ensureEnv: (id) => ensureServerEnv(state, id),
+    spawn: (id) => spawnServerNode(state, id),
+    drop: (id) => dropServerNode(state, id),
+    get: (id) => state.nodes.get(id),
+    ids: () => [...state.order],
     backends: () =>
-      order
-        .map((id) => nodes.get(id))
+      state.order
+        .map((id) => state.nodes.get(id))
         .filter((node): node is HarnessServerNode => node !== undefined)
         .map((node) => ({ id: node.id, fetch: node.fetch })),
-    nextId: () => nextServerId(new Set(nodes.keys())),
+    nextId: () => nextServerId(new Set(state.nodes.keys())),
     async drainAll() {
-      for (const node of [...nodes.values()]) await node.drain();
+      for (const node of [...state.nodes.values()]) await node.drain();
     },
     stopAll() {
-      nodes.clear();
-      order.length = 0;
-      envs.clear();
+      state.nodes.clear();
+      state.order.length = 0;
+      state.envs.clear();
     },
   };
+}
+
+async function ensureServerEnv(
+  state: ServerNodeState,
+  id: string
+): Promise<ServerEnv> {
+  const cached = state.envs.get(id);
+  if (cached !== undefined) return cached;
+  const env = await state.args.buildEnv(id);
+  state.envs.set(id, env);
+  return env;
+}
+
+async function spawnServerNode(
+  state: ServerNodeState,
+  id: string | undefined
+): Promise<HarnessServerNode> {
+  const { args, nodes, order, bindings } = state;
+  const instanceId = instanceIdFor(id, nodes.keys());
+  const existing = nodes.get(instanceId);
+  if (existing !== undefined) return existing;
+  if (args.disposed()) {
+    throw new Error('createHarness: server disposed');
+  }
+  const { http, env, subServers, app } = await openHarnessServer({
+    clientConfigOwner: args.clientConfigOwner,
+    env: await ensureServerEnv(state, instanceId),
+    composition: args.composition,
+    rooms: args.rooms,
+  });
+  await syncOutboxSubscriptions(args.serverSql, {
+    clock: env.clock,
+    registry: subServers.outboxConsumers,
+  });
+  const serialized = createServerNodeFetch({
+    app,
+    bindings,
+    disposed: args.disposed,
+    instanceId,
+    http,
+  });
+  const node: HarnessServerNode = {
+    id: instanceId,
+    env,
+    app,
+    outboxConsumers: subServers.outboxConsumers,
+    authorizeMutation: subServers.authorizeMutation,
+    fetch: serialized.fetch,
+    drain: serialized.drain,
+  };
+  nodes.set(instanceId, node);
+  order.push(instanceId);
+  return node;
+}
+
+async function dropServerNode(
+  state: ServerNodeState,
+  id: string
+): Promise<void> {
+  const node = state.nodes.get(id);
+  if (node === undefined) return;
+  state.nodes.delete(id);
+  const at = state.order.indexOf(id);
+  if (at >= 0) state.order.splice(at, 1);
+  await node.drain();
 }

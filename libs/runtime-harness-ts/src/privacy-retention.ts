@@ -74,11 +74,22 @@ export const lookForTrail = scenarioAction({
   },
 });
 
+const TRAIL_KINDS: readonly TrailReading['kind'][] = [
+  'read',
+  'expired',
+  'nothing',
+  'refused',
+];
+
+function isTrailReading(value: unknown): value is TrailReading {
+  if (typeof value !== 'object' || value === null || !('kind' in value))
+    return false;
+  return TRAIL_KINDS.some((kind) => kind === value.kind);
+}
+
 function reading(s: ProductHarness): TrailReading | null {
   const value = s.probes.investigationTrail;
-  if (typeof value !== 'object' || value === null || !('kind' in value))
-    return null;
-  return value as TrailReading;
+  return isTrailReading(value) ? value : null;
 }
 
 export const trailRead = (s: ProductHarness) => {

@@ -7,12 +7,21 @@ import { requireSecret } from './live-world';
 const CF_API = 'https://api.cloudflare.com/client/v4';
 const ROOM_CLASS = 'RoomServerDurableObject';
 
-type Binding = {
-  readonly type: string;
-  readonly name: string;
-  readonly class_name?: string;
-  readonly script_name?: string;
-};
+type Binding = Readonly<Record<string, unknown>>;
+
+function bindingsOf(body: unknown): readonly Binding[] {
+  if (typeof body !== 'object' || body === null || !('result' in body))
+    throw new Error('Cloudflare script settings has no result');
+  const result: unknown = body.result;
+  if (typeof result !== 'object' || result === null || !('bindings' in result))
+    throw new Error('Cloudflare script settings has no bindings');
+  if (!Array.isArray(result.bindings))
+    throw new Error('Cloudflare script bindings are not a list');
+  return result.bindings.filter(
+    (binding): binding is Binding =>
+      typeof binding === 'object' && binding !== null
+  );
+}
 
 async function scriptBindings(
   http: HttpClient,
@@ -28,8 +37,7 @@ async function scriptBindings(
     }
   );
   expect(res.status, `Cloudflare API ${path}`).toBe(200);
-  return ((await res.json()) as { result: { bindings: readonly Binding[] } })
-    .result.bindings;
+  return bindingsOf(await res.json());
 }
 
 Then('spaces can open in this environment', async (w) => {

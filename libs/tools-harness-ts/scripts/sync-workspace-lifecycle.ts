@@ -131,9 +131,11 @@ function renderConfig(config: unknown): string {
 export function renderConfigs(
   orchestrators: Orchestrator[] = ORCHESTRATORS
 ): GeneratedFile[] {
-  const commands = Object.fromEntries(
-    HOOKS.map((hook) => [hook, hookCommand(hook)])
-  ) as Record<Hook, string>;
+  const commands: Record<Hook, string> = {
+    setup: hookCommand('setup'),
+    teardown: hookCommand('teardown'),
+    run: hookCommand('run'),
+  };
   return orchestrators.map((orchestrator) => ({
     path: orchestrator.configPath,
     content: renderConfig(orchestrator.render(commands)),
@@ -184,6 +186,6 @@ if (import.meta.main) {
     if (verify && drift.length > 0) console.error(`  fix: ${SYNC_COMMAND}`);
     process.exit(1);
   }
-  for (const line of drift) console.log(`synced: ${line}`);
-  console.log(`ok: orchestrator configs in sync with ${SOURCE_DIR}`);
+  for (const line of drift) process.stdout.write(`synced: ${line}\n`);
+  process.stdout.write(`ok: orchestrator configs in sync with ${SOURCE_DIR}\n`);
 }

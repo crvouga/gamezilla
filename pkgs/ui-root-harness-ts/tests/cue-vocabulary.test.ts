@@ -7,7 +7,10 @@ import { UI_CUES } from '@pkgs/ui-root-client-ts/theme-context';
 const REPOSITORY_ROOT = join(import.meta.dir, '..', '..', '..');
 const TIERS = ['pkgs', 'libs'] as const;
 
-const SOUND_THEME = 'libs/app-root-client-ts/src/ui-sound-theme.ts';
+const SOUND_CONFIGURATION = new Set([
+  'libs/app-root-client-ts/src/ui-sound-theme.ts',
+  'pkgs/ui-root-client-ts/src/ui-cue-policy.ts',
+]);
 const VOCABULARY = /export const UI_CUES = \[[\s\S]*?\] as const;/;
 
 const NAMES = /['"]([a-z]+(?:-[a-z]+)*)['"]/g;
@@ -31,7 +34,7 @@ function namedBySources(): ReadonlySet<string> {
   const cues: ReadonlySet<string> = new Set(UI_CUES);
   const named = new Set<string>();
   for (const file of TIERS.flatMap(sourcesOf)) {
-    if (file === SOUND_THEME) continue;
+    if (SOUND_CONFIGURATION.has(file)) continue;
     const text = readFileSync(join(REPOSITORY_ROOT, file), 'utf8').replace(
       VOCABULARY,
       ''

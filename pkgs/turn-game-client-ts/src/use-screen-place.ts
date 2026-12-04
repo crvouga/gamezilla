@@ -6,6 +6,7 @@ import {
   untrack,
 } from 'solid-js';
 import {
+  isStageOf,
   type OpenedPlace,
   placeBehind,
   placeIn,
@@ -29,21 +30,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function parseStored(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 function decodeOpened<Stage extends string, Place extends ScreenPlace>(
+  places: ScreenPlaces<Stage, Place>,
   text: string | undefined
 ): OpenedPlace<Stage, Place> | null {
   if (text === undefined) return null;
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return isRecord(parsed) &&
-      typeof parsed['stage'] === 'string' &&
-      isRecord(parsed['place']) &&
-      typeof parsed['place']['screen'] === 'string'
-      ? (parsed as OpenedPlace<Stage, Place>)
-      : null;
-  } catch {
-    return null;
-  }
+  const parsed = parseStored(text);
+  if (!isRecord(parsed)) return null;
+  const stage = parsed['stage'];
+  const place = parsed['place'];
+  if (!isStageOf(places, stage) || !places.isPlace(place)) return null;
+  return { stage, place };
 }
 
 export function useScreenPlace<Stage extends string, Place extends ScreenPlace>(
@@ -58,7 +63,7 @@ export function useScreenPlace<Stage extends string, Place extends ScreenPlace>(
       return null;
     }
   );
-  const stored = createMemo(() => decodeOpened<Stage, Place>(store?.value()));
+  const stored = createMemo(() => decodeOpened(places, store?.value()));
   const opened = (): OpenedPlace<Stage, Place> | null =>
     store === undefined ? remembered() : stored();
   const setOpened = (next: OpenedPlace<Stage, Place> | null): void => {

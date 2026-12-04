@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import {
   summarizeLongTasks,
   traceWindow,
@@ -38,11 +38,66 @@ function summarize(profile: CpuProfile) {
     .map(([name, micros]) => ({ name, ms: micros / 1000 }));
 }
 
+function isNumberList(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'number')
+  );
+}
+
+function isCallFrame(
+  value: unknown
+): value is CpuProfile['nodes'][number]['callFrame'] {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'functionName' in value &&
+    typeof value.functionName === 'string' &&
+    'url' in value &&
+    typeof value.url === 'string' &&
+    'lineNumber' in value &&
+    typeof value.lineNumber === 'number'
+  );
+}
+
+function isCpuNode(value: unknown): value is CpuProfile['nodes'][number] {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    'callFrame' in value &&
+    isCallFrame(value.callFrame)
+  );
+}
+
+function isCpuProfile(value: unknown): value is CpuProfile {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'nodes' in value &&
+    Array.isArray(value.nodes) &&
+    value.nodes.every(isCpuNode) &&
+    'samples' in value &&
+    isNumberList(value.samples) &&
+    'timeDeltas' in value &&
+    isNumberList(value.timeDeltas)
+  );
+}
+
+function profileFrom(stopped: unknown): CpuProfile {
+  if (
+    typeof stopped === 'object' &&
+    stopped !== null &&
+    'profile' in stopped &&
+    isCpuProfile(stopped.profile)
+  )
+    return stopped.profile;
+  throw new Error('Profiler.stop did not return a CPU profile');
+}
+
 test.use({ viewport: { width: 320, height: 740 }, trace: 'off', video: 'off' });
 
-test('storybook integration: Sokoban maximum close view CPU profile at 4x for diagnosis', async ({
-  page,
-}, info) => {
+async function captureSokobanCloseViewProfile(page: Page, info: TestInfo) {
   await openSokoban(page, 'puzzle--maximum-board');
   const board = page.getByTestId('sokoban-board');
   await page.getByRole('button', { name: 'Look closer' }).click();
@@ -64,9 +119,7 @@ test('storybook integration: Sokoban maximum close view CPU profile at 4x for di
     await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
     await cdp.send('Profiler.start');
     await runSokobanMoves(page, walking(6), moves.readAfterFrame);
-    const { profile } = (await cdp.send('Profiler.stop')) as {
-      profile: CpuProfile;
-    };
+    const profile = profileFrom(await cdp.send('Profiler.stop'));
     await counts(page, 26, 6);
     const trace = await traceWindow(cdp, () =>
       runSokobanMoves(page, walking(26), moves.readAfterFrame)
@@ -101,4 +154,10 @@ test('storybook integration: Sokoban maximum close view CPU profile at 4x for di
     await cdp.detach();
     await moves.dispose();
   }
+}
+
+test('storybook integration: Sokoban maximum close view CPU profile at 4x for diagnosis', async ({
+  page,
+}, info) => {
+  await captureSokobanCloseViewProfile(page, info);
 });

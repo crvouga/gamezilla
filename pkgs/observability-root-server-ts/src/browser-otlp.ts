@@ -211,37 +211,59 @@ function otlpInteger(input: unknown): number | undefined {
   return Number.isSafeInteger(value) ? value : undefined;
 }
 
+const TIMESTAMP_KEYS = [
+  'timeUnixNano',
+  'observedTimeUnixNano',
+  'startTimeUnixNano',
+] as const;
+const TRACE_ID_PATTERNS: readonly (readonly [string, RegExp])[] = [
+  ['traceId', /^[a-f0-9]{32}$/],
+  ['spanId', /^[a-f0-9]{16}$/],
+];
+
 function safeLogContext(input: RecordValue): RecordValue {
+  return {
+    ...safeTimestamps(input),
+    ...safeTraceIdentifiers(input),
+    ...safeSeverity(input),
+  };
+}
+
+function safeTimestamps(input: RecordValue): RecordValue {
   const safe: RecordValue = {};
-  for (const key of [
-    'timeUnixNano',
-    'observedTimeUnixNano',
-    'startTimeUnixNano',
-  ])
-    if (typeof input[key] === 'string' && /^\d{1,20}$/.test(input[key]))
-      safe[key] = input[key];
-  for (const [key, length] of [
-    ['traceId', 32],
-    ['spanId', 16],
-  ] as const)
-    if (
-      typeof input[key] === 'string' &&
-      new RegExp(`^[a-f0-9]{${length}}$`).test(input[key])
-    )
-      safe[key] = input[key];
-  if (
-    typeof input['severityNumber'] === 'number' &&
-    Number.isInteger(input['severityNumber']) &&
-    input['severityNumber'] >= 0 &&
-    input['severityNumber'] <= 24
-  )
-    safe['severityNumber'] = input['severityNumber'];
-  if (typeof safe['severityNumber'] === 'number')
-    safe['severityText'] =
-      ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL'][
-        Math.floor((safe['severityNumber'] - 1) / 4)
-      ] ?? 'UNSPECIFIED';
+  for (const key of TIMESTAMP_KEYS) {
+    const value = input[key];
+    if (typeof value === 'string' && /^\d{1,20}$/.test(value))
+      safe[key] = value;
+  }
   return safe;
+}
+
+function safeTraceIdentifiers(input: RecordValue): RecordValue {
+  const safe: RecordValue = {};
+  for (const [key, pattern] of TRACE_ID_PATTERNS) {
+    const value = input[key];
+    if (typeof value === 'string' && pattern.test(value)) safe[key] = value;
+  }
+  return safe;
+}
+
+function safeSeverity(input: RecordValue): RecordValue {
+  const severity = input['severityNumber'];
+  if (
+    typeof severity !== 'number' ||
+    !Number.isInteger(severity) ||
+    severity < 0 ||
+    severity > 24
+  )
+    return {};
+  return {
+    severityNumber: severity,
+    severityText:
+      ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'FATAL'][
+        Math.floor((severity - 1) / 4)
+      ] ?? 'UNSPECIFIED',
+  };
 }
 
 function sanitizeMetric(
@@ -270,40 +292,67 @@ function sanitizeMetric(
   };
 }
 
-function sanitizePoint(input: unknown): unknown {
+function sanitizePoint(input: unknown): Row {
   if (!record(input)) throw new Error('Invalid metric point');
-  const count = Number(input['count']);
-  const bounds = input['explicitBounds'];
-  const buckets = input['bucketCounts'];
-  if (
-    !Number.isSafeInteger(count) ||
-    count < 0 ||
-    typeof input['sum'] !== 'number' ||
-    !Number.isFinite(input['sum']) ||
-    input['sum'] < 0 ||
-    !Array.isArray(bounds) ||
-    bounds.length > 64 ||
-    !Array.isArray(buckets) ||
-    buckets.length !== bounds.length + 1 ||
-    !bounds.every(
-      (value, index) =>
-        typeof value === 'number' &&
-        Number.isFinite(value) &&
-        (index === 0 || value > Number(bounds[index - 1]))
-    ) ||
-    !buckets.every(
-      (value) => Number.isSafeInteger(Number(value)) && Number(value) >= 0
-    ) ||
-    buckets.reduce<number>((total, value) => total + Number(value), 0) !== count
-  )
+  if (!histogramPointIsValid(input))
     throw new Error('Invalid metric histogram');
   return {
     ...safeLogContext(input),
     count: input['count'],
     sum: input['sum'],
-    explicitBounds: bounds,
-    bucketCounts: buckets,
+    explicitBounds: input['explicitBounds'],
+    bucketCounts: input['bucketCounts'],
   };
+}
+
+function histogramPointIsValid(input: RecordValue): boolean {
+  const count = Number(input['count']);
+  const bounds = input['explicitBounds'];
+  const buckets = input['bucketCounts'];
+  return (
+    histogramTotalsAreValid(input, count) &&
+    Array.isArray(bounds) &&
+    explicitBoundsAreValid(bounds) &&
+    Array.isArray(buckets) &&
+    bucketCountsAreValid(buckets, bounds, count)
+  );
+}
+
+function histogramTotalsAreValid(input: RecordValue, count: number): boolean {
+  const sum = input['sum'];
+  return (
+    Number.isSafeInteger(count) &&
+    count >= 0 &&
+    typeof sum === 'number' &&
+    Number.isFinite(sum) &&
+    sum >= 0
+  );
+}
+
+function explicitBoundsAreValid(bounds: unknown[]): boolean {
+  return (
+    bounds.length <= 64 &&
+    bounds.every(
+      (value, index) =>
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        (index === 0 || value > Number(bounds[index - 1]))
+    )
+  );
+}
+
+function bucketCountsAreValid(
+  buckets: unknown[],
+  bounds: unknown[],
+  count: number
+): boolean {
+  return (
+    buckets.length === bounds.length + 1 &&
+    buckets.every(
+      (value) => Number.isSafeInteger(Number(value)) && Number(value) >= 0
+    ) &&
+    buckets.reduce<number>((total, value) => total + Number(value), 0) === count
+  );
 }
 
 function record(value: unknown): value is RecordValue {
@@ -362,25 +411,12 @@ function dimensions(point: Row, contract: MetricContract, environment: string) {
   for (const item of Array.isArray(point['attributes'])
     ? point['attributes']
     : []) {
-    if (
-      !isSyncRecord(item) ||
-      typeof item['key'] !== 'string' ||
-      !isSyncRecord(item['value'])
-    )
-      continue;
-    const value = item['value']['stringValue'];
-    if (
-      (item['key'] === 'app.sync.cohort' && value === 'server') ||
-      (item['key'] === 'app.sync.target' &&
-        typeof value === 'string' &&
-        (value.startsWith('database-') || value.startsWith('delivery-')))
-    )
-      throw new Error('Browser metrics cannot claim server performance');
-    if (
-      typeof value === 'string' &&
-      contract.dimensions[item['key']]?.includes(value)
-    )
-      found.set(item['key'], value);
+    const attribute = keyedStringValue(item);
+    if (attribute === undefined) continue;
+    const [key, value] = attribute;
+    rejectServerClaim(key, value);
+    if (typeof value === 'string' && contract.dimensions[key]?.includes(value))
+      found.set(key, value);
   }
   if (found.size !== Object.keys(contract.dimensions).length)
     throw new Error('Invalid sync metric dimensions');
@@ -389,6 +425,28 @@ function dimensions(point: Row, contract: MetricContract, environment: string) {
     key,
     value: { stringValue: value },
   }));
+}
+
+function keyedStringValue(
+  item: unknown
+): readonly [string, unknown] | undefined {
+  if (
+    !isSyncRecord(item) ||
+    typeof item['key'] !== 'string' ||
+    !isSyncRecord(item['value'])
+  )
+    return undefined;
+  return [item['key'], item['value']['stringValue']];
+}
+
+function rejectServerClaim(key: string, value: unknown): void {
+  if (
+    (key === 'app.sync.cohort' && value === 'server') ||
+    (key === 'app.sync.target' &&
+      typeof value === 'string' &&
+      (value.startsWith('database-') || value.startsWith('delivery-')))
+  )
+    throw new Error('Browser metrics cannot claim server performance');
 }
 
 function counterPoint(point: Row): Row {
@@ -408,7 +466,7 @@ function counterPoint(point: Row): Row {
 export function sanitizeSyncMetric(
   input: Row,
   environment: string,
-  histogramPoint: (point: unknown) => unknown
+  histogramPoint: (point: Row) => Row
 ): unknown | undefined {
   const contract = contracts.find((c) => c.name === input['name']);
   if (contract === undefined) return undefined;
@@ -429,9 +487,7 @@ export function sanitizeSyncMetric(
       dataPoints: data['dataPoints'].map((point) => {
         if (!isSyncRecord(point)) throw new Error('Invalid sync metric point');
         return {
-          ...(kind === 'sum'
-            ? counterPoint(point)
-            : (histogramPoint(point) as Row)),
+          ...(kind === 'sum' ? counterPoint(point) : histogramPoint(point)),
           attributes: dimensions(point, contract, environment),
         };
       }),

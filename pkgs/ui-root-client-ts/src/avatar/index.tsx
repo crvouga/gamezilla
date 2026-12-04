@@ -38,12 +38,10 @@ export const AVATAR_SIZES = {
 
 export type AvatarSizeName = keyof typeof AVATAR_SIZES;
 
-declare const avatarPixelBrand: unique symbol;
-
-export type AvatarPixels = number & { readonly [avatarPixelBrand]: true };
+export type AvatarPixels = number;
 
 export function avatarPixels(value: number): AvatarPixels {
-  return value as AvatarPixels;
+  return value;
 }
 
 export function avatarSizePx(
@@ -242,6 +240,111 @@ function GuestMark(props: { size: number }): JSX.Element {
   );
 }
 
+type ToneEntry = (typeof AVATAR_TONES)[number];
+
+function nonEmptyOrUndefined(
+  value: string | null | undefined
+): string | undefined {
+  return isNonEmpty(value) ? value : undefined;
+}
+
+function flag(on: boolean): 'true' | undefined {
+  return on ? 'true' : undefined;
+}
+
+function avatarPlaceholder(props: AvatarProps, kind: AvatarKind): boolean {
+  return (
+    (kind === 'person' || kind === 'guest') &&
+    !isNonEmpty(props.svg) &&
+    !isNonEmpty(props.uri) &&
+    !isNonEmpty(props.initials) &&
+    props.icon === undefined
+  );
+}
+
+function avatarBackground(
+  props: AvatarProps,
+  tone: ToneEntry | undefined,
+  defaultPlate: boolean
+): string {
+  if (props.background !== undefined) return props.background;
+  if (props.you === true) return YOUR_AVATAR_TONE.plate;
+  return tone?.plate ?? (defaultPlate ? DEFAULT_PLATE : QUIET_PLATE);
+}
+
+function avatarInk(
+  props: AvatarProps,
+  kind: AvatarKind,
+  tone: ToneEntry | undefined
+): string | undefined {
+  if (props.foreground !== undefined) return props.foreground;
+  if (props.you === true) return YOUR_AVATAR_TONE.ink;
+  if (kind === 'bot') return BOT_INK;
+  return tone?.ink;
+}
+
+function avatarInitialsRing(
+  props: AvatarProps,
+  kind: AvatarKind,
+  tone: ToneEntry | undefined
+): AvatarRing | undefined {
+  if (!initialsFace(props, kind)) return undefined;
+  if (props.you === true) return YOUR_AVATAR_TONE.ring;
+  return tone?.ring ?? QUIET_RING;
+}
+
+type AvatarPaint = {
+  kind: AvatarKind;
+  tone: ToneEntry | undefined;
+  placeholder: boolean;
+  defaultPlate: boolean;
+  background: string;
+  ink: string | undefined;
+  initialsRing: AvatarRing | undefined;
+};
+
+function avatarKind(avatar: Pick<AvatarProps, 'kind'>): AvatarKind {
+  return avatar.kind ?? 'person';
+}
+
+function tintKeyOf(avatar: Pick<AvatarProps, 'tintKey'>): string {
+  return avatar.tintKey ?? '';
+}
+
+function avatarPaint(props: AvatarProps): AvatarPaint {
+  const kind = avatarKind(props);
+  const tone = tintedInitials(props, kind)
+    ? avatarTone(tintKeyOf(props))
+    : undefined;
+  const placeholder = avatarPlaceholder(props, kind);
+  const defaultPlate = wearsDefaultPlate(
+    props,
+    tone !== undefined,
+    placeholder
+  );
+  return {
+    kind,
+    tone,
+    placeholder,
+    defaultPlate,
+    background: avatarBackground(props, tone, defaultPlate),
+    ink: avatarInk(props, kind, tone),
+    initialsRing: avatarInitialsRing(props, kind, tone),
+  };
+}
+
+function avatarForeground(
+  paint: AvatarPaint,
+  tokens: ReturnType<typeof useThemeTokens>
+): string {
+  if (paint.ink !== undefined) {
+    return resolveColor(paint.ink, tokens.colors) ?? paint.ink;
+  }
+  const raw =
+    resolveColor(paint.background, tokens.palette()) ?? paint.background;
+  return bestOnColor(raw).fg;
+}
+
 /**
  * `Avatar` -- the round face of whoever (or whatever) holds a place.
  *
@@ -290,54 +393,20 @@ export function Avatar(props: AvatarProps): JSX.Element {
   const tokens = useThemeTokens();
   const name = useAvatarName(props);
   const size = () => avatarSizePx(props.size);
-  const kind = (): AvatarKind => props.kind ?? 'person';
-  const isPlaceholder = (): boolean =>
-    (kind() === 'person' || kind() === 'guest') &&
-    !isNonEmpty(props.svg) &&
-    !isNonEmpty(props.uri) &&
-    !isNonEmpty(props.initials) &&
-    props.icon === undefined;
-  const tone = createMemo((): (typeof AVATAR_TONES)[number] | undefined =>
-    tintedInitials(props, kind()) ? avatarTone(props.tintKey ?? '') : undefined
-  );
-  const defaultPlate = (): boolean =>
-    wearsDefaultPlate(props, tone() !== undefined, isPlaceholder());
-  const background = (): string =>
-    props.background ??
-    (props.you === true
-      ? YOUR_AVATAR_TONE.plate
-      : (tone()?.plate ?? (defaultPlate() ? DEFAULT_PLATE : QUIET_PLATE)));
-  const ink = (): string | undefined =>
-    props.foreground ??
-    (props.you === true
-      ? YOUR_AVATAR_TONE.ink
-      : kind() === 'bot'
-        ? BOT_INK
-        : tone()?.ink);
-  const initialsRing = (): AvatarRing | undefined => {
-    if (!initialsFace(props, kind())) return undefined;
-    if (props.you === true) return YOUR_AVATAR_TONE.ring;
-    return tone()?.ring ?? QUIET_RING;
-  };
-  const foreground = createMemo((): string => {
-    const chosen = ink();
-    if (chosen !== undefined) {
-      return resolveColor(chosen, tokens.colors) ?? chosen;
-    }
-    const raw = resolveColor(background(), tokens.palette) ?? background();
-    return bestOnColor(raw).fg;
-  });
+  const paint = createMemo(() => avatarPaint(props));
+  const foreground = createMemo(() => avatarForeground(paint(), tokens));
+  const kind = (): AvatarKind => paint().kind;
   return (
     <SdkAvatar
-      class={`box avatarMedallion inline-flex shrink-0 rounded-full items-center justify-center ${ringClass({ kind: props.kind, seatColor: props.seatColor, ring: props.ring, accentRing: props.accentRing }, initialsRing())}`}
+      class={`box avatarMedallion inline-flex shrink-0 rounded-full items-center justify-center ${ringClass({ kind: props.kind, seatColor: props.seatColor, ring: props.ring, accentRing: props.accentRing }, paint().initialsRing)}`}
       data-kind={kind()}
-      data-you={props.you === true ? 'true' : undefined}
+      data-you={flag(props.you === true)}
       data-seat-color={props.seatColor}
-      data-accent-ring={props.accentRing === true ? 'true' : undefined}
-      data-tone={tone()?.plate}
-      data-ring={initialsRing()}
-      data-placeholder={isPlaceholder() ? 'true' : undefined}
-      data-default-plate={defaultPlate() ? 'true' : undefined}
+      data-accent-ring={flag(props.accentRing === true)}
+      data-tone={paint().tone?.plate}
+      data-ring={paint().initialsRing}
+      data-placeholder={flag(paint().placeholder)}
+      data-default-plate={flag(paint().defaultPlate)}
       {...dataAttrs({ component: 'Avatar', ...props.dataSet })}
       role={name() === undefined ? undefined : 'img'}
       aria-label={name()}
@@ -346,7 +415,8 @@ export function Avatar(props: AvatarProps): JSX.Element {
         'background-color':
           kind() === 'emptySeat'
             ? undefined
-            : (resolveColor(background(), tokens.colors) ?? background()),
+            : (resolveColor(paint().background, tokens.colors) ??
+              paint().background),
         width: cssPx(size()),
         height: cssPx(size()),
       }}
@@ -355,13 +425,15 @@ export function Avatar(props: AvatarProps): JSX.Element {
         <AvatarFace
           bot={kind() === 'bot'}
           size={size()}
-          svg={isNonEmpty(props.svg) ? props.svg : undefined}
-          uri={isNonEmpty(props.uri) ? props.uri : undefined}
-          initials={isNonEmpty(props.initials) ? props.initials : undefined}
+          svg={nonEmptyOrUndefined(props.svg)}
+          uri={nonEmptyOrUndefined(props.uri)}
+          initials={nonEmptyOrUndefined(props.initials)}
           icon={props.icon}
           color={foreground()}
           placeholderFill={
-            ink() === undefined && !defaultPlate() ? undefined : foreground()
+            paint().ink === undefined && !paint().defaultPlate
+              ? undefined
+              : foreground()
           }
         />
       </Show>

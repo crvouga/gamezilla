@@ -1,5 +1,8 @@
 import type { PuzzleEditorProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
-import type { EndpointPair } from '@libs/numberlink-shared-ts/numberlink-types';
+import type {
+  EndpointPair,
+  NumberlinkDefinition,
+} from '@libs/numberlink-shared-ts/numberlink-types';
 import { PAIR_COLORS } from '@libs/numberlink-shared-ts/numberlink-types';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -166,6 +169,126 @@ function RemoveEndpoints(props: {
   );
 }
 
+function BoardSettings(props: {
+  editor: Editor;
+  board: NumberlinkDefinition;
+  disabled: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <NumberStepper
+        label={t`Columns`}
+        dataSet={{ testid: 'numberlink-columns' }}
+        value={props.board.width}
+        min={2}
+        max={20}
+        disabled={props.disabled}
+        onChange={(n) => props.editor.resize('width', n)}
+      />
+      <NumberStepper
+        label={t`Rows`}
+        dataSet={{ testid: 'numberlink-rows' }}
+        value={props.board.height}
+        min={2}
+        max={20}
+        disabled={props.disabled}
+        onChange={(n) => props.editor.resize('height', n)}
+      />
+    </>
+  );
+}
+
+function selectedCellIndex(
+  editor: Editor,
+  board: NumberlinkDefinition
+): number | undefined {
+  const cell = editor.pair()?.endpoints[editor.endpoint()];
+  return cell === undefined ? undefined : cell.y * board.width + cell.x;
+}
+
+function EditorCanvas(props: {
+  editor: Editor;
+  board: NumberlinkDefinition;
+  disabled: boolean;
+}): JSX.Element {
+  return (
+    <>
+      <Show when={props.board.pairs.length > 0}>
+        <PairPlacement editor={props.editor} disabled={props.disabled} />
+      </Show>
+      <NumberlinkBoard
+        definition={props.board}
+        state={{ paths: [] }}
+        disabled={props.disabled}
+        onActivate={props.editor.place}
+        selectedCell={selectedCellIndex(props.editor, props.board)}
+      />
+      <Show when={props.editor.error()}>
+        {(error) => <Notice tone="error">{error()}</Notice>}
+      </Show>
+    </>
+  );
+}
+
+function EditorTools(props: {
+  editor: Editor;
+  board: NumberlinkDefinition;
+  disabled: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.editor.pair()}>
+        {(pair) => (
+          <PairTools
+            editor={props.editor}
+            pair={pair()}
+            disabled={props.disabled}
+          />
+        )}
+      </Show>
+      <Button
+        title={t`Add pair`}
+        disabled={props.disabled}
+        onClick={props.editor.add}
+      />
+      <RemoveEndpoints editor={props.editor} disabled={props.disabled} />
+      <BoardSettings
+        editor={props.editor}
+        board={props.board}
+        disabled={props.disabled}
+      />
+    </>
+  );
+}
+
+function NumberlinkWorkbench(props: {
+  editor: Editor;
+  board: NumberlinkDefinition;
+  disabled: boolean;
+}): JSX.Element {
+  return (
+    <EditorWorkbench
+      narrowOrder="canvas-first"
+      canvas={
+        <EditorCanvas
+          editor={props.editor}
+          board={props.board}
+          disabled={props.disabled}
+        />
+      }
+      tools={
+        <EditorTools
+          editor={props.editor}
+          board={props.board}
+          disabled={props.disabled}
+        />
+      }
+    />
+  );
+}
+
 /** Shared authoring owns saving, history, validation, playtesting and publication. */
 export function NumberlinkEditor(props: PuzzleEditorProps): JSX.Element {
   const createId = useCreateId();
@@ -180,7 +303,6 @@ export function NumberlinkEditor(props: PuzzleEditorProps): JSX.Element {
 export function NumberlinkEditorView(
   props: NumberlinkEditorInputs
 ): JSX.Element {
-  const { t } = useLingui();
   const editor = useNumberlinkEditor(props);
   return (
     <Show
@@ -195,79 +317,10 @@ export function NumberlinkEditorView(
       }
     >
       {(board) => (
-        <EditorWorkbench
-          narrowOrder="canvas-first"
-          canvas={
-            <>
-              <Show when={board().pairs.length > 0}>
-                <PairPlacement editor={editor} disabled={props.disabled} />
-              </Show>
-              <NumberlinkBoard
-                definition={board()}
-                state={{ paths: [] }}
-                disabled={props.disabled}
-                onActivate={editor.place}
-                selectedCell={(() => {
-                  const cell = editor.pair()?.endpoints[editor.endpoint()];
-                  return cell === undefined
-                    ? undefined
-                    : cell.y * board().width + cell.x;
-                })()}
-              />
-              <Show when={editor.error()}>
-                {(error) => <Notice tone="error">{error()}</Notice>}
-              </Show>
-            </>
-          }
-          tools={
-            <>
-              <Show when={editor.pair()}>
-                {(pair) => (
-                  <PairTools
-                    editor={editor}
-                    pair={pair()}
-                    disabled={props.disabled}
-                  />
-                )}
-              </Show>
-              <Button
-                title={t`Add pair`}
-                disabled={props.disabled}
-                onClick={editor.add}
-              />
-              <RemoveEndpoints editor={editor} disabled={props.disabled} />
-              <NumberStepper
-                label={t`Columns`}
-                dataSet={{ testid: 'numberlink-columns' }}
-                value={board().width}
-                min={2}
-                max={20}
-                disabled={props.disabled}
-                onChange={(n) => editor.resize('width', n)}
-              />
-              <NumberStepper
-                label={t`Rows`}
-                dataSet={{ testid: 'numberlink-rows' }}
-                value={board().height}
-                min={2}
-                max={20}
-                disabled={props.disabled}
-                onChange={(n) => editor.resize('height', n)}
-              />
-              <Select
-                label={t`Coverage`}
-                value={board().coverage}
-                disabled={props.disabled}
-                options={[
-                  { value: 'all' as const, label: t`Cover every cell` },
-                  { value: 'pairs' as const, label: t`Connect pairs only` },
-                ]}
-                onValueChange={(coverage) =>
-                  editor.change({ ...board(), coverage }, '')
-                }
-              />
-            </>
-          }
+        <NumberlinkWorkbench
+          editor={editor}
+          board={board()}
+          disabled={props.disabled}
         />
       )}
     </Show>

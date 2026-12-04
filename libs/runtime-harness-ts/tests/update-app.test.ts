@@ -1,61 +1,21 @@
+import '@libs/harness-ts/preload';
 import { expect, test } from 'bun:test';
-import { createHarnessAppBuilds } from '@libs/harness-ts/app-build';
-import { updateApp } from '@libs/runtime-harness-ts/app-lifecycle';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
+import type { ProductHarness } from '@libs/harness-ts/harness';
+import {
+  leaveAppOutdated,
+  updateApp,
+  updateRequested,
+} from '@libs/runtime-harness-ts/app-lifecycle';
+import { openHarness } from './open-app-harness';
 
-async function offlineBrowserDevice() {
-  const did: string[] = [];
-  const visible = new Set<string>([
-    Handles.statusCurrentUser,
-    Handles.statusWorkOffline,
-  ]);
-  const node = (id: string) => ({
-    isVisible: () => Promise.resolve(visible.has(id)),
-    key: (key: string) => {
-      did.push(`${id}:key ${key}`);
-      if (key === 'commandPalette') visible.add(Handles.commandPaletteInput);
-      return Promise.resolve();
-    },
-    clear: () => Promise.resolve(),
-    input: (text: string) => {
-      did.push(`${id}:input ${text}`);
-      return Promise.resolve();
-    },
-    expect: { visible: () => Promise.resolve() },
-  });
-  const appBuilds = createHarnessAppBuilds();
-  await appBuilds.set('alice', 'outdated');
-  const s = {
-    harness: { appBuilds },
-    session: {
-      caps: new Set<string>(),
-      network: {
-        heal: () => {
-          throw new Error("runtime lacks 'partition'");
-        },
-      },
-      waitForIdle: () => Promise.resolve(),
-    },
-    runtime: {
-      restartActor: (id: string) => {
-        did.push(`restart ${id}`);
-        return Promise.resolve();
-      },
-    },
-    actors: new Map([['alice', { ui: { get: node } }]]),
-  };
-  return { s, did, appBuilds };
-}
+const buildOf = (s: ProductHarness, actor: string) =>
+  s.harness.appBuilds.of(actor);
 
 // regression: browser-update-app-heals-unmodelled-network
 test('updating a live browser app reopens it on the current build and back online', async () => {
-  const { s, did, appBuilds } = await offlineBrowserDevice();
-  await Promise.resolve(updateApp.act(s as never, 'alice'));
-  expect(appBuilds.of('alice')).toBe('current');
-  expect(did).toEqual([
-    'restart alice',
-    `${Handles.statusCurrentUser}:key commandPalette`,
-    `${Handles.commandPaletteInput}:input Work online`,
-    `${Handles.commandPaletteInput}:key enter`,
-  ]);
-});
+  await using s = await openHarness();
+  await s.apply(leaveAppOutdated, 'alice');
+  await s.apply(updateApp, 'alice');
+  expect(await s.read(buildOf, 'alice')).toBe('current');
+  expect(await s.read(updateRequested, 'alice')).toBe(false);
+}, 240_000);

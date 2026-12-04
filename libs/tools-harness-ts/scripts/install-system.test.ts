@@ -1,14 +1,12 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { optionalOf, requireRecord, requireString } from './checked-json';
 import {
-  AGENT_SKILLS,
   BREW_ENV,
   brewUpgradeCommand,
-  graphifyInstallCommand,
   miseInstallCommand,
   miseUpgradeCommand,
-  skillsUpdateCommand,
 } from './install-system';
 
 // regression: install-system-tui-prompt
@@ -34,23 +32,28 @@ test('upgrades do not ask for confirmation the terminal UI cannot deliver', () =
 
 // regression: mise-infisical-asset-pinned-to-one-platform
 test('the Infisical CLI names its release asset per platform', () => {
-  const { tools } = Bun.TOML.parse(
-    readFileSync(join(import.meta.dirname, '../../../mise.toml'), 'utf8')
-  ) as {
-    tools: {
-      infisical: {
-        asset_pattern?: string;
-        platforms?: Record<string, { asset_pattern: string }>;
-      };
-    };
-  };
-  const { infisical } = tools;
-  expect(infisical.asset_pattern).toBeUndefined();
+  const tools = requireRecord(
+    requireRecord(
+      Bun.TOML.parse(
+        readFileSync(join(import.meta.dirname, '../../../mise.toml'), 'utf8')
+      ),
+      'mise.toml'
+    )['tools'],
+    'mise.toml tools'
+  );
+  const infisical = requireRecord(tools['infisical'], 'mise.toml infisical');
+  expect(infisical['asset_pattern']).toBeUndefined();
+  const platforms = optionalOf(infisical['platforms'], (value) =>
+    requireRecord(value, 'mise.toml infisical platforms')
+  );
   expect(
     Object.fromEntries(
-      Object.entries(infisical.platforms ?? {}).map(([platform, entry]) => [
+      Object.entries(platforms ?? {}).map(([platform, entry]) => [
         platform,
-        entry.asset_pattern,
+        requireString(
+          requireRecord(entry, `infisical ${platform}`)['asset_pattern'],
+          `infisical ${platform} asset_pattern`
+        ),
       ])
     )
   ).toEqual({
@@ -63,11 +66,12 @@ test('the Infisical CLI names its release asset per platform', () => {
   });
 });
 
-test('a tool bump refreshes the agent skills built from it', () => {
-  expect(graphifyInstallCommand().join(' ')).toBe(
-    'mise exec -- bun run libs/tools-harness-ts/scripts/graphify-install.ts'
+test('system install does not refresh agent skills', () => {
+  const source = readFileSync(
+    join(import.meta.dirname, 'install-system.ts'),
+    'utf8'
   );
-  expect(skillsUpdateCommand(AGENT_SKILLS).join(' ')).toBe(
-    'mise exec -- bunx skills update ast-grep ast-grep-outline -p -y'
-  );
+  expect(source).not.toContain('bunx');
+  expect(source).not.toContain('skills');
+  expect(source).not.toContain('graphify-install');
 });

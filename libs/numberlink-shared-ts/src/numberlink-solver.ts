@@ -1,6 +1,12 @@
 import { validateNumberlinkDefinition } from './numberlink-definition';
-import { createSearch, searchPairs } from './numberlink-solver-search';
+import {
+  createSearch,
+  type Search,
+  searchPairs,
+} from './numberlink-solver-search';
 import type { NumberlinkIssue, NumberlinkState } from './numberlink-types';
+
+type NumberlinkSolveUniqueness = 'unique' | 'multiple' | 'unknown';
 
 export type NumberlinkSolveResult =
   | { readonly status: 'invalid'; readonly issues: readonly NumberlinkIssue[] }
@@ -8,7 +14,7 @@ export type NumberlinkSolveResult =
   | {
       readonly status: 'solved';
       readonly solution: NumberlinkState;
-      readonly uniqueness: 'unique' | 'multiple' | 'unknown';
+      readonly uniqueness: NumberlinkSolveUniqueness;
       readonly nodes: number;
     };
 
@@ -17,19 +23,34 @@ export type NumberlinkSolveOptions = {
   readonly checkUniqueness?: boolean;
 };
 
+const DEFAULT_MAX_NODES = 50_000;
+
+function nodeBudget(maxNodes: number | undefined): number {
+  const budget = maxNodes ?? DEFAULT_MAX_NODES;
+  if (!Number.isSafeInteger(budget) || budget < 1)
+    throw new Error('Numberlink maxNodes must be a positive safe integer');
+  return budget;
+}
+
+function uniquenessOf(
+  search: Search,
+  checkUniqueness: boolean
+): NumberlinkSolveUniqueness {
+  if (search.solutions.length > 1) return 'multiple';
+  return checkUniqueness && !search.exhausted ? 'unique' : 'unknown';
+}
+
 export function solveNumberlink(
   input: unknown,
   options: NumberlinkSolveOptions = {}
 ): NumberlinkSolveResult {
   const checked = validateNumberlinkDefinition(input);
   if (!checked.valid) return { status: 'invalid', issues: checked.issues };
-  const maxNodes = options.maxNodes ?? 50_000;
-  if (!Number.isSafeInteger(maxNodes) || maxNodes < 1)
-    throw new Error('Numberlink maxNodes must be a positive safe integer');
+  const checkUniqueness = options.checkUniqueness === true;
   const search = createSearch(
     checked.value,
-    maxNodes,
-    options.checkUniqueness === true ? 2 : 1
+    nodeBudget(options.maxNodes),
+    checkUniqueness ? 2 : 1
   );
   searchPairs(search, []);
   const solution = search.solutions[0];
@@ -38,11 +59,10 @@ export function solveNumberlink(
       status: search.exhausted ? 'inconclusive' : 'unsolvable',
       nodes: search.nodes,
     };
-  const uniqueness =
-    search.solutions.length > 1
-      ? 'multiple'
-      : options.checkUniqueness === true && !search.exhausted
-        ? 'unique'
-        : 'unknown';
-  return { status: 'solved', solution, uniqueness, nodes: search.nodes };
+  return {
+    status: 'solved',
+    solution,
+    uniqueness: uniquenessOf(search, checkUniqueness),
+    nodes: search.nodes,
+  };
 }

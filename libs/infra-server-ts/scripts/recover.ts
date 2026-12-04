@@ -15,6 +15,7 @@ import {
   required,
   rollback,
 } from './rollback.ts';
+import { writeLine } from './stdout-line.ts';
 
 export type Recovery =
   | { readonly action: 'none' }
@@ -75,7 +76,7 @@ async function main(): Promise<void> {
     outcome.action === 'none'
       ? `Production answers ok on ${workerName}; no rollback needed.`
       : `Recovered ${workerName}: rolled back from ${outcome.from ?? 'none'} to ${outcome.to}.`;
-  console.log(line);
+  writeLine(line);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary) appendFileSync(summary, `### Release recovery\n\n${line}\n`);
 }

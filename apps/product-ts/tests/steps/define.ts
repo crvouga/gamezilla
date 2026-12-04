@@ -15,9 +15,14 @@ export async function eventually(
   }
 ): Promise<boolean> {
   const deadline = opts.now() + opts.maxWaitMs;
-  for (;;) {
+  const maxProbes =
+    opts.retryMs > 0
+      ? Math.ceil(opts.maxWaitMs / opts.retryMs) + 1
+      : Number.MAX_SAFE_INTEGER;
+  for (let attempt = 0; attempt < maxProbes; attempt++) {
     if (await probe()) return true;
     if (opts.now() >= deadline) return false;
     await opts.sleep(opts.retryMs);
   }
+  return false;
 }

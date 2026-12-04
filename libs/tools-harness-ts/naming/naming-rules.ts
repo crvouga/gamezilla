@@ -1,3 +1,7 @@
+const BUNDLE_BASENAMES: Readonly<Record<string, string>> = {
+  'Contents.json': '.xcassets/',
+};
+
 export const NAMING_EXEMPT = {
   basenames: new Set([
     'Dockerfile',
@@ -5,8 +9,6 @@ export const NAMING_EXEMPT = {
     'Makefile',
     'LICENSE',
     'LICENSE.txt',
-    'CODEOWNERS',
-    'copilot-instructions.md',
     'mcpServers',
     'components.json',
     '__snapshots__',
@@ -25,35 +27,8 @@ export const NAMING_EXEMPT = {
     'imageset',
     'lproj',
   ]),
-  bundleBasenames: { 'Contents.json': '.xcassets/' } as Readonly<
-    Record<string, string>
-  >,
-  prefixes: [
-    '.superset/attachments/',
-    '.agents/skills/impeccable/',
-    '.agents/skills/ui-sdk/',
-    '.agents/skills/ui-ux-pro-max/',
-    '.agents/skills/ast-grep/',
-    '.agents/skills/create-verification-skill/',
-    '.agents/skills/poteto-help/',
-    '.agents/skills/poteto-mode/',
-    '.agents/skills/statechart/',
-    '.agents/skills/typescript-best-practices/',
-    '.agents/docs/',
-    '.agents/skills/ci-green/',
-    '.agents/skills/ui-overhaul/',
-    '.agents/skills/ui-ux-overhaul/',
-  ],
-  kebabMarkdownPrefixes: [
-    '.agents/commands/',
-    '.claude/agents/',
-    '.factory/commands/',
-    '.roo/commands/',
-    '.clinerules/workflows/',
-    '.claude/commands/',
-    '.github/prompts/',
-    '.windsurf/workflows/',
-  ],
+  bundleBasenames: BUNDLE_BASENAMES,
+  prefixes: ['.superset/attachments/'],
 } as const;
 
 export type SegmentKind = 'dir' | 'file';
@@ -94,11 +69,22 @@ interface FileParts {
   readonly exts: readonly string[];
 }
 
+function extensionStart(parts: readonly string[]): number {
+  let cut = parts.length;
+  for (
+    let back = 1;
+    back < parts.length && EXT_PART.test(parts[parts.length - back] ?? '');
+    back += 1
+  ) {
+    cut -= 1;
+  }
+  return cut;
+}
+
 function splitFile(name: string): FileParts {
   const dot = name.startsWith('.') ? '.' : '';
   const parts = name.slice(dot.length).split('.');
-  let cut = parts.length;
-  while (cut > 1 && EXT_PART.test(parts[cut - 1] ?? '')) cut -= 1;
+  const cut = extensionStart(parts);
   const rawStem = parts.slice(0, cut).join('.');
   const density = DENSITY_SUFFIX.exec(rawStem)?.[0] ?? '';
   return {
@@ -113,33 +99,25 @@ function isMarkdown(parts: FileParts): boolean {
   return parts.exts.at(-1)?.toLowerCase() === 'md';
 }
 
-function wantsKebabMarkdown(path: string): boolean {
-  return NAMING_EXEMPT.kebabMarkdownPrefixes.some((p) => path.startsWith(p));
+function isBundleBasename(name: string, path: string): boolean {
+  const bundle = NAMING_EXEMPT.bundleBasenames[name];
+  return bundle !== undefined && path.includes(bundle);
 }
 
-export function convertSegment(
-  name: string,
-  kind: SegmentKind,
-  path: string
-): string {
-  if (NAMING_EXEMPT.basenames.has(name)) return name;
-  const bundle = NAMING_EXEMPT.bundleBasenames[name];
-  if (bundle !== undefined && path.includes(bundle)) return name;
-  if (kind === 'dir') {
-    const dot = name.startsWith('.') ? '.' : '';
-    const body = name.slice(dot.length);
-    const extension = body.split('.').at(-1) ?? '';
-    if (
-      body.includes('.') &&
-      NAMING_EXEMPT.bundleDirExtensions.has(extension)
-    ) {
-      const stem = body.slice(0, -(extension.length + 1));
-      return KEBAB.test(stem) ? name : `${dot}${toKebab(stem)}.${extension}`;
-    }
-    return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
+function convertDirSegment(name: string): string {
+  const dot = name.startsWith('.') ? '.' : '';
+  const body = name.slice(dot.length);
+  const extension = body.split('.').at(-1) ?? '';
+  if (body.includes('.') && NAMING_EXEMPT.bundleDirExtensions.has(extension)) {
+    const stem = body.slice(0, -(extension.length + 1));
+    return KEBAB.test(stem) ? name : `${dot}${toKebab(stem)}.${extension}`;
   }
+  return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
+}
+
+function convertFileSegment(name: string): string {
   const parts = splitFile(name);
-  const screaming = isMarkdown(parts) && !wantsKebabMarkdown(path);
+  const screaming = isMarkdown(parts);
   const stemOk = screaming
     ? SCREAMING.test(parts.stem)
     : KEBAB.test(parts.stem);
@@ -148,6 +126,19 @@ export function convertSegment(
   const stem = screaming ? toScreaming(parts.stem) : toKebab(parts.stem);
   const exts = parts.exts.map((e) => `.${e.toLowerCase()}`).join('');
   return `${parts.dot}${stem}${parts.density}${exts}`;
+}
+
+export function convertSegment(
+  name: string,
+  kind: SegmentKind,
+  path: string
+): string {
+  if (NAMING_EXEMPT.basenames.has(name) || isBundleBasename(name, path)) {
+    return name;
+  }
+  return kind === 'dir'
+    ? convertDirSegment(name)
+    : convertFileSegment(name);
 }
 
 export function isExemptPath(path: string): boolean {
@@ -176,6 +167,13 @@ function segmentsOf(path: string): Segment[] {
   return out;
 }
 
+function isRepeatedDir(seg: Segment, seenDirs: Set<string>): boolean {
+  if (seg.kind !== 'dir') return false;
+  if (seenDirs.has(seg.path)) return true;
+  seenDirs.add(seg.path);
+  return false;
+}
+
 export function findNamingViolations(
   paths: Iterable<string>
 ): NamingViolation[] {
@@ -184,10 +182,7 @@ export function findNamingViolations(
   for (const path of paths) {
     if (path.length === 0 || isExemptPath(path)) continue;
     for (const seg of segmentsOf(path)) {
-      if (seg.kind === 'dir') {
-        if (seenDirs.has(seg.path)) continue;
-        seenDirs.add(seg.path);
-      }
+      if (isRepeatedDir(seg, seenDirs)) continue;
       const suggested = convertSegment(seg.name, seg.kind, seg.path);
       if (suggested !== seg.name) {
         out.push({ path: seg.path, kind: seg.kind, suggested });

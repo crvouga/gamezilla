@@ -7,6 +7,10 @@ export type ClientConfigDbRow = {
   readonly deleted_at: string | null;
 };
 
+export type ClientConfigDbRowInput = Omit<ClientConfigDbRow, 'deleted_at'> & {
+  readonly deleted_at?: string | null;
+};
+
 export type ClientRuntimeConfig = {
   readonly google_enabled: boolean;
   readonly apple_enabled: boolean;
@@ -35,7 +39,7 @@ function readBoolean(raw: unknown): boolean {
   );
 }
 
-function isLiveRow(row: ClientConfigDbRow): boolean {
+function isLiveRow(row: ClientConfigDbRowInput): boolean {
   return row.deleted_at == null;
 }
 
@@ -51,7 +55,7 @@ function coerceJsonValue(value: unknown): unknown {
 }
 
 function liveValue(
-  byId: Map<string, ClientConfigDbRow>,
+  byId: Map<string, ClientConfigDbRowInput>,
   id: string
 ): unknown | undefined {
   const row = byId.get(id);
@@ -77,9 +81,9 @@ function parseGracePeriodMs(raw: unknown): number {
 }
 
 export function parseClientConfigRows(
-  rows: readonly ClientConfigDbRow[]
+  rows: readonly ClientConfigDbRowInput[]
 ): ClientRuntimeConfig {
-  const byId = new Map<string, ClientConfigDbRow>();
+  const byId = new Map<string, ClientConfigDbRowInput>();
   for (const row of rows) {
     if (typeof row.id !== 'string' || row.id.length === 0) continue;
     byId.set(row.id, row);

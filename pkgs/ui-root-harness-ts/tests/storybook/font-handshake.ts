@@ -7,9 +7,8 @@ export async function fontHandshake(
   await page.exposeFunction('fontBoundary', boundary.resolve);
   await page.addInitScript(() => {
     const notify = (kind: string): void => {
-      void (
-        window as unknown as { fontBoundary: (value: string) => Promise<void> }
-      ).fontBoundary(kind);
+      const boundary: unknown = Reflect.get(window, 'fontBoundary');
+      if (typeof boundary === 'function') void boundary.call(undefined, kind);
     };
     document.addEventListener(
       'focus',

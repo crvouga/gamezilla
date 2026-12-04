@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { DRIVER_KEY_TO_DOM } from '@pkgs/ui-testing-root-shared-ts/keys';
 import {
   DRIVER_KEY_TO_USER_EVENT,
@@ -9,8 +8,10 @@ import {
 
 describe('dom keys', () => {
   test('every portable key has a user-event descriptor', () => {
-    for (const key of Object.keys(DRIVER_KEY_TO_DOM) as DriverKey[]) {
-      expect(DRIVER_KEY_TO_USER_EVENT[key]).toBeString();
+    const descriptors: Record<string, string | undefined> =
+      DRIVER_KEY_TO_USER_EVENT;
+    for (const key of Object.keys(DRIVER_KEY_TO_DOM)) {
+      expect(descriptors[key]).toBeString();
     }
   });
 

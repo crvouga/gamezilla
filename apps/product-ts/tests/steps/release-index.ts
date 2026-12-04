@@ -6,15 +6,15 @@ import './release-sokoban-recovery';
 import './bug-reports.steps';
 import './connect-four.steps';
 import './quoridor.steps';
-import { readFileSync } from 'node:fs';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
-import type { StackManifest } from '../../scripts/manifest';
+import { readManifest, STACK_MANIFEST_ENV } from '../../scripts/manifest';
 import { useLiveWorld } from './live-world';
 import { registerReleaseBillingPages } from './release-billing-pages';
 
-const manifest = JSON.parse(
-  readFileSync(process.env['LOCALHOST_STACK_MANIFEST']!, 'utf8')
-) as StackManifest;
+const manifest = readManifest(
+  present(process.env[STACK_MANIFEST_ENV], STACK_MANIFEST_ENV)
+);
 
 registerReleaseBillingPages(manifest.billingOrigin);
 useLiveWorld({

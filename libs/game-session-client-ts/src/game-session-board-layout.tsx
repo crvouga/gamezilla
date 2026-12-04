@@ -9,11 +9,7 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameMovesCard } from './game-frame-moves-view';
 import { FrameStage } from './game-frame-stage';
-import {
-  FrameErrorView,
-  FrameFactsView,
-  frameWatchersLabel,
-} from './game-frame-status-view';
+import { FrameFactsView, frameWatchersLabel } from './game-frame-status-view';
 import type { FramePlaceProps } from './game-session-screen-view';
 
 /** The title-row facts and exact watcher count. */
@@ -75,7 +71,6 @@ export function GameSessionBoardLayout(
           phase: props.phase,
           place: props.place.screen,
         }}
-        notices={<FrameErrorView text={props.error} />}
         status={props.statusLine}
         actions={props.actions}
         history={<FrameMovesCard {...props} />}

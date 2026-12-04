@@ -7,6 +7,7 @@
         "@libs/infra-shared-ts#src",
         "@libs/product-brand-shared-ts#src",
         "@libs/product-identity-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/fs-server-ts#src",
         "@pkgs/object-store-node-fs-server-ts#src",

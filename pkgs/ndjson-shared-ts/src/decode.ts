@@ -24,10 +24,13 @@ function isEndFrame(o: Record<string, unknown>): o is NdjsonEndFrame {
   return o['frame'] === 'end';
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export function isNdjsonFrame(raw: unknown): raw is NdjsonFrame {
-  if (raw === null || typeof raw !== 'object') return false;
-  const o = raw as Record<string, unknown>;
-  return isResultFrame(o) || isErrorFrame(o) || isEndFrame(o);
+  if (!isRecord(raw)) return false;
+  return isResultFrame(raw) || isErrorFrame(raw) || isEndFrame(raw);
 }
 
 function payloadFromStreamLine(line: string): string | null {
@@ -59,19 +62,31 @@ export class NdjsonStreamDecoder {
   push(chunk: Uint8Array, final = false): NdjsonFrame[] {
     this.buffer += this.decoder.decode(chunk, { stream: !final });
     const frames: NdjsonFrame[] = [];
-    let nl = this.buffer.indexOf('\n');
-    while (nl >= 0) {
-      const line = this.buffer.slice(0, nl);
-      this.buffer = this.buffer.slice(nl + 1);
-      const f = parseStreamLine(line);
-      if (f !== null) frames.push(f);
-      nl = this.buffer.indexOf('\n');
-    }
+    const lines = this.buffer.split('\n');
+    const tail = lines.pop() ?? '';
+    this.consumeLines(lines, tail, frames);
     if (final && this.buffer.length > 0) {
       const f = parseStreamLine(this.buffer);
       this.buffer = '';
       if (f !== null) frames.push(f);
     }
     return frames;
+  }
+
+  private consumeLines(
+    lines: readonly string[],
+    tail: string,
+    frames: NdjsonFrame[]
+  ): void {
+    let consumed = 0;
+    try {
+      for (const line of lines) {
+        consumed++;
+        const f = parseStreamLine(line);
+        if (f !== null) frames.push(f);
+      }
+    } finally {
+      this.buffer = [...lines.slice(consumed), tail].join('\n');
+    }
   }
 }

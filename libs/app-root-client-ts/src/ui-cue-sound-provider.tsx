@@ -11,17 +11,15 @@ import {
 
 const HOT_SOUNDS = HOT_CUES.map((cue) => UI_SOUND_THEME[cue]);
 
-/**
- * The app's sound theme: turns the design system's cues into the sounds the
- * sound engine plays. The engine owns mute, master volume and reduced motion,
- * so a muted app stays silent through this provider too.
- */
 export function UiCueSoundProvider(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const engine = useOptionalSoundEngine();
   const clock = useClock();
-  const port = createPolicedCuePort((sound) => engine?.().play(sound), clock);
+  const port = createPolicedCuePort(
+    (sound, options) => engine?.().play(sound, options),
+    clock
+  );
   createEffect(
     () => engine?.(),
     (current) => current?.warm(HOT_SOUNDS)

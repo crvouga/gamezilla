@@ -25,9 +25,8 @@ describe('space visibility', () => {
     assertProperty(
       'isSpaceVisibility iff member',
       fc.property(arbAnything, (value) => {
-        expect(isSpaceVisibility(value)).toBe(
-          (SPACE_VISIBILITIES as readonly unknown[]).includes(value)
-        );
+        const vocabulary: readonly unknown[] = SPACE_VISIBILITIES;
+        expect(isSpaceVisibility(value)).toBe(vocabulary.includes(value));
       })
     );
   });

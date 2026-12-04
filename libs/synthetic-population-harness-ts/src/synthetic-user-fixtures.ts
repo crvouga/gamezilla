@@ -8,6 +8,7 @@ import {
 import { configureUsername } from '@libs/synthetic-population-behavior-shared-ts/application-actions';
 import { SyntheticPopulationController } from '@libs/synthetic-population-server-ts/synthetic-population-controller';
 import { SyntheticPopulationRepository } from '@libs/synthetic-population-server-ts/synthetic-population-repository';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { bindFixtureAccount } from './fixture-account-binding';
 import { maintainFixtureLease } from './fixture-lease-lifecycle';
@@ -85,8 +86,14 @@ export const givenSyntheticUser = scenarioAction({
     const user = await syntheticUserSignIn(s, name);
     await Promise.resolve(signInSyntheticUser.act(s, actor, user));
     const accountId = await signedInAccountOf(s, actor);
-    const deviceId = await s.actors.get(actor)!.deviceId();
-    const token = await s.actors.get(actor)!.sessionToken();
+    const deviceId = await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).deviceId();
+    const token = await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).sessionToken();
     if (deviceId === null || token === null)
       throw new Error(`${name} did not authenticate`);
     await bindFixtureAccount(s, { lease: user.lease, deviceId, token });

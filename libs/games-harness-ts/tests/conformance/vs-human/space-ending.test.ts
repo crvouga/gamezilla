@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import type { HarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { GameSessionsChanged } from '@libs/game-session-shared-ts/game-session-commands';
 import { withGameSessions } from '@libs/game-session-shared-ts/game-session-definition';
 import {
@@ -15,6 +16,47 @@ import {
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { forEveryGame } from '../game-suite';
 
+type GameSessionsRules = ReturnType<typeof withGameSessions>;
+
+function activeGameOf(game: HarnessGame): GameSession {
+  return {
+    ...newGameSession({
+      id: 'friday-game',
+      creator: 'alice',
+      position: game.shared.registration.rules.initial(),
+    }),
+    status: 'active',
+    black: { kind: 'person', person: 'bob' },
+    ready: ['white', 'black'],
+    startedAt: 0,
+    turnStartedAt: 0,
+  };
+}
+
+function endSpace(
+  session: GameSessionsRules,
+  current: GameSession
+): GameSession {
+  const result = session.reactToSpaceEvent?.(
+    GameSessionsAttr({ current, history: [] }),
+    {
+      identity: 'alice',
+      ts: 10_000,
+      commandId: 'space-ending',
+      random: () => 0,
+      authority: true,
+    },
+    SpaceEnded({})
+  );
+  if (result == null) return current;
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  const changed = result.events.find(GameSessionsChanged.is);
+  if (changed === undefined) throw new Error('game ending has no outcome');
+  const ended = changed.payload.games.current;
+  if (ended === null) throw new Error('game ending erased its history');
+  return ended;
+}
+
 forEveryGame(
   import.meta.path,
   (game) => {
@@ -22,43 +64,11 @@ forEveryGame(
       game.shared,
       createTurnGames([game.shared.registration])
     );
-    const active: GameSession = {
-      ...newGameSession({
-        id: 'friday-game',
-        creator: 'alice',
-        position: game.shared.registration.rules.initial(),
-      }),
-      status: 'active',
-      black: { kind: 'person', person: 'bob' },
-      ready: ['white', 'black'],
-      startedAt: 0,
-      turnStartedAt: 0,
-    };
-
-    function endSpace(current: GameSession): GameSession {
-      const result = session.reactToSpaceEvent?.(
-        GameSessionsAttr({ current, history: [] }),
-        {
-          identity: 'alice',
-          ts: 10_000,
-          commandId: 'space-ending',
-          random: () => 0,
-          authority: true,
-        },
-        SpaceEnded({})
-      );
-      if (result == null) return current;
-      if (!result.ok) throw new Error(JSON.stringify(result.error));
-      const changed = result.events.find(GameSessionsChanged.is);
-      if (changed === undefined) throw new Error('game ending has no outcome');
-      const ended = changed.payload.games.current;
-      if (ended === null) throw new Error('game ending erased its history');
-      return ended;
-    }
+    const active = activeGameOf(game);
 
     // regression: game-session-ended-space-unobservable
     test('ending a space cancels its unfinished game without a winner', () => {
-      const result = endSpace(active);
+      const result = endSpace(session, active);
       expect(result.status).toBe('cancelled');
       expect(result.outcome).toBe('cancelled');
       expect(result.endedAt).toBe(10_000);
@@ -72,12 +82,12 @@ forEveryGame(
         outcome: 'white wins by resignation',
         endedAt: 5_000,
       };
-      expect(endSpace(completed)).toEqual(completed);
+      expect(endSpace(session, completed)).toEqual(completed);
     });
 
     // regression: game-session-ended-space-unobservable
     test('ending a two-bot game cancels it and leaves no bot wake', () => {
-      const result = endSpace({
+      const result = endSpace(session, {
         ...active,
         white: BOT_GAME_SESSION_SIDE,
         black: BOT_GAME_SESSION_SIDE,

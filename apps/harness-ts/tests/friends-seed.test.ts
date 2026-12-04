@@ -3,22 +3,23 @@ import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-key
 import { SessionCapabilityStore } from '@libs/auth-shared-ts/session-capability';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { APP_SYSTEM } from '@libs/runtime-harness-ts/app-composition';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { seedFriends } from '../src/product-harness-friends-seed';
 
 test('a fresh world starts with alice and bob signed in and friends', async () => {
   await using run = await APP_SYSTEM.run({ seed: 1, runtime: 'in-process' });
-  let surface: ProductHarness | null = null;
+  const pinned: { surface: ProductHarness | null } = { surface: null };
   await run.apply(
     defineAction({
       name: 'friendsSeedTest.pin',
       act: (s: ProductHarness) => {
-        surface = s;
+        pinned.surface = s;
       },
     })
   );
-  const harness = (surface as unknown as ProductHarness).harness;
+  const harness = present(pinned.surface, 'pinned harness').harness;
 
   expect(await seedFriends(harness, async () => undefined)).toEqual([
     'alice',

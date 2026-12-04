@@ -1,9 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/assistant-shared-ts/tests/engine.test.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/assistant-shared-ts/src/candidates.ts": 3,
-    "pkgs/assistant-shared-ts/src/snapshot.ts": 2
-  }
-}

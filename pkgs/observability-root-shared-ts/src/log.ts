@@ -1,6 +1,6 @@
 // @io-wall-ok dynamic
 import { context } from '@opentelemetry/api';
-import { logs, SeverityNumber } from '@opentelemetry/api-logs';
+import { type LogRecord, logs, SeverityNumber } from '@opentelemetry/api-logs';
 import { ATTR } from './attributes';
 import type { DiagnosticLog } from './diagnostic-log';
 import { diagnosticAttributes, recordDiagnosticSpan } from './diagnostic-log';
@@ -13,19 +13,16 @@ export type LogSeverity = 'debug' | 'info' | 'warn' | 'error';
 export type CorrelatedLogEvent = DiagnosticLog;
 
 const LOG_EVENT_BRIDGE = Symbol.for('@pkgs/observability.log-event');
-type LogBridgeHost = {
-  [LOG_EVENT_BRIDGE]?: (event: CorrelatedLogEvent) => void;
-};
 
 export function installLogEventBridge(): void {
-  (globalThis as LogBridgeHost)[LOG_EVENT_BRIDGE] = recordLogEvent;
+  Reflect.set(globalThis, LOG_EVENT_BRIDGE, recordLogEvent);
 }
 
 export function installStructuredLogBridge(): void {
-  (globalThis as LogBridgeHost)[LOG_EVENT_BRIDGE] = recordStructuredLog;
+  Reflect.set(globalThis, LOG_EVENT_BRIDGE, recordStructuredLog);
 }
 
-export function recordStructuredLog(event: CorrelatedLogEvent): void {
+export function recordStructuredLog(event: CorrelatedLogEvent): boolean {
   recordLogEvent(event);
   const severity = {
     debug: SeverityNumber.DEBUG,
@@ -33,34 +30,39 @@ export function recordStructuredLog(event: CorrelatedLogEvent): void {
     warn: SeverityNumber.WARN,
     error: SeverityNumber.ERROR,
   };
-  try {
-    logs.getLogger('@pkgs/observability').emit({
-      context: context.active(),
-      severityNumber: severity[event.severity],
-      severityText: event.severity.toUpperCase(),
-      attributes: diagnosticAttributes(event),
-    });
-  } catch {}
+  return emitLog(() => ({
+    context: context.active(),
+    severityNumber: severity[event.severity],
+    severityText: event.severity.toUpperCase(),
+    attributes: diagnosticAttributes(event),
+  }));
 }
 
 export function recordStructuredError(
   error: Error,
   loggerName: string,
   source = context.active()
-): void {
+): boolean {
+  return emitLog(() => ({
+    context: source,
+    severityNumber: SeverityNumber.ERROR,
+    severityText: 'ERROR',
+    attributes: allowlistedAttributes({
+      [ATTR.APP_LOG_NAME]: loggerName,
+      [ATTR.EXCEPTION_TYPE]: error.name,
+      [ATTR.EXCEPTION_MESSAGE]: error.message,
+      [ATTR.EXCEPTION_STACKTRACE]: error.stack,
+    }),
+  }));
+}
+
+function emitLog(buildRecord: () => LogRecord): boolean {
   try {
-    logs.getLogger('@pkgs/observability').emit({
-      context: source,
-      severityNumber: SeverityNumber.ERROR,
-      severityText: 'ERROR',
-      attributes: allowlistedAttributes({
-        [ATTR.APP_LOG_NAME]: loggerName,
-        [ATTR.EXCEPTION_TYPE]: error.name,
-        [ATTR.EXCEPTION_MESSAGE]: error.message,
-        [ATTR.EXCEPTION_STACKTRACE]: error.stack,
-      }),
-    });
-  } catch {}
+    logs.getLogger('@pkgs/observability').emit(buildRecord());
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function recordLogEvent(event: CorrelatedLogEvent): void {

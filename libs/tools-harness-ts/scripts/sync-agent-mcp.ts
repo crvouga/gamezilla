@@ -1,6 +1,7 @@
 // @io-wall-ok filesystem
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { asRecord } from './json-checks';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const SERVER = 'serena';
@@ -111,11 +112,11 @@ export function renderJson(
   existing: string | undefined,
   target: JsonTarget
 ): string {
-  const doc = (existing === undefined ? {} : JSON.parse(existing)) as Record<
-    string,
-    unknown
-  >;
-  const servers = (doc[target.container] ?? {}) as Record<string, unknown>;
+  const doc = asRecord(
+    existing === undefined ? {} : JSON.parse(existing),
+    'agent MCP config'
+  );
+  const servers = doc[target.container] ?? {};
   const next = {
     ...target.defaults,
     ...doc,

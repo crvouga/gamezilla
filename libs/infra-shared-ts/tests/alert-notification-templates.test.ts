@@ -148,7 +148,7 @@ const run = {
   },
 };
 
-test('a CI failure notification links the run, commit and playbook and says what to run first', () => {
+test('a CI failure notification links the run and commit and says what to run first', () => {
   expect(ci('web.title', run)).toBe('Release: failure');
   const message = ci('web.message', run);
   for (const line of [
@@ -156,7 +156,6 @@ test('a CI failure notification links the run, commit and playbook and says what
     'run: https://github.com/o/r/actions/runs/42',
     'commit: https://github.com/o/r/commit/abc123',
     'workflow_file: https://github.com/o/r/blob/main/.github/workflows/deploy.yml',
-    'playbook: https://github.com/o/r/blob/main/.agents/skills/ci-workflows-green/SKILL.md',
     '2. gh run view 42 --repo o/r --log-failed | tail -200',
   ]) {
     expect(message.split('\n')).toContain(line);

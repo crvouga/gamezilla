@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test';
-import {
-  gamePuzzleJudgeLaws,
-  gamePuzzlePlaybackLaws,
-} from '@libs/game-session-harness-ts/game-puzzle-laws';
+import { gamePuzzleJudgeLaws } from '@libs/game-session-harness-ts/game-puzzle-judge-laws';
+import { gamePuzzlePlaybackLaws } from '@libs/game-session-harness-ts/game-puzzle-playback-laws';
 import { gameRulesLaws } from '@libs/game-session-harness-ts/game-rules-laws';
 import {
   assertKnownPuzzles,

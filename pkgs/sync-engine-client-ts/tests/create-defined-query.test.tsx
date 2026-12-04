@@ -1,23 +1,39 @@
 import { describe, expect, test } from 'bun:test';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
-import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import type {
+  ObservableQuery,
+  QueryParams,
+  QueryValue,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryState,
+  QueryWatch,
+  SyncState,
+} from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 import { render, screen } from '@solidjs/testing-library';
 import { createSignal, flush, Match, Switch } from 'solid-js';
+import { syncEngineDouble } from './engine-doubles';
 
 type Params = { readonly userId: string };
+
+function isParams(value: unknown): value is Params {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'userId' in value &&
+    typeof value.userId === 'string'
+  );
+}
 
 const params = {
   '~standard': {
     version: 1 as const,
     vendor: 'test',
     validate: (value: unknown) =>
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as { userId?: unknown }).userId === 'string'
-        ? { value: value as Params }
+      isParams(value)
+        ? { value }
         : { issues: [{ message: 'userId required' }] },
   },
 };
@@ -36,34 +52,41 @@ const result = {
 const stat = defineQuery({ name: 'stat', params, result });
 
 type FakeWatch = {
-  state: QueryState<number>;
+  state: QueryState<unknown>;
   listeners: Set<() => void>;
 };
 
 function fakeEngine() {
   const opened: string[] = [];
   const watches = new Map<string, FakeWatch>();
-  const engine = {
-    openQuery: (_def: unknown, requested: Params) => {
-      opened.push(requested.userId);
-      let watch = watches.get(requested.userId);
-      if (watch === undefined) {
-        watch = {
-          state: { availability: 'reading' },
-          listeners: new Set<() => void>(),
-        };
-        watches.set(requested.userId, watch);
-      }
-      const shared = watch;
-      return {
-        getSnapshot: () => shared.state,
-        subscribe: (listener: () => void) => {
-          shared.listeners.add(listener);
-          return () => shared.listeners.delete(listener);
-        },
+  function openQuery<D extends ObservableQuery>(
+    def: D,
+    requested: QueryParams<D>
+  ): QueryWatch<QueryValue<D>>;
+  function openQuery(
+    _def: ObservableQuery,
+    requested: unknown
+  ): QueryWatch<unknown> {
+    if (!isParams(requested)) throw new Error('unexpected query params');
+    opened.push(requested.userId);
+    let watch = watches.get(requested.userId);
+    if (watch === undefined) {
+      watch = {
+        state: { availability: 'reading' },
+        listeners: new Set<() => void>(),
       };
-    },
-  } as unknown as SyncEngine;
+      watches.set(requested.userId, watch);
+    }
+    const shared = watch;
+    return {
+      getSnapshot: () => shared.state,
+      subscribe: (listener: () => void) => {
+        shared.listeners.add(listener);
+        return () => shared.listeners.delete(listener);
+      },
+    };
+  }
+  const engine = { ...syncEngineDouble({}), openQuery };
   const publish = (userId: string, state: QueryState<number>) => {
     const watch = watches.get(userId);
     if (watch === undefined) throw new Error('not opened');
@@ -74,7 +97,10 @@ function fakeEngine() {
   return { engine, opened, watches, publish };
 }
 
-const available = (value: number): QueryState<number> => ({
+const available = (
+  value: number,
+  sync: SyncState = { kind: 'synced' }
+): QueryState<number> => ({
   availability: 'available',
   value,
   freshness: {
@@ -83,7 +109,7 @@ const available = (value: number): QueryState<number> => ({
     sourceAsOfMs: null,
     status: 'fresh',
   },
-  sync: { kind: 'synced' },
+  sync,
   pendingWrites: 0,
 });
 
@@ -120,10 +146,7 @@ describe('createQuery(definition, params)', () => {
     expect(screen.getByTestId('out')).toHaveTextContent('reading');
     fake.publish('u1', available(0));
     expect(screen.getByTestId('out')).toHaveTextContent('value:0');
-    fake.publish('u1', {
-      ...available(0),
-      sync: { kind: 'refreshing' },
-    } as QueryState<number>);
+    fake.publish('u1', available(0, { kind: 'refreshing' }));
     expect(screen.getByTestId('out')).toHaveTextContent('value:0');
   });
 

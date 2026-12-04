@@ -11,14 +11,9 @@ import {
 } from '@pkgs/chess-board-core-shared-ts/probe';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { Chess } from 'chess.js';
+import { checkedSquare, squaresOfUci } from './uci-squares';
 
 const WAIT_MS = 15_000;
-
-function squaresOf(uci: string): { from: Square; to: Square } {
-  const t = uci.trim().toLowerCase();
-  if (t.length < 4) throw new Error(`invalid uci: ${uci}`);
-  return { from: t.slice(0, 2) as Square, to: t.slice(2, 4) as Square };
-}
 
 async function puzzleBoard(
   s: ProductHarness,
@@ -87,7 +82,7 @@ export async function dragPuzzleUci(
   actorId: string,
   uci: string
 ): Promise<void> {
-  const squares = squaresOf(uci);
+  const squares = squaresOfUci(uci);
   const board = await puzzleBoardForMove(s, actorId);
   await board.drag(squares.from, squares.to);
 }
@@ -97,7 +92,7 @@ export async function tapPuzzleUci(
   actorId: string,
   uci: string
 ): Promise<void> {
-  const squares = squaresOf(uci);
+  const squares = squaresOfUci(uci);
   const board = await puzzleBoardForMove(s, actorId);
   await board.tapSquare(squares.from);
   await board.tapSquare(squares.to);
@@ -124,7 +119,8 @@ export async function readPuzzleBoardDestinations(
   return paint
     .flatMap((token) => {
       const match = /^(?:dot|ring)@([a-h][1-8])$/.exec(token);
-      return match?.[1] === undefined ? [] : [match[1] as Square];
+      const square = match?.[1];
+      return square === undefined ? [] : [checkedSquare(square, token)];
     })
     .sort();
 }

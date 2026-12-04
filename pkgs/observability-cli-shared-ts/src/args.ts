@@ -8,22 +8,20 @@ export function parseArgs(argv: readonly string[]): ObsArgs {
   const command = argv[0] ?? 'help';
   const operands: string[] = [];
   const flags: Record<string, string | true> = {};
-  for (let index = 1; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === undefined) continue;
-    if (!arg.startsWith('--')) {
+  let openFlag: string | undefined;
+  for (const arg of argv.slice(1)) {
+    const isFlag = arg.startsWith('--');
+    if (openFlag !== undefined && !isFlag) {
+      flags[openFlag] = arg;
+      openFlag = undefined;
+    } else if (!isFlag) {
       operands.push(arg);
-      continue;
-    }
-    const key = arg.slice(2);
-    const next = argv[index + 1];
-    if (next === undefined || next.startsWith('--')) {
-      flags[key] = true;
     } else {
-      flags[key] = next;
-      index += 1;
+      if (openFlag !== undefined) flags[openFlag] = true;
+      openFlag = arg.slice(2);
     }
   }
+  if (openFlag !== undefined) flags[openFlag] = true;
   return { command, operands, flags };
 }
 

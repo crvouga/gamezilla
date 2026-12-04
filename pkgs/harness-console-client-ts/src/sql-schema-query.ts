@@ -59,16 +59,21 @@ export async function loadColumnNames(
   }
 }
 
+export type ColumnNamesByTableResult = {
+  readonly columns: Readonly<Record<string, readonly string[]>>;
+  readonly failure: string | null;
+};
+
 export async function loadColumnNamesByTable(
   sqlClient: SqlClient,
   tableNames: readonly string[]
-): Promise<Readonly<Record<string, readonly string[]>>> {
+): Promise<ColumnNamesByTableResult> {
   const columns: Record<string, string[]> = {};
   for (const name of tableNames) columns[name] = [];
   if (!isPostgresSqlClient(sqlClient)) {
     for (const name of tableNames)
       columns[name] = [...(await loadColumnNames(sqlClient, name))];
-    return columns;
+    return { columns, failure: null };
   }
   try {
     const rows = await sqlClient.query<{ tbl: string; name: string }>(sql`
@@ -78,8 +83,13 @@ export async function loadColumnNamesByTable(
       ORDER BY table_name, ordinal_position
     `);
     for (const row of rows) columns[row.tbl]?.push(row.name);
-  } catch {}
-  return columns;
+    return { columns, failure: null };
+  } catch (err) {
+    return {
+      columns,
+      failure: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 export function formatProductHarnessDbCell(value: unknown): string {

@@ -88,3 +88,10 @@ test('a game whose cues are not declared as a function is heard only when it is 
   probe.show({ state: 's2', complete: true });
   expect(probe.heard).toEqual(['puzzle-solved']);
 });
+
+test('finishing the last puzzle of a pack plays pack-completed instead of puzzle-solved', () => {
+  const probe = attempt(() => ['pair-connected']);
+  probe.played.note('connect');
+  probe.show({ state: 's1', complete: true, packComplete: true });
+  expect(probe.heard).toEqual(['pair-connected', 'pack-completed']);
+});

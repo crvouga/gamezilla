@@ -15,6 +15,7 @@ import { decide } from '@pkgs/permissions-shared-ts/decision';
 import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { openConformanceHarness } from './conformance-world';
+import { present } from './present-value';
 
 const prior = {
   version: '2026-10-23.1',
@@ -48,9 +49,12 @@ const upgrade = scenarioAction({
       reason: 'not_granted',
       policyVersion: prior.version,
     });
-    await publishDeploymentPolicy(db, harness.clock, harness.server.events!, [
-      'staff',
-    ]);
+    await publishDeploymentPolicy(
+      db,
+      harness.clock,
+      present(harness.server.events, 'harness.server.events'),
+      ['staff']
+    );
     const current = await readPermissionPolicy(db);
     for (const accountId of ['player', 'staff']) {
       const account = resolveSubject(current, { ...facts, accountId });

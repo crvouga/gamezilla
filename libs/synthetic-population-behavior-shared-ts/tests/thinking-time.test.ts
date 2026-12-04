@@ -26,7 +26,11 @@ test('every thinking time is 2 to 20 seconds and never repeats the previous whol
         fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true })
       ),
       (limits, previous, draws) => {
-        const random = () => draws.next().value as number;
+        const random = () => {
+          const step = draws.next();
+          if (step.done) throw new Error('The draw stream ended');
+          return step.value;
+        };
         const ms = drawThinkingMs(limits, previous, random);
         expect(ms).toBeGreaterThanOrEqual(2_000);
         expect(ms).toBeLessThan(20_000);

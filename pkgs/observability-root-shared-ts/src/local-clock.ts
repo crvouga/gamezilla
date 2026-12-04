@@ -65,6 +65,22 @@ export function parseLocalClock(
 ): LocalClock | undefined {
   const match = CLOCK.exec(text.trim());
   if (match === null) return undefined;
+  const named = namedDate(match);
+  const parts = clockParts(match);
+  if (parts === undefined || (match[1] !== undefined && named === undefined))
+    return undefined;
+  return localClockAt(parts, named, nowMs);
+}
+
+type ClockParts = {
+  readonly zone: string;
+  readonly hour: number;
+  readonly minute: number;
+  readonly offset: number;
+  readonly timeZone: string;
+};
+
+function clockParts(match: RegExpExecArray): ClockParts | undefined {
   const zone = (match[7] ?? '').trim().toLowerCase();
   const offset = OFFSETS[zone];
   const timeZone = ZONES[zone];
@@ -74,17 +90,22 @@ export function parseLocalClock(
     offset === undefined ||
     timeZone === undefined ||
     hour === undefined ||
-    minute > 59 ||
-    (match[1] !== undefined && namedDate(match) === undefined)
-  ) {
+    minute > 59
+  )
     return undefined;
-  }
-  const named = namedDate(match);
+  return { zone, hour, minute, offset, timeZone };
+}
+
+function localClockAt(
+  parts: ClockParts,
+  named: LocalDate | undefined,
+  nowMs: number
+): LocalClock {
+  const { zone, hour, minute, offset, timeZone } = parts;
   const today = named ?? localDate(nowMs, offset);
   let instantMs = instantAt(today, hour, minute, offset);
-  if (named === undefined && instantMs > nowMs + FUTURE_SLACK_MS) {
+  if (named === undefined && instantMs > nowMs + FUTURE_SLACK_MS)
     instantMs = instantAt(previousDay(today), hour, minute, offset);
-  }
   return {
     instantMs,
     offsetMinutes: offset,
@@ -121,16 +142,25 @@ function namedDate(match: RegExpExecArray): LocalDate | undefined {
     : undefined;
 }
 
+const MORNING_MERIDIEMS: ReadonlySet<string> = new Set([
+  'am',
+  'in the morning',
+]);
+const AFTERNOON_MERIDIEMS: ReadonlySet<string> = new Set([
+  'pm',
+  'in the evening',
+  'in the afternoon',
+]);
+
 function clockHour(hour: number, meridiem: string): number | undefined {
-  const afternoon =
-    meridiem === 'pm' ||
-    meridiem === 'in the evening' ||
-    meridiem === 'in the afternoon';
-  const morning = meridiem === 'am' || meridiem === 'in the morning';
-  if (!afternoon && !morning) return hour <= 23 ? hour : undefined;
+  if (MORNING_MERIDIEMS.has(meridiem)) return twelveHourClock(hour, 0);
+  if (AFTERNOON_MERIDIEMS.has(meridiem)) return twelveHourClock(hour, 12);
+  return hour <= 23 ? hour : undefined;
+}
+
+function twelveHourClock(hour: number, noonOffset: number): number | undefined {
   if (hour < 1 || hour > 12) return undefined;
-  if (morning) return hour === 12 ? 0 : hour;
-  return hour === 12 ? 12 : hour + 12;
+  return hour === 12 ? noonOffset : hour + noonOffset;
 }
 
 function localDate(nowMs: number, offsetMinutes: number): LocalDate {

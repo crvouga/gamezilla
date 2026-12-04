@@ -19,6 +19,7 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { SimulationResult } from '@pkgs/turn-game-shared-ts/game-simulation';
 import {
   simulationAbsenceWinner,
   simulationAwaitsAbsence,
@@ -68,32 +69,23 @@ export function simulationMatchEffects(
     : [CancelScheduleEffect({ id: SIMULATION_DISCONNECT_SCHEDULE })];
 }
 
-export function checkpointMatchSimulation(
-  state: RoomState,
-  identity: string,
-  checkpoint: SimulationCheckpoint,
-  rules: TurnGames
-): HandleResult {
-  if (identity !== ROOM_SERVICE_IDENTITY)
-    return refuseMatchSimulation('only the game authority records live state');
-  const game = matchRoomGame(state);
-  if (game === null || game.id !== checkpoint.gameId)
-    return refuseMatchSimulation('this game is unavailable');
+function ongoingCheckpointRefusal(
+  game: MatchRoomGame,
+  checkpoint: SimulationCheckpoint
+): HandleResult | null {
   if (game.outcome !== 'ongoing') return { ok: true, events: [] };
   if (staleSimulationCheckpoint(game.execution, checkpoint))
     return retainMatchSimulation(game);
   if (!validSimulationCheckpoint(game.execution, checkpoint))
     return refuseMatchSimulation('this live state belongs to an earlier game');
-  const simulation = rules.simulation(rules.forPosition(game.fen).id);
-  const decoded = simulation?.codec.decode(checkpoint.position);
-  if (simulation === undefined || decoded == null)
-    return refuseMatchSimulation('invalid live game state');
-  if (
-    simulationCommandKey(simulation, game.fen) !==
-    simulationCommandKey(simulation, checkpoint.position)
-  )
-    return retainMatchSimulation(game);
-  const result = simulation.result(decoded);
+  return null;
+}
+
+function advanceMatchSimulation(
+  game: MatchRoomGame,
+  checkpoint: SimulationCheckpoint,
+  result: SimulationResult | null
+): HandleResult {
   if (result === null && checkpoint.execution.phase === 'completed')
     return refuseMatchSimulation('the game has not finished');
   const next: MatchRoomGame = {
@@ -115,12 +107,56 @@ export function checkpointMatchSimulation(
   };
 }
 
+export function checkpointMatchSimulation(
+  state: RoomState,
+  identity: string,
+  checkpoint: SimulationCheckpoint,
+  rules: TurnGames
+): HandleResult {
+  if (identity !== ROOM_SERVICE_IDENTITY)
+    return refuseMatchSimulation('only the game authority records live state');
+  const game = matchRoomGame(state);
+  if (game === null || game.id !== checkpoint.gameId)
+    return refuseMatchSimulation('this game is unavailable');
+  const ongoing = ongoingCheckpointRefusal(game, checkpoint);
+  if (ongoing !== null) return ongoing;
+  const simulation = rules.simulation(rules.forPosition(game.fen).id);
+  const decoded = simulation?.codec.decode(checkpoint.position);
+  if (simulation === undefined || decoded == null)
+    return refuseMatchSimulation('invalid live game state');
+  if (
+    simulationCommandKey(simulation, game.fen) !==
+    simulationCommandKey(simulation, checkpoint.position)
+  )
+    return retainMatchSimulation(game);
+  return advanceMatchSimulation(game, checkpoint, simulation.result(decoded));
+}
+
 function retainMatchSimulation(game: MatchRoomGame): HandleResult {
   return {
     ok: true,
     events: [MultiplayerGameChanged(game)],
     effects: simulationMatchEffects(game),
   };
+}
+
+function awaitedAbsenceExpiry(
+  game: MatchRoomGame | null,
+  expiry: SimulationExpiry,
+  now: number
+) {
+  if (game === null) return null;
+  const execution = game.execution;
+  if (
+    game.id !== expiry.gameId ||
+    game.outcome !== 'ongoing' ||
+    !simulationAwaitsAbsence(execution) ||
+    execution.epoch !== expiry.epoch ||
+    execution.expiresAt !== expiry.expiresAt ||
+    now < expiry.expiresAt
+  )
+    return null;
+  return { game, execution };
 }
 
 export function expireMatchSimulation(
@@ -133,18 +169,9 @@ export function expireMatchSimulation(
     return refuseMatchSimulation(
       'only the game authority ends an interrupted game'
     );
-  const game = matchRoomGame(state);
-  const execution = game?.execution;
-  if (
-    game === null ||
-    game.id !== expiry.gameId ||
-    game.outcome !== 'ongoing' ||
-    !simulationAwaitsAbsence(execution) ||
-    execution.epoch !== expiry.epoch ||
-    execution.expiresAt !== expiry.expiresAt ||
-    now < expiry.expiresAt
-  )
-    return { ok: true, events: [] };
+  const due = awaitedAbsenceExpiry(matchRoomGame(state), expiry, now);
+  if (due === null) return { ok: true, events: [] };
+  const { game, execution } = due;
   const roster = multiplayerGameFromRoom(game);
   const winner = simulationAbsenceWinner(
     multiplayerSides(roster),

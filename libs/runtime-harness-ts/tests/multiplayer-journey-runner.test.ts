@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { packageSpecUnits } from '@libs/harness-ts/replay-plans';
-import { partsOf } from '@libs/harness-ts/spec-parts';
+import { partsOf, type SpecUnit } from '@libs/harness-ts/spec-parts';
 import { packageSpecs } from '@libs/harness-ts/spec-sources';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import { matchStep } from '@pkgs/gherkin-shared-ts/registry';
@@ -12,6 +12,13 @@ const packageDir = resolve(import.meta.dirname, '..');
 const root = resolve(packageDir, '../..');
 const uri = 'specs/journeys/multiplayer-game.feature';
 const path = resolve(root, uri);
+
+function scenariosInSlice<T>(
+  scenarios: readonly T[],
+  slice: SpecUnit['slice']
+): T[] {
+  return scenarios.filter((_, i) => !slice || i % slice.count === slice.index);
+}
 
 // regression: multiplayer-journey-unbound
 test('the ordinary spec suite schedules and binds the three multiplayer journeys', async () => {
@@ -34,9 +41,7 @@ test('the ordinary spec suite schedules and binds the three multiplayer journeys
       .filter((unit) => unit.path === path)
       .flatMap(({ slice }) => {
         expect(scripts).toHaveProperty(`test:spec:${index}`);
-        return scenarios.filter(
-          (_, i) => !slice || i % slice.count === slice.index
-        );
+        return scenariosInSlice(scenarios, slice);
       })
   );
   expect(scheduled.map((s) => s.name).sort()).toEqual(

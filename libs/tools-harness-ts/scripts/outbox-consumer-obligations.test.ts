@@ -47,7 +47,9 @@ describe('an outbox consumer never reads the request store', () => {
     });
     expect(lines(violations)).toEqual([`${CONSUMER}:2`]);
   });
+});
 
+describe('an outbox consumer never reads the request store', () => {
   test('a request-scoped accessor reached through another file of the package is refused', () => {
     const violations = lint({
       'libs/shop-server-ts/src/erase-order.ts': [
@@ -115,7 +117,9 @@ describe('a self-rescheduling consumer schedules its successor on every completi
     expect(lines(violations)).toEqual([`${CONSUMER}:5`]);
     expect(violations[0]).toContain('completes without scheduling it');
   });
+});
 
+describe('a self-rescheduling consumer schedules its successor on every completing path', () => {
   test('a successor scheduled only under a condition does not cover the path', () => {
     expect(
       lines(
@@ -159,7 +163,9 @@ describe('a self-rescheduling consumer schedules its successor on every completi
       })
     ).toEqual([]);
   });
+});
 
+describe('a self-rescheduling consumer schedules its successor on every completing path', () => {
   test('a consumer that never schedules its own successor is not a chain', () => {
     expect(
       lint({

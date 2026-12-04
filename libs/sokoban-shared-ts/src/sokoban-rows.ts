@@ -67,6 +67,29 @@ export function sokobanBoardRows(board: SokobanBoard): string[] {
   );
 }
 
+type Scan = {
+  readonly squares: SokobanSquare[];
+  readonly crates: Cell[];
+  readonly workers: Cell[];
+};
+
+function scanGlyph(scan: Scan, char: string, cell: Cell): boolean {
+  const glyph = GLYPHS[char];
+  if (glyph === undefined) return false;
+  scan.squares.push(glyph.square);
+  if (glyph.piece === 'worker') scan.workers.push(cell);
+  if (glyph.piece === 'crate') scan.crates.push(cell);
+  return true;
+}
+
+function scanRows(rows: readonly string[]): Scan | null {
+  const scan: Scan = { squares: [], crates: [], workers: [] };
+  for (const [y, row] of rows.entries())
+    for (const [x, char] of [...row].entries())
+      if (!scanGlyph(scan, char, { x, y })) return null;
+  return scan;
+}
+
 export function boardFromRows(
   rows: readonly string[]
 ): Validation<SokobanBoard> {
@@ -74,18 +97,9 @@ export function boardFromRows(
   if (width > SOKOBAN_MAX_SIZE) return { valid: false, issues: [TOO_LARGE] };
   if (width < SOKOBAN_MIN_SIZE || rows.some((row) => row.length !== width))
     return { valid: false, issues: [UNREADABLE] };
-  const squares: SokobanSquare[] = [];
-  const crates: Cell[] = [];
-  const workers: Cell[] = [];
-  for (const [y, row] of rows.entries())
-    for (const [x, char] of [...row].entries()) {
-      const glyph = GLYPHS[char];
-      if (glyph === undefined) return { valid: false, issues: [UNREADABLE] };
-      squares.push(glyph.square);
-      if (glyph.piece === 'worker') workers.push({ x, y });
-      if (glyph.piece === 'crate') crates.push({ x, y });
-    }
-  if (workers.length > 1)
+  const scan = scanRows(rows);
+  if (scan === null) return { valid: false, issues: [UNREADABLE] };
+  if (scan.workers.length > 1)
     return refuse(
       'several_workers',
       'A board has one worker. Remove the extra workers.'
@@ -95,9 +109,9 @@ export function boardFromRows(
     value: {
       width,
       height: rows.length,
-      squares,
-      worker: workers[0] ?? null,
-      crates,
+      squares: scan.squares,
+      worker: scan.workers[0] ?? null,
+      crates: scan.crates,
     },
   };
 }

@@ -48,11 +48,7 @@ export const readActivityMoves = (w: BoardWorld) =>
       move.promotion === undefined ? null : PIECE_NAMES[move.promotion],
     captured: move.captured === undefined ? null : PIECE_NAMES[move.captured],
     castling:
-      (
-        { 'O-O': 'kingside', 'O-O-O': 'queenside' } as Readonly<
-          Record<string, string>
-        >
-      )[move.san ?? ''] ?? null,
+      { 'O-O': 'kingside', 'O-O-O': 'queenside' }[move.san ?? ''] ?? null,
   }));
 export const readCompletedFeedback = (w: BoardWorld) =>
   w.session.ports.clock.now() < w.app.feedbackReadyAt()

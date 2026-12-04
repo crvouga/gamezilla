@@ -32,11 +32,54 @@ async function call(
   return parsed;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isRunResult(value: unknown): value is RunResult {
+  return (
+    isRecord(value) &&
+    typeof value['changes'] === 'number' &&
+    typeof value['lastInsertRowid'] === 'number'
+  );
+}
+
+function isStatementOutput(value: unknown): value is SqlStatementOutput {
+  if (!isRecord(value) || typeof value['text'] !== 'string') return false;
+  if (value['kind'] === 'changes') return typeof value['changes'] === 'number';
+  if (value['kind'] === 'rows') {
+    const rows = value['rows'];
+    return Array.isArray(rows) && rows.every(isRecord);
+  }
+  return false;
+}
+
+function isStatementOutputs(
+  value: unknown
+): value is readonly SqlStatementOutput[] {
+  return Array.isArray(value) && value.every(isStatementOutput);
+}
+
+function isRowList<T extends Record<string, unknown>>(
+  value: unknown
+): value is T[] {
+  return Array.isArray(value) && value.every(isRecord);
+}
+
 export function webviewLocalSql(view: Evaluate): SqlTx {
   return {
-    query: async <T extends Record<string, unknown>>(query: Sql<T>) =>
-      (await call(view, 'query', query)) as T[],
-    run: async (query) => (await call(view, 'run', query)) as RunResult,
+    query: async <T extends Record<string, unknown>>(query: Sql<T>) => {
+      const rows = await call(view, 'query', query);
+      if (!isRowList<T>(rows))
+        throw new Error('webview local SQL returned an invalid query result');
+      return rows;
+    },
+    run: async (query) => {
+      const result = await call(view, 'run', query);
+      if (!isRunResult(result))
+        throw new Error('webview local SQL returned an invalid run result');
+      return result;
+    },
   };
 }
 
@@ -54,6 +97,9 @@ export function webviewSqlStatements(view: Evaluate): ExecuteSqlStatements {
     );
     if (typeof result !== 'string')
       throw new Error('Device SQL batch unavailable');
-    return JSON.parse(result) as readonly SqlStatementOutput[];
+    const outputs: unknown = JSON.parse(result);
+    if (!isStatementOutputs(outputs))
+      throw new Error('Device SQL batch returned an invalid result');
+    return outputs;
   };
 }

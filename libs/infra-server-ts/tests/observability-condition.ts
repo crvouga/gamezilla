@@ -1,6 +1,8 @@
 import { expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { bool, list } from '@libs/infra-server-ts/wire-shape';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const tofu = Bun.spawnSync(['mise', 'which', 'tofu']).stdout.toString().trim();
 const module = readFileSync(
@@ -20,16 +22,22 @@ if (
 )
   throw new Error('Stack postcondition needs a new evaluation strategy');
 const literals = [
-  ...new Set([...condition.matchAll(/"([^"\\]*)"/g)].map((m) => m[1]!)),
+  ...new Set(
+    [...condition.matchAll(/"([^"\\]*)"/g)].map((m) => present(m[1], 'm[1]'))
+  ),
 ];
-let other = '';
-while (literals.includes(other)) other += '?';
+const other = present(
+  Array.from({ length: literals.length + 1 }, (_, count) =>
+    '?'.repeat(count)
+  ).find((candidate) => !literals.includes(candidate)),
+  'a status value outside the postcondition literals'
+);
 const values = [...literals, other];
 const inputs = values.flatMap((status) =>
   values.map((traces_status) => ({ status, traces_status }))
 );
 
-function evaluate(): boolean[] {
+function evaluate(): readonly boolean[] {
   const result = Bun.spawnSync([tofu, 'console', '-no-color'], {
     cwd: import.meta.dirname,
     stdin: Buffer.from(
@@ -43,7 +51,9 @@ function evaluate(): boolean[] {
   const encoded = JSON.parse(result.stdout.toString().trim());
   if (typeof encoded !== 'string')
     throw new Error('Expected OpenTofu JSON string');
-  return JSON.parse(encoded) as boolean[];
+  const decoded: unknown = JSON.parse(encoded);
+  if (!list(bool)(decoded)) throw new Error('Expected OpenTofu boolean list');
+  return decoded;
 }
 
 const outcomes = evaluate();
@@ -55,7 +65,8 @@ export function permits(stack: {
 }): boolean {
   const index = (value: string) =>
     values.indexOf(literals.includes(value) ? value : other);
-  return outcomes[
-    index(stack.status) * values.length + index(stack.traces_status)
-  ]!;
+  return present(
+    outcomes[index(stack.status) * values.length + index(stack.traces_status)],
+    'outcomes[ index(stack.status) * values.length + index(stack.traces_status) ]'
+  );
 }

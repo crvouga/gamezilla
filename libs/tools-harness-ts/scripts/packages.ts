@@ -1,6 +1,7 @@
 // @io-wall-ok filesystem
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { jsonField, jsonRecordField, jsonString } from './json-fields';
 
 export const WORKSPACE_ROOTS = ['apps', 'libs', 'pkgs'] as const;
 
@@ -15,8 +16,8 @@ export type PackagePlan = {
 };
 
 type Manifest = {
-  readonly name?: string;
-  readonly scripts?: Readonly<Record<string, string>>;
+  readonly name: string | undefined;
+  readonly testScript: string | undefined;
 };
 
 const BUN_TEST_SEGMENT = /(?:^|\s)bun test(?:\s|$)/;
@@ -43,9 +44,16 @@ export function splitScriptSegments(script: string): string[] {
     .filter((segment) => segment !== '');
 }
 
+function manifestFrom(value: unknown): Manifest {
+  return {
+    name: jsonString(jsonField(value, 'name')),
+    testScript: jsonString(jsonRecordField(value, 'scripts')?.['test']),
+  };
+}
+
 function readManifest(path: string): Manifest | undefined {
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as Manifest;
+    return manifestFrom(JSON.parse(readFileSync(path, 'utf8')));
   } catch {
     return undefined;
   }
@@ -67,7 +75,7 @@ export function listPackagePlans(repoRoot: string): PackagePlan[] {
       const dir = join(tierRoot, entry);
       if (!statSync(dir).isDirectory()) continue;
       const manifest = readManifest(join(dir, 'package.json'));
-      const script = manifest?.scripts?.['test'];
+      const script = manifest?.testScript;
       if (script === undefined) continue;
       plans.push({
         name: manifest?.name ?? `${tier}/${entry}`,
@@ -83,23 +91,39 @@ export function listPackagePlans(repoRoot: string): PackagePlan[] {
   return plans;
 }
 
+const MAX_SOURCE_DIRECTORIES = 100_000;
+
+function isListedSource(entry: string): boolean {
+  return (
+    /\.[cm]?tsx?$/.test(entry) &&
+    !SOURCE_EXCLUDED.some((pattern) => pattern.test(entry))
+  );
+}
+
+function collectDirectoryEntries(
+  directory: string,
+  pending: string[],
+  files: string[]
+): void {
+  for (const entry of directoryEntries(directory)) {
+    if (WALK_SKIP.has(entry)) continue;
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) pending.push(path);
+    else if (isListedSource(entry)) files.push(path);
+  }
+}
+
 export function listSourceFiles(packageDir: string): string[] {
   const files: string[] = [];
   const pending = [join(packageDir, 'src')];
-  while (pending.length > 0) {
+  for (let visited = 0; visited < MAX_SOURCE_DIRECTORIES; visited++) {
     const current = pending.pop();
-    if (current === undefined) continue;
-    for (const entry of directoryEntries(current)) {
-      if (WALK_SKIP.has(entry)) continue;
-      const path = join(current, entry);
-      if (statSync(path).isDirectory()) {
-        pending.push(path);
-        continue;
-      }
-      if (!/\.[cm]?tsx?$/.test(entry)) continue;
-      if (SOURCE_EXCLUDED.some((pattern) => pattern.test(entry))) continue;
-      files.push(path);
-    }
+    if (current === undefined) break;
+    collectDirectoryEntries(current, pending, files);
   }
+  if (pending.length > 0)
+    throw new RangeError(
+      `source tree exceeds ${MAX_SOURCE_DIRECTORIES} directories`
+    );
   return files.sort();
 }

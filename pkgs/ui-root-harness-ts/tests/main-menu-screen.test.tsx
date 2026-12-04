@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from 'bun:test';
 import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
-import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
+import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-base-types';
 import { screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { cssOf, mustQuery, renderUi } from './render';
@@ -34,7 +34,9 @@ describe('MainMenuScreen', () => {
       document.querySelectorAll('[data-component="MainMenuItem"]')
     ).toHaveLength(2);
   });
+});
 
+describe('MainMenuScreen', () => {
   test('rows with onClick are buttons; disabled rows do not fire', async () => {
     const user = userEvent.setup();
     const onChess = mock();

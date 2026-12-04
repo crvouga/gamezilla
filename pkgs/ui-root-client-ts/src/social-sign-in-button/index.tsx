@@ -15,7 +15,7 @@ import type {
 } from '../social-provider-config/index';
 import { SOCIAL_PROVIDER_SPECS } from '../social-provider-config/index';
 import { Spinner } from '../spinner/index';
-import { useUiCue } from '../theme-context/index';
+import { useThemeTokens, useUiCue } from '../theme-context/index';
 
 export type SocialSignInButtonProps = {
   provider: SocialSignInProvider;
@@ -105,7 +105,10 @@ export function SocialSignInButton(
 ): JSX.Element {
   const { i18n } = useLingui();
   const cue = useUiCue();
+  const tokens = useThemeTokens();
   const spec = (): SocialProviderSpec => SOCIAL_PROVIDER_SPECS[props.provider];
+  const palette = (): SocialButtonPalette =>
+    spec().palette[tokens.colorScheme()];
   const loading = (): boolean => props.loading === true;
   const isDisabled = (): boolean => loading() || props.disabled === true;
   const defaultLabel = (): string =>
@@ -135,16 +138,16 @@ export function SocialSignInButton(
       aria-label={defaultLabel()}
       aria-busy={loading() ? 'true' : undefined}
       aria-describedby={props['aria-describedby']}
-      style={buttonStyle({ palette: spec().palette })}
+      style={buttonStyle({ palette: palette() })}
     >
-      <LeadingSlot spec={spec()} palette={spec().palette} loading={loading()} />
+      <LeadingSlot spec={spec()} palette={palette()} loading={loading()} />
       <p
         class="text whitespace-nowrap"
         style={{
           'font-size': `${FONT_SIZE}px`,
           'line-height': `${LINE_HEIGHT}px`,
           'font-weight': FONT_WEIGHT,
-          color: spec().palette.font,
+          color: palette().font,
           'font-family':
             props.provider === 'google' ? FONT_FAMILY : 'var(--ui-font-sans)',
         }}
