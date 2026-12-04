@@ -35,6 +35,29 @@ export function useNextPuzzle(
   });
 }
 
+export function usePackCompleted(
+  attempt: () => ContentAttempt,
+  complete: () => boolean
+) {
+  const data = useContentLibraryState();
+  return createMemo(() => {
+    const current = attempt();
+    const id = current.pack_revision_id;
+    if (id === null || current.mode === 'playtest' || !complete()) return false;
+    const items =
+      packProgress({
+        content: data.content(),
+        play: data.play(),
+        packRevisionId: id,
+      })?.items ?? [];
+    if (items.length === 0) return false;
+    return items.every(
+      (item) =>
+        item.revisionId === current.source_id || item.status === 'completed'
+    );
+  });
+}
+
 /**
  * On the board of a solved pack puzzle, the one filled command: straight
  * onto the pack's next unfinished puzzle's board.
