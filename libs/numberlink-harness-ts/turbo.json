@@ -9,6 +9,7 @@
       "dependsOn": [
         "@libs/game-puzzle-harness-ts#src",
         "@libs/numberlink-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/harness-root-shared-ts#src"
       ]
     }

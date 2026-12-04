@@ -55,7 +55,8 @@ function membership(
 ): (sig: string) => ReadonlySet<string> {
   const byName = new Map(sigs.map((s) => [s.name, s]));
   const within = (sig: string, ancestor: string): boolean => {
-    for (let at: string | null = sig; at !== null; ) {
+    let at: string | null = sig;
+    for (let depth = 0; depth <= sigs.length && at !== null; depth += 1) {
       if (at === ancestor) return true;
       at = byName.get(at)?.parent ?? null;
     }

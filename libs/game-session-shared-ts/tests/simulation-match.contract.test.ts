@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { DecideMultiplayerGame } from '@libs/game-matchmaking-shared-ts/match-intent';
 import { MultiplayerGameChanged } from '@libs/game-matchmaking-shared-ts/match-room';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -90,7 +91,10 @@ test('a matched disconnect deadline forfeits once and releases the simulation', 
   try {
     await rig.connect('alice');
     await rig.connect('bob');
-    rig.transports.get('bob')!.closeFromServer();
+    present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).closeFromServer();
     await rig.settle();
     rig.clock.advance(30_000);
     await rig.settle();

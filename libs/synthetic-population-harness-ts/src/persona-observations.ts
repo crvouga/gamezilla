@@ -12,6 +12,7 @@ import {
   type Persona,
   parsePersona,
 } from '@libs/synthetic-population-shared-ts/persona';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   desiredSyntheticPopulation,
   givenDesiredSyntheticPopulation,
@@ -47,8 +48,12 @@ export async function personasSeen(
 ): Promise<PersonaSeen[]> {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
-  await s.actors.get(actor)!.openLink(SYNTHETIC_USERS_PATH);
-  await s.actors.get(actor)!.openLink(SYNTHETIC_USER_DIRECTORY_PATH);
+  await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+    SYNTHETIC_USERS_PATH
+  );
+  await present(s.actors.get(actor), 's.actors.get(actor)').openLink(
+    SYNTHETIC_USER_DIRECTORY_PATH
+  );
   await s.session.waitForIdle();
   if (!(await ui.get('synthetic-population-user').isVisible())) return [];
   const directory = await readSyntheticPopulationDirectory(
@@ -59,9 +64,7 @@ export async function personasSeen(
   for (const user of directory.users) {
     const row = ui.get(`synthetic-population-user-${user.id}`);
     if (!(await row.isVisible())) continue;
-    const persona = parsePersona(
-      (user as { persona?: unknown }).persona ?? null
-    );
+    const persona = parsePersona(personaFieldOf(user));
     seen.push({
       username: user.username,
       persona,
@@ -72,6 +75,10 @@ export async function personasSeen(
     });
   }
   return seen;
+}
+
+function personaFieldOf(user: object): unknown {
+  return ('persona' in user ? user.persona : undefined) ?? null;
 }
 
 export function personaComplete(seen: Pick<PersonaSeen, 'persona'>): boolean {
@@ -120,7 +127,7 @@ export async function observePersonaPopulation(s: ProductHarness) {
   const personas = directory.users.map((user) => ({
     id: user.id,
     username: user.username,
-    persona: parsePersona((user as { persona?: unknown }).persona ?? null),
+    persona: parsePersona(personaFieldOf(user)),
   }));
   let kept = true;
   for (const user of personas) {

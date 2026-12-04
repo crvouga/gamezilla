@@ -2,11 +2,17 @@ export type BoardMove =
   | { kind: 'pawn'; from: string; to: string }
   | { kind: 'wall'; anchor: string; horizontal: boolean };
 
+const MAX_OFFSET_PARENT_DEPTH = 4096;
+
 function layoutPoint(cell: HTMLElement) {
   let x = 0;
   let y = 0;
   let element: Element | null = cell;
-  while (element instanceof HTMLElement) {
+  for (
+    let depth = 0;
+    depth < MAX_OFFSET_PARENT_DEPTH && element instanceof HTMLElement;
+    depth++
+  ) {
     x += element.offsetLeft;
     y += element.offsetTop;
     element = element.offsetParent;

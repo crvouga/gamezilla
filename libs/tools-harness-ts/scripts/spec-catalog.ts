@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -7,13 +7,9 @@ import {
   renderPackageCatalog,
 } from '@pkgs/gherkin-shared-ts/catalog';
 import type { ExtractedStep } from '@pkgs/gherkin-shared-ts/extract';
+import { REPO_ROOT } from './spec-constants';
 import type { SpecPackage } from './spec-packages';
-import {
-  importedSteps,
-  REPO_ROOT,
-  sharedSteps,
-  specPackages,
-} from './spec-packages';
+import { importedSteps, sharedSteps, specPackages } from './spec-packages';
 
 export const PACKAGE_CATALOG = 'STEPS_CATALOG.md';
 export const INDEX_CATALOG = 'docs/STEPS_CATALOG.md';
@@ -47,5 +43,7 @@ if (import.meta.main) {
     mkdirSync(dirname(full), { recursive: true });
     writeFileSync(full, file.content);
   }
-  console.log(`spec:catalog: wrote ${String(files.length)} step catalogs`);
+  process.stdout.write(
+    `spec:catalog: wrote ${String(files.length)} step catalogs\n`
+  );
 }

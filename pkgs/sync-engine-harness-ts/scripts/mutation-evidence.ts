@@ -82,7 +82,7 @@ function survivors(): string[] {
 const survived = survivors();
 for (const mutant of MUTANTS) {
   const alive = survived.some((line) => line.startsWith(`${mutant.id}:`));
-  console.log(`${alive ? 'SURVIVED' : 'killed  '} ${mutant.id}`);
+  process.stdout.write(`${alive ? 'SURVIVED' : 'killed  '} ${mutant.id}\n`);
 }
 if (survived.length > 0) {
   console.error(survived.join('\n'));

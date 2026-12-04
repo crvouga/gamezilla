@@ -1,7 +1,7 @@
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
-import type { HarnessClient, HarnessClientDbBundle } from './client';
+import type { HarnessClient } from './client';
 import type { HarnessPubsubFault } from './edge-fault-pubsub';
 import type {
   EdgeFaultController,
@@ -63,8 +63,7 @@ export async function crashClientImpl(
 export function abandonKilledClient(k: BootedHarnessKernel, id: string): void {
   const meta = k.metas.get(id);
   const storage =
-    k.durableCrashPoints.storage<HarnessClientDbBundle>(id) ??
-    k.clients.get(id)?.dbBundle;
+    k.durableCrashPoints.storage(id) ?? k.clients.get(id)?.dbBundle;
   if (meta !== undefined && storage !== undefined) {
     meta.lastDbBundle = storage;
   }

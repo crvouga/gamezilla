@@ -46,8 +46,8 @@ export function SpaceQuietHost(props: {
   const quietMarks = useSpaceRoomSelector(SpaceQuietRoomAttr.quiet.from);
   const timers = useTimers();
   const engine = useSyncEngine();
-  const pending = {
-    current: null as ReturnType<typeof timers.setTimeout> | null,
+  const pending: { current: ReturnType<typeof timers.setTimeout> | null } = {
+    current: null,
   };
 
   const mark = (quiet: boolean): void => {

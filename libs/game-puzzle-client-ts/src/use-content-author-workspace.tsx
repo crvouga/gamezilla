@@ -10,6 +10,22 @@ import { useContentDraftSave } from './use-content-draft-save';
 import { useContentPackEdit } from './use-content-pack-edit';
 import { useDraftEditHistory } from './use-draft-edit-history';
 
+function useAdoption(
+  data: ReturnType<typeof useContentLibraryState>,
+  writer: ReturnType<typeof useContentDraftSave>
+) {
+  const [adopting, setAdopting] = createSignal<string | null>(null);
+  createEffect(
+    () => data.content().drafts.find((entry) => entry.id === adopting()),
+    (draft) => {
+      if (draft === undefined) return;
+      untrack(() => writer.adopt(draft));
+      setAdopting(null);
+    }
+  );
+  return { adopting, setAdopting };
+}
+
 export function useContentAuthorWorkspace(
   document: Accessor<ContentDocument>,
   initial: Accessor<ContentDraft>
@@ -17,7 +33,7 @@ export function useContentAuthorWorkspace(
   const data = useContentLibraryState();
   const history = useDraftEditHistory(() => document().id);
   const writer = useContentDraftSave(initial, history.record);
-  const [adopting, setAdopting] = createSignal<string | null>(null);
+  const { adopting, setAdopting } = useAdoption(data, writer);
   const packTools = useContentPackEdit({
     get documentId() {
       return document().id;
@@ -44,14 +60,6 @@ export function useContentAuthorWorkspace(
   const [withdrawing, setWithdrawing] = createSignal(false);
   const packPending = () =>
     packTools.change.loading() || packTools.create.feedback() === 'loading';
-  createEffect(
-    () => data.content().drafts.find((entry) => entry.id === adopting()),
-    (draft) => {
-      if (draft === undefined) return;
-      untrack(() => writer.adopt(draft));
-      setAdopting(null);
-    }
-  );
   const disabled = () =>
     writer.saving() || adopting() !== null || packPending();
   const conflicted = () =>

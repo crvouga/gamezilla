@@ -5,7 +5,6 @@ import type {
   SimulationCodec,
   SimulationContext,
   SimulationInput,
-  SimulationInterpolation,
   SimulationOptions,
   SimulationStep,
 } from './simulation';
@@ -28,31 +27,26 @@ export type SimulationMechanics<S, I> = {
   readonly resetInputs?: (state: S) => S;
 };
 export type SimulationBotInputs<S, I> = {
-  readonly input: (
+  input(
     state: S,
     player: GameSide,
     difficulty: BotDifficulty,
     context: SimulationContext
-  ) => I;
+  ): I;
 };
 export type SimulationCommands<S> = {
-  readonly key: (state: S) => string;
-  readonly rebase: (current: S, changed: S) => S;
+  key(state: S): string;
+  rebase(current: S, changed: S): S;
 };
 export type SimulationPresentation<S, I> = {
-  readonly interpolate?: SimulationInterpolation<S>;
-  readonly mergeLocal?: (presentation: S, predicted: S, player: GameSide) => S;
-  readonly predict?: (
-    state: S,
-    player: GameSide,
-    input: I,
-    deltaMs: number
-  ) => S;
-  readonly predictionError?: (
+  interpolate?(previous: S, current: S, fraction: number): S;
+  mergeLocal?(presentation: S, predicted: S, player: GameSide): S;
+  predict?(state: S, player: GameSide, input: I, deltaMs: number): S;
+  predictionError?(
     predicted: S,
     authoritative: S,
     player: GameSide
-  ) => number | null;
+  ): number | null;
 };
 
 export type SimulationInputPolicy =
@@ -63,27 +57,31 @@ export type SimulationInputPolicy =
       readonly maxAgeTicks: number;
     };
 export type SimulationRounds<S, I> = {
-  readonly current: (state: S) => number;
-  readonly ofInput: (input: I) => number;
+  current(state: S): number;
+  ofInput(input: I): number;
 };
 export type SimulationDisconnection<S> =
   | { readonly policy: 'pause' }
   | {
       readonly policy: 'continue';
       readonly graceMs: number;
-      readonly retire: (state: S, side: GameSide) => S;
+      retire(state: S, side: GameSide): S;
     };
 
 export type RegisteredSimulation = {
   readonly timing: SimulationTiming;
   readonly initialize: (seed: string) => unknown;
-  readonly step: SimulationStep<unknown, unknown>;
+  step(
+    state: unknown,
+    inputs: readonly SimulationInput<unknown>[],
+    context: SimulationContext
+  ): unknown;
   readonly parseInput: (value: unknown) => unknown | null;
   readonly codec: SimulationCodec<unknown>;
-  readonly result: (state: unknown) => SimulationResult | null;
-  readonly phase?: (state: unknown) => 'countdown' | 'running' | 'completed';
-  readonly checkpointKey?: (state: unknown) => string;
-  readonly resetInputs?: (state: unknown) => unknown;
+  result(state: unknown): SimulationResult | null;
+  phase?(state: unknown): 'countdown' | 'running' | 'completed';
+  checkpointKey?(state: unknown): string;
+  resetInputs?(state: unknown): unknown;
   readonly bots?: SimulationBotInputs<unknown, unknown>;
   readonly commands?: SimulationCommands<unknown>;
   readonly presentation?: SimulationPresentation<unknown, unknown>;
@@ -147,57 +145,81 @@ export function defineSimulation<S, I>(
   assertExecutionFeatures(features);
   if (!(timing.snapshotRate > 0 && timing.snapshotRate <= timing.tickRate))
     throw new Error('invalid simulation snapshot rate');
-  const bots = features.bots;
-  const presentation = features.presentation;
   return {
     timing: Object.freeze({ ...timing }),
+    ...erasedCore(mechanics, codec),
+    ...erasedStateHooks(mechanics),
+    ...erasedBots(features.bots),
+    ...erasedCommands(features.commands),
+    ...erasedPresentation(features.presentation),
+    ...erasedExecution(features),
+  };
+}
+
+function erasedCore<S, I>(
+  mechanics: SimulationMechanics<S, I>,
+  codec: SimulationCodec<S>
+): Pick<
+  RegisteredSimulation,
+  'initialize' | 'step' | 'parseInput' | 'codec' | 'result'
+> {
+  return {
     initialize: (seed) =>
       mechanics.initialize(createSeededRng(seed).fork('initial').random),
-    step: (state, inputs, context) =>
-      mechanics.step(
-        state as S,
-        inputs as readonly SimulationInput<I>[],
-        context
-      ),
+    step: (
+      state: S,
+      inputs: readonly SimulationInput<I>[],
+      context: SimulationContext
+    ) => mechanics.step(state, inputs, context),
     parseInput: mechanics.parseInput,
     codec: {
-      encode: (state) => codec.encode(state as S),
+      encode: (state: S) => codec.encode(state),
       decode: codec.decode,
     },
-    result: (state) => mechanics.result(state as S),
-    ...(mechanics.phase === undefined
+    result: (state: S) => mechanics.result(state),
+  };
+}
+
+function erasedStateHooks<S, I>(
+  mechanics: SimulationMechanics<S, I>
+): Pick<RegisteredSimulation, 'phase' | 'checkpointKey' | 'resetInputs'> {
+  const { phase, checkpointKey, resetInputs } = mechanics;
+  return {
+    ...(phase === undefined ? {} : { phase: (state: S) => phase(state) }),
+    ...(checkpointKey === undefined
       ? {}
-      : { phase: (state: unknown) => mechanics.phase!(state as S) }),
-    ...(mechanics.checkpointKey === undefined
+      : { checkpointKey: (state: S) => checkpointKey(state) }),
+    ...(resetInputs === undefined
       ? {}
-      : {
-          checkpointKey: (state: unknown) =>
-            mechanics.checkpointKey!(state as S),
-        }),
-    ...(mechanics.resetInputs === undefined
-      ? {}
-      : {
-          resetInputs: (state: unknown) => mechanics.resetInputs!(state as S),
-        }),
-    ...(bots === undefined
-      ? {}
-      : {
-          bots: {
-            input: (state, player, difficulty, context) =>
-              bots.input(state as S, player, difficulty, context),
-          } satisfies SimulationBotInputs<unknown, unknown>,
-        }),
-    ...erasedPresentation(presentation),
-    ...erasedExecution(features),
-    ...(features.commands === undefined
-      ? {}
-      : {
-          commands: {
-            key: (state: unknown) => features.commands!.key(state as S),
-            rebase: (current: unknown, changed: unknown) =>
-              features.commands!.rebase(current as S, changed as S),
-          },
-        }),
+      : { resetInputs: (state: S) => resetInputs(state) }),
+  };
+}
+
+function erasedBots<S, I>(
+  bots: SimulationBotInputs<S, I> | undefined
+): Pick<RegisteredSimulation, 'bots'> {
+  if (bots === undefined) return {};
+  return {
+    bots: {
+      input: (
+        state: S,
+        player: GameSide,
+        difficulty: BotDifficulty,
+        context: SimulationContext
+      ) => bots.input(state, player, difficulty, context),
+    },
+  };
+}
+
+function erasedCommands<S>(
+  commands: SimulationCommands<S> | undefined
+): Pick<RegisteredSimulation, 'commands'> {
+  if (commands === undefined) return {};
+  return {
+    commands: {
+      key: (state: S) => commands.key(state),
+      rebase: (current: S, changed: S) => commands.rebase(current, changed),
+    },
   };
 }
 
@@ -205,46 +227,35 @@ function erasedPresentation<S, I>(
   presentation: SimulationPresentation<S, I> | undefined
 ): Pick<RegisteredSimulation, 'presentation'> {
   if (presentation === undefined) return {};
+  const { interpolate, mergeLocal, predict, predictionError } = presentation;
   return {
     presentation: {
-      ...(presentation.mergeLocal === undefined
+      ...(interpolate === undefined
         ? {}
         : {
-            mergeLocal: (
-              state: unknown,
-              predicted: unknown,
-              player: GameSide
-            ) => presentation.mergeLocal!(state as S, predicted as S, player),
+            interpolate: (previous: S, current: S, fraction: number) =>
+              interpolate(previous, current, fraction),
           }),
-      ...(presentation.interpolate === undefined
+      ...(mergeLocal === undefined
         ? {}
         : {
-            interpolate: (a: unknown, b: unknown, fraction: number) =>
-              presentation.interpolate!(a as S, b as S, fraction),
+            mergeLocal: (state: S, predicted: S, player: GameSide) =>
+              mergeLocal(state, predicted, player),
           }),
-      ...(presentation.predict === undefined
+      ...(predict === undefined
         ? {}
         : {
-            predict: (
-              state: unknown,
-              player: GameSide,
-              input: unknown,
-              deltaMs: number
-            ) => presentation.predict!(state as S, player, input as I, deltaMs),
+            predict: (state: S, player: GameSide, input: I, deltaMs: number) =>
+              predict(state, player, input, deltaMs),
           }),
-      ...(presentation.predictionError === undefined
+      ...(predictionError === undefined
         ? {}
         : {
             predictionError: (
-              predicted: unknown,
-              authoritative: unknown,
+              predicted: S,
+              authoritative: S,
               player: GameSide
-            ) =>
-              presentation.predictionError!(
-                predicted as S,
-                authoritative as S,
-                player
-              ),
+            ) => predictionError(predicted, authoritative, player),
           }),
     },
   };
@@ -255,29 +266,44 @@ function erasedExecution<S, I>(features: {
   readonly rounds?: SimulationRounds<S, I>;
   readonly disconnection?: SimulationDisconnection<S>;
 }): Pick<RegisteredSimulation, 'input' | 'rounds' | 'disconnection'> {
-  const { input, rounds, disconnection } = features;
   return {
-    ...(input === undefined ? {} : { input: Object.freeze({ ...input }) }),
-    ...(rounds === undefined
-      ? {}
-      : {
-          rounds: {
-            current: (state: unknown) => rounds.current(state as S),
-            ofInput: (value: unknown) => rounds.ofInput(value as I),
-          },
-        }),
-    ...(disconnection === undefined
-      ? {}
-      : {
-          disconnection:
-            disconnection.policy === 'pause'
-              ? { policy: 'pause' as const }
-              : {
-                  policy: 'continue' as const,
-                  graceMs: disconnection.graceMs,
-                  retire: (state: unknown, side: GameSide) =>
-                    disconnection.retire(state as S, side),
-                },
-        }),
+    ...erasedInput(features.input),
+    ...erasedRounds(features.rounds),
+    ...erasedDisconnection(features.disconnection),
+  };
+}
+
+function erasedInput(
+  input: SimulationInputPolicy | undefined
+): Pick<RegisteredSimulation, 'input'> {
+  if (input === undefined) return {};
+  return { input: Object.freeze({ ...input }) };
+}
+
+function erasedRounds<S, I>(
+  rounds: SimulationRounds<S, I> | undefined
+): Pick<RegisteredSimulation, 'rounds'> {
+  if (rounds === undefined) return {};
+  return {
+    rounds: {
+      current: (state: S) => rounds.current(state),
+      ofInput: (input: I) => rounds.ofInput(input),
+    },
+  };
+}
+
+function erasedDisconnection<S>(
+  disconnection: SimulationDisconnection<S> | undefined
+): Pick<RegisteredSimulation, 'disconnection'> {
+  if (disconnection === undefined) return {};
+  if (disconnection.policy === 'pause')
+    return { disconnection: { policy: 'pause' } };
+  const { graceMs, retire } = disconnection;
+  return {
+    disconnection: {
+      policy: 'continue',
+      graceMs,
+      retire: (state: S, side: GameSide) => retire(state, side),
+    },
   };
 }

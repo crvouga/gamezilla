@@ -22,23 +22,73 @@ import { type Accessor, createEffect, createSignal } from 'solid-js';
 
 export type MatchRoomClient = RoomClient<RoomState, Message, Message, string>;
 
+type MatchRoomPorts = {
+  readonly createTransport: ReturnType<typeof useCreateRoomTransport>;
+  readonly getToken: ReturnType<typeof useGetFreshAuthToken>;
+  readonly clock: ReturnType<typeof useClock>;
+  readonly timers: ReturnType<typeof useTimers>;
+  readonly createId: ReturnType<typeof useCreateId>;
+  readonly random: ReturnType<typeof useRandom>;
+  readonly kv: ReturnType<typeof useKv>;
+  readonly setRoom: (room: MatchRoomClient | null) => void;
+};
+
+function openMatchRoom(
+  [topic, identity, installId, apiUrl]: readonly [
+    string,
+    string,
+    string,
+    string,
+  ],
+  ports: MatchRoomPorts
+): () => void {
+  const transport = ports.createTransport({
+    topic,
+    module: MATCH_ROOM_MODULE,
+    apiUrl,
+    identity,
+    installId,
+    clientId: ports.createId(),
+    getSessionToken: ports.getToken,
+    clock: ports.clock,
+    timers: ports.timers,
+    random: ports.random,
+  });
+  const keys = keyValueRoomClientKeywords(topic);
+  let disposed = false;
+  let opened: MatchRoomClient | null = null;
+  ports.setRoom(null);
+  void RoomClient.open({
+    topic,
+    module: matchRoomModule,
+    transport,
+    identity,
+    storage: new KeyValueClientRoomStorage(
+      ports.kv,
+      keys.committed,
+      keys.queue
+    ),
+    clock: ports.clock,
+    timers: ports.timers,
+    createId: ports.createId,
+  }).then((value) => {
+    opened = value;
+    if (disposed) value.destroy();
+    else ports.setRoom(value);
+  });
+  return () => {
+    disposed = true;
+    opened?.destroy();
+    transport.destroy();
+    ports.setRoom(null);
+  };
+}
+
 export function useMatchRoom(gameId: Accessor<string | undefined>) {
   const config = useConfigService();
   const myId = useMyId();
   const deviceId = useMyDeviceId();
-  const getToken = useGetFreshAuthToken();
-  const clock = useClock();
-  const timers = useTimers();
-  const createId = useCreateId();
-  const random = useRandom();
-  const kv = useKv();
-  const createTransport = useCreateRoomTransport();
-  const [room, setRoom] = createSignal<RoomClient<
-    RoomState,
-    Message,
-    Message,
-    string
-  > | null>(null);
+  const [room, setRoom] = createSignal<MatchRoomClient | null>(null);
   const connectionKey = createRoomConnectionKey(() => {
     const id = gameId();
     const identity = myId();
@@ -52,46 +102,19 @@ export function useMatchRoom(gameId: Accessor<string | undefined>) {
           config.getApiUrl(),
         ] as const);
   });
-  createEffect(connectionKey, (key) => {
-    if (key === null) return;
-    const [topic, identity, installId, apiUrl] = key;
-    const transport = createTransport({
-      topic,
-      module: MATCH_ROOM_MODULE,
-      apiUrl,
-      identity,
-      installId,
-      clientId: createId(),
-      getSessionToken: getToken,
-      clock,
-      timers,
-      random,
-    });
-    const keys = keyValueRoomClientKeywords(topic);
-    let disposed = false;
-    let opened: RoomClient<RoomState, Message, Message, string> | null = null;
-    setRoom(null);
-    void RoomClient.open({
-      topic,
-      module: matchRoomModule,
-      transport,
-      identity,
-      storage: new KeyValueClientRoomStorage(kv, keys.committed, keys.queue),
-      clock,
-      timers,
-      createId,
-    }).then((value) => {
-      opened = value;
-      if (disposed) value.destroy();
-      else setRoom(value);
-    });
-    return () => {
-      disposed = true;
-      opened?.destroy();
-      transport.destroy();
-      setRoom(null);
-    };
-  });
+  const ports: MatchRoomPorts = {
+    createTransport: useCreateRoomTransport(),
+    getToken: useGetFreshAuthToken(),
+    clock: useClock(),
+    timers: useTimers(),
+    createId: useCreateId(),
+    random: useRandom(),
+    kv: useKv(),
+    setRoom,
+  };
+  createEffect(connectionKey, (key) =>
+    key === null ? undefined : openMatchRoom(key, ports)
+  );
   const state = createRoomSnapshot(room);
   return {
     game: () => matchRoomGame(state()),

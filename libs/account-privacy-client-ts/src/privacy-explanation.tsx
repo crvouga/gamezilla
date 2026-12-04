@@ -4,11 +4,9 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 
-export function PrivacyExplanation(props: {
-  readonly legalNotice?: JSX.Element;
-}): JSX.Element {
+function DeletionChanges(): JSX.Element {
   return (
-    <StackVertical gap="md" testId="privacy-consequences">
+    <>
       <H2>
         <Trans>What deletion changes</Trans>
       </H2>
@@ -26,6 +24,13 @@ export function PrivacyExplanation(props: {
           days.
         </Trans>
       </P>
+    </>
+  );
+}
+
+function SpacesAndPayments(): JSX.Element {
+  return (
+    <>
       <H2>
         <Trans>Spaces and membership payments</Trans>
       </H2>
@@ -38,34 +43,53 @@ export function PrivacyExplanation(props: {
           taken after confirmed deletion will be refunded in full.
         </Trans>
       </P>
-      <StackVertical gap="sm" testId="privacy-retention">
-        <H2>
-          <Trans>Data retention and legal obligations</Trans>
-        </H2>
-        <P tone="secondary">
-          <Trans>
-            We retain only minimum payment evidence for accounting and disputes
-            for 7 years after payment. It cannot restore your account or
-            membership.
-          </Trans>
-        </P>
-        <P tone="secondary">
-          <Trans>
-            A specific legal preservation obligation may retain only the
-            information it covers until that obligation ends. Preserved
-            information cannot restore a profile or be used to promote the
-            product. Any applicable obligation and its end condition will be
-            disclosed here.
-          </Trans>
-        </P>
-        <P tone="secondary">
-          <Trans>
-            There is no legal preservation obligation on this account unless one
-            is listed below.
-          </Trans>
-        </P>
-        {props.legalNotice}
-      </StackVertical>
+    </>
+  );
+}
+
+function RetentionNotices(props: {
+  readonly legalNotice?: JSX.Element;
+}): JSX.Element {
+  return (
+    <StackVertical gap="sm" testId="privacy-retention">
+      <H2>
+        <Trans>Data retention and legal obligations</Trans>
+      </H2>
+      <P tone="secondary">
+        <Trans>
+          We retain only minimum payment evidence for accounting and disputes
+          for 7 years after payment. It cannot restore your account or
+          membership.
+        </Trans>
+      </P>
+      <P tone="secondary">
+        <Trans>
+          A specific legal preservation obligation may retain only the
+          information it covers until that obligation ends. Preserved
+          information cannot restore a profile or be used to promote the
+          product. Any applicable obligation and its end condition will be
+          disclosed here.
+        </Trans>
+      </P>
+      <P tone="secondary">
+        <Trans>
+          There is no legal preservation obligation on this account unless one
+          is listed below.
+        </Trans>
+      </P>
+      {props.legalNotice}
+    </StackVertical>
+  );
+}
+
+export function PrivacyExplanation(props: {
+  readonly legalNotice?: JSX.Element;
+}): JSX.Element {
+  return (
+    <StackVertical gap="md" testId="privacy-consequences">
+      <DeletionChanges />
+      <SpacesAndPayments />
+      <RetentionNotices legalNotice={props.legalNotice} />
     </StackVertical>
   );
 }

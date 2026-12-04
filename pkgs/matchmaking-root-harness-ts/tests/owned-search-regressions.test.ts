@@ -9,8 +9,8 @@ import {
   participantIds,
   statusOf,
 } from '@pkgs/matchmaking-root-harness-ts/observations';
+import { expectStatus } from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
-import type { StatusResult } from '@pkgs/matchmaking-root-shared-ts/types';
 
 function request(requestId: string, rating: number) {
   return {
@@ -38,9 +38,7 @@ test('two devices begin through the public port and retain one owned wait', asyn
   });
   const ids = await s.read(participantIds);
   expect(ids['computer']).toBe(ids['phone']);
-  expect(
-    ((await s.read(statusOf, 'computer')) as StatusResult | null)?.data
-  ).toEqual({
+  expect(expectStatus(await s.read(statusOf, 'computer'))?.data).toEqual({
     ...NameAttr('alice'),
     ...RatingAttr(1000),
   });
@@ -70,7 +68,5 @@ test('an earlier begin replay keeps its stopped identity after a newer begin', a
   const ids = await s.read(participantIds);
   expect(ids['replayed']).toBe(ids['earlier']);
   expect(await s.read(statusOf, 'replayed')).toBeNull();
-  expect(
-    ((await s.read(statusOf, 'newer')) as StatusResult | null)?.status
-  ).toBe('waiting');
+  expect(expectStatus(await s.read(statusOf, 'newer'))?.status).toBe('waiting');
 });

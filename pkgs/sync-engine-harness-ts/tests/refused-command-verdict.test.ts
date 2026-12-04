@@ -68,6 +68,52 @@ test('a refusal committed during a verdict read never turns the refused move int
   }
 });
 
+type SharedWatch = ReturnType<typeof createSharedWatchRegistry>;
+type QueuedClient = ReturnType<typeof createMutationClient>;
+
+async function checkQueuedCommand(args: {
+  readonly db: SqlClientImplBunSqlite;
+  readonly client: QueuedClient;
+  readonly watch: SharedWatch['watch'];
+  readonly mutation: typeof pendingNote;
+  readonly legacy: boolean;
+  readonly refused: boolean;
+}): Promise<void> {
+  const { db, client, watch, mutation, legacy, refused } = args;
+  const saved = await client.mutate(mutation, {
+    id: 'move-alice-0-k1',
+    body: 'refused',
+  });
+  if (!saved.ok) throw new Error('expected a queued command');
+  if (legacy)
+    await db.run(
+      sql`UPDATE sync_engine_mutations SET optimistic_writes = NULL WHERE id = ${saved.mutationId}`
+    );
+  await retire(db, saved.mutationId);
+  const repair = Promise.withResolvers<void>();
+  const started = Promise.withResolvers<'repair'>();
+  const verdict = awaitMutationVerdict(
+    {
+      db,
+      watch,
+      refreshQueries: () => {
+        started.resolve('repair');
+        return repair.promise;
+      },
+    },
+    saved.mutationId
+  );
+  try {
+    const first = await Promise.race([verdict, started.promise]);
+    expect(first).toEqual(
+      refused ? { status: 'rejected', ...refusal } : 'repair'
+    );
+  } finally {
+    repair.resolve();
+    await verdict;
+  }
+}
+
 // regression: refused-command-waits-for-unrelated-reads
 test('the refusal of a command with no device writes is available while unrelated reads are held', async () => {
   const db = SqlClientImplBunSqlite.openMemory();
@@ -105,40 +151,14 @@ test('the refusal of a command with no device writes is available while unrelate
       { mutation: pendingNote, legacy: false },
       { mutation: command, legacy: true },
     ]) {
-      const saved = await client.mutate(mutation, {
-        id: 'move-alice-0-k1',
-        body: 'refused',
+      await checkQueuedCommand({
+        db,
+        client,
+        watch,
+        mutation,
+        legacy,
+        refused: mutation === command && !legacy,
       });
-      if (!saved.ok) throw new Error('expected a queued command');
-      if (legacy)
-        await db.run(
-          sql`UPDATE sync_engine_mutations SET optimistic_writes = NULL WHERE id = ${saved.mutationId}`
-        );
-      await retire(db, saved.mutationId);
-      const repair = Promise.withResolvers<void>();
-      const started = Promise.withResolvers<'repair'>();
-      const verdict = awaitMutationVerdict(
-        {
-          db,
-          watch,
-          refreshQueries: () => {
-            started.resolve('repair');
-            return repair.promise;
-          },
-        },
-        saved.mutationId
-      );
-      try {
-        const first = await Promise.race([verdict, started.promise]);
-        expect(first).toEqual(
-          mutation === command && !legacy
-            ? { status: 'rejected', ...refusal }
-            : 'repair'
-        );
-      } finally {
-        repair.resolve();
-        await verdict;
-      }
     }
   } finally {
     await db.disconnect();

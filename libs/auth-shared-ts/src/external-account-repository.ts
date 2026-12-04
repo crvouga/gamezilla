@@ -3,6 +3,8 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { managedInsertColumns } from '@pkgs/sync-engine-shared-ts/managed-columns';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
+import { toJsonRecord } from './linked-account-providers';
+
 type UserIdRow = { readonly user_id: string };
 
 export type ExternalAccountWriteArgs = {
@@ -15,21 +17,7 @@ export type ExternalAccountWriteArgs = {
 };
 
 function parseMetadata(value: unknown): Record<string, unknown> {
-  if (value === null || value === undefined) return {};
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value) as unknown;
-      return typeof parsed === 'object' && parsed !== null
-        ? (parsed as Record<string, unknown>)
-        : {};
-    } catch {
-      return {};
-    }
-  }
-  if (typeof value === 'object') {
-    return value as Record<string, unknown>;
-  }
-  return {};
+  return toJsonRecord(value) ?? {};
 }
 
 export class ExternalAccountRepository {

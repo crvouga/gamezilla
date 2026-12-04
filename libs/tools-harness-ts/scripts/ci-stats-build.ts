@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type ConcurrencyStats,
   concurrencyStats,
@@ -85,7 +86,8 @@ export function buildHistory(
         )
         .map((job) =>
           secondsBetween(
-            pullRequests.get(job.runId)!.createdAt,
+            present(pullRequests.get(job.runId), 'pullRequests.get(job.runId)')
+              .createdAt,
             job.completedAt
           )
         )

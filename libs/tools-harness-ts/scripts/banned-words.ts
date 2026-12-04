@@ -8,7 +8,7 @@ type BannedWord = {
 const NO_DEBT =
   'the finished design now: delete the code or move it onto its owner in this change; the repo keeps no debt markers, ledgers, baselines or pinned counts (AGENTS.md, "No technical debt")';
 const DEBT_POLICY_FILES =
-  /^AGENTS\.md$|^docs\/CI_REQUIREMENTS\.md$|^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-hygiene(\.test)?\.ts$/;
+  /^AGENTS\.md$|^docs\/CI_REQUIREMENTS\.md$|^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-(hygiene(\.test)?|policy-json)\.ts$/;
 
 const BANNED: readonly BannedWord[] = [
   {
@@ -51,24 +51,37 @@ export function isWordedFile(path: string): boolean {
   return TEXT_FILE.test(path) && !EXEMPT.test(path);
 }
 
+function pathViolations(
+  banned: BannedWord,
+  paths: readonly string[]
+): string[] {
+  return paths
+    .filter((path) => banned.pattern.test(path))
+    .map((path) => `${path}: "${banned.word}" — write ${banned.instead}`);
+}
+
+function lineViolations(banned: BannedWord, file: TextFile): string[] {
+  if (banned.exempt?.test(file.path)) return [];
+  const out: string[] = [];
+  const lines = file.text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (banned.pattern.test(lines[i] ?? '')) {
+      out.push(
+        `${file.path}:${i + 1}: "${banned.word}" — write ${banned.instead}`
+      );
+    }
+  }
+  return out;
+}
+
 export function bannedWordViolations(input: {
   readonly paths: readonly string[];
   readonly files: readonly TextFile[];
 }): readonly string[] {
   const out: string[] = [];
-  for (const { word, pattern, instead, exempt } of BANNED) {
-    for (const path of input.paths) {
-      if (pattern.test(path)) out.push(`${path}: "${word}" — write ${instead}`);
-    }
-    for (const file of input.files) {
-      if (exempt?.test(file.path)) continue;
-      const lines = file.text.split('\n');
-      for (let i = 0; i < lines.length; i++) {
-        if (pattern.test(lines[i] ?? '')) {
-          out.push(`${file.path}:${i + 1}: "${word}" — write ${instead}`);
-        }
-      }
-    }
+  for (const banned of BANNED) {
+    out.push(...pathViolations(banned, input.paths));
+    for (const file of input.files) out.push(...lineViolations(banned, file));
   }
   return out;
 }

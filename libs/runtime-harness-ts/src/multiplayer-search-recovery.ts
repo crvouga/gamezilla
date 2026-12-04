@@ -1,4 +1,5 @@
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { attemptSucceeds } from './journey-attempt';
 import { endActiveSpace, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 
 const COMMAND_POLLS = 10;
@@ -7,12 +8,14 @@ async function leavingCommand(ui: Driver): Promise<string> {
   for (let poll = 0; poll < COMMAND_POLLS; poll += 1) {
     if (await ui.get('multiplayer-resign').isVisible())
       return 'multiplayer-resign';
-    try {
-      await ui
-        .get('multiplayer-abort')
-        .expect.visible({ timeoutMs: JOURNEY_WAIT_MS / COMMAND_POLLS });
+    if (
+      await attemptSucceeds(() =>
+        ui
+          .get('multiplayer-abort')
+          .expect.visible({ timeoutMs: JOURNEY_WAIT_MS / COMMAND_POLLS })
+      )
+    )
       return 'multiplayer-abort';
-    } catch {}
   }
   return 'multiplayer-resign';
 }
@@ -34,36 +37,53 @@ async function stopSearch(ui: Driver): Promise<void> {
   }
 }
 
-export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
-  await stopSearch(ui);
-  if (!(await ui.get('multiplayer-game').isVisible())) return;
-  if (
-    (await ui.get('multiplayer-game').attribute('data-outcome')) !== 'ongoing'
-  )
-    return;
-  let command: string;
+async function gameOutcome(ui: Driver): Promise<string | null> {
+  return ui.get('multiplayer-game').attribute('data-outcome');
+}
+
+async function isOngoingGame(ui: Driver): Promise<boolean> {
+  if (!(await ui.get('multiplayer-game').isVisible())) return false;
+  return (await gameOutcome(ui)) === 'ongoing';
+}
+
+async function gameFinishedDuringLeave(ui: Driver): Promise<boolean> {
+  const outcome = await gameOutcome(ui);
+  return Boolean(outcome) && outcome !== 'ongoing';
+}
+
+async function beginLeaving(ui: Driver): Promise<string | null> {
   try {
     await tap(ui, 'multiplayer-open-commands');
-    command = await leavingCommand(ui);
+    const command = await leavingCommand(ui);
     await tap(ui, command);
+    return command;
   } catch (error) {
-    const outcome = await ui.get('multiplayer-game').attribute('data-outcome');
+    const outcome = await gameOutcome(ui);
     if (!outcome || outcome === 'ongoing') throw error;
-    return;
+    return null;
   }
+}
+
+async function retireAfterRefusedAbort(ui: Driver): Promise<boolean> {
+  await tap(ui, 'multiplayer-cancel');
+  if (!(await ui.get('multiplayer-resign').isVisible()))
+    await tap(ui, 'multiplayer-open-commands');
+  await tap(ui, 'multiplayer-resign');
+  return confirmLeaving(ui);
+}
+
+export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
+  await stopSearch(ui);
+  if (!(await isOngoingGame(ui))) return;
+  const command = await beginLeaving(ui);
+  if (command === null) return;
   if (await confirmLeaving(ui)) return;
-  const outcome = await ui.get('multiplayer-game').attribute('data-outcome');
-  if (outcome && outcome !== 'ongoing') {
+  if (await gameFinishedDuringLeave(ui)) {
     await tap(ui, 'multiplayer-cancel');
     return;
   }
-  if (command === 'multiplayer-abort') {
-    await tap(ui, 'multiplayer-cancel');
-    if (!(await ui.get('multiplayer-resign').isVisible()))
-      await tap(ui, 'multiplayer-open-commands');
-    await tap(ui, 'multiplayer-resign');
-    if (await confirmLeaving(ui)) return;
-  }
+  if (command === 'multiplayer-abort' && (await retireAfterRefusedAbort(ui)))
+    return;
   throw new Error(
     'The multiplayer retirement was refused while the game is still ongoing'
   );

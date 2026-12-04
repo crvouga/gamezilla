@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import type { BindingKind } from './spec-kinds';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   BINDING_KINDS,
+  type BindingKind,
   bindingProblems,
   contextEntryProblem,
   specsRootEntryProblem,
 } from './spec-kinds';
 
-const DMN = BINDING_KINDS.find((k) => k.field === 'decisions') as BindingKind;
+const DMN: BindingKind = present(
+  BINDING_KINDS.find((k) => k.field === 'decisions'),
+  'the decision binding kind'
+);
 
 describe('specs/ layout', () => {
   test('the root holds contexts and the declared whole-product specs', () => {

@@ -60,14 +60,23 @@ export type ProbeCopy = {
   readonly endings: Readonly<Record<string, string>>;
 };
 
+const SEAT_COUNTS: readonly FrameSeatCount[] = [1, 2, 3, 4, 5, 6, 7, 8];
+
+function seatCount(count: number): FrameSeatCount {
+  const seat = SEAT_COUNTS.find((candidate) => candidate === count);
+  if (seat === undefined)
+    throw new Error(`The probe has no seat count of ${String(count)}`);
+  return seat;
+}
+
 export function probeFrame(rules: GameRules): GameFrame<JSX.Element> {
   const sides = gameSides(rules);
   return {
     drawOffers: true,
-    players: fixedPlayers(sides.length as FrameSeatCount),
+    players: fixedPlayers(seatCount(sides.length)),
     options: [],
     seats: lookOnlySeats((side) => ({
-      color: (sides.indexOf(side) + 1) as FrameSeatCount,
+      color: seatCount(sides.indexOf(side) + 1),
     })),
     createBoard: boardOnly(buttonBoard(rules)),
     turnStatus: () => null,

@@ -4,6 +4,7 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/auth-root-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/http-client-shared-ts#src"

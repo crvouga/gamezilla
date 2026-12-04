@@ -352,6 +352,20 @@ export function pickNextPuzzle(args: {
   return { puzzleId: null, source: null };
 }
 
+function isAwaitingCandidates(args: {
+  readonly banded: PuzzleCandidateQueryResult;
+  readonly fallback: PuzzleCandidateQueryResult;
+  readonly exhausted: PuzzleCandidateQueryResult;
+  readonly poolReady: boolean;
+}): boolean {
+  const { banded, fallback, exhausted, poolReady } = args;
+  if (banded.isLoading) return true;
+  if (banded.rows.length > 0) return false;
+  if (fallback.isLoading) return true;
+  if (fallback.rows.length === 0 && exhausted.isLoading) return true;
+  return !poolReady;
+}
+
 export function computeNextPuzzleLoading(args: {
   myId: string;
   banded: PuzzleCandidateQueryResult;
@@ -362,19 +376,10 @@ export function computeNextPuzzleLoading(args: {
   poolReady: boolean;
   online: boolean;
 }): boolean {
-  const { myId, banded, fallback, puzzleId, localPuzzleTotal } = args;
+  const { myId, puzzleId, localPuzzleTotal } = args;
   const poolReady = args.poolReady || !args.online;
   if (myId.length === 0) return true;
-  if (banded.isLoading) return true;
-  if (banded.rows.length === 0 && fallback.isLoading) return true;
-  if (
-    banded.rows.length === 0 &&
-    fallback.rows.length === 0 &&
-    args.exhausted.isLoading
-  ) {
-    return true;
-  }
-  if (banded.rows.length === 0 && !poolReady) return true;
+  if (isAwaitingCandidates({ ...args, poolReady })) return true;
   if (puzzleId !== null) return false;
   return localPuzzleTotal === 0 && !poolReady;
 }

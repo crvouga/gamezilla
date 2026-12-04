@@ -1,3 +1,9 @@
+function errorCode(error: Error): string | undefined {
+  if (!('code' in error)) return undefined;
+  const code = error.code;
+  return typeof code === 'string' ? code : undefined;
+}
+
 export function isPostgresConnectionLimitError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   const msg = error.message.toLowerCase();
@@ -7,21 +13,18 @@ export function isPostgresConnectionLimitError(error: unknown): boolean {
   ) {
     return true;
   }
-  const code = (error as { code?: string }).code;
-  return code === '53300';
+  return errorCode(error) === '53300';
 }
 
 export function isPostgresDeadlockError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  const code = (error as { code?: string }).code;
-  if (code === '40P01') return true;
+  if (errorCode(error) === '40P01') return true;
   return error.message.toLowerCase().includes('deadlock detected');
 }
 
 export function isPostgresLockTimeoutError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  const code = (error as { code?: string }).code;
-  if (code === '55P03') return true;
+  if (errorCode(error) === '55P03') return true;
   const msg = error.message.toLowerCase();
   return (
     msg.includes('lock timeout') ||

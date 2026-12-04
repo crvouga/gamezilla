@@ -10,6 +10,7 @@ import {
 import { fonts } from './fonts';
 import { layer } from './layers';
 import { duration, easing } from './motion';
+import { recordOf } from './record-of';
 import {
   borderRadius,
   fontLeading,
@@ -32,9 +33,9 @@ import {
 } from './sizes';
 import { textStyleCssLines } from './typography';
 
-export const CSS_VAR_COLORS: ColorTokens = Object.fromEntries(
-  COLOR_TOKEN_NAMES.map((name) => [name, colorVar(name)])
-) as ColorTokens;
+export const CSS_VAR_COLORS: ColorTokens = recordOf(COLOR_TOKEN_NAMES, (name) =>
+  colorVar(name)
+);
 
 function paletteLines(): string[] {
   const lines = ['  color-scheme: dark;'];

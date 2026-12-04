@@ -46,13 +46,20 @@ type TextField = {
   readonly selectionEnd: number | null;
 };
 
+function isTextField(element: Element): element is Element & TextField {
+  return (
+    'selectionStart' in element &&
+    'value' in element &&
+    typeof element.value === 'string'
+  );
+}
+
 function fieldSelection(field: Element): string {
-  if (!('selectionStart' in field && 'value' in field))
+  if (!isTextField(field))
     return field.ownerDocument.getSelection()?.toString() ?? '';
-  const text = field as unknown as TextField;
-  return text.selectionStart === null || text.selectionEnd === null
+  return field.selectionStart === null || field.selectionEnd === null
     ? ''
-    : text.value.slice(text.selectionStart, text.selectionEnd);
+    : field.value.slice(field.selectionStart, field.selectionEnd);
 }
 
 function pageSelection(document: Document): string | null {
@@ -65,23 +72,22 @@ function pageSelection(document: Document): string | null {
   return text === '' ? null : text;
 }
 
-function imageSource(image: Element | null): string | null {
+function imageSource(image: HTMLImageElement | null): string | null {
   if (!image) return null;
-  const { currentSrc, src } = image as HTMLImageElement;
-  return currentSrc || src || null;
+  return image.currentSrc || image.src || null;
 }
 
 export function readMenuTarget(target: Element): MenuTarget | null {
   if (target.closest(PRIVATE) || target.closest(NATIVE_CONTEXT_MENU))
     return null;
   const field = fieldOf(target);
-  const link = target.closest('a[href]');
+  const link = target.closest<HTMLAnchorElement>('a[href]');
   return {
     subject:
       target.closest(THING) ?? target.closest('[data-component]') ?? target,
     field: field && { element: field, selected: fieldSelection(field) },
     selection: field ? null : pageSelection(target.ownerDocument),
-    link: link && { element: link, href: (link as HTMLAnchorElement).href },
+    link: link && { element: link, href: link.href },
     image: imageSource(target.closest('img')),
   };
 }
@@ -106,12 +112,12 @@ function safeName(element: Element): string | null {
 
 function testIdsOf(element: Element): string[] {
   const ids: string[] = [];
-  for (
-    let node: Element | null = element.closest('[data-testid]');
-    node && ids.length < MAX_SUBJECT_TEST_IDS;
-    node = node.parentElement?.closest('[data-testid]') ?? null
-  )
+  let node: Element | null = element.closest('[data-testid]');
+  for (let depth = 0; depth < MAX_SUBJECT_TEST_IDS; depth++) {
+    if (node === null) break;
     ids.push(node.getAttribute('data-testid') ?? '');
+    node = node.parentElement?.closest('[data-testid]') ?? null;
+  }
   return ids;
 }
 

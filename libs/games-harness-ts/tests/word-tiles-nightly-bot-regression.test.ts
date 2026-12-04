@@ -1,5 +1,5 @@
 import { test } from 'bun:test';
-import { gameBotLaws } from '@libs/game-session-harness-ts/game-rules-laws';
+import { gameBotLaws } from '@libs/game-session-harness-ts/game-bot-laws';
 import { WORD_TILES_HARNESS_GAME } from '@libs/word-tiles-harness-ts/word-tiles-harness-game';
 
 // regression: word-tiles-nightly-bot-corpus

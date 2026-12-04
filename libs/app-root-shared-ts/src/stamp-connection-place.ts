@@ -8,10 +8,15 @@ export function stampConnectionPlace(span: Span, request: Request): void {
   }
 }
 
+function isConnectionFacts(
+  value: unknown
+): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
 function connectionFacts(
   request: Request
 ): Readonly<Record<string, unknown>> | undefined {
-  const candidate = (request as { readonly cf?: unknown }).cf;
-  if (candidate === null || typeof candidate !== 'object') return undefined;
-  return candidate as Readonly<Record<string, unknown>>;
+  const candidate: unknown = 'cf' in request ? request.cf : undefined;
+  return isConnectionFacts(candidate) ? candidate : undefined;
 }

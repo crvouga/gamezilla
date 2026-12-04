@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { WordTilesBoard } from '@libs/word-tiles-client-ts/word-tiles-board';
 import { wordTilesAutomation } from '@libs/word-tiles-shared-ts/word-tiles-automation';
 import {
@@ -16,12 +16,6 @@ import {
   type SolidDomDriver,
 } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
-
-let driver: SolidDomDriver | undefined;
-afterEach(async () => {
-  await driver?.close();
-  driver = undefined;
-});
 
 function boardDriver(
   played: string[],
@@ -73,24 +67,28 @@ test.each(['pass', 'swap:11.0'])(
   'automation performs %s from collapsed tools',
   async (proposal) => {
     const played: string[] = [];
-    driver = boardDriver(
+    const driver = boardDriver(
       played,
       proposal === 'pass' ? '53,83,77,18,76,64,92' : undefined
     );
-    await driver.launch();
-    expect(await driver.get('board-more').attribute('aria-expanded')).toBe(
-      'false'
-    );
-    await wordTilesAutomation.perform(driver, 'board', proposal);
-    expect(played).toEqual([proposal]);
-    if (proposal === 'pass') {
+    try {
+      await driver.launch();
       expect(await driver.get('board-more').attribute('aria-expanded')).toBe(
         'false'
       );
-      await wordTilesAutomation.perform(driver, 'board', 'pass');
-      expect(played).toEqual(['pass', 'pass']);
-    } else {
-      await driver.get('board-exchange-confirm').expect.visible();
+      await wordTilesAutomation.perform(driver, 'board', proposal);
+      expect(played).toEqual([proposal]);
+      if (proposal === 'pass') {
+        expect(await driver.get('board-more').attribute('aria-expanded')).toBe(
+          'false'
+        );
+        await wordTilesAutomation.perform(driver, 'board', 'pass');
+        expect(played).toEqual(['pass', 'pass']);
+      } else {
+        await driver.get('board-exchange-confirm').expect.visible();
+      }
+    } finally {
+      await driver.close();
     }
   }
 );
@@ -100,17 +98,21 @@ test.each(['pass', 'swap:11.0'])(
   'automation preserves already expanded tools for %s',
   async (proposal) => {
     const played: string[] = [];
-    driver = boardDriver(
+    const driver = boardDriver(
       played,
       proposal === 'pass' ? '53,83,77,18,76,64,92' : undefined
     );
-    await driver.launch();
-    await driver.get('board-more').tap();
-    expect(await driver.get('board-more').attribute('aria-expanded')).toBe(
-      'true'
-    );
-    await wordTilesAutomation.perform(driver, 'board', proposal);
-    expect(played).toEqual([proposal]);
+    try {
+      await driver.launch();
+      await driver.get('board-more').tap();
+      expect(await driver.get('board-more').attribute('aria-expanded')).toBe(
+        'true'
+      );
+      await wordTilesAutomation.perform(driver, 'board', proposal);
+      expect(played).toEqual([proposal]);
+    } finally {
+      await driver.close();
+    }
   }
 );
 
@@ -118,9 +120,13 @@ test.each(['play:g8=11.h8=0.i8=82', 'play:g8=11.h8=98A.i8=82'])(
   'automation preserves placement and blank assignment: %s',
   async (proposal) => {
     const played: string[] = [];
-    driver = boardDriver(played);
-    await driver.launch();
-    await wordTilesAutomation.perform(driver, 'board', proposal);
-    expect(played).toEqual([proposal]);
+    const driver = boardDriver(played);
+    try {
+      await driver.launch();
+      await wordTilesAutomation.perform(driver, 'board', proposal);
+      expect(played).toEqual([proposal]);
+    } finally {
+      await driver.close();
+    }
   }
 );

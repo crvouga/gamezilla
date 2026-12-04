@@ -4,7 +4,7 @@ import {
   KEEPALIVE_PING,
   KEEPALIVE_PONG,
 } from '@pkgs/pubsub-websocket-shared-ts/wire';
-import { PubSubHub } from './hub';
+import { type HubSocket, PubSubHub } from './hub';
 import {
   decodeHubGrants,
   HUB_GRANTS_HEADER,
@@ -24,43 +24,51 @@ type ListenerSocket = {
   close(code?: number, reason?: string): void;
 };
 
-export function createHubHost(args: {
+type HostArgs = {
   readonly createId: () => string;
   readonly logger: Logger;
   readonly upgradeHeader: string;
   readonly publishVia?: (request: Request) => Promise<Response>;
-}) {
-  const sockets = new Map<string, ListenerSocket>();
-  const pending = new Map<string, HubSocketData>();
-  const hub = new PubSubHub({
-    store: createMemoryHubStore(),
-    socket: (connId) => {
-      const ws = sockets.get(connId);
-      return ws === undefined
-        ? null
-        : { send: (raw) => ws.send(raw), close: (c, r) => ws.close(c, r) };
-    },
-    logger: args.logger,
-  });
+};
 
-  const publish = async (request: Request): Promise<Response> => {
-    const body = await readHubPublish(request);
-    if (body === null) return new Response(null, { status: 400 });
-    await hub.publish(body.topic, body.data);
-    return new Response(null, { status: 204 });
+function listenerSocketOf(
+  sockets: ReadonlyMap<string, ListenerSocket>,
+  connId: string
+): HubSocket | null {
+  const ws = sockets.get(connId);
+  if (ws === undefined) return null;
+  return {
+    send: (raw) => ws.send(raw),
+    close: (code, reason) => ws.close(code, reason),
   };
+}
 
-  const admit = (request: Request): Response => {
-    const grants = decodeHubGrants(request.headers.get(HUB_GRANTS_HEADER));
-    const ticket = request.headers.get(args.upgradeHeader) ?? '';
-    if (grants === undefined || ticket.length === 0) {
-      return new Response(null, { status: 400 });
-    }
-    pending.set(ticket, { connId: args.createId(), grants });
-    return new Response(null, { status: 101 });
-  };
+async function publishTo(hub: PubSubHub, request: Request): Promise<Response> {
+  const body = await readHubPublish(request);
+  if (body === null) return new Response(null, { status: 400 });
+  await hub.publish(body.topic, body.data);
+  return new Response(null, { status: 204 });
+}
 
-  const namespace: HubNamespace = {
+function admitTicket(
+  args: HostArgs,
+  pending: Map<string, HubSocketData>,
+  request: Request
+): Response {
+  const grants = decodeHubGrants(request.headers.get(HUB_GRANTS_HEADER));
+  const ticket = request.headers.get(args.upgradeHeader) ?? '';
+  if (grants === undefined || ticket.length === 0) {
+    return new Response(null, { status: 400 });
+  }
+  pending.set(ticket, { connId: args.createId(), grants });
+  return new Response(null, { status: 101 });
+}
+
+function hubNamespace(
+  admit: (request: Request) => Response,
+  publish: (request: Request) => Promise<Response>
+): HubNamespace {
+  return {
     idFromName: (name) => ({ name }),
     get: () => ({
       fetch: async (request) => {
@@ -68,10 +76,25 @@ export function createHubHost(args: {
           new URL(request.url).pathname === HUB_PUBLISH_PATH &&
           request.method === 'POST';
         if (!isPublish) return admit(request);
-        return await (args.publishVia ?? publish)(request);
+        return await publish(request);
       },
     }),
   };
+}
+
+export function createHubHost(args: HostArgs) {
+  const sockets = new Map<string, ListenerSocket>();
+  const pending = new Map<string, HubSocketData>();
+  const hub = new PubSubHub({
+    store: createMemoryHubStore(),
+    socket: (connId) => listenerSocketOf(sockets, connId),
+    logger: args.logger,
+  });
+  const publish = (request: Request) => publishTo(hub, request);
+  const namespace = hubNamespace(
+    (request) => admitTicket(args, pending, request),
+    args.publishVia ?? publish
+  );
 
   return {
     namespace,

@@ -15,6 +15,7 @@ import { mergeEvents, withDeadline } from './controller-support';
 import type { BugReportNotice } from './copy';
 import { addToDraft, type ChosenFile } from './draft-files';
 import type { ConnectionPort, ScreenshotPort } from './ports';
+import { RetrySchedule } from './retry-schedule';
 import type { SendBugReport, SendOutcome } from './sender';
 import type { BugReportStorage, Draft, KeptBugReport } from './storage';
 
@@ -73,23 +74,33 @@ const INITIAL: BugReportState = {
   waiting: 0,
 };
 
+function hasStarted(draft: Draft): boolean {
+  return (
+    draft.description.trim() !== '' ||
+    draft.screenshotRemoved === true ||
+    draft.attachments.length > 0 ||
+    draft.screenshots.some((screenshot) => !screenshot.auto)
+  );
+}
+
 export class BugReportController {
   private current = INITIAL;
   private draft: Draft | null = null;
   private readonly urls = new Map<string, string | null>();
   private readonly listeners = new Set<() => void>();
-  private queue: Promise<void> = Promise.resolve();
+  private queue: Promise<unknown> = Promise.resolve();
   private sending: Promise<void> | null = null;
   private capturing: Promise<void> | null = null;
   private flushing: Promise<void> | null = null;
   private saveQueued = false;
-  private retry: unknown = null;
+  private readonly retry: RetrySchedule;
   private retryMs = RETRY_MS;
   private held: 'later' | 'limit' | null = null;
   private disposed = false;
   readonly ready: Promise<void>;
 
   constructor(private readonly options: BugReportControllerOptions) {
+    this.retry = new RetrySchedule(options.timers, () => void this.flush());
     this.ready = this.enqueue(() => this.load());
   }
 
@@ -105,7 +116,9 @@ export class BugReportController {
     for (const listener of this.listeners) listener();
   }
 
-  private enqueue(work: () => Promise<void>): Promise<void> {
+  private enqueue<Result>(
+    work: () => Promise<Result>
+  ): Promise<Result | undefined> {
     const next = this.queue.then(work).catch(() => undefined);
     this.queue = next;
     return next;
@@ -190,37 +203,38 @@ export class BugReportController {
   }
 
   readonly open = (subject?: BugReportSubject): Promise<void> =>
-    this.enqueue(async () => {
-      const draft = this.draft;
-      if (this.current.open || !draft || this.disposed) return;
-      if (this.current.phase === 'sending') {
-        this.set({ open: true });
-        return;
-      }
-      const started =
-        draft.description.trim() !== '' ||
-        draft.screenshotRemoved === true ||
-        draft.attachments.length > 0 ||
-        draft.screenshots.some((screenshot) => !screenshot.auto);
-      const stale = started ? [] : draft.screenshots.map(({ id }) => id);
-      if (!started) {
-        draft.screenshots = [];
-        draft.events = this.options.debug.snapshot();
-        if (subject) draft.subject = subject;
-        else delete draft.subject;
-        this.beginScreenshot(draft);
-      }
-      this.set({
-        open: true,
-        phase: 'draft',
-        notice: null,
-        description: draft.description,
-        screenshots: started ? await this.views() : [],
-        attachments: this.attachmentViews(),
-      });
-      for (const id of stale) await this.options.storage.deletePicture(id);
-      await this.options.storage.saveDraft(draft);
+    this.enqueue(() => this.openDraft(subject));
+
+  private async openDraft(subject?: BugReportSubject): Promise<void> {
+    const { storage } = this.options;
+    const draft = this.draft;
+    if (this.current.open || !draft || this.disposed) return;
+    if (this.current.phase === 'sending') {
+      this.set({ open: true });
+      return;
+    }
+    const started = hasStarted(draft);
+    const stale = started ? [] : draft.screenshots.map(({ id }) => id);
+    if (!started) this.startFreshDraft(draft, subject);
+    this.set({
+      open: true,
+      phase: 'draft',
+      notice: null,
+      description: draft.description,
+      screenshots: started ? await this.views() : [],
+      attachments: this.attachmentViews(),
     });
+    for (const id of stale) await storage.deletePicture(id);
+    await storage.saveDraft(draft);
+  }
+
+  private startFreshDraft(draft: Draft, subject?: BugReportSubject): void {
+    draft.screenshots = [];
+    draft.events = this.options.debug.snapshot();
+    if (subject) draft.subject = subject;
+    else delete draft.subject;
+    this.beginScreenshot(draft);
+  }
 
   readonly close = (): void => {
     if (this.current.phase === 'done')
@@ -371,12 +385,8 @@ export class BugReportController {
   }
 
   private async deliver(draft: Draft): Promise<void> {
-    let report: KeptBugReport | null = null;
     await this.capturing;
-    await this.enqueue(async () => {
-      report = await this.payload(draft);
-    });
-    const ready = report as KeptBugReport | null;
+    const ready = await this.enqueue(() => this.payload(draft));
     if (!ready) {
       this.set({ phase: 'draft', notice: 'failed' });
       return;
@@ -445,12 +455,8 @@ export class BugReportController {
   }
 
   private retrySoon(): void {
-    if (this.retry !== null || this.disposed || this.current.waiting === 0)
-      return;
-    this.retry = this.options.timers.setTimeout(() => {
-      this.retry = null;
-      void this.flush();
-    }, this.retryMs);
+    if (this.disposed || this.current.waiting === 0) return;
+    this.retry.arm(this.retryMs);
   }
 
   readonly flush = (): Promise<void> => {
@@ -464,22 +470,33 @@ export class BugReportController {
   };
 
   private async sendWaiting(): Promise<void> {
-    const { storage, connection, send } = this.options;
+    const { storage, connection } = this.options;
     let next = RETRY_MS;
     this.held = null;
     for (const id of await storage.waitingIds()) {
       if (this.disposed || !connection.online()) break;
-      const kept = await storage.readWaiting(id);
-      const outcome = kept ? await send(kept.submission, kept.files) : 'failed';
-      if (outcome === 'limit') next = this.untilLimitStartsAgain();
-      if (outcome === 'limit' || outcome === 'later') this.held = outcome;
-      if (outcome === 'limit') break;
-      if (outcome === 'later') next = Math.min(this.retryMs * 2, MAX_RETRY_MS);
-      if (outcome === 'later') break;
+      const outcome = await this.sendKept(id);
+      if (outcome === 'limit' || outcome === 'later') {
+        this.held = outcome;
+        next = this.retryDelayAfter(outcome);
+        break;
+      }
       await storage.dropWaiting(id);
     }
     this.retryMs = next;
     this.set({ waiting: (await storage.waitingIds()).length });
+  }
+
+  private async sendKept(id: string): Promise<SendOutcome> {
+    const { storage, send } = this.options;
+    const kept = await storage.readWaiting(id);
+    return kept ? send(kept.submission, kept.files) : 'failed';
+  }
+
+  private retryDelayAfter(outcome: 'limit' | 'later'): number {
+    return outcome === 'limit'
+      ? this.untilLimitStartsAgain()
+      : Math.min(this.retryMs * 2, MAX_RETRY_MS);
   }
 
   async settled(): Promise<void> {
@@ -492,7 +509,7 @@ export class BugReportController {
 
   dispose(): void {
     this.disposed = true;
-    this.options.timers.clearTimeout(this.retry);
+    this.retry.cancel();
     this.listeners.clear();
   }
 }

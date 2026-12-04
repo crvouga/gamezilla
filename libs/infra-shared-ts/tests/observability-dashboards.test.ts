@@ -3,17 +3,44 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
+import { z } from 'zod';
 
 const directory = join(
   import.meta.dirname,
   '../tofu/modules/observability-views/dashboards'
 );
 
-type Panel = {
-  id: number;
-  title: string;
-  targets: { expr: string; datasource: { type: string; uid: string } }[];
-};
+const dashboardSchema = z.object({
+  uid: z.string(),
+  panels: z.array(
+    z.object({
+      id: z.number(),
+      title: z.string(),
+      targets: z.array(
+        z.object({
+          expr: z.string(),
+          datasource: z.object({ type: z.string(), uid: z.string() }),
+        })
+      ),
+    })
+  ),
+});
+
+type Panel = z.infer<typeof dashboardSchema>['panels'][number];
+type Target = Panel['targets'][number];
+
+function expectTarget(panel: Panel, target: Target): void {
+  expect(['metrics', 'logs']).toContain(target.datasource.uid);
+  expect(target.expr).toContain('deployment_environment_name');
+  expect(target.expr).not.toMatch(/\b(?:TODO|placeholder|fake)\b/i);
+  if (target.expr.includes('count by(event_id)')) {
+    if (!panel.title.includes('(all populations)'))
+      expect(target.expr).toContain('event_synthetic="false"');
+    expect(target.expr).toContain('count_over_time');
+  }
+  if (target.expr.includes('unwrap'))
+    expect(target.expr).toContain('__error__=""');
+}
 
 for (const file of readdirSync(directory).filter((name) =>
   name.endsWith('.json.tftpl')
@@ -26,7 +53,7 @@ for (const file of readdirSync(directory).filter((name) =>
       .replaceAll('${metrics_uid}', 'metrics')
       .replaceAll('${logs_uid}', 'logs');
     expect(rendered).not.toContain('${');
-    const dashboard = JSON.parse(rendered) as { uid: string; panels: Panel[] };
+    const dashboard = dashboardSchema.parse(JSON.parse(rendered));
     expect(dashboard.uid).toEndWith('-example');
     expect(dashboard.panels.length).toBeGreaterThan(0);
     expect(new Set(dashboard.panels.map((panel) => panel.id)).size).toBe(
@@ -35,18 +62,7 @@ for (const file of readdirSync(directory).filter((name) =>
     for (const panel of dashboard.panels) {
       expect(panel.title.length).toBeGreaterThan(0);
       expect(panel.targets.length).toBeGreaterThan(0);
-      for (const target of panel.targets) {
-        expect(['metrics', 'logs']).toContain(target.datasource.uid);
-        expect(target.expr).toContain('deployment_environment_name');
-        expect(target.expr).not.toMatch(/\b(?:TODO|placeholder|fake)\b/i);
-        if (target.expr.includes('count by(event_id)')) {
-          if (!panel.title.includes('(all populations)'))
-            expect(target.expr).toContain('event_synthetic="false"');
-          expect(target.expr).toContain('count_over_time');
-        }
-        if (target.expr.includes('unwrap'))
-          expect(target.expr).toContain('__error__=""');
-      }
+      for (const target of panel.targets) expectTarget(panel, target);
     }
   });
 }

@@ -14,20 +14,20 @@ const DECISION = {
   values: '"allow","deny"',
 };
 
-describe('generated cases', () => {
-  const decision = decisionOf({
-    inputs: [
-      TIER,
-      { name: 'plays today', typeRef: 'number', values: '[0..1000]' },
-    ],
-    outputs: [DECISION],
-    rules: [
-      { id: 'below', in: ['"guest","free"', '< 20'], out: ['"allow"'] },
-      { id: 'at', in: ['"guest","free"', '>= 20'], out: ['"deny"'] },
-      { id: 'plus', in: ['"plus"', '-'], out: ['"allow"'] },
-    ],
-  });
+const decision = decisionOf({
+  inputs: [
+    TIER,
+    { name: 'plays today', typeRef: 'number', values: '[0..1000]' },
+  ],
+  outputs: [DECISION],
+  rules: [
+    { id: 'below', in: ['"guest","free"', '< 20'], out: ['"allow"'] },
+    { id: 'at', in: ['"guest","free"', '>= 20'], out: ['"deny"'] },
+    { id: 'plus', in: ['"plus"', '-'], out: ['"allow"'] },
+  ],
+});
 
+describe('generated cases', () => {
   test('a limit L is checked at L-1, L and L+1, beside 0, 1 and the domain ends', () => {
     expect(caseValues(decision, 1)).toEqual([0, 1, 19, 20, 21, 1000]);
     expect(caseValues(decision, 0)).toEqual(['guest', 'free', 'plus']);
@@ -52,7 +52,9 @@ describe('generated cases', () => {
       rules: ['at'],
     });
   });
+});
 
+describe('generated case boundaries', () => {
   test('boundaries are clipped to the domain, and 0 and 1 only when inside it', () => {
     const narrow = decisionOf({
       inputs: [{ name: 'n', typeRef: 'number', values: '[5..30]' }],

@@ -1,5 +1,7 @@
 import { PaddleApiError } from './paddle-api-error';
-import type { PaddleEnvelope, PaddleErrorBody } from './wire';
+import type { Guard } from './paddle-guards';
+import { acceptAnyValue, arrayOf, isRecord } from './paddle-guards';
+import type { PaddleEnvelope } from './wire';
 import {
   PADDLE_API_VERSION,
   PADDLE_LIVE_ORIGIN,
@@ -17,6 +19,26 @@ export function paddleOriginForApiKey(apiKey: string): string {
     : PADDLE_LIVE_ORIGIN;
 }
 
+function errorField(payload: unknown, key: 'code' | 'detail'): string | null {
+  if (!isRecord(payload) || !isRecord(payload['error'])) return null;
+  const value = payload['error'][key];
+  return typeof value === 'string' ? value : null;
+}
+
+function paginationOf(
+  meta: unknown
+): NonNullable<PaddleEnvelope<unknown>['meta']> {
+  const pagination = isRecord(meta) ? meta['pagination'] : undefined;
+  if (!isRecord(pagination)) return {};
+  const next = pagination['next'];
+  return {
+    pagination: {
+      has_more: pagination['has_more'] === true,
+      next: typeof next === 'string' ? next : null,
+    },
+  };
+}
+
 export class PaddleApi {
   constructor(
     private readonly options: {
@@ -29,6 +51,7 @@ export class PaddleApi {
   async request<T>(
     method: 'GET' | 'POST' | 'PATCH',
     path: string,
+    guard: Guard<T>,
     body?: unknown
   ): Promise<PaddleEnvelope<T>> {
     const response = await this.options.fetch(
@@ -43,33 +66,59 @@ export class PaddleApi {
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       }
     );
-    const payload = (await response.json().catch(() => null)) as unknown;
+    const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
-      const error = (payload as PaddleErrorBody | null)?.error;
       throw new PaddleApiError(
         response.status,
-        error?.code ?? null,
-        error?.detail ?? null
+        errorField(payload, 'code'),
+        errorField(payload, 'detail')
       );
     }
-    return payload as PaddleEnvelope<T>;
+    if (!isRecord(payload)) {
+      throw new PaddleApiError(
+        response.status,
+        null,
+        'unexpected response body'
+      );
+    }
+    const data: unknown = payload['data'];
+    if (!guard(data)) {
+      throw new PaddleApiError(
+        response.status,
+        null,
+        'unexpected response data'
+      );
+    }
+    return { data, meta: paginationOf(payload['meta']) };
   }
 
   async data<T>(
     method: 'GET' | 'POST' | 'PATCH',
     path: string,
+    guard: Guard<T>,
     body?: unknown
   ): Promise<T> {
-    return (await this.request<T>(method, path, body)).data;
+    return (await this.request(method, path, guard, body)).data;
   }
 
-  async list<T>(path: string): Promise<readonly T[]> {
+  async send(
+    method: 'GET' | 'POST' | 'PATCH',
+    path: string,
+    body?: unknown
+  ): Promise<void> {
+    await this.request(method, path, acceptAnyValue, body);
+  }
+
+  async list<T>(path: string, guard: Guard<T>): Promise<readonly T[]> {
+    const isItems = arrayOf(guard);
     const out: T[] = [];
     let next: string | null = path;
     for (let page = 0; next !== null && page < 100; page += 1) {
-      const envelope: PaddleEnvelope<readonly T[]> = await this.request<
-        readonly T[]
-      >('GET', next);
+      const envelope: PaddleEnvelope<readonly T[]> = await this.request(
+        'GET',
+        next,
+        isItems
+      );
       out.push(...envelope.data);
       const cursor = envelope.meta?.pagination;
       next =

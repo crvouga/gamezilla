@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 
 export const THINKING_TIME_BOUNDS = { minMs: 2_000, maxMs: 20_000 } as const;
@@ -27,9 +28,11 @@ export function drawThinkingMs(
     if (seconds !== previous) choices.push(seconds);
   if (choices.length === 0)
     choices.push(high === shortest ? shortest + 1 : high - 1);
-  const seconds =
+  const seconds = present(
     choices[
       Math.min(choices.length - 1, Math.floor(random() * choices.length))
-    ]!;
+    ],
+    'choices[ Math.min(choices.length - 1, Math.floor(random() * choices.length)) ]'
+  );
   return seconds * SECOND_MS + Math.floor(random() * JITTER_MS);
 }

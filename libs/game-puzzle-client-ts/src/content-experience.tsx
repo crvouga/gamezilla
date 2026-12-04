@@ -16,6 +16,7 @@ import { ContentAuthorScreen } from './content-author-screen';
 import { ContentConnectionStatus } from './content-connection-status';
 import { ContentEditionScreen } from './content-edition-screen';
 import {
+  type ContentGame,
   ContentGameProvider,
   ContentPlaceProvider,
 } from './content-game-context';
@@ -115,8 +116,9 @@ function useContentNavigation(
   return { subject, place: nav.place, openPlace: nav.open, open, back };
 }
 
-/** One shared content experience for both independent and turn-based games. */
-export function ContentExperience(props: {
+type ContentNavigation = ReturnType<typeof useContentNavigation>;
+
+type ContentExperienceProps = {
   gameId: string;
   title: string;
   content: PuzzleContent;
@@ -124,18 +126,53 @@ export function ContentExperience(props: {
   /** Which of the game's puzzle choices this is: play, build, or history. */
   section: ContentSection;
   onBack: () => void;
-}): JSX.Element {
-  const engine = useSyncEngine();
-  const content = useContentLibrary(() => props.gameId);
-  const play = useContentAttempts(() => props.gameId);
-  const nav = useContentNavigation(
-    () => props.section,
-    () => props.onBack()
+};
+
+function contentGameValue(
+  props: ContentExperienceProps,
+  nav: ContentNavigation
+): ContentGame {
+  const catalog = createMemo(() =>
+    createPuzzleContentCatalog([
+      { id: props.gameId, puzzleContent: props.content },
+    ])
   );
-  const pages = useContentPages(content.library, play.library, nav.subject);
+  return {
+    get id() {
+      return props.gameId;
+    },
+    get title() {
+      return props.title;
+    },
+    get content() {
+      return props.content;
+    },
+    get client() {
+      return props.client;
+    },
+    get catalog() {
+      return catalog();
+    },
+    get section() {
+      return props.section;
+    },
+    open: nav.open,
+    back: nav.back,
+  };
+}
+
+function useContentStart(input: {
+  readonly gameId: Accessor<string>;
+  readonly content: ReturnType<typeof useContentLibrary>;
+  readonly play: ReturnType<typeof useContentAttempts>;
+  readonly pages: ReturnType<typeof useContentPages>;
+  readonly subject: Accessor<ContentSubject>;
+}) {
+  const { gameId, content, play, pages, subject } = input;
+  const engine = useSyncEngine();
   const selection = () => ({
-    gameId: props.gameId,
-    subject: nav.subject(),
+    gameId: gameId(),
+    subject: subject(),
     content: content.library(),
     play: play.library(),
     pages,
@@ -155,36 +192,28 @@ export function ContentExperience(props: {
   );
   const fetching = () =>
     !ready() && engine.status().online && engine.status().lastError === null;
-  const catalog = createMemo(() =>
-    createPuzzleContentCatalog([
-      { id: props.gameId, puzzleContent: props.content },
-    ])
+  return { started, fetching };
+}
+
+/** One shared content experience for both independent and turn-based games. */
+export function ContentExperience(props: ContentExperienceProps): JSX.Element {
+  const content = useContentLibrary(() => props.gameId);
+  const play = useContentAttempts(() => props.gameId);
+  const nav = useContentNavigation(
+    () => props.section,
+    () => props.onBack()
   );
+  const pages = useContentPages(content.library, play.library, nav.subject);
+  const { started, fetching } = useContentStart({
+    gameId: () => props.gameId,
+    content,
+    play,
+    pages,
+    subject: nav.subject,
+  });
+  const game = contentGameValue(props, nav);
   return (
-    <ContentGameProvider
-      value={{
-        get id() {
-          return props.gameId;
-        },
-        get title() {
-          return props.title;
-        },
-        get content() {
-          return props.content;
-        },
-        get client() {
-          return props.client;
-        },
-        get catalog() {
-          return catalog();
-        },
-        get section() {
-          return props.section;
-        },
-        open: nav.open,
-        back: nav.back,
-      }}
-    >
+    <ContentGameProvider value={game}>
       <ContentLibraryProvider
         value={{
           content: content.library,

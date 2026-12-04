@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { writeFileSync } from 'node:fs';
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import { assertEvolvable } from '@pkgs/db-schema-root-shared-ts/schema-evolution';
@@ -21,8 +21,8 @@ function main(): void {
     previous !== null &&
     JSON.stringify(previous.snapshot) === JSON.stringify(snapshot)
   ) {
-    console.log(
-      `schema snapshot release ${String(previous.release)} unchanged`
+    process.stdout.write(
+      `schema snapshot release ${String(previous.release)} unchanged\n`
     );
     return;
   }
@@ -32,7 +32,7 @@ function main(): void {
     serializeSnapshotFile({ release, snapshot }),
     'utf8'
   );
-  console.log(`schema snapshot release ${String(release)} written`);
+  process.stdout.write(`schema snapshot release ${String(release)} written\n`);
 }
 
 main();

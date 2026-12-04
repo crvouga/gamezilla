@@ -37,6 +37,36 @@ function ViewRow(props: {
   );
 }
 
+function SetUpWorldSection(props: {
+  readonly onOpen: (tool: HarnessHomeTool) => void;
+}): JSX.Element {
+  return (
+    <MenuSection title="Set up the world">
+      <MenuRow
+        title="Add or remove instances"
+        caption="Clients and servers, down to none of either"
+        leading={<ServerIcon size="md" />}
+        dataSet={{ 'harness-part': 'home-tool', tool: 'nodes' }}
+        onClick={() => props.onOpen('nodes')}
+      />
+      <MenuRow
+        title="Snapshots"
+        caption="Save this world, or go back to a saved one"
+        leading={<SaveIcon size="md" />}
+        dataSet={{ 'harness-part': 'home-tool', tool: 'snapshots' }}
+        onClick={() => props.onOpen('snapshots')}
+      />
+      <MenuRow
+        title="Commands"
+        caption="Crash, restart and partition instances, and the clock"
+        leading={<SearchIcon size="md" />}
+        dataSet={{ 'harness-part': 'home-tool', tool: 'commands' }}
+        onClick={() => props.onOpen('commands')}
+      />
+    </MenuSection>
+  );
+}
+
 export function HarnessHome(props: {
   readonly panels: readonly HarnessPanelRef[];
   readonly emulators: readonly HarnessHomeView[];
@@ -77,29 +107,7 @@ export function HarnessHome(props: {
           </For>
         </MenuSection>
       </Show>
-      <MenuSection title="Set up the world">
-        <MenuRow
-          title="Add or remove instances"
-          caption="Clients and servers, down to none of either"
-          leading={<ServerIcon size="md" />}
-          dataSet={{ 'harness-part': 'home-tool', tool: 'nodes' }}
-          onClick={() => props.onOpen('nodes')}
-        />
-        <MenuRow
-          title="Snapshots"
-          caption="Save this world, or go back to a saved one"
-          leading={<SaveIcon size="md" />}
-          dataSet={{ 'harness-part': 'home-tool', tool: 'snapshots' }}
-          onClick={() => props.onOpen('snapshots')}
-        />
-        <MenuRow
-          title="Commands"
-          caption="Crash, restart and partition instances, and the clock"
-          leading={<SearchIcon size="md" />}
-          dataSet={{ 'harness-part': 'home-tool', tool: 'commands' }}
-          onClick={() => props.onOpen('commands')}
-        />
-      </MenuSection>
+      <SetUpWorldSection onOpen={props.onOpen} />
     </ScrollView>
   );
 }

@@ -1,5 +1,5 @@
 import type { CheckpointSessionCtx } from '@libs/harness-ts/checkpoint-state';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { ProductHarness, ProductProbes } from '@libs/harness-ts/harness';
 import type {
   ReleaseEvidence,
   ReleaseVerdict,
@@ -34,28 +34,35 @@ export type ToolsState = {
   releaseEvidence: readonly ReleaseEvidence[];
   releaseVerdict: ReleaseVerdict | null;
 };
+const toolsStateByProbes = new WeakMap<ProductProbes, ToolsState>();
+
+function createToolsState(): ToolsState {
+  return {
+    notebookStore: createNotebookStore(new ObjectStoreImplInMemory()),
+    notebook: null,
+    notebookRun: null,
+    snapshots: [],
+    snapshotStore: new ObjectStoreImplInMemory(),
+    snapshotContext: null,
+    snapshotChrome: null,
+    disposeChrome: null,
+    beforeApps: new Map(),
+    checkpointApps: new Map(),
+    checkpointIds: new Map(),
+    keptApps: new Map(),
+    beforeRestoreApps: new Map(),
+    firstWorldPath: null,
+    restoreFailure: 'none',
+    consoleNav: DEFAULT_CONSOLE_NAV,
+    releaseEvidence: [],
+    releaseVerdict: null,
+  };
+}
+
 export function tools(s: ProductHarness): ToolsState {
-  if (s.probes.tools === undefined) {
-    s.probes.tools = {
-      notebookStore: createNotebookStore(new ObjectStoreImplInMemory()),
-      notebook: null,
-      notebookRun: null,
-      snapshots: [],
-      snapshotStore: new ObjectStoreImplInMemory(),
-      snapshotContext: null,
-      snapshotChrome: null,
-      disposeChrome: null,
-      beforeApps: new Map(),
-      checkpointApps: new Map(),
-      checkpointIds: new Map(),
-      keptApps: new Map(),
-      beforeRestoreApps: new Map(),
-      firstWorldPath: null,
-      restoreFailure: 'none',
-      consoleNav: DEFAULT_CONSOLE_NAV,
-      releaseEvidence: [],
-      releaseVerdict: null,
-    } satisfies ToolsState;
-  }
-  return s.probes.tools as ToolsState;
+  const existing = toolsStateByProbes.get(s.probes);
+  if (existing !== undefined) return existing;
+  const state = createToolsState();
+  toolsStateByProbes.set(s.probes, state);
+  return state;
 }

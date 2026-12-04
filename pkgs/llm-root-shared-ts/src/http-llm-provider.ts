@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
+import { isObjectValue, isPlainJsonObject } from './json-record';
 import type { LlmProvider } from './llm-provider';
 import { LlmProviderError } from './llm-provider';
 import type { LlmStructuredRequest, LlmStructuredResult } from './llm-types';
@@ -15,20 +16,14 @@ function trimBaseUrl(url: string): string {
 }
 
 function assertStructuredResult(value: unknown): LlmStructuredResult {
-  assert.ok(
-    value !== null && typeof value === 'object',
-    'http llm: response must be object',
-    { value }
-  );
-  const o = value as Record<string, unknown>;
-  assert.ok(
-    o['json'] !== null && typeof o['json'] === 'object',
-    'http llm: response.json must be object',
-    { json: o['json'] }
-  );
-  return {
-    json: o['json'] as Readonly<Record<string, unknown>>,
-  };
+  assert.ok(isObjectValue(value), 'http llm: response must be object', {
+    value,
+  });
+  const json = value['json'];
+  assert.ok(isObjectValue(json), 'http llm: response.json must be object', {
+    json,
+  });
+  return { json };
 }
 
 function parseWorkerErrorJson(detail: string): {
@@ -41,10 +36,7 @@ function parseWorkerErrorJson(detail: string): {
   } catch {
     return { parsed: undefined, rec: null };
   }
-  const rec =
-    parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
+  const rec = isPlainJsonObject(parsed) ? parsed : null;
   return { parsed, rec };
 }
 

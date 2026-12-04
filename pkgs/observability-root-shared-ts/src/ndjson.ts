@@ -33,29 +33,41 @@ const ATTRIBUTE_KEYS = {
   device: ATTR.APP_DEVICE_ID,
 } as const satisfies Record<Exclude<TraceIdentifierKind, 'trace'>, string>;
 
-function* parseText(text: string): Generator<NarrateSpan> {
+const ATTRIBUTE_KINDS: readonly Exclude<TraceIdentifierKind, 'trace'>[] = [
+  'session',
+  'mutation',
+  'test',
+  'user',
+  'device',
+];
+
+type ParsedJson = { readonly document: unknown };
+
+function parseJson(text: string): ParsedJson | undefined {
   try {
-    const document: unknown = JSON.parse(text);
-    const spans = spansFromDocument(document);
-    if (spans.length > 0) {
-      yield* spans;
-      return;
-    }
-  } catch {}
-  let offset = 0;
+    return { document: JSON.parse(text) };
+  } catch {
+    return undefined;
+  }
+}
+
+function spansOfJson(text: string): readonly NarrateSpan[] {
+  const parsed = parseJson(text);
+  return parsed === undefined ? [] : spansFromDocument(parsed.document);
+}
+
+function* parseText(text: string): Generator<NarrateSpan> {
+  const whole = spansOfJson(text);
+  if (whole.length > 0) {
+    yield* whole;
+    return;
+  }
   let previous: string | undefined;
-  while (offset < text.length) {
-    const newline = text.indexOf('\n', offset);
-    const end = newline === -1 ? text.length : newline;
-    const line = text.slice(offset, end);
-    offset = end + 1;
+  for (const line of text.split('\n')) {
     if (line === previous) continue;
     previous = line;
     if (line.trim() === '') continue;
-    try {
-      const document: unknown = JSON.parse(line);
-      yield* spansFromDocument(document);
-    } catch {}
+    yield* spansOfJson(line);
   }
 }
 
@@ -162,11 +174,7 @@ export class NdjsonTraceStore implements TraceStore {
         traces: [traceRefOf(anything, direct.spans)],
       };
     }
-    const kinds = Object.keys(ATTRIBUTE_KEYS) as Exclude<
-      TraceIdentifierKind,
-      'trace'
-    >[];
-    for (const kind of kinds) {
+    for (const kind of ATTRIBUTE_KINDS) {
       const traces = await this.by(
         kind,
         anything,

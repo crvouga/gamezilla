@@ -162,14 +162,12 @@ async function routeSocketMessage(
   await entry.server.handleClientMessage(data.connId, data.actor.id, parsed);
 }
 
-export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
-  const modules = new Map<string, AnyModule>(
-    deps.modules.map((module) => [module.name, module])
-  );
-  const entries = new Map<string, Entry>();
-  const sockets = new Map<string, HostedSocket>();
-
-  const entryFor = (topic: string, moduleName: string): Entry | null => {
+function createEntryFor(
+  deps: BunRoomHostDeps,
+  modules: ReadonlyMap<string, AnyModule>,
+  entries: Map<string, Entry>
+): (topic: string, moduleName: string) => Entry | null {
+  return (topic, moduleName) => {
     const module = modules.get(moduleName);
     if (module === undefined) return null;
     const key = entryKey(topic, moduleName);
@@ -179,39 +177,98 @@ export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
     entries.set(key, created);
     return created;
   };
+}
+
+function acceptSocket(
+  deps: BunRoomHostDeps,
+  modules: ReadonlyMap<string, AnyModule>,
+  args: {
+    readonly topic: string;
+    readonly moduleName: string;
+    readonly actorId: string;
+    readonly clientId: string;
+    readonly grants?: readonly string[];
+  }
+): BunRoomSocketData | null {
+  if (args.topic.length === 0) return null;
+  if (!modules.has(args.moduleName)) return null;
+  if (isReservedRoomIdentity(args.actorId)) return null;
+  return {
+    topic: args.topic,
+    moduleName: args.moduleName,
+    connId: deps.createId(),
+    actor: { id: args.actorId, clientId: args.clientId },
+    grants: args.grants ?? [],
+  };
+}
+
+async function openSocket(
+  hostState: {
+    readonly entryFor: (topic: string, moduleName: string) => Entry | null;
+    readonly sockets: Map<string, HostedSocket>;
+  },
+  data: BunRoomSocketData,
+  send: (raw: string) => void,
+  close: () => void
+): Promise<void> {
+  const { entryFor, sockets } = hostState;
+  sockets.set(data.connId, { data, close });
+  const entry = entryFor(data.topic, data.moduleName);
+  if (entry === null) return;
+  await entry.ready;
+  if (!sockets.has(data.connId)) return;
+  for (const stale of entry.server.connectionIdsForActor(
+    data.actor.id,
+    data.actor.clientId
+  )) {
+    entry.server.unregisterConnection(stale);
+  }
+  entry.server.registerConnection(
+    data.connId,
+    (payload) => send(JSON.stringify(payload)),
+    data.actor,
+    { grants: data.grants }
+  );
+}
+
+function closeSocket(
+  entries: ReadonlyMap<string, Entry>,
+  sockets: Map<string, HostedSocket>,
+  data: BunRoomSocketData
+): void {
+  sockets.delete(data.connId);
+  const entry = entries.get(entryKey(data.topic, data.moduleName));
+  if (entry === undefined) return;
+  if (entry.server.hasConnection(data.connId)) {
+    entry.server.unregisterConnection(data.connId);
+  }
+}
+
+function disposeHost(
+  entries: Map<string, Entry>,
+  sockets: Map<string, HostedSocket>
+): void {
+  for (const entry of entries.values()) {
+    entry.server.dispose();
+    entry.disposeSchedule();
+  }
+  entries.clear();
+  for (const socket of sockets.values()) socket.close();
+  sockets.clear();
+}
+
+export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
+  const modules = new Map<string, AnyModule>(
+    deps.modules.map((module) => [module.name, module])
+  );
+  const entries = new Map<string, Entry>();
+  const sockets = new Map<string, HostedSocket>();
+  const entryFor = createEntryFor(deps, modules, entries);
 
   return {
-    accept(args) {
-      if (args.topic.length === 0) return null;
-      if (!modules.has(args.moduleName)) return null;
-      if (isReservedRoomIdentity(args.actorId)) return null;
-      return {
-        topic: args.topic,
-        moduleName: args.moduleName,
-        connId: deps.createId(),
-        actor: { id: args.actorId, clientId: args.clientId },
-        grants: args.grants ?? [],
-      };
-    },
-    async open(data, send, close) {
-      sockets.set(data.connId, { data, close });
-      const entry = entryFor(data.topic, data.moduleName);
-      if (entry === null) return;
-      await entry.ready;
-      if (!sockets.has(data.connId)) return;
-      for (const stale of entry.server.connectionIdsForActor(
-        data.actor.id,
-        data.actor.clientId
-      )) {
-        entry.server.unregisterConnection(stale);
-      }
-      entry.server.registerConnection(
-        data.connId,
-        (payload) => send(JSON.stringify(payload)),
-        data.actor,
-        { grants: data.grants }
-      );
-    },
+    accept: (args) => acceptSocket(deps, modules, args),
+    open: (data, send, close) =>
+      openSocket({ entryFor, sockets }, data, send, close),
     message: (data, raw) =>
       routeSocketMessage(
         entryFor(data.topic, data.moduleName),
@@ -219,24 +276,9 @@ export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
         data,
         raw
       ),
-    close(data) {
-      sockets.delete(data.connId);
-      const entry = entries.get(entryKey(data.topic, data.moduleName));
-      if (entry === undefined) return;
-      if (entry.server.hasConnection(data.connId)) {
-        entry.server.unregisterConnection(data.connId);
-      }
-    },
+    close: (data) => closeSocket(entries, sockets, data),
     service: createService(entryFor, sockets),
     listTopics: () => [...entries.keys()],
-    dispose() {
-      for (const entry of entries.values()) {
-        entry.server.dispose();
-        entry.disposeSchedule();
-      }
-      entries.clear();
-      for (const socket of sockets.values()) socket.close();
-      sockets.clear();
-    },
+    dispose: () => disposeHost(entries, sockets),
   };
 }

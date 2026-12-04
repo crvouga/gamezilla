@@ -1,7 +1,10 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryContract,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import {
   parseStoredSources,
@@ -60,6 +63,39 @@ export async function resultRequestBasis(
   };
 }
 
+async function resultCacheKeys(
+  db: SqlClient,
+  scope: string
+): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
+  const result = await resultRequestBasis(db, scope);
+  return {
+    ...(result.lastHash === undefined ? {} : { lastHash: result.lastHash }),
+    ...(result.checkpoint === undefined
+      ? {}
+      : { checkpoint: result.checkpoint }),
+  };
+}
+
+async function scopeHashStillHolds(args: {
+  readonly db: SqlClient;
+  readonly entry: ScopeCacheEntry;
+  readonly declared: QueryContract | undefined;
+  readonly getMergeDeps: () => MergeApplierDeps;
+  readonly scopeClean: boolean;
+  readonly lastHash: string;
+}): Promise<boolean> {
+  if (args.scopeClean) return true;
+  const query = args.declared;
+  if (query === undefined || isResultQuery(query)) return true;
+  const localHash = await computeLocalScopeHash({
+    db: args.db,
+    query,
+    params: args.entry.spec.params,
+    env: args.getMergeDeps().env,
+  });
+  return localHash === args.lastHash;
+}
+
 export async function requestCacheKeys(args: {
   readonly db: SqlClient;
   readonly entry: ScopeCacheEntry;
@@ -69,36 +105,19 @@ export async function requestCacheKeys(args: {
 }): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
   const declared = args.queryRegistry?.[args.entry.spec.name];
   if (declared !== undefined && isResultQuery(declared)) {
-    const result = await resultRequestBasis(args.db, args.entry.scope);
-    return {
-      ...(result.lastHash === undefined ? {} : { lastHash: result.lastHash }),
-      ...(result.checkpoint === undefined
-        ? {}
-        : { checkpoint: result.checkpoint }),
-    };
+    return resultCacheKeys(args.db, args.entry.scope);
   }
   const basis = await loadScopeBasis(args.db, args.entry.scope);
   const checkpoint =
     basis.last_checkpoint !== null ? { checkpoint: basis.last_checkpoint } : {};
   if (basis.last_hash === null) return checkpoint;
-
-  if (args.scopeClean) {
-    return { lastHash: basis.last_hash, ...checkpoint };
-  }
-
-  const query = declared;
-  if (query === undefined || isResultQuery(query)) {
-    return { lastHash: basis.last_hash, ...checkpoint };
-  }
-
-  const localHash = await computeLocalScopeHash({
+  const holds = await scopeHashStillHolds({
     db: args.db,
-    query,
-    params: args.entry.spec.params,
-    env: args.getMergeDeps().env,
+    entry: args.entry,
+    declared,
+    getMergeDeps: args.getMergeDeps,
+    scopeClean: args.scopeClean,
+    lastHash: basis.last_hash,
   });
-  if (localHash !== basis.last_hash) {
-    return checkpoint;
-  }
-  return { lastHash: basis.last_hash, ...checkpoint };
+  return holds ? { lastHash: basis.last_hash, ...checkpoint } : checkpoint;
 }

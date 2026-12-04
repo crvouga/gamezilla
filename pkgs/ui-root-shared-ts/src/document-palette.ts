@@ -1,10 +1,13 @@
 import { COLOR_PALETTE, COLOR_REFERENCES } from './color-palette.ts';
 import type { ColorTokenName } from './colors-types';
-
+import designTokens from './design-tokens.json' with { type: 'json' };
+import { tokenNames } from './design-tokens.ts';
 import { documentMetrics } from './document-metrics.ts';
 import { renderElevations } from './shadows.ts';
 
-export const COLOR_TOKEN_NAMES = Object.keys(COLOR_PALETTE) as ColorTokenName[];
+export const COLOR_TOKEN_NAMES: ColorTokenName[] = tokenNames(
+  designTokens.color
+);
 
 export function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
@@ -90,11 +93,14 @@ export function materialVariables() {
   ];
 }
 
-export function withDocumentPalette(css: string): string {
-  const all = materialVariables();
+function growMaterials(
+  css: string,
+  all: readonly (readonly [string, string])[]
+): Set<string> {
   const chosen = new Set<string>();
   let text = css;
-  for (let grown = true; grown; ) {
+  let grown = true;
+  for (let pass = 0; grown && pass <= all.length; pass++) {
     grown = false;
     for (const [name, value] of all) {
       if (chosen.has(name) || !text.includes(`var(${name})`)) continue;
@@ -103,6 +109,12 @@ export function withDocumentPalette(css: string): string {
       grown = true;
     }
   }
+  return chosen;
+}
+
+export function withDocumentPalette(css: string): string {
+  const all = materialVariables();
+  const chosen = growMaterials(css, all);
   const materials = all
     .filter(([name]) => chosen.has(name))
     .map(([name, value]) => `${name}:${value}`);

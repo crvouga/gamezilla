@@ -4,11 +4,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
 import fc from 'fast-check';
+import { webViewStub } from './web-view-support';
 
 beforeAll(() => {
   GlobalRegistrator.register();
@@ -19,14 +21,14 @@ afterAll(async () => {
 });
 
 function domView(): BunWebView {
-  return {
+  return webViewStub({
     navigate: () => Promise.resolve(),
     click: () => Promise.resolve(),
     press: () => Promise.resolve(),
-    evaluate: (script: string) => Promise.resolve(runInThisContext(script)),
+    evaluate: (script) => Promise.resolve(runInThisContext(script)),
     screenshot: () => Promise.resolve(new Uint8Array()),
     close: () => undefined,
-  } as unknown as BunWebView;
+  });
 }
 
 function driver(): BunWebviewDriver {
@@ -119,7 +121,10 @@ test('Enter activates a clipped conformance button exactly once', async () => {
   document.body.innerHTML =
     '<div style="position:absolute;width:1px;height:1px;overflow:hidden"><button tabindex="-1" data-testid="send">Send</button></div>';
   let sent = 0;
-  document.querySelector('button')!.addEventListener('click', () => {
+  present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  ).addEventListener('click', () => {
     sent++;
   });
   await driver().get('send').key('enter');
@@ -129,7 +134,10 @@ test('Enter activates a clipped conformance button exactly once', async () => {
 test('a canceled Enter never performs a button default action', async () => {
   document.body.innerHTML = '<button data-testid="send">Send</button>';
   let sent = 0;
-  const button = document.querySelector('button')!;
+  const button = present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  );
   button.addEventListener('keydown', (event) => event.preventDefault());
   button.addEventListener('click', () => {
     sent++;
@@ -141,7 +149,10 @@ test('a canceled Enter never performs a button default action', async () => {
 test('arrow keys reach the focused control and the next global key follows its focus', async () => {
   document.body.innerHTML = '<button data-testid="column">Column</button>';
   const keys: string[] = [];
-  document.querySelector('button')!.addEventListener('keydown', (event) => {
+  present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  ).addEventListener('keydown', (event) => {
     keys.push(event.key);
     event.preventDefault();
   });
@@ -160,7 +171,10 @@ test('the portable command-palette key uses the Mac primary modifier', async () 
   });
   document.body.innerHTML = '<button data-testid="account">Account</button>';
   let opened = false;
-  document.querySelector('button')!.addEventListener('keydown', (event) => {
+  present(
+    document.querySelector('button'),
+    "document.querySelector('button')"
+  ).addEventListener('keydown', (event) => {
     opened = event.key === 'k' && event.metaKey && !event.ctrlKey;
     event.preventDefault();
   });
@@ -177,12 +191,14 @@ test('Space selects the requested native radio instead of the previous time cont
   document.body.innerHTML =
     '<label><input type="radio" name="pace" checked data-testid="pace-2-1">2+1</label><label><input type="radio" name="pace" data-testid="pace-5-0">5+0</label>';
   await driver().get('pace-5-0').key('space');
-  const previous = document.querySelector<HTMLInputElement>(
-    '[data-testid="pace-2-1"]'
-  )!;
-  const requested = document.querySelector<HTMLInputElement>(
-    '[data-testid="pace-5-0"]'
-  )!;
+  const previous = present(
+    document.querySelector<HTMLInputElement>('[data-testid="pace-2-1"]'),
+    'document.querySelector<HTMLInputElement>( \'[data-testid="pace-2-1"]\' )'
+  );
+  const requested = present(
+    document.querySelector<HTMLInputElement>('[data-testid="pace-5-0"]'),
+    'document.querySelector<HTMLInputElement>( \'[data-testid="pace-5-0"]\' )'
+  );
   expect(previous.checked).toBe(false);
   expect(requested.checked).toBe(true);
 });
@@ -202,9 +218,12 @@ test('Space selects exactly the requested option across native radio groups', as
         ).join('');
         await driver().get(`radio-${selected}`).key('space');
         for (let index = 0; index < count; index++) {
-          const option = document.querySelector<HTMLInputElement>(
-            `[data-testid="radio-${index}"]`
-          )!;
+          const option = present(
+            document.querySelector<HTMLInputElement>(
+              `[data-testid="radio-${index}"]`
+            ),
+            'document.querySelector<HTMLInputElement>( `[data-testid="radio-${index}"]` )'
+          );
           expect(option.checked).toBe(index === selected);
         }
       }

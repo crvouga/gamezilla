@@ -1,13 +1,9 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { CAPTURE } from '@pkgs/chess-board-root-harness-ts/positions';
 import { Chess } from 'chess.js';
-import { openBrowserExample } from './browser-fixture';
+import { useBrowserExample } from './browser-fixture';
 
-let browser: Awaited<ReturnType<typeof openBrowserExample>>;
-beforeAll(async () => {
-  browser = await openBrowserExample();
-}, 60_000);
-afterAll(() => browser.close());
+const browser = useBrowserExample();
 
 async function act(script: string) {
   await browser.view.evaluate(

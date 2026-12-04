@@ -1,21 +1,18 @@
 import { expect, test } from 'bun:test';
-import { askForRandomFleet } from '@libs/battleship-harness-ts/battleship-actions';
-
-const RANDOM = 'game-session-setup-random';
+import { tapRandomFleetIfPressable } from '@libs/battleship-harness-ts/battleship-actions';
 
 // regression: battleship-random-fleet-disabled-tap
 test('asking for a random fleet while ready leaves the disabled control unpressed', async () => {
-  const node = (testId: string) => ({
-    isVisible: async () => testId === RANDOM,
-    attribute: async (name: string) =>
-      testId === RANDOM && name === 'disabled' ? '' : null,
+  const random = {
+    isVisible: async () => true,
+    attribute: async (name: string) => (name === 'disabled' ? '' : null),
     tap: async () => {
-      throw new Error(`${testId} tap: native click never delivered a press`);
+      throw new Error(
+        'game-session-setup-random tap: native click never delivered a press'
+      );
     },
-  });
-  const s = {
-    actors: new Map([['alice', { ui: { get: node } }]]),
-    session: { waitForIdle: async () => {} },
-  } as never;
-  await expect(askForRandomFleet.act(s, 'alice')).resolves.toBeUndefined();
+  };
+  await expect(
+    tapRandomFleetIfPressable(random, async () => {})
+  ).resolves.toBeUndefined();
 });

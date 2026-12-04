@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { logOutThroughUi } from '@libs/synthetic-population-behavior-shared-ts/application-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { stubDriver, stubNode } from './automation-driver';
 
 test('sign-out waits for the dismissed success surface to release the screen', async () => {
   // regression: sign-out-dismissal-still-covers-screen
@@ -10,8 +10,8 @@ test('sign-out waits for the dismissed success surface to release the screen', a
   let signedOut = false;
   let dismissed = false;
   let modalVisible = true;
-  const driver = {
-    get: (id: string) => ({
+  const driver = stubDriver((id) =>
+    stubNode({
       isVisible: async () =>
         id === Handles.authSignOutModal
           ? modalVisible
@@ -21,7 +21,7 @@ test('sign-out waits for the dismissed success surface to release the screen', a
         if (id === Handles.authSignOutConfirm) signedOut = true;
         if (id === Handles.authSignOutDone) dismissed = true;
       },
-      wait: async (state: string, options?: { visibleOr?: string[] }) => {
+      wait: async (state, options) => {
         if (id !== Handles.authSignOutModal || state !== 'hidden') return;
         if (options?.visibleOr?.includes(Handles.authSignOutDone)) return;
         expect(dismissed).toBe(true);
@@ -29,8 +29,8 @@ test('sign-out waits for the dismissed success surface to release the screen', a
         await closing.promise;
         modalVisible = false;
       },
-    }),
-  } as unknown as Driver;
+    })
+  );
   const operation = logOutThroughUi(driver);
   try {
     expect(
@@ -50,24 +50,21 @@ test('sign-out waits for the dismissed success surface to release the screen', a
 test('the signed-out screen can replace the pending confirmation', async () => {
   // regression: sign-out-dialog-replaced-during-submit
   let modalVisible = true;
-  const driver = {
-    get: (id: string) => ({
+  const driver = stubDriver((id) =>
+    stubNode({
       isVisible: async () => id === Handles.authSignOutModal && modalVisible,
       tap: async () => {
         expect(id).not.toBe(Handles.authSignOutDone);
       },
-      wait: async (
-        state: string,
-        options?: { visibleOr?: readonly string[] }
-      ) => {
+      wait: async (state, options) => {
         if (id === Handles.authSignOutModal && modalVisible) {
           expect(state).toBe('hidden');
           expect(options?.visibleOr).toEqual([Handles.authSignOutDone]);
           modalVisible = false;
         }
       },
-    }),
-  } as unknown as Driver;
+    })
+  );
   await logOutThroughUi(driver);
   expect(modalVisible).toBe(false);
 });
@@ -77,8 +74,8 @@ test.each([true, false])(
   async (closedDuringTap) => {
     let open = true;
     const failedTap = new Error('The Done button disappeared during the tap');
-    const driver = {
-      get: (id: string) => ({
+    const driver = stubDriver((id) =>
+      stubNode({
         isVisible: () =>
           Promise.resolve(
             id === Handles.authSignOutModal
@@ -92,8 +89,8 @@ test.each([true, false])(
           }
         },
         wait: async () => {},
-      }),
-    } as unknown as Driver;
+      })
+    );
     const operation = logOutThroughUi(driver);
     if (closedDuringTap) await operation;
     else await expect(operation).rejects.toBe(failedTap);

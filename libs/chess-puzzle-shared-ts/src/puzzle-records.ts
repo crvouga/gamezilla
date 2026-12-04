@@ -20,18 +20,22 @@ function splitWords(raw: unknown): readonly string[] {
   return raw.split(/\s+/).filter((s) => s.length > 0);
 }
 
+function stringItems(values: readonly unknown[]): readonly string[] {
+  return values.filter((v): v is string => typeof v === 'string');
+}
+
 function listCell(raw: unknown): readonly string[] {
-  if (Array.isArray(raw)) {
-    return raw.filter((v): v is string => typeof v === 'string');
-  }
+  if (Array.isArray(raw)) return stringItems(raw);
   if (typeof raw !== 'string') return [];
   const trimmed = raw.trim();
   if (!trimmed.startsWith('[')) return splitWords(trimmed);
+  let parsed: unknown;
   try {
-    return listCell(JSON.parse(trimmed) as unknown);
+    parsed = JSON.parse(trimmed);
   } catch {
     return splitWords(trimmed);
   }
+  return Array.isArray(parsed) ? stringItems(parsed) : [];
 }
 
 export function validateLichessPuzzleRow(

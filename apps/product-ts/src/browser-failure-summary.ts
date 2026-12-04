@@ -1,43 +1,41 @@
 import { BROWSER_STARTUP_STAGES } from '@libs/app-env-client-ts/browser-identity';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
+type StorageStartup = {
+  readonly read: () => unknown;
+  readonly stages: readonly string[];
+};
+
+type StorageEntries = AsyncIterable<
+  readonly [string, { readonly kind: string }]
+>;
+
 type BrowserStorageEvidencePorts = {
   readonly pathname: string;
   readonly readIdentity: (key: string) => string | null;
-  readonly startup: {
-    readonly read: () => unknown;
-    readonly stages: readonly string[];
-  };
-  readonly directories: () => Promise<
-    AsyncIterable<readonly [string, { readonly kind: string }]>
-  >;
+  readonly startup: StorageStartup;
+  readonly directories: () => Promise<StorageEntries>;
   readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
 };
 
-export async function captureBrowserStorageEvidence(
-  ports: BrowserStorageEvidencePorts
-): Promise<string> {
-  const identity = (key: string): string | null => {
-    try {
-      const value = ports.readIdentity(key);
-      return value !== null &&
-        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value)
-        ? value
-        : null;
-    } catch {
-      return null;
-    }
-  };
-  const state = {
-    pathname: ports.pathname.slice(0, 256),
-    accountId: identity('lastLocalAccountId'),
-    deviceId: identity('deviceId'),
-    databases: [] as string[],
-    opfs: 'unavailable',
-    pendingStartup: [] as string[],
-  };
+function identityValue(
+  readIdentity: (key: string) => string | null,
+  key: string
+): string | null {
   try {
-    const diagnostic = ports.startup.read();
+    const value = readIdentity(key);
+    return value !== null &&
+      /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value)
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function pendingStartupStages(startup: StorageStartup): string[] {
+  try {
+    const diagnostic = startup.read();
     const line =
       typeof diagnostic === 'string'
         ? diagnostic
@@ -48,31 +46,77 @@ export async function captureBrowserStorageEvidence(
     const pending = new Set(
       line?.slice('startup.pending='.length).split(',') ?? []
     );
-    state.pendingStartup = ports.startup.stages.filter((stage) =>
-      pending.has(stage)
-    );
-  } catch {}
-  let stopped = false;
+    return startup.stages.filter((stage) => pending.has(stage));
+  } catch {
+    return [];
+  }
+}
+
+async function scanDatabaseNames(
+  entries: StorageEntries,
+  databases: string[],
+  isStopped: () => boolean
+): Promise<void> {
+  let scanned = 0;
+  for await (const [name, entry] of entries) {
+    if (isStopped()) return;
+    if (entry.kind === 'directory' && /^user_[a-f0-9]{12}$/.test(name))
+      databases.push(name);
+    if (++scanned >= 32 || databases.length >= 8) break;
+  }
+}
+
+async function collectStorageDirectories(
+  directories: () => Promise<StorageEntries>,
+  databases: string[],
+  isStopped: () => boolean
+): Promise<boolean> {
+  try {
+    await scanDatabaseNames(await directories(), databases, isStopped);
+    return !isStopped();
+  } catch {
+    return false;
+  }
+}
+
+function storageDeadline(
+  timers: Pick<Timers, 'setTimeout'>,
+  expire: () => void
+): { readonly deadline: Promise<void>; readonly timer: unknown } {
   let timer: unknown;
   const deadline = new Promise<void>((resolve) => {
-    timer = ports.timers.setTimeout(() => {
-      stopped = true;
-      state.opfs = 'timeout';
+    timer = timers.setTimeout(() => {
+      expire();
       resolve();
     }, 1_000);
   });
+  return { deadline, timer };
+}
+
+export async function captureBrowserStorageEvidence(
+  ports: BrowserStorageEvidencePorts
+): Promise<string> {
+  const databases: string[] = [];
+  const state = {
+    pathname: ports.pathname.slice(0, 256),
+    accountId: identityValue(ports.readIdentity, 'lastLocalAccountId'),
+    deviceId: identityValue(ports.readIdentity, 'deviceId'),
+    databases,
+    opfs: 'unavailable',
+    pendingStartup: pendingStartupStages(ports.startup),
+  };
+  let stopped = false;
+  const { deadline, timer } = storageDeadline(ports.timers, () => {
+    stopped = true;
+    state.opfs = 'timeout';
+  });
   const collect = async (): Promise<void> => {
-    try {
-      const entries = await ports.directories();
-      let scanned = 0;
-      for await (const [name, entry] of entries) {
-        if (stopped) return;
-        if (entry.kind === 'directory' && /^user_[a-f0-9]{12}$/.test(name))
-          state.databases.push(name);
-        if (++scanned >= 32 || state.databases.length >= 8) break;
-      }
-      if (!stopped) state.opfs = 'available';
-    } catch {}
+    const complete = await collectStorageDirectories(
+      ports.directories,
+      databases,
+      () => stopped
+    );
+    if (complete) state.opfs = 'available';
   };
   try {
     await Promise.race([collect(), deadline]);
@@ -83,7 +127,22 @@ export async function captureBrowserStorageEvidence(
   }
 }
 
-export const BROWSER_FAILURE_STORAGE = `(${captureBrowserStorageEvidence.toString()})({
+const BROWSER_STORAGE_FUNCTIONS = [
+  identityValue,
+  pendingStartupStages,
+  scanDatabaseNames,
+  collectStorageDirectories,
+  storageDeadline,
+  captureBrowserStorageEvidence,
+];
+
+const BROWSER_STORAGE_SOURCE = BROWSER_STORAGE_FUNCTIONS.map((fn) =>
+  fn.toString()
+).join('\n');
+
+export const BROWSER_FAILURE_STORAGE = `(() => {
+${BROWSER_STORAGE_SOURCE}
+return captureBrowserStorageEvidence({
   pathname: location.pathname,
   readIdentity: key => localStorage.getItem(key),
   startup: { read: () => globalThis.__obs?.(), stages: ${JSON.stringify(BROWSER_STARTUP_STAGES)} },
@@ -93,7 +152,8 @@ export const BROWSER_FAILURE_STORAGE = `(${captureBrowserStorageEvidence.toStrin
     return directory.entries();
   },
   timers: { setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms), clearTimeout: id => globalThis.clearTimeout(id) }
-})`;
+});
+})()`;
 
 export async function readBrowserStorageEvidence(
   evaluate: (script: string) => Promise<unknown>,

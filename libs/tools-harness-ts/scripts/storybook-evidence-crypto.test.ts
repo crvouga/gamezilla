@@ -1,6 +1,7 @@
 // @io-wall-ok random
 import { expect, test } from 'bun:test';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { requireRecord } from './checked-json';
 import { decodeBaselineLog, encodeBaselineLog } from './storybook-baseline-log';
 import { openEvidence, sealEvidence } from './storybook-evidence-crypto';
 
@@ -20,9 +21,12 @@ test('export logs reveal no trace content and require the recipient private key'
 
 test('authenticated encryption rejects tampered evidence before decoding', () => {
   const encrypted = sealEvidence('record', keys.publicKey, randomBytes(44));
-  const envelope = JSON.parse(decodeBaselineLog(encrypted)) as { tag: string };
-  envelope.tag = Buffer.alloc(16).toString('base64');
+  const envelope = requireRecord(
+    JSON.parse(decodeBaselineLog(encrypted)),
+    'evidence envelope'
+  );
+  const tampered = { ...envelope, tag: Buffer.alloc(16).toString('base64') };
   expect(() =>
-    openEvidence(encodeBaselineLog(JSON.stringify(envelope)), keys.privateKey)
+    openEvidence(encodeBaselineLog(JSON.stringify(tampered)), keys.privateKey)
   ).toThrow();
 });

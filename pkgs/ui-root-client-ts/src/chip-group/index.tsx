@@ -191,15 +191,7 @@ export function ChipGroup<K extends string = string>(
           {props.label}
         </span>
       </Show>
-      <Show
-        when={isMultiple(props) ? props : undefined}
-        fallback={
-          <SingleChips
-            group={props as ChipGroupSingleProps<K>}
-            labelledBy={labelledBy()}
-          />
-        }
-      >
+      <Show when={isMultiple(props) ? props : undefined}>
         {(group) => (
           <div
             class="box flex-row flex-wrap gap-2"
@@ -211,6 +203,9 @@ export function ChipGroup<K extends string = string>(
             <MultipleChips group={group()} />
           </div>
         )}
+      </Show>
+      <Show when={!isMultiple(props) ? props : undefined}>
+        {(group) => <SingleChips group={group()} labelledBy={labelledBy()} />}
       </Show>
     </div>
   );

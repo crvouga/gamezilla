@@ -12,7 +12,7 @@ import {
   pgQueryWithOptionalSearchPathPin,
   pgRunResultFromQuery,
 } from './impl-pg-shared';
-import type { Client } from './pg-types';
+import type { Client, QueryResult, QueryResultRow } from './pg-types';
 import { assertPgSessionSchema, setPgSessionSchema } from './session-schema';
 
 export class SqlClientImplPgClient implements PostgresSqlClient {
@@ -31,8 +31,11 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
     await this.client.end();
   }
 
-  private pgQuery(sql: string, params?: unknown[]) {
-    return pgQueryWithOptionalSearchPathPin({
+  private pgQuery<T extends QueryResultRow = QueryResultRow>(
+    sql: string,
+    params?: unknown[]
+  ): Promise<QueryResult<T>> {
+    return pgQueryWithOptionalSearchPathPin<T>({
       queryable: this.client,
       dbScope: this.dbScope,
       pinSearchPathEachQuery: this.pinSearchPathEachQuery,
@@ -42,7 +45,7 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
   }
 
   async query<T extends Record<string, unknown>>(query: Sql<T>): Promise<T[]> {
-    const res = await this.pgQuery(query.sql, [...query.values]);
+    const res = await this.pgQuery<T>(query.sql, [...query.values]);
     return pgQueryRows<T>(res);
   }
 
@@ -57,7 +60,7 @@ export class SqlClientImplPgClient implements PostgresSqlClient {
     const text = query.sql;
     return {
       query: async (params?: Value[]) => {
-        const res = await this.pgQuery(text, params);
+        const res = await this.pgQuery<T>(text, params);
         return pgQueryRows<T>(res);
       },
       run: async (params?: Value[]) => {

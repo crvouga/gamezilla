@@ -1,5 +1,6 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { expectShellShown } from '@libs/harness-ts/driver-gestures';
+import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorUsername } from '@libs/harness-ts/run-scope';
 import { searchUsername } from '@libs/search-harness-ts/search-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -67,7 +68,7 @@ export const cancelFriendRequest = scenarioAction({
 });
 
 async function openFriendProfile(
-  s: Parameters<typeof actorUi>[0],
+  s: ProductHarness,
   actorId: string,
   username: string
 ): Promise<void> {
@@ -152,7 +153,7 @@ export const unblockFriend = scenarioAction({
 });
 
 async function closeShownRequest(
-  s: Parameters<typeof actorUi>[0],
+  s: ProductHarness,
   actorId: string
 ): Promise<void> {
   const ui = await actorUi(s, actorId);

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import {
   destinationsFromInternals,
   destinationsFromPublicApi,
@@ -9,6 +9,7 @@ import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { Chess } from 'chess.js';
 import fc from 'fast-check';
+import { withMoveGenerationCounter } from './move-generation-counter';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -26,12 +27,6 @@ const positions = fc.array(fc.nat(), { maxLength: 160 }).map((picks) => {
 const sorted = (list: readonly { to: Square }[]) =>
   [...list].sort((a, b) => a.to.localeCompare(b.to));
 
-let restore: (() => void) | undefined;
-afterEach(() => {
-  restore?.();
-  restore = undefined;
-});
-
 describe('destinations', () => {
   test('this chess.js has the fast path (a slow fallback must be a decision)', () => {
     expect(hasFastDestinations(new Chess())).toBe(true);
@@ -44,7 +39,7 @@ describe('destinations', () => {
         for (const row of chess.board()) {
           for (const cell of row) {
             if (cell === null || cell.color !== chess.turn()) continue;
-            const from = cell.square as Square;
+            const from = cell.square;
             expect(
               sorted(destinationsFromInternals(chess, from) ?? [])
             ).toEqual(sorted(destinationsFromPublicApi(chess, from)));
@@ -58,27 +53,19 @@ describe('destinations', () => {
     const game = new ChessGame(
       'r3k2r/pppqbppp/2n1bn2/3pp3/3PP3/2N1BN2/PPPQBPPP/R3K2R w KQkq - 0 1'
     );
-    const proto = Chess.prototype as unknown as Record<string, unknown>;
-    const original = proto['_moves'] as (...a: unknown[]) => unknown;
-    let generations = 0;
-    proto['_moves'] = function (this: Chess, ...args: unknown[]) {
-      generations += 1;
-      return original.apply(this, args);
-    };
-    restore = () => {
-      proto['_moves'] = original;
-    };
-    expect([...game.legalMovesFrom('e1')].sort()).toEqual([
-      'a1',
-      'c1',
-      'd1',
-      'f1',
-      'g1',
-      'h1',
-    ]);
-    expect(generations).toBe(0);
-    game.legalMovesFrom('e1');
-    game.moveRequiresPromotion('e1', 'g1');
-    expect(generations).toBe(0);
+    withMoveGenerationCounter((generations) => {
+      expect([...game.legalMovesFrom('e1')].sort()).toEqual([
+        'a1',
+        'c1',
+        'd1',
+        'f1',
+        'g1',
+        'h1',
+      ]);
+      expect(generations()).toBe(0);
+      game.legalMovesFrom('e1');
+      game.moveRequiresPromotion('e1', 'g1');
+      expect(generations()).toBe(0);
+    });
   });
 });

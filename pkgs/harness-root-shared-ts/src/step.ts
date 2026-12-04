@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import type { TraceRecorder } from './trace';
 
@@ -18,7 +19,7 @@ export function choose<T>(
       size: 1,
       consumed: false,
     });
-    return alternatives[0]!;
+    return present(alternatives[0], 'alternatives[0]');
   }
   const index = rng.int(alternatives.length);
   trace?.record({
@@ -28,5 +29,5 @@ export function choose<T>(
     size: alternatives.length,
     consumed: true,
   });
-  return alternatives[index]!;
+  return present(alternatives[index], 'alternatives[index]');
 }

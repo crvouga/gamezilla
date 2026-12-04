@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   cellKey,
   type EndpointPair,
@@ -43,7 +44,7 @@ function invalidCell(
   index: number,
   ctx: PathContext
 ): NumberlinkIssue | null {
-  const cell = path.cells[index]!;
+  const cell = present(path.cells[index], 'path.cells[index]');
   if (!inBounds(ctx.definition, cell))
     return { code: 'path_outside', message: 'Keep the path inside the board.' };
   if (ctx.occupied.has(cellKey(cell)))

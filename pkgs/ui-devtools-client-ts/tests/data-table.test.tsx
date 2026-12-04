@@ -66,7 +66,7 @@ async function firstCellTexts(): Promise<string[]> {
   );
 }
 
-describe('DataTable', () => {
+describe('DataTable renders rows and cells', () => {
   test('renders a semantic table with header, rows, and custom cells', async () => {
     const loadPage = createMemoryPageLoader(() => ROWS, compare);
     renderUi(() => (
@@ -91,7 +91,9 @@ describe('DataTable', () => {
     expect(document.querySelector('tbody em')?.textContent).toBe('r0');
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
   });
+});
 
+describe('DataTable sorts and pages', () => {
   test('sortable headers are buttons with aria-sort and toggle direction', async () => {
     const loadPage = createMemoryPageLoader(() => ROWS, compare);
     renderUi(() => (
@@ -149,15 +151,18 @@ describe('DataTable', () => {
     });
     expect(loadPage).toHaveBeenCalledTimes(2);
   });
+});
 
+describe('DataTable selection and clicks', () => {
   test('row clicks fire onRowClick; selection checkboxes stay separate', async () => {
     const onRowClick = mock();
     const onSelectedKeysChange = mock((_keys: readonly string[]) => {});
     const [selected, setSelected] = createSignal<readonly string[]>([]);
+    const loadPage = createMemoryPageLoader(() => ROWS.slice(0, 3));
     renderUi(() => (
       <DataTable
         columns={COLUMNS}
-        loadPage={createMemoryPageLoader(() => ROWS.slice(0, 3))}
+        loadPage={loadPage}
         getRowId={(r) => r.id}
         onRowClick={onRowClick}
         selectionMode="multiple"
@@ -194,7 +199,9 @@ describe('DataTable', () => {
     fireEvent.click(firstRowButton);
     expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
   });
+});
 
+describe('DataTable empty and error states', () => {
   test('shows empty and error states with retry', async () => {
     let fail = true;
     const loadPage: DataTableLoadPage<Row> = () =>

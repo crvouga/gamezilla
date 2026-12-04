@@ -6,7 +6,7 @@ import type {
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type Stripe from 'stripe';
 
-import { STRIPE_MEMBERSHIP_CALLBACK_EVENTS } from './callback-events';
+import { STRIPE_MEMBERSHIP_CALLBACK_EVENT_TYPES } from './callback-events';
 
 type StripeCancellationReason =
   Stripe.BillingPortal.ConfigurationCreateParams.Features.SubscriptionCancel.CancellationReason.Option;
@@ -59,12 +59,7 @@ export type OfferReconcileResult = {
 };
 
 function toLiveSnapshot(price: Stripe.Price): LivePriceSnapshot {
-  const snakeCo = normalizeSnakeCurrencyOptions(
-    price.currency_options as
-      | Record<string, { unit_amount?: number | null }>
-      | null
-      | undefined
-  );
+  const snakeCo = normalizeSnakeCurrencyOptions(price.currency_options);
   const currencyOptions: Record<string, { unitAmount?: number | null }> = {};
   for (const [k, v] of Object.entries(snakeCo)) {
     currencyOptions[k] = { unitAmount: v };
@@ -257,6 +252,11 @@ type WithTrialUpdateBehavior = {
   readonly trial_update_behavior?: string;
 };
 
+type SubscriptionUpdateParam = NonNullable<
+  PortalFeaturesParam['subscription_update']
+> &
+  WithTrialUpdateBehavior;
+
 function portalFeaturesParam(
   offer: PlusMembershipOffer,
   productId: string,
@@ -265,6 +265,15 @@ function portalFeaturesParam(
   const allowedPrices = offer.switchablePriceKeys
     .map((key) => priceIdsByKey[key])
     .filter((id): id is string => typeof id === 'string' && id.length > 0);
+  const subscriptionUpdate: SubscriptionUpdateParam = {
+    enabled: true,
+    default_allowed_updates: ['price'],
+    proration_behavior: 'create_prorations',
+    trial_update_behavior: TRIAL_UPDATE_BEHAVIOR,
+    ...(allowedPrices.length === 0
+      ? {}
+      : { products: [{ product: productId, prices: allowedPrices }] }),
+  };
   return {
     customer_update: { enabled: false, allowed_updates: [] },
     invoice_history: { enabled: true },
@@ -280,16 +289,7 @@ function portalFeaturesParam(
         ),
       },
     },
-    subscription_update: {
-      enabled: true,
-      default_allowed_updates: ['price'],
-      proration_behavior: 'create_prorations',
-      trial_update_behavior: TRIAL_UPDATE_BEHAVIOR,
-      ...(allowedPrices.length === 0
-        ? {}
-        : { products: [{ product: productId, prices: allowedPrices }] }),
-    } as NonNullable<PortalFeaturesParam['subscription_update']> &
-      WithTrialUpdateBehavior,
+    subscription_update: subscriptionUpdate,
   };
 }
 
@@ -301,47 +301,84 @@ function sameStringSet(a: readonly string[], b: readonly string[]): boolean {
 }
 
 function stringList(value: unknown): readonly string[] {
-  return Array.isArray(value) ? (value as readonly string[]) : [];
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string');
 }
 
 function firstProductPrices(value: unknown): readonly string[] {
   if (!Array.isArray(value)) return [];
-  const first = value[0] as { readonly prices?: unknown } | undefined;
-  return stringList(first?.prices);
+  const first: unknown = value[0];
+  if (typeof first !== 'object' || first === null || !('prices' in first)) {
+    return [];
+  }
+  return stringList(first.prices);
 }
 
-function featuresMatchLive(
-  live: Stripe.BillingPortal.Configuration['features'],
+function trialUpdateBehaviorOf(subscriptionUpdate: object): unknown {
+  return 'trial_update_behavior' in subscriptionUpdate
+    ? subscriptionUpdate.trial_update_behavior
+    : undefined;
+}
+
+type LivePortalFeatures = Stripe.BillingPortal.Configuration['features'];
+
+function portalTogglesMatch(
+  live: LivePortalFeatures,
   wanted: PortalFeaturesParam
 ): boolean {
-  const wantedPrices = firstProductPrices(wanted.subscription_update?.products);
-  const livePrices = firstProductPrices(live.subscription_update.products);
-  const wantedCancelOptions = stringList(
-    wanted.subscription_cancel?.cancellation_reason?.options
-  );
-  const liveCancelOptions = stringList(
-    live.subscription_cancel.cancellation_reason?.options
-  );
   return (
     live.customer_update.enabled === wanted.customer_update?.enabled &&
     live.invoice_history.enabled === wanted.invoice_history?.enabled &&
-    live.payment_method_update.enabled ===
-      wanted.payment_method_update?.enabled &&
-    live.subscription_cancel.enabled === wanted.subscription_cancel?.enabled &&
-    live.subscription_cancel.mode === wanted.subscription_cancel?.mode &&
-    live.subscription_cancel.proration_behavior ===
-      wanted.subscription_cancel?.proration_behavior &&
-    live.subscription_update.enabled === wanted.subscription_update?.enabled &&
-    live.subscription_update.proration_behavior ===
-      wanted.subscription_update?.proration_behavior &&
-    (live.subscription_update as WithTrialUpdateBehavior)
-      .trial_update_behavior === TRIAL_UPDATE_BEHAVIOR &&
+    live.payment_method_update.enabled === wanted.payment_method_update?.enabled
+  );
+}
+
+function subscriptionCancelMatches(
+  live: LivePortalFeatures,
+  wanted: PortalFeaturesParam
+): boolean {
+  const liveCancel = live.subscription_cancel;
+  const wantedCancel = wanted.subscription_cancel;
+  return (
+    liveCancel.enabled === wantedCancel?.enabled &&
+    liveCancel.mode === wantedCancel?.mode &&
+    liveCancel.proration_behavior === wantedCancel?.proration_behavior &&
     sameStringSet(
-      stringList(live.subscription_update.default_allowed_updates),
-      stringList(wanted.subscription_update?.default_allowed_updates)
+      stringList(liveCancel.cancellation_reason?.options),
+      stringList(wantedCancel?.cancellation_reason?.options)
+    )
+  );
+}
+
+function subscriptionUpdateMatches(
+  live: LivePortalFeatures,
+  wanted: PortalFeaturesParam
+): boolean {
+  const liveUpdate = live.subscription_update;
+  const wantedUpdate = wanted.subscription_update;
+  return (
+    liveUpdate.enabled === wantedUpdate?.enabled &&
+    liveUpdate.proration_behavior === wantedUpdate?.proration_behavior &&
+    trialUpdateBehaviorOf(liveUpdate) === TRIAL_UPDATE_BEHAVIOR &&
+    sameStringSet(
+      stringList(liveUpdate.default_allowed_updates),
+      stringList(wantedUpdate?.default_allowed_updates)
     ) &&
-    sameStringSet(livePrices, wantedPrices) &&
-    sameStringSet(liveCancelOptions, wantedCancelOptions)
+    sameStringSet(
+      firstProductPrices(liveUpdate.products),
+      firstProductPrices(wantedUpdate?.products)
+    )
+  );
+}
+
+function featuresMatchLive(
+  live: LivePortalFeatures,
+  wanted: PortalFeaturesParam
+): boolean {
+  return (
+    portalTogglesMatch(live, wanted) &&
+    subscriptionCancelMatches(live, wanted) &&
+    subscriptionUpdateMatches(live, wanted)
   );
 }
 
@@ -403,7 +440,7 @@ async function reconcileWebhookEndpoint(args: {
   readonly stripe: Stripe;
   readonly log: Logger;
 }): Promise<string> {
-  const wantedEvents = Object.keys(STRIPE_MEMBERSHIP_CALLBACK_EVENTS);
+  const wantedEvents = [...STRIPE_MEMBERSHIP_CALLBACK_EVENT_TYPES];
   const listed = await args.stripe.webhookEndpoints.list({ limit: 100 });
   const live =
     listed.data.find((e) => e.url === args.ctx.callbackUrl) ??
@@ -412,8 +449,7 @@ async function reconcileWebhookEndpoint(args: {
   if (live === null) {
     const created = await args.stripe.webhookEndpoints.create({
       url: args.ctx.callbackUrl,
-      enabled_events:
-        wantedEvents as unknown as Stripe.WebhookEndpointCreateParams.EnabledEvent[],
+      enabled_events: wantedEvents,
       description: args.description,
     });
     args.log.info(`[${TAG}] created webhook endpoint ${created.id}`);
@@ -430,8 +466,7 @@ async function reconcileWebhookEndpoint(args: {
   }
   await args.stripe.webhookEndpoints.update(live.id, {
     url: args.ctx.callbackUrl,
-    enabled_events:
-      wantedEvents as unknown as Stripe.WebhookEndpointUpdateParams.EnabledEvent[],
+    enabled_events: wantedEvents,
     description: args.description,
     disabled: false,
   });

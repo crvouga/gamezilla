@@ -69,15 +69,27 @@ function screenAttributeKept(name: string, value: string): boolean {
 
 export type SanitizeMode = 'inspection' | 'screen';
 
-function stripSensitive(root: HTMLElement): void {
+function stripSensitive(root: Element): void {
   for (const node of root.querySelectorAll(
     'script, style, link, meta, noscript, iframe, object, embed, template, [data-sensitive], input[type="hidden"], input[type="password"]'
   ))
     node.remove();
 }
 
+function redactTextNodes(
+  root: Element,
+  redact: (text: string) => string
+): void {
+  for (const element of [root, ...root.querySelectorAll('*')]) {
+    for (const child of Array.from(element.childNodes)) {
+      if (child.nodeType === 3)
+        child.textContent = redact(child.textContent ?? '');
+    }
+  }
+}
+
 function sanitizeAttributes(
-  root: HTMLElement,
+  root: Element,
   mode: SanitizeMode,
   redact: (text: string) => string
 ): void {
@@ -128,14 +140,12 @@ export function sanitizeDomSnapshot(
         ? document.body
         : document.documentElement
       : source;
-  const root = element.cloneNode(true) as HTMLElement;
+  const root = element.cloneNode(true);
+  if (!(root instanceof Element))
+    throw new TypeError('cloneNode of an element must yield an element');
   stripSensitive(root);
   sanitizeAttributes(root, mode, redact);
-  const visit = (node: Node): void => {
-    if (node.nodeType === 3) node.textContent = redact(node.textContent ?? '');
-    for (const child of Array.from(node.childNodes)) visit(child);
-  };
-  visit(root);
+  redactTextNodes(root, redact);
   const limit = mode === 'screen' ? 400_000 : 200_000;
   const html =
     mode === 'screen' && root.tagName !== 'BODY'

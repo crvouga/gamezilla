@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { buildExhaustedPuzzleCandidatesSql } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
+import { sqliteBindings } from './query-rows';
 
 test('an exhausted pool keeps play order when all interactions share an instant', () => {
   using db = new Database(':memory:');
@@ -34,7 +35,7 @@ test('an exhausted pool keeps play order when all interactions share an instant'
     currentPuzzleId: 'two',
   });
   const rows = db
-    .query(query.sql)
-    .all(...(query.values as (string | number)[])) as { id: string }[];
+    .query<{ id: string }, (string | number | null)[]>(query.sql)
+    .all(...sqliteBindings(query.values));
   expect(rows.map((row) => row.id)).toEqual(['three', 'one']);
 });

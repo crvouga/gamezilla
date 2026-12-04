@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requireRecord, requireStringRecord } from './checked-json';
 import { readTurboTasks } from './turbo-config';
 
 type Task = {
@@ -23,9 +24,19 @@ test('Release initializes the puzzle catalog after migration and before shipping
   expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).not.toContain(
     '@libs/chess-puzzle-server-ts#initialize:catalog'
   );
-  const { scripts } = JSON.parse(
-    readFileSync(join(ROOT, 'libs/chess-puzzle-server-ts/package.json'), 'utf8')
-  ) as { scripts: Record<string, string> };
+  const manifest = requireRecord(
+    JSON.parse(
+      readFileSync(
+        join(ROOT, 'libs/chess-puzzle-server-ts/package.json'),
+        'utf8'
+      )
+    ),
+    'chess-puzzle-server package.json'
+  );
+  const scripts = requireStringRecord(
+    manifest['scripts'],
+    'chess-puzzle-server scripts'
+  );
   expect(scripts['initialize:catalog']).toBe(
     'bun run scripts/initialize-puzzle-catalog.ts'
   );

@@ -11,13 +11,17 @@ import {
   samplePongRoom,
 } from '@libs/pong-harness-ts/pong-room-profile';
 import { pongGameShared } from '@libs/pong-shared-ts/pong-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 
 const processPorts = processLifecycle();
-const simulation = pongGameShared.registration.simulation!;
+const simulation = present(
+  pongGameShared.registration.simulation,
+  'pongGameShared.registration.simulation'
+);
 
 function botTicks() {
   const step = withSimulationBots(
@@ -27,7 +31,13 @@ function botTicks() {
       input: (
         state: unknown,
         context: Parameters<NonNullable<typeof simulation.bots>['input']>[3]
-      ) => simulation.bots!.input(state, side, 'medium', context),
+      ) =>
+        present(simulation.bots, 'simulation.bots').input(
+          state,
+          side,
+          'medium',
+          context
+        ),
     })),
     simulation.parseInput
   );
@@ -83,9 +93,7 @@ function presentationFrames() {
   let revision = 0;
   const replica = new SimulationReplica({
     simulation,
-    clock: { now: () => now } as ConstructorParameters<
-      typeof SimulationReplica
-    >[0]['clock'],
+    clock: { now: () => now },
     send: () => 'profile',
     measure: () => {},
   });
@@ -139,7 +147,12 @@ function measure(
   }
   samples.sort((a, b) => a - b);
   const percentile = (fraction: number) =>
-    Number(samples[Math.ceil(samples.length * fraction) - 1]!.toFixed(3));
+    Number(
+      present(
+        samples[Math.ceil(samples.length * fraction) - 1],
+        'samples[Math.ceil(samples.length * fraction) - 1]'
+      ).toFixed(3)
+    );
   return {
     name,
     samples: samples.length,
@@ -195,6 +208,7 @@ async function profileRoom(spectators: number) {
   };
 }
 
+const rooms: Awaited<ReturnType<typeof profileRoom>>[] = [];
 const report = {
   format: 'pong-profile.v1',
   runtime: `bun ${Bun.version}`,
@@ -221,10 +235,9 @@ const report = {
       64
     ),
   ],
-  rooms: [] as Awaited<ReturnType<typeof profileRoom>>[],
+  rooms,
 };
-for (const spectators of [0, 2, 20])
-  report.rooms.push(await profileRoom(spectators));
+for (const spectators of [0, 2, 20]) rooms.push(await profileRoom(spectators));
 const encoded = `${JSON.stringify(report, null, 2)}\n`;
 const output = createNodeFsObjectStore({
   rootDir: join(import.meta.dirname, '..', '.cache', 'performance'),

@@ -5,12 +5,28 @@ type PendingBody = {
   readonly cancel: () => Promise<void>;
 };
 
+type Retrack = (response: Response, label: string) => Response;
+
+const CONSUMING_MEMBERS: ReadonlySet<string> = new Set([
+  'body',
+  'bodyUsed',
+  'arrayBuffer',
+  'blob',
+  'bytes',
+  'formData',
+  'json',
+  'text',
+]);
+
 export class HttpResponseScope implements HttpClient {
   readonly #bodies = new Map<ReadableStream<Uint8Array>, PendingBody>();
+  readonly #retrack: Retrack;
   #requests = 0;
   #closed = false;
 
-  constructor(private readonly inner: HttpClient) {}
+  constructor(private readonly inner: HttpClient) {
+    this.#retrack = (response, label) => this.track(response, label);
+  }
 
   async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     if (this.#closed) throw new Error('HTTP request started after scope ended');
@@ -33,6 +49,14 @@ export class HttpResponseScope implements HttpClient {
   private track(response: Response, label: string): Response {
     const source = response.body;
     if (source === null) return response;
+    const body = this.openBody(source, label);
+    return this.proxyResponse(response, body, label);
+  }
+
+  private openBody(
+    source: ReadableStream<Uint8Array>,
+    label: string
+  ): ReadableStream<Uint8Array> {
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     const cancel = async () => {
       try {
@@ -64,6 +88,14 @@ export class HttpResponseScope implements HttpClient {
       { highWaterMark: 0 }
     );
     this.#bodies.set(body, { label, cancel });
+    return body;
+  }
+
+  private proxyResponse(
+    response: Response,
+    body: ReadableStream<Uint8Array>,
+    label: string
+  ): Response {
     let consuming = new Response(body, response);
     return new Proxy(response, {
       get: (target, key) => {
@@ -73,21 +105,11 @@ export class HttpResponseScope implements HttpClient {
             this.#bodies.delete(body);
             if (consuming.body !== null) this.#bodies.delete(consuming.body);
             if (cloned.body !== null) this.#bodies.delete(cloned.body);
-            consuming = this.track(consuming, label);
-            return this.track(cloned, label);
+            consuming = this.#retrack(consuming, label);
+            return this.#retrack(cloned, label);
           };
         const owner =
-          key in consuming &&
-          [
-            'body',
-            'bodyUsed',
-            'arrayBuffer',
-            'blob',
-            'bytes',
-            'formData',
-            'json',
-            'text',
-          ].includes(String(key))
+          key in consuming && CONSUMING_MEMBERS.has(String(key))
             ? consuming
             : target;
         const value = Reflect.get(owner, key, owner);

@@ -19,6 +19,7 @@ import type {
   GameWinner,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import {
   hostOf,
   rememberGameSession,
@@ -26,6 +27,7 @@ import {
   spaceLinkOf,
   turnGameOf,
 } from './game-world';
+import { memoStrings } from './memo-values';
 
 const KNOWN_LINE = 'known-line';
 
@@ -48,7 +50,10 @@ export function lineState(
   let position = rules.initial();
   let history = '';
   let state: LineState = {
-    turn: gameSides(game.shared.turnGame.rules)[0]!,
+    turn: present(
+      gameSides(game.shared.turnGame.rules)[0],
+      'gameSides(game.shared.turnGame.rules)[0]'
+    ),
     lastMover: null,
     winner: null,
   };
@@ -115,7 +120,7 @@ export function roundAfterMoveBy(
 
 export function knownLine(w: HarnessWorld): readonly string[] {
   return (
-    (w.memo.get(KNOWN_LINE) as readonly string[] | undefined) ??
+    memoStrings(w.memo.get(KNOWN_LINE)) ??
     turnGameOf(w).fixtures.firstSideVictory
   );
 }
@@ -124,7 +129,7 @@ export function knownNextMove(
   w: HarnessWorld,
   ply: number
 ): string | undefined {
-  const line = w.memo.get(KNOWN_LINE) as readonly string[] | undefined;
+  const line = memoStrings(w.memo.get(KNOWN_LINE));
   const next = line?.[ply];
   return next === undefined || isSecretChoices(next) ? undefined : next;
 }
@@ -151,15 +156,16 @@ export async function playToLastMove(
   const game = (await w.s.read(gameSessionView, host)).current;
   if (game === null || game.moves.length !== 0)
     throw new Error('The game session is not at its start');
-  const seats = Object.fromEntries(
-    await Promise.all(
-      game.sides.map(async (side) => [
-        side,
-        await personOn(w, game[side].person),
-      ])
-    )
-  ) as Record<GameSide, string>;
-  const people = Object.values(seats);
+  const seated = await Promise.all(
+    game.sides.map(async (side) => ({
+      side,
+      person: await personOn(w, game[side].person),
+    }))
+  );
+  const seats: Partial<Record<GameSide, string>> = Object.fromEntries(
+    seated.map(({ side, person }) => [side, person] as const)
+  );
+  const people = seated.map(({ person }) => person);
   const spaceId = (await spaceLinkOf(w)).split('/space/')[1] ?? '';
   for (const person of people) {
     await w.s.apply(partition, person);
@@ -167,8 +173,8 @@ export async function playToLastMove(
   }
   await w.s.apply(playGameSessionHistory, {
     spaceId,
-    white: seats.white,
-    black: seats.black,
+    white: present(seats.white, 'the white seat'),
+    black: present(seats.black, 'the black seat'),
     ...(seats.red === undefined ? {} : { red: seats.red }),
     ...(seats.blue === undefined ? {} : { blue: seats.blue }),
     moves: line.slice(0, -1),
@@ -198,7 +204,7 @@ export async function playKnownLineTo(
   ply: number
 ): Promise<void> {
   const line = knownLine(w);
-  for (;;) {
+  for (let attempt = 0; attempt <= line.length; attempt += 1) {
     const game = (await w.s.read(gameSessionView, hostOf(w))).current;
     if (game === null) throw new Error('The host sees no game session');
     const at = game.moves.length;
@@ -208,13 +214,14 @@ export async function playKnownLineTo(
       makeGameSessionMove,
       mover,
       turnGameOf(w).shared.id,
-      line[at]!
+      present(line[at], 'line[at]')
     );
     await w.s.until((s) => gameSessionView(s, hostOf(w)), {
       pred: (shown) => (shown.current?.moves.length ?? 0) > at,
       maxMs: 10_000,
     });
   }
+  throw new Error(`The known line does not reach move ${String(ply)}`);
 }
 
 export function followsKnownLine(

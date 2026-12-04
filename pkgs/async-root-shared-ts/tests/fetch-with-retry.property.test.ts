@@ -1,11 +1,23 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { fetchWithRetry } from '@pkgs/async-root-shared-ts/fetch-with-retry';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import {
+  createHarnessClock,
+  type HarnessClock,
+} from '@pkgs/clock-shared-ts/harness-clock';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
 type Attempt = { kind: 'status'; status: number } | { kind: 'throw' };
+
+type Settled = { ok: Response } | { err: unknown };
+
+type SettlementObserver = { settled: Settled | null };
+
+type ModelOutcome = ReturnType<typeof model>;
+
+const MAX_SCHEDULER_STEPS = 50;
 
 const arbAttempt: fc.Arbitrary<Attempt> = fc.oneof(
   fc
@@ -21,7 +33,7 @@ function model(script: readonly Attempt[], attempts: number, delayMs: number) {
   let calls = 0;
   const delays: number[] = [];
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const a = script[attempt - 1]!;
+    const a = present(script[attempt - 1], 'script[attempt - 1]');
     calls += 1;
     if (!isRetryable(a) || attempt === attempts)
       return { calls, delays, last: a };
@@ -36,6 +48,83 @@ async function drainMicrotasks(done: () => boolean, pending: () => number) {
   }
 }
 
+function scriptedFetch(
+  script: readonly Attempt[],
+  counter: { calls: number }
+): HttpFetch {
+  return async () => {
+    const a = present(script[counter.calls], 'script[calls]');
+    counter.calls += 1;
+    if (a.kind === 'throw') throw new Error(`net:${counter.calls}`);
+    return new Response(null, { status: a.status });
+  };
+}
+
+function observeSettlement(promise: Promise<Response>): SettlementObserver {
+  const observer: SettlementObserver = { settled: null };
+  promise.then(
+    (ok) => {
+      observer.settled = { ok };
+    },
+    (err: unknown) => {
+      observer.settled = { err };
+    }
+  );
+  return observer;
+}
+
+function okStatus(settled: Settled | null): number | undefined {
+  return settled !== null && 'ok' in settled ? settled.ok.status : undefined;
+}
+
+function expectOutcome(settled: Settled | null, expected: ModelOutcome) {
+  if (expected.last.kind === 'throw') {
+    expect(settled).toEqual({ err: new Error(`net:${expected.calls}`) });
+    return;
+  }
+  expect(okStatus(settled)).toBe(expected.last.status);
+}
+
+async function advanceUntilSettled(
+  clock: HarnessClock,
+  observer: SettlementObserver
+): Promise<number[]> {
+  const observedDelays: number[] = [];
+  const pending = (): number => clock.pendingOneShotCount();
+  for (let step = 0; step < MAX_SCHEDULER_STEPS; step++) {
+    await drainMicrotasks(() => observer.settled !== null, pending);
+    if (observer.settled !== null) break;
+    const due = clock.nextDueAt();
+    expect(due).not.toBeNull();
+    const dueAt = present(due, 'due');
+    observedDelays.push(dueAt - clock.now());
+    clock.advance(dueAt - clock.now());
+  }
+  return observedDelays;
+}
+
+async function checkRetryModelRun(
+  attempts: number,
+  delayMs: number,
+  script: Attempt[]
+): Promise<void> {
+  const { clock, timers } = createHarnessClock();
+  const counter = { calls: 0 };
+  const observer = observeSettlement(
+    fetchWithRetry('https://x.test/', undefined, {
+      attempts,
+      delayMs,
+      fetch: scriptedFetch(script, counter),
+      timers,
+    })
+  );
+  const expected = model(script, attempts, delayMs);
+  const observedDelays = await advanceUntilSettled(clock, observer);
+  expect(counter.calls).toBe(expected.calls);
+  expect(observedDelays).toEqual(expected.delays);
+  expectOutcome(observer.settled, expected);
+}
+
 describe('fetchWithRetry model', () => {
   test('fetch count, linear backoff and final outcome agree with the model', async () => {
     await assertProperty(
@@ -44,55 +133,7 @@ describe('fetchWithRetry model', () => {
         fc.integer({ min: 1, max: 5 }),
         fc.integer({ min: 0, max: 50 }),
         fc.array(arbAttempt, { minLength: 5, maxLength: 5 }),
-        async (attempts, delayMs, script) => {
-          const { clock, timers } = createHarnessClock();
-          let calls = 0;
-          const fetch: HttpFetch = async () => {
-            const a = script[calls]!;
-            calls += 1;
-            if (a.kind === 'throw') throw new Error(`net:${calls}`);
-            return new Response(null, { status: a.status });
-          };
-
-          let settled: { ok: Response } | { err: unknown } | null = null;
-          fetchWithRetry('https://x.test/', undefined, {
-            attempts,
-            delayMs,
-            fetch,
-            timers,
-          }).then(
-            (ok) => {
-              settled = { ok };
-            },
-            (err: unknown) => {
-              settled = { err };
-            }
-          );
-
-          const expected = model(script, attempts, delayMs);
-          const observedDelays: number[] = [];
-          const pending = (): number => clock.pendingOneShotCount();
-          for (;;) {
-            await drainMicrotasks(() => settled !== null, pending);
-            if (settled !== null) break;
-            const due = clock.nextDueAt();
-            expect(due).not.toBeNull();
-            observedDelays.push(due! - clock.now());
-            clock.advance(due! - clock.now());
-          }
-
-          expect(calls).toBe(expected.calls);
-          expect(observedDelays).toEqual(expected.delays);
-          const result = settled as { ok: Response } | { err: unknown } | null;
-          if (expected.last.kind === 'throw') {
-            expect(result).toEqual({ err: new Error(`net:${expected.calls}`) });
-          } else {
-            expect(result !== null && 'ok' in result).toBe(true);
-            expect((result as { ok: Response }).ok.status).toBe(
-              expected.last.status
-            );
-          }
-        }
+        checkRetryModelRun
       )
     );
   });

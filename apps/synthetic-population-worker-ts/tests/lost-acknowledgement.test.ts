@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { ManagedSession } from '@apps/synthetic-population-worker-ts/managed-session';
+import { z } from 'zod';
+import { present } from '../src/present';
 import { runtimeBackend } from './runtime-backend';
 import {
   awaitRuntimeUsers,
@@ -32,7 +34,9 @@ test('a lost move acknowledgement retries the ordinary upload with one effective
     );
     const accepted = backend.acknowledgement.accepted();
     expect(accepted).not.toBeNull();
-    const args = JSON.parse(accepted!.args) as { requestId: string };
+    const args = z
+      .object({ requestId: z.string() })
+      .parse(JSON.parse(present(accepted, 'accepted').args));
     expect(Number((await backend.moveEffects(args.requestId))[0]?.count)).toBe(
       1
     );

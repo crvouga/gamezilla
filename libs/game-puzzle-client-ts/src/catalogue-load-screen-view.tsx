@@ -115,6 +115,64 @@ function CatalogueLoadFrame(
   );
 }
 
+function CatalogueLoadContent(
+  props: CatalogueLoadScreenViewProps & {
+    readonly onAsk: (kind: CatalogueLoadStopKind) => void;
+  }
+): JSX.Element {
+  return (
+    <StackVertical
+      gap="lg"
+      testId="puzzle-load-content"
+      dataSet={{ stage: props.stage, place: props.place.screen }}
+    >
+      <Show when={props.link === 'offline' && props.stage !== 'denied'}>
+        <Notice dataSet={{ testid: 'puzzle-load-offline' }}>
+          <Trans>
+            You are offline. The last status is shown. Reconnect to check or
+            save the {props.copy.sourceName}, start loading, or stop loading.
+          </Trans>
+        </Notice>
+      </Show>
+      <Switch>
+        <Match when={props.place.screen === 'status'}>
+          <Show when={props.denial}>
+            {(denial) => (
+              <DenialSurfaceView denial={denial()} variant="compact" />
+            )}
+          </Show>
+        </Match>
+        <Match when={props.place.screen === 'load'}>
+          <CatalogueLoadHubView
+            copy={props.copy}
+            stage={props.stage}
+            link={props.link}
+            pool={props.pool}
+            job={props.job}
+            source={props.source}
+            onOpenSource={() => props.onOpen({ screen: 'source' })}
+            onRecheck={props.onRecheck}
+            onStart={props.onStart}
+            onAskStop={() => props.onAsk('loading')}
+          />
+        </Match>
+        <Match when={props.place.screen === 'source'}>
+          <CatalogueLoadSourceView
+            copy={props.copy}
+            link={props.link}
+            source={props.source}
+            onSelectFile={props.onSelectFile}
+            onSave={props.onSave}
+            onRecheck={props.onRecheck}
+            onAskStop={() => props.onAsk('saving')}
+            onDone={() => props.onOpen({ screen: 'load' })}
+          />
+        </Match>
+      </Switch>
+    </StackVertical>
+  );
+}
+
 /**
  * Loading a game's puzzle catalogue from a shared source file,
  * presentational. One shell (the connection notice and the confirmed stop)
@@ -130,55 +188,7 @@ export function CatalogueLoadScreenView(
   const [asked, setAsked] = createSignal<CatalogueLoadStopKind | null>(null);
   return (
     <CatalogueLoadFrame {...props}>
-      <StackVertical
-        gap="lg"
-        testId="puzzle-load-content"
-        dataSet={{ stage: props.stage, place: props.place.screen }}
-      >
-        <Show when={props.link === 'offline' && props.stage !== 'denied'}>
-          <Notice dataSet={{ testid: 'puzzle-load-offline' }}>
-            <Trans>
-              You are offline. The last status is shown. Reconnect to check or
-              save the {props.copy.sourceName}, start loading, or stop loading.
-            </Trans>
-          </Notice>
-        </Show>
-        <Switch>
-          <Match when={props.place.screen === 'status'}>
-            <Show when={props.denial}>
-              {(denial) => (
-                <DenialSurfaceView denial={denial()} variant="compact" />
-              )}
-            </Show>
-          </Match>
-          <Match when={props.place.screen === 'load'}>
-            <CatalogueLoadHubView
-              copy={props.copy}
-              stage={props.stage}
-              link={props.link}
-              pool={props.pool}
-              job={props.job}
-              source={props.source}
-              onOpenSource={() => props.onOpen({ screen: 'source' })}
-              onRecheck={props.onRecheck}
-              onStart={props.onStart}
-              onAskStop={() => setAsked('loading')}
-            />
-          </Match>
-          <Match when={props.place.screen === 'source'}>
-            <CatalogueLoadSourceView
-              copy={props.copy}
-              link={props.link}
-              source={props.source}
-              onSelectFile={props.onSelectFile}
-              onSave={props.onSave}
-              onRecheck={props.onRecheck}
-              onAskStop={() => setAsked('saving')}
-              onDone={() => props.onOpen({ screen: 'load' })}
-            />
-          </Match>
-        </Switch>
-      </StackVertical>
+      <CatalogueLoadContent {...props} onAsk={(kind) => setAsked(kind)} />
       <CatalogueLoadStop
         asked={asked()}
         onClose={() => setAsked(null)}

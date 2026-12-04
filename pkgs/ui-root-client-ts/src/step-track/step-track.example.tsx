@@ -5,65 +5,72 @@ import { StepTrack } from './index';
 
 const STATE_NAMES = { done: 'Done', current: 'Next', upcoming: 'Locked' };
 
+function PublishGameSteps(): JSX.Element {
+  return (
+    <StepTrack
+      label="Steps to publish"
+      stateNames={STATE_NAMES}
+      steps={[
+        {
+          key: 'playtest',
+          label: 'Playtest',
+          state: 'done',
+          action: (
+            <Button
+              title="Playtest again"
+              intent="neutral"
+              variant="outline"
+              size="sm"
+            />
+          ),
+        },
+        { key: 'validate', label: 'Validate', state: 'current' },
+        {
+          key: 'publish',
+          label: 'Publish',
+          state: 'upcoming',
+          action: (
+            <Button title="Publish" intent="neutral" variant="ghost" locked />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+function PublishPackSteps(): JSX.Element {
+  return (
+    <StepTrack
+      label="Steps to publish a pack"
+      stateNames={STATE_NAMES}
+      steps={[
+        { key: 'puzzles', label: 'Publish puzzles', state: 'current' },
+        {
+          key: 'validate',
+          label: 'Validate',
+          state: 'upcoming',
+          action: (
+            <Button title="Validate" intent="neutral" variant="ghost" locked />
+          ),
+        },
+        {
+          key: 'publish',
+          label: 'Publish',
+          state: 'upcoming',
+          action: (
+            <Button title="Publish" intent="neutral" variant="ghost" locked />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 export default function StepTrackExample(): JSX.Element {
   return (
     <ExampleRoot>
-      <StepTrack
-        label="Steps to publish"
-        stateNames={STATE_NAMES}
-        steps={[
-          {
-            key: 'playtest',
-            label: 'Playtest',
-            state: 'done',
-            action: (
-              <Button
-                title="Playtest again"
-                intent="neutral"
-                variant="outline"
-                size="sm"
-              />
-            ),
-          },
-          { key: 'validate', label: 'Validate', state: 'current' },
-          {
-            key: 'publish',
-            label: 'Publish',
-            state: 'upcoming',
-            action: (
-              <Button title="Publish" intent="neutral" variant="ghost" locked />
-            ),
-          },
-        ]}
-      />
-      <StepTrack
-        label="Steps to publish a pack"
-        stateNames={STATE_NAMES}
-        steps={[
-          { key: 'puzzles', label: 'Publish puzzles', state: 'current' },
-          {
-            key: 'validate',
-            label: 'Validate',
-            state: 'upcoming',
-            action: (
-              <Button
-                title="Validate"
-                intent="neutral"
-                variant="ghost"
-                locked
-              />
-            ),
-          },
-          {
-            key: 'publish',
-            label: 'Publish',
-            state: 'upcoming',
-            action: (
-              <Button title="Publish" intent="neutral" variant="ghost" locked />
-            ),
-          },
-        ]}
-      />
+      <PublishGameSteps />
+      <PublishPackSteps />
     </ExampleRoot>
   );
 }

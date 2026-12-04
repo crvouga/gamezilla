@@ -59,11 +59,10 @@ async function createAppleClientKeys(): Promise<AppleClientKeys> {
   return { privateJwk, publicJwk };
 }
 
-let appleKeys: Promise<AppleClientKeys> | null = null;
+const APPLE_CLIENT_KEYS: Promise<AppleClientKeys> = createAppleClientKeys();
 
 export function sharedAppleKeys(): Promise<AppleClientKeys> {
-  appleKeys ??= createAppleClientKeys();
-  return appleKeys;
+  return APPLE_CLIENT_KEYS;
 }
 
 export async function appleRelyingPartyConfig(): Promise<AppleProviderConfig> {

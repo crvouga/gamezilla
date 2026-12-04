@@ -54,6 +54,21 @@ export function isPuzzleFeedPlace(place: PuzzlePlayPlace): boolean {
   return PUZZLE_FEED_SCREENS.some((screen) => screen === place.screen);
 }
 
+const PLAY_SCREENS: readonly string[] = [
+  'status',
+  'play',
+  'line',
+  'result',
+  ...PUZZLE_FEED_SCREENS,
+];
+
+function isPuzzlePlayPlace(value: unknown): value is PuzzlePlayPlace {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  return typeof screen === 'string' && PLAY_SCREENS.includes(screen);
+}
+
 export const PUZZLE_PLAY_PLACES: ScreenPlaces<
   PuzzlePlayStage,
   PuzzlePlayPlace
@@ -80,6 +95,7 @@ export const PUZZLE_PLAY_PLACES: ScreenPlaces<
     place.screen !== 'feed' && isPuzzleFeedPlace(place)
       ? { screen: 'feed' }
       : null,
+  isPlace: isPuzzlePlayPlace,
 });
 
 export function isPuzzleOver(status: SolveStatus): boolean {

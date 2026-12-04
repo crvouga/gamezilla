@@ -1,8 +1,15 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { OwnerRequest } from '@pkgs/matchmaking-root-shared-ts/identity';
+import type {
+  JoinResult,
+  LeaveResult,
+  UpdateFormulasResult,
+} from '@pkgs/matchmaking-root-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { parseJsonValue } from './matchmaker-internals';
+import { isRecord } from './wire-values';
 
 export type OwnerRow = {
   readonly current_id: string | null;
@@ -33,10 +40,36 @@ export async function lockOwners(
     await lockOwner(tx, owner, iso);
 }
 
+export function isJoinResult(value: unknown): value is JoinResult {
+  if (!isRecord(value)) return false;
+  const { participantId, outcome } = value;
+  return (
+    (participantId === null || typeof participantId === 'string') &&
+    (outcome === 'started' ||
+      outcome === 'already_waiting' ||
+      outcome === 'unavailable')
+  );
+}
+
+export function isLeaveResult(value: unknown): value is LeaveResult {
+  if (!isRecord(value)) return false;
+  const { removed } = value;
+  return typeof removed === 'boolean';
+}
+
+export function isUpdateFormulasResult(
+  value: unknown
+): value is UpdateFormulasResult {
+  if (!isRecord(value)) return false;
+  const { updated } = value;
+  return typeof updated === 'boolean';
+}
+
 export async function readReceipt<T>(
   tx: SqlTx,
   input: OwnerRequest,
-  kind: string
+  kind: string,
+  isResult: (value: unknown) => value is T
 ): Promise<T | undefined> {
   assert.nonEmptyString(input.requestId, 'matchmaking: requestId required');
   const rows = await tx.query(sql<{ kind: string; result: unknown }>`
@@ -48,7 +81,13 @@ export async function readReceipt<T>(
     row.kind === kind,
     'matchmaking: requestId belongs to a different command'
   );
-  return parseJsonValue(row.result) as T;
+  const result = parseJsonValue(row.result);
+  assert.ok(
+    isResult(result),
+    'matchmaking: stored receipt has an unexpected shape',
+    { kind }
+  );
+  return result;
 }
 
 export async function writeReceipt(
@@ -114,8 +153,8 @@ export async function changeRestriction(
 ): Promise<void> {
   const iso = new Date(args.nowMs).toISOString();
   const owners = [args.ownerA, args.ownerB].sort();
-  const ownerA = owners[0]!;
-  const ownerB = owners[1]!;
+  const ownerA = present(owners[0], 'owners[0]');
+  const ownerB = present(owners[1], 'owners[1]');
   await lockOwners(tx, owners, iso);
   await tx.run(sql<void>`
     INSERT INTO matchmaking_restrictions (id, owner_a, owner_b, restricted, created_at, updated_at, deleted_at)

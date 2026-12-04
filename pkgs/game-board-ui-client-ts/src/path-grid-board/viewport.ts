@@ -74,6 +74,41 @@ function emptyStart(board: PathGridBoardProps, event: PointerEvent) {
   );
 }
 
+type Camera = ReturnType<typeof camera>;
+
+function cellCenter(view: Camera, board: PathGridBoardProps, cell: number) {
+  const v = view.view();
+  return {
+    x: v.x + (((cell % board.columns) + 0.5) / board.columns) * v.scale,
+    y: v.y + ((Math.floor(cell / board.columns) + 0.5) / board.rows) * v.scale,
+  };
+}
+
+function revealCell(view: Camera, board: PathGridBoardProps, cell: number) {
+  const scale = view.view().scale;
+  if (scale === 1) return;
+  const point = cellCenter(view, board, cell);
+  const marginX = Math.min(0.5, scale / (2 * board.columns));
+  const marginY = Math.min(0.5, scale / (2 * board.rows));
+  view.change(
+    point,
+    {
+      x: clamp(point.x, marginX, 1 - marginX),
+      y: clamp(point.y, marginY, 1 - marginY),
+    },
+    1
+  );
+}
+
+function visibleBounds(
+  view: Camera,
+  root: () => HTMLDivElement | undefined,
+  box: DOMRect
+) {
+  if (view.view().scale === 1) return box;
+  return root()?.querySelector('[data-plane]')?.getBoundingClientRect() ?? box;
+}
+
 export function createBoardViewport(
   board: PathGridBoardProps,
   root: () => HTMLDivElement | undefined
@@ -110,14 +145,6 @@ export function createBoardViewport(
       );
     return true;
   }
-  function center(cell: number) {
-    const v = view.view();
-    return {
-      x: v.x + (((cell % board.columns) + 0.5) / board.columns) * v.scale,
-      y:
-        v.y + ((Math.floor(cell / board.columns) + 0.5) / board.rows) * v.scale,
-    };
-  }
   return {
     ...view,
     emptyStart: (e: PointerEvent) =>
@@ -132,29 +159,12 @@ export function createBoardViewport(
       navigating = true;
     },
     key(event: KeyboardEvent, cell: number) {
-      return enabled() && navigationKeys(view, event, center(cell));
-    },
-    reveal(cell: number) {
-      const scale = view.view().scale;
-      if (scale === 1) return;
-      const point = center(cell);
-      const marginX = Math.min(0.5, scale / (2 * board.columns));
-      const marginY = Math.min(0.5, scale / (2 * board.rows));
-      view.change(
-        point,
-        {
-          x: clamp(point.x, marginX, 1 - marginX),
-          y: clamp(point.y, marginY, 1 - marginY),
-        },
-        1
-      );
-    },
-    bounds(box: DOMRect) {
-      if (view.view().scale === 1) return box;
       return (
-        root()?.querySelector('[data-plane]')?.getBoundingClientRect() ?? box
+        enabled() && navigationKeys(view, event, cellCenter(view, board, cell))
       );
     },
+    reveal: (cell: number) => revealCell(view, board, cell),
+    bounds: (box: DOMRect) => visibleBounds(view, root, box),
   };
 }
 
@@ -321,7 +331,8 @@ export function createBoardKeyEntry(
     if (!enabled || document === undefined) return undefined;
     const listener = (event: KeyboardEvent): void => {
       if (!unclaimed(event)) return;
-      if (host()?.contains(event.target as Node) === true) return;
+      const target = event.target;
+      if (target instanceof Node && host()?.contains(target) === true) return;
       event.preventDefault();
       enter();
     };

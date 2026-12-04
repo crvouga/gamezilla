@@ -1,3 +1,21 @@
+export function isJsonRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function parseJsonRecord(raw: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isJsonRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function toJsonRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value === 'string') return parseJsonRecord(value);
+  return isJsonRecord(value) ? value : null;
+}
+
 type OAuthAccountJson = Record<string, unknown>;
 
 export type LinkedProvider = {
@@ -38,40 +56,12 @@ function readString(raw: unknown): string | null {
 }
 
 function parseMetadataEmail(metadata: unknown): string | null {
-  if (metadata === null || metadata === undefined) return null;
-  if (typeof metadata === 'string') {
-    try {
-      const parsed = JSON.parse(metadata) as unknown;
-      if (typeof parsed === 'object' && parsed !== null) {
-        return readString((parsed as Record<string, unknown>)['email']);
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }
-  if (typeof metadata === 'object') {
-    return readString((metadata as Record<string, unknown>)['email']);
-  }
-  return null;
+  const record = toJsonRecord(metadata);
+  return record === null ? null : readString(record['email']);
 }
 
 function parseEntityStoreData(raw: unknown): Record<string, unknown> | null {
-  if (raw === null || raw === undefined) return null;
-  if (typeof raw === 'string') {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      return typeof parsed === 'object' && parsed !== null
-        ? (parsed as Record<string, unknown>)
-        : null;
-    } catch {
-      return null;
-    }
-  }
-  if (typeof raw === 'object') {
-    return raw as Record<string, unknown>;
-  }
-  return null;
+  return toJsonRecord(raw);
 }
 
 function readOAuthProviderUserId(oauth: OAuthAccountJson): string {

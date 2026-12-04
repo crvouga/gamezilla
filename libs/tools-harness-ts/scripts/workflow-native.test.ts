@@ -1,11 +1,14 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   specParallelism,
   testConcurrency,
 } from '@pkgs/os-server-ts/test-concurrency';
+import { jsonField, jsonRecordField } from './json-fields';
 import { CI_RUNNER } from './package-hosts';
+import { readYamlFixture, valueAt } from './yaml-fixture';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -13,14 +16,13 @@ const ROOT = join(import.meta.dirname, '../../..');
 // regression: github-spec-workers-ignore-concurrency
 // regression: github-model-phase-concurrency-starvation
 test('a two-core Verification runner never starts twenty concurrent test processes', () => {
-  const workflow = Bun.YAML.parse(
-    readFileSync(join(ROOT, '.github/workflows/verify-full.yml'), 'utf8')
-  ) as {
-    env: Record<string, string | number>;
-    on: { workflow_call: { inputs: { concurrency: { default: number } } } };
-  };
+  const workflow = readYamlFixture(
+    join(ROOT, '.github/workflows/verify-full.yml')
+  );
   const env = {
-    VERIFY_TEST_CONCURRENCY: String(workflow.env['VERIFY_TEST_CONCURRENCY']),
+    VERIFY_TEST_CONCURRENCY: String(
+      valueAt(workflow, 'env', 'VERIFY_TEST_CONCURRENCY')
+    ),
   };
   expect(testConcurrency(env, 20)).toBe(1);
   expect(testConcurrency(env, 2)).toBe(1);
@@ -28,11 +30,13 @@ test('a two-core Verification runner never starts twenty concurrent test process
   expect(
     readFileSync(join(ROOT, 'libs/harness-ts/scripts/test-spec.ts'), 'utf8')
   ).toContain('specParallelism(process.env)');
-  expect(workflow.env['VERIFY_CONCURRENCY']).toEndWith("|| '1' }}");
-  expect(workflow.on.workflow_call.inputs.concurrency.default).toBe(1);
-  expect(workflow.env['MODEL_VERIFY_CONCURRENCY']).toBe(2);
-  expect(workflow.env['VERIFY_SOLVER_SLOTS']).toBe(1);
-  expect(workflow.env['JVM_GC_ARGS']).toContain('-Xmx2048m');
+  expect(valueAt(workflow, 'env', 'VERIFY_CONCURRENCY')).toEndWith("|| '1' }}");
+  expect(
+    valueAt(workflow, 'on', 'workflow_call', 'inputs', 'concurrency', 'default')
+  ).toBe(1);
+  expect(valueAt(workflow, 'env', 'MODEL_VERIFY_CONCURRENCY')).toBe(2);
+  expect(valueAt(workflow, 'env', 'VERIFY_SOLVER_SLOTS')).toBe(1);
+  expect(valueAt(workflow, 'env', 'JVM_GC_ARGS')).toContain('-Xmx2048m');
 });
 
 // regression: ci-provider-native-ci-runner-routing
@@ -49,22 +53,17 @@ test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', 
     'verify-nightly.yml',
     'verify-pr.yml',
   ]);
-  const runners: (string | readonly string[])[] = [];
+  const runners: unknown[] = [];
   for (const file of readdirSync(join(ROOT, '.github/workflows'))) {
-    const workflow = Bun.YAML.parse(
-      readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
-    ) as {
-      jobs: Record<
-        string,
-        { 'runs-on'?: string | readonly string[]; uses?: string }
-      >;
-    };
-    for (const job of Object.values(workflow.jobs)) {
-      if (job.uses !== undefined) {
-        expect(job.uses).toBe('./.github/workflows/verify-full.yml');
+    const workflow = readYamlFixture(join(ROOT, '.github/workflows', file));
+    for (const job of Object.values(jsonRecordField(workflow, 'jobs') ?? {})) {
+      if (jsonField(job, 'uses') !== undefined) {
+        expect(jsonField(job, 'uses')).toBe(
+          './.github/workflows/verify-full.yml'
+        );
         continue;
       }
-      runners.push(job['runs-on'] ?? '');
+      runners.push(jsonField(job, 'runs-on') ?? '');
     }
   }
   // regression: public-repository-self-hosted-runner
@@ -79,13 +78,12 @@ test('every native local action reference has a committed manifest, including ne
     join(ROOT, '.github/workflows', file)
   );
   const visited = new Set<string>();
-  while (pending.length > 0) {
-    const file = pending.pop()!;
+  for (const file of pending) {
     if (visited.has(file)) continue;
     visited.add(file);
     const text = readFileSync(file, 'utf8');
     for (const match of text.matchAll(/uses: (\.\/[^\s]+)/g)) {
-      const directory = match[1]!;
+      const directory = present(match[1], 'match[1]');
       if (directory.startsWith('./.github/workflows/')) {
         expect(existsSync(join(ROOT, directory)), directory).toBe(true);
         continue;

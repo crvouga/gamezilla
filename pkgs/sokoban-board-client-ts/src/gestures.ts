@@ -81,28 +81,36 @@ class WarehouseInput {
     contact.dragged ||= distance(contact.point, contact.origin) >= 8;
     const [a, b] = this.contacts.values();
     if (a && b && (contact === a || contact === b)) {
-      const other = contact === a ? b.point : a.point;
-      const span = distance(previous, other);
-      if (span > 0)
-        this.camera.move(
-          this.camera.point(midpoint(previous, other)),
-          this.camera.point(midpoint(contact.point, other)),
-          distance(contact.point, other) / span
-        );
-    } else if (
+      this.pinch(previous, contact, contact === a ? b : a);
+    } else if (this.canPan(contact)) {
+      this.pan(previous, contact);
+    }
+  };
+  pinch(previous: Point, contact: Contact, other: Contact) {
+    const span = distance(previous, other.point);
+    if (span > 0)
+      this.camera.move(
+        this.camera.point(midpoint(previous, other.point)),
+        this.camera.point(midpoint(contact.point, other.point)),
+        distance(contact.point, other.point) / span
+      );
+  }
+  canPan(contact: Contact) {
+    return (
       this.contacts.size === 1 &&
       this.camera.read().scale > 1 &&
       (this.inspecting || contact.dragged)
-    ) {
-      const from = this.inspecting ? previous : contact.origin;
-      this.inspecting = true;
-      this.camera.move(
-        this.camera.point(from),
-        this.camera.point(contact.point),
-        1
-      );
-    }
-  };
+    );
+  }
+  pan(previous: Point, contact: Contact) {
+    const from = this.inspecting ? previous : contact.origin;
+    this.inspecting = true;
+    this.camera.move(
+      this.camera.point(from),
+      this.camera.point(contact.point),
+      1
+    );
+  }
   release = (event: PointerEvent) => {
     const contact = this.contacts.get(event.pointerId);
     if (!contact) return;

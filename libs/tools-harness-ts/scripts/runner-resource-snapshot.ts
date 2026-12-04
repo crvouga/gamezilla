@@ -52,50 +52,77 @@ function safePath(value: string): boolean {
   );
 }
 
-function cgroupDirectory(readFile: ResourceRead): string | null {
+function ownCgroupPath(readFile: ResourceRead): string | null {
   const group = read(readFile, '/proc/self/cgroup')
     .split('\n')
     .find((line) => line.startsWith('0::'))
     ?.slice(3);
-  if (group === undefined || !safePath(group)) return null;
+  return group === undefined || !safePath(group) ? null : group;
+}
+
+function unescapeMountField(raw: string | undefined): string | undefined {
+  return raw?.replace(/\\([0-7]{3})/g, (_, code: string) =>
+    String.fromCharCode(Number.parseInt(code, 8))
+  );
+}
+
+type CgroupMount = { readonly root: string; readonly mount: string };
+
+function cgroupMountFields(parts: readonly string[]): CgroupMount | null {
+  const root = unescapeMountField(parts[3]);
+  const mount = unescapeMountField(parts[4]);
+  if (root === undefined || mount === undefined) return null;
+  if (!safePath(root) || !safePath(mount)) return null;
+  return { root, mount };
+}
+
+function isWithinCgroupRoot(group: string, root: string): boolean {
+  return root === '/' || group === root || group.startsWith(`${root}/`);
+}
+
+function cgroupMountDirectory(line: string, group: string): string | null {
+  const [before, after] = line.split(' - ');
+  if (!after?.startsWith('cgroup2 ')) return null;
+  const fields = cgroupMountFields((before ?? '').split(' '));
+  if (fields === null || !isWithinCgroupRoot(group, fields.root)) return null;
+  const relative = group
+    .slice(fields.root === '/' ? 1 : fields.root.length)
+    .replace(/^\//, '');
+  return `${fields.mount.replace(/\/$/, '')}/${relative}`.replace(/\/$/, '');
+}
+
+function cgroupDirectory(readFile: ResourceRead): string | null {
+  const group = ownCgroupPath(readFile);
+  if (group === null) return null;
   const mounts = read(readFile, '/proc/self/mountinfo', RESOURCE_MOUNT_BYTES);
   for (const line of mounts.split('\n')) {
-    const [before, after] = line.split(' - ');
-    if (!after?.startsWith('cgroup2 ')) continue;
-    const parts = (before ?? '').split(' ');
-    const root = parts[3]?.replace(/\\([0-7]{3})/g, (_, code: string) =>
-      String.fromCharCode(Number.parseInt(code, 8))
-    );
-    const mount = parts[4]?.replace(/\\([0-7]{3})/g, (_, code: string) =>
-      String.fromCharCode(Number.parseInt(code, 8))
-    );
-    if (
-      root === undefined ||
-      mount === undefined ||
-      !safePath(root) ||
-      !safePath(mount)
-    )
-      continue;
-    if (root !== '/' && group !== root && !group.startsWith(`${root}/`))
-      continue;
-    return `${mount.replace(/\/$/, '')}/${group.slice(root === '/' ? 1 : root.length).replace(/^\//, '')}`.replace(
-      /\/$/,
-      ''
-    );
+    const directory = cgroupMountDirectory(line, group);
+    if (directory !== null) return directory;
   }
   return null;
+}
+
+function isCpuRow(row: readonly string[], ticks: readonly (number | null)[]) {
+  return (
+    row[0] === 'cpu' && ticks.length === 8 && ticks.every((n) => n !== null)
+  );
+}
+
+function totalCpuTicks(
+  ticks: readonly (number | null)[],
+  valid: boolean
+): number | null {
+  if (!valid) return null;
+  const total = ticks.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+  return Number.isSafeInteger(total) ? total : null;
 }
 
 function cpu(source: string) {
   const row = source.split('\n')[0]?.trim().split(/\s+/) ?? [];
   const ticks = row.slice(1, 9).map(number);
-  const valid =
-    row[0] === 'cpu' && ticks.length === 8 && ticks.every((n) => n !== null);
-  const total = valid
-    ? ticks.reduce<number>((sum, n) => sum + (n ?? 0), 0)
-    : null;
+  const valid = isCpuRow(row, ticks);
   return {
-    cpuTicks: total !== null && Number.isSafeInteger(total) ? total : null,
+    cpuTicks: totalCpuTicks(ticks, valid),
     cpuIdleTicks: valid ? (ticks[3] ?? null) : null,
     cpuStealTicks: valid ? (ticks[7] ?? null) : null,
   };

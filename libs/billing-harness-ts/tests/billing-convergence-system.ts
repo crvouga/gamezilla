@@ -44,18 +44,41 @@ type Settle = () => Promise<void>;
 
 const settlers = new WeakMap<Session, Settle>();
 
+const PUMP_TURN_LIMIT = 1_000_000;
+
+async function pumpTurn(
+  session: Session,
+  settle: Settle,
+  end: number
+): Promise<boolean> {
+  const scheduler = session.scheduler.underlying;
+  await scheduler.runFor(0);
+  await settle();
+  const now = scheduler.clock.now();
+  const next = scheduler.nextDueAt();
+  if (next === null || next === undefined || next > end) return true;
+  await scheduler.runFor(Math.max(0, next - now));
+  return false;
+}
+
+async function pumpUntilQuiet(
+  session: Session,
+  settle: Settle,
+  end: number
+): Promise<void> {
+  for (let turn = 0; turn < PUMP_TURN_LIMIT; turn++) {
+    if (await pumpTurn(session, settle, end)) return;
+  }
+  throw new Error(
+    `billing world: virtual time did not settle within ${String(PUMP_TURN_LIMIT)} turns`
+  );
+}
+
 async function pump(session: Session, ms: number): Promise<void> {
   const scheduler = session.scheduler.underlying;
   const settle = settlers.get(session) ?? (() => Promise.resolve());
   const end = scheduler.clock.now() + Math.max(0, ms);
-  for (;;) {
-    await scheduler.runFor(0);
-    await settle();
-    const now = scheduler.clock.now();
-    const next = scheduler.nextDueAt();
-    if (next === null || next === undefined || next > end) break;
-    await scheduler.runFor(Math.max(0, next - now));
-  }
+  await pumpUntilQuiet(session, settle, end);
   const left = end - scheduler.clock.now();
   if (left > 0) await scheduler.runFor(left);
 }

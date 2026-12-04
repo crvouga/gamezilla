@@ -12,8 +12,6 @@ export const DEBUGGER_VIEW_IDS = [
 
 export type DebuggerViewId = (typeof DEBUGGER_VIEW_IDS)[number];
 
-const VIEW_SET: ReadonlySet<string> = new Set(DEBUGGER_VIEW_IDS);
-
 const VIEW_ALIASES: Readonly<Record<string, DebuggerViewId>> = {
   html: 'ui',
   sqlite: 'db',
@@ -49,6 +47,10 @@ export function aliasDebuggerView(raw: string): string {
   return VIEW_ALIASES[raw] ?? raw;
 }
 
+function isDebuggerViewId(value: string): value is DebuggerViewId {
+  return DEBUGGER_VIEW_IDS.some((view) => view === value);
+}
+
 export function coerceDebuggerView(
   kind: string,
   raw: string | null | undefined
@@ -56,9 +58,7 @@ export function coerceDebuggerView(
   const chrome = coerceHarnessChromeKind(kind);
   const aliased = aliasDebuggerView(raw ?? '');
   const allowed = VIEWS_BY_KIND[chrome];
-  if (VIEW_SET.has(aliased) && allowed.includes(aliased as DebuggerViewId)) {
-    return aliased as DebuggerViewId;
-  }
+  if (isDebuggerViewId(aliased) && allowed.includes(aliased)) return aliased;
   return DEFAULT_VIEW_BY_KIND[chrome];
 }
 

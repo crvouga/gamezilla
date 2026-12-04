@@ -1,29 +1,39 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { render } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 
-function mountStage(input: {
+type StageInput = {
   viewportWidth: number;
   viewportHeight: number;
   top: number;
   width: number;
   chrome: number;
   fit?: 'square';
-}) {
-  const view = document.defaultView;
-  if (!view) throw new Error('Missing test window');
+};
+
+function setWindowSize(
+  view: Window,
+  name: 'innerWidth' | 'innerHeight',
+  value: number
+): void {
+  Object.defineProperty(view, name, { configurable: true, value });
+}
+
+function stubViewport(view: Window, input: StageInput): () => void {
   const previousWidth = view.innerWidth;
   const previousHeight = view.innerHeight;
+  setWindowSize(view, 'innerWidth', input.viewportWidth);
+  setWindowSize(view, 'innerHeight', input.viewportHeight);
+  return () => {
+    setWindowSize(view, 'innerWidth', previousWidth);
+    setWindowSize(view, 'innerHeight', previousHeight);
+  };
+}
+
+function stubStageRect(input: StageInput): () => void {
   const previousRect = HTMLElement.prototype.getBoundingClientRect;
-  Object.defineProperty(view, 'innerWidth', {
-    configurable: true,
-    value: input.viewportWidth,
-  });
-  Object.defineProperty(view, 'innerHeight', {
-    configurable: true,
-    value: input.viewportHeight,
-  });
   HTMLElement.prototype.getBoundingClientRect = function () {
     if (this.dataset['component'] !== 'GameBoardStage')
       return new DOMRect(0, 0, input.viewportWidth, input.viewportHeight);
@@ -35,6 +45,15 @@ function mountStage(input: {
       : Math.min(input.width, constrained);
     return new DOMRect(0, input.top, width, width + input.chrome);
   };
+  return () => {
+    HTMLElement.prototype.getBoundingClientRect = previousRect;
+  };
+}
+
+function mountStage(input: StageInput) {
+  const view = present(document.defaultView, 'test window');
+  const restoreViewport = stubViewport(view, input);
+  const restoreRect = stubStageRect(input);
   const [fit, setFit] = createSignal(input.fit);
   const props = {
     get viewportFit() {
@@ -46,25 +65,20 @@ function mountStage(input: {
       <span>Board</span>
     </GameBoardStage>
   ));
-  const stage = mounted.container.querySelector<HTMLElement>(
-    '[data-component="GameBoardStage"]'
+  const stage = present(
+    mounted.container.querySelector<HTMLElement>(
+      '[data-component="GameBoardStage"]'
+    ),
+    'stage'
   );
-  if (!stage) throw new Error('Missing stage');
   stage.dispatchEvent(new Event('ui-testing:element-layout'));
   return {
     stage,
     setFit,
     dispose() {
       mounted.unmount();
-      HTMLElement.prototype.getBoundingClientRect = previousRect;
-      Object.defineProperty(view, 'innerWidth', {
-        configurable: true,
-        value: previousWidth,
-      });
-      Object.defineProperty(view, 'innerHeight', {
-        configurable: true,
-        value: previousHeight,
-      });
+      restoreRect();
+      restoreViewport();
     },
   };
 }

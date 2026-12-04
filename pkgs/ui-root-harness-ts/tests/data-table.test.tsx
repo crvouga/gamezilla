@@ -98,7 +98,9 @@ describe('DataTable', () => {
     expect(screen.getByText('No workers')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
   });
+});
 
+describe('DataTable toolbar', () => {
   test('toolbar: search, filter and actions report what the person did', async () => {
     const user = userEvent.setup();
     const typed = mock((_value: string) => undefined);
@@ -137,7 +139,9 @@ describe('DataTable', () => {
     );
     expect(pressed).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('DataTable actions', () => {
   // regression: data-table-actions-overflow-phone
   test('actions wrap within the row instead of overflowing a phone', () => {
     renderUi(() => (
@@ -157,7 +161,9 @@ describe('DataTable', () => {
     expect(row?.classList.contains('shrink')).toBe(true);
     expect(row?.classList.contains('max-w-full')).toBe(true);
   });
+});
 
+describe('DataTable paging and phone', () => {
   test('paging: Previous and Next follow what the caller can do', async () => {
     const user = userEvent.setup();
     const next = mock(() => undefined);

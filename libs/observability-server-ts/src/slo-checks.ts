@@ -4,11 +4,12 @@ import {
   bundleIssues,
   standardAlerts,
 } from '@pkgs/openslo-shared-ts/alert-policy';
-import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
+import type { OpenSloDoc, Slo } from '@pkgs/openslo-shared-ts/model';
 import { ENVIRONMENT_PLACEHOLDER } from './alert-links';
 import type { AlertRule } from './alert-rule';
 import {
   EMITTED_METRICS,
+  type EmittedMetric,
   emittedMetric,
   emittedSeriesNames,
   labelOf,
@@ -74,64 +75,87 @@ function bindingIssues(file: ObjectiveFile): readonly string[] {
   return issues;
 }
 
+const TYPE_FOR_KIND: Readonly<Record<MetricIndicator['kind'], string>> = {
+  'counter-ratio': 'counter',
+  'histogram-under': 'histogram',
+  'sample-share': 'gauge',
+  'sample-under': 'gauge',
+};
+
 export function indicatorIssues(indicator: MetricIndicator): readonly string[] {
-  const issues: string[] = [];
   const found = EMITTED_METRICS.find(
     (m) => m.contract.name === indicator.metric
   );
   if (found === undefined) {
     return [`${indicator.sli}: no emitted metric named ${indicator.metric}`];
   }
-  const want =
-    indicator.kind === 'counter-ratio'
-      ? 'counter'
-      : indicator.kind === 'histogram-under'
-        ? 'histogram'
-        : 'gauge';
-  if (found.contract.type !== want) {
-    issues.push(
-      `${indicator.sli}: ${indicator.kind} needs a ${want}, but ${indicator.metric} is a ${found.contract.type}`
-    );
-  }
+  return [
+    ...typeIssues(indicator, found),
+    ...matcherIssuesOf(indicator),
+    ...kindIssues(indicator, found),
+    ...failureCountIssues(indicator),
+  ];
+}
+
+function typeIssues(
+  indicator: MetricIndicator,
+  found: EmittedMetric
+): readonly string[] {
+  const want = TYPE_FOR_KIND[indicator.kind];
+  if (found.contract.type === want) return [];
+  return [
+    `${indicator.sli}: ${indicator.kind} needs a ${want}, but ${indicator.metric} is a ${found.contract.type}`,
+  ];
+}
+
+function matcherIssuesOf(indicator: MetricIndicator): readonly string[] {
   const matchers: readonly Matcher[] =
     indicator.kind === 'counter-ratio'
       ? [...indicator.scope, ...indicator.good]
       : indicator.scope;
-  for (const matcher of matchers) {
-    issues.push(
-      ...matcherIssues(indicator.sli, matcher, emittedMetric(indicator.metric))
-    );
-  }
-  if (indicator.kind === 'counter-ratio' && indicator.good.length === 0) {
-    issues.push(
-      `${indicator.sli}: every event would be good; name what makes one good`
-    );
+  return matchers.flatMap((matcher) =>
+    matcherIssues(indicator.sli, matcher, emittedMetric(indicator.metric))
+  );
+}
+
+function kindIssues(
+  indicator: MetricIndicator,
+  found: EmittedMetric
+): readonly string[] {
+  if (indicator.kind === 'counter-ratio') {
+    return indicator.good.length === 0
+      ? [
+          `${indicator.sli}: every event would be good; name what makes one good`,
+        ]
+      : [];
   }
   if (indicator.kind === 'histogram-under') {
-    issues.push(
-      ...boundIssues(indicator.sli, indicator.underSeconds, found.contract.unit)
+    return boundIssues(
+      indicator.sli,
+      indicator.underSeconds,
+      found.contract.unit
     );
   }
   if (indicator.kind === 'sample-under' && found.contract.unit !== 's') {
-    issues.push(
-      `${indicator.sli}: a bound in seconds needs a gauge in seconds, not ${found.contract.unit}`
-    );
+    return [
+      `${indicator.sli}: a bound in seconds needs a gauge in seconds, not ${found.contract.unit}`,
+    ];
   }
-  if (
-    indicator.failureCounts !== undefined &&
-    indicator.failureCounts.page < indicator.failureCounts.push
-  ) {
-    issues.push(
-      `${indicator.sli}: its failure-count page (${String(indicator.failureCounts.page)}) needs at least as many bad events as its push (${String(indicator.failureCounts.push)})`
-    );
-  }
-  return issues;
+  return [];
+}
+
+function failureCountIssues(indicator: MetricIndicator): readonly string[] {
+  const counts = indicator.failureCounts;
+  if (counts === undefined || counts.page >= counts.push) return [];
+  return [
+    `${indicator.sli}: its failure-count page (${String(counts.page)}) needs at least as many bad events as its push (${String(counts.push)})`,
+  ];
 }
 
 function matcherIssues(
   sli: string,
   matcher: Matcher,
-  metric: ReturnType<typeof emittedMetric>
+  metric: EmittedMetric
 ): readonly string[] {
   const vocabulary = metric.contract.dimensions[matcher.dimension];
   if (vocabulary === undefined) {
@@ -182,38 +206,69 @@ function policyIssues(file: ObjectiveFile): readonly string[] {
       (i) => i.sli === slo.indicator
     );
     if (indicator === undefined) continue;
-    const where = `${file.path}: SLO ${slo.name}`;
-    try {
-      tierOf(slo);
-    } catch (cause) {
-      issues.push(`${where}: ${(cause as Error).message}`);
-    }
-    if (slo.objectives.length !== 1) {
-      issues.push(
-        `${where} has ${String(slo.objectives.length)} objectives; an alerted SLO has exactly one`
-      );
-      continue;
-    }
-    if (!slo.timeWindow.isRolling)
-      issues.push(`${where} must use a rolling window`);
-    const sliced = isSampled(indicator);
-    if (!sliced && slo.budgetingMethod !== 'Occurrences') {
-      issues.push(
-        `${where} must be budgeted by Occurrences; counts cannot be sliced`
-      );
-    }
-    if (sliced && slo.budgetingMethod !== 'Timeslices') {
-      issues.push(
-        `${where} must be budgeted by Timeslices: each sample is one run of a check`
-      );
-    }
-    if (alertedObjective(slo).target === 1) continue;
-    const tiers = tiersFor(slo);
-    for (const issue of bundleIssues(slo, standardAlerts({ slo, tiers }))) {
-      issues.push(`${where}: ${issue}`);
-    }
+    issues.push(...sloPolicyIssues(file.path, slo, indicator));
   }
   return issues;
+}
+
+function sloPolicyIssues(
+  path: string,
+  slo: Slo,
+  indicator: Indicator
+): readonly string[] {
+  const where = `${path}: SLO ${slo.name}`;
+  const issues = tierIssues(slo, where);
+  if (slo.objectives.length !== 1) {
+    return [
+      ...issues,
+      `${where} has ${String(slo.objectives.length)} objectives; an alerted SLO has exactly one`,
+    ];
+  }
+  return [
+    ...issues,
+    ...budgetingIssues(slo, indicator, where),
+    ...bundleIssuesOf(slo, where),
+  ];
+}
+
+function tierIssues(slo: Slo, where: string): readonly string[] {
+  try {
+    tierOf(slo);
+    return [];
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : String(cause);
+    return [`${where}: ${message}`];
+  }
+}
+
+function budgetingIssues(
+  slo: Slo,
+  indicator: Indicator,
+  where: string
+): readonly string[] {
+  const issues: string[] = [];
+  if (!slo.timeWindow.isRolling)
+    issues.push(`${where} must use a rolling window`);
+  const sliced = isSampled(indicator);
+  if (!sliced && slo.budgetingMethod !== 'Occurrences') {
+    issues.push(
+      `${where} must be budgeted by Occurrences; counts cannot be sliced`
+    );
+  }
+  if (sliced && slo.budgetingMethod !== 'Timeslices') {
+    issues.push(
+      `${where} must be budgeted by Timeslices: each sample is one run of a check`
+    );
+  }
+  return issues;
+}
+
+function bundleIssuesOf(slo: Slo, where: string): readonly string[] {
+  if (alertedObjective(slo).target === 1) return [];
+  const tiers = tiersFor(slo);
+  return bundleIssues(slo, standardAlerts({ slo, tiers })).map(
+    (issue) => `${where}: ${issue}`
+  );
 }
 
 export function ruleIssues(rules: readonly AlertRule[]): readonly string[] {
@@ -292,55 +347,70 @@ function groupingProblems(
     .map((label) => `splits by ${label}, which no series it reads carries`);
 }
 
-function metricOfSeries(
-  series: string
-): ReturnType<typeof emittedMetric> | undefined {
+function metricOfSeries(series: string): EmittedMetric | undefined {
   return EMITTED_METRICS.find((m) => seriesNamesOf(m).includes(series));
 }
+
+type LabelClause = {
+  readonly label: string;
+  readonly op: string;
+  readonly value: string;
+};
 
 function labelProblems(series: string, body: string): readonly string[] {
   const metric = metricOfSeries(series);
   if (metric === undefined) return [];
-  const issues: string[] = [];
   const labels = labelsOf(metric);
-  for (const [, label = '', op = '', value = ''] of body.matchAll(MATCH)) {
-    if (!labels.has(label)) {
-      issues.push(`${series} has no label ${label}`);
-      continue;
-    }
-    if (label === 'le') {
-      const bounds = HISTOGRAM_BOUNDARIES.map(String);
-      issues.push(
-        ...value
-          .split('|')
-          .filter((bound) => !bounds.includes(bound))
-          .map(
-            (bound) =>
-              `${series}{le} is never "${bound}" (it is one of ${bounds.join(', ')})`
-          )
-      );
-      continue;
-    }
-    const dimension = Object.keys(metric.contract.dimensions).find(
-      (d) => labelOf(d) === label
-    );
-    const vocabulary =
-      dimension === undefined
-        ? undefined
-        : metric.contract.dimensions[dimension];
-    if (
-      vocabulary === undefined ||
-      metric.openDimensions.includes(dimension ?? '')
-    )
-      continue;
-    const values = op.includes('~') ? value.split('|') : [value];
-    for (const v of values.filter(
-      (candidate) => !vocabulary.includes(candidate)
-    )) {
-      issues.push(
-        `${series}{${label}} is never "${v}" (it is one of ${vocabulary.join(', ')})`
-      );
-    }
+  return [...body.matchAll(MATCH)].flatMap(
+    ([, label = '', op = '', value = '']) =>
+      labelIssue(series, metric, labels, { label, op, value })
+  );
+}
+
+function labelIssue(
+  series: string,
+  metric: EmittedMetric,
+  labels: ReadonlySet<string>,
+  clause: LabelClause
+): readonly string[] {
+  if (!labels.has(clause.label)) {
+    return [`${series} has no label ${clause.label}`];
   }
-  return issues;
+  if (clause.label === 'le') return bucketIssues(series, clause.value);
+  return valueIssues(series, metric, clause);
+}
+
+function bucketIssues(series: string, value: string): readonly string[] {
+  const bounds = HISTOGRAM_BOUNDARIES.map(String);
+  return value
+    .split('|')
+    .filter((bound) => !bounds.includes(bound))
+    .map(
+      (bound) =>
+        `${series}{le} is never "${bound}" (it is one of ${bounds.join(', ')})`
+    );
+}
+
+function valueIssues(
+  series: string,
+  metric: EmittedMetric,
+  { label, op, value }: LabelClause
+): readonly string[] {
+  const dimension = Object.keys(metric.contract.dimensions).find(
+    (d) => labelOf(d) === label
+  );
+  const vocabulary =
+    dimension === undefined ? undefined : metric.contract.dimensions[dimension];
+  if (
+    vocabulary === undefined ||
+    metric.openDimensions.includes(dimension ?? '')
+  )
+    return [];
+  const values = op.includes('~') ? value.split('|') : [value];
+  return values
+    .filter((candidate) => !vocabulary.includes(candidate))
+    .map(
+      (v) =>
+        `${series}{${label}} is never "${v}" (it is one of ${vocabulary.join(', ')})`
+    );
 }

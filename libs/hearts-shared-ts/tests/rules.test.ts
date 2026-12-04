@@ -4,8 +4,10 @@ import {
   encodeHearts,
   passDirection,
   passTarget,
+  SEATS,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   cardsOf,
   holdDealStart,
@@ -15,9 +17,12 @@ import {
 } from './hearts-deals';
 import { finished, handOf, newTable, pass, play, turn } from './hearts-table';
 
-const hands = heartsRules.hands!;
+const hands = present(heartsRules.hands, 'heartsRules.hands');
+const commit = present(hands.commit, 'hands.commit');
 const legal = (position: string, _side: string, hand: string) =>
   hands.proposals(position, hand);
+const positionOf = (text: string) =>
+  present(decodeHearts(text), 'a Hearts position');
 
 function holdTable(scores: readonly number[]) {
   return newTable(SUITS_DEAL, holdDealStart(scores));
@@ -35,15 +40,9 @@ describe('passing', () => {
       'across',
       'hold',
     ]);
-    expect([0, 1, 2, 3].map((seat) => passTarget(seat as 0, 1))).toEqual([
-      1, 2, 3, 0,
-    ]);
-    expect([0, 1, 2, 3].map((seat) => passTarget(seat as 0, 2))).toEqual([
-      3, 0, 1, 2,
-    ]);
-    expect([0, 1, 2, 3].map((seat) => passTarget(seat as 0, 3))).toEqual([
-      2, 3, 0, 1,
-    ]);
+    expect(SEATS.map((seat) => passTarget(seat, 1))).toEqual([1, 2, 3, 0]);
+    expect(SEATS.map((seat) => passTarget(seat, 2))).toEqual([3, 0, 1, 2]);
+    expect(SEATS.map((seat) => passTarget(seat, 3))).toEqual([2, 3, 0, 1]);
   });
 
   test('every side passes three distinct cards of its own hand, once', () => {
@@ -77,7 +76,7 @@ describe('passing', () => {
 
   test('a deal without passing starts with the two of clubs at once', () => {
     const table = holdTable([0, 0, 0, 0]);
-    expect(hands.commit!.sides(table.position)).toEqual([]);
+    expect(commit.sides(table.position)).toEqual([]);
     expect(pass(table, 'white', '2C3C4C')).toBe(false);
     expect(play(table, '2C')).toBe(true);
   });
@@ -94,7 +93,7 @@ describe('playing cards', () => {
 
   test('a player follows the led suit when they can', () => {
     const position = encodeHearts({
-      ...decodeHearts(holdDealStart([0, 0, 0, 0]))!,
+      ...positionOf(holdDealStart([0, 0, 0, 0])),
       plays: ['2C'],
     });
     const hand = [...cardsOf('C', '3K'), ...cardsOf('H', 'A')].join('');
@@ -103,7 +102,7 @@ describe('playing cards', () => {
 
   test('the first trick holds back hearts and the queen of spades unless nothing else is left', () => {
     const position = encodeHearts({
-      ...decodeHearts(holdDealStart([0, 0, 0, 0]))!,
+      ...positionOf(holdDealStart([0, 0, 0, 0])),
       plays: ['2C'],
     });
     const mixed = [...cardsOf('D', '23'), ...cardsOf('H', 'AK'), 'QS'].join('');
@@ -114,12 +113,12 @@ describe('playing cards', () => {
 
   test('hearts are led only once broken, unless only hearts remain, and the queen of spades alone does not break them', () => {
     const afterQueen = encodeHearts({
-      ...decodeHearts(holdDealStart([0, 0, 0, 0]))!,
+      ...positionOf(holdDealStart([0, 0, 0, 0])),
       plays: ['2C', '3C', 'QS', '4C'],
     });
     const leader = heartsRules.play(
       encodeHearts({
-        ...decodeHearts(holdDealStart([0, 0, 0, 0]))!,
+        ...positionOf(holdDealStart([0, 0, 0, 0])),
         plays: ['2C', '3C', 'QS'],
       }),
       '4C',
@@ -181,7 +180,7 @@ describe('scoring and the match', () => {
     for (const card of suitsDealPlays()) play(table, card);
     const done = table.position;
     expect(heartsRules.legal(done)).toEqual([]);
-    expect(hands.commit!.sides(done)).toEqual([]);
+    expect(commit.sides(done)).toEqual([]);
     expect(heartsRules.play(done, 'pass:white', '', [])).toBeNull();
     expect(heartsRules.play(done, '2C', '', [])).toBeNull();
     expect(hands.resolve(done, '2C', SUITS_DEAL)).toHaveProperty('refusal');
@@ -198,7 +197,7 @@ describe('scoring and the match', () => {
       scores: [10, 46, 56, 66],
       plays: [],
     });
-    expect(hands.commit!.sides(table.position)).toHaveLength(4);
+    expect(commit.sides(table.position)).toHaveLength(4);
     for (const side of ['white', 'black', 'red', 'blue'] as const)
       expect(handOf(table, side)).toHaveLength(26);
   });

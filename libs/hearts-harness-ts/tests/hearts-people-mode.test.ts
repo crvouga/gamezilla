@@ -15,9 +15,9 @@ test('Hearts is played with people through the vs-human choice', async () => {
   await s.apply(signInWithGoogle, 'alice');
   await s.apply(createSpace, 'alice');
   await s.apply(pickGame, 'alice', 'hearts');
-  const offered = await s.read(offeredGameChoices, 'alice');
+  const offered: readonly string[] = await s.read(offeredGameChoices, 'alice');
   expect(offered).toContain('vs-human');
-  expect(offered as readonly string[]).not.toContain('game-session');
+  expect(offered).not.toContain('game-session');
   await s.apply(openGameChoice, 'alice', 'vs-human');
   expect(await s.read(readGameSessionScreen, 'alice')).not.toBeNull();
 }, 30_000);

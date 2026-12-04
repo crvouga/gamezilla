@@ -20,10 +20,11 @@ import {
   chessBoardSquareTestId,
   parseChessBoardProbe,
 } from '@pkgs/chess-board-core-shared-ts/probe';
-import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
+import { squareOf } from './chess-board-input';
 import { CHESS_GAME_ID } from './chess-playable';
 
 const BOARD = Handles.multiplayerBoard;
+const MOVE_LIST_PLY_LIMIT = 1_000;
 
 function openChessMatches(s: ProductHarness, actor: string) {
   return Promise.resolve(openFindingAnOpponent.act(s, actor, CHESS_GAME_ID));
@@ -79,12 +80,12 @@ async function movePly(
 ): Promise<number> {
   const ui = await actorUi(s, actor);
   await bringMultiplayerMoveList(s, actor);
-  for (let ply = 1; ; ply++) {
+  for (let ply = 1; ply <= MOVE_LIST_PLY_LIMIT; ply++) {
     const move = ui.get(`multiplayer-move-${String(ply)}`);
-    if (!(await move.isVisible()))
-      throw new Error(`${actor}'s multiplayer move list has no move ${san}`);
+    if (!(await move.isVisible())) break;
     if ((await move.text()) === san) return ply;
   }
+  throw new Error(`${actor}'s multiplayer move list has no move ${san}`);
 }
 
 export const chooseMultiplayerMove = scenarioAction({
@@ -101,8 +102,8 @@ const tryMultiplayerPiece = scenarioAction({
   act: async (s, actor: string, uci: string) => {
     await ensureActor(s, actor);
     await new ChessBoardFlows(await actorUi(s, actor), BOARD).drag(
-      uci.slice(0, 2) as Square,
-      uci.slice(2, 4) as Square
+      squareOf(uci.slice(0, 2)),
+      squareOf(uci.slice(2, 4))
     );
     await s.session.waitForIdle();
   },
@@ -132,7 +133,7 @@ export const moveMultiplayerPieceWithKeyboard = scenarioAction({
     const ui = await actorUi(s, actor);
     for (const square of [uci.slice(0, 2), uci.slice(2, 4)])
       await ui
-        .get(chessBoardSquareTestId(BOARD, square as Square))
+        .get(chessBoardSquareTestId(BOARD, squareOf(square)))
         .key('enter');
     await s.session.waitForIdle();
   },

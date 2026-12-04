@@ -11,10 +11,10 @@ import { createEffect, createSignal, flush } from 'solid-js';
 
 import { BOARD_PX, centerOf, noopAudio } from './board-fixture';
 
-let unmount: (() => void) | undefined;
+const slot: { unmount: (() => void) | undefined } = { unmount: undefined };
 afterEach(() => {
-  unmount?.();
-  unmount = undefined;
+  slot.unmount?.();
+  slot.unmount = undefined;
 });
 
 function mountParent() {
@@ -54,7 +54,7 @@ function mountParent() {
       </ClockProvider>
     );
   });
-  unmount = result.unmount;
+  slot.unmount = result.unmount;
   const host = result.container.querySelector<HTMLElement>(
     '[data-testid="parent-board"]'
   );

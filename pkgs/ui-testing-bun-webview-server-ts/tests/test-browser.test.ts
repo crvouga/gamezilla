@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type ChromeHost,
   chromeVersion,
@@ -63,9 +64,9 @@ test('Windows reads the version from chrome.exe without launching it', () => {
   );
   expect(version).toBe('Google Chrome for Testing 140.0.7339.80');
   expect(calls).toHaveLength(1);
-  expect(calls[0]!.argv[0]).toBe('powershell.exe');
-  expect(calls[0]!.argv).not.toContain('--version');
-  expect(calls[0]!.path).toBe("C:\\cft\\it's\\chrome.exe");
+  expect(present(calls[0], 'calls[0]').argv[0]).toBe('powershell.exe');
+  expect(present(calls[0], 'calls[0]').argv).not.toContain('--version');
+  expect(present(calls[0], 'calls[0]').path).toBe("C:\\cft\\it's\\chrome.exe");
   expect(
     chromeVersion('C:\\missing.exe', 'win32', () => ({
       exitCode: 1,

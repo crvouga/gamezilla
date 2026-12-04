@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export type SeededRng = {
   readonly seed: bigint;
   readonly random: () => number;
@@ -62,7 +63,10 @@ export function createSeededRng(seed: number | bigint | string): SeededRng {
     },
     pick<T>(items: readonly T[]): T {
       if (items.length === 0) throw new Error('SeededRng.pick: empty');
-      return items[Math.floor(random() * items.length)]!;
+      return present(
+        items[Math.floor(random() * items.length)],
+        'items[Math.floor(random() * items.length)]'
+      );
     },
     fork(label: string): SeededRng {
       return createSeededRng(hashLabel(root, label));

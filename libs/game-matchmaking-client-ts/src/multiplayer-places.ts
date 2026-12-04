@@ -51,6 +51,31 @@ export function multiplayerStageOf(
   return standing.mayFind ? 'idle' : 'unavailable';
 }
 
+const PLAIN_SCREENS: readonly string[] = [
+  'status',
+  'home',
+  'time-control',
+  'guide',
+  'searching',
+  'private-setup',
+  'stage',
+  'commands',
+  'moves',
+  'result',
+];
+
+function isRatingsFrom(value: unknown): boolean {
+  return value === 'home' || value === 'result';
+}
+
+function isMultiplayerPlace(value: unknown): value is MultiplayerPlace {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  if (screen === 'ratings') return 'from' in value && isRatingsFrom(value.from);
+  return typeof screen === 'string' && PLAIN_SCREENS.includes(screen);
+}
+
 function parentOf(place: MultiplayerPlace): MultiplayerPlace | null {
   if (place.screen === 'ratings') return { screen: place.from };
   if (place.screen === 'time-control' || place.screen === 'guide')
@@ -85,6 +110,7 @@ export const MULTIPLAYER_PLACES = defineScreenPlaces<
     finished: ['result', 'moves', 'ratings', 'home', 'time-control', 'guide'],
   },
   parent: parentOf,
+  isPlace: isMultiplayerPlace,
 });
 
 export function multiplayerPlaceKept(

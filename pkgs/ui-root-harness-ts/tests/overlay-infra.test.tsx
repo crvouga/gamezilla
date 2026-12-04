@@ -22,48 +22,59 @@ import userEvent from '@testing-library/user-event';
 import { createSignal, flush } from 'solid-js';
 import { cssOf, renderUi } from './render';
 
-describe('FocusTrap', () => {
-  test('autofocuses, wraps Tab, restores focus, escapes innermost', async () => {
-    const user = userEvent.setup();
-    const onEscape = mock();
-    const [open, setOpen] = createSignal(true);
-    renderUi(() => (
-      <>
-        <button
-          class="clickable clickableTint"
-          data-testid="outside"
-          type="button"
-        >
-          out
+function parentOfText(text: string): HTMLElement {
+  const parent = screen.getByText(text).parentElement;
+  if (!parent) throw new Error(`No parent element for text ${text}`);
+  return parent;
+}
+
+async function autofocusesWrapsTabRestoresEscapes() {
+  const user = userEvent.setup();
+  const onEscape = mock();
+  const [open, setOpen] = createSignal(true);
+  renderUi(() => (
+    <>
+      <button
+        class="clickable clickableTint"
+        data-testid="outside"
+        type="button"
+      >
+        out
+      </button>
+      <FocusTrap active={open()} onEscape={onEscape} label="Dialog">
+        <button class="clickable clickableTint" data-testid="a" type="button">
+          a
         </button>
-        <FocusTrap active={open()} onEscape={onEscape} label="Dialog">
-          <button class="clickable clickableTint" data-testid="a" type="button">
-            a
-          </button>
-          <button class="clickable clickableTint" data-testid="b" type="button">
-            b
-          </button>
-        </FocusTrap>
-      </>
-    ));
-    expect(screen.getByRole('dialog', { name: 'Dialog' })).toHaveAttribute(
-      'aria-modal',
-      'true'
-    );
-    expect(screen.getByRole('dialog', { name: 'Dialog' })).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('a')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('b')).toHaveFocus();
-    await user.tab();
-    expect(screen.getByTestId('a')).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(screen.getByTestId('b')).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(onEscape).toHaveBeenCalledTimes(1);
-    setOpen(false);
-    flush();
-  });
+        <button class="clickable clickableTint" data-testid="b" type="button">
+          b
+        </button>
+      </FocusTrap>
+    </>
+  ));
+  expect(screen.getByRole('dialog', { name: 'Dialog' })).toHaveAttribute(
+    'aria-modal',
+    'true'
+  );
+  expect(screen.getByRole('dialog', { name: 'Dialog' })).toHaveFocus();
+  await user.tab();
+  expect(screen.getByTestId('a')).toHaveFocus();
+  await user.tab();
+  expect(screen.getByTestId('b')).toHaveFocus();
+  await user.tab();
+  expect(screen.getByTestId('a')).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(screen.getByTestId('b')).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(onEscape).toHaveBeenCalledTimes(1);
+  setOpen(false);
+  flush();
+}
+
+describe('FocusTrap', () => {
+  test(
+    'autofocuses, wraps Tab, restores focus, escapes innermost',
+    autofocusesWrapsTabRestoresEscapes
+  );
 
   test('does not start over when a focus listener reads a signal', () => {
     const [seen, setSeen] = createSignal(0);
@@ -181,13 +192,13 @@ describe('SurfaceStack', () => {
         </SurfaceStackSlot>
       </SurfaceStackProvider>
     ));
-    const layerOne = screen.getByText('one').parentElement as Element;
+    const layerOne = parentOfText('one');
     expect(cssOf(layerOne)).toContain(`z-index:${SURFACE_STACK_BASE}`);
     expect(screen.getByText('one:top')).toBeInTheDocument();
 
     setSecond(true);
     flush();
-    const layerTwo = screen.getByText('two').parentElement as Element;
+    const layerTwo = parentOfText('two');
     expect(cssOf(layerTwo)).toContain(
       `z-index:${SURFACE_STACK_BASE + SURFACE_STACK_STEP}`
     );

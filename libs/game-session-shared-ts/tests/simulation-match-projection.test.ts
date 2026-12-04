@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { MultiplayerDeadline } from '@libs/game-matchmaking-shared-ts/multiplayer-deadline';
 import { settleDueGame } from '@libs/game-matchmaking-shared-ts/settle-due-game';
 import { synchronizeLiveMatchMutation } from '@libs/game-matchmaking-shared-ts/synchronize-live-match-mutation';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import { matchedProjection } from './reference-matched-projection';
@@ -21,7 +22,9 @@ test('a continuous match has no turn clock and schedules existing outbox result 
       }>`SELECT available_at FROM outbox_events WHERE type = ${MultiplayerDeadline.type}`
     );
     expect(deadlines).toHaveLength(1);
-    expect(Date.parse(deadlines[0]!.available_at)).toBe(5_000);
+    expect(Date.parse(present(deadlines[0], 'deadlines[0]').available_at)).toBe(
+      5_000
+    );
   } finally {
     await fixture.dispose();
   }

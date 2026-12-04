@@ -1,5 +1,15 @@
 import ts from 'typescript';
 import { DESIGN_SYSTEM_PACKAGES } from './design-vocabulary';
+import {
+  chainMatches,
+  collect,
+  declaredNames,
+  GLOBAL_RECEIVERS,
+  globalChain,
+  importsMatching,
+  lineOf,
+  rootOf,
+} from './platform-syntax';
 import { isProductionSource } from './production-source';
 
 export type PlatformSource = { readonly path: string; readonly text: string };
@@ -12,147 +22,6 @@ type Rule = {
   readonly adapters?: boolean;
   readonly find: (source: ts.SourceFile) => readonly ts.Node[];
 };
-
-const GLOBAL_ROOTS = new Set(['window', 'globalThis', 'self']);
-const GLOBAL_RECEIVERS = new Set([
-  'window',
-  'globalThis',
-  'self',
-  'document',
-  'visualViewport',
-  'screen',
-  'screen.orientation',
-]);
-
-export function lineOf(source: ts.SourceFile, node: ts.Node): number {
-  return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
-}
-
-function accessChain(node: ts.Node): string | undefined {
-  if (ts.isIdentifier(node)) return node.text;
-  if (ts.isPropertyAccessExpression(node)) {
-    const head = accessChain(node.expression);
-    return head === undefined ? undefined : `${head}.${node.name.text}`;
-  }
-  return undefined;
-}
-
-function globalChain(node: ts.Node): string | undefined {
-  const chain = accessChain(node);
-  if (chain === undefined) return undefined;
-  const [root, ...rest] = chain.split('.');
-  return root !== undefined && GLOBAL_ROOTS.has(root) && rest.length > 0
-    ? rest.join('.')
-    : chain;
-}
-
-export function walk(
-  source: ts.SourceFile,
-  visit: (node: ts.Node) => void
-): void {
-  const step = (node: ts.Node): void => {
-    visit(node);
-    ts.forEachChild(node, step);
-  };
-  step(source);
-}
-
-function collect(
-  source: ts.SourceFile,
-  matches: (node: ts.Node) => boolean
-): readonly ts.Node[] {
-  const out: ts.Node[] = [];
-  walk(source, (node) => {
-    if (matches(node)) out.push(node);
-  });
-  return out;
-}
-
-function bindingNames(name: ts.BindingName, into: Set<string>): void {
-  if (ts.isIdentifier(name)) {
-    into.add(name.text);
-    return;
-  }
-  for (const element of name.elements) {
-    if (ts.isBindingElement(element)) bindingNames(element.name, into);
-  }
-}
-
-function declaredNames(source: ts.SourceFile): ReadonlySet<string> {
-  const names = new Set<string>();
-  walk(source, (node) => {
-    if (ts.isVariableDeclaration(node) || ts.isParameter(node)) {
-      bindingNames(node.name, names);
-    }
-    if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
-      names.add(node.name.text);
-    }
-    if (ts.isImportClause(node) && node.name !== undefined) {
-      names.add(node.name.text);
-    }
-    if (ts.isImportSpecifier(node) || ts.isNamespaceImport(node)) {
-      names.add(node.name.text);
-    }
-  });
-  return names;
-}
-
-function rootOf(node: ts.Node): ts.Identifier | undefined {
-  if (ts.isIdentifier(node)) return node;
-  if (ts.isPropertyAccessExpression(node)) return rootOf(node.expression);
-  return undefined;
-}
-
-function chainMatches(
-  source: ts.SourceFile,
-  matches: (chain: string) => boolean
-): readonly ts.Node[] {
-  const declared = declaredNames(source);
-  return collect(source, (node) => {
-    if (!ts.isPropertyAccessExpression(node) && !ts.isIdentifier(node)) {
-      return false;
-    }
-    const root = rootOf(node);
-    if (root === undefined) return false;
-    if (declared.has(root.text)) return false;
-    if (ts.isIdentifier(node)) {
-      const parent = node.parent;
-      const isBareCall =
-        ts.isCallExpression(parent) && parent.expression === node;
-      return isBareCall && !GLOBAL_ROOTS.has(node.text) && matches(node.text);
-    }
-    if (ts.isPropertyAccessExpression(node.parent)) return false;
-    const chain = globalChain(node);
-    return chain !== undefined && matches(chain);
-  });
-}
-
-function moduleSpecifiers(source: ts.SourceFile): readonly ts.StringLiteral[] {
-  const out: ts.StringLiteral[] = [];
-  walk(source, (node) => {
-    if (
-      ts.isImportDeclaration(node) &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    )
-      out.push(node.moduleSpecifier);
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword
-    ) {
-      const [argument] = node.arguments;
-      if (argument !== undefined && ts.isStringLiteral(argument))
-        out.push(argument);
-    }
-  });
-  return out;
-}
-
-function importsMatching(pattern: RegExp) {
-  return (source: ts.SourceFile): readonly ts.Node[] =>
-    moduleSpecifiers(source).filter((specifier) =>
-      pattern.test(specifier.text)
-    );
-}
 
 const SOUND_PACKAGE = /^@pkgs\/sounds-(client|shared)-ts\//;
 const SOUND_PLAYBACK_MODULE =
@@ -199,31 +68,58 @@ const GESTURE_EVENT =
 const GESTURE_PROP =
   /^on(Pointer(Down|Move|Up|Cancel)|Touch(Start|Move|End|Cancel)|Mouse(Down|Move|Up)|DragStart|Wheel)(Capture)?$/;
 
+function addEventListenerCall(
+  node: ts.Node
+):
+  | { readonly call: ts.CallExpression; readonly receiver: ts.Expression }
+  | undefined {
+  if (
+    !ts.isCallExpression(node) ||
+    !ts.isPropertyAccessExpression(node.expression)
+  )
+    return undefined;
+  if (node.expression.name.text !== 'addEventListener') return undefined;
+  return { call: node, receiver: node.expression.expression };
+}
+
+function isGlobalReceiver(
+  receiver: ts.Expression,
+  declared: ReadonlySet<string>
+): boolean {
+  const root = rootOf(receiver);
+  if (root !== undefined && declared.has(root.text)) return false;
+  const chain = globalChain(receiver);
+  return chain !== undefined && GLOBAL_RECEIVERS.has(chain);
+}
+
+function isMatchingListener(
+  node: ts.Node,
+  declared: ReadonlySet<string>,
+  matchesEvent: (event: string) => boolean,
+  anyReceiver: boolean
+): boolean {
+  const listener = addEventListenerCall(node);
+  if (listener === undefined) return false;
+  if (!anyReceiver && !isGlobalReceiver(listener.receiver, declared)) {
+    return false;
+  }
+  const [event] = listener.call.arguments;
+  return (
+    event !== undefined &&
+    ts.isStringLiteralLike(event) &&
+    matchesEvent(event.text)
+  );
+}
+
 function listenerCalls(
   source: ts.SourceFile,
   matchesEvent: (event: string) => boolean,
   anyReceiver: boolean
 ): readonly ts.Node[] {
   const declared = declaredNames(source);
-  return collect(source, (node) => {
-    if (!ts.isCallExpression(node)) return false;
-    if (!ts.isPropertyAccessExpression(node.expression)) return false;
-    if (node.expression.name.text !== 'addEventListener') return false;
-    if (!anyReceiver) {
-      const root = rootOf(node.expression.expression);
-      if (root !== undefined && declared.has(root.text)) return false;
-      const receiver = globalChain(node.expression.expression);
-      if (receiver === undefined || !GLOBAL_RECEIVERS.has(receiver)) {
-        return false;
-      }
-    }
-    const [event] = node.arguments;
-    return (
-      event !== undefined &&
-      ts.isStringLiteralLike(event) &&
-      matchesEvent(event.text)
-    );
-  });
+  return collect(source, (node) =>
+    isMatchingListener(node, declared, matchesEvent, anyReceiver)
+  );
 }
 
 function gestureRecognizers(source: ts.SourceFile): readonly ts.Node[] {
@@ -242,23 +138,34 @@ function gestureRecognizers(source: ts.SourceFile): readonly ts.Node[] {
 
 const UNBOUNDED_COLLECTIONS = new Set(['Map', 'Set']);
 
+function isEmptyCollection(init: ts.Expression): boolean {
+  return (
+    ts.isNewExpression(init) &&
+    (init.arguments?.length ?? 0) === 0 &&
+    ts.isIdentifier(init.expression) &&
+    UNBOUNDED_COLLECTIONS.has(init.expression.text)
+  );
+}
+
+function isUnboundedCollection(
+  declaration: ts.VariableDeclaration,
+  source: ts.SourceFile
+): boolean {
+  const init = declaration.initializer;
+  const annotation = declaration.type?.getText(source) ?? '';
+  return (
+    init !== undefined &&
+    !annotation.startsWith('Readonly') &&
+    isEmptyCollection(init)
+  );
+}
+
 function moduleScopeCaches(source: ts.SourceFile): readonly ts.Node[] {
   const out: ts.Node[] = [];
   for (const statement of source.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const declaration of statement.declarationList.declarations) {
-      const init = declaration.initializer;
-      const annotation = declaration.type?.getText(source) ?? '';
-      if (
-        init !== undefined &&
-        !annotation.startsWith('Readonly') &&
-        ts.isNewExpression(init) &&
-        (init.arguments?.length ?? 0) === 0 &&
-        ts.isIdentifier(init.expression) &&
-        UNBOUNDED_COLLECTIONS.has(init.expression.text)
-      ) {
-        out.push(declaration);
-      }
+      if (isUnboundedCollection(declaration, source)) out.push(declaration);
     }
   }
   return out;
@@ -452,6 +359,56 @@ export type PlatformException = {
   readonly reason: string;
 };
 
+type RuleCheck = {
+  readonly pkgDir: string;
+  readonly path: string;
+  readonly source: ts.SourceFile;
+  readonly exceptions: readonly PlatformException[];
+  readonly used: Set<PlatformException>;
+};
+
+function isOwnedByRule(rule: Rule, pkgDir: string, path: string): boolean {
+  const inOwner = rule.owners.some(
+    (owner) => pkgDir === owner || path.startsWith(`${owner}/`)
+  );
+  return (
+    inOwner || (rule.adapters === true && WEB_ADAPTER_PACKAGE.test(pkgDir))
+  );
+}
+
+function ruleViolations(rule: Rule, check: RuleCheck): readonly string[] {
+  if (isOwnedByRule(rule, check.pkgDir, check.path)) return [];
+  const found = rule.find(check.source);
+  if (found.length === 0) return [];
+  const exception = check.exceptions.find(
+    (candidate) => candidate.rule === rule.id && candidate.path === check.path
+  );
+  if (exception !== undefined) {
+    check.used.add(exception);
+    return [];
+  }
+  return found.map(
+    (node) =>
+      `${check.path}:${lineOf(check.source, node)}: [${rule.id}] ${rule.message} — use ${rule.instead}`
+  );
+}
+
+function staleExceptions(
+  pkgDir: string,
+  exceptions: readonly PlatformException[],
+  used: ReadonlySet<PlatformException>
+): readonly string[] {
+  return exceptions
+    .filter(
+      (exception) =>
+        exception.path.startsWith(`${pkgDir}/`) && !used.has(exception)
+    )
+    .map(
+      (exception) =>
+        `${exception.path}: [${exception.rule}] stale exception — the violation is gone, delete the entry from libs/tools-harness-ts/scripts/platform-exceptions.ts`
+    );
+}
+
 export function platformBoundaryViolations(args: {
   readonly pkgDir: string;
   readonly files: readonly PlatformSource[];
@@ -468,36 +425,16 @@ export function platformBoundaryViolations(args: {
       true,
       /\.tsx$/.test(file.path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
     );
-    for (const rule of RULES) {
-      const owned =
-        rule.owners.some(
-          (owner) => args.pkgDir === owner || path.startsWith(`${owner}/`)
-        ) ||
-        (rule.adapters === true && WEB_ADAPTER_PACKAGE.test(args.pkgDir));
-      if (owned) continue;
-      const found = rule.find(source);
-      if (found.length === 0) continue;
-      const exception = args.exceptions.find(
-        (candidate) => candidate.rule === rule.id && candidate.path === path
-      );
-      if (exception !== undefined) {
-        used.add(exception);
-        continue;
-      }
-      for (const node of found) {
-        out.push(
-          `${path}:${lineOf(source, node)}: [${rule.id}] ${rule.message} — use ${rule.instead}`
-        );
-      }
-    }
+    const check: RuleCheck = {
+      pkgDir: args.pkgDir,
+      path,
+      source,
+      exceptions: args.exceptions,
+      used,
+    };
+    for (const rule of RULES) out.push(...ruleViolations(rule, check));
   }
-  for (const exception of args.exceptions) {
-    if (!exception.path.startsWith(`${args.pkgDir}/`)) continue;
-    if (used.has(exception)) continue;
-    out.push(
-      `${exception.path}: [${exception.rule}] stale exception — the violation is gone, delete the entry from libs/tools-harness-ts/scripts/platform-exceptions.ts`
-    );
-  }
+  out.push(...staleExceptions(args.pkgDir, args.exceptions, used));
   return out;
 }
 

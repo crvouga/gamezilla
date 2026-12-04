@@ -13,14 +13,44 @@ import { join } from 'node:path';
 export const SOLVER_SLOTS_DIR_ENV = 'VERIFY_SOLVER_SLOTS_DIR';
 export const SOLVER_SLOTS_ENV = 'VERIFY_SOLVER_SLOTS';
 const POLL_MS = 250;
+const MAX_POLLS = Number.MAX_SAFE_INTEGER;
+
+function errorCodeOf(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error))
+    return undefined;
+  return typeof error.code === 'string' ? error.code : undefined;
+}
 
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return errorCodeOf(error) === 'EPERM';
   }
+}
+
+function removeSlotClaim(path: string): void {
+  try {
+    unlinkSync(path);
+  } catch (error) {
+    if (errorCodeOf(error) === 'ENOENT') return;
+    process.stderr.write(
+      `could not release solver slot ${path}: ${String(error)}\n`
+    );
+  }
+}
+
+function readOwnerPid(path: string): number | undefined {
+  try {
+    return Number(readFileSync(path, 'utf8'));
+  } catch {
+    return undefined;
+  }
+}
+
+function isLiveOwner(owner: number): boolean {
+  return Number.isInteger(owner) && owner > 0 && alive(owner);
 }
 
 function tryClaim(path: string): boolean {
@@ -30,30 +60,29 @@ function tryClaim(path: string): boolean {
     closeSync(fd);
     return true;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    if (errorCodeOf(error) !== 'EEXIST') throw error;
   }
-  let owner = Number.NaN;
-  try {
-    owner = Number(readFileSync(path, 'utf8'));
-  } catch {
-    return false;
-  }
-  if (Number.isInteger(owner) && owner > 0 && alive(owner)) return false;
-  try {
-    unlinkSync(path);
-  } catch {}
+  const owner = readOwnerPid(path);
+  if (owner !== undefined && !isLiveOwner(owner)) removeSlotClaim(path);
   return false;
+}
+
+function claimFreeSlot(dir: string, slots: number): string | undefined {
+  for (let index = 0; index < slots; index++) {
+    const path = join(dir, `slot-${String(index)}`);
+    if (tryClaim(path)) return path;
+  }
+  return undefined;
 }
 
 async function acquire(dir: string, slots: number): Promise<string> {
   mkdirSync(dir, { recursive: true });
-  for (;;) {
-    for (let index = 0; index < slots; index++) {
-      const path = join(dir, `slot-${String(index)}`);
-      if (tryClaim(path)) return path;
-    }
+  for (let poll = 0; poll < MAX_POLLS; poll++) {
+    const path = claimFreeSlot(dir, slots);
+    if (path !== undefined) return path;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
+  throw new Error(`no solver slot became free in ${dir}`);
 }
 
 export function solverSlots(
@@ -73,11 +102,7 @@ export async function withSolverSlot<T>(
     env[SOLVER_SLOTS_DIR_ENV]?.trim() ||
     join(env['TMPDIR'] ?? tmpdir(), 'verify-solver-slots');
   const path = await acquire(dir, solverSlots(env));
-  const release = () => {
-    try {
-      unlinkSync(path);
-    } catch {}
-  };
+  const release = () => removeSlotClaim(path);
   process.once('exit', release);
   try {
     return await work();

@@ -1,7 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "libs/sokoban-client-ts/src/sokoban-history.example.tsx": 1,
-    "libs/sokoban-client-ts/src/sokoban-play-board.tsx": 2,
-    "libs/sokoban-client-ts/src/sokoban-player.tsx": 1
-  }
-}

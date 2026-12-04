@@ -31,7 +31,7 @@ test('storybook integration: a move table that shrinks after mount keeps its cur
     });
   await expect.poll(place).toBe('in view');
   await table.evaluate((node) => {
-    (node as HTMLElement).style.maxHeight = '80px';
+    node.style.maxHeight = '80px';
   });
   await expect.poll(place, { timeout: 3000 }).toBe('in view');
   await info.attach('table-after-shrink', {

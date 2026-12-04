@@ -1,6 +1,13 @@
 // @io-wall-ok filesystem
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  arrayOf,
+  isRecord,
+  isString,
+  type JsonRecord,
+  parseJson,
+} from './json-narrow';
 import { productionFilesUnder } from './src-task-edges';
 
 export type GraphPackage = {
@@ -76,32 +83,50 @@ type Manifest = {
   [section: string]: unknown;
 };
 
+function dependencyNames(section: unknown): string[] {
+  return isRecord(section) ? Object.keys(section) : [];
+}
+
 function declaredDependencies(manifest: Manifest): string[] {
   return [
     'dependencies',
     'devDependencies',
     'optionalDependencies',
     'peerDependencies',
-  ].flatMap((section) =>
-    Object.keys((manifest[section] as object | undefined) ?? {})
-  );
+  ].flatMap((section) => dependencyNames(manifest[section]));
 }
 
-type TurboTasks = Record<string, { dependsOn?: string[] } | undefined>;
+function readTurboJson(file: string): JsonRecord {
+  return parseJson(readFileSync(file, 'utf8'), isRecord, file);
+}
 
-function turboTasks(root: string, dir: string): TurboTasks | undefined {
+function turboTasks(root: string, dir: string): unknown {
   const file = join(root, dir, 'turbo.json');
   if (!existsSync(file)) return undefined;
-  return (JSON.parse(readFileSync(file, 'utf8')) as { tasks?: TurboTasks })
-    .tasks;
+  return readTurboJson(file)['tasks'];
+}
+
+function taskValue(tasks: unknown, name: string): unknown {
+  return isRecord(tasks) ? tasks[name] : undefined;
+}
+
+const isStringList = arrayOf(isString);
+
+function dependsOnOf(task: unknown): readonly string[] {
+  if (!isRecord(task) || task['dependsOn'] === undefined) return [];
+  const dependsOn = task['dependsOn'];
+  if (!isStringList(dependsOn)) {
+    throw new TypeError('turbo.json dependsOn must be a list of task names');
+  }
+  return dependsOn;
 }
 
 function taskSrcEdges(root: string, dir: string): Set<string> {
-  const tasks = turboTasks(root, dir) ?? {};
+  const tasks = turboTasks(root, dir);
   const edges = new Set<string>();
   const visited = new Set(['lint', 'tc', 'test']);
   for (const task of visited)
-    for (const edge of tasks[task]?.dependsOn ?? []) {
+    for (const edge of dependsOnOf(taskValue(tasks, task))) {
       const external = /^(@[^#]+)#src$/.exec(edge);
       if (external?.[1] !== undefined) edges.add(external[1]);
       else if (!edge.includes('#') && !edge.startsWith('^')) visited.add(edge);
@@ -112,12 +137,18 @@ function taskSrcEdges(root: string, dir: string): Set<string> {
 function listedSrcEdges(root: string, dir: string): string[] | undefined {
   const file = join(root, dir, 'turbo.json');
   if (!existsSync(file)) return undefined;
-  const listed = (
-    JSON.parse(readFileSync(file, 'utf8')) as {
-      tasks?: { src?: { dependsOn?: string[] } };
-    }
-  ).tasks?.src?.dependsOn;
-  return listed?.map((edge) => edge.replace(/#src$/, ''));
+  const src = taskValue(readTurboJson(file)['tasks'], 'src');
+  if (!isRecord(src) || src['dependsOn'] === undefined) return undefined;
+  return dependsOnOf(src).map((edge) => edge.replace(/#src$/, ''));
+}
+
+function readManifest(file: string): Manifest {
+  const parsed = parseJson(readFileSync(file, 'utf8'), isRecord, file);
+  const name = parsed['name'];
+  if (typeof name !== 'string') {
+    throw new TypeError(`${file} needs a string name`);
+  }
+  return { ...parsed, name };
 }
 
 export function readGraph(root: string): GraphPackage[] {
@@ -128,7 +159,7 @@ export function readGraph(root: string): GraphPackage[] {
       if (existsSync(file))
         manifests.push({
           dir: `${tier}/${entry}`,
-          manifest: JSON.parse(readFileSync(file, 'utf8')) as Manifest,
+          manifest: readManifest(file),
         });
     }
   const names = new Set(manifests.map(({ manifest }) => manifest.name));

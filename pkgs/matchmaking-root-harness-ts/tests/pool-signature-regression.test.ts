@@ -8,8 +8,8 @@ import {
   ratingWithin,
 } from '@pkgs/matchmaking-root-harness-ts/attrs';
 import { statusOf } from '@pkgs/matchmaking-root-harness-ts/observations';
+import { expectStatus } from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
-import type { StatusResult } from '@pkgs/matchmaking-root-shared-ts/types';
 
 // regression: matchmaking-pool-signature-collision
 test('pools whose values contain the old separator stay distinct', async () => {
@@ -39,10 +39,6 @@ test('pools whose values contain the old separator stay distinct', async () => {
     });
   }
   await s.apply(tick, {});
-  expect(
-    ((await s.read(statusOf, 'alice')) as StatusResult | null)?.status
-  ).toBe('waiting');
-  expect(((await s.read(statusOf, 'bob')) as StatusResult | null)?.status).toBe(
-    'waiting'
-  );
+  expect(expectStatus(await s.read(statusOf, 'alice'))?.status).toBe('waiting');
+  expect(expectStatus(await s.read(statusOf, 'bob'))?.status).toBe('waiting');
 });

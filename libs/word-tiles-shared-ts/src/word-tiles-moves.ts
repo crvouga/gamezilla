@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PlacedLetter, ProposedTile } from './word-tiles-action';
 import { BOARD_SIZE, CENTER_CELL, cellAt } from './word-tiles-board';
 import {
@@ -31,6 +32,10 @@ type Line = {
   readonly allowed: readonly (ReadonlySet<number> | null)[];
 };
 
+type Use = { readonly tile: number; readonly blank: boolean };
+
+type Spent = { readonly letter: number; readonly use: Use };
+
 type Search = {
   readonly board: string;
   readonly trie: WordTrie;
@@ -39,7 +44,51 @@ type Search = {
   readonly found: Map<string, GeneratedMove>;
   remainingSteps: number;
   readonly maxMoves: number;
+  readonly taskLimit: number;
 };
+
+type Path = {
+  readonly line: Line;
+  readonly tiles: ProposedTile[];
+  readonly node: number;
+  readonly index: number;
+  readonly anchor: number;
+};
+
+type LeftTask = {
+  readonly kind: 'left';
+  readonly line: Line;
+  readonly anchor: number;
+  readonly node: number;
+  readonly partial: readonly Spent[];
+  readonly limit: number;
+};
+
+type Task =
+  | { readonly kind: 'right'; readonly path: Path }
+  | LeftTask
+  | {
+      readonly kind: 'place';
+      readonly path: Path;
+      readonly letter: number;
+      readonly use: Use;
+      readonly child: number;
+    }
+  | {
+      readonly kind: 'spend';
+      readonly left: LeftTask;
+      readonly letter: number;
+      readonly use: Use;
+      readonly child: number;
+    }
+  | {
+      readonly kind: 'release';
+      readonly letter: number;
+      readonly use: Use;
+      readonly tiles: ProposedTile[] | null;
+    };
+
+const TASKS_PER_STEP = 160;
 
 function letterIndex(letter: string): number {
   return letter.toUpperCase().charCodeAt(0) - 65;
@@ -52,7 +101,11 @@ function rackTiles(rack: readonly number[]): RackTiles {
     const tile = tileOf(id);
     if (tile === null) continue;
     if (tile.symbol === BLANK) blanks.push(id);
-    else byLetter[letterIndex(tile.symbol)]!.push(id);
+    else
+      present(
+        byLetter[letterIndex(tile.symbol)],
+        'byLetter[letterIndex(tile.symbol)]'
+      ).push(id);
   }
   return { byLetter, blanks };
 }
@@ -67,7 +120,9 @@ function walk(trie: WordTrie, letters: string, from = ROOT_NODE): number {
 }
 
 function runLetters(board: string, cells: readonly number[]): string {
-  return cells.map((cell) => board[cell]!.toUpperCase()).join('');
+  return cells
+    .map((cell) => present(board[cell], 'board[cell]').toUpperCase())
+    .join('');
 }
 
 function crossCheck(
@@ -80,11 +135,12 @@ function crossCheck(
   const column = cell % BOARD_SIZE;
   const run = (sign: number): number[] => {
     const cells: number[] = [];
-    for (let n = 1; ; n++) {
+    for (let n = 1; n < BOARD_SIZE; n++) {
       const c = cellAt(row + step[0] * n * sign, column + step[1] * n * sign);
-      if (c === null || !isOccupied(board, c)) return cells;
+      if (c === null || !isOccupied(board, c)) break;
       cells.push(c);
     }
+    return cells;
   };
   const before = run(-1).reverse();
   const after = run(1);
@@ -143,20 +199,12 @@ function isAnchor(board: string, cell: number): boolean {
   ].some((c) => c !== null && isOccupied(board, c));
 }
 
-type Path = {
-  readonly line: Line;
-  readonly tiles: ProposedTile[];
-  node: number;
-  index: number;
-  readonly anchor: number;
-};
-
 function record(search: Search, path: Path): void {
   const { tiles } = path;
   const placed = tiles.map(
     (t): PlacedLetter => ({
       cell: t.cell,
-      letter: t.assigned ?? tileOf(t.tile)!.symbol,
+      letter: t.assigned ?? present(tileOf(t.tile), 'tileOf(t.tile)').symbol,
       blank: t.assigned !== null,
     })
   );
@@ -179,134 +227,235 @@ function record(search: Search, path: Path): void {
 }
 
 function canSpend(rack: RackTiles, letter: number): boolean {
-  return rack.byLetter[letter]!.length > 0 || rack.blanks.length > 0;
+  return (
+    present(rack.byLetter[letter], 'rack.byLetter[letter]').length > 0 ||
+    rack.blanks.length > 0
+  );
 }
 
-function spend(
-  rack: RackTiles,
-  letter: number,
-  visit: (use: { readonly tile: number; readonly blank: boolean }) => void
-): void {
-  const real = rack.byLetter[letter]!;
-  if (real.length > 0) {
-    const tile = real.pop()!;
-    visit({ tile, blank: false });
-    real.push(tile);
-  }
-  if (rack.blanks.length > 0) {
-    const tile = rack.blanks.pop()!;
-    visit({ tile, blank: true });
-    rack.blanks.push(tile);
-  }
+function spendOptions(rack: RackTiles, letter: number): Use[] {
+  const real = present(rack.byLetter[letter], 'rack.byLetter[letter]');
+  const options: Use[] = [];
+  if (real.length > 0)
+    options.push({ tile: present(real.at(-1), 'real.at(-1)'), blank: false });
+  if (rack.blanks.length > 0)
+    options.push({
+      tile: present(rack.blanks.at(-1), 'rack.blanks.at(-1)'),
+      blank: true,
+    });
+  return options;
+}
+
+function removeFromRack(rack: RackTiles, letter: number, use: Use): void {
+  if (use.blank) rack.blanks.pop();
+  else present(rack.byLetter[letter], 'rack.byLetter[letter]').pop();
+}
+
+function returnToRack(rack: RackTiles, letter: number, use: Use): void {
+  if (use.blank) rack.blanks.push(use.tile);
+  else present(rack.byLetter[letter], 'rack.byLetter[letter]').push(use.tile);
 }
 
 function placeAt(
-  path: Path,
+  line: Line,
+  index: number,
   letter: number,
-  use: { readonly tile: number; readonly blank: boolean }
+  use: Use
 ): ProposedTile {
   return {
-    cell: path.line.cells[path.index]!,
+    cell: present(line.cells[index], 'line.cells[index]'),
     tile: use.tile,
     assigned: use.blank ? String.fromCharCode(65 + letter) : null,
   };
 }
 
-function extendThrough(search: Search, path: Path, node: number): void {
-  const previousNode = path.node;
-  path.node = node;
-  path.index += 1;
-  extendRight(search, path);
-  path.index -= 1;
-  path.node = previousNode;
+function childrenOf(
+  trie: WordTrie,
+  node: number
+): { letter: number; child: number }[] {
+  const children: { letter: number; child: number }[] = [];
+  trie.forEachChild(node, (letter, child) => {
+    children.push({ letter, child });
+  });
+  return children;
 }
 
-function extendRight(search: Search, path: Path): void {
-  if (search.remainingSteps-- <= 0) return;
-  const { line, index, node } = path;
-  const cell = line.cells[index];
-  const filled = cell !== undefined && isOccupied(search.board, cell);
-  if (
-    !filled &&
-    index > path.anchor &&
+function advance(path: Path, node: number): Path {
+  return { ...path, node, index: path.index + 1 };
+}
+
+function endsWordHere(search: Search, path: Path): boolean {
+  return (
+    path.index > path.anchor &&
     path.tiles.length > 0 &&
-    search.trie.terminal(node)
-  )
-    record(search, path);
-  if (cell === undefined) return;
-  if (filled) {
-    const next = search.trie.child(node, letterIndex(search.board[cell]!));
-    if (next !== -1) extendThrough(search, path, next);
-    return;
-  }
-  const allowed = line.allowed[index];
-  search.trie.forEachChild(node, (letter, child) => {
-    if (!canSpend(search.rack, letter)) return;
-    if (allowed !== null && allowed !== undefined && !allowed.has(letter))
-      return;
-    spend(search.rack, letter, (use) => {
-      path.tiles.push(placeAt(path, letter, use));
-      extendThrough(search, path, child);
-      path.tiles.pop();
-    });
-  });
+    search.trie.terminal(path.node)
+  );
 }
 
-type Spent = {
-  readonly letter: number;
-  readonly use: { readonly tile: number; readonly blank: boolean };
-};
-
-function leftPart(
-  search: Search,
-  at: { readonly line: Line; readonly anchor: number; readonly node: number },
-  partial: readonly Spent[],
-  limit: number
-): void {
-  if (search.remainingSteps-- <= 0) return;
-  const { line, anchor, node } = at;
-  const tiles = partial.map((p, i) =>
-    placeAt(
-      { line, tiles: [], node, anchor, index: anchor - partial.length + i },
-      p.letter,
-      p.use
-    )
+function passThroughTile(search: Search, path: Path, cell: number): Task[] {
+  const next = search.trie.child(
+    path.node,
+    letterIndex(present(search.board[cell], 'search.board[cell]'))
   );
-  extendRight(search, { line, tiles, node, index: anchor, anchor });
-  if (limit === 0) return;
-  search.trie.forEachChild(node, (letter, child) => {
-    if (!canSpend(search.rack, letter)) return;
-    spend(search.rack, letter, (use) =>
-      leftPart(
-        search,
-        { ...at, node: child },
-        [...partial, { letter, use }],
-        limit - 1
-      )
+  return next === -1 ? [] : [{ kind: 'right', path: advance(path, next) }];
+}
+
+function placeTiles(search: Search, path: Path): Task[] {
+  const allowed = path.line.allowed[path.index];
+  const tasks: Task[] = [];
+  for (const { letter, child } of childrenOf(search.trie, path.node)) {
+    if (!canSpend(search.rack, letter)) continue;
+    if (allowed !== null && allowed !== undefined && !allowed.has(letter))
+      continue;
+    for (const use of spendOptions(search.rack, letter))
+      tasks.push({ kind: 'place', path, letter, use, child });
+  }
+  return tasks;
+}
+
+function runRight(search: Search, path: Path): Task[] {
+  if (search.remainingSteps-- <= 0) return [];
+  const cell = path.line.cells[path.index];
+  const filled = cell !== undefined && isOccupied(search.board, cell);
+  if (!filled && endsWordHere(search, path)) record(search, path);
+  if (cell === undefined) return [];
+  return filled
+    ? passThroughTile(search, path, cell)
+    : placeTiles(search, path);
+}
+
+function leftSpends(search: Search, task: LeftTask): Task[] {
+  const tasks: Task[] = [];
+  for (const { letter, child } of childrenOf(search.trie, task.node)) {
+    if (!canSpend(search.rack, letter)) continue;
+    for (const use of spendOptions(search.rack, letter))
+      tasks.push({ kind: 'spend', left: task, letter, use, child });
+  }
+  return tasks;
+}
+
+function runLeft(search: Search, task: LeftTask): Task[] {
+  if (search.remainingSteps-- <= 0) return [];
+  const { line, anchor, node, partial, limit } = task;
+  const tiles = partial.map((spent, i) =>
+    placeAt(line, anchor - partial.length + i, spent.letter, spent.use)
+  );
+  const extend: Task = {
+    kind: 'right',
+    path: { line, tiles, node, index: anchor, anchor },
+  };
+  return limit === 0 ? [extend] : [extend, ...leftSpends(search, task)];
+}
+
+function runPlace(
+  search: Search,
+  task: Extract<Task, { kind: 'place' }>
+): Task[] {
+  const { path, letter, use, child } = task;
+  removeFromRack(search.rack, letter, use);
+  path.tiles.push(placeAt(path.line, path.index, letter, use));
+  return [
+    { kind: 'right', path: advance(path, child) },
+    { kind: 'release', letter, use, tiles: path.tiles },
+  ];
+}
+
+function runSpend(
+  search: Search,
+  task: Extract<Task, { kind: 'spend' }>
+): Task[] {
+  const { left, letter, use, child } = task;
+  removeFromRack(search.rack, letter, use);
+  return [
+    {
+      ...left,
+      node: child,
+      partial: [...left.partial, { letter, use }],
+      limit: left.limit - 1,
+    },
+    { kind: 'release', letter, use, tiles: null },
+  ];
+}
+
+function runRelease(
+  search: Search,
+  task: Extract<Task, { kind: 'release' }>
+): Task[] {
+  task.tiles?.pop();
+  returnToRack(search.rack, task.letter, task.use);
+  return [];
+}
+
+function runTask(search: Search, task: Task): Task[] {
+  switch (task.kind) {
+    case 'right':
+      return runRight(search, task.path);
+    case 'left':
+      return runLeft(search, task);
+    case 'place':
+      return runPlace(search, task);
+    case 'spend':
+      return runSpend(search, task);
+    case 'release':
+      return runRelease(search, task);
+  }
+}
+
+function runTasks(search: Search, roots: readonly Task[]): void {
+  const pending = [...roots].reverse();
+  for (let step = 0; step < search.taskLimit && pending.length > 0; step++)
+    pending.push(
+      ...runTask(search, present(pending.pop(), 'pending.pop()')).reverse()
     );
-  });
+}
+
+function occupiedRunStart(
+  board: string,
+  cells: readonly number[],
+  anchor: number
+): number {
+  let length = 0;
+  for (let distance = 1; distance <= anchor; distance++) {
+    const cell = present(cells[anchor - distance], 'cells[anchor - distance]');
+    if (!isOccupied(board, cell)) break;
+    length = distance;
+  }
+  return anchor - length;
+}
+
+function openRunLength(search: Search, line: Line, anchor: number): number {
+  let length = 0;
+  for (let distance = 1; distance <= anchor; distance++) {
+    const cell = present(
+      line.cells[anchor - distance],
+      'line.cells[anchor - distance]'
+    );
+    if (isOccupied(search.board, cell) || search.anchors.has(cell)) break;
+    length = distance;
+  }
+  return length;
 }
 
 function searchAnchor(search: Search, line: Line, anchor: number): void {
   const { board } = search;
   const left = line.cells[anchor - 1];
   if (left !== undefined && isOccupied(board, left)) {
-    let start = anchor - 1;
-    while (start > 0 && isOccupied(board, line.cells[start - 1]!)) start--;
+    const start = occupiedRunStart(board, line.cells, anchor);
     const prefix = runLetters(board, line.cells.slice(start, anchor));
     const node = walk(search.trie, prefix);
     if (node !== -1)
-      extendRight(search, { line, tiles: [], node, index: anchor, anchor });
+      runTasks(search, [
+        {
+          kind: 'right',
+          path: { line, tiles: [], node, index: anchor, anchor },
+        },
+      ]);
     return;
   }
-  let limit = 0;
-  while (
-    anchor - limit - 1 >= 0 &&
-    !isOccupied(board, line.cells[anchor - limit - 1]!) &&
-    !search.anchors.has(line.cells[anchor - limit - 1]!)
-  )
-    limit++;
-  leftPart(search, { line, anchor, node: ROOT_NODE }, [], limit);
+  const limit = openRunLength(search, line, anchor);
+  runTasks(search, [
+    { kind: 'left', line, anchor, node: ROOT_NODE, partial: [], limit },
+  ]);
 }
 
 export function generateMoves(input: {
@@ -333,6 +482,7 @@ export function generateMoves(input: {
     found: new Map(),
     remainingSteps: input.budget,
     maxMoves,
+    taskLimit: (Math.ceil(input.budget) + 1) * TASKS_PER_STEP,
   };
   searchLines(search);
   return {

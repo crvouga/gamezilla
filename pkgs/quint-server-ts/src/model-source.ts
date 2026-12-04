@@ -1,11 +1,24 @@
 // @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { basename, dirname, relative, resolve } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { quintImportPaths } from '@pkgs/quint-shared-ts/imports';
 
 export function quintModuleName(specPath: string): string {
   return basename(specPath, '.qnt').replaceAll('-', '_');
+}
+
+function quintVersion(manifestText: string): string {
+  const manifest: unknown = JSON.parse(manifestText);
+  if (
+    typeof manifest === 'object' &&
+    manifest !== null &&
+    'version' in manifest &&
+    typeof manifest.version === 'string'
+  )
+    return manifest.version;
+  throw new Error('@informalsystems/quint/package.json has no string version');
 }
 
 export function modelSourceKey(specPath: string): string {
@@ -20,21 +33,25 @@ export function modelSourceKey(specPath: string): string {
       pending.push(imported.endsWith('.qnt') ? imported : `${imported}.qnt`);
     }
   }
-  const manifest = JSON.parse(
-    readFileSync(
-      Bun.resolveSync('@informalsystems/quint/package.json', import.meta.dir),
-      'utf8'
-    )
-  ) as { version: string };
+  const manifestText = readFileSync(
+    Bun.resolveSync('@informalsystems/quint/package.json', import.meta.dir),
+    'utf8'
+  );
   return JSON.stringify({
     format: 2,
-    quint: manifest.version,
+    quint: quintVersion(manifestText),
     bun: Bun.version,
     files: [...files]
       .map(([path, source]) => [
         slashPath(relative(dirname(specPath), path)),
         source,
       ])
-      .sort(([a], [b]) => (a! < b! ? -1 : a! > b! ? 1 : 0)),
+      .sort(([a], [b]) =>
+        present(a, 'a') < present(b, 'b')
+          ? -1
+          : present(a, 'a') > present(b, 'b')
+            ? 1
+            : 0
+      ),
   });
 }

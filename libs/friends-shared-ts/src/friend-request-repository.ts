@@ -1,3 +1,4 @@
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -17,13 +18,25 @@ function readNullableString(
   return typeof value === 'string' ? value : null;
 }
 
+const FRIEND_REQUEST_STATUSES: FriendRequestStatus[] = [
+  'pending',
+  'accepted',
+  'declined',
+  'cancelled',
+];
+
+function readStatus(row: Record<string, unknown>): FriendRequestStatus {
+  const value: unknown = readString(row, 'status');
+  assert.enum(value, FRIEND_REQUEST_STATUSES, 'friend request status');
+  return value;
+}
+
 function mapFriendRequest(row: Record<string, unknown>): FriendRequest {
-  const status = readString(row, 'status');
   return {
     id: readString(row, 'id'),
     fromUserId: readString(row, 'from_user_id'),
     toUserId: readString(row, 'to_user_id'),
-    status: status as FriendRequestStatus,
+    status: readStatus(row),
     message: readNullableString(row, 'message'),
     createdAt: readString(row, 'created_at'),
     updatedAt: readString(row, 'updated_at'),

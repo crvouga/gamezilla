@@ -42,7 +42,7 @@ test('a mutation with no causal work leaves the pending backlog to its owned dra
     });
     for (const n of [1, 2, 3])
       await outbox.send({ id: `old-${n}`, message: Ping({ n }) });
-    const foreground = { causationIds: [] as readonly string[] };
+    const foreground = { causationIds: [] };
     const args = {
       db,
       clock,
@@ -204,10 +204,9 @@ test('a mutation without events and a rolled-back mutation do not claim old work
       await host.seed();
       const response = await host.send(name);
       expect(response.status).toBe(200);
-      expect(
-        ((await response.json()) as { verdicts: { status: string }[] })
-          .verdicts[0]?.status
-      ).toBe(name === 'reject' ? 'rejected' : 'applied');
+      expect(await response.json()).toMatchObject({
+        verdicts: [{ status: name === 'reject' ? 'rejected' : 'applied' }],
+      });
       expect(host.seen).toEqual([]);
       expect(
         await host.db.query(

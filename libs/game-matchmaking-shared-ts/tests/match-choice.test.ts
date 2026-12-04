@@ -4,6 +4,7 @@ import {
   matchChoiceOf,
   offeredMatchChoices,
 } from '@libs/game-matchmaking-shared-ts/match-choice';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { countingRules } from './counting-rules';
 
@@ -33,7 +34,9 @@ test('clockless matchmaking advertises one choice and one distinct rating pool',
     { id: 'clockless/play', ratingPool: 'clockless:game', clock: null },
   ]);
   expect(defaultMatchChoice(clockless)).toBe('clockless/play');
-  expect(matchChoiceOf('clockless/play')).toEqual(choices[0]!);
+  expect(matchChoiceOf('clockless/play')).toEqual(
+    present(choices[0], 'choices[0]')
+  );
 });
 
 test('timed choices retain their clocks and separate speed ratings', () => {

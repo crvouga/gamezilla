@@ -62,78 +62,103 @@ function swipeHeading(dx: number, dy: number): TrailHeading | undefined {
 
 type Swipe = { slot: TrailSlot; x: number; y: number };
 
-export function trailArenaInput(props: TrailControls) {
-  const swipes = new Map<number, Swipe>();
+function sessionKey(enabled: boolean, riders: TrailControls['riders']): string {
+  const controlled = riders
+    .filter((rider) => rider.controlSlot !== null)
+    .map((rider) => `${rider.index}:${rider.controlSlot}`)
+    .join(',');
+  return `${enabled}:${controlled}`;
+}
+
+function clearSwipesOnNewSession(
+  props: TrailControls,
+  swipes: Map<number, Swipe>
+): void {
   let previousSession = '';
   createEffect(
-    () =>
-      `${props.enabled}:${props.riders
-        .filter((rider) => rider.controlSlot !== null)
-        .map((rider) => `${rider.index}:${rider.controlSlot}`)
-        .join(',')}`,
+    () => sessionKey(props.enabled, props.riders),
     (session) => {
       if (session !== previousSession) swipes.clear();
       previousSession = session;
     }
   );
-  const keyDown = (event: KeyboardEvent) => {
-    const slots = controlledSlots(props);
-    if (
-      !props.enabled ||
-      slots === 0 ||
-      event.target !== event.currentTarget ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.altKey
-    )
-      return;
-    const intent = keyIntent(event, slots);
-    if (intent === undefined) return;
-    event.preventDefault();
-    if (!event.repeat) props.onDirection(intent.heading, intent.slot);
+}
+
+function steerFromKey(props: TrailControls, event: KeyboardEvent): void {
+  const slots = controlledSlots(props);
+  if (
+    !props.enabled ||
+    slots === 0 ||
+    event.target !== event.currentTarget ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey
+  )
+    return;
+  const intent = keyIntent(event, slots);
+  if (intent === undefined) return;
+  event.preventDefault();
+  if (!event.repeat) props.onDirection(intent.heading, intent.slot);
+}
+
+function startSwipe(
+  props: TrailControls,
+  swipes: Map<number, Swipe>,
+  event: PointerEvent & { currentTarget: HTMLDivElement }
+): void {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('[data-camera-controls]')
+  )
+    return;
+  const slots = controlledSlots(props);
+  if (
+    !props.enabled ||
+    slots === 0 ||
+    (event.pointerType === 'mouse' && event.button !== 0)
+  )
+    return;
+  const element = event.currentTarget;
+  const rect = element.getBoundingClientRect();
+  const left = event.clientX - rect.left < rect.width / 2;
+  swipes.set(event.pointerId, {
+    slot: slots >= 2 && left ? 1 : 0,
+    x: event.clientX,
+    y: event.clientY,
+  });
+  element.setPointerCapture(event.pointerId);
+  element.focus();
+}
+
+function moveSwipe(
+  props: TrailControls,
+  swipes: Map<number, Swipe>,
+  event: PointerEvent
+): void {
+  const swipe = swipes.get(event.pointerId);
+  if (swipe === undefined || !props.enabled) return;
+  const heading = swipeHeading(
+    event.clientX - swipe.x,
+    event.clientY - swipe.y
+  );
+  if (heading === undefined) return;
+  swipe.x = event.clientX;
+  swipe.y = event.clientY;
+  props.onDirection(heading, swipe.slot);
+}
+
+export function trailArenaInput(props: TrailControls) {
+  const swipes = new Map<number, Swipe>();
+  clearSwipesOnNewSession(props, swipes);
+  return {
+    keyDown: (event: KeyboardEvent) => steerFromKey(props, event),
+    pointerDown: (event: PointerEvent & { currentTarget: HTMLDivElement }) =>
+      startSwipe(props, swipes, event),
+    pointerMove: (event: PointerEvent) => moveSwipe(props, swipes, event),
+    pointerUp: (event: PointerEvent) => {
+      swipes.delete(event.pointerId);
+    },
   };
-  const pointerDown = (
-    event: PointerEvent & { currentTarget: HTMLDivElement }
-  ) => {
-    if (
-      event.target instanceof Element &&
-      event.target.closest('[data-camera-controls]')
-    )
-      return;
-    const slots = controlledSlots(props);
-    if (
-      !props.enabled ||
-      slots === 0 ||
-      (event.pointerType === 'mouse' && event.button !== 0)
-    )
-      return;
-    const element = event.currentTarget;
-    const rect = element.getBoundingClientRect();
-    const left = event.clientX - rect.left < rect.width / 2;
-    swipes.set(event.pointerId, {
-      slot: slots >= 2 && left ? 1 : 0,
-      x: event.clientX,
-      y: event.clientY,
-    });
-    element.setPointerCapture(event.pointerId);
-    element.focus();
-  };
-  const pointerMove = (event: PointerEvent) => {
-    const swipe = swipes.get(event.pointerId);
-    if (swipe === undefined || !props.enabled) return;
-    const heading = swipeHeading(
-      event.clientX - swipe.x,
-      event.clientY - swipe.y
-    );
-    if (heading === undefined) return;
-    swipe.x = event.clientX;
-    swipe.y = event.clientY;
-    props.onDirection(heading, swipe.slot);
-  };
-  const pointerUp = (event: PointerEvent) => {
-    swipes.delete(event.pointerId);
-  };
-  return { keyDown, pointerDown, pointerMove, pointerUp };
 }
 
 function steeringChoices(options: TrailControls) {
@@ -211,30 +236,58 @@ function inspectionKey(
   action();
 }
 
+function zoomOrPanOnWheel(props: InspectionProps, event: WheelEvent): void {
+  if (!event.ctrlKey && props.camera.zoom === 1) return;
+  event.preventDefault();
+  const rect = props.drawing().getBoundingClientRect();
+  const unit =
+    event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+  const anchor = point(event, rect);
+  if (event.ctrlKey)
+    props.controller.move(
+      anchor,
+      anchor,
+      Math.exp((-event.deltaY * unit) / 220)
+    );
+  else
+    props.controller.pan(
+      (event.deltaX * unit) / rect.width,
+      (event.deltaY * unit) / rect.height
+    );
+}
+
+type InspectionPointer = PointerEvent & { currentTarget: HTMLDivElement };
+
+function pressInspection(props: InspectionProps, event: InspectionPointer) {
+  if (event.button !== 0) return;
+  event.currentTarget.focus({ preventScroll: true });
+  event.currentTarget.setPointerCapture(event.pointerId);
+  props.controller.start(
+    event.pointerId,
+    point(event, props.drawing().getBoundingClientRect())
+  );
+}
+
+function dragInspection(props: InspectionProps, event: InspectionPointer) {
+  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+  const rect = props.drawing().getBoundingClientRect();
+  props.controller.drag(
+    event.pointerId,
+    point(event, rect),
+    rect.width / rect.height
+  );
+}
+
 /** Only mounted for watchers. Its captured contacts never enter a riding session. */
 export function ArenaInspection(props: InspectionProps) {
   const camera = () => props.controller;
   let surface: HTMLElement | undefined;
+  const wheel = (event: WheelEvent) => zoomOrPanOnWheel(props, event);
   onCleanup(() => {
     surface?.removeEventListener('wheel', wheel);
     window.removeEventListener('blur', camera().clear);
     camera().fit();
   });
-  function wheel(event: WheelEvent) {
-    if (!event.ctrlKey && props.camera.zoom === 1) return;
-    event.preventDefault();
-    const rect = props.drawing().getBoundingClientRect();
-    const unit =
-      event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
-    const anchor = point(event, rect);
-    if (event.ctrlKey)
-      camera().move(anchor, anchor, Math.exp((-event.deltaY * unit) / 220));
-    else
-      camera().pan(
-        (event.deltaX * unit) / rect.width,
-        (event.deltaY * unit) / rect.height
-      );
-  }
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
@@ -251,24 +304,8 @@ export function ArenaInspection(props: InspectionProps) {
         }}
         onKeyDown={(event) => inspectionKey(camera(), event)}
         onBlur={() => camera().clear()}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.currentTarget.focus({ preventScroll: true });
-          event.currentTarget.setPointerCapture(event.pointerId);
-          camera().start(
-            event.pointerId,
-            point(event, props.drawing().getBoundingClientRect())
-          );
-        }}
-        onPointerMove={(event) => {
-          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-          const rect = props.drawing().getBoundingClientRect();
-          camera().drag(
-            event.pointerId,
-            point(event, rect),
-            rect.width / rect.height
-          );
-        }}
+        onPointerDown={(event) => pressInspection(props, event)}
+        onPointerMove={(event) => dragInspection(props, event)}
         onPointerUp={(event) => camera().end(event.pointerId)}
         onLostPointerCapture={(event) => camera().end(event.pointerId)}
         onPointerCancel={() => camera().clear()}

@@ -56,6 +56,9 @@ describe('MainMenuItemRow emphasis', () => {
   });
 
   // regression: menu-row-tag-tiny-and-detached
+});
+
+describe('MainMenuItemRow emphasis', () => {
   test("a row's tag follows its title at a readable size; the main way in's is in the accent", () => {
     renderUi(() => (
       <>

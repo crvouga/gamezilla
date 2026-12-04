@@ -10,7 +10,22 @@ import {
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
+import { jsonField } from './json-fields';
 import { findBudgetOverruns, type RunSummary } from './verify-budget';
+
+function passedWithinBudget(
+  task: unknown,
+  overBudget: ReadonlySet<string>
+): boolean {
+  const taskId = jsonField(task, 'taskId');
+  if (typeof taskId === 'string' && overBudget.has(taskId)) return false;
+  const exitCode = jsonField(jsonField(task, 'execution'), 'exitCode');
+  if (exitCode === 0) return true;
+  return (
+    exitCode === undefined &&
+    jsonField(jsonField(task, 'cache'), 'status') === 'HIT'
+  );
+}
 
 function artifacts(directory: string): string[] {
   if (!existsSync(directory)) return [];
@@ -44,14 +59,8 @@ export function publishVerifyArtifacts(
   );
   const passed = new Set(
     (summary?.tasks ?? [])
-      .filter(
-        (task) =>
-          !(typeof task.taskId === 'string' && overBudget.has(task.taskId)) &&
-          (task.execution?.exitCode === 0 ||
-            (task.execution?.exitCode === undefined &&
-              task.cache?.status === 'HIT'))
-      )
-      .map((task) => task.hash)
+      .filter((task) => passedWithinBudget(task, overBudget))
+      .map((task) => jsonField(task, 'hash'))
   );
   mkdirSync(store, { recursive: true });
   const temporary = mkdtempSync(join(store, '.pending-'));

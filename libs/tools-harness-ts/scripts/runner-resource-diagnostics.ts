@@ -42,7 +42,7 @@ export function resourceMetrics(
 export function runnerResourceDiagnostics(ports: {
   readonly sample: () => RunnerResourceSample;
   readonly log: (line: string) => void;
-}): (reason: ResourceReason) => void {
+}): (reason: ResourceReason) => boolean {
   let previous: RunnerResourceSample | undefined;
   return (reason) => {
     try {
@@ -52,10 +52,21 @@ export function runnerResourceDiagnostics(ports: {
       ports.log(
         `Runner resources (${reason}): ${data}`.slice(0, RESOURCE_LOG_CHARS)
       );
+      return true;
     } catch {
-      try {
-        ports.log(`Runner resources (${reason}): {"available":0}`);
-      } catch {}
+      return logUnavailable(ports.log, reason);
     }
   };
+}
+
+function logUnavailable(
+  log: (line: string) => void,
+  reason: ResourceReason
+): boolean {
+  try {
+    log(`Runner resources (${reason}): {"available":0}`);
+    return true;
+  } catch {
+    return false;
+  }
 }

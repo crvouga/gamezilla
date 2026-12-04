@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { createIsolatedBrowserProcess } from '@pkgs/ui-testing-bun-webview-server-ts/wall-io';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
+import { asError, messageField } from './browser-driver.fixture';
 
 function worker() {
   let receive: (value: unknown) => void = () => {};
@@ -10,10 +11,10 @@ function worker() {
   const process: IsolatedWorker = {
     post: (raw) => {
       requests.push(raw);
-      const request = raw as { id: number; call?: { method: string } };
+      const method = messageField(messageField(raw, 'call'), 'method');
       receive({
-        id: request.id,
-        value: request.call?.method === 'screenshot' ? 'iVBORw==' : true,
+        id: messageField(raw, 'id'),
+        value: method === 'screenshot' ? 'iVBORw==' : true,
       });
     },
     subscribe: (listener) => {
@@ -57,8 +58,8 @@ test('each fresh Alice device owns a process; reopening keeps only its own profi
   expect(
     workers.map((child) =>
       child.requests
-        .filter((request) => 'open' in (request as object))
-        .map((request) => (request as { open: unknown }).open)
+        .filter((request) => messageField(request, 'open') !== undefined)
+        .map((request) => messageField(request, 'open'))
     )
   ).toEqual([[first, first], [fresh]]);
   expect(workers[0]?.terminations()).toBe(0);
@@ -115,10 +116,10 @@ test('a missing element in the browser process is still an ElementNotFoundError'
     return subscribe(listener);
   };
   child.process.post = (raw) => {
-    const request = raw as { id: number; call?: { method: string } };
-    if (request.call?.method !== 'text') return post(raw);
+    if (messageField(messageField(raw, 'call'), 'method') !== 'text')
+      return post(raw);
     receive({
-      id: request.id,
+      id: messageField(raw, 'id'),
       error: 'Element not found: testId("game-session-debug")',
       errorName: 'ElementNotFoundError',
     });
@@ -133,8 +134,8 @@ test('a missing element in the browser process is still an ElementNotFoundError'
     .text()
     .catch((error: unknown) => error);
   expect(missing).toBeInstanceOf(ElementNotFoundError);
-  expect((missing as Error).name).toBe('ElementNotFoundError');
-  expect((missing as Error).message).toContain('game-session-debug');
+  expect(asError(missing).name).toBe('ElementNotFoundError');
+  expect(asError(missing).message).toContain('game-session-debug');
   await browser.close();
   await process.close();
 });

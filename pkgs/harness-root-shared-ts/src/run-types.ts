@@ -71,23 +71,9 @@ export type RunInternal<S> = {
   readonly systemName: string;
   readonly args: unknown;
   readonly runtimeName: string;
-  readonly monitors: MonitorState[];
+  readonly monitors: MonitorState<S>[];
   readonly transitions: Transition[];
   readonly steps: Step[];
   rng: Rng;
   step: number;
 };
-
-const runInternals = new WeakMap<object, RunInternal<unknown>>();
-
-export function setRunInternal<S>(s: Run<S>, internal: RunInternal<S>): void {
-  runInternals.set(s as object, internal as RunInternal<unknown>);
-}
-
-export function getRunInternal<S>(s: Run<S>): RunInternal<S> {
-  const internal = runInternals.get(s as object);
-  if (internal === undefined) {
-    throw new Error('getRunInternal: run is not registered');
-  }
-  return internal as RunInternal<S>;
-}

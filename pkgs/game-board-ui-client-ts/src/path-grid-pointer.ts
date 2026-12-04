@@ -61,36 +61,55 @@ export type PathGridBoardProps = {
 type Point = { readonly x: number; readonly y: number };
 type Grid = { readonly columns: number; readonly rows: number };
 
+type Axis = {
+  cell: number;
+  readonly end: number;
+  readonly direction: number;
+  readonly step: number;
+  cross: number;
+};
+
+function axisWalk(from: number, to: number): Axis {
+  const delta = to - from;
+  const cell = Math.floor(from);
+  const direction = Math.sign(delta);
+  return {
+    cell,
+    end: Math.floor(to),
+    direction,
+    step: delta === 0 ? Infinity : Math.abs(1 / delta),
+    cross:
+      delta === 0
+        ? Infinity
+        : (direction > 0 ? cell + 1 - from : from - cell) / Math.abs(delta),
+  };
+}
+
+function stepNearestBoundary(x: Axis, y: Axis): void {
+  const stepX = y.cell === y.end || (x.cell !== x.end && x.cross <= y.cross);
+  const axis = stepX ? x : y;
+  axis.cell += axis.direction;
+  axis.cross += axis.step;
+}
+
+function outsideGrid(x: Axis, y: Axis, grid: Grid): boolean {
+  return (
+    x.cell < 0 || y.cell < 0 || x.cell >= grid.columns || y.cell >= grid.rows
+  );
+}
+
 export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
-  let x = Math.floor(from.x);
-  let y = Math.floor(from.y);
-  const endX = Math.floor(to.x);
-  const endY = Math.floor(to.y);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const sx = Math.sign(dx);
-  const sy = Math.sign(dy);
-  const stepX = dx === 0 ? Infinity : Math.abs(1 / dx);
-  const stepY = dy === 0 ? Infinity : Math.abs(1 / dy);
-  let crossX =
-    dx === 0 ? Infinity : (sx > 0 ? x + 1 - from.x : from.x - x) / Math.abs(dx);
-  let crossY =
-    dy === 0 ? Infinity : (sy > 0 ? y + 1 - from.y : from.y - y) / Math.abs(dy);
+  const x = axisWalk(from.x, to.x);
+  const y = axisWalk(from.y, to.y);
   const cells: number[] = [];
   for (
     let n = 0;
-    n < grid.columns + grid.rows && (x !== endX || y !== endY);
+    n < grid.columns + grid.rows && (x.cell !== x.end || y.cell !== y.end);
     n++
   ) {
-    if (y === endY || (x !== endX && crossX <= crossY)) {
-      x += sx;
-      crossX += stepX;
-    } else {
-      y += sy;
-      crossY += stepY;
-    }
-    if (x < 0 || y < 0 || x >= grid.columns || y >= grid.rows) break;
-    cells.push(y * grid.columns + x);
+    stepNearestBoundary(x, y);
+    if (outsideGrid(x, y, grid)) break;
+    cells.push(y.cell * grid.columns + x.cell);
   }
   return cells;
 }
@@ -171,16 +190,27 @@ function focusStart(
 export function capturePointer(
   element: Element | undefined,
   pointer: number
-): void {
+): boolean {
+  if (element === undefined) return false;
   try {
-    element?.setPointerCapture(pointer);
-  } catch {}
+    element.setPointerCapture(pointer);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-function releasePointer(element: Element | undefined, pointer: number): void {
+function releasePointer(
+  element: Element | undefined,
+  pointer: number
+): boolean {
+  if (element === undefined) return false;
   try {
-    element?.releasePointerCapture(pointer);
-  } catch {}
+    element.releasePointerCapture(pointer);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function canStart(event: PointerEvent, props: PathGridBoardProps) {
@@ -200,87 +230,135 @@ function listenForEscape(
   return () => document.removeEventListener('keydown', listener, true);
 }
 
+type PathGridSession = {
+  active: number | null;
+  previous: Point | null;
+  traced: boolean;
+  stopEscape: () => void;
+};
+
+type PointerContext = {
+  readonly props: PathGridBoardProps;
+  readonly element: () => HTMLDivElement | undefined;
+  readonly bounds: (clip: DOMRect) => DOMRect;
+  readonly session: PathGridSession;
+};
+
+function activePointer(ctx: PointerContext): number | null {
+  return ctx.session.active;
+}
+
+function cancelTrace(
+  ctx: PointerContext,
+  reason: PathGridTraceCancellation,
+  keepCapture: boolean
+): void {
+  const { session, props, element } = ctx;
+  if (session.active === null && !keepCapture) return;
+  const pointer = session.active;
+  session.active = null;
+  session.stopEscape();
+  if (!keepCapture && pointer !== null) releasePointer(element(), pointer);
+  props.onTraceCancel?.(reason);
+}
+
+function traceSample(
+  ctx: PointerContext,
+  sample: PointerEvent,
+  box: DOMRect
+): void {
+  const { props, session } = ctx;
+  const raw = rawGridPoint(sample, box, props);
+  const previous = session.previous;
+  if (raw === null || previous === null) return;
+  const next = pathGridSettle(previous, raw, props);
+  for (const cell of pathGridSegment(previous, next, props)) {
+    session.traced = true;
+    props.onTraceMove?.(cell);
+  }
+  session.previous = next;
+}
+
+function moveTrace(ctx: PointerContext, event: PointerEvent): void {
+  const { props, element, bounds, session } = ctx;
+  if (session.active !== event.pointerId || props.disabled === true) return;
+  event.preventDefault();
+  const clip = element()?.getBoundingClientRect();
+  if (!clip) return;
+  const box = bounds(clip);
+  for (const sample of [...coalescedSamples(event), event]) {
+    if (activePointer(ctx) === null) return;
+    traceSample(ctx, sample, box);
+  }
+}
+
+function beginTrace(ctx: PointerContext, event: PointerEvent): void {
+  const { props, element, bounds, session } = ctx;
+  if (
+    session.active !== null ||
+    props.onTraceStart === undefined ||
+    !canStart(event, props)
+  )
+    return;
+  const clip = element()?.getBoundingClientRect();
+  const start = gridPoint(event, clip && bounds(clip), props);
+  if (start === null) return;
+  event.preventDefault();
+  session.active = event.pointerId;
+  session.previous = start;
+  session.traced = false;
+  session.stopEscape = listenForEscape(element(), () =>
+    cancelTrace(ctx, 'interrupted', false)
+  );
+  capturePointer(element(), event.pointerId);
+  const index = focusStart(element(), start, props.columns);
+  props.onTraceStart(index);
+}
+
+function endTrace(ctx: PointerContext, event: PointerEvent): void {
+  const { props, element, session } = ctx;
+  if (session.active !== event.pointerId) return;
+  moveTrace(ctx, event);
+  const pointer = activePointer(ctx);
+  if (pointer === null) return;
+  if (!session.traced) {
+    cancelTrace(ctx, 'stationary', false);
+    return;
+  }
+  session.active = null;
+  session.stopEscape();
+  releasePointer(element(), pointer);
+  if (props.disabled !== true) props.onTraceEnd?.();
+}
+
 export function createPathGridPointer(
   props: PathGridBoardProps,
   element: () => HTMLDivElement | undefined,
   bounds: (clip: DOMRect) => DOMRect
 ) {
-  let active: number | null = null;
-  const capturedPointer = (): number | null => active;
-  let previous: Point | null = null;
-  let traced = false;
-  let stopEscape = (): void => undefined;
-  const cancel = (
-    reason: PathGridTraceCancellation = 'interrupted',
-    keepCapture = false
-  ): void => {
-    if (active === null && !keepCapture) return;
-    const pointer = active;
-    active = null;
-    stopEscape();
-    if (!keepCapture && pointer !== null) releasePointer(element(), pointer);
-    props.onTraceCancel?.(reason);
-  };
-  const traceSample = (sample: PointerEvent, box: DOMRect): void => {
-    const raw = rawGridPoint(sample, box, props);
-    if (raw === null || previous === null) return;
-    const next = pathGridSettle(previous, raw, props);
-    for (const cell of pathGridSegment(previous, next, props)) {
-      traced = true;
-      props.onTraceMove?.(cell);
-    }
-    previous = next;
-  };
-  const move = (event: PointerEvent): void => {
-    if (active !== event.pointerId || props.disabled === true) return;
-    event.preventDefault();
-    const clip = element()?.getBoundingClientRect();
-    if (!clip) return;
-    const box = bounds(clip);
-    for (const sample of [...coalescedSamples(event), event]) {
-      if (capturedPointer() === null) return;
-      traceSample(sample, box);
-    }
+  const ctx: PointerContext = {
+    props,
+    element,
+    bounds,
+    session: {
+      active: null,
+      previous: null,
+      traced: false,
+      stopEscape: () => undefined,
+    },
   };
   return {
-    cancel,
-    owns: (pointer: number): boolean => active === pointer,
-    down(event: PointerEvent): void {
-      if (
-        active !== null ||
-        props.onTraceStart === undefined ||
-        !canStart(event, props)
-      )
-        return;
-      const clip = element()?.getBoundingClientRect();
-      const start = gridPoint(event, clip && bounds(clip), props);
-      if (start === null) return;
-      event.preventDefault();
-      active = event.pointerId;
-      previous = start;
-      traced = false;
-      stopEscape = listenForEscape(element(), () => cancel('interrupted'));
-      capturePointer(element(), event.pointerId);
-      const index = focusStart(element(), start, props.columns);
-      props.onTraceStart(index);
-    },
-    move,
-    up(event: PointerEvent): void {
-      if (active !== event.pointerId) return;
-      move(event);
-      const pointer = capturedPointer();
-      if (pointer === null) return;
-      if (!traced) {
-        cancel('stationary');
-        return;
-      }
-      active = null;
-      stopEscape();
-      releasePointer(element(), pointer);
-      if (props.disabled !== true) props.onTraceEnd?.();
-    },
+    cancel: (
+      reason: PathGridTraceCancellation = 'interrupted',
+      keepCapture = false
+    ): void => cancelTrace(ctx, reason, keepCapture),
+    owns: (pointer: number): boolean => ctx.session.active === pointer,
+    down: (event: PointerEvent): void => beginTrace(ctx, event),
+    move: (event: PointerEvent): void => moveTrace(ctx, event),
+    up: (event: PointerEvent): void => endTrace(ctx, event),
     lost(event: PointerEvent): void {
-      if (active === event.pointerId) cancel();
+      if (ctx.session.active === event.pointerId)
+        cancelTrace(ctx, 'interrupted', false);
     },
   };
 }

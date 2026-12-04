@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { modelSourceKey } from '@pkgs/quint-server-ts/model-source';
 
@@ -22,13 +23,18 @@ test('draw identity includes imported models but excludes unrelated files and ch
         'module model { import events.* from "./events" }'
       );
     }
-    const path = join(roots[0]!, 'model.qnt');
+    const path = join(present(roots[0], 'roots[0]'), 'model.qnt');
     const before = modelSourceKey(path);
-    expect(modelSourceKey(join(roots[1]!, 'model.qnt'))).toBe(before);
-    writeFileSync(join(roots[0]!, 'unrelated.qnt'), 'module unrelated {}');
+    expect(
+      modelSourceKey(join(present(roots[1], 'roots[1]'), 'model.qnt'))
+    ).toBe(before);
+    writeFileSync(
+      join(present(roots[0], 'roots[0]'), 'unrelated.qnt'),
+      'module unrelated {}'
+    );
     expect(modelSourceKey(path)).toBe(before);
     writeFileSync(
-      join(roots[0]!, 'events.qnt'),
+      join(present(roots[0], 'roots[0]'), 'events.qnt'),
       'module events { val limit = 2 }'
     );
     expect(modelSourceKey(path)).not.toBe(before);

@@ -6,6 +6,7 @@ import {
   fourthDealStarted,
 } from '@libs/hearts-harness-ts/hearts-later-deals';
 import type { HeartsView } from '@libs/hearts-harness-ts/hearts-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   chosen,
@@ -24,9 +25,10 @@ import {
   seated,
   sees,
   seesOnce,
+  setUpTable,
+  sideNamed,
   sideOf,
   sorted,
-  table,
 } from './hearts-world';
 
 const FIRST_DEAL_PASSES_TO: Readonly<Record<GameSide, GameSide>> = {
@@ -40,7 +42,7 @@ async function seatsPass(
   w: HeartsWorld,
   sides: readonly GameSide[]
 ): Promise<void> {
-  await table(w);
+  await setUpTable(w);
   for (const side of sides) await pass(w, seated(w)[side]);
   await remember(w);
 }
@@ -52,7 +54,7 @@ Given('it is the fourth deal', (w) => plan(w, { line: fourthDealStarted() }));
 Given(
   '{heartsSeat} has passed {heartsCards}, and {heartsSeat} and {heartsSeat} have passed',
   async (w, side: GameSide, cards: string[], ...others: GameSide[]) => {
-    await table(w);
+    await setUpTable(w);
     await pass(w, seated(w)[side], cards);
     for (const other of others) await pass(w, seated(w)[other]);
     await remember(w);
@@ -72,13 +74,13 @@ Given(
 Given(
   '{actor} has passed {heartsCards}',
   async (w, actor: string, cards: string[]) => {
-    await table(w);
+    await setUpTable(w);
     await pass(w, actor, cards);
     await remember(w);
   }
 );
 Given('{actor} has passed since then', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await pass(w, actor);
   await remember(w);
 });
@@ -93,7 +95,7 @@ Given(
 When(
   '{actor} passes {heartsCards}',
   async (w, actor: string, cards: string[]) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(passHeartsCards, actor, cards);
     noteChoice(w, actor, cards);
   }
@@ -101,14 +103,14 @@ When(
 When(
   '{actor} passes only {heartsCards}',
   async (w, actor: string, cards: string[]) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(passHeartsCards, actor, cards);
   }
 );
 When(
   '{actor} passes {heartsCards} with the keyboard',
   async (w, actor: string, cards: string[]) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(passHeartsCards, actor, cards, true);
   }
 );
@@ -128,7 +130,7 @@ Then(
 Then(
   '{actor}, {actor} and {actor} see {heartsSeat} has passed',
   async (w, ...named: string[]) => {
-    const side = named[3] as GameSide;
+    const side = sideNamed(named[3]);
     for (const actor of named.slice(0, 3))
       expect(hasPassed(await seesOnce(w, actor, shownPassed(side)), side)).toBe(
         true
@@ -172,7 +174,10 @@ Then(
     const seats = seated(w);
     const before = remembered(w, seats.white).screen.current?.moves.length ?? 0;
     for (const side of SIDES) {
-      const giver = SIDES.find((each) => FIRST_DEAL_PASSES_TO[each] === side)!;
+      const giver = present(
+        SIDES.find((each) => FIRST_DEAL_PASSES_TO[each] === side),
+        'SIDES.find((each) => FIRST_DEAL_PASSES_TO[each] === side)'
+      );
       const given = passes[giver] ?? [];
       const view = await seesOnce(
         w,

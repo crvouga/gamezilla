@@ -20,6 +20,7 @@ import {
 } from '@libs/spaces-harness-ts/space-actions';
 import { joinSpaceFromLink } from '@libs/spaces-harness-ts/space-link';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { type GameSide, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { showGameSessions } from './game-navigation';
 import { playGameSessionHistory } from './game-session-history';
@@ -131,7 +132,7 @@ async function commitGameSessionSides(
       throw new Error(`The ${side} side has no person to commit`);
     await configureGameSession(s, committer, {
       operation: 'commit',
-      commitment: commitments[index]!,
+      commitment: present(commitments[index], `${side} commitment`),
       ply: game.moves.length,
     });
   }
@@ -305,34 +306,95 @@ async function seatLineup(
     await configureGameSession(s, host, { operation: 'swap' });
 }
 
+function lineupSeats(lineup: GameSessionLineup) {
+  return {
+    white: lineup.first ?? 'alice',
+    black: lineup.second ?? 'bob',
+    red: lineup.third ?? 'carol',
+    blue: lineup.fourth ?? 'dave',
+  };
+}
+
+type LineupSeats = ReturnType<typeof lineupSeats>;
+
+function lineupPeople(
+  host: string,
+  seats: LineupSeats,
+  sides: readonly GameSide[],
+  watchers: readonly string[]
+): readonly string[] {
+  return [
+    ...new Set([host, ...sides.map((side) => seats[side]), ...watchers]),
+  ].filter(isPerson);
+}
+
+async function openHostSpace(
+  s: ProductHarness,
+  host: string,
+  label: string
+): Promise<string> {
+  const hosted = await hostedSpaceId(s, host);
+  if (hosted === null) await Promise.resolve(createSpace.act(s, host));
+  else {
+    await present(s.actors.get(host), `${host}'s actor`).openLink(
+      `/space/${hosted}`
+    );
+    await s.session.waitForIdle();
+  }
+  const link = await readSpaceLink(s, host);
+  if (link === null) throw new Error(`${label}: the host has no space`);
+  return link;
+}
+
+async function configureLineupOptions(
+  s: ProductHarness,
+  host: string,
+  lineup: GameSessionLineup
+): Promise<void> {
+  if (lineup.clock !== undefined)
+    await configureGameSession(s, host, {
+      operation: 'clock',
+      ...lineup.clock,
+    });
+  if (lineup.configuration !== undefined)
+    await configureGameSession(s, host, {
+      operation: 'rules',
+      choice: lineup.configuration,
+    });
+}
+
+async function replayLineupHistory(
+  s: ProductHarness,
+  lineup: GameSessionLineup,
+  context: {
+    readonly label: string;
+    readonly host: string;
+    readonly people: readonly string[];
+    readonly seats: LineupSeats;
+    readonly sides: readonly GameSide[];
+  }
+): Promise<void> {
+  const { label, host, people, seats, sides } = context;
+  if (lineup.history === undefined || lineup.history.length === 0) return;
+  await playHistory(s, {
+    label,
+    host,
+    people,
+    seats: Object.fromEntries(sides.map((side) => [side, seats[side]])),
+    moves: lineup.history,
+  });
+}
+
 export const establishGameSession = scenarioAction({
   name: 'establishGameSession',
   act: async (s, gameId: string, lineup: GameSessionLineup = {}) => {
     const game = harnessGameOf(s, gameId);
     const host = lineup.host ?? 'alice';
-    const seats = {
-      white: lineup.first ?? 'alice',
-      black: lineup.second ?? 'bob',
-      red: lineup.third ?? 'carol',
-      blue: lineup.fourth ?? 'dave',
-    };
+    const seats = lineupSeats(lineup);
     const sides = gameSides(game.shared.registration.rules);
-    const people = [
-      ...new Set([
-        host,
-        ...sides.map((side) => seats[side]),
-        ...(lineup.watchers ?? []),
-      ]),
-    ].filter(isPerson);
+    const people = lineupPeople(host, seats, sides, lineup.watchers ?? []);
     await preparePeople(s, people, lineup.guests === true);
-    const hosted = await hostedSpaceId(s, host);
-    if (hosted === null) await Promise.resolve(createSpace.act(s, host));
-    else {
-      await s.actors.get(host)!.openLink(`/space/${hosted}`);
-      await s.session.waitForIdle();
-    }
-    const link = await readSpaceLink(s, host);
-    if (link === null) throw new Error(`${game.label}: the host has no space`);
+    const link = await openHostSpace(s, host, game.label);
     const mode = sides.some((side) => seats[side] === 'bot')
       ? 'vs-bot'
       : 'vs-human';
@@ -345,26 +407,16 @@ export const establishGameSession = scenarioAction({
       game: game.shared.id,
     });
     await seatLineup(s, host, { mode, seats, sides });
-    if (lineup.clock !== undefined)
-      await configureGameSession(s, host, {
-        operation: 'clock',
-        ...lineup.clock,
-      });
-    if (lineup.configuration !== undefined)
-      await configureGameSession(s, host, {
-        operation: 'rules',
-        choice: lineup.configuration,
-      });
+    await configureLineupOptions(s, host, lineup);
     if (lineup.ready !== false) await readyEveryPerson(s, seats, lineup);
     if (lineup.active !== false) await startGameSession(s, host, lineup.draws);
-    if (lineup.history !== undefined && lineup.history.length > 0)
-      await playHistory(s, {
-        label: game.label,
-        host,
-        people,
-        seats: Object.fromEntries(sides.map((side) => [side, seats[side]])),
-        moves: lineup.history,
-      });
+    await replayLineupHistory(s, lineup, {
+      label: game.label,
+      host,
+      people,
+      seats,
+      sides,
+    });
     await playGameSessionMoves(s, host, seats, lineup.moves ?? []);
   },
 });

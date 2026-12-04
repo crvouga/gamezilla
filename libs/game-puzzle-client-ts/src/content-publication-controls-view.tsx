@@ -255,6 +255,56 @@ function PublishButton(props: {
   );
 }
 
+function PublishedEdition(props: {
+  controls: ContentPublicationControlsViewProps;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={
+        props.controls.publishDenial === undefined && props.controls.published
+      }
+    >
+      <StackVertical gap="sm" testId="content-published-edition">
+        <P variant="label" tone="secondary">
+          <Trans>Published edition</Trans>
+        </P>
+        <StackHorizontal gap="md" wrap align="center">
+          <Show
+            when={
+              !(
+                props.controls.copyState.kind === 'edition' &&
+                props.controls.copyState.current
+              )
+            }
+          >
+            <Button
+              title={
+                props.controls.pending !== null ||
+                props.controls.copyState.kind === 'reading'
+                  ? t`View saved edition`
+                  : t`View published edition`
+              }
+              intent="neutral"
+              variant="outline"
+              onClick={() => props.controls.onViewPublication()}
+              dataSet={{ testid: 'content-view-publication' }}
+            />
+          </Show>
+          <Button
+            title={t`Withdraw published edition`}
+            intent="danger"
+            variant="outline"
+            onClick={() => props.controls.onWithdraw()}
+            disabled={props.controls.disabled}
+            dataSet={{ testid: 'content-withdraw' }}
+          />
+        </StackHorizontal>
+      </StackVertical>
+    </Show>
+  );
+}
+
 function PublicationAftermath(props: {
   controls: ContentPublicationControlsViewProps;
   actions: PublicationActions;
@@ -277,48 +327,7 @@ function PublicationAftermath(props: {
           />
         )}
       </Show>
-      <Show
-        when={
-          props.controls.publishDenial === undefined && props.controls.published
-        }
-      >
-        <StackVertical gap="sm" testId="content-published-edition">
-          <P variant="label" tone="secondary">
-            <Trans>Published edition</Trans>
-          </P>
-          <StackHorizontal gap="md" wrap align="center">
-            <Show
-              when={
-                !(
-                  props.controls.copyState.kind === 'edition' &&
-                  props.controls.copyState.current
-                )
-              }
-            >
-              <Button
-                title={
-                  props.controls.pending !== null ||
-                  props.controls.copyState.kind === 'reading'
-                    ? t`View saved edition`
-                    : t`View published edition`
-                }
-                intent="neutral"
-                variant="outline"
-                onClick={() => props.controls.onViewPublication()}
-                dataSet={{ testid: 'content-view-publication' }}
-              />
-            </Show>
-            <Button
-              title={t`Withdraw published edition`}
-              intent="danger"
-              variant="outline"
-              onClick={() => props.controls.onWithdraw()}
-              disabled={props.controls.disabled}
-              dataSet={{ testid: 'content-withdraw' }}
-            />
-          </StackHorizontal>
-        </StackVertical>
-      </Show>
+      <PublishedEdition controls={props.controls} />
     </>
   );
 }

@@ -34,8 +34,8 @@ describe('Form', () => {
         {null}
       </Form>
     ));
-    const form = mustQuery('form') as HTMLFormElement;
-    expect(form.noValidate).toBe(true);
+    const form = mustQuery('form');
+    expect(form).toHaveProperty('noValidate', true);
     expect(form.className).toMatch(/\bgap-ui-xl\b/);
   });
 });
@@ -103,14 +103,12 @@ describe('Textarea', () => {
         rows={4}
       />
     ));
-    const area = screen.getByRole('textbox', {
-      name: 'Note',
-    }) as HTMLTextAreaElement;
+    const area = screen.getByRole('textbox', { name: 'Note' });
     expect(area).toHaveAttribute('rows', '4');
     expect(area).toHaveAttribute('maxlength', '5');
     expect(area).toHaveAccessibleDescription('0 / 5');
     await user.type(area, 'Hi');
-    expect(area.value).toBe('Hi');
+    expect(area).toHaveValue('Hi');
     expect(area).toHaveAccessibleDescription('2 / 5');
     fireEvent.input(area, { target: { value: 'Hello' } });
     expect(screen.getByText('5 / 5').className).toMatch(/\btext-destructive\b/);
@@ -135,13 +133,13 @@ describe('Textarea', () => {
       </>
     ));
     expect(screen.getByRole('textbox', { name: 'Off' })).toBeDisabled();
-    const fixed = screen.getByRole('textbox', {
-      name: 'Fixed',
-    }) as HTMLTextAreaElement;
-    expect(fixed.readOnly).toBe(true);
+    const fixed = screen.getByRole('textbox', { name: 'Fixed' });
+    expect(fixed).toHaveAttribute('readonly');
     expect(fixed).toBeRequired();
   });
+});
 
+describe('Textarea auto-grow', () => {
   test('auto-grow fits the height to the text and turns off manual resize', () => {
     const [text, setText] = createSignal('a');
     renderUi(() => (

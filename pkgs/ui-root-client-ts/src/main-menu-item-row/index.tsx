@@ -68,15 +68,58 @@ function ItemMeta(props: { item: MainMenuItem }): JSX.Element {
   );
 }
 
+function itemMetaAbove(item: MainMenuItem): boolean {
+  return item.metaPlacement === 'above' && item.meta !== undefined;
+}
+
+function itemCaptionInTrailing(item: MainMenuItem): boolean {
+  return item.disabled === true && item.caption !== undefined;
+}
+
+function ItemTextColumn(props: { item: MainMenuItem }): JSX.Element {
+  return (
+    <div class="box flex-1 min-w-0 items-start">
+      <Show when={itemMetaAbove(props.item)}>
+        <div class="box pb-1">
+          <ItemMeta item={props.item} />
+        </div>
+      </Show>
+      <div class="box flex-row flex-wrap items-center gap-2 min-w-0 max-w-full">
+        <p class="text textLabel line-clamp-1 min-w-0 max-w-full">
+          {props.item.title}
+        </p>
+        <Show
+          when={props.item.meta !== undefined && !itemMetaAbove(props.item)}
+        >
+          <ItemMeta item={props.item} />
+        </Show>
+      </div>
+      <Show
+        when={
+          props.item.caption !== undefined && !itemCaptionInTrailing(props.item)
+        }
+      >
+        <p
+          class={[
+            'text textCaption max-w-full',
+            {
+              'line-clamp-1': props.item.emphasis === 'quiet',
+              'line-clamp-2': props.item.emphasis !== 'quiet',
+            },
+          ]}
+        >
+          {props.item.caption}
+        </p>
+      </Show>
+    </div>
+  );
+}
+
 function ItemBody(props: {
   item: MainMenuItem;
   interactive: boolean;
 }): JSX.Element {
   const disabled = (): boolean => props.item.disabled === true;
-  const metaAbove = (): boolean =>
-    props.item.metaPlacement === 'above' && props.item.meta !== undefined;
-  const captionInTrailing = (): boolean =>
-    disabled() && props.item.caption !== undefined;
   return (
     <div
       class={[
@@ -93,36 +136,9 @@ function ItemBody(props: {
         </div>
       </Show>
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
-        <div class="box flex-1 min-w-0 items-start">
-          <Show when={metaAbove()}>
-            <div class="box pb-1">
-              <ItemMeta item={props.item} />
-            </div>
-          </Show>
-          <div class="box flex-row flex-wrap items-center gap-2 min-w-0 max-w-full">
-            <p class="text textLabel line-clamp-1 min-w-0 max-w-full">
-              {props.item.title}
-            </p>
-            <Show when={props.item.meta !== undefined && !metaAbove()}>
-              <ItemMeta item={props.item} />
-            </Show>
-          </div>
-          <Show when={props.item.caption !== undefined && !captionInTrailing()}>
-            <p
-              class={[
-                'text textCaption max-w-full',
-                {
-                  'line-clamp-1': props.item.emphasis === 'quiet',
-                  'line-clamp-2': props.item.emphasis !== 'quiet',
-                },
-              ]}
-            >
-              {props.item.caption}
-            </p>
-          </Show>
-        </div>
+        <ItemTextColumn item={props.item} />
         <Show
-          when={captionInTrailing()}
+          when={itemCaptionInTrailing(props.item)}
           fallback={
             <ItemTrailing item={props.item} interactive={props.interactive} />
           }

@@ -47,7 +47,14 @@ async function openDb(): Promise<SqlClient> {
   return db;
 }
 
-let idSeq = 0;
+function idMinter(prefix: string): () => string {
+  let minted = 0;
+  return () => `${prefix}-${String(++minted)}`;
+}
+
+const mintManagedId = idMinter('managed');
+const mintRowId = idMinter('row');
+
 function env(args: {
   readonly actorId: string;
   readonly clientMs: number;
@@ -60,7 +67,7 @@ function env(args: {
     accountId: args.signedIn === true ? args.actorId : null,
     isAnon: args.signedIn !== true,
     now: () => new Date(args.clientMs),
-    createId: () => `managed-${++idSeq}`,
+    createId: mintManagedId,
     ...(args.serverMs === undefined
       ? {}
       : { serverNow: () => new Date(args.serverMs ?? 0) }),
@@ -77,7 +84,7 @@ async function consume(
     await consumeQuota.run(
       { tx, env: mutationEnv },
       {
-        id: `row-${++idSeq}`,
+        id: mintRowId(),
         quota: ACTION.puzzleRatedSolve,
         idempotencyKey: key,
         amount: 1,
@@ -143,7 +150,9 @@ describe('consumeQuota', () => {
     });
     expect(await consume(db, skewed, 'skewed')).toBe('quota_exhausted');
   });
+});
 
+describe('consumeQuota', () => {
   test('property: retries and duplicated replays never double-charge', async () => {
     await assertProperty(
       'property: retries and duplicated replays never double-charge',
@@ -182,7 +191,9 @@ describe('consumeQuota', () => {
     expect(verdicts).toEqual(['allowed', 'quota_exhausted']);
     expect(await ledgerCount(db, 'anon')).toBe(LIMIT);
   });
+});
 
+describe('consumeQuota', () => {
   test('offline replay evaluates under the policy version active at its client timestamp', async () => {
     const db = await openDb();
     const publishedAt = DAY0 + 2 * HOUR;
@@ -224,7 +235,9 @@ describe('consumeQuota', () => {
     });
     expect(await consume(db, online, 'online-1')).toBe('quota_exhausted');
   });
+});
 
+describe('consumeQuota', () => {
   test('synced rows in Postgres timestamp text still count toward the window', async () => {
     const db = await openDb();
     for (let i = 0; i < LIMIT; i += 1) {
@@ -272,7 +285,9 @@ describe('consumeQuota', () => {
     }
     expect(await ledgerCount(db, 'anon')).toBe(LIMIT);
   });
+});
 
+describe('consumeQuota', () => {
   test('server replay: after the guard consumed a key the body is a no-op', async () => {
     const db = await openDb();
     const device = env({ actorId: 'anon', clientMs: DAY0 - 5 * HOUR });

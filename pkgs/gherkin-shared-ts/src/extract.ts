@@ -1,5 +1,11 @@
 import type { StepKind } from './registry';
 
+const STEP_KINDS: readonly StepKind[] = ['Given', 'When', 'Then', 'Step'];
+
+function isStepKind(word: string | undefined): word is StepKind {
+  return STEP_KINDS.some((kind) => kind === word);
+}
+
 export type ExtractedStep = {
   readonly kind: StepKind;
   readonly text: string;
@@ -40,14 +46,21 @@ export function extractSteps(source: string, file: string): Extraction {
     const start = call.index + call[0].length;
     const literal = LITERAL.exec(source.slice(start));
     const line = lineOf(source, call.index);
+    const kind = call[1];
+    if (!isStepKind(kind)) {
+      problems.push(
+        `${file}:${String(line)}: unknown step keyword "${String(kind)}"`
+      );
+      continue;
+    }
     if (literal === null) {
       problems.push(
-        `${file}:${String(line)}: ${call[1] ?? 'Step'}(…) must take a plain string literal (the catalog and the spec check read it statically)`
+        `${file}:${String(line)}: ${kind}(…) must take a plain string literal (the catalog and the spec check read it statically)`
       );
       continue;
     }
     steps.push({
-      kind: call[1] as StepKind,
+      kind,
       text: unescape(literal[2] ?? ''),
       file,
       line,

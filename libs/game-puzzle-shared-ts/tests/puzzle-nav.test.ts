@@ -103,7 +103,9 @@ describe('§7 seek targets', () => {
       })
     ).toBeNull();
   });
+});
 
+describe('§7 seek targets: bounds', () => {
   test('nothing reached yet means nothing to seek', () => {
     expect(
       resolvePuzzleNavTarget({

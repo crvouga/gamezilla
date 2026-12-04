@@ -34,29 +34,83 @@ type Props = {
   readonly onTile: (index: number) => void;
 };
 
+type OutsideCount = { readonly crates: number; readonly goals: number };
+
+function nextFrame(
+  layout: SokobanBoard,
+  position: SokobanPosition,
+  closer: boolean,
+  previous: BoardWindow | undefined
+): BoardWindow {
+  const columns = closer ? Math.min(6, layout.width) : layout.width;
+  const rows = closer ? Math.min(6, layout.height) : layout.height;
+  const same = previous?.columns === columns && previous.rows === rows;
+  const left = followAxis(
+    same ? previous.left : undefined,
+    columns,
+    layout.width,
+    position.worker.x
+  );
+  const top = followAxis(
+    same ? previous.top : undefined,
+    rows,
+    layout.height,
+    position.worker.y
+  );
+  if (same && previous.left === left && previous.top === top) return previous;
+  return { columns, rows, left, top };
+}
+
+function framedPiece(
+  piece: TileBoardPiece,
+  frame: BoardWindow,
+  prior: TileBoardPiece | undefined
+): TileBoardPiece {
+  const column = piece.column - frame.left;
+  const row = piece.row - frame.top;
+  if (
+    prior?.id === piece.id &&
+    prior.tone === piece.tone &&
+    prior.column === column &&
+    prior.row === row
+  )
+    return prior;
+  return { ...piece, art: warehouseArt[piece.tone], column, row };
+}
+
+function hiddenGoalCount(layout: SokobanBoard, shown: BoardWindow): number {
+  if (shown.columns === layout.width && shown.rows === layout.height) return 0;
+  return layout.squares.reduce(
+    (count, square, index) =>
+      square === 'goal' && indexInWindow(cellOf(layout, index), shown) < 0
+        ? count + 1
+        : count,
+    0
+  );
+}
+
+function outsideWindow(
+  layout: SokobanBoard,
+  position: SokobanPosition,
+  shown: BoardWindow,
+  hiddenGoals: number
+): OutsideCount {
+  let goals = hiddenGoals;
+  let crates = 0;
+  for (const crate of position.crates) {
+    if (indexInWindow(crate, shown) >= 0) continue;
+    crates++;
+    if (layout.squares[crate.y * layout.width + crate.x] === 'goal') goals--;
+  }
+  return { crates, goals };
+}
+
 function createView(props: Props, closer: () => boolean) {
   const words = useSokobanWords();
   const board = createMemo(() => props.board);
-  const frame = createMemo<BoardWindow>((previous) => {
-    const layout = board();
-    const columns = closer() ? Math.min(6, layout.width) : layout.width;
-    const rows = closer() ? Math.min(6, layout.height) : layout.height;
-    const same = previous?.columns === columns && previous.rows === rows;
-    const left = followAxis(
-      same ? previous.left : undefined,
-      columns,
-      layout.width,
-      props.position.worker.x
-    );
-    const top = followAxis(
-      same ? previous.top : undefined,
-      rows,
-      layout.height,
-      props.position.worker.y
-    );
-    if (same && previous.left === left && previous.top === top) return previous;
-    return { columns, rows, left, top };
-  });
+  const frame = createMemo<BoardWindow>((previous) =>
+    nextFrame(board(), props.position, closer(), previous)
+  );
   const indexInBoard = (index: number) =>
     (Math.floor(index / frame().columns) + frame().top) * props.board.width +
     (index % frame().columns) +
@@ -65,47 +119,43 @@ function createView(props: Props, closer: () => boolean) {
     createSokobanTiles(board(), words, frame())
   );
   const tiles = createMemo(() => placePieces()(props.position));
-  const pieces = createMemo<readonly TileBoardPiece[]>((previous) =>
-    sokobanPieces(board(), props.position).map((piece, index) => {
-      const column = piece.column - frame().left;
-      const row = piece.row - frame().top;
-      const prior = previous?.[index];
-      if (
-        prior?.id === piece.id &&
-        prior.tone === piece.tone &&
-        prior.column === column &&
-        prior.row === row
-      )
-        return prior;
-      return { ...piece, art: warehouseArt[piece.tone], column, row };
-    })
-  );
-  const hiddenGoals = createMemo(() => {
-    const layout = board();
+  const pieces = createMemo<readonly TileBoardPiece[]>((previous) => {
     const shown = frame();
-    if (shown.columns === layout.width && shown.rows === layout.height)
-      return 0;
-    return layout.squares.reduce(
-      (count, square, index) =>
-        square === 'goal' && indexInWindow(cellOf(layout, index), shown) < 0
-          ? count + 1
-          : count,
-      0
+    return sokobanPieces(board(), props.position).map((piece, index) =>
+      framedPiece(piece, shown, previous?.[index])
     );
   });
-  const outside = createMemo(() => {
-    const layout = board();
-    const shown = frame();
-    let goals = hiddenGoals();
-    let crates = 0;
-    for (const crate of props.position.crates) {
-      if (indexInWindow(crate, shown) >= 0) continue;
-      crates++;
-      if (layout.squares[crate.y * layout.width + crate.x] === 'goal') goals--;
-    }
-    return { crates, goals };
-  });
+  const hiddenGoals = createMemo(() => hiddenGoalCount(board(), frame()));
+  const outside = createMemo(() =>
+    outsideWindow(board(), props.position, frame(), hiddenGoals())
+  );
   return { frame, tiles, pieces, indexInBoard, outside };
+}
+
+function OutsideChip(props: { readonly outside: OutsideCount }): JSX.Element {
+  return (
+    <WarehouseChip
+      testId="sokoban-outside-view"
+      crates={props.outside.crates}
+      goals={props.outside.goals}
+    >
+      <Show
+        when={props.outside.crates + props.outside.goals > 0}
+        fallback={<Trans>Every crate and open goal is in view</Trans>}
+      >
+        <Trans>
+          Out of view:{' '}
+          <Plural value={props.outside.crates} one="# crate" other="# crates" />{' '}
+          ·{' '}
+          <Plural
+            value={props.outside.goals}
+            one="# open goal"
+            other="# open goals"
+          />
+        </Trans>
+      </Show>
+    </WarehouseChip>
+  );
 }
 
 /** A full-board overview with an optional readable view around the worker. */
@@ -137,31 +187,7 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
             />
           </Show>
           <Show when={closeView()}>
-            <WarehouseChip
-              testId="sokoban-outside-view"
-              crates={view.outside().crates}
-              goals={view.outside().goals}
-            >
-              <Show
-                when={view.outside().crates + view.outside().goals > 0}
-                fallback={<Trans>Every crate and open goal is in view</Trans>}
-              >
-                <Trans>
-                  Out of view:{' '}
-                  <Plural
-                    value={view.outside().crates}
-                    one="# crate"
-                    other="# crates"
-                  />{' '}
-                  ·{' '}
-                  <Plural
-                    value={view.outside().goals}
-                    one="# open goal"
-                    other="# open goals"
-                  />
-                </Trans>
-              </Show>
-            </WarehouseChip>
+            <OutsideChip outside={view.outside()} />
           </Show>
         </>
       }

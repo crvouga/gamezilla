@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
 import { formatProposal } from './word-tiles-action';
 import { parseHand } from './word-tiles-hidden';
@@ -14,9 +15,10 @@ export const BOT_BUDGETS: Readonly<Record<BotDifficulty, number>> = {
 };
 
 function pick<T>(items: readonly T[], random: () => number): T {
-  return items[
-    Math.min(items.length - 1, Math.floor(random() * items.length))
-  ]!;
+  return present(
+    items[Math.min(items.length - 1, Math.floor(random() * items.length))],
+    'items[ Math.min(items.length - 1, Math.floor(random() * items.length)) ]'
+  );
 }
 
 export function leavePenalty(rack: readonly number[]): number {
@@ -47,7 +49,7 @@ function select(
   if (difficulty === 'easy')
     return pick(ranked.slice(Math.floor(ranked.length / 2)), random);
   if (difficulty === 'medium') return pick(ranked.slice(0, 3), random);
-  const best = ranked[0]!.score;
+  const best = present(ranked[0], 'ranked[0]').score;
   const top = ranked.filter((m) => m.score === best);
   const leave = Math.min(...top.map((m) => leaveAfter(rack, m)));
   return pick(

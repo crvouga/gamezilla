@@ -1,3 +1,4 @@
+import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { HarnessOpfsStore } from '@pkgs/sql-client-sqlite-web-shared-ts/harness-opfs-sql-owner';
 import { createHarnessOpfsSqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/harness-opfs-sql-owner';
@@ -6,27 +7,43 @@ import type { SqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/sql-owner';
 import type { SqlClientWebState } from './types';
 import { HARNESS_DB_NAME, requireStore } from './types';
 
-type SnapshottingClient = SqlClient & {
-  exportDatabaseBytes?: () => Uint8Array;
-  importDatabaseBytes?: (bytes: Uint8Array) => void;
+type SnapshotExporter = SqlClient & {
+  exportDatabaseBytes: () => Uint8Array;
 };
+
+type SnapshotImporter = SqlClient & {
+  importDatabaseBytes: (bytes: Uint8Array) => void;
+};
+
+function isSnapshotExporter(client: SqlClient): client is SnapshotExporter {
+  return (
+    'exportDatabaseBytes' in client &&
+    typeof client.exportDatabaseBytes === 'function'
+  );
+}
+
+function isSnapshotImporter(client: SqlClient): client is SnapshotImporter {
+  return (
+    'importDatabaseBytes' in client &&
+    typeof client.importDatabaseBytes === 'function'
+  );
+}
 
 export function persistImage(
   state: SqlClientWebState,
   client: SqlClient
 ): void {
-  const snapshotting = client as SnapshottingClient;
-  if (typeof snapshotting.exportDatabaseBytes !== 'function') return;
-  requireStore(state).image = snapshotting.exportDatabaseBytes();
+  if (!isSnapshotExporter(client)) return;
+  requireStore(state).image = client.exportDatabaseBytes();
 }
 
-function memoryBackedOwner(store: HarnessOpfsStore): SqlOwner {
-  const inner = createMemorySqlOwner({ dbName: HARNESS_DB_NAME });
+function memoryBackedOwner(store: HarnessOpfsStore, logger: Logger): SqlOwner {
+  const inner = createMemorySqlOwner({ dbName: HARNESS_DB_NAME, logger });
   return {
     open: async () => {
-      const client = (await inner.open()) as SnapshottingClient;
+      const client = await inner.open();
       const image = store.image;
-      if (image !== null && typeof client.importDatabaseBytes === 'function') {
+      if (image !== null && isSnapshotImporter(client)) {
         client.importDatabaseBytes(image);
       }
       return client;
@@ -41,12 +58,15 @@ function memoryBackedOwner(store: HarnessOpfsStore): SqlOwner {
   };
 }
 
-export function createTabOwner(state: SqlClientWebState): SqlOwner {
+export function createTabOwner(
+  state: SqlClientWebState,
+  logger: Logger
+): SqlOwner {
   const store = requireStore(state);
   const inner =
     state.backend === 'mockingbird-sqlite'
-      ? memoryBackedOwner(store)
-      : createHarnessOpfsSqlOwner({ dbName: HARNESS_DB_NAME, store });
+      ? memoryBackedOwner(store, logger)
+      : createHarnessOpfsSqlOwner({ dbName: HARNESS_DB_NAME, store, logger });
   return {
     open: () => inner.open(),
     close: () => inner.close(),

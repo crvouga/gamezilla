@@ -82,6 +82,44 @@ const BOARD_LIGHT = 'var(--ui-color-board-light)';
 const WHITE_PIECE = 'var(--ui-color-board-card-face)';
 const BLACK_PIECE = 'var(--ui-color-board-card-ink)';
 
+function ChessPieces(): JSX.Element {
+  return (
+    <>
+      <ellipse
+        cx="28"
+        cy="28"
+        rx="9"
+        ry="2.2"
+        fill={SCRIM}
+        fill-opacity=".25"
+      />
+      <path
+        d={KNIGHT}
+        fill={BLACK_PIECE}
+        stroke={HIGHLIGHT}
+        stroke-opacity=".35"
+        stroke-width=".6"
+        stroke-linejoin="round"
+      />
+      <ellipse
+        cx="15"
+        cy="34.5"
+        rx="10.5"
+        ry="2.2"
+        fill={SCRIM}
+        fill-opacity=".25"
+      />
+      <path
+        d={KING}
+        fill={WHITE_PIECE}
+        stroke={BOARD_DARK}
+        stroke-width=".7"
+        stroke-linejoin="round"
+      />
+    </>
+  );
+}
+
 /** Maple and walnut squares in a walnut frame, with an ivory king beside an ebony knight. */
 export function Checkered(): JSX.Element {
   const squares = createUniqueId();
@@ -119,37 +157,7 @@ export function Checkered(): JSX.Element {
         stroke={SCRIM}
         stroke-opacity=".3"
       />
-      <ellipse
-        cx="28"
-        cy="28"
-        rx="9"
-        ry="2.2"
-        fill={SCRIM}
-        fill-opacity=".25"
-      />
-      <path
-        d={KNIGHT}
-        fill={BLACK_PIECE}
-        stroke={HIGHLIGHT}
-        stroke-opacity=".35"
-        stroke-width=".6"
-        stroke-linejoin="round"
-      />
-      <ellipse
-        cx="15"
-        cy="34.5"
-        rx="10.5"
-        ry="2.2"
-        fill={SCRIM}
-        fill-opacity=".25"
-      />
-      <path
-        d={KING}
-        fill={WHITE_PIECE}
-        stroke={BOARD_DARK}
-        stroke-width=".7"
-        stroke-linejoin="round"
-      />
+      <ChessPieces />
       <IconRim />
     </>
   );

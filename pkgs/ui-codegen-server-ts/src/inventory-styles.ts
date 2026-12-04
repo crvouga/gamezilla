@@ -11,6 +11,32 @@ function declarationsOf(text: string): string[] {
     .filter((d) => d !== '');
 }
 
+function closeFrame(
+  stack: Frame[],
+  buffer: string,
+  file: string,
+  out: CssRuleFact[]
+): void {
+  const frame = stack.pop();
+  if (frame === undefined) return;
+  const declarations = declarationsOf(`${frame.declarations}${buffer}`);
+  if (declarations.length === 0) return;
+  out.push({
+    file,
+    context: stack
+      .map((f) => f.prelude)
+      .filter((p) => p.startsWith('@'))
+      .join(' › '),
+    selector: frame.prelude,
+    declarations,
+  });
+}
+
+function endDeclaration(stack: Frame[], buffer: string): void {
+  const frame = stack[stack.length - 1];
+  if (frame !== undefined) frame.declarations += `${buffer};`;
+}
+
 export function readCssRules(file: string, css: string): CssRuleFact[] {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const stack: Frame[] = [];
@@ -21,25 +47,10 @@ export function readCssRules(file: string, css: string): CssRuleFact[] {
       stack.push({ prelude: squash(buffer), declarations: '' });
       buffer = '';
     } else if (char === '}') {
-      const frame = stack.pop();
-      if (frame !== undefined) {
-        const declarations = declarationsOf(`${frame.declarations}${buffer}`);
-        if (declarations.length > 0) {
-          out.push({
-            file,
-            context: stack
-              .map((f) => f.prelude)
-              .filter((p) => p.startsWith('@'))
-              .join(' › '),
-            selector: frame.prelude,
-            declarations,
-          });
-        }
-      }
+      closeFrame(stack, buffer, file, out);
       buffer = '';
     } else if (char === ';') {
-      const frame = stack[stack.length - 1];
-      if (frame !== undefined) frame.declarations += `${buffer};`;
+      endDeclaration(stack, buffer);
       buffer = '';
     } else {
       buffer += char;

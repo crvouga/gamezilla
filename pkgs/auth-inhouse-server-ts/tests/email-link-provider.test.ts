@@ -13,6 +13,7 @@ import type {
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
+import { stringFieldOf } from './json-body';
 
 const API = 'https://api.example';
 const SECRETS: Readonly<Record<string, string>> = {
@@ -55,70 +56,77 @@ async function build(module: AuthProviderModule) {
   return { db, env, provider, call };
 }
 
-describe('email sign-in as a deployment configures it', () => {
-  test('a host that names where links go offers email and mails them', async () => {
-    const inbox = createEmailInboxEmulator();
-    const seen: AuthProviderEnv[] = [];
-    const host = await build(
-      inhouseAuthProviderWith({
-        emailLinks: (env) => {
-          seen.push(env);
-          return inbox.delivery;
-        },
-      })
+async function hostNamingLinkDestinationOffersEmail(): Promise<void> {
+  const inbox = createEmailInboxEmulator();
+  const seen: AuthProviderEnv[] = [];
+  const host = await build(
+    inhouseAuthProviderWith({
+      emailLinks: (env) => {
+        seen.push(env);
+        return inbox.delivery;
+      },
+    })
+  );
+  try {
+    expect(seen).toEqual([host.env]);
+    expect(host.provider.signInMethods).toEqual(['google', 'email']);
+    expect(await (await host.call('providers')).json()).toEqual({
+      providers: ['google'],
+      emailLinks: true,
+    });
+    const asked = await host.call('email/request', {
+      email: 'alice@example.com',
+      callbackUrl: 'https://app.example/sso-callback',
+    });
+    expect(asked.status).toBe(202);
+    const token = inbox.latest('alice@example.com')?.token;
+    const opened = await host.call('email/confirm', { token });
+    expect(opened.status).toBe(200);
+    const sessionToken = stringFieldOf(await opened.json(), 'token');
+    const verified =
+      await host.provider.server.verifySessionToken(sessionToken);
+    expect(verified?.email).toBe('alice@example.com');
+    const user = await host.provider.server.getUser(
+      verified?.externalUserId ?? ''
     );
-    try {
-      expect(seen).toEqual([host.env]);
-      expect(host.provider.signInMethods).toEqual(['google', 'email']);
-      expect(await (await host.call('providers')).json()).toEqual({
-        providers: ['google'],
-        emailLinks: true,
-      });
-      const asked = await host.call('email/request', {
-        email: 'alice@example.com',
-        callbackUrl: 'https://app.example/sso-callback',
-      });
-      expect(asked.status).toBe(202);
-      const token = inbox.latest('alice@example.com')?.token;
-      const opened = await host.call('email/confirm', { token });
-      expect(opened.status).toBe(200);
-      const session = (await opened.json()) as { token: string };
-      const verified = await host.provider.server.verifySessionToken(
-        session.token
-      );
-      expect(verified?.email).toBe('alice@example.com');
-      const user = await host.provider.server.getUser(
-        verified?.externalUserId ?? ''
-      );
-      expect(user?.identities).toMatchObject([
-        {
-          provider: 'email',
-          providerUserId: 'alice@example.com',
-          emailVerified: true,
-        },
-      ]);
-    } finally {
-      await host.db.disconnect();
-    }
-  });
+    expect(user?.identities).toMatchObject([
+      {
+        provider: 'email',
+        providerUserId: 'alice@example.com',
+        emailVerified: true,
+      },
+    ]);
+  } finally {
+    await host.db.disconnect();
+  }
+}
 
-  test('a host that names nothing offers no email sign-in', async () => {
-    const host = await build(INHOUSE_AUTH_PROVIDER);
-    try {
-      expect(host.provider.signInMethods).toEqual(['google']);
-      expect(await (await host.call('providers')).json()).toEqual({
-        providers: ['google'],
-        emailLinks: false,
-      });
-      expect(
-        (await host.call('email/request', { email: 'alice@example.com' }))
-          .status
-      ).toBe(404);
-      expect(
-        (await host.call('email/confirm', { token: 'anything' })).status
-      ).toBe(404);
-    } finally {
-      await host.db.disconnect();
-    }
-  });
+async function hostNamingNothingOffersNoEmail(): Promise<void> {
+  const host = await build(INHOUSE_AUTH_PROVIDER);
+  try {
+    expect(host.provider.signInMethods).toEqual(['google']);
+    expect(await (await host.call('providers')).json()).toEqual({
+      providers: ['google'],
+      emailLinks: false,
+    });
+    expect(
+      (await host.call('email/request', { email: 'alice@example.com' })).status
+    ).toBe(404);
+    expect(
+      (await host.call('email/confirm', { token: 'anything' })).status
+    ).toBe(404);
+  } finally {
+    await host.db.disconnect();
+  }
+}
+
+describe('email sign-in as a deployment configures it', () => {
+  test(
+    'a host that names where links go offers email and mails them',
+    hostNamingLinkDestinationOffersEmail
+  );
+  test(
+    'a host that names nothing offers no email sign-in',
+    hostNamingNothingOffersNoEmail
+  );
 });

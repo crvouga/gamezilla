@@ -4,7 +4,7 @@ import {
   readPuzzleResultHeard,
   usePuzzleControlWithKeyboard,
 } from '@libs/game-session-harness-ts/puzzle-listening';
-import { readShownRatingChange } from '@libs/game-session-harness-ts/puzzle-screen';
+import { readShownRatingChange } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import {
   puzzleContinuationSounds,
   readPuzzleSoundEvidence,

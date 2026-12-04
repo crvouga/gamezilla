@@ -122,6 +122,23 @@ export function TrailPath(props: {
   );
 }
 
+function RiderChassis(props: { rider: TrailRider }): JSX.Element {
+  return (
+    <Show
+      when={props.rider.alive}
+      fallback={<circle class={styles['disc']} r="1" />}
+    >
+      <g transform={`rotate(${headingRotation(props.rider.heading)})`}>
+        <path
+          class={styles['chassis']}
+          d="M0 -1.6L0.62 -1.02Q0.86 -0.8 0.86 -0.42V0.35L1.04 0.65V1.08H0.52L0.34 0.85H-0.34L-0.52 1.08H-1.04V0.65L-0.86 0.35V-0.42Q-0.86 -0.8 -0.62 -1.02Z"
+        />
+        <path class={styles['visor']} d="M-0.42 -0.85L0 -1.22L0.42 -0.85" />
+      </g>
+    </Show>
+  );
+}
+
 /** The chassis shows the current heading. A detached chevron shows the queued turn. */
 export function RiderHead(props: {
   rider: TrailRider;
@@ -150,18 +167,7 @@ export function RiderHead(props: {
       <Show when={props.rider.controlSlot !== null}>
         <circle class={styles['ring']} r="1.45" />
       </Show>
-      <Show
-        when={props.rider.alive}
-        fallback={<circle class={styles['disc']} r="1" />}
-      >
-        <g transform={`rotate(${headingRotation(props.rider.heading)})`}>
-          <path
-            class={styles['chassis']}
-            d="M0 -1.6L0.62 -1.02Q0.86 -0.8 0.86 -0.42V0.35L1.04 0.65V1.08H0.52L0.34 0.85H-0.34L-0.52 1.08H-1.04V0.65L-0.86 0.35V-0.42Q-0.86 -0.8 -0.62 -1.02Z"
-          />
-          <path class={styles['visor']} d="M-0.42 -0.85L0 -1.22L0.42 -0.85" />
-        </g>
-      </Show>
+      <RiderChassis rider={props.rider} />
       <Show when={props.rider.alive}>
         <path
           class={styles['crown']}
@@ -248,6 +254,42 @@ export function ArenaOverlay(props: {
   );
 }
 
+function BevelFinish(props: { id: string }): JSX.Element {
+  return (
+    <SvgFinish
+      id={props.id}
+      tone="transparent"
+      shape={{ kind: 'linear', x2: '0%', y2: '100%' }}
+      stops={[
+        {
+          at: 0,
+          role: 'lit',
+          color: 'var(--ui-color-game-light-cycles-ink)',
+          opacity: 0.2,
+        },
+        {
+          at: 0.32,
+          role: 'lit',
+          color: 'var(--ui-color-game-light-cycles-ink)',
+          opacity: 0,
+        },
+        {
+          at: 0.7,
+          role: 'shade',
+          color: 'var(--ui-color-game-light-cycles-canvas)',
+          opacity: 0,
+        },
+        {
+          at: 1,
+          role: 'shade',
+          color: 'var(--ui-color-game-light-cycles-canvas)',
+          opacity: 0.64,
+        },
+      ]}
+    />
+  );
+}
+
 /** Shared smoked-cyan deck, machined rim and bevel for the arena. */
 export function TrailMaterial(props: { id: string }): JSX.Element {
   return (
@@ -289,37 +331,7 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
           },
         ]}
       />
-      <SvgFinish
-        id={`${props.id}-bevel`}
-        tone="transparent"
-        shape={{ kind: 'linear', x2: '0%', y2: '100%' }}
-        stops={[
-          {
-            at: 0,
-            role: 'lit',
-            color: 'var(--ui-color-game-light-cycles-ink)',
-            opacity: 0.2,
-          },
-          {
-            at: 0.32,
-            role: 'lit',
-            color: 'var(--ui-color-game-light-cycles-ink)',
-            opacity: 0,
-          },
-          {
-            at: 0.7,
-            role: 'shade',
-            color: 'var(--ui-color-game-light-cycles-canvas)',
-            opacity: 0,
-          },
-          {
-            at: 1,
-            role: 'shade',
-            color: 'var(--ui-color-game-light-cycles-canvas)',
-            opacity: 0.64,
-          },
-        ]}
-      />
+      <BevelFinish id={`${props.id}-bevel`} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { ChessBoardFlows } from '@pkgs/chess-board-core-shared-ts/flows';
-import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { expectVisible, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 import { expectPuzzlePlayable } from './space-gestures';
@@ -48,7 +48,11 @@ export async function solveChessPuzzle(ui: Driver): Promise<void> {
     const uci = await nextMove(ui, played);
     if (uci === null) break;
     await ui.get(Handles.chessPuzzleBoard).layout();
-    await board.drag(uci.slice(0, 2) as Square, uci.slice(2, 4) as Square);
+    const from = uci.slice(0, 2);
+    const to = uci.slice(2, 4);
+    if (!isSquare(from) || !isSquare(to))
+      throw new Error(`the puzzle offered a move on no square: ${uci}`);
+    await board.drag(from, to);
     played = uci;
   }
   await expectVisible(ui, Handles.chessPuzzleSummary);

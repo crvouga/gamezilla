@@ -1,9 +1,9 @@
-// @io-wall-ok clock filesystem process environment
+// @io-wall-ok clock process environment
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { withForcedColorEnv } from '@pkgs/os-shared-ts/force-color-env';
+import { readPackageScripts } from './package-scripts';
 import { owningPackagePath, testFileCommand } from './test-file-command';
 
 export type FileRunResult = {
@@ -36,10 +36,13 @@ function collectStream(stream: NodeJS.ReadableStream | null): Promise<string> {
 
 export function runPbtFile(args: RunPbtFileArgs): Promise<FileRunResult> {
   const packagePath = owningPackagePath(args.file);
-  const manifest = JSON.parse(
-    readFileSync(join(args.repoRoot, packagePath, 'package.json'), 'utf8')
-  ) as { scripts: { test: string } };
-  const command = testFileCommand(args.file, manifest.scripts.test);
+  const scripts = readPackageScripts(
+    join(args.repoRoot, packagePath, 'package.json')
+  );
+  const testScript = scripts['test'];
+  if (testScript === undefined)
+    throw new Error(`${packagePath} does not declare a test script`);
+  const command = testFileCommand(args.file, testScript);
   const started = Date.now();
   return new Promise((resolve) => {
     const child = spawn('bun', command.argv, {

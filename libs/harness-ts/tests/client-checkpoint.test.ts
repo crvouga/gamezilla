@@ -4,15 +4,18 @@ import {
   createTestLocalSql,
   TEST_LOCAL_SQL_GLOBAL,
 } from '@libs/app-root-shared-ts/test-local-sql';
-import { sqlDataCheckpoint } from '@libs/harness-ts/sql-data-checkpoint';
+import {
+  parseSqlDataDump,
+  sqlDataCheckpoint,
+} from '@libs/harness-ts/sql-data-checkpoint';
 import { webviewCheckpoint } from '@libs/harness-ts/webview-checkpoint';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlDataDump } from '@pkgs/sql-client-root-shared-ts/types';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-
 import { syncEngineMutations } from '@pkgs/sync-engine-shared-ts/tables';
 
 const PEOPLE = defineTable({
@@ -32,8 +35,11 @@ test('a live device checkpoint restores its actual database and rolls back a bad
     );
     const hook = createTestLocalSql(db);
     const saved = await hook.dump();
-    const data = JSON.parse(saved) as SqlDataDump;
-    const table = data.tables['checkpoint_people']!;
+    const data = parseSqlDataDump(JSON.parse(saved));
+    const table = present(
+      data.tables['checkpoint_people'],
+      "data.tables['checkpoint_people']"
+    );
     expect(table.rows).toHaveLength(1);
     await db.run(
       sql`UPDATE checkpoint_people SET name = ${'Changed'} WHERE id = ${'alice'}`
@@ -47,7 +53,7 @@ test('a live device checkpoint restores its actual database and rolls back a bad
       tables: {
         checkpoint_people: {
           columns: [...table.columns, 'missing_column'],
-          rows: [[...table.rows[0]!, 'bad']],
+          rows: [[...present(table.rows[0], 'table.rows[0]'), 'bad']],
         },
       },
     };

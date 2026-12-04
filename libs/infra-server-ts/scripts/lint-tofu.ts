@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
 import { STACKS } from '@libs/infra-shared-ts/tofu-command';
+import { writeLine } from './stdout-line';
 import { pinnedTool } from './tofu-process';
 
 const PKG_DIR = join(import.meta.dirname, '..');
@@ -71,4 +72,4 @@ const results = await Promise.all([
   })(),
 ]);
 if (results.includes(false)) process.exit(1);
-console.log('tofu: fmt, validate, tflint and policy tests pass');
+writeLine('tofu: fmt, validate, tflint and policy tests pass');

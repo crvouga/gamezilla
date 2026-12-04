@@ -1,9 +1,10 @@
 import { expect } from 'bun:test';
 import { finishGameSessionAgainstBots } from '@libs/game-session-harness-ts/game-session-bots';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
-import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
+import { gameSessionSchema } from '@libs/game-session-shared-ts/game-session-state';
 import { Given, Then } from '@libs/harness-ts/define';
 import { cutConnection } from '@libs/harness-ts/platform';
+import { present } from '../present-value';
 import { chosen, current } from './game-session-set-up-world';
 import { setupGameSession, turnGameOf } from './game-world';
 
@@ -15,8 +16,16 @@ Given(
   async (w) => {
     await cutConnection(w, 'carol');
     const line = turnGameOf(w).fixtures.firstSideVictory;
-    await chosen(w, 'alice', { operation: 'move', uci: line[0]!, ply: 0 });
-    await chosen(w, 'bob', { operation: 'move', uci: line[1]!, ply: 1 });
+    await chosen(w, 'alice', {
+      operation: 'move',
+      uci: present(line[0], 'line[0]'),
+      ply: 0,
+    });
+    await chosen(w, 'bob', {
+      operation: 'move',
+      uci: present(line[1], 'line[1]'),
+      ply: 1,
+    });
     w.memo.set('four-seat-recovery-before', await current(w));
   }
 );
@@ -36,7 +45,9 @@ Given(
 Then(
   'Carol sees the same four-player game session with both moves',
   async (w) => {
-    const earlier = w.memo.get('four-seat-recovery-before') as GameSession;
+    const earlier = gameSessionSchema.parse(
+      w.memo.get('four-seat-recovery-before')
+    );
     const seen = await w.s.until((s) => gameSessionView(s, 'carol'), {
       pred: (view) => view.current?.moves.length === 2,
     });
@@ -50,7 +61,7 @@ Then('{actor} has the game session turn', async (w, actor: string) => {
     pred: (view) =>
       view.current?.turn === view.mySide && view.gates['move'] === true,
   });
-  expect(seen.current?.turn).toBe(seen.mySide!);
+  expect(seen.current?.turn).toBe(present(seen.mySide, 'seen.mySide'));
   expect(seen.gates['move']).toBe(true);
 });
 Then('Alice sees three legal bot replies and her next turn', async (w) => {
@@ -58,24 +69,33 @@ Then('Alice sees three legal bot replies and her next turn', async (w) => {
     maxMs: 10_000,
     pred: (view) => view.current?.moves.length === 4,
   });
-  const game = seen.current!;
-  expect(game.turn).toBe(seen.mySide!);
+  const game = present(seen.current, 'seen.current');
+  expect(game.turn).toBe(present(seen.mySide, 'seen.mySide'));
   const rules = turnGameOf(w).shared.turnGame.rules;
   const actions = game.moves.map((move) => move.uci);
   for (let ply = 1; ply < actions.length; ply++) {
     const before = rules.replay(actions, ply);
     if (rules.hands === undefined)
-      expect(rules.legal(before)).toContain(actions[ply]!);
+      expect(rules.legal(before)).toContain(
+        present(actions[ply], 'actions[ply]')
+      );
     else
       expect(
-        rules.play(before, actions[ply]!, '', actions.slice(0, ply))
+        rules.play(
+          before,
+          present(actions[ply], 'actions[ply]'),
+          '',
+          actions.slice(0, ply)
+        )
       ).not.toBeNull();
   }
 });
 Then(
   "the four-player game session's board and finished result are unchanged",
   async (w) => {
-    const earlier = w.memo.get('four-seat-recovery-before') as GameSession;
+    const earlier = gameSessionSchema.parse(
+      w.memo.get('four-seat-recovery-before')
+    );
     const seen = await w.s.until((s) => gameSessionView(s, 'alice'), {
       pred: (view) => view.connected && view.current?.status === 'completed',
     });

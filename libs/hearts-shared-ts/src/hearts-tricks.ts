@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type Card,
   cardPoints,
@@ -19,10 +20,13 @@ export type Trick = {
 };
 
 export function trickWinner(trick: Trick): Seat {
-  const led = suitOf(trick.cards[0]!);
+  const led = suitOf(present(trick.cards[0], 'trick.cards[0]'));
   let best = 0;
   for (const [index, card] of trick.cards.entries())
-    if (suitOf(card) === led && rankOf(card) > rankOf(trick.cards[best]!))
+    if (
+      suitOf(card) === led &&
+      rankOf(card) > rankOf(present(trick.cards[best], 'trick.cards[best]'))
+    )
       best = index;
   return seatAfter(trick.leader, best);
 }
@@ -67,11 +71,14 @@ export function heartsBroken(position: HeartsPosition): boolean {
 export function takenPoints(position: HeartsPosition): number[] {
   const taken = [0, 0, 0, 0];
   for (const trick of tricksOf(position))
-    if (trick.cards.length === 4)
-      taken[trickWinner(trick)]! += trick.cards.reduce(
+    if (trick.cards.length === 4) {
+      const winner = trickWinner(trick);
+      const points = trick.cards.reduce(
         (sum, card) => sum + cardPoints(card),
         0
       );
+      taken[winner] = present(taken[winner], 'taken[winner]') + points;
+    }
   return taken;
 }
 
@@ -106,7 +113,12 @@ export function legalCards(
       : hand.filter((card) => suitOf(card) !== 'H');
     return leads.length > 0 ? leads : [...hand];
   }
-  const led = suitOf(position.plays[position.plays.length - inTrick]!);
+  const led = suitOf(
+    present(
+      position.plays[position.plays.length - inTrick],
+      'position.plays[position.plays.length - inTrick]'
+    )
+  );
   const following = hand.filter((card) => suitOf(card) === led);
   if (following.length > 0) return following;
   if (!firstTrick) return [...hand];
@@ -136,7 +148,12 @@ export function cardRefusal(
   const inTrick = position.plays.length % 4;
   if (position.plays.length === 0) return 'lead the two of clubs';
   if (inTrick === 0) return 'hearts not broken';
-  const led = suitOf(position.plays[position.plays.length - inTrick]!);
+  const led = suitOf(
+    present(
+      position.plays[position.plays.length - inTrick],
+      'position.plays[position.plays.length - inTrick]'
+    )
+  );
   return hand.some((held) => suitOf(held) === led)
     ? 'follow suit'
     : 'no points on the first trick';

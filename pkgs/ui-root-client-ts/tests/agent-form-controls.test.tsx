@@ -10,7 +10,7 @@ import { render } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
 import { createSignal, untrack } from 'solid-js';
 
-test('an agent edits named fields, chooses options and adjusts a native slider', async () => {
+function createFormState() {
   const [name, setName] = createSignal('');
   const [note, setNote] = createSignal('');
   const [privateGame, setPrivateGame] = createSignal(false);
@@ -18,21 +18,67 @@ test('an agent edits named fields, chooses options and adjusts a native slider',
   const [pace, setPace] = createSignal('normal');
   const [view, setView] = createSignal('list');
   const [volume, setVolume] = createSignal(2);
-  render(() => (
+  return {
+    name,
+    setName,
+    note,
+    setNote,
+    privateGame,
+    setPrivateGame,
+    sound,
+    setSound,
+    pace,
+    setPace,
+    view,
+    setView,
+    volume,
+    setVolume,
+  };
+}
+
+type FormState = ReturnType<typeof createFormState>;
+
+function textFields(state: FormState) {
+  return (
     <>
-      <TextInput label="Game name" value={name()} onChangeText={setName} />
+      <TextInput
+        label="Game name"
+        value={state.name()}
+        onChangeText={state.setName}
+      />
       <Textarea
         aria-label="Description"
-        value={note()}
-        onValueChange={setNote}
+        value={state.note()}
+        onValueChange={state.setNote}
       />
+      <TextInput
+        label="Password"
+        secureTextEntry
+        value="private-password"
+        onChangeText={() => undefined}
+      />
+    </>
+  );
+}
+
+function choiceFields(state: FormState) {
+  return (
+    <>
       <Checkbox
         label="Private"
-        checked={privateGame()}
-        onToggle={setPrivateGame}
+        checked={state.privateGame()}
+        onToggle={state.setPrivateGame}
       />
-      <Switch label="Sound" value={sound()} onValueChange={setSound} />
-      <RadioGroup aria-label="Pace" value={pace()} onValueChange={setPace}>
+      <Switch
+        label="Sound"
+        value={state.sound()}
+        onValueChange={state.setSound}
+      />
+      <RadioGroup
+        aria-label="Pace"
+        value={state.pace()}
+        onValueChange={state.setPace}
+      >
         <Radio value="normal" label="Normal" />
         <Radio value="fast" label="Quick" />
       </RadioGroup>
@@ -42,22 +88,44 @@ test('an agent edits named fields, chooses options and adjusts a native slider',
           { key: 'list', label: 'List' },
           { key: 'grid', label: 'Tiles' },
         ]}
-        selected={view()}
-        onSelect={setView}
+        selected={state.view()}
+        onSelect={state.setView}
       />
-      <RangeControl
-        label="Volume"
-        min={0}
-        max={10}
-        value={volume()}
-        onInput={setVolume}
-      />
-      <TextInput
-        label="Password"
-        secureTextEntry
-        value="private-password"
-        onChangeText={() => undefined}
-      />
+    </>
+  );
+}
+
+function rangeField(state: FormState) {
+  return (
+    <RangeControl
+      label="Volume"
+      min={0}
+      max={10}
+      value={state.volume()}
+      onInput={state.setVolume}
+    />
+  );
+}
+
+function readFormState(state: FormState): unknown[] {
+  return untrack(() => [
+    state.name(),
+    state.note(),
+    state.privateGame(),
+    state.sound(),
+    state.pace(),
+    state.view(),
+    state.volume(),
+  ]);
+}
+
+test('an agent edits named fields, chooses options and adjusts a native slider', async () => {
+  const state = createFormState();
+  render(() => (
+    <>
+      {textFields(state)}
+      {choiceFields(state)}
+      {rangeField(state)}
     </>
   ));
   const agent = createAgent();
@@ -78,15 +146,13 @@ test('an agent edits named fields, chooses options and adjusts a native slider',
     ],
   });
   expect(result.error?.message).toBeUndefined();
-  expect(
-    untrack(() => [
-      name(),
-      note(),
-      privateGame(),
-      sound(),
-      pace(),
-      view(),
-      volume(),
-    ])
-  ).toEqual(['Match', 'Friendly', true, true, 'fast', 'grid', 7]);
+  expect(readFormState(state)).toEqual([
+    'Match',
+    'Friendly',
+    true,
+    true,
+    'fast',
+    'grid',
+    7,
+  ]);
 });

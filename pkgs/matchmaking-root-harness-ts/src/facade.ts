@@ -1,8 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { MatchmakingDevice } from '@pkgs/matchmaking-root-shared-ts/device';
 import type { SearchRequest } from '@pkgs/matchmaking-root-shared-ts/identity';
-import type { TickResult } from '@pkgs/matchmaking-root-shared-ts/matchmaking';
+import type {
+  TickOptions,
+  TickResult,
+} from '@pkgs/matchmaking-root-shared-ts/matchmaking';
 import type {
   DistanceFormula,
   JoinInput,
@@ -52,6 +56,91 @@ export type MatchmakingHarness = MatchmakingHarnessRuntime & {
   readonly apps: Map<string, Hono>;
 };
 
+type ReplicaRegistry = {
+  readonly replicas: Map<string, HarnessReplica>;
+  readonly owners: Map<string, string>;
+  readonly ops: ReplicaOps;
+  readonly firstId: string;
+};
+
+function buildReplicaRegistry(
+  session: Session,
+  boots: readonly MmReplicaBoot[]
+): ReplicaRegistry {
+  const replicas = new Map<string, HarnessReplica>();
+  const owners = new Map<string, string>();
+  const firstId = present(boots[0], 'boots[0]').id;
+  const ops: ReplicaOps = {
+    owners,
+    createId: session.ports.createId,
+    getMm: (replicaId) => resolveReplica(replicas, replicaId).mm,
+    defaultReplicaId: firstId,
+  };
+  for (const boot of boots) {
+    replicas.set(boot.id, buildHarnessReplica(ops, boot.id, boot.mm));
+  }
+  return { replicas, owners, ops, firstId };
+}
+
+function emptyLastResults(): MatchmakingLastResults {
+  return {
+    tick: null,
+    tickAll: null,
+    leave: null,
+    update: null,
+    http: null,
+    wait: null,
+    begin: null,
+    offline: false,
+  };
+}
+
+function makeAddReplica(args: {
+  readonly store: import('./store').HarnessStore;
+  readonly session: Session;
+  readonly rng: SeededRng;
+  readonly config: ReplicaBootConfig;
+  readonly registry: ReplicaRegistry;
+}): (id: string) => Promise<HarnessReplica> {
+  const { store, session, rng, config, registry } = args;
+  return async (id) => {
+    if (registry.replicas.has(id)) {
+      throw new Error(`matchmaking surface: replica ${id} already exists`);
+    }
+    const mm = await bootReplicaOnStore({
+      store,
+      clock: session.ports.clock,
+      rng,
+      replicaId: id,
+      config,
+    });
+    const handle = buildHarnessReplica(registry.ops, id, mm);
+    registry.replicas.set(id, handle);
+    return handle;
+  };
+}
+
+async function tickOneReplica(
+  s: MatchmakingHarness,
+  replicaId: string,
+  opts: TickOptions | undefined
+): Promise<TickResult> {
+  const result = await s.replica(replicaId).tick(opts);
+  await refreshDevices(s);
+  return result;
+}
+
+async function tickEveryReplica(
+  s: MatchmakingHarness,
+  opts: TickOptions | undefined
+): Promise<readonly TickResult[]> {
+  const result = await Promise.all(
+    [...s.replicas.values()].map((r) => r.tick(opts))
+  );
+  await refreshDevices(s);
+  return result;
+}
+
 export function buildMatchmakingHarness(args: {
   readonly session: Session;
   readonly store: import('./store').HarnessStore;
@@ -63,18 +152,8 @@ export function buildMatchmakingHarness(args: {
   if (boots.length === 0) {
     throw new Error('buildMatchmakingHarness: no replicas booted');
   }
-  const firstId = boots[0]!.id;
-  const replicas = new Map<string, HarnessReplica>();
-  const owners = new Map<string, string>();
-  const ops: ReplicaOps = {
-    owners,
-    createId: session.ports.createId,
-    getMm: (replicaId) => resolveReplica(replicas, replicaId).mm,
-    defaultReplicaId: firstId,
-  };
-  for (const boot of boots) {
-    replicas.set(boot.id, buildHarnessReplica(ops, boot.id, boot.mm));
-  }
+  const registry = buildReplicaRegistry(session, boots);
+  const { replicas, owners, firstId, ops } = registry;
 
   const surface: MatchmakingHarness = {
     session,
@@ -87,55 +166,21 @@ export function buildMatchmakingHarness(args: {
     begins: new Map(),
     changes: new Map(),
     apps: new Map<string, Hono>(),
-    last: {
-      tick: null,
-      tickAll: null,
-      leave: null,
-      update: null,
-      http: null,
-      wait: null,
-      begin: null,
-      offline: false,
-    },
+    last: emptyLastResults(),
     ports: {
       rng,
       clock: session.ports.clock,
     },
     replica: (id) => resolveReplica(replicas, id),
-    addReplica: async (id) => {
-      if (replicas.has(id)) {
-        throw new Error(`matchmaking surface: replica ${id} already exists`);
-      }
-      const mm = await bootReplicaOnStore({
-        store,
-        clock: session.ports.clock,
-        rng,
-        replicaId: id,
-        config,
-      });
-      const handle = buildHarnessReplica(ops, id, mm);
-      replicas.set(id, handle);
-      return handle;
-    },
+    addReplica: makeAddReplica({ store, session, rng, config, registry }),
     get mm() {
       return resolveReplica(replicas, firstId).mm;
     },
     join: (input, replicaId) =>
       joinOnReplica({ replicas, ops, firstId }, input, replicaId),
-    tick: async (opts, replicaId) => {
-      const result = await resolveReplica(replicas, replicaId ?? firstId).tick(
-        opts
-      );
-      await refreshDevices(surface);
-      return result;
-    },
-    tickAll: async (opts) => {
-      const result = await Promise.all(
-        [...replicas.values()].map((r) => r.tick(opts))
-      );
-      await refreshDevices(surface);
-      return result;
-    },
+    tick: (opts, replicaId) =>
+      tickOneReplica(surface, replicaId ?? firstId, opts),
+    tickAll: (opts) => tickEveryReplica(surface, opts),
   };
   return surface;
 }

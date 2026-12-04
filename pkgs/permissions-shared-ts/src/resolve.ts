@@ -14,26 +14,53 @@ function roleSpec(policy: PolicyVersion, role: RoleId): RoleSpec {
   return spec;
 }
 
+type ClosureFrame = {
+  readonly role: RoleId;
+  readonly grants: Iterator<RoleId>;
+};
+
+function closeFrom(
+  policy: PolicyVersion,
+  start: RoleId,
+  out: RoleId[],
+  done: Set<RoleId>
+): void {
+  const stack: ClosureFrame[] = [];
+  const onStack = new Set<RoleId>();
+  let stepBudget = 0;
+  const enter = (role: RoleId): void => {
+    if (onStack.has(role)) throw new RoleCycleError([...onStack, role]);
+    if (done.has(role)) return;
+    const spec = roleSpec(policy, role);
+    const grants = spec.grants ?? [];
+    stepBudget += grants.length + 2;
+    onStack.add(role);
+    out.push(role);
+    done.add(role);
+    stack.push({ role, grants: grants.values() });
+  };
+  enter(start);
+  for (let step = 0; step < stepBudget; step++) {
+    const frame = stack.at(-1);
+    if (frame === undefined) return;
+    const next = frame.grants.next();
+    if (next.done) {
+      stack.pop();
+      onStack.delete(frame.role);
+      continue;
+    }
+    enter(next.value);
+  }
+  throw new RangeError('role closure walk exceeded its step budget');
+}
+
 export function resolveRoleClosure(
   policy: PolicyVersion,
   roles: readonly RoleId[]
 ): readonly RoleId[] {
   const out: RoleId[] = [];
   const done = new Set<RoleId>();
-  const stack = new Set<RoleId>();
-
-  const visit = (role: RoleId): void => {
-    if (stack.has(role)) throw new RoleCycleError([...stack, role]);
-    if (done.has(role)) return;
-    const spec = roleSpec(policy, role);
-    stack.add(role);
-    out.push(role);
-    done.add(role);
-    for (const granted of spec.grants ?? []) visit(granted);
-    stack.delete(role);
-  };
-
-  for (const role of roles) visit(role);
+  for (const role of roles) closeFrom(policy, role, out, done);
   return out;
 }
 
@@ -67,9 +94,7 @@ export function limitsOf(
   for (const role of resolveRoleClosure(policy, subject.roles)) {
     const limits = roleSpec(policy, role).limits;
     if (limits === undefined) continue;
-    for (const [key, cap] of Object.entries(
-      limits as Record<string, number | null | undefined>
-    )) {
+    for (const [key, cap] of Object.entries(limits)) {
       if (cap === undefined) continue;
       out.set(key, mergeCap(out.get(key), cap));
     }

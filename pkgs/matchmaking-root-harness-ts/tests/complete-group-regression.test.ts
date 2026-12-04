@@ -6,8 +6,8 @@ import {
   ratingWithin,
 } from '@pkgs/matchmaking-root-harness-ts/attrs';
 import { statusOf } from '@pkgs/matchmaking-root-harness-ts/observations';
+import { expectStatus } from '@pkgs/matchmaking-root-harness-ts/result-guards';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
-import type { StatusResult } from '@pkgs/matchmaking-root-shared-ts/types';
 
 test('an earlier incompatible choice cannot hide a complete group', async () => {
   await using s = await matchmaking.run({
@@ -32,9 +32,9 @@ test('an earlier incompatible choice cannot hide a complete group', async () => 
     await s.advanceTime(1);
   }
   await s.apply(tick, { replicaId: 'r2' });
-  const bob = (await s.read(statusOf, 'bob')) as StatusResult | null;
-  const carol = (await s.read(statusOf, 'carol')) as StatusResult | null;
-  const dave = (await s.read(statusOf, 'dave')) as StatusResult | null;
+  const bob = expectStatus(await s.read(statusOf, 'bob'));
+  const carol = expectStatus(await s.read(statusOf, 'carol'));
+  const dave = expectStatus(await s.read(statusOf, 'dave'));
   expect(bob?.status).toBe('matched');
   expect(carol?.status).toBe('matched');
   expect(dave?.status).toBe('matched');
@@ -46,9 +46,7 @@ test('an earlier incompatible choice cannot hide a complete group', async () => 
     return;
   expect(new Set([bob.matchId, carol.matchId, dave.matchId]).size).toBe(1);
   expect(bob.peers).toHaveLength(2);
-  expect(
-    ((await s.read(statusOf, 'alice')) as StatusResult | null)?.status
-  ).toBe('waiting');
+  expect(expectStatus(await s.read(statusOf, 'alice'))?.status).toBe('waiting');
 });
 
 test('a per-person range is not pruned by the host default radius', async () => {
@@ -69,10 +67,6 @@ test('a per-person range is not pruned by the host default radius', async () => 
     });
   }
   await s.apply(tick, { replicaId: 'r1' });
-  expect(
-    ((await s.read(statusOf, 'alice')) as StatusResult | null)?.status
-  ).toBe('matched');
-  expect(((await s.read(statusOf, 'bob')) as StatusResult | null)?.status).toBe(
-    'matched'
-  );
+  expect(expectStatus(await s.read(statusOf, 'alice'))?.status).toBe('matched');
+  expect(expectStatus(await s.read(statusOf, 'bob'))?.status).toBe('matched');
 });

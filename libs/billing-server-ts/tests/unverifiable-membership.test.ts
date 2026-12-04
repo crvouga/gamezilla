@@ -39,25 +39,10 @@ const membership = (periodEndMs: number): MembershipChange => ({
 
 type ProviderAnswer = 'renewed' | 'unreachable' | 'unverifiable';
 
-async function openWorld(seed: number) {
-  const db: SqlClient = SqlClientImplBunSqlite.open(':memory:');
-  await db.connect();
-  await reconcileSqliteSchema(
-    db,
-    registerTables([
-      ...AUTH_TABLES,
-      ...BILLING_TABLES,
-      ...OUTBOX_TABLES,
-      clientConfigFixture,
-    ])
-  );
-  await db.run(
-    sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'billing:stub:cus_ada'}, ${ACCOUNT}, ${'billing:stub'}, ${'cus_ada'})`
-  );
-  const time = { now: NOW };
-  const clock = { now: () => time.now };
-  const provider = { answer: 'unreachable' as ProviderAnswer, renewedEnd: 0 };
-  const billing: MembershipBilling = {
+type ProviderState = { answer: ProviderAnswer; renewedEnd: number };
+
+function unverifiableBilling(provider: ProviderState): MembershipBilling {
+  return {
     provider: 'stub',
     startCheckout: () => Promise.reject(new Error('unused')),
     openPortal: () => Promise.reject(new Error('unused')),
@@ -78,6 +63,27 @@ async function openWorld(seed: number) {
     readPaidCheckout: async () => null,
     listMemberships: async () => ({ memberships: [], cursor: null }),
   };
+}
+
+async function openWorld(seed: number) {
+  const db: SqlClient = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  await reconcileSqliteSchema(
+    db,
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
+  );
+  await db.run(
+    sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'billing:stub:cus_ada'}, ${ACCOUNT}, ${'billing:stub'}, ${'cus_ada'})`
+  );
+  const time = { now: NOW };
+  const clock = { now: () => time.now };
+  const provider: ProviderState = { answer: 'unreachable', renewedEnd: 0 };
+  const billing = unverifiableBilling(provider);
   const registry = new OutboxConsumerRegistry();
   registerMembershipRecheck(
     registry,
@@ -96,7 +102,8 @@ async function openWorld(seed: number) {
       )
     ).facts;
   const passUntil = async (endMs: number) => {
-    while (time.now < endMs) {
+    const hours = Math.ceil((endMs - time.now) / HOUR_MS);
+    for (let hour = 0; hour < hours; hour++) {
       time.now = Math.min(endMs, time.now + HOUR_MS);
       await drain();
     }
@@ -144,7 +151,9 @@ describe('a live membership the payment provider cannot confirm', () => {
       await world.db.disconnect();
     }
   });
+});
 
+describe('a live membership the payment provider cannot confirm', () => {
   test('a membership stored before confirmations were recorded starts its grace at its first unverifiable reading', async () => {
     const world = await openWorld(22);
     try {
@@ -170,7 +179,9 @@ describe('a live membership the payment provider cannot confirm', () => {
       await world.db.disconnect();
     }
   });
+});
 
+describe('a live membership the payment provider cannot confirm', () => {
   test('a provider outage within grace never stops paid access, and a longer one always does until it ends', async () => {
     await assertProperty(
       'a provider outage within grace never stops paid access, and a longer one always does until it ends',

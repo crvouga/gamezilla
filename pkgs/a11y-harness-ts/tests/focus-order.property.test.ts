@@ -66,6 +66,18 @@ function ids(elements: readonly (Element | null)[]): string[] {
   return elements.map((element) => element?.id ?? 'null');
 }
 
+const MAX_FOCUS_STOPS = 1000;
+
+function focusWalk(root: Element, backward: boolean): Element[] {
+  const visited: Element[] = [];
+  let at = nextInFocusOrder(root, root, backward);
+  for (let step = 0; step < MAX_FOCUS_STOPS && at !== null; step++) {
+    visited.push(at);
+    at = nextInFocusOrder(root, at, backward);
+  }
+  return visited;
+}
+
 describe('sequential focus order (property)', () => {
   test('equals the model: every stop once, positive tabindex first, then tree order', () => {
     assertProperty(
@@ -88,26 +100,8 @@ describe('sequential focus order (property)', () => {
         build(document, nodes);
         const root = document.body;
         const order = sequentialFocusOrder(root);
-        const forward: Element[] = [];
-        const backward: Element[] = [];
-        for (
-          let at = nextInFocusOrder(root, root);
-          at !== null;
-          at = nextInFocusOrder(root, at)
-        ) {
-          forward.push(at);
-          if (forward.length > order.length) break;
-        }
-        for (
-          let at = nextInFocusOrder(root, root, true);
-          at !== null;
-          at = nextInFocusOrder(root, at, true)
-        ) {
-          backward.push(at);
-          if (backward.length > order.length) break;
-        }
-        expect(ids(forward)).toEqual(ids(order));
-        expect(ids(backward)).toEqual(ids([...order].reverse()));
+        expect(ids(focusWalk(root, false))).toEqual(ids(order));
+        expect(ids(focusWalk(root, true))).toEqual(ids([...order].reverse()));
       })
     );
   });

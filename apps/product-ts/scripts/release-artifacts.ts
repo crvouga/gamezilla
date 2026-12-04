@@ -1,9 +1,9 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { cpSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readEvidence } from '@pkgs/conformance-server-ts/evidence-store';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
-import { writeFeatureStubs } from './health';
+import { writeFeatureStubs } from './health-stubs';
 import { RELEASE_ENVIRONMENT } from './release-selection';
 
 export function releaseArtifacts(
@@ -64,8 +64,8 @@ export function printReleaseScenarioPasses(
   for (const record of readEvidence(reportDir).records) {
     for (const result of record.obligations) {
       if (result.layer === 'release' && result.status === 'pass') {
-        console.log(
-          `production-browser PASS ${commit} ${record.specUri} ${result.id}`
+        process.stdout.write(
+          `production-browser PASS ${commit} ${record.specUri} ${result.id}\n`
         );
       }
     }

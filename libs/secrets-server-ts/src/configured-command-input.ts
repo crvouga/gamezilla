@@ -7,16 +7,28 @@ export function configuredCommandInput(
   readonly prepareIdentity: boolean;
 } {
   const command = [...args];
-  const fixture = command[0] === '--fixture';
-  if (fixture) command.shift();
-  const isolated = command[0] === '--isolated';
-  if (isolated) command.shift();
-  if (command[0] === '--') command.shift();
+  const fixture = skipLeadingFlag(command, '--fixture');
+  const isolated = skipLeadingFlag(command, '--isolated');
+  skipLeadingFlag(command, '--');
   if (command.length === 0) throw new Error('secrets-run: missing command');
-  const mode = fixture ? 'fixture' : (environmentMode ?? 'configured');
-  if (mode !== 'fixture' && mode !== 'configured')
-    throw new Error('PRODUCT_IDENTITY_MODE must be fixture or configured');
+  const mode = resolveMode(fixture, environmentMode);
   if (isolated && mode !== 'fixture')
     throw new Error('Isolated preparation requires fixture mode');
   return { mode, command, prepareIdentity: !isolated };
+}
+
+function skipLeadingFlag(command: string[], flag: string): boolean {
+  if (command[0] !== flag) return false;
+  command.shift();
+  return true;
+}
+
+function resolveMode(
+  fixture: boolean,
+  environmentMode: string | undefined
+): 'fixture' | 'configured' {
+  const mode = fixture ? 'fixture' : (environmentMode ?? 'configured');
+  if (mode !== 'fixture' && mode !== 'configured')
+    throw new Error('PRODUCT_IDENTITY_MODE must be fixture or configured');
+  return mode;
 }

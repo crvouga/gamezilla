@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isRecord } from './json-narrow';
 
 export type CommentLocation = {
   readonly path: string;
@@ -14,7 +15,6 @@ const IGNORE_FILES: ReadonlySet<string> = new Set([
   '.gitattributes',
   '.gitignore',
   '.graphifyignore',
-  'CODEOWNERS',
 ]);
 
 const NATIVE_LANGUAGES: Readonly<Record<string, string>> = {
@@ -99,18 +99,36 @@ function isTokenizedText(path: string): boolean {
   return extensionOf(path) in TOKENIZERS || baseNameOf(path) === '.replit';
 }
 
-function isTextDirective(path: string, line: number, comment: string): boolean {
-  if (extensionOf(path) === '.py') {
-    if (line === 1 && comment.startsWith('#!')) return true;
-    return line <= 2 && PYTHON_ENCODING.test(comment);
-  }
+function isPythonDirective(line: number, comment: string): boolean {
+  if (line === 1 && comment.startsWith('#!')) return true;
+  return line <= 2 && PYTHON_ENCODING.test(comment);
+}
+
+function isGeneratedGeminiHeader(
+  path: string,
+  line: number,
+  comment: string
+): boolean {
   return (
-    (path.startsWith('.gemini/commands/') &&
-      line === 1 &&
-      comment === GENERATED_GEMINI_COMMAND) ||
+    path.startsWith('.gemini/commands/') &&
+    line === 1 &&
+    comment === GENERATED_GEMINI_COMMAND
+  );
+}
+
+function isRegressionMarker(path: string, comment: string): boolean {
+  return (
+    baseNameOf(path).endsWith('-test.rego') &&
+    /^# regression: [a-z0-9]+(?:-[a-z0-9]+)*$/.test(comment)
+  );
+}
+
+function isTextDirective(path: string, line: number, comment: string): boolean {
+  if (extensionOf(path) === '.py') return isPythonDirective(line, comment);
+  return (
+    isGeneratedGeminiHeader(path, line, comment) ||
     (path === '.codex/config.toml' && CODEX_SYNC_MARKERS.has(comment)) ||
-    (baseNameOf(path).endsWith('-test.rego') &&
-      /^# regression: [a-z0-9]+(?:-[a-z0-9]+)*$/.test(comment))
+    isRegressionMarker(path, comment)
   );
 }
 
@@ -142,29 +160,69 @@ function ignoreFileCommentLines(path: string, text: string): number[] {
     );
 }
 
+function isShebangDirective(
+  path: string,
+  line: number,
+  comment: string
+): boolean {
+  const mise = path.startsWith('mise-tasks/');
+  return (
+    line === 1 &&
+    comment.startsWith('#!') &&
+    (extensionOf(path) === '.sh' || mise)
+  );
+}
+
+function isMiseDescription(
+  path: string,
+  line: number,
+  comment: string
+): boolean {
+  return (
+    line === 2 &&
+    path.startsWith('mise-tasks/') &&
+    /^#MISE description="[^"\n]+"$/.test(comment)
+  );
+}
+
+function isTerraformLockNotice(
+  name: string,
+  line: number,
+  comment: string
+): boolean {
+  if (name !== '.terraform.lock.hcl') return false;
+  return (
+    (line === 1 &&
+      comment === '# This file is maintained automatically by "tofu init".') ||
+    (line === 2 && comment === '# Manual edits may be lost in future updates.')
+  );
+}
+
+function isSwiftToolsVersion(
+  name: string,
+  line: number,
+  comment: string
+): boolean {
+  return (
+    name === 'Package.swift' &&
+    line === 1 &&
+    /^\/\/ swift-tools-version: [0-9]+\.[0-9]+$/.test(comment)
+  );
+}
+
 function isNativeDirective(
   path: string,
   line: number,
   comment: string
 ): boolean {
   const name = baseNameOf(path);
-  const mise = path.startsWith('mise-tasks/');
   return (
-    (line === 1 &&
-      comment.startsWith('#!') &&
-      (extensionOf(path) === '.sh' || mise)) ||
-    (line === 2 && mise && /^#MISE description="[^"\n]+"$/.test(comment)) ||
+    isShebangDirective(path, line, comment) ||
+    isMiseDescription(path, line, comment) ||
     (path === 'libs/tools-harness-ts/workspace/step.sh' &&
       SHELL_SOURCE_DIRECTIVE.test(comment)) ||
-    (name === '.terraform.lock.hcl' &&
-      ((line === 1 &&
-        comment ===
-          '# This file is maintained automatically by "tofu init".') ||
-        (line === 2 &&
-          comment === '# Manual edits may be lost in future updates.'))) ||
-    (name === 'Package.swift' &&
-      line === 1 &&
-      /^\/\/ swift-tools-version: [0-9]+\.[0-9]+$/.test(comment))
+    isTerraformLockNotice(name, line, comment) ||
+    isSwiftToolsVersion(name, line, comment)
   );
 }
 
@@ -173,6 +231,26 @@ type NativeMatch = {
   readonly text: string;
   readonly range: { readonly start: { readonly line: number } };
 };
+
+function isNativeMatch(value: unknown): value is NativeMatch {
+  if (
+    !isRecord(value) ||
+    typeof value['file'] !== 'string' ||
+    typeof value['text'] !== 'string'
+  )
+    return false;
+  const range = value['range'];
+  if (!isRecord(range)) return false;
+  const start = range['start'];
+  return isRecord(start) && typeof start['line'] === 'number';
+}
+
+function astGrepMatches(stdout: string): NativeMatch[] {
+  const parsed: unknown = JSON.parse(stdout);
+  if (!Array.isArray(parsed) || !parsed.every(isNativeMatch))
+    throw new Error('ast-grep returned matches of an unexpected shape');
+  return parsed;
+}
 
 function astGrepPath(): string {
   const lookup = () =>
@@ -219,7 +297,7 @@ function astGrepComments(input: {
   );
   if (result.status !== 0 && result.status !== 1)
     throw new Error(`ast-grep exited ${String(result.status)}`);
-  return (JSON.parse(result.stdout) as NativeMatch[]).flatMap((match) => {
+  return astGrepMatches(result.stdout).flatMap((match) => {
     const path = input.stdin ? target : match.file;
     const line = match.range.start.line + 1;
     return isNativeDirective(path, line, match.text) ? [] : [{ path, line }];
@@ -234,31 +312,61 @@ function checkedTextLocations(root: string, path: string): CommentLocation[] {
   return lines.map((line) => ({ path, line }));
 }
 
+function isCommentTarget(path: string, root: string): boolean {
+  if (SKIPPED_ROOTS.has(path.split('/')[0] ?? '')) return false;
+  const scanned =
+    NATIVE_LANGUAGES[extensionOf(path)] !== undefined ||
+    isShellScript(path) ||
+    isTokenizedText(path) ||
+    IGNORE_FILES.has(baseNameOf(path));
+  return (
+    scanned &&
+    lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true
+  );
+}
+
+type ScanTargets = {
+  readonly text: CommentLocation[];
+  readonly nativeFiles: Map<string, string[]>;
+  readonly shellScripts: string[];
+};
+
+function addScanTarget(targets: ScanTargets, path: string, root: string): void {
+  const language = NATIVE_LANGUAGES[extensionOf(path)];
+  if (isShellScript(path)) targets.shellScripts.push(path);
+  else if (language !== undefined)
+    targets.nativeFiles.set(language, [
+      ...(targets.nativeFiles.get(language) ?? []),
+      path,
+    ]);
+  else targets.text.push(...checkedTextLocations(root, path));
+}
+
+function collectScanTargets(
+  paths: readonly string[],
+  root: string
+): ScanTargets {
+  const targets: ScanTargets = {
+    text: [],
+    nativeFiles: new Map(),
+    shellScripts: [],
+  };
+  for (const path of paths)
+    if (isCommentTarget(path, root)) addScanTarget(targets, path, root);
+  return targets;
+}
+
 export function configCommentViolations(
   paths: readonly string[],
   root: string
 ): readonly CommentLocation[] {
-  const text: CommentLocation[] = [];
-  const nativeFiles = new Map<string, string[]>();
-  const shellScripts: string[] = [];
-  for (const path of paths) {
-    if (SKIPPED_ROOTS.has(path.split('/')[0] ?? '')) continue;
-    const language = NATIVE_LANGUAGES[extensionOf(path)];
-    const shell = isShellScript(path);
-    const checked = isTokenizedText(path) || IGNORE_FILES.has(baseNameOf(path));
-    if (language === undefined && !shell && !checked) continue;
-    if (!lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile())
-      continue;
-    if (shell) shellScripts.push(path);
-    else if (language !== undefined)
-      nativeFiles.set(language, [...(nativeFiles.get(language) ?? []), path]);
-    else text.push(...checkedTextLocations(root, path));
-  }
-  if (nativeFiles.size === 0 && shellScripts.length === 0) return text;
+  const targets = collectScanTargets(paths, root);
+  if (targets.nativeFiles.size === 0 && targets.shellScripts.length === 0)
+    return targets.text;
   const executable = astGrepPath();
   return [
-    ...text,
-    ...[...nativeFiles].flatMap(([language, files]) =>
+    ...targets.text,
+    ...[...targets.nativeFiles].flatMap(([language, files]) =>
       astGrepComments({
         executable,
         language,
@@ -267,7 +375,7 @@ export function configCommentViolations(
         stdin: false,
       })
     ),
-    ...shellScripts.flatMap((path) =>
+    ...targets.shellScripts.flatMap((path) =>
       astGrepComments({
         executable,
         language: 'bash',

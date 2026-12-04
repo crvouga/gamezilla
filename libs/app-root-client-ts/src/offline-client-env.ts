@@ -3,6 +3,7 @@ import type { ClientPubSubArgs } from '@libs/app-env-client-ts/create-client-pub
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import { createDeadlineFetch } from '@pkgs/http-client-shared-ts/deadline-fetch';
 import { requestHref } from '@pkgs/http-client-shared-ts/origin-href';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createOfflineAuthClient } from './offline-auth-client';
 import { createOfflineAudioPlayback } from './offline-network-audio';
 import {
@@ -34,7 +35,12 @@ export function createOfflineClientEnv(
   source: ClientEnv,
   controller?: OfflineNetworkController
 ): OfflineClientEnv {
-  const offline = controller ?? createOfflineNetworkController(source.kv);
+  const offline =
+    controller ??
+    createOfflineNetworkController(
+      source.kv,
+      createLogger({ name: 'offline-network', now: source.clock.now })
+    );
   let auth: AuthClientPort | null = null;
   let events: ClientEnv['events'] | null = null;
   const availability = originAvailabilityFor(source);

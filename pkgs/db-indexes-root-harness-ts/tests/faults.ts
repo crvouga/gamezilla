@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { HarnessFault } from '@pkgs/db-indexes-root-harness-ts/db';
 import fc from 'fast-check';
 
@@ -23,7 +24,7 @@ export const genFaultSchedule: fc.Arbitrary<readonly FaultScheduleItem[]> = fc
         'external_add_non_owned',
         'external_add_owned_named',
         'bump_usage'
-      ) as fc.Arbitrary<FaultScheduleItem['kind']>,
+      ),
       onCall: fc.integer({ min: 1, max: 30 }),
       latencyMs: fc.constantFrom(0, 5, 50),
     }),
@@ -42,7 +43,7 @@ export function toHarnessFaults(
 ): HarnessFault[] {
   const out: HarnessFault[] = [];
   for (let i = 0; i < schedule.length; i++) {
-    const s = schedule[i]!;
+    const s = present(schedule[i], 'schedule[i]');
     if (
       s.kind === 'external_add_non_owned' ||
       s.kind === 'external_add_owned_named' ||

@@ -70,13 +70,12 @@ export function lightCyclesRoundStart(
   config: Pick<LightCyclesConfig, 'width' | 'height'>,
   round: number
 ): Pick<LightCyclesState, 'riders' | 'trails'> {
-  const count = seats.length as 2 | 3 | 4;
   const cells = Array.from(
     { length: config.width * config.height },
     () => EMPTY_CELL
   );
   const riders = seats.map((seat, index): LightCyclesRider => {
-    const spawn = lightCyclesSpawn(config, count, index, round);
+    const spawn = lightCyclesSpawn(config, seats.length, index, round);
     cells[spawn.y * config.width + spawn.x] = trailMark(seat);
     return {
       seat,

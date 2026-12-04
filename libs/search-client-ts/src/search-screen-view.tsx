@@ -67,14 +67,81 @@ export type SearchScreenViewProps = {
   readonly onClearRecent: () => void;
 };
 
-function SearchResults(props: {
+type SearchResultsProps = {
   readonly query: string;
   readonly search: PeopleSearchState;
   readonly renderUserRow: (
     user: UserSearchResult,
     query: string
   ) => JSX.Element;
+};
+
+function SearchRateLimitNotice(): JSX.Element {
+  return (
+    <Notice tone="info" dataSet={{ testid: 'search-rate-limited' }}>
+      <Trans>
+        Too many searches. Please wait a minute; this search will retry
+        automatically.
+      </Trans>
+    </Notice>
+  );
+}
+
+function SearchNeedsConnection(props: {
+  readonly failed: boolean;
 }): JSX.Element {
+  return (
+    <Show
+      when={props.failed}
+      fallback={
+        <EmptyState
+          variant="compact"
+          icon={SearchArt}
+          title={<Trans>Search needs a connection</Trans>}
+          body={
+            <Trans>You're offline. Search again once you're back online.</Trans>
+          }
+          dataSet={{ testid: Handles.searchNeedsConnection }}
+        />
+      }
+    >
+      <Notice tone="error" dataSet={{ testid: Handles.searchNeedsConnection }}>
+        <Trans>
+          Search needs a connection. We couldn't reach the server. Search again
+          once you're back online.
+        </Trans>
+      </Notice>
+    </Show>
+  );
+}
+
+function SearchResultsBody(props: SearchResultsProps): JSX.Element {
+  return (
+    <>
+      <Show when={props.search.needsConnection}>
+        <Notice
+          tone="info"
+          icon={WifiOffIcon}
+          dataSet={{ testid: Handles.searchOfflineResults }}
+        >
+          <Trans>
+            You're offline, so some people may not show up until you're back
+            online.
+          </Trans>
+        </Notice>
+      </Show>
+      <Loading fallback={<LoadingState variant="compact" />}>
+        <SearchResultsList
+          results={props.search.results}
+          query={props.query.trim()}
+          renderUserRow={props.renderUserRow}
+        />
+      </Loading>
+    </>
+  );
+}
+
+function SearchPhaseContent(props: SearchResultsProps): JSX.Element {
   const { t } = useLingui();
   const phase = () =>
     searchResultPhase({
@@ -83,81 +150,49 @@ function SearchResults(props: {
       resultCount: props.search.results.length,
     });
   return (
+    <Switch>
+      <Match when={phase() === 'needs-connection'}>
+        <SearchNeedsConnection failed={props.search.failed} />
+      </Match>
+      <Match when={phase() === 'searching'}>
+        <LoadingState
+          variant="compact"
+          caption={t`Searching…`}
+          dataSet={{ testid: Handles.searchLoading }}
+        />
+      </Match>
+      <Match when={phase() === 'empty'}>
+        <EmptyState
+          variant="compact"
+          icon={SearchArt}
+          title={<Trans>No people found</Trans>}
+          body={<Trans>Check the spelling or try a different username.</Trans>}
+          dataSet={{ testid: Handles.searchEmpty }}
+        />
+      </Match>
+      <Match when={phase() === 'results'}>
+        <SearchResultsBody
+          query={props.query}
+          search={props.search}
+          renderUserRow={props.renderUserRow}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
+function SearchResults(props: SearchResultsProps): JSX.Element {
+  return (
     <>
       <Show when={props.search.rateLimited}>
-        <Notice tone="info" dataSet={{ testid: 'search-rate-limited' }}>
-          <Trans>
-            Too many searches. Please wait a minute; this search will retry
-            automatically.
-          </Trans>
-        </Notice>
+        <SearchRateLimitNotice />
       </Show>
       <Show when={!props.search.rateLimited || props.search.results.length > 0}>
-        <Switch>
-          <Match when={phase() === 'needs-connection' && props.search.failed}>
-            <Notice
-              tone="error"
-              dataSet={{ testid: Handles.searchNeedsConnection }}
-            >
-              <Trans>
-                Search needs a connection. We couldn't reach the server. Search
-                again once you're back online.
-              </Trans>
-            </Notice>
-          </Match>
-          <Match when={phase() === 'needs-connection'}>
-            <EmptyState
-              variant="compact"
-              icon={SearchArt}
-              title={<Trans>Search needs a connection</Trans>}
-              body={
-                <Trans>
-                  You're offline. Search again once you're back online.
-                </Trans>
-              }
-              dataSet={{ testid: Handles.searchNeedsConnection }}
-            />
-          </Match>
-          <Match when={phase() === 'searching'}>
-            <LoadingState
-              variant="compact"
-              caption={t`Searching…`}
-              dataSet={{ testid: Handles.searchLoading }}
-            />
-          </Match>
-          <Match when={phase() === 'empty'}>
-            <EmptyState
-              variant="compact"
-              icon={SearchArt}
-              title={<Trans>No people found</Trans>}
-              body={
-                <Trans>Check the spelling or try a different username.</Trans>
-              }
-              dataSet={{ testid: Handles.searchEmpty }}
-            />
-          </Match>
-          <Match when={phase() === 'results'}>
-            <Show when={props.search.needsConnection}>
-              <Notice
-                tone="info"
-                icon={WifiOffIcon}
-                dataSet={{ testid: Handles.searchOfflineResults }}
-              >
-                <Trans>
-                  You're offline, so some people may not show up until you're
-                  back online.
-                </Trans>
-              </Notice>
-            </Show>
-            <Loading fallback={<LoadingState variant="compact" />}>
-              <SearchResultsList
-                results={props.search.results}
-                query={props.query.trim()}
-                renderUserRow={props.renderUserRow}
-              />
-            </Loading>
-          </Match>
-        </Switch>
+        <SearchPhaseContent
+          query={props.query}
+          search={props.search}
+          renderUserRow={props.renderUserRow}
+        />
       </Show>
     </>
   );

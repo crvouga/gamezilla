@@ -18,8 +18,7 @@ export async function openHearts(
 ) {
   await page.emulateMedia({ reducedMotion });
   await page.addInitScript(() => {
-    const preview = globalThis as unknown as Record<string, unknown>;
-    preview['__STORYBOOK_HIGHLIGHT_INITIALIZED'] = true;
+    Object.assign(globalThis, { __STORYBOOK_HIGHLIGHT_INITIALIZED: true });
     Object.defineProperty(window, 'onkeydown', {
       configurable: true,
       get: () => null,
@@ -64,7 +63,7 @@ export async function auditHearts(page: Page, info: TestInfo) {
   const result = await page.evaluate(async () => {
     const root = document.querySelector<HTMLElement>('#storybook-root');
     if (!root) throw new Error('Missing Hearts canvas');
-    return (window as unknown as { axe: typeof axe }).axe.run(root);
+    return window.axe.run(root);
   });
   await attachHeartsText(
     info,

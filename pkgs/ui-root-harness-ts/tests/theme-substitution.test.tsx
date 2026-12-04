@@ -182,11 +182,25 @@ function structure(): string {
     .replace(/\d+(?:\.\d+)?px/g, 'Npx');
 }
 
+function isExampleModule(value: unknown): value is { default: Component } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'default' in value &&
+    typeof value.default === 'function'
+  );
+}
+
+async function loadExample(file: string, root: URL): Promise<Component> {
+  const loaded: unknown = await import(new URL(file, root).href);
+  if (!isExampleModule(loaded))
+    throw new Error(`${file} has no default component export`);
+  return loaded.default;
+}
+
 async function mounted(file: string, root: URL): Promise<string> {
   document.body.innerHTML = '';
-  const { default: Example } = (await import(new URL(file, root).href)) as {
-    default: Component;
-  };
+  const Example = await loadExample(file, root);
   const { unmount } = renderUi(() => (
     <SurfaceStackProvider>
       <Example />

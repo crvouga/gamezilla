@@ -1,4 +1,5 @@
 import { encodeHearts } from '@libs/hearts-shared-ts/hearts-position';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const RANKS = '23456789TJQKA';
 const suit = (letter: string): string =>
@@ -31,6 +32,6 @@ export function suitsDealPlays(): string[] {
   const plays: string[] = [];
   for (let trick = 0; trick < 13; trick += 1)
     for (const letter of ['C', 'D', 'S', 'H'])
-      plays.push(`${RANKS[trick]!}${letter}`);
+      plays.push(`${present(RANKS[trick], 'RANKS[trick]')}${letter}`);
   return plays;
 }

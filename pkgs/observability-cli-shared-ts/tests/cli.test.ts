@@ -165,7 +165,9 @@ describe('obs output contract', () => {
     expect(result.text).toContain('tail-mode: bounded snapshot');
     expect(result.text).toContain('bun obs tail');
   });
+});
 
+describe('obs identity resolution', () => {
   test('resolves email to user.id before querying telemetry', async () => {
     const withUser = lineWith({ 'user.id': 'durable-user' });
     const result = await runCommand(
@@ -219,7 +221,9 @@ describe('obs output contract', () => {
     expect(result.code).toBe(0);
     expect(result.text).toContain('bun obs tail --user durable-user');
   });
+});
 
+describe('obs error and database commands', () => {
   test('errors resolves and filters its user before selecting failures', async () => {
     const result = await runCommand(
       {
@@ -257,7 +261,9 @@ describe('obs output contract', () => {
     expect(result.text).toContain('pg-stat-statements: extension unavailable');
     expect(result.text).toContain('trace-span fallback');
   });
+});
 
+describe('obs slow ranking', () => {
   test('slow layer ranks the selected spans instead of whole traces', async () => {
     const firstTrace = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const secondTrace = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -315,7 +321,9 @@ describe('obs output contract', () => {
     expect(result.text).toContain('db.query 50.0ms');
     expect(result.text).not.toContain(firstTrace);
   });
+});
 
+describe('obs person lookups', () => {
   test('person finds a crash from a name, a place, and 6:33pm MST', async () => {
     const lines = [
       lineAt(
@@ -368,7 +376,9 @@ describe('obs output contract', () => {
     expect(result.text).toContain('place: matched Gilbert, Arizona');
     expect(result.text).toContain('next: bun obs span');
   });
+});
 
+describe('obs person without a directory', () => {
   test('person without a directory does not search by the raw name', async () => {
     const store = storeWith(LINE);
     store.find = () => {

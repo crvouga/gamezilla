@@ -133,7 +133,9 @@ describe('glicko2 properties', () => {
       { seed: SEED, numRuns: 200 }
     );
   });
+});
 
+describe('glicko2 properties: determinism and convergence', () => {
   test('the update is a pure function of its inputs', () => {
     assertProperty(
       'the update is a pure function of its inputs',

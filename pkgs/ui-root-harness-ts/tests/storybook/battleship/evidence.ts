@@ -1,5 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe, { type AxeResults } from 'axe-core';
+import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 
 export async function openBattleStory(page: Page, id: string, info?: TestInfo) {
   const errors: string[] = [];
@@ -9,11 +10,7 @@ export async function openBattleStory(page: Page, id: string, info?: TestInfo) {
       ? route.continue()
       : route.abort()
   );
-  await page.addInitScript(() => {
-    (
-      globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-    ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
-  });
+  await page.addInitScript(markStorybookHighlightReady);
   await page.goto(`/iframe.html?id=${id}&viewMode=story&globals=motion:system`);
   await page
     .locator(
@@ -51,7 +48,7 @@ export async function captureBattleEvidence(page: Page, info: TestInfo) {
   const results = await page.evaluate(async () => {
     const root = document.querySelector<HTMLElement>('#storybook-root');
     if (!root) throw new Error('Missing Storybook root');
-    return (window as unknown as { axe: typeof axe }).axe.run(root);
+    return window.axe.run(root);
   });
   await info.attach('accessibility', {
     body: JSON.stringify(results),
@@ -109,8 +106,7 @@ async function incompleteSummary(page: Page, results: AxeResults) {
   for (const rule of results.incomplete)
     for (const node of rule.nodes) {
       const keys = [...node.any, ...node.all, ...node.none].map(
-        (check) =>
-          `${rule.id}:${(check.data as { messageKey?: string } | null)?.messageKey ?? check.id}`
+        (check) => `${rule.id}:${messageKeyOf(check.data) ?? check.id}`
       );
       for (const key of keys) reasons[key] = (reasons[key] ?? 0) + 1;
       if (rule.id === 'color-contrast' && targets.length < 12)
@@ -126,10 +122,14 @@ async function incompleteSummary(page: Page, results: AxeResults) {
         .slice(0, 6)
         .map((hit) => {
           const style = getComputedStyle(hit);
+          const dataset: DOMStringMap =
+            hit instanceof HTMLElement || hit instanceof SVGElement
+              ? hit.dataset
+              : {};
           return {
             tag: hit.tagName.toLowerCase(),
-            testId: (hit as HTMLElement).dataset['testid'] ?? null,
-            component: (hit as HTMLElement).dataset['component'] ?? null,
+            testId: dataset['testid'] ?? null,
+            component: dataset['component'] ?? null,
             position: style.position,
             background: style.backgroundColor,
             backgroundImage: style.backgroundImage === 'none' ? null : 'set',

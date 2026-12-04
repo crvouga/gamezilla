@@ -9,6 +9,7 @@ import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import { createIsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { Hono } from 'hono';
 import { readWorkerEnvironment } from './config';
+import { typedSessionWorker } from './session-worker';
 import { shutdownSyntheticPopulationWorker } from './shutdown';
 import { SyntheticPopulationWorker } from './synthetic-population-worker';
 import { syntheticPopulationMetrics } from './wall-metrics';
@@ -17,6 +18,15 @@ import {
   syntheticPopulationTelemetry,
 } from './wall-telemetry';
 import { createWorkerRpc } from './worker-rpc';
+
+function runOnce(run: () => void): () => void {
+  let started = false;
+  return () => {
+    if (started) return;
+    started = true;
+    run();
+  };
+}
 
 const processPort = processLifecycle();
 const env = readWorkerEnvironment(processPort.env);
@@ -46,9 +56,11 @@ const worker: SyntheticPopulationWorker = new SyntheticPopulationWorker(
     ),
     spawn: () =>
       metrics.realm(
-        createIsolatedWorker(new URL('./session-entry.ts', import.meta.url), [
-          '@pkgs/bun-test-solid-client-ts/register',
-        ])
+        typedSessionWorker(
+          createIsolatedWorker(new URL('./session-entry.ts', import.meta.url), [
+            '@pkgs/bun-test-solid-client-ts/register',
+          ])
+        )
       ),
   }
 );
@@ -66,28 +78,27 @@ const health = new Hono()
     c.json({ ready: worker.status().ready }, worker.status().ready ? 200 : 503)
   );
 const server = Bun.serve({ port: env.PORT, fetch: health.fetch });
-let terminating = false;
-processPort.onTermination(() => {
-  if (terminating) return;
-  terminating = true;
-  void shutdownSyntheticPopulationWorker(
-    () => worker.drain(),
-    async () => {
-      const flushed = await Promise.allSettled([
-        telemetry.shutdown(),
-        metrics.shutdown(),
-      ]);
-      if (flushed.some((result) => result.status === 'rejected'))
-        throw new Error(
-          'Synthetic Population Worker telemetry could not be flushed'
-        );
-    },
-    (code) => {
-      server.stop(true);
-      processPort.exit(code);
-    }
-  );
-});
+processPort.onTermination(
+  runOnce(() => {
+    void shutdownSyntheticPopulationWorker(
+      () => worker.drain(),
+      async () => {
+        const flushed = await Promise.allSettled([
+          telemetry.shutdown(),
+          metrics.shutdown(),
+        ]);
+        if (flushed.some((result) => result.status === 'rejected'))
+          throw new Error(
+            'Synthetic Population Worker telemetry could not be flushed'
+          );
+      },
+      (code) => {
+        server.stop(true);
+        processPort.exit(code);
+      }
+    );
+  })
+);
 await worker.start();
 log.info('Synthetic Population Worker started', {
   workerId: worker.status().workerId,

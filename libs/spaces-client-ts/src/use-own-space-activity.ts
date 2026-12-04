@@ -2,6 +2,7 @@ import {
   type ActivityMap,
   IDLE_AFTER_MS,
 } from '@libs/spaces-shared-ts/space-activity';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
 import { type Accessor, createMemo } from 'solid-js';
 
@@ -25,7 +26,9 @@ export function useOwnSpaceActivity(
   );
   const idle = createTimedValue(
     (now) =>
-      online() && latest() !== undefined && now - latest()!.at >= IDLE_AFTER_MS,
+      online() &&
+      latest() !== undefined &&
+      now - present(latest(), 'latest()').at >= IDLE_AFTER_MS,
     (_idle, now) => {
       const at = latest()?.at;
       return online() && at !== undefined && at + IDLE_AFTER_MS > now

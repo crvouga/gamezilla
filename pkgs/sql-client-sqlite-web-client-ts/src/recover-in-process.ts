@@ -6,6 +6,7 @@ import {
   openWithWaitRetry,
   sleepMs,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/open-retry';
+import { createRpcIdFactory } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
   SQL_DB_HOST_PROTOCOL_VERSION,
   sqlDbHostSharedWorkerName,
@@ -21,28 +22,46 @@ const FORCE_RELEASE_WAIT_MS = 5_000;
 
 const PREPARE_WIPE_ACK_MS = 2_000;
 
-export async function forceReleaseSharedWorkerOwners(
-  timers: Timers,
-  sharedWorkerUrl: string = DEFAULT_DB_HOST_SHARED_WORKER_URL,
-  protocolVersion: number = SQL_DB_HOST_PROTOCOL_VERSION
-): Promise<boolean> {
+const CLOSE_LOCAL_BUDGET_MS = 1_500;
+
+const nextWipeRequestId = createRpcIdFactory('wipe');
+
+function closeLogged(logger: Logger, message: string, close: () => void): void {
+  try {
+    close();
+  } catch (error: unknown) {
+    logger.warn(message, { error: String(error) });
+  }
+}
+
+export async function forceReleaseSharedWorkerOwners(args: {
+  readonly timers: Timers;
+  readonly logger: Logger;
+  readonly sharedWorkerUrl?: string;
+  readonly protocolVersion?: number;
+}): Promise<boolean> {
   if (typeof SharedWorker === 'undefined') {
     return false;
   }
   try {
-    const worker = new SharedWorker(sharedWorkerUrl, {
-      name: sqlDbHostSharedWorkerName(protocolVersion),
-      type: 'module',
-    });
+    const worker = new SharedWorker(
+      args.sharedWorkerUrl ?? DEFAULT_DB_HOST_SHARED_WORKER_URL,
+      {
+        name: sqlDbHostSharedWorkerName(
+          args.protocolVersion ?? SQL_DB_HOST_PROTOCOL_VERSION
+        ),
+        type: 'module',
+      }
+    );
     const port = worker.port;
     return await new Promise<boolean>((resolve) => {
       let settled = false;
       const done = (ok: boolean) => {
         if (settled) return;
         settled = true;
-        try {
-          port.close();
-        } catch {}
+        closeLogged(args.logger, 'failed to close the release port', () =>
+          port.close()
+        );
         resolve(ok);
       };
       port.onmessage = (event: MessageEvent<{ ok?: boolean; id?: string }>) => {
@@ -56,41 +75,43 @@ export async function forceReleaseSharedWorkerOwners(
         id: 'force-release-all',
         type: 'force-release-all',
       });
-      timers.setTimeout(() => done(false), FORCE_RELEASE_WAIT_MS);
+      args.timers.setTimeout(() => done(false), FORCE_RELEASE_WAIT_MS);
     });
   } catch {
     return false;
   }
 }
 
-let wipeRequestSeq = 0;
-
 async function notifyPeersToDropHandles(
   timers: Timers,
-  wipeChannel: string
+  wipeChannel: string,
+  logger: Logger
 ): Promise<void> {
   if (typeof BroadcastChannel === 'undefined') return;
-  wipeRequestSeq += 1;
-  const requestId = `wipe_${wipeRequestSeq}`;
+  const requestId = nextWipeRequestId();
   const channel = new BroadcastChannel(wipeChannel);
   try {
     channel.postMessage({ type: 'prepare-wipe', requestId });
     await sleepMs(timers, PREPARE_WIPE_ACK_MS);
   } finally {
-    try {
-      channel.close();
-    } catch {}
+    closeLogged(logger, 'failed to close the wipe channel', () =>
+      channel.close()
+    );
   }
 }
 
 async function closeLocalBudgeted(
   timers: Timers,
-  closeLocal: () => Promise<void>
+  closeLocal: () => Promise<void>,
+  logger: Logger
 ): Promise<void> {
-  const CLOSE_LOCAL_BUDGET_MS = 1_500;
   try {
     await Promise.race([closeLocal(), sleepMs(timers, CLOSE_LOCAL_BUDGET_MS)]);
-  } catch {}
+  } catch (error: unknown) {
+    logger.warn('local database close failed during recovery', {
+      error: String(error),
+    });
+  }
 }
 
 type OpfsGlobals = {
@@ -107,7 +128,7 @@ type OpfsGlobals = {
 };
 
 export async function wipeOpfsSahPoolStores(): Promise<void> {
-  const global = globalThis as OpfsGlobals;
+  const global: OpfsGlobals = globalThis;
   const getDirectory = global.navigator?.storage?.getDirectory;
   if (typeof getDirectory !== 'function') return;
   const root = await getDirectory();
@@ -123,6 +144,7 @@ export async function wipeOpfsSahPoolStores(): Promise<void> {
 
 export type RunWebOpfsRecoveryOptions = {
   readonly timers: Timers;
+  readonly logger: Logger;
   readonly wipeChannel: string;
   readonly returnTo?: string;
   readonly closeLocal?: () => Promise<void>;
@@ -132,14 +154,15 @@ export type RunWebOpfsRecoveryOptions = {
 export async function runWebOpfsRecoveryAndReload(
   opts: RunWebOpfsRecoveryOptions
 ): Promise<void> {
-  await notifyPeersToDropHandles(opts.timers, opts.wipeChannel);
-  await forceReleaseSharedWorkerOwners(
-    opts.timers,
-    opts.sharedWorkerUrl ?? DEFAULT_DB_HOST_SHARED_WORKER_URL,
-    SQL_DB_HOST_PROTOCOL_VERSION
-  );
+  await notifyPeersToDropHandles(opts.timers, opts.wipeChannel, opts.logger);
+  await forceReleaseSharedWorkerOwners({
+    timers: opts.timers,
+    logger: opts.logger,
+    sharedWorkerUrl: opts.sharedWorkerUrl ?? DEFAULT_DB_HOST_SHARED_WORKER_URL,
+    protocolVersion: SQL_DB_HOST_PROTOCOL_VERSION,
+  });
   if (opts.closeLocal !== undefined) {
-    await closeLocalBudgeted(opts.timers, opts.closeLocal);
+    await closeLocalBudgeted(opts.timers, opts.closeLocal, opts.logger);
   }
   await wipeOpfsSahPoolStores();
   if (typeof window !== 'undefined' && typeof window.location !== 'undefined') {

@@ -12,15 +12,14 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const META_SUFFIX = '.meta.json';
 const DEFAULT_CONTENT_TYPE = 'application/octet-stream';
-
-let tmpSeq = 0;
+const MAX_WALK_DIRS = 1_000_000;
 
 function isEnoent(error: unknown): boolean {
   return (
     typeof error === 'object' &&
     error !== null &&
     'code' in error &&
-    (error as { readonly code?: unknown }).code === 'ENOENT'
+    error.code === 'ENOENT'
   );
 }
 
@@ -32,13 +31,22 @@ function isBusy(error: unknown): boolean {
     typeof error === 'object' &&
     error !== null &&
     'code' in error &&
-    BUSY_CODES.has(String((error as { readonly code?: unknown }).code))
+    BUSY_CODES.has(String(error.code))
   );
 }
 
+function createSequence(): () => number {
+  let last = 0;
+  return () => {
+    last += 1;
+    return last;
+  };
+}
+
+const nextTmpSeq = createSequence();
+
 function nextTmpPath(dest: string): string {
-  tmpSeq += 1;
-  return `${dest}.${String(process.pid)}.${String(tmpSeq)}.tmp`;
+  return `${dest}.${String(process.pid)}.${String(nextTmpSeq())}.tmp`;
 }
 
 export type ObjectStoreFsLayout = 'sidecar' | 'tree';
@@ -54,6 +62,42 @@ type Meta = {
   readonly contentType: string;
 };
 
+function isMeta(value: unknown): value is Meta {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'contentType' in value &&
+    typeof value.contentType === 'string'
+  );
+}
+
+function parseMeta(raw: string): Meta {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isMeta(parsed)) {
+    throw new Error(
+      'ObjectStoreImplNodeFs: sidecar metadata has no contentType'
+    );
+  }
+  return parsed;
+}
+
+const CONTENT_TYPE_BY_SUFFIX: readonly (readonly [string, string])[] = [
+  ['.webp', 'image/webp'],
+  ['.svg', 'image/svg+xml'],
+  ['.json', 'application/json'],
+  ['.ts', 'text/typescript'],
+  ['.tsx', 'text/typescript'],
+  ['.js', 'text/javascript'],
+  ['.cjs', 'text/javascript'],
+  ['.mjs', 'text/javascript'],
+  ['.md', 'text/markdown'],
+  ['.html', 'text/html'],
+  ['.css', 'text/css'],
+  ['.sql', 'application/sql'],
+  ['.txt', 'text/plain; charset=utf-8'],
+  ['.ndjson', 'text/plain; charset=utf-8'],
+];
+
 function bytesStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
   const copy = new Uint8Array(bytes);
   return new ReadableStream<Uint8Array>({
@@ -66,19 +110,10 @@ function bytesStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
 
 function guessContentType(key: string): string {
   const lower = key.toLowerCase();
-  if (lower.endsWith('.webp')) return 'image/webp';
-  if (lower.endsWith('.svg')) return 'image/svg+xml';
-  if (lower.endsWith('.json')) return 'application/json';
-  if (lower.endsWith('.ts') || lower.endsWith('.tsx')) return 'text/typescript';
-  if (lower.endsWith('.js') || lower.endsWith('.cjs') || lower.endsWith('.mjs'))
-    return 'text/javascript';
-  if (lower.endsWith('.md')) return 'text/markdown';
-  if (lower.endsWith('.html')) return 'text/html';
-  if (lower.endsWith('.css')) return 'text/css';
-  if (lower.endsWith('.sql')) return 'application/sql';
-  if (lower.endsWith('.txt') || lower.endsWith('.ndjson'))
-    return 'text/plain; charset=utf-8';
-  return DEFAULT_CONTENT_TYPE;
+  const match = CONTENT_TYPE_BY_SUFFIX.find(([suffix]) =>
+    lower.endsWith(suffix)
+  );
+  return match?.[1] ?? DEFAULT_CONTENT_TYPE;
 }
 
 export class ObjectStoreImplNodeFs implements ObjectStore {
@@ -137,7 +172,7 @@ export class ObjectStoreImplNodeFs implements ObjectStore {
   }
 
   private async replace(tmp: string, dest: string): Promise<void> {
-    for (let attempt = 1; ; attempt++) {
+    for (let attempt = 1; attempt <= RENAME_ATTEMPTS; attempt++) {
       try {
         await this.fs.rename(tmp, dest);
         return;
@@ -169,7 +204,7 @@ export class ObjectStoreImplNodeFs implements ObjectStore {
         this.fs.readFile(dataPath),
         this.fs.readFile(metaPath, 'utf8'),
       ]);
-      const meta = JSON.parse(metaRaw) as Meta;
+      const meta = parseMeta(metaRaw);
       const bytes = new Uint8Array(raw);
       return {
         body: bytesStream(bytes),
@@ -226,13 +261,31 @@ export class ObjectStoreImplNodeFs implements ObjectStore {
 
   async listKeys(prefix = ''): Promise<readonly string[]> {
     const keys: string[] = [];
-    await this.walk('', keys);
+    await this.walk(keys);
     const filtered =
       prefix.length === 0 ? keys : keys.filter((k) => k.startsWith(prefix));
     return filtered.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   }
 
-  private async walk(relDir: string, out: string[]): Promise<void> {
+  private async walk(out: string[]): Promise<void> {
+    const pending: string[] = [''];
+    for (let visited = 0; visited < MAX_WALK_DIRS; visited++) {
+      const relDir = pending.pop();
+      if (relDir === undefined) return;
+      await this.visitDir(relDir, out, pending);
+    }
+    if (pending.length > 0) {
+      throw new RangeError(
+        `ObjectStoreImplNodeFs: walk exceeds ${String(MAX_WALK_DIRS)} directories`
+      );
+    }
+  }
+
+  private async visitDir(
+    relDir: string,
+    out: string[],
+    pending: string[]
+  ): Promise<void> {
     const abs =
       relDir.length === 0 ? this.rootDir : resolve(this.rootDir, relDir);
     let entries;
@@ -246,7 +299,7 @@ export class ObjectStoreImplNodeFs implements ObjectStore {
       if (this.skipDirNames.has(name)) continue;
       const childRel = relDir.length === 0 ? name : `${relDir}/${name}`;
       if (entry.isDirectory()) {
-        await this.walk(childRel, out);
+        pending.push(childRel);
         continue;
       }
       if (!entry.isFile()) continue;

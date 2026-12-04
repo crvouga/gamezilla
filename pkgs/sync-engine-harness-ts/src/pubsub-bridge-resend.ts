@@ -15,9 +15,8 @@ function appendBuffered(
   data: unknown
 ): void {
   entry.messages.push({ topic, data });
-  while (entry.messages.length > MAX_RESEND_BUFFER) {
-    entry.messages.shift();
-  }
+  const overflow = entry.messages.length - MAX_RESEND_BUFFER;
+  if (overflow > 0) entry.messages.splice(0, overflow);
 }
 
 export type OfflineBuffers = {

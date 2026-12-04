@@ -9,8 +9,8 @@ import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
 const def = {
   table: 'notes',
   columns: [{ name: 'user_id', order: 'asc' as const }],
-  include: [] as string[],
-  predicate: null as string | null,
+  include: [],
+  predicate: null,
 };
 
 const name = asOwnedIndexName('autoidx_notes_abcd1234');

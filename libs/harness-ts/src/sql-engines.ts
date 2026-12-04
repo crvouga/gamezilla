@@ -1,5 +1,6 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HarnessCheckpointSqlFormat } from '@pkgs/harness-console-shared-ts/checkpoint';
+import { createSlot } from './process-state';
 import type { HarnessSqlBackend } from './sql-backend';
 import {
   MEM_CHECKPOINT_SQL_FORMAT,
@@ -41,14 +42,16 @@ function createMemSqlEngines(): HarnessSqlEngines {
   };
 }
 
-let cached: HarnessSqlEngines | null = null;
+const cached = createSlot<HarnessSqlEngines>();
 
 export function getHarnessSqlEngines(): HarnessSqlEngines {
-  if (cached !== null) return cached;
-  cached = createMemSqlEngines();
-  return cached;
+  const existing = cached.get();
+  if (existing !== null) return existing;
+  const created = createMemSqlEngines();
+  cached.set(created);
+  return created;
 }
 
 export function clearHarnessSqlEnginesCache(): void {
-  cached = null;
+  cached.set(null);
 }

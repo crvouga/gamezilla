@@ -6,14 +6,19 @@ import {
   setPendingSignupUsername,
   takePendingSignupUsername,
 } from '@libs/auth-shared-ts/pending-signup-username';
-import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
+import { authClientPortDouble } from './auth-client-port-double';
+import { silentOfflineLogger } from './offline-test-logger';
 
 // regression: offline-auth-client-loses-signup-username
 test('a signup username left with the auth client is taken through its offline wrapper', async () => {
-  const controller = createOfflineNetworkController(new KvImplInMemory());
+  const controller = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await controller.ready();
-  const inner = { session: {} } as unknown as AuthClientPort;
+  const inner = authClientPortDouble();
   const app = createOfflineAuthClient(
     controller,
     inner,
@@ -30,16 +35,18 @@ test('a signup username left with the auth client is taken through its offline w
 
 // regression: sso-callback-drops-code-before-first-health-probe
 test('the sign-in callback waits for the server before it exchanges its one-time code', async () => {
-  const controller = createOfflineNetworkController(new KvImplInMemory());
+  const controller = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await controller.ready();
   const calls: string[] = [];
-  const inner = {
-    session: {},
+  const inner = authClientPortDouble({
     completeHostedAuthRedirect: () => {
       calls.push('exchange');
       return Promise.resolve();
     },
-  } as unknown as AuthClientPort;
+  });
   const server = Promise.withResolvers<void>();
   let reachable = false;
   const app = createOfflineAuthClient(
@@ -49,7 +56,10 @@ test('the sign-in callback waits for the server before it exchanges its one-time
     () => server.promise
   );
 
-  const completed = app.completeHostedAuthRedirect!();
+  const completed = present(
+    app.completeHostedAuthRedirect,
+    'app.completeHostedAuthRedirect'
+  )();
   await Promise.resolve();
   expect(calls).toEqual([]);
 
@@ -61,16 +71,18 @@ test('the sign-in callback waits for the server before it exchanges its one-time
 
 // regression: sso-callback-drops-code-before-first-health-probe
 test('the sign-in callback still tries its code when the server never answers', async () => {
-  const controller = createOfflineNetworkController(new KvImplInMemory());
+  const controller = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await controller.ready();
   let exchanged = false;
-  const inner = {
-    session: {},
+  const inner = authClientPortDouble({
     completeHostedAuthRedirect: () => {
       exchanged = true;
       return Promise.reject(new Error('The service did not answer in time.'));
     },
-  } as unknown as AuthClientPort;
+  });
   const app = createOfflineAuthClient(
     controller,
     inner,
@@ -78,8 +90,8 @@ test('the sign-in callback still tries its code when the server never answers', 
     () => Promise.reject(new Error('gave up waiting'))
   );
 
-  await expect(app.completeHostedAuthRedirect!()).rejects.toThrow(
-    'did not answer'
-  );
+  await expect(
+    present(app.completeHostedAuthRedirect, 'app.completeHostedAuthRedirect')()
+  ).rejects.toThrow('did not answer');
   expect(exchanged).toBe(true);
 });

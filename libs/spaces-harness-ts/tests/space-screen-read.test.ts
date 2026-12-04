@@ -5,9 +5,10 @@ import {
   spaceScreenOf,
 } from '@libs/spaces-harness-ts/space-screen-read';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
 
 function screenHarness(handles: readonly string[]): ProductHarness {
-  return {
+  return fakeProductHarness({
     actors: new Map([
       [
         'bob',
@@ -21,7 +22,7 @@ function screenHarness(handles: readonly string[]): ProductHarness {
         },
       ],
     ]),
-  } as unknown as ProductHarness;
+  });
 }
 
 const SCREENS: readonly {

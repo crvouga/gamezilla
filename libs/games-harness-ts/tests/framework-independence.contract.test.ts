@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HARNESS_GAMES } from '@libs/games-harness-ts/harness-games';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { stubSource } from '@pkgs/gherkin-shared-ts/stubs';
+import { readPackageManifest } from './package-manifest';
+import { present } from './present-value';
 
 const PACKAGE = join(import.meta.dir, '..');
 const ROOT = join(PACKAGE, '../..');
@@ -150,19 +152,21 @@ test('isolation rejects a hidden concrete-game source before loading it', async 
     ...new Bun.Glob('libs/*/package.json').scanSync(ROOT),
   ].sort();
   const file = manifests.find(
-    (path) =>
-      (
-        JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as {
-          readonly game?: string;
-        }
-      ).game !== undefined
+    (path) => readPackageManifest(join(ROOT, path)).game !== undefined
   );
   expect(file).toBeDefined();
   const source = [
-    ...new Bun.Glob('src/*.ts').scanSync(join(ROOT, file!, '..')),
+    ...new Bun.Glob('src/*.ts').scanSync(
+      join(ROOT, present(file, 'file'), '..')
+    ),
   ].find((path) => !path.endsWith('.d.ts'));
   expect(source).toBeDefined();
-  const entry = join(ROOT, file!, '..', source!);
+  const entry = join(
+    ROOT,
+    present(file, 'file'),
+    '..',
+    present(source, 'source')
+  );
   const result = await execute([
     '--preload',
     PRELOAD,

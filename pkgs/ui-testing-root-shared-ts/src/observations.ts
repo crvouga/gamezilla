@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Action, PropertyDef } from '@pkgs/harness-root-shared-ts/effect';
 import type { Rng } from '@pkgs/harness-root-shared-ts/rng';
@@ -36,7 +37,7 @@ export function tap<S>(actor: Actor<S>): Action<S, [InventoryItem]> {
       const inv = await inventory(s, actor);
       return (rng: Rng) => {
         const i = Math.floor(rng.next() * inv.pressables.length);
-        return inv.pressables[i]!;
+        return present(inv.pressables[i], 'inv.pressables[i]');
       };
     },
     act: async (s, target) => {
@@ -55,9 +56,9 @@ export function fill<S>(actor: Actor<S>): Action<S, [InventoryItem, string]> {
       const inv = await inventory(s, actor);
       return (rng: Rng) => {
         const i = Math.floor(rng.next() * inv.inputs.length);
-        const target = inv.inputs[i]!;
+        const target = present(inv.inputs[i], 'inv.inputs[i]');
         const text = `t${Math.floor(rng.next() * 1_000_000)}`;
-        return [target, text] as [InventoryItem, string];
+        return [target, text];
       };
     },
     act: async (s, target, text) => {
@@ -91,7 +92,10 @@ export function scroll<S>(actor: Actor<S>): Action<S, [ScrollDir]> {
       return inv.pressables.length > 0 || inv.inputs.length > 0;
     },
     sample: () => (rng: Rng) =>
-      SCROLL_DIRS[Math.floor(rng.next() * SCROLL_DIRS.length)]!,
+      present(
+        SCROLL_DIRS[Math.floor(rng.next() * SCROLL_DIRS.length)],
+        'SCROLL_DIRS[Math.floor(rng.next() * SCROLL_DIRS.length)]'
+      ),
     act: async (s, dir) => {
       const d = actor(s);
       if (d === null) return;

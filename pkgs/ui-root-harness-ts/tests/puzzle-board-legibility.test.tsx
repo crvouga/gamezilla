@@ -33,9 +33,8 @@ function declared(body: string, property: string): string {
 }
 
 function tokenHex(name: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
-  );
+  const value: unknown = Reflect.get(COLOR_PALETTE, name);
+  return typeof value === 'string' ? value.slice(0, 7) : '';
 }
 
 function sokoban(name: string): string {
@@ -60,7 +59,7 @@ function boardColor(variable: string): string {
   return sokoban(`game${camel[0]?.toUpperCase()}${camel.slice(1)}`);
 }
 
-describe('Sokoban board', () => {
+function registerPuzzle16Part1(): void {
   // regression: sokoban-pieces-tiny-walls-dominate
   test('walls part from the floor, and pieces fill most of a tile', () => {
     const view = renderUi(() => (
@@ -101,7 +100,9 @@ describe('Sokoban board', () => {
     ])
       expect(contrast(boardColor(part), floor)).toBeGreaterThanOrEqual(3);
   });
+}
 
+function registerPuzzle16Part2(): void {
   test("the builder's board draws its pieces as the player does", () => {
     const css = 'cell-grid-board/cell-grid-board.module.css';
     const glyph = rule(
@@ -121,6 +122,11 @@ describe('Sokoban board', () => {
       )
     ).toBe('var(--ui-color-game-sokoban-wall)');
   });
+}
+
+describe('Sokoban board', () => {
+  registerPuzzle16Part1();
+  registerPuzzle16Part2();
 });
 
 describe('Sokoban walls', () => {
@@ -160,7 +166,25 @@ describe('Sokoban walls', () => {
   );
 });
 
-describe('path board', () => {
+function begun(): HTMLElement {
+  const view = renderUi(() => (
+    <PathGridBoard
+      columns={5}
+      rows={5}
+      label="Numberlink board"
+      testId="path"
+      endpoints={[
+        { cell: 10, label: '4', tone: 'green', connected: false },
+        { cell: 16, label: '4', tone: 'green', connected: false },
+      ]}
+      lines={[{ id: 'four', tone: 'green', cells: [10, 11], connected: false }]}
+      cellLabel={(index) => `Square ${index}`}
+    />
+  ));
+  return view.getByRole('group', { name: 'Numberlink board' });
+}
+
+function registerPuzzle18Part1(): void {
   // regression: numberlink-path-seams
   test('paths paint over the grid lines, endpoints over the paths', () => {
     const css = 'path-grid-board/path-grid-board.module.css';
@@ -170,26 +194,6 @@ describe('path board', () => {
     expect(endpoint).toBeGreaterThan(lines);
     expect(declared(rule(css, '.endpoint'), 'position')).toBe('relative');
   });
-
-  function begun(): HTMLElement {
-    const view = renderUi(() => (
-      <PathGridBoard
-        columns={5}
-        rows={5}
-        label="Numberlink board"
-        testId="path"
-        endpoints={[
-          { cell: 10, label: '4', tone: 'green', connected: false },
-          { cell: 16, label: '4', tone: 'green', connected: false },
-        ]}
-        lines={[
-          { id: 'four', tone: 'green', cells: [10, 11], connected: false },
-        ]}
-        cellLabel={(index) => `Square ${index}`}
-      />
-    ));
-    return view.getByRole('group', { name: 'Numberlink board' });
-  }
 
   // regression: numberlink-open-path-capsules
   test('a path still open is one continuous stroke between its squares', () => {
@@ -216,6 +220,10 @@ describe('path board', () => {
       )
     ).toBe('var(--ui-color-game-numberlink-canvas)');
   });
+}
+
+describe('path board', () => {
+  registerPuzzle18Part1();
 });
 
 describe('panels', () => {

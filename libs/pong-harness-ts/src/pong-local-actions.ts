@@ -28,8 +28,10 @@ export const startLocalPong = scenarioAction({
   act: start,
 });
 
+export type PaddleControl = Pick<DriverNode, 'input'>;
+
 export async function holdPaddleUnlessFinished(
-  control: DriverNode,
+  control: PaddleControl,
   value: string,
   finished: () => Promise<boolean>
 ): Promise<'held' | 'finished'> {

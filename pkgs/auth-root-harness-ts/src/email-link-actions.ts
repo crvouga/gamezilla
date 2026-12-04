@@ -116,17 +116,33 @@ export async function emailAccount(
   return rows[0]?.user_id ?? null;
 }
 
+function providerIdsOf(body: object): string[] {
+  if (!('providers' in body) || !Array.isArray(body.providers)) return [];
+  return body.providers.filter((id): id is string => typeof id === 'string');
+}
+
+function providersBodyOf(body: unknown): {
+  readonly providerIds: string[];
+  readonly emailLinks: boolean;
+} {
+  if (typeof body !== 'object' || body === null) {
+    return { providerIds: [], emailLinks: false };
+  }
+  return {
+    providerIds: providerIdsOf(body),
+    emailLinks: 'emailLinks' in body && body.emailLinks === true,
+  };
+}
+
 export async function signInMethodsOffered(
   s: AuthSurface
 ): Promise<SignInMethodId[]> {
   const res = await s.store.fetch('/auth/providers');
-  const body = (await res.json()) as {
-    readonly providers?: readonly string[];
-    readonly emailLinks?: boolean;
-  };
+  const body: unknown = await res.json();
+  const { providerIds, emailLinks } = providersBodyOf(body);
   return [
-    ...(body.providers ?? []).filter(isOauthProviderId),
-    ...(body.emailLinks === true ? (['email'] as const) : []),
+    ...providerIds.filter(isOauthProviderId),
+    ...(emailLinks ? (['email'] as const) : []),
   ];
 }
 

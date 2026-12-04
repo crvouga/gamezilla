@@ -17,6 +17,7 @@ import {
   initialLightCyclesState,
   type LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type LightCyclesSchedule,
   playFrom,
@@ -34,7 +35,7 @@ function ticks(count: number, first: readonly ScheduledTurn[] = []) {
 }
 
 function last(states: readonly LightCyclesState[]): LightCyclesState {
-  return states.at(-1)!;
+  return present(states.at(-1), 'states.at(-1)');
 }
 
 test('config, seats, spawns and rider identities are fixed and validated', () => {
@@ -86,7 +87,7 @@ test('round 1 starts in countdown with spawns marked, then runs after 90 ticks',
     [9, 21],
   ]);
   const states = playFrom(config, initial, ticks(config.countdownTicks));
-  expect(states.at(-2)!.phase).toBe('countdown');
+  expect(present(states.at(-2), 'states.at(-2)').phase).toBe('countdown');
   expect(last(states).phase).toBe('running');
   expect(last(states).riders).toEqual(initial.riders);
   expect(lightCyclesPhase(initial)).toBe('countdown');
@@ -96,9 +97,9 @@ test('round 1 starts in countdown with spawns marked, then runs after 90 ticks',
 test('riders enter exactly one cell every third tick', () => {
   const running = runningLightCycles(config, duel);
   const states = playFrom(config, running, ticks(9));
-  expect(states.map((state) => state.riders[0]!.x)).toEqual([
-    9, 9, 9, 10, 10, 10, 11, 11, 11, 12,
-  ]);
+  expect(
+    states.map((state) => present(state.riders[0], 'state.riders[0]').x)
+  ).toEqual([9, 9, 9, 10, 10, 10, 11, 11, 11, 12]);
   expect(last(states).trails[6 * 40 + 12]).toBe('0');
   expect(last(states).trails[21 * 40 + 27]).toBe('1');
 });
@@ -140,8 +141,12 @@ test('refused commands change nothing: other rounds, unknown seats, repeats, rev
       { seat: 'white', heading: 'down' },
     ])
   );
-  expect(last(burst).riders[0]!.turns).toEqual(['up', 'left']);
-  expect(last(burst).riders[1]).toEqual(running.riders[1]!);
+  expect(present(last(burst).riders[0], 'last(burst).riders[0]').turns).toEqual(
+    ['up', 'left']
+  );
+  expect(last(burst).riders[1]).toEqual(
+    present(running.riders[1], 'running.riders[1]')
+  );
 });
 
 test('a queued burst turns at most once per movement step and never reverses', () => {
@@ -154,8 +159,16 @@ test('a queued burst turns at most once per movement step and never reverses', (
       { seat: 'white', heading: 'left' },
     ])
   );
-  expect(states[3]!.riders[0]).toMatchObject({ x: 9, y: 5, heading: 'up' });
-  expect(states[6]!.riders[0]).toMatchObject({ x: 8, y: 5, heading: 'left' });
+  expect(present(states[3], 'states[3]').riders[0]).toMatchObject({
+    x: 9,
+    y: 5,
+    heading: 'up',
+  });
+  expect(present(states[6], 'states[6]').riders[0]).toMatchObject({
+    x: 8,
+    y: 5,
+    heading: 'left',
+  });
 });
 
 function duelAt(
@@ -172,8 +185,8 @@ function duelAt(
     phaseTick: 2,
     trails: cells.join(''),
     riders: [
-      { ...running.riders[0]!, ...white },
-      { ...running.riders[1]!, ...black },
+      { ...present(running.riders[0], 'running.riders[0]'), ...white },
+      { ...present(running.riders[1], 'running.riders[1]'), ...black },
     ],
     ...overrides,
   };
@@ -185,7 +198,7 @@ test('a lone survivor wins the round once, then a fresh rotated arena follows', 
     { x: 20, y: 10, heading: 'left' }
   );
   const states = playFrom(config, before, ticks(1 + config.roundOverTicks));
-  const over = states[1]!;
+  const over = present(states[1], 'states[1]');
   expect(over.phase).toBe('round-over');
   expect(over.roundWinner).toBe('black');
   expect(over.scores).toEqual([0, 1]);
@@ -203,7 +216,7 @@ test('a lone survivor wins the round once, then a fresh rotated arena follows', 
   expect(lightCyclesCheckpointKey(next)).not.toBe(
     lightCyclesCheckpointKey(before)
   );
-  expect(lightCyclesCheckpointKey(states[2]!)).toBe(
+  expect(lightCyclesCheckpointKey(present(states[2], 'states[2]'))).toBe(
     lightCyclesCheckpointKey(over)
   );
 });
@@ -213,7 +226,10 @@ test('riders crashing together draw without inventing a winner', () => {
     { x: 10, y: 5, heading: 'right' },
     { x: 12, y: 5, heading: 'left' }
   );
-  const over = playFrom(config, before, ticks(1))[1]!;
+  const over = present(
+    playFrom(config, before, ticks(1))[1],
+    'playFrom(config, before, ticks(1))[1]'
+  );
   expect(over.roundWinner).toBe('draw');
   expect(over.scores).toEqual([0, 0]);
   expect(over.crashes.map((crash) => crash.cause)).toEqual([
@@ -234,7 +250,7 @@ test('reaching the target score completes the match and the result is absorbing'
     before,
     ticks(200, [{ seat: 'black', heading: 'up' }])
   );
-  const done = states[1]!;
+  const done = present(states[1], 'states[1]');
   expect(done.phase).toBe('completed');
   expect(lightCyclesResult(done)).toEqual({
     winner: 'black',
@@ -249,7 +265,12 @@ test('the round limit gives the match to the single leader, or a draw for tied l
     { x: 20, y: 10, heading: 'left' },
     { scores: [1, 1], round: 15, roundWinner: 'draw' }
   );
-  expect(playFrom(config, leader, ticks(1))[1]!.result).toEqual({
+  expect(
+    present(
+      playFrom(config, leader, ticks(1))[1],
+      'playFrom(config, leader, ticks(1))[1]'
+    ).result
+  ).toEqual({
     winner: 'black',
     reason: 'round limit',
   });
@@ -258,7 +279,10 @@ test('the round limit gives the match to the single leader, or a draw for tied l
     { x: 12, y: 5, heading: 'left' },
     { scores: [2, 2], round: 15, roundWinner: 'white' }
   );
-  const done = playFrom(config, tied, ticks(1))[1]!;
+  const done = present(
+    playFrom(config, tied, ticks(1))[1],
+    'playFrom(config, tied, ticks(1))[1]'
+  );
   expect(done.phase).toBe('completed');
   expect(done.result).toEqual({ winner: 'draw', reason: 'round limit' });
 });
@@ -266,7 +290,7 @@ test('the round limit gives the match to the single leader, or a draw for tied l
 test('retiring a rider is idempotent and decides the round at the next movement step', () => {
   const running = runningLightCycles(config, duel);
   const retired = retireLightCyclesRider(running, 'white');
-  expect(retired.riders[0]!.alive).toBe(false);
+  expect(present(retired.riders[0], 'retired.riders[0]').alive).toBe(false);
   expect(retired.crashes).toEqual([
     { seat: 'white', x: 9, y: 6, cause: 'retired' },
   ]);
@@ -274,12 +298,14 @@ test('retiring a rider is idempotent and decides the round at the next movement 
   expect(retireLightCyclesRider(running, 'red')).toBe(running);
   expect(retired.trails).toBe(running.trails);
   const states = playFrom(config, retired, ticks(3));
-  expect(states[2]!.phase).toBe('running');
-  expect(states[3]!).toMatchObject({
+  expect(present(states[2], 'states[2]').phase).toBe('running');
+  expect(present(states[3], 'states[3]')).toMatchObject({
     phase: 'round-over',
     roundWinner: 'black',
   });
-  expect(retireLightCyclesRider(states[3]!, 'black')).toBe(states[3]!);
+  expect(retireLightCyclesRider(present(states[3], 'states[3]'), 'black')).toBe(
+    present(states[3], 'states[3]')
+  );
 });
 
 test('direction commands accept exactly a positive round and a known heading', () => {

@@ -18,8 +18,8 @@ import {
   createExamplePerson,
   type ExampleFile,
   type ExamplePerson,
-  screen,
 } from './example-person';
+import { screen } from './example-person-screen';
 
 const SECOND_MS = 1000;
 const SHORT_HOLD_MS = 900;
@@ -328,6 +328,12 @@ function aboutIn(issue: string): string | null {
 const describedIn = (issue: string): string =>
   under(issue, '**What happened**');
 
+function recordOf(value: unknown): Readonly<Record<string, unknown>> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return {};
+  return Object.fromEntries(Object.entries(value));
+}
+
 export const readTeamBugReportCount = async (world: World) =>
   (await world.app.team.received()).length;
 
@@ -361,10 +367,7 @@ export const readTeamBugReport = async (world: World) => {
   if (!newest) return null;
   const { report, issue } = newest;
   const ledUpTo = under(issue, 'What led up to it');
-  const details = JSON.parse(under(issue, 'Device and app') || '{}') as Record<
-    string,
-    Record<string, unknown> | undefined
-  >;
+  const details = recordOf(JSON.parse(under(issue, 'Device and app') || '{}'));
   const sender = sentBy(issue);
   return {
     description: describedIn(issue),
@@ -374,8 +377,9 @@ export const readTeamBugReport = async (world: World) => {
       .length,
     ledUpTo,
     showsTrouble: ledUpTo.includes(EXAMPLE_TROUBLE),
-    namesDevice: details['device']?.['agent'] === window.navigator.userAgent,
-    namesVersion: details['app']?.['version'] === EXAMPLE_VERSION,
+    namesDevice:
+      recordOf(details['device'])['agent'] === window.navigator.userAgent,
+    namesVersion: recordOf(details['app'])['version'] === EXAMPLE_VERSION,
     fromGuest: sender.guest,
     namesAccount: sender.account === EXAMPLE_ACCOUNT,
     everything: `${issue}\n${JSON.stringify(report)}`,

@@ -4,8 +4,59 @@ import { join } from 'node:path';
 import { readTurboTasks } from './turbo-config';
 
 const root = join(import.meta.dirname, '../../..');
-type Step = { uses?: string; with?: Record<string, string> };
-type Workflow = { jobs: Record<string, { steps?: Step[] }> };
+const SETUP_ACTION = './.github/actions/setup';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function fieldOf(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
+}
+
+function at(value: unknown, path: readonly string[]): unknown {
+  let current: unknown = value;
+  for (const key of path) current = fieldOf(current, key);
+  return current;
+}
+
+function arrayOf(value: unknown): unknown[] {
+  if (!Array.isArray(value)) throw new Error('expected an array');
+  return value;
+}
+
+function stepsOf(job: unknown): unknown[] {
+  const steps = at(job, ['steps']);
+  return steps === undefined ? [] : arrayOf(steps);
+}
+
+function valuesOf(value: unknown): unknown[] {
+  if (typeof value !== 'object' || value === null)
+    throw new Error('expected an object');
+  return Object.values(value);
+}
+
+function readYaml(relativePath: string): unknown {
+  return Bun.YAML.parse(readFileSync(join(root, relativePath), 'utf8'));
+}
+
+function expectSetupCallers(name: string): void {
+  const workflow = readYaml(`.github/workflows/${name}.yml`);
+  for (const job of valuesOf(at(workflow, ['jobs']))) {
+    const setupSteps = stepsOf(job).filter(
+      (step) => at(step, ['uses']) === SETUP_ACTION
+    );
+    for (const step of setupSteps) {
+      expect(at(step, ['with', 'product-identity-json']), name).toBe(
+        '${{ vars.PRODUCT_IDENTITY_JSON }}'
+      );
+      if (name === 'deploy' || name === 'health')
+        expect(at(step, ['with', 'product-identity-mode']), name).toBe(
+          'configured'
+        );
+    }
+  }
+}
 
 test('composite identity configuration travels through declared inputs', () => {
   // regression: composite-identity-input-scope
@@ -22,37 +73,26 @@ test('composite identity configuration travels through declared inputs', () => {
   expect(setupText).toContain(
     'REPOSITORY_IDENTITY_JSON: ${{ inputs.product-identity-json }}'
   );
-  const setup = Bun.YAML.parse(setupText) as {
-    inputs: Record<string, { default?: string }>;
-    runs: { steps: Array<Step & { name?: string; if?: string }> };
-  };
-  expect(setup.inputs['product-identity-mode']?.default).toBe('fixture');
-  const names = setup.runs.steps.map((step) => step.name);
+  const setup = Bun.YAML.parse(setupText);
+  expect(at(setup, ['inputs', 'product-identity-mode', 'default'])).toBe(
+    'fixture'
+  );
+  const steps = arrayOf(at(setup, ['runs', 'steps']));
+  const names = steps.map((step) => at(step, ['name']));
   expect(names.indexOf('Inject public build identity')).toBeGreaterThan(
     names.indexOf('Inject secrets')
   );
   expect(names.indexOf('Configure deployment identity')).toBeGreaterThan(
     names.indexOf('Inject public build identity')
   );
-  expect(
-    setup.runs.steps.find(
-      (step) => step.name === 'Configure deployment identity'
-    )?.if
-  ).toBe("inputs.product-identity-mode == 'configured'");
+  const configuredStep = steps.find(
+    (step) => at(step, ['name']) === 'Configure deployment identity'
+  );
+  expect(at(configuredStep, ['if'])).toBe(
+    "inputs.product-identity-mode == 'configured'"
+  );
   for (const name of ['verify-pr', 'verify-nightly', 'deploy', 'health']) {
-    const workflow = Bun.YAML.parse(
-      readFileSync(join(root, `.github/workflows/${name}.yml`), 'utf8')
-    ) as Workflow;
-    for (const job of Object.values(workflow.jobs)) {
-      for (const step of job.steps ?? []) {
-        if (step.uses !== './.github/actions/setup') continue;
-        expect(step.with?.['product-identity-json'], name).toBe(
-          '${{ vars.PRODUCT_IDENTITY_JSON }}'
-        );
-        if (name === 'deploy' || name === 'health')
-          expect(step.with?.['product-identity-mode'], name).toBe('configured');
-      }
-    }
+    expectSetupCallers(name);
   }
 });
 
@@ -82,24 +122,21 @@ test('verification installs the pinned solver before running selected tasks', ()
 });
 
 test('the focused Storybook diagnostic runs the selected states within the job budget', () => {
-  const workflow = Bun.YAML.parse(
-    readFileSync(join(root, '.github/workflows/verify-nightly.yml'), 'utf8')
-  ) as {
-    on: { workflow_dispatch: { inputs: Record<string, { default: string }> } };
-    jobs: Record<
-      string,
-      {
-        'timeout-minutes': number;
-        steps: Array<{ name?: string; run?: string }>;
-      }
-    >;
-  };
+  const workflow = readYaml('.github/workflows/verify-nightly.yml');
   expect(
-    workflow.on.workflow_dispatch.inputs['storybook-pattern']?.default
+    at(workflow, [
+      'on',
+      'workflow_dispatch',
+      'inputs',
+      'storybook-pattern',
+      'default',
+    ])
   ).toBe('');
-  const job = workflow.jobs['verify-nightly-storybook']!;
-  expect(job['timeout-minutes']).toBe(45);
-  expect(job.steps.map((step) => step.run).filter(Boolean)).toContain(
-    'bun run storybook:test --grep "$STORYBOOK_PATTERN"'
-  );
+  const job = at(workflow, ['jobs', 'verify-nightly-storybook']);
+  expect(at(job, ['timeout-minutes'])).toBe(45);
+  expect(
+    arrayOf(at(job, ['steps']))
+      .map((step) => at(step, ['run']))
+      .filter(Boolean)
+  ).toContain('bun run storybook:test --grep "$STORYBOOK_PATTERN"');
 });

@@ -1,9 +1,10 @@
 import { expect } from 'bun:test';
-import type { Player } from '@pkgs/room-root-harness-ts/game-room';
 import {
   ClaimOutOfTime,
+  isPlayer,
   MATCH_STATUS,
   Move,
+  type Player,
   REFUSAL,
   readMatchStatus,
   readPlayerToMove,
@@ -23,6 +24,11 @@ import {
 } from './room.steps';
 import type { RoomWorld } from './world';
 import { Given, room, Then, When } from './world';
+
+function asPlayer(id: string): Player {
+  if (!isPlayer(id)) throw new Error(`${id} is not a player colour`);
+  return id;
+}
 
 async function startMatch(
   w: RoomWorld,
@@ -50,7 +56,7 @@ async function claimOutOfTime(
 ): Promise<void> {
   await room(w).apply(dispatch, {
     clientId: id,
-    payload: ClaimOutOfTime({ player: player as Player }),
+    payload: ClaimOutOfTime({ player: player }),
   });
 }
 
@@ -89,7 +95,7 @@ Then(
   async (w, id: string) => {
     const state = await readServer(room(w));
     expect(readMatchStatus(state)).toBe(MATCH_STATUS.playing);
-    expect(readPlayerToMove(state)).toBe(id as Player);
+    expect(readPlayerToMove(state)).toBe(asPlayer(id));
   }
 );
 
@@ -99,7 +105,7 @@ Then('{actor} is to move', async (w, id: string) => {
   for (const person of await everyone(s)) {
     const shown = await readClient(s, person);
     expect(readMatchStatus(shown)).toBe(MATCH_STATUS.playing);
-    expect(readPlayerToMove(shown)).toBe(id as Player);
+    expect(readPlayerToMove(shown)).toBe(asPlayer(id));
   }
 });
 
@@ -127,11 +133,11 @@ Then(
     await settleEveryone(s);
     const state = await readServer(s);
     expect(readMatchStatus(state)).toBe(MATCH_STATUS.over);
-    expect(readWinner(state)).toBe(winner as Player);
+    expect(readWinner(state)).toBe(asPlayer(winner));
     for (const id of await everyone(s)) {
       const shown = await readClient(s, id);
       expect(readMatchStatus(shown)).toBe(MATCH_STATUS.over);
-      expect(readWinner(shown)).toBe(winner as Player);
+      expect(readWinner(shown)).toBe(asPlayer(winner));
     }
   }
 );

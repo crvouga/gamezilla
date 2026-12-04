@@ -7,12 +7,27 @@ import { exampleRestartOptsForVariant } from './schema-variants';
 import { seedLargeCatalogNotes } from './seed-large-catalog';
 import { writeNoteBody } from './write-note-body';
 
+const EXAMPLE_SCHEMA_VARIANTS: readonly ExampleSchemaVariant[] = [
+  'baseline',
+  'extraColumn',
+  'extraTable',
+  'epochBump',
+];
+
+function asExampleSchemaVariant(variant: string): ExampleSchemaVariant {
+  const known = EXAMPLE_SCHEMA_VARIANTS.find((name) => name === variant);
+  if (known === undefined) {
+    throw new Error(`unknown example schema variant: ${variant}`);
+  }
+  return known;
+}
+
 export const exampleApp: SyncApp = {
   pack: exampleDomainPack,
   domainOpArbs: exampleDomainOpArbs,
   serverOpArbs: exampleServerOpArbs,
   restartOptsForVariant: (variant) =>
-    exampleRestartOptsForVariant(variant as ExampleSchemaVariant),
+    exampleRestartOptsForVariant(asExampleSchemaVariant(variant)),
   serverOps: {
     writeNoteBodySilent: async (surface, args) => {
       const noteId = args['noteId'];

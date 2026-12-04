@@ -4,64 +4,75 @@ import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
+import { disconnectAll } from './harness-helpers';
 
 const TS = '2020-01-01T00:00:00.000Z';
 
 const openClients: SqlClientImplMockingbirdPostgres[] = [];
 
 afterEach(async () => {
-  while (openClients.length > 0) {
-    const client = openClients.pop();
-    if (client) await client.disconnect();
-  }
+  await disconnectAll(openClients);
 });
+
+function openFixedClock(): SqlClientImplMockingbirdPostgres {
+  return SqlClientImplMockingbirdPostgres.open({
+    seed: 1,
+    now: () => new Date(TS),
+  });
+}
+
+async function reconcileFixtureSchema(
+  client: SqlClientImplMockingbirdPostgres
+): Promise<void> {
+  await reconcilePostgresSchema(
+    client,
+    registerTables([
+      defineTable({
+        domain: 'auth',
+        name: 'auth_devices',
+        columns: {
+          platform: 'text',
+          first_seen_at: 'timestamp',
+        },
+      }),
+      defineTable({
+        domain: 'seq',
+        name: 'seq_n',
+        columns: { topic: 'text', n: 'integer' },
+        uniqueIndexes: ['topic'],
+      }),
+    ]),
+    client.dbScope,
+    { skipAdvisoryLock: true }
+  );
+}
+
+async function seedFixtureRows(
+  client: SqlClientImplMockingbirdPostgres
+): Promise<void> {
+  await client.run(sql`
+    INSERT INTO auth_devices (
+      id, platform, first_seen_at, created_at, updated_at, deleted_at
+    ) VALUES (
+      ${'dev-1'}, ${'web'}, ${TS}, ${TS}, ${TS}, ${null}
+    )
+  `);
+  await client.run(sql`
+    INSERT INTO seq_n (id, topic, n, created_at, updated_at, deleted_at)
+    VALUES (${'s1'}, ${'t'}, ${1}, ${TS}, ${TS}, ${null})
+  `);
+}
 
 describe('repairMockingbirdPostgresPgmmBigintSlots', () => {
   test('PGMM round-trip SELECT * of timestamptz and int8 n+1 do not mix', async () => {
-    const client = SqlClientImplMockingbirdPostgres.open({
-      seed: 1,
-      now: () => new Date(TS),
-    });
+    const client = openFixedClock();
     openClients.push(client);
     await client.connect();
-    await reconcilePostgresSchema(
-      client,
-      registerTables([
-        defineTable({
-          domain: 'auth',
-          name: 'auth_devices',
-          columns: {
-            platform: 'text',
-            first_seen_at: 'timestamp',
-          },
-        }),
-        defineTable({
-          domain: 'seq',
-          name: 'seq_n',
-          columns: { topic: 'text', n: 'integer' },
-          uniqueIndexes: ['topic'],
-        }),
-      ]),
-      client.dbScope,
-      { skipAdvisoryLock: true }
-    );
-    await client.run(sql`
-      INSERT INTO auth_devices (
-        id, platform, first_seen_at, created_at, updated_at, deleted_at
-      ) VALUES (
-        ${'dev-1'}, ${'web'}, ${TS}, ${TS}, ${TS}, ${null}
-      )
-    `);
-    await client.run(sql`
-      INSERT INTO seq_n (id, topic, n, created_at, updated_at, deleted_at)
-      VALUES (${'s1'}, ${'t'}, ${1}, ${TS}, ${TS}, ${null})
-    `);
+    await reconcileFixtureSchema(client);
+    await seedFixtureRows(client);
 
     const bytes = client.exportDatabaseBytes();
-    const restored = SqlClientImplMockingbirdPostgres.open({
-      seed: 1,
-      now: () => new Date(TS),
-    });
+    const restored = openFixedClock();
     openClients.push(restored);
     await restored.connect();
     restored.importDatabaseBytes(bytes);

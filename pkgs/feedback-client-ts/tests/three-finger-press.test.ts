@@ -11,6 +11,12 @@ import {
 const resting = (count: number): Finger[] =>
   Array.from({ length: count }, (_, id) => ({ id, x: 100 + id * 60, y: 300 }));
 
+function restingTrio(): { first: Finger; others: Finger[] } {
+  const [first, ...others] = resting(3);
+  if (!first) throw new Error('No first finger');
+  return { first, others };
+}
+
 function createScreen() {
   const { clock, timers } = createHarnessClock();
   const screen = { presses: 0 };
@@ -56,10 +62,12 @@ describe('telling a three-finger press from everything else hands do', () => {
     screen.wait(5 * THREE_FINGER_PRESS_MS);
     expect(screen.presses).toBe(0);
   });
+});
 
+describe('a finger that moves while three fingers hold still', () => {
   test('a finger that wobbles within the tolerance is still held still', () => {
     const screen = createScreen();
-    const [first, ...others] = resting(3) as [Finger, Finger, Finger];
+    const { first, others } = restingTrio();
     screen.press.fingers([first, ...others]);
     screen.wait(500);
     screen.press.fingers([
@@ -72,7 +80,7 @@ describe('telling a three-finger press from everything else hands do', () => {
 
   test('a finger that moves beyond the tolerance ends the press, even if it comes back', () => {
     const screen = createScreen();
-    const [first, ...others] = resting(3) as [Finger, Finger, Finger];
+    const { first, others } = restingTrio();
     screen.press.fingers([first, ...others]);
     screen.wait(500);
     screen.press.fingers([
@@ -102,7 +110,9 @@ describe('telling a three-finger press from everything else hands do', () => {
     screen.wait(5 * THREE_FINGER_PRESS_MS);
     expect(screen.presses).toBe(0);
   });
+});
 
+describe('holding a press for longer, or starting it again', () => {
   test('holding longer than a second is one press', () => {
     const screen = createScreen();
     screen.press.fingers(resting(3));
@@ -228,7 +238,9 @@ describe('a three-finger press on an app in the page', () => {
     expect(app.prevented).toBe(0);
     app.remove();
   });
+});
 
+describe('an app in the page, when fingers are taken away or held back', () => {
   test('fingers the device takes away are not a press', () => {
     const { clock, timers } = createHarnessClock();
     const app = createApp(timers);

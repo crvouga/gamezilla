@@ -23,7 +23,7 @@ function createCountingStore(
   const writes: { name: string; value: string }[] = [];
   const omCalls: string[][] = [];
   const valueOf = (n: string): string | null => {
-    if (n in values) return values[n] as string | null;
+    if (n in values) return values[n] ?? null;
     if (n === 'nil') return null;
     return `${n}-v`;
   };
@@ -67,7 +67,33 @@ function createCountingStore(
   };
 }
 
-describe('CachingSecretStore', () => {
+function createCurrentValueStore(
+  current: () => string | null,
+  counts: { om: number }
+): SecretStore {
+  return {
+    async getRequired(name: string) {
+      return wrapSecret(name, current() ?? '');
+    },
+    async getOptional(name: string) {
+      return wrapSecretOptional(name, current());
+    },
+    async getRequiredMany() {
+      return {};
+    },
+    async getOptionalMany(names: readonly string[]) {
+      counts.om += 1;
+      const out: Record<string, ReturnType<typeof wrapSecretOptional>> = {};
+      for (const n of names) {
+        out[n] = wrapSecretOptional(n, current());
+      }
+      return out;
+    },
+    async setSecret() {},
+  };
+}
+
+function registerCacheHitTests(): void {
   it('caches getRequired until TTL', async () => {
     let t = 0;
     const inner = createCountingStore();
@@ -102,7 +128,9 @@ describe('CachingSecretStore', () => {
     expect(inner.counts.om).toBe(2);
     expect(inner.omCalls.map((c) => [...c].sort())).toEqual([['A'], ['B']]);
   });
+}
 
+function registerCoalescingTests(): void {
   it('coalesces concurrent misses for the same key into one upstream call', async () => {
     const inner = createCountingStore();
     const cache = new CachingSecretStore(inner, { ttlMs: 1000, now: () => 0 });
@@ -136,7 +164,9 @@ describe('CachingSecretStore', () => {
     expect(inner.omCalls).toHaveLength(1);
     expect([...(inner.omCalls[0] ?? [])].sort()).toEqual(['A', 'B', 'C']);
   });
+}
 
+function registerMissingAndWriteTests(): void {
   it('throws SecretMissingError when getRequired hits a missing key', async () => {
     const inner = createCountingStore({ X: null });
     const cache = new CachingSecretStore(inner, { ttlMs: 1000, now: () => 0 });
@@ -160,31 +190,41 @@ describe('CachingSecretStore', () => {
     await cache.getRequired('A');
     expect(inner.counts.om).toBe(2);
   });
+}
 
-  it('force=true bypasses cache and refreshes the stored value', async () => {
-    let t = 0;
-    let current: string | null = 'old-v';
-    const counts = { om: 0 };
+function registerTransportFailureTests(): void {
+  it('does not cache transport failures (next call retries)', async () => {
+    let calls = 0;
     const inner: SecretStore = {
       async getRequired(name: string) {
-        return wrapSecret(name, current ?? '');
+        return wrapSecret(name, name);
       },
       async getOptional(name: string) {
-        return wrapSecretOptional(name, current);
+        return wrapSecret(name, name);
       },
       async getRequiredMany() {
         return {};
       },
-      async getOptionalMany(names: readonly string[]) {
-        counts.om += 1;
-        const out: Record<string, ReturnType<typeof wrapSecretOptional>> = {};
-        for (const n of names) {
-          out[n] = wrapSecretOptional(n, current);
-        }
-        return out;
+      async getOptionalMany() {
+        calls += 1;
+        if (calls === 1) throw new Error('boom');
+        return { A: wrapSecret('A', 'A-v') };
       },
       async setSecret() {},
     };
+    const cache = new CachingSecretStore(inner, { ttlMs: 1000, now: () => 0 });
+    await expect(cache.getRequired('A')).rejects.toThrow('boom');
+    expect((await cache.getRequired('A')).readSecretValue()).toBe('A-v');
+    expect(calls).toBe(2);
+  });
+}
+
+function registerForceRefreshTests(): void {
+  it('force=true bypasses cache and refreshes the stored value', async () => {
+    let t = 0;
+    let current: string | null = 'old-v';
+    const counts = { om: 0 };
+    const inner = createCurrentValueStore(() => current, counts);
     const cache = new CachingSecretStore(inner, {
       ttlMs: 60_000,
       now: () => t,
@@ -211,30 +251,13 @@ describe('CachingSecretStore', () => {
     expect((await cache.getRequired('A')).readSecretValue()).toBe('new-v');
     expect(counts.om).toBe(3);
   });
+}
 
+function registerForceOptionalTests(): void {
   it('force=true on getOptional refreshes a cached-null entry', async () => {
     let current: string | null = null;
     const counts = { om: 0 };
-    const inner: SecretStore = {
-      async getRequired(name: string) {
-        return wrapSecret(name, current ?? '');
-      },
-      async getOptional(name: string) {
-        return wrapSecretOptional(name, current);
-      },
-      async getRequiredMany() {
-        return {};
-      },
-      async getOptionalMany(names: readonly string[]) {
-        counts.om += 1;
-        const out: Record<string, ReturnType<typeof wrapSecretOptional>> = {};
-        for (const n of names) {
-          out[n] = wrapSecretOptional(n, current);
-        }
-        return out;
-      },
-      async setSecret() {},
-    };
+    const inner = createCurrentValueStore(() => current, counts);
     const cache = new CachingSecretStore(inner, {
       ttlMs: 60_000,
       now: () => 0,
@@ -257,29 +280,13 @@ describe('CachingSecretStore', () => {
     expect(cached?.readSecretValue()).toBe('rotated');
     expect(counts.om).toBe(2);
   });
+}
 
-  it('does not cache transport failures (next call retries)', async () => {
-    let calls = 0;
-    const inner: SecretStore = {
-      async getRequired(name: string) {
-        return wrapSecret(name, name);
-      },
-      async getOptional(name: string) {
-        return wrapSecret(name, name);
-      },
-      async getRequiredMany() {
-        return {};
-      },
-      async getOptionalMany() {
-        calls += 1;
-        if (calls === 1) throw new Error('boom');
-        return { A: wrapSecret('A', 'A-v') };
-      },
-      async setSecret() {},
-    };
-    const cache = new CachingSecretStore(inner, { ttlMs: 1000, now: () => 0 });
-    await expect(cache.getRequired('A')).rejects.toThrow('boom');
-    expect((await cache.getRequired('A')).readSecretValue()).toBe('A-v');
-    expect(calls).toBe(2);
-  });
+describe('CachingSecretStore', () => {
+  registerCacheHitTests();
+  registerCoalescingTests();
+  registerMissingAndWriteTests();
+  registerTransportFailureTests();
+  registerForceRefreshTests();
+  registerForceOptionalTests();
 });

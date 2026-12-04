@@ -17,46 +17,77 @@ type PaddleMotion = {
   readonly after: Readonly<Record<PongSide, PongPaddle>>;
 };
 
+type CollisionTiming = { elapsed: number; remaining: number; seconds: number };
+
+function wallCollisions(ball: PongBall, config: PongConfig): Collision[] {
+  if (ball.vy === 0) return [];
+  const wall =
+    ball.vy < 0 ? config.ballRadius : config.height - config.ballRadius;
+  return [{ after: (wall - ball.y) / ball.vy, kind: 'wall', side: 'left' }];
+}
+
+function paddleContact(
+  ball: PongBall,
+  config: PongConfig,
+  motion: PaddleMotion,
+  timing: { elapsed: number; after: number; seconds: number; side: PongSide }
+): boolean {
+  const progress = Math.min(
+    1,
+    (timing.elapsed + timing.after) / timing.seconds
+  );
+  const paddle = motion.before[timing.side];
+  const paddleY =
+    paddle.y + (motion.after[timing.side].y - paddle.y) * progress;
+  return (
+    Math.abs(ball.y + ball.vy * timing.after - paddleY) <=
+    config.paddleHeight / 2 + config.ballRadius
+  );
+}
+
+function horizontalCollisions(
+  ball: PongBall,
+  config: PongConfig,
+  motion: PaddleMotion,
+  timing: CollisionTiming
+): Collision[] {
+  if (ball.vx === 0) return [];
+  const side: PongSide = ball.vx < 0 ? 'left' : 'right';
+  const sign = side === 'left' ? 1 : -1;
+  const center =
+    side === 'left' ? config.paddleInset : config.width - config.paddleInset;
+  const face = center + sign * (config.paddleWidth / 2 + config.ballRadius);
+  const after = (face - ball.x) / ball.vx;
+  const collisions: Collision[] = [];
+  if (
+    paddleContact(ball, config, motion, {
+      elapsed: timing.elapsed,
+      after,
+      seconds: timing.seconds,
+      side,
+    })
+  )
+    collisions.push({ after, kind: 'paddle', side });
+  const goal =
+    side === 'left' ? -config.ballRadius : config.width + config.ballRadius;
+  collisions.push({
+    after: (goal - ball.x) / ball.vx,
+    kind: 'point',
+    side: side === 'left' ? 'right' : 'left',
+  });
+  return collisions;
+}
+
 function upcomingCollision(
   ball: PongBall,
   config: PongConfig,
   motion: PaddleMotion,
-  timing: { elapsed: number; remaining: number; seconds: number }
+  timing: CollisionTiming
 ): Collision | null {
-  const candidates: Collision[] = [];
-  if (ball.vy !== 0) {
-    const wall =
-      ball.vy < 0 ? config.ballRadius : config.height - config.ballRadius;
-    candidates.push({
-      after: (wall - ball.y) / ball.vy,
-      kind: 'wall',
-      side: 'left',
-    });
-  }
-  if (ball.vx !== 0) {
-    const side = ball.vx < 0 ? 'left' : 'right';
-    const sign = side === 'left' ? 1 : -1;
-    const center =
-      side === 'left' ? config.paddleInset : config.width - config.paddleInset;
-    const face = center + sign * (config.paddleWidth / 2 + config.ballRadius);
-    const after = (face - ball.x) / ball.vx;
-    const progress = Math.min(1, (timing.elapsed + after) / timing.seconds);
-    const y =
-      motion.before[side].y +
-      (motion.after[side].y - motion.before[side].y) * progress;
-    if (
-      Math.abs(ball.y + ball.vy * after - y) <=
-      config.paddleHeight / 2 + config.ballRadius
-    )
-      candidates.push({ after, kind: 'paddle', side });
-    const goal =
-      side === 'left' ? -config.ballRadius : config.width + config.ballRadius;
-    candidates.push({
-      after: (goal - ball.x) / ball.vx,
-      kind: 'point',
-      side: side === 'left' ? 'right' : 'left',
-    });
-  }
+  const candidates = [
+    ...wallCollisions(ball, config),
+    ...horizontalCollisions(ball, config, motion, timing),
+  ];
   return (
     candidates
       .filter(

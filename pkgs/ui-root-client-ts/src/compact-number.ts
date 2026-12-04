@@ -13,15 +13,18 @@ function createFormatter(locale: string): Intl.NumberFormat {
   });
 }
 
+function createFormatterOrFallback(locale: string): Intl.NumberFormat {
+  try {
+    return createFormatter(locale);
+  } catch {
+    return createFormatter(FALLBACK_LOCALE);
+  }
+}
+
 function formatterFor(locale: string): Intl.NumberFormat {
   const cached = formatters.get(locale);
   if (cached !== undefined) return cached;
-  let formatter: Intl.NumberFormat;
-  try {
-    formatter = createFormatter(locale);
-  } catch {
-    formatter = formatterFor(FALLBACK_LOCALE);
-  }
+  const formatter = createFormatterOrFallback(locale);
   formatters.set(locale, formatter);
   return formatter;
 }

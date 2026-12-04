@@ -8,7 +8,7 @@ import {
 import { createRoot, flush } from 'solid-js';
 
 function box(width: number, height: number): DOMRect {
-  return { x: 0, y: 0, width, height } as DOMRect;
+  return new DOMRect(0, 0, width, height);
 }
 
 function fixedStage() {

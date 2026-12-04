@@ -1,11 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
-
 import { assertSqlIdentifier } from './assert-sql-identifier';
 
 export type Value =
   | Record<string, unknown>
   | Array<unknown>
   | Date
+  | Uint8Array
   | string
   | number
   | boolean
@@ -80,12 +81,12 @@ function atString(
   label: string
 ): string {
   assertIndexInBounds(index, arr.length, label);
-  return arr[index]!;
+  return present(arr[index], 'arr[index]');
 }
 
 function atValue(arr: readonly Value[], index: number, label: string): Value {
   assertIndexInBounds(index, arr.length, label);
-  return arr[index] as Value;
+  return arr[index];
 }
 
 function atRawValue(
@@ -94,7 +95,7 @@ function atRawValue(
   label: string
 ): RawValue {
   assertIndexInBounds(index, arr.length, label);
-  return arr[index] as RawValue;
+  return arr[index];
 }
 
 function countFlattenedValues(rawValues: readonly RawValue[]): number {
@@ -138,15 +139,24 @@ function appendNestedSql(
     atString(result.strings, pos, 'nest-prefix') +
     atString(child.strings, 0, 'child-prefix');
 
-  let childIndex = 0;
-  while (childIndex < child.values.length) {
-    result.values[pos++] = atValue(child.values, childIndex++, 'child-value');
-    result.strings[pos] = atString(child.strings, childIndex, 'child-string');
+  const base = pos;
+  for (let childIndex = 0; childIndex < child.values.length; childIndex++) {
+    result.values[base + childIndex] = atValue(
+      child.values,
+      childIndex,
+      'child-value'
+    );
+    result.strings[base + childIndex + 1] = atString(
+      child.strings,
+      childIndex + 1,
+      'child-string'
+    );
   }
 
-  result.strings[pos] =
-    atString(result.strings, pos, 'nest-suffix') + rawString;
-  return pos;
+  const end = base + child.values.length;
+  result.strings[end] =
+    atString(result.strings, end, 'nest-suffix') + rawString;
+  return end;
 }
 
 function assertStringsValuesPair(
@@ -188,12 +198,11 @@ function flattenSql(
   const strings = new Array<string>(valuesLength + 1);
   strings[0] = atString(rawStrings, 0, 'raw-prefix');
 
-  let i = 0;
   let pos = 0;
   const result = { strings, values };
-  while (i < rawValues.length) {
-    const child = atRawValue(rawValues, i++, 'raw-value');
-    const rawString = atString(rawStrings, i, 'raw-string');
+  for (let i = 0; i < rawValues.length; i++) {
+    const child = atRawValue(rawValues, i, 'raw-value');
+    const rawString = atString(rawStrings, i + 1, 'raw-string');
     if (child instanceof Sql) {
       pos = appendNestedSql(result, pos, child, rawString);
     } else {
@@ -213,12 +222,9 @@ function joinPlaceholders(
   assert.ok(strings.length >= 1, 'Sql: joinPlaceholders needs strings', {
     stringsLength: strings.length,
   });
-  const len = strings.length;
-  let i = 1;
   let value = atString(strings, 0, 'placeholder-prefix');
-  while (i < len) {
+  for (let i = 1; i < strings.length; i++) {
     value += `${format(i)}${atString(strings, i, 'placeholder-part')}`;
-    i++;
   }
   return value;
 }
@@ -235,7 +241,7 @@ function listGlueStrings(
 }
 
 export class Sql<out T = void> {
-  readonly $row!: T;
+  declare readonly $row: T;
 
   readonly values: readonly Value[];
   readonly strings: readonly string[];

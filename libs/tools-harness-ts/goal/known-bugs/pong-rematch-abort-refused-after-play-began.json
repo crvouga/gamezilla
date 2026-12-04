@@ -1,4 +1,4 @@
 {
   "summary": "Health 46362435041: the Pong rematch journey passed every step, but its cleanup chose Abort while the rally had not begun and confirmed it after play began; the game refused (\"can no longer be aborted\") and cleanup failed the scenario. Cleanup now cancels a refused Abort and resigns the game, which is what it offers once play has begun.",
-  "regressionTest": "libs/runtime-harness-ts/tests/multiplayer-search-loading.test.ts"
+  "regressionTest": "libs/runtime-harness-ts/tests/multiplayer-search-retirement.test.ts"
 }

@@ -18,7 +18,7 @@ function textOf(value: unknown): string {
 function describe(error: unknown): string {
   if (error instanceof Error) {
     try {
-      const code = (error as Error & { code?: unknown }).code;
+      const code = 'code' in error ? error.code : undefined;
       return `${textOf(error.name)} ${typeof code === 'string' ? code : ''} ${textOf(error.message)}`;
     } catch {
       return '';

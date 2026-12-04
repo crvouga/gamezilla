@@ -1,4 +1,5 @@
 import { sharePendingSignupUsername } from '@libs/auth-shared-ts/pending-signup-username';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import type { AuthSessionStore } from '@pkgs/auth-root-shared-ts/auth-session-state';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
@@ -65,7 +66,10 @@ export function createOfflineAuthClient(
             if (offline.isOffline()) throw offlineNetworkError();
             if (!canConnect())
               await waitUntilConnectable().catch(() => undefined);
-            return await inner.completeHostedAuthRedirect!();
+            return await present(
+              inner.completeHostedAuthRedirect,
+              'inner.completeHostedAuthRedirect'
+            )();
           },
         }),
   };

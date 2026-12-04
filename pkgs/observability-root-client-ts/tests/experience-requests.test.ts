@@ -7,20 +7,24 @@ import {
 } from '@pkgs/observability-root-shared-ts/experience-metrics';
 
 const API = 'https://api.example';
-let release: (() => void) | undefined;
-afterEach(() => release?.());
+const releases: (() => void)[] = [];
+afterEach(() => {
+  for (const release of releases.splice(0)) release();
+});
 
 function recorded(): string[] {
   const outcomes: string[] = [];
-  release = installExperience(
-    createExperienceRecorder({
-      os: 'desktop',
-      now: () => 0,
-      metric: (_value, dimensions) => {
-        outcomes.push(dimensions['app.outcome'] ?? '');
-        return true;
-      },
-    })
+  releases.push(
+    installExperience(
+      createExperienceRecorder({
+        os: 'desktop',
+        now: () => 0,
+        metric: (_value, dimensions) => {
+          outcomes.push(dimensions['app.outcome'] ?? '');
+          return true;
+        },
+      })
+    )
   );
   return outcomes;
 }

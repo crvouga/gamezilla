@@ -13,12 +13,14 @@ import {
   stockMorePuzzles,
   writeKnownPuzzlePool,
 } from '@libs/game-session-harness-ts/puzzle-pool';
+import {
+  readPuzzleOnBoard,
+  readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
 import { reopenPuzzleApp } from '@libs/game-session-harness-ts/puzzle-result-recovery';
 import {
   moveOnToNextPuzzle,
   openGamePuzzles,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   partition,

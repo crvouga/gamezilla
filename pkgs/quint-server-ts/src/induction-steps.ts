@@ -1,4 +1,11 @@
-import { newIdGenerator, parsePhase1fromText } from '@informalsystems/quint';
+import {
+  type Loc,
+  newIdGenerator,
+  parsePhase1fromText,
+  type QuintEx,
+  type QuintModule,
+} from '@informalsystems/quint';
+import { unwrapLets } from './expression-tree';
 import { inductionGuard } from './induction-guards';
 
 export function inductionSteps(input: {
@@ -16,8 +23,7 @@ export function inductionSteps(input: {
     (declaration) => declaration.kind === 'def' && declaration.name === 'step'
   );
   if (module === undefined || definition?.kind !== 'def') return [undefined];
-  let choice = definition.expr;
-  while (choice.kind === 'let') choice = choice.expr;
+  const { body: choice } = unwrapLets(definition.expr);
   if (choice.kind !== 'app' || choice.opcode !== 'actionAny')
     return [undefined];
   const body = parsed.sourceMap.get(definition.expr.id);
@@ -28,28 +34,31 @@ export function inductionSteps(input: {
     choice.args.length === 0
   )
     return [undefined];
+  const prefix = input.source.slice(body.start.index, span.start.index);
   const suffix = input.source.slice(span.end.index + 1, body.end.index + 1);
-  const alternatives = choice.args.flatMap((argument) => {
-    const location = parsed.sourceMap.get(argument.id);
-    if (location?.end === undefined) return [undefined];
-    const selected = input.source.slice(
-      location.start.index,
-      location.end.index + 1
+  return choice.args.flatMap((argument) => {
+    const cases = stepCases(
+      argument,
+      parsed.sourceMap.get(argument.id),
+      module,
+      input.source
     );
-    const guard = inductionGuard(argument, module);
-    const cases =
-      guard === undefined
-        ? [selected]
-        : [
-            `all { ${guard}, ${selected} }`,
-            `all { not(${guard}), ${selected} }`,
-          ];
-    return cases.map(
-      (step) =>
-        `{ ${input.source.slice(body.start.index, span.start.index)}${step}${suffix} }`
-    );
+    return cases === undefined
+      ? [undefined]
+      : cases.map((step) => `{ ${prefix}${step}${suffix} }`);
   });
-  return alternatives.some((alternative) => alternative === undefined)
-    ? [undefined]
-    : alternatives;
+}
+
+function stepCases(
+  argument: QuintEx,
+  location: Loc | undefined,
+  module: QuintModule,
+  source: string
+): string[] | undefined {
+  if (location?.end === undefined) return undefined;
+  const selected = source.slice(location.start.index, location.end.index + 1);
+  const guard = inductionGuard(argument, module);
+  return guard === undefined
+    ? [selected]
+    : [`all { ${guard}, ${selected} }`, `all { not(${guard}), ${selected} }`];
 }

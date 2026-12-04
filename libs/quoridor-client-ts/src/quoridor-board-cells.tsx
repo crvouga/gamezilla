@@ -42,18 +42,35 @@ export function quoridorWallMessage(
   return messages[reason];
 }
 
+function gridAxes(
+  cell: number,
+  horizontal: boolean
+): { readonly cross: number; readonly along: number } {
+  const column = cell % 9;
+  const row = Math.floor(cell / 9);
+  return horizontal
+    ? { cross: column, along: row }
+    : { cross: row, along: column };
+}
+
+function wallSideEdge(
+  along: number,
+  line: number,
+  horizontal: boolean
+): CellGridEdge | null {
+  if (along === line) return horizontal ? 'top' : 'right';
+  if (along === line + 1) return horizontal ? 'bottom' : 'left';
+  return null;
+}
+
 function wallEdge(wall: string, cell: number): CellGridEdge | null {
   const horizontal = wall[2] === 'h';
   const wx = wall.charCodeAt(0) - 97;
   const wy = Number(wall[1]) - 1;
-  const cross = horizontal ? cell % 9 : Math.floor(cell / 9);
+  const { cross, along } = gridAxes(cell, horizontal);
   const anchor = horizontal ? wx : wy;
   if (cross !== anchor && cross !== anchor + 1) return null;
-  const along = horizontal ? Math.floor(cell / 9) : cell % 9;
-  const line = horizontal ? wy : wx;
-  if (along === line) return horizontal ? 'top' : 'right';
-  if (along === line + 1) return horizontal ? 'bottom' : 'left';
-  return null;
+  return wallSideEdge(along, horizontal ? wy : wx, horizontal);
 }
 
 function edgesAt(
@@ -134,6 +151,11 @@ export function quoridorBoardCells(
   });
 }
 
+function previewEdge(offset: number, horizontal: boolean): CellGridEdge {
+  if (horizontal) return offset < 0 ? 'bottom' : 'top';
+  return offset === 1 || offset === -8 ? 'left' : 'right';
+}
+
 export function withWallPreview(
   cells: readonly CellGridCell[],
   action: string | null,
@@ -147,13 +169,7 @@ export function withWallPreview(
   for (const offset of [0, 1, -9, -8]) {
     const index = anchor + offset;
     const cell = cells[index];
-    const edge = horizontal
-      ? offset < 0
-        ? 'bottom'
-        : 'top'
-      : offset === 1 || offset === -8
-        ? 'left'
-        : 'right';
+    const edge = previewEdge(offset, horizontal);
     if (cell && !cell.edges?.includes(edge))
       next[index] = {
         ...cell,

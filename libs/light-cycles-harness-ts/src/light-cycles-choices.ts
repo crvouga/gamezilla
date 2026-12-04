@@ -6,6 +6,7 @@ import {
 import { chooseGameSession } from '@libs/game-session-harness-ts/game-session-ui';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
   type LightCyclesRiderName,
@@ -63,7 +64,8 @@ export const chooseTargetScore = scenarioAction({
     }
     let shown = await readTargetStepper(s, actor);
     if (target < shown.min || target > shown.max) return;
-    while (shown.value !== target) {
+    const taps = shown.max - shown.min + 1;
+    for (let tap = 0; tap < taps && shown.value !== target; tap++) {
       await tapSettled(
         s,
         actor,
@@ -108,7 +110,10 @@ export const chooseBot = scenarioAction({
     level: LightCyclesBotLevel
   ) => {
     const index = LIGHT_CYCLES_RIDER_NAMES.indexOf(rider);
-    const side = LIGHT_CYCLES_SIDES[index]!;
+    const side = present(
+      LIGHT_CYCLES_SIDES[index],
+      'LIGHT_CYCLES_SIDES[index]'
+    );
     const button = `play-bots-${side}-difficulty-${level}`;
     if (
       await openGameSessionPlace(s, actor, `play-bots-${side}-choices`, button)

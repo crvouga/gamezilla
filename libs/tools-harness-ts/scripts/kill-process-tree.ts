@@ -30,13 +30,32 @@ const runQuietly: RunCommand = (file, args) => {
   execFileSync(file, args, { stdio: 'ignore', windowsHide: true });
 };
 
+function attemptQuietly(action: () => void): boolean {
+  try {
+    action();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function killWindowsProcessTree(
   pid: number,
   run: RunCommand = runQuietly
 ): void {
+  attemptQuietly(() => run('taskkill', ['/PID', String(pid), '/T', '/F']));
+}
+
+function descendantsOrSelf(pid: number): readonly number[] {
   try {
-    run('taskkill', ['/PID', String(pid), '/T', '/F']);
-  } catch {}
+    const output = execFileSync('ps', ['-axo', 'pid=,ppid=,etime=,command='], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return descendantPids(parsePs(output), pid);
+  } catch {
+    return [pid];
+  }
 }
 
 export function killProcessTree(
@@ -48,20 +67,8 @@ export function killProcessTree(
     killWindowsProcessTree(pid);
     return;
   }
-  let descendants: readonly number[] = [pid];
-  try {
-    const output = execFileSync('ps', ['-axo', 'pid=,ppid=,etime=,command='], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
-    descendants = descendantPids(parsePs(output), pid);
-  } catch {}
-  for (const child of descendants) {
-    try {
-      process.kill(child, signal);
-    } catch {}
+  for (const child of descendantsOrSelf(pid)) {
+    attemptQuietly(() => process.kill(child, signal));
   }
-  try {
-    process.kill(-pid, signal);
-  } catch {}
+  attemptQuietly(() => process.kill(-pid, signal));
 }

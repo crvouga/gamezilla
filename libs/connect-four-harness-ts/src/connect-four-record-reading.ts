@@ -1,41 +1,49 @@
 import type { ReadGameRecord } from '@libs/game-session-harness-ts/harness-game';
 
-type ConnectFourRecord = {
-  readonly metadata?: {
-    readonly participants?: readonly { readonly name?: string }[];
-    readonly outcome?: string;
-    readonly timeControl?: {
-      readonly minutes: number;
-      readonly incrementSeconds: number;
-      readonly daysPerMove: number;
-    } | null;
-  };
-  readonly columns?: readonly number[];
-};
-
 const RESULTS: Readonly<Record<string, ReadGameRecord['result']>> = {
   white: 'white',
   black: 'black',
   draw: 'draw',
 };
 
-function clockChoiceOf(
-  clock: NonNullable<ConnectFourRecord['metadata']>['timeControl']
-): string | null {
-  if (clock === undefined || clock === null) return null;
-  return clock.daysPerMove > 0
-    ? `${String(clock.daysPerMove)}d`
-    : `${String(clock.minutes)}+${String(clock.incrementSeconds)}`;
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
+function fieldOf(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined;
+}
+
+function stringOf(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function clockChoiceOf(clock: unknown): string | null {
+  if (!isRecord(clock)) return null;
+  const { daysPerMove, minutes, incrementSeconds } = clock;
+  return typeof daysPerMove === 'number' && daysPerMove > 0
+    ? `${String(daysPerMove)}d`
+    : `${String(minutes)}+${String(incrementSeconds)}`;
+}
+
+function participantNamesOf(metadata: unknown): (string | undefined)[] {
+  const participants = fieldOf(metadata, 'participants');
+  if (!Array.isArray(participants)) return [];
+  return participants.map((participant) =>
+    stringOf(fieldOf(participant, 'name'))
+  );
 }
 
 export function readConnectFourRecord(record: string): ReadGameRecord {
-  const read = JSON.parse(record) as ConnectFourRecord;
-  const [first, second] = read.metadata?.participants ?? [];
+  const read: unknown = JSON.parse(record);
+  const metadata = fieldOf(read, 'metadata');
+  const [first, second] = participantNamesOf(metadata);
+  const columns = fieldOf(read, 'columns');
   return {
-    firstSide: first?.name ?? null,
-    secondSide: second?.name ?? null,
-    result: RESULTS[read.metadata?.outcome ?? ''] ?? null,
-    clockChoice: clockChoiceOf(read.metadata?.timeControl),
-    moves: (read.columns ?? []).map(String),
+    firstSide: first ?? null,
+    secondSide: second ?? null,
+    result: RESULTS[stringOf(fieldOf(metadata, 'outcome')) ?? ''] ?? null,
+    clockChoice: clockChoiceOf(fieldOf(metadata, 'timeControl')),
+    moves: (Array.isArray(columns) ? columns : []).map(String),
   };
 }

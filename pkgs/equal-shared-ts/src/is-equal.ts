@@ -1,8 +1,10 @@
+const STEP_LIMIT = Number.MAX_SAFE_INTEGER;
+
 export function isEqual(a: unknown, b: unknown): boolean {
   const work: unknown[] = [a, b];
   const seen = new Map<object, WeakSet<object>>();
 
-  while (work.length > 0) {
+  for (let step = 0; step < STEP_LIMIT && work.length > 0; step++) {
     const y = work.pop();
     const x = work.pop();
     if (Object.is(x, y)) continue;
@@ -11,6 +13,9 @@ export function isEqual(a: unknown, b: unknown): boolean {
     if (!compareObjectPair(x, y, work)) return false;
   }
 
+  if (work.length > 0) {
+    throw new RangeError(`isEqual: comparison exceeded ${STEP_LIMIT} steps`);
+  }
   return true;
 }
 
@@ -38,8 +43,9 @@ function markSeen(
 function compareObjectPair(x: object, y: object, work: unknown[]): boolean {
   const xIsArray = Array.isArray(x);
   const yIsArray = Array.isArray(y);
-  if (xIsArray !== yIsArray) return false;
-  if (xIsArray) return compareArrays(x as unknown[], y as unknown[], work);
+  if (xIsArray || yIsArray) {
+    return Array.isArray(x) && Array.isArray(y) && compareArrays(x, y, work);
+  }
 
   const builtin = compareBuiltinPair(x, y, work);
   if (builtin !== null) return builtin;
@@ -148,12 +154,11 @@ function comparePlainObjects(
   const keysY = Object.keys(y);
   if (keysX.length !== keysY.length) return false;
   const keySetY = new Set(keysY);
-  for (let i = 0; i < keysX.length; i++) {
-    if (!keySetY.has(keysX[i]!)) return false;
+  for (const key of keysX) {
+    if (!keySetY.has(key)) return false;
   }
-  for (let i = 0; i < keysX.length; i++) {
-    const k = keysX[i]!;
-    work.push(x[k], y[k]);
+  for (const key of keysX) {
+    work.push(x[key], y[key]);
   }
   return true;
 }

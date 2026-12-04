@@ -73,19 +73,23 @@ function decideAsWatcher(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
   return { kind: 'none' };
 }
 
-export function decidePuzzlePlacement(
+function linkedPlacement(
   a: PuzzlePlacementArgs
-): PuzzlePlacementDecision {
-  if (!a.canPick) return decideAsWatcher(a);
+): PuzzlePlacementDecision | null {
   const linked = a.linked ?? null;
-  if (linked !== null && linked !== a.active) {
-    return { kind: 'place', puzzleId: linked, armStart: true };
-  }
-  if (a.active === null) return placeOnEmptyBoard(a);
+  if (linked === null || linked === a.active) return null;
+  return { kind: 'place', puzzleId: linked, armStart: true };
+}
+
+function resumePlacement(
+  a: PuzzlePlacementArgs
+): PuzzlePlacementDecision | null {
   const resume = roomToResume(a);
-  if (resume !== null && resume !== a.active) {
-    return { kind: 'place', puzzleId: resume, armStart: false };
-  }
+  if (resume === null || resume === a.active) return null;
+  return { kind: 'place', puzzleId: resume, armStart: false };
+}
+
+function decideNextForActive(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
   if (a.seed === a.placedSeed) return { kind: 'none' };
   if (
     shouldDeferPuzzleAttemptPlacement({
@@ -107,6 +111,21 @@ export function decidePuzzlePlacement(
   }
   if (a.nextId === null || a.nextId === a.active) return { kind: 'none' };
   return { kind: 'place', puzzleId: a.nextId, armStart: true };
+}
+
+function decideAsPicker(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
+  const linked = linkedPlacement(a);
+  if (linked !== null) return linked;
+  if (a.active === null) return placeOnEmptyBoard(a);
+  const resume = resumePlacement(a);
+  if (resume !== null) return resume;
+  return decideNextForActive(a);
+}
+
+export function decidePuzzlePlacement(
+  a: PuzzlePlacementArgs
+): PuzzlePlacementDecision {
+  return a.canPick ? decideAsPicker(a) : decideAsWatcher(a);
 }
 
 export function shouldDropExhaustedActivePuzzle(args: {

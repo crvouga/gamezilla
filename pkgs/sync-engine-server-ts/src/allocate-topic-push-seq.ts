@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
@@ -56,7 +57,7 @@ export async function allocateTopicPushSeqs(
   const out = new Map<Topic, string>();
   if (unique.length === 0) return out;
   if (unique.length === 1) {
-    const topic = unique[0]!;
+    const topic = present(unique[0], 'the only topic');
     out.set(topic, await allocateTopicPushSeq(db, topic, now));
     return out;
   }
@@ -80,7 +81,7 @@ export async function allocateTopicPushSeqs(
     RETURNING topic, n
   `);
   for (const row of rows) {
-    out.set(row.topic as Topic, String(row.n));
+    out.set(row.topic, String(row.n));
   }
   for (const topic of unique) {
     if (out.has(topic)) continue;

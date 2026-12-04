@@ -11,6 +11,7 @@ import {
   playQuoridor,
   replayQuoridor,
 } from '@libs/quoridor-shared-ts/quoridor';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -147,7 +148,12 @@ test('the turn line names the pawn to move and where it is heading', () => {
   expect(frame.turnStatus(classic, 'black', [], () => null)).toBe(
     'South red circle to move, heading for row 9.'
   );
-  const north = encodeQuoridor(playQuoridor(newQuoridor('classic'), 'e2')!);
+  const north = encodeQuoridor(
+    present(
+      playQuoridor(newQuoridor('classic'), 'e2'),
+      "playQuoridor(newQuoridor('classic'), 'e2')"
+    )
+  );
   expect(frame.turnStatus(north, null, [], () => null)).toBe(
     'North gold diamond to move, heading for row 1.'
   );
@@ -187,7 +193,7 @@ test('the tools are the board’s actions, one pressed, and choosing one keeps t
         view.getByTestId(`tools-mode-${mode}`).getAttribute('aria-pressed') ===
         'true'
     );
-  expect(session!.actions()).toEqual([]);
+  expect(present(session, 'session').actions()).toEqual([]);
   expect(pressed()).toEqual(['move']);
   expect(view.queryByTestId('tools-action-a1v')).toBeNull();
   fireEvent.click(view.getByTestId('tools-mode-v'));
@@ -235,7 +241,7 @@ test('mandatory pass leads the tools and updates when the position changes', () 
   const pass = view.getByTestId('forced-pass-action-pass');
   expect(pass.textContent).toContain('pass turn');
   expect(pass.hasAttribute('disabled')).toBe(false);
-  expect(session!.actions()).toEqual([]);
+  expect(present(session, 'session').actions()).toEqual([]);
   expect(
     quoridorFrame(true).turnStatus(position(), 'white', [], (side) => side)
   ).toBe('No pawn move or wall is legal. Pass your turn.');

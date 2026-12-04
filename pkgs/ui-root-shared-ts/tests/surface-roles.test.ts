@@ -29,7 +29,8 @@ function quantity(value: unknown): number {
 }
 
 function elevationLayers(name: string): readonly Layer[] {
-  const token = (tokens.shadow as TokenTree)[name];
+  const shadows: TokenTree = tokens.shadow;
+  const token = shadows[name];
   const value = isTokenTree(token) ? token['$value'] : undefined;
   if (!Array.isArray(value)) throw new Error(`elevation ${name} has no layers`);
   return value.filter(isTokenTree).map((layer) => ({

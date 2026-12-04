@@ -1,4 +1,5 @@
 import { expect, within } from 'storybook/test';
+import { ancestorsOf } from './quoridor-ancestors';
 
 export async function expectHillPassVisible(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -24,7 +25,7 @@ export async function expectHillPassVisible(canvasElement: HTMLElement) {
   await expect(bounds.top).toBeGreaterThanOrEqual(0);
   await expect(bounds.right).toBeLessThanOrEqual(window.innerWidth);
   await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
-  for (let parent = pass.parentElement; parent; parent = parent.parentElement) {
+  for (const parent of ancestorsOf(pass)) {
     const style = window.getComputedStyle(parent);
     const clip = parent.getBoundingClientRect();
     if (style.overflowX !== 'visible') {

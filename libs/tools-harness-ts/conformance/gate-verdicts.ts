@@ -4,7 +4,7 @@ import {
   SECRETS_RANGE_ENV,
   secretsScanRange,
 } from '../scripts/secrets-scan-range';
-import { REPO_ROOT } from '../scripts/spec-packages';
+import { REPO_ROOT } from '../scripts/spec-constants';
 import {
   flattenVerifyAggregators,
   hasRemoteCreds,

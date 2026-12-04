@@ -7,7 +7,8 @@ export function parseDeletable(rego: string): Set<string> {
   for (const line of body.split('\n')) {
     const code = line.replace(/#.*$/, '');
     for (const match of code.matchAll(/"([a-z0-9_]+)"/g)) {
-      types.add(match[1] as string);
+      const [, type] = match;
+      if (type !== undefined) types.add(type);
     }
   }
   return types;

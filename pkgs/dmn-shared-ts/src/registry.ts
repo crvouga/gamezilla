@@ -10,10 +10,10 @@ export type DecisionContext<World> = {
 export type DecisionLayer<World = undefined> = {
   readonly observes?: readonly string[];
   readonly applies?: (input: DecisionInput) => boolean;
-  readonly decide: (
+  decide(
     input: DecisionInput,
     context: DecisionContext<World>
-  ) => Promise<DecisionOutput> | DecisionOutput;
+  ): Promise<DecisionOutput> | DecisionOutput;
 };
 
 export type DecisionBinding<World = undefined> = {
@@ -21,7 +21,7 @@ export type DecisionBinding<World = undefined> = {
   readonly decisions?: readonly string[];
   readonly layers: Readonly<Record<string, DecisionLayer<World>>>;
   readonly open?: () => Promise<World> | World;
-  readonly close?: (world: World) => Promise<void> | void;
+  close?(world: World): Promise<void> | void;
   readonly timeoutMs?: number;
 };
 
@@ -30,9 +30,20 @@ type Registry = { readonly bindings: Map<string, DecisionBinding<unknown>> };
 const REGISTRY_KEY = Symbol.for('dmn.registry');
 
 function registry(): Registry {
-  const host = globalThis as { [REGISTRY_KEY]?: Registry };
-  host[REGISTRY_KEY] ??= { bindings: new Map() };
-  return host[REGISTRY_KEY];
+  const existing: unknown = Reflect.get(globalThis, REGISTRY_KEY);
+  if (isRegistry(existing)) return existing;
+  const created: Registry = { bindings: new Map() };
+  Reflect.set(globalThis, REGISTRY_KEY, created);
+  return created;
+}
+
+function isRegistry(value: unknown): value is Registry {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'bindings' in value &&
+    value.bindings instanceof Map
+  );
 }
 
 export function bindDecisions<World = undefined>(
@@ -42,7 +53,7 @@ export function bindDecisions<World = undefined>(
   if (bindings.has(binding.spec)) {
     throw new Error(`dmn: spec ${binding.spec} is bound twice`);
   }
-  bindings.set(binding.spec, binding as DecisionBinding<unknown>);
+  bindings.set(binding.spec, binding);
 }
 
 export function decisionBinding(spec: string): DecisionBinding<unknown> {

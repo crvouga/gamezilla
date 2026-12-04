@@ -36,7 +36,7 @@ function virtualTimers() {
         return next;
       },
       clearTimeout: (handle: unknown) => {
-        due.delete(handle as number);
+        if (typeof handle === 'number') due.delete(handle);
       },
     },
     advance(ms: number) {
@@ -80,7 +80,9 @@ describe('the device recorder', () => {
     ]);
     expect(counts.every((c) => c['app.platform'] === 'desktop')).toBe(true);
   });
+});
 
+describe('the device recorder timing', () => {
   test('an operation that never finishes is bad at its longest limit, once', () => {
     const { counts, metric } = sink();
     const clock = virtualTimers();

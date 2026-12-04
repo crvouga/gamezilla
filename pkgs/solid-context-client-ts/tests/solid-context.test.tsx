@@ -13,6 +13,10 @@ function Greeting(props: { readonly name: string }) {
   return <p data-testid="greeting">{greeter.greet(props.name)}</p>;
 }
 
+function renderGreetingWithoutProvider(): void {
+  render(() => <Greeting name="x" />);
+}
+
 describe('defineContext', () => {
   test('provides the value to descendants', () => {
     render(() => (
@@ -24,7 +28,7 @@ describe('defineContext', () => {
   });
 
   test('use() throws a named error without a provider', () => {
-    expect(() => render(() => <Greeting name="x" />)).toThrow(
+    expect(renderGreetingWithoutProvider).toThrow(
       'Greeter: provider missing — wrap the tree with GreeterProvider'
     );
   });

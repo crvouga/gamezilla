@@ -8,11 +8,16 @@ import type {
 import type { Inventory } from '@pkgs/ui-testing-root-shared-ts/inventory';
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { DRIVER_KEY_TO_DOM } from '@pkgs/ui-testing-root-shared-ts/keys';
+import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
 import { pressBrowserKey } from './browser-key';
-import { BunWebviewDriverNode } from './bun-webview-driver-node';
+import {
+  BunWebviewDriverNode,
+  createPressIdSequence,
+} from './bun-webview-driver-node';
 import type { BunWebView, BunWebviewHost } from './bun-webview-host';
-import type { PopupViewOptions } from './bun-webview-popups';
-import { BunWebviewPopups } from './bun-webview-popups';
+import type { PopupLogger, PopupViewOptions } from './bun-webview-popups';
+import { BunWebviewPopups, CONSOLE_POPUP_LOGGER } from './bun-webview-popups';
+import { isInventory } from './inventory-guard';
 
 export type BunWebviewDriverOptions = {
   readonly view: BunWebView;
@@ -21,6 +26,7 @@ export type BunWebviewDriverOptions = {
   readonly actorId?: string;
   readonly drawnBoxes?: boolean;
   readonly popupOptions?: PopupViewOptions;
+  readonly logger?: PopupLogger;
   readonly timers: Timers;
 };
 
@@ -29,6 +35,7 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
   readonly kind = 'bun-webview';
   readonly drawnBoxes: boolean;
   readonly view: BunWebView;
+  readonly nextPressId = createPressIdSequence();
   private readonly baseUrl: string | undefined;
   private readonly actorId: string | undefined;
   private readonly popups: BunWebviewPopups;
@@ -41,6 +48,7 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
     this.documentHost = {
       timers: options.timers,
       drawnBoxes: this.drawnBoxes,
+      nextPressId: this.nextPressId,
       resolveView: () => Promise.resolve(this.view),
       ...(options.readDocumentVisibility && {
         readVisibility: options.readDocumentVisibility,
@@ -49,7 +57,10 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
     this.baseUrl = options.baseUrl;
     this.actorId = options.actorId;
     this.popups = new BunWebviewPopups(
-      options.timers,
+      {
+        timers: options.timers,
+        logger: options.logger ?? CONSOLE_POPUP_LOGGER,
+      },
       this.view,
       () => this.prepareDocument(),
       options.popupOptions
@@ -105,8 +116,13 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
     return typeof html === 'string' ? html : null;
   }
   async inventory(): Promise<Inventory> {
-    return (await this.view.evaluate(
+    const inventory = await this.view.evaluate(
       `(${readDomInventory.toString()})(document)`
-    )) as Inventory;
+    );
+    if (!isInventory(inventory))
+      throw new UiTestError(
+        'Bun.WebView: inventory returned an unexpected shape'
+      );
+    return inventory;
   }
 }

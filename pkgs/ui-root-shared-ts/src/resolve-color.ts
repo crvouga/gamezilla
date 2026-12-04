@@ -1,3 +1,4 @@
+import { isColorTokenName } from './color-palette';
 import type { ColorTokenName, ColorTokens } from './colors-types';
 
 const COLOR_ALIASES = {
@@ -18,16 +19,27 @@ const CSS_COLOR_KEYWORDS = new Set([
 
 const TOKEN_LIKE = /^[a-zA-Z][\w-]*$/;
 
+function isColorAlias(value: string): value is keyof typeof COLOR_ALIASES {
+  return Object.hasOwn(COLOR_ALIASES, value);
+}
+
+function aliasOf(value: string): string {
+  return isColorAlias(value) ? COLOR_ALIASES[value] : value;
+}
+
+function tokenColorOf(name: string, colors: ColorTokens): string | undefined {
+  if (!isColorTokenName(name) || !Object.hasOwn(colors, name)) return undefined;
+  return colors[name];
+}
+
 export function resolveColor(
   value: string | undefined,
   colors: ColorTokens
 ): string | undefined {
   if (!value) return undefined;
-  const aliased =
-    value in COLOR_ALIASES
-      ? COLOR_ALIASES[value as keyof typeof COLOR_ALIASES]
-      : value;
-  if (aliased in colors) return colors[aliased as ColorTokenName];
+  const aliased = aliasOf(value);
+  const tokenColor = tokenColorOf(aliased, colors);
+  if (tokenColor !== undefined) return tokenColor;
   if (CSS_COLOR_KEYWORDS.has(aliased.toLowerCase())) return aliased;
   if (!TOKEN_LIKE.test(aliased)) return aliased;
   return undefined;

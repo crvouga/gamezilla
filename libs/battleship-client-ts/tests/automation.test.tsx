@@ -12,10 +12,10 @@ import {
   type SolidDomDriver,
 } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 
-let driver: SolidDomDriver | undefined;
+const session: { driver: SolidDomDriver | undefined } = { driver: undefined };
 afterEach(async () => {
-  await driver?.close();
-  driver = undefined;
+  await session.driver?.close();
+  session.driver = undefined;
 });
 
 function boardDriver(played: string[], width = 390): SolidDomDriver {
@@ -58,18 +58,18 @@ function boardDriver(played: string[], width = 390): SolidDomDriver {
 
 test('the game automation fires a shot through the targeting grid', async () => {
   const played: string[] = [];
-  driver = boardDriver(played);
-  await driver.launch();
-  await battleshipAutomation.perform(driver, 'board', 'e5');
+  session.driver = boardDriver(played);
+  await session.driver.launch();
+  await battleshipAutomation.perform(session.driver, 'board', 'e5');
   expect(played).toEqual(['e5']);
 });
 
 // regression: battleship-wide-automation-awaits-missing-region
 test('a wide multiplayer board fires F2 from the full targeting grid', async () => {
   const played: string[] = [];
-  driver = boardDriver(played, 1280);
-  await driver.launch();
-  await battleshipAutomation.perform(driver, 'board', 'f2');
+  session.driver = boardDriver(played, 1280);
+  await session.driver.launch();
+  await battleshipAutomation.perform(session.driver, 'board', 'f2');
   expect(played).toEqual(['f2']);
 });
 

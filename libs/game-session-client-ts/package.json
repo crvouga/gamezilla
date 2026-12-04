@@ -30,6 +30,7 @@
     "@libs/spaces-client-ts": "workspace:*",
     "@libs/spaces-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/game-board-ui-client-ts": "workspace:*",

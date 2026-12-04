@@ -8,7 +8,7 @@ import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { createEffect } from 'solid-js';
+import { type Accessor, createEffect } from 'solid-js';
 import {
   awaitsMatchRoom,
   matchingMultiplayerRoomGame,
@@ -44,11 +44,10 @@ function withRoom(
   return { ...row, ...defined };
 }
 
-export function useMultiplayerData(gameId: () => string) {
-  const myId = useMyId();
-  const spaceId = useSpaceRoomSessionId();
-  const sync = useSyncEngineInstance();
-  const rules = useTurnGames();
+function useScopeQueries(
+  myId: Accessor<string>,
+  spaceId: Accessor<string | null | undefined>
+) {
   const spaces = createQuery(
     () =>
       sql<{
@@ -70,6 +69,13 @@ export function useMultiplayerData(gameId: () => string) {
     () => sql<MultiplayerRatingRow>`SELECT speed, rating, games FROM chess_multiplayer_ratings
     WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
+  return { spaces, games, searches, ratings, hostId };
+}
+
+function useSpaceSubscription(
+  spaceId: Accessor<string | null | undefined>,
+  sync: ReturnType<typeof useSyncEngineInstance>
+): void {
   createEffect(spaceId, (id) => {
     if (!id) return;
     const held = sync.subscribeQueries([
@@ -78,7 +84,14 @@ export function useMultiplayerData(gameId: () => string) {
     void sync.refreshQueries();
     return () => held.unsubscribe();
   });
-  const ownGame = (): MultiplayerGame | null =>
+}
+
+function useOwnGame(
+  games: ReturnType<typeof useScopeQueries>['games'],
+  gameId: () => string
+): () => MultiplayerGame | null {
+  const rules = useTurnGames();
+  return () =>
     games
       .rows()
       .find(
@@ -87,6 +100,17 @@ export function useMultiplayerData(gameId: () => string) {
             .find((game) => game.rules.id === gameId())
             ?.rules.recognizes(row.fen) === true
       ) ?? null;
+}
+
+export function useMultiplayerData(gameId: () => string) {
+  const myId = useMyId();
+  const spaceId = useSpaceRoomSessionId();
+  const sync = useSyncEngineInstance();
+  const rules = useTurnGames();
+  const scope = useScopeQueries(myId, spaceId);
+  const { searches, ratings, hostId, spaces, games } = scope;
+  useSpaceSubscription(spaceId, sync);
+  const ownGame = useOwnGame(games, gameId);
   const roomGame = useMatchRoom(() => ownGame()?.id);
   const awaitingRoom = () =>
     awaitsMatchRoom(ownGame(), roomGame.opening(), rules);

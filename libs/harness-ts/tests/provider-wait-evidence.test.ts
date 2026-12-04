@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { harnessIdpAccountId } from '@libs/harness-ts/idp';
-import { completeProviderSignIn } from '@libs/harness-ts/provider-walk';
+import {
+  completeProviderSignIn,
+  type ProviderHarness,
+} from '@libs/harness-ts/provider-walk';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { providerBrowser, providerHarness } from './provider-harness-fixture';
+import { unwiredDriver, unwiredDriverNode } from './unwired-driver';
 
 test.each([
   ['Choose an account · OAuth Emulator', 'chooser'],
@@ -15,16 +19,17 @@ test.each([
       page === 'chooser'
         ? 'document-node oauth-mock-chooser isVisible: opener.cdp(Runtime.evaluate) pending'
         : 'view visibleRegion: opener.cdp(Accessibility.getFullAXTree) pending';
-    const ui = {
-      get: () => ({
-        isVisible: async () => {
-          throw new Error(failure);
-        },
-      }),
-    } as unknown as Driver;
-    const browser = {
+    const ui = unwiredDriver({
+      get: () =>
+        unwiredDriverNode({
+          isVisible: async () => {
+            throw new Error(failure);
+          },
+        }),
+    });
+    const browser = providerBrowser({
       documentControls: () => ({
-        ...ui,
+        get: ui.get,
         visibleRegion: async () => {
           throw new Error(failure);
         },
@@ -33,17 +38,14 @@ test.each([
         },
       }),
       readyDocument: async () => ({ origin: google, title }),
-    };
-    const s = {
-      actors: new Map([['bob', { browser }]]),
-      session: {
-        ports: {
-          ui: { kind: 'bun-webview', webOrigin: 'http://app.test' },
-          http: { kind: 'stack', idpOrigins: { google } },
-        },
-        scheduler: { virtual: true },
-      },
-    } as unknown as ProductHarness;
+    });
+    const s = providerHarness({
+      actorId: 'bob',
+      browser,
+      ui,
+      app: 'http://app.test',
+      google,
+    });
     await expect(
       completeProviderSignIn({
         s,
@@ -60,61 +62,73 @@ test.each([
   }
 );
 
+const TIMED_OUT_GOOGLE = 'http://google.test';
+const TIMED_OUT_API = 'http://api.test';
+const TIMED_OUT_APP = 'http://app.test';
+
+const TIMED_OUT_CHOOSER = {
+  origin: TIMED_OUT_GOOGLE,
+  title: 'Choose an account · OAuth Emulator',
+};
+
+const TIMED_OUT_PAGES = [
+  TIMED_OUT_CHOOSER,
+  TIMED_OUT_CHOOSER,
+  null,
+  { origin: TIMED_OUT_GOOGLE, title: 'Continue to your app · OAuth Emulator' },
+  { origin: TIMED_OUT_API, title: 'Relay' },
+  { origin: TIMED_OUT_GOOGLE, title: 'bob@example.com' },
+  { origin: TIMED_OUT_GOOGLE, title: 'Review access · OAuth Emulator' },
+];
+
+type TimedOutRun = {
+  index: number;
+  readonly taps: string[];
+};
+
+function timedOutNode(run: TimedOutRun, id: string) {
+  return unwiredDriverNode({
+    attribute: async () => harnessIdpAccountId('bob@example.com'),
+    isVisible: async () => run.index === 0,
+    tap: async () => {
+      run.taps.push(id);
+      run.index += 1;
+    },
+  });
+}
+
+function timedOutBrowser(run: TimedOutRun, ui: Driver) {
+  return providerBrowser({
+    documentControls: () => ({
+      get: ui.get,
+      visibleRegion: async () => null,
+      exposedControl: async () => run.index === 0,
+    }),
+    readyDocument: async () => TIMED_OUT_PAGES[run.index] ?? null,
+  });
+}
+
+function timedOutHarness(run: TimedOutRun, ui: Driver): ProviderHarness {
+  return providerHarness({
+    actorId: 'bob',
+    browser: timedOutBrowser(run, ui),
+    ui,
+    app: TIMED_OUT_APP,
+    google: TIMED_OUT_GOOGLE,
+    api: TIMED_OUT_API,
+    advanceTime: async () => {
+      run.index = Math.min(run.index + 1, TIMED_OUT_PAGES.length - 1);
+    },
+  });
+}
+
 // regression: provider-wait-evidence
 test('a timed-out sign-in identifies the person, submitted screen and recent native documents', async () => {
-  const google = 'http://google.test';
-  const api = 'http://api.test';
-  const app = 'http://app.test';
-  const chooser = {
-    origin: google,
-    title: 'Choose an account · OAuth Emulator',
-  };
-  const pages = [
-    chooser,
-    chooser,
-    null,
-    { origin: google, title: 'Continue to your app · OAuth Emulator' },
-    { origin: api, title: 'Relay' },
-    { origin: google, title: 'bob@example.com' },
-    { origin: google, title: 'Review access · OAuth Emulator' },
-  ];
-  let index = 0;
-  const taps: string[] = [];
-  const ui = {
-    get: (id: string) => ({
-      attribute: async () => harnessIdpAccountId('bob@example.com'),
-      isVisible: async () => index === 0,
-      tap: async () => {
-        taps.push(id);
-        index++;
-      },
-    }),
-  } as unknown as Driver;
-  const browser = {
-    documentControls: () => ({
-      ...ui,
-      visibleRegion: async () => null,
-      exposedControl: async () => index === 0,
-    }),
-    readyDocument: async () => pages[index],
-  };
-  const s = {
-    actors: new Map([['bob', { browser }]]),
-    session: {
-      ports: {
-        ui: { kind: 'bun-webview', webOrigin: app },
-        http: { kind: 'stack', origin: api, idpOrigins: { google } },
-      },
-      scheduler: { virtual: true, starvedAdvances: () => 0 },
-      advanceTime: async () => {
-        index = Math.min(index + 1, pages.length - 1);
-      },
-      waitForIdle: async () => {},
-    },
-  } as unknown as ProductHarness;
+  const run: TimedOutRun = { index: 0, taps: [] };
+  const ui = unwiredDriver({ get: (id: string) => timedOutNode(run, id) });
   await expect(
     completeProviderSignIn({
-      s,
+      s: timedOutHarness(run, ui),
       ui,
       actorId: 'bob',
       answers: { provider: 'google', email: 'bob@example.com' },
@@ -125,5 +139,5 @@ test('a timed-out sign-in identifies the person, submitted screen and recent nat
       'Timed out after 15000ms waiting for a provider sign-in screen (bob, google, last submitted: chooser; observed: provider return → API relay → unknown provider page without a visible form → consent marker absent)'
     )
   );
-  expect(taps).toEqual([expect.stringMatching(/^oauth-mock-account-/)]);
+  expect(run.taps).toEqual([expect.stringMatching(/^oauth-mock-account-/)]);
 });

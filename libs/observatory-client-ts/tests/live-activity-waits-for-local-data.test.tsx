@@ -3,10 +3,11 @@ import { useLiveActivity } from '@libs/observatory-client-ts/use-live-activity';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import type { WatchSubscription } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { fakeSyncEngine } from './fake-sync-engine';
 
 afterEach(cleanup);
 
@@ -14,19 +15,22 @@ function slowLocalDatabase() {
   let hydrated = false;
   let asked = false;
   const listeners = new Set<() => void>();
-  const engine = {
-    watch: () => {
+  function subscription<T>(): WatchSubscription<readonly T[]> {
+    return {
+      getSnapshot: () => [],
+      getHydrated: () => hydrated,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+  }
+  const engine = fakeSyncEngine({
+    watch: <T extends Record<string, unknown>>() => {
       asked = true;
-      return {
-        getSnapshot: () => [],
-        getHydrated: () => hydrated,
-        subscribe: (listener: () => void) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-      };
+      return subscription<T>();
     },
-  } as unknown as SyncEngine;
+  });
   return {
     engine,
     asked: () => asked,

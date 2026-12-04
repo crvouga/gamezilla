@@ -1,8 +1,4 @@
-import type {
-  Attributes as OtelAttributes,
-  Span,
-  TimeInput,
-} from '@opentelemetry/api';
+import type { Span, TimeInput } from '@opentelemetry/api';
 import type { Attributes } from './attributes';
 import { ATTR } from './attributes';
 
@@ -69,7 +65,7 @@ export function addEvent<K extends keyof EventAttributes>(
   attributes: EventAttributes[K],
   time?: TimeInput
 ): void {
-  span.addEvent(name, attributes as OtelAttributes, time);
+  span.addEvent(name, attributes, time);
 }
 
 export const events = {

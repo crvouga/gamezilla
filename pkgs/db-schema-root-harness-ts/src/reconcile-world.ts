@@ -1,11 +1,10 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createMockingbirdPostgresTestClient } from '@pkgs/db-schema-postgres-server-ts/mockingbird-postgres-test-client';
 import { readPostgresCatalog } from '@pkgs/db-schema-postgres-shared-ts/catalog';
-import { FORBIDDEN_SERVER_DDL } from '@pkgs/db-schema-postgres-shared-ts/emit';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { readSqliteCatalog } from '@pkgs/db-schema-sqlite-shared-ts/catalog';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
-import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import { gen } from '@pkgs/harness-root-shared-ts/fast-check';
@@ -23,56 +22,25 @@ import {
   type Fault,
   faultyClient,
 } from './fault-client';
+import type {
+  CatalogFacts,
+  ColumnFacts,
+  EngineName,
+  World,
+  WorldArgs,
+} from './reconcile-world-model';
+import { SIMULATED_ENGINES, versionAt } from './reconcile-world-model';
+import {
+  acknowledgedRowsSurvive,
+  catalogOnlyGrows,
+  deployedVersionsStaySupported,
+  failedReconcileLeavesNoTrace,
+  olderBuildOnlyAddsWhatItDeclares,
+  onlySafeStatementsRun,
+  successfulReconcileIsIdempotent,
+  tablePhaseIsAtomic,
+} from './reconcile-world-properties';
 import { buildChain, type ChainVersion, type Mutation } from './schema-chain';
-
-export const SIMULATED_ENGINES = ['postgres', 'sqlite'] as const;
-
-export type EngineName = (typeof SIMULATED_ENGINES)[number];
-
-export type WorldArgs = {
-  readonly engine: EngineName;
-  readonly mutations: readonly Mutation[];
-};
-
-type ColumnFacts = ReadonlyMap<string, string>;
-
-type CatalogFacts = {
-  readonly tables: ReadonlyMap<string, ColumnFacts>;
-  readonly indexes: ReadonlySet<string>;
-};
-
-type RowFacts = Readonly<Record<string, string | number>>;
-
-export type Outcome = {
-  readonly version: number;
-  readonly fault: Fault;
-  readonly failed: boolean;
-  readonly committed: boolean;
-  readonly before: CatalogFacts;
-  readonly after: CatalogFacts;
-  readonly statements: readonly string[];
-  readonly newest: number;
-};
-
-export type World = {
-  readonly engine: EngineName;
-  readonly chain: readonly ChainVersion[];
-  readonly controller: ReturnType<typeof createFaultController>;
-  readonly client: SqlClient;
-  readonly introspect: () => Promise<CatalogFacts>;
-  readonly reconciled: Set<number>;
-  readonly deployed: Set<number>;
-  readonly acked: Map<string, RowFacts>;
-  readonly dispose: () => Promise<void>;
-  nextRow: number;
-  previous: CatalogFacts;
-  outcome: Outcome | null;
-  secondRunStatements: readonly string[] | null;
-  readFailure: string | null;
-};
-
-const DDL =
-  /^\s*(CREATE\s+(UNIQUE\s+)?INDEX|CREATE\s+TABLE|ALTER|DROP|UPDATE)/i;
 
 function tableNames(chain: readonly ChainVersion[]): readonly string[] {
   const last = chain.at(-1);
@@ -83,7 +51,7 @@ async function introspectPostgres(
   client: PostgresSqlClient,
   chain: readonly ChainVersion[]
 ): Promise<CatalogFacts> {
-  const last = chain.at(-1) as ChainVersion;
+  const last = present(chain.at(-1), 'last chain version');
   const catalog = await readPostgresCatalog(client, last.schema._declared);
   return toFacts(catalog.tables, catalog.indexes);
 }
@@ -178,7 +146,7 @@ export async function reconcileOnce(
   world: World,
   version: number
 ): Promise<void> {
-  const target = world.chain[version] as ChainVersion;
+  const target = versionAt(world, version);
   if (world.engine === 'postgres') {
     await reconcilePostgresSchema(
       world.client,
@@ -192,12 +160,12 @@ export async function reconcileOnce(
 }
 
 function declaredColumns(world: World, version: number): readonly string[] {
-  const table = (world.chain[version] as ChainVersion).tables[0];
+  const table = versionAt(world, version).tables[0];
   return table === undefined ? [] : table.columns.map((column) => column.name);
 }
 
 function columnType(world: World, version: number, name: string): string {
-  const table = (world.chain[version] as ChainVersion).tables[0];
+  const table = versionAt(world, version).tables[0];
   return table?.columns.find((column) => column.name === name)?.type ?? 'text';
 }
 
@@ -263,7 +231,7 @@ export const deploy = defineAction({
   enabled: (s: World) => [...s.reconciled].some((v) => !s.deployed.has(v)),
   sample: (s: World) => (rng) => {
     const open = [...s.reconciled].filter((v) => !s.deployed.has(v));
-    return open[Math.floor(rng.next() * open.length)] as number;
+    return present(open[Math.floor(rng.next() * open.length)], 'open version');
   },
   act: (s: World, version: number) => {
     s.deployed.add(version);
@@ -277,7 +245,7 @@ export const rollback = defineAction({
   enabled: (s: World) => s.deployed.size > 1,
   sample: (s: World) => (rng) => {
     const live = [...s.deployed];
-    return live[Math.floor(rng.next() * live.length)] as number;
+    return present(live[Math.floor(rng.next() * live.length)], 'live version');
   },
   act: (s: World, version: number) => {
     s.deployed.delete(version);
@@ -291,7 +259,7 @@ export const write = defineAction({
   enabled: (s: World) => s.deployed.size > 0,
   sample: (s: World) => (rng) => {
     const live = [...s.deployed];
-    return live[Math.floor(rng.next() * live.length)] as number;
+    return present(live[Math.floor(rng.next() * live.length)], 'live version');
   },
   act: async (s: World, version: number) => {
     const id = `row-${String(s.nextRow)}`;
@@ -303,10 +271,7 @@ export const write = defineAction({
         columnType(s, version, column) === 'integer' ? s.nextRow : `v-${id}`;
     }
     const names = ['id', ...columns];
-    const values = [
-      id,
-      ...columns.map((column) => facts[column] as string | number),
-    ];
+    const values = [id, ...columns.map((column) => facts[column])];
     await s.client.run(
       sql`INSERT INTO ${ident('w')} (${join(
         names.map((n) => ident(n)),
@@ -327,7 +292,7 @@ export const read = defineAction({
   enabled: (s: World) => s.deployed.size > 0,
   sample: (s: World) => (rng) => {
     const live = [...s.deployed];
-    return live[Math.floor(rng.next() * live.length)] as number;
+    return present(live[Math.floor(rng.next() * live.length)], 'live version');
   },
   act: async (s: World, version: number) => {
     const columns = declaredColumns(s, version);
@@ -346,198 +311,9 @@ export const read = defineAction({
   },
 });
 
-function sameColumns(a: CatalogFacts, b: CatalogFacts): boolean {
-  if (a.tables.size !== b.tables.size) return false;
-  for (const [name, columns] of a.tables) {
-    const other = b.tables.get(name);
-    if (other === undefined || other.size !== columns.size) return false;
-    for (const [column, type] of columns)
-      if (other.get(column) !== type) return false;
-  }
-  return true;
-}
-
-export const catalogOnlyGrows = defineProperty({
-  name: 'catalogOnlyGrows',
-  check: async (s: World) => {
-    const now = await s.introspect();
-    for (const [table, columns] of s.previous.tables) {
-      const current = now.tables.get(table);
-      if (current === undefined) throw new Error(`table ${table} disappeared`);
-      for (const [column, type] of columns) {
-        if (current.get(column) !== type)
-          throw new Error(`column ${table}.${column} lost or changed: ${type}`);
-      }
-    }
-    for (const index of s.previous.indexes) {
-      if (!now.indexes.has(index))
-        throw new Error(`valid index ${index} was dropped`);
-    }
-    s.previous = now;
-  },
-});
-
-export const failedReconcileLeavesNoTrace = defineProperty({
-  name: 'failedReconcileLeavesNoTrace',
-  check: (s: World) => {
-    const o = s.outcome;
-    if (o === null || !o.failed || o.committed) return;
-    if (s.engine === 'sqlite' && !sameCatalog(o.before, o.after))
-      throw new Error('a failed sqlite reconcile changed the catalog');
-    if (
-      s.engine === 'postgres' &&
-      !sameColumns(o.before, o.after) &&
-      o.fault.kind !== 'fail' &&
-      o.fault.kind !== 'lose-connection'
-    )
-      throw new Error('a failed postgres reconcile changed tables');
-  },
-});
-
-function sameCatalog(a: CatalogFacts, b: CatalogFacts): boolean {
-  return (
-    sameColumns(a, b) &&
-    a.indexes.size === b.indexes.size &&
-    [...a.indexes].every((index) => b.indexes.has(index))
-  );
-}
-
-function containsTarget(after: CatalogFacts, target: ChainVersion): boolean {
-  return target.tables.every((table) => {
-    const columns = after.tables.get(table.name);
-    return (
-      columns !== undefined && table.columns.every((c) => columns.has(c.name))
-    );
-  });
-}
-
-export const tablePhaseIsAtomic = defineProperty({
-  name: 'tablePhaseIsAtomic',
-  check: (s: World) => {
-    const o = s.outcome;
-    if (o === null || s.engine !== 'postgres' || !o.failed) return;
-    const target = s.chain[o.version] as ChainVersion;
-    const whole =
-      sameColumns(o.before, o.after) || containsTarget(o.after, target);
-    if (!whole) throw new Error('a failed table phase left a partial change');
-    if (o.committed && !containsTarget(o.after, target))
-      throw new Error('a committed reconcile is missing part of its schema');
-  },
-});
-
-export const acknowledgedRowsSurvive = defineProperty({
-  name: 'acknowledgedRowsSurvive',
-  check: async (s: World) => {
-    for (const [id, facts] of s.acked) {
-      const rows = await s.client.query(
-        sql<
-          Record<string, unknown>
-        >`SELECT * FROM ${ident('w')} WHERE id = ${id}`
-      );
-      const row = rows[0];
-      if (row === undefined) throw new Error(`acknowledged row ${id} vanished`);
-      for (const [column, value] of Object.entries(facts)) {
-        if (String(row[column]) !== String(value))
-          throw new Error(
-            `row ${id}.${column} is ${String(row[column])}, not ${String(value)}`
-          );
-      }
-    }
-  },
-});
-
-export const deployedVersionsStaySupported = defineProperty({
-  name: 'deployedVersionsStaySupported',
-  check: async (s: World) => {
-    if (s.readFailure !== null)
-      throw new Error(`a deployed read failed: ${s.readFailure}`);
-    const now = await s.introspect();
-    for (const version of s.deployed) {
-      const table = (s.chain[version] as ChainVersion).tables[0];
-      const columns = now.tables.get('w');
-      for (const column of table?.columns ?? []) {
-        if (columns?.get(column.name) === undefined)
-          throw new Error(
-            `deployed v${String(version)} lost column ${column.name}`
-          );
-      }
-    }
-  },
-});
-
-export const onlySafeStatementsRun = defineProperty({
-  name: 'onlySafeStatementsRun',
-  check: (s: World) => {
-    const o = s.outcome;
-    if (o === null) return;
-    for (const statement of o.statements) {
-      if (FORBIDDEN_SERVER_DDL.test(statement))
-        throw new Error(`forbidden statement executed: ${statement}`);
-      if (
-        /\bDROP\s+TABLE\b|\bTRUNCATE\b|\bRENAME\b|\bDELETE\s+FROM\b/i.test(
-          statement
-        )
-      )
-        throw new Error(`destructive statement executed: ${statement}`);
-    }
-  },
-});
-
-export const successfulReconcileIsIdempotent = defineProperty({
-  name: 'successfulReconcileIsIdempotent',
-  check: (s: World) => {
-    const second = s.secondRunStatements;
-    if (second === null) return;
-    const changes = second.filter((statement) => DDL.test(statement));
-    if (changes.length > 0)
-      throw new Error(
-        `a repeated reconcile still changed state: ${changes.join('; ')}`
-      );
-  },
-});
-
-export const olderBuildOnlyAddsWhatItDeclares = defineProperty({
-  name: 'olderBuildOnlyAddsWhatItDeclares',
-  check: (s: World) => {
-    const o = s.outcome;
-    if (o === null || o.failed) return;
-    const newerExists = [...s.reconciled].some(
-      (version) => version > o.version
-    );
-    if (!newerExists) return;
-    const target = s.chain[o.version] as ChainVersion;
-    for (const [name, columns] of o.after.tables) {
-      const was = o.before.tables.get(name);
-      const declared = target.tables.find((table) => table.name === name);
-      for (const column of columns.keys()) {
-        if (was?.has(column) === true) continue;
-        const known =
-          declared?.columns.some((c) => c.name === column) === true ||
-          declared?.retired.some((c) => c.name === column) === true ||
-          MANAGED.has(column);
-        if (!known)
-          throw new Error(
-            `an older build added ${name}.${column} it does not declare`
-          );
-      }
-    }
-    for (const index of o.before.indexes) {
-      if (!o.after.indexes.has(index))
-        throw new Error('an older build dropped an index');
-    }
-  },
-});
-
-const MANAGED: ReadonlySet<string> = new Set([
-  'id',
-  'created_at',
-  'updated_at',
-  'deleted_at',
-]);
-
 export const reconcileWorld = defineSystem({
   name: 'db-schema-reconcile',
-  args: { engine: 'postgres', mutations: [] } as WorldArgs,
+  args: { engine: 'postgres', mutations: [] },
   sample: () =>
     gen(
       fc.record({

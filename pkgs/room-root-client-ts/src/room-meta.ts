@@ -1,5 +1,5 @@
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
-import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
+import { isNamespacedKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { RoomError } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPES } from '@pkgs/room-root-shared-ts/types';
 
@@ -11,8 +11,8 @@ const readBoolean = (v: unknown): boolean =>
 function isRoomError(v: unknown): v is RoomError {
   if (typeof v !== 'object' || v === null) return false;
   if (!('type' in v)) return false;
-  const t = (v as { type: unknown }).type;
-  return typeof t === 'string' && ROOM_ERROR_TYPES.has(t as Keyword);
+  const t = v.type;
+  return isNamespacedKeyword(t) && ROOM_ERROR_TYPES.has(t);
 }
 
 const readRoomErrorOrNull = (v: unknown): RoomError | Error | null => {
@@ -24,8 +24,13 @@ const readRoomErrorOrNull = (v: unknown): RoomError | Error | null => {
 
 type RoomErrorJson = Record<string, unknown>;
 
-const readRoomErrorOrNullJson = (v: unknown): RoomErrorJson | null =>
-  readRoomErrorOrNull(v) as RoomErrorJson | null;
+const isRoomErrorJson = (v: unknown): v is RoomErrorJson =>
+  typeof v === 'object' && v !== null;
+
+const readRoomErrorOrNullJson = (v: unknown): RoomErrorJson | null => {
+  const error = readRoomErrorOrNull(v);
+  return isRoomErrorJson(error) ? error : null;
+};
 
 export const RoomMetaAttr = {
   isSynced: roomAttrNamespace.boolean('is-synced', readBoolean),

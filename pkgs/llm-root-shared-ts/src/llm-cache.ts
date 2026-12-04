@@ -2,6 +2,7 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 
+import { isPlainJsonObject } from './json-record';
 import { llmCacheKeyFromRequest } from './llm-cache-key';
 import { llmKvKey } from './llm-kv-key';
 import type { LlmProvider } from './llm-provider';
@@ -10,12 +11,10 @@ import type { LlmStructuredRequest, LlmStructuredResult } from './llm-types';
 const Cache = createAttrNamespace('llm', 'cache');
 
 function parseJsonObject(v: unknown): Record<string, unknown> {
-  assert.ok(
-    v !== null && typeof v === 'object' && !Array.isArray(v),
-    'llm cache: json must be a plain object',
-    { v }
-  );
-  return v as Record<string, unknown>;
+  assert.ok(isPlainJsonObject(v), 'llm cache: json must be a plain object', {
+    v,
+  });
+  return v;
 }
 
 const LlmCacheAttr = {

@@ -6,10 +6,12 @@ import {
 import { useUpPuzzleStartsToday } from '@libs/game-session-harness-ts/puzzle-allowance';
 import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
 import {
-  leavePuzzleForGameChoices,
-  openGamePuzzles,
   readPuzzleBoardPosition,
   readPuzzleOnBoard,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
+  leavePuzzleForGameChoices,
+  openGamePuzzles,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import { attemptGoBackToGameChoice } from '@libs/game-session-harness-ts/space-game-choice';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -83,11 +85,8 @@ When('{actor} returns to the puzzle in the space', async (w, actor: Actor) => {
 
 Then('{actor} keeps the same puzzle in the space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  expect(await spacePuzzleOf(w, actor)).toEqual(
-    required(
-      w.memo.get(SPACE_PUZZLE) as SpacePuzzle | undefined,
-      "the space's puzzle as it was"
-    )
+  expect(await spacePuzzleOf(w, actor)).toEqual<unknown>(
+    required(w.memo.get(SPACE_PUZZLE), "the space's puzzle as it was")
   );
 });
 

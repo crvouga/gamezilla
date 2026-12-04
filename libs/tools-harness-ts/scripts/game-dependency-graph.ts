@@ -1,9 +1,9 @@
 export type GamePackage = {
   readonly name: string;
-  readonly game?: string;
-  readonly gameRegistry?: boolean;
-  readonly dependencies?: Readonly<Record<string, string>>;
-  readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly game?: string | undefined;
+  readonly gameRegistry?: boolean | undefined;
+  readonly dependencies?: Readonly<Record<string, string>> | undefined;
+  readonly devDependencies?: Readonly<Record<string, string>> | undefined;
 };
 
 export function forbiddenGamePaths(
@@ -17,7 +17,7 @@ export function forbiddenGamePaths(
     readonly manifest: GamePackage;
     readonly path: readonly string[];
   }[] = [{ manifest: root, path: [root.name] }];
-  for (let entry = queue.shift(); entry !== undefined; entry = queue.shift()) {
+  for (const entry of queue) {
     const dependencies = {
       ...entry.manifest.dependencies,
       ...entry.manifest.devDependencies,

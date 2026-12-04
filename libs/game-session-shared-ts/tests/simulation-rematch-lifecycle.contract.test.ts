@@ -21,7 +21,7 @@ test('repeated resignations and rematches never accumulate simulation timers', a
           gameId: rig.current().id,
           revision: rig.current().revision,
           ...input,
-        } as Parameters<typeof ChangeGameSession>[0])
+        })
       );
       await rig.settle();
     };

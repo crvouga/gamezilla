@@ -9,7 +9,6 @@
     "test": "bun test tests",
     "synthesize": "bun run scripts/synthesize-sounds.ts && bun run scripts/generate-manifest.ts"
   },
-  "dependencies": {},
   "devDependencies": {
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",

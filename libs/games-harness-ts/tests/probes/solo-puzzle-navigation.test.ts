@@ -5,11 +5,11 @@ import {
 } from '@libs/game-session-harness-ts/game-system';
 import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
 import { writeKnownPuzzlePool } from '@libs/game-session-harness-ts/puzzle-pool';
+import { readPuzzleProbe } from '@libs/game-session-harness-ts/puzzle-probe';
 import {
   choosePuzzleLineMove,
   leavePuzzleForGameChoices,
   openGamePuzzles,
-  readPuzzleProbe,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   attemptGoBackToGameChoice,

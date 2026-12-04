@@ -25,9 +25,7 @@ export async function untilExample<T extends JsonValue>(
   return s.until(read, {
     stepMs: opts?.stepMs ?? EXAMPLE_STEP_MS,
     ...(opts?.maxMs !== undefined ? { maxMs: opts.maxMs } : {}),
-    ...(opts?.pred !== undefined
-      ? { pred: opts.pred as (t: T) => boolean }
-      : {}),
+    ...(opts?.pred !== undefined ? { pred: opts.pred } : {}),
   });
 }
 
@@ -39,8 +37,6 @@ export async function neverExample<T extends JsonValue>(
   return s.never(read, {
     forMs: opts.forMs,
     stepMs: opts.stepMs ?? EXAMPLE_STEP_MS,
-    ...(opts.pred !== undefined
-      ? { pred: opts.pred as (t: T) => boolean }
-      : {}),
+    ...(opts.pred !== undefined ? { pred: opts.pred } : {}),
   });
 }

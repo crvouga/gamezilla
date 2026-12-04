@@ -15,7 +15,7 @@ const acknowledgeArgsSchema: StandardSchemaV1<
       if (value === null || typeof value !== 'object' || Array.isArray(value)) {
         return { issues: [{ message: 'Expected an object' }] };
       }
-      const mutationId = (value as Record<string, unknown>)['mutationId'];
+      const mutationId = 'mutationId' in value ? value.mutationId : undefined;
       if (typeof mutationId !== 'string' || mutationId.length < 1) {
         return {
           issues: [

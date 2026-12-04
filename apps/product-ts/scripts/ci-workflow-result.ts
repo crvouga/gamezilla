@@ -62,8 +62,8 @@ if (import.meta.main) {
       fetch,
     });
     if (outcome.recorded) {
-      console.log(
-        `ci-workflow-result: ${workflow} ${passed ? 'passed' : 'failed'} recorded in ${environment}`
+      process.stdout.write(
+        `ci-workflow-result: ${workflow} ${passed ? 'passed' : 'failed'} recorded in ${environment}\n`
       );
     } else {
       console.error(

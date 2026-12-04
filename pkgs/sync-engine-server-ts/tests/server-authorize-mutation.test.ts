@@ -20,51 +20,19 @@ import { z } from 'zod';
 const SERVER_NOW = Date.parse('2026-09-19T12:00:00.000Z');
 const CLIENT_AT = '2026-09-19T08:00:00.000Z';
 
-type Verdict = { readonly status: string; readonly code?: string };
+const pingArgs = z.object({ n: z.number() });
 
-async function openHost(
-  authorize?: MutationAuthorize,
-  contentRulesTime?: Mutation<unknown>['contentRulesTime']
-) {
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema);
-  const ran: Array<{ readonly args: unknown; readonly env: MutationEnv }> = [];
-  const ping = defineMutation<{ readonly n: number }>({
-    name: 'ping',
-    args: z.object({ n: z.number() }),
-    ...(contentRulesTime === undefined ? {} : { contentRulesTime }),
-    async run({ env }, args) {
-      if (
-        env.contentRules?.checkWrite('note', 'changed rule').allowed === false
-      )
-        throw new MutationError(
-          'not_allowed',
-          'This note is no longer allowed.'
-        );
-      ran.push({ args, env });
-    },
-  });
+type Verdict = { readonly status: string; readonly code?: string | undefined };
+
+const verdictsBody = z.object({
+  verdicts: z.array(
+    z.object({ status: z.string(), code: z.string().optional() })
+  ),
+});
+
+function mutationSender(app: ReturnType<typeof createSyncApp>) {
   let seq = 0;
-  let id = 0;
-  const app = createSyncApp({
-    resolveAuth: async () => ({
-      actorId: 'actor',
-      deviceId: 'device',
-      accountId: null,
-      isAnon: true,
-    }),
-    getSql: () => db,
-    queries: {},
-    mutations: mutationRegistry([ping]),
-    now: () => SERVER_NOW,
-    createId: () => `id-${++id}`,
-    contentRulesAt: (atMs) => ({
-      checkWrite: () => ({ allowed: atMs < SERVER_NOW }),
-    }),
-    ...(authorize === undefined ? {} : { authorizeMutation: authorize }),
-  });
-  async function send(name: string, args: unknown): Promise<Verdict> {
+  return async function send(name: string, args: unknown): Promise<Verdict> {
     seq += 1;
     const res = await app.request('http://test/mutations', {
       method: 'POST',
@@ -87,10 +55,85 @@ async function openHost(
       }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { verdicts: Verdict[] };
+    const body = verdictsBody.parse(await res.json());
     return body.verdicts[0] ?? { status: 'missing' };
-  }
-  return { send, ran };
+  };
+}
+
+async function openHost(
+  authorize?: MutationAuthorize,
+  contentRulesTime?: Mutation<unknown>['contentRulesTime']
+) {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
+  const ran: Array<{ readonly args: unknown; readonly env: MutationEnv }> = [];
+  const ping = defineMutation<{ readonly n: number }>({
+    name: 'ping',
+    args: pingArgs,
+    ...(contentRulesTime === undefined ? {} : { contentRulesTime }),
+    async run({ env }, args) {
+      if (
+        env.contentRules?.checkWrite('note', 'changed rule').allowed === false
+      )
+        throw new MutationError(
+          'not_allowed',
+          'This note is no longer allowed.'
+        );
+      ran.push({ args, env });
+    },
+  });
+  let id = 0;
+  const app = createSyncApp({
+    resolveAuth: async () => ({
+      actorId: 'actor',
+      deviceId: 'device',
+      accountId: null,
+      isAnon: true,
+    }),
+    getSql: () => db,
+    queries: {},
+    mutations: mutationRegistry([ping]),
+    now: () => SERVER_NOW,
+    createId: () => `id-${++id}`,
+    contentRulesAt: (atMs) => ({
+      checkWrite: () => ({ allowed: atMs < SERVER_NOW }),
+    }),
+    ...(authorize === undefined ? {} : { authorizeMutation: authorize }),
+  });
+  return { send: mutationSender(app), ran };
+}
+
+async function hookRejectsBeforeBodyRuns() {
+  const seen: string[] = [];
+  const host = await openHost(async ({ name, args }) => {
+    seen.push(`${name}:${JSON.stringify(args)}`);
+    if (pingArgs.parse(args).n > 1) {
+      throw new MutationError('not_granted', 'denied by policy');
+    }
+  });
+  expect((await host.send('ping', { n: 1 })).status).toBe('applied');
+  expect(await host.send('ping', { n: 2 })).toMatchObject({
+    status: 'rejected',
+    code: 'not_granted',
+  });
+  expect(seen).toEqual(['ping:{"n":1}', 'ping:{"n":2}']);
+  expect(host.ran.map((r) => r.args)).toEqual([{ n: 1 }]);
+}
+
+async function hookSeesClientClockAndServerClock() {
+  // regression: sync-server-clock-missing-from-body
+  const seen: Array<{ readonly client: string; readonly server: number }> = [];
+  const host = await openHost(async ({ env, serverNow }) => {
+    seen.push({
+      client: env.now().toISOString(),
+      server: serverNow().getTime(),
+    });
+  });
+  await host.send('ping', { n: 1 });
+  expect(seen).toEqual([{ client: CLIENT_AT, server: SERVER_NOW }]);
+  expect(host.ran[0]?.env.now().toISOString()).toBe(CLIENT_AT);
+  expect(host.ran[0]?.env.serverNow?.().getTime()).toBe(SERVER_NOW);
 }
 
 describe('createSyncApp authorizeMutation', () => {
@@ -115,38 +158,15 @@ describe('createSyncApp authorizeMutation', () => {
     expect(host.ran).toHaveLength(1);
   });
 
-  test('a MutationError from the hook rejects before the body runs', async () => {
-    const seen: string[] = [];
-    const host = await openHost(async ({ name, args }) => {
-      seen.push(`${name}:${JSON.stringify(args)}`);
-      if ((args as { n: number }).n > 1) {
-        throw new MutationError('not_granted', 'denied by policy');
-      }
-    });
-    expect((await host.send('ping', { n: 1 })).status).toBe('applied');
-    expect(await host.send('ping', { n: 2 })).toMatchObject({
-      status: 'rejected',
-      code: 'not_granted',
-    });
-    expect(seen).toEqual(['ping:{"n":1}', 'ping:{"n":2}']);
-    expect(host.ran.map((r) => r.args)).toEqual([{ n: 1 }]);
-  });
+  test(
+    'a MutationError from the hook rejects before the body runs',
+    hookRejectsBeforeBodyRuns
+  );
 
-  test('the hook sees the client timestamp on env and the host clock as serverNow', async () => {
-    // regression: sync-server-clock-missing-from-body
-    const seen: Array<{ readonly client: string; readonly server: number }> =
-      [];
-    const host = await openHost(async ({ env, serverNow }) => {
-      seen.push({
-        client: env.now().toISOString(),
-        server: serverNow().getTime(),
-      });
-    });
-    await host.send('ping', { n: 1 });
-    expect(seen).toEqual([{ client: CLIENT_AT, server: SERVER_NOW }]);
-    expect(host.ran[0]?.env.now().toISOString()).toBe(CLIENT_AT);
-    expect(host.ran[0]?.env.serverNow?.().getTime()).toBe(SERVER_NOW);
-  });
+  test(
+    'the hook sees the client timestamp on env and the host clock as serverNow',
+    hookSeesClientClockAndServerClock
+  );
 
   test('framework bookkeeping mutations skip the hook', async () => {
     const seen: string[] = [];

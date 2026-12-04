@@ -4,10 +4,28 @@ import {
   type S3Client,
 } from '@aws-sdk/client-s3';
 
+const MAX_LIST_PAGES = 100_000;
+const MAX_LIST_ROUNDS = 100_000;
+const LIST_BATCH_SIZE = 16;
+
 type Directory = {
   readonly keys: readonly string[];
   readonly prefixes: readonly string[];
 };
+
+type ListWalk = {
+  readonly pending: string[];
+  readonly seen: Set<string>;
+  readonly keys: string[];
+};
+
+function objectKeys(
+  objects: readonly { readonly Key?: string | undefined }[]
+): string[] {
+  const keys: string[] = [];
+  for (const object of objects) if (object.Key) keys.push(object.Key);
+  return keys;
+}
 
 function childPrefixes(
   prefix: string,
@@ -35,16 +53,19 @@ async function listDirectory(
     new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix })
   );
   if (!first.IsTruncated)
-    return {
-      keys: (first.Contents ?? []).flatMap((object) =>
-        object.Key ? [object.Key] : []
-      ),
-      prefixes: [],
-    };
+    return { keys: objectKeys(first.Contents ?? []), prefixes: [] };
+  return listDirectoryPages(client, bucket, prefix);
+}
+
+async function listDirectoryPages(
+  client: S3Client,
+  bucket: string,
+  prefix: string
+): Promise<Directory> {
   const keys: string[] = [];
   const prefixes: string[] = [];
   let token: string | undefined;
-  for (;;) {
+  for (let pageIndex = 0; pageIndex < MAX_LIST_PAGES; pageIndex++) {
     const page = await client.send(
       new ListObjectsV2Command({
         Bucket: bucket,
@@ -53,14 +74,39 @@ async function listDirectory(
         ContinuationToken: token,
       })
     );
-    for (const object of page.Contents ?? [])
-      if (object.Key) keys.push(object.Key);
-    for (const child of childPrefixes(prefix, page.CommonPrefixes ?? []))
-      prefixes.push(child);
+    keys.push(...objectKeys(page.Contents ?? []));
+    prefixes.push(...childPrefixes(prefix, page.CommonPrefixes ?? []));
     if (!page.IsTruncated) return { keys, prefixes };
     if (!page.NextContinuationToken || page.NextContinuationToken === token)
       throw new Error('S3 listing pagination did not advance');
     token = page.NextContinuationToken;
+  }
+  throw new Error(
+    `S3 listing exceeded ${MAX_LIST_PAGES} pages under prefix: ${prefix}`
+  );
+}
+
+function absorbDirectory(walk: ListWalk, directory: Directory): void {
+  for (const key of directory.keys) walk.keys.push(key);
+  for (const child of directory.prefixes) {
+    if (walk.seen.has(child)) continue;
+    walk.seen.add(child);
+    walk.pending.push(child);
+  }
+}
+
+async function listRound(
+  client: S3Client,
+  bucket: string,
+  walk: ListWalk
+): Promise<void> {
+  const batch = walk.pending.splice(0, LIST_BATCH_SIZE);
+  const results = await Promise.allSettled(
+    batch.map((child) => listDirectory(client, bucket, child))
+  );
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
+    absorbDirectory(walk, result.value);
   }
 }
 
@@ -69,23 +115,21 @@ export async function listS3Keys(
   bucket: string,
   prefix: string
 ): Promise<readonly string[]> {
-  const pending = [prefix];
-  const seen = new Set(pending);
-  const keys: string[] = [];
-  while (pending.length > 0) {
-    const batch = pending.splice(0, 16);
-    const results = await Promise.allSettled(
-      batch.map((child) => listDirectory(client, bucket, child))
-    );
-    for (const result of results) {
-      if (result.status === 'rejected') throw result.reason;
-      for (const key of result.value.keys) keys.push(key);
-      for (const child of result.value.prefixes)
-        if (!seen.has(child)) {
-          seen.add(child);
-          pending.push(child);
-        }
-    }
+  const walk: ListWalk = {
+    pending: [prefix],
+    seen: new Set([prefix]),
+    keys: [],
+  };
+  for (
+    let round = 0;
+    round < MAX_LIST_ROUNDS && walk.pending.length > 0;
+    round++
+  ) {
+    await listRound(client, bucket, walk);
   }
-  return keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  if (walk.pending.length > 0)
+    throw new Error(
+      `S3 listing exceeded ${MAX_LIST_ROUNDS} rounds under prefix: ${prefix}`
+    );
+  return walk.keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }

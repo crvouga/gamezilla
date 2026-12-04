@@ -12,7 +12,7 @@ function dummyGame(id: string): GameDefinition {
   return { id, commandRouters: [], eventRouters: [], recoverEffects: () => [] };
 }
 
-describe('game plugin contract', () => {
+describe('game plugin contract: puzzle content and composition', () => {
   test('the two registries agree on independent puzzle rendering', () => {
     const shared = { id: 'a', puzzleContent: {} };
     const part = { Player: () => null };
@@ -58,7 +58,9 @@ describe('game plugin contract', () => {
     expect(again.name).toBe(module.name);
     expect(module.initialState()).toBeDefined();
   });
+});
 
+describe('game plugin contract: registry ids', () => {
   test('duplicate game ids are rejected at the composition root', () => {
     expect(() =>
       assertGameRegistry([dummyGame('dup'), dummyGame('dup')])
@@ -67,7 +69,9 @@ describe('game plugin contract', () => {
       assertGameRegistry([dummyGame('a'), dummyGame('b')])
     ).not.toThrow();
   });
+});
 
+describe('game plugin contract: client registry alignment and puzzles parts', () => {
   test('shared and client registries must line up by id, saying which entry to fix', () => {
     expect(() =>
       assertMatchingGameIds(

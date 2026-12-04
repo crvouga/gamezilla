@@ -255,19 +255,33 @@ function selectRole(element: Element): string {
   return element.hasAttribute('multiple') || size > 1 ? 'listbox' : 'combobox';
 }
 
+type ImplicitRule = (element: Element) => string | null;
+
+function linkOrGeneric(element: Element): string {
+  return element.hasAttribute('href') ? 'link' : 'generic';
+}
+
+const SPECIAL_IMPLICIT: ReadonlyMap<string, ImplicitRule> = new Map<
+  string,
+  ImplicitRule
+>([
+  ['a', linkOrGeneric],
+  ['area', linkOrGeneric],
+  ['input', inputRole],
+  ['img', imgRole],
+  ['select', selectRole],
+  ['header', (element) => landmarkUnlessScoped(element, 'banner')],
+  ['footer', (element) => landmarkUnlessScoped(element, 'contentinfo')],
+  ['section', (element) => namedRegion(element, 'region')],
+  ['form', (element) => namedRegion(element, 'form')],
+  ['div', () => 'generic'],
+  ['span', () => 'generic'],
+]);
+
 export function implicitRoleOf(element: Element): string | null {
   const tag = tagOf(element);
-  if (tag === 'a' || tag === 'area') {
-    return element.hasAttribute('href') ? 'link' : 'generic';
-  }
-  if (tag === 'input') return inputRole(element);
-  if (tag === 'img') return imgRole(element);
-  if (tag === 'select') return selectRole(element);
-  if (tag === 'header') return landmarkUnlessScoped(element, 'banner');
-  if (tag === 'footer') return landmarkUnlessScoped(element, 'contentinfo');
-  if (tag === 'section') return namedRegion(element, 'region');
-  if (tag === 'form') return namedRegion(element, 'form');
-  if (tag === 'div' || tag === 'span') return 'generic';
+  const special = SPECIAL_IMPLICIT.get(tag);
+  if (special !== undefined) return special(element);
   return TAG_ROLES[tag] ?? null;
 }
 

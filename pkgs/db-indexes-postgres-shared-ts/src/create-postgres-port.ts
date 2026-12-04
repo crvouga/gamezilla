@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { sortByName } from '@pkgs/db-indexes-root-shared-ts/compare';
@@ -30,36 +31,66 @@ import {
   renderDropIndexSql,
 } from './render-ddl';
 
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' ? value : null;
+}
+
+function commentMetaFromRecord(
+  value: unknown,
+  payload: string
+): OwnedMeta | null {
+  if (typeof value !== 'object' || value === null || !('name' in value)) {
+    return null;
+  }
+  const name = value.name;
+  if (typeof name !== 'string' || !isOwnedName(name)) return null;
+  return {
+    name: asOwnedIndexName(name),
+    deprecatedAt: numberOrNull(Reflect.get(value, 'deprecatedAt')),
+    usageAtDeprecation: numberOrNull(Reflect.get(value, 'usageAtDeprecation')),
+    payload,
+  };
+}
+
 function parseCommentMeta(comment: string | null): OwnedMeta | null {
   if (comment == null || comment.length === 0) return null;
   try {
-    const parsed = JSON.parse(comment) as {
-      name?: string;
-      deprecatedAt?: number | null;
-      usageAtDeprecation?: number | null;
-    };
-    if (typeof parsed.name !== 'string' || !isOwnedName(parsed.name)) {
-      return null;
-    }
-    return {
-      name: asOwnedIndexName(parsed.name),
-      deprecatedAt: parsed.deprecatedAt ?? null,
-      usageAtDeprecation: parsed.usageAtDeprecation ?? null,
-      payload: comment,
-    };
+    return commentMetaFromRecord(JSON.parse(comment), comment);
   } catch {
     return null;
   }
 }
 
+function readPlanTotalCost(root: unknown): number | undefined {
+  if (root == null) throw new TypeError('EXPLAIN plan root is missing');
+  if (typeof root !== 'object' || !('Plan' in root)) return undefined;
+  const plan = root.Plan;
+  if (typeof plan !== 'object' || plan === null || !('Total Cost' in plan)) {
+    return undefined;
+  }
+  const cost = plan['Total Cost'];
+  return typeof cost === 'number' ? cost : undefined;
+}
+
 function extractTotalCost(rows: readonly Record<string, unknown>[]): number {
   if (rows.length === 0) return 1;
-  const plan = rows[0]!['QUERY PLAN'];
+  const plan = present(rows[0], 'rows[0]')['QUERY PLAN'];
   const json = typeof plan === 'string' ? (JSON.parse(plan) as unknown) : plan;
   if (!Array.isArray(json) || json.length === 0) return 1;
-  const root = json[0] as { Plan?: { 'Total Cost'?: number } };
-  const cost = root.Plan?.['Total Cost'];
-  return typeof cost === 'number' && cost > 0 ? cost : 1;
+  const cost = readPlanTotalCost(json[0]);
+  return cost !== undefined && cost > 0 ? cost : 1;
+}
+
+async function resetHypopg(client: SqlClient): Promise<void> {
+  try {
+    await client.run(unsafe('SELECT hypopg_reset()'));
+  } catch (err) {
+    throw new Error(`hypopg_reset failed: ${errorMessage(err)}`);
+  }
 }
 
 async function introspectIndexes(client: SqlClient): Promise<IndexInfo[]> {
@@ -95,7 +126,12 @@ async function introspectIndexes(client: SqlClient): Promise<IndexInfo[]> {
       const columns =
         m?.[1]
           ?.split(',')
-          .map((c) => c.trim().replace(/"/g, '').split(' ')[0]!)
+          .map((c) =>
+            present(
+              c.trim().replace(/"/g, '').split(' ')[0],
+              "c.trim().replace(/\"/g, '').split(' ')[0]"
+            )
+          )
           .filter(Boolean) ?? [];
       return {
         name: r.indexname,
@@ -160,7 +196,7 @@ async function readOwnedMeta(client: SqlClient): Promise<OwnedMeta[]> {
   );
   const out: OwnedMeta[] = [];
   for (let i = 0; i < rows.length; i++) {
-    const r = rows[i]!;
+    const r = present(rows[i], 'rows[i]');
     if (!isOwnedName(r.indexname)) continue;
     const parsed = parseCommentMeta(r.description);
     if (parsed != null) {
@@ -237,7 +273,7 @@ async function evaluateOne(
       lowConfidence: false,
     };
   } catch {
-    await client.run(unsafe('SELECT hypopg_reset()')).catch(() => {});
+    await resetHypopg(client);
     return lowConfidenceEval(cand);
   }
 }
@@ -252,12 +288,12 @@ async function evaluateCandidates(
   const out: Eval[] = [];
   if (!hypopgOk) {
     for (let i = 0; i < cands.length; i++) {
-      out.push(lowConfidenceEval(cands[i]!));
+      out.push(lowConfidenceEval(present(cands[i], 'cands[i]')));
     }
     return out;
   }
   for (let i = 0; i < cands.length; i++) {
-    out.push(await evaluateOne(client, cands[i]!, stmts));
+    out.push(await evaluateOne(client, present(cands[i], 'cands[i]'), stmts));
   }
   return out;
 }
@@ -268,7 +304,7 @@ async function runCreateOrDrop(
 ): Promise<void> {
   switch (action.kind) {
     case 'create': {
-      const def = action.definition!;
+      const def = present(action.definition, 'action.definition');
       const name = ownedIndexName(def);
       assert.ok(name === action.name, 'name matches definition');
       try {
@@ -307,21 +343,55 @@ async function executeAction(
     'create needs definition'
   );
   const remaining = Math.max(1, deadline - clock.now());
+  const outcome = await runActionStatements(client, action, remaining);
+  const resetFailures = await resetActionSettings(client);
+  if (resetFailures.length === 0) return outcome;
+  return {
+    status: 'crashed',
+    reason: `session timeout reset failed: ${resetFailures.join('; ')}`,
+  };
+}
+
+async function runActionStatements(
+  client: SqlClient,
+  action: PlanAction,
+  remaining: number
+): Promise<ActionResult> {
   try {
     await client.run(unsafe(`SET lock_timeout = '2s'`));
     await client.run(unsafe(`SET statement_timeout = '${String(remaining)}'`));
     await runCreateOrDrop(client, action);
     return { status: 'ok' };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessage(err);
     if (/lock_timeout|canceling statement|timeout/i.test(msg)) {
       return { status: 'deferred', reason: msg };
     }
     return { status: 'failed', reason: msg };
-  } finally {
-    await client.run(unsafe(`SET lock_timeout = DEFAULT`)).catch(() => {});
-    await client.run(unsafe(`SET statement_timeout = DEFAULT`)).catch(() => {});
   }
+}
+
+async function resetSessionSetting(
+  client: SqlClient,
+  setting: 'lock_timeout' | 'statement_timeout'
+): Promise<string | null> {
+  try {
+    await client.run(unsafe(`SET ${setting} = DEFAULT`));
+    return null;
+  } catch (err) {
+    return errorMessage(err);
+  }
+}
+
+async function resetActionSettings(client: SqlClient): Promise<string[]> {
+  const lockFailure = await resetSessionSetting(client, 'lock_timeout');
+  const statementFailure = await resetSessionSetting(
+    client,
+    'statement_timeout'
+  );
+  return [lockFailure, statementFailure].filter(
+    (failure): failure is string => failure !== null
+  );
 }
 
 export function createPostgresPort(

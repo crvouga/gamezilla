@@ -35,6 +35,80 @@ function ArenaOpponent(): JSX.Element {
   );
 }
 
+function PaceChooser(props: {
+  pace: string;
+  onPace: (pace: string) => void;
+  onFind: () => void;
+  onStart: () => void;
+}): JSX.Element {
+  return (
+    <GameSection
+      title="Choose your pace"
+      description="Fast and focused or time to explore."
+    >
+      <GameChoiceGrid
+        label="Round length"
+        choices={PACES}
+        value={props.pace}
+        onChange={props.onPace}
+      />
+      <GameActions>
+        <GameActionButton
+          title="Find a rival"
+          variant="solid"
+          operation={() => {
+            props.onFind();
+            return Promise.resolve();
+          }}
+        />
+        <GameActionButton
+          title="Start round"
+          operation={() => {
+            props.onStart();
+            return Promise.resolve();
+          }}
+        />
+      </GameActions>
+      <GameDisclosure title="Round options">
+        <p>Extra choices stay here, without opening a dialog.</p>
+      </GameDisclosure>
+    </GameSection>
+  );
+}
+
+function SearchingState(props: { onStop: () => void }): JSX.Element {
+  return (
+    <GameSearchState
+      title="Finding a rival"
+      description="Looking for a round at your chosen pace."
+      elapsed="0 seconds"
+      actions={
+        <Button
+          title="Stop searching"
+          variant="outline"
+          onClick={props.onStop}
+        />
+      }
+    />
+  );
+}
+
+function ArenaOwnPlayer(): JSX.Element {
+  return (
+    <GamePlayerBar
+      name="Nova"
+      active
+      tags={
+        <>
+          <Badge intent="neutral" label="You" />
+          <Badge intent="success" label="Ready" />
+        </>
+      }
+      trailing={<GameClock label="Nova" value="5:00" active />}
+    />
+  );
+}
+
 type GameArenaExampleProps = {
   boardInteractive?: boolean;
   searching?: boolean;
@@ -77,70 +151,22 @@ export default function GameArenaExample(
               }
             />
           }
-          own={
-            <GamePlayerBar
-              name="Nova"
-              active
-              tags={
-                <>
-                  <Badge intent="neutral" label="You" />
-                  <Badge intent="success" label="Ready" />
-                </>
-              }
-              trailing={<GameClock label="Nova" value="5:00" active />}
-            />
-          }
+          own={<ArenaOwnPlayer />}
         >
           <DiscDropBoardExample interactive={props.boardInteractive ?? true} />
         </GameBoardStage>
         <Show
           when={searching()}
           fallback={
-            <GameSection
-              title="Choose your pace"
-              description="Fast and focused or time to explore."
-            >
-              <GameChoiceGrid
-                label="Round length"
-                choices={PACES}
-                value={pace()}
-                onChange={setPace}
-              />
-              <GameActions>
-                <GameActionButton
-                  title="Find a rival"
-                  variant="solid"
-                  operation={() => {
-                    setSearching(true);
-                    return Promise.resolve();
-                  }}
-                />
-                <GameActionButton
-                  title="Start round"
-                  operation={() => {
-                    setDeadline(clock.now() + 30_000);
-                    return Promise.resolve();
-                  }}
-                />
-              </GameActions>
-              <GameDisclosure title="Round options">
-                <p>Extra choices stay here, without opening a dialog.</p>
-              </GameDisclosure>
-            </GameSection>
+            <PaceChooser
+              pace={pace()}
+              onPace={setPace}
+              onFind={() => setSearching(true)}
+              onStart={() => setDeadline(clock.now() + 30_000)}
+            />
           }
         >
-          <GameSearchState
-            title="Finding a rival"
-            description="Looking for a round at your chosen pace."
-            elapsed="0 seconds"
-            actions={
-              <Button
-                title="Stop searching"
-                variant="outline"
-                onClick={() => setSearching(false)}
-              />
-            }
-          />
+          <SearchingState onStop={() => setSearching(false)} />
         </Show>
       </GameLayout>
     </ExampleRoot>

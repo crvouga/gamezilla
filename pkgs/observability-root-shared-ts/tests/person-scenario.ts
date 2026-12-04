@@ -23,13 +23,18 @@ export function directoryOf(
   };
 }
 
+const ada = {
+  'user.id': ADA,
+  'session.id': 'session-1',
+  'app.device.id': 'device-1',
+  'app.build.sha': 'abc1234',
+};
+
 export function adaEvening(): FixtureSpan[] {
-  const ada = {
-    'user.id': ADA,
-    'session.id': 'session-1',
-    'app.device.id': 'device-1',
-    'app.build.sha': 'abc1234',
-  };
+  return [...earlierActivity(), ...laterActivity()];
+}
+
+function earlierActivity(): FixtureSpan[] {
   return [
     {
       trace: 1,
@@ -81,6 +86,11 @@ export function adaEvening(): FixtureSpan[] {
       durationMs: 30,
       attributes: { ...ada, 'db.system.name': 'postgresql' },
     })),
+  ];
+}
+
+function laterActivity(): FixtureSpan[] {
+  return [
     {
       trace: 4,
       atMs: ASKED_MS - MINUTE,

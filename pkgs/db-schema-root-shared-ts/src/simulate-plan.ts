@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { backfillColumnReferences } from './backfill-expression';
 import type { DialectCaps } from './dialect-caps';
 import { asPackageIndexName } from './index-fingerprint';
@@ -73,7 +74,7 @@ function applyCreateTable(
 ): Step {
   if (work.tables.has(op.table)) return `table '${op.table}' already exists`;
   const primary = op.columns.filter((c) => c.isPrimaryKey);
-  if (primary.length !== 1 || primary[0]!.name !== 'id') {
+  if (primary.length !== 1 || present(primary[0], 'primary[0]').name !== 'id') {
     return `table '${op.table}' must have exactly the primary key 'id'`;
   }
   const names = new Set(op.columns.map((c) => c.name));
@@ -184,7 +185,7 @@ function applyDropInvalidIndex(
 ): Step {
   const at = work.indexes.findIndex((ix) => ix.name === op.name);
   if (at < 0) return `index '${op.name}' does not exist`;
-  if (work.indexes[at]!.invalid !== true) {
+  if (present(work.indexes[at], 'work.indexes[at]').invalid !== true) {
     return `index '${op.name}' is valid; reconcile never drops a valid index`;
   }
   if (asPackageIndexName(op.name) === null) {
@@ -200,10 +201,54 @@ function replaceColumn(
   column: string,
   change: (col: IntrospectedColumn) => IntrospectedColumn
 ): void {
-  const target = work.tables.get(table)!;
+  const target = present(work.tables.get(table), 'work.tables.get(table)');
   target.columns = target.columns.map((c) =>
     c.name === column ? change(c) : c
   );
+}
+
+function repairDropNotNull(
+  work: Working,
+  table: string,
+  column: string,
+  col: IntrospectedColumn
+): Step {
+  if (col.isPrimaryKey || col.name === 'id') {
+    return `primary key '${table}.${column}' must stay NOT NULL`;
+  }
+  if (col.nullable) return `column '${table}.${column}' is nullable`;
+  replaceColumn(work, table, column, (c) => ({ ...c, nullable: true }));
+  return undefined;
+}
+
+function repairWidenInteger(
+  work: Working,
+  table: string,
+  column: string,
+  col: IntrospectedColumn
+): Step {
+  const physical = normalizePgPhysical(col.physical);
+  if (col.type !== 'integer' || !['int2', 'int4'].includes(physical)) {
+    return `column '${table}.${column}' is not a narrow integer`;
+  }
+  replaceColumn(work, table, column, (c) => ({ ...c, physical: 'int8' }));
+  return undefined;
+}
+
+function repairDropDefault(
+  work: Working,
+  table: string,
+  column: string,
+  col: IntrospectedColumn
+): Step {
+  if (!DEFAULT_DROPPABLE.has(column)) {
+    return `default of '${table}.${column}' is not droppable`;
+  }
+  if (col.columnDefault == null || col.columnDefault === '') {
+    return `column '${table}.${column}' has no default`;
+  }
+  replaceColumn(work, table, column, (c) => ({ ...c, columnDefault: null }));
+  return undefined;
 }
 
 function applyRepair(
@@ -215,42 +260,26 @@ function applyRepair(
 ): Step {
   const col = columnOf(work, op.table, op.column);
   if (col === undefined) return `column '${op.table}.${op.column}' is absent`;
-  if (op.kind === 'drop_not_null') {
-    if (col.isPrimaryKey || col.name === 'id') {
-      return `primary key '${op.table}.${op.column}' must stay NOT NULL`;
-    }
-    if (col.nullable) return `column '${op.table}.${op.column}' is nullable`;
-    replaceColumn(work, op.table, op.column, (c) => ({ ...c, nullable: true }));
-    return undefined;
+  switch (op.kind) {
+    case 'drop_not_null':
+      return repairDropNotNull(work, op.table, op.column, col);
+    case 'widen_integer':
+      return repairWidenInteger(work, op.table, op.column, col);
+    case 'drop_default':
+      return repairDropDefault(work, op.table, op.column, col);
   }
-  if (op.kind === 'widen_integer') {
-    const physical = normalizePgPhysical(col.physical);
-    if (col.type !== 'integer' || !['int2', 'int4'].includes(physical)) {
-      return `column '${op.table}.${op.column}' is not a narrow integer`;
-    }
-    replaceColumn(work, op.table, op.column, (c) => ({
-      ...c,
-      physical: 'int8',
-    }));
-    return undefined;
-  }
-  if (!DEFAULT_DROPPABLE.has(op.column)) {
-    return `default of '${op.table}.${op.column}' is not droppable`;
-  }
-  if (col.columnDefault == null || col.columnDefault === '') {
-    return `column '${op.table}.${op.column}' has no default`;
-  }
-  replaceColumn(work, op.table, op.column, (c) => ({
-    ...c,
-    columnDefault: null,
-  }));
-  return undefined;
+}
+
+function checkPermitted(work: Working, op: ServerOperation): Step {
+  if (work.caps.permittedOperations.includes(op.kind)) return undefined;
+  return `${work.caps.engine} does not permit ${op.kind}`;
 }
 
 function applyOperation(work: Working, op: ServerOperation): Step {
-  if (!work.caps.permittedOperations.includes(op.kind)) {
-    return `${work.caps.engine} does not permit ${op.kind}`;
-  }
+  return checkPermitted(work, op) ?? dispatchOperation(work, op);
+}
+
+function dispatchOperation(work: Working, op: ServerOperation): Step {
   switch (op.kind) {
     case 'create_table':
       return applyCreateTable(work, op);

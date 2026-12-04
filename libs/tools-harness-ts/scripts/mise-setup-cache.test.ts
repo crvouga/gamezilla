@@ -1,35 +1,36 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { requireRecord } from './checked-json';
+import { stepsIn } from './workflow-shape';
 
 // regression: mise-cache-stall-consumes-verification-budget
 test('fresh runners install pinned tools without the stalled tool archive', () => {
-  const setup = Bun.YAML.parse(
-    readFileSync(
-      join(import.meta.dirname, '../../../.github/actions/setup/action.yml'),
-      'utf8'
-    )
-  ) as {
-    runs: {
-      steps: {
-        name?: string;
-        run?: string;
-        uses?: string;
-        if?: string;
-        'continue-on-error'?: boolean;
-        with?: Record<string, unknown>;
-      }[];
-    };
+  const setupRoot = requireRecord(
+    Bun.YAML.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../.github/actions/setup/action.yml'),
+        'utf8'
+      )
+    ),
+    'setup action'
+  );
+  const setup = {
+    steps: stepsIn(
+      requireRecord(setupRoot['runs'], 'setup action runs'),
+      'setup action'
+    ),
   };
-  const installs = setup.runs.steps.filter((step) =>
+  const installs = setup.steps.filter((step) =>
     step.uses?.startsWith('jdx/mise-action@')
   );
   expect(installs).toHaveLength(1);
-  const install = installs[0]!;
+  const install = present(installs[0], 'installs[0]');
   expect(install.uses).toMatch(/^jdx\/mise-action@[a-f0-9]{40}$/);
   expect(install.if).toContain("steps.pr-tools.outputs.cache-hit != 'true'");
   expect(install['continue-on-error']).toBe(true);
-  const fallback = setup.runs.steps.find(
+  const fallback = setup.steps.find(
     (step) =>
       step.uses?.startsWith('actions/cache/restore@') &&
       step.if === "steps.mise.outcome == 'failure'"
@@ -37,7 +38,7 @@ test('fresh runners install pinned tools without the stalled tool archive', () =
   expect(fallback?.with?.['fail-on-cache-miss']).toBe(true);
   expect(fallback?.with?.['path']).toBe('~/.local/share/mise');
   // regression: mise-cached-env-paths-unsupported
-  const activate = setup.runs.steps.find(
+  const activate = setup.steps.find(
     (step) => step.name === 'Activate the restored toolchain'
   );
   expect(activate?.run).toContain(
@@ -49,10 +50,10 @@ test('fresh runners install pinned tools without the stalled tool archive', () =
     "${{ inputs.tools || '--include-lazy' }}"
   );
   expect(install.with?.['cache']).toContain("inputs.tools != ''");
-  const restore = setup.runs.steps.find(
+  const restore = setup.steps.find(
     (step) => step.name === 'Restore PR tool binaries'
   );
-  const save = setup.runs.steps.find(
+  const save = setup.steps.find(
     (step) => step.name === 'Save PR tool binaries'
   );
   expect(restore?.with?.['path']).toBe(save?.with?.['path']);

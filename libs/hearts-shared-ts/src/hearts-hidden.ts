@@ -1,5 +1,6 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { type Card, DECK, parseCards, writeCards } from './hearts-cards';
-import { HEARTS_SIDES, type Seat } from './hearts-position';
+import { HEARTS_SIDES, type Seat, seatAt } from './hearts-position';
 
 export type Shuffler = readonly [number, number, number, number];
 export type HeartsHidden = {
@@ -17,22 +18,33 @@ function readShuffler(text: string): Shuffler | null {
   const words = text.split('.');
   if (words.length !== 4 || !words.every((word) => WORD.test(word)))
     return null;
-  const state = words.map(Number);
+  const [a = 0, b = 0, c = 0, d = 0] = words.map(Number);
+  const state: Shuffler = [a, b, c, d];
   if (state.some((word) => word > 0xffffffff) || state.every((w) => w === 0))
     return null;
-  return state as unknown as Shuffler;
+  return state;
+}
+
+function readHands(parts: readonly string[]): Card[][] | null {
+  const hands: Card[][] = [];
+  for (const part of parts) {
+    const hand = parseCards(part);
+    if (hand === null) return null;
+    hands.push(hand);
+  }
+  return hands;
 }
 
 export function readHidden(text: string): HeartsHidden | null {
   const parts = text.split('|');
   if (parts.length !== 5) return null;
-  const shuffler = readShuffler(parts[0]!);
+  const shuffler = readShuffler(present(parts[0], 'parts[0]'));
   if (shuffler === null) return null;
-  const hands = parts.slice(1).map(parseCards);
-  if (hands.some((hand) => hand === null)) return null;
+  const hands = readHands(parts.slice(1));
+  if (hands === null) return null;
   const all = hands.flat();
   if (new Set(all).size !== all.length) return null;
-  return { shuffler, hands: hands as Card[][] };
+  return { shuffler, hands };
 }
 
 const rotl = (x: number, k: number): number =>
@@ -55,17 +67,19 @@ function next(state: Shuffler): {
 }
 
 export function shufflerFrom(words: readonly number[]): Shuffler {
-  const state = [0, 1, 2, 3].map((i) => (words[i] ?? 0) >>> 0);
-  return (state.every((word) => word === 0)
-    ? [1, 0, 0, 0]
-    : state) as unknown as Shuffler;
+  const [a = 0, b = 0, c = 0, d = 0] = words;
+  const state: Shuffler = [a >>> 0, b >>> 0, c >>> 0, d >>> 0];
+  return state.every((word) => word === 0) ? [1, 0, 0, 0] : state;
 }
 
 export function shuffleDeck(random: () => number): Card[] {
   const deck = [...DECK];
   for (let at = deck.length - 1; at > 0; at -= 1) {
     const pick = Math.min(at, Math.floor(random() * (at + 1)));
-    [deck[at], deck[pick]] = [deck[pick]!, deck[at]!];
+    [deck[at], deck[pick]] = [
+      present(deck[pick], 'deck[pick]'),
+      present(deck[at], 'deck[at]'),
+    ];
   }
   return deck;
 }
@@ -87,7 +101,7 @@ export function dealFrom(shuffler: Shuffler): HeartsHidden {
 }
 
 export function twoOfClubsSeat(hidden: HeartsHidden): Seat {
-  const seat = hidden.hands.findIndex((hand) => hand.includes('2C'));
-  if (seat < 0) throw new Error('every deal holds the two of clubs');
-  return seat as Seat;
+  const seat = seatAt(hidden.hands.findIndex((hand) => hand.includes('2C')));
+  if (seat === undefined) throw new Error('every deal holds the two of clubs');
+  return seat;
 }

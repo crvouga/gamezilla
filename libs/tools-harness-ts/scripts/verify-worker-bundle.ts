@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { isJsonRecord, jsonRecordField } from './json-fields';
 import {
   compatibilityDateProblem,
   readCompatibilityDate,
@@ -39,18 +40,34 @@ if (dateProblem !== null) {
 const outDir = join(pkgDir, '.cache/worker-bundle');
 removeTree(outDir);
 
+function reportBundle(dir: string, name: string): boolean {
+  const gzipBytes = gzipSync(readFileSync(join(dir, name))).byteLength;
+  const kib = (gzipBytes / 1024).toFixed(0);
+  const limitKib = (WORKER_GZIP_LIMIT_BYTES / 1024).toFixed(0);
+  if (gzipBytes > WORKER_GZIP_LIMIT_BYTES) {
+    console.error(
+      `worker bundle: ${name} is ${kib} KiB gzip > ${limitKib} KiB`
+    );
+    return true;
+  }
+  process.stdout.write(
+    `worker bundle: ${name} ${kib} KiB gzip (limit ${limitKib} KiB)\n`
+  );
+  return false;
+}
+
 function reRoot(path: unknown): unknown {
   if (typeof path !== 'string' || path.startsWith('/')) return path;
   return `../${path.replace(/^\.\//, '')}`;
 }
 
-const committed = resolveIdentityPlaceholders(
-  Bun.TOML.parse(readFileSync(join(pkgDir, 'wrangler.toml'), 'utf8')) as Record<
-    string,
-    unknown
-  >
+const parsedToml: unknown = Bun.TOML.parse(
+  readFileSync(join(pkgDir, 'wrangler.toml'), 'utf8')
 );
-const assets = committed['assets'] as Record<string, unknown> | undefined;
+if (!isJsonRecord(parsedToml))
+  throw new TypeError('wrangler.toml must parse to a table');
+const committed = resolveIdentityPlaceholders(parsedToml);
+const assets = jsonRecordField(committed, 'assets');
 const rendered = {
   ...committed,
   main: reRoot(committed['main']),
@@ -83,20 +100,5 @@ if (bundles.length === 0) {
   process.exit(1);
 }
 
-let failed = false;
-for (const name of bundles) {
-  const gzipBytes = gzipSync(readFileSync(join(outDir, name))).byteLength;
-  const kib = (gzipBytes / 1024).toFixed(0);
-  const limitKib = (WORKER_GZIP_LIMIT_BYTES / 1024).toFixed(0);
-  if (gzipBytes > WORKER_GZIP_LIMIT_BYTES) {
-    console.error(
-      `worker bundle: ${name} is ${kib} KiB gzip > ${limitKib} KiB`
-    );
-    failed = true;
-  } else {
-    console.log(
-      `worker bundle: ${name} ${kib} KiB gzip (limit ${limitKib} KiB)`
-    );
-  }
-}
-process.exit(failed ? 1 : 0);
+const failures = bundles.map((name) => reportBundle(outDir, name));
+process.exit(failures.some((failed) => failed) ? 1 : 0);

@@ -2,12 +2,17 @@ import type { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { assertKeywordRecord } from '@pkgs/keyword-shared-ts/keyword';
 import type { KvRecord } from './interface';
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export function assertKvRecord(
   a: Assert,
   value: unknown,
   label: string
 ): asserts value is KvRecord {
-  assertKeywordRecord(a, value as Record<string, unknown>, label);
+  a.ok(isPlainRecord(value), `${label} must be a plain record`);
+  assertKeywordRecord(a, value, label);
 }
 
 export function parseKvRecordFromUnknown(
@@ -27,5 +32,5 @@ export function parseKvRecordFromUnknown(
     }
   }
   assertKvRecord(a, v, label);
-  return v as KvRecord;
+  return v;
 }

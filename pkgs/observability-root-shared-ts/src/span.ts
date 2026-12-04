@@ -1,4 +1,3 @@
-import type { Attributes as OtelAttributes } from '@opentelemetry/api';
 import {
   context,
   type Span,
@@ -25,9 +24,7 @@ export function startSpan(
 ): DisposableSpan {
   const span = trace.getTracer(TRACER_NAME).startSpan(name, {
     ...options,
-    ...(attributes === undefined
-      ? {}
-      : { attributes: attributes as OtelAttributes }),
+    ...(attributes === undefined ? {} : { attributes }),
   });
   return Object.assign(span, {
     [Symbol.dispose]() {
@@ -47,9 +44,7 @@ export async function withSpan<T>(
     name,
     {
       ...options,
-      ...(attributes === undefined
-        ? {}
-        : { attributes: attributes as OtelAttributes }),
+      ...(attributes === undefined ? {} : { attributes: attributes }),
     },
     async (span) => {
       try {
@@ -93,8 +88,7 @@ export function recordException(span: Span, error: unknown): void {
   span.recordException(
     error instanceof Error ? error : new Error(String(error))
   );
-  if (error instanceof ReproducibleError)
-    span.setAttributes(error.diagnostic as OtelAttributes);
+  if (error instanceof ReproducibleError) span.setAttributes(error.diagnostic);
 }
 
 export async function observeSync<T>(

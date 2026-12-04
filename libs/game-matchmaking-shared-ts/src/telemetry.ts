@@ -89,26 +89,8 @@ export const MULTIPLAYER_TELEMETRY = [
   gameAbortedEvent,
 ] as const;
 
-export async function recordGameTransition(
-  tx: SqlTx,
-  input: {
-    readonly before: MultiplayerGame;
-    readonly after: MultiplayerGame;
-    readonly nowMs: number;
-    readonly synthetic?: boolean;
-  }
-): Promise<void> {
-  const { before, after, nowMs } = input;
-  const ctx = {
-    tx,
-    env: { now: () => new Date(nowMs), createId: () => after.id },
-  };
-  const envelope = {
-    id: after.id,
-    occurredAtMs: nowMs,
-    ...(input.synthetic === undefined ? {} : { synthetic: input.synthetic }),
-  };
-  const attributes = {
+function participantAttributes(after: MultiplayerGame) {
+  return {
     'participant.white.id': telemetrySubjectId(`subject.id:${after.white_id}`),
     'participant.black.id': telemetrySubjectId(`subject.id:${after.black_id}`),
     ...(after.red_id
@@ -131,6 +113,28 @@ export async function recordGameTransition(
       ? {}
       : { 'game.time_control': after.time_control }),
   } as const;
+}
+
+export async function recordGameTransition(
+  tx: SqlTx,
+  input: {
+    readonly before: MultiplayerGame;
+    readonly after: MultiplayerGame;
+    readonly nowMs: number;
+    readonly synthetic?: boolean;
+  }
+): Promise<void> {
+  const { before, after, nowMs } = input;
+  const ctx = {
+    tx,
+    env: { now: () => new Date(nowMs), createId: () => after.id },
+  };
+  const envelope = {
+    id: after.id,
+    occurredAtMs: nowMs,
+    ...(input.synthetic === undefined ? {} : { synthetic: input.synthetic }),
+  };
+  const attributes = participantAttributes(after);
   const ready = SETUP_READINESS.find((sides) => sides === after.setup_ready);
   if (ready !== undefined && before.setup_ready !== after.setup_ready)
     await gameSetupReadyEvent.outbox.enqueue(ctx, {

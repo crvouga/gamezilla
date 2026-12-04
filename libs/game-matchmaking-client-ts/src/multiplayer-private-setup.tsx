@@ -6,12 +6,105 @@ import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { dynamic, type JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import type { MultiplayerPrivateSetup } from './use-multiplayer-private-setup';
+
+function SetupChooser(props: {
+  readonly game: MultiplayerGame;
+  readonly setup: MultiplayerPrivateSetup;
+  readonly side: GameSide;
+  readonly offline: boolean;
+  readonly onChoose: (setup: string) => Promise<void>;
+}): JSX.Element {
+  const presentation = useGamePresentation();
+  const SetupBoard = dynamic(() => presentation(props.game.fen).SetupBoard);
+  return (
+    <>
+      <Show when={presentation(props.game.fen).SetupBoard}>
+        <SetupBoard
+          setup={props.setup.draft()}
+          side={props.side}
+          locked={props.offline}
+          onChange={(next: string) => props.setup.arrange(next)}
+          testId="multiplayer-setup"
+        />
+      </Show>
+      <GameActions>
+        <GameActionButton
+          title={<Trans>Random setup</Trans>}
+          dataSet={{ testid: 'multiplayer-setup-random' }}
+          disabled={props.offline}
+          operation={async () => props.setup.random()}
+        />
+        <GameActionButton
+          title={<Trans>Choose this setup</Trans>}
+          variant="solid"
+          dataSet={{ testid: 'multiplayer-setup-choose' }}
+          disabled={!props.setup.complete()}
+          operation={() => props.onChoose(props.setup.draft())}
+        />
+      </GameActions>
+    </>
+  );
+}
+
+function SetupCompleteness(props: {
+  readonly setup: MultiplayerPrivateSetup;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.setup.complete()}
+      fallback={<Trans>Your private setup is incomplete.</Trans>}
+    >
+      <Trans>Your private setup is complete.</Trans>
+    </Show>
+  );
+}
+
+function SetupStatusLine(props: {
+  readonly game: MultiplayerGame;
+  readonly setup: MultiplayerPrivateSetup;
+}): JSX.Element {
+  const side = () => props.setup.side() ?? 'white';
+  const allReady = () =>
+    multiplayerSides(props.game).every((which) => props.setup.ready(which));
+  return (
+    <P
+      variant="bodyBold"
+      role="status"
+      dataSet={{ testid: 'multiplayer-setup-status' }}
+    >
+      <Show
+        when={props.setup.side() !== null}
+        fallback={<Trans>The players are choosing their private setups.</Trans>}
+      >
+        <Show
+          when={props.setup.ready(side())}
+          fallback={<SetupCompleteness setup={props.setup} />}
+        >
+          <Show
+            when={allReady()}
+            fallback={
+              <Trans>You are ready. Waiting for the other player.</Trans>
+            }
+          >
+            <Show
+              when={multiplayerSides(props.game).length === 2}
+              fallback={<Trans>All players are ready.</Trans>}
+            >
+              <Trans>Both players are ready.</Trans>
+            </Show>
+          </Show>
+        </Show>
+      </Show>
+    </P>
+  );
+}
 
 /**
  * While a matched game waits for private setups: the person's own setup
@@ -23,13 +116,8 @@ export function MultiplayerPrivateSetupPanel(props: {
   readonly setup: MultiplayerPrivateSetup;
   readonly onChoose: (setup: string) => Promise<void>;
 }): JSX.Element {
-  const presentation = useGamePresentation();
   const sync = useSyncEngine();
   const offline = () => !sync.status().online;
-  const side = () => props.setup.side() ?? 'white';
-  const allReady = () =>
-    multiplayerSides(props.game).every((which) => props.setup.ready(which));
-  const SetupBoard = dynamic(() => presentation(props.game.fen).SetupBoard);
   return (
     <Show when={props.setup.has() && awaitingSetups(props.game)}>
       <GameSection
@@ -41,69 +129,15 @@ export function MultiplayerPrivateSetupPanel(props: {
         }
       >
         <Show when={props.setup.choosing()}>
-          <Show when={presentation(props.game.fen).SetupBoard}>
-            <SetupBoard
-              setup={props.setup.draft()}
-              side={side()}
-              locked={offline()}
-              onChange={(next: string) => props.setup.arrange(next)}
-              testId="multiplayer-setup"
-            />
-          </Show>
-          <GameActions>
-            <GameActionButton
-              title={<Trans>Random setup</Trans>}
-              dataSet={{ testid: 'multiplayer-setup-random' }}
-              disabled={offline()}
-              operation={async () => props.setup.random()}
-            />
-            <GameActionButton
-              title={<Trans>Choose this setup</Trans>}
-              variant="solid"
-              dataSet={{ testid: 'multiplayer-setup-choose' }}
-              disabled={!props.setup.complete()}
-              operation={() => props.onChoose(props.setup.draft())}
-            />
-          </GameActions>
+          <SetupChooser
+            game={props.game}
+            setup={props.setup}
+            side={props.setup.side() ?? 'white'}
+            offline={offline()}
+            onChoose={props.onChoose}
+          />
         </Show>
-        <P
-          variant="bodyBold"
-          role="status"
-          dataSet={{ testid: 'multiplayer-setup-status' }}
-        >
-          <Show
-            when={props.setup.side() !== null}
-            fallback={
-              <Trans>The players are choosing their private setups.</Trans>
-            }
-          >
-            <Show
-              when={props.setup.ready(side())}
-              fallback={
-                <Show
-                  when={props.setup.complete()}
-                  fallback={<Trans>Your private setup is incomplete.</Trans>}
-                >
-                  <Trans>Your private setup is complete.</Trans>
-                </Show>
-              }
-            >
-              <Show
-                when={allReady()}
-                fallback={
-                  <Trans>You are ready. Waiting for the other player.</Trans>
-                }
-              >
-                <Show
-                  when={multiplayerSides(props.game).length === 2}
-                  fallback={<Trans>All players are ready.</Trans>}
-                >
-                  <Trans>Both players are ready.</Trans>
-                </Show>
-              </Show>
-            </Show>
-          </Show>
-        </P>
+        <SetupStatusLine game={props.game} setup={props.setup} />
         <MultiplayerSetupReadiness game={props.game} setup={props.setup} />
       </GameSection>
     </Show>

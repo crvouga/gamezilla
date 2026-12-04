@@ -25,19 +25,28 @@ import { RoomDurableObjectAdapterBase } from './adapter-base';
 const DEFAULT_IDENTITY_HEADER = 'x-actor-id' as const;
 const DEFAULT_CLIENT_ID_HEADER = 'x-actor-client-id' as const;
 
+type AdapterModule<S extends RoomState> = RoomModule<
+  S,
+  RoomCommandPayload,
+  RoomEvent,
+  string
+>;
+
 export type CreateDurableObjectAdapterOptions<
   S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-  Identity,
   Env = unknown,
 > = {
-  modules: readonly RoomModule<S, C, E, Identity>[];
+  modules: readonly AdapterModule<S>[];
   identityHeader?: string;
   clientIdHeader?: string;
-  parseIdentity?: (raw: string) => Identity | null;
+  parseIdentity?: (raw: string) => string | null;
   grantsHeader?: string;
-  authorize?: RoomServerConfig<S, C, E, Identity>['authorize'];
+  authorize?: RoomServerConfig<
+    S,
+    RoomCommandPayload,
+    RoomEvent,
+    string
+  >['authorize'];
   ready?: () => Promise<void>;
   createStorage?: (
     state: DurableObjectInstanceState,
@@ -49,53 +58,52 @@ export type CreateDurableObjectAdapterOptions<
   createId: CreateId;
   effectHandlers?: readonly RoomEffectHandler[];
   telemetry: (env: Env) => DurableObjectTelemetry;
-  serviceIdentity?: Identity;
+  serviceIdentity?: string;
 };
 
-function defaultParseIdentity<Identity>(raw: string): Identity | null {
-  if (raw.length === 0) return null;
-  return raw as unknown as Identity;
+function defaultParseIdentity(raw: string): string | null {
+  return raw.length === 0 ? null : raw;
 }
 
-function resolveOptions<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-  Identity,
-  Env,
->(
-  options: CreateDurableObjectAdapterOptions<S, C, E, Identity, Env>
-): ResolvedAdapterConfig<S, C, E, Identity, Env> {
+function defaultCreateStorage(
+  state: DurableObjectInstanceState,
+  _env: unknown,
+  moduleName: RoomModuleName
+): RoomStorage {
+  return new DurableObjectRoomStorage(state.storage, moduleName);
+}
+
+function indexModulesByName<S extends RoomState>(
+  modules: readonly AdapterModule<S>[]
+): Map<RoomModuleName, AdapterModule<S>> {
+  const modulesByName = new Map<RoomModuleName, AdapterModule<S>>();
+  for (const mod of modules) {
+    const name = assertRoomModuleName(String(mod.name));
+    if (modulesByName.has(name)) {
+      assert.fail(
+        `createDurableObjectAdapter: duplicate module name ${JSON.stringify(name)}`
+      );
+    }
+    modulesByName.set(name, mod);
+  }
+  return modulesByName;
+}
+
+function resolveOptions<S extends RoomState, Env>(
+  options: CreateDurableObjectAdapterOptions<S, Env>
+): ResolvedAdapterConfig<S, RoomCommandPayload, RoomEvent, string, Env> {
   const { modules } = options;
   assert.nonEmptyArray(
     modules,
     'createDurableObjectAdapter: `modules` must be a non-empty array of RoomModule values'
   );
-  const seen = new Set<RoomModuleName>();
-  const modulesByName = new Map<
-    RoomModuleName,
-    RoomModule<S, C, E, Identity>
-  >();
-  for (const mod of modules) {
-    const name = assertRoomModuleName(String(mod.name));
-    if (seen.has(name)) {
-      assert.fail(
-        `createDurableObjectAdapter: duplicate module name ${JSON.stringify(name)}`
-      );
-    }
-    seen.add(name);
-    modulesByName.set(name, mod);
-  }
   return {
-    modulesByName,
+    modulesByName: indexModulesByName(modules),
     identityHeader: options.identityHeader ?? DEFAULT_IDENTITY_HEADER,
     clientIdHeader: options.clientIdHeader ?? DEFAULT_CLIENT_ID_HEADER,
     grantsHeader: options.grantsHeader ?? ROOM_GRANTS_HEADER,
-    parseIdentity: options.parseIdentity ?? defaultParseIdentity<Identity>,
-    createStorage:
-      options.createStorage ??
-      ((state, _env, moduleName) =>
-        new DurableObjectRoomStorage(state.storage, moduleName)),
+    parseIdentity: options.parseIdentity ?? defaultParseIdentity,
+    createStorage: options.createStorage ?? defaultCreateStorage,
     clock: options.clock,
     timers: options.timers,
     createId: options.createId,
@@ -107,21 +115,12 @@ function resolveOptions<
   };
 }
 
-export function createDurableObjectAdapter<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-  Identity,
-  Env = unknown,
->(
-  options: CreateDurableObjectAdapterOptions<S, C, E, Identity, Env>
+export function createDurableObjectAdapter<S extends RoomState, Env = unknown>(
+  options: CreateDurableObjectAdapterOptions<S, Env>
 ): DurableObjectClass<Env> {
   const config = resolveOptions(options);
   return class RoomDurableObjectAdapter extends RoomDurableObjectAdapterBase<
     S,
-    C,
-    E,
-    Identity,
     Env
   > {
     constructor(ctx: DurableObjectInstanceState, env: Env) {

@@ -14,6 +14,7 @@ import { fakeMetrics, httpSeries, replaySeries } from './fake-metrics';
 import { readRepoFile } from './specs';
 
 const NOW = Date.UTC(2026, 9, 15, 12);
+const HOUR = 3_600_000;
 const ENV = 'prd';
 const PEOPLE = ['sync', 'session', 'room', 'billing', 'app'];
 
@@ -111,7 +112,9 @@ describe('a product that degrades', () => {
       6
     );
   });
+});
 
+describe('a product that degrades: who is failing', () => {
   test('failures only machines meet do not', async () => {
     const machinesFail = healthyTraffic.map((t) =>
       t.group === 'machine' || t.group === 'telemetry'
@@ -152,7 +155,9 @@ describe('a product that degrades', () => {
     );
     expect(failing['changes-are-saved']?.evaluation.met).toBe(false);
   });
+});
 
+describe('a product that degrades: how slowly', () => {
   test('slow answers people wait on break both speed objectives by their own bound', async () => {
     const slowish = healthyTraffic.map((t) =>
       t.group === 'sync' ? { ...t, seconds: 1 } : t
@@ -340,21 +345,21 @@ describe('alerts on the same product', () => {
   });
 });
 
+const hourly = (failing: ReadonlySet<number>, environment = ENV) => [
+  {
+    name: 'synthetic_check_result',
+    environment,
+    labels: { app_synthetic_check: 'auth.sign-in' },
+    points: Array.from({ length: 168 }, (_, i) => ({
+      atMs: NOW - i * HOUR - 60_000,
+      value: failing.has(i) ? 0 : 1,
+    })),
+  },
+];
+
 // regression: ci-provider-native-health-history
 describe("the team's checks from outside", () => {
   const SIGN_IN = readRepoFile('specs/auth/signing-in.openslo.yaml');
-  const HOUR = 3_600_000;
-  const hourly = (failing: ReadonlySet<number>, environment = ENV) => [
-    {
-      name: 'synthetic_check_result',
-      environment,
-      labels: { app_synthetic_check: 'auth.sign-in' },
-      points: Array.from({ length: 168 }, (_, i) => ({
-        atMs: NOW - i * HOUR - 60_000,
-        value: failing.has(i) ? 0 : 1,
-      })),
-    },
-  ];
   const judge = async (samples: ReturnType<typeof hourly>) => {
     const checked = await checkObjectiveSpec({
       text: SIGN_IN,
@@ -407,43 +412,43 @@ describe("the team's checks from outside", () => {
   });
 });
 
+const games = [
+  'battleship.battleship-health',
+  'connect-four.connect-four-health',
+  'journeys.back-from-quoridor',
+  'journeys.battleship-game',
+  'journeys.chess-puzzle-history',
+  'journeys.connect-four-game',
+  'journeys.critical-journeys',
+  'journeys.game-session',
+  'journeys.hearts-first-trick',
+  'journeys.hearts-start',
+  'journeys.join-and-offline',
+  'journeys.light-cycles-start',
+  'journeys.multiplayer-game',
+  'journeys.numberlink-packs',
+  'journeys.pong-game',
+  'journeys.quoridor-game',
+  'journeys.recover-game-session',
+  'journeys.return-to-quoridor',
+  'journeys.sokoban-packs',
+  'journeys.word-tiles-start',
+  'quoridor.quoridor-health',
+];
+const runs = (brokenFor: number) =>
+  games.map((game) => ({
+    name: 'synthetic_check_result',
+    environment: ENV,
+    labels: { app_synthetic_check: game },
+    points: Array.from({ length: 168 }, (_, i) => ({
+      atMs: NOW - i * HOUR - 60_000,
+      value: game === 'journeys.pong-game' && i < brokenFor ? 0 : 1,
+    })),
+  }));
+
 // regression: one-broken-game-never-pages
 describe('one broken game among the journeys', () => {
   const JOURNEYS = readRepoFile('specs/journeys/game-journeys.openslo.yaml');
-  const HOUR = 3_600_000;
-  const games = [
-    'battleship.battleship-health',
-    'connect-four.connect-four-health',
-    'journeys.back-from-quoridor',
-    'journeys.battleship-game',
-    'journeys.chess-puzzle-history',
-    'journeys.connect-four-game',
-    'journeys.critical-journeys',
-    'journeys.game-session',
-    'journeys.hearts-first-trick',
-    'journeys.hearts-start',
-    'journeys.join-and-offline',
-    'journeys.light-cycles-start',
-    'journeys.multiplayer-game',
-    'journeys.numberlink-packs',
-    'journeys.pong-game',
-    'journeys.quoridor-game',
-    'journeys.recover-game-session',
-    'journeys.return-to-quoridor',
-    'journeys.sokoban-packs',
-    'journeys.word-tiles-start',
-    'quoridor.quoridor-health',
-  ];
-  const runs = (brokenFor: number) =>
-    games.map((game) => ({
-      name: 'synthetic_check_result',
-      environment: ENV,
-      labels: { app_synthetic_check: game },
-      points: Array.from({ length: 168 }, (_, i) => ({
-        atMs: NOW - i * HOUR - 60_000,
-        value: game === 'journeys.pong-game' && i < brokenFor ? 0 : 1,
-      })),
-    }));
 
   // regression: slo-missing-game-check-judged-healthy
   test('a missing game check cannot borrow the other games successful results', async () => {

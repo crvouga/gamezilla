@@ -22,6 +22,7 @@ import {
   NUMBERLINK_JOURNEY_BOARD,
   observeNumberlinkJourneyRow,
 } from '@libs/numberlink-harness-ts/numberlink-journey-board';
+import { requirePresent } from '@libs/runtime-harness-ts/present-value';
 import { JOURNEY_WAIT_MS } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 import { authorNumberlinkJourney } from './numberlink-authoring-journey';
@@ -50,7 +51,10 @@ async function authorWhileOffline(
       device,
       title: `Offline trails ${host.runId}`,
       puzzleTitle: `Meadow ${host.runId}`,
-      existing: pack.items[0]!,
+      existing: requirePresent(
+        pack.items[0],
+        'the first Numberlink puzzle of the pack'
+      ),
       board: NUMBERLINK_JOURNEY_BOARD,
       onCreated: (id) => {
         owned.push(id);
@@ -123,10 +127,11 @@ export async function keepNumberlinkOfflineWork(
       published.revisionId
     );
     await observeJourneyPack(device, published, 1);
-    await contentTap(
-      device,
-      `content-pack-puzzle-${published.items[0]!.revisionId}`
+    const puzzle = requirePresent(
+      published.items[0],
+      'the published Numberlink puzzle'
     );
+    await contentTap(device, `content-pack-puzzle-${puzzle.revisionId}`);
     await NUMBERLINK_JOURNEY_BOARD.preview(device);
     await leaveContentStage(device);
     await leaveContentStage(device);

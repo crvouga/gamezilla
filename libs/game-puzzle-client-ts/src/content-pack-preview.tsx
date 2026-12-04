@@ -27,6 +27,51 @@ export type ContentPackPreviewed = {
   readonly board: JSX.Element;
 };
 
+function PackPreviewList(props: {
+  items: readonly ContentPackPreviewItem[];
+  onSelect: (puzzleId: string) => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={props.items.length > 0}
+      fallback={
+        <EmptyState
+          icon={PuzzleArt}
+          variant="compact"
+          title={t`This pack has no puzzles yet`}
+          body={t`Open Puzzles to add a published puzzle or create a new draft.`}
+        />
+      }
+    >
+      <MenuSection
+        title={<Trans>Pack preview</Trans>}
+        footer={
+          <Trans>
+            People can choose any puzzle. Only published editions can be
+            included when you publish this pack.
+          </Trans>
+        }
+      >
+        <For each={props.items}>
+          {(item) => (
+            <MenuRow
+              dataSet={{ testid: `content-preview-puzzle-${item.id}` }}
+              title={item.title || t`Unavailable puzzle`}
+              caption={
+                item.published
+                  ? t`Published`
+                  : t`Draft, not yet in a published pack`
+              }
+              onClick={() => props.onSelect(item.id)}
+            />
+          )}
+        </For>
+      </MenuSection>
+    </Show>
+  );
+}
+
 /**
  * A pack draft as a solver meets it, presentational: its puzzles in order,
  * each opening its own preview; a previewed puzzle is named with its place
@@ -45,42 +90,7 @@ export function ContentPackPreviewView(props: {
       <Show
         when={props.previewed}
         fallback={
-          <Show
-            when={props.items.length > 0}
-            fallback={
-              <EmptyState
-                icon={PuzzleArt}
-                variant="compact"
-                title={t`This pack has no puzzles yet`}
-                body={t`Open Puzzles to add a published puzzle or create a new draft.`}
-              />
-            }
-          >
-            <MenuSection
-              title={<Trans>Pack preview</Trans>}
-              footer={
-                <Trans>
-                  People can choose any puzzle. Only published editions can be
-                  included when you publish this pack.
-                </Trans>
-              }
-            >
-              <For each={props.items}>
-                {(item) => (
-                  <MenuRow
-                    dataSet={{ testid: `content-preview-puzzle-${item.id}` }}
-                    title={item.title || t`Unavailable puzzle`}
-                    caption={
-                      item.published
-                        ? t`Published`
-                        : t`Draft, not yet in a published pack`
-                    }
-                    onClick={() => props.onSelect(item.id)}
-                  />
-                )}
-              </For>
-            </MenuSection>
-          </Show>
+          <PackPreviewList items={props.items} onSelect={props.onSelect} />
         }
       >
         {(puzzle) => (

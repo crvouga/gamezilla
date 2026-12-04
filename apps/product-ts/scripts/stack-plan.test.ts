@@ -75,7 +75,9 @@ describe('stack plan', () => {
     expect(readPlan(root, 'alpha')).toEqual(written);
     expect(() => readPlan(root, 'beta')).toThrow('dev:prepare');
   });
+});
 
+describe('stack plan restarts', () => {
   test('a new boot starts from an empty instance unless it keeps its data', async () => {
     const root = repoRoot();
     const first = await createStackPlan(

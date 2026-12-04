@@ -1,4 +1,4 @@
 {
   "summary": "A one-line alert was shorter than the 44px dismiss control inside it and the card's hidden overflow cut the control off. The alert card is now at least as tall as its dismiss control with its margin.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-regressions-follow-up.checks.ts"
 }

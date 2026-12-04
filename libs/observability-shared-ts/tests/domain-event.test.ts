@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createDomainEvent } from '@libs/observability-shared-ts/domain-event';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineEvent } from '@pkgs/observability-root-shared-ts/event-contract';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
@@ -51,15 +52,16 @@ test('authoritative domain events are durable, pseudonymous and logically dedupl
       sql<{ payload: string }>`SELECT payload FROM outbox_events`
     );
     expect(rows).toHaveLength(1);
-    const payload = JSON.parse(rows[0]!.payload);
+    const stored = present(rows[0], 'stored outbox event');
+    const payload = JSON.parse(stored.payload);
     if (!event.outbox.message.validatePayload(payload))
       throw new Error('Invalid stored telemetry');
     expect(payload.envelope.synthetic).toBe(true);
     expect(payload.envelope.occurredAtMs).toBe(1000);
     expect(payload.attributes['subject.id']).toHaveLength(64);
     expect(payload.attributes['space.id']).toHaveLength(64);
-    expect(rows[0]!.payload).not.toContain('account-1');
-    expect(rows[0]!.payload).not.toContain('arbitrary identity');
+    expect(stored.payload).not.toContain('account-1');
+    expect(stored.payload).not.toContain('arbitrary identity');
   } finally {
     await db.disconnect();
   }

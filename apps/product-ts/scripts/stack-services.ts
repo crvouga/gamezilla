@@ -1,4 +1,4 @@
-// @io-wall-ok clock timers filesystem process
+// @io-wall-ok timers filesystem process
 
 import {
   existsSync,
@@ -10,6 +10,12 @@ import {
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
+import {
+  requireArray,
+  requireNumber,
+  requireRecord,
+  requireString,
+} from './json-shape';
 import type { LocalAdminIdentity } from './local-admin-accounts';
 import type { StackPlan } from './stack-plan';
 
@@ -112,18 +118,139 @@ export async function awaitService<K extends ServiceName>(
   timeoutMs = WAIT_MS
 ): Promise<StackServices[K] | null> {
   const path = servicePath(plan, name);
-  const deadline = Date.now() + timeoutMs;
-  while (!existsSync(path)) {
-    if (Date.now() >= deadline) {
-      throw new Error(`timed out waiting for ${name} to start`);
-    }
+  const maxPolls = Math.ceil(timeoutMs / POLL_MS);
+  for (let poll = 0; poll < maxPolls && !existsSync(path); poll++) {
     await Bun.sleep(POLL_MS);
   }
-  const published = JSON.parse(readFileSync(path, 'utf8')) as Published<
-    StackServices[K]
-  >;
+  if (!existsSync(path)) {
+    throw new Error(`timed out waiting for ${name} to start`);
+  }
+  const published = readPublished(
+    JSON.parse(readFileSync(path, 'utf8')),
+    readers[name]
+  );
   if (published.state === 'failed') {
     throw new Error(`${name} failed to start: ${published.reason}`);
   }
   return published.state === 'off' ? null : published.value;
 }
+
+type Reader<T> = (value: unknown) => T;
+
+function readPublished<T>(value: unknown, readValue: Reader<T>): Published<T> {
+  const record = requireRecord(value, 'a published service');
+  const state = record['state'];
+  if (state === 'off') return { state: 'off' };
+  if (state === 'failed') {
+    return {
+      state: 'failed',
+      reason: requireString(record['reason'], 'a failure reason'),
+    };
+  }
+  if (state === 'ready') {
+    return { state: 'ready', value: readValue(record['value']) };
+  }
+  throw new Error(`unknown published service state ${String(state)}`);
+}
+
+function readNullableString(value: unknown, what: string): string | null {
+  return value === null ? null : requireString(value, what);
+}
+
+function readStringMap(value: unknown, what: string): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(requireRecord(value, what)).map(([key, entry]) => [
+      key,
+      requireString(entry, `${what} ${key}`),
+    ])
+  );
+}
+
+function readAdminIdentity(value: unknown): LocalAdminIdentity {
+  const row = requireRecord(value, 'a local admin identity');
+  const provider = row['provider'];
+  if (provider !== 'google' && provider !== 'apple') {
+    throw new Error(`unknown local admin provider ${String(provider)}`);
+  }
+  return {
+    provider,
+    providerUserId: requireString(row['providerUserId'], 'providerUserId'),
+    email: requireString(row['email'], 'email'),
+    name: requireString(row['name'], 'name'),
+  };
+}
+
+function readNode(value: unknown): {
+  readonly id: string;
+  readonly origin: string;
+} {
+  const row = requireRecord(value, 'a server node');
+  return {
+    id: requireString(row['id'], 'a server node id'),
+    origin: requireString(row['origin'], 'a server node origin'),
+  };
+}
+
+const readers: {
+  readonly [K in ServiceName]: Reader<StackServices[K]>;
+} = {
+  postgres: (value) => {
+    const row = requireRecord(value, 'postgres');
+    return {
+      databaseUrl: requireString(row['databaseUrl'], 'databaseUrl'),
+    };
+  },
+  openai: (value) => {
+    const row = requireRecord(value, 'openai');
+    return { url: requireString(row['url'], 'url') };
+  },
+  s3: (value) => {
+    const row = requireRecord(value, 's3');
+    return { endpoint: requireString(row['endpoint'], 'endpoint') };
+  },
+  observability: (value) => {
+    const row = requireRecord(value, 'observability');
+    return {
+      collectorUrl: requireString(row['collectorUrl'], 'collectorUrl'),
+      logsUrl: requireString(row['logsUrl'], 'logsUrl'),
+      metricsUrl: requireString(row['metricsUrl'], 'metricsUrl'),
+      traceDir: readNullableString(row['traceDir'], 'traceDir'),
+      tempoUrl: readNullableString(row['tempoUrl'], 'tempoUrl'),
+      grafanaUrl: readNullableString(row['grafanaUrl'], 'grafanaUrl'),
+    };
+  },
+  idp: (value) => {
+    const row = requireRecord(value, 'idp');
+    return {
+      adminIdentities: requireArray(
+        row['adminIdentities'],
+        'adminIdentities'
+      ).map(readAdminIdentity),
+      google: requireString(row['google'], 'google'),
+      apple: requireString(row['apple'], 'apple'),
+      apiEnv: readStringMap(row['apiEnv'], 'apiEnv'),
+    };
+  },
+  billing: (value) => {
+    const row = requireRecord(value, 'billing');
+    return {
+      origin: requireString(row['origin'], 'origin'),
+      webhookSecret: requireString(row['webhookSecret'], 'webhookSecret'),
+    };
+  },
+  server: (value) => {
+    const row = requireRecord(value, 'server');
+    return {
+      apiOrigin: requireString(row['apiOrigin'], 'apiOrigin'),
+      nodes: requireArray(row['nodes'], 'nodes').map(readNode),
+    };
+  },
+  population: (value) => {
+    const row = requireRecord(value, 'population');
+    return { workers: requireNumber(row['workers'], 'workers') };
+  },
+  web: (value) => {
+    const row = requireRecord(value, 'web');
+    return { origin: requireString(row['origin'], 'origin') };
+  },
+};

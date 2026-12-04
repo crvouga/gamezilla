@@ -227,7 +227,7 @@ test('storybook integration: social chrome narrow steps keep status words inside
         viewport: number;
       }[] = [];
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) {
+      for (let step = 0; step < 100000 && walker.nextNode() !== null; step++) {
         if (!walker.currentNode.textContent?.trim()) continue;
         const range = document.createRange();
         range.selectNodeContents(walker.currentNode);

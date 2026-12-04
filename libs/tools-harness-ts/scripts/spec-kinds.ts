@@ -92,42 +92,84 @@ function bindingsByStem(
   return out;
 }
 
-export function bindingProblems(input: BindingInput): readonly string[] {
-  const { dir, kind, specs } = input;
-  const bindingDir = `${dir}/tests/${kind.dir}`;
-  const out: string[] = [];
-  if (specs.length > 0 && !input.hasEntry) {
-    out.push(
-      `${dir}: runs ${kind.noun}s (*${kind.suffix}) but has no tests/${kind.dir}/index.ts loading their bindings`
-    );
-  }
-  const bindings = bindingsByStem(input.files);
+function missingEntryProblems(input: BindingInput): string[] {
+  if (input.specs.length === 0 || input.hasEntry) return [];
+  return [
+    `${input.dir}: runs ${input.kind.noun}s (*${input.kind.suffix}) but has no tests/${input.kind.dir}/index.ts loading their bindings`,
+  ];
+}
+
+function stemsOf(
+  specs: readonly string[],
+  kind: BindingKind
+): Map<string, string[]> {
   const stems = new Map<string, string[]>();
   for (const path of specs) {
     const stem = specStem(path, kind);
     stems.set(stem, [...(stems.get(stem) ?? []), path]);
-    const files = bindings.get(stem) ?? [];
-    if (files.length === 0) {
-      out.push(
-        `${path}: no binding — add ${bindingDir}/${stem}.binding.ts with spec: '${stem}' (tests/${kind.dir}/index.ts loads every *.binding.ts)`
-      );
-    } else if (files.length > 1) {
-      out.push(`${path}: bound more than once (${files.join(', ')})`);
-    }
   }
-  for (const [stem, paths] of stems) {
-    if (paths.length > 1) {
-      out.push(
+  return stems;
+}
+
+function specBindingProblems(
+  path: string,
+  kind: BindingKind,
+  bindingDir: string,
+  files: readonly string[]
+): string[] {
+  if (files.length === 0) {
+    const stem = specStem(path, kind);
+    return [
+      `${path}: no binding — add ${bindingDir}/${stem}.binding.ts with spec: '${stem}' (tests/${kind.dir}/index.ts loads every *.binding.ts)`,
+    ];
+  }
+  if (files.length > 1) {
+    return [`${path}: bound more than once (${files.join(', ')})`];
+  }
+  return [];
+}
+
+function sharedStemProblems(
+  stems: ReadonlyMap<string, readonly string[]>,
+  kind: BindingKind
+): string[] {
+  return [...stems]
+    .filter(([, paths]) => paths.length > 1)
+    .map(
+      ([stem, paths]) =>
         `${paths.join(', ')}: ${kind.noun}s of one package share the name "${stem}" — a binding names one`
-      );
-    }
-  }
-  for (const [stem, files] of bindings) {
-    if (!stems.has(stem)) {
-      out.push(
+    );
+}
+
+function orphanBindingProblems(
+  bindings: ReadonlyMap<string, readonly string[]>,
+  stems: ReadonlyMap<string, readonly string[]>,
+  kind: BindingKind
+): string[] {
+  return [...bindings]
+    .filter(([stem]) => !stems.has(stem))
+    .map(
+      ([stem, files]) =>
         `${files.join(', ')}: binds ${kind.noun} "${stem}", which is not a specs/<domain>/${stem}${kind.suffix} this package runs`
-      );
-    }
-  }
-  return out;
+    );
+}
+
+export function bindingProblems(input: BindingInput): readonly string[] {
+  const { dir, kind, specs } = input;
+  const bindingDir = `${dir}/tests/${kind.dir}`;
+  const bindings = bindingsByStem(input.files);
+  const stems = stemsOf(specs, kind);
+  return [
+    ...missingEntryProblems(input),
+    ...specs.flatMap((path) =>
+      specBindingProblems(
+        path,
+        kind,
+        bindingDir,
+        bindings.get(specStem(path, kind)) ?? []
+      )
+    ),
+    ...sharedStemProblems(stems, kind),
+    ...orphanBindingProblems(bindings, stems, kind),
+  ];
 }

@@ -28,6 +28,24 @@ import {
 
 const HOUR_MS = 60 * MINUTE_MS;
 
+type ExportedMetrics = ReturnType<InMemoryMetricExporter['getMetrics']>;
+
+function scopedMetricsOf(resource: ExportedMetrics[number]) {
+  return resource.scopeMetrics.flatMap((m) => m.metrics);
+}
+
+function reportedMetricsOf(exported: ExportedMetrics) {
+  return exported.flatMap(scopedMetricsOf);
+}
+
+function lastValueOf(
+  reported: ReturnType<typeof reportedMetricsOf>,
+  name: string
+) {
+  return reported.find((m) => m.descriptor.name === name)?.dataPoints.at(-1)
+    ?.value;
+}
+
 async function startedCheckout(w: DiscoveryWorld): Promise<void> {
   await w.openAccount('acct-ada');
   await w.linkCustomer('acct-ada', 'cus_ada');
@@ -135,12 +153,8 @@ describe('billing reconciliation health', () => {
       expect(await w.projections()).toEqual([]);
 
       await runtime.forceFlush();
-      const reported = exporter
-        .getMetrics()
-        .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics));
-      const last = (name: string) =>
-        reported.find((m) => m.descriptor.name === name)?.dataPoints.at(-1)
-          ?.value;
+      const reported = reportedMetricsOf(exporter.getMetrics());
+      const last = (name: string) => lastValueOf(reported, name);
       expect(last(RECONCILIATION_BACKLOG_METRIC.name)).toBe(1);
       expect(last(RECONCILIATION_OLDEST_AGE_METRIC.name)).toBe(600);
       expect(last(RECONCILIATION_SCAN_AGE_METRIC.name)).toBe(600);

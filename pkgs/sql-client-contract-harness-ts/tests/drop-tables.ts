@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import { harnessLogger } from './harness-helpers';
 import type { SqlDialect } from './types';
 
 export async function dropTables(
@@ -13,7 +14,11 @@ export async function dropTables(
       await client.run(
         raw(`DROP TABLE IF EXISTS ${quoteIdent(table)}${cascade}`)
       );
-    } catch {}
+    } catch (error: unknown) {
+      harnessLogger.warn(`dropTables: could not drop ${table}`, {
+        error: String(error),
+      });
+    }
   }
 }
 

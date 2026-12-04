@@ -134,7 +134,8 @@ test('screens-games-quoridor-hill--four-player-round regression quoridor-hill-ca
 async function expectCanvasBehind(region: Locator): Promise<void> {
   const paint = await region.evaluate((element) => {
     const painted: string[] = [];
-    for (let node: Element | null = element; node; node = node.parentElement) {
+    let node: Element | null = element;
+    for (let depth = 0; depth < 512 && node; depth++) {
       if (node.matches('.themeHost')) break;
       const style = getComputedStyle(node);
       if (
@@ -143,6 +144,7 @@ async function expectCanvasBehind(region: Locator): Promise<void> {
       ) {
         painted.push(node.getAttribute('data-component') ?? node.tagName);
       }
+      node = node.parentElement;
     }
     return painted;
   });

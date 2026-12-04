@@ -1,6 +1,7 @@
 // @io-wall-ok timers filesystem
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fieldOf } from '@libs/infra-server-ts/wire-shape';
 import type { Target, TofuPaths } from '@libs/infra-shared-ts/tofu-command';
 import {
   localBackendOverride,
@@ -8,6 +9,7 @@ import {
   outputArgs,
   stackDir,
 } from '@libs/infra-shared-ts/tofu-command';
+import { writeLine } from './stdout-line';
 import { fail, spawnTool, tofu } from './tofu-process';
 
 const OVERRIDE = 'zz_local_backend_override.tf';
@@ -33,8 +35,6 @@ export function dropLocalBackend(paths: TofuPaths): void {
   rmSync(join(stackDir(paths, 'bootstrap'), OVERRIDE), { force: true });
 }
 
-type Outputs = Record<string, { readonly value: unknown }>;
-
 export async function migrateToBucket(
   paths: TofuPaths,
   target: Target,
@@ -46,13 +46,15 @@ export async function migrateToBucket(
   });
   if (shown.status !== 0)
     fail(`bootstrap: tofu output failed: ${shown.stderr}`);
-  const outputs = JSON.parse(shown.stdout) as Outputs;
-  const accessKeyId = String(outputs['state_access_key_id']?.value ?? '');
+  const outputs: unknown = JSON.parse(shown.stdout);
+  const accessKeyId = String(
+    fieldOf(fieldOf(outputs, 'state_access_key_id'), 'value') ?? ''
+  );
   const secretAccessKey = String(
-    outputs['state_secret_access_key']?.value ?? ''
+    fieldOf(fieldOf(outputs, 'state_secret_access_key'), 'value') ?? ''
   );
   if (accessKeyId.length === 0 || secretAccessKey.length === 0) {
-    console.log(
+    writeLine(
       `[infra] bootstrap: state bucket not created yet; state stays at ${localStatePath(paths)} for the next run`
     );
     return;
@@ -67,7 +69,7 @@ export async function migrateToBucket(
     if (tofu(migrateStateArgs(paths, target), credentials) === 0) {
       rmSync(localStatePath(paths), { force: true });
       rmSync(`${localStatePath(paths)}.backup`, { force: true });
-      console.log('[infra] bootstrap: state migrated into the state bucket');
+      writeLine('[infra] bootstrap: state migrated into the state bucket');
       return;
     }
     await Bun.sleep(MIGRATE_BACKOFF_MS * attempt);

@@ -66,10 +66,66 @@ function SingleSummary<T extends ComboboxValue>(props: {
   );
 }
 
+function MultipleSummary(props: {
+  hasChips: boolean;
+  placeholder: LocalizedString;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <label class="text textBody line-clamp-1 flex-1 min-w-0 text-text-secondary">
+      {props.hasChips ? t`Add…` : props.placeholder}
+    </label>
+  );
+}
+
+function ClearButton(props: {
+  disabled: boolean;
+  onClear: (() => void) | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <div class="box pr-1">
+      <IconButton
+        label={t`Clear`}
+        size="sm"
+        tooltip="none"
+        disabled={props.disabled}
+        onClick={() => props.onClear?.()}
+        dataSet={{ component: 'ComboboxClear' }}
+      >
+        <XIcon size="sm" tone="secondary" />
+      </IconButton>
+    </div>
+  );
+}
+
+function TriggerSummary<T extends ComboboxValue>(props: {
+  multiple: boolean;
+  hasChips: boolean;
+  selected: ComboboxOption<T> | undefined;
+  placeholder: LocalizedString;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.multiple}
+      fallback={
+        <SingleSummary
+          selected={props.selected}
+          placeholder={props.placeholder}
+        />
+      }
+    >
+      <MultipleSummary
+        hasChips={props.hasChips}
+        placeholder={props.placeholder}
+      />
+    </Show>
+  );
+}
+
 export function ComboboxTrigger<T extends ComboboxValue>(
   props: ComboboxTriggerProps<T>
 ): JSX.Element {
-  const { t } = useLingui();
   const hasChips = (): boolean =>
     props.multiple && props.selectedOptions.length > 0;
   const showClear = (): boolean => props.onClear !== undefined && hasChips();
@@ -108,34 +164,16 @@ export function ComboboxTrigger<T extends ComboboxValue>(
         aria-label={props['aria-label']}
         disabled={props.disabled}
       >
-        <Show
-          when={props.multiple}
-          fallback={
-            <SingleSummary
-              selected={props.selected}
-              placeholder={props.placeholder}
-            />
-          }
-        >
-          <label class="text textBody line-clamp-1 flex-1 min-w-0 text-text-secondary">
-            {hasChips() ? t`Add…` : props.placeholder}
-          </label>
-        </Show>
+        <TriggerSummary
+          multiple={props.multiple}
+          hasChips={hasChips()}
+          selected={props.selected}
+          placeholder={props.placeholder}
+        />
         <ChevronDownIcon size="md" />
       </ComboboxParts.Trigger>
       <Show when={showClear()}>
-        <div class="box pr-1">
-          <IconButton
-            label={t`Clear`}
-            size="sm"
-            tooltip="none"
-            disabled={props.disabled}
-            onClick={() => props.onClear?.()}
-            dataSet={{ component: 'ComboboxClear' }}
-          >
-            <XIcon size="sm" tone="secondary" />
-          </IconButton>
-        </div>
+        <ClearButton disabled={props.disabled} onClear={props.onClear} />
       </Show>
     </div>
   );

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requireRecord } from './checked-json';
 import {
   CLAUDE_SKILL_LINK,
   claudeSkillTarget,
@@ -27,9 +28,13 @@ test('Claude Code reaches the same skill through a relative symlink', () => {
 });
 
 test('graphify is a pinned mise tool, never a hand-installed one', () => {
-  const { tools } = Bun.TOML.parse(
-    readFileSync(join(ROOT, 'mise.toml'), 'utf8')
-  ) as { tools: Record<string, unknown> };
+  const tools = requireRecord(
+    requireRecord(
+      Bun.TOML.parse(readFileSync(join(ROOT, 'mise.toml'), 'utf8')),
+      'mise.toml'
+    )['tools'],
+    'mise.toml tools'
+  );
   expect(tools['pipx:graphifyy']).toMatchObject({
     version: expect.stringMatching(/^\d+\.\d+\.\d+$/),
     extras: 'terraform',

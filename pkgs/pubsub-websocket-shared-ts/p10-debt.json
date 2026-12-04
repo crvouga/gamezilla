@@ -1,8 +1,0 @@
-{
-  "P10-1-RECURSION": {
-    "pkgs/pubsub-websocket-shared-ts/src/create-websocket-pubsub.ts": 9
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/pubsub-websocket-shared-ts/src/wire.ts": 1
-  }
-}

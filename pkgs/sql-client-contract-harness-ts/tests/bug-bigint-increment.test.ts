@@ -7,14 +7,25 @@ import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { dropTables } from './drop-tables';
 import { ALWAYS_FACTORIES, openBackend } from './registry';
+import type { BackendFactory } from './types';
 import { assertWireSafeRows } from './wire-safety';
+
+const INCREMENT_STEPS = ['1', 'CAST(1 AS BIGINT)'];
+
+function incrementCases(): [BackendFactory, string][] {
+  const cases: [BackendFactory, string][] = [];
+  for (const factory of ALWAYS_FACTORIES) {
+    for (const step of INCREMENT_STEPS) {
+      cases.push([factory, step]);
+    }
+  }
+  return cases;
+}
 
 describe('int8 counter upsert', () => {
   // regression: sql-int8-increment-bigint-mix
   test('`n + 1` and `n + CAST(1 AS BIGINT)` increment without mixing BigInt', async () => {
-    for (const [factory, step] of ALWAYS_FACTORIES.flatMap((f) =>
-      ['1', 'CAST(1 AS BIGINT)'].map((s) => [f, s] as const)
-    )) {
+    for (const [factory, step] of incrementCases()) {
       const backend = await openBackend(factory);
       const table = `int8_seq_${backend.kind.replace(/-/g, '_')}`;
       try {

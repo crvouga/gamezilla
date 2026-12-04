@@ -8,6 +8,7 @@
         "@libs/observability-shared-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/sub-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/attribute-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/message-shared-ts#src",

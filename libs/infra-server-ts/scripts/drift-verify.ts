@@ -5,7 +5,9 @@ import { boundedOperation } from '@libs/infra-shared-ts/bounded-operation';
 import { DRIFT_STOP_SIGNALS } from '@libs/infra-shared-ts/drift-process-policy';
 import type { Stack } from '@libs/infra-shared-ts/tofu-command';
 import { ENV_STACKS } from '@libs/infra-shared-ts/tofu-command';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { writeLine } from './stdout-line';
 
 const SCRIPT = join(import.meta.dirname, 'tofu.ts');
 const STACK_TIMEOUT_MS = 6 * 60 * 1000;
@@ -21,13 +23,26 @@ export async function verifyDeclaredEnvironment(): Promise<void> {
       {
         label,
         timeoutMs: STACK_TIMEOUT_MS,
-        report: (message) => console.log(`[infra] ${message}`),
+        report: (message) => writeLine(`[infra] ${message}`),
       }
     );
     if (status !== 0)
       throw new Error(
         `${label}: command bun run tofu.ts drift --stack ${stack} exited ${status}`
       );
+  }
+}
+
+function signalProcessGroup(
+  pid: number | undefined,
+  signal: NodeJS.Signals
+): void {
+  try {
+    process.kill(-present(pid, 'drift process id'), signal);
+  } catch (error) {
+    console.error(
+      `[infra] could not send ${signal} to drift: ${String(error)}`
+    );
   }
 }
 
@@ -39,13 +54,9 @@ function runStack(stack: Stack, signal: AbortSignal): Promise<number> {
   });
   let killTimer: unknown;
   const stop = () => {
-    try {
-      process.kill(-child.pid!, DRIFT_STOP_SIGNALS[0]);
-    } catch {}
+    signalProcessGroup(child.pid, DRIFT_STOP_SIGNALS[0]);
     killTimer = wallTimers.setTimeout(() => {
-      try {
-        process.kill(-child.pid!, DRIFT_STOP_SIGNALS[1]);
-      } catch {}
+      signalProcessGroup(child.pid, DRIFT_STOP_SIGNALS[1]);
     }, STOP_GRACE_MS);
   };
   signal.addEventListener('abort', stop, { once: true });

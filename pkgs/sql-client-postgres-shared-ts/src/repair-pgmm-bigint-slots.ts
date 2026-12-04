@@ -78,7 +78,7 @@ function repairSequence(seq: RepairSequence): void {
 function typeId(type: unknown): string {
   if (typeof type === 'string') return type;
   if (type != null && typeof type === 'object' && 'id' in type) {
-    const id = (type as { id: unknown }).id;
+    const id = type.id;
     if (typeof id === 'string') return id;
   }
   return '';
@@ -94,7 +94,7 @@ function coerceSlot(type: string, value: unknown): unknown {
 
 function coerceMicrosObject(value: unknown): unknown {
   if (value == null || typeof value !== 'object') return value;
-  const rec = value as Record<string, unknown>;
+  const rec = value;
   if (!('micros' in rec)) return value;
   return { ...rec, micros: asBigint(rec['micros']) };
 }
@@ -112,14 +112,13 @@ function asBigint(value: unknown): unknown {
 
 function readRepairState(db: object): RepairState | null {
   if (!('state' in db)) return null;
-  const state = (db as { state: unknown }).state;
+  const state = db.state;
   if (state == null || typeof state !== 'object') return null;
   if (!('schemas' in state) || !('sequenceCurrval' in state)) return null;
-  const schemas = (state as { schemas: unknown }).schemas;
-  const sequenceCurrval = (state as { sequenceCurrval: unknown })
-    .sequenceCurrval;
+  const schemas = state.schemas;
+  const sequenceCurrval = state.sequenceCurrval;
   if (!(schemas instanceof Map) || !(sequenceCurrval instanceof Map)) {
     return null;
   }
-  return state as RepairState;
+  return { schemas, sequenceCurrval };
 }

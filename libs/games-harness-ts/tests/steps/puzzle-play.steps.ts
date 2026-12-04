@@ -10,23 +10,21 @@ import {
   tryKnownRefusedMove,
 } from '@libs/game-session-harness-ts/puzzle-moves';
 import {
+  isPuzzleSolved,
+  readPuzzleBoardFacing,
+  readPuzzleBoardPosition,
+  readPuzzleHelp,
+  readPuzzleOnBoard,
+  readPuzzleState,
+  readPuzzleWatch,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
   advancePuzzlesAfterASecond,
   askForNextPuzzle,
   askForNextPuzzleTwice,
   goBackToGamePuzzles,
-  isPuzzleSolved,
   leavePuzzleForGameChoices,
   moveOnToNextPuzzle,
-  readDeviceHaptics,
-  readPuzzleBoardFacing,
-  readPuzzleBoardPosition,
-  readPuzzleControls,
-  readPuzzleHelp,
-  readPuzzleHighlightedMove,
-  readPuzzleOnBoard,
-  readPuzzlePrompt,
-  readPuzzleState,
-  readPuzzleWatch,
   retryGamePuzzle,
   retryGamePuzzleIfOffered,
   showPuzzleSolution,
@@ -34,6 +32,12 @@ import {
   takePuzzleHint,
   takeSecondPuzzleHint,
 } from '@libs/game-session-harness-ts/puzzle-screen';
+import {
+  readDeviceHaptics,
+  readPuzzleControls,
+  readPuzzleHighlightedMove,
+  readPuzzlePrompt,
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { restartApp, restoreNetwork } from '@libs/harness-ts/actions';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -406,9 +410,7 @@ Then(
     await focusPuzzle(w, actor);
     const watch = await w.s.read(readPuzzleWatch, actor);
     expect(watch?.statusKind).toBe('solved');
-    expect(watch?.clockMs).toBe(
-      w.memo.get(clockAtSolveKey(actor)) as number | null
-    );
+    expect(watch?.clockMs).toBe<unknown>(w.memo.get(clockAtSolveKey(actor)));
   }
 );
 

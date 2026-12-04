@@ -5,6 +5,7 @@ import {
   parseFleet,
   shipAt,
 } from '@libs/battleship-shared-ts/battleship-fleet';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import fc from 'fast-check';
@@ -29,32 +30,48 @@ function reach(bow: Point, across: boolean, length: number): Point[] {
   }));
 }
 const onBoard = (p: Point) => p.c >= 0 && p.c < 10 && p.r >= 0 && p.r < 10;
+function firstFreeSpot(other: string, used: Set<string>): string | null {
+  const length = present(LENGTHS[other], 'LENGTHS[other]');
+  for (let r = 0; r < 10; r++)
+    for (let c = 0; c < 10; c++) {
+      const run = reach({ c, r }, true, length);
+      if (!run.every(onBoard)) continue;
+      const cells = run.map(token);
+      if (cells.some((cell) => used.has(cell))) continue;
+      for (const cell of cells) used.add(cell);
+      return `${other}@${token({ c, r })}h`;
+    }
+  return null;
+}
 function fleetAround(ship: string, entry: string, taken: Point[]): string {
   const used = new Set(taken.filter(onBoard).map(token));
   const entries = new Map([[ship, entry]]);
-  for (const other of CANONICAL.filter((id) => id !== ship))
-    for (let r = 0; r < 10 && !entries.has(other); r++)
-      for (let c = 0; c + LENGTHS[other]! <= 10 && !entries.has(other); c++) {
-        const cells = reach({ c, r }, true, LENGTHS[other]!).map(token);
-        if (cells.some((cell) => used.has(cell))) continue;
-        for (const cell of cells) used.add(cell);
-        entries.set(other, `${other}@${token({ c, r })}h`);
-      }
+  for (const other of CANONICAL.filter((id) => id !== ship)) {
+    const spot = firstFreeSpot(other, used);
+    if (spot !== null) entries.set(other, spot);
+  }
   return `fleet:${CANONICAL.map((id) => entries.get(id)).join(';')}`;
+}
+
+function assertFitsOnlyOnBoard(ship: string, bow: string, across: boolean) {
+  const cells = reach(
+    point(bow),
+    across,
+    present(LENGTHS[ship], 'LENGTHS[ship]')
+  );
+  const entry = `${ship}@${bow}${across ? 'h' : 'v'}`;
+  const setup = fleetAround(ship, entry, cells);
+  const accepted = accept(setup);
+  expect(accepted !== null).toBe(cells.every(onBoard));
+  if (accepted !== null) expect(accepted).toBe(setup);
 }
 
 describe('fleet placement', () => {
   test('every ship fits at every bow and orientation exactly when it stays on the board', () => {
     for (const ship of CANONICAL)
       for (const bow of CELLS)
-        for (const across of [true, false]) {
-          const cells = reach(point(bow), across, LENGTHS[ship]!);
-          const entry = `${ship}@${bow}${across ? 'h' : 'v'}`;
-          const setup = fleetAround(ship, entry, cells);
-          const accepted = accept(setup);
-          expect(accepted !== null).toBe(cells.every(onBoard));
-          if (accepted !== null) expect(accepted).toBe(setup);
-        }
+        for (const across of [true, false])
+          assertFitsOnlyOnBoard(ship, bow, across);
   });
   test('ships hug every corner and edge', () => {
     const corners =
@@ -91,6 +108,9 @@ describe('fleet placement', () => {
       expect(accept(withShip(inside))).toBe(withShip(inside));
     }
   });
+});
+
+describe('fleet placement', () => {
   test('overlapping ships are refused, touching ones are not', () => {
     expect(
       accept(
@@ -138,6 +158,9 @@ describe('fleet placement', () => {
     ])
       expect(accept(setup)).toBeNull();
   });
+});
+
+describe('fleet placement', () => {
   test('the fleet is stored in canonical ship order', () => {
     expect(
       accept(
@@ -146,9 +169,12 @@ describe('fleet placement', () => {
     ).toBe(ROWS_FLEET);
   });
   test('a parsed fleet names each ship with its cells from the bow', () => {
-    const fleet = parseFleet(
-      'fleet:carrier@a1v;battleship@c3h;cruiser@j8v;submarine@e10h;destroyer@i1h'
-    )!;
+    const fleet = present(
+      parseFleet(
+        'fleet:carrier@a1v;battleship@c3h;cruiser@j8v;submarine@e10h;destroyer@i1h'
+      ),
+      "parseFleet( 'fleet:carrier@a1v;battleship@c3h;cruiser@j8v;submarine@e10h;destroy"
+    );
     expect(fleet.map((ship) => [ship.ship, ship.cells])).toEqual([
       ['carrier', ['a1', 'a2', 'a3', 'a4', 'a5']],
       ['battleship', ['c3', 'd3', 'e3', 'f3']],
@@ -165,19 +191,19 @@ describe('fleet placement', () => {
   });
 });
 
+function assertRandomFleetIsLegal(seed: number): void {
+  const setup = setupRules.random(createSeededRng(seed).random);
+  expect(accept(setup)).toBe(setup);
+  const cells = occupancy(setup);
+  expect(cells.size).toBe(17);
+  expect([...cells.keys()].every((cell) => CELLS.includes(cell))).toBe(true);
+}
+
 describe('random fleets', () => {
   test('every drawn fleet is legal and covers 17 distinct cells', () =>
     assertProperty(
       'random fleets are legal',
-      fc.property(fc.integer(), (seed) => {
-        const setup = setupRules.random(createSeededRng(seed).random);
-        expect(accept(setup)).toBe(setup);
-        const cells = occupancy(setup);
-        expect(cells.size).toBe(17);
-        expect([...cells.keys()].every((cell) => CELLS.includes(cell))).toBe(
-          true
-        );
-      }),
+      fc.property(fc.integer(), assertRandomFleetIsLegal),
       { numRuns: 300 }
     ));
   test('extreme draws still give a legal fleet', () => {

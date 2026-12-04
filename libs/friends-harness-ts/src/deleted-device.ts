@@ -7,6 +7,7 @@ import { signInWithGoogleAsAccount } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { presentValue } from './present-value';
 export const prepareOldDevice = scenarioAction({
   name: 'prepareOldDevice',
   act: async (s, actor: string) => {
@@ -64,13 +65,16 @@ export const openDeletedProfile = scenarioAction({
   name: 'openDeletedProfile',
   act: async (s, actor: string, account: string) => {
     await ensureActor(s, actor);
-    await s.actors.get(actor)!.openLink(`/profile/user/${account}`);
-    await s.actors
-      .get(actor)!
+    await presentValue(s.actors.get(actor), 's.actors.get(actor)').openLink(
+      `/profile/user/${account}`
+    );
+    await presentValue(s.actors.get(actor), 's.actors.get(actor)')
       .ui.get('friend-profile-unavailable')
       .expect.visible();
   },
 });
 export async function deletedProfileNotice(s: ProductHarness, actor: string) {
-  return s.actors.get(actor)!.ui.get('friend-profile-unavailable').text();
+  return presentValue(s.actors.get(actor), 's.actors.get(actor)')
+    .ui.get('friend-profile-unavailable')
+    .text();
 }

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import type { QuintValue } from '@pkgs/quint-shared-ts/itf';
 import {
   decodeItfTrace,
   decodeItfValue,
@@ -58,7 +57,8 @@ describe('itf values', () => {
   });
 
   test('a missing product value renders, and differs from every model value', () => {
-    const observed = new Map([['n1', null as unknown as QuintValue]]);
+    const missing: unknown = null;
+    const observed = new Map([['n1', missing]]);
     expect(renderQuint(observed)).toBe('Map("n1" -> null)');
     expect(quintEqual(observed, new Map([['n1', 'null']]))).toBe(false);
   });
@@ -67,7 +67,9 @@ describe('itf values', () => {
     const huge = decodeItfValue({ '#bigint': '123456789012345678901234' });
     expect(typeof huge).toBe('bigint');
   });
+});
 
+describe('itf traces', () => {
   test('a trace keeps the action and only the values drawn', () => {
     const trace = decodeItfTrace({
       vars: ['state', 'mbt::actionTaken', 'mbt::nondetPicks'],
@@ -87,7 +89,7 @@ describe('itf values', () => {
     expect(trace.vars).toEqual(['state']);
     expect(trace.states.map((s) => [s.action, s.picks])).toEqual([
       ['init', {}],
-      ['open', { who: 'ana' as QuintValue }],
+      ['open', { who: 'ana' }],
     ]);
   });
 

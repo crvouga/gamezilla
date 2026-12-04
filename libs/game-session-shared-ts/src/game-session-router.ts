@@ -92,13 +92,45 @@ function soloChoiceContext(
   };
 }
 
-export function createGameSessionCommandRouter(rules: TurnGames) {
-  function settled(state: RoomState, result: HandleResult): HandleResult {
-    return compactGameSessionResult(
+function settledResult(
+  state: RoomState,
+  result: HandleResult,
+  rules: TurnGames
+): HandleResult {
+  return compactGameSessionResult(
+    state,
+    withStandInEffects(state, result, rules)
+  );
+}
+
+function localChoiceResult(
+  state: RoomState,
+  ctx: GameCommandContext,
+  payload: ChangeLocalGameSessionPayload,
+  rules: TurnGames
+): HandleResult {
+  if (
+    !localGameSessionChoiceAllowed(
+      GameSessionsAttr.from(state).current,
+      payload.choice,
+      rules
+    )
+  )
+    return refuseGameSession('connection needed');
+  return compactGameSessionResult(
+    state,
+    handleGameSessionChoice(
       state,
-      withStandInEffects(state, result, rules)
-    );
-  }
+      soloChoiceContext(state, ctx, payload, rules),
+      payload.choice,
+      rules
+    )
+  );
+}
+
+export function createGameSessionCommandRouter(rules: TurnGames) {
+  const settled = (state: RoomState, result: HandleResult) =>
+    settledResult(state, result, rules);
 
   return createMessageRouter<RoomState, GameCommandContext, HandleResult>(
     gameSessionCmdNs
@@ -110,21 +142,7 @@ export function createGameSessionCommandRouter(rules: TurnGames) {
       )
     )
     .on(ChangeLocalGameSession, (state, ctx, command) =>
-      localGameSessionChoiceAllowed(
-        GameSessionsAttr.from(state).current,
-        command.payload.choice,
-        rules
-      )
-        ? compactGameSessionResult(
-            state,
-            handleGameSessionChoice(
-              state,
-              soloChoiceContext(state, ctx, command.payload, rules),
-              command.payload.choice,
-              rules
-            )
-          )
-        : refuseGameSession('connection needed')
+      localChoiceResult(state, ctx, command.payload, rules)
     )
     .on(PlayGameSessionBot, (state, ctx, command) =>
       settled(

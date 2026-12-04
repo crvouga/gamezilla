@@ -6,8 +6,12 @@ import {
 } from '@libs/app-root-server-ts/health-route';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import fc from 'fast-check';
 import { Hono } from 'hono';
 
@@ -33,40 +37,77 @@ const dbCase: fc.Arbitrary<DbCase> = fc.oneof(
 const STEP_MS = 100;
 const MAX_STEPS = READINESS_CHECK_TIMEOUT_MS / STEP_MS + 2;
 
+function isReadinessBody(value: unknown): value is ReadinessBody {
+  return (
+    isPlainRecord(value) &&
+    typeof value['status'] === 'string' &&
+    isPlainRecord(value['checks'])
+  );
+}
+
+function scriptedSqlClient(
+  real: SqlClient,
+  db: DbCase,
+  timers: Timers
+): SqlClient {
+  const query = <T extends Record<string, unknown>>(
+    statement: Sql<T>
+  ): Promise<T[]> => {
+    if (db.kind === 'hang') return new Promise<never>(() => undefined);
+    if (db.kind === 'error') return Promise.reject(new Error(db.message));
+    if (db.kind === 'no-row') return Promise.resolve([]);
+    const delayMs = db.kind === 'ok' ? db.delayMs : 0;
+    return new Promise((resolve, reject) => {
+      timers.setTimeout(() => {
+        real.query(statement).then(resolve, reject);
+      }, delayMs);
+    });
+  };
+  return {
+    connect: () => real.connect(),
+    disconnect: () => real.disconnect(),
+    query,
+    run: (statement) => real.run(statement),
+    transaction: (fn) => real.transaction(fn),
+    prepare: (statement) => real.prepare(statement),
+  };
+}
+
 async function probe(db: DbCase): Promise<{
   readonly res: Response;
   readonly body: ReadinessBody;
 }> {
   const { clock, timers } = createHarnessClock({ startMs: 1_767_225_600_000 });
-  const sqlClient = {
-    query: () => {
-      if (db.kind === 'hang') return new Promise<never>(() => undefined);
-      if (db.kind === 'error') return Promise.reject(new Error(db.message));
-      const rows = db.kind === 'no-row' ? [] : [{ ok: 1 }];
-      const delayMs = db.kind === 'ok' ? db.delayMs : 0;
-      return new Promise((resolve) => {
-        timers.setTimeout(() => resolve(rows), delayMs);
-      });
-    },
-  } as unknown as SqlClient;
-  const app = new Hono<ApiHonoEnv>()
-    .use('*', async (c, next) => {
-      c.set('sqlClient', sqlClient);
-      await next();
-    })
-    .route('/', createHealthApp({ clock, timers }));
+  const real = SqlClientImplBunSqlite.open(':memory:');
+  await real.connect();
+  try {
+    const sqlClient = scriptedSqlClient(real, db, timers);
+    const app = new Hono<ApiHonoEnv>()
+      .use('*', async (c, next) => {
+        c.set('sqlClient', sqlClient);
+        await next();
+      })
+      .route('/', createHealthApp({ clock, timers }));
 
-  let settled: Response | null = null;
-  const pending = Promise.resolve(app.request('/health/ready')).then((res) => {
-    settled = res;
-    return res;
-  });
-  for (let step = 0; step < MAX_STEPS && settled === null; step += 1) {
-    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
-    if (settled === null) clock.advance(STEP_MS);
+    let settled: Response | null = null;
+    const pending = Promise.resolve(app.request('/health/ready')).then(
+      (res) => {
+        settled = res;
+        return res;
+      }
+    );
+    for (let step = 0; step < MAX_STEPS && settled === null; step += 1) {
+      for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+      if (settled === null) clock.advance(STEP_MS);
+    }
+    const res = await pending;
+    const json: unknown = await res.clone().json();
+    if (!isReadinessBody(json))
+      throw new Error('readiness response is not a health document');
+    return { res, body: json };
+  } finally {
+    await real.disconnect();
   }
-  const res = await pending;
-  return { res, body: (await res.clone().json()) as ReadinessBody };
 }
 
 describe('GET /health/ready', () => {

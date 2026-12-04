@@ -15,8 +15,8 @@ export const ADMIN_TEST_API = 'https://api.local.test';
 export const ADMIN_TEST_GOOGLE = 'https://google.local.test';
 export const ADMIN_TEST_APPLE = 'https://apple.local.test';
 
-export async function localAdminProviders(clock: Clock) {
-  const providerClock = {
+function frozenProviderClock(clock: Clock) {
+  return {
     now: clock.now,
     set: () => undefined,
     advance: () => undefined,
@@ -25,12 +25,20 @@ export async function localAdminProviders(clock: Clock) {
     reset: () => undefined,
     state: () => ({ now: clock.now(), frozen: true, offsetMs: 0 }),
   };
-  const accounts = [
+}
+
+function adminTestAccounts() {
+  return [
     ...LOCAL_ADMIN_ACCOUNTS,
     { id: 'alice', email: 'alice@gmail.com', name: 'Alice Tester' },
   ];
-  const keys = await createAppleClientKeys();
-  const google = createRuntime({
+}
+
+function googleRuntime(
+  providerClock: ReturnType<typeof frozenProviderClock>,
+  accounts: ReturnType<typeof adminTestAccounts>
+) {
+  return createRuntime({
     provider: 'google',
     issuer: ADMIN_TEST_GOOGLE,
     clock: providerClock,
@@ -44,7 +52,14 @@ export async function localAdminProviders(clock: Clock) {
       },
     ],
   });
-  const apple = createRuntime({
+}
+
+function appleRuntime(
+  providerClock: ReturnType<typeof frozenProviderClock>,
+  accounts: ReturnType<typeof adminTestAccounts>,
+  publicJwk: Awaited<ReturnType<typeof createAppleClientKeys>>['publicJwk']
+) {
+  return createRuntime({
     provider: 'apple',
     issuer: ADMIN_TEST_APPLE,
     clock: providerClock,
@@ -57,11 +72,39 @@ export async function localAdminProviders(clock: Clock) {
         apple: {
           teamId: 'LOCALTEAM',
           keyId: 'LOCALKEY',
-          publicKey: keys.publicJwk,
+          publicKey: publicJwk,
         },
       },
     ],
   });
+}
+
+function providerConfig(
+  keys: Awaited<ReturnType<typeof createAppleClientKeys>>
+) {
+  return {
+    google: {
+      clientId: 'local',
+      clientSecret: 'local',
+      endpoints: googleEndpointsFor(ADMIN_TEST_GOOGLE),
+    },
+    apple: {
+      clientId: 'local',
+      teamId: 'LOCALTEAM',
+      keyId: 'LOCALKEY',
+      privateJwk: keys.privateJwk,
+      endpoints: appleEndpointsFor(ADMIN_TEST_APPLE),
+      issuer: ADMIN_TEST_APPLE,
+    },
+  };
+}
+
+export async function localAdminProviders(clock: Clock) {
+  const providerClock = frozenProviderClock(clock);
+  const accounts = adminTestAccounts();
+  const keys = await createAppleClientKeys();
+  const google = googleRuntime(providerClock, accounts);
+  const apple = appleRuntime(providerClock, accounts, keys.publicJwk);
   return {
     google,
     apple,
@@ -69,20 +112,6 @@ export async function localAdminProviders(clock: Clock) {
       ...(await localAdminIdentities('google', 'local', google)),
       ...(await localAdminIdentities('apple', 'local', apple)),
     ],
-    config: {
-      google: {
-        clientId: 'local',
-        clientSecret: 'local',
-        endpoints: googleEndpointsFor(ADMIN_TEST_GOOGLE),
-      },
-      apple: {
-        clientId: 'local',
-        teamId: 'LOCALTEAM',
-        keyId: 'LOCALKEY',
-        privateJwk: keys.privateJwk,
-        endpoints: appleEndpointsFor(ADMIN_TEST_APPLE),
-        issuer: ADMIN_TEST_APPLE,
-      },
-    },
+    config: providerConfig(keys),
   };
 }

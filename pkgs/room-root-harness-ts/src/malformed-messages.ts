@@ -24,85 +24,87 @@ export const MALFORMED_MESSAGE_INJECT_KINDS: readonly MalformedMessageInjectKind
     'garbagePong',
   ] as const;
 
+type MalformedRaw = {
+  readonly direction: 'toServer' | 'toClient';
+  readonly raw: unknown;
+};
+
+const FORGED_COMMITTED_RAW = (now: number): MalformedRaw => ({
+  direction: 'toClient',
+  raw: {
+    v: WIRE_VERSION,
+    kind: ROOM_WIRE_KIND.committed,
+    commandId: 'forged',
+    entries: [
+      {
+        seq: 99,
+        event: {
+          type: 'game-room-evt/tally-changed',
+          payload: { by: 1 },
+        },
+        actor: { id: 'eve', clientId: 'eve' },
+        ts: now,
+      },
+    ],
+  },
+});
+
+const MALFORMED_BUILDERS: Readonly<
+  Record<MalformedMessageInjectKind, (now: number) => MalformedRaw>
+> = {
+  malformed: () => ({ direction: 'toServer', raw: 'not-json-object' }),
+  unknownKind: () => ({
+    direction: 'toServer',
+    raw: { v: WIRE_VERSION, kind: 'nope' },
+  }),
+  staleSync: () => ({
+    direction: 'toServer',
+    raw: { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.sync, fromSeq: 999 },
+  }),
+  ping: () => ({
+    direction: 'toServer',
+    raw: { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.ping },
+  }),
+  forgedCommitted: FORGED_COMMITTED_RAW,
+  staleWelcome: () => ({
+    direction: 'toClient',
+    raw: {
+      v: WIRE_VERSION,
+      kind: ROOM_WIRE_KIND.welcome,
+      fromSeq: 0,
+      lastSeq: 0,
+      entries: [],
+    },
+  }),
+  forgedRejected: () => ({
+    direction: 'toClient',
+    raw: {
+      v: WIRE_VERSION,
+      kind: ROOM_WIRE_KIND.rejected,
+      commandId: 'ghost',
+      error: {
+        type: ROOM_ERROR_TYPE.invalidCommand,
+        reason: 'forged',
+      },
+    },
+  }),
+  forgedRoster: () => ({
+    direction: 'toClient',
+    raw: {
+      v: WIRE_VERSION,
+      kind: ROOM_WIRE_KIND.roster,
+      clients: [{ id: 'ghost', clientId: 'ghost' }],
+    },
+  }),
+  garbagePong: () => ({
+    direction: 'toClient',
+    raw: { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.pong },
+  }),
+};
+
 export function buildMalformedMessageRaw(
   kind: MalformedMessageInjectKind,
   now: number
 ): { readonly direction: 'toServer' | 'toClient'; readonly raw: unknown } {
-  switch (kind) {
-    case 'malformed':
-      return { direction: 'toServer', raw: 'not-json-object' };
-    case 'unknownKind':
-      return {
-        direction: 'toServer',
-        raw: { v: WIRE_VERSION, kind: 'nope' },
-      };
-    case 'staleSync':
-      return {
-        direction: 'toServer',
-        raw: { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.sync, fromSeq: 999 },
-      };
-    case 'ping':
-      return {
-        direction: 'toServer',
-        raw: { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.ping },
-      };
-    case 'forgedCommitted':
-      return {
-        direction: 'toClient',
-        raw: {
-          v: WIRE_VERSION,
-          kind: ROOM_WIRE_KIND.committed,
-          commandId: 'forged',
-          entries: [
-            {
-              seq: 99,
-              event: {
-                type: 'game-room-evt/tally-changed',
-                payload: { by: 1 },
-              },
-              actor: { id: 'eve', clientId: 'eve' },
-              ts: now,
-            },
-          ],
-        },
-      };
-    case 'staleWelcome':
-      return {
-        direction: 'toClient',
-        raw: {
-          v: WIRE_VERSION,
-          kind: ROOM_WIRE_KIND.welcome,
-          fromSeq: 0,
-          lastSeq: 0,
-          entries: [],
-        },
-      };
-    case 'forgedRejected':
-      return {
-        direction: 'toClient',
-        raw: {
-          v: WIRE_VERSION,
-          kind: ROOM_WIRE_KIND.rejected,
-          commandId: 'ghost',
-          error: {
-            type: ROOM_ERROR_TYPE.invalidCommand,
-            reason: 'forged',
-          },
-        },
-      };
-    case 'forgedRoster':
-      return {
-        direction: 'toClient',
-        raw: {
-          v: WIRE_VERSION,
-          kind: ROOM_WIRE_KIND.roster,
-          clients: [{ id: 'ghost', clientId: 'ghost' }],
-        },
-      };
-    case 'garbagePong':
-      return {
-        direction: 'toClient',
-        raw: { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.pong },
-      };
-  }
+  return MALFORMED_BUILDERS[kind](now);
 }

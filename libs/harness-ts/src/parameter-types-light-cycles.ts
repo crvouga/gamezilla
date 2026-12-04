@@ -4,6 +4,16 @@ const RIDER = 'Comet|Ember|Nova|Volt';
 const HEADING = 'up|down|left|right';
 const ROUNDS = { first: 1, second: 2, third: 3 } as const;
 
+type RoundName = keyof typeof ROUNDS;
+
+function isRoundName(text: string): text is RoundName {
+  return Object.hasOwn(ROUNDS, text);
+}
+
+function roundOf(text: string): (typeof ROUNDS)[RoundName] | undefined {
+  return isRoundName(text) ? ROUNDS[text] : undefined;
+}
+
 function listed(text: string): string[] {
   return text.split(/, | and | or /);
 }
@@ -43,7 +53,7 @@ export const PARAMETER_TYPES: readonly ParameterTypeSpec[] = [
   {
     name: 'lightCyclesRound',
     regexp: /first|second|third/,
-    transformer: (text: string) => ROUNDS[text as keyof typeof ROUNDS],
+    transformer: (text: string) => roundOf(text),
   },
   {
     name: 'lightCyclesCells',

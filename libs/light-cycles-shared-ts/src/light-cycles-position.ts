@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SimulationCodec } from '@pkgs/turn-game-shared-ts/simulation';
 import { lightCyclesCodec } from './light-cycles-codec';
 import {
@@ -53,12 +54,16 @@ export function lightCyclesModeConfig(mode: LightCyclesMode, targetScore = 3) {
   });
 }
 
-function codecs(mode: LightCyclesMode) {
+function codecs(
+  mode: LightCyclesMode
+): ReadonlyMap<number, SimulationCodec<LightCyclesState>> {
   return new Map(
-    LIGHT_CYCLES_TARGETS.map((targetScore) => [
-      targetScore as number,
-      lightCyclesCodec(lightCyclesModeConfig(mode, targetScore)),
-    ])
+    LIGHT_CYCLES_TARGETS.map(
+      (targetScore): [number, SimulationCodec<LightCyclesState>] => [
+        targetScore,
+        lightCyclesCodec(lightCyclesModeConfig(mode, targetScore)),
+      ]
+    )
   );
 }
 
@@ -105,10 +110,10 @@ export function decodeLightCyclesPosition(
   const [, width, height, target, rounds] = encoded.split(';', 5).map(Number);
   try {
     const config = lightCyclesConfig({
-      width: width!,
-      height: height!,
-      targetScore: target!,
-      maxRounds: rounds!,
+      width: present(width, 'width'),
+      height: present(height, 'height'),
+      targetScore: present(target, 'target'),
+      maxRounds: present(rounds, 'rounds'),
     });
     return lightCyclesCodec(config).decode(encoded);
   } catch {

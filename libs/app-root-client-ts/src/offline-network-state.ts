@@ -31,6 +31,30 @@ export function createOfflineNetworkState(
   };
 }
 
+function waitUntilOnline(
+  offline: OfflineNetworkController,
+  physical: OriginAvailability,
+  signal?: AbortSignal | null
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted === true) {
+      reject(new HttpAbortError());
+      return;
+    }
+    const stop = offline.subscribe((closed) => {
+      if (closed) return;
+      stop();
+      signal?.removeEventListener('abort', abort);
+      void physical.waitUntilAvailable(signal).then(resolve, reject);
+    });
+    const abort = (): void => {
+      stop();
+      reject(new HttpAbortError());
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+}
+
 export function createOfflineOriginAvailability(
   offline: OfflineNetworkController,
   physical: OriginAvailability
@@ -46,24 +70,6 @@ export function createOfflineOriginAvailability(
     else if (started) physical.start();
     notify();
   });
-  const waitUntilOnline = (signal?: AbortSignal | null): Promise<void> =>
-    new Promise((resolve, reject) => {
-      if (signal?.aborted === true) {
-        reject(new HttpAbortError());
-        return;
-      }
-      const stop = offline.subscribe((closed) => {
-        if (closed) return;
-        stop();
-        signal?.removeEventListener('abort', abort);
-        void physical.waitUntilAvailable(signal).then(resolve, reject);
-      });
-      const abort = (): void => {
-        stop();
-        reject(new HttpAbortError());
-      };
-      signal?.addEventListener('abort', abort, { once: true });
-    });
   return {
     kind: physical.kind,
     getSnapshot: () =>
@@ -91,7 +97,7 @@ export function createOfflineOriginAvailability(
     },
     waitUntilAvailable: (signal) =>
       offline.isOffline()
-        ? waitUntilOnline(signal)
+        ? waitUntilOnline(offline, physical, signal)
         : physical.waitUntilAvailable(signal),
     noteNetworkFailure: () => physical.noteNetworkFailure(),
     noteSuccess: () => {

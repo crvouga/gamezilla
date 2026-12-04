@@ -3,7 +3,11 @@
   "extends": ["//"],
   "tasks": {
     "src": {
-      "dependsOn": ["@pkgs/clock-shared-ts#src", "@pkgs/uuid-shared-ts#src"]
+      "dependsOn": [
+        "@pkgs/assert-root-shared-ts#src",
+        "@pkgs/clock-shared-ts#src",
+        "@pkgs/uuid-shared-ts#src"
+      ]
     }
   }
 }

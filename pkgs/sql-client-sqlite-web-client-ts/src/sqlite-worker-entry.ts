@@ -17,10 +17,9 @@ function pickBackend(sqlite3: Sqlite3Static): SqliteWorkerBackend {
   throw new Error('Durable SQLite requires OPFS sync access handles');
 }
 
-attachInitializingSqliteWorkerHost(
-  globalThis as unknown as SqliteWorkerPort,
-  async () => {
-    const sqlite3 = await sqlite3InitModule();
-    return createSqliteWorkerHost(pickBackend(sqlite3));
-  }
-);
+const workerScope: SqliteWorkerPort = globalThis;
+
+attachInitializingSqliteWorkerHost(workerScope, async () => {
+  const sqlite3 = await sqlite3InitModule();
+  return createSqliteWorkerHost(pickBackend(sqlite3));
+});

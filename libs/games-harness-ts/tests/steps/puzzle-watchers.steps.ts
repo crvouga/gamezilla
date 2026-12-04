@@ -1,22 +1,26 @@
 import { expect } from 'bun:test';
 import { joinSpaceFromLink } from '@libs/friends-harness-ts/spaces.steps';
 import { suggestMoveToHost } from '@libs/game-session-harness-ts/puzzle-moves';
-import { isGameLogEmpty } from '@libs/game-session-harness-ts/puzzle-records';
-import type { HostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
-import { attemptHostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
-import type { PuzzleWatchProbe } from '@libs/game-session-harness-ts/puzzle-screen';
+import type { PuzzleWatchProbe } from '@libs/game-session-harness-ts/puzzle-probe';
 import {
-  askForNextPuzzle,
-  isEmptyFeedShown,
   isPuzzleSolved,
-  leavePuzzleForGameChoices,
-  readPuzzleBoardPair,
-  readPuzzleControls,
   readPuzzleOnBoard,
   readPuzzlePickState,
   readPuzzleProbe,
   readPuzzleWatch,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import type { HostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
+import { attemptHostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
+import {
+  askForNextPuzzle,
+  leavePuzzleForGameChoices,
 } from '@libs/game-session-harness-ts/puzzle-screen';
+import {
+  isEmptyFeedShown,
+  readPuzzleBoardPair,
+  readPuzzleControls,
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
+import { isGameLogEmpty } from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';

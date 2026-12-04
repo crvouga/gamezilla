@@ -79,6 +79,74 @@ export function createPublishedPage(
   return { cursors, documents, hasMore, more };
 }
 
+type AttemptCursor = {
+  readonly beforeOrder: number;
+  readonly beforeAt: string;
+  readonly beforeId: string;
+};
+
+function createAttemptPage(play: Accessor<AttemptLibrary>) {
+  const [cursors, setCursors] = createSignal<readonly AttemptCursor[]>([
+    {
+      beforeOrder: Number.MAX_SAFE_INTEGER,
+      beforeAt: '9999-12-31T23:59:59.999Z',
+      beforeId: '',
+    },
+  ]);
+  const limit = () => cursors().length * CONTENT_PAGE_SIZE;
+  const more = (): void => {
+    const last = play().attempts[limit() - 1];
+    if (last === undefined) return;
+    const next: AttemptCursor = {
+      beforeOrder: last.activity_order,
+      beforeAt: last.updated_at,
+      beforeId: last.id,
+    };
+    setCursors((prior) =>
+      prior.some((cursor) => cursor.beforeId === last.id)
+        ? prior
+        : [...prior, next]
+    );
+  };
+  return {
+    cursors,
+    limit,
+    hasMore: () => play().attempts.length >= limit(),
+    more,
+  };
+}
+
+function createSubjectPages(
+  content: Accessor<ContentLibrary>,
+  play: Accessor<AttemptLibrary>,
+  subject: Accessor<ContentSubject>
+) {
+  const draftDocument = () => {
+    const current = subject();
+    return current.kind === 'builder' ? current.documentId : '';
+  };
+  const positionAttempt = () => {
+    const current = subject();
+    return current.kind === 'attempt' ? current.attemptId : '';
+  };
+  return {
+    drafts: createIdPage(
+      () =>
+        content().drafts.filter(
+          (draft) => draft.document_id === draftDocument()
+        ),
+      draftDocument
+    ),
+    positions: createIdPage(
+      () =>
+        play().positions.filter(
+          (position) => position.attempt_id === positionAttempt()
+        ),
+      positionAttempt
+    ),
+  };
+}
+
 export function useContentPages(
   content: Accessor<ContentLibrary>,
   play: Accessor<AttemptLibrary>,
@@ -89,62 +157,18 @@ export function useContentPages(
   const owned = createIdPage(() =>
     content().documents.filter((doc) => doc.owner_id === myId())
   );
-  const draftDocument = () => {
-    const current = subject();
-    return current.kind === 'builder' ? current.documentId : '';
-  };
-  const positionAttempt = () => {
-    const current = subject();
-    return current.kind === 'attempt' ? current.attemptId : '';
-  };
-  const drafts = createIdPage(
-    () =>
-      content().drafts.filter((draft) => draft.document_id === draftDocument()),
-    draftDocument
-  );
-  const positions = createIdPage(
-    () =>
-      play().positions.filter(
-        (position) => position.attempt_id === positionAttempt()
-      ),
-    positionAttempt
-  );
-  const [attemptCursors, setAttemptCursors] = createSignal<
-    readonly { beforeOrder: number; beforeAt: string; beforeId: string }[]
-  >([
-    {
-      beforeOrder: Number.MAX_SAFE_INTEGER,
-      beforeAt: '9999-12-31T23:59:59.999Z',
-      beforeId: '',
-    },
-  ]);
-  const attemptLimit = () => attemptCursors().length * CONTENT_PAGE_SIZE;
-  const moreAttempts = (): void => {
-    const last = play().attempts[attemptLimit() - 1];
-    if (last !== undefined)
-      setAttemptCursors((prior) =>
-        prior.some((cursor) => cursor.beforeId === last.id)
-          ? prior
-          : [
-              ...prior,
-              {
-                beforeOrder: last.activity_order,
-                beforeAt: last.updated_at,
-                beforeId: last.id,
-              },
-            ]
-      );
-  };
+  const { drafts, positions } = createSubjectPages(content, play, subject);
+  const attempts = createAttemptPage(play);
   return {
     published,
     owned,
     drafts,
     positions,
     attempts: {
-      cursors: attemptCursors,
-      limit: attemptLimit,
-      hasMore: () => play().attempts.length >= attemptLimit(),
-      more: moreAttempts,
+      cursors: attempts.cursors,
+      limit: attempts.limit,
+      hasMore: attempts.hasMore,
+      more: attempts.more,
     },
   };
 }

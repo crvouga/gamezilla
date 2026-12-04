@@ -16,17 +16,33 @@ export function decodeHubGrants(
   raw: string | null
 ): readonly Topic[] | null | undefined {
   if (raw === null) return undefined;
+  let value: unknown;
   try {
-    const value: unknown = JSON.parse(raw);
-    if (value === null) return null;
-    if (Array.isArray(value) && value.every((t) => typeof t === 'string')) {
-      return value;
-    }
-  } catch {}
+    value = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  if (value === null) return null;
+  if (Array.isArray(value) && value.every((t) => typeof t === 'string')) {
+    return value;
+  }
   return undefined;
 }
 
 export type HubPublishBody = { readonly topic: Topic; readonly data: string };
+
+type RawPublishBody = { readonly topic: string; readonly data: string };
+
+function isRawPublishBody(value: unknown): value is RawPublishBody {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'topic' in value &&
+    'data' in value &&
+    typeof value.topic === 'string' &&
+    typeof value.data === 'string'
+  );
+}
 
 export function hubPublishRequest(topic: Topic, data: unknown): Request {
   assertValidTopic(topic);
@@ -42,9 +58,8 @@ export async function readHubPublish(
   request: Request
 ): Promise<HubPublishBody | null> {
   try {
-    const body = (await request.json()) as Partial<HubPublishBody>;
-    if (typeof body.topic !== 'string' || typeof body.data !== 'string')
-      return null;
+    const body: unknown = await request.json();
+    if (!isRawPublishBody(body)) return null;
     assertValidTopic(body.topic);
     return { topic: body.topic, data: body.data };
   } catch {

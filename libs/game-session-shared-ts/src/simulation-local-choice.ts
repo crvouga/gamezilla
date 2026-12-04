@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
@@ -85,7 +86,10 @@ export function chooseLocalSimulation(options: {
       }),
       refusal
     );
-    revision = GameSessionsAttr.from(room.getSnapshot()).current!.revision;
+    revision = present(
+      GameSessionsAttr.from(room.getSnapshot()).current,
+      'GameSessionsAttr.from(room.getSnapshot()).current'
+    ).revision;
   }
   dispatchLocalSimulation(
     room,
