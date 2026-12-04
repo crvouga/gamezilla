@@ -86,6 +86,12 @@ function playerOf(
 const PRIMARY = soundAssetUrls[UI_SOUND_THEME['press-primary']];
 const FORWARD = soundAssetUrls[UI_SOUND_THEME.forward];
 const TAB = soundAssetUrls[UI_SOUND_THEME.tab];
+const MODAL_OPEN = soundAssetUrls[UI_SOUND_THEME['modal-open']];
+const MENU_OPEN = soundAssetUrls[UI_SOUND_THEME['menu-open']];
+const EXPAND = soundAssetUrls[UI_SOUND_THEME.expand];
+const CANCEL = soundAssetUrls[UI_SOUND_THEME.cancel];
+const PRESS = soundAssetUrls[UI_SOUND_THEME.press];
+const SUCCESS = soundAssetUrls[UI_SOUND_THEME.success];
 const WARNING = soundAssetUrls[UI_SOUND_THEME.warning];
 
 function NavigationControls(): JSX.Element {
@@ -145,6 +151,58 @@ test('links and top-level tabs play more softly than a primary action', async ()
   expect(audio.playedSources()).toEqual([PRIMARY, FORWARD, TAB]);
   expect(playerOf(audio, FORWARD)?.volume).toBeLessThan(primaryVolume / 2);
   expect(playerOf(audio, TAB)?.volume).toBeLessThan(primaryVolume / 2);
+});
+
+test('non-mutating chrome transitions and routine presses play softly compared to state-mutation outcomes', async () => {
+  function ChromeControls(): JSX.Element {
+    const cue = useUiCue();
+    return (
+      <>
+        <button type="button" onClick={() => cue('modal-open')}>
+          modal
+        </button>
+        <button type="button" onClick={() => cue('menu-open')}>
+          menu
+        </button>
+        <button type="button" onClick={() => cue('expand')}>
+          expand
+        </button>
+        <button type="button" onClick={() => cue('cancel')}>
+          cancel
+        </button>
+        <button type="button" onClick={() => cue('press')}>
+          routine
+        </button>
+        <button type="button" onClick={() => cue('press-primary')}>
+          primary
+        </button>
+        <button type="button" onClick={() => cue('success')}>
+          saved
+        </button>
+      </>
+    );
+  }
+  const { audio } = mountTheme(ChromeControls);
+  for (const name of [
+    'modal',
+    'menu',
+    'expand',
+    'cancel',
+    'routine',
+    'primary',
+    'saved',
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await settle();
+  }
+  const primaryVolume = playerOf(audio, PRIMARY)?.volume ?? 0;
+  const successVolume = playerOf(audio, SUCCESS)?.volume ?? 0;
+  for (const source of [MODAL_OPEN, MENU_OPEN, EXPAND, CANCEL]) {
+    expect(playerOf(audio, source)?.volume).toBeLessThan(primaryVolume / 2);
+    expect(playerOf(audio, source)?.volume).toBeLessThan(successVolume / 4);
+  }
+  expect(playerOf(audio, PRESS)?.volume).toBeLessThan(primaryVolume);
+  expect(primaryVolume).toBeLessThan(successVolume);
 });
 
 // regression: hosting-limit-sounds-like-success

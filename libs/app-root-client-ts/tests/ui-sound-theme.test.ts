@@ -5,6 +5,7 @@ import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { UI_CUES } from '@pkgs/ui-root-client-ts/theme-context';
 import {
+  cuePlaybackVolume,
   OUTCOME_QUIET_MS,
   quietMsAfter,
   TICK_QUIET_MS,
@@ -176,5 +177,77 @@ describe('one gesture, one sound', () => {
     const { heard, settle } = playedThrough();
     await settle();
     expect(heard).toEqual([]);
+  });
+});
+
+const NAVIGATION_AND_CHROME: readonly UiCue[] = [
+  'tab',
+  'forward',
+  'back',
+  'page-forward',
+  'page-back',
+  'modal-open',
+  'modal-close',
+  'menu-open',
+  'expand',
+  'collapse',
+  'picker-open',
+  'cancel',
+];
+
+const ROUTINE_CONTROLS: readonly UiCue[] = [
+  'press',
+  'press-secondary',
+  'pick',
+  'choose',
+  'picker-select',
+  'tick',
+  'commit',
+  'step-up',
+  'step-down',
+];
+
+const STATE_MUTATION_OUTCOMES: readonly UiCue[] = [
+  'success',
+  'error',
+  'warning',
+  'space-joined',
+  'space-left',
+  'friend-request-sent',
+  'friend-request-accepted',
+  'friend-request-declined',
+];
+
+describe('loudness hierarchy', () => {
+  test('every cue has a positive playback volume within (0, 1]', () => {
+    for (const cue of UI_CUES) {
+      const volume = cuePlaybackVolume(cue);
+      expect(volume).toBeGreaterThan(0);
+      expect(volume).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('navigation and chrome transitions stay whisper-quiet compared to primary presses and outcomes', () => {
+    const primary = cuePlaybackVolume('press-primary');
+    const success = cuePlaybackVolume('success');
+    for (const cue of NAVIGATION_AND_CHROME) {
+      expect(cuePlaybackVolume(cue)).toBeLessThanOrEqual(0.2);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(primary / 2);
+      expect(cuePlaybackVolume(cue)).toBeLessThan(success / 4);
+    }
+  });
+
+  test('routine non-mutating controls stay quieter than deliberate primary presses', () => {
+    const primary = cuePlaybackVolume('press-primary');
+    for (const cue of ROUTINE_CONTROLS) {
+      expect(cuePlaybackVolume(cue)).toBeLessThan(primary);
+    }
+  });
+
+  test('state-mutation outcomes play louder than routine presses and primary actions', () => {
+    const primary = cuePlaybackVolume('press-primary');
+    for (const cue of STATE_MUTATION_OUTCOMES) {
+      expect(cuePlaybackVolume(cue)).toBeGreaterThan(primary);
+    }
   });
 });
