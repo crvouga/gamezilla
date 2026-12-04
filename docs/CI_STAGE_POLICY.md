@@ -1,7 +1,6 @@
 # CI stage policy
 
-The [mandatory delivery practices and audit](CD_PRACTICES.md) define the required
-contract. This document records the current implementation and its known gaps.
+This document records the current implementation and its known gaps.
 It does not establish compliance or authorize exceptions.
 
 The current PR gate checks affected work. Release ships what merged without
@@ -153,8 +152,7 @@ pending releases no longer consume deployment work.
 Unresolved compliance gap: checks omitted before deployment, merge interactions,
 live environment failures, and findings from nightly-only groups can reach
 production. Automatic rollback and later triage reduce the damage but do not
-satisfy the missing pre-production criteria. Remediation follows
-[the mandatory delivery practices](CD_PRACTICES.md#remediation-order).
+satisfy the missing pre-production criteria. Remediation is a code or workflow change.
 
 ## Authoritative references
 

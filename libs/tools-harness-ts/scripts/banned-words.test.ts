@@ -63,7 +63,7 @@ describe('bannedWordViolations', () => {
   test('the policy files may name the rule they enforce', () => {
     const out = bannedWordViolations({
       paths: [],
-      files: [{ path: 'AGENTS.md', text: 'No technical debt.' }],
+      files: [{ path: 'docs/CI_REQUIREMENTS.md', text: 'No technical debt.' }],
     });
     expect(out).toEqual([]);
   });

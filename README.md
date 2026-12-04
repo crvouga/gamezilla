@@ -17,7 +17,7 @@ The product's name, domain, artwork and external identifiers come from external 
 
 Local-first game platform. A person opens the app on a phone, tablet, or computer, gets a profile immediately, hosts a live space, and solves chess puzzles there with friends watching. The app works with no connection. What needs other people waits, then catches up on its own.
 
-This file is the one briefing a fresh session should load: product, stack, and how the repo is worked. Executable product truth lives in [`specs/`](specs/). How to write a spec lives in [`specs/README.md`](specs/README.md). The injected agent contract is [`AGENTS.md`](AGENTS.md); it points here and does not restate this file. When this file and a spec disagree, the spec wins. Change product behavior by changing `specs/` first, in a `spec:` commit, then the code.
+This file is the one briefing a fresh session should load: product, stack, and how the repo is worked. Executable product truth lives in [`specs/`](specs/). How to write a spec lives in [`specs/README.md`](specs/README.md). When this file and a spec disagree, the spec wins. Change product behavior by changing `specs/` first, in a `spec:` commit, then the code.
 
 The step catalogs — [`docs/STEPS_CATALOG.md`](docs/STEPS_CATALOG.md) and each spec package's `STEPS_CATALOG.md` — are generated and gitignored: `bun install` writes them and `bun run spec:catalog` refreshes them. Package READMEs describe that package's API (`pkgs/room`, `pkgs/harness`, `pkgs/sync-engine`, and a package's own `docs/` when it has one). They are not a second copy of this file.
 
@@ -407,7 +407,7 @@ the visibility, homepage, enabled Issues, disabled Projects/Wiki/Discussions,
 and existing environment names (`allow_forking` is not sent for a user-owned
 repository). Publishing the repository is the one edit `visibility` →
 `public`; the same apply turns on secret scanning and push protection.
-The ruleset requires `verify:end` before a PR merges, over the checks a pull request runs (`PR_TASKS` in `ci-stage.ts`). The current Release ships the merge commit without testing it again. This is an unresolved gap under the [mandatory delivery practices](docs/CD_PRACTICES.md).
+The ruleset requires `verify:end` before a PR merges, over the checks a pull request runs (`PR_TASKS` in `ci-stage.ts`). The current Release ships the merge commit without testing it again.
 No merge queue is added.
 
 To review drift from the repository root:
@@ -578,8 +578,6 @@ Read-only `plan` and `drift` run with `-lock=false` so a hard-killed Health runn
 Workspace setup, ADE settings, isolation, platform limits and validation:
 [development environments](libs/tools-harness-ts/workspace/DEVELOPMENT_ENVIRONMENTS.md).
 
-Agent and workspace environment setup is documented in [`docs/AGENT_ENVIRONMENTS.md`](docs/AGENT_ENVIRONMENTS.md).
-
 `./libs/tools-harness-ts/workspace/run.sh` is the one-stop workspace launcher used by the Run pane. It installs mise when missing, prepares only the pinned Bun and Node runtimes needed by the local stack, and loads their environment before installing app dependencies. External sign-ins stay in the explicit `./libs/tools-harness-ts/workspace/bootstrap.sh` command. The first launch also prepares local files; later launches reuse them. If preparation fails, the Logs URL points to the cause. The next launch retries preparation.
 
 `bun run secrets:login` signs into a named Infisical profile derived from the
@@ -658,11 +656,11 @@ Tests are black-box against package `exports`, live in `tests/`, and run with `b
 
 New behavior is a property or a model. `assertProperty` from `@pkgs/property-shared-ts` is the only entry: seed `FC_SEED` default `424242`, runs `PBT_NUM_RUNS` default `40`. Raw `fc.assert`, `fc.check`, `fc.sample`, and `fc.statistics` are banned. Name the file `<topic>.property.test.ts`. A fingerprint binding replays its longest trace twice in fresh worlds and the hashes must match. `bun run test:pbt:random` hunts past the pin; whatever it finds is pinned before it is fixed. Product dynamics are a Quint model in `specs/<domain>/`, not a random walk in a test. A bug pins the shrunk input with `// regression: <bug-id>` (or `@regression:<bug-id>` on a scenario) and its own file `libs/tools-harness-ts/goal/known-bugs/<bug-id>.json`. That guard is an example, never a property file. A decided number, wire shape, or migration output is also an example. An example that a property fully covers, and that is neither a bug nor a decided value, is deleted.
 
-Notifications (webhooks, callbacks, pushes, timers, lifecycle events) are hints; every durable obligation lives in an authoritative record with a reconciler. Per-workflow mechanisms, gaps and the entitlement policy: [notification independence](docs/NOTIFICATION_INDEPENDENCE.md).
+Notifications (webhooks, callbacks, pushes, timers, lifecycle events) are hints; every durable obligation lives in an authoritative record with a reconciler. `notification-independence.ts` enforces the boundary.
 
 Gates that enforce this: `behavior-tests.ts`, `no-skipped-tests.grit`, `no-unpinned-property.grit`, `test-scripts.ts`, `tc-scope.ts`, `@libs/tools-harness-ts#ci:goals`, `verify-worker-bundle.ts`, `verify-worker-retirement.ts`, `no-ci-verdict.grit`, `no-bare-io.grit`, `verify-budget.ts`. Local `bun verify` and `bun verify-nightly` set `VERIFY_TIME_LIMITS=off`: the full run, executed tasks and model solvers may finish without computation time cutoffs. All assertions, proof bounds, model properties and product timing rules remain enabled. Cancellation still stops the owned process tree. The limit mode participates in every task's cache key, so unlimited local results cannot satisfy a bounded CI run. Set `VERIFY_TIME_LIMITS=on` to run locally with the bounded allowances: 10 min for the whole run and 300 s per task. A Verify shard stays 20 min; CI doubles per-task allowances. Release has no run deadline: its job timeout is the only limit. A task budget is raised only after the task is made faster, with the measurement in the commit body. The nightly profile widens bounded allowances in `verify-profile.ts` (a task four times, a shard 38 min, each nightly suite runner 38 min, no Verify Nightly job over 45 min). `VERIFY_DEADLINE_SECONDS` overrides one bounded run.
 
-Continuous integration and delivery must satisfy the [mandatory delivery practices](docs/CD_PRACTICES.md) without exceptions. [CI stage policy](docs/CI_STAGE_POLICY.md) records the current checks, cache trust, and failure ownership. The audit identifies the missing pre-production evidence. Current commands:
+[CI stage policy](docs/CI_STAGE_POLICY.md) records the current checks, cache trust, and failure ownership. Current commands:
 
 | Command | Question |
 | --- | --- |
@@ -781,7 +779,7 @@ Commit and push only through `bun run git-sync` (message is a Conventional Commi
 
 A commit that touches `specs/` or any `.feature` file is `spec:` or `spec(scope):` and may only change `specs/`, `.feature` files, and `docs/*.md`. Implementation follows in a later commit. `STEPS_CATALOG.md` files are generated and gitignored; refresh them with `bun run spec:catalog` after a step change. The ownership gate also recognizes those generated documentation files in historical commits.
 
-`main` moves only when a person merges a green PR. Agents do not merge and do not use `--admin`. They may create branches and worktrees, push them and open pull requests ([`AGENTS.md`](AGENTS.md)). PR body follows `.github/PULL_REQUEST_TEMPLATE.md`.
+`main` moves only when a person merges a green PR. Agents do not merge and do not use `--admin`. They may create branches and worktrees, push them and open pull requests. PR body follows `.github/PULL_REQUEST_TEMPLATE.md`.
 
 Repo file names: markdown docs are `SCREAMING_SNAKE_CASE.md` (`README.md` matches); every other file and directory is `lower-kebab-case`. `bun run lint:naming` verifies; `bun run naming:fix` rewrites.
 
@@ -838,8 +836,7 @@ All changes to `main` go through a pull request. The OpenTofu repository ruleset
 requires the repository-owned `verify:end` check and resolved review conversations.
 GitHub CodeQL default setup is disabled. The declared ruleset requires a PR to
 include current `main` before it merges, so concurrent integrations invalidate
-stale verdicts. The missing post-merge and artifact verification is tracked in
-the [delivery audit](docs/CD_PRACTICES.md).
+stale verdicts. The missing post-merge and artifact verification remains an open gap.
 A push dismisses stale approvals. Dynamic shards are enforced
 by the aggregate verdict, including missing or failed shard evidence. Agents enable
 auto-merge on eligible PRs under the [merge hold policy](#merge-holds). It waits for the same required

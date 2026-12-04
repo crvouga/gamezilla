@@ -113,8 +113,6 @@ libs/app-root-shared-ts/locales/*/messages.ts
 libs/app-root-shared-ts/locales/*/messages.po
 
 graphify-out/
-/.agents/skills/graphify/
-/.claude/skills/graphify
 
 .serena/cache/
 .serena/logs/

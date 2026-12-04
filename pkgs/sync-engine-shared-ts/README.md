@@ -3,8 +3,7 @@
 The one-stop reference for designing against the sync engine's public API.
 It describes **what you can call and what it promises**, not how it works.
 Mechanism, protocol rules, failure model and the locked design decisions are in
-the [design document](../sync-engine-server-ts/README.md); hard repo rules are
-in [`AGENTS.md`](../../AGENTS.md). Check an API change against the
+the [design document](../sync-engine-server-ts/README.md). Check an API change against the
 [design checklist](#design-checklist) before proposing it.
 
 ## The one pattern

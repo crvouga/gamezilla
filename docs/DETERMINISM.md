@@ -1,6 +1,6 @@
 # Determinism
 
-Given the same initial state, explicit inputs and execution order, the product behaves identically. Every observation of the world (time, entropy, ids, network, files, environment, device, locale) is an explicit input that crosses one declared boundary. This page is the pattern and the enforcement; [`AGENTS.md`](../AGENTS.md) holds the rule.
+Given the same initial state, explicit inputs and execution order, the product behaves identically. Every observation of the world (time, entropy, ids, network, files, environment, device, locale) is an explicit input that crosses one declared boundary. This page is the pattern. Package lint enforces it.
 
 ## The shape
 

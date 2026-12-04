@@ -30,7 +30,6 @@ The declared main ruleset now requires checks against current main and has no
 bypass actors. Deployment environments disable administrator bypass. These
 settings become live through Infra, not through a console edit. The earlier
 inventory is historical; it does not authorize a verification exception.
-The [delivery audit](../../../../../docs/CD_PRACTICES.md) records the remaining gaps.
 
 ## What GitHub or the provider cannot do here
 

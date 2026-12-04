@@ -64,7 +64,7 @@ availability is optional, never a reason to invent APIs or block the task.
 | --- | --- | --- |
 | Component or variant | Extend its colocated CSF story using the real production component and documented props. | The owning UI harness covers component contracts. |
 | Screen or layout | Compose existing production components in a presentational `*ScreenView` beside its container, and give every state its own story. Keep domain queries, mutations and permissions in the container. | Product specs and their harness cover behavior; screen stories cover presentation and interaction. |
-| Visual defect | Add the literal failing state to the appropriate story and pin the regression in its owning automated verification. | Follow the repository regression registration rule in [AGENTS.md](../../AGENTS.md#hard-rules). |
+| Visual defect | Add the literal failing state to the appropriate story and pin the regression in its owning automated verification. | The owning automated verification registers the regression. |
 
 Develop the reusable presentation in Storybook before wiring its product consumer.
 Keep actual screen compositions in their owning product package. Storybook

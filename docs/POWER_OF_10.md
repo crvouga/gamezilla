@@ -33,8 +33,7 @@ Every TypeScript and JavaScript file git tracks or sees as new and not ignored:
 `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.mjs`, `.cjs`, `.jsx`. Product code,
 tests, scripts, tooling and the design system are held to the same limits.
 Generated files are the gitignored ones; no marker inside a file can declare it
-generated. The only excluded files are those of the third-party skills pinned
-in `skills-lock.json`.
+generated.
 
 ## Limits
 

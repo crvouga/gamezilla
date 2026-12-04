@@ -18,8 +18,7 @@ search and continuous-game obligations. The known regression is
 unit, type and lint tasks. Actual old turn contracts and continuous counterparts
 still need their current execution verdict. This classification does not
 establish complete continuous lifecycle, access, accessibility, result,
-history or rematch coverage; those requirements remain open in
-`REALTIME_IMPLEMENTATION.md` under `@libs/games-shared-ts/docs/`.
+history or rematch coverage.
 
 The Actions logs are saved as `ci-shard-{1,8,10}.log` and
 `ci-job-120903530{968,982,989}.log` under `.cache/pong/`. Other jobs never

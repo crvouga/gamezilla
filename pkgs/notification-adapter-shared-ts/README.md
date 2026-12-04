@@ -4,8 +4,7 @@ The port every provider notification enters through. A webhook, a checkout
 return, an identity provider's server-to-server event: each is a **hint** that
 something may have changed at an authority, never the change itself. It can be
 late, repeated, reordered, forged or never sent, so correctness never depends
-on it. The audit of where the product stands is
-[`docs/NOTIFICATION_INDEPENDENCE.md`](../../docs/NOTIFICATION_INDEPENDENCE.md).
+on it. `notification-independence.ts` rejects a route that decides or writes.
 
 ## `defineNotificationRoute`
 

@@ -10,8 +10,7 @@ automated UI evidence; [verification](VERIFICATION.md) describes existing checks
 
 Two fresh independent Codex reviewers, `reviewer-a` and `reviewer-b`, inspect the
 same immutable revision and evidence each round. They receive no other reviewer's
-opinion. The fixed [overhaul rubric](../../../../.agents/skills/ui-ux-overhaul/council-review-prompt.md)
-applies, with design judged for functional clarity and a separate performance
+opinion. Design is judged for functional clarity, with a separate performance
 dimension: measured input-to-paint response, long tasks, rendering work, repeatable
 mobile constraints and explicit measurement limits. Ten means best-in-class
 shipped quality in each dimension; missing evidence means incomplete.

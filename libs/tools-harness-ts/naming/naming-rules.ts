@@ -6,7 +6,6 @@ export const NAMING_EXEMPT = {
     'LICENSE',
     'LICENSE.txt',
     'CODEOWNERS',
-    'copilot-instructions.md',
     'mcpServers',
     'components.json',
     '__snapshots__',
@@ -28,32 +27,7 @@ export const NAMING_EXEMPT = {
   bundleBasenames: { 'Contents.json': '.xcassets/' } as Readonly<
     Record<string, string>
   >,
-  prefixes: [
-    '.superset/attachments/',
-    '.agents/skills/impeccable/',
-    '.agents/skills/ui-sdk/',
-    '.agents/skills/ui-ux-pro-max/',
-    '.agents/skills/ast-grep/',
-    '.agents/skills/create-verification-skill/',
-    '.agents/skills/poteto-help/',
-    '.agents/skills/poteto-mode/',
-    '.agents/skills/statechart/',
-    '.agents/skills/typescript-best-practices/',
-    '.agents/docs/',
-    '.agents/skills/ci-green/',
-    '.agents/skills/ui-overhaul/',
-    '.agents/skills/ui-ux-overhaul/',
-  ],
-  kebabMarkdownPrefixes: [
-    '.agents/commands/',
-    '.claude/agents/',
-    '.factory/commands/',
-    '.roo/commands/',
-    '.clinerules/workflows/',
-    '.claude/commands/',
-    '.github/prompts/',
-    '.windsurf/workflows/',
-  ],
+  prefixes: ['.superset/attachments/'],
 } as const;
 
 export type SegmentKind = 'dir' | 'file';
@@ -113,10 +87,6 @@ function isMarkdown(parts: FileParts): boolean {
   return parts.exts.at(-1)?.toLowerCase() === 'md';
 }
 
-function wantsKebabMarkdown(path: string): boolean {
-  return NAMING_EXEMPT.kebabMarkdownPrefixes.some((p) => path.startsWith(p));
-}
-
 export function convertSegment(
   name: string,
   kind: SegmentKind,
@@ -139,7 +109,7 @@ export function convertSegment(
     return KEBAB.test(body) ? name : `${dot}${toKebab(body)}`;
   }
   const parts = splitFile(name);
-  const screaming = isMarkdown(parts) && !wantsKebabMarkdown(path);
+  const screaming = isMarkdown(parts);
   const stemOk = screaming
     ? SCREAMING.test(parts.stem)
     : KEBAB.test(parts.stem);

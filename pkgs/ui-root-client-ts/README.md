@@ -319,8 +319,7 @@ screen.
    `rowTitle` is the title of a row or card a screen lays out itself (body at
    semibold weight, as `MenuRow` sets its own), so the thing never weighs less
    than the action beside it. Each role wears
-   one of the eight text styles; the mapping is in `hosts.css` and
-   `docs/ui-overhaul/DECISIONS.md`. `numeral` (tabular figures) for
+   one of the eight text styles; the mapping is in `hosts.css`. `numeral` (tabular figures) for
    ratings, clocks, prices and counts; counts from 1,000 are compact
    (`formatCompactNumber`: 12.4K). Nothing renders below 12px.
 3. **Two faces.** Fredoka 600 carries display, titles, headings and key

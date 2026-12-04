@@ -1,8 +1,8 @@
 # Branch finish verification — 2026-10-09
 
 Verdict: partial checks pass; full verification remains red. This record
-supplements [the launch audit](LOCAL_FIRST_LAUNCH_AUDIT.md), not the product
-definition. Release policy remains in [the repository briefing](../../../README.md#correctness-machinery).
+is not the product definition. Release policy remains in
+[the repository briefing](../../../README.md#correctness-machinery).
 Nothing was verified by hand. No model, invariant, search bound, deadline,
 task budget or assertion was removed or relaxed.
 

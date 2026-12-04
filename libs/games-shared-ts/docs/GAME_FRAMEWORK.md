@@ -5,12 +5,7 @@ framework owns every lifecycle a person meets around a game — choosing it in
 a space, game sessions, finding an opponent, matched games, turns, clocks,
 results, notices, ratings, history and review — and invokes each game only
 through small, typed contracts. A game supplies its mechanics, its board and
-its copy. Adding one is [`ADDING_A_GAME.md`](ADDING_A_GAME.md). What
-the framework guarantees, the evidence behind each guarantee, and what is
-still open are in
-[`FRAMEWORK_HARDENING_REPORT.md`](FRAMEWORK_HARDENING_REPORT.md).
-The independent follow-up and its remaining acceptance work are tracked in
-[`FINAL_HARDENING_AUDIT.md`](FINAL_HARDENING_AUDIT.md).
+its copy. Adding one is [`ADDING_A_GAME.md`](ADDING_A_GAME.md).
 
 Games can also supply independent `puzzleContent` capabilities through
 `defineGame`, or alongside a turn engine through `defineTurnGame`. Shared
@@ -1185,9 +1180,8 @@ feedback, and automatic shared-suite enrollment. The attempt and sound
 models replay both layouts, with independent action covers and evidence.
 The general rules laws require alternation and a chance to win for both sides
 only for consumers offering head-to-head play. Opponent puzzle fixtures
-still require an opponent input; solver-only fixtures must omit it. Follow
-[`FINAL_HARDENING_AUDIT.md`](FINAL_HARDENING_AUDIT.md) for current evidence;
-no production game advertises the new mode.
+still require an opponent input; solver-only fixtures must omit it. No
+production game advertises the new mode.
 
 ## Known limits
 

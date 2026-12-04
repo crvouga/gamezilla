@@ -1,47 +1,6 @@
-import { describe, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
+import { syncAgentCommands } from './sync-agent-commands';
 
-import {
-  GENERATED_MARKER,
-  parseDescription,
-  renderStubs,
-  syncAgentCommands,
-} from './sync-agent-commands';
-
-describe('parseDescription', () => {
-  test('reads plain and quoted frontmatter values', () => {
-    expect(parseDescription('---\ndescription: Ship it\n---\n# x')).toBe(
-      'Ship it'
-    );
-    expect(parseDescription('---\ndescription: "a: b"\n---\n')).toBe('a: b');
-  });
-
-  test('is undefined without frontmatter', () => {
-    expect(parseDescription('# /optimize\n')).toBeUndefined();
-  });
-});
-
-describe('renderStubs', () => {
-  const files = renderStubs([{ name: 'git-sync', description: 'Go "green"' }]);
-
-  test('emits one stub per harness, each pointing at the source file', () => {
-    expect(files.map((file) => file.path)).toEqual([
-      '.gemini/commands/git-sync.toml',
-      '.github/prompts/git-sync.prompt.md',
-      '.windsurf/workflows/git-sync.md',
-    ]);
-    for (const file of files) {
-      expect(file.content).toContain('.agents/commands/git-sync.md');
-      expect(file.content).toContain(GENERATED_MARKER);
-    }
-  });
-
-  test('escapes descriptions for TOML and YAML', () => {
-    const [gemini, copilot] = files;
-    expect(gemini?.content).toContain('description = "Go \\"green\\""');
-    expect(copilot?.content).toContain('description: "Go \\"green\\""');
-  });
-});
-
-test('checked-in harness command files match .agents/commands', () => {
+test('checked-in tree has no agent instruction files', () => {
   expect(syncAgentCommands(true)).toEqual({ errors: [], drift: [] });
 });

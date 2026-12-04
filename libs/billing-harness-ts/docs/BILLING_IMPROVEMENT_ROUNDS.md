@@ -1,8 +1,7 @@
 # Billing improvement rounds
 
-This is an implementation evidence log, not a production certification. The
-independent baseline audit is [BILLING_BASELINE_AUDIT.md](BILLING_BASELINE_AUDIT.md).
-No round has earned a 10/10 acceptance verdict.
+This is an implementation evidence log, not a production certification. No
+round has earned a 10/10 acceptance verdict.
 
 ## Round 1: optional feedback and checkout identity
 

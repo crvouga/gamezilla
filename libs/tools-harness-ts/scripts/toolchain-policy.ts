@@ -38,11 +38,11 @@ export const FORBIDDEN_DEPENDENCIES: Readonly<Record<string, string>> = {
   concurrently: 'Turborepo `with` runs tasks side by side',
   'npm-run-all': 'Turborepo `dependsOn` orders tasks',
   'npm-run-all2': 'Turborepo `dependsOn` orders tasks',
-  husky: 'no git hooks (AGENTS.md)',
-  'lint-staged': 'no git hooks (AGENTS.md)',
-  lefthook: 'no git hooks (AGENTS.md)',
-  'simple-git-hooks': 'no git hooks (AGENTS.md)',
-  commitlint: 'no git hooks (AGENTS.md)',
+  husky: 'no git hooks',
+  'lint-staged': 'no git hooks',
+  lefthook: 'no git hooks',
+  'simple-git-hooks': 'no git hooks',
+  commitlint: 'no git hooks',
   nx: 'Turborepo is the only task runner',
   lerna: 'Turborepo is the only task runner',
   madge: 'knip and `deps:cycles` analyse the graph',
@@ -97,7 +97,7 @@ const FORBIDDEN_FILE_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
     /^Makefile$|^justfile$|^Taskfile\.ya?ml$/,
     'Turborepo is the only task runner',
   ],
-  [/^lefthook\.ya?ml$|^\.lintstagedrc|^\.huskyrc/, 'no git hooks (AGENTS.md)'],
+  [/^lefthook\.ya?ml$|^\.lintstagedrc|^\.huskyrc/, 'no git hooks'],
   [
     /^\.nvmrc$|^\.node-version$|^\.tool-versions$/,
     '`mise.toml` is the only toolchain pin',
@@ -269,7 +269,7 @@ export function forbiddenFileViolations(
     return FORBIDDEN_FILE_PREFIXES.some(
       (prefix) => path.startsWith(prefix) || path.includes(`/${prefix}`)
     )
-      ? [`${path} is a competing tool's file: no git hooks (AGENTS.md)`]
+      ? [`${path} is a competing tool's file: no git hooks`]
       : [];
   });
 }

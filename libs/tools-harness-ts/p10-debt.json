@@ -409,7 +409,6 @@
     "libs/tools-harness-ts/scripts/storybook-evidence-log.test.ts": 2,
     "libs/tools-harness-ts/scripts/storybook-evidence-log.ts": 2,
     "libs/tools-harness-ts/scripts/swift-task.ts": 1,
-    "libs/tools-harness-ts/scripts/sync-agent-commands.ts": 1,
     "libs/tools-harness-ts/scripts/sync-agent-mcp.test.ts": 3,
     "libs/tools-harness-ts/scripts/sync-agent-mcp.ts": 2,
     "libs/tools-harness-ts/scripts/sync-workspace-lifecycle.test.ts": 6,

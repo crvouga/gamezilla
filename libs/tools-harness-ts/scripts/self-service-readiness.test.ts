@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  AGENT_BRIEFING,
   CRITICAL_JOURNEYS,
   matrixRows,
   PRODUCT_CATALOG,
@@ -39,7 +38,6 @@ function inputs(files: Record<string, string>, bugs: readonly string[]) {
 const VALID = {
   [READINESS_DOC]: DOC,
   [CRITICAL_JOURNEYS]: JOURNEYS,
-  [AGENT_BRIEFING]: `Follow ${READINESS_DOC}.`,
   [PRODUCT_CATALOG]: 'msgid "Try again"\nmsgstr ""\n',
   'specs/runtime/open.feature': 'Feature: open',
 };
@@ -73,13 +71,6 @@ describe('self-service readiness gate', () => {
     };
     expect(validateReadiness(inputs(files, ['open-bug-one']))).toEqual([
       `${READINESS_DOC} has no row for the journey "A person signs out"`,
-    ]);
-  });
-
-  test('the agent briefing must point at the standard', () => {
-    const files = { ...VALID, [AGENT_BRIEFING]: 'No link here.' };
-    expect(validateReadiness(inputs(files, ['open-bug-one']))).toEqual([
-      `${AGENT_BRIEFING} does not link ${READINESS_DOC}`,
     ]);
   });
 

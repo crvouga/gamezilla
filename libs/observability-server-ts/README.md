@@ -399,7 +399,7 @@ sample in every environment and opened or rewrote the GitHub issue
 "<Workflow> is failing on main", which links the run and lists its red jobs.
 
 1. Open the issue and the run; read the failed job's log, not its name.
-2. Fix the root cause on one pull request (`/ci-workflows-green`), adding the
+2. Fix the root cause on one pull request, adding the
    verification that would have caught it.
 3. The alert clears and the issue closes when the next run of that workflow on
    `main` passes.

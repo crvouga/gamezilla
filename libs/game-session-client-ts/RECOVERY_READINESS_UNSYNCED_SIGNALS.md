@@ -30,11 +30,8 @@ No new error message or person-facing action is introduced.
   can steer, reconnects the phone, refuses its input until it explicitly claims
   control, and confirms that claim works.
 - The shared suite retains its repeated completion/rematch timer contract.
-  The [implementation notes](../games-shared-ts/docs/REALTIME_IMPLEMENTATION.md#natural-matched-pong-journey)
-  already describe a natural matched Pong journey. This change does not add a
-  new verdict for that journey.
+  This change does not add a new verdict for a natural matched Pong journey.
 
 These are virtual-time contracts, not hosted Durable Object, real socket or
 browser-process interruption evidence. The observability command found no
-recent local activity, and the feedback list returned no reports. Historical
-pending checks in the implementation notes are not confirmed defects.
+recent local activity, and the feedback list returned no reports. Historical pending checks are not confirmed defects.

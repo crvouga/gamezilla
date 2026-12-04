@@ -4,7 +4,7 @@ Local-first sync between **client SQLite** and **server Postgres**.
 
 The single design doc for this package: read it before reviewing or
 proposing changes. For API design start with the
-[API reference](../sync-engine-shared-ts/README.md). Repo hard rules: [`AGENTS.md`](../../AGENTS.md).
+[API reference](../sync-engine-shared-ts/README.md).
 
 ---
 
@@ -1464,7 +1464,7 @@ tests/
 | `SyncEnginePaintGateContext` | Product sets identity-match gate |
 | `createSyncEnginePool` | Multi-identity engine pool (account switch) |
 
-Mutation UX is the product's (see `AGENTS.md` § "Mutation UX").
+Mutation UX belongs to the product that calls the engine.
 
 ---
 

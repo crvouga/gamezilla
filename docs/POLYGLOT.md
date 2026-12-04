@@ -14,7 +14,7 @@ contract in Swift yet.
 ## One orchestrator
 
 Turborepo runs every build, check, test, lint and format task in every
-language (AGENTS.md, "Turborepo is the only task runner"). Each language's
+language. Each language's
 own tools do the specialised work underneath it:
 
 | Concern | Owner |
@@ -275,8 +275,7 @@ Swift. None of it exists yet; when it lands it follows these rules:
   both outputs and their consumers, and nothing else.
 - **Freshness:** generated files are derived and gitignored, written by `bun
   install` (`postinstall` → `bun run generate`), as the step catalogs and
-  Lingui catalogs are (AGENTS.md "Concurrent worktrees never share a hot
-  file"). Nobody edits them; a generated file starts with a header naming its
+  Lingui catalogs are. Nobody edits them; a generated file starts with a header naming its
   source and generator. Where a native build needs them in the tree (an Xcode
   project opened directly), the `generate` task writes them before any task
   that compiles them.

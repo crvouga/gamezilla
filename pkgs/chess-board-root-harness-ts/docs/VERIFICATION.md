@@ -46,10 +46,6 @@ cannot count. Settings scenarios navigate to the real preference switch and
 return to the activity. They exercise a resumed consumer; the reusable board's
 own models cover configuration changes while mounted.
 
-[PARITY.md](PARITY.md) accounts for all 102 instantiated legacy cases before
-their removal. [SPEC_AUDIT.md](SPEC_AUDIT.md) and
-[CONSUMER_AUDIT.md](CONSUMER_AUDIT.md) record independent audits and their scope.
-
 [MUTATION_RESULTS.md](MUTATION_RESULTS.md) records each injected defect and the
 intended assertion that rejected it. No manual browser inspection contributes
 to these results. The repository's `bun verify` remains the release decision.

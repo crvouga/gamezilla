@@ -1,6 +1,5 @@
 export const READINESS_DOC = 'docs/SELF_SERVICE_READINESS.md';
 export const CRITICAL_JOURNEYS = 'specs/journeys/critical-journeys.feature';
-export const AGENT_BRIEFING = 'AGENTS.md';
 export const PRODUCT_CATALOG = 'libs/app-root-shared-ts/locales/en/messages.po';
 
 const SUPPORT_DEPENDENCY =
@@ -97,14 +96,10 @@ export function validateReadiness(inputs: ReadinessInputs): readonly string[] {
   const doc = inputs.read(READINESS_DOC);
   if (doc === null) return [`${READINESS_DOC} is missing`];
   const rows = matrixRows(doc);
-  const briefing = inputs.read(AGENT_BRIEFING) ?? '';
   return [
     ...(rows.length === 0 ? [`${READINESS_DOC} has no matrix rows`] : []),
     ...citationErrors(rows, inputs),
     ...journeyErrors(rows, inputs),
-    ...(briefing.includes(READINESS_DOC)
-      ? []
-      : [`${AGENT_BRIEFING} does not link ${READINESS_DOC}`]),
     ...supportDependencies(inputs.read(PRODUCT_CATALOG) ?? '').map(
       (line) => `product copy depends on a support desk: ${line}`
     ),

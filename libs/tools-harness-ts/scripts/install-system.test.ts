@@ -2,13 +2,10 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  AGENT_SKILLS,
   BREW_ENV,
   brewUpgradeCommand,
-  graphifyInstallCommand,
   miseInstallCommand,
   miseUpgradeCommand,
-  skillsUpdateCommand,
 } from './install-system';
 
 // regression: install-system-tui-prompt
@@ -63,11 +60,12 @@ test('the Infisical CLI names its release asset per platform', () => {
   });
 });
 
-test('a tool bump refreshes the agent skills built from it', () => {
-  expect(graphifyInstallCommand().join(' ')).toBe(
-    'mise exec -- bun run libs/tools-harness-ts/scripts/graphify-install.ts'
+test('system install does not refresh agent skills', () => {
+  const source = readFileSync(
+    join(import.meta.dirname, 'install-system.ts'),
+    'utf8'
   );
-  expect(skillsUpdateCommand(AGENT_SKILLS).join(' ')).toBe(
-    'mise exec -- bunx skills update ast-grep ast-grep-outline -p -y'
-  );
+  expect(source).not.toContain('bunx');
+  expect(source).not.toContain('skills');
+  expect(source).not.toContain('graphify-install');
 });
