@@ -162,7 +162,7 @@ function validatePublication(
         code: result.status,
         message:
           result.status === 'unsolvable'
-            ? 'No solution connects these endpoints under the chosen coverage. Edit the drawing.'
+            ? 'No solution connects these endpoints and covers every cell. Edit the drawing.'
             : 'The search could not prove a solution. Finish a playtest and publish that proof.',
       },
     ],

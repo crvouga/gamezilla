@@ -195,18 +195,6 @@ function BoardSettings(props: {
         disabled={props.disabled}
         onChange={(n) => props.editor.resize('height', n)}
       />
-      <Select
-        label={t`Coverage`}
-        value={props.board.coverage}
-        disabled={props.disabled}
-        options={[
-          { value: 'all' as const, label: t`Cover every cell` },
-          { value: 'pairs' as const, label: t`Connect pairs only` },
-        ]}
-        onValueChange={(coverage) =>
-          props.editor.change({ ...props.board, coverage }, '')
-        }
-      />
     </>
   );
 }
