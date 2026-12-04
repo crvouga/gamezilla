@@ -19,7 +19,7 @@ export type SqlWatchHandle<T extends Record<string, unknown>> = {
   readonly close: () => void;
 };
 
-function queryTableNames(sqlText: string): ReadonlySet<string> {
+export function queryTableNames(sqlText: string): ReadonlySet<string> {
   const tables = new Set<string>();
   const matcher = /\b(?:FROM|JOIN)\s+["`[]?([a-z_][a-z0-9_]*)/giu;
   for (const match of sqlText.matchAll(matcher)) {
@@ -51,6 +51,8 @@ export type SqlWatchArgs<T extends Record<string, unknown>> = {
   readonly query: Sql<T>;
   readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   readonly scheduleNotify?: ScheduleNotify;
+  /** Warm snapshot from a prior watch whose dependency tables have not changed. */
+  readonly initialSnapshot?: readonly T[] | undefined;
 };
 
 type WatchState<T extends Record<string, unknown>> = {
@@ -157,6 +159,7 @@ function closeWatch<T extends Record<string, unknown>>(
 export function createSqlWatch<T extends Record<string, unknown>>(
   args: SqlWatchArgs<T>
 ): SqlWatchHandle<T> {
+  const hasWarmSnapshot = args.initialSnapshot !== undefined;
   const watch: WatchState<T> = {
     args,
     scheduleNotify: args.scheduleNotify ?? notifySynchronously,
@@ -165,8 +168,8 @@ export function createSqlWatch<T extends Record<string, unknown>>(
     rerun: () => {
       void refreshWatch(watch).catch(logWatchError);
     },
-    snapshot: [],
-    hydrated: false,
+    snapshot: args.initialSnapshot ?? [],
+    hydrated: hasWarmSnapshot,
     closed: false,
     reading: false,
     pending: false,
@@ -176,7 +179,7 @@ export function createSqlWatch<T extends Record<string, unknown>>(
   const disposeBus = args.bus.subscribe((changed) => {
     if (intersects(watch.dependencies, changed)) watch.rerun();
   });
-  watch.rerun();
+  if (!hasWarmSnapshot) watch.rerun();
 
   return {
     getSnapshot: () => watch.snapshot,

@@ -1,7 +1,23 @@
+import type { Assert } from '@pkgs/assert-root-shared-ts/assert';
+import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
-import { createContext, createMemo, createSignal, onCleanup } from 'solid-js';
+import {
+  createContext,
+  createMemo,
+  createSignal,
+  onCleanup,
+  untrack,
+} from 'solid-js';
 
-export const ScreenQueryOpening = createContext<Timers | null>(null);
+export type ScreenQueryOpeningValue = Timers | (() => Timers | null) | null;
+
+export const ScreenQueryOpening = createContext<ScreenQueryOpeningValue>(null);
+
+export function resolveScreenQueryOpening(
+  value: ScreenQueryOpeningValue
+): Timers | null {
+  return typeof value === 'function' ? untrack(value) : value;
+}
 
 export function observeQueryRead(
   subscribe: (notify: () => void) => () => void,
@@ -29,7 +45,14 @@ export function observeQueryRead(
     });
   });
   return () => {
-    opening();
+    const result = opening();
+    if (!timers) {
+      const check: Assert = hotAssert();
+      check.ok(
+        result === true,
+        'In-app query read must never suspend navigation when ScreenQueryOpening is inactive'
+      );
+    }
     return changes();
   };
 }

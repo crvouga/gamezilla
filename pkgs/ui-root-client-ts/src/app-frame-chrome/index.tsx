@@ -2,6 +2,7 @@ import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
   createContext,
+  createEffect,
   createMemo,
   createSignal,
   flush,
@@ -10,6 +11,7 @@ import {
 } from 'solid-js';
 
 import type { ScreenBaseBreadcrumb } from '../screen-base-types';
+import { useScreenActive } from '../screen-focus/index';
 
 type ScreenNavigation = {
   readonly titleId: string | undefined;
@@ -141,7 +143,11 @@ export function usePublishScreenNavigation(
 ): Accessor<boolean> {
   const ctx = useContext(AppFrameChromeContext);
   if (ctx === null) return () => false;
-  onSettled(() => ctx.publishScreen({ breadcrumbs, titleId }));
+  const active = useScreenActive();
+  createEffect(active, (isActive) => {
+    if (!isActive) return undefined;
+    return ctx.publishScreen({ breadcrumbs, titleId });
+  });
   return () => ctx.screenNavigation() && ctx.headerOverride() === null;
 }
 

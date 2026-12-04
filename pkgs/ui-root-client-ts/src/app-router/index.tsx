@@ -13,6 +13,7 @@ import {
   type Accessor,
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   untrack,
   useContext,
@@ -310,7 +311,7 @@ export function useRouter(): AppRouter {
 
 export function usePathname(): Accessor<string> {
   const location = useLocation();
-  return () => normalizePath(location.pathname);
+  return createMemo(() => normalizePath(location.pathname));
 }
 
 export function useLocalSearchParams<

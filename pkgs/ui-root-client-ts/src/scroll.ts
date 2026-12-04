@@ -1,7 +1,14 @@
 import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
-import { type Accessor, createContext, onCleanup, useContext } from 'solid-js';
+import {
+  type Accessor,
+  createContext,
+  createEffect,
+  onCleanup,
+  useContext,
+} from 'solid-js';
 import type { ElementHandle } from './element-handle';
 import { createElementHandle } from './element-handle';
+import { useScreenActive } from './screen-focus/index';
 
 const MAX_ANCESTOR_DEPTH = 512;
 
@@ -193,16 +200,26 @@ export function useScrollRestoration(
   enabled: Accessor<boolean>
 ): ScrollRestoration {
   const screen = useScreenKey();
+  const active = useScreenActive();
   let restoring = false;
   let key: string | undefined;
+  let scrollerEl: HTMLElement | undefined;
+  let lastTop = 0;
   let stop = (): void => undefined;
   onCleanup(() => stop());
+  createEffect(active, (isActive) => {
+    if (isActive && scrollerEl !== undefined && lastTop > 0) {
+      scrollerEl.scrollTop = lastTop;
+    }
+  });
   return {
     ref: (scroller) => {
+      scrollerEl = scroller;
       key = enabled() ? screen?.() : undefined;
       if (key === undefined) return;
       const target = screenScrollMemory.recall(key);
       if (target <= 0) return;
+      lastTop = target;
       restoring = true;
       stop = settleAt(scroller, target, () => {
         restoring = false;
@@ -210,10 +227,13 @@ export function useScrollRestoration(
       });
     },
     onScroll: (event) => {
-      if (key === undefined || restoring) return;
+      if (restoring) return;
       const scroller = event.currentTarget;
       if (scroller instanceof HTMLElement) {
-        screenScrollMemory.remember(key, scroller.scrollTop);
+        lastTop = scroller.scrollTop;
+        if (key !== undefined) {
+          screenScrollMemory.remember(key, lastTop);
+        }
       }
     },
   };
