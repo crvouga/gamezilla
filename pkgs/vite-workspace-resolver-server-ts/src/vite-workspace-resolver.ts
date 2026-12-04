@@ -106,10 +106,19 @@ export function workspaceExportsResolver(
       .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
       .join('|')})/([^/]+)(/.*)?$`
   );
+  const resolvedCache = new Map<string, string | null>();
   return {
     name: 'workspace-exports-resolver',
     enforce: 'pre',
+    watchChange(_id, change) {
+      if (change.event !== 'update') {
+        resolvedCache.clear();
+        manifestCache.clear();
+      }
+    },
     resolveId(source) {
+      const cached = resolvedCache.get(source);
+      if (cached !== undefined) return cached;
       const match = scopePattern.exec(source);
       if (match === null) return null;
       const [, scope = '', name = '', rest = ''] = match;
@@ -117,12 +126,20 @@ export function workspaceExportsResolver(
       if (tier === undefined) return null;
       const dir = resolve(options.repoRoot, tier, name);
       const manifest = readManifest(dir);
-      if (manifest?.exports === undefined) return null;
+      if (manifest?.exports === undefined) {
+        resolvedCache.set(source, null);
+        return null;
+      }
       const subpath = rest === '' ? '.' : `.${rest}`;
       for (const target of expandExportTargets(manifest.exports, subpath)) {
         const abs = resolve(dir, target);
-        if (existsSync(abs)) return slashPath(abs);
+        if (existsSync(abs)) {
+          const hit = slashPath(abs);
+          resolvedCache.set(source, hit);
+          return hit;
+        }
       }
+      resolvedCache.set(source, null);
       return null;
     },
   };

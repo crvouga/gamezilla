@@ -1,10 +1,12 @@
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import NotificationsScreen from './notifications';
 import { AppNotificationsProvider } from './notifications-provider';
 import { NotificationsTabIcon } from './notifications-tab-icon';
 import { NotificationsUnreadCountRoot } from './notifications-unread-count-chrome';
+
+const NotificationsScreen = deferredComponent(() => import('./notifications'));
 
 function notificationsTabLabel(): string {
   const { t } = useLingui();

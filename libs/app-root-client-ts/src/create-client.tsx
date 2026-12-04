@@ -22,6 +22,8 @@ import { ProductApp } from './product-app';
 import { buildRouteTable } from './route-table';
 import { buildAppRoutes } from './routes';
 
+export { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
+
 export type EmbeddedHistory = Pick<
   MemoryHistoryAdapter,
   'get' | 'set' | 'go' | 'listen'
