@@ -1,0 +1,4 @@
+{
+  "summary": "Opening an interactive Sokoban puzzle left its board unfocused. The first arrow key now moves the worker immediately.",
+  "regressionTest": "libs/sokoban-harness-ts/tests/sokoban-input.contract.test.tsx"
+}

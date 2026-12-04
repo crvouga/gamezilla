@@ -25,7 +25,10 @@ import { clearLocalCache, migrateLocalSchema } from './local-schema-migrate';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import { createLocalSyncStatusStore } from './local-sync-status';
 import { reapplyPendingAfterWipe } from './merge';
-import { MutationUploadQueue } from './mutation-upload-queue';
+import {
+  MutationUploadQueue,
+  retainsLocalRowsOnRejection,
+} from './mutation-upload-queue';
 import { createOnlineOnlyRefusal } from './online-only-refusal';
 import type { OutboundLiveBuffer } from './optimistic-fanout';
 import {
@@ -133,6 +136,8 @@ function createUploadQueue(
       state.runtime.bumpGenerations();
       state.refreshTopics?.();
     },
+    retainsLocalRows: (name) =>
+      retainsLocalRowsOnRejection(options.mutationRegistry[name]),
     onRejected: () => readState(stateRef).runtime.wakeAllAndDrain(),
     onCommitted: (ids, requiresRepair) => {
       const state = readState(stateRef);

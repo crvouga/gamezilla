@@ -85,12 +85,15 @@ function Steering(props: {
       board={props.board}
       position={props.position}
       onDirection={steering.steer}
+      focusOnEntry={!props.tour}
+      feedback={
+        <SokobanRefusal feedback={steeringFeedback(steering, props.disabled)} />
+      }
       onTile={steering.tap}
     />
   );
   return (
     <>
-      <SokobanRefusal feedback={steeringFeedback(steering, props.disabled)} />
       <SokobanLive
         position={props.position}
         complete={sokobanComplete(props.board, props.position)}

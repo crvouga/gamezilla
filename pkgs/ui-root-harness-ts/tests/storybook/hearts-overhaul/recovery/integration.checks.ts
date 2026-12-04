@@ -39,16 +39,19 @@ async function passWithKeyboard(page: Page) {
 }
 
 async function expectRefusedPass(page: Page) {
-  await expect(page.getByTestId('game-session-error')).toContainText(
+  const error = page.getByTestId('game-session-error');
+  await expect(error).toContainText(
     'The choice could not be confirmed. Try again.'
   );
+  await expect(page.locator('[data-game-board]').first()).toContainText(
+    'The choice could not be confirmed. Try again.'
+  );
+  await expect(page.locator('[data-component="ToastStack"]')).toHaveCount(0);
   await expect(page.locator('[aria-pressed="true"]')).toHaveCount(3);
   await expect(page.getByTestId('game-session-board-pass')).toBeEnabled();
 }
 
 async function retryWithTouch(page: Page) {
-  await page.getByTestId('toast-dismiss').tap();
-  await expect(page.getByTestId('game-session-error')).toHaveCount(0);
   await expect(page.locator('[aria-pressed="true"]')).toHaveCount(3);
   await page.getByTestId('game-session-board-pass').tap();
 }

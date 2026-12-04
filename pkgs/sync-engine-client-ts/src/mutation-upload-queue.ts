@@ -45,6 +45,12 @@ export type MutationUploadVerdict = MutationVerdict;
 
 export type MutationUploadResult = MutationBatchResponse;
 
+export function retainsLocalRowsOnRejection(
+  mutation: { readonly retainRowsOnRejection?: boolean | undefined } | undefined
+): boolean {
+  return mutation?.retainRowsOnRejection === true;
+}
+
 export type MutationUploadQueueOptions = {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
@@ -59,6 +65,7 @@ export type MutationUploadQueueOptions = {
   ) => void;
   readonly onAckFence?: (() => void) | undefined;
   readonly onRejected?: (() => Promise<void>) | undefined;
+  readonly retainsLocalRows?: ((mutationName: string) => boolean) | undefined;
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
   readonly now: () => number;
@@ -120,14 +127,22 @@ async function markMutationsDeleted(
 }
 
 async function storeVerdicts(
-  db: SqlClient,
-  clientId: string,
+  options: MutationUploadQueueOptions,
+  pending: readonly StoredMutation[],
   result: MutationUploadResult,
   nowIso: string
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  const clientId = options.clientId();
+  await options.db.transaction(async (tx) => {
     for (const verdict of result.verdicts) {
       if (verdict.status === 'rejected') {
+        const origin = pending.find((row) => row.id === verdict.mutationId);
+        if (
+          origin !== undefined &&
+          options.retainsLocalRows?.(origin.name) === true
+        ) {
+          await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
+        }
         await storeRejection(tx, clientId, verdict, nowIso);
       } else {
         await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
@@ -200,12 +215,11 @@ async function applyUploadResult(
     throw new Error('Invalid mutation upload acknowledgement');
   }
 
-  const clientId = options.clientId();
   const nowIso = new Date(now()).toISOString();
   if (result.verdicts.some((v) => v.status !== 'rejected')) {
     options.onAckFence?.();
   }
-  await storeVerdicts(options.db, clientId, result, nowIso);
+  await storeVerdicts(options, pending, result, nowIso);
   await recordTopicPushes(options, result);
   options.onCommitted?.(
     result.verdicts.map((verdict) => verdict.mutationId),

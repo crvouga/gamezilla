@@ -57,6 +57,9 @@ async function expectDismissibleRefusal(
   await expect(alert).toHaveAttribute('role', 'alert');
   await expect(alert).toContainText('That move is not legal in this position.');
   await expect(alert).toBeInViewport({ ratio: 1 });
+  const board = page.locator('[data-game-board]').first();
+  await expect(board).toContainText('That move is not legal in this position.');
+  await expect(page.locator('[data-component="ToastStack"]')).toHaveCount(0);
   const shown = await box(alert);
   const commands = page.locator(
     '[data-component="GameActionBar"] button:visible'
@@ -66,11 +69,7 @@ async function expectDismissibleRefusal(
     await expect(command).toBeInViewport({ ratio: 1 });
     expect(apart(await box(command), shown)).toBe(true);
   }
-  await page.getByTestId('toast-dismiss').click();
-  await expect(alert).toHaveCount(0);
-  expect(await box(page.locator('[data-game-board]').first())).toEqual(
-    refused.board
-  );
+  expect(await box(board)).toEqual(refused.board);
 }
 
 // regression: frame-refusal-shifts-board
