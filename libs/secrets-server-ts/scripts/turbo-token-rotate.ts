@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
+import { fieldOf, stringOf } from '@libs/secrets-server-ts/json-shape';
 import {
   deleteSecretIn,
   exportOwnSecretsLive,
@@ -12,6 +13,7 @@ import {
 import { validateSecretOrError } from '@libs/secrets-shared-ts/secret';
 import { SHARED_SECRETS_ENV } from '@libs/secrets-shared-ts/shared-secrets';
 import { TURBO_TEAM, TURBO_TOKEN } from '@libs/secrets-shared-ts/turbo-token';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { capture, run, which } from '@pkgs/os-server-ts/command';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
@@ -29,20 +31,30 @@ function vercel(args: readonly string[]): string {
   return result.stdout;
 }
 
-function listTokens(): readonly VercelToken[] {
+function isVercelToken(value: unknown): value is VercelToken {
   return (
-    JSON.parse(vercel(['tokens', 'list', '--json'])) as {
-      tokens: VercelToken[];
-    }
-  ).tokens;
+    typeof fieldOf(value, 'id') === 'string' &&
+    typeof fieldOf(value, 'name') === 'string'
+  );
+}
+
+function parseTokenList(data: unknown): readonly VercelToken[] {
+  const tokens = fieldOf(data, 'tokens');
+  if (Array.isArray(tokens) && tokens.every(isVercelToken)) return tokens;
+  throw new Error('vercel tokens list returned no token list');
+}
+
+function listTokens(): readonly VercelToken[] {
+  const data: unknown = JSON.parse(vercel(['tokens', 'list', '--json']));
+  return parseTokenList(data);
 }
 
 function createToken(): { readonly id: string; readonly value: string } {
-  const created = JSON.parse(
+  const created: unknown = JSON.parse(
     vercel(['tokens', 'create', TOKEN_NAME, '--json', '--scope', TURBO_TEAM])
-  ) as { bearerToken?: string; token?: { id?: string } };
-  const value = created.bearerToken?.trim() ?? '';
-  const id = created.token?.id ?? '';
+  );
+  const value = stringOf(fieldOf(created, 'bearerToken')).trim();
+  const id = stringOf(fieldOf(fieldOf(created, 'token'), 'id'));
   if (value === '' || id === '')
     throw new Error('vercel tokens create returned no token');
   return { id, value };
@@ -55,7 +67,7 @@ function revokeToken(id: string): void {
 async function writeToken(value: string): Promise<void> {
   const shared = new Map(await exportOwnSecretsLive(SHARED_SECRETS_ENV));
   const error = await validateSecretOrError(TURBO_TOKEN, {
-    env: ENV_FILES['dev']!,
+    env: present(ENV_FILES['dev'], "ENV_FILES['dev']"),
     secretValue: value,
     secrets: shared,
   });

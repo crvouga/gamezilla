@@ -111,21 +111,27 @@ function triggersOf(on: unknown): string[] {
 
 const pad = (n: string): string => n.padStart(2, '0');
 
-export function cronText(cron: string): string {
-  const [min, hour, dom, month, dow] = cron.trim().split(/\s+/);
-  const rest = `${dom} ${month} ${dow}`;
-  const num = /^\d+$/;
-  if (rest === '* * *') {
-    if (min === '*' && hour === '*') return 'every minute';
-    const every = /^\*\/(\d+)$/.exec(min ?? '');
-    if (every && hour === '*') return `every ${every[1]} minutes`;
-    if (num.test(min ?? '') && hour === '*')
-      return `hourly at :${pad(min ?? '')}`;
-    if (num.test(min ?? '') && num.test(hour ?? '')) {
-      return `daily ${pad(hour ?? '')}:${pad(min ?? '')} UTC`;
-    }
+const NUMERIC_FIELD = /^\d+$/;
+
+function scheduleText(min: string, hour: string): string | null {
+  if (min === '*' && hour === '*') return 'every minute';
+  const every = /^\*\/(\d+)$/.exec(min);
+  if (every !== null && hour === '*') return `every ${every[1]} minutes`;
+  if (NUMERIC_FIELD.test(min) && hour === '*') {
+    return `hourly at :${pad(min)}`;
   }
-  return `cron ${cron}`;
+  if (NUMERIC_FIELD.test(min) && NUMERIC_FIELD.test(hour)) {
+    return `daily ${pad(hour)}:${pad(min)} UTC`;
+  }
+  return null;
+}
+
+export function cronText(cron: string): string {
+  const [min = '', hour = '', dom = '', month = '', dow = ''] = cron
+    .trim()
+    .split(/\s+/);
+  if (`${dom} ${month} ${dow}` !== '* * *') return `cron ${cron}`;
+  return scheduleText(min, hour) ?? `cron ${cron}`;
 }
 
 const TRIGGER_LABELS: Readonly<Record<string, string>> = {

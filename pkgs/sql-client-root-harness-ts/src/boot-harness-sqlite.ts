@@ -160,9 +160,9 @@ function restoreProcessCacheFromSeed(key: string): void {
   if (cache === undefined) {
     throw new Error('harness sqlite process cache missing');
   }
-  try {
+  if (cache.refs.sqlite.open) {
     cache.refs.sqlite.close();
-  } catch {}
+  }
   const next = openMemoryFromBuffer(cache.seedBuffer);
   cache.refs.sqlClient = next.sqlClient;
   cache.refs.sqlite = next.sqlite;

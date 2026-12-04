@@ -80,7 +80,7 @@ export function capabilityKey(id: string): CatalogKey {
 }
 
 function isLimitKey(key: string): key is AppLimit {
-  return (Object.values(LIMIT) as readonly string[]).includes(key);
+  return Object.values(LIMIT).includes(key);
 }
 
 export function grantKeyOf(id: string): AppGrantKey {

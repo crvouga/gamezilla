@@ -1,5 +1,7 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Action } from './effect';
 import { memoRead, popMemoFrame, pushMemoFrame } from './memo';
+import type { Rng } from './rng';
 
 export class ActionNotEnabled extends Error {
   readonly action: string;
@@ -18,29 +20,37 @@ export type ProbeResult =
       readonly args: readonly unknown[];
     };
 
+type ProbeOptions = {
+  readonly drawArgs?: boolean;
+  readonly rng?: Rng;
+};
+
+async function sampleArgs<S>(
+  action: Action<S, unknown[]>,
+  surface: S,
+  opts: ProbeOptions | undefined
+): Promise<readonly unknown[]> {
+  if (opts?.drawArgs !== true || action.sample === undefined) return [];
+  const rng = opts.rng;
+  if (rng === undefined) {
+    throw new Error('probe: drawArgs requires rng');
+  }
+  const gen = await action.sample(surface);
+  const sampled: unknown = gen(rng);
+  return Array.isArray(sampled) ? sampled : [sampled];
+}
+
 export async function probe<S>(
   action: Action<S, unknown[]>,
   surface: S,
-  opts?: { readonly drawArgs?: boolean; readonly rng?: { next(): number } }
+  opts?: ProbeOptions
 ): Promise<ProbeResult> {
   const enabled = await action.enabled(surface);
   if (!enabled) return { enabled: false };
   const weight = await action.weight(surface);
   if (!(weight > 0)) return { enabled: false };
 
-  let args: readonly unknown[] = [];
-  if (opts?.drawArgs === true && action.sample !== undefined) {
-    const rng = opts.rng;
-    if (rng === undefined) {
-      throw new Error('probe: drawArgs requires rng');
-    }
-    const gen = await action.sample(surface);
-    args = gen(rng as never) as unknown as readonly unknown[];
-    if (!Array.isArray(args)) {
-      args = [args] as unknown as readonly unknown[];
-    }
-  }
-
+  const args = await sampleArgs(action, surface, opts);
   return { enabled: true, weight, args };
 }
 
@@ -48,7 +58,7 @@ export async function probeAll<S>(
   actions: readonly Action<S, unknown[]>[],
   surface: S,
   drawArgs: boolean,
-  rng: { next(): number; fork(name: string): { next(): number } }
+  rng: Rng
 ): Promise<
   readonly {
     readonly action: Action<S, unknown[]>;
@@ -62,7 +72,7 @@ export async function probeAll<S>(
       readonly result: ProbeResult;
     }[] = [];
     for (let i = 0; i < actions.length; i++) {
-      const action = actions[i]!;
+      const action = present(actions[i], 'actions[i]');
       const result = await probe(action, surface, {
         drawArgs,
         rng: rng.fork(`probe:${action.name}:${i}`),
@@ -75,9 +85,9 @@ export async function probeAll<S>(
   }
 }
 
-export async function readThroughMemo<A extends unknown[], T>(
-  fn: (s: never, ...args: A) => T | Promise<T>,
-  surface: unknown,
+export async function readThroughMemo<S, A extends unknown[], T>(
+  fn: (s: S, ...args: A) => T | Promise<T>,
+  surface: S,
   ...args: A
 ): Promise<T> {
   return memoRead(fn, surface, args);

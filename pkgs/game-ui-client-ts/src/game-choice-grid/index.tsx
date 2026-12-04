@@ -13,6 +13,23 @@ export type GameChoice = {
   dataSet?: ComponentDataSet;
 };
 
+type ChoiceGroupInput = {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+};
+
+function createChoiceGroup(props: ChoiceGroupInput, name: string) {
+  return usePrimitive(radioGroup, () => ({
+    name,
+    disabled: props.disabled === true,
+    value: props.value,
+    onValueChange: (next) => {
+      if (next !== null) props.onChange(next);
+    },
+  }));
+}
+
 /** Native radio semantics include arrow keys, one tab stop and labelled options. */
 export function GameChoiceGrid(props: {
   label: JSX.Element;
@@ -22,14 +39,7 @@ export function GameChoiceGrid(props: {
   disabled?: boolean;
 }): JSX.Element {
   const name = createUniqueId();
-  const group = usePrimitive(radioGroup, () => ({
-    name,
-    disabled: props.disabled === true,
-    value: props.value,
-    onValueChange: (next) => {
-      if (next !== null) props.onChange(next);
-    },
-  }));
+  const group = createChoiceGroup(props, name);
   return (
     <fieldset
       {...group.slot('group')}

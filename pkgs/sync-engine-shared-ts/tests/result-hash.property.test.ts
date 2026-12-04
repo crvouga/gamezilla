@@ -44,11 +44,13 @@ describe('hashResultSnapshot', () => {
           sources: [...snapshot.sources].reverse(),
         };
         expect(hashResultSnapshot(shuffled)).toBe(hashResultSnapshot(snapshot));
-        expect(
-          hashResultSnapshot(
-            JSON.parse(JSON.stringify(snapshot)) as typeof snapshot
-          )
-        ).toBe(hashResultSnapshot(snapshot));
+        const roundTripped = {
+          ...snapshot,
+          value: JSON.parse(JSON.stringify(snapshot.value)),
+        };
+        expect(hashResultSnapshot(roundTripped)).toBe(
+          hashResultSnapshot(snapshot)
+        );
       })
     );
   });

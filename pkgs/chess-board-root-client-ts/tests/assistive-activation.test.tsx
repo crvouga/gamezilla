@@ -3,11 +3,20 @@ import { fireEvent, screen } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
 import { type MountedBoard, mountBoard } from './board-fixture';
 
-let board: MountedBoard | undefined;
-afterEach(() => board?.unmount());
+const slot: { board: MountedBoard | undefined } = { board: undefined };
+afterEach(() => {
+  slot.board?.unmount();
+  slot.board = undefined;
+});
+
+function open(...args: Parameters<typeof mountBoard>): MountedBoard {
+  const board = mountBoard(...args);
+  slot.board = board;
+  return board;
+}
 
 function activate(square: string, detail = 0) {
-  const button = board?.host.querySelector<HTMLButtonElement>(
+  const button = slot.board?.host.querySelector<HTMLButtonElement>(
     `[data-square="${square}"]`
   );
   if (!button) throw new Error(`Missing ${square}`);
@@ -16,7 +25,7 @@ function activate(square: string, detail = 0) {
 
 // regression: chess-assistive-click-activation
 test('click-only activation of e2 then e4 offers the same move as keyboard input', () => {
-  board = mountBoard();
+  const board = open();
   activate('e2');
   expect(
     screen
@@ -32,7 +41,7 @@ test('click-only activation of e2 then e4 offers the same move as keyboard input
 test('all opening pawn activations retain their square identity in either orientation', () => {
   for (const orientation of ['white', 'black'] as const) {
     for (const file of 'abcdefgh') {
-      board = mountBoard({ orientation });
+      const board = open({ orientation });
       activate(`${file}2`);
       activate(`${file}4`);
       expect(
@@ -40,13 +49,13 @@ test('all opening pawn activations retain their square identity in either orient
         `${file}-file pawn, ${orientation} orientation`
       ).toEqual([`${file}2${file}4`]);
       board.unmount();
-      board = undefined;
+      slot.board = undefined;
     }
   }
 });
 
 test('a pointer click following pointerdown and pointerup does not toggle selection twice', () => {
-  board = mountBoard();
+  const board = open();
   board.down({ square: 'e2' });
   board.up({ square: 'e2' });
   activate('e2', 1);
@@ -61,7 +70,7 @@ test('a pointer click following pointerdown and pointerup does not toggle select
 
 // regression: chess-disabled-square-semantics
 test('a read-only board names its unavailable squares while preserving exploration', () => {
-  board = mountBoard({ interactive: false });
+  const board = open({ interactive: false });
   const square = screen.getByRole('button', { name: 'e2, White pawn' });
   expect(square.getAttribute('aria-disabled')).toBe('true');
   square.focus();
@@ -73,7 +82,7 @@ test('a read-only board names its unavailable squares while preserving explorati
 
 // regression: chess-promotion-focus-boundary
 test('a7 promotion is a named dialog with a closed Tab boundary and returns focus on cancellation', () => {
-  board = mountBoard({ fen: '7k/P7/8/8/8/8/8/7K w - - 0 1' });
+  const board = open({ fen: '7k/P7/8/8/8/8/8/7K w - - 0 1' });
   board.down({ square: 'a7' });
   board.up({ square: 'a7' });
   board.down({ square: 'a8' });
@@ -94,7 +103,7 @@ test('a7 promotion is a named dialog with a closed Tab boundary and returns focu
 });
 
 test('an agent can inspect the pieces and play a legal move by square', async () => {
-  board = mountBoard();
+  const board = open();
   const agent = createAgent();
   const squares = await agent.query({
     within: 'Chess board squares',
@@ -116,7 +125,7 @@ test('an agent can inspect the pieces and play a legal move by square', async ()
 });
 
 test('agents can draw on a view-only position and clear only their own marks', async () => {
-  board = mountBoard({
+  const board = open({
     interactive: false,
     enableUserArrows: true,
     arrows: [{ from: 'a1', to: 'a8', color: 'secondary' }],
@@ -161,7 +170,7 @@ test('agents can draw on a view-only position and clear only their own marks', a
 });
 
 test('a board without personal drawing keeps square activation and refuses annotation actions', async () => {
-  board = mountBoard();
+  const board = open();
   const agent = createAgent();
   expect(
     agent.snapshot().find((entry) => entry.label === 'Chess board squares')

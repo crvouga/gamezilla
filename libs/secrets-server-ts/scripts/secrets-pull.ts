@@ -39,8 +39,8 @@ async function main(): Promise<number> {
   await ensureInfisicalCliConfig(configStore, scope);
   const domain = resolveInfisicalEndpoint(scope);
 
-  console.log(
-    `secrets:pull: projectId=${scope.projectId} endpoint=${domain} → ${SECRETS_CACHE_PREFIX}/`
+  process.stdout.write(
+    `secrets:pull: projectId=${scope.projectId} endpoint=${domain} → ${SECRETS_CACHE_PREFIX}/\n`
   );
 
   for (const env of CACHE_ENVS) {
@@ -59,7 +59,9 @@ async function main(): Promise<number> {
     }
     const map = exportInfisicalSecretsMap(coords);
     await writeSecretsCacheMap(configStore, env, map);
-    console.log(`secrets:pull: wrote ${env}.json (${String(map.size)} keys)`);
+    process.stdout.write(
+      `secrets:pull: wrote ${env}.json (${String(map.size)} keys)\n`
+    );
   }
 
   await writeSecretsCacheMeta(configStore, {
@@ -70,10 +72,12 @@ async function main(): Promise<number> {
   chmodLocalSecretsCacheFiles(REPO_ROOT, CACHE_ENVS);
 
   const ttlHours = SECRETS_CACHE_TTL_MS / (60 * 60 * 1000);
-  console.log(
-    `secrets:pull: meta.pulledAt=${nowIso} (stale warn after ${String(ttlHours)}h)`
+  process.stdout.write(
+    `secrets:pull: meta.pulledAt=${nowIso} (stale warn after ${String(ttlHours)}h)\n`
   );
-  console.log('secrets:pull: done. `bun verify` will use the cache offline.');
+  process.stdout.write(
+    'secrets:pull: done. `bun verify` will use the cache offline.\n'
+  );
   return 0;
 }
 

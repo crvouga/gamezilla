@@ -52,13 +52,7 @@ export class SessionAuth {
     const anonRaw = request.headers.get(ANON_ID_HEADER)?.trim() ?? '';
 
     if (header === null || !header.startsWith('Bearer ')) {
-      if (anonRaw.length > 0) {
-        return (
-          (await buildAnonAppAuthContext(sql, anonRaw, this.time)) ??
-          UNAUTH_CLIENT_CONTEXT
-        );
-      }
-      return UNAUTH_CLIENT_CONTEXT;
+      return this.resolveAnonymousContext(sql, anonRaw);
     }
 
     const token = header.slice('Bearer '.length).trim();
@@ -67,7 +61,26 @@ export class SessionAuth {
     if (anonRaw.length === 0) {
       return UNAUTH_CLIENT_CONTEXT;
     }
+    return this.resolveBearerContext(sql, request, token, anonRaw);
+  }
 
+  private async resolveAnonymousContext(
+    sql: SqlClient,
+    anonRaw: string
+  ): Promise<Readonly<Record<string, unknown>>> {
+    if (anonRaw.length === 0) return UNAUTH_CLIENT_CONTEXT;
+    return (
+      (await buildAnonAppAuthContext(sql, anonRaw, this.time)) ??
+      UNAUTH_CLIENT_CONTEXT
+    );
+  }
+
+  private async resolveBearerContext(
+    sql: SqlClient,
+    request: Request,
+    token: string,
+    anonRaw: string
+  ): Promise<Readonly<Record<string, unknown>>> {
     const ctx = await new BearerAuthResolver(
       sql,
       this.authServer,
@@ -78,21 +91,29 @@ export class SessionAuth {
       if (decoded !== null) await this.admit?.(sql, decoded);
       return ctx;
     }
-    if (
-      request.method === 'POST' &&
-      new URL(request.url).pathname.endsWith('/mutations')
-    ) {
-      assertDeviceId(anonRaw);
-      const deleted = await sql.query(
-        querySql<{
-          id: string;
-        }>`SELECT u.id FROM auth_account_devices d JOIN auth_users u ON u.id = d.user_id WHERE d.device_id = ${anonRaw} AND u.deleted_at IS NOT NULL LIMIT 1`
-      );
-      if (deleted.length > 0) return { accountDeleted: true };
+    if (await isAccountDeletedRequest(sql, request, anonRaw)) {
+      return { accountDeleted: true };
     }
-    return (
-      (await buildAnonAppAuthContext(sql, anonRaw, this.time)) ??
-      UNAUTH_CLIENT_CONTEXT
-    );
+    return this.resolveAnonymousContext(sql, anonRaw);
   }
+}
+
+async function isAccountDeletedRequest(
+  sql: SqlClient,
+  request: Request,
+  deviceId: string
+): Promise<boolean> {
+  if (
+    request.method !== 'POST' ||
+    !new URL(request.url).pathname.endsWith('/mutations')
+  ) {
+    return false;
+  }
+  assertDeviceId(deviceId);
+  const deleted = await sql.query(
+    querySql<{
+      id: string;
+    }>`SELECT u.id FROM auth_account_devices d JOIN auth_users u ON u.id = d.user_id WHERE d.device_id = ${deviceId} AND u.deleted_at IS NOT NULL LIMIT 1`
+  );
+  return deleted.length > 0;
 }

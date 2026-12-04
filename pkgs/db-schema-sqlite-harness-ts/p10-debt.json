@@ -1,6 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/db-schema-sqlite-harness-ts/tests/mixed-schema-versions.test.ts": 2,
-    "pkgs/db-schema-sqlite-harness-ts/tests/sqlite-reconcile.integration.test.ts": 1
-  }
-}

@@ -1,19 +1,31 @@
 import { expect, test } from 'bun:test';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
 import { requestLocalState } from './reference-local-persistence';
 
-class DelayedReadStorage extends InMemoryClientStorage {
-  release!: () => void;
-  private readonly gate = new Promise<void>((resolve) => {
-    this.release = resolve;
+function openableGate(): {
+  readonly wait: Promise<void>;
+  readonly open: () => void;
+} {
+  let open: () => void = () => undefined;
+  const wait = new Promise<void>((resolve) => {
+    open = resolve;
   });
+  return { wait, open: () => open() };
+}
+
+class DelayedReadStorage extends InMemoryClientStorage {
+  private readonly gate = openableGate();
+  release(): void {
+    this.gate.open();
+  }
   override async loadLiveCheckpoint() {
-    await this.gate;
+    await this.gate.wait;
     return super.loadLiveCheckpoint();
   }
 }
@@ -23,7 +35,10 @@ test('presentation waits for recovery before refreshing an existing local input 
   const rig = await liveSessionRoom('players');
   const storage = new InMemoryClientStorage();
   const room = await rig.connect('alice', storage);
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   let sequence = 0;
   const errors: unknown[] = [];
   const options = {
@@ -45,7 +60,10 @@ test('presentation waits for recovery before refreshing an existing local input 
     await restoredStorage.saveQueued(await storage.loadQueued());
     await restoredStorage.replaceLiveCheckpoint(
       committed.lastSeq,
-      (await storage.loadLiveCheckpoint())!.payload
+      present(
+        await storage.loadLiveCheckpoint(),
+        '(await storage.loadLiveCheckpoint())'
+      ).payload
     );
     local.dispose();
     room.destroy();

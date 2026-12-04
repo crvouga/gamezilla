@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { AccessPath } from '@pkgs/db-indexes-root-shared-ts/types';
 import fc from 'fast-check';
@@ -29,7 +30,7 @@ function pickCols(
   const take = Math.min(n, copy.length);
   for (let i = 0; i < take; i++) {
     const idx = rng.nextInt(0, copy.length - 1);
-    out.push(copy.splice(idx, 1)[0]!);
+    out.push(present(copy.splice(idx, 1)[0], 'copy.splice(idx, 1)[0]'));
   }
   return out;
 }
@@ -39,7 +40,7 @@ export function genStatement(
 ): fc.Arbitrary<{ readonly ast: StatementAst; readonly sql: string }> {
   assert.ok(schema.tables.length > 0, 'schema tables required');
   return fc.integer({ min: 0, max: schema.tables.length - 1 }).chain((ti) => {
-    const table = schema.tables[ti]!;
+    const table = present(schema.tables[ti], 'schema.tables[ti]');
     const cols = nonIdCols(table);
     return fc
       .tuple(
@@ -55,7 +56,8 @@ export function genStatement(
         const rest = cols.slice(eqN);
         const range = rest.slice(0, rangeN);
         const orderBy = rest.slice(rangeN, rangeN + orderN);
-        const inCols = useIn && rest.length > 0 ? [rest[0]!] : [];
+        const inCols =
+          useIn && rest.length > 0 ? [present(rest[0], 'rest[0]')] : [];
         const selectList = ['id', ...equality.slice(0, 2)];
         const ast: StatementAst = {
           table: table.name,

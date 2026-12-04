@@ -15,11 +15,18 @@ import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-s
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { render, screen } from '@solidjs/testing-library';
 import fc from 'fast-check';
 import { flush } from 'solid-js';
+import {
+  answeredEmpty,
+  settledQuerySubscription,
+  syncEngineDouble,
+  watchRows,
+} from './sync-engine-double';
 
 type LobbyRead = 'hosted' | 'list' | 'other';
 
@@ -46,36 +53,45 @@ function Lobby() {
   );
 }
 
+type LobbyReads = Record<LobbyRead, ReadState>;
+
+function lobbyEngine(
+  reads: LobbyReads,
+  listeners: Set<() => void>
+): SyncEngine {
+  return syncEngineDouble({
+    watch: watchRows((query) => {
+      const read = lobbyRead(query);
+      return {
+        rows: () => reads[read].rows,
+        hydrated: () => reads[read].hydrated,
+        subscribe: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      };
+    }),
+    mutationFeedback: () => answeredEmpty(),
+    subscribeQuery: settledQuerySubscription,
+    status: {
+      getSnapshot: () => ({
+        ...INITIAL_SYNC_STATUS,
+        hasEverSynced: true,
+        online: true,
+      }),
+      subscribe: () => () => undefined,
+    },
+  });
+}
+
 function mountLobby() {
-  const reads: Record<LobbyRead, ReadState> = {
+  const reads: LobbyReads = {
     hosted: { rows: [], hydrated: false },
     list: { rows: [], hydrated: false },
     other: { rows: [], hydrated: true },
   };
   const listeners = new Set<() => void>();
-  const engine = {
-    watch: (query: Sql<unknown>) => {
-      const read = lobbyRead(query);
-      return {
-        getSnapshot: () => reads[read].rows,
-        getHydrated: () => reads[read].hydrated,
-        subscribe: (listener: () => void) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-      };
-    },
-    mutationFeedback: () => ({
-      getHydrated: () => true,
-      getSnapshot: () => [],
-      subscribe: () => () => undefined,
-    }),
-    subscribeQuery: () => ({ unsubscribe: () => undefined }),
-    status: {
-      getSnapshot: () => ({ hasEverSynced: true, online: true }),
-      subscribe: () => () => undefined,
-    },
-  } as unknown as SyncEngine;
+  const engine = lobbyEngine(reads, listeners);
   const store = new SecureStorageStore({
     getItem: () => Promise.resolve('3fc88d81-b940-4129-a060-8c92b90421b2'),
     setItem: () => Promise.resolve(),

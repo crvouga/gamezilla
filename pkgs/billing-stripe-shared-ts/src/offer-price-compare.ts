@@ -79,6 +79,18 @@ export type LivePriceSnapshot = {
   > | null;
 };
 
+function priceScalarsMatchSpec(
+  live: LivePriceSnapshot,
+  spec: OfferPriceSpec
+): boolean {
+  return (
+    live.unitAmount === spec.unitAmount &&
+    live.currency?.toLowerCase() === spec.currency.toLowerCase() &&
+    live.interval === spec.interval &&
+    (live.trialPeriodDays ?? null) === (spec.trialPeriodDays ?? null)
+  );
+}
+
 export function priceMatchesSpec(
   live: LivePriceSnapshot,
   spec: OfferPriceSpec,
@@ -86,14 +98,7 @@ export function priceMatchesSpec(
 ): boolean {
   if (!live.active) return false;
   if (priceProductId(live.product ?? null) !== expectedProductId) return false;
-  if (live.unitAmount !== spec.unitAmount) return false;
-  if (live.currency?.toLowerCase() !== spec.currency.toLowerCase()) {
-    return false;
-  }
-  if (live.interval !== spec.interval) return false;
-  if ((live.trialPeriodDays ?? null) !== (spec.trialPeriodDays ?? null)) {
-    return false;
-  }
+  if (!priceScalarsMatchSpec(live, spec)) return false;
   const liveCo = normalizeCurrencyOptions(live.currencyOptions ?? undefined);
   return specCurrencyOptionsMatchLive(specCurrencyAmountMap(spec), liveCo);
 }

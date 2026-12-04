@@ -2,14 +2,44 @@ import { expect, test } from 'bun:test';
 import { MultiplayerFrameBoard } from '@libs/game-matchmaking-client-ts/multiplayer-frame-board';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type {
+  GameFrameBoardProps,
+  GameFrameBoardSession,
+} from '@pkgs/turn-game-shared-ts/game-frame';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import fc from 'fast-check';
 import { createSignal, flush } from 'solid-js';
+import {
+  frameFixture,
+  presentationFixture,
+} from './multiplayer-presentation-fixture';
+
+function toolBoard(
+  board: GameFrameBoardProps
+): GameFrameBoardSession<JSX.Element> {
+  const [tool, setTool] = createSignal('move');
+  return {
+    Board: () => (
+      <Button
+        title={`${board.position}: ${tool()}`}
+        onClick={() => board.onAction(tool())}
+      />
+    ),
+    actions: () => [
+      {
+        id: 'mode-h',
+        label: 'Horizontal wall',
+        enabled: board.interactive,
+        pressed: tool() === 'h',
+        run: () => setTool('h'),
+      },
+    ],
+    controls: () => <Button title="Board options" />,
+  };
+}
 
 test('matched Quoridor keeps its board and wall tools in the same live session', () => {
   // regression: matched-game-board-session-actions
@@ -17,33 +47,14 @@ test('matched Quoridor keeps its board and wall tools in the same live session',
   const [position, setPosition] = createSignal('initial');
   const [interactive, setInteractive] = createSignal(true);
   const actions: string[] = [];
-  const presentation = {
-    Board: () => null,
-    frame: {
-      createBoard: (board: GameFrameBoardProps) => {
+  const presentation = presentationFixture(
+    frameFixture({
+      createBoard: (board) => {
         mounts += 1;
-        const [tool, setTool] = createSignal('move');
-        return {
-          Board: () => (
-            <Button
-              title={`${board.position}: ${tool()}`}
-              onClick={() => board.onAction(tool())}
-            />
-          ),
-          actions: () => [
-            {
-              id: 'mode-h',
-              label: 'Horizontal wall',
-              enabled: board.interactive,
-              pressed: tool() === 'h',
-              run: () => setTool('h'),
-            },
-          ],
-          controls: () => <Button title="Board options" />,
-        };
+        return toolBoard(board);
       },
-    },
-  } as unknown as GamePresentation<JSX.Element>;
+    })
+  );
   const board = {
     get position() {
       return position();
@@ -86,6 +97,55 @@ test('matched Quoridor keeps its board and wall tools in the same live session',
   expect(mounts).toBe(1);
 });
 
+function liveBoard(): GameFrameBoardProps {
+  return {
+    position: 'live',
+    interactive: true,
+    testId: 'multiplayer-board',
+    onAction: () => undefined,
+    orientation: 'white',
+    sound: false,
+    viewer: 'white',
+    seats: [],
+    syncKey: 0,
+    setup: null,
+    hand: null,
+    committed: [],
+    commitment: null,
+  };
+}
+
+function showsLiveLineOnlyInStatus(lines: readonly (string | null)[]): void {
+  const [line, setLine] = createSignal<string | null>(lines[0] ?? null);
+  const heard: (string | null)[] = [];
+  const presentation = presentationFixture(
+    frameFixture({
+      createBoard: () => ({
+        Board: () => <div data-testid="arena" />,
+        actions: () => [],
+        line,
+      }),
+    })
+  );
+  const view = renderWithI18n(() => (
+    <ThemeProvider>
+      <MultiplayerFrameBoard
+        presentation={presentation}
+        board={liveBoard()}
+        onLine={(words) => heard.push(words)}
+      />
+    </ThemeProvider>
+  ));
+  for (const next of lines) {
+    setLine(next);
+    flush();
+    expect(heard.at(-1)).toBe(next);
+    if (next !== null) expect(view.queryByText(next)).toBeNull();
+  }
+  view.unmount();
+  expect(heard.at(-1)).toBeNull();
+}
+
 test("a matched board's live line goes to the status line, never under the board", () => {
   // regression: matched-board-line-under-board
   assertProperty(
@@ -97,51 +157,7 @@ test("a matched board's live line goes to the status line, never under the board
         }),
         { minLength: 1, maxLength: 6 }
       ),
-      (lines) => {
-        const [line, setLine] = createSignal<string | null>(lines[0] ?? null);
-        const heard: (string | null)[] = [];
-        const presentation = {
-          Board: () => null,
-          frame: {
-            createBoard: () => ({
-              Board: () => <div data-testid="arena" />,
-              actions: () => [],
-              line,
-            }),
-          },
-        } as unknown as GamePresentation<JSX.Element>;
-        const view = renderWithI18n(() => (
-          <ThemeProvider>
-            <MultiplayerFrameBoard
-              presentation={presentation}
-              board={{
-                position: 'live',
-                interactive: true,
-                testId: 'multiplayer-board',
-                onAction: () => undefined,
-                orientation: 'white',
-                sound: false,
-                viewer: 'white',
-                seats: [],
-                syncKey: 0,
-                setup: null,
-                hand: null,
-                committed: [],
-                commitment: null,
-              }}
-              onLine={(words) => heard.push(words)}
-            />
-          </ThemeProvider>
-        ));
-        for (const next of lines) {
-          setLine(next);
-          flush();
-          expect(heard.at(-1)).toBe(next);
-          if (next !== null) expect(view.queryByText(next)).toBeNull();
-        }
-        view.unmount();
-        expect(heard.at(-1)).toBeNull();
-      }
+      showsLiveLineOnlyInStatus
     )
   );
 });

@@ -31,6 +31,15 @@ export function gameIdOf(name: string): string {
   return syntheticGame(name).shared.id;
 }
 
+function matchmakingPoolOf(stored: unknown): string | null {
+  const data: unknown =
+    typeof stored === 'string' ? JSON.parse(stored) : stored;
+  if (typeof data !== 'object' || data === null) return null;
+  if (!('matchmaking/pool' in data)) return null;
+  const pool = data['matchmaking/pool'];
+  return typeof pool === 'string' ? pool : null;
+}
+
 export async function lookingForOpponent(
   s: ProductHarness,
   game: string
@@ -47,9 +56,8 @@ export async function lookingForOpponent(
   const id = gameIdOf(game);
   return rows.filter((row) => {
     if (cast.has(row.owner_id)) return false;
-    const data = typeof row.data === 'string' ? JSON.parse(row.data) : row.data;
-    const pool = (data as Record<string, unknown> | null)?.['matchmaking/pool'];
-    return typeof pool === 'string' && pool.startsWith(`${id}.`);
+    const pool = matchmakingPoolOf(row.data);
+    return pool !== null && pool.startsWith(`${id}.`);
   }).length;
 }
 

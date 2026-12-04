@@ -2,9 +2,22 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Diagnostic, DiagnosticProvider } from './types';
 
 const MAX_DIAGNOSTIC_BYTES = 64_000;
+const UNKNOWN_DIAGNOSTIC_NAME = 'unknown diagnostic';
+
+function providerName(provider: DiagnosticProvider): string {
+  try {
+    return provider.name.slice(0, 80);
+  } catch {
+    return UNKNOWN_DIAGNOSTIC_NAME;
+  }
+}
+
+function stringify(value: unknown): string | undefined {
+  return JSON.stringify(value);
+}
 
 function normalize(value: unknown): unknown {
-  const json = JSON.stringify(value) as string | undefined;
+  const json = stringify(value);
   if (json === undefined) throw new Error('No diagnostic value');
   if (new TextEncoder().encode(json).byteLength > MAX_DIAGNOSTIC_BYTES)
     throw new Error('Diagnostic too large');
@@ -16,10 +29,7 @@ export function collectDiagnostic(
   timers: Timers,
   deadlineMs: number
 ): Promise<Diagnostic> {
-  let name = 'unknown diagnostic';
-  try {
-    name = provider.name.slice(0, 80);
-  } catch {}
+  const name = providerName(provider);
   return new Promise((resolve) => {
     const controller = new AbortController();
     let complete = false;
@@ -29,7 +39,9 @@ export function collectDiagnostic(
       complete = true;
       try {
         timers.clearTimeout(handle);
-      } catch {}
+      } catch {
+        controller.abort();
+      }
       resolve(diagnostic);
     };
     const unavailable = (reason: string): void =>

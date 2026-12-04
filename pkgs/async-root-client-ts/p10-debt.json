@@ -1,8 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/async-root-client-ts/tests/deferred-component.test.tsx": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/async-root-client-ts/tests/deferred-component.test.tsx": 1
-  }
-}

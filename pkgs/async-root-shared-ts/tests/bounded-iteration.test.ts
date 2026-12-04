@@ -107,6 +107,13 @@ test('async attempts are bounded the same way', async () => {
   ).toBe(1);
 });
 
+function childDepths(depth: number, fanouts: readonly number[]): number[] {
+  return Array.from(
+    { length: fanouts[depth % fanouts.length] ?? 0 },
+    () => depth + 1
+  );
+}
+
 test('a walk never visits more nodes than its limit, whatever the shape', () => {
   assertProperty(
     'bounded walk',
@@ -117,11 +124,7 @@ test('a walk never visits more nodes than its limit, whatever the shape', () => 
         let visits = 0;
         const outcome = boundedWalk(
           [0],
-          (depth) =>
-            Array.from(
-              { length: fanouts[depth % fanouts.length] ?? 0 },
-              () => depth + 1
-            ),
+          (depth) => childDepths(depth, fanouts),
           () => {
             visits += 1;
           },

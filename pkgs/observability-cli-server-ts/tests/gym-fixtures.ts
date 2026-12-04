@@ -416,80 +416,81 @@ function recordPersonRejection(tracer: OtelTracer): void {
   );
 }
 
+const FIXTURE_DEFINITIONS = [
+  [
+    'db-constraint.ndjson',
+    GYM_IDS.constraint,
+    ['1000000000000001', '1000000000000002'],
+    recordConstraintViolation,
+  ],
+  [
+    'offline-conflict.ndjson',
+    GYM_IDS.conflict,
+    ['2000000000000001'],
+    recordOfflineConflict,
+  ],
+  [
+    'offline-origin.ndjson',
+    GYM_IDS.offlineOrigin,
+    ['2222222222222222'],
+    recordOfflineOrigin,
+  ],
+  [
+    'wrong-answer.ndjson',
+    GYM_IDS.wrongAnswer,
+    ['3000000000000001'],
+    recordWrongAnswer,
+  ],
+  [
+    'slow-query.ndjson',
+    GYM_IDS.slowQuery,
+    ['4000000000000001'],
+    recordSlowQuery,
+  ],
+  [
+    'client-error.ndjson',
+    GYM_IDS.clientError,
+    ['5000000000000001'],
+    recordClientError,
+  ],
+  ['no-op.ndjson', GYM_IDS.noOp, ['6000000000000001'], recordNoOp],
+  [
+    'failing-spec.ndjson',
+    GYM_IDS.failingTest,
+    ['7000000000000001'],
+    recordFailingTest,
+  ],
+  [
+    'person-crash.ndjson',
+    GYM_PERSON.ids.crash,
+    ['8000000000000001'],
+    recordPersonCrash,
+  ],
+  [
+    'person-route.ndjson',
+    GYM_PERSON.ids.route,
+    ['8000000000000002'],
+    recordPersonRoute,
+  ],
+  [
+    'person-request.ndjson',
+    GYM_PERSON.ids.request,
+    ['8000000000000003'],
+    recordPersonRequest,
+  ],
+  [
+    'person-rejected.ndjson',
+    GYM_PERSON.ids.rejected,
+    ['8000000000000004'],
+    recordPersonRejection,
+  ],
+] as const;
+
 export async function createGymFixtures(): Promise<
   Readonly<Record<string, string>>
 > {
   const storage = memoryStore();
-  const definitions = [
-    [
-      'db-constraint.ndjson',
-      GYM_IDS.constraint,
-      ['1000000000000001', '1000000000000002'],
-      recordConstraintViolation,
-    ],
-    [
-      'offline-conflict.ndjson',
-      GYM_IDS.conflict,
-      ['2000000000000001'],
-      recordOfflineConflict,
-    ],
-    [
-      'offline-origin.ndjson',
-      GYM_IDS.offlineOrigin,
-      ['2222222222222222'],
-      recordOfflineOrigin,
-    ],
-    [
-      'wrong-answer.ndjson',
-      GYM_IDS.wrongAnswer,
-      ['3000000000000001'],
-      recordWrongAnswer,
-    ],
-    [
-      'slow-query.ndjson',
-      GYM_IDS.slowQuery,
-      ['4000000000000001'],
-      recordSlowQuery,
-    ],
-    [
-      'client-error.ndjson',
-      GYM_IDS.clientError,
-      ['5000000000000001'],
-      recordClientError,
-    ],
-    ['no-op.ndjson', GYM_IDS.noOp, ['6000000000000001'], recordNoOp],
-    [
-      'failing-spec.ndjson',
-      GYM_IDS.failingTest,
-      ['7000000000000001'],
-      recordFailingTest,
-    ],
-    [
-      'person-crash.ndjson',
-      GYM_PERSON.ids.crash,
-      ['8000000000000001'],
-      recordPersonCrash,
-    ],
-    [
-      'person-route.ndjson',
-      GYM_PERSON.ids.route,
-      ['8000000000000002'],
-      recordPersonRoute,
-    ],
-    [
-      'person-request.ndjson',
-      GYM_PERSON.ids.request,
-      ['8000000000000003'],
-      recordPersonRequest,
-    ],
-    [
-      'person-rejected.ndjson',
-      GYM_PERSON.ids.rejected,
-      ['8000000000000004'],
-      recordPersonRejection,
-    ],
-  ] as const;
-  for (const [key, traceId, spanIds, record] of definitions) {
+  for (const [key, traceId, spanIds, record] of FIXTURE_DEFINITIONS) {
     await exportFixture({
       key,
       objectStore: storage.objectStore,
@@ -499,6 +500,6 @@ export async function createGymFixtures(): Promise<
     });
   }
   return Object.fromEntries(
-    definitions.map(([key]) => [key, storage.text(key)])
+    FIXTURE_DEFINITIONS.map(([key]) => [key, storage.text(key)])
   );
 }

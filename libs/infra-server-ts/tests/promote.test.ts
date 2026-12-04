@@ -3,6 +3,16 @@ import { type PromotePorts, promote } from '@libs/infra-server-ts/promote';
 import type { CommitRelation } from '@libs/infra-server-ts/promotion';
 import { recover } from '@libs/infra-server-ts/recover';
 import type { CloudflareCall } from '@libs/infra-server-ts/rollback';
+import {
+  dict,
+  type Infer,
+  list,
+  num,
+  parseShape,
+  shape,
+  text,
+} from '@libs/infra-server-ts/wire-shape';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const OLD_VERSION = '11111111-1111-4111-8111-111111111111';
 const NEW_VERSION = '22222222-2222-4222-8222-222222222222';
@@ -18,18 +28,60 @@ const REQUEST = {
   crons: ['* * * * *'],
 };
 
-type Posted = {
-  readonly versions: readonly { version_id: string }[];
-  readonly annotations: Record<string, string>;
-};
+const postedShape = shape({
+  versions: list(shape({ version_id: text, percentage: num })),
+  annotations: dict(text),
+});
 
-function world(options: {
+type Posted = Infer<typeof postedShape>;
+
+type WorldOptions = {
   readonly relation: CommitRelation;
   readonly liveCommit?: string | undefined;
   readonly healthy?: (version: string) => boolean;
   readonly moveAfterFirstRead?: boolean;
   readonly schedules?: readonly string[];
-}) {
+};
+
+function liveAnnotations(options: WorldOptions): Record<string, string> {
+  if (!('liveCommit' in options)) return { 'workers/message': OLD_COMMIT };
+  return options.liveCommit === undefined
+    ? {}
+    : { 'workers/message': options.liveCommit };
+}
+
+function deploymentsFor(
+  options: WorldOptions,
+  posts: readonly Posted[],
+  moved: boolean
+) {
+  return [
+    {
+      created_on: '2026-12-01T00:00:00Z',
+      versions: [{ version_id: OLD_VERSION, percentage: 100 }],
+      annotations: liveAnnotations(options),
+    },
+    ...posts.map((posted, index) => ({
+      created_on: `2026-12-01T00:0${String(index + 1)}:00Z`,
+      versions: posted.versions.map((v) => ({
+        version_id: v.version_id,
+        percentage: 100,
+      })),
+      annotations: posted.annotations,
+    })),
+    ...(moved
+      ? [
+          {
+            created_on: '2026-12-01T00:30:00Z',
+            versions: [{ version_id: NEW_VERSION, percentage: 100 }],
+            annotations: { 'workers/message': NEW_COMMIT },
+          },
+        ]
+      : []),
+  ];
+}
+
+function world(options: WorldOptions) {
   let live = OLD_VERSION;
   const posts: Posted[] = [];
   const puts: unknown[] = [];
@@ -40,9 +92,9 @@ function world(options: {
       return {};
     }
     if (method === 'POST') {
-      const posted = body as Posted;
+      const posted = parseShape(postedShape, body, 'posted deployment');
       posts.push(posted);
-      live = posted.versions[0]!.version_id;
+      live = present(posted.versions[0], 'posted.versions[0]').version_id;
       return {};
     }
     if (path.endsWith('/schedules')) {
@@ -53,40 +105,8 @@ function world(options: {
       };
     }
     reads += 1;
-    const moved = options.moveAfterFirstRead && reads > 1;
-    const releasedLive = [
-      {
-        created_on: '2026-12-01T00:00:00Z',
-        versions: [{ version_id: OLD_VERSION, percentage: 100 }],
-        annotations:
-          'liveCommit' in options
-            ? options.liveCommit === undefined
-              ? {}
-              : { 'workers/message': options.liveCommit }
-            : { 'workers/message': OLD_COMMIT },
-      },
-    ];
-    const deployments = [
-      ...releasedLive,
-      ...posts.map((posted, index) => ({
-        created_on: `2026-12-01T00:0${String(index + 1)}:00Z`,
-        versions: posted.versions.map((v) => ({
-          version_id: v.version_id,
-          percentage: 100,
-        })),
-        annotations: posted.annotations,
-      })),
-      ...(moved
-        ? [
-            {
-              created_on: '2026-12-01T00:30:00Z',
-              versions: [{ version_id: NEW_VERSION, percentage: 100 }],
-              annotations: { 'workers/message': NEW_COMMIT },
-            },
-          ]
-        : []),
-    ];
-    return { deployments };
+    const moved = options.moveAfterFirstRead === true && reads > 1;
+    return { deployments: deploymentsFor(options, posts, moved) };
   };
   const ports: PromotePorts = {
     call,
@@ -105,7 +125,7 @@ test('a newer commit switches traffic with exactly one atomic deployment', async
   expect(w.posts).toHaveLength(1);
   expect(w.posts[0]?.versions).toEqual([
     { version_id: NEW_VERSION, percentage: 100 },
-  ] as never);
+  ]);
   expect(w.posts[0]?.annotations['workers/message']).toBe(NEW_COMMIT);
 });
 
@@ -195,14 +215,14 @@ function recovery(healthy: boolean) {
       accountId: 'acct',
       workerName: 'app-prod',
       healthUrls: URLS,
-      call: (async (method: string, _path: string, body?: unknown) => {
+      call: async (method: string, _path: string, body?: unknown) => {
         if (method === 'POST') {
           posts.push(body);
           live = OLD_VERSION;
           return {};
         }
         return { deployments: history };
-      }) as CloudflareCall,
+      },
       ports: {
         probe: async () => healthy || live === OLD_VERSION,
         sleep: async () => undefined,

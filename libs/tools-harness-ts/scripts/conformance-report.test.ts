@@ -128,6 +128,9 @@ describe('evaluateLines', () => {
       ).status
     ).toBe('fail');
   });
+});
+
+describe('evaluateLines', () => {
   test('missing evidence fails', () => {
     expect(line(input({}), 'acceptance')).toMatchObject({
       status: 'fail',
@@ -160,7 +163,9 @@ describe('evaluateLines', () => {
       `${FEATURE.path}: not run — scenario "A member creates a space" has no system verdict`,
     ]);
   });
+});
 
+describe('evaluateLines', () => {
   test('a scenario run per game is decided by its per-game verdicts, and a failing game is named', () => {
     const variants = new Map([
       [
@@ -205,7 +210,9 @@ describe('evaluateLines', () => {
       total: 1,
     });
   });
+});
 
+describe('evaluateLines', () => {
   test('when buckets disagree on an obligation, the failure wins', () => {
     const records = [
       record(FEATURE, [
@@ -250,7 +257,9 @@ describe('evaluateLines', () => {
     expect(line(withServer, 'permission-enforcement').status).toBe('pass');
     expect(line(withServer, 'permission-coverage').status).toBe('pass');
   });
+});
 
+describe('evaluateLines', () => {
   test('a line with nothing to verify fails as missing automation', () => {
     expect(line(input({ specs: [] }), 'decision-analysis')).toMatchObject({
       status: 'fail',
@@ -283,13 +292,16 @@ describe('evaluateLines', () => {
   });
 });
 
-describe('decideVerdict', () => {
-  const lines = evaluateLines(input({}));
-  const allPass = lines.map((l) => ({
+function allPassingLines() {
+  return evaluateLines(input({})).map((l) => ({
     ...l,
     status: 'pass' as const,
     problems: [],
   }));
+}
+
+describe('decideVerdict', () => {
+  const allPass = allPassingLines();
 
   test('product conformance ignores release lines; readiness needs them and every requirement', () => {
     const releaseFails = allPass.map((l) =>
@@ -308,6 +320,10 @@ describe('decideVerdict', () => {
       ['completeness', 'pass'],
     ]);
   });
+});
+
+describe('decideVerdict', () => {
+  const allPass = allPassingLines();
 
   test('a requirement nothing maps fails, and so does a manifest that did not parse', () => {
     expect(
@@ -338,6 +354,10 @@ describe('decideVerdict', () => {
       }).productionReadiness
     ).toBe('pass');
   });
+});
+
+describe('decideVerdict', () => {
+  const lines = evaluateLines(input({}));
 
   test('renders the pipeline sections and both verdicts', () => {
     const text = renderVerdict(

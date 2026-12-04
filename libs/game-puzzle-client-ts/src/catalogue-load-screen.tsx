@@ -24,6 +24,7 @@ import type {
 import {
   CATALOGUE_LOAD_PLACES,
   type CatalogueLoadPlace,
+  type CatalogueLoadStage,
   catalogueLoadLink,
   catalogueLoadStage,
   catalogueSourceStatus,
@@ -101,6 +102,44 @@ function useCatalogueSource(
   return { source, save };
 }
 
+function useLoadStage(load: CatalogueLoad): Accessor<CatalogueLoadStage> {
+  return createMemo(() =>
+    catalogueLoadStage({
+      allowed: load.decision().allowed,
+      uploading: load.upload() !== null,
+      job: load.job()?.status ?? null,
+    })
+  );
+}
+
+function loadFrameView(
+  frame: CatalogueLoadFrame,
+  nav: ScreenPlaceNavigation<CatalogueLoadPlace>
+): CatalogueLoadFrameView {
+  return frame.kind === 'route'
+    ? { kind: 'routed', parent: frame.parent, onBack: nav.back }
+    : { kind: 'embedded' };
+}
+
+function LoadBackButton(props: {
+  frame: CatalogueLoadFrame;
+  nav: ScreenPlaceNavigation<CatalogueLoadPlace>;
+  leaves: Accessor<boolean>;
+}): JSX.Element {
+  return (
+    <Show when={props.frame.kind === 'space' ? props.frame : null} keyed>
+      {(space) => (
+        <DefineBackButton
+          onPress={() => {
+            if (!props.nav.back()) space.onLeave();
+          }}
+          label={props.leaves() ? space.leaveLabel : undefined}
+        />
+      )}
+    </Show>
+  );
+}
+
 /**
  * The platform's catalogue loader for one game: reads the game's facts
  * (`client.useLoad`), derives the stage, keeps this device's place and
@@ -111,13 +150,7 @@ export function CatalogueLoadScreen(
   props: CatalogueLoadScreenProps
 ): JSX.Element {
   const load = untrack(() => props.client.useLoad());
-  const stage = createMemo(() =>
-    catalogueLoadStage({
-      allowed: load.decision().allowed,
-      uploading: load.upload() !== null,
-      job: load.job()?.status ?? null,
-    })
-  );
+  const stage = useLoadStage(load);
   const nav = useScreenPlace(
     CATALOGUE_LOAD_PLACES,
     stage,
@@ -132,24 +165,10 @@ export function CatalogueLoadScreen(
   const leaves = createMemo(
     () => placeBehind(CATALOGUE_LOAD_PLACES, stage(), nav.place()) === null
   );
-  const frame = createMemo(
-    (): CatalogueLoadFrameView =>
-      props.frame.kind === 'route'
-        ? { kind: 'routed', parent: props.frame.parent, onBack: nav.back }
-        : { kind: 'embedded' }
-  );
+  const frame = createMemo(() => loadFrameView(props.frame, nav));
   return (
     <>
-      <Show when={props.frame.kind === 'space' ? props.frame : null} keyed>
-        {(space) => (
-          <DefineBackButton
-            onPress={() => {
-              if (!nav.back()) space.onLeave();
-            }}
-            label={leaves() ? space.leaveLabel : undefined}
-          />
-        )}
-      </Show>
+      <LoadBackButton frame={props.frame} nav={nav} leaves={leaves} />
       <Show when={!load.loading()} fallback={<LoadingState />}>
         <CatalogueLoadScreenView
           frame={frame()}

@@ -41,9 +41,23 @@ export type AuthBridgeRefreshDeps = {
   waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
 };
 
+type RefreshRequest = {
+  readonly token: string;
+  readonly expiresAt: string | null;
+  readonly externalUserId: string | null;
+  readonly force: boolean;
+};
+
+const MAX_REFRESH_PASSES = Number.MAX_SAFE_INTEGER;
+const MAX_RETRY_ATTEMPTS = Number.MAX_SAFE_INTEGER;
+
 function readStoredAccountId(store: SecureStorageStore): string | null {
   const value = store.getValue(LAST_LOCAL_ACCOUNT_ID_KEY);
   return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export class AuthBridgeRefresh {
@@ -90,7 +104,7 @@ export class AuthBridgeRefresh {
     externalUserId: string | null;
     force: boolean;
   }): Promise<void> {
-    const { token, force, expiresAt, externalUserId } = args;
+    const { token, force } = args;
     if (!force && this.deps.lastSyncedTokenRef.current === token) return;
     if (this.session().readToken() !== token) {
       this.deps.signingInTokenRef.current = token;
@@ -99,43 +113,7 @@ export class AuthBridgeRefresh {
       this.deps.pendingTokenRef.current = token;
       return;
     }
-    this.deps.inFlightRef.current = true;
-    this.deps.pendingTokenRef.current = null;
-    try {
-      const accountId = await this.refreshAccountId(token);
-      if (accountId === null) return;
-      if (this.wantedToken() !== token) {
-        this.discardStaleRefresh(this.wantedToken());
-        return;
-      }
-      await this.applyRefreshSuccess({
-        token,
-        accountId,
-        expiresAt,
-        externalUserId,
-      });
-    } catch (e) {
-      if (isUnauthorizedRefreshError(e)) {
-        this.deps.log.warn('auth/refresh unauthorized; rotating to anon', {
-          error: e instanceof Error ? e.message : String(e),
-        });
-        await this.handleSignedOut({
-          rotateAccount: true,
-          endedElsewhere: this.session().readToken() === token,
-        });
-        return;
-      }
-      if (e instanceof HttpNetworkError) {
-        this.deps.log.info('auth/refresh deferred; connection unavailable');
-        return;
-      }
-      this.deps.log.error('auth/refresh failed', {
-        error: e instanceof Error ? e.message : String(e),
-      });
-    } finally {
-      this.deps.inFlightRef.current = false;
-      await this.retryPendingRefresh({ expiresAt, externalUserId });
-    }
+    await this.drainRefreshes(args);
   }
 
   async bindLocalAccountThenEnsure(): Promise<void> {
@@ -171,7 +149,7 @@ export class AuthBridgeRefresh {
       await this.session().clear();
     } catch (e) {
       this.deps.log.warn('clear session capability failed', {
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       });
     }
     if (args?.rotateAccount === true) {
@@ -188,6 +166,85 @@ export class AuthBridgeRefresh {
       return;
     }
     await this.bindLocalAccountThenEnsure();
+  }
+
+  private async drainRefreshes(first: RefreshRequest): Promise<void> {
+    let pass: RefreshRequest | null = first;
+    let failure: { readonly error: unknown } | null = null;
+    for (let index = 0; pass !== null && index < MAX_REFRESH_PASSES; index++) {
+      this.startPass(pass);
+      try {
+        await this.performRefreshPass(pass);
+      } catch (error) {
+        failure = { error };
+      }
+      this.deps.inFlightRef.current = false;
+      pass = this.takePendingPass(pass);
+    }
+    if (failure !== null) throw failure.error;
+  }
+
+  private startPass(request: RefreshRequest): void {
+    if (this.session().readToken() !== request.token) {
+      this.deps.signingInTokenRef.current = request.token;
+    }
+    this.deps.inFlightRef.current = true;
+    this.deps.pendingTokenRef.current = null;
+  }
+
+  private takePendingPass(finished: RefreshRequest): RefreshRequest | null {
+    const pending = this.deps.pendingTokenRef.current;
+    this.deps.pendingTokenRef.current = null;
+    if (pending === null || pending === this.deps.lastSyncedTokenRef.current) {
+      return null;
+    }
+    return {
+      token: pending,
+      expiresAt: finished.expiresAt,
+      externalUserId: finished.externalUserId,
+      force: true,
+    };
+  }
+
+  private async performRefreshPass(request: RefreshRequest): Promise<void> {
+    const { token, expiresAt, externalUserId } = request;
+    try {
+      const accountId = await this.refreshAccountId(token);
+      if (accountId === null) return;
+      if (this.wantedToken() !== token) {
+        this.discardStaleRefresh(this.wantedToken());
+        return;
+      }
+      await this.applyRefreshSuccess({
+        token,
+        accountId,
+        expiresAt,
+        externalUserId,
+      });
+    } catch (e) {
+      await this.handleRefreshFailure(e, token);
+    }
+  }
+
+  private async handleRefreshFailure(
+    error: unknown,
+    token: string
+  ): Promise<void> {
+    if (isUnauthorizedRefreshError(error)) {
+      this.deps.log.warn('auth/refresh unauthorized; rotating to anon', {
+        error: errorMessage(error),
+      });
+      await this.handleSignedOut({
+        rotateAccount: true,
+        endedElsewhere: this.session().readToken() === token,
+      });
+      return;
+    }
+    if (error instanceof HttpNetworkError) {
+      this.deps.log.info('auth/refresh deferred; connection unavailable');
+      return;
+    }
+    this.deps.log.error('auth/refresh failed', { error: errorMessage(error) });
   }
 
   private async noteSignedOutElsewhere(): Promise<void> {
@@ -225,7 +282,7 @@ export class AuthBridgeRefresh {
     } catch (e) {
       if (e instanceof HttpNetworkError) return;
       this.deps.log.error('auth/anon/ensure failed', {
-        error: e instanceof Error ? e.message : String(e),
+        error: errorMessage(e),
       });
     }
   }
@@ -235,7 +292,7 @@ export class AuthBridgeRefresh {
   }
 
   private async refreshAccountId(token: string): Promise<string | null> {
-    while (true) {
+    for (let attempt = 0; attempt < MAX_RETRY_ATTEMPTS; attempt++) {
       try {
         const { accountId } = await refreshAuth({
           apiUrl: this.deps.apiUrl,
@@ -256,6 +313,7 @@ export class AuthBridgeRefresh {
         if (this.wantedToken() !== token) return null;
       }
     }
+    throw new Error('auth/refresh exhausted its retry budget');
   }
 
   private discardStaleRefresh(currentToken: string | null): void {
@@ -267,25 +325,8 @@ export class AuthBridgeRefresh {
     }
   }
 
-  private async retryPendingRefresh(meta: {
-    readonly expiresAt: string | null;
-    readonly externalUserId: string | null;
-  }): Promise<void> {
-    const pending = this.deps.pendingTokenRef.current;
-    this.deps.pendingTokenRef.current = null;
-    if (pending === null || pending === this.deps.lastSyncedTokenRef.current) {
-      return;
-    }
-    await this.runRefresh({
-      token: pending,
-      expiresAt: meta.expiresAt,
-      externalUserId: meta.externalUserId,
-      force: true,
-    });
-  }
-
   private async ensureAnonUserWithRetries(userId: string): Promise<string> {
-    while (true) {
+    for (let attempt = 0; attempt < MAX_RETRY_ATTEMPTS; attempt++) {
       try {
         const result = await ensureAnonAuth({
           apiUrl: this.deps.apiUrl,
@@ -301,5 +342,6 @@ export class AuthBridgeRefresh {
         await this.deps.waitUntilAvailable();
       }
     }
+    throw new Error('auth/anon/ensure exhausted its retry budget');
   }
 }

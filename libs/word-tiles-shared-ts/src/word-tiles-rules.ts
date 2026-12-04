@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   DealtHandsRules,
   GameBots,
@@ -57,8 +58,13 @@ function decodeOrThrow(position: string): WordTilesPosition {
 }
 
 function seatsOfHidden(hidden: string): number {
-  const raw = JSON.parse(hidden) as { readonly racks?: readonly unknown[] };
-  return raw.racks?.length ?? 0;
+  const raw: unknown = JSON.parse(hidden);
+  return typeof raw === 'object' &&
+    raw !== null &&
+    'racks' in raw &&
+    Array.isArray(raw.racks)
+    ? raw.racks.length
+    : 0;
 }
 
 function result(
@@ -67,7 +73,8 @@ function result(
   if (position.ended === null) return { winner: null, reason: null };
   const leaders = winningSeats(position);
   return {
-    winner: leaders.length === 1 ? sideOf(leaders[0]!) : 'draw',
+    winner:
+      leaders.length === 1 ? sideOf(present(leaders[0], 'leaders[0]')) : 'draw',
     reason: WORD_TILES_REASONS[position.ended],
   };
 }

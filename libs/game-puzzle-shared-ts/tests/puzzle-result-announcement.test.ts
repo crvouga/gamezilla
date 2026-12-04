@@ -51,7 +51,9 @@ describe("what someone listening hears of a puzzle's results, in any game", () =
       })
     ).toEqual([{ kind: 'solved' }, { kind: 'unrated' }]);
   });
+});
 
+describe('announcement of later outcomes', () => {
   test('a line finished after the attempt failed is heard as solved and as failed', () => {
     expect(
       puzzleResultAnnouncement({

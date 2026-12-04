@@ -85,40 +85,52 @@ function hostAbsenceChange(state: RoomState, now: number) {
   return null;
 }
 
+function awayChangeResult(
+  state: RoomState,
+  ctx: GameCommandContext,
+  rules: TurnGames
+): HandleResult {
+  const absence = hostAbsenceChange(state, ctx.ts);
+  const next =
+    absence === null ? state : { ...state, ...GameSessionAbsenceAttr(absence) };
+  return {
+    ok: true,
+    events: absence === null ? [] : [GameSessionAbsencePaused({ absence })],
+    effects: gameSessionStandInEffects(
+      next,
+      GameSessionsAttr.from(state).current,
+      rules
+    ),
+  };
+}
+
+function endedOrLeftGameSession(
+  game: GameSession,
+  event: Message,
+  ctx: GameCommandContext,
+  rules: TurnGames
+): GameSession | null {
+  if (SpaceEnded.is(event)) return finishGameSession(game, 'cancelled', ctx.ts);
+  if (SpaceSeatLeft.is(event))
+    return departingGameSession(game, event.payload.memberId, ctx.ts, rules);
+  return null;
+}
+
 export function reactGameSessionToSpaceEvent(
   state: RoomState,
   ctx: GameCommandContext,
   event: Message,
   rules: TurnGames
 ): HandleResult | null {
-  if (SpaceAwayChanged.is(event)) {
-    const absence = hostAbsenceChange(state, ctx.ts);
-    const next =
-      absence === null
-        ? state
-        : { ...state, ...GameSessionAbsenceAttr(absence) };
-    return {
-      ok: true,
-      events: absence === null ? [] : [GameSessionAbsencePaused({ absence })],
-      effects: gameSessionStandInEffects(
-        next,
-        GameSessionsAttr.from(state).current,
-        rules
-      ),
-    };
-  }
+  if (SpaceAwayChanged.is(event)) return awayChangeResult(state, ctx, rules);
   if (!SpaceEnded.is(event) && !SpaceSeatLeft.is(event)) return null;
   const games = GameSessionsAttr.from(state);
   const game = games.current;
   if (game === null || gameSessionTerminal(game)) return null;
-  let next = expireGameSession(game, ctx.ts, rules);
-  if (gameSessionTerminal(next))
-    return changedGameSessions({ ...games, current: next }, ctx, rules);
-  if (SpaceEnded.is(event)) next = finishGameSession(next, 'cancelled', ctx.ts);
-  else if (SpaceSeatLeft.is(event))
-    next = departingGameSession(next, event.payload.memberId, ctx.ts, rules);
-  else return null;
-  return next === game
-    ? null
-    : changedGameSessions({ ...games, current: next }, ctx, rules);
+  const expired = expireGameSession(game, ctx.ts, rules);
+  if (gameSessionTerminal(expired))
+    return changedGameSessions({ ...games, current: expired }, ctx, rules);
+  const next = endedOrLeftGameSession(expired, event, ctx, rules);
+  if (next === null || next === game) return null;
+  return changedGameSessions({ ...games, current: next }, ctx, rules);
 }

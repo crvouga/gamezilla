@@ -1,5 +1,5 @@
 import type { Recipe } from './kit';
-import { bars, bells, click, cloth, key, softs, swish } from './kit';
+import { bars, bells, cloth, key, softs, swish } from './kit';
 
 export const TABLE_RECIPES: readonly Recipe[] = [
   {
@@ -8,8 +8,8 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     tags: ['board', 'drop'],
     usage: 'A disc or piece falls through a column',
     parts: [
-      swish(2400, 120, 28, { atMs: 0, gain: 0.9 }),
-      click(3400, 70, 0.25),
+      swish(1200, 100, 25, { atMs: 0, gain: 0.75 }),
+      cloth(120, 50, 750, { atMs: 55, gain: 0.45 }),
     ],
   },
   {
@@ -17,7 +17,7 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     layer: 'play',
     tags: ['board', 'land'],
     usage: 'A dropped disc settles onto the stack',
-    parts: [cloth(130, 120, 1300, { atMs: 0, gain: 1 }), click(2800, 0, 0.45)],
+    parts: [cloth(115, 95, 850, { atMs: 0, gain: 0.9 }), key(155, 50, 0, 0.6)],
   },
   {
     id: 'gameplay.push',
@@ -36,8 +36,8 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     tags: ['board', 'goal'],
     usage: 'A pushed block reaches its goal cell',
     parts: [
-      ...bars(['D5'], 0, 130),
-      ...bells(['A5'], 0, 220, { startMs: 70, gain: 0.8 }),
+      cloth(120, 55, 750, { atMs: 0, gain: 0.7 }),
+      ...softs(['A4'], 0, 75, { startMs: 10, gain: 0.55 }),
     ],
   },
   {
@@ -87,12 +87,12 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     tags: ['cards', 'deal'],
     usage: 'Cards are dealt to the table',
     parts: [
-      swish(3000, 70, 15, { atMs: 0, gain: 0.8 }),
-      swish(3200, 70, 15, { atMs: 80, gain: 0.8 }),
-      swish(3400, 70, 15, { atMs: 160, gain: 0.8 }),
-      click(3000, 8, 0.3),
-      click(3200, 88, 0.3),
-      click(3400, 168, 0.3),
+      swish(1400, 65, 15, { atMs: 0, gain: 0.75 }),
+      swish(1500, 65, 15, { atMs: 80, gain: 0.75 }),
+      swish(1600, 65, 15, { atMs: 160, gain: 0.75 }),
+      cloth(120, 40, 750, { atMs: 8, gain: 0.4 }),
+      cloth(125, 40, 750, { atMs: 88, gain: 0.4 }),
+      cloth(130, 40, 750, { atMs: 168, gain: 0.4 }),
     ],
   },
   {
@@ -101,8 +101,8 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     tags: ['cards', 'play'],
     usage: 'A card is played onto the table',
     parts: [
-      swish(3200, 90, 25, { atMs: 0, gain: 0.8 }),
-      cloth(160, 80, 1800, { atMs: 40, gain: 0.8 }),
+      swish(1400, 80, 22, { atMs: 0, gain: 0.7 }),
+      cloth(135, 65, 850, { atMs: 35, gain: 0.8 }),
     ],
   },
   {
@@ -111,8 +111,8 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     tags: ['cards', 'trick'],
     usage: 'A trick is won and swept in',
     parts: [
-      ...bars(['E5', 'A5'], 70, 120, { gain: 0.9 }),
-      cloth(120, 90, 1500, { atMs: 0, gain: 0.7 }),
+      cloth(115, 75, 800, { atMs: 0, gain: 0.75 }),
+      ...softs(['D4', 'A4'], 50, 75, { startMs: 10, gain: 0.5 }),
     ],
   },
   {
@@ -141,9 +141,8 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     tags: ['board', 'wall'],
     usage: 'A wall is slotted between cells',
     parts: [
-      key(130, 110, 0, 1),
-      click(2400, 6, 0.45),
-      cloth(110, 100, 1000, { atMs: 0, gain: 0.5 }),
+      cloth(105, 85, 800, { atMs: 0, gain: 0.85 }),
+      key(130, 85, 0, 0.75),
     ],
   },
   {
@@ -151,28 +150,40 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     layer: 'touch',
     tags: ['path', 'draw'],
     usage: 'A drawn path grows by one cell',
-    parts: [...bars(['E5'], 0, 70, { brightness: 0.6 })],
+    parts: [
+      cloth(130, 38, 700, { atMs: 0, gain: 0.65 }),
+      ...softs(['E4'], 0, 48, { startMs: 4, gain: 0.55 }),
+    ],
   },
   {
     id: 'gameplay.pairConnected',
     layer: 'play',
     tags: ['path', 'connect'],
     usage: 'Two matching ends are joined by a path',
-    parts: [...bars(['A5', 'D6'], 60, 150)],
+    parts: [
+      cloth(130, 48, 700, { atMs: 0, gain: 0.7 }),
+      ...softs(['A4'], 0, 65, { startMs: 6, gain: 0.55 }),
+    ],
   },
   {
     id: 'gameplay.pathCut',
     layer: 'play',
     tags: ['path', 'cut'],
     usage: 'A new path crosses and removes another',
-    parts: [...softs(['F#5', 'D5'], 60, 110), click(3200, 0, 0.5)],
+    parts: [
+      cloth(105, 50, 650, { atMs: 0, gain: 0.7 }),
+      ...softs(['E4', 'D4'], 45, 65, { startMs: 6, gain: 0.5 }),
+    ],
   },
   {
     id: 'gameplay.wordAccepted',
     layer: 'play',
     tags: ['words', 'valid'],
     usage: 'A played word is valid and scores',
-    parts: [...bars(['D5', 'F#5', 'A5'], 55, 140)],
+    parts: [
+      cloth(130, 48, 700, { atMs: 0, gain: 0.65 }),
+      ...softs(['D4', 'A4'], 45, 75, { startMs: 8, gain: 0.6 }),
+    ],
   },
   {
     id: 'gameplay.wordRejected',
@@ -189,28 +200,34 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     layer: 'play',
     tags: ['ball', 'serve'],
     usage: 'A ball is put into play',
-    parts: [...softs(['A4'], 0, 140), click(3000, 0, 0.5)],
+    parts: [cloth(130, 45, 750, { atMs: 0, gain: 0.7 }), key(175, 45, 0, 0.6)],
   },
   {
     id: 'gameplay.bouncePaddle',
     layer: 'play',
     tags: ['ball', 'paddle'],
     usage: 'The ball meets a paddle',
-    parts: [key(260, 60, 0, 1), click(3200, 0, 0.6)],
+    parts: [
+      cloth(140, 48, 850, { atMs: 0, gain: 0.75 }),
+      key(210, 48, 0, 0.75),
+    ],
   },
   {
     id: 'gameplay.bounceWall',
     layer: 'play',
     tags: ['ball', 'wall'],
     usage: 'The ball rebounds off a wall',
-    parts: [key(180, 60, 0, 1), click(2000, 0, 0.4)],
+    parts: [cloth(110, 48, 750, { atMs: 0, gain: 0.8 }), key(155, 48, 0, 0.7)],
   },
   {
     id: 'gameplay.steer',
     layer: 'touch',
     tags: ['cycle', 'turn'],
     usage: 'A racer turns a corner',
-    parts: [swish(3200, 90, 25, { atMs: 0, gain: 0.7 }), click(4000, 0, 0.5)],
+    parts: [
+      swish(1200, 70, 20, { atMs: 0, gain: 0.7 }),
+      cloth(125, 40, 700, { atMs: 0, gain: 0.5 }),
+    ],
   },
   {
     id: 'gameplay.crash',
@@ -225,7 +242,7 @@ export const TABLE_RECIPES: readonly Recipe[] = [
   },
   {
     id: 'gameplay.danger',
-    layer: 'play',
+    layer: 'feedback',
     tags: ['alert', 'check'],
     usage: 'The side to move is under direct threat',
     parts: [...softs(['E5', 'E5'], 90, 120)],
@@ -235,7 +252,10 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     layer: 'play',
     tags: ['puzzle', 'correct'],
     usage: 'A puzzle move is right and the line continues',
-    parts: [...bars(['D5', 'A5'], 70, 130)],
+    parts: [
+      cloth(130, 45, 700, { atMs: 0, gain: 0.65 }),
+      ...softs(['A4'], 0, 65, { startMs: 6, gain: 0.55 }),
+    ],
   },
   {
     id: 'gameplay.puzzleWrong',
@@ -246,9 +266,19 @@ export const TABLE_RECIPES: readonly Recipe[] = [
   },
   {
     id: 'gameplay.puzzleSolved',
-    layer: 'reward',
-    tags: ['puzzle', 'solved', 'stinger'],
+    layer: 'play',
+    tags: ['puzzle', 'solved'],
     usage: 'A puzzle is solved',
+    parts: [
+      cloth(130, 48, 700, { atMs: 0, gain: 0.6 }),
+      ...softs(['D4', 'A4'], 45, 75, { startMs: 8, gain: 0.65 }),
+    ],
+  },
+  {
+    id: 'gameplay.packCompleted',
+    layer: 'reward',
+    tags: ['puzzle', 'pack', 'solved', 'stinger'],
+    usage: 'Every puzzle in a pack is solved',
     parts: [
       ...bells(['D5', 'F#5', 'A5', 'D6'], 85, 300),
       ...bars(['D5', 'A5'], 0, 140, { gain: 0.6 }),
@@ -259,7 +289,10 @@ export const TABLE_RECIPES: readonly Recipe[] = [
     layer: 'play',
     tags: ['puzzle', 'hint'],
     usage: 'A hint reveals the next idea',
-    parts: [...bells(['E5', 'B5'], 110, 200, { gain: 0.8 })],
+    parts: [
+      cloth(125, 45, 700, { atMs: 0, gain: 0.5 }),
+      ...softs(['E4', 'A4'], 65, 85, { startMs: 8, gain: 0.6 }),
+    ],
   },
   {
     id: 'gameplay.ratingGain',

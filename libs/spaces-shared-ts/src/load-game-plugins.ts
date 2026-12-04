@@ -53,39 +53,68 @@ function assertContentAgreement(
     );
 }
 
+function assertEveryGameHasClient(
+  shared: readonly RegisteredShared[],
+  clientIds: ReadonlySet<string>
+): void {
+  for (const [index, game] of shared.entries())
+    if (!clientIds.has(game.id))
+      throw new Error(
+        `game registry: "${game.id}" is in GAME_DEFINITIONS but has no client — add its defineGameClient(...) value to GAME_CLIENT_DEFINITIONS at index ${String(index)}`
+      );
+}
+
+function assertEveryClientHasGame(
+  client: readonly RegisteredClient[],
+  sharedIds: ReadonlySet<string>
+): void {
+  for (const game of client)
+    if (!sharedIds.has(game.id))
+      throw new Error(
+        `game registry: client "${game.id}" has no game — register its defineGame(...) value in GAME_DEFINITIONS, or give its defineGameClient the shared definition of the game it shows`
+      );
+}
+
+function assertPuzzlesAgreement(
+  game: RegisteredShared,
+  shown: RegisteredClient,
+  index: number
+): void {
+  const offered = game.registration?.capabilities.puzzles !== undefined;
+  if (offered && shown.puzzles === undefined)
+    throw new Error(
+      `game registry: "${game.id}" offers puzzles but GAME_CLIENT_DEFINITIONS[${String(index)}] has no puzzles part — give its defineGameClient a puzzles part (its board), made with this definition as its shared`
+    );
+  if (!offered && shown.puzzles !== undefined)
+    throw new Error(
+      `game registry: GAME_CLIENT_DEFINITIONS[${String(index)}] ("${game.id}") has a puzzles part but GAME_DEFINITIONS[${String(index)}] offers no puzzles — register the definition its client was made with`
+    );
+}
+
+function assertClientAtIndex(
+  game: RegisteredShared,
+  shown: RegisteredClient,
+  index: number
+): void {
+  if (shown.id !== game.id)
+    throw new Error(
+      `game registry: GAME_CLIENT_DEFINITIONS[${String(index)}] is "${shown.id}" but GAME_DEFINITIONS[${String(index)}] is "${game.id}" — list the clients in the order of GAME_DEFINITIONS`
+    );
+  assertContentAgreement(game, shown, index);
+  assertPuzzlesAgreement(game, shown, index);
+}
+
 export function assertMatchingGameIds(
   shared: readonly RegisteredShared[],
   client: readonly RegisteredClient[]
 ): void {
   const clientIds = new Set(client.map((c) => c.id));
   const sharedIds = new Set(shared.map((s) => s.id));
-  for (const [index, game] of shared.entries())
-    if (!clientIds.has(game.id))
-      throw new Error(
-        `game registry: "${game.id}" is in GAME_DEFINITIONS but has no client — add its defineGameClient(...) value to GAME_CLIENT_DEFINITIONS at index ${String(index)}`
-      );
-  for (const game of client)
-    if (!sharedIds.has(game.id))
-      throw new Error(
-        `game registry: client "${game.id}" has no game — register its defineGame(...) value in GAME_DEFINITIONS, or give its defineGameClient the shared definition of the game it shows`
-      );
+  assertEveryGameHasClient(shared, clientIds);
+  assertEveryClientHasGame(client, sharedIds);
   for (const [index, game] of shared.entries()) {
     const shown = client[index];
-    if (shown !== undefined && shown.id !== game.id)
-      throw new Error(
-        `game registry: GAME_CLIENT_DEFINITIONS[${String(index)}] is "${shown.id}" but GAME_DEFINITIONS[${String(index)}] is "${game.id}" — list the clients in the order of GAME_DEFINITIONS`
-      );
-    if (shown === undefined) continue;
-    assertContentAgreement(game, shown, index);
-    const offered = game.registration?.capabilities.puzzles !== undefined;
-    if (offered && shown.puzzles === undefined)
-      throw new Error(
-        `game registry: "${game.id}" offers puzzles but GAME_CLIENT_DEFINITIONS[${String(index)}] has no puzzles part — give its defineGameClient a puzzles part (its board), made with this definition as its shared`
-      );
-    if (!offered && shown.puzzles !== undefined)
-      throw new Error(
-        `game registry: GAME_CLIENT_DEFINITIONS[${String(index)}] ("${game.id}") has a puzzles part but GAME_DEFINITIONS[${String(index)}] offers no puzzles — register the definition its client was made with`
-      );
+    if (shown !== undefined) assertClientAtIndex(game, shown, index);
   }
 }
 

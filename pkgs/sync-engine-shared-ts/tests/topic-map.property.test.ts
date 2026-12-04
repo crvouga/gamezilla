@@ -36,8 +36,15 @@ const arbRow: fc.Arbitrary<Row> = fc.record({
   pub: fc.boolean(),
 });
 
-const rowTopics = (row: Row, key: 't' | 's'): readonly string[] =>
-  row[key] as readonly string[];
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+function rowTopics(row: Row, key: 't' | 's'): readonly string[] {
+  const topics = row[key];
+  if (!isStringArray(topics))
+    throw new Error(`row.${key} must be an array of topic strings`);
+  return topics;
+}
 
 type EntrySpec = {
   readonly fallback: readonly string[] | null;
@@ -133,40 +140,44 @@ function reversedCapture(capture: Capture): Capture {
   return { tables: [...capture.tables].reverse(), ids: {}, images };
 }
 
+async function batchRetainsRepeatedOwnersAndFallback(): Promise<void> {
+  let calls = 0;
+  const previous = { id: 'note', owner: 'alice' };
+  const next = { id: 'note', owner: 'bob' };
+  const topicMap = defineTopicMap({
+    notes: {
+      topics: (row) => [`user:${String(row['owner'])}`],
+      topicsByRow: (rows, ctx) => {
+        calls += 1;
+        expect(rows).toEqual([previous, next]);
+        expect(ctx).toBe(CTX);
+        return rows.map((row) => [`user:${String(row['owner'])}`]);
+      },
+    },
+    folders: {
+      topics: () => ['unused'],
+      topicsByRow: () => {
+        throw new Error('A touch-only capture must use its fallback');
+      },
+      fallbackTopics: () => ['room:folder'],
+    },
+  });
+  const topics = await topicsFromWriteCapture({
+    topicMap,
+    capture: {
+      tables: ['notes', 'folders'],
+      ids: {},
+      images: { notes: [previous, next] },
+    },
+    ctx: CTX,
+  });
+  expect(topics).toEqual(['room:folder', 'user:alice', 'user:bob']);
+  expect(calls).toBe(1);
+}
+
 describe('topicsFromWriteCapture', () => {
   test('a batch retains both owners of repeated row ids and the touch-only fallback', async () => {
-    let calls = 0;
-    const previous = { id: 'note', owner: 'alice' };
-    const next = { id: 'note', owner: 'bob' };
-    const topicMap = defineTopicMap({
-      notes: {
-        topics: (row) => [`user:${String(row['owner'])}`],
-        topicsByRow: (rows, ctx) => {
-          calls += 1;
-          expect(rows).toEqual([previous, next]);
-          expect(ctx).toBe(CTX);
-          return rows.map((row) => [`user:${String(row['owner'])}`]);
-        },
-      },
-      folders: {
-        topics: () => ['unused'],
-        topicsByRow: () => {
-          throw new Error('A touch-only capture must use its fallback');
-        },
-        fallbackTopics: () => ['room:folder'],
-      },
-    });
-    const topics = await topicsFromWriteCapture({
-      topicMap,
-      capture: {
-        tables: ['notes', 'folders'],
-        ids: {},
-        images: { notes: [previous, next] },
-      },
-      ctx: CTX,
-    });
-    expect(topics).toEqual(['room:folder', 'user:alice', 'user:bob']);
-    expect(calls).toBe(1);
+    await batchRetainsRepeatedOwnersAndFallback();
   });
 
   test('equals the sorted set-union oracle, order-independent and idempotent', async () => {
@@ -223,16 +234,26 @@ describe('topicsFromHeldRows', () => {
   });
 });
 
+function tablesWithSubscribeTopics(
+  specs: Readonly<Record<string, { readonly subscribe?: unknown }>>
+): string[] {
+  return Object.entries(specs)
+    .filter(([, spec]) => spec.subscribe)
+    .map(([table]) => table)
+    .sort();
+}
+
+function publishedRows(rows: readonly Row[]): Row[] {
+  return rows.filter((row) => row['pub'] === true);
+}
+
 describe('subscribeTables', () => {
   test('is exactly the tables whose entry defines subscribeTopics', () => {
     assertProperty(
       'subscribeTables oracle',
       fc.property(arbSpecs, (specs) => {
         const got = [...subscribeTables(buildMap(specs))].sort();
-        const want = Object.entries(specs)
-          .filter(([, spec]) => spec.subscribe)
-          .map(([table]) => table)
-          .sort();
+        const want = tablesWithSubscribeTopics(specs);
         expect(got).toEqual(want);
       })
     );
@@ -261,7 +282,7 @@ describe('filterPublishableImages', () => {
             expected[table] = rows;
             continue;
           }
-          const kept = rows.filter((row) => row['pub'] === true);
+          const kept = publishedRows(rows);
           if (kept.length !== rows.length) vetoed = true;
           if (kept.length > 0) expected[table] = kept;
         }

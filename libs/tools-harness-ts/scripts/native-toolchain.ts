@@ -6,6 +6,12 @@ import { currentHost } from './package-hosts';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
+type JsonRecord = Readonly<Record<string, unknown>>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 export type ToolchainPins = {
   readonly swift: string;
   readonly xcode: string;
@@ -13,21 +19,23 @@ export type ToolchainPins = {
   readonly simulatorRuntime: string;
 };
 
-type MiseToml = {
-  readonly tools?: { readonly swift?: { readonly version?: string } };
-  readonly vars?: Readonly<Record<string, unknown>>;
-};
+function recordField(value: unknown, key: string): JsonRecord {
+  if (!isRecord(value)) return {};
+  const field = value[key];
+  return isRecord(field) ? field : {};
+}
 
 export function parsePins(text: string): ToolchainPins {
-  const config = Bun.TOML.parse(text) as MiseToml;
-  const vars = config.vars ?? {};
+  const config: unknown = Bun.TOML.parse(text);
+  const vars = recordField(config, 'vars');
+  const swiftTool = recordField(recordField(config, 'tools'), 'swift');
   const read = (value: unknown, what: string): string => {
     if (typeof value !== 'string' || value === '')
       throw new ToolchainError(`mise.toml does not pin ${what}`);
     return value;
   };
   return {
-    swift: read(config.tools?.swift?.version, '[tools] swift.version'),
+    swift: read(swiftTool['version'], '[tools] swift.version'),
     xcode: read(vars['xcode_version'], '[vars] xcode_version'),
     simulatorDevice: read(
       vars['ios_simulator_device'],
@@ -48,7 +56,7 @@ export class ToolchainError extends Error {}
 
 export function normalizeVersion(version: string): string {
   const parts = version.split('.');
-  while (parts.length < 3) parts.push('0');
+  for (let count = parts.length; count < 3; count += 1) parts.push('0');
   return parts.join('.');
 }
 
@@ -94,29 +102,29 @@ function installedXcodes(): readonly string[] {
     .map((entry) => join(applications, entry, 'Contents', 'Developer'));
 }
 
-export function resolveDeveloperDir(
-  pins: ToolchainPins = readPins(),
-  env: NodeJS.ProcessEnv = process.env
-): string {
-  const explicit = env['DEVELOPER_DIR']?.trim();
-  if (explicit) {
-    const version = xcodeVersionAt(explicit);
-    if (version === pins.xcode) return explicit;
-    throw new ToolchainError(
-      `DEVELOPER_DIR=${explicit} is Xcode ${version ?? '(none)'}, but mise.toml pins Xcode ${pins.xcode}. Unset DEVELOPER_DIR or point it at Xcode ${pins.xcode}.`
-    );
-  }
-  const selected = run('xcode-select', ['-p']);
-  const active = selected.status === 0 ? selected.stdout.trim() : '';
-  if (active !== '' && xcodeVersionAt(active) === pins.xcode) return active;
-  const found = installedXcodes().map((dir) => ({
-    dir,
-    version: xcodeVersionAt(dir),
-  }));
-  const match = found.find((xcode) => xcode.version === pins.xcode);
-  if (match !== undefined) return match.dir;
-  const seen = found.map((x) => `${x.version ?? '?'} (${x.dir})`).join(', ');
+function explicitDeveloperDir(explicit: string, pins: ToolchainPins): string {
+  const version = xcodeVersionAt(explicit);
+  if (version === pins.xcode) return explicit;
   throw new ToolchainError(
+    `DEVELOPER_DIR=${explicit} is Xcode ${version ?? '(none)'}, but mise.toml pins Xcode ${pins.xcode}. Unset DEVELOPER_DIR or point it at Xcode ${pins.xcode}.`
+  );
+}
+
+function activeDeveloperDir(): string {
+  const selected = run('xcode-select', ['-p']);
+  return selected.status === 0 ? selected.stdout.trim() : '';
+}
+
+function missingXcodeError(
+  pins: ToolchainPins,
+  active: string,
+  found: readonly {
+    readonly dir: string;
+    readonly version: string | undefined;
+  }[]
+): ToolchainError {
+  const seen = found.map((x) => `${x.version ?? '?'} (${x.dir})`).join(', ');
+  return new ToolchainError(
     [
       `Xcode ${pins.xcode} is required (mise.toml [vars] xcode_version) and is not installed.`,
       active.includes('CommandLineTools')
@@ -126,6 +134,23 @@ export function resolveDeveloperDir(
       `Install it (\`mise exec xcodes@latest -- xcodes install ${pins.xcode}\`, or from developer.apple.com), then rerun.`,
     ].join('\n')
   );
+}
+
+export function resolveDeveloperDir(
+  pins: ToolchainPins = readPins(),
+  env: NodeJS.ProcessEnv = process.env
+): string {
+  const explicit = env['DEVELOPER_DIR']?.trim();
+  if (explicit) return explicitDeveloperDir(explicit, pins);
+  const active = activeDeveloperDir();
+  if (active !== '' && xcodeVersionAt(active) === pins.xcode) return active;
+  const found = installedXcodes().map((dir) => ({
+    dir,
+    version: xcodeVersionAt(dir),
+  }));
+  const match = found.find((xcode) => xcode.version === pins.xcode);
+  if (match !== undefined) return match.dir;
+  throw missingXcodeError(pins, active, found);
 }
 
 export type SwiftInvocation = {
@@ -174,6 +199,50 @@ export function resolveSwift(
   return invocation;
 }
 
+type DeviceType = { readonly name: string; readonly identifier: string };
+
+type SimulatorRuntime = {
+  readonly identifier: string;
+  readonly version: string;
+  readonly name: string;
+  readonly isAvailable: boolean;
+  readonly supportedDeviceTypes: readonly DeviceType[];
+};
+
+function isDeviceType(value: unknown): value is DeviceType {
+  return (
+    isRecord(value) &&
+    typeof value['name'] === 'string' &&
+    typeof value['identifier'] === 'string'
+  );
+}
+
+function isSimulatorRuntime(value: unknown): value is SimulatorRuntime {
+  if (!isRecord(value)) return false;
+  const devices = value['supportedDeviceTypes'];
+  return (
+    typeof value['identifier'] === 'string' &&
+    typeof value['version'] === 'string' &&
+    typeof value['name'] === 'string' &&
+    typeof value['isAvailable'] === 'boolean' &&
+    Array.isArray(devices) &&
+    devices.every(isDeviceType)
+  );
+}
+
+function simulatorRuntimes(text: string): readonly SimulatorRuntime[] {
+  const listed: unknown = JSON.parse(text);
+  if (!isRecord(listed))
+    throw new TypeError('`simctl list runtimes -j` has an unexpected shape');
+  const runtimes = listed['runtimes'];
+  if (!Array.isArray(runtimes) || !runtimes.every(isSimulatorRuntime)) {
+    throw new ToolchainError(
+      '`simctl list runtimes -j` returned no runtime list'
+    );
+  }
+  return runtimes;
+}
+
 export function resolveSimulator(
   developerDir: string,
   pins: ToolchainPins = readPins()
@@ -186,16 +255,7 @@ export function resolveSimulator(
     throw new ToolchainError(
       `\`simctl list runtimes\` failed:\n${listed.stdout}`
     );
-  const { runtimes } = JSON.parse(listed.stdout) as {
-    runtimes: {
-      identifier: string;
-      version: string;
-      platform?: string;
-      name: string;
-      isAvailable: boolean;
-      supportedDeviceTypes: { name: string; identifier: string }[];
-    }[];
-  };
+  const runtimes = simulatorRuntimes(listed.stdout);
   const runtime = runtimes.find(
     (candidate) =>
       candidate.isAvailable &&

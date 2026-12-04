@@ -17,7 +17,7 @@ import {
   readStatsPuzzleRating,
   readStatsRatingLabel,
   showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Given, Then } from '@libs/harness-ts/define';
 import { localAccountIdOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';

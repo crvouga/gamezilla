@@ -19,6 +19,17 @@ const ACCOUNT = '11111111-1111-4111-8111-111111111414';
 const NOW = 1_800_000_000_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+function readAtOf(reading: { readAtMs: number }): number {
+  return reading.readAtMs;
+}
+
+function readingsAt<T extends { readAtMs: number }>(
+  readings: readonly T[],
+  readAtMs: number
+): T[] {
+  return readings.filter((r) => r.readAtMs === readAtMs);
+}
+
 type Reading = {
   readonly status: MembershipStatus;
   readonly periodEndMs: number;
@@ -131,8 +142,8 @@ describe('a membership reading', () => {
               newestMs = Math.max(newestMs, reading.readAtMs);
               expect((await stored(store))?.readAtMs).toBe(newestMs);
             }
-            const lastRead = Math.max(...readings.map((r) => r.readAtMs));
-            const finals = commitOrder.filter((r) => r.readAtMs === lastRead);
+            const lastRead = Math.max(...readings.map(readAtOf));
+            const finals = readingsAt(commitOrder, lastRead);
             const lastCommitted = finals.at(-1);
             expect(await stored(store)).toEqual(
               lastCommitted === undefined

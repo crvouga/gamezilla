@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { balanceShards, type VerifyTask } from './verify-shards';
@@ -41,10 +42,16 @@ function storybookTasks(extraConsumers = 0): VerifyTask[] {
 
 function assertSharedCheckerStaysWithConsumers(tasks: VerifyTask[]) {
   const plan = balanceShards(tasks, 4, 720);
-  const coverage = tasks.find((task) => task.cacheable === false)!;
-  const owner = plan.shards.find((shard) =>
-    shard.tasks.some((task) => task.taskId === coverage.taskId)
-  )!;
+  const coverage = present(
+    tasks.find((task) => task.cacheable === false),
+    'tasks.find((task) => task.cacheable === false)'
+  );
+  const owner = present(
+    plan.shards.find((shard) =>
+      shard.tasks.some((task) => task.taskId === coverage.taskId)
+    ),
+    'plan.shards.find((shard) => shard.tasks.some((task) => task.taskId === coverage.'
+  );
   expect(owner.stage).toBe('verifications');
   for (const consumer of tasks.filter((task) =>
     task.dependencies.includes(coverage.taskId)

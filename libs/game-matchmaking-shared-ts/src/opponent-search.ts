@@ -34,6 +34,12 @@ import {
 import { projectOpponentSearch } from './search-projection';
 import { searchRating } from './synthetic-search-rating';
 
+type SearchInput = {
+  readonly requestId: string;
+  readonly timeControl: string;
+  readonly spaceId: string;
+};
+
 export function requireOfferedMatchChoice(
   id: string,
   rules: TurnGames
@@ -69,13 +75,78 @@ async function endRematchOffer(ctx: MutationCtx, iso: string): Promise<void> {
       AND rematch_offer_by <> ${''} AND deleted_at IS NULL`);
 }
 
+async function searchedRatingFor(
+  ctx: MutationCtx,
+  control: MatchChoice,
+  rules: TurnGames
+): Promise<number> {
+  const rating = await new MultiplayerRatingRepository(ctx.tx).read(
+    ctx.env.actorId,
+    control.ratingPool
+  );
+  return searchRating(ctx.tx, {
+    ownerId: ctx.env.actorId,
+    ownRating: rating.rating,
+    poolSignature: opponentPoolSignature(control.id, rules),
+  });
+}
+
+function searchData(
+  control: MatchChoice,
+  rules: TurnGames,
+  searchedRating: number
+) {
+  return asKeywordRecord(
+    {
+      [OPPONENT_POOL_KEY]: opponentPool(control.id, rules),
+      [OPPONENT_RATING_KEY]: searchedRating,
+      [OPPONENT_TIME_CONTROL_KEY]: control.id,
+    },
+    'opponent search'
+  );
+}
+
+async function requireSearchLimits(
+  ctx: MutationCtx,
+  games: MultiplayerGameRepository
+): Promise<void> {
+  return requireMatchedGameLimitsInMutation(ctx, {
+    unfinished: await games.unfinishedCount(ctx.env.actorId),
+    startedAt: await games.begunAt(ctx.env.actorId),
+  });
+}
+
+async function queueSearch(
+  ctx: MutationCtx,
+  input: SearchInput,
+  control: MatchChoice,
+  now: () => number
+): Promise<void> {
+  const rules = requireTurnGames(ctx.env);
+  const games = new MultiplayerGameRepository(ctx.tx);
+  const searchedRating = await searchedRatingFor(ctx, control, rules);
+  const result = await new SearchCommands(ctx.tx, {
+    now,
+    schema: OPPONENT_SEARCH_SCHEMA,
+    authorizeBegin: () => requireSearchLimits(ctx, games),
+  }).begin({
+    ownerId: ctx.env.actorId,
+    requestId: input.requestId,
+    data: searchData(control, rules, searchedRating),
+    formulas: OPPONENT_SEARCH_FORMULAS,
+    groupSize: gameSides(rules.forControl(control.id)).length,
+  });
+  if (result.outcome === 'unavailable')
+    throw new MutationError(
+      'CHESS_UNAVAILABLE',
+      'Multiplayer game is unavailable.'
+    );
+  if (result.outcome === 'already_waiting') throw alreadyLooking();
+}
+
 export async function beginOpponentSearch(
   ctx: MutationCtx,
-  input: {
-    readonly requestId: string;
-    readonly timeControl: string;
-    readonly spaceId: string;
-  }
+  input: SearchInput
 ): Promise<void> {
   const permissions = await readMutationPermissionSnapshot(ctx);
   requireInMutationSnapshot(permissions, PERMISSION.matchmakingUse);
@@ -87,52 +158,10 @@ export async function beginOpponentSearch(
     requireTurnGames(ctx.env)
   );
   await reconcileLiveGames(ctx, input.requestId);
-  const games = new MultiplayerGameRepository(ctx.tx);
-  const checkLimit = async () =>
-    requireMatchedGameLimitsInMutation(ctx, {
-      unfinished: await games.unfinishedCount(ctx.env.actorId),
-      startedAt: await games.begunAt(ctx.env.actorId),
-    });
   const serverNow = ctx.env.serverNow;
   if (serverNow === undefined) return;
   const now = () => serverNow().getTime();
-  const rating = await new MultiplayerRatingRepository(ctx.tx).read(
-    ctx.env.actorId,
-    control.ratingPool
-  );
-  const searchedRating = await searchRating(ctx.tx, {
-    ownerId: ctx.env.actorId,
-    ownRating: rating.rating,
-    poolSignature: opponentPoolSignature(control.id, requireTurnGames(ctx.env)),
-  });
-  const result = await new SearchCommands(ctx.tx, {
-    now,
-    schema: OPPONENT_SEARCH_SCHEMA,
-    authorizeBegin: checkLimit,
-  }).begin({
-    ownerId: ctx.env.actorId,
-    requestId: input.requestId,
-    data: asKeywordRecord(
-      {
-        [OPPONENT_POOL_KEY]: opponentPool(
-          control.id,
-          requireTurnGames(ctx.env)
-        ),
-        [OPPONENT_RATING_KEY]: searchedRating,
-        [OPPONENT_TIME_CONTROL_KEY]: control.id,
-      },
-      'opponent search'
-    ),
-    formulas: OPPONENT_SEARCH_FORMULAS,
-    groupSize: gameSides(requireTurnGames(ctx.env).forControl(control.id))
-      .length,
-  });
-  if (result.outcome === 'unavailable')
-    throw new MutationError(
-      'CHESS_UNAVAILABLE',
-      'Multiplayer game is unavailable.'
-    );
-  if (result.outcome === 'already_waiting') throw alreadyLooking();
+  await queueSearch(ctx, input, control, now);
   await endRematchOffer(ctx, new Date(now()).toISOString());
   await projectOpponentSearch(ctx.tx, ctx.env.actorId, now());
   await new Outbox(ctx).send({

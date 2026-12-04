@@ -123,9 +123,11 @@ test('a desktop inbox takes the content column every page has', () => {
       onMarkAllRead={() => undefined}
     />
   ));
-  const header = container.querySelector('[data-component="ScreenBaseHeader"]');
+  const header = container.querySelector<HTMLElement>(
+    '[data-component="ScreenBaseHeader"]'
+  );
   expect(header).not.toBeNull();
-  expect((header as HTMLElement).style.maxWidth).toBe('');
+  expect(header?.style.maxWidth).toBe('');
   const body = container.querySelector('[data-component="CollectionBody"]');
   expect(body).not.toBeNull();
   expect(body?.closest('[style*="max-width"]')).toBeNull();
@@ -152,9 +154,8 @@ test('on a phone the answers stay stacked under the words', () => {
 // regression: inbox-phone-rows-tall
 test('on a phone a card with answers says when it came on their row', () => {
   mount(PHONE, card);
-  const metas = screen.getAllByTestId('notification-card-meta');
-  expect(metas).toHaveLength(1);
-  const meta = metas[0] as HTMLElement;
+  expect(screen.getAllByTestId('notification-card-meta')).toHaveLength(1);
+  const meta = screen.getByTestId('notification-card-meta');
   expect(meta.textContent).toBe('25m ago');
   const accept = screen.getByTestId(`${CARD}-accept`);
   const row = accept.closest('[data-component="StackHorizontal"]');

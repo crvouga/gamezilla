@@ -135,7 +135,9 @@ describe('values derived from the tokens', () => {
       expect(Object.keys(fontLeading)).toContain(style.leading);
     }
   });
+});
 
+describe('values derived from the tokens', () => {
   test('radii grow from square to a pill', () => {
     expect(borderRadius.none).toBe(0);
     expect(ascending(Object.values(borderRadius))).toBe(true);

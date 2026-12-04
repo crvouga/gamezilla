@@ -9,6 +9,7 @@ import { readGameSessionScreen } from '@libs/game-session-harness-ts/game-sessio
 import { chooseGameSession } from '@libs/game-session-harness-ts/game-session-ui';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const COLUMNS = 7;
 const CELLS = 42;
@@ -95,9 +96,34 @@ export const previewConnectFour = scenarioAction({
 export const preferConnectFourReducedMotion = scenarioAction({
   name: 'preferConnectFourReducedMotion',
   act: async (s, actor: string) => {
-    await s.actors.get(actor)!.device.setReducedMotion(true);
+    await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).device.setReducedMotion(true);
   },
 });
+
+export async function countWinningCells(
+  readWinning: (cell: number) => Promise<string | null>
+): Promise<number> {
+  let winningShown = 0;
+  for (let cell = 0; cell < CELLS; cell++) {
+    if ((await readWinning(cell)) === 'true') winningShown += 1;
+  }
+  return winningShown;
+}
+
+function parseBoardCells(cells: string | null): number[] {
+  if (cells === null) return [];
+  const parsed: unknown = JSON.parse(cells);
+  if (!Array.isArray(parsed) || !parsed.every(isCellValue))
+    throw new Error('Connect Four board cells are malformed');
+  return parsed;
+}
+
+function isCellValue(value: unknown): value is number {
+  return typeof value === 'number';
+}
 
 export async function connectFourView(s: ProductHarness, actor = 'alice') {
   const screen = await readGameSessionScreen(s, actor);
@@ -105,19 +131,13 @@ export async function connectFourView(s: ProductHarness, actor = 'alice') {
     throw new Error('No Connect Four board');
   const ui = await actorUi(s, actor);
   const cells = await ui.get(GAME_SESSION_BOARD).attribute('data-cells');
-  let winningShown = 0;
-  for (let cell = 0; cell < CELLS; cell++) {
-    if (
-      (await ui
-        .get(`${GAME_SESSION_BOARD}-cell-${cell}`)
-        .attribute('data-winning')) === 'true'
-    )
-      winningShown += 1;
-  }
+  const winningShown = await countWinningCells((cell) =>
+    ui.get(`${GAME_SESSION_BOARD}-cell-${cell}`).attribute('data-winning')
+  );
   return {
     ...screen,
     winningShown,
-    board: cells === null ? [] : (JSON.parse(cells) as number[]),
+    board: parseBoardCells(cells),
     game: decodeConnectFour(screen.position),
     preview: Number(
       await ui.get(GAME_SESSION_BOARD).attribute('data-preview-cell')

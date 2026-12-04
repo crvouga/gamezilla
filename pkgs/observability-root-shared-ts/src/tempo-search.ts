@@ -3,6 +3,7 @@ import type { TimeRange } from './types';
 export const PAGE_SIZE = 50;
 export const MAX_QUERY_MS = 72 * 60 * 60 * 1000;
 const MIN_SPLIT_MS = 2_000;
+const MAX_RANGE_VISITS = 4_096;
 
 export type SearchHit = {
   readonly startedAtMs: number;
@@ -53,6 +54,20 @@ export async function pageRange(
 }
 
 async function visit(walk: Walk, range: TimeRange): Promise<void> {
+  const pending: TimeRange[] = [range];
+  for (let visits = 0; visits < MAX_RANGE_VISITS; visits++) {
+    const next = pending.pop();
+    if (next === undefined) return;
+    await visitOne(walk, next, pending);
+  }
+  if (pending.length > 0) walk.narrow = true;
+}
+
+async function visitOne(
+  walk: Walk,
+  range: TimeRange,
+  pending: TimeRange[]
+): Promise<void> {
   if (walk.found.size >= walk.limit) {
     walk.capped = true;
     return;
@@ -71,6 +86,5 @@ async function visit(walk: Walk, range: TimeRange): Promise<void> {
   const older = { startMs: range.startMs, endMs: middle };
   const [first, second] =
     walk.order === 'newest' ? [newer, older] : [older, newer];
-  await visit(walk, first);
-  await visit(walk, second);
+  pending.push(second, first);
 }

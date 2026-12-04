@@ -1,7 +1,15 @@
 import { describe, test } from 'bun:test';
 import { heartsBots } from '@libs/hearts-shared-ts/hearts-bot';
-import { DECK, parseCards } from '@libs/hearts-shared-ts/hearts-cards';
-import { decodeHearts } from '@libs/hearts-shared-ts/hearts-position';
+import {
+  type Card,
+  DECK,
+  isCard,
+  parseCards,
+} from '@libs/hearts-shared-ts/hearts-cards';
+import {
+  decodeHearts,
+  seatOfSide,
+} from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import {
   cardRefusal,
@@ -9,7 +17,9 @@ import {
   takenPoints,
   tricksOf,
 } from '@libs/hearts-shared-ts/hearts-tricks';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import fc from 'fast-check';
 import {
@@ -29,17 +39,34 @@ const must = (holds: boolean, problem: string): void => {
 };
 const seeds = fc.integer({ min: 1, max: 2 ** 31 - 1 });
 
+function cardOf(action: string): Card {
+  const card = action.slice(0, 2);
+  if (!isCard(card)) throw new Error(`${action} is not a card`);
+  return card;
+}
+
+function isProposed(
+  table: Table,
+  side: GameSide,
+  choice: string | null
+): boolean {
+  if (choice === null) return false;
+  return present(heartsRules.hands, 'heartsRules.hands')
+    .proposals(table.position, handOf(table, side))
+    .includes(choice);
+}
+
 function strangersRefused(before: Table, strangers: readonly string[]): void {
   const mover = turn(before);
   for (const stranger of strangers) {
     const probe = snapshot(before);
-    const legal = heartsRules.hands!.proposals(
+    const legal = present(heartsRules.hands, 'heartsRules.hands').proposals(
       probe.position,
       handOf(probe, mover)
     );
     const accepted = play(probe, stranger);
     must(
-      accepted === legal.includes(stranger as never),
+      accepted === legal.includes(stranger),
       `${stranger} accepted against its legality`
     );
     if (!accepted)
@@ -53,9 +80,14 @@ function strangersRefused(before: Table, strangers: readonly string[]): void {
 }
 
 function conserved(table: Table): void {
-  const position = decodeHearts(table.position)!;
+  const position = present(
+    decodeHearts(table.position),
+    'decodeHearts(table.position)'
+  );
   if (position.phase === 'done') return;
-  const held = HEARTS_SIDES.flatMap((side) => parseCards(handOf(table, side))!);
+  const held = HEARTS_SIDES.flatMap((side) =>
+    present(parseCards(handOf(table, side)), 'parseCards(handOf(table, side))')
+  );
   const all = [...held, ...position.plays];
   must(all.length === 52, `${all.length} cards at ${table.position}`);
   must(new Set(all).size === 52, `a card is duplicated at ${table.position}`);
@@ -105,7 +137,171 @@ function match(
   return table;
 }
 
-describe('Hearts properties', () => {
+function checkPassedSide(
+  table: Table,
+  before: Table,
+  seat: number,
+  offset: number
+): void {
+  const side = present(HEARTS_SIDES[seat], 'HEARTS_SIDES[seat]');
+  const hand = present(
+    parseCards(handOf(table, side)),
+    'parseCards(handOf(table, side))'
+  );
+  must(hand.length === 13, `${side} holds ${hand.length} after passing`);
+  const given = parseCards(before.commitments[side] ?? '') ?? [];
+  const target = present(
+    HEARTS_SIDES[(seat + offset) % 4],
+    'HEARTS_SIDES[(seat + offset) % 4]'
+  );
+  const reached = present(
+    parseCards(handOf(table, target)),
+    'parseCards(handOf(table, target))'
+  );
+  must(
+    given.every((card) => reached.includes(card)),
+    `${side}'s passed cards did not all reach ${target}`
+  );
+}
+
+function checkPassing(table: Table, before: Table): void {
+  const action = table.actions.at(-1);
+  if (
+    action === undefined ||
+    !action.startsWith('pass:') ||
+    before.actions.length === table.actions.length
+  )
+    return;
+  const deal = present(
+    decodeHearts(before.position),
+    'decodeHearts(before.position)'
+  ).deal;
+  const offset = present(
+    [1, 3, 2][(deal - 1) % 4],
+    '[1, 3, 2][(deal - 1) % 4]'
+  );
+  for (const seat of HEARTS_SIDES.keys())
+    checkPassedSide(table, before, seat, offset);
+}
+
+function checkTricksAndPoints(table: Table, before: Table): void {
+  const was = present(
+    decodeHearts(before.position),
+    'decodeHearts(before.position)'
+  );
+  if (was.phase !== 'play' || was.plays.length !== 51) return;
+  const last = present(table.actions.at(-1), 'table.actions.at(-1)');
+  const complete = { ...was, plays: [...was.plays, cardOf(last)] };
+  const tricks = tricksOf(complete);
+  must(
+    tricks.length === 13 && tricks.every((t) => t.cards.length === 4),
+    'not thirteen full tricks'
+  );
+  const points = takenPoints(complete);
+  must(
+    points.reduce((a, b) => a + b, 0) === 26,
+    `the deal held ${points.join('+')} points`
+  );
+}
+
+function checkPlay(
+  table: Table,
+  before: Table,
+  strangers: readonly string[]
+): void {
+  const position = present(
+    decodeHearts(before.position),
+    'decodeHearts(before.position)'
+  );
+  if (position.phase !== 'play' || pendingPasses(before).length > 0) return;
+  const mover = turn(before);
+  const was = present(
+    parseCards(handOf(before, mover)),
+    'parseCards(handOf(before, mover))'
+  );
+  const last = present(table.actions.at(-1), 'table.actions.at(-1)');
+  if (last.includes('+deal')) return;
+  const card = cardOf(last);
+  const now = present(
+    parseCards(handOf(table, mover)),
+    'parseCards(handOf(table, mover))'
+  );
+  must(
+    was.length - now.length === 1 && !now.includes(card),
+    'a card did not leave its hand'
+  );
+  for (const side of HEARTS_SIDES.filter((s) => s !== mover))
+    must(
+      handOf(before, side) === handOf(table, side),
+      `${side}'s hand changed on another's play`
+    );
+  strangersRefused(before, strangers);
+}
+
+function checkDeterminism(seed: number): void {
+  const first = match(seed, () => {});
+  const second = match(seed, () => {});
+  must(
+    JSON.stringify(first) === JSON.stringify(second),
+    'the same seed played differently'
+  );
+  must(
+    heartsRules.replay(first.actions, first.actions.length) === first.position,
+    'replaying the public actions reached another position'
+  );
+}
+
+function checkRefusals(seed: number, at: number): void {
+  const rng = createSeededRng(seed);
+  const table = dealtTable(rng.random);
+  for (let n = 0; n < at && !finished(table); n += 1) decide(table, rng.random);
+  const position = present(
+    decodeHearts(table.position),
+    'decodeHearts(table.position)'
+  );
+  if (position.phase !== 'play') return;
+  const seat = seatOfSide(turn(table));
+  const hand = present(
+    parseCards(handOf(table, turn(table))),
+    'parseCards(handOf(table, turn(table)))'
+  );
+  const legal = legalCards(position, seat, hand);
+  for (const card of DECK)
+    must(
+      (cardRefusal(position, seat, hand, card) === null) ===
+        legal.includes(card),
+      `${card} is explained against the rules at ${table.position}`
+    );
+}
+
+function botsFinish(seed: number, difficulty: 'easy' | 'medium'): void {
+  const rng = createSeededRng(seed);
+  const table = dealtTable(rng.random);
+  for (let decision = 0; decision < 6000 && !finished(table); decision += 1) {
+    const passing = pendingPasses(table);
+    const side = passing[0] ?? turn(table);
+    const choice = heartsBots.choose(
+      table.position,
+      difficulty,
+      rng.random,
+      handOf(table, side)
+    );
+    if (passing.length === 0)
+      must(
+        isProposed(table, side, choice),
+        `${side}'s bot chose ${String(choice)}, which it may not play`
+      );
+    must(
+      passing.length > 0
+        ? pass(table, side, present(choice, 'choice'))
+        : play(table, present(choice, 'choice')),
+      `${side}'s ${String(choice)} was refused`
+    );
+  }
+  must(finished(table), 'the bots did not finish the match');
+}
+
+function registerMatchProperties(): void {
   test('card conservation holds after every decision of a match', () => {
     assertProperty(
       'card conservation',
@@ -120,32 +316,7 @@ describe('Hearts properties', () => {
     assertProperty(
       'passing',
       fc.property(seeds, (seed) => {
-        match(seed, (table, before) => {
-          const action = table.actions.at(-1);
-          if (
-            action === undefined ||
-            !action.startsWith('pass:') ||
-            before.actions.length === table.actions.length
-          )
-            return;
-          const deal = decodeHearts(before.position)!.deal;
-          const offset = [1, 3, 2][(deal - 1) % 4]!;
-          for (const [seat, side] of HEARTS_SIDES.entries()) {
-            const hand = parseCards(handOf(table, side))!;
-            must(
-              hand.length === 13,
-              `${side} holds ${hand.length} after passing`
-            );
-            const given = parseCards(before.commitments[side] ?? '') ?? [];
-            const target = HEARTS_SIDES[(seat + offset) % 4]!;
-            must(
-              given.every((card) =>
-                parseCards(handOf(table, target))!.includes(card)
-              ),
-              `${side}'s passed cards did not all reach ${target}`
-            );
-          }
-        });
+        match(seed, checkPassing);
       }),
       { numRuns: 4 }
     );
@@ -155,24 +326,7 @@ describe('Hearts properties', () => {
     assertProperty(
       'tricks and points',
       fc.property(seeds, (seed) => {
-        match(seed, (table, before) => {
-          const was = decodeHearts(before.position)!;
-          if (was.phase !== 'play' || was.plays.length !== 51) return;
-          const complete = {
-            ...was,
-            plays: [...was.plays, table.actions.at(-1)!.slice(0, 2) as never],
-          };
-          const tricks = tricksOf(complete);
-          must(
-            tricks.length === 13 && tricks.every((t) => t.cards.length === 4),
-            'not thirteen full tricks'
-          );
-          const points = takenPoints(complete);
-          must(
-            points.reduce((a, b) => a + b, 0) === 26,
-            `the deal held ${points.join('+')} points`
-          );
-        });
+        match(seed, checkTricksAndPoints);
       }),
       { numRuns: 8 }
     );
@@ -185,72 +339,25 @@ describe('Hearts properties', () => {
         seeds,
         fc.array(fc.constantFrom(...DECK), { minLength: 1, maxLength: 6 }),
         (seed, strangers) => {
-          match(seed, (table, before) => {
-            const position = decodeHearts(before.position)!;
-            if (position.phase !== 'play' || pendingPasses(before).length > 0)
-              return;
-            const mover = turn(before);
-            const card = table.actions.at(-1)!.slice(0, 2);
-            const was = parseCards(handOf(before, mover))!;
-            if (table.actions.at(-1)!.includes('+deal')) return;
-            const now = parseCards(handOf(table, mover))!;
-            must(
-              was.length - now.length === 1 && !now.includes(card as never),
-              'a card did not leave its hand'
-            );
-            for (const side of HEARTS_SIDES.filter((s) => s !== mover))
-              must(
-                handOf(before, side) === handOf(table, side),
-                `${side}'s hand changed on another's play`
-              );
-            strangersRefused(before, strangers);
-          });
+          match(seed, (table, before) => checkPlay(table, before, strangers));
         }
       ),
       { numRuns: 4 }
     );
   });
+}
 
+function registerRuleProperties(): void {
   test('the same seed and decisions give the same match, public and hidden', () => {
-    assertProperty(
-      'determinism',
-      fc.property(seeds, (seed) => {
-        const first = match(seed, () => {});
-        const second = match(seed, () => {});
-        must(
-          JSON.stringify(first) === JSON.stringify(second),
-          'the same seed played differently'
-        );
-        must(
-          heartsRules.replay(first.actions, first.actions.length) ===
-            first.position,
-          'replaying the public actions reached another position'
-        );
-      }),
-      { numRuns: 4 }
-    );
+    assertProperty('determinism', fc.property(seeds, checkDeterminism), {
+      numRuns: 4,
+    });
   });
 
   test('a refusal is explained exactly when the rules refuse a card, and only then', () => {
     assertProperty(
       'refusals',
-      fc.property(seeds, fc.integer({ min: 0, max: 300 }), (seed, at) => {
-        const rng = createSeededRng(seed);
-        const table = dealtTable(rng.random);
-        for (let n = 0; n < at && !finished(table); n += 1)
-          decide(table, rng.random);
-        const position = decodeHearts(table.position)!;
-        if (position.phase !== 'play') return;
-        const seat = HEARTS_SIDES.indexOf(turn(table) as never) as 0;
-        const hand = parseCards(handOf(table, turn(table)))!;
-        const legal = legalCards(position, seat, hand);
-        for (const card of DECK)
-          must(
-            (cardRefusal(position, seat, hand, card) === null) ===
-              legal.includes(card),
-            `${card} is explained against the rules at ${table.position}`
-          );
-      }),
+      fc.property(seeds, fc.integer({ min: 0, max: 300 }), checkRefusals),
       { numRuns: 20 }
     );
   });
@@ -261,40 +368,14 @@ describe('Hearts properties', () => {
       fc.property(
         seeds,
         fc.constantFrom('easy' as const, 'medium' as const),
-        (seed, difficulty) => {
-          const rng = createSeededRng(seed);
-          const table = dealtTable(rng.random);
-          for (
-            let decision = 0;
-            decision < 6000 && !finished(table);
-            decision += 1
-          ) {
-            const passing = pendingPasses(table);
-            const side = passing[0] ?? turn(table);
-            const choice = heartsBots.choose(
-              table.position,
-              difficulty,
-              rng.random,
-              handOf(table, side)
-            );
-            if (passing.length === 0)
-              must(
-                heartsRules
-                  .hands!.proposals(table.position, handOf(table, side))
-                  .includes(choice as never),
-                `${side}'s bot chose ${String(choice)}, which it may not play`
-              );
-            must(
-              passing.length > 0
-                ? pass(table, side, choice!)
-                : play(table, choice!),
-              `${side}'s ${String(choice)} was refused`
-            );
-          }
-          must(finished(table), 'the bots did not finish the match');
-        }
+        botsFinish
       ),
       { numRuns: 6 }
     );
   });
+}
+
+describe('Hearts properties', () => {
+  registerMatchProperties();
+  registerRuleProperties();
 });

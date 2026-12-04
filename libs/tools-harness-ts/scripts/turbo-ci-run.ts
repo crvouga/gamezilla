@@ -1,59 +1,32 @@
-// @io-wall-ok clock timers filesystem process environment platform
-import { type ChildProcess, spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+// @io-wall-ok clock environment process
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { writeSpecInputs } from '@libs/harness-ts/spec-inputs';
 import { TURBO_API, TURBO_TEAM } from '@libs/secrets-shared-ts/turbo-token';
 import { killOrphanEsbuildServices } from '@pkgs/dev-owner-server-ts/kill-orphan-esbuild';
-import { capture } from '@pkgs/os-server-ts/command';
 import { captureAudit } from './audit-snapshot';
 import { ciStageTasks, deploymentTasks } from './ci-stage';
-import { killProcessTree } from './kill-process-tree';
 import {
   ciFilters,
   hostFilters,
   isDefaultHost,
   isHost,
   workspaceManifests,
-  writeHostKey,
 } from './package-hosts';
-import {
-  admitPrMisses,
-  type Change,
-  describePrSelection,
-  packageDirectories,
-  prChanges,
-  selectPrTasks,
-} from './pr-selection';
-import { describeRunningTasks } from './running-tasks';
+import { type Change, prChanges } from './pr-selection';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
 import { solverSlots } from './solver-slots';
-import { MAX_SPEC_PARTS } from './spec-packages';
+import { MAX_SPEC_PARTS } from './spec-constants';
 import { installTaskToolchains } from './task-toolchains';
-import { captureTurboDryRun } from './turbo-dry-run';
+import { finalExitCode } from './turbo-ci-budget';
+import { planOrNull } from './turbo-ci-plan';
+import { inGithubActions, runTurbo, startHeartbeat } from './turbo-ci-process';
+import { writePlatformCacheKey } from './turbo-platform-key';
 import type { RunPlan } from './turbo-preflight';
+import { prefetchRemoteHits, restoreEveryHit } from './turbo-preflight';
 import {
-  dryRunPlan,
-  localCacheFlag,
-  planFromDryRun,
-  planFromTasks,
-  prefetchRemoteHits,
-  readsRemoteCache,
-  resolveRemoteHits,
-  restoreEveryHit,
-  wallArtifactQuery,
-} from './turbo-preflight';
-import {
-  DEADLINE_FLUSH_MS,
-  findBudgetOverruns,
-  formatBudgetOverruns,
-  gateExitCode,
   RUN_DEADLINE_ENV,
-  readLatestRunSummary,
   resolveRunDeadlineSeconds,
   slowCiRunner,
-  slowestExecuted,
 } from './verify-budget';
 import { verifyCacheConcurrency } from './verify-cache-concurrency';
 import {
@@ -62,7 +35,6 @@ import {
   suiteDeadlineSeconds,
   verifyAggregatorTasks,
 } from './verify-profile';
-import { readTaskCosts } from './verify-task-costs';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 export const RELEASE_JOURNEY_PARTS = 3;
@@ -121,35 +93,7 @@ export const MAIN_VERIFY_TASKS = [
 
 const HEALTH_TASK = 'health';
 
-const PLATFORM_KEY_PATH = join(REPO_ROOT, 'turbo-platform-key.json');
-
 export const REPLAY_BUDGET_ENV = 'QUINT_REPLAY_TRACES';
-
-export function writePlatformCacheKey(): void {
-  writeHostKey(REPO_ROOT);
-  const key = {
-    platform: process.platform,
-    arch: process.arch,
-    bun: Bun.version,
-    chrome: visualBrowserVersion(),
-  };
-  writeFileSync(PLATFORM_KEY_PATH, `${JSON.stringify(key, null, 2)}\n`);
-  writeSpecInputs(REPO_ROOT);
-}
-
-function visualBrowserVersion(): string | null {
-  const result = capture(
-    process.execPath,
-    ['run', join(REPO_ROOT, 'apps/product-ts/scripts/browser-version.ts')],
-    { cwd: REPO_ROOT }
-  );
-  if (result.status !== 0)
-    throw new Error(`Cannot fingerprint visual renderer: ${result.stderr}`);
-  const value = JSON.parse(result.stdout) as { chrome?: unknown };
-  if (value.chrome !== null && typeof value.chrome !== 'string')
-    throw new Error('Invalid visual renderer fingerprint.');
-  return value.chrome;
-}
 
 export type RunMode = 'health' | 'plain';
 
@@ -168,10 +112,6 @@ const TURBO_UI_VALUES = new Set(['tui', 'stream']);
 const DEFAULT_CACHE = 'local:rw,remote:rw';
 const LOCAL_ONLY_CACHE = 'local:rw';
 const CACHE_WORKERS = 16;
-
-function inGithubActions(): boolean {
-  return process.env['GITHUB_ACTIONS'] === 'true';
-}
 
 function inCi(): boolean {
   return inGithubActions() || process.env['CI'] === 'true';
@@ -381,7 +321,7 @@ async function timed<T>(phase: string, run: () => T | Promise<T>): Promise<T> {
 }
 
 function exitWithDurations(code: number): never {
-  console.log(formatDurations(msSince(STARTED), phases));
+  process.stdout.write(`${formatDurations(msSince(STARTED), phases)}\n`);
   process.exit(code);
 }
 
@@ -425,6 +365,46 @@ function cliTaskArgs(): string[] {
   return args;
 }
 
+type RunAnnouncement = {
+  readonly cache: string;
+  readonly logOrder: string;
+  readonly ui: string | undefined;
+  readonly deadlineSeconds: number;
+  readonly remote: boolean;
+  readonly env: NodeJS.ProcessEnv;
+};
+
+function announceRun(args: RunAnnouncement): void {
+  const { cache, logOrder, ui, deadlineSeconds, remote, env } = args;
+  const deadline = Number.isFinite(deadlineSeconds)
+    ? `${String(deadlineSeconds)}s`
+    : 'none';
+  const creds = remote
+    ? ` (remote creds present; api=${env['TURBO_API'] ?? TURBO_API}; team=${env['TURBO_TEAM'] ?? TURBO_TEAM})`
+    : ' (local cache only)';
+  process.stdout.write(
+    `turbo-ci-run: cache=${cache} concurrency=${resolveConcurrency()} log-order=${logOrder} deadline=${deadline}` +
+      (ui !== undefined ? ` ui=${ui}` : '') +
+      creds +
+      '\n'
+  );
+}
+
+async function warmInputs(
+  plan: RunPlan | null,
+  env: NodeJS.ProcessEnv
+): Promise<void> {
+  if (plan === null) return;
+  if (plan.remoteHits.length > 0)
+    await timed('prefetch', () => prefetchRemoteHits(plan, REPO_ROOT, env));
+  await timed('toolchains', () =>
+    installTaskToolchains(
+      plan.toExecute.map((task) => task.taskId),
+      REPO_ROOT
+    )
+  );
+}
+
 async function main(): Promise<void> {
   const env = turboChildEnv();
   writePlatformCacheKey();
@@ -432,11 +412,11 @@ async function main(): Promise<void> {
   requireRemoteCredsInCi(remote);
   warnLocalCacheOnly(remote);
   const cache = resolveCacheFlag(env, remote);
-  const TURBO_LOG_ORDER =
+  const logOrder =
     process.env['TURBO_LOG_ORDER']?.trim() || (inCi() ? 'grouped' : 'auto');
   const ui = resolveUi(process.env);
 
-  const restoreOutputs = process.argv.includes(RESTORE_OUTPUTS_FLAG);
+  const restore = process.argv.includes(RESTORE_OUTPUTS_FLAG);
   const rawTaskArgs = cliTaskArgs();
 
   const mode = resolveRunMode(rawTaskArgs);
@@ -447,14 +427,7 @@ async function main(): Promise<void> {
   const ci = inCi();
   const slowRunner = slowCiRunner(ci, availableParallelism());
   const deadlineSeconds = deadlineFor(rawTaskArgs, mode, slowRunner, ci);
-
-  console.log(
-    `turbo-ci-run: cache=${cache} concurrency=${resolveConcurrency()} log-order=${TURBO_LOG_ORDER} deadline=${Number.isFinite(deadlineSeconds) ? `${String(deadlineSeconds)}s` : 'none'}` +
-      (ui !== undefined ? ` ui=${ui}` : '') +
-      (remote
-        ? ` (remote creds present; api=${env['TURBO_API'] ?? TURBO_API}; team=${env['TURBO_TEAM'] ?? TURBO_TEAM})`
-        : ' (local cache only)')
-  );
+  announceRun({ cache, logOrder, ui, deadlineSeconds, remote, env });
 
   const fullRunArgs = [
     'run',
@@ -463,35 +436,39 @@ async function main(): Promise<void> {
     ...runModeFlags(mode),
   ];
   const planned = await timed('plan', () =>
-    planOrNull(fullRunArgs, cache, env, changes)
+    planOrNull({
+      runArgs: fullRunArgs,
+      cache,
+      env,
+      changes,
+      root: REPO_ROOT,
+      concurrency: Number(resolveConcurrency()),
+    })
   );
   if (process.argv.includes(PLAN_FLAG)) exitWithDurations(0);
-  const restore = restoreOutputs;
   const plan = restore && planned ? restoreEveryHit(planned) : planned;
   if (plan !== null && plan.toExecute.length === 0 && !restore) {
-    exitWithDurations(finalExitCode({ status: 0, slowRunner, ran: false }));
-  }
-  if (plan !== null && plan.remoteHits.length > 0) {
-    await timed('prefetch', () => prefetchRemoteHits(plan, REPO_ROOT, env));
-  }
-  if (plan !== null)
-    await timed('toolchains', () =>
-      installTaskToolchains(
-        plan.toExecute.map((task) => task.taskId),
-        REPO_ROOT
-      )
+    exitWithDurations(
+      finalExitCode({ status: 0, slowRunner, ran: false, root: REPO_ROOT })
     );
+  }
+  await warmInputs(plan, env);
   const runArgs = turboRunArgs(fullRunArgs, plan, restore);
-  const flags = turboCiFlags(cache, TURBO_LOG_ORDER, ui);
+  const flags = turboCiFlags(cache, logOrder, ui);
 
   const stopHeartbeat = startHeartbeat();
   const status = await timed('turbo', () =>
-    runTurbo([...runArgs, ...flags], env, { deadlineSeconds })
+    runTurbo([...runArgs, ...flags], env, {
+      deadlineSeconds,
+      root: REPO_ROOT,
+    })
   );
   stopHeartbeat();
 
   killOrphanEsbuildServices({ commandIncludes: REPO_ROOT });
-  exitWithDurations(finalExitCode({ status, slowRunner, ran: true }));
+  exitWithDurations(
+    finalExitCode({ status, slowRunner, ran: true, root: REPO_ROOT })
+  );
 }
 
 function runDeadlineSeconds(
@@ -565,230 +542,6 @@ export function rootExcludeFiltersFor(taskArgs: readonly string[]): string[] {
   const filters = [...ciFilters(workspaceManifests(REPO_ROOT))];
   if (taskArgs.some((a) => a.startsWith('//'))) filters.push('--filter=//');
   return filters;
-}
-
-const LISTED_MISSES = 25;
-
-async function planOrNull(
-  runArgs: readonly string[],
-  cache: string,
-  env: NodeJS.ProcessEnv,
-  changes: readonly Change[] | undefined
-): Promise<RunPlan | null> {
-  const flags = runArgs.filter((arg) => arg.startsWith('-'));
-  if (flags.some((flag) => !flag.startsWith('--filter='))) return null;
-  const local = localCacheFlag(cache);
-  const askRemote = local !== null && readsRemoteCache(cache);
-  const dryRunArgs = [
-    ...runArgs,
-    `--cache=${local ?? cache}`,
-    '--framework-inference=false',
-  ];
-  let plan: RunPlan;
-  try {
-    plan =
-      changes === undefined
-        ? dryRunPlan(dryRunArgs, REPO_ROOT, env)
-        : pullRequestPlan(dryRunArgs, env, changes);
-    if (askRemote && plan.toExecute.length > 0) {
-      plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
-    }
-    if (changes !== undefined) {
-      const admitted = admitPrMisses(
-        plan.toExecute,
-        changes,
-        readTaskCosts(),
-        Number(resolveConcurrency())
-      );
-      const deferred = plan.toExecute.filter(
-        (task) => !admitted.has(task.taskId)
-      );
-      for (const task of deferred)
-        console.log(`  deferred  ${task.taskId} (outside PR compute budget)`);
-      plan = planFromTasks(
-        plan.tasks.filter((task) => task.hit || admitted.has(task.taskId))
-      );
-    }
-  } catch (error) {
-    if (changes !== undefined) throw error;
-    console.warn(
-      `turbo-ci-run: dry run failed (${String(error)}); running unplanned.`
-    );
-    return null;
-  }
-  const cached = plan.tasks.length - plan.toExecute.length;
-  console.log(
-    `turbo-ci-run: ${String(plan.tasks.length)} tasks — ${String(cached)} cached, ` +
-      `${String(plan.toExecute.length)} to execute`
-  );
-  for (const task of plan.toExecute.slice(0, LISTED_MISSES)) {
-    console.log(`  miss  ${task.taskId}`);
-  }
-  if (plan.toExecute.length > LISTED_MISSES) {
-    console.log(
-      `  … and ${String(plan.toExecute.length - LISTED_MISSES)} more`
-    );
-  }
-  if (plan.toExecute.length === 0) {
-    console.log(
-      'turbo-ci-run: every task is a cache hit (a cached result is a passed ' +
-        'result for these exact inputs); nothing to run.'
-    );
-  }
-  return plan;
-}
-
-function pullRequestPlan(
-  dryRunArgs: readonly string[],
-  env: NodeJS.ProcessEnv,
-  changes: readonly Change[]
-): RunPlan {
-  const dryRun = captureTurboDryRun(
-    dryRunArgs,
-    REPO_ROOT,
-    env,
-    changes.map((change) => change.path)
-  );
-  const selection = selectPrTasks(dryRun, changes, {
-    packages: packageDirectories(REPO_ROOT),
-    costs: readTaskCosts(),
-  });
-  for (const line of describePrSelection(selection, changes)) console.log(line);
-  return planFromDryRun({ ...dryRun, tasks: selection.tasks });
-}
-
-const HEARTBEAT_MS = 120_000;
-
-function startHeartbeat(): () => void {
-  if (!inGithubActions()) return () => undefined;
-  const started = process.hrtime.bigint();
-  const timer = setInterval(() => {
-    const seconds = Number(
-      (process.hrtime.bigint() - started) / 1_000_000_000n
-    );
-    console.log(`turbo-ci-run: still running (${String(seconds)}s)`);
-  }, HEARTBEAT_MS);
-  return () => clearInterval(timer);
-}
-
-function finalExitCode(args: {
-  readonly status: number;
-  readonly slowRunner: boolean;
-  readonly ran: boolean;
-}): number {
-  const budget = args.ran ? enforceTaskBudgets(args.slowRunner) : 0;
-  if (args.status !== 0) return args.status;
-  return budget;
-}
-
-function enforceTaskBudgets(slowRunner: boolean): number {
-  const summary = readLatestRunSummary(REPO_ROOT);
-  if (summary === null) {
-    console.warn(
-      'turbo-ci-run: no turbo run summary found; per-task budgets not verified.'
-    );
-    return 0;
-  }
-  const slowest = slowestExecuted(summary, 10);
-  if (slowest.length > 0) {
-    console.log('turbo-ci-run: slowest tasks that ran');
-    for (const row of slowest) {
-      console.log(`  ${String(row.seconds).padStart(5)}s  ${row.taskId}`);
-    }
-  }
-  const overruns = findBudgetOverruns(summary, slowRunner);
-  if (overruns.length === 0) return 0;
-  console.error(formatBudgetOverruns(overruns));
-  return 1;
-}
-
-type RunTurboOptions = {
-  readonly deadlineSeconds: number;
-};
-
-function killTree(child: ChildProcess, signal: NodeJS.Signals): void {
-  const pid = child.pid;
-  if (pid !== undefined) killProcessTree(pid, signal);
-}
-
-function armDeadline(
-  child: ChildProcess,
-  deadlineSeconds: number
-): { readonly disarm: () => void; readonly deadlineHit: () => boolean } {
-  let deadlineHit = false;
-  const forward = (signal: NodeJS.Signals) => () => killTree(child, signal);
-  const onInt = forward('SIGINT');
-  const onTerm = forward('SIGTERM');
-  process.on('SIGINT', onInt);
-  process.on('SIGTERM', onTerm);
-  const termAt = Number.isFinite(deadlineSeconds)
-    ? setTimeout(() => {
-        deadlineHit = true;
-        console.error(
-          `turbo-ci-run: hard deadline of ${String(deadlineSeconds)}s reached; asking turbo to flush finished cache uploads.`
-        );
-        if (child.pid !== undefined) {
-          console.error(describeRunningTasks(child.pid, REPO_ROOT));
-        }
-        killTree(child, 'SIGTERM');
-      }, deadlineSeconds * 1000)
-    : undefined;
-  const killAt = Number.isFinite(deadlineSeconds)
-    ? setTimeout(
-        () => {
-          deadlineHit = true;
-          console.error(
-            `turbo-ci-run: cache flush window of ${String(DEADLINE_FLUSH_MS)}ms elapsed; killing the run.`
-          );
-          console.error(
-            'turbo-ci-run: tasks that finished before the kill are cached, so a ' +
-              'rerun resumes from here. Fix a wedged task, or raise the deadline in ' +
-              'libs/tools-harness-ts/scripts/verify-budget.ts with the measurement.'
-          );
-          killTree(child, 'SIGKILL');
-        },
-        deadlineSeconds * 1000 + DEADLINE_FLUSH_MS
-      )
-    : undefined;
-  return {
-    deadlineHit: () => deadlineHit,
-    disarm: () => {
-      clearTimeout(termAt);
-      clearTimeout(killAt);
-      process.off('SIGINT', onInt);
-      process.off('SIGTERM', onTerm);
-    },
-  };
-}
-
-function runTurbo(
-  args: readonly string[],
-  env: NodeJS.ProcessEnv,
-  options: RunTurboOptions
-): Promise<number> {
-  const child = spawn('turbo', args, {
-    stdio: 'inherit',
-    env,
-    detached: process.platform !== 'win32',
-    windowsHide: true,
-  });
-  const deadline = armDeadline(child, options.deadlineSeconds);
-  return new Promise<number>((resolve) => {
-    child.on('error', () => {
-      deadline.disarm();
-      resolve(1);
-    });
-    child.on('close', (code, signal) => {
-      deadline.disarm();
-      resolve(
-        gateExitCode({
-          deadlineHit: deadline.deadlineHit(),
-          signal,
-          code,
-        })
-      );
-    });
-  });
 }
 
 if (import.meta.main) {

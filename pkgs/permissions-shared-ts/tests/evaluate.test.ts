@@ -120,7 +120,9 @@ describe('checkLimit', () => {
       )
     ).toEqual({ allowed: true, limit: null, remaining: null });
   });
+});
 
+describe('checkLimit usage bounds', () => {
   test('remaining never goes negative', () => {
     const verdict = checkLimit(
       POLICY,
@@ -137,7 +139,9 @@ describe('checkLimit', () => {
       checkLimit(POLICY, createSubject([ROLE.planFree]), 'nothing:here', 99)
     ).toEqual({ allowed: true, limit: null, remaining: null });
   });
+});
 
+describe('checkLimit determinism', () => {
   test('the same inputs always give the same verdict (purity)', () => {
     const first = checkLimit(
       POLICY,

@@ -1,7 +1,67 @@
-import type { Notification } from './notification';
+import type { Notification, NotificationCategory } from './notification';
 import type { NotificationAction } from './notification-action';
-import { parseJsonArray, parseJsonObject } from './payload-schema';
+import {
+  isJsonObject,
+  parseJsonArray,
+  parseJsonObject,
+} from './payload-schema';
 import type { StoredNotificationRow } from './stored-notification-row';
+
+const CATEGORY_BY_NAME: ReadonlyMap<string, NotificationCategory> = new Map<
+  string,
+  NotificationCategory
+>([
+  ['action_required', 'action_required'],
+  ['informational', 'informational'],
+  ['system', 'system'],
+]);
+
+const OPTIONAL_ACTION_STRING_KEYS = [
+  'confirmTitle',
+  'confirmMessage',
+  'disabledReason',
+  'soundKey',
+] as const;
+
+const OPTIONAL_ACTION_BOOLEAN_KEYS = [
+  'destructive',
+  'requiresConfirm',
+  'disabled',
+] as const;
+
+function readCategory(row: Record<string, unknown>): NotificationCategory {
+  return CATEGORY_BY_NAME.get(readString(row, 'category')) ?? 'informational';
+}
+
+function isActionVariant(
+  value: unknown
+): value is NotificationAction['variant'] {
+  return value === 'solid' || value === 'outline' || value === 'ghost';
+}
+
+function hasOptionalType(
+  record: Record<string, unknown>,
+  key: string,
+  type: 'string' | 'boolean'
+): boolean {
+  const value = record[key];
+  return value === undefined || typeof value === type;
+}
+
+function isNotificationAction(value: unknown): value is NotificationAction {
+  if (!isJsonObject(value)) return false;
+  return (
+    typeof value['id'] === 'string' &&
+    typeof value['label'] === 'string' &&
+    isActionVariant(value['variant']) &&
+    OPTIONAL_ACTION_STRING_KEYS.every((key) =>
+      hasOptionalType(value, key, 'string')
+    ) &&
+    OPTIONAL_ACTION_BOOLEAN_KEYS.every((key) =>
+      hasOptionalType(value, key, 'boolean')
+    )
+  );
+}
 
 function readString(row: Record<string, unknown>, key: string): string {
   const value = row[key];
@@ -58,7 +118,7 @@ function buildOptionalTextFields(
 }
 
 export function rowToNotification(row: StoredNotificationRow): Notification {
-  const actions = parseJsonArray<NotificationAction>(row.actions);
+  const actions = parseJsonArray(row.actions).filter(isNotificationAction);
   const payload = parseJsonObject(row.payload);
   const deepLink = buildDeepLink(row);
   const optionalText = buildOptionalTextFields(row);
@@ -101,7 +161,7 @@ export function clientRowToInteraction(
     source_namespace: readString(row, 'source_namespace'),
     source_type: readString(row, 'source_type'),
     source_id: readString(row, 'source_id'),
-    category: readString(row, 'category') as StoredNotificationRow['category'],
+    category: readCategory(row),
     priority: Number(row['priority'] ?? 0),
     group_key: readNullableString(row, 'group_key'),
     title: readString(row, 'title'),

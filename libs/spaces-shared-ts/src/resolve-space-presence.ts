@@ -29,6 +29,12 @@ export function isViewerSpaceHost(
   );
 }
 
+type SpaceRole = 'host' | 'guest';
+
+function viewerRole(spaceRow: SpaceRow | null, myId: string): SpaceRole {
+  return isViewerSpaceHost(spaceRow, myId) ? 'host' : 'guest';
+}
+
 export function resolveSpacePresence(args: {
   readonly spaceEnabled: boolean;
   readonly spaceLoading: boolean;
@@ -50,16 +56,12 @@ export function resolveSpacePresence(args: {
   if (args.isOpenLocally && args.isMember) {
     return {
       status: 'active',
-      role: isViewerSpaceHost(args.spaceRow, args.myId) ? 'host' : 'guest',
+      role: viewerRole(args.spaceRow, args.myId),
     };
   }
   return {
     status: 'join',
     ended: false,
-    role: args.isMember
-      ? isViewerSpaceHost(args.spaceRow, args.myId)
-        ? 'host'
-        : 'guest'
-      : null,
+    role: args.isMember ? viewerRole(args.spaceRow, args.myId) : null,
   };
 }

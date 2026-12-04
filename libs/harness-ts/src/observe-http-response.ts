@@ -6,16 +6,21 @@ export function observeHttpResponse(
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
     let cancelled = false;
-    const abort = () => {
+    const detach = new AbortController();
+    const onAbort = () => {
       cancelled = true;
-      signal.removeEventListener('abort', abort);
+      detach.abort();
       reject(new HttpAbortError());
     };
-    if (signal.aborted) abort();
-    else signal.addEventListener('abort', abort, { once: true });
+    if (signal.aborted) onAbort();
+    else
+      signal.addEventListener('abort', onAbort, {
+        once: true,
+        signal: detach.signal,
+      });
     work.then(
       async (response) => {
-        signal.removeEventListener('abort', abort);
+        detach.abort();
         if (cancelled) {
           await response.body?.cancel().catch(() => undefined);
           return;
@@ -23,7 +28,7 @@ export function observeHttpResponse(
         resolve(response);
       },
       (error: unknown) => {
-        signal.removeEventListener('abort', abort);
+        detach.abort();
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     );

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export const LIGHT_CYCLES_HEADINGS = ['up', 'right', 'down', 'left'] as const;
 export type LightCyclesHeading = (typeof LIGHT_CYCLES_HEADINGS)[number];
 
@@ -15,13 +16,16 @@ export function isLightCyclesHeading(
 ): value is LightCyclesHeading {
   return (
     typeof value === 'string' &&
-    (LIGHT_CYCLES_HEADINGS as readonly string[]).includes(value)
+    LIGHT_CYCLES_HEADINGS.some((heading) => heading === value)
   );
 }
 
 function rotate(heading: LightCyclesHeading, by: number): LightCyclesHeading {
   const index = LIGHT_CYCLES_HEADINGS.indexOf(heading);
-  return LIGHT_CYCLES_HEADINGS[(index + by + 4) % 4]!;
+  return present(
+    LIGHT_CYCLES_HEADINGS[(index + by + 4) % 4],
+    'LIGHT_CYCLES_HEADINGS[(index + by + 4) % 4]'
+  );
 }
 
 export function oppositeHeading(

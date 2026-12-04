@@ -32,6 +32,7 @@
   "dependencies": {
     "@lingui/core": "catalog:",
     "@pkgs/a11y-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/chess-board-core-shared-ts": "workspace:*",
     "@pkgs/chess-board-root-client-ts": "workspace:*",
     "@pkgs/chess-board-root-shared-ts": "workspace:*",

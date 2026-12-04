@@ -8,6 +8,7 @@ type AttemptShown = {
   readonly read: boolean;
   readonly state: string | undefined;
   readonly complete: boolean;
+  readonly packComplete?: boolean | undefined;
 };
 
 export type PlayedAction = {
@@ -27,6 +28,10 @@ export function createPlayedAction(): PlayedAction {
       return action;
     },
   };
+}
+
+function completionCue(packComplete: boolean | undefined) {
+  return packComplete === true ? 'pack-completed' : 'puzzle-solved';
 }
 
 export function useContentAttemptCues(args: {
@@ -55,7 +60,9 @@ export function useContentAttemptCues(args: {
           }))
             port.play(cue);
       }
-      if (!before.complete && now.complete) port.play('puzzle-solved');
+      if (!before.complete && now.complete) {
+        port.play(completionCue(now.packComplete));
+      }
     });
   });
 }

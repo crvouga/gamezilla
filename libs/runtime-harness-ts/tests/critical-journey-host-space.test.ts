@@ -27,40 +27,52 @@ type World = {
   autoJoin: boolean;
 };
 
-function tabVisible(world: World, id: string): boolean | undefined {
-  const onTabs = world.screen === 'spaces' || world.screen === 'profile';
+function spacesListShown(world: World): boolean {
+  return world.screen === 'spaces' && world.listReady;
+}
+
+function navigationVisible(world: World, id: string): boolean | undefined {
   if (id === Handles.statusCurrentUser) return true;
-  if (id === Handles.tabSpaces || id === Handles.tabProfile) return onTabs;
-  if (id === Handles.spaceCreate) return world.screen === 'spaces';
-  if (id === Handles.spacesListReady) {
-    return world.screen === 'spaces' && world.listReady;
-  }
-  if (id === Handles.spacesHostingCount) {
-    return world.screen === 'spaces' && world.listReady && world.spacesLeft > 0;
-  }
-  if (id === Handles.spaceCard(HOST)) {
-    return (
-      world.screen === 'spaces' &&
-      world.listReady &&
-      world.spacesLeft > 0 &&
-      world.cardReady
-    );
-  }
-  if (id === Handles.profileDisplayUsername) {
-    return world.screen === 'profile' && world.profileReady;
-  }
+  if (id === Handles.tabSpaces || id === Handles.tabProfile)
+    return world.screen === 'spaces' || world.screen === 'profile';
   return undefined;
 }
 
-function visible(world: World, id: string): boolean {
-  const tab = tabVisible(world, id);
-  if (tab !== undefined) return tab;
+function hostingVisible(world: World, id: string): boolean | undefined {
+  if (id === Handles.spaceCreate) return world.screen === 'spaces';
+  if (id === Handles.spacesListReady) return spacesListShown(world);
+  if (id === Handles.spacesHostingCount)
+    return spacesListShown(world) && world.spacesLeft > 0;
+  if (id === Handles.spaceCard(HOST))
+    return spacesListShown(world) && world.spacesLeft > 0 && world.cardReady;
+  return undefined;
+}
+
+function profileVisible(world: World, id: string): boolean | undefined {
+  if (id === Handles.profileDisplayUsername)
+    return world.screen === 'profile' && world.profileReady;
+  return undefined;
+}
+
+function tabVisible(world: World, id: string): boolean | undefined {
+  return (
+    navigationVisible(world, id) ??
+    hostingVisible(world, id) ??
+    profileVisible(world, id)
+  );
+}
+
+function spaceVisible(world: World, id: string): boolean | undefined {
   if (id === Handles.spaceJoin) return world.screen === 'join';
   if (id === Handles.spaceClose) return world.screen === 'in-space';
   if (id === Handles.spaceEnd)
     return world.screen === 'in-space' && world.endLanded;
   if (id === Handles.spaceEndConfirm) return world.confirm;
   if (id === Handles.spaceMutationDismiss) return world.dismiss;
+  return undefined;
+}
+
+function lifecycleVisible(world: World, id: string): boolean | undefined {
   if (id === Handles.spaceEnded) return world.screen === 'ended';
   if (id === Handles.spaceTitle) return world.created;
   if (id === Handles.spaceMembersButton) return world.screen === 'in-space';
@@ -72,22 +84,40 @@ function visible(world: World, id: string): boolean {
       world.screen === 'ended'
     );
   }
+  return undefined;
+}
+
+function visible(world: World, id: string): boolean {
+  return (
+    tabVisible(world, id) ??
+    spaceVisible(world, id) ??
+    lifecycleVisible(world, id) ??
+    false
+  );
+}
+
+function applyNavigationTap(world: World, id: string): boolean {
+  if (id === Handles.tabProfile) {
+    world.screen = 'profile';
+    return true;
+  }
+  if (id === Handles.navBack && world.screen === 'settings') {
+    world.screen = 'profile';
+    return true;
+  }
+  if (id === Handles.tabSpaces || id === Handles.navBack) {
+    world.screen = 'spaces';
+    world.confirm = false;
+    return true;
+  }
   return false;
 }
 
-function applyTap(world: World, id: string): void {
-  world.taps.push(id);
-  if (id === Handles.tabProfile) world.screen = 'profile';
-  else if (id === Handles.navBack && world.screen === 'settings')
-    world.screen = 'profile';
-  else if (id === Handles.tabSpaces || id === Handles.navBack) {
-    world.screen = 'spaces';
-    world.confirm = false;
-  } else if (id === Handles.spaceCard(HOST)) world.screen = 'join';
+function applySpaceTap(world: World, id: string): void {
+  if (id === Handles.spaceCard(HOST)) world.screen = 'join';
   else if (id === Handles.spaceJoin) world.screen = 'in-space';
-  else if (id === Handles.spaceEnd) {
-    world.confirm = true;
-  } else if (id === Handles.spaceEndConfirm) {
+  else if (id === Handles.spaceEnd) world.confirm = true;
+  else if (id === Handles.spaceEndConfirm) {
     world.confirm = false;
     world.dismiss = true;
   } else if (id === Handles.spaceMutationDismiss) {
@@ -100,65 +130,85 @@ function applyTap(world: World, id: string): void {
   }
 }
 
+function applyTap(world: World, id: string): void {
+  world.taps.push(id);
+  if (!applyNavigationTap(world, id)) applySpaceTap(world, id);
+}
+
+function assertNodeState(
+  world: World,
+  id: string,
+  state: WaitState | WaitTextCondition
+): void {
+  if (typeof state === 'object') return;
+  if (state === 'visible' && !visible(world, id)) {
+    throw new Error(`${id} is not visible`);
+  }
+  if (state === 'hidden' && visible(world, id)) {
+    throw new Error(`${id} is visible`);
+  }
+}
+
+function revealOnExpect(world: World, id: string): void {
+  if (id === Handles.spacesListReady) world.listReady = true;
+  if (id === Handles.spaceCard(HOST)) world.cardReady = true;
+  if (id === Handles.profileDisplayUsername) world.profileReady = true;
+  if (id === Handles.spaceEnd) world.endLanded = true;
+}
+
+function unusedNodeGesture(): Promise<never> {
+  return Promise.reject(new Error('unused'));
+}
+
 function node(world: World, id: string): DriverNode {
-  const shown = (): boolean => visible(world, id);
-  const assertState = (state: WaitState | WaitTextCondition): void => {
-    if (typeof state === 'object') return;
-    if (state === 'visible' && !shown()) {
-      throw new Error(`${id} is not visible`);
-    }
-    if (state === 'hidden' && shown()) throw new Error(`${id} is visible`);
-  };
-  const self: DriverNode = {
-    get: (child) => node(world, child),
+  return {
+    get: () => {
+      throw new Error('the host-space journey does not read nested nodes');
+    },
     attribute: () => Promise.resolve(null),
     tap: async () => {
       if (id === Handles.spaceJoin && world.autoJoin) {
         world.screen = 'in-space';
         throw new Error('Join disappeared as saved participation opened');
       }
-      assertState('visible');
+      assertNodeState(world, id, 'visible');
       applyTap(world, id);
     },
-    tapAt: () => Promise.reject(new Error('unused')),
-    drag: () => Promise.reject(new Error('unused')),
+    tapAt: unusedNodeGesture,
+    drag: unusedNodeGesture,
     layout: () => Promise.resolve(null),
     selectFile: async () => {},
-    input: () => Promise.reject(new Error('unused')),
-    clear: () => Promise.reject(new Error('unused')),
-    key: () => Promise.reject(new Error('unused')),
-    scroll: () => Promise.reject(new Error('unused')),
+    input: unusedNodeGesture,
+    clear: unusedNodeGesture,
+    key: unusedNodeGesture,
+    scroll: unusedNodeGesture,
     wait: (
       state: WaitState | WaitTextCondition,
       _options?: DriverWaitOptions
     ) => {
-      assertState(state);
+      assertNodeState(world, id, state);
       return Promise.resolve();
     },
     expect: {
       visible: () => {
-        if (id === Handles.spacesListReady) world.listReady = true;
-        if (id === Handles.spaceCard(HOST)) world.cardReady = true;
-        if (id === Handles.profileDisplayUsername) world.profileReady = true;
-        if (id === Handles.spaceEnd) world.endLanded = true;
-        assertState('visible');
+        revealOnExpect(world, id);
+        assertNodeState(world, id, 'visible');
         return Promise.resolve();
       },
       hidden: () => {
-        assertState('hidden');
+        assertNodeState(world, id, 'hidden');
         return Promise.resolve();
       },
       text: () => Promise.resolve(),
     },
-    isVisible: () => Promise.resolve(shown()),
+    isVisible: () => Promise.resolve(visible(world, id)),
     text: () => {
-      assertState('visible');
+      assertNodeState(world, id, 'visible');
       return Promise.resolve(
         id === Handles.profileDisplayUsername ? `@${HOST}` : null
       );
     },
   };
-  return self;
 }
 
 function driver(

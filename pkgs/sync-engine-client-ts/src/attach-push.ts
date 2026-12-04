@@ -5,9 +5,9 @@ import type {
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import { clearRemovedPushApplied } from '@pkgs/sync-engine-shared-ts/push-applied';
+import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { commitPendingPushSeqs, handlePush } from './attach-push-handle';
 import { deriveScopeRowTopics } from './attach-push-held-rows';
 import type {
@@ -15,6 +15,7 @@ import type {
   PushSubscriptions,
 } from './push-subscriptions';
 import { createPushSubscriptions } from './push-subscriptions';
+import type { ActiveSubscription } from './subscription-runtime';
 
 async function countPendingMutations(db: SqlClient): Promise<number> {
   const rows = await db.query(sql<{ c: number | string }>`
@@ -67,30 +68,42 @@ async function refreshHeldRowTopics(bag: PushSubscriptions): Promise<void> {
   }
 }
 
+function entryTopicsFor(
+  bag: PushSubscriptions,
+  sub: ActiveSubscription,
+  ctx: QueryChannelsCtx
+): readonly Topic[] {
+  const query = bag.options.queryRegistry[sub.name];
+  if (query?.entryChannel === false) return [];
+  return (
+    query?.entryChannel?.(sub.params, ctx) ??
+    bag.options.defaultEntryChannel?.(sub.params, ctx) ??
+    []
+  );
+}
+
+function addDesiredScope(
+  desired: Map<Topic, Set<string>>,
+  topic: Topic,
+  scope: string
+): void {
+  let scopes = desired.get(topic);
+  if (scopes === undefined) {
+    scopes = new Set();
+    desired.set(topic, scopes);
+  }
+  scopes.add(scope);
+}
+
 function collectDesiredTopics(bag: PushSubscriptions): Map<Topic, Set<string>> {
   const ctx = bag.options.getChannelsCtx();
   const desired = new Map<Topic, Set<string>>();
-  const defaultEntry = bag.options.defaultEntryChannel;
   for (const sub of bag.options.runtime.listActive()) {
-    const query = bag.options.queryRegistry[sub.name];
-    const entry =
-      query?.entryChannel === false
-        ? ([] as Topic[])
-        : (query?.entryChannel?.(sub.params as never, ctx) ??
-          defaultEntry?.(sub.params, ctx) ??
-          ([] as Topic[]));
-    const rowDerived = bag.scopeRowTopics.get(sub.scope) ?? [];
-    const channels = [...entry, ...rowDerived].filter(
-      (topic) => bag.options.canSubscribe?.(topic, ctx) ?? true
-    );
-    for (const topic of channels) {
-      let scopes = desired.get(topic);
-      if (scopes === undefined) {
-        scopes = new Set();
-        desired.set(topic, scopes);
-      }
-      scopes.add(sub.scope);
-    }
+    const channels = [
+      ...entryTopicsFor(bag, sub, ctx),
+      ...(bag.scopeRowTopics.get(sub.scope) ?? []),
+    ].filter((topic) => bag.options.canSubscribe?.(topic, ctx) ?? true);
+    for (const topic of channels) addDesiredScope(desired, topic, sub.scope);
   }
   return desired;
 }
@@ -127,7 +140,9 @@ function remake(
   bag.unbindStatus = null;
   try {
     bag.pubsub.close();
-  } catch {}
+  } catch (error) {
+    warnPush('[push] pubsub close failed', error);
+  }
   bag.pubsub = bag.options.remakePubSub();
   bag.options.onPubSubChanged?.(bag.pubsub);
   bag.lastTopicKey = topicKey(desired);

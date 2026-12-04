@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { restoreSpaceConnection } from '@libs/spaces-harness-ts/space-idle-actions';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { fakeProductHarness } from './fake-product-harness';
 
 function reconnectRig(previousAt: number, deliveryMs: number) {
   const { clock } = createHarnessClock({ startMs: 1000 });
   let activityAt = previousAt;
   let returnedAt: number | undefined;
-  const s = {
+  const s = fakeProductHarness({
     actors: new Map([
       [
         'alice',
@@ -40,7 +40,7 @@ function reconnectRig(previousAt: number, deliveryMs: number) {
       waitForIdle: async () => {},
       scheduler: { virtual: true, starvedAdvances: () => 0 },
     },
-  } as unknown as ProductHarness;
+  });
   return { s, clock };
 }
 

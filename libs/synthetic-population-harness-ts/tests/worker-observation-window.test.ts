@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { observeWorkerBeats } from '@libs/synthetic-population-harness-ts/population-worker';
 import { workerNow } from '@libs/synthetic-population-harness-ts/worker-clock';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { openHarness } from './open-synthetic-population-harness';
 
@@ -21,14 +22,14 @@ test('the worker endpoints record every five-second beat through fifteen minutes
                 at: string | Date;
               }>`SELECT MAX(heartbeat_at) AS at FROM population_workers WHERE deleted_at IS NULL`
             );
-            expect(new Date(latest!.at).getTime()).toBe(now);
+            expect(new Date(present(latest, 'latest').at).getTime()).toBe(now);
           }
           seen.push(now);
         });
       },
     })
   );
-  expect(seen.map((instant) => instant - seen[0]!)).toEqual(
+  expect(seen.map((instant) => instant - present(seen[0], 'seen[0]'))).toEqual(
     Array.from({ length: 181 }, (_, index) => index * 5_000)
   );
 });

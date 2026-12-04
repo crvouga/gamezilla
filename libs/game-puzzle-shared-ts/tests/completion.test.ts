@@ -80,7 +80,9 @@ describe('derivePuzzleCompletion (§8 ledger)', () => {
       rated: true,
     });
   });
+});
 
+describe('derivePuzzleCompletion losses', () => {
   test('an abandoned play reports the ledger loss', () => {
     const interactions = [
       row({ kind: 'started', puzzleId: 'p1', at: '2026-01-01T00:00:00.000Z' }),
@@ -109,7 +111,9 @@ describe('derivePuzzleCompletion (§8 ledger)', () => {
     expect(completion?.delta).toBeLessThan(0);
     expect(completion?.rated).toBe(true);
   });
+});
 
+describe('derivePuzzleCompletion repeats', () => {
   test('a repeat play of the same puzzle is unrated and shows no delta', () => {
     const interactions = [
       row({ kind: 'started', puzzleId: 'p1', at: '2026-01-01T00:00:00.000Z' }),

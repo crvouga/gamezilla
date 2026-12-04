@@ -6,7 +6,10 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
-import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
+import {
+  INITIAL_SYNC_STATUS,
+  type SyncStatusListener,
+} from '@pkgs/sync-engine-client-ts/sync-status';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
@@ -35,35 +38,89 @@ function createDevice() {
   };
 }
 
+function unusedMember(): never {
+  throw new Error('This notice does not use this sync engine member');
+}
+
 function createEngineStub(initial: typeof INITIAL_SYNC_STATUS) {
   let status = initial;
-  const listeners = new Set<() => void>();
+  const listeners = new Set<SyncStatusListener>();
   const reconnects = { count: 0 };
-  const engine = {
+  const engine: SyncEngine = {
+    db: {
+      connect: unusedMember,
+      disconnect: unusedMember,
+      query: unusedMember,
+      run: unusedMember,
+      transaction: unusedMember,
+      prepare: unusedMember,
+    },
     watch: () => {
       throw new Error('This notice reads no rows');
     },
+    openQuery: unusedMember,
     connect: async () => {
       reconnects.count += 1;
     },
+    disconnect: unusedMember,
+    clearLocalData: unusedMember,
+    waitForFirstSync: unusedMember,
+    refreshQueries: unusedMember,
+    subscribeQuery: unusedMember,
+    subscribeQueries: unusedMember,
     status: {
       getSnapshot: () => status,
-      subscribe: (listener: () => void) => {
+      subscribe: (listener: SyncStatusListener) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
     },
-  } as unknown as SyncEngine;
+    mutationOutcome: unusedMember,
+    mutationFeedback: unusedMember,
+    listRejections: unusedMember,
+    unheardRefusals: unusedMember,
+    pendingMutationCount: unusedMember,
+    wakeUploads: unusedMember,
+    notifyLocalMutation: unusedMember,
+    ensurePush: unusedMember,
+    openOperation: unusedMember,
+    blobs: { put: unusedMember },
+    cancelUnacceptedMutation: unusedMember,
+    registerMutationDrain: unusedMember,
+  };
   return {
     engine,
     reconnects,
     change: (next: Partial<typeof INITIAL_SYNC_STATUS>): void => {
       status = { ...status, ...next };
-      for (const listener of listeners) listener();
+      for (const listener of listeners) listener(status);
       flush();
     },
   };
 }
+
+// regression: connection-blip-announces-unsynced-changes
+test('a brief connection miss while online is not announced as unsynced changes', () => {
+  const device = createDevice();
+  const stub = createEngineStub({
+    ...INITIAL_SYNC_STATUS,
+    online: true,
+    hasSynced: true,
+    lastError: 'The connection is currently unavailable.',
+  });
+  renderWithI18n(() => (
+    <device.Phone>
+      <SyncEngineProvider value={stub.engine}>
+        <ContentConnectionStatus>{null}</ContentConnectionStatus>
+      </SyncEngineProvider>
+    </device.Phone>
+  ));
+  device.settle();
+  expect(
+    screen.queryByText('Changes have not reached your other devices')
+  ).toBeNull();
+  expect(screen.queryByText('You are offline')).toBeNull();
+});
 
 test('a late failed request does not insert another panel above offline authoring', () => {
   // regression: offline-authoring-late-error-layout-shift

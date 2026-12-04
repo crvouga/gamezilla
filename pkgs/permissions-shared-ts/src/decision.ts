@@ -56,6 +56,16 @@ function notGranted(policy: PolicyVersion, action: string): Decision {
   return deny(policy, action, policy.denialReasons?.[action] ?? 'not_granted');
 }
 
+function unlockEntryOf(
+  policy: PolicyVersion,
+  action: string,
+  reason: string
+): UnlockEntry | undefined {
+  const byReason: Partial<Record<string, UnlockEntry>> | undefined =
+    policy.unlockRefs?.[action];
+  return byReason?.[reason];
+}
+
 export function resolveUnlockRef(
   policy: PolicyVersion,
   unlockRef: string
@@ -63,8 +73,8 @@ export function resolveUnlockRef(
   const at = unlockRef.lastIndexOf(UNLOCK_SEPARATOR);
   if (at <= 0) return undefined;
   const action = unlockRef.slice(0, at);
-  const reason = unlockRef.slice(at + 1) as DenialReason;
-  return policy.unlockRefs?.[action]?.[reason];
+  const reason = unlockRef.slice(at + 1);
+  return unlockEntryOf(policy, action, reason);
 }
 
 export function treatmentOf(

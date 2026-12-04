@@ -60,7 +60,7 @@ export function styleLabel(key: StyleKey): string {
 }
 
 export function isStyleKey(key: string): key is StyleKey {
-  return (STYLE_KEYS as readonly string[]).includes(key);
+  return STYLE_KEYS.some((styleKey) => styleKey === key);
 }
 
 export function styleKeyOrDefault(key: string): StyleKey {
@@ -74,25 +74,35 @@ export function loadedAvatarStyle(key: string): AvatarStyle | undefined {
   return loaded.get(styleKeyOrDefault(key));
 }
 
+function isAvatarStyle(value: unknown): value is AvatarStyle {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'create' in value &&
+    typeof value.create === 'function'
+  );
+}
+
 export function loadAvatarStyle(key: string): Promise<AvatarStyle> {
   const styleKey = styleKeyOrDefault(key);
   const ready = loaded.get(styleKey);
   if (ready !== undefined) return Promise.resolve(ready);
   const pending = loading.get(styleKey);
   if (pending !== undefined) return pending;
-  const load = loaders[styleKey] as () => Promise<unknown>;
-  const started = load().then(
-    (style) => {
-      const art = style as AvatarStyle;
-      loaded.set(styleKey, art);
+  const load: () => Promise<unknown> = loaders[styleKey];
+  const started = load()
+    .then((style) => {
+      if (!isAvatarStyle(style)) {
+        throw new TypeError(
+          `DiceBear loader for ${styleKey} returned no style`
+        );
+      }
+      loaded.set(styleKey, style);
+      return style;
+    })
+    .finally(() => {
       loading.delete(styleKey);
-      return art;
-    },
-    (error: unknown) => {
-      loading.delete(styleKey);
-      throw error;
-    }
-  );
+    });
   loading.set(styleKey, started);
   return started;
 }

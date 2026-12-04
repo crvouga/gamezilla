@@ -5,6 +5,7 @@
     "../../pkgs/ui-root-client-ts/src/css-modules.d.ts",
     "../../pkgs/ui-root-client-ts/src/lucide-icons.d.ts",
     "../../pkgs/ui-root-client-ts/src/lingui-augmentation.ts",
+    "../app-root-shared-ts/src/vite-env.d.ts",
     "./conformance/**/*.ts",
     "./goal/**/*.ts",
     "./naming/**/*.ts",

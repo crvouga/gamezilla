@@ -1,4 +1,5 @@
 // @io-wall-ok random filesystem environment
+import { isJsonRecord } from './json-shapes';
 import type { StackIdpOrigins } from './stack-idp-accounts';
 
 export type StackAddresses = {
@@ -30,6 +31,26 @@ export async function readStackAddresses(): Promise<StackAddresses> {
     );
   }
   const { readFileSync } = await import('node:fs');
-  const parsed = JSON.parse(readFileSync(path, 'utf8')) as StackAddresses;
+  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  if (!isStackAddresses(parsed))
+    throw new Error(`${path} is not a stack manifest`);
   return parsed;
+}
+
+const STACK_ADDRESS_FIELDS = [
+  'apiOrigin',
+  'dataDir',
+  'webOrigin',
+  'billingOrigin',
+  'databaseUrl',
+] as const;
+
+function isStackAddresses(value: unknown): value is StackAddresses {
+  return (
+    isJsonRecord(value) &&
+    STACK_ADDRESS_FIELDS.every((field) => typeof value[field] === 'string') &&
+    isJsonRecord(value['idpOrigins']) &&
+    typeof value['idpOrigins']['google'] === 'string' &&
+    typeof value['idpOrigins']['apple'] === 'string'
+  );
 }

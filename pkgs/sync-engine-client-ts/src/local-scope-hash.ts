@@ -1,4 +1,5 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
 import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -24,7 +25,8 @@ export async function computeLocalScopeHash(args: {
 
   const ctx: QueryCtx = {
     db: {
-      query: (query) => args.db.query(query as never) as Promise<QueryRow[]>,
+      query: (query) =>
+        args.db.query(new Sql<QueryRow>(query.strings, query.values)),
     },
     env: {
       actorId: args.env.actorId,

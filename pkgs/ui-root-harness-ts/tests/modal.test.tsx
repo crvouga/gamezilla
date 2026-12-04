@@ -48,7 +48,7 @@ function Dialog(props: {
   );
 }
 
-describe('ModalRoot', () => {
+function registerModal15Part1(): void {
   test('exposes a labelled dialog, moves focus in, and restores it on close', () => {
     const [open, setOpen] = createSignal(false);
     renderUi(() => (
@@ -85,7 +85,9 @@ describe('ModalRoot', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(trigger).toHaveFocus();
   });
+}
 
+function registerModal15Part2(): void {
   test('backdrop click dismisses unless dismissOnBackdrop is false', () => {
     const onClose = mock();
     const [dismiss, setDismiss] = createSignal(true);
@@ -108,7 +110,9 @@ describe('ModalRoot', () => {
     fireEvent.click(mustQuery('[data-component="ModalScrim"]'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+}
 
+function registerModal15Part3(): void {
   test('Escape closes only the top surface', async () => {
     const user = userEvent.setup();
     const closeFirst = mock();
@@ -141,7 +145,9 @@ describe('ModalRoot', () => {
     await user.keyboard('{Escape}');
     expect(closeFirst).toHaveBeenCalledTimes(1);
   });
+}
 
+function registerModal15Part4(): void {
   test('throws when a visible modal has no SurfaceStackProvider', () => {
     const thrown: { message: string | null } = { message: null };
     renderUi(() => (
@@ -157,9 +163,16 @@ describe('ModalRoot', () => {
     ));
     expect(thrown.message).toMatch(/SurfaceStackProvider missing/);
   });
+}
+
+describe('ModalRoot', () => {
+  registerModal15Part1();
+  registerModal15Part2();
+  registerModal15Part3();
+  registerModal15Part4();
 });
 
-describe('ModalContent', () => {
+function registerModal16Part1(): void {
   test('width comes only from size buckets, clamped to the layout', () => {
     renderUi(
       () => (
@@ -190,7 +203,9 @@ describe('ModalContent', () => {
     expect(sheet.className).toMatch(/\bdialogEnter\b/);
     expect(sheet.className).toMatch(/\bp-5\b/);
   });
+}
 
+function registerModal16Part2(): void {
   test('footer stacks full width on compact and is one row on wide', () => {
     const footer = (): JSX.Element => (
       <ModalFooter dataSet={{ testid: 'footer' }}>
@@ -209,7 +224,9 @@ describe('ModalContent', () => {
     const names = screen.getAllByRole('button').map((b) => b.textContent);
     expect(names).toEqual(['Go', 'Nah']);
   });
+}
 
+function registerModal16Part3(): void {
   test('ModalButton maps variants onto Button intents', () => {
     renderUi(() => (
       <ModalFooter>
@@ -231,9 +248,15 @@ describe('ModalContent', () => {
     expect(cancel).toHaveAttribute('data-intent', 'neutral');
     expect(cancel).toHaveAttribute('data-variant', 'ghost');
   });
+}
+
+describe('ModalContent', () => {
+  registerModal16Part1();
+  registerModal16Part2();
+  registerModal16Part3();
 });
 
-describe('ConfirmationModal', () => {
+function registerModal17Part1(): void {
   test('confirm / cancel wiring, submitting lock, and error caption', async () => {
     const user = userEvent.setup();
     const onConfirm = mock();
@@ -283,4 +306,8 @@ describe('ConfirmationModal', () => {
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(2);
   });
+}
+
+describe('ConfirmationModal', () => {
+  registerModal17Part1();
 });

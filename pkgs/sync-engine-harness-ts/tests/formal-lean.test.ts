@@ -5,19 +5,22 @@ import {
   ALLOWED_LEAN_AXIOMS,
   checkLean,
 } from '@pkgs/sync-engine-harness-ts/formal-tools';
+import { z } from 'zod';
 
 const LEAN_DIR = join(import.meta.dirname, '../formal/lean');
 const FORBIDDEN =
   /\b(sorry|admit|axiom|native_decide|unsafe|implemented_by|partial|opaque|extern)\b/;
 
-type LeanManifest = {
-  readonly toolchain: string;
-  readonly theorems: readonly {
-    readonly id: string;
-    readonly name: string;
-    readonly file: string;
-  }[];
-};
+const leanManifestSchema = z.object({
+  toolchain: z.string(),
+  theorems: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      file: z.string(),
+    })
+  ),
+});
 
 function leanSources(): string[] {
   return readdirSync(join(LEAN_DIR, 'syncproofs'))
@@ -37,9 +40,9 @@ test('the Lean sources contain no unproved or axiomatic escape hatch', () => {
 const leanCheck = checkLean();
 
 test('every theorem the manifest names is proved from at most the standard axioms', async () => {
-  const manifest = JSON.parse(
-    readFileSync(join(LEAN_DIR, 'manifest.json'), 'utf8')
-  ) as LeanManifest;
+  const manifest = leanManifestSchema.parse(
+    JSON.parse(readFileSync(join(LEAN_DIR, 'manifest.json'), 'utf8'))
+  );
   const lean = await leanCheck;
   expect(lean.built, lean.output).toBe(true);
   for (const theorem of manifest.theorems) {

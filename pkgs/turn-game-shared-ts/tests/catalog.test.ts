@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PuzzlesCapability } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import {
   createTurnGames,
@@ -66,7 +67,9 @@ test('a capability is offered only by a game that supplies it', () => {
   expect(rules.offers('counter', 'matchmaking')).toBe(false);
   expect(rules.capability('counter', 'matchmaking')).toBeUndefined();
   expect(rules.offers('unregistered', 'vs-bot')).toBe(false);
-  expect(offeredCapabilities(rules.games[0]!)).toEqual(['vs-human', 'vs-bot']);
+  expect(
+    offeredCapabilities(present(rules.games[0], 'rules.games[0]'))
+  ).toEqual(['vs-human', 'vs-bot']);
 });
 
 test('a clock choice belongs only to a game offering matchmaking', () => {
@@ -105,9 +108,11 @@ test('only the game granted it keeps the unprefixed matchmaking namespace', () =
 });
 
 test('finding an opponent is refused without history, whose record every matched game offers', () => {
-  const capabilities = {
+  const capabilities: TurnGameCapabilities = {
     matchmaking: matchmaking('counter/'),
-  } as unknown as TurnGameCapabilities;
+    history,
+  };
+  Reflect.deleteProperty(capabilities, 'history');
   expect(() => createTurnGames([registration(capabilities)])).toThrow(
     'counter: offering matchmaking needs history too (every finished matched game offers its game record) — add capabilities.history'
   );
@@ -132,7 +137,9 @@ test('puzzles need no other capability, and their namespace is the game id', () 
     registration({ puzzles: puzzles('counter/') }),
   ]);
   expect(rules.offers('counter', 'puzzles')).toBe(true);
-  expect(offeredCapabilities(rules.games[0]!)).toEqual(['puzzles']);
+  expect(
+    offeredCapabilities(present(rules.games[0], 'rules.games[0]'))
+  ).toEqual(['puzzles']);
   expect(() =>
     createTurnGames([registration({ puzzles: puzzles('other/') })])
   ).toThrow('counter: puzzle namespace "other/" is not "counter/"');

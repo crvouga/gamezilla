@@ -7,10 +7,22 @@ import {
 } from '@pkgs/billing-paddle-shared-ts/offer-reconcile';
 import { PaddleApi } from '@pkgs/billing-paddle-shared-ts/paddle-api';
 import { CONTRACT_OFFER } from '@pkgs/billing-root-shared-ts/contract-fixtures';
-import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
+import type {
+  OfferPriceSpec,
+  PlusMembershipOffer,
+} from '@pkgs/billing-root-shared-ts/offer';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 
 const log = createNoopLogger();
+
+function priceOf(
+  prices: Readonly<Record<string, OfferPriceSpec>>,
+  key: string
+): OfferPriceSpec {
+  const spec = prices[key];
+  if (spec === undefined) throw new Error(`offer has no ${key} price`);
+  return spec;
+}
 const ctx = { callbackUrl: 'https://api.test/api/billing/callback/paddle' };
 
 const OFFER: PlusMembershipOffer = {
@@ -18,7 +30,7 @@ const OFFER: PlusMembershipOffer = {
   prices: {
     ...CONTRACT_OFFER.prices,
     subscription_monthly: {
-      ...CONTRACT_OFFER.prices['subscription_monthly']!,
+      ...priceOf(CONTRACT_OFFER.prices, 'subscription_monthly'),
       currencyOptions: {
         inr: { unitAmount: 4900 },
         eur: { unitAmount: 650 },
@@ -40,7 +52,7 @@ function open() {
 
 describe('paddlePriceBody', () => {
   test('the offer price in Paddle terms', () => {
-    const spec = OFFER.prices['subscription_monthly']!;
+    const spec = priceOf(OFFER.prices, 'subscription_monthly');
     const { body, unpriced } = paddlePriceBody(OFFER, spec);
     expect(body.unit_price).toEqual({ amount: '700', currency_code: 'USD' });
     expect(body.billing_cycle).toEqual({ interval: 'month', frequency: 1 });
@@ -78,7 +90,9 @@ describe('reconcilePaddleOffer', () => {
     );
     expect(result.unpricedCurrencies).toEqual(['ngn']);
   });
+});
 
+describe('reconcilePaddleOffer on a second run', () => {
   test('a second run is a no-op', async () => {
     const { paddle, api } = open();
     const first = await reconcilePaddleOffer(api, OFFER, ctx, log);
@@ -107,7 +121,7 @@ describe('reconcilePaddleOffer', () => {
       prices: {
         ...OFFER.prices,
         subscription_yearly: {
-          ...OFFER.prices['subscription_yearly']!,
+          ...priceOf(OFFER.prices, 'subscription_yearly'),
           unitAmount: 5000,
         },
       },
@@ -117,7 +131,9 @@ describe('reconcilePaddleOffer', () => {
     const yearly = paddle.prices.get(second.prices[1]?.priceId ?? '');
     expect(yearly?.unit_price.amount).toBe('5000');
   });
+});
 
+describe('reconcilePaddleOffer when the offer changes', () => {
   test('a new billing cycle retires the old price for a new one', async () => {
     const { paddle, api } = open();
     const first = await reconcilePaddleOffer(api, OFFER, ctx, log);
@@ -126,7 +142,7 @@ describe('reconcilePaddleOffer', () => {
       prices: {
         ...OFFER.prices,
         subscription_yearly: {
-          ...OFFER.prices['subscription_yearly']!,
+          ...priceOf(OFFER.prices, 'subscription_yearly'),
           interval: 'month',
         },
       },

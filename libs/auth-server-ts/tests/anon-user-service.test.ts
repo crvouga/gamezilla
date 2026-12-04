@@ -24,17 +24,40 @@ async function migrate(db: SqlClient): Promise<void> {
   );
 }
 
+type AnonFixture = {
+  db: SqlClient;
+  ensureAnon: EnsureAnonUserUseCase;
+  anonUsers: AnonUserService;
+};
+
+async function openAnonFixture(): Promise<AnonFixture> {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  await migrate(db);
+  return {
+    db,
+    ensureAnon: new EnsureAnonUserUseCase(db, adapters),
+    anonUsers: new AnonUserService(db, adapters),
+  };
+}
+
+function idpAuthServer(): AuthServerPort {
+  return {
+    provider: 'idp',
+    deleteUser: () =>
+      Promise.reject(new Error('deleteUser is outside this fixture')),
+    verifySessionToken: async () => null,
+    getUser: async () => null,
+  };
+}
+
 describe('AnonUserService', () => {
   let db: SqlClient;
   let ensureAnon: EnsureAnonUserUseCase;
   let anonUsers: AnonUserService;
 
   beforeEach(async () => {
-    db = SqlClientImplBunSqlite.open(':memory:');
-    await db.connect();
-    await migrate(db);
-    ensureAnon = new EnsureAnonUserUseCase(db, adapters);
-    anonUsers = new AnonUserService(db, adapters);
+    ({ db, ensureAnon, anonUsers } = await openAnonFixture());
   });
 
   afterEach(async () => {
@@ -77,6 +100,20 @@ describe('AnonUserService', () => {
     expect(next.userId).not.toBe(first.userId);
     expect(await anonUsers.findUserIdByDeviceId(DEVICE_ID)).toBe(next.userId);
   });
+});
+
+describe('AnonUserService device lifecycle', () => {
+  let db: SqlClient;
+  let ensureAnon: EnsureAnonUserUseCase;
+  let anonUsers: AnonUserService;
+
+  beforeEach(async () => {
+    ({ db, ensureAnon, anonUsers } = await openAnonFixture());
+  });
+
+  afterEach(async () => {
+    await db.disconnect();
+  });
 
   // regression: signed-out-device-stays-listed
   test('a device leaving an account tombstones its membership there', async () => {
@@ -113,6 +150,20 @@ describe('AnonUserService', () => {
       forceNew: true,
     });
     expect(next.userId).not.toBe(first.userId);
+  });
+});
+
+describe('AnonUserService device rebinding', () => {
+  let db: SqlClient;
+  let ensureAnon: EnsureAnonUserUseCase;
+  let anonUsers: AnonUserService;
+
+  beforeEach(async () => {
+    ({ db, ensureAnon, anonUsers } = await openAnonFixture());
+  });
+
+  afterEach(async () => {
+    await db.disconnect();
   });
 
   test('unbound device adopts a client-proposed user id', async () => {
@@ -163,11 +214,7 @@ describe('AccountProvisioningService upgrade', () => {
   let anonUsers: AnonUserService;
 
   beforeEach(async () => {
-    db = SqlClientImplBunSqlite.open(':memory:');
-    await db.connect();
-    await migrate(db);
-    ensureAnon = new EnsureAnonUserUseCase(db, adapters);
-    anonUsers = new AnonUserService(db, adapters);
+    ({ db, ensureAnon, anonUsers } = await openAnonFixture());
   });
 
   afterEach(async () => {
@@ -178,18 +225,11 @@ describe('AccountProvisioningService upgrade', () => {
     const anon = await ensureAnon.execute({
       deviceId: DEVICE_ID,
     });
-    const authServer: AuthServerPort = {
-      provider: 'idp',
-      deleteUser: () =>
-        Promise.reject(new Error('deleteUser is outside this fixture')),
-      verifySessionToken: async () => null,
-      getUser: async () => null,
-    };
 
     const accountId = await new EnsureInternalAccountUseCase(
       db,
       adapters,
-      authServer
+      idpAuthServer()
     ).execute({
       externalUserId: 'ext_1',
       upgradeUserId: anon.userId,
@@ -216,18 +256,10 @@ describe('AccountProvisioningService upgrade', () => {
       VALUES (${'idp:ext_existing'}, ${other.userId}, 'idp', 'ext_existing', '{}', ${now})
     `);
 
-    const authServer: AuthServerPort = {
-      provider: 'idp',
-      deleteUser: () =>
-        Promise.reject(new Error('deleteUser is outside this fixture')),
-      verifySessionToken: async () => null,
-      getUser: async () => null,
-    };
-
     const accountId = await new EnsureInternalAccountUseCase(
       db,
       adapters,
-      authServer
+      idpAuthServer()
     ).execute({
       externalUserId: 'ext_existing',
       upgradeUserId: anon.userId,

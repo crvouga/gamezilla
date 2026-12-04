@@ -37,6 +37,64 @@ function executionGeneration(
     : `${execution.epoch}:${execution.inputGeneration}`;
 }
 
+function idlePresentation(): SimulationPresentation {
+  return { position: null, paused: true, stale: true };
+}
+
+type PresentationLink = {
+  replica: SimulationReplica | null;
+  refresh: (() => void) | null;
+  connected: boolean;
+};
+
+type PresentationWiring = {
+  readonly live: MatchRoomClient;
+  readonly current: Accessor<MultiplayerGame>;
+  readonly rules: ReturnType<typeof useTurnGames>;
+  readonly clock: ReturnType<typeof useClock>;
+  readonly online: Accessor<boolean>;
+  readonly link: PresentationLink;
+  readonly setShown: (value: SimulationPresentation) => void;
+};
+
+function connectPresentation(wiring: PresentationWiring): () => void {
+  const { live, current, rules, clock, online, link, setShown } = wiring;
+  const definition = rules.simulation(
+    rules.forPosition(untrack(current).fen).id
+  );
+  if (definition === undefined) {
+    throw new Error('the matched game has no simulation for its position');
+  }
+  const acceptedRoom = () =>
+    matchingMultiplayerRoomGame(
+      untrack(current),
+      matchRoomGame(live.getSnapshot())
+    );
+  const connection = connectSimulationPresentation({
+    simulation: definition,
+    clock,
+    generation: () => executionGeneration(acceptedRoom()?.execution),
+    isReady: () =>
+      untrack(online) &&
+      acceptedRoom() !== null &&
+      RoomMetaAttr.isSynced.from(live.getSnapshot()),
+    send: live.sendSignal.bind(live),
+    subscribeSignal: live.subscribeSignal.bind(live),
+    subscribeRoom: live.subscribe.bind(live),
+    changed: setShown,
+    measure: simulationReplicaMeasures('matched'),
+    framed: simulationFrameMeasures('matched'),
+  });
+  link.replica = connection.replica;
+  link.refresh = connection.refresh;
+  if (link.connected) connection.refresh();
+  return () => {
+    connection.dispose();
+    if (link.replica === connection.replica) link.replica = null;
+    if (link.refresh === connection.refresh) link.refresh = null;
+  };
+}
+
 export function useMatchedSimulation(
   current: Accessor<MultiplayerGame>,
   room: Accessor<MatchRoomClient | null>,
@@ -45,60 +103,38 @@ export function useMatchedSimulation(
 ) {
   const rules = useTurnGames();
   const clock = useClock();
-  const [shown, setShown] = createSignal<SimulationPresentation>({
-    position: null,
-    paused: true,
-    stale: true,
-  });
-  let replica: SimulationReplica | null = null;
+  const [shown, setShown] = createSignal<SimulationPresentation>(
+    idlePresentation()
+  );
+  const link: PresentationLink = {
+    replica: null,
+    refresh: null,
+    connected: false,
+  };
   const key = createMemo(() =>
     current().outcome === 'ongoing' &&
     rules.simulation(rules.forPosition(current().fen).id) !== undefined
       ? current().id
       : ''
   );
-  let refresh: (() => void) | null = null;
-  let connected = false;
   createEffect(online, (now) => {
-    connected = now;
-    if (now) refresh?.();
+    link.connected = now;
+    if (now) link.refresh?.();
   });
   createEffect(
     () => [room(), key()] as const,
     ([live, id]) => {
-      setShown({ position: null, paused: true, stale: true });
+      setShown(idlePresentation());
       if (live === null || id === '') return;
-      const definition = rules.simulation(
-        rules.forPosition(untrack(current).fen).id
-      )!;
-      const acceptedRoom = () =>
-        matchingMultiplayerRoomGame(
-          untrack(current),
-          matchRoomGame(live.getSnapshot())
-        );
-      const connection = connectSimulationPresentation({
-        simulation: definition,
+      return connectPresentation({
+        live,
+        current,
+        rules,
         clock,
-        generation: () => executionGeneration(acceptedRoom()?.execution),
-        isReady: () =>
-          untrack(online) &&
-          acceptedRoom() !== null &&
-          RoomMetaAttr.isSynced.from(live.getSnapshot()),
-        send: live.sendSignal.bind(live),
-        subscribeSignal: live.subscribeSignal.bind(live),
-        subscribeRoom: live.subscribe.bind(live),
-        changed: setShown,
-        measure: simulationReplicaMeasures('matched'),
-        framed: simulationFrameMeasures('matched'),
+        online,
+        link,
+        setShown,
       });
-      replica = connection.replica;
-      refresh = connection.refresh;
-      if (connected) connection.refresh();
-      return () => {
-        connection.dispose();
-        if (replica === connection.replica) replica = null;
-        if (refresh === connection.refresh) refresh = null;
-      };
     }
   );
   const sides = createMemo(() =>
@@ -110,7 +146,7 @@ export function useMatchedSimulation(
   );
   const stale = createSettledConnectionLoss(() => shown().stale || !online());
   const controls = createMemo<GameSimulationControls>(() =>
-    matchedControls(sides(), shown(), stale(), () => replica)
+    matchedControls(sides(), shown(), stale(), () => link.replica)
   );
   return {
     active: () => key() !== '',

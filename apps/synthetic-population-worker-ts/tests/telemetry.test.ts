@@ -6,6 +6,7 @@ import {
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import { context, trace } from '@opentelemetry/api';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { present } from '../src/present';
 
 test('worker transport exports correlated, credential-free spans to the application telemetry runtime', async () => {
   const exporter = new InMemorySpanExporter();
@@ -29,13 +30,21 @@ test('worker transport exports correlated, credential-free spans to the applicat
     await runtime.forceFlush();
     const spans = exporter.getFinishedSpans();
     expect(spans).toHaveLength(1);
-    expect(observed.correlation).toContain(spans[0]!.spanContext().traceId);
-    expect(spans[0]!.resource.attributes['service.name']).toBe(
-      serviceName('synthetic-population-worker')
+    expect(observed.correlation).toContain(
+      present(spans[0], 'spans[0]').spanContext().traceId
     );
-    expect(spans[0]!.attributes['http.request.method']).toBe('POST');
-    expect(spans[0]!.attributes['http.response.status_code']).toBe(200);
-    expect(JSON.stringify(spans[0]!.attributes)).not.toContain('private');
+    expect(
+      present(spans[0], 'spans[0]').resource.attributes['service.name']
+    ).toBe(serviceName('synthetic-population-worker'));
+    expect(
+      present(spans[0], 'spans[0]').attributes['http.request.method']
+    ).toBe('POST');
+    expect(
+      present(spans[0], 'spans[0]').attributes['http.response.status_code']
+    ).toBe(200);
+    expect(
+      JSON.stringify(present(spans[0], 'spans[0]').attributes)
+    ).not.toContain('private');
   } finally {
     await runtime.shutdown();
     trace.disable();

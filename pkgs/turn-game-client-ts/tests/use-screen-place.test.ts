@@ -6,10 +6,20 @@ import { type Accessor, createRoot, createSignal, flush } from 'solid-js';
 type Stage = 'play' | 'over';
 type Place = { readonly screen: 'board' | 'menu' | 'result' };
 
+const SCREEN_NAMES: readonly string[] = ['board', 'menu', 'result'];
+
+function isPlace(value: unknown): value is Place {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  return typeof screen === 'string' && SCREEN_NAMES.includes(screen);
+}
+
 const PLACES = defineScreenPlaces<Stage, Place>({
   home: { play: { screen: 'board' }, over: { screen: 'result' } },
   screens: { play: ['board', 'menu'], over: ['result'] },
   parent: () => null,
+  isPlace,
 });
 
 function mounted(stage: Accessor<Stage>) {
@@ -48,7 +58,11 @@ test('Back steps to the home, then reports there is nowhere further', () => {
 
 // regression: screen-place-reset-by-unchanged-stage
 test('the data behind the stage changing leaves the opened place when the stage is the same', () => {
-  const [game, setGame] = createSignal({ stage: 'play' as Stage, moves: 0 });
+  const initial: Stage = 'play';
+  const [game, setGame] = createSignal<{ stage: Stage; moves: number }>({
+    stage: initial,
+    moves: 0,
+  });
   const { navigation, dispose } = mounted(() => game().stage);
   navigation.open({ screen: 'menu' });
   flush();

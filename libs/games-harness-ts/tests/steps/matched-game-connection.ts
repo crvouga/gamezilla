@@ -12,6 +12,7 @@ import { openFindingAnOpponentIfAny } from '@libs/game-matchmaking-harness-ts/op
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { gameOf } from './game-world';
+import { isMultiplayerGame } from './memo-guards';
 
 const lastKnownKey = (actor: string) => `multiplayer:offline-board:${actor}`;
 
@@ -29,8 +30,9 @@ export function lastKnownBoard(
   w: HarnessWorld,
   actor: string
 ): MultiplayerGame {
-  const game = w.memo.get(lastKnownKey(actor)) as MultiplayerGame | undefined;
-  if (game === undefined) throw new Error(`${actor}'s device knew no board`);
+  const game: unknown = w.memo.get(lastKnownKey(actor));
+  if (!isMultiplayerGame(game))
+    throw new Error(`${actor}'s device knew no board`);
   return game;
 }
 

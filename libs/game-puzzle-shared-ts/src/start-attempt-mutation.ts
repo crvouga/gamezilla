@@ -35,6 +35,7 @@ export const startPuzzleAttemptMutation = (
 ) =>
   defineMutation({
     name: 'startPuzzleAttempt',
+    retainRowsOnRejection: true,
     args: attemptStartSchema
       .extend({ revisionId: contentId, packRevisionId: contentId.nullable() })
       .strict(),

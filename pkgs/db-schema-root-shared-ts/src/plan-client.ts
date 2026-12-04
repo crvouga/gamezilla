@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { resolveBackfill } from './backfill';
 import { backfillColumnReferences } from './backfill-expression';
 import {
@@ -53,7 +54,9 @@ function createTableColumns(
       isPrimaryKey: name === 'id',
     });
   }
-  for (const [name, col] of Object.entries(declared.tables[table]!)) {
+  for (const [name, col] of Object.entries(
+    present(declared.tables[table], 'declared.tables[table]')
+  )) {
     columns.push(toCreateColumn(name, col));
   }
   return columns;
@@ -77,9 +80,12 @@ function planAdditiveColumns(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
 ): ClientOperation[] {
-  const existing = catalog.tables.get(tableName)!;
+  const existing = present(
+    catalog.tables.get(tableName),
+    `catalog.tables.get('${tableName}')`
+  );
   const desired = desiredColumns(declared, tableName);
-  const present = new Set([
+  const knownColumns = new Set([
     ...existing.columns.map((c) => c.name),
     ...[...desired.keys()],
   ]);
@@ -99,7 +105,7 @@ function planAdditiveColumns(
     const expression = resolveBackfill(col);
     if (
       expression !== null &&
-      backfillColumnReferences(expression).every((ref) => present.has(ref))
+      backfillColumnReferences(expression).every((ref) => knownColumns.has(ref))
     ) {
       backfills.push({
         kind: 'backfill',
@@ -202,7 +208,7 @@ export function planClient(
   }
   return {
     ok: true,
-    operations: plan.operations as readonly ClientOperation[],
+    operations: Object.freeze([...core.operations]),
     plan,
   };
 }

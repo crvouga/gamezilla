@@ -4,6 +4,7 @@ import {
   PuzzlePackStageScreenView,
   type PuzzlePackStageScreenViewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { StageProviders } from './puzzle-stage-providers';
@@ -93,9 +94,12 @@ test('the stage has one status line: the save', () => {
   mount(390, 'attempt');
   const save = screen.getAllByTestId('content-position-save-status');
   expect(save).toHaveLength(1);
-  expect(save[0]?.getAttribute('role')).toBe('status');
-  expect(save[0]?.textContent).toBe('Progress saved on this device.');
-  expect(follows(save[0] as Element, screen.getByTestId('player'))).toBe(true);
+  const [status] = save;
+  expect(status?.getAttribute('role')).toBe('status');
+  expect(status?.textContent).toBe('Progress saved on this device.');
+  expect(
+    follows(present(status, 'save status'), screen.getByTestId('player'))
+  ).toBe(true);
   cleanup();
   mount(390, 'attempt', { saving: true });
   expect(screen.getByTestId('content-position-save-status').textContent).toBe(
@@ -144,7 +148,7 @@ for (const width of [390, 1440]) {
     ).toBe(true);
     expect(panel.textContent).not.toContain('This puzzle');
     const save = screen.getByTestId('content-position-save-status');
-    expect(follows(heading as Element, save)).toBe(true);
+    expect(follows(present(heading, 'panel heading'), save)).toBe(true);
     expect(save.className).toContain('textCaption');
     expect(screen.queryByTestId('player')).toBeNull();
     expect(screen.queryByTestId('controls')).toBeNull();

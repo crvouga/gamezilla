@@ -1,8 +1,6 @@
 import type { SokobanPosition } from '@libs/sokoban-shared-ts/sokoban-types';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
-import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
@@ -17,45 +15,33 @@ export type SokobanFeedback =
     }
   | null;
 
-/**
- * What a move that did not happen says: a refused move's reason (the way is
- * blocked, a crate cannot move) or a full queue of waiting moves, as an
- * alert floating over the screen until the next move, so neither the board
- * nor the pad ever moves for it.
- */
 export function SokobanRefusal(props: {
   readonly feedback: SokobanFeedback;
 }): JSX.Element {
   const words = useSokobanWords();
   return (
-    <ToastStack placement="bottom">
-      <Switch>
-        <Match when={props.feedback?.kind === 'overflow'}>
-          <Notice tone="warning">
-            <P
-              role="status"
-              variant="label"
-              dataSet={{ testid: 'sokoban-saving', state: 'full' }}
-            >
-              <Trans>Not added: four moves waiting.</Trans>
-            </P>
-          </Notice>
-        </Match>
-        <Match when={props.feedback?.kind === 'refusal' && props.feedback}>
-          {(refused) => (
-            <Notice tone="warning">
-              <P
-                role="status"
-                variant="label"
-                dataSet={{ testid: 'sokoban-refusal', code: refused().code }}
-              >
-                {words.refusal(refused().code, refused().message)}
-              </P>
-            </Notice>
-          )}
-        </Match>
-      </Switch>
-    </ToastStack>
+    <Switch>
+      <Match when={props.feedback?.kind === 'overflow'}>
+        <P
+          role="status"
+          variant="caption"
+          dataSet={{ testid: 'sokoban-saving', state: 'full' }}
+        >
+          <Trans>Not added: four moves waiting.</Trans>
+        </P>
+      </Match>
+      <Match when={props.feedback?.kind === 'refusal' && props.feedback}>
+        {(refused) => (
+          <P
+            role="status"
+            variant="caption"
+            dataSet={{ testid: 'sokoban-refusal', code: refused().code }}
+          >
+            {words.refusal(refused().code, refused().message)}
+          </P>
+        )}
+      </Match>
+    </Switch>
   );
 }
 

@@ -4,11 +4,17 @@ import { publishPushMessages } from '@pkgs/sync-engine-server-ts/notify-channels
 
 // regression: push-publish-outlives-request
 test('push publication retains request ownership until the publisher completes', async () => {
-  let accept!: () => void;
+  let accept: () => void = () => undefined;
   const accepted = new Promise<void>((resolve) => {
     accept = resolve;
   });
-  const pubsub = { publish: async () => accepted } as unknown as PubSub;
+  const pubsub: PubSub = {
+    publish: async () => accepted,
+    subscribe: () => () => undefined,
+    status: () => 'connected',
+    onStatus: () => () => undefined,
+    close: () => undefined,
+  };
   let released = false;
   const request = Promise.resolve(
     publishPushMessages({

@@ -232,6 +232,45 @@ function useFindFriendsAction(
   );
 }
 
+function renderFriendsListItem(
+  props: FriendsListScreenViewProps,
+  item: FriendsListItem
+): JSX.Element {
+  return (
+    <Show
+      when={item.kind === 'friend' ? item.friend : undefined}
+      keyed
+      fallback={
+        <Show when={item.kind === 'heading' ? item : undefined}>
+          {(heading) => (
+            <GroupHeading group={heading().group} leading={heading().leading} />
+          )}
+        </Show>
+      }
+    >
+      {(friend) => (
+        <FriendsListRow
+          friend={friend}
+          status={props.friendStatus?.(friend)}
+          trailing={props.friendTrailing?.(friend)}
+          onOpen={() => props.onOpenFriend(friend)}
+        />
+      )}
+    </Show>
+  );
+}
+
+function DeniedFriendsScreen(props: { denial: DenialView }): JSX.Element {
+  return (
+    <ContentScreen
+      screenId="friends-permission-gate"
+      breadcrumbs={BREADCRUMBS()}
+    >
+      <DenialSurfaceView denial={props.denial} />
+    </ContentScreen>
+  );
+}
+
 /**
  * `/profile/friends`, presentational: the accepted friends list with Find
  * friends in the header (while anyone plays, "Playing now" with friends in
@@ -279,43 +318,12 @@ export function FriendsListScreenView(
             panelGroups={(item) =>
               item.kind === 'friend' ? item.place : 'heading'
             }
-            renderItem={(item) => (
-              <Show
-                when={item.kind === 'friend' ? item.friend : undefined}
-                keyed
-                fallback={
-                  <Show when={item.kind === 'heading' ? item : undefined}>
-                    {(heading) => (
-                      <GroupHeading
-                        group={heading().group}
-                        leading={heading().leading}
-                      />
-                    )}
-                  </Show>
-                }
-              >
-                {(friend) => (
-                  <FriendsListRow
-                    friend={friend}
-                    status={props.friendStatus?.(friend)}
-                    trailing={props.friendTrailing?.(friend)}
-                    onOpen={() => props.onOpenFriend(friend)}
-                  />
-                )}
-              </Show>
-            )}
+            renderItem={(item) => renderFriendsListItem(props, item)}
           />
         </CollectionScreen>
       }
     >
-      {(denial) => (
-        <ContentScreen
-          screenId="friends-permission-gate"
-          breadcrumbs={BREADCRUMBS()}
-        >
-          <DenialSurfaceView denial={denial()} />
-        </ContentScreen>
-      )}
+      {(denial) => <DeniedFriendsScreen denial={denial()} />}
     </Show>
   );
 }

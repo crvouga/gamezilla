@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import { assertEvolvable } from '@pkgs/db-schema-root-shared-ts/schema-evolution';
 import { readBaselineSnapshot, readSnapshotFile } from './schema-snapshot-file';
@@ -20,7 +21,9 @@ function main(): void {
   for (const warning of warnings) {
     console.warn(`warning ${warning.path}: ${warning.message}`);
   }
-  console.log(`schema contract release ${String(committed.release)} is valid`);
+  process.stdout.write(
+    `schema contract release ${String(committed.release)} is valid\n`
+  );
 }
 
 main();

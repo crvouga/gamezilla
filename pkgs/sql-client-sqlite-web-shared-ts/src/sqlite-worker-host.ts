@@ -1,5 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type {
+  SqliteWorkerOp,
   SqliteWorkerOpenResult,
   SqliteWorkerOps,
   SqliteWorkerPort,
@@ -29,37 +30,16 @@ export type SqliteWorkerHost = {
   dispose: () => Promise<void>;
 };
 
-type OpHandlers = {
-  readonly [O in keyof SqliteWorkerOps]: (
-    args: SqliteWorkerOps[O]['args']
-  ) => Promise<SqliteWorkerOps[O]['result']>;
-};
+type SqliteWorkerResult = SqliteWorkerOps[SqliteWorkerOp]['result'];
+
+function unknownOpError(request: { readonly op?: unknown }): Error {
+  return new Error(`SQLite worker: unknown op "${String(request.op)}"`);
+}
 
 class SqliteWorkerHostImpl implements SqliteWorkerHost {
   private opened: SqliteWorkerOpenedDatabase | null = null;
-  private readonly handlers: OpHandlers;
 
-  constructor(private readonly backend: SqliteWorkerBackend) {
-    this.handlers = {
-      open: (args) => this.open(args.dbName),
-      query: async (wire) => this.requireDb().query(sqlFromWire(wire)),
-      run: async (wire) => this.requireDb().run(sqlFromWire(wire)),
-      exportBytes: async () => this.requireDb().exportDatabaseBytes(),
-      importBytes: async (args) => {
-        await this.requireDb().importDatabaseBytes(args.bytes);
-        return null;
-      },
-      close: async () => {
-        await this.closeDb();
-        return null;
-      },
-      resetStore: async (args) => {
-        await this.closeDb();
-        await this.backend.wipe(args.dbName);
-        return null;
-      },
-    };
-  }
+  constructor(private readonly backend: SqliteWorkerBackend) {}
 
   private requireDb(): SqliteWorkerDatabase {
     if (this.opened === null) {
@@ -82,16 +62,49 @@ class SqliteWorkerHostImpl implements SqliteWorkerHost {
     await opened.db.disconnect();
   }
 
+  private async importOp(bytes: Uint8Array): Promise<null> {
+    await this.requireDb().importDatabaseBytes(bytes);
+    return null;
+  }
+
+  private async closeOp(): Promise<null> {
+    await this.closeDb();
+    return null;
+  }
+
+  private async resetOp(dbName: string): Promise<null> {
+    await this.closeDb();
+    await this.backend.wipe(dbName);
+    return null;
+  }
+
+  private async dispatch(
+    request: SqliteWorkerRequest
+  ): Promise<SqliteWorkerResult> {
+    switch (request.op) {
+      case 'open':
+        return this.open(request.args.dbName);
+      case 'query':
+        return this.requireDb().query(sqlFromWire(request.args));
+      case 'run':
+        return this.requireDb().run(sqlFromWire(request.args));
+      case 'exportBytes':
+        return this.requireDb().exportDatabaseBytes();
+      case 'importBytes':
+        return this.importOp(request.args.bytes);
+      case 'close':
+        return this.closeOp();
+      case 'resetStore':
+        return this.resetOp(request.args.dbName);
+      default:
+        throw unknownOpError(request);
+    }
+  }
+
   async handle(request: SqliteWorkerRequest): Promise<SqliteWorkerResponse> {
     try {
-      const handler = this.handlers[request.op] as
-        | ((args: unknown) => Promise<unknown>)
-        | undefined;
-      if (handler === undefined) {
-        throw new Error(`SQLite worker: unknown op "${String(request.op)}"`);
-      }
-      const result = await handler(request.args);
-      return { id: request.id, ok: true, result } as SqliteWorkerResponse;
+      const result = await this.dispatch(request);
+      return { id: request.id, ok: true, result };
     } catch (error: unknown) {
       return { id: request.id, ok: false, error: serializeError(error) };
     }

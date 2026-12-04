@@ -17,6 +17,7 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { z } from 'zod';
 import {
   type Breathe,
   breathingFetch,
@@ -25,6 +26,24 @@ import {
 export const SEEDED_FRIENDS = ['alice', 'bob'] as const;
 
 const CALLBACK_URL = `${HARNESS_SERVER_URL}/sso-callback`;
+
+const sessionAnswerSchema = z.object({
+  token: z.string(),
+  expiresAt: z.unknown().optional(),
+  user: z.object({ id: z.string() }),
+});
+
+const mutationAnswerSchema = z.object({
+  verdicts: z
+    .array(
+      z.object({
+        status: z.string().optional(),
+        code: z.string().optional(),
+        message: z.string().optional(),
+      })
+    )
+    .optional(),
+});
 
 type SignedIn = {
   readonly id: string;
@@ -67,20 +86,18 @@ async function providerSession(
       ? new URL(result.url).searchParams.get('code')
       : null;
   if (code === null) throw new Error(`${id}: the provider sign-in did not end`);
-  const session = (await answered(
-    `${id}: session`,
-    await server(`${HARNESS_SERVER_URL}/api/auth/session`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code }),
-    })
-  )) as {
-    readonly token?: unknown;
-    readonly expiresAt?: unknown;
-    readonly user?: { readonly id?: unknown };
-  };
-  if (typeof session.token !== 'string' || typeof session.user?.id !== 'string')
-    throw new Error(`${id}: the server answered no session`);
+  const answer = sessionAnswerSchema.safeParse(
+    await answered(
+      `${id}: session`,
+      await server(`${HARNESS_SERVER_URL}/api/auth/session`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+    )
+  );
+  if (!answer.success) throw new Error(`${id}: the server answered no session`);
+  const session = answer.data;
   return {
     token: session.token,
     expiresAt: typeof session.expiresAt === 'string' ? session.expiresAt : null,
@@ -111,26 +128,22 @@ function mutator(args: {
         },
       ],
     };
-    const result = (await answered(
-      `${args.id}: ${name}`,
-      await args.server(`${HARNESS_SERVER_URL}/api/mutations`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-          authorization: `Bearer ${args.token}`,
-          'x-anon-id': args.deviceId,
-        },
-        body: JSON.stringify(batch),
-      })
-    )) as {
-      readonly verdicts?: readonly {
-        readonly status?: string;
-        readonly code?: string;
-        readonly message?: string;
-      }[];
-    };
-    const verdict = result.verdicts?.[0];
+    const answer = mutationAnswerSchema.safeParse(
+      await answered(
+        `${args.id}: ${name}`,
+        await args.server(`${HARNESS_SERVER_URL}/api/mutations`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+            authorization: `Bearer ${args.token}`,
+            'x-anon-id': args.deviceId,
+          },
+          body: JSON.stringify(batch),
+        })
+      )
+    );
+    const verdict = answer.success ? answer.data.verdicts?.[0] : undefined;
     if (verdict?.status !== 'applied')
       throw new Error(
         `${args.id}: ${name} was not applied (${verdict?.code ?? 'no verdict'} ${verdict?.message ?? ''})`

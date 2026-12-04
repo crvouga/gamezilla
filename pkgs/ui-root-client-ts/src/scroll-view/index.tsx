@@ -4,7 +4,7 @@ import { Show } from 'solid-js';
 import { useContentEdgePadding } from '../content-edge-padding/index';
 import { flexContainerClass, spaced } from '../layout-classes';
 import type { Align } from '../layout-props';
-import { SCREEN_MAX_WIDTH, type ScreenMeasure } from '../screen-measure';
+import { SCREEN_MAX_WIDTH, type ScreenMeasure } from '../screen-base-types';
 import { useScrollRestoration } from '../scroll';
 import type { ScrollFrameProps } from '../scroll-frame';
 import { scrollFlush, scrollFrameClass, scrollHandlers } from '../scroll-frame';
@@ -47,6 +47,30 @@ function measureClass(
   return align === 'center' ? 'w-full mx-auto' : 'self-start w-full';
 }
 
+function scrollerClassFor(config: ScrollViewProps): string {
+  return spaced([
+    'scroll',
+    config.horizontal === true ? 'scrollHorizontal' : undefined,
+    config.hideScrollbar === true ? 'scrollHideBar' : undefined,
+    scrollFrameClass(config),
+  ]);
+}
+
+function contentClassFor(
+  config: ScrollViewProps,
+  flushContentClass: string | undefined
+): string {
+  return spaced([
+    'scrollContent',
+    config.horizontal === true ? 'scrollContentHorizontal' : undefined,
+    flushContentClass,
+    spacingClass(config),
+    flexContainerClass({ align: config.align }),
+    config.fill === true ? 'grow' : undefined,
+    measureClass(config.measure, config.measureAlign),
+  ]);
+}
+
 /**
  * `ScrollView` -- overflow-auto scroller with a flex content container.
  *
@@ -64,23 +88,8 @@ export function ScrollView(props: ScrollViewProps): JSX.Element {
     () => props.restorePosition === true
   );
   const flush = () => scrollFlush(edge, props);
-  const scrollerClass = () =>
-    spaced([
-      'scroll',
-      props.horizontal === true ? 'scrollHorizontal' : undefined,
-      props.hideScrollbar === true ? 'scrollHideBar' : undefined,
-      scrollFrameClass(props),
-    ]);
-  const contentClass = () =>
-    spaced([
-      'scrollContent',
-      props.horizontal === true ? 'scrollContentHorizontal' : undefined,
-      flush().contentClass,
-      spacingClass(props),
-      flexContainerClass({ align: props.align }),
-      props.fill === true ? 'grow' : undefined,
-      measureClass(props.measure, props.measureAlign),
-    ]);
+  const scrollerClass = () => scrollerClassFor(props);
+  const contentClass = () => contentClassFor(props, flush().contentClass);
   const contentStyle = (): JSX.CSSProperties | undefined =>
     props.measure === undefined
       ? undefined

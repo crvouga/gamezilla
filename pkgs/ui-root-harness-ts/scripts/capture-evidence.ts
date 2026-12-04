@@ -24,16 +24,23 @@ const root = resolve(values.out);
 const phaseDir = join(root, values.phase);
 mkdirSync(phaseDir, { recursive: true });
 
-async function storyIds(): Promise<Set<string>> {
-  const response = await fetch(`${base}/index.json`);
-  const index = (await response.json()) as {
-    entries: Record<string, { type: string }>;
-  };
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function storyIdsOf(index: unknown): Set<string> {
+  const entries = isRecord(index) ? index['entries'] : undefined;
+  if (!isRecord(entries)) throw new Error('Storybook index has no entries');
   return new Set(
-    Object.entries(index.entries)
-      .filter(([, entry]) => entry.type === 'story')
+    Object.entries(entries)
+      .filter(([, entry]) => isRecord(entry) && entry['type'] === 'story')
       .map(([id]) => id)
   );
+}
+
+async function storyIds(): Promise<Set<string>> {
+  const response = await fetch(`${base}/index.json`);
+  return storyIdsOf(await response.json());
 }
 
 export async function openStory(page: Page, story: string): Promise<void> {
@@ -48,10 +55,16 @@ export async function openStory(page: Page, story: string): Promise<void> {
 
 type AxeSummary = { id: string; impact: string | null; nodes: number };
 
+declare global {
+  interface Window {
+    axe: typeof axe;
+  }
+}
+
 async function scan(page: Page): Promise<AxeSummary[]> {
   await page.addScriptTag({ content: axe.source });
   return page.evaluate(async () => {
-    const result = await (window as unknown as { axe: typeof axe }).axe.run(
+    const result = await window.axe.run(
       document.querySelector('#storybook-root') ?? document.body
     );
     return result.violations.map((item) => ({

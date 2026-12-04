@@ -6,6 +6,7 @@ import { saveAttemptPosition } from './save-attempt-position';
 
 export const choosePuzzleContinuationMutation = defineMutation({
   name: 'choosePuzzleContinuation',
+  retainRowsOnRejection: true,
   args: z
     .object({
       attemptId: contentId,

@@ -9,6 +9,25 @@ import { applySqliteConnectionPragmas } from '@pkgs/sql-client-sqlite-root-share
 import { createSerializedSqliteClient } from '@pkgs/sql-client-sqlite-root-shared-ts/serialized-sqlite-client';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 
+function toBunBinding(value: Value): SQLQueryBindings {
+  if (value === undefined || value === null) return null;
+  if (
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    value instanceof Uint8Array
+  ) {
+    return value;
+  }
+  return assert.fail('SQLite binding must be a scalar or bytes', {
+    valueType: typeof value,
+  });
+}
+
+function toBunBindings(values: readonly Value[]): SQLQueryBindings[] {
+  return values.map(toBunBinding);
+}
+
 export class SqlClientImplBunSqlite implements SqlClient {
   private readonly connection: SqlClient = {
     connect: () => this.connect(),
@@ -36,7 +55,7 @@ export class SqlClientImplBunSqlite implements SqlClient {
   }
 
   static openFromBytes(bytes: Uint8Array): SqlClientImplBunSqlite {
-    return new SqlClientImplBunSqlite(new Database(bytes as unknown as string));
+    return new SqlClientImplBunSqlite(Database.deserialize(bytes));
   }
 
   serializeBytes(): Uint8Array {
@@ -45,7 +64,7 @@ export class SqlClientImplBunSqlite implements SqlClient {
 
   importBytes(bytes: Uint8Array): void {
     this.closeAfterStatementsFinish();
-    this.db = new Database(bytes as unknown as string);
+    this.db = Database.deserialize(bytes);
   }
 
   private closeAfterStatementsFinish(): void {
@@ -73,14 +92,16 @@ export class SqlClientImplBunSqlite implements SqlClient {
   private queryInConnection<T extends Record<string, unknown>>(
     query: Sql<T>
   ): Promise<T[]> {
-    const bindings = query.values as SQLQueryBindings[];
-    const rows = this.db.query(query.sql).all(...bindings) as T[];
+    const rows = this.db
+      .query<T, SQLQueryBindings[]>(query.sql)
+      .all(...toBunBindings(query.values));
     return Promise.resolve(rows);
   }
 
   private async runInConnection(query: Sql<unknown>): Promise<RunResult> {
-    const bindings = query.values as SQLQueryBindings[];
-    const result = this.db.query(query.sql).run(...bindings);
+    const result = this.db
+      .query<unknown, SQLQueryBindings[]>(query.sql)
+      .run(...toBunBindings(query.values));
     return {
       changes: result.changes,
       lastInsertRowid: Number(result.lastInsertRowid),
@@ -90,15 +111,13 @@ export class SqlClientImplBunSqlite implements SqlClient {
   private prepareInConnection<T extends Record<string, unknown>>(
     query: Sql<T>
   ): PreparedStatement<T> {
-    const stmt = this.db.query(query.sql);
+    const stmt = this.db.query<T, SQLQueryBindings[]>(query.sql);
     return {
-      query: <T = Record<string, unknown>>(params?: Value[]) => {
-        const bindings = (params ?? []) as SQLQueryBindings[];
-        return Promise.resolve(stmt.all(...bindings) as T[]);
+      query: (params?: Value[]) => {
+        return Promise.resolve(stmt.all(...toBunBindings(params ?? [])));
       },
       run: (params?: Value[]) => {
-        const bindings = (params ?? []) as SQLQueryBindings[];
-        const result = stmt.run(...bindings);
+        const result = stmt.run(...toBunBindings(params ?? []));
         return Promise.resolve({
           changes: result.changes,
           lastInsertRowid: Number(result.lastInsertRowid),

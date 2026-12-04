@@ -2,6 +2,29 @@
 import { type Page, test } from '@playwright/test';
 import { markEvidencePhase } from './evidence';
 
+function waitForTaskSample({
+  name,
+  start,
+}: {
+  name: string;
+  start: number;
+}): Promise<void> {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const samples: unknown = Reflect.get(window, 'wordTilesSamples');
+        if (Array.isArray(samples))
+          samples.push({
+            kind: `task:${name}:state-and-two-frames`,
+            duration: performance.now() - start,
+            startTime: start,
+          });
+        resolve();
+      })
+    );
+  });
+}
+
 export async function measuredStep(
   page: Page,
   name: string,
@@ -11,24 +34,6 @@ export async function measuredStep(
     await markEvidencePhase(page, `action:${name}`);
     const start = await page.evaluate(() => performance.now());
     await perform();
-    await page.evaluate(
-      ({ name, start }) =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              const samples = (
-                window as unknown as { wordTilesSamples?: unknown[] }
-              ).wordTilesSamples;
-              samples?.push({
-                kind: `task:${name}:state-and-two-frames`,
-                duration: performance.now() - start,
-                startTime: start,
-              });
-              resolve();
-            })
-          );
-        }),
-      { name, start }
-    );
+    await page.evaluate(waitForTaskSample, { name, start });
   });
 }

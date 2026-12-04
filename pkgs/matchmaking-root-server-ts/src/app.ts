@@ -193,7 +193,7 @@ function parseOptionalBoundedInt(
     raw >= bounds.min && raw <= bounds.max,
     `${bounds.field} must be between ${String(bounds.min)} and ${String(bounds.max)}`
   );
-  return raw as number;
+  return raw;
 }
 
 function parseOptionalMetadata(
@@ -219,7 +219,7 @@ function parseJoinData(v: Assert, raw: unknown): AttributeState {
     `data must contain at most ${String(MATCHMAKING_PAYLOAD_LIMITS.maxDataKeys)} keys`
   );
   assertDataValueCaps(v, raw);
-  return raw as AttributeState;
+  return raw;
 }
 
 function parseJoinFormulas(v: Assert, raw: unknown): FormulaWire[] {

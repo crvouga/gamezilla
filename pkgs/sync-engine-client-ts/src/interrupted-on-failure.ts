@@ -1,11 +1,6 @@
-import type {
-  MutationUploadResult,
-  MutationUploadRow,
-} from './mutation-upload-queue';
+import type { MutationUploadRow } from './mutation-upload-queue';
 
-type PostBatch = (
-  mutations: readonly MutationUploadRow[]
-) => Promise<MutationUploadResult>;
+type PostBatch = (mutations: readonly MutationUploadRow[]) => Promise<unknown>;
 
 export function interruptedOnFailure(
   post: PostBatch,

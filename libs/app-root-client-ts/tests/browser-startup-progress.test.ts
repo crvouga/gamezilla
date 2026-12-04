@@ -2,11 +2,21 @@ import { expect, test } from 'bun:test';
 import { traceBrowserStartup } from '@libs/app-env-client-ts/browser-boundaries';
 import { installBrowserObsHelper } from '@libs/app-env-client-ts/browser-identity';
 
+function observability(): string {
+  const read: unknown = Reflect.get(window, '__obs');
+  if (typeof read !== 'function') {
+    throw new Error('the browser observability helper is not installed');
+  }
+  const text: unknown = Reflect.apply(read, window, []);
+  if (typeof text !== 'string') {
+    throw new Error('the browser observability helper returned no text');
+  }
+  return text;
+}
+
 function startup(): readonly string[] {
-  const host = window as unknown as { __obs: () => string };
   return (
-    host
-      .__obs()
+    observability()
       .split('\n')
       .find((line) => line.startsWith('startup.pending=')) ?? ''
   )

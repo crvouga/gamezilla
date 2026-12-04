@@ -10,7 +10,8 @@ import {
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { recall, remember } from '@libs/harness-ts/spec-world';
-import { puzzleGameId } from './puzzle-world';
+import { memoStrings } from './memo-values';
+import { puzzleGameId, required } from './puzzle-world';
 
 const OTHER_GAMES = 'puzzle-file-games:without';
 
@@ -43,7 +44,10 @@ Then(
   '{actor} is not offered another game to add puzzles to',
   async (w, actor: Actor) => {
     const { offered } = await w.s.read(readPuzzleFileGames, actor);
-    const others = recall(w, OTHER_GAMES) as readonly string[];
+    const others = required(
+      memoStrings(recall(w, OTHER_GAMES)),
+      'the other games'
+    );
     expect(offered.filter((id) => others.includes(id))).toEqual([]);
   }
 );

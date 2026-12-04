@@ -119,7 +119,7 @@ function StartBlock(props: {
   );
 }
 
-function HubCommand(props: {
+type HubCommandProps = {
   command: CatalogueLoadCommand;
   sourceName: string;
   checkFailed: boolean;
@@ -129,9 +129,13 @@ function HubCommand(props: {
   onRecheck: () => void;
   onStart: () => Promise<void>;
   onAskStop: () => void;
-}): JSX.Element {
+};
+
+type StartLoad = ReturnType<typeof useStartLoad>;
+
+function useStartLoad(props: HubCommandProps) {
   const { t } = useLingui();
-  const start = useMutationButton({
+  return useMutationButton({
     operation: () => props.onStart(),
     get disabled() {
       return props.command.kind !== 'start' || props.command.blocked !== null;
@@ -151,14 +155,20 @@ function HubCommand(props: {
       },
     },
   });
-  const blocked = (): CatalogueStartBlock | null =>
-    props.command.kind === 'start' ? props.command.blocked : null;
+}
+
+function StartNotices(props: {
+  start: StartLoad;
+  blocked: CatalogueStartBlock | null;
+  sourceName: string;
+  checkFailed: boolean;
+}): JSX.Element {
   return (
     <>
-      <Show when={start.error()} keyed>
+      <Show when={props.start.error()} keyed>
         {(error) => <Notice tone="error">{error.message}</Notice>}
       </Show>
-      <Show when={blocked()} keyed>
+      <Show when={props.blocked} keyed>
         {(reason) => (
           <StartBlock
             blocked={reason}
@@ -167,79 +177,139 @@ function HubCommand(props: {
           />
         )}
       </Show>
-      <StackHorizontal wrap gap="md">
-        <Show when={blocked() === 'no-source' && !props.checkFailed}>
-          <Button
-            title={t`Choose ${props.sourceName}`}
-            intent="primary"
-            variant="solid"
-            onClick={() => props.onOpenSource()}
-            dataSet={{ testid: 'puzzle-load-choose' }}
-          />
-        </Show>
-        <Show when={props.checkFailed}>
-          <Button
-            title={t`Check again`}
-            intent="primary"
-            variant="solid"
-            onClick={() => props.onRecheck()}
-            dataSet={{ testid: 'puzzle-load-recheck' }}
-          />
-        </Show>
-        <Show
-          when={props.command.kind === 'stop'}
-          fallback={
-            <Button
-              {...start.buttonProps}
-              variant={
-                props.loadedBefore && !props.lastFailed ? 'outline' : 'solid'
-              }
-              dataSet={{ testid: 'puzzle-load-start' }}
-            />
+    </>
+  );
+}
+
+function SourceButtons(props: {
+  blocked: CatalogueStartBlock | null;
+  sourceName: string;
+  checkFailed: boolean;
+  onOpenSource: () => void;
+  onRecheck: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.blocked === 'no-source' && !props.checkFailed}>
+        <Button
+          title={t`Choose ${props.sourceName}`}
+          intent="primary"
+          variant="solid"
+          onClick={() => props.onOpenSource()}
+          dataSet={{ testid: 'puzzle-load-choose' }}
+        />
+      </Show>
+      <Show when={props.checkFailed}>
+        <Button
+          title={t`Check again`}
+          intent="primary"
+          variant="solid"
+          onClick={() => props.onRecheck()}
+          dataSet={{ testid: 'puzzle-load-recheck' }}
+        />
+      </Show>
+    </>
+  );
+}
+
+function StartOrStopButton(props: {
+  start: StartLoad;
+  command: CatalogueLoadCommand;
+  loadedBefore: boolean;
+  lastFailed: boolean;
+  onAskStop: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={props.command.kind === 'stop'}
+      fallback={
+        <Button
+          {...props.start.buttonProps}
+          variant={
+            props.loadedBefore && !props.lastFailed ? 'outline' : 'solid'
           }
-        >
-          <Button
-            title={t`Stop loading`}
-            disabled={props.command.blocked !== null}
-            intent="danger"
-            variant="outline"
-            onClick={() => props.onAskStop()}
-            dataSet={{ testid: 'puzzle-load-stop' }}
-          />
-        </Show>
-        <Show when={props.command.kind === 'start' && props.lastFailed}>
-          <Button
-            title={t`Replace the file`}
-            intent="neutral"
-            variant="outline"
-            onClick={() => props.onOpenSource()}
-            dataSet={{ testid: 'puzzle-load-replace' }}
-          />
-        </Show>
+          dataSet={{ testid: 'puzzle-load-start' }}
+        />
+      }
+    >
+      <Button
+        title={t`Stop loading`}
+        disabled={props.command.blocked !== null}
+        intent="danger"
+        variant="outline"
+        onClick={() => props.onAskStop()}
+        dataSet={{ testid: 'puzzle-load-stop' }}
+      />
+    </Show>
+  );
+}
+
+function ReplaceSourceButton(props: {
+  command: CatalogueLoadCommand;
+  lastFailed: boolean;
+  onOpenSource: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show when={props.command.kind === 'start' && props.lastFailed}>
+      <Button
+        title={t`Replace the file`}
+        intent="neutral"
+        variant="outline"
+        onClick={() => props.onOpenSource()}
+        dataSet={{ testid: 'puzzle-load-replace' }}
+      />
+    </Show>
+  );
+}
+
+function HubCommand(props: HubCommandProps): JSX.Element {
+  const start = useStartLoad(props);
+  const blocked = (): CatalogueStartBlock | null =>
+    props.command.kind === 'start' ? props.command.blocked : null;
+  return (
+    <>
+      <StartNotices
+        start={start}
+        blocked={blocked()}
+        sourceName={props.sourceName}
+        checkFailed={props.checkFailed}
+      />
+      <StackHorizontal wrap gap="md">
+        <SourceButtons
+          blocked={blocked()}
+          sourceName={props.sourceName}
+          checkFailed={props.checkFailed}
+          onOpenSource={props.onOpenSource}
+          onRecheck={props.onRecheck}
+        />
+        <StartOrStopButton
+          start={start}
+          command={props.command}
+          loadedBefore={props.loadedBefore}
+          lastFailed={props.lastFailed}
+          onAskStop={props.onAskStop}
+        />
+        <ReplaceSourceButton
+          command={props.command}
+          lastFailed={props.lastFailed}
+          onOpenSource={props.onOpenSource}
+        />
       </StackHorizontal>
     </>
   );
 }
 
-/**
- * The loader's hub. With a latest load: how it stands and how far it is,
- * then the one command (start, or stop the load running), the pool and
- * the shared file (a row that opens its own place), then the load's
- * figures. Before any load: the pool and the file, then the command.
- */
-export function CatalogueLoadHubView(
-  props: CatalogueLoadHubViewProps
+function HubRows(
+  props: Pick<
+    CatalogueLoadHubViewProps,
+    'copy' | 'pool' | 'source' | 'onOpenSource'
+  >
 ): JSX.Element {
-  const command = createMemo(() =>
-    catalogueLoadCommand({
-      stage: props.stage,
-      link: props.link,
-      source: props.source.status,
-      saved: props.source.filename !== null,
-    })
-  );
   const format = useCatalogueFormat();
-  const rows = (): JSX.Element => (
+  return (
     <MenuSection>
       <MenuRow
         title={<Trans>Available puzzles</Trans>}
@@ -262,7 +332,18 @@ export function CatalogueLoadHubView(
       />
     </MenuSection>
   );
-  const commandView = (): JSX.Element => (
+}
+
+function HubCommandSlot(props: CatalogueLoadHubViewProps): JSX.Element {
+  const command = createMemo(() =>
+    catalogueLoadCommand({
+      stage: props.stage,
+      link: props.link,
+      source: props.source.status,
+      saved: props.source.filename !== null,
+    })
+  );
+  return (
     <HubCommand
       command={command()}
       sourceName={props.copy.sourceName}
@@ -275,21 +356,32 @@ export function CatalogueLoadHubView(
       onAskStop={props.onAskStop}
     />
   );
+}
+
+/**
+ * The loader's hub. With a latest load: how it stands and how far it is,
+ * then the one command (start, or stop the load running), the pool and
+ * the shared file (a row that opens its own place), then the load's
+ * figures. Before any load: the pool and the file, then the command.
+ */
+export function CatalogueLoadHubView(
+  props: CatalogueLoadHubViewProps
+): JSX.Element {
   return (
     <StackVertical gap="lg" testId="puzzle-load-hub">
       <Show
         when={props.job}
         fallback={
           <>
-            {rows()}
-            {commandView()}
+            <HubRows {...props} />
+            <HubCommandSlot {...props} />
           </>
         }
       >
         {(job) => (
           <CatalogueLoadResultView job={job()}>
-            {commandView()}
-            {rows()}
+            <HubCommandSlot {...props} />
+            <HubRows {...props} />
           </CatalogueLoadResultView>
         )}
       </Show>

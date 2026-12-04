@@ -1,24 +1,25 @@
 import { expect, test } from 'bun:test';
 import { letTimePass, partition } from '@libs/harness-ts/actions';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { ActionNotEnabled } from '@pkgs/harness-root-shared-ts/probe';
+import type { Capability } from '@pkgs/harness-root-shared-ts/runtime-types';
 
 type Applied = { readonly name: string; readonly args: readonly unknown[] };
+type ConnectionRun = Parameters<typeof cutConnection>[0]['s'];
 
-function runOn(caps: readonly string[], outcome: 'enabled' | 'refused') {
+function runOn(caps: readonly Capability[], outcome: 'enabled' | 'refused') {
   const applied: Applied[] = [];
-  const s = {
-    apply: (action: { readonly name: string }, ...args: unknown[]) => {
+  const s: ConnectionRun = {
+    apply: async (action, ...args) => {
       applied.push({ name: action.name, args });
-      if (action === partition && outcome === 'refused')
-        return Promise.reject(new ActionNotEnabled(action.name));
-      return Promise.resolve();
+      const candidate: unknown = action;
+      if (candidate === partition && outcome === 'refused')
+        throw new ActionNotEnabled(action.name);
     },
-    read: () => Promise.resolve([...caps]),
+    read: async () => [...caps],
   };
-  return { w: { s } as never, applied };
+  return { w: { s }, applied };
 }
 
 // regression: browser-cut-connection-host-limit
@@ -49,9 +50,9 @@ test('a host on which partition is not enabled is a host limit', async () => {
 
 test('letting days pass on the wall clock is a host limit, not a failed sleep', async () => {
   let slept = false;
-  const s = {
+  const s: Parameters<typeof letTimePass.act>[0] = {
     session: {
-      caps: new Set(['partition']),
+      caps: new Set<Capability>(['partition']),
       waitForIdle: () => Promise.resolve(),
       ports: { clock: { now: () => 0 } },
       scheduler: {
@@ -66,7 +67,7 @@ test('letting days pass on the wall clock is a host limit, not a failed sleep', 
       },
       advanceTime: () => Promise.resolve(),
     },
-  } as unknown as ProductHarness;
+  };
   const thrown = await Promise.resolve(letTimePass.act(s, 86_400_000)).then(
     () => null,
     (error: unknown) => error

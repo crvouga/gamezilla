@@ -10,6 +10,7 @@ export const restartPuzzleAttemptMutation = (
 ) =>
   defineMutation({
     name: 'restartPuzzleAttempt',
+    retainRowsOnRejection: true,
     args: attemptStartSchema.extend({ earlierAttemptId: contentId }).strict(),
     async run(baseCtx, args) {
       const ctx: ContentMutationCtx = { ...baseCtx, puzzleContents };

@@ -14,10 +14,16 @@ export type SpaceRoomAdmission =
   | { readonly verdict: 'refused'; readonly reason: string }
   | { readonly verdict: 'unknown'; readonly reason: string };
 
+function errorTextOf(body: unknown): string {
+  if (typeof body !== 'object' || body === null || !('error' in body))
+    return 'refused';
+  return typeof body.error === 'string' ? body.error : 'refused';
+}
+
 async function refusalReason(response: Response): Promise<string> {
   try {
-    const body = (await response.json()) as { readonly error?: unknown };
-    return typeof body.error === 'string' ? body.error : 'refused';
+    const body: unknown = await response.json();
+    return errorTextOf(body);
   } catch {
     return 'refused';
   }

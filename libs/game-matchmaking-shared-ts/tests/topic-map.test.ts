@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { MULTIPLAYER_TOPIC_MAP } from '@libs/game-matchmaking-shared-ts/topic-map';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -83,7 +84,7 @@ test('batched multiplayer routing preserves every row destination and filters cl
           for (const topic of expected)
             expect(partition.get(topic)).toEqual({
               [table]: rows.filter((_row, index) =>
-                perRow[index]!.includes(topic)
+                present(perRow[index], 'perRow[index]').includes(topic)
               ),
             });
         }
@@ -113,7 +114,12 @@ test('hosted-space routing reads fresh ownership and closure state on every call
       db,
     });
     expect(before.get('room:room')).toEqual({
-      chess_multiplayer_players: [rows.chess_multiplayer_players[0]!],
+      chess_multiplayer_players: [
+        present(
+          rows.chess_multiplayer_players[0],
+          'rows.chess_multiplayer_players[0]'
+        ),
+      ],
     });
     await db.run(
       sql`UPDATE spaces SET host_member_id = 'bob' WHERE id = 'room'`
@@ -125,7 +131,12 @@ test('hosted-space routing reads fresh ownership and closure state on every call
       db,
     });
     expect(moved.get('room:room')).toEqual({
-      chess_multiplayer_players: [rows.chess_multiplayer_players[1]!],
+      chess_multiplayer_players: [
+        present(
+          rows.chess_multiplayer_players[1],
+          'rows.chess_multiplayer_players[1]'
+        ),
+      ],
     });
     await db.run(
       sql`UPDATE spaces SET ended_at = '2026-10-24' WHERE id = 'room'`

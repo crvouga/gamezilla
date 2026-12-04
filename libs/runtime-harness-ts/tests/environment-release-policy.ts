@@ -28,18 +28,18 @@ export async function readPreparationPolicy(): Promise<PreparationPolicy> {
 type Concurrency =
   | string
   | {
-      readonly group?: string;
-      readonly 'cancel-in-progress'?: boolean | string;
+      readonly group?: string | undefined;
+      readonly 'cancel-in-progress'?: boolean | string | undefined;
     };
 type Job = {
-  readonly name?: string;
-  readonly if?: string;
-  readonly concurrency?: Concurrency;
+  readonly name?: string | undefined;
+  readonly if?: string | undefined;
+  readonly concurrency?: Concurrency | undefined;
 };
 type Workflow = {
   readonly on: Record<string, unknown>;
   readonly jobs: Record<string, Job>;
-  readonly concurrency?: Concurrency;
+  readonly concurrency?: Concurrency | undefined;
 };
 
 const MAIN = 'refs/heads/main';
@@ -50,8 +50,57 @@ function isReleaseJob(id: string): boolean {
 }
 const REPOSITORY = `${ROOT}/libs/infra-shared-ts/tofu/modules/repository`;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function textOf(value: unknown, where: string): string | undefined {
+  if (value === undefined || typeof value === 'string') return value;
+  throw new Error(`${where} is not text`);
+}
+
+function concurrencyOf(value: unknown, where: string): Concurrency | undefined {
+  if (value === undefined || typeof value === 'string') return value;
+  if (!isRecord(value)) throw new Error(`${where} has no readable concurrency`);
+  const cancel = value['cancel-in-progress'];
+  return {
+    group: textOf(value['group'], where),
+    'cancel-in-progress':
+      typeof cancel === 'boolean' || typeof cancel === 'string'
+        ? cancel
+        : undefined,
+  };
+}
+
+function jobOf(value: unknown, where: string): Job {
+  if (!isRecord(value)) throw new Error(`${where} is not a job`);
+  return {
+    name: textOf(value['name'], where),
+    if: textOf(value['if'], where),
+    concurrency: concurrencyOf(value['concurrency'], where),
+  };
+}
+
+function workflowOf(value: unknown, file: string): Workflow {
+  if (!isRecord(value)) throw new Error(`${file} is not a workflow`);
+  const events = value['on'];
+  const jobs = value['jobs'];
+  if (!isRecord(events) || !isRecord(jobs))
+    throw new Error(`${file} has no events or jobs`);
+  return {
+    on: events,
+    jobs: Object.fromEntries(
+      Object.entries(jobs).map(([id, job]) => [
+        id,
+        jobOf(job, `${file} job ${id}`),
+      ])
+    ),
+    concurrency: concurrencyOf(value['concurrency'], file),
+  };
+}
+
 function keepsActiveRun(owner: {
-  readonly concurrency?: Concurrency;
+  readonly concurrency?: Concurrency | undefined;
 }): boolean {
   const setting = owner.concurrency;
   return (
@@ -60,25 +109,25 @@ function keepsActiveRun(owner: {
   );
 }
 
-function group(owner: { readonly concurrency?: Concurrency }): string {
+function group(owner: {
+  readonly concurrency?: Concurrency | undefined;
+}): string {
   const setting = owner.concurrency;
   return (typeof setting === 'object' ? setting.group : setting) ?? '';
 }
 
 async function workflow(file: string): Promise<Workflow> {
-  return Bun.YAML.parse(
-    await Bun.file(`${ROOT}/.github/workflows/${file}`).text()
-  ) as Workflow;
+  const text = await Bun.file(`${ROOT}/.github/workflows/${file}`).text();
+  return workflowOf(Bun.YAML.parse(text), file);
 }
 
 async function requiredChecks(): Promise<readonly string[]> {
   const dir = `${REPOSITORY}/required-checks`;
   const contexts: string[] = [];
   for await (const file of new Bun.Glob('*.json').scan(dir)) {
-    const check = (await Bun.file(`${dir}/${file}`).json()) as {
-      readonly context?: string;
-    };
-    if (check.context !== undefined) contexts.push(check.context);
+    const check: unknown = await Bun.file(`${dir}/${file}`).json();
+    const context = isRecord(check) ? check['context'] : undefined;
+    if (typeof context === 'string') contexts.push(context);
   }
   return contexts;
 }
@@ -97,18 +146,87 @@ async function mainTakesOnlyCheckedChanges(): Promise<boolean> {
   );
 }
 
+function pushBranches(deploy: Workflow): readonly unknown[] | undefined {
+  const push = deploy.on['push'];
+  if (!isRecord(push)) return undefined;
+  const branches: unknown = push['branches'];
+  return Array.isArray(branches) ? branches : undefined;
+}
+
 function shipsOnlyMain(deploy: Workflow): boolean {
-  const push = deploy.on['push'] as
-    | { readonly branches?: readonly string[] }
-    | undefined;
+  const branches = pushBranches(deploy);
   return (
     Object.keys(deploy.on).every(
       (event) => event === 'push' || event === 'workflow_dispatch'
     ) &&
-    push?.branches?.length === 1 &&
-    push.branches[0] === 'main' &&
+    branches?.length === 1 &&
+    branches[0] === 'main' &&
     Object.values(deploy.jobs).every(
       (job) => job.if?.includes(`github.ref == '${MAIN}'`) ?? false
+    )
+  );
+}
+
+function checkIsPerChange(check: Workflow): boolean {
+  return group(check).includes('github.event.pull_request.number');
+}
+
+function releaseCheckIsRequired(
+  check: Workflow,
+  required: readonly string[]
+): boolean {
+  const checkNames = Object.values(check.jobs).map((job) => job.name);
+  return (
+    required.length > 0 &&
+    required
+      .filter((name) => name !== 'budget:guard')
+      .every((name) => checkNames.includes(name))
+  );
+}
+
+function activeReleaseIsProtected(deploy: Workflow): boolean {
+  const releaseJobs = Object.entries(deploy.jobs).filter(([id]) =>
+    isReleaseJob(id)
+  );
+  return (
+    releaseJobs.length > 0 &&
+    releaseJobs.every(
+      ([, job]) =>
+        typeof job.concurrency === 'object' &&
+        job.concurrency['cancel-in-progress'] === false
+    )
+  );
+}
+
+function proposalReplacesCheck(check: Workflow): boolean {
+  return (
+    Object.hasOwn(check.on, 'pull_request') &&
+    typeof check.concurrency === 'object' &&
+    check.concurrency['cancel-in-progress'] === true &&
+    checkIsPerChange(check)
+  );
+}
+
+function releaseCheckIsReplaced(check: Workflow, deploy: Workflow): boolean {
+  const release = deploy.jobs['release-build'];
+  return (
+    activeReleaseIsProtected(deploy) &&
+    checkIsPerChange(check) &&
+    release !== undefined &&
+    group(check) !== group(release) &&
+    Object.values(check.jobs).every(keepsActiveRun) &&
+    Object.values(deploy.jobs).every(keepsActiveRun)
+  );
+}
+
+function startedReleaseCanUndo(deploy: Workflow): boolean {
+  return (
+    activeReleaseIsProtected(deploy) &&
+    Object.entries(deploy.jobs).every(([id, job]) =>
+      isReleaseJob(id)
+        ? id === RECOVERY_JOB ||
+          !/\b(cancelled|failure|always)\(\)/.test(job.if ?? '')
+        : (job.if?.includes('inputs.rollback') ?? false)
     )
   );
 }
@@ -120,49 +238,14 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
     requiredChecks(),
     mainTakesOnlyCheckedChanges(),
   ]);
-  const checkNames = Object.values(check.jobs).map((job) => job.name);
-  const releaseCheckIsRequired =
-    required.length > 0 &&
-    required
-      .filter((name) => name !== 'budget:guard')
-      .every((name) => checkNames.includes(name));
-  const checkIsPerChange = group(check).includes(
-    'github.event.pull_request.number'
-  );
-  const releaseJobs = Object.entries(deploy.jobs).filter(([id]) =>
-    isReleaseJob(id)
-  );
-  const activeReleaseIsProtected =
-    releaseJobs.length > 0 &&
-    releaseJobs.every(
-      ([, job]) =>
-        typeof job.concurrency === 'object' &&
-        job.concurrency['cancel-in-progress'] === false
-    );
-  const release = deploy.jobs['release-build'];
   return {
     shipNeedsPassingCheck:
-      shipsOnlyMain(deploy) && releaseCheckIsRequired && guarded,
-    newerProposalReplacesCheck:
-      Object.hasOwn(check.on, 'pull_request') &&
-      typeof check.concurrency === 'object' &&
-      check.concurrency['cancel-in-progress'] === true &&
-      checkIsPerChange,
-    releaseCheckIsNotReplaced:
-      activeReleaseIsProtected &&
-      checkIsPerChange &&
-      release !== undefined &&
-      group(check) !== group(release) &&
-      Object.values(check.jobs).every(keepsActiveRun) &&
-      Object.values(deploy.jobs).every(keepsActiveRun),
-    underwayIsNotCancelled: activeReleaseIsProtected,
-    noUndoOfStartedRelease:
-      activeReleaseIsProtected &&
-      Object.entries(deploy.jobs).every(([id, job]) =>
-        isReleaseJob(id)
-          ? id === RECOVERY_JOB ||
-            !/\b(cancelled|failure|always)\(\)/.test(job.if ?? '')
-          : (job.if?.includes('inputs.rollback') ?? false)
-      ),
+      shipsOnlyMain(deploy) &&
+      releaseCheckIsRequired(check, required) &&
+      guarded,
+    newerProposalReplacesCheck: proposalReplacesCheck(check),
+    releaseCheckIsNotReplaced: releaseCheckIsReplaced(check, deploy),
+    underwayIsNotCancelled: activeReleaseIsProtected(deploy),
+    noUndoOfStartedRelease: startedReleaseCanUndo(deploy),
   };
 }

@@ -22,7 +22,9 @@ function ProfileEntityBootstrap(): JSX.Element {
       if (id.length === 0) return;
       void new ProfileEnsurer(mutationClient, authClient)
         .ensure(typeof externalId === 'string' ? externalId : null)
-        .catch(() => {});
+        .catch((error: unknown) => {
+          throw new Error('Profile bootstrap failed', { cause: error });
+        });
     }
   );
 

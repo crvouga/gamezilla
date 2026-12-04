@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { visibilityScript } from '@pkgs/ui-testing-bun-webview-shared-ts/visibility-script';
 import { Window } from 'happy-dom';
 
@@ -11,7 +12,10 @@ test('a draft in an inactive library panel is not visible', () => {
   const visible = () => window.eval(visibilityScript(['#draft']));
   expect(visible()).toBe(false);
   expect(window.eval(visibilityScript(['#draft', '#mine']))).toBe(true);
-  const panel = window.document.querySelector('section')!;
+  const panel = present(
+    window.document.querySelector('section'),
+    "window.document.querySelector('section')"
+  );
   panel.hidden = false;
   expect(visible()).toBe(true);
   panel.style.display = 'none';
@@ -29,17 +33,22 @@ test('transparent choice inputs require a visible label and ancestors', () => {
     </section>`;
   const visible = () => window.eval(visibilityScript(['#choice']));
   expect(visible()).toBe(true);
-  window.document.querySelector('section')!.hidden = true;
+  present(
+    window.document.querySelector('section'),
+    "window.document.querySelector('section')"
+  ).hidden = true;
   expect(visible()).toBe(false);
 });
 
 test('a browser journey sees an element with no drawn box as not visible', () => {
   const window = new Window();
   window.document.body.innerHTML = `<div id="board"></div><p id="boxless" style="display:contents">River</p>`;
-  const board = window.document.querySelector('#board')!;
+  const board = present(
+    window.document.querySelector('#board'),
+    "window.document.querySelector('#board')"
+  );
   const size = (width: number, height: number) => {
-    board.getBoundingClientRect = () =>
-      ({ width, height }) as ReturnType<typeof board.getBoundingClientRect>;
+    board.getBoundingClientRect = () => new window.DOMRect(0, 0, width, height);
   };
   const seen = (selector: string, requireBox: boolean) =>
     window.eval(visibilityScript([selector], 'visible', requireBox));

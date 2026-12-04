@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   GameRules,
   GameSetups,
@@ -99,7 +100,9 @@ export const battleshipRules: GameRules = {
   moves(position) {
     const { actions } = requirePosition(position);
     return actions.map((action, index) => ({
-      label: shotLabel(parseShotAction(action)!),
+      label: shotLabel(
+        present(parseShotAction(action), 'parseShotAction(action)')
+      ),
       before: encodeBattleshipPosition(actions.slice(0, index)),
       after: encodeBattleshipPosition(actions.slice(0, index + 1)),
     }));

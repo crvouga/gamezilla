@@ -1,19 +1,21 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requireRecord, requireStringRecord } from './checked-json';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
 test('the local release runner refuses before launching credential or deployment tasks', () => {
-  const manifest = JSON.parse(
-    readFileSync(join(ROOT, 'package.json'), 'utf8')
-  ) as {
-    scripts: Record<string, string>;
-  };
-  expect(manifest.scripts['deploy:local']).toBe(
-    'turbo run //#task:deploy:local --'
+  const manifest = requireRecord(
+    JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')),
+    'package.json'
   );
-  expect(manifest.scripts['task:deploy:local']).toBe(
+  const scripts = requireStringRecord(
+    manifest['scripts'],
+    'package.json scripts'
+  );
+  expect(scripts['deploy:local']).toBe('turbo run //#task:deploy:local --');
+  expect(scripts['task:deploy:local']).toBe(
     'bun run apps/product-ts/scripts/release.ts'
   );
   const result = Bun.spawnSync(

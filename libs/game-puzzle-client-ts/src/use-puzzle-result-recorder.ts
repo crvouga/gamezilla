@@ -8,7 +8,7 @@ import {
   untrack,
 } from 'solid-js';
 
-export function usePuzzleResultRecorder(args: {
+export type ResultRecorderArgs = {
   readonly recorder: {
     readonly puzzleId: Accessor<string>;
     readonly interactionsReady: Accessor<boolean>;
@@ -26,69 +26,95 @@ export function usePuzzleResultRecorder(args: {
     score: 0 | 500 | 1000
   ) => Promise<void>;
   readonly reportFailure: (error: unknown) => void;
-}): () => void {
-  const timers = useTimers();
-  const [revision, revise] = createSignal(0);
+};
+
+type Decided = {
+  readonly key: string;
+  readonly outcome: PuzzleOutcomeKind;
+  readonly score: 0 | 500 | 1000;
+};
+
+const RETRY_DELAY_MS = 1_000;
+
+function decidedResult(args: ResultRecorderArgs): Decided | null {
+  const r = args.recorder;
+  const result = r.result();
+  const key = result.attempt;
+  const score = result.score;
+  if (score !== 0 && score !== 500 && score !== 1000) return null;
+  if (
+    key === null ||
+    result.owner !== args.myId() ||
+    !r.canRecord() ||
+    !r.interactionsReady() ||
+    result.outcome === null
+  )
+    return null;
+  return { key, outcome: result.outcome, score };
+}
+
+function createResultWriter(ports: {
+  readonly finalize: ResultRecorderArgs['finalize'];
+  readonly reportFailure: ResultRecorderArgs['reportFailure'];
+  readonly timers: ReturnType<typeof useTimers>;
+  readonly requestRetry: () => void;
+}) {
   const finished = new Set<string>();
   const writing = new Set<string>();
   let retry: unknown = null;
   let disposed = false;
-  onCleanup(() => {
-    disposed = true;
-    if (retry !== null) timers.clearTimeout(retry);
+  const scheduleRetry = (): void => {
+    if (disposed) return;
+    retry = ports.timers.setTimeout(() => {
+      retry = null;
+      ports.requestRetry();
+    }, RETRY_DELAY_MS);
+  };
+  return {
+    write({ key, outcome, score }: Decided): void {
+      if (finished.has(key) || writing.has(key)) return;
+      writing.add(key);
+      void ports
+        .finalize(outcome, score)
+        .then(() => {
+          finished.add(key);
+        })
+        .catch((error: unknown) => {
+          ports.reportFailure(error);
+          scheduleRetry();
+        })
+        .finally(() => {
+          writing.delete(key);
+        });
+    },
+    dispose(): void {
+      disposed = true;
+      if (retry !== null) ports.timers.clearTimeout(retry);
+    },
+  };
+}
+
+export function usePuzzleResultRecorder(args: ResultRecorderArgs): () => void {
+  const timers = useTimers();
+  const [revision, revise] = createSignal(0);
+  const writer = createResultWriter({
+    finalize: args.finalize,
+    reportFailure: args.reportFailure,
+    timers,
+    requestRetry: () => revise((n) => n + 1),
   });
-  type Decided = {
-    readonly key: string;
-    readonly outcome: PuzzleOutcomeKind;
-    readonly score: 0 | 500 | 1000;
-  };
-  const decided = (): Decided | null => {
-    const r = args.recorder;
-    const result = r.result();
-    const key = result.attempt;
-    const score = result.score;
-    if (score !== 0 && score !== 500 && score !== 1000) return null;
-    if (
-      key === null ||
-      result.owner !== args.myId() ||
-      !r.canRecord() ||
-      !r.interactionsReady() ||
-      result.outcome === null
-    )
-      return null;
-    return { key, outcome: result.outcome, score };
-  };
-  const write = ({ key, outcome, score }: Decided): void => {
-    if (finished.has(key) || writing.has(key)) return;
-    writing.add(key);
-    void args
-      .finalize(outcome, score)
-      .then(() => {
-        finished.add(key);
-      })
-      .catch((error: unknown) => {
-        args.reportFailure(error);
-        if (!disposed)
-          retry = timers.setTimeout(() => {
-            retry = null;
-            revise((n) => n + 1);
-          }, 1_000);
-      })
-      .finally(() => {
-        writing.delete(key);
-      });
-  };
+  onCleanup(() => writer.dispose());
   createEffect(
     () => {
       void revision();
-      return decided();
+      return decidedResult(args);
     },
     (result) => {
-      if (result !== null) untrack(() => write(result));
+      if (result !== null) untrack(() => writer.write(result));
     }
   );
   return () => {
-    const result = decided();
-    if (result !== null) write(result);
+    const result = decidedResult(args);
+    if (result !== null) writer.write(result);
   };
 }

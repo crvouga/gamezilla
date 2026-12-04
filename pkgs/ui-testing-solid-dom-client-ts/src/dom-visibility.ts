@@ -1,3 +1,5 @@
+import { ancestorChain, drainBounded } from './dom-bounds';
+
 function styleHides(style: CSSStyleDeclaration | null | undefined): boolean {
   if (style === null || style === undefined) return false;
   return style.display === 'none' || style.visibility === 'hidden';
@@ -23,24 +25,18 @@ function elementHides(element: Element): boolean {
 
 export function isDomVisible(element: Element): boolean {
   if (!element.isConnected) return false;
-  let current: Element | null = element;
-  while (current !== null) {
-    if (elementHides(current)) return false;
-    current = current.parentElement;
-  }
-  return true;
+  return ancestorChain(element).every((node) => !elementHides(node));
 }
 
 export function collectVisibleText(element: Element): string {
   let out = '';
-  for (const child of element.childNodes) {
-    if (child.nodeType === child.TEXT_NODE) {
-      out += child.textContent ?? '';
-      continue;
+  drainBounded([...element.childNodes], (node) => {
+    if (node.nodeType === node.TEXT_NODE) {
+      out += node.textContent ?? '';
+      return [];
     }
-    if (!(child instanceof Element)) continue;
-    if (elementHides(child)) continue;
-    out += collectVisibleText(child);
-  }
+    if (!(node instanceof Element) || elementHides(node)) return [];
+    return [...node.childNodes];
+  });
   return out;
 }

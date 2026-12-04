@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
 import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import { createSyncEnginePool } from '@pkgs/sync-engine-client-ts/sync-engine-pool';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import fc from 'fast-check';
+import { emptySql, mergeDepsDouble, syncEngineDouble } from './engine-doubles';
 
 async function flushMicrotasks(): Promise<void> {
   for (let turn = 0; turn < 100; turn++) await Promise.resolve();
@@ -21,23 +21,13 @@ function fixture(write: () => Promise<void> = async () => undefined) {
   const errors: unknown[] = [];
   let writes = 0;
   let afterSweeps = 0;
-  const db = {
-    query: async () => [],
-    run: async () => {
+  const db: SqlClient = {
+    ...emptySql(async () => {
       writes++;
       await write();
-      return { changes: 1 };
-    },
-    transaction: async (body: (tx: SqlClient) => Promise<unknown>) => body(db),
-    disconnect: async () => undefined,
-  } as unknown as SqlClient;
-  const deps = {
-    db,
-    registry: {},
-    clientId: 'device',
-    bus: { subscribe: () => () => undefined, emit: () => undefined },
-    env: { now: () => new Date(0) },
-  } as unknown as MergeApplierDeps;
+    }),
+    transaction: (body) => body(db),
+  };
   const runtime = new SubscriptionRuntime({
     actorId: () => 'actor',
     db,
@@ -47,7 +37,7 @@ function fixture(write: () => Promise<void> = async () => undefined) {
       posted.resolve();
       return response.promise;
     },
-    getMergeDeps: () => deps,
+    getMergeDeps: () => mergeDepsDouble(db),
     onError: (error) => errors.push(error),
     onSynced: () => undefined,
     timers: createHarnessClock().timers,
@@ -69,6 +59,8 @@ function fixture(write: () => Promise<void> = async () => undefined) {
   };
 }
 
+type Fixture = ReturnType<typeof fixture>;
+
 const SNAPSHOT: readonly QueryResponse[] = [
   { status: 'ok', checkpoint: '1', hash: 'old', tables: {} },
 ];
@@ -77,35 +69,27 @@ const SNAPSHOT: readonly QueryResponse[] = [
 test('switching identity releases a pending query without letting its late response write', async () => {
   const f = fixture();
   const pool = createSyncEnginePool();
-  await pool.getOrCreate(
-    'guest',
-    async () =>
-      ({
-        db: f.db,
-        disconnect: () => f.runtime.stopAndDrain(),
-      }) as unknown as SyncEngine
+  await pool.getOrCreate('guest', async () =>
+    syncEngineDouble({ db: f.db, disconnect: () => f.runtime.stopAndDrain() })
   );
   f.runtime.start();
   await f.posted.promise;
   let created = false;
   const next = pool.getOrCreate('account', async () => {
     created = true;
-    return {
-      db: f.db,
-      disconnect: async () => undefined,
-    } as unknown as SyncEngine;
+    return syncEngineDouble({ db: f.db });
   });
   try {
     await flushMicrotasks();
     expect(created).toBe(true);
     await next;
-    f.requests[0]!.resolve(SNAPSHOT);
+    present(f.requests[0], 'first query request').resolve(SNAPSHOT);
     await flushMicrotasks();
     expect(f.writes()).toBe(0);
     expect(f.afterSweeps()).toBe(0);
     expect(f.errors).toEqual([]);
   } finally {
-    f.requests[0]!.resolve(SNAPSHOT);
+    present(f.requests[0], 'first query request').resolve(SNAPSHOT);
     await next;
     await pool.releaseAll();
   }
@@ -122,15 +106,16 @@ test.each(['resolve', 'reject'] as const)(
     try {
       await flushMicrotasks();
       expect(f.requests).toHaveLength(2);
-      if (outcome === 'resolve') f.requests[0]!.resolve(SNAPSHOT);
-      else f.requests[0]!.reject(new TypeError('abandoned network failed'));
+      const first = present(f.requests[0], 'first query request');
+      if (outcome === 'resolve') first.resolve(SNAPSHOT);
+      else first.reject(new TypeError('abandoned network failed'));
       await stopped;
       await flushMicrotasks();
       expect(f.writes()).toBe(0);
       expect(f.afterSweeps()).toBe(0);
       expect(f.errors).toEqual([]);
     } finally {
-      f.requests[0]!.resolve(SNAPSHOT);
+      present(f.requests[0], 'first query request').resolve(SNAPSHOT);
       f.requests[1]?.resolve([{ status: 'not_modified' }]);
       await f.runtime.stopAndDrain();
       await stopped;
@@ -147,7 +132,7 @@ test('stopping still drains a SQL merge already writing before the database clos
   });
   f.runtime.start();
   await f.posted.promise;
-  f.requests[0]!.resolve(SNAPSHOT);
+  present(f.requests[0], 'first query request').resolve(SNAPSHOT);
   await writeStarted.promise;
   let drained = false;
   const stopped = f.runtime.stopAndDrain().then(() => {
@@ -175,6 +160,45 @@ function settleAbandoned(response: PendingResponse, reject: boolean): void {
   else response.resolve(SNAPSHOT);
 }
 
+type RestartStep = {
+  readonly restartImmediately: boolean;
+  readonly settleCount: number;
+  readonly settleIndex: number;
+  readonly reject: boolean;
+};
+
+function settleSome(abandoned: PendingResponse[], step: RestartStep): void {
+  for (let n = 0; n < step.settleCount && abandoned.length > 0; n++) {
+    const [response] = abandoned.splice(step.settleIndex % abandoned.length, 1);
+    settleAbandoned(present(response, 'abandoned query response'), step.reject);
+  }
+}
+
+async function restartAndSettle(
+  f: Fixture,
+  abandoned: PendingResponse[],
+  step: RestartStep
+): Promise<void> {
+  const count = f.requests.length;
+  abandoned.push(present(f.requests[count - 1], 'latest query request'));
+  let drained = false;
+  const stopped = f.runtime.stopAndDrain().then(() => {
+    drained = true;
+  });
+  if (step.restartImmediately) f.runtime.start();
+  await flushMicrotasks();
+  expect(drained).toBe(true);
+  await stopped;
+  if (!step.restartImmediately) f.runtime.start();
+  await flushMicrotasks();
+  expect(f.requests).toHaveLength(count + 1);
+  settleSome(abandoned, step);
+  await flushMicrotasks();
+  expect(f.writes()).toBe(0);
+  expect(f.afterSweeps()).toBe(0);
+  expect(f.errors).toEqual([]);
+}
+
 test('generated restarts make progress while obsolete responses settle in different orders', async () => {
   await assertProperty(
     'subscription restart fences every abandoned lifecycle and accepts the current snapshot',
@@ -195,35 +219,12 @@ test('generated restarts make progress while obsolete responses settle in differ
         await f.posted.promise;
         try {
           for (const step of schedule) {
-            const count = f.requests.length;
-            abandoned.push(f.requests[count - 1]!);
-            let drained = false;
-            const stopped = f.runtime.stopAndDrain().then(() => {
-              drained = true;
-            });
-            if (step.restartImmediately) f.runtime.start();
-            await flushMicrotasks();
-            expect(drained).toBe(true);
-            await stopped;
-            if (!step.restartImmediately) f.runtime.start();
-            await flushMicrotasks();
-            expect(f.requests).toHaveLength(count + 1);
-            for (let n = 0; n < step.settleCount && abandoned.length > 0; n++) {
-              const [response] = abandoned.splice(
-                step.settleIndex % abandoned.length,
-                1
-              );
-              settleAbandoned(response!, step.reject);
-            }
-            await flushMicrotasks();
-            expect(f.writes()).toBe(0);
-            expect(f.afterSweeps()).toBe(0);
-            expect(f.errors).toEqual([]);
+            await restartAndSettle(f, abandoned, step);
           }
           for (const response of abandoned) settleAbandoned(response, false);
           await flushMicrotasks();
           expect(f.writes()).toBe(0);
-          f.requests.at(-1)!.resolve(SNAPSHOT);
+          present(f.requests.at(-1), 'latest query request').resolve(SNAPSHOT);
           await f.runtime.waitForScopes();
           await flushMicrotasks();
           expect(f.writes()).toBeGreaterThan(0);

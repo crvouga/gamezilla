@@ -32,9 +32,12 @@ export async function runLocalVerify(
     openLease: () => openLocalVerifyLease(localVerifyLeasePath()),
     sleep: (signal) => sleep(1000, undefined, { signal }),
     signal,
-    queued: () =>
-      console.log('verify: queued behind another local verification'),
+    queued: () => line('verify: queued behind another local verification'),
   });
+}
+
+function line(text: string): void {
+  process.stdout.write(`${text}\n`);
 }
 
 async function runIsolatedVerify(
@@ -42,18 +45,18 @@ async function runIsolatedVerify(
   args: string[],
   signal: AbortSignal
 ): Promise<number> {
-  console.log('verify: acquired machine-wide slot');
+  line('verify: acquired machine-wide slot');
   const started = process.hrtime.bigint();
   const root = await createVerifySnapshot(source);
-  console.log(
+  line(
     `verify: prepared snapshot in ${(Number(process.hrtime.bigint() - started) / 1e9).toFixed(1)}s`
   );
-  console.log(`verify: private run directory ${root}`);
+  line(`verify: private run directory ${root}`);
   try {
     return await runSnapshot(root, source, args, signal);
   } finally {
     const archive = await archiveVerifySnapshot(root);
-    console.log(`verify: diagnostics archived at ${archive}`);
+    line(`verify: diagnostics archived at ${archive}`);
   }
 }
 

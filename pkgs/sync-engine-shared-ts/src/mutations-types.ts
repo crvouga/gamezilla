@@ -70,6 +70,7 @@ export type Mutation<A> = {
     Record<string, { readonly code: string; readonly message: string }>
   >;
   readonly pendingUx?: 'instant' | 'local' | 'pending';
+  readonly retainRowsOnRejection?: boolean;
   readonly contentRulesTime?: 'created' | 'replayed';
   readonly requiresOnline?: boolean;
   readonly run: MutationRun<A>;

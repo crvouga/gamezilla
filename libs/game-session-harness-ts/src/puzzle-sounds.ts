@@ -10,6 +10,7 @@ const PUZZLE_CUE_SOUNDS: Readonly<Partial<Record<GameCue, PuzzleSoundKind>>> = {
   'puzzle-correct': 'correct move',
   'puzzle-wrong': 'wrong move',
   'puzzle-solved': 'solved',
+  'pack-completed': 'solved',
   'rating-gain': 'rating',
   'rating-loss': 'rating',
 };

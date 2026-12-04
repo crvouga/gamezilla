@@ -37,7 +37,9 @@ describe('stepping through a line', () => {
       })
     ).toBeNull();
   });
+});
 
+describe('seeking within a line', () => {
   test('resolveSeekSolveIdx clamps to furthest and skips current', () => {
     expect(
       resolveSeekSolveIdx({

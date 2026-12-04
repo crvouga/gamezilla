@@ -69,12 +69,20 @@ export function toDuckdbS3Endpoint(endpoint: string): string {
   }
 }
 
+function trimmedEntry(map: ReadonlyMap<string, string>, key: string): string {
+  return (map.get(key) ?? '').trim();
+}
+
+function nonEmptyOrUndefined(text: string): string | undefined {
+  return text.length > 0 ? text : undefined;
+}
+
 export function readS3FromMap(
   map: ReadonlyMap<string, string>
 ): S3Config | null {
-  const accessKeyId = (map.get('S3_ACCESS_KEY_ID') ?? '').trim();
-  const secretAccessKey = (map.get('S3_SECRET_ACCESS_KEY') ?? '').trim();
-  const region = (map.get('S3_REGION') ?? '').trim();
+  const accessKeyId = trimmedEntry(map, 'S3_ACCESS_KEY_ID');
+  const secretAccessKey = trimmedEntry(map, 'S3_SECRET_ACCESS_KEY');
+  const region = trimmedEntry(map, 'S3_REGION');
   if (
     accessKeyId.length === 0 ||
     secretAccessKey.length === 0 ||
@@ -82,14 +90,12 @@ export function readS3FromMap(
   ) {
     return null;
   }
-  const endpoint = (map.get('S3_ENDPOINT') ?? '').trim();
-  const bucket = (map.get('S3_BUCKET') ?? '').trim();
   return {
     accessKeyId,
     secretAccessKey,
     region,
-    endpoint: endpoint.length > 0 ? endpoint : undefined,
-    bucket: bucket.length > 0 ? bucket : undefined,
+    endpoint: nonEmptyOrUndefined(trimmedEntry(map, 'S3_ENDPOINT')),
+    bucket: nonEmptyOrUndefined(trimmedEntry(map, 'S3_BUCKET')),
   };
 }
 

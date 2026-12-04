@@ -30,25 +30,42 @@ function syncDisposable(restore: () => void): SkewEffect {
   return { restore: run, [Symbol.dispose]: run };
 }
 
-export function createHarnessNode(
+export type HarnessNodeOps = {
+  readonly crashClient: (id: string) => Promise<void>;
+  readonly restartClient: (
+    id: string,
+    opts?: RestartClientOpts
+  ) => Promise<HarnessClient>;
+  readonly crashServer: () => Promise<void>;
+  readonly restartServer: (opts?: {
+    readonly preserveDb?: boolean;
+    readonly localSchema?: import('@pkgs/sync-engine-client-ts/local-schema-migrate').LocalDomainSchema;
+    readonly mutationRegistry?: import('@pkgs/sync-engine-shared-ts/mutations-types').MutationRegistry;
+    readonly queryRegistry?: import('@pkgs/sync-engine-shared-ts/queries-types').QueryRegistry;
+  }) => Promise<void>;
+  readonly armCrashHook: (id: string, event: HarnessCrashEvent) => void;
+};
+
+function serverRestartOpts(opts: RestartClientOpts | undefined) {
+  return {
+    preserveDb: opts?.preserveLocalDb !== false,
+    ...(opts?.localSchema !== undefined
+      ? { localSchema: opts.localSchema }
+      : {}),
+    ...(opts?.mutationRegistry !== undefined
+      ? { mutationRegistry: opts.mutationRegistry }
+      : {}),
+    ...(opts?.queryRegistry !== undefined
+      ? { queryRegistry: opts.queryRegistry }
+      : {}),
+  };
+}
+
+function createCrash(
   k: BootedHarnessKernel,
   nodeId: string,
-  ops: {
-    readonly crashClient: (id: string) => Promise<void>;
-    readonly restartClient: (
-      id: string,
-      opts?: RestartClientOpts
-    ) => Promise<HarnessClient>;
-    readonly crashServer: () => Promise<void>;
-    readonly restartServer: (opts?: {
-      readonly preserveDb?: boolean;
-      readonly localSchema?: import('@pkgs/sync-engine-client-ts/local-schema-migrate').LocalDomainSchema;
-      readonly mutationRegistry?: import('@pkgs/sync-engine-shared-ts/mutations-types').MutationRegistry;
-      readonly queryRegistry?: import('@pkgs/sync-engine-shared-ts/queries-types').QueryRegistry;
-    }) => Promise<void>;
-    readonly armCrashHook: (id: string, event: HarnessCrashEvent) => void;
-  }
-): HarnessNode {
+  ops: HarnessNodeOps
+): HarnessNode['crash'] {
   function crash(): Promise<void>;
   function crash(opts: { readonly at: HarnessCrashEvent }): SkewEffect;
   function crash(opts?: {
@@ -64,43 +81,14 @@ export function createHarnessNode(
     if (nodeId === HARNESS_SERVER_NODE_ID) return ops.crashServer();
     return ops.crashClient(nodeId);
   }
+  return crash;
+}
 
+function nodeFaultArms(
+  k: BootedHarnessKernel,
+  nodeId: string
+): Pick<HarnessNode, 'httpFault' | 'publishFault' | 'pubsubFault'> {
   return {
-    crash,
-    async restart(opts) {
-      if (nodeId === HARNESS_SERVER_NODE_ID) {
-        await ops.restartServer({
-          preserveDb: opts?.preserveLocalDb !== false,
-          ...(opts?.localSchema !== undefined
-            ? { localSchema: opts.localSchema }
-            : {}),
-          ...(opts?.mutationRegistry !== undefined
-            ? { mutationRegistry: opts.mutationRegistry }
-            : {}),
-          ...(opts?.queryRegistry !== undefined
-            ? { queryRegistry: opts.queryRegistry }
-            : {}),
-        });
-        return undefined;
-      }
-      return ops.restartClient(nodeId, opts);
-    },
-    auth(status) {
-      if (nodeId === HARNESS_SERVER_NODE_ID) {
-        throw new Error('SyncHarnessRuntime.node(server).auth: clients only');
-      }
-      const meta = k.metas.get(nodeId);
-      if (meta === undefined) throw new Error(`unknown client ${nodeId}`);
-      k.authStatusByDevice.set(meta.deviceId, status);
-    },
-    skewClock(ms) {
-      const prior = k.clockSkew.get(nodeId);
-      k.clockSkew.set(nodeId, ms);
-      return syncDisposable(() => {
-        k.clockSkew.set(nodeId, prior);
-      });
-    },
-    now: () => k.nowFor(nodeId),
     httpFault(fault) {
       k.faults.armHttpFault(nodeId, fault);
       return syncDisposable(() => {
@@ -125,5 +113,39 @@ export function createHarnessNode(
         k.faults.clearPubsubFaults();
       });
     },
+  };
+}
+
+export function createHarnessNode(
+  k: BootedHarnessKernel,
+  nodeId: string,
+  ops: HarnessNodeOps
+): HarnessNode {
+  return {
+    crash: createCrash(k, nodeId, ops),
+    async restart(opts) {
+      if (nodeId === HARNESS_SERVER_NODE_ID) {
+        await ops.restartServer(serverRestartOpts(opts));
+        return undefined;
+      }
+      return ops.restartClient(nodeId, opts);
+    },
+    auth(status) {
+      if (nodeId === HARNESS_SERVER_NODE_ID) {
+        throw new Error('SyncHarnessRuntime.node(server).auth: clients only');
+      }
+      const meta = k.metas.get(nodeId);
+      if (meta === undefined) throw new Error(`unknown client ${nodeId}`);
+      k.authStatusByDevice.set(meta.deviceId, status);
+    },
+    skewClock(ms) {
+      const prior = k.clockSkew.get(nodeId);
+      k.clockSkew.set(nodeId, ms);
+      return syncDisposable(() => {
+        k.clockSkew.set(nodeId, prior);
+      });
+    },
+    now: () => k.nowFor(nodeId),
+    ...nodeFaultArms(k, nodeId),
   };
 }

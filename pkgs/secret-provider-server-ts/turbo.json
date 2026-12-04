@@ -1,0 +1,19 @@
+{
+  "$schema": "https://v2-11-3.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "src": {
+      "dependsOn": [
+        "@pkgs/clock-shared-ts#src",
+        "@pkgs/fs-server-ts#src",
+        "@pkgs/http-client-shared-ts#src",
+        "@pkgs/object-store-root-shared-ts#src",
+        "@pkgs/os-server-ts#src",
+        "@pkgs/secret-provider-shared-ts#src",
+        "@pkgs/secret-store-shared-ts#src",
+        "@pkgs/secrets-config-server-ts#src",
+        "@pkgs/secrets-config-shared-ts#src"
+      ]
+    }
+  }
+}

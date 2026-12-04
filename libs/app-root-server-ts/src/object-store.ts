@@ -1,4 +1,5 @@
 import { appObjectStoreRootPrefix } from '@libs/db-shared-ts/scope';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
@@ -56,11 +57,26 @@ async function createEnvironmentObjectStore(
   }
 
   return createS3ObjectStore({
-    accessKeyId: secrets[S3SecretName.accessKeyId]!.readSecretValue(),
-    secretAccessKey: secrets[S3SecretName.secretAccessKey]!.readSecretValue(),
-    bucket: secrets[S3SecretName.bucket]!.readSecretValue(),
-    endpoint: secrets[S3SecretName.endpoint]!.readSecretValue(),
-    region: secrets[S3SecretName.region]!.readSecretValue(),
+    accessKeyId: present(
+      secrets[S3SecretName.accessKeyId],
+      'secrets[S3SecretName.accessKeyId]'
+    ).readSecretValue(),
+    secretAccessKey: present(
+      secrets[S3SecretName.secretAccessKey],
+      'secrets[S3SecretName.secretAccessKey]'
+    ).readSecretValue(),
+    bucket: present(
+      secrets[S3SecretName.bucket],
+      'secrets[S3SecretName.bucket]'
+    ).readSecretValue(),
+    endpoint: present(
+      secrets[S3SecretName.endpoint],
+      'secrets[S3SecretName.endpoint]'
+    ).readSecretValue(),
+    region: present(
+      secrets[S3SecretName.region],
+      'secrets[S3SecretName.region]'
+    ).readSecretValue(),
     rootPrefix: appObjectStoreRootPrefix(),
     http: options.http,
   });

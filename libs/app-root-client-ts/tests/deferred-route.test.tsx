@@ -25,9 +25,12 @@ function SpaceScreen(): JSX.Element {
 
 function deferredSpace() {
   let attempts = 0;
-  let settle = {
-    arrive: () => undefined as void,
-    fail: (_error: Error) => undefined as void,
+  let settle: {
+    arrive: () => void;
+    fail: (error: Error) => void;
+  } = {
+    arrive: () => undefined,
+    fail: () => undefined,
   };
   const Screen = deferredComponent(() => {
     attempts++;

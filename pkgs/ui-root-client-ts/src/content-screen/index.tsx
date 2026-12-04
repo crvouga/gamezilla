@@ -1,9 +1,8 @@
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { ScreenBase } from '../screen-base/index';
-import type { ScreenBaseProps } from '../screen-base-types';
+import type { ScreenBaseProps, ScreenMeasure } from '../screen-base-types';
 import { ScreenColumn } from '../screen-column/index';
-import type { ScreenMeasure } from '../screen-measure';
 import { createScreenSlot } from '../screen-slot';
 
 export type ContentScreenProps = Pick<

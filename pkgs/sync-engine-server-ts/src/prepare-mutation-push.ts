@@ -17,6 +17,32 @@ import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import { allocateTopicPushSeqs } from './allocate-topic-push-seq';
 
+function byIdFor(
+  imagesByTable: Map<string, Map<string, QueryRow>>,
+  table: string
+): Map<string, QueryRow> {
+  const existing = imagesByTable.get(table);
+  if (existing !== undefined) return existing;
+  const byId = new Map<string, QueryRow>();
+  imagesByTable.set(table, byId);
+  return byId;
+}
+
+function rememberImage(byId: Map<string, QueryRow>, row: QueryRow): void {
+  const id = String(row['id'] ?? '');
+  if (id.length > 0) byId.set(id, { ...row });
+}
+
+function rememberImages(
+  imagesByTable: Map<string, Map<string, QueryRow>>,
+  images: WriteCaptureSnapshot['images']
+): void {
+  for (const [table, rows] of Object.entries(images)) {
+    const byId = byIdFor(imagesByTable, table);
+    for (const row of rows) rememberImage(byId, row);
+  }
+}
+
 function mergeCaptures(
   captures: readonly WriteCaptureSnapshot[]
 ): WriteCaptureSnapshot {
@@ -24,17 +50,7 @@ function mergeCaptures(
   const imagesByTable = new Map<string, Map<string, QueryRow>>();
   for (const capture of captures) {
     for (const table of capture.tables) tables.add(table);
-    for (const [table, rows] of Object.entries(capture.images)) {
-      let byId = imagesByTable.get(table);
-      if (byId === undefined) {
-        byId = new Map();
-        imagesByTable.set(table, byId);
-      }
-      for (const row of rows) {
-        const id = String(row['id'] ?? '');
-        if (id.length > 0) byId.set(id, { ...row });
-      }
-    }
+    rememberImages(imagesByTable, capture.images);
   }
   const images: Record<string, QueryRow[]> = {};
   for (const [table, rows] of imagesByTable) images[table] = [...rows.values()];

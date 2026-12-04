@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import { CheckpointSimulation } from '@libs/game-session-shared-ts/simulation-session-state';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
@@ -52,7 +53,9 @@ test('room-hosted execution applies authorized inputs without journaling every t
       execution: rig.current().execution,
       position: rig.current().fen,
     }).toMatchObject({ status: 'completed', errors: [] });
-    expect(rig.current().execution!.phase).toBe('completed');
+    expect(
+      present(rig.current().execution, 'rig.current().execution').phase
+    ).toBe('completed');
     expect(rig.current().moves).toEqual([]);
     expect(rig.clock.pendingOneShotCount()).toBe(0);
     expect(
@@ -70,7 +73,10 @@ test('disconnect suspends the owned timer, reconnect resumes the same authoritat
     const alice = await rig.connect('alice');
     const bob = await rig.connect('bob');
     await rig.advance(3);
-    const epoch = rig.current().execution!.epoch;
+    const epoch = present(
+      rig.current().execution,
+      'rig.current().execution'
+    ).epoch;
     const inputEpoch = (await requestState(alice)).epoch;
     alice.sendSignal(
       SubmitSimulationInput({
@@ -83,20 +89,32 @@ test('disconnect suspends the owned timer, reconnect resumes the same authoritat
       })
     );
     await requestState(alice);
-    rig.transports.get('bob')!.closeFromServer();
+    present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).closeFromServer();
     await rig.settle();
-    expect(rig.current().execution!.phase).toBe('paused');
+    expect(
+      present(rig.current().execution, 'rig.current().execution').phase
+    ).toBe('paused');
     expect(rig.clock.pendingOneShotCount()).toBe(1);
     rig.clock.advance(5000);
     await rig.settle();
     expect((await requestState(alice)).tick).toBe(3);
-    await rig.transports.get('bob')!.connect();
+    await present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).connect();
     await bob.untilSynced();
     await rig.settle();
-    expect(rig.current().execution!.phase).toBe('running');
+    expect(
+      present(rig.current().execution, 'rig.current().execution').phase
+    ).toBe('running');
     await rig.advance(8);
     expect((await requestState(alice)).acknowledged).toEqual({});
-    expect(rig.current().execution!.epoch).toBe(epoch);
+    expect(
+      present(rig.current().execution, 'rig.current().execution').epoch
+    ).toBe(epoch);
     expect(rig.errors).toEqual([]);
   } finally {
     rig.dispose();
@@ -108,7 +126,10 @@ test('a persistent absence deadline terminates a match and releases all simulati
   try {
     await rig.connect('alice');
     await rig.connect('bob');
-    rig.transports.get('bob')!.closeFromServer();
+    present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).closeFromServer();
     await rig.settle();
     rig.clock.advance(30_000);
     await rig.settle();
@@ -136,9 +157,15 @@ test('a delayed tick-five control from before reconnect cannot enter the resumed
       tick: 5,
       value: 7,
     });
-    rig.transports.get('bob')!.closeFromServer();
+    present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).closeFromServer();
     await rig.settle();
-    await rig.transports.get('bob')!.connect();
+    await present(
+      rig.transports.get('bob'),
+      "rig.transports.get('bob')"
+    ).connect();
     await bob.untilSynced();
     await rig.settle();
     const resumed = await requestState(alice);
@@ -162,8 +189,9 @@ test('untrusted room commands cannot forge a simulation checkpoint', async () =>
     const checkpoint = CheckpointSimulation({
       gameId: rig.current().id,
       position: before,
-      previousEpoch: rig.current().execution!.epoch,
-      execution: rig.current().execution!,
+      previousEpoch: present(rig.current().execution, 'rig.current().execution')
+        .epoch,
+      execution: present(rig.current().execution, 'rig.current().execution'),
     });
     await rig.server.handleClientMessage('alice', 'alice', {
       v: WIRE_VERSION,
@@ -187,7 +215,10 @@ test('a failed authoritative step cancels its game from the last valid checkpoin
     rules: continuousRaceGame.registration.rules,
     capabilities: continuousRaceGame.capabilities,
     simulation: {
-      ...continuousRaceGame.registration.simulation!,
+      ...present(
+        continuousRaceGame.registration.simulation,
+        'continuousRaceGame.registration.simulation'
+      ),
       step: () => {
         throw new Error('injected simulation failure');
       },

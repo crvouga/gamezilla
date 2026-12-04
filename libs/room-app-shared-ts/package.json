@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@libs/sub-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
     "@pkgs/room-root-shared-ts": "workspace:*"

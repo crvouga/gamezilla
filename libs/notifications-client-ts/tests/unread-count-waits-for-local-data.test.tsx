@@ -13,11 +13,58 @@ import { flush } from 'solid-js';
 
 afterEach(cleanup);
 
+function unusedMember(): never {
+  throw new Error('sync engine member is not used by this test');
+}
+
+function unusedDb(): SyncEngine['db'] {
+  const client: SyncEngine['db'] = {
+    connect: async () => undefined,
+    disconnect: async () => undefined,
+    query: async () => [],
+    run: async () => ({ changes: 1, lastInsertRowid: 0 }),
+    transaction: (body) => body(client),
+    prepare: unusedMember,
+  };
+  return client;
+}
+
+function unusedEngine(): SyncEngine {
+  return {
+    db: unusedDb(),
+    watch: unusedMember,
+    openQuery: unusedMember,
+    connect: async () => undefined,
+    disconnect: async () => undefined,
+    clearLocalData: async () => undefined,
+    waitForFirstSync: async () => undefined,
+    refreshQueries: async () => undefined,
+    subscribeQuery: unusedMember,
+    subscribeQueries: unusedMember,
+    status: {
+      getSnapshot: () => ({ ...INITIAL_SYNC_STATUS, hasEverSynced: true }),
+      subscribe: () => () => undefined,
+    },
+    mutationOutcome: unusedMember,
+    mutationFeedback: unusedMember,
+    listRejections: unusedMember,
+    unheardRefusals: unusedMember,
+    pendingMutationCount: unusedMember,
+    wakeUploads: () => undefined,
+    notifyLocalMutation: () => undefined,
+    ensurePush: () => undefined,
+    openOperation: unusedMember,
+    blobs: { put: unusedMember },
+    cancelUnacceptedMutation: unusedMember,
+    registerMutationDrain: unusedMember,
+  };
+}
+
 function slowLocalDatabase() {
   let hydrated = false;
   let asked = false;
   const listeners = new Set<() => void>();
-  const engine = {
+  const engine: SyncEngine = Object.assign(unusedEngine(), {
     watch: () => {
       asked = true;
       return {
@@ -29,11 +76,7 @@ function slowLocalDatabase() {
         },
       };
     },
-    status: {
-      getSnapshot: () => ({ ...INITIAL_SYNC_STATUS, hasEverSynced: true }),
-      subscribe: () => () => undefined,
-    },
-  } as unknown as SyncEngine;
+  });
   return {
     engine,
     asked: () => asked,

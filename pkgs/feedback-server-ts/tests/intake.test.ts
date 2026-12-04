@@ -1,15 +1,20 @@
 import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import type { Clock } from '@pkgs/clock-shared-ts/types';
 import {
   BUG_REPORT_PATH,
   createBugReportHttpApp,
 } from '@pkgs/feedback-server-ts/bug-report-http-app';
 import { GitHubBugReportRecords } from '@pkgs/feedback-server-ts/github-bug-report-records';
+import { isRecord } from '@pkgs/feedback-server-ts/json-records';
 import {
   objectStoreBugReportAttachments,
   objectStoreBugReportStore,
 } from '@pkgs/feedback-server-ts/object-store-bug-reports';
-import type { BugReport } from '@pkgs/feedback-shared-ts/types';
+import type {
+  BugReport,
+  BugReportRecords,
+} from '@pkgs/feedback-shared-ts/types';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 
 const ORIGIN = 'https://app.example';
@@ -20,6 +25,64 @@ const DAY_MS = 24 * 60 * 60_000;
 
 function reportId(index: number): string {
   return `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`;
+}
+
+type App = ReturnType<typeof createBugReportHttpApp>;
+type SendOptions = {
+  reporterId?: string;
+  pictures?: readonly Blob[];
+  attachments?: readonly File[];
+  origin?: string;
+};
+
+function reportForm(
+  index: number,
+  options: SendOptions,
+  clock: Clock
+): FormData {
+  const form = new FormData();
+  form.set(
+    'report',
+    JSON.stringify({
+      schema: 'bug-report/v1',
+      id: reportId(index),
+      reporterId: options.reporterId ?? ALICE,
+      description: `Bug number ${index}`,
+      createdAt: new Date(clock.now()).toISOString(),
+      debugInfo: { events: [], details: [] },
+    })
+  );
+  for (const picture of options.pictures ?? [])
+    form.append('screenshot', picture, 'screenshot');
+  for (const attachment of options.attachments ?? [])
+    form.append('attachment', attachment);
+  return form;
+}
+
+function sendFor(app: App, clock: Clock) {
+  return (index: number, options: SendOptions = {}): Promise<Response> =>
+    app(
+      new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
+        method: 'POST',
+        body: reportForm(index, options, clock),
+        headers: { Origin: options.origin ?? ORIGIN },
+      })
+    );
+}
+
+function failableRecords(
+  records: BugReportRecords,
+  issues: BugReport[],
+  failing: () => boolean
+): BugReportRecords {
+  return {
+    ...records,
+    record(report) {
+      if (failing()) return Promise.reject(new Error('down'));
+      issues.push(report);
+      return records.record(report);
+    },
+  };
 }
 
 function backend() {
@@ -34,61 +97,29 @@ function backend() {
   );
   const app = createBugReportHttpApp({
     store: {
-      records: {
-        ...records,
-        record(report) {
-          if (failing) return Promise.reject(new Error('down'));
-          issues.push(report);
-          return records.record(report);
-        },
-      },
+      records: failableRecords(records, issues, () => failing),
       attachments,
     },
     clock,
     allowedOrigins: [ORIGIN],
   });
-  const send = (
-    index: number,
-    options: {
-      reporterId?: string;
-      pictures?: readonly Blob[];
-      attachments?: readonly File[];
-      origin?: string;
-    } = {}
-  ): Promise<Response> => {
-    const form = new FormData();
-    form.set(
-      'report',
-      JSON.stringify({
-        schema: 'bug-report/v1',
-        id: reportId(index),
-        reporterId: options.reporterId ?? ALICE,
-        description: `Bug number ${index}`,
-        createdAt: new Date(clock.now()).toISOString(),
-        debugInfo: { events: [], details: [] },
-      })
-    );
-    for (const picture of options.pictures ?? [])
-      form.append('screenshot', picture, 'screenshot');
-    for (const attachment of options.attachments ?? [])
-      form.append('attachment', attachment);
-    return app(
-      new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
-        method: 'POST',
-        body: form,
-        headers: { Origin: options.origin ?? ORIGIN },
-      })
-    );
-  };
   return {
     app,
     clock,
     issues,
-    send,
+    send: sendFor(app, clock),
     fail(next: boolean): void {
       failing = next;
     },
   };
+}
+
+function issueBodyOf(json: string): string {
+  const payload: unknown = JSON.parse(json);
+  const body = isRecord(payload) ? payload['body'] : undefined;
+  if (typeof body !== 'string')
+    throw new Error('The issue request has no body');
+  return body;
 }
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
@@ -148,7 +179,7 @@ test('pictures are kept and read back at the address the issue shows', async () 
   const report = await app(
     new Request(`${ORIGIN}${BUG_REPORT_PATH}/reports/${reportId(1)}`)
   );
-  expect(((await report.json()) as BugReport).description).toBe('Bug number 1');
+  expect(await report.json()).toMatchObject({ description: 'Bug number 1' });
 });
 
 test('any file is kept as an attachment, listed by name and served only as a download', async () => {
@@ -283,7 +314,7 @@ test('the GitHub issue is written with the token kept out of its text', async ()
     labels: ['bug', 'bug-report', 'env:dev'],
   });
   expect(body).toContain(`${BUG_REPORT_PATH}/reports/${reportId(1)}`);
-  expect((JSON.parse(body) as { body: string }).body).toStartWith(
+  expect(issueBodyOf(body)).toStartWith(
     `<!-- bug-report id=${reportId(1)} reporter=${ALICE} -->`
   );
 });

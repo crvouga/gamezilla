@@ -1,8 +1,10 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { taskBudgetSeconds } from './verify-budget';
 import type { StreamSnapshot } from './verify-shard-diagnosis';
 import type { VerifyTask } from './verify-shards';
 
 const TAIL_LINES = 40;
+const LOG_TAIL_CHARACTERS = 65536;
 const EXITED =
   /command finished with error|command .*exited|error: script .*exited with code [1-9]/;
 const FAILURE = new RegExp(`${EXITED.source}|^\\(fail\\)`);
@@ -27,7 +29,7 @@ function failedTaskIds(
     text
   );
   if (exit === null) return [];
-  const directory = exit[1]!.replaceAll('\\', '/');
+  const directory = present(exit[1], 'exit[1]').replaceAll('\\', '/');
   return tasks
     .filter((task) => {
       const relative = task.directory
@@ -41,17 +43,27 @@ function failedTaskIds(
     .map((task) => task.taskId);
 }
 
-type StreamEvent = { source: string; text: string; level: string };
+type StreamEvent = { source: string; text: string; level?: unknown };
+
+function isStreamEvent(value: unknown): value is StreamEvent {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'text' in value &&
+    'source' in value &&
+    typeof value.text === 'string' &&
+    typeof value.source === 'string'
+  );
+}
 
 function parseEvent(line: string): StreamEvent | null {
+  let parsed: unknown;
   try {
-    const event = JSON.parse(line) as Partial<StreamEvent> | null;
-    return typeof event?.text === 'string' && typeof event.source === 'string'
-      ? (event as StreamEvent)
-      : null;
+    parsed = JSON.parse(line);
   } catch {
     return null;
   }
+  return isStreamEvent(parsed) ? parsed : null;
 }
 
 function dependenciesFinished(
@@ -82,91 +94,136 @@ function isBrowserPass(event: StreamEvent): boolean {
   );
 }
 
+type StreamState = {
+  readonly tasks: readonly VerifyTask[];
+  readonly byId: ReadonlyMap<string, VerifyTask>;
+  readonly logs: Map<string, string>;
+  readonly started: Map<string, number>;
+  readonly finished: Map<string, number>;
+  readonly failed: Map<string, TaskFailure>;
+  readonly log: (line: string) => void;
+  readonly ports: StreamPorts;
+};
+
+function reportFailure(state: StreamState, id: string, detail: string): void {
+  const task = state.byId.get(id);
+  if (task === undefined) return;
+  const seconds =
+    (state.ports.now() - (state.started.get(id) ?? state.ports.now())) / 1000;
+  state.log(
+    `FAILED ${id}; command: ${task.command}; elapsed: ${seconds.toFixed(3)}s; ${detail}`
+  );
+  const output = state.logs.get(id) ?? '';
+  state.log(output);
+  state.failed.set(id, { seconds, detail, tail: tailOf(output) });
+}
+
+function handleUnattributed(state: StreamState, event: StreamEvent): void {
+  for (const id of failedTaskIds(event.text, state.tasks)) {
+    if (!state.failed.has(id)) reportFailure(state, id, event.text);
+    state.started.delete(id);
+  }
+  if (event.text.includes('command finished with error, but continuing'))
+    return;
+  state.log(event.text);
+}
+
+function startTask(state: StreamState, task: VerifyTask, source: string): void {
+  state.started.set(source, state.ports.now());
+  state.log(
+    `START ${source}; command: ${task.command}; budget: ${taskBudgetSeconds(source, true, state.ports.env)}s`
+  );
+}
+
+function appendLog(state: StreamState, event: StreamEvent): void {
+  state.logs.set(
+    event.source,
+    `${state.logs.get(event.source) ?? ''}${event.text}\n`.slice(
+      -LOG_TAIL_CHARACTERS
+    )
+  );
+}
+
+function handleTaskEvent(
+  state: StreamState,
+  task: VerifyTask,
+  event: StreamEvent
+): void {
+  if (isBrowserPass(event)) state.log(event.text);
+  const begun = /^cache (miss|bypass|hit)/.exec(event.text)?.[1];
+  if (begun) dependenciesFinished(task, state, state.ports.now(), state.log);
+  if (begun === 'miss' || begun === 'bypass')
+    startTask(state, task, event.source);
+  if (begun === 'hit')
+    state.log(`COMPLETE ${event.source}; cached; elapsed: 0s`);
+  appendLog(state, event);
+  if (event.level === 'error' || FAILURE.test(event.text)) {
+    reportFailure(state, event.source, event.text);
+    if (EXITED.test(event.text)) state.started.delete(event.source);
+  }
+}
+
+function handleLine(state: StreamState, raw: string): void {
+  const event = parseEvent(raw);
+  if (event === null) {
+    state.log(raw);
+    return;
+  }
+  const task = state.byId.get(event.source);
+  if (task === undefined) handleUnattributed(state, event);
+  else handleTaskEvent(state, task, event);
+}
+
+function tick(state: StreamState): string[] {
+  const timedOut: string[] = [];
+  for (const [id, start] of state.started) {
+    const seconds = (state.ports.now() - start) / 1000;
+    const task = present(state.byId.get(id), 'byId.get(id)');
+    const budget = taskBudgetSeconds(id, true, state.ports.env);
+    if (state.ports.completed(task)) {
+      state.log(
+        `COMPLETE ${id}; elapsed: ${seconds.toFixed(1)}s; successful cache artifact written`
+      );
+      state.finished.set(id, seconds);
+      state.started.delete(id);
+    } else if (seconds > budget) {
+      state.log(
+        `TIMEOUT ${id}; command: ${task.command}; elapsed: ${seconds.toFixed(1)}s; budget: ${budget}s`
+      );
+      timedOut.push(id);
+    }
+  }
+  return timedOut;
+}
+
+function heartbeat(state: StreamState): void {
+  state.log(
+    `Verification heartbeat: ${state.started.size} running; ${[...state.started].map(([id, start]) => `${id} ${((state.ports.now() - start) / 1000).toFixed(0)}s`).join('; ')}`
+  );
+}
+
 export function taskStream(
   tasks: readonly VerifyTask[],
   log: (line: string) => void,
   ports: StreamPorts
 ) {
-  const byId = new Map(tasks.map((task) => [task.taskId, task]));
-  const logs = new Map<string, string>();
-  const started = new Map<string, number>();
-  const finished = new Map<string, number>();
-  const failed = new Map<string, TaskFailure>();
-  const reportFailure = (id: string, detail: string): void => {
-    const task = byId.get(id);
-    if (task === undefined) return;
-    const seconds = (ports.now() - (started.get(id) ?? ports.now())) / 1000;
-    log(
-      `FAILED ${id}; command: ${task.command}; elapsed: ${seconds.toFixed(3)}s; ${detail}`
-    );
-    const output = logs.get(id) ?? '';
-    log(output);
-    failed.set(id, { seconds, detail, tail: tailOf(output) });
+  const state: StreamState = {
+    tasks,
+    byId: new Map(tasks.map((task) => [task.taskId, task])),
+    logs: new Map(),
+    started: new Map(),
+    finished: new Map(),
+    failed: new Map(),
+    log,
+    ports,
   };
-  const line = (line: string): void => {
-    const event = parseEvent(line);
-    if (event === null) {
-      log(line);
-      return;
-    }
-    const task = byId.get(event.source);
-    if (!task) {
-      for (const id of failedTaskIds(event.text, tasks)) {
-        if (!failed.has(id)) reportFailure(id, event.text);
-        started.delete(id);
-      }
-      if (event.text.includes('command finished with error, but continuing'))
-        return;
-      log(event.text);
-      return;
-    }
-    if (isBrowserPass(event)) log(event.text);
-    const begun = /^cache (miss|bypass|hit)/.exec(event.text)?.[1];
-    if (begun)
-      dependenciesFinished(task, { started, finished }, ports.now(), log);
-    if (begun === 'miss' || begun === 'bypass') {
-      started.set(event.source, ports.now());
-      log(
-        `START ${event.source}; command: ${task.command}; budget: ${taskBudgetSeconds(event.source, true, ports.env)}s`
-      );
-    }
-    if (begun === 'hit') log(`COMPLETE ${event.source}; cached; elapsed: 0s`);
-    logs.set(
-      event.source,
-      `${logs.get(event.source) ?? ''}${event.text}\n`.slice(-65536)
-    );
-    if (event.level === 'error' || FAILURE.test(event.text)) {
-      reportFailure(event.source, event.text);
-      if (EXITED.test(event.text)) started.delete(event.source);
-    }
-  };
-  function tick(): string[] {
-    const timedOut: string[] = [];
-    for (const [id, start] of started) {
-      const seconds = (ports.now() - start) / 1000;
-      if (ports.completed(byId.get(id)!)) {
-        log(
-          `COMPLETE ${id}; elapsed: ${seconds.toFixed(1)}s; successful cache artifact written`
-        );
-        finished.set(id, seconds);
-        started.delete(id);
-      } else if (seconds > taskBudgetSeconds(id, true, ports.env)) {
-        log(
-          `TIMEOUT ${id}; command: ${byId.get(id)!.command}; elapsed: ${seconds.toFixed(1)}s; budget: ${taskBudgetSeconds(id, true, ports.env)}s`
-        );
-        timedOut.push(id);
-      }
-    }
-    return timedOut;
-  }
-  function heartbeat(): void {
-    log(
-      `Verification heartbeat: ${started.size} running; ${[...started].map(([id, start]) => `${id} ${((ports.now() - start) / 1000).toFixed(0)}s`).join('; ')}`
-    );
-  }
-  const snapshot = (): StreamSnapshot =>
-    streamSnapshot(ports, started, finished, failed);
-  return Object.assign(line, { tick, heartbeat, snapshot });
+  const line = (raw: string): void => handleLine(state, raw);
+  return Object.assign(line, {
+    tick: () => tick(state),
+    heartbeat: () => heartbeat(state),
+    snapshot: (): StreamSnapshot =>
+      streamSnapshot(ports, state.started, state.finished, state.failed),
+  });
 }
 
 function streamSnapshot(

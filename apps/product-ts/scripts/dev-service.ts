@@ -42,6 +42,10 @@ function say(name: string, message: string): void {
   process.stdout.write(`[${name}] ${message}\n`);
 }
 
+function isServiceName(value: string | undefined): value is ServiceName {
+  return SERVICE_NAMES.some((name) => name === value);
+}
+
 function holdUntilStopped(stop: () => Promise<void>): Promise<never> {
   let stopping = false;
   const onSignal = (): void => {
@@ -142,8 +146,8 @@ installProcessDiagnostics(
 );
 if (target === 'ready') {
   await runFrontDoor(plan);
-} else if ((SERVICE_NAMES as readonly string[]).includes(target ?? '')) {
-  await runService(plan, target as ServiceName);
+} else if (isServiceName(target)) {
+  await runService(plan, target);
 } else {
   throw new Error(
     `usage: dev-service.ts <ready|${SERVICE_NAMES.join('|')}> (got '${String(target)}')`

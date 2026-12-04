@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   CHROME_FOR_TESTING_TOOL,
   chromeForTestingBinary,
 } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-for-testing';
+import { checked, isAny, isString, objectOf, recordOf } from './checked-shape';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -24,15 +26,16 @@ test('the pinned Chrome is found inside its archive on every runner OS', () => {
 });
 
 test('mise pins one Chrome for Testing build for every runner platform', () => {
-  const { tools } = Bun.TOML.parse(
-    readFileSync(join(ROOT, 'mise.toml'), 'utf8')
-  ) as {
-    tools: Record<
-      string,
-      { version: string; platforms: Record<string, { url: string }> }
-    >;
-  };
-  const chrome = tools[CHROME_FOR_TESTING_TOOL]!;
+  const { tools } = checked(
+    objectOf({ tools: recordOf(isAny) }),
+    Bun.TOML.parse(readFileSync(join(ROOT, 'mise.toml'), 'utf8')),
+    'mise.toml'
+  );
+  const chrome = checked(
+    objectOf({ platforms: recordOf(objectOf({ url: isString })) }),
+    present(tools[CHROME_FOR_TESTING_TOOL], 'tools[CHROME_FOR_TESTING_TOOL]'),
+    'the pinned Chrome for Testing tool'
+  );
   const builds = {
     'linux-x64': 'linux64',
     'macos-arm64': 'mac-arm64',
@@ -43,7 +46,9 @@ test('mise pins one Chrome for Testing build for every runner platform', () => {
     Object.keys(builds).sort()
   );
   for (const [platform, build] of Object.entries(builds))
-    expect(chrome.platforms[platform]!.url).toBe(
+    expect(
+      present(chrome.platforms[platform], 'chrome.platforms[platform]').url
+    ).toBe(
       `https://storage.googleapis.com/chrome-for-testing-public/{{version}}/${build}/chrome-${build}.zip`
     );
 });

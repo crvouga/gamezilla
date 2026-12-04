@@ -1,15 +1,32 @@
 import { expect, test } from 'bun:test';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import type {
-  SqliteWorkerOps,
-  SqliteWorkerRequest,
-} from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
+import type { SqliteWorkerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
+import { isSqliteWorkerRequest } from '@pkgs/sql-client-sqlite-web-shared-ts/protocol';
 import {
+  createSqliteWorkerRpc,
   createSqliteWorkerSqlClient,
   type SqliteWorkerRpc,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-client';
-import { createSqliteWorkerHost } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';
+import {
+  createSqliteWorkerHost,
+  type SqliteWorkerHost,
+} from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+
+function rpcOverHost(host: SqliteWorkerHost): SqliteWorkerRpc {
+  const port: SqliteWorkerPort = {
+    onmessage: null,
+    postMessage: (message) => {
+      if (!isSqliteWorkerRequest(message)) {
+        throw new Error('expected a worker request');
+      }
+      void host.handle(message).then((response) => {
+        port.onmessage?.(new MessageEvent('message', { data: response }));
+      });
+    },
+  };
+  return createSqliteWorkerRpc(port);
+}
 
 test('the worker client keeps concurrent reads outside an unfinished transaction', async () => {
   const db = SqlClientImplMockingbirdSqlite.open({ seed: 1 });
@@ -17,19 +34,7 @@ test('the worker client keeps concurrent reads outside an unfinished transaction
     open: async () => ({ db, persistent: false, vfs: 'memory' }),
     wipe: async () => {},
   });
-  let requestId = 0;
-  const rpc: SqliteWorkerRpc = {
-    request: async (op, args) => {
-      const response = await host.handle({
-        id: `isolation-${++requestId}`,
-        op,
-        args,
-      } as SqliteWorkerRequest);
-      if (!response.ok) throw new Error(response.error.message);
-      return response.result as SqliteWorkerOps[typeof op]['result'];
-    },
-    abortAll: () => {},
-  };
+  const rpc = rpcOverHost(host);
   await rpc.request('open', { dbName: 'isolation-example' });
   const client = createSqliteWorkerSqlClient({
     rpc,

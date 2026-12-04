@@ -7,9 +7,9 @@ import {
 } from '@libs/runtime-server-ts/index-reconcile-record';
 
 function memoryStore(): IndexReconcileStore {
-  let record: Record<string, unknown> | null = null;
+  let record: Awaited<ReturnType<IndexReconcileStore['get']>> = null;
   return {
-    get: async () => record as never,
+    get: async () => record,
     put: async (_key, value) => {
       record = value;
     },
@@ -86,10 +86,13 @@ function everyHistory(length: number): readonly (readonly Release[])[] {
   for (const fingerprint of ['a', 'b'])
     for (const advance of [0, 3_600_000, INDEX_RECONCILE_MAX_AGE_MS])
       releases.push({ fingerprint, advance });
-  if (length === 0) return [[]];
-  return everyHistory(length - 1).flatMap((rest) =>
-    releases.map((release) => [release, ...rest])
-  );
+  let histories: readonly (readonly Release[])[] = [[]];
+  for (let step = 0; step < length; step += 1) {
+    histories = histories.flatMap((rest) =>
+      releases.map((release) => [release, ...rest])
+    );
+  }
+  return histories;
 }
 
 test('reconciling runs at most once per workload and day in every release history', async () => {

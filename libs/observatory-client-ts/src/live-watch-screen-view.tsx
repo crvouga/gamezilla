@@ -52,65 +52,94 @@ export type LiveWatchScreenViewProps = {
   readonly onBack: () => void;
 };
 
-function WatchedHeader(props: {
+function WatchedIdentity(props: { entry: OnlineNowEntry }): JSX.Element {
+  const { t } = useLingui();
+  const labels = useLiveLabels();
+  return (
+    <StackHorizontal gap="md" align="center">
+      <DeviceAvatar
+        avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
+        seedFallback={props.entry.accountId}
+        name={props.entry.username}
+        size="lg"
+      />
+      <StackVertical gap="xs" grow shrink>
+        <H2 size="subtitle">
+          <Text variant="inherit" wrap="break" testId="live-watch-name">
+            {props.entry.username || t`Unnamed`}
+          </Text>
+        </H2>
+        <P variant="caption" testId="live-watch-activity">
+          {labels.activity(props.entry)}
+        </P>
+      </StackVertical>
+    </StackHorizontal>
+  );
+}
+
+function WatchedBadges(props: { entry: OnlineNowEntry }): JSX.Element {
+  const { t } = useLingui();
+  const labels = useLiveLabels();
+  return (
+    <StackHorizontal gap="xs" wrap>
+      <Badge
+        label={labels.kind(props.entry.kind)}
+        intent="neutral"
+        size="sm"
+        dataSet={{ testid: 'live-watch-kind' }}
+      />
+      <Show when={props.entry.paused}>
+        <Badge label={t`Paused`} intent="warning" size="sm" />
+      </Show>
+      <Badge
+        label={labels.place(props.entry.place)}
+        intent="neutral"
+        size="sm"
+        dataSet={{ testid: 'live-watch-place' }}
+      />
+    </StackHorizontal>
+  );
+}
+
+function WatchedControls(props: {
   entry: OnlineNowEntry;
   canControl: boolean;
   onControlPanel: (syntheticUserId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
-  const labels = useLiveLabels();
+  return (
+    <Show when={props.canControl ? props.entry.syntheticUserId : null}>
+      {(id) => (
+        <StackHorizontal>
+          <Button
+            title={t`Control panel`}
+            intent="neutral"
+            variant="outline"
+            size="sm"
+            icon={SlidersHorizontalIcon}
+            onClick={() => props.onControlPanel(id())}
+            dataSet={{ testid: 'live-watch-control-panel' }}
+          />
+        </StackHorizontal>
+      )}
+    </Show>
+  );
+}
+
+function WatchedHeader(props: {
+  entry: OnlineNowEntry;
+  canControl: boolean;
+  onControlPanel: (syntheticUserId: string) => void;
+}): JSX.Element {
   return (
     <Surface kind="panel" padding="lg" gap="md">
-      <StackHorizontal gap="md" align="center">
-        <DeviceAvatar
-          avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
-          seedFallback={props.entry.accountId}
-          name={props.entry.username}
-          size="lg"
-        />
-        <StackVertical gap="xs" grow shrink>
-          <H2 size="subtitle">
-            <Text variant="inherit" wrap="break" testId="live-watch-name">
-              {props.entry.username || t`Unnamed`}
-            </Text>
-          </H2>
-          <P variant="caption" testId="live-watch-activity">
-            {labels.activity(props.entry)}
-          </P>
-        </StackVertical>
-      </StackHorizontal>
-      <StackHorizontal gap="xs" wrap>
-        <Badge
-          label={labels.kind(props.entry.kind)}
-          intent="neutral"
-          size="sm"
-          dataSet={{ testid: 'live-watch-kind' }}
-        />
-        <Show when={props.entry.paused}>
-          <Badge label={t`Paused`} intent="warning" size="sm" />
-        </Show>
-        <Badge
-          label={labels.place(props.entry.place)}
-          intent="neutral"
-          size="sm"
-          dataSet={{ testid: 'live-watch-place' }}
-        />
-      </StackHorizontal>
-      <Show when={props.canControl ? props.entry.syntheticUserId : null}>
-        {(id) => (
-          <StackHorizontal>
-            <Button
-              title={t`Control panel`}
-              intent="neutral"
-              variant="outline"
-              size="sm"
-              icon={SlidersHorizontalIcon}
-              onClick={() => props.onControlPanel(id())}
-              dataSet={{ testid: 'live-watch-control-panel' }}
-            />
-          </StackHorizontal>
-        )}
-      </Show>
+      <WatchedIdentity entry={props.entry} />
+      <WatchedBadges entry={props.entry} />
+      <WatchedControls
+        entry={props.entry}
+        canControl={props.canControl}
+        onControlPanel={props.onControlPanel}
+      />
     </Surface>
   );
 }

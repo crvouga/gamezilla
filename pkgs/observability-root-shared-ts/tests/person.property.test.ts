@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { findPersonTrouble } from '@pkgs/observability-root-shared-ts/person-trouble';
 import type { PersonData } from '@pkgs/observability-root-shared-ts/person-types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -108,7 +109,7 @@ async function report(spans: readonly FixtureSpan[], at = '7pm MST') {
     directoryOf(NAME, [ADA_ID]),
     { name: NAME, at, nowMs: NOW_MS, all: true }
   );
-  return result.data as PersonData;
+  return present(result.data, 'person report data');
 }
 
 function inWindow(draw: Drawn): boolean {
@@ -202,7 +203,9 @@ test('property: the zone used to ask for an instant never changes what is found'
         ),
       });
       for (const view of views)
-        expect(shape(view)).toEqual(shape(views[0] as PersonData));
+        expect(shape(view)).toEqual(
+          shape(present(views[0], 'first zone view'))
+        );
     })
   );
 });
@@ -225,7 +228,7 @@ test('property: a search that stops early always says so', async () => {
         directoryOf(NAME, [ADA_ID]),
         { name: NAME, at: '7pm MST', nowMs: NOW_MS }
       );
-      const data = result.data as PersonData;
+      const data = present(result.data, 'person report data');
       expect(data.traces.length).toBe(Math.min(count, 200));
       if (count > 200) {
         expect(data.truncations.length).toBeGreaterThan(0);

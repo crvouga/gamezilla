@@ -8,8 +8,9 @@ import {
   type OriginAvailability,
 } from '@pkgs/http-client-shared-ts/origin-availability';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { render } from '@solidjs/testing-library';
+import { syncEngineDouble } from './sync-engine-double';
 
 const HEALTH_URL = 'https://api.example.test/api/health';
 
@@ -36,7 +37,7 @@ function manualTimers(): Timers & { readonly advance: (ms: number) => void } {
       return nextId;
     },
     clearTimeout: (id) => {
-      due.delete(id as number);
+      if (typeof id === 'number') due.delete(id);
     },
     setInterval: () => {
       throw new Error('no intervals in this test');
@@ -60,7 +61,7 @@ function openingDevice() {
   });
   let online = true;
   const sweeps: ('refused' | 'sent')[] = [];
-  const engine = {
+  const engine = syncEngineDouble({
     refreshQueries: () => {
       const answered = origin.getSnapshot().phase === 'available';
       sweeps.push(answered ? 'sent' : 'refused');
@@ -68,10 +69,10 @@ function openingDevice() {
       return Promise.resolve();
     },
     status: {
-      getSnapshot: () => ({ online }),
+      getSnapshot: () => ({ ...INITIAL_SYNC_STATUS, online }),
       subscribe: () => () => undefined,
     },
-  } as unknown as SyncEngine;
+  });
   origin.start();
   return { timers, origin, engine, sweeps, answerHealth: () => answerHealth() };
 }

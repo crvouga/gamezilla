@@ -12,11 +12,7 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection, otherDevice } from '@libs/harness-ts/platform';
 import { focusActor } from '@libs/harness-ts/shell-actions';
-import {
-  type HarnessWorld,
-  recall,
-  remember,
-} from '@libs/harness-ts/spec-world';
+import { type HarnessWorld, remember } from '@libs/harness-ts/spec-world';
 import {
   createSpace,
   openSpacesTab,
@@ -28,6 +24,7 @@ import {
   returnToSpaceOffered,
   spaceHostOfflineShown,
 } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { recalledText } from './recalled-values';
 
 export const OFFLINE_SPACE_LINK = 'offlineSpaceLink';
 
@@ -50,7 +47,7 @@ Given('{actor} is hosting a space created offline', async (w, actor: Actor) => {
 
 Then('{actor} is in the same space', async (w, actor: Actor) => {
   expect(await w.s.read(readSpaceLink, actor)).toBe(
-    recall(w, OFFLINE_SPACE_LINK) as string
+    recalledText(w, OFFLINE_SPACE_LINK)
   );
 });
 
@@ -79,7 +76,7 @@ Then("{actor}'s other device is in the same space", async (w, actor: Actor) => {
 Then(
   "{actor}'s other device is in the space her phone created",
   async (w, actor: Actor) => {
-    const created = recall(w, OFFLINE_SPACE_LINK) as string;
+    const created = recalledText(w, OFFLINE_SPACE_LINK);
     await w.s.until((s) => readSpaceLink(s, otherDevice(actor)), {
       pred: (link) => link === created,
       maxMs: 20_000,

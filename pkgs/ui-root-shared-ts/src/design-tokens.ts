@@ -1,3 +1,5 @@
+import { recordOf } from './record-of.ts';
+
 export type TokenTree = Readonly<Record<string, unknown>>;
 
 export type TokenName<G> = Exclude<keyof G, `$${string}`> & string;
@@ -39,8 +41,8 @@ export function resolveTokenValue(root: TokenTree, value: unknown): unknown {
 
 export function tokenNames<G extends object>(group: G): TokenName<G>[] {
   return Object.keys(group).filter(
-    (key) => !key.startsWith('$')
-  ) as TokenName<G>[];
+    (key): key is TokenName<G> => !key.startsWith('$')
+  );
 }
 
 export function readGroup<G extends object, V>(
@@ -48,33 +50,30 @@ export function readGroup<G extends object, V>(
   group: G,
   read: (value: unknown) => V
 ): Readonly<Record<TokenName<G>, V>> {
-  const tokens = group as TokenTree;
-  const out: Record<string, V> = {};
-  for (const name of tokenNames(group)) {
-    const token = tokens[name];
+  return recordOf(tokenNames(group), (name) => {
+    const token = group[name];
     if (!isTokenTree(token) || !('$value' in token)) {
       throw new Error(`design token ${name} has no $value`);
     }
-    out[name] = read(resolveTokenValue(root, token['$value']));
+    return read(resolveTokenValue(root, token['$value']));
+  });
+}
+
+function aliasTargetOf(name: string, token: unknown): string {
+  const path = isTokenTree(token) ? aliasPath(token['$value']) : undefined;
+  const target = path?.split('.').at(-1);
+  if (target === undefined) {
+    throw new Error(`design token ${name} is not an alias`);
   }
-  return out as Readonly<Record<TokenName<G>, V>>;
+  return target;
 }
 
 export function readAliasTargets<G extends object>(
   group: G
 ): Readonly<Record<TokenName<G>, string>> {
-  const tokens = group as TokenTree;
-  const out: Record<string, string> = {};
-  for (const name of tokenNames(group)) {
-    const token = tokens[name];
-    const path = isTokenTree(token) ? aliasPath(token['$value']) : undefined;
-    const target = path?.split('.').at(-1);
-    if (target === undefined) {
-      throw new Error(`design token ${name} is not an alias`);
-    }
-    out[name] = target;
-  }
-  return out as Readonly<Record<TokenName<G>, string>>;
+  return recordOf(tokenNames(group), (name) =>
+    aliasTargetOf(name, group[name])
+  );
 }
 
 function quantity(value: unknown, unit: string): number {

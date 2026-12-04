@@ -88,7 +88,19 @@ function cssPath(path: readonly string[]): string {
   return path.map((id) => `[data-testid=${JSON.stringify(id)}]`).join(' ');
 }
 
-let nextPressId = 0;
+export function createPressIdSequence(): () => number {
+  let last = 0;
+  return () => {
+    last += 1;
+    return last;
+  };
+}
+
+function isElementLayout(value: object): value is ElementLayout {
+  return ['x', 'y', 'width', 'height'].every(
+    (field) => typeof Reflect.get(value, field) === 'number'
+  );
+}
 
 export class BunWebviewDriverNode implements DriverNode {
   readonly expect: DriverNode['expect'] = {
@@ -109,7 +121,7 @@ export class BunWebviewDriverNode implements DriverNode {
   async tap(options?: UiWaitOptions): Promise<void> {
     await this.waitVisible(options);
     const view = await this.view();
-    const pressId = ++nextPressId;
+    const pressId = this.host.nextPressId();
     const target = await view.evaluate(
       pressableTargetScript(cssPath(this.path), pressId)
     );
@@ -170,7 +182,11 @@ export class BunWebviewDriverNode implements DriverNode {
       `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`
     );
     if (box === null || typeof box !== 'object') return null;
-    return box as ElementLayout;
+    if (!isElementLayout(box))
+      throw new UiTestError(
+        'Bun.WebView: element layout has an unexpected shape'
+      );
+    return box;
   }
 
   async input(text: string, options?: UiWaitOptions): Promise<void> {

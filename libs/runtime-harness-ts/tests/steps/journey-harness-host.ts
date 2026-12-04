@@ -13,9 +13,11 @@ import { setWorkOfflineFromCurrentPlace } from '@libs/runtime-harness-ts/app-set
 import { harnessJourneyBrowser } from '@libs/runtime-harness-ts/harness-journey-browser';
 import { confirmSignedIn } from '@libs/runtime-harness-ts/journey-gestures';
 import type {
+  JourneyAccess,
   JourneyBrowser,
   JourneyGestures,
   JourneyHost,
+  OpeningResult,
 } from '@libs/runtime-harness-ts/journey-types';
 import { spaceLinkFromLocation } from '@libs/runtime-harness-ts/journey-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -60,93 +62,129 @@ async function actorSpaceLink(
   return spaceLinkFromLocation(await actor.currentPath());
 }
 
-export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
-  let guestId = GUEST;
-  let browser: JourneyBrowser | null = null;
-  const readBrowser = async () => {
-    browser = await w.s.read((s) =>
-      harnessJourneyBrowser({
-        http: productExtra(s).http,
-        navigation: s.actors.get(HOST)?.browser,
-      })
-    );
-  };
-  const act = async (name: string, gestures: JourneyGestures) => {
-    await w.s.apply(focusActor, HOST);
-    await w.s.apply(journeyGestures, HOST, name, gestures);
-  };
-  const actAsGuest: JourneyHost['actAsGuest'] = async (name, gestures) => {
-    await w.s.apply(focusActor, guestId);
-    await w.s.apply(journeyGestures, guestId, name, gestures);
-  };
+type HostState = { browser: JourneyBrowser | null; guestId: string };
+type HarnessJourneyWorld = Pick<HarnessWorld, 's'>;
+
+async function readBrowser(
+  w: HarnessJourneyWorld,
+  state: HostState
+): Promise<void> {
+  state.browser = await w.s.read((s) =>
+    harnessJourneyBrowser({
+      http: productExtra(s).http,
+      navigation: s.actors.get(HOST)?.browser,
+    })
+  );
+}
+
+async function actOnHost(
+  w: HarnessJourneyWorld,
+  name: string,
+  gestures: JourneyGestures
+): Promise<void> {
+  await w.s.apply(focusActor, HOST);
+  await w.s.apply(journeyGestures, HOST, name, gestures);
+}
+
+async function actOnGuest(
+  w: HarnessJourneyWorld,
+  state: HostState,
+  name: string,
+  gestures: JourneyGestures
+): Promise<void> {
+  await w.s.apply(focusActor, state.guestId);
+  await w.s.apply(journeyGestures, state.guestId, name, gestures);
+}
+
+async function openHost(
+  w: HarnessJourneyWorld,
+  state: HostState,
+  access: JourneyAccess
+): Promise<void> {
+  if (access === 'anonymous') {
+    await w.s.apply(spawnActor, HOST);
+    await readBrowser(w, state);
+    return;
+  }
+  await w.s.apply(signInWithGoogle, HOST);
+  await actOnHost(w, 'confirmSignedIn', confirmSignedIn);
+  await readBrowser(w, state);
+}
+
+async function openHostSettings(
+  w: HarnessJourneyWorld
+): Promise<OpeningResult> {
+  const returning = await w.s.read((s) => s.actors.has(HOST));
+  if (returning) await w.s.apply(restartApp, HOST);
+  else await w.s.apply(spawnActor, HOST);
+  await w.s.apply(openSettings, HOST);
+  const settingsVisible = await w.s.read(async (s) =>
+    (await actorUi(s, HOST)).get(Handles.settingsSound).isVisible()
+  );
+  return { kind: 'simulated', settingsVisible };
+}
+
+async function openGuestDevice(
+  w: HarnessJourneyWorld,
+  access: JourneyAccess
+): Promise<void> {
+  await w.s.apply(
+    access === 'signed-in' ? signInWithGoogle : spawnActor,
+    GUEST
+  );
+  await w.s.apply(focusActor, GUEST);
+  if (access === 'signed-in')
+    await w.s.apply(journeyGestures, GUEST, 'confirmSignedIn', confirmSignedIn);
+}
+
+async function reopenHost(
+  w: HarnessJourneyWorld,
+  state: HostState
+): Promise<void> {
+  await w.s.apply(restartApp, HOST);
+  await readBrowser(w, state);
+}
+
+export function harnessJourneyHost(w: HarnessJourneyWorld): JourneyHost {
+  const state: HostState = { browser: null, guestId: GUEST };
+  const act: JourneyHost['act'] = (name, gestures) =>
+    actOnHost(w, name, gestures);
+  const actAsGuest: JourneyHost['actAsGuest'] = (name, gestures) =>
+    actOnGuest(w, state, name, gestures);
   return {
     runId: 'harness',
     now: () => w.s.read((s) => s.session.ports.clock.now()),
     elapse: (milliseconds) => w.s.advanceTime(milliseconds),
     get browser() {
-      return browser;
+      return state.browser;
     },
     showsPuzzleAnswers: true,
-    open: async (access) => {
-      if (access === 'anonymous') {
-        await w.s.apply(spawnActor, HOST);
-        await readBrowser();
-        return;
-      }
-      await w.s.apply(signInWithGoogle, HOST);
-      await act('confirmSignedIn', confirmSignedIn);
-      await readBrowser();
-    },
-    openAndChooseSettings: async () => {
-      const returning = await w.s.read((s) => s.actors.has(HOST));
-      if (returning) await w.s.apply(restartApp, HOST);
-      else await w.s.apply(spawnActor, HOST);
-      await w.s.apply(openSettings, HOST);
-      const settingsVisible = await w.s.read(async (s) =>
-        (await actorUi(s, HOST)).get(Handles.settingsSound).isVisible()
-      );
-      return { kind: 'simulated', settingsVisible };
-    },
+    open: (access) => openHost(w, state, access),
+    openAndChooseSettings: () => openHostSettings(w),
     reopenEachScreen: async () => ({
       kind: 'simulated',
       screens: appScreenPaths(),
     }),
     act,
     peerDevice: harnessJourneyPeerDevice(w, {
-      current: () => guestId,
+      current: () => state.guestId,
       select: (id) => {
-        guestId = id;
+        state.guestId = id;
       },
       account: GUEST,
       act: actAsGuest,
     }),
-    openPeer: async (access) => {
-      await w.s.apply(
-        access === 'signed-in' ? signInWithGoogle : spawnActor,
-        GUEST
-      );
-      await w.s.apply(focusActor, GUEST);
-      if (access === 'signed-in')
-        await w.s.apply(
-          journeyGestures,
-          GUEST,
-          'confirmSignedIn',
-          confirmSignedIn
-        );
-    },
+    openPeer: (access) => openGuestDevice(w, access),
     actAsGuest,
     spaceLink: () => w.s.read(actorSpaceLink, HOST),
     openLink: (link) => w.s.apply(openActorLink, HOST, link),
-    openGuest: (link) => w.s.apply(openActorLink, guestId, link),
+    openGuest: (link) => w.s.apply(openActorLink, state.guestId, link),
     offline: async () => {
       await w.s.apply(setWorkOfflineFromCurrentPlace, HOST, true);
       await w.s.advanceTime(1000);
     },
     online: () => w.s.apply(setWorkOfflineFromCurrentPlace, HOST, false),
-    reopen: async () => {
-      await w.s.apply(restartApp, HOST);
-      await readBrowser();
-    },
+    reopen: () => reopenHost(w, state),
     defer: () => undefined,
     settle: () => undefined,
   };

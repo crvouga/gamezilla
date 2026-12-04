@@ -13,7 +13,6 @@
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
   },
-  "dependencies": {},
   "devDependencies": {
     "@types/bun": "catalog:",
     "@types/node": "catalog:",

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { mySpaceUsers } from '@libs/spaces-shared-ts/my-space-users-query';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 const SPACES = 30;
 const MEMBERS_PER_SPACE = 3;
@@ -55,7 +55,9 @@ test("a person's space members are read in one pass over the memberships", async
       {
         db: {
           query: (query: Sql<unknown>) =>
-            client.query(query as Sql<Record<string, unknown>>),
+            client.query(
+              new Sql<Record<string, unknown>>(query.strings, query.values)
+            ),
         },
         env: {
           actorId: 'm7',

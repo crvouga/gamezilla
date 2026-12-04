@@ -10,7 +10,7 @@ class InMemorySecureStorage implements SecureStorage {
   private readonly map = new Map<string, string>();
 
   async getItem(key: string): Promise<string | null> {
-    return this.map.has(key) ? (this.map.get(key) as string) : null;
+    return this.map.get(key) ?? null;
   }
 
   async setItem(key: string, value: string): Promise<void> {
@@ -24,6 +24,34 @@ class InMemorySecureStorage implements SecureStorage {
   has(key: string): boolean {
     return this.map.has(key);
   }
+}
+
+function openTabsOn(
+  shared: InMemorySecureStorage
+): () => ReturnType<typeof createSecureStorageStore> {
+  const tabs = new Set<(key: string) => void>();
+  return () => {
+    let mine: ((key: string) => void) | undefined;
+    const tell = (key: string) => {
+      for (const other of tabs) if (other !== mine) other(key);
+    };
+    return createSecureStorageStore({
+      getItem: (key) => shared.getItem(key),
+      setItem: async (key, value) => {
+        await shared.setItem(key, value);
+        tell(key);
+      },
+      deleteItem: async (key) => {
+        await shared.deleteItem(key);
+        tell(key);
+      },
+      subscribe(listener) {
+        mine = listener;
+        tabs.add(listener);
+        return () => tabs.delete(listener);
+      },
+    });
+  };
 }
 
 describe('SecureStorageStore', () => {
@@ -46,6 +74,15 @@ describe('SecureStorageStore', () => {
     expect(store.isHydrated('k')).toBe(true);
   });
 
+  test('stores are isolated — no shared module state', () => {
+    const a = createSecureStorageStore(new InMemorySecureStorage());
+    const b = createSecureStorageStore(new InMemorySecureStorage());
+    a.setValue('k', '1');
+    expect(b.getValue('k')).toBeNull();
+  });
+});
+
+describe('SecureStorageStore writes', () => {
   test('write writes through to storage and updates store', async () => {
     const storage = new InMemorySecureStorage();
     const store = createSecureStorageStore(storage);
@@ -83,7 +120,9 @@ describe('SecureStorageStore', () => {
     resolveDelete?.();
     await writePromise;
   });
+});
 
+describe('SecureStorageStore hydration', () => {
   test('setValue during in-flight hydrate is not overwritten by a late null read', async () => {
     let resolveGet: ((value: string | null) => void) | undefined;
     const storage: SecureStorage = {
@@ -104,39 +143,10 @@ describe('SecureStorageStore', () => {
     expect(store.getValue('signInPending')).toBe('{"startedAt":"x"}');
   });
 
-  test('stores are isolated — no shared module state', () => {
-    const a = createSecureStorageStore(new InMemorySecureStorage());
-    const b = createSecureStorageStore(new InMemorySecureStorage());
-    a.setValue('k', '1');
-    expect(b.getValue('k')).toBeNull();
-  });
-
   // regression: stale-tab-acts-as-guest-after-sign-in
   test('a tab takes the session another tab saved', async () => {
     const shared = new InMemorySecureStorage();
-    const tabs = new Set<(key: string) => void>();
-    const openTab = () => {
-      let mine: ((key: string) => void) | undefined;
-      const tell = (key: string) => {
-        for (const other of tabs) if (other !== mine) other(key);
-      };
-      return createSecureStorageStore({
-        getItem: (key) => shared.getItem(key),
-        setItem: async (key, value) => {
-          await shared.setItem(key, value);
-          tell(key);
-        },
-        deleteItem: async (key) => {
-          await shared.deleteItem(key);
-          tell(key);
-        },
-        subscribe(listener) {
-          mine = listener;
-          tabs.add(listener);
-          return () => tabs.delete(listener);
-        },
-      });
-    };
+    const openTab = openTabsOn(shared);
     const signingIn = openTab();
     const alreadyOpen = openTab();
     await alreadyOpen.hydrate('sessionToken');

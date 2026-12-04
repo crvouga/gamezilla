@@ -3,45 +3,40 @@ import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 
-let contractClock: Clock | undefined;
-let contractTimers: Timers | undefined;
+export type ContractIo = {
+  readonly clock: Clock;
+  readonly timers: Timers;
+};
 
-export function bindContractIo(clock: Clock, timers: Timers): void {
-  contractClock = clock;
-  contractTimers = timers;
-}
+export type ContractIoSource = () => ContractIo;
 
-function requireTimers(): Timers {
-  if (!contractTimers) {
-    throw new Error('pubsub contract Io not bound — call bindContractIo');
-  }
-  return contractTimers;
-}
-
-function requireClock(): Clock {
-  if (!contractClock) {
-    throw new Error('pubsub contract Io not bound — call bindContractIo');
-  }
-  return contractClock;
-}
-
-export function waitMs(ms: number): Promise<void> {
-  const timers = requireTimers();
+export function waitMs(io: ContractIoSource, ms: number): Promise<void> {
+  const { timers } = io();
   return new Promise((resolve) => {
     timers.setTimeout(resolve, ms);
   });
 }
 
+function waitAttemptBound(timeoutMs: number, intervalMs: number): number {
+  if (!(Number.isFinite(timeoutMs) && intervalMs > 0)) {
+    throw new Error('waitUntil needs a finite timeout and a positive interval');
+  }
+  return Math.ceil(timeoutMs / intervalMs) + 1;
+}
+
 export async function waitUntil(
+  io: ContractIoSource,
   predicate: () => boolean,
   timeoutMs = 2000,
   intervalMs = 20
 ): Promise<void> {
-  const now = requireClock().now;
-  const deadline = now() + timeoutMs;
-  while (now() < deadline) {
+  const { clock } = io();
+  const deadline = clock.now() + timeoutMs;
+  const attempts = waitAttemptBound(timeoutMs, intervalMs);
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (clock.now() >= deadline) break;
     if (predicate()) return;
-    await waitMs(intervalMs);
+    await waitMs(io, intervalMs);
   }
   throw new Error('waitUntil timed out');
 }
@@ -61,6 +56,7 @@ export function collect(
 }
 
 export async function awaitSubscriptionLive(
+  io: ContractIoSource,
   ps: PubSub,
   topic: string,
   items: unknown[]
@@ -69,7 +65,7 @@ export async function awaitSubscriptionLive(
   await ps.publish(topic, probe);
   const seen = (): boolean =>
     items.some((item) => JSON.stringify(item) === JSON.stringify(probe));
-  await waitUntil(seen, 5000);
+  await waitUntil(io, seen, 5000);
   items.length = 0;
 }
 

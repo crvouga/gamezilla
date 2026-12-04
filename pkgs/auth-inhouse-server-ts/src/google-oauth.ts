@@ -3,6 +3,7 @@ import { IDP_PROVIDER_GOOGLE } from '@pkgs/auth-inhouse-shared-ts/auth-constants
 import { pkceS256Challenge } from '@pkgs/auth-inhouse-shared-ts/pkce';
 import type { ProviderTokenRevocation } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
+import { isRecordLike } from './json-record';
 import type {
   OauthProviderAdapter,
   ProviderIdentity,
@@ -60,15 +61,17 @@ async function redeemCode(args: {
     throw new Error(`google token exchange failed: ${String(tokenRes.status)}`);
   }
   const tokenJson: unknown = await tokenRes.json();
-  if (tokenJson === null || typeof tokenJson !== 'object') {
+  if (!isRecordLike(tokenJson)) {
     throw new Error('google token response invalid');
   }
-  const fields = tokenJson as Record<string, unknown>;
-  const accessToken = claimString(fields['access_token']);
+  const accessToken = claimString(tokenJson['access_token']);
   if (accessToken === null) {
     throw new Error('google token response missing access_token');
   }
-  return { accessToken, refreshToken: claimString(fields['refresh_token']) };
+  return {
+    accessToken,
+    refreshToken: claimString(tokenJson['refresh_token']),
+  };
 }
 
 export async function exchangeGoogleAuthorizationCode(args: {
@@ -87,11 +90,10 @@ export async function exchangeGoogleAuthorizationCode(args: {
     await userRes.body?.cancel();
     throw new Error(`google userinfo failed: ${String(userRes.status)}`);
   }
-  const profile: unknown = await userRes.json();
-  if (profile === null || typeof profile !== 'object') {
+  const claims: unknown = await userRes.json();
+  if (!isRecordLike(claims)) {
     throw new Error('google userinfo invalid');
   }
-  const claims = profile as Record<string, unknown>;
   const sub = claimString(claims['sub']);
   if (sub === null) {
     throw new Error('google userinfo missing sub');

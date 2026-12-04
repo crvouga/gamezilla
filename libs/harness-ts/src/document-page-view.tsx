@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { JSX } from '@solidjs/web';
 import { onSettled } from 'solid-js';
 
@@ -54,22 +55,35 @@ function isControl(node: Element): node is Control {
   );
 }
 
+const NON_SUBMITTABLE_INPUT_TYPES: readonly string[] = [
+  'submit',
+  'image',
+  'button',
+  'reset',
+  'file',
+];
+
+function isToggleType(type: string): boolean {
+  return type === 'checkbox' || type === 'radio';
+}
+
+function inputEntry(
+  control: HTMLInputElement,
+  name: string
+): readonly [string, string] | null {
+  const type = control.type;
+  if (NON_SUBMITTABLE_INPUT_TYPES.includes(type)) return null;
+  if (!isToggleType(type)) return [name, control.value];
+  if (!control.checked) return null;
+  return control.getAttribute('value') === null
+    ? [name, 'on']
+    : [name, control.value];
+}
+
 function entryOf(control: Control): readonly [string, string] | null {
   const name = control.getAttribute('name');
   if (name === null || name === '' || control.disabled) return null;
-  if (control instanceof HTMLInputElement) {
-    const type = control.type;
-    if (['submit', 'image', 'button', 'reset', 'file'].includes(type)) {
-      return null;
-    }
-    if ((type === 'checkbox' || type === 'radio') && !control.checked) {
-      return null;
-    }
-    const value = control.getAttribute('value');
-    if ((type === 'checkbox' || type === 'radio') && value === null) {
-      return [name, 'on'];
-    }
-  }
+  if (control instanceof HTMLInputElement) return inputEntry(control, name);
   return [name, control.value];
 }
 
@@ -102,7 +116,8 @@ function formFields(
 }
 
 export function DocumentPage(props: DocumentPageProps): JSX.Element {
-  let host!: HTMLDivElement;
+  let host: HTMLDivElement | undefined;
+  const hostOf = (): HTMLDivElement => present(host, 'document page host');
 
   const submit = (form: HTMLFormElement, submitter: Submitter): void => {
     const target = new URL(
@@ -114,7 +129,7 @@ export function DocumentPage(props: DocumentPageProps): JSX.Element {
       form.getAttribute('method') ??
       'get'
     ).toLowerCase();
-    const fields = formFields(form, submitter, host);
+    const fields = formFields(form, submitter, hostOf());
     if (method === 'post') {
       props.post(target.href, fields);
       return;
@@ -127,14 +142,15 @@ export function DocumentPage(props: DocumentPageProps): JSX.Element {
     if (event.defaultPrevented || event.button !== 0) return;
     const button = event.composedPath().find(isSubmitter);
     if (button === undefined || button.disabled) return;
-    const form = formOf(button, host);
+    const form = formOf(button, hostOf());
     if (form === null) return;
     event.preventDefault();
     submit(form, button);
   };
 
   onSettled(() => {
-    const doc = host.ownerDocument;
+    const element = hostOf();
+    const doc = element.ownerDocument;
     const nodes = bodyNodes(props.html, doc);
     const css = scopePageCss(documentCss(props.html));
     if (css !== '') {
@@ -142,9 +158,9 @@ export function DocumentPage(props: DocumentPageProps): JSX.Element {
       style.textContent = css;
       nodes.unshift(style);
     }
-    host.replaceChildren(...nodes);
-    host.addEventListener('click', onClick);
-    return () => host.removeEventListener('click', onClick);
+    element.replaceChildren(...nodes);
+    element.addEventListener('click', onClick);
+    return () => element.removeEventListener('click', onClick);
   });
 
   return <div class={`${HARNESS_BROWSER_PAGE_CLASS} min-h-full`} ref={host} />;

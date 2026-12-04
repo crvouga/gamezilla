@@ -3,34 +3,40 @@ import type {
   MutationUploadRow,
 } from './mutation-upload-queue';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isAcceptedVerdict(verdict: unknown, pending: Set<string>): boolean {
+  if (!isRecord(verdict)) return false;
+  const { mutationId, status, code, message } = verdict;
+  if (typeof mutationId !== 'string' || !pending.delete(mutationId))
+    return false;
+  return (
+    status === 'applied' ||
+    (status === 'rejected' &&
+      typeof code === 'string' &&
+      typeof message === 'string')
+  );
+}
+
 export function validMutationResponse(
   value: unknown,
   mutations: readonly MutationUploadRow[]
-): boolean {
-  if (typeof value !== 'object' || value === null) return false;
-  const result = value as Partial<MutationUploadResult>;
+): value is MutationUploadResult {
+  if (!isRecord(value)) return false;
+  const { ok, serverTimeMs, ackSeq, verdicts } = value;
   if (
-    result.ok !== true ||
-    !Number.isFinite(result.serverTimeMs) ||
-    !Number.isSafeInteger(result.ackSeq) ||
-    (result.ackSeq ?? -1) < 0 ||
-    !Array.isArray(result.verdicts) ||
-    result.verdicts.length !== mutations.length
+    ok !== true ||
+    !Number.isFinite(serverTimeMs) ||
+    typeof ackSeq !== 'number' ||
+    !Number.isSafeInteger(ackSeq) ||
+    ackSeq < 0 ||
+    !Array.isArray(verdicts) ||
+    verdicts.length !== mutations.length
   )
     return false;
   const pending = new Set(mutations.map((row) => row.id));
-  return result.verdicts.every((verdict) => {
-    if (
-      typeof verdict !== 'object' ||
-      verdict === null ||
-      !pending.delete(verdict.mutationId)
-    )
-      return false;
-    return (
-      verdict.status === 'applied' ||
-      (verdict.status === 'rejected' &&
-        typeof verdict.code === 'string' &&
-        typeof verdict.message === 'string')
-    );
-  });
+  const list: readonly unknown[] = verdicts;
+  return list.every((verdict) => isAcceptedVerdict(verdict, pending));
 }

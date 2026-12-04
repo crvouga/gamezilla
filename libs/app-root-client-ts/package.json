@@ -30,6 +30,7 @@
     "@libs/test-ids-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@opentelemetry/api": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/auth-inhouse-client-ts": "workspace:*",

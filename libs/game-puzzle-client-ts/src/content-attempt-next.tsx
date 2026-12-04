@@ -35,6 +35,29 @@ export function useNextPuzzle(
   });
 }
 
+export function usePackCompleted(
+  attempt: () => ContentAttempt,
+  complete: () => boolean
+) {
+  const data = useContentLibraryState();
+  return createMemo(() => {
+    const current = attempt();
+    const id = current.pack_revision_id;
+    if (id === null || current.mode === 'playtest' || !complete()) return false;
+    const items =
+      packProgress({
+        content: data.content(),
+        play: data.play(),
+        packRevisionId: id,
+      })?.items ?? [];
+    if (items.length === 0) return false;
+    return items.every(
+      (item) =>
+        item.revisionId === current.source_id || item.status === 'completed'
+    );
+  });
+}
+
 /**
  * On the board of a solved pack puzzle, the one filled command: straight
  * onto the pack's next unfinished puzzle's board.
@@ -63,6 +86,31 @@ export function ContentAttemptNextButton(props: {
             player.play(item().revisionId, props.attempt.pack_revision_id)
           }
           dataSet={{ testid: 'content-board-next-puzzle' }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function PackOverviewButton(props: { attempt: ContentAttempt }): JSX.Element {
+  const { t } = useLingui();
+  const game = useContentGame();
+  return (
+    <Show when={props.attempt.pack_revision_id}>
+      {(id) => (
+        <Button
+          title={t`Pack overview`}
+          dataSet={{ testid: 'content-return-pack' }}
+          variant="outline"
+          intent="neutral"
+          size="sm"
+          onClick={() =>
+            game.open({
+              kind: 'edition',
+              revisionId: id(),
+              packRevisionId: null,
+            })
+          }
         />
       )}
     </Show>
@@ -114,24 +162,7 @@ export function ContentAttemptNext(props: {
           />
         )}
       </Show>
-      <Show when={props.attempt.pack_revision_id}>
-        {(id) => (
-          <Button
-            title={t`Pack overview`}
-            dataSet={{ testid: 'content-return-pack' }}
-            variant="outline"
-            intent="neutral"
-            size="sm"
-            onClick={() =>
-              game.open({
-                kind: 'edition',
-                revisionId: id(),
-                packRevisionId: null,
-              })
-            }
-          />
-        )}
-      </Show>
+      <PackOverviewButton attempt={props.attempt} />
     </>
   );
 }

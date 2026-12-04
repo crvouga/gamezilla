@@ -31,23 +31,17 @@ export async function lookOutward(
   let last: Found | undefined;
   let next: Found | undefined;
   for (const userId of userIds) {
-    const earlier = (
-      await store.findByUser(userId, before, { limit: 1, order: 'newest' })
-    )[0];
-    if (
-      earlier !== undefined &&
-      (last === undefined || earlier.startedAtMs > last.ref.startedAtMs)
-    )
-      last = { ref: earlier, userId };
+    last = latestOf(
+      last,
+      await firstTrace(store, userId, before, 'newest'),
+      userId
+    );
     if (after.endMs <= after.startMs) continue;
-    const later = (
-      await store.findByUser(userId, after, { limit: 1, order: 'oldest' })
-    )[0];
-    if (
-      later !== undefined &&
-      (next === undefined || later.startedAtMs < next.ref.startedAtMs)
-    )
-      next = { ref: later, userId };
+    next = earliestOf(
+      next,
+      await firstTrace(store, userId, after, 'oldest'),
+      userId
+    );
   }
   return {
     ...(last === undefined ? {} : { last: seenAt(last, scope) }),
@@ -56,6 +50,41 @@ export async function lookOutward(
 }
 
 type Found = { readonly ref: TraceRef; readonly userId: string };
+
+async function firstTrace(
+  store: TraceStore,
+  userId: string,
+  window: TimeRange,
+  order: 'newest' | 'oldest'
+): Promise<TraceRef | undefined> {
+  return (await store.findByUser(userId, window, { limit: 1, order }))[0];
+}
+
+function latestOf(
+  current: Found | undefined,
+  candidate: TraceRef | undefined,
+  userId: string
+): Found | undefined {
+  if (candidate === undefined) return current;
+  if (
+    !(current === undefined || candidate.startedAtMs > current.ref.startedAtMs)
+  )
+    return current;
+  return { ref: candidate, userId };
+}
+
+function earliestOf(
+  current: Found | undefined,
+  candidate: TraceRef | undefined,
+  userId: string
+): Found | undefined {
+  if (candidate === undefined) return current;
+  if (
+    !(current === undefined || candidate.startedAtMs < current.ref.startedAtMs)
+  )
+    return current;
+  return { ref: candidate, userId };
+}
 
 function seenAt(found: Found, scope: Outward): SeenAt {
   const atMs = found.ref.startedAtMs;

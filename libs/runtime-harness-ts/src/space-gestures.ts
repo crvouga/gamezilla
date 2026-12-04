@@ -1,6 +1,7 @@
 import { spaceBarShown } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { attemptSucceeds } from './journey-attempt';
 import { check, expectVisible, tap } from './journey-gestures';
 
 const BOARD_MEASURE_LIMIT = 20;
@@ -21,10 +22,12 @@ async function expectBoardLaidOut(ui: Driver): Promise<void> {
   const board = ui.get(Handles.chessPuzzleBoard);
   for (let attempt = 0; attempt < BOARD_MEASURE_LIMIT; attempt += 1) {
     if (await frame.isVisible()) await frame.layout();
-    try {
-      await board.expect.visible({ timeoutMs: BOARD_SETTLE_MS });
+    if (
+      await attemptSucceeds(() =>
+        board.expect.visible({ timeoutMs: BOARD_SETTLE_MS })
+      )
+    )
       break;
-    } catch {}
   }
   await expectVisible(ui, Handles.chessPuzzleBoard);
   const box = await board.layout();
@@ -71,11 +74,9 @@ export async function joinFromLink(ui: Driver): Promise<void> {
       await tap(ui, Handles.spaceJoin);
       return;
     }
-    try {
-      await ui
-        .get(Handles.spaceJoin)
-        .expect.visible({ timeoutMs: LINK_SETTLE_MS });
-    } catch {}
+    await attemptSucceeds(() =>
+      ui.get(Handles.spaceJoin).expect.visible({ timeoutMs: LINK_SETTLE_MS })
+    );
   }
   throw new Error('the space link did not offer to join or say it ended');
 }

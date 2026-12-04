@@ -95,8 +95,59 @@ function PackTrack(props: { pack: ContentAttemptPack }): JSX.Element {
   );
 }
 
-function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
+function AttemptCompletion(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  return (
+    <>
+      <Show when={props.complete}>
+        <SuccessState
+          variant="compact"
+          dataSet={{ testid: 'content-attempt-complete' }}
+          title={props.playtest ? t`Playtest solved` : t`Completion saved`}
+          body={
+            completionSaved(props) ? (
+              <>
+                <Text
+                  variant="inherit"
+                  role="status"
+                  testId="content-position-save-status"
+                >
+                  {t`Progress saved on this device.`}
+                </Text>{' '}
+                {t`You can keep playing or choose another puzzle.`}
+              </>
+            ) : props.playtest ? (
+              t`Return to the builder to validate and publish this puzzle.`
+            ) : (
+              t`Your completion is saved. You can keep playing or choose another puzzle.`
+            )
+          }
+        />
+      </Show>
+    </>
+  );
+}
+
+function SolvedBeforeNote(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <Show
+        when={!props.complete && !props.playtest && props.solvedBefore === true}
+      >
+        <P
+          variant="caption"
+          tone="secondary"
+          testId="content-attempt-solved-before"
+        >
+          {t`Solved before. Your completion stays saved.`}
+        </P>
+      </Show>
+    </>
+  );
+}
+
+function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <GameSection
       title={
@@ -139,42 +190,8 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
           </Trans>
         </Notice>
       </Show>
-      <Show when={props.complete}>
-        <SuccessState
-          variant="compact"
-          dataSet={{ testid: 'content-attempt-complete' }}
-          title={props.playtest ? t`Playtest solved` : t`Completion saved`}
-          body={
-            completionSaved(props) ? (
-              <>
-                <Text
-                  variant="inherit"
-                  role="status"
-                  testId="content-position-save-status"
-                >
-                  {t`Progress saved on this device.`}
-                </Text>{' '}
-                {t`You can keep playing or choose another puzzle.`}
-              </>
-            ) : props.playtest ? (
-              t`Return to the builder to validate and publish this puzzle.`
-            ) : (
-              t`Your completion is saved. You can keep playing or choose another puzzle.`
-            )
-          }
-        />
-      </Show>
-      <Show
-        when={!props.complete && !props.playtest && props.solvedBefore === true}
-      >
-        <P
-          variant="caption"
-          tone="secondary"
-          testId="content-attempt-solved-before"
-        >
-          {t`Solved before. Your completion stays saved.`}
-        </P>
-      </Show>
+      <AttemptCompletion {...props} />
+      <SolvedBeforeNote {...props} />
     </GameSection>
   );
 }

@@ -20,19 +20,13 @@ type Choose = (input: GameSessionInput) => Promise<void>;
 export type FrameConfirmOperation = 'cancel' | 'resign';
 
 export type FrameConfirm = {
-  readonly asked: Accessor<{
-    readonly operation: FrameConfirmOperation;
-    readonly session: number;
-  } | null>;
+  readonly asked: Accessor<AskedConfirm | null>;
   readonly ask: (operation: FrameConfirmOperation) => void;
   readonly close: () => void;
 };
 
 export function createFrameConfirm(): FrameConfirm {
-  const [asked, setAsked] = createSignal<{
-    readonly operation: FrameConfirmOperation;
-    readonly session: number;
-  } | null>(null);
+  const [asked, setAsked] = createSignal<AskedConfirm | null>(null);
   let presses = 0;
   return {
     asked,
@@ -42,6 +36,94 @@ export function createFrameConfirm(): FrameConfirm {
     },
     close: () => setAsked(null),
   };
+}
+
+type AskedConfirm = {
+  readonly operation: FrameConfirmOperation;
+  readonly session: number;
+};
+
+function ConfirmTitle(props: {
+  readonly operation: FrameConfirmOperation;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.operation === 'cancel'}
+      fallback={<Trans>Resign game</Trans>}
+    >
+      <Trans>Cancel game</Trans>
+    </Show>
+  );
+}
+
+function ResignMessage(props: {
+  readonly drawnByResigning: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.drawnByResigning === true}
+      fallback={
+        <Trans>
+          You lose this game. Its moves stay in the space's history.
+        </Trans>
+      }
+    >
+      <Trans>The round will end in a draw for all players.</Trans>
+    </Show>
+  );
+}
+
+function CancelMessage(props: {
+  readonly beforeGame: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.beforeGame === true}
+      fallback={<Trans>The game ends for everyone, with no result.</Trans>}
+    >
+      <Trans>Nobody has played yet. The game is called off for everyone.</Trans>
+    </Show>
+  );
+}
+
+function ConfirmModal(props: {
+  readonly confirm: FrameConfirm;
+  readonly asked: AskedConfirm;
+  readonly onChoose: Choose;
+  readonly beforeGame: boolean | undefined;
+  readonly drawnByResigning: boolean | undefined;
+}): JSX.Element {
+  const cancelling = (): boolean => props.asked.operation === 'cancel';
+  return (
+    <MutationModal
+      visible
+      onClose={() => props.confirm.close()}
+      title={<ConfirmTitle operation={props.asked.operation} />}
+      message={
+        <Show
+          when={cancelling()}
+          fallback={<ResignMessage drawnByResigning={props.drawnByResigning} />}
+        >
+          <CancelMessage beforeGame={props.beforeGame} />
+        </Show>
+      }
+      cancelLabel={
+        <Show when={cancelling()} fallback={<Trans>Keep playing</Trans>}>
+          <Trans>Keep the game</Trans>
+        </Show>
+      }
+      operation={() => props.onChoose({ operation: props.asked.operation })}
+      submitLabel={<ConfirmTitle operation={props.asked.operation} />}
+      variant="destructive"
+      successTitle={<Trans>Game finished</Trans>}
+      submitDataSet={{
+        testid: `game-session-${props.asked.operation}-confirm`,
+      }}
+      dismissDataSet={{
+        testid: `game-session-${props.asked.operation}-done`,
+      }}
+    />
+  );
 }
 
 /** Resigning or cancelling, confirmed: over whichever place is shown. */
@@ -55,68 +137,15 @@ export function FrameConfirmDialog(props: {
 }): JSX.Element {
   return (
     <Show when={props.confirm.asked()} keyed>
-      {(asked) => {
-        const title = (): JSX.Element => (
-          <Show
-            when={asked.operation === 'cancel'}
-            fallback={<Trans>Resign game</Trans>}
-          >
-            <Trans>Cancel game</Trans>
-          </Show>
-        );
-        return (
-          <MutationModal
-            visible
-            onClose={() => props.confirm.close()}
-            title={title()}
-            message={
-              <Show
-                when={asked.operation === 'cancel'}
-                fallback={
-                  <Show
-                    when={props.drawnByResigning === true}
-                    fallback={
-                      <Trans>
-                        You lose this game. Its moves stay in the space's
-                        history.
-                      </Trans>
-                    }
-                  >
-                    <Trans>The round will end in a draw for all players.</Trans>
-                  </Show>
-                }
-              >
-                <Show
-                  when={props.beforeGame === true}
-                  fallback={
-                    <Trans>The game ends for everyone, with no result.</Trans>
-                  }
-                >
-                  <Trans>
-                    Nobody has played yet. The game is called off for everyone.
-                  </Trans>
-                </Show>
-              </Show>
-            }
-            cancelLabel={
-              <Show
-                when={asked.operation === 'cancel'}
-                fallback={<Trans>Keep playing</Trans>}
-              >
-                <Trans>Keep the game</Trans>
-              </Show>
-            }
-            operation={() => props.onChoose({ operation: asked.operation })}
-            submitLabel={title()}
-            variant="destructive"
-            successTitle={<Trans>Game finished</Trans>}
-            submitDataSet={{
-              testid: `game-session-${asked.operation}-confirm`,
-            }}
-            dismissDataSet={{ testid: `game-session-${asked.operation}-done` }}
-          />
-        );
-      }}
+      {(asked) => (
+        <ConfirmModal
+          confirm={props.confirm}
+          asked={asked}
+          onChoose={props.onChoose}
+          beforeGame={props.beforeGame}
+          drawnByResigning={props.drawnByResigning}
+        />
+      )}
     </Show>
   );
 }

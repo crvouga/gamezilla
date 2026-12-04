@@ -22,10 +22,7 @@ const ALL_STATUSES: ReadonlySet<string> = new Set<string>(
 );
 
 function readStatus(v: unknown): PuzzlePlayStatus {
-  if (typeof v === 'string' && ALL_STATUSES.has(v)) {
-    return v as PuzzlePlayStatus;
-  }
-  return PUZZLE_PLAY_STATUS.idle;
+  return isStatus(v) ? v : PUZZLE_PLAY_STATUS.idle;
 }
 
 function readNullableNonEmptyString(v: unknown): string | null {

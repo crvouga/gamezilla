@@ -2,6 +2,7 @@ import {
   type HarnessGame,
   isTurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
+import { present } from '../present-value';
 
 export function measuredChoice(game: HarnessGame, index: number) {
   if (isTurnHarnessGame(game))
@@ -13,5 +14,8 @@ export function measuredChoice(game: HarnessGame, index: number) {
   const choices = game.configurationChoices;
   if (choices === undefined)
     throw new Error(`${game.label} declares no game options to choose`);
-  return { operation: 'rules' as const, choice: choices[index % 2]! };
+  return {
+    operation: 'rules' as const,
+    choice: present(choices[index % 2], 'choices[index % 2]'),
+  };
 }

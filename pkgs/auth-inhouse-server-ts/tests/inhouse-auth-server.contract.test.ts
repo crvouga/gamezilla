@@ -2,6 +2,7 @@ import { IdentityLinker } from '@pkgs/auth-inhouse-server-ts/identity-linker';
 import { IdpRepository } from '@pkgs/auth-inhouse-server-ts/idp-repository';
 import { INHOUSE_AUTH_SECRET } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
 import { INHOUSE_AUTH_PROVIDER } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-provider';
+import type { ProviderIdentity } from '@pkgs/auth-inhouse-server-ts/provider-identity';
 import type { AuthServerContractHarness } from '@pkgs/auth-root-shared-ts/auth-server-contract';
 import { describeAuthServerContract } from '@pkgs/auth-root-shared-ts/auth-server-contract';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -18,6 +19,22 @@ const SECRETS: Readonly<Record<string, string>> = {
   [INHOUSE_AUTH_SECRET.googleClientSecret]: 'contract-client-secret',
   [INHOUSE_AUTH_SECRET.googleIdpOrigin]: 'https://idp.contract.example',
 };
+
+type ContractPerson = Parameters<AuthServerContractHarness['signIn']>[0];
+
+function contractIdentity(person: ContractPerson): ProviderIdentity {
+  return {
+    provider: person.provider,
+    providerUserId: person.subject,
+    email: person.email,
+    emailVerified: true,
+    isPrivateEmail: false,
+    name: person.name,
+    picture: null,
+    accessToken: null,
+    refreshToken: null,
+  };
+}
 
 async function openInhouseHarness(): Promise<AuthServerContractHarness> {
   const sqlClient = SqlClientImplMockingbirdPostgres.open({ seed: 1 });
@@ -48,26 +65,14 @@ async function openInhouseHarness(): Promise<AuthServerContractHarness> {
     module: INHOUSE_AUTH_PROVIDER,
     provider,
     signIn: async (person) => {
+      const identity = contractIdentity(person);
       const outcome = await sqlClient.transaction(
         async (tx) =>
           await new IdentityLinker(tx, {
             clock,
             createId,
             secret: SECRET,
-          }).signIn(
-            {
-              provider: person.provider,
-              providerUserId: person.subject,
-              email: person.email,
-              emailVerified: true,
-              isPrivateEmail: false,
-              name: person.name,
-              picture: null,
-              accessToken: null,
-              refreshToken: null,
-            },
-            null
-          )
+          }).signIn(identity, null)
       );
       if (outcome.kind !== 'signed_in') {
         throw new Error(`contract: sign-in ended ${outcome.kind}`);

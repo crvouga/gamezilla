@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { DocumentPage } from '@libs/harness-ts/document-page-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { render } from '@solidjs/web';
 
 const PAGE = [
@@ -50,18 +51,24 @@ describe('vendor document page', () => {
     expect(css).not.toContain('.:scope');
     expect(
       getComputedStyle(
-        page?.querySelector('[data-testid="card-body"]') as Element
+        present(
+          page?.querySelector('[data-testid="card-body"]'),
+          'the card body'
+        )
       ).padding
     ).toBe('0px 12px 12px');
-    expect(getComputedStyle(page?.querySelector('svg') as Element).width).toBe(
-      '24px'
-    );
+    expect(
+      getComputedStyle(present(page?.querySelector('svg'), 'the page icon'))
+        .width
+    ).toBe('24px');
     const outside = document.createElement('div');
     outside.className = 'icons';
     outside.innerHTML = '<svg></svg>';
     document.body.appendChild(outside);
     expect(
-      getComputedStyle(outside.querySelector('svg') as Element).width
+      getComputedStyle(
+        present(outside.querySelector('svg'), 'the outside icon')
+      ).width
     ).not.toBe('24px');
     outside.remove();
     dispose();

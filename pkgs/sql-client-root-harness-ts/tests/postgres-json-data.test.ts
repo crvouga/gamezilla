@@ -1,21 +1,15 @@
 import { expect, test } from 'bun:test';
-import type { PostgresSqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { openConcurrentPostgres } from '@pkgs/sql-client-root-harness-ts/open-concurrent-postgres';
 import { loadData } from '@pkgs/sql-client-root-shared-ts/port';
-import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
-import type { Value } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 
 test('portable JSON array cells are bound as JSON rather than native SQL arrays', async () => {
   // regression: postgres-checkpoint-json-array
-  const insertValues: Value[][] = [];
-  const client = {
-    dbScope: createPostgresDbScope('public'),
-    query: async () => [{ column_name: 'choices', data_type: 'jsonb' }],
-    run: async (query: { sql: string; values: Value[] }) => {
-      if (query.sql.includes('INSERT INTO')) insertValues.push(query.values);
-      return { changes: 1, lastInsertRowid: 0 };
-    },
-  } as unknown as PostgresSqlClient;
-  await loadData(client, {
+  await using pg = await openConcurrentPostgres('pool');
+  await pg.db.run(
+    sql`CREATE TABLE choices (id text PRIMARY KEY, choices jsonb NOT NULL)`
+  );
+  await loadData(pg.db, {
     version: 1,
     tables: {
       choices: {
@@ -24,5 +18,8 @@ test('portable JSON array cells are bound as JSON rather than native SQL arrays'
       },
     },
   });
-  expect(insertValues).toEqual([['alice', '["e2e4","e7e5"]']]);
+  const rows = await pg.db.query<{ choices: unknown }>(
+    sql`SELECT choices FROM choices`
+  );
+  expect(rows).toEqual([{ choices: ['e2e4', 'e7e5'] }]);
 });

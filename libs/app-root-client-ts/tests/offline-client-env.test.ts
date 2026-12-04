@@ -1,29 +1,30 @@
 import { expect, test } from 'bun:test';
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import type { ClientPubSubArgs } from '@libs/app-env-client-ts/create-client-pubsub';
-import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { createOfflineClientEnv } from '@libs/app-root-client-ts/offline-client-env';
 import { createOfflineNetworkController } from '@libs/app-root-client-ts/offline-network-controller';
-import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
+import { authClientPortDouble } from './auth-client-port-double';
+import { clientEnvDouble, clientPubSubArgs } from './client-env-double';
+import { silentOfflineLogger } from './offline-test-logger';
 
 function networkEnv(overrides: Partial<ClientEnv> = {}): ClientEnv {
-  return {
-    ...createInMemoryClientPorts(),
-    ...createHarnessClock(),
-    kv: new KvImplInMemory(),
-    server: async () => new Response('ok'),
+  return clientEnvDouble({
     events: createInMemoryPubSub({ logger: createNoopLogger() }),
     createPubSub: () => createInMemoryPubSub({ logger: createNoopLogger() }),
     ...overrides,
-  } as ClientEnv;
+  });
 }
 
 // regression: offline-production-push-factory
 test('the offline composition preserves the injected live-update factory and connection arguments', async () => {
-  const offline = createOfflineNetworkController(new KvImplInMemory());
+  const offline = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await offline.ready();
   offline.setOffline(true);
   const urls: string[] = [];
@@ -34,9 +35,9 @@ test('the offline composition preserves the injected live-update factory and con
     },
   });
   const client = createOfflineClientEnv(source, offline);
-  const push = client.env.createPubSub({
-    url: 'wss://app.example.test/api/pubsub',
-  } as ClientPubSubArgs);
+  const push = client.env.createPubSub(
+    clientPubSubArgs('wss://app.example.test/api/pubsub')
+  );
   const detach = push?.subscribe('account:alice', () => undefined);
   expect(urls).toEqual([]);
 
@@ -55,7 +56,10 @@ test('the offline composition preserves the injected live-update factory and con
 
 // regression: offline-auth-inflight-http
 test('auth receives gated HTTP so going offline aborts requests already underway', async () => {
-  const offline = createOfflineNetworkController(new KvImplInMemory());
+  const offline = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await offline.ready();
   let signal: AbortSignal | undefined;
   let requests = 0;
@@ -65,27 +69,16 @@ test('auth receives gated HTTP so going offline aborts requests already underway
       signal = init?.signal ?? undefined;
       return await new Promise<Response>(() => undefined);
     },
-    createAuthClient: (http) => ({
-      provider: 'test-port',
-      session: {
-        getSnapshot: () => ({ session: null, isHydrated: true, error: null }),
-        subscribe: () => () => undefined,
-        refresh: async () => {
-          await http('https://example.test/auth/session');
+    createAuthClient: (http) =>
+      authClientPortDouble({
+        session: {
+          getSnapshot: () => ({ session: null, isHydrated: true, error: null }),
+          subscribe: () => () => undefined,
+          refresh: async () => {
+            await http('https://example.test/auth/session');
+          },
         },
-      },
-      signIn: async () => undefined,
-      requestEmailLink: async () => undefined,
-      signInWithEmailLink: async () => undefined,
-      signOut: async () => undefined,
-      signOutEverywhere: async () => undefined,
-      listIdentities: async () => [],
-      prepareLink: async () => undefined,
-      linkProvider: async () => undefined,
-      unlinkProvider: async () => [],
-      createSeparateAccount: async () => undefined,
-      getFreshToken: async () => null,
-    }),
+      }),
   });
   const client = createOfflineClientEnv(source, offline);
   const auth = client.env.createAuthClient(client.env.server);
@@ -104,7 +97,10 @@ test('auth receives gated HTTP so going offline aborts requests already underway
 
 // regression: population-observation-factory-arguments
 test('observation subscriptions preserve injected credentials and the offline live-update factory', async () => {
-  const offline = createOfflineNetworkController(new KvImplInMemory());
+  const offline = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await offline.ready();
   offline.setOffline(true);
   const calls: ClientPubSubArgs[] = [];
@@ -137,7 +133,10 @@ test('observation subscriptions preserve injected credentials and the offline li
 
 // regression: offline-wrapper-hides-missing-broker
 test('a missing live-update address stays unavailable until its address hydrates', async () => {
-  const offline = createOfflineNetworkController(new KvImplInMemory());
+  const offline = createOfflineNetworkController(
+    new KvImplInMemory(),
+    silentOfflineLogger
+  );
   await offline.ready();
   const urls: string[] = [];
   let closed = 0;
@@ -155,12 +154,10 @@ test('a missing live-update address stays unavailable until its address hydrates
     },
   });
   const env = createOfflineClientEnv(source, offline).env;
-  expect(env.createPubSub({ url: '' } as ClientPubSubArgs)).toBeNull();
-  const push = env.createPubSub({
-    url: 'ws://app.test/api/pubsub',
-  } as ClientPubSubArgs);
+  expect(env.createPubSub(clientPubSubArgs(''))).toBeNull();
+  const push = env.createPubSub(clientPubSubArgs('ws://app.test/api/pubsub'));
   expect(push).not.toBeNull();
-  push!.subscribe('user:alice', () => undefined);
+  present(push, 'push').subscribe('user:alice', () => undefined);
   expect(urls).toEqual(['', 'ws://app.test/api/pubsub']);
   offline.setOffline(true);
   expect(closed).toBe(1);
@@ -170,6 +167,6 @@ test('a missing live-update address stays unavailable until its address hydrates
     'ws://app.test/api/pubsub',
     'ws://app.test/api/pubsub',
   ]);
-  push!.close();
+  present(push, 'push').close();
   expect(closed).toBe(2);
 });

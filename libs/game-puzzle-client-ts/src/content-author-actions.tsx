@@ -77,13 +77,14 @@ function PublishNext(props: {
   );
 }
 
+function waitingPuzzle(standing: View['standing']): string {
+  return standing.kind === 'puzzles' ? (standing.waiting[0] ?? '') : '';
+}
+
 function NextStep(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const standing = () => props.view.standing;
-  const waiting = () => {
-    const current = standing();
-    return current.kind === 'puzzles' ? (current.waiting[0] ?? '') : '';
-  };
+  const waiting = () => waitingPuzzle(standing());
   const invalid = () => {
     const current = standing();
     return current.kind === 'validate' && current.invalid;

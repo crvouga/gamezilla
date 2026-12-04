@@ -22,6 +22,12 @@ import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 const PREVIEW_SIZE = 'sm';
 const RANDOM = '__random__' as const;
 
+function isStringList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((entry) => typeof entry === 'string')
+  );
+}
+
 export function BackgroundColorPicker(props: {
   field: AvatarColorField;
   options: Record<string, unknown>;
@@ -29,7 +35,7 @@ export function BackgroundColorPicker(props: {
 }): JSX.Element {
   const current = (): string[] => {
     const value = props.options[props.field.key];
-    return Array.isArray(value) ? (value as string[]) : props.field.default;
+    return isStringList(value) ? value : props.field.default;
   };
   const palette = (): string[] => [
     ...new Set([...props.field.default, ...current()]),
@@ -45,9 +51,10 @@ export function BackgroundColorPicker(props: {
         allowCustomEntry={false}
         onChange={(next) => {
           const key = props.field.key;
+          const latest = next.at(-1);
           props.onOptionsChange({
             ...props.options,
-            [key]: next.length <= 1 ? next : [next[next.length - 1]!],
+            [key]: next.length <= 1 || latest === undefined ? next : [latest],
           });
         }}
       />
@@ -100,7 +107,7 @@ export function StyleCombobox(props: {
   );
 }
 
-export function TraitCombobox(props: {
+type TraitComboboxProps = {
   field: AvatarEnumField;
   styleKey: StyleKey;
   seed: string;
@@ -109,44 +116,61 @@ export function TraitCombobox(props: {
   seedFallback: string;
   triggerTestId: string | null;
   onSelect: (variant: string | null) => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  const thumbnailOptions = (variant: string): Record<string, unknown> => {
-    const style = avatarStyle(props.styleKey);
-    return style === undefined
-      ? props.options
-      : buildThumbnailEnumOptions(
-          style,
-          props.field.key,
-          variant,
-          props.options
-        );
+};
+
+function traitThumbnailOptions(
+  props: TraitComboboxProps,
+  variant: string
+): Record<string, unknown> {
+  const style = avatarStyle(props.styleKey);
+  return style === undefined
+    ? props.options
+    : buildThumbnailEnumOptions(style, props.field.key, variant, props.options);
+}
+
+function traitVariantOption(
+  props: TraitComboboxProps,
+  variant: string
+): ComboboxOption<string> {
+  return {
+    value: variant,
+    label: variant.replace(/^variant/i, ''),
+    searchText: variant,
+    preview: (
+      <ProfileDiceBearAvatar
+        config={{
+          style: props.styleKey,
+          seed: props.seed,
+          options: traitThumbnailOptions(props, variant),
+        }}
+        fallbackSeed={props.seedFallback}
+        size={PREVIEW_SIZE}
+      />
+    ),
   };
-  const comboboxOptions = createMemo((): ComboboxOption<string>[] => {
-    const random: ComboboxOption<string> = {
-      value: RANDOM,
-      label: t`Random`,
-      searchText: t`Random`,
-      preview: <Avatar size={PREVIEW_SIZE} icon={ShuffleIcon} ring={false} />,
-    };
-    const variants = props.field.values.map((variant) => ({
-      value: variant,
-      label: variant.replace(/^variant/i, ''),
-      searchText: variant,
-      preview: (
-        <ProfileDiceBearAvatar
-          config={{
-            style: props.styleKey,
-            seed: props.seed,
-            options: thumbnailOptions(variant),
-          }}
-          fallbackSeed={props.seedFallback}
-          size={PREVIEW_SIZE}
-        />
-      ),
-    }));
-    return [random, ...variants];
-  });
+}
+
+function traitComboboxOptions(
+  props: TraitComboboxProps,
+  randomLabel: string
+): ComboboxOption<string>[] {
+  const random: ComboboxOption<string> = {
+    value: RANDOM,
+    label: randomLabel,
+    searchText: randomLabel,
+    preview: <Avatar size={PREVIEW_SIZE} icon={ShuffleIcon} ring={false} />,
+  };
+  return [
+    random,
+    ...props.field.values.map((variant) => traitVariantOption(props, variant)),
+  ];
+}
+
+export function TraitCombobox(props: TraitComboboxProps): JSX.Element {
+  const { t } = useLingui();
+  const comboboxOptions = createMemo(() =>
+    traitComboboxOptions(props, t`Random`)
+  );
 
   return (
     <Combobox

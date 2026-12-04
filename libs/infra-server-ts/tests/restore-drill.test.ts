@@ -26,6 +26,27 @@ const honestCopy: DatabaseSnapshot = {
   },
 };
 
+function coreRowsAt(
+  count: number
+): Record<string, { total: number; createdBefore: number }> {
+  return Object.fromEntries(
+    CORE_TABLES.map((table) => [table, { total: count, createdBefore: count }])
+  );
+}
+
+function rejectsCompleteLoss(lost: string, count: number): void {
+  const rows = coreRowsAt(count);
+  const problems = restoreProblems({
+    production: { tables: CORE_TABLES, rows },
+    restored: {
+      tables: CORE_TABLES,
+      rows: { ...rows, [lost]: { total: 0, createdBefore: 0 } },
+    },
+  });
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain(lost);
+}
+
 describe('the restore drill verdict', () => {
   test('losing all rows in any required recovery table is detected', () => {
     assertProperty(
@@ -33,23 +54,7 @@ describe('the restore drill verdict', () => {
       fc.property(
         fc.constantFrom(...CORE_TABLES),
         fc.integer({ min: 1, max: 1000000 }),
-        (lost, count) => {
-          const rows = Object.fromEntries(
-            CORE_TABLES.map((table) => [
-              table,
-              { total: count, createdBefore: count },
-            ])
-          );
-          const problems = restoreProblems({
-            production: { tables: CORE_TABLES, rows },
-            restored: {
-              tables: CORE_TABLES,
-              rows: { ...rows, [lost]: { total: 0, createdBefore: 0 } },
-            },
-          });
-          expect(problems).toHaveLength(1);
-          expect(problems[0]).toContain(lost);
-        }
+        rejectsCompleteLoss
       )
     );
   });
@@ -78,7 +83,9 @@ describe('the restore drill verdict', () => {
       "the copy's puzzle_content_positions is empty, but production held 1 rows created before the backup started"
     );
   });
+});
 
+describe('the restore drill verdict: copies', () => {
   test('an honest copy passes, though production grew and gained a table since', () => {
     expect(
       restoreProblems({ production, restored: honestCopy, coreTables: CORE })
@@ -122,7 +129,9 @@ describe('the restore drill verdict', () => {
       "the copy's spaces is empty, but production held 10 rows created before the backup started",
     ]);
   });
+});
 
+describe('the restore drill verdict: table shape', () => {
   test('an empty core table passes when production had none before the backup either', () => {
     expect(
       restoreProblems({
@@ -168,7 +177,9 @@ describe('the restore drill verdict', () => {
       'the copy has table orders, which production does not: it is not a copy of this database',
     ]);
   });
+});
 
+describe('the restore drill verdict: core tables', () => {
   test('a core table that was not read is a failure, not a pass', () => {
     expect(
       restoreProblems({

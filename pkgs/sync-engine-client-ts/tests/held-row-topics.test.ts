@@ -1,19 +1,37 @@
 import { expect, test } from 'bun:test';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { deriveScopeRowTopics } from '@pkgs/sync-engine-client-ts/attach-push-held-rows';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryDef,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { defineTopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
-function databaseOf(tables: Readonly<Record<string, readonly QueryRow[]>>) {
-  return {
-    query: async (statement: Sql<unknown>) => {
-      const table = /FROM\s+(\w+)/.exec(statement.text)?.[1] ?? '';
-      return tables[table] ?? [];
-    },
-    run: async () => undefined,
-  } as unknown as SqlClient;
+async function seededDatabase() {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await db.run(
+    raw('CREATE TABLE spaces (id TEXT, ended_at TEXT, deleted_at TEXT)')
+  );
+  await db.run(
+    raw(
+      'CREATE TABLE spaces_users (id TEXT, space_id TEXT, user_id TEXT, deleted_at TEXT)'
+    )
+  );
+  await db.run(
+    sql`INSERT INTO spaces (id, ended_at, deleted_at) VALUES (${'live'}, ${null}, ${null})`
+  );
+  await db.run(
+    sql`INSERT INTO spaces (id, ended_at, deleted_at) VALUES (${'over'}, ${'2026-10-19T00:00:00.000Z'}, ${null})`
+  );
+  await db.run(
+    sql`INSERT INTO spaces_users (id, space_id, user_id, deleted_at) VALUES (${'m1'}, ${'live'}, ${'me'}, ${null})`
+  );
+  await db.run(
+    sql`INSERT INTO spaces_users (id, space_id, user_id, deleted_at) VALUES (${'m2'}, ${'over'}, ${'me'}, ${null})`
+  );
+  return db;
 }
 
 const topicMap = defineTopicMap({
@@ -34,25 +52,26 @@ const topicMap = defineTopicMap({
 
 // regression: mqtt-ended-space-rooms-never-granted
 test('a membership consults the held rows of other subscription tables', async () => {
-  const queryRegistry = {
-    mySpaceUsers: { name: 'mySpaceUsers', hydrates: ['spaces_users'] },
-  } as unknown as QueryRegistry;
-  const topics = await deriveScopeRowTopics({
-    db: databaseOf({
-      spaces: [
-        { id: 'live', ended_at: null, deleted_at: null },
-        { id: 'over', ended_at: '2026-10-19T00:00:00.000Z', deleted_at: null },
-      ],
-      spaces_users: [
-        { id: 'm1', space_id: 'live', user_id: 'me', deleted_at: null },
-        { id: 'm2', space_id: 'over', user_id: 'me', deleted_at: null },
-      ],
-    }),
-    queryRegistry,
-    topicMap,
-    defaultEntryChannel: undefined,
-    channelsCtx: { actorId: 'me' },
-    active: [{ scope: 'mySpaceUsers', name: 'mySpaceUsers', params: {} }],
-  });
-  expect(topics.get('mySpaceUsers')).toEqual(['room:live']);
+  const mySpaceUsers: QueryDef<unknown> = {
+    storage: 'entities',
+    authority: 'server',
+    name: 'mySpaceUsers',
+    run: async () => ({}),
+    hydrates: ['spaces_users'],
+  };
+  const queryRegistry: QueryRegistry = { mySpaceUsers };
+  const db = await seededDatabase();
+  try {
+    const topics = await deriveScopeRowTopics({
+      db,
+      queryRegistry,
+      topicMap,
+      defaultEntryChannel: undefined,
+      channelsCtx: { actorId: 'me' },
+      active: [{ scope: 'mySpaceUsers', name: 'mySpaceUsers', params: {} }],
+    });
+    expect(topics.get('mySpaceUsers')).toEqual(['room:live']);
+  } finally {
+    await db.disconnect();
+  }
 });

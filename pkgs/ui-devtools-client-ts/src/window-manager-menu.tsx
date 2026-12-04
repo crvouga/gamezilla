@@ -87,73 +87,106 @@ function arrangeActions(
   );
 }
 
+type WindowMenuLabels = {
+  readonly restoreWindows: () => string;
+  readonly maximizeWindow: () => string;
+  readonly evenOutSizes: () => string;
+  readonly closePanel: (title: string) => string;
+};
+
+function sizingActions(
+  api: WindowManagerApi,
+  labels: WindowMenuLabels,
+  group: WindowGroup
+): OverflowMenuAction[] {
+  const layout = api.layout();
+  const maximized = layout.maximized === group.id;
+  if (windowSplits(layout).length === 0) return [];
+  return [
+    {
+      id: 'maximize',
+      label: maximized ? labels.restoreWindows() : labels.maximizeWindow(),
+      icon: maximized ? Minimize2Icon : Maximize2Icon,
+      onClick: () =>
+        api.dispatch(
+          maximized
+            ? { type: 'restore' }
+            : { type: 'maximize', window: group.id }
+        ),
+    },
+    {
+      id: 'equalize',
+      label: labels.evenOutSizes(),
+      icon: Columns2Icon,
+      onClick: () => api.dispatch({ type: 'equalize' }),
+    },
+  ];
+}
+
+function closingActions(
+  api: WindowManagerApi,
+  labels: WindowMenuLabels,
+  group: WindowGroup
+): OverflowMenuAction[] {
+  const panel = api.panel(group.active);
+  if (panel === undefined || panel.closable === false) return [];
+  const title = panel.title;
+  return [
+    {
+      id: 'close',
+      label: labels.closePanel(title),
+      icon: XIcon,
+      onClick: () =>
+        api.dispatch({ type: 'close', panel: panel.id }, { focus: true }),
+    },
+  ];
+}
+
+function withMenuGroups(
+  own: readonly OverflowMenuAction[],
+  extra: readonly OverflowMenuAction[]
+): OverflowMenuAction[] {
+  const last = own.length - 1;
+  return [
+    ...own.map((row, index) => ({
+      ...row,
+      dataSet: { 'window-action': row.id },
+      ...(index === last && extra.length > 0 ? { endsGroup: true } : {}),
+    })),
+    ...extra,
+  ];
+}
+
+function windowMenuOwnActions(
+  api: WindowManagerApi,
+  text: WindowManagerText,
+  labels: WindowMenuLabels,
+  group: WindowGroup
+): OverflowMenuAction[] {
+  if (api.compact()) return closingActions(api, labels, group);
+  return [
+    ...arrangeActions(api, text, group),
+    ...sizingActions(api, labels, group),
+    ...closingActions(api, labels, group),
+  ];
+}
+
 export function useWindowMenuActions(
   windowId: () => string
 ): () => readonly OverflowMenuAction[] {
   const { t } = useLingui();
   const api = useWindowManager();
   const text = useWindowManagerText();
-  const sizing = (group: WindowGroup): OverflowMenuAction[] => {
-    const layout = api.layout();
-    const maximized = layout.maximized === group.id;
-    const many = windowSplits(layout).length > 0;
-    return [
-      ...(many
-        ? [
-            {
-              id: 'maximize',
-              label: maximized ? t`Restore windows` : t`Maximize window`,
-              icon: maximized ? Minimize2Icon : Maximize2Icon,
-              onClick: () =>
-                api.dispatch(
-                  maximized
-                    ? { type: 'restore' }
-                    : { type: 'maximize', window: group.id }
-                ),
-            },
-            {
-              id: 'equalize',
-              label: t`Even out window sizes`,
-              icon: Columns2Icon,
-              onClick: () => api.dispatch({ type: 'equalize' }),
-            },
-          ]
-        : []),
-    ];
-  };
-  const closing = (group: WindowGroup): OverflowMenuAction[] => {
-    const panel = api.panel(group.active);
-    if (panel === undefined || panel.closable === false) return [];
-    const title = panel.title;
-    return [
-      {
-        id: 'close',
-        label: t`Close ${title}`,
-        icon: XIcon,
-        onClick: () =>
-          api.dispatch({ type: 'close', panel: panel.id }, { focus: true }),
-      },
-    ];
+  const labels: WindowMenuLabels = {
+    restoreWindows: () => t`Restore windows`,
+    maximizeWindow: () => t`Maximize window`,
+    evenOutSizes: () => t`Even out window sizes`,
+    closePanel: (title) => t`Close ${title}`,
   };
   return () => {
     const group = windowById(api.layout(), windowId());
     if (group === null) return api.menuActions();
-    const own = api.compact()
-      ? closing(group)
-      : [
-          ...arrangeActions(api, text, group),
-          ...sizing(group),
-          ...closing(group),
-        ];
-    const last = own.length - 1;
-    const extra = api.menuActions();
-    return [
-      ...own.map((row, index) => ({
-        ...row,
-        dataSet: { 'window-action': row.id },
-        ...(index === last && extra.length > 0 ? { endsGroup: true } : {}),
-      })),
-      ...extra,
-    ];
+    const own = windowMenuOwnActions(api, text, labels, group);
+    return withMenuGroups(own, api.menuActions());
   };
 }

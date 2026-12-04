@@ -66,7 +66,13 @@ const arbDisguisedTerm = fc
   )
   .map(({ term, letters, prefix, suffix }) => {
     const body = [...term]
-      .map((letter, i) => disguiseLetter(letter, letters[i] as LetterDisguise))
+      .map((letter, i) => {
+        const disguise = letters[i];
+        if (disguise === undefined) {
+          throw new Error('expected a letter disguise to be present');
+        }
+        return disguiseLetter(letter, disguise);
+      })
       .join('');
     return { term, text: `${prefix}${body}${suffix}` };
   });

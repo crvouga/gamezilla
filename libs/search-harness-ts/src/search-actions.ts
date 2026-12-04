@@ -19,14 +19,14 @@ async function peopleSearchAnswered(ui: ActorDriver): Promise<boolean> {
   });
 }
 
+const DEBOUNCE_ATTEMPTS = Math.ceil(WAIT_MS / USER_SEARCH_DEBOUNCE_MS);
+
 async function advanceSearchDebounce(s: ProductHarness): Promise<void> {
-  let waited = 0;
-  while (waited < WAIT_MS) {
+  for (let attempt = 0; attempt < DEBOUNCE_ATTEMPTS; attempt++) {
     const starvedBefore = s.session.scheduler.starvedAdvances();
     await s.session.advanceTime(USER_SEARCH_DEBOUNCE_MS);
     await s.session.waitForIdle();
     if (s.session.scheduler.starvedAdvances() === starvedBefore) return;
-    waited += USER_SEARCH_DEBOUNCE_MS;
   }
   throw new Error(
     `Timed out after ${String(WAIT_MS)}ms waiting for the people-search debounce`

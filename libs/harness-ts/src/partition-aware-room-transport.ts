@@ -75,17 +75,32 @@ type PartitionAwareRoomArgs = {
   readonly subscribeReachability?: (listener: () => void) => () => void;
 };
 
-export function partitionAwareRoomTransport(
-  args: PartitionAwareRoomArgs
-): ClientTransport {
-  const { frameHandlers, handlerSets, subscribe, onHandlers } =
-    transportListeners();
-  let inner: ClientTransport | null = null;
-  let wanted = false;
-  let destroyed = false;
-  let stopHeartbeat: (() => void) | null = null;
+type LinkState = {
+  inner: ClientTransport | null;
+  wanted: boolean;
+  destroyed: boolean;
+};
 
-  const relay = transportRelay(handlerSets);
+type Link = {
+  readonly attach: () => ClientTransport;
+  readonly drop: () => void;
+  readonly discardFailed: (next: ClientTransport) => void;
+  readonly tick: () => void;
+};
+
+function createLink(
+  args: PartitionAwareRoomArgs,
+  state: LinkState,
+  relay: ClientTransportHandlers,
+  frameHandlers: ReadonlySet<(raw: unknown) => void>
+): Link {
+  const drop = (): void => {
+    if (state.inner === null) return;
+    const dead = state.inner;
+    state.inner = null;
+    dead.destroy();
+    relay.onClose?.();
+  };
 
   const attach = (): ClientTransport => {
     const next = args.open();
@@ -95,74 +110,79 @@ export function partitionAwareRoomTransport(
     next.onHandlers({
       ...relay,
       onClose: () => {
-        if (inner === next) drop();
+        if (state.inner === next) drop();
       },
     });
-    inner = next;
+    state.inner = next;
     return next;
   };
 
-  const drop = (): void => {
-    if (inner === null) return;
-    const dead = inner;
-    inner = null;
-    dead.destroy();
-    relay.onClose?.();
-  };
-
   const discardFailed = (next: ClientTransport): void => {
-    if (inner !== next) return;
-    inner = null;
+    if (state.inner !== next) return;
+    state.inner = null;
     next.destroy();
   };
 
   const tick = (): void => {
-    if (destroyed || !wanted) return;
+    if (state.destroyed || !state.wanted) return;
     if (!args.reachable()) {
       drop();
       return;
     }
-    if (inner !== null) return;
+    if (state.inner !== null) return;
     const next = attach();
     Promise.resolve(next.connect()).catch(() => {
       discardFailed(next);
     });
   };
 
+  return { attach, drop, discardFailed, tick };
+}
+
+export function partitionAwareRoomTransport(
+  args: PartitionAwareRoomArgs
+): ClientTransport {
+  const { frameHandlers, handlerSets, subscribe, onHandlers } =
+    transportListeners();
+  const state: LinkState = { inner: null, wanted: false, destroyed: false };
+  let stopHeartbeat: (() => void) | null = null;
+  const relay = transportRelay(handlerSets);
+  const link = createLink(args, state, relay, frameHandlers);
+
   return {
     get isConnected() {
-      return inner?.isConnected ?? false;
+      return state.inner?.isConnected ?? false;
     },
     async connect() {
-      wanted = true;
-      stopHeartbeat ??= startRoomHeartbeat(args, tick);
+      state.wanted = true;
+      stopHeartbeat ??= startRoomHeartbeat(args, link.tick);
       if (!args.reachable()) {
         throw new Error('harness room: server unreachable');
       }
-      const next = inner ?? attach();
-      await connectOrDiscard(next, discardFailed);
+      const next = state.inner ?? link.attach();
+      await connectOrDiscard(next, link.discardFailed);
     },
     sendJson(payload) {
       if (!args.reachable()) {
-        drop();
+        link.drop();
         return;
       }
-      if (inner === null) return;
-      inner.sendJson(payload);
+      if (state.inner === null) return;
+      state.inner.sendJson(payload);
     },
     subscribe,
     onHandlers,
     reconnect() {
-      drop();
-      tick();
+      link.drop();
+      link.tick();
     },
     destroy() {
-      destroyed = true;
-      wanted = false;
+      state.destroyed = true;
+      state.wanted = false;
       stopHeartbeat?.();
       stopHeartbeat = null;
-      inner?.destroy();
-      inner = null;
+      state.inner?.destroy();
+      state.inner = null;
       frameHandlers.clear();
       handlerSets.length = 0;
     },

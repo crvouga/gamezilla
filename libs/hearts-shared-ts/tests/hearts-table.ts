@@ -1,6 +1,7 @@
 import { heartsBots } from '@libs/hearts-shared-ts/hearts-bot';
 import { HEARTS_SIDES } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   BotDifficulty,
   GameSide,
@@ -16,8 +17,8 @@ export type Table = {
   steps: PlayedPosition[];
 };
 
-const hands = heartsRules.hands!;
-const commit = hands.commit!;
+const hands = present(heartsRules.hands, 'heartsRules.hands');
+const commit = present(hands.commit, 'hands.commit');
 
 export function newTable(
   hidden: string,

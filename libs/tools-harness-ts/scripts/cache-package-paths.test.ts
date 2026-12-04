@@ -1,12 +1,33 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { arrayOf, isRecord, isString, parseJson } from './json-narrow';
 import { readTurboTasks } from './turbo-config';
 
 const ROOT = join(import.meta.dir, '../../..');
-type Config = {
-  tasks: Record<string, { inputs?: string[]; dependsOn?: string[] }>;
-};
+const OWNER = /^!?\$TURBO_ROOT\$\/((?:apps|libs|pkgs)\/[^/*?{]+)\//;
+
+function tasksOf(path: string): Record<string, unknown> {
+  const tasks = parseJson(
+    readFileSync(join(ROOT, path), 'utf8'),
+    isRecord,
+    path
+  )['tasks'];
+  return isRecord(tasks) ? tasks : {};
+}
+
+const isStringList = arrayOf(isString);
+
+function inputsOf(definition: unknown): readonly string[] {
+  if (!isRecord(definition)) return [];
+  const inputs = definition['inputs'];
+  if (inputs === undefined) return [];
+  if (!isStringList(inputs)) {
+    throw new TypeError('turbo.json inputs must be a list of strings');
+  }
+  return inputs;
+}
 
 // regression: game-lesson-story-cache-input
 test('editing the catalog walkthrough rebuilds the hosted Storybook', () => {
@@ -28,28 +49,24 @@ test('editing the catalog walkthrough rebuilds the hosted Storybook', () => {
     ).toBe(true);
 });
 
+function inputsWithoutOwner(path: string): string[] {
+  return Object.entries(tasksOf(path)).flatMap(([task, definition]) =>
+    inputsOf(definition).flatMap((input) => {
+      const owner = OWNER.exec(input)?.[1];
+      return owner && !existsSync(join(ROOT, owner, 'package.json'))
+        ? [`${path}: ${task}: ${input}`]
+        : [];
+    })
+  );
+}
+
 // regression: flattened-checker-cache-dependencies
 test('cache inputs reference existing package owners after package splits', () => {
   const paths = [
     'turbo.json',
     ...new Bun.Glob('{apps,libs,pkgs}/*/turbo.json').scanSync({ cwd: ROOT }),
   ];
-  for (const path of paths) {
-    const config = JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as Config;
-    for (const [task, definition] of Object.entries(config.tasks)) {
-      for (const input of definition.inputs ?? []) {
-        const owner =
-          /^!?\$TURBO_ROOT\$\/((?:apps|libs|pkgs)\/[^/*?{]+)\//.exec(
-            input
-          )?.[1];
-        if (owner)
-          expect(
-            existsSync(join(ROOT, owner, 'package.json')),
-            `${path}: ${task}: ${input}`
-          ).toBe(true);
-      }
-    }
-  }
+  expect(paths.flatMap(inputsWithoutOwner)).toEqual([]);
 });
 
 const GAME_MANIFEST_TASKS: readonly string[] = [
@@ -97,31 +114,34 @@ test('tests that scan manifests for game markers list every marked manifest and 
   }
 });
 
+function relativeImportsOf(file: string): string[] {
+  const source = readFileSync(join(ROOT, file), 'utf8');
+  const found: string[] = [];
+  for (const [, specifier] of source.matchAll(
+    /(?:from|import\()\s*['"](\.[^'"]*)['"]/g
+  )) {
+    const base = join(file, '..', present(specifier, 'specifier'));
+    const resolved = [base, `${base}.ts`, `${base}.tsx`].find(
+      (path) => path.endsWith('.ts') && existsSync(join(ROOT, path))
+    );
+    if (resolved !== undefined) found.push(resolved);
+  }
+  return found;
+}
+
 function relativeImportClosure(entry: string): Set<string> {
   const seen = new Set<string>();
   const queue = [entry];
-  for (let file = queue.pop(); file !== undefined; file = queue.pop()) {
+  for (const file of queue) {
     if (seen.has(file)) continue;
     seen.add(file);
-    const source = readFileSync(join(ROOT, file), 'utf8');
-    for (const [, specifier] of source.matchAll(
-      /(?:from|import\()\s*['"](\.[^'"]*)['"]/g
-    )) {
-      const base = join(file, '..', specifier!);
-      const found = [base, `${base}.ts`, `${base}.tsx`].find(
-        (path) => path.endsWith('.ts') && existsSync(join(ROOT, path))
-      );
-      if (found !== undefined) queue.push(found);
-    }
+    queue.push(...relativeImportsOf(file));
   }
   return seen;
 }
 
 test('every script lint-package.ts reaches is a lint input', () => {
-  const config = JSON.parse(
-    readFileSync(join(ROOT, 'turbo.json'), 'utf8')
-  ) as Config;
-  const inputs = (config.tasks['lint']?.inputs ?? []).map((input) =>
+  const inputs = inputsOf(tasksOf('turbo.json')['lint']).map((input) =>
     input.replace('$TURBO_ROOT$/', '')
   );
   const missing = [

@@ -11,9 +11,9 @@ import { render, screen } from '@solidjs/testing-library';
 
 describe('http-client solid bindings', () => {
   test('provides the injected client', () => {
-    const client = {
+    const client: HttpClient = {
       fetch: () => Promise.resolve(new Response('ok')),
-    } as unknown as HttpClient;
+    };
     let seen: HttpClient | undefined;
     function Probe() {
       seen = useHttpClient();

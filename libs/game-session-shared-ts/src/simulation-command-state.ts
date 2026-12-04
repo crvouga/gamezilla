@@ -1,6 +1,6 @@
 import type { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
-import type { SimulationSessionView } from './simulation-session-runtime';
+import type { SimulationSessionView } from './simulation-session-view';
 
 export function simulationCommandKey(
   simulation: RegisteredSimulation,

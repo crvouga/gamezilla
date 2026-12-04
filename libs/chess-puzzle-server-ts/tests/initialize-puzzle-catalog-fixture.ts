@@ -1,4 +1,3 @@
-import { beforeAll } from 'bun:test';
 import { InitializePuzzleCatalog } from '@libs/chess-puzzle-server-ts/initialize-puzzle-catalog';
 import { CHESS_PUZZLES_LOAD_FILE_RELATIVE } from '@libs/chess-puzzle-server-ts/load-file-constants';
 import { puzzleCatalogueTopic } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
@@ -12,8 +11,7 @@ import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { syncEngineTopicSeq } from '@pkgs/sync-engine-shared-ts/tables';
 
-let emptyCatalog: Uint8Array;
-beforeAll(async () => {
+async function exportEmptyCatalog(): Promise<Uint8Array> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
@@ -21,16 +19,18 @@ beforeAll(async () => {
       db,
       registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq])
     );
-    emptyCatalog = await db.exportDatabaseBytes();
+    return await db.exportDatabaseBytes();
   } finally {
     await db.disconnect();
   }
-});
+}
+
+const emptyCatalog: Promise<Uint8Array> = exportEmptyCatalog();
 
 export async function openCatalog(csv: string) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await db.importDatabaseBytes(emptyCatalog);
+  await db.importDatabaseBytes(await emptyCatalog);
   const store = new ObjectStoreImplInMemory();
   await writeUtf8(store, CHESS_PUZZLES_LOAD_FILE_RELATIVE, csv);
   const clock = { now: () => 1_700_000_000_000 };

@@ -7,11 +7,46 @@ import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/provider
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+import { interleaveFirstTransaction } from './interleave-first-transaction';
+
+const ACCOUNT = '11111111-1111-4111-8111-111111111106';
+const CONFIRMED = '2026-10-01T00:00:00.000Z';
+
+function lateSubscriptionProvider(): MembershipBilling {
+  return {
+    provider: 'stub',
+    startCheckout: async () => ({
+      kind: 'checkout',
+      customerId: 'cus_alice',
+      url: 'https://pay.test',
+    }),
+    openPortal: async () => ({ url: 'https://pay.test' }),
+    cancelMembership: async () => {},
+    refundPayment: async () => {},
+    readMembership: async () => null,
+    listMemberships: async () => ({ memberships: [], cursor: null }),
+    readPaidCheckout: async () => null,
+    readCallback: async () => ({
+      kind: 'membership',
+      provider: 'stub',
+      customerId: 'cus_alice',
+      subscriptionId: 'sub_late',
+      offerPriceKey: null,
+      membership: {
+        status: 'active',
+        periodEndMs: null,
+        endsAtPeriodEnd: false,
+      },
+    }),
+    closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
+    readPayments: async () => [],
+  };
+}
 
 test('deletion committed after a callback reads the account prevents revival', async () => {
   // regression: deleted-membership-callback-race
@@ -27,64 +62,24 @@ test('deletion committed after a callback reads the account prevents revival', a
       ])
     );
     const ports = createHarnessAdapters({ seed: 6 });
-    const account = '11111111-1111-4111-8111-111111111106';
-    const confirmed = '2026-10-01T00:00:00.000Z';
     await db.run(
-      sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'customer-link'}, ${account}, ${'billing:stub'}, ${'cus_alice'})`
+      sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'customer-link'}, ${ACCOUNT}, ${'billing:stub'}, ${'cus_alice'})`
     );
-    let closed = false;
-    const callbackDb = new Proxy(db, {
-      get(target, key) {
-        if (key === 'transaction')
-          return async <T>(body: (tx: SqlClient) => Promise<T>) => {
-            if (!closed) {
-              closed = true;
-              await db.run(
-                sql`INSERT INTO billing_account_closures (id, account_id, provider, subscription_id, customer_id, confirmed_at, cancellation_status) VALUES (${'stub:sub_original'}, ${account}, ${'stub'}, ${'sub_original'}, ${'cus_alice'}, ${confirmed}, ${'complete'})`
-              );
-            }
-            return db.transaction(body);
-          };
-        const value = Reflect.get(target, key, target);
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
+    const interleaved = interleaveFirstTransaction(db, async () => {
+      await db.run(
+        sql`INSERT INTO billing_account_closures (id, account_id, provider, subscription_id, customer_id, confirmed_at, cancellation_status) VALUES (${'stub:sub_original'}, ${ACCOUNT}, ${'stub'}, ${'sub_original'}, ${'cus_alice'}, ${CONFIRMED}, ${'complete'})`
+      );
     });
-    const provider: MembershipBilling = {
-      provider: 'stub',
-      startCheckout: async () => ({
-        kind: 'checkout',
-        customerId: 'cus_alice',
-        url: 'https://pay.test',
-      }),
-      openPortal: async () => ({ url: 'https://pay.test' }),
-      cancelMembership: async () => {},
-      refundPayment: async () => {},
-      readMembership: async () => null,
-      listMemberships: async () => ({ memberships: [], cursor: null }),
-      readPaidCheckout: async () => null,
-      readCallback: async () => ({
-        kind: 'membership',
-        provider: 'stub',
-        customerId: 'cus_alice',
-        subscriptionId: 'sub_late',
-        offerPriceKey: null,
-        membership: {
-          status: 'active',
-          periodEndMs: null,
-          endsAtPeriodEnd: false,
-        },
-      }),
-      closeCheckouts: async () => null,
-      readLiveMembership: async () => null,
-      readPayments: async () => [],
-    };
     const notified: string[] = [];
     const app = new BillingApp({
-      getSqlClient: () => callbackDb,
+      getSqlClient: () => interleaved.db,
       clock: ports.clock,
       createId: ports.createId,
       log: createNoopLogger(),
-      billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
+      billing: createMembershipProviders({
+        all: [lateSubscriptionProvider()],
+        checkout: 'stub',
+      }),
       notifyUser: async (id) => {
         notified.push(id);
       },
@@ -94,12 +89,12 @@ test('deletion committed after a callback reads the account prevents revival', a
       body: '{}',
     });
     expect(response.status).toBe(200);
-    expect(closed).toBe(true);
+    expect(interleaved.fired()).toBe(true);
     expect(
       await db.query(
         sql<{
           id: string;
-        }>`SELECT id FROM billing_subscriptions WHERE account_id = ${account} AND deleted_at IS NULL`
+        }>`SELECT id FROM billing_subscriptions WHERE account_id = ${ACCOUNT} AND deleted_at IS NULL`
       )
     ).toEqual([]);
     expect(notified).toEqual([]);

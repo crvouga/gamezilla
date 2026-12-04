@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { loginProject } from '@pkgs/secret-provider-server-ts/login-project';
@@ -46,7 +47,9 @@ test('concurrent project logins bind each worktree without selecting a global de
   const logins = calls.filter((args) => args[0] === 'login');
   const bindings = calls.filter((args) => args[1] === 'bind');
   expect(logins).toHaveLength(2);
-  expect(logins[0]![4]).not.toBe(logins[1]![4]);
+  expect(present(logins[0], 'logins[0]')[4]).not.toBe(
+    present(logins[1], 'logins[1]')[4]
+  );
   expect(bindings.map((args) => args[3]).sort()).toEqual([
     '/worktree-0',
     '/worktree-1',

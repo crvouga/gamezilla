@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PuzzlesCapability } from './game-puzzles';
 import type { RegisteredSimulation } from './game-simulation';
 
@@ -36,7 +37,7 @@ export function plainWinner(
   )
     throw new Error('A result names only seats of the game, at least one');
   if (winners.length === sides.length) return 'draw';
-  return winners.length === 1 ? winners[0]! : winners;
+  return winners.length === 1 ? present(winners[0], 'winners[0]') : winners;
 }
 
 export function winningSides(
@@ -329,9 +330,7 @@ function assertPrivateState(game: RegisteredGame): void {
     );
 }
 
-function assertRequirements(game: RegisteredGame): void {
-  assertMatchedTurns(game);
-  assertPrivateState(game);
+function assertRules(game: RegisteredGame): void {
   if (game.capabilities.puzzles !== undefined && !isTurnRules(game.rules))
     throw new Error(`${game.rules.id}: puzzles require turn rules`);
   if (!isTurnRules(game.rules) && game.simulation === undefined)
@@ -346,19 +345,33 @@ function assertRequirements(game: RegisteredGame): void {
     throw new Error(
       `${game.rules.id}: combining turn rules and simulation requires command rebasing`
     );
+}
+
+function assertSetupPuzzles(game: RegisteredGame): void {
   if (game.rules.setup !== undefined && game.capabilities.puzzles !== undefined)
     throw new Error(
       `${game.rules.id}: a puzzle shows its whole position to the solver, so a game with private setups offers no puzzles — remove capabilities.puzzles`
     );
-  for (const [capability, needs] of Object.entries(CAPABILITY_REQUIRES))
-    for (const need of needs ?? [])
+}
+
+function assertCapabilityRequirements(game: RegisteredGame): void {
+  for (const capability of GAME_CAPABILITIES)
+    for (const need of CAPABILITY_REQUIRES[capability] ?? [])
       if (
-        game.capabilities[capability as GameCapability] !== undefined &&
+        game.capabilities[capability] !== undefined &&
         game.capabilities[need] === undefined
       )
         throw new Error(
           `${game.rules.id}: offering ${capability} needs ${need} too (every finished matched game offers its game record) — add capabilities.${need}`
         );
+}
+
+function assertRequirements(game: RegisteredGame): void {
+  assertMatchedTurns(game);
+  assertPrivateState(game);
+  assertRules(game);
+  assertSetupPuzzles(game);
+  assertCapabilityRequirements(game);
 }
 
 const NAMESPACES = [
@@ -441,7 +454,7 @@ export function createTurnGames(games: readonly RegisteredGame[]): TurnGames {
   const one = (matches: readonly GamePositionRules[]): GamePositionRules => {
     if (matches.length !== 1)
       throw new Error('Unknown or ambiguous game rules');
-    return matches[0]!;
+    return present(matches[0], 'matches[0]');
   };
   const registered = (id: string) => games.find((game) => game.rules.id === id);
   return {

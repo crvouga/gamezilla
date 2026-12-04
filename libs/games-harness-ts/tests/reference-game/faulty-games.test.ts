@@ -6,8 +6,8 @@ import type {
   BotDifficulty,
   GameRules,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { COUNTING_RACE_FIXTURES } from './counting-race-fixtures';
 import {
-  COUNTING_RACE_FIXTURES,
   COUNTING_RACE_GAME,
   COUNTING_RACE_PUZZLES,
   COUNTING_RACE_RULES,

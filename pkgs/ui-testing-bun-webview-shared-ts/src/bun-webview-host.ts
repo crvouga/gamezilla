@@ -17,6 +17,7 @@ export type BunWebView = {
 export type BunWebviewHost = {
   readonly timers: Timers;
   readonly drawnBoxes?: boolean;
+  readonly nextPressId: () => number;
   readonly readVisibility?: (expression: string) => Promise<boolean>;
   resolveView(selector: string): Promise<BunWebView>;
 };

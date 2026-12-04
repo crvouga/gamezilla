@@ -15,6 +15,8 @@ import { offerRematchTo } from './rematch-actions';
 import { cedarUser } from './synthetic-user-fixtures';
 
 const PATIENCE_MS = 25_000;
+const TICK_MS = 100;
+const PATIENCE_TICKS = PATIENCE_MS / TICK_MS;
 
 export const cedarMovesOnce = scenarioAction({
   name: 'cedarMovesOnce',
@@ -28,14 +30,18 @@ export const cedarMovesOnce = scenarioAction({
       await recordMovesSeen(s);
       const seen = movesSeenBy(s, 'bob').length;
       const end = s.harness.clock.now() + PATIENCE_MS;
-      while (s.harness.clock.now() < end) {
+      for (
+        let tick = 0;
+        tick < PATIENCE_TICKS && s.harness.clock.now() < end;
+        tick += 1
+      ) {
         await bringToFront(s, 'cedar');
         const game = (await multiplayerView(s, 'cedar')).game;
         if (game === null || game.outcome !== 'ongoing') return;
         await app.continueCurrentGame();
         await recordMovesSeen(s);
         if (movesSeenBy(s, 'bob').length > seen) return;
-        await s.session.advanceTime(100);
+        await s.session.advanceTime(TICK_MS);
         await s.session.waitForIdle();
       }
     } finally {

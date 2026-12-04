@@ -106,6 +106,37 @@ function buttonClass(args: {
     .join(' ');
 }
 
+function buttonRenderInput(source: ButtonProps): ButtonRenderInput {
+  return {
+    intent: source.intent,
+    variant: source.variant,
+    locked: source.locked,
+    disabled: source.disabled,
+    loading: source.loading,
+    feedback: source.feedback,
+    onClick: source.onClick,
+    onRetry: source.onRetry,
+    cue: source.cue,
+  };
+}
+
+function buttonLabels(props: ButtonProps) {
+  return {
+    get title() {
+      return props.title;
+    },
+    get loadingLabel() {
+      return props.loadingLabel;
+    },
+    get successLabel() {
+      return props.successLabel;
+    },
+    get errorLabel() {
+      return props.errorLabel;
+    },
+  };
+}
+
 /**
  * Run an action in the current view, such as saving a form or confirming a
  * choice. Use Link for navigation to another route.
@@ -129,18 +160,7 @@ function buttonClass(args: {
 export function Button(props: ButtonProps): JSX.Element {
   const cue = useUiCue();
   const spec = (): ButtonSizeSpec => BUTTON_SIZES[props.size ?? 'md'];
-  const input = (): ButtonRenderInput => ({
-    intent: props.intent,
-    variant: props.variant,
-    locked: props.locked,
-    disabled: props.disabled,
-    loading: props.loading,
-    feedback: props.feedback,
-    onClick: props.onClick,
-    onRetry: props.onRetry,
-    cue: props.cue,
-  });
-  const state = createMemo(() => buttonInteraction(input()));
+  const state = createMemo(() => buttonInteraction(buttonRenderInput(props)));
   const flexStyle = (): JSX.CSSProperties | undefined =>
     typeof props.flex === 'number' && props.flex !== 1
       ? { flex: String(props.flex) }
@@ -180,20 +200,7 @@ export function Button(props: ButtonProps): JSX.Element {
     >
       <span class="box shrink min-w-0 flex-row items-center justify-center overflow-hidden">
         <ButtonContent
-          labels={{
-            get title() {
-              return props.title;
-            },
-            get loadingLabel() {
-              return props.loadingLabel;
-            },
-            get successLabel() {
-              return props.successLabel;
-            },
-            get errorLabel() {
-              return props.errorLabel;
-            },
-          }}
+          labels={buttonLabels(props)}
           phase={state().phase}
           size={spec()}
           icon={

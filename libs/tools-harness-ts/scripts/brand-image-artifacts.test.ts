@@ -96,7 +96,9 @@ describe('configured brand artwork', () => {
         true
       );
     });
+});
 
+describe('brand artwork surfaces', () => {
   test('browser favicons contain a transparent 16 px PNG at the declared offset', async () => {
     for (const path of ['apps/product-client-ts', 'apps/product-ts']) {
       const ico = readFileSync(join(ROOT, path, 'public/favicon.ico'));
@@ -122,7 +124,9 @@ describe('configured brand artwork', () => {
       `<title>${identity.brand.name}</title>`
     );
   });
+});
 
+describe('brand artwork pixels', () => {
   test('fine details drop out of the favicon but survive on the install icon', async () => {
     const identity = syntheticIdentity();
     const mark =

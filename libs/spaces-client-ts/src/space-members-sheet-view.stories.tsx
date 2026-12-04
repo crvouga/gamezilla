@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { PeopleExample } from './space-management.example';
@@ -66,7 +67,7 @@ export const RemoveFromPeople: Story = {
       name: 'People in this space',
     });
     const [remove] = within(sheet).getAllByRole('button', { name: 'Remove' });
-    await userEvent.click(remove as HTMLElement);
+    await userEvent.click(present(remove, 'Remove button on a guest row'));
     await expect(args.onRemove).toHaveBeenCalledTimes(1);
   },
 };

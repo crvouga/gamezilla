@@ -17,18 +17,25 @@ export function staleSimulationCheckpoint(
   );
 }
 
+function startsNewEpoch(
+  before: SimulationExecution | undefined,
+  checkpoint: SimulationCheckpoint
+): boolean {
+  const after = checkpoint.execution;
+  return (
+    checkpoint.previousEpoch === (before?.epoch ?? null) &&
+    after.generation === (before?.generation ?? 0) + 1 &&
+    after.tick === (before?.tick ?? 0)
+  );
+}
+
 export function validSimulationCheckpoint(
   before: SimulationExecution | undefined,
   checkpoint: SimulationCheckpoint
 ): boolean {
   const after = checkpoint.execution;
-  const newEpoch = checkpoint.previousEpoch !== after.epoch;
-  if (newEpoch)
-    return (
-      checkpoint.previousEpoch === (before?.epoch ?? null) &&
-      after.generation === (before?.generation ?? 0) + 1 &&
-      after.tick === (before?.tick ?? 0)
-    );
+  if (checkpoint.previousEpoch !== after.epoch)
+    return startsNewEpoch(before, checkpoint);
   if (
     before === undefined ||
     before.epoch !== after.epoch ||

@@ -42,7 +42,7 @@ describe('standalone room over a loopback link', () => {
   test('syncs at a tally of 0, then adds one', async () => {
     const { room, settle } = await openStandalone('standalone-1');
     expect(readTally(room.getSnapshot())).toBe(0);
-    room.dispatch(AddOne({}) as never);
+    room.dispatch(AddOne({}));
     await settle(() => room.getPendingQueueIds().length === 0);
     expect(readTally(room.getSnapshot())).toBe(1);
     room.destroy();
@@ -53,7 +53,7 @@ describe('standalone room over a loopback link', () => {
     room.dispatch({
       type: asKeyword('game-room-cmd/bogus'),
       payload: {},
-    } as never);
+    });
     await settle(() => errors.length > 0);
     expect(errors).toEqual([
       expect.objectContaining({ type: ROOM_ERROR_TYPE.invalidCommand }),

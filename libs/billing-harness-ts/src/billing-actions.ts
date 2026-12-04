@@ -220,13 +220,22 @@ export const payWithNewCard = scenarioAction({
   },
 });
 
+type OfferPriceKey = keyof typeof PLUS_MEMBERSHIP_OFFER.prices;
+
+function isOfferPriceKey(key: string): key is OfferPriceKey {
+  return Object.hasOwn(PLUS_MEMBERSHIP_OFFER.prices, key);
+}
+
+function catalogPriceIdOf(priceKey: string): string {
+  return isOfferPriceKey(priceKey)
+    ? PLUS_MEMBERSHIP_OFFER.prices[priceKey].catalogPriceId
+    : priceKey;
+}
+
 export const switchPlusInterval = scenarioAction({
   name: 'switchPlusInterval',
   act: async (s, actorId: string, priceKey: string) => {
-    const lookupKey =
-      PLUS_MEMBERSHIP_OFFER.prices[
-        priceKey as keyof typeof PLUS_MEMBERSHIP_OFFER.prices
-      ]?.catalogPriceId ?? priceKey;
+    const lookupKey = catalogPriceIdOf(priceKey);
     await inPortal(s, actorId, async (ui) => {
       await ui.get(STRIPE_PAGE.portalUpdatePlan).tap({ timeoutMs: WAIT_MS });
       await ui

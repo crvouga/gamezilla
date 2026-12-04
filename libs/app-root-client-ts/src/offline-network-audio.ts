@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   AudioPlaybackPort,
   AudioPlayerHandle,
@@ -71,7 +72,8 @@ export function createOfflineAudioPlayback(
     ...(audio.setAudioModeAsync === undefined
       ? {}
       : {
-          setAudioModeAsync: (mode: unknown) => audio.setAudioModeAsync!(mode),
+          setAudioModeAsync: (mode: unknown) =>
+            present(audio.setAudioModeAsync, 'audio.setAudioModeAsync')(mode),
         }),
   };
 }

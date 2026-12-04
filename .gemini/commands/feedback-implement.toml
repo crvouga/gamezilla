@@ -1,7 +1,0 @@
-# generated from .agents/commands by `bun run agents:sync` — do not edit
-description = "Find the bug report that best matches a title or description excerpt, then implement it completely with regression coverage and a green Verification"
-prompt = """
-@{.agents/commands/feedback-implement.md}
-
-Follow the command above exactly. Arguments: {{args}}
-"""

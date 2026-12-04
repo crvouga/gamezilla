@@ -58,13 +58,18 @@ export type DurableObjectClass<Env = unknown> = new (
   env: Env
 ) => DurableObjectInstance;
 
+declare const WebSocketPair: unknown;
+
+type WebSocketPairCtor = new () => readonly [WebSocket, WebSocket];
+
+function isWebSocketPairCtor(value: unknown): value is WebSocketPairCtor {
+  return typeof value === 'function';
+}
+
 export function newWebSocketPair(): readonly [WebSocket, WebSocket] {
-  const Ctor = (
-    globalThis as unknown as {
-      WebSocketPair?: new () => readonly [WebSocket, WebSocket];
-    }
-  ).WebSocketPair;
-  if (Ctor === undefined) {
+  const Ctor: unknown =
+    typeof WebSocketPair === 'undefined' ? undefined : WebSocketPair;
+  if (!isWebSocketPairCtor(Ctor)) {
     throw new Error(
       'WebSocketPair is not available; createDurableObjectAdapter must run inside a Cloudflare Worker'
     );

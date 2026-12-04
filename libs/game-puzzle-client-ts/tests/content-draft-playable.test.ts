@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test';
 import {
   contentDraftPlayable,
   contentDraftPreviewable,
+  type DraftPlayableClient,
 } from '@libs/game-puzzle-client-ts/content-draft-playable';
-import type { PuzzleContentClient } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 
-const game = {
+const game: DraftPlayableClient = {
   authoring: { readable: (definition: string) => definition === 'board' },
-} as unknown as PuzzleContentClient;
+};
 
 // regression: builder-pack-preview-locked-by-puzzle-readable
 test("a pack draft stays playable though its definition is not a game's board", () => {
@@ -20,16 +20,16 @@ test('a puzzle draft is playable only when the game can read its board', () => {
 });
 
 test('a game without readable() leaves every draft playable', () => {
-  const plain = { authoring: {} } as unknown as PuzzleContentClient;
+  const plain: DraftPlayableClient = { authoring: {} };
   expect(contentDraftPlayable(plain, 'puzzle', 'anything')).toBe(true);
 });
 
 // regression: builder-preview-locked-for-game-preview
 test('a game with its own Preview previews a draft it cannot yet play', () => {
-  const drawn = {
+  const drawn: DraftPlayableClient = {
     ...game,
     Preview: () => null,
-  } as unknown as PuzzleContentClient;
+  };
   expect(contentDraftPreviewable(drawn, 'puzzle', 'not a board')).toBe(true);
 });
 

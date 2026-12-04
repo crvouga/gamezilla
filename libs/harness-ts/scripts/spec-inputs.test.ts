@@ -36,6 +36,29 @@ function fingerprints(root: string): string[] {
   );
 }
 
+function unitPathsOf(fingerprint: string): string[] {
+  const parsed: unknown = JSON.parse(fingerprint);
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('units' in parsed) ||
+    !Array.isArray(parsed.units)
+  )
+    throw new Error(`spec input fingerprint has no units: ${fingerprint}`);
+  const paths: string[] = [];
+  for (const unit of parsed.units) {
+    if (
+      typeof unit !== 'object' ||
+      unit === null ||
+      !('path' in unit) ||
+      typeof unit.path !== 'string'
+    )
+      throw new Error('spec input fingerprint unit has no path');
+    paths.push(unit.path);
+  }
+  return paths;
+}
+
 // regression: ci-spec-edit-invalidates-unrelated-parts
 test('an edit invalidates its owned part while unrelated spec verdicts remain reusable', () => {
   const root = fixture();
@@ -53,10 +76,8 @@ test('an edit invalidates its owned part while unrelated spec verdicts remain re
     expect(after.filter((value, i) => value !== before[i])).toHaveLength(1);
     const affected = after.findIndex((value, i) => value !== before[i]);
     expect(
-      (
-        JSON.parse(after[affected]!) as { units: { path: string }[] }
-      ).units.some((unit: { path: string }) =>
-        unit.path.endsWith('first.feature')
+      unitPathsOf(after[affected] ?? '').some((path) =>
+        path.endsWith('first.feature')
       )
     ).toBe(true);
     writeSpecInputs(root);
@@ -82,9 +103,9 @@ test('an imported model edit invalidates every part that consumes the model', ()
     writeSpecInputs(root);
     const after = fingerprints(root);
     for (const [i, value] of after.entries()) {
-      const consumes = (
-        JSON.parse(value) as { units: { path: string }[] }
-      ).units.some((unit: { path: string }) => unit.path.endsWith('model.qnt'));
+      const consumes = unitPathsOf(value).some((path) =>
+        path.endsWith('model.qnt')
+      );
       expect(value !== before[i]).toBe(consumes);
     }
   } finally {

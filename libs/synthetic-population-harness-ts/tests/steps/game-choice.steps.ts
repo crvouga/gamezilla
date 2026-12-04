@@ -5,20 +5,19 @@ import {
   startSyntheticActivity,
   syntheticGameChoice,
 } from '@libs/synthetic-population-harness-ts/game-choice-actions';
+import { recalledText } from './recalled-text';
+
+const NEXT_GAME = 'synthetic-population:next-game';
 
 Given(
   'the Synthetic User {string} is ready to play {string}',
   async (w, name: string, game: string) => {
     await w.s.apply(givenSyntheticGameChoice, name);
-    w.memo.set('synthetic-population:next-game', game);
+    w.memo.set(NEXT_GAME, game);
   }
 );
 When('{string} starts its next activity', async (w, name: string) => {
-  await w.s.apply(
-    startSyntheticActivity,
-    w.memo.get('synthetic-population:next-game') as string,
-    name
-  );
+  await w.s.apply(startSyntheticActivity, recalledText(w, NEXT_GAME), name);
 });
 Then(
   '{string} is looking for a multiplayer opponent for {string}',

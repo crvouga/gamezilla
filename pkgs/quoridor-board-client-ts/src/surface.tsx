@@ -84,17 +84,16 @@ function bindContacts(
   );
 }
 
-function connect(
-  host: HTMLElement,
+type BoardSession = {
+  readonly camera: BoardCamera;
+  readonly contacts: BoardContacts;
+};
+
+function bindWheel(
   board: HTMLElement,
-  props: SurfaceProps,
-  onZoom: (zoomed: boolean) => void
+  { camera, contacts }: BoardSession,
+  options: AddEventListenerOptions
 ) {
-  const camera = new BoardCamera(host, board, onZoom);
-  const contacts = new BoardContacts(camera, props);
-  const scope = new AbortController();
-  const options = { signal: scope.signal, capture: true };
-  bindContacts(board, contacts, options);
   board.addEventListener(
     'wheel',
     (e) => {
@@ -115,6 +114,13 @@ function connect(
     },
     { ...options, passive: false }
   );
+}
+
+function bindFitKeys(
+  host: HTMLElement,
+  { camera, contacts }: BoardSession,
+  options: AddEventListenerOptions
+) {
   host.addEventListener(
     'keydown',
     (e) => {
@@ -130,6 +136,22 @@ function connect(
     },
     options
   );
+}
+
+function connect(
+  host: HTMLElement,
+  board: HTMLElement,
+  props: SurfaceProps,
+  onZoom: (zoomed: boolean) => void
+) {
+  const camera = new BoardCamera(host, board, onZoom);
+  const contacts = new BoardContacts(camera, props);
+  const scope = new AbortController();
+  const options = { signal: scope.signal, capture: true };
+  bindContacts(board, contacts, options);
+  const session = { camera, contacts };
+  bindWheel(board, session, options);
+  bindFitKeys(host, session, options);
   const detach = props.zoom.attach(() => {
     props.onMagnify();
     contacts.cancel();

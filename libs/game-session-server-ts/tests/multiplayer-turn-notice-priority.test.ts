@@ -1,28 +1,26 @@
 import { expect, test } from 'bun:test';
-import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { sendTurnNotice } from '@libs/game-session-server-ts/multiplayer-turn-notice';
-import type { Notifications } from '@libs/notifications-server-ts/notifications-service';
 import { TIME_CRITICAL_PRIORITY } from '@libs/notifications-shared-ts/notifications-sections';
 import type { PublishNotificationInput } from '@libs/notifications-shared-ts/publish-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 async function published(
   remindLeft: string | null
 ): Promise<PublishNotificationInput> {
   const sent: PublishNotificationInput[] = [];
-  const notifications = {
-    send: (input: PublishNotificationInput) => {
-      sent.push(input);
-      return Promise.resolve();
-    },
-  } as unknown as Notifications;
   await sendTurnNotice(
     {
       tx: {
         query: () => Promise.resolve([]),
         run: () => Promise.resolve({ changes: 0, lastInsertRowid: 0 }),
       },
-      notifications,
-      game: { id: 'game-1', revision: 3 } as MultiplayerGame,
+      notifications: {
+        send: (input) => {
+          sent.push(input);
+          return Promise.resolve();
+        },
+      },
+      game: { id: 'game-1', revision: 3 },
       gameType: 'a-turn-game',
       person: { userId: 'sam', opponentId: 'avery', turn: true, result: null },
       opponent: { userId: 'avery', username: 'avery', avatarConfig: null },
@@ -30,7 +28,7 @@ async function published(
     remindLeft
   );
   expect(sent).toHaveLength(1);
-  return sent[0] as PublishNotificationInput;
+  return present(sent[0], 'the published turn notice');
 }
 
 // regression: inbox-low-on-time-turn-ranks-late

@@ -1,11 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { type Card, cardLabel, isCard } from './hearts-cards';
 import {
   decodeHearts,
   encodeHearts,
   HEARTS_SIDES,
   type HeartsPosition,
-  type HeartsSide,
   INITIAL_HEARTS,
+  isHeartsSide,
   passDirection,
   type Seat,
   seatOfSide,
@@ -31,20 +32,27 @@ const SIDE = '(white|black|red|blue)';
 const PASS = new RegExp(`^pass:${SIDE}$`);
 const CARD = new RegExp(`^([2-9TJQKA][CDSH])(\\+deal(?::${SIDE})?)?$`);
 
+function leadOf(side: string | undefined): Seat | null {
+  return side !== undefined && isHeartsSide(side) ? seatOfSide(side) : null;
+}
+
+function passAction(match: RegExpExecArray): HeartsAction | null {
+  const lead = leadOf(match[1]);
+  return lead === null ? null : { kind: 'pass', lead };
+}
+
+function cardAction(match: RegExpExecArray): HeartsAction | null {
+  const [, text = '', deal, side] = match;
+  if (!isCard(text)) return null;
+  if (deal === undefined) return { kind: 'card', card: text };
+  return { kind: 'card', card: text, next: { lead: leadOf(side) } };
+}
+
 export function parseHeartsAction(text: string): HeartsAction | null {
   const pass = PASS.exec(text);
-  if (pass !== null)
-    return { kind: 'pass', lead: seatOfSide(pass[1] as HeartsSide) };
+  if (pass !== null) return passAction(pass);
   const card = CARD.exec(text);
-  if (card === null || !isCard(card[1]!)) return null;
-  if (card[2] === undefined) return { kind: 'card', card: card[1] };
-  return {
-    kind: 'card',
-    card: card[1],
-    next: {
-      lead: card[3] === undefined ? null : seatOfSide(card[3] as HeartsSide),
-    },
-  };
+  return card === null ? null : cardAction(card);
 }
 
 export function writeHeartsAction(action: HeartsAction): string {
@@ -75,7 +83,9 @@ function dealEnded(
   next: { readonly lead: Seat | null } | undefined
 ): HeartsPosition | null {
   const added = dealScores(takenPoints(position));
-  const scores = position.scores.map((score, seat) => score + added[seat]!);
+  const scores = position.scores.map(
+    (score, seat) => score + present(added[seat], 'added[seat]')
+  );
   if (matchOver(scores))
     return next === undefined
       ? {

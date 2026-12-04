@@ -76,7 +76,9 @@ describe('reading a DMN file', () => {
       'FIRST'
     );
   });
+});
 
+describe('reading a DMN file: domains', () => {
   test('an open range bound excludes its end', () => {
     const parsed = parseDmn(
       dmnTable({
@@ -95,110 +97,111 @@ describe('reading a DMN file', () => {
   });
 });
 
-describe('issues', () => {
-  const base: TableSpec = {
-    inputs: [TIER, PLAYS],
-    outputs: [DECISION],
-    rules: [{ id: 'r1', in: ['-', '-'], out: ['"allow"'] }],
-  };
+const base: TableSpec = {
+  inputs: [TIER, PLAYS],
+  outputs: [DECISION],
+  rules: [{ id: 'r1', in: ['-', '-'], out: ['"allow"'] }],
+};
 
-  const cases: readonly [string, TableSpec, string][] = [
-    [
-      'an input without its domain',
-      { ...base, inputs: [{ name: 'tier', typeRef: 'string' }, PLAYS] },
-      'input tier must declare its domain in <inputValues>',
-    ],
-    [
-      'a rule with too few input entries',
-      { ...base, rules: [{ id: 'r1', in: ['-'], out: ['"allow"'] }] },
-      'rule r1 has 1 input entries for 2 inputs',
-    ],
-    [
-      'a rule with too many output entries',
-      {
-        ...base,
-        rules: [{ id: 'r1', in: ['-', '-'], out: ['"allow"', '"deny"'] }],
-      },
-      'rule r1 has 2 output entries for 1 outputs',
-    ],
-    [
-      'an output outside its declared values',
-      { ...base, rules: [{ id: 'r1', in: ['-', '-'], out: ['"maybe"'] }] },
-      '"maybe" is outside the declared values ("allow", "deny")',
-    ],
-    [
-      'unparseable FEEL',
-      { ...base, rules: [{ id: 'r1', in: ['guest', '-'], out: ['"allow"'] }] },
-      'rule r1, tier: FEEL "guest": expected a value',
-    ],
-    [
-      'a literal outside the input domain (a typo)',
-      { ...base, rules: [{ id: 'r1', in: ['"plsu"', '-'], out: ['"allow"'] }] },
-      '"plsu" is outside the declared values ("guest", "free", "plus")',
-    ],
-    [
-      'a string compared by order',
-      { ...base, rules: [{ id: 'r1', in: ['< 3', '-'], out: ['"allow"'] }] },
-      'compares by order, but tier is a string',
-    ],
-    [
-      'a duplicate id',
-      {
-        ...base,
-        rules: [...base.rules, { id: 'r1', in: ['-', '-'], out: ['"deny"'] }],
-      },
-      'id "r1" is used twice',
-    ],
-    [
-      'an unknown hit policy',
-      { ...base, hitPolicy: 'COLLECT' },
-      'hit policy COLLECT is not supported',
-    ],
-    [
-      'an unknown type',
-      { ...base, inputs: [TIER, { name: 'n', typeRef: 'date', values: '1' }] },
-      'typeRef must be string, number or boolean (got date)',
-    ],
-    [
-      'a range that is not whole numbers',
-      {
-        ...base,
-        inputs: [TIER, { name: 'n', typeRef: 'number', values: '[0..1.5]' }],
-      },
-      'a range domain is whole numbers',
-    ],
-    [
-      'an unbounded domain',
-      {
-        ...base,
-        inputs: [TIER, { name: 'n', typeRef: 'number', values: '>= 0' }],
-      },
-      'list literals ("a","b") or give a range',
-    ],
-    [
-      'a domain value of the wrong type',
-      {
-        ...base,
-        inputs: [{ name: 'tier', typeRef: 'string', values: '"a", 1' }, PLAYS],
-      },
-      'domain value 1 is not a string',
-    ],
-    [
-      'two columns with one name',
-      { ...base, inputs: [TIER, { ...TIER }] },
-      '"tier" names two columns',
-    ],
-    [
-      'PRIORITY without ranked outputs',
-      {
-        ...base,
-        hitPolicy: 'PRIORITY',
-        outputs: [{ name: 'decision', typeRef: 'string' }],
-      },
-      'PRIORITY needs outputValues on output decision',
-    ],
-  ];
-  for (const [what, spec, message] of cases) {
+const issueCases: readonly [string, TableSpec, string][] = [
+  [
+    'an input without its domain',
+    { ...base, inputs: [{ name: 'tier', typeRef: 'string' }, PLAYS] },
+    'input tier must declare its domain in <inputValues>',
+  ],
+  [
+    'a rule with too few input entries',
+    { ...base, rules: [{ id: 'r1', in: ['-'], out: ['"allow"'] }] },
+    'rule r1 has 1 input entries for 2 inputs',
+  ],
+  [
+    'a rule with too many output entries',
+    {
+      ...base,
+      rules: [{ id: 'r1', in: ['-', '-'], out: ['"allow"', '"deny"'] }],
+    },
+    'rule r1 has 2 output entries for 1 outputs',
+  ],
+  [
+    'an output outside its declared values',
+    { ...base, rules: [{ id: 'r1', in: ['-', '-'], out: ['"maybe"'] }] },
+    '"maybe" is outside the declared values ("allow", "deny")',
+  ],
+  [
+    'unparseable FEEL',
+    { ...base, rules: [{ id: 'r1', in: ['guest', '-'], out: ['"allow"'] }] },
+    'rule r1, tier: FEEL "guest": expected a value',
+  ],
+  [
+    'a literal outside the input domain (a typo)',
+    { ...base, rules: [{ id: 'r1', in: ['"plsu"', '-'], out: ['"allow"'] }] },
+    '"plsu" is outside the declared values ("guest", "free", "plus")',
+  ],
+  [
+    'a string compared by order',
+    { ...base, rules: [{ id: 'r1', in: ['< 3', '-'], out: ['"allow"'] }] },
+    'compares by order, but tier is a string',
+  ],
+  [
+    'a duplicate id',
+    {
+      ...base,
+      rules: [...base.rules, { id: 'r1', in: ['-', '-'], out: ['"deny"'] }],
+    },
+    'id "r1" is used twice',
+  ],
+  [
+    'an unknown hit policy',
+    { ...base, hitPolicy: 'COLLECT' },
+    'hit policy COLLECT is not supported',
+  ],
+  [
+    'an unknown type',
+    { ...base, inputs: [TIER, { name: 'n', typeRef: 'date', values: '1' }] },
+    'typeRef must be string, number or boolean (got date)',
+  ],
+  [
+    'a range that is not whole numbers',
+    {
+      ...base,
+      inputs: [TIER, { name: 'n', typeRef: 'number', values: '[0..1.5]' }],
+    },
+    'a range domain is whole numbers',
+  ],
+  [
+    'an unbounded domain',
+    {
+      ...base,
+      inputs: [TIER, { name: 'n', typeRef: 'number', values: '>= 0' }],
+    },
+    'list literals ("a","b") or give a range',
+  ],
+  [
+    'a domain value of the wrong type',
+    {
+      ...base,
+      inputs: [{ name: 'tier', typeRef: 'string', values: '"a", 1' }, PLAYS],
+    },
+    'domain value 1 is not a string',
+  ],
+  [
+    'two columns with one name',
+    { ...base, inputs: [TIER, { ...TIER }] },
+    '"tier" names two columns',
+  ],
+  [
+    'PRIORITY without ranked outputs',
+    {
+      ...base,
+      hitPolicy: 'PRIORITY',
+      outputs: [{ name: 'decision', typeRef: 'string' }],
+    },
+    'PRIORITY needs outputValues on output decision',
+  ],
+];
+
+describe('issues', () => {
+  for (const [what, spec, message] of issueCases) {
     test(what, () => {
       const issues = issuesOf(spec);
       expect(issues.join('\n')).toContain(message);

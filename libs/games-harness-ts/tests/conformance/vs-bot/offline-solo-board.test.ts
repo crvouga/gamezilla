@@ -6,6 +6,7 @@ import { recordedMove } from '@libs/game-session-harness-ts/played-rules';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { openConformanceHarness } from '../../conformance-world';
+import { present } from '../../present-value';
 import { forEveryTurnGame } from '../game-suite';
 
 forEveryTurnGame(
@@ -30,7 +31,10 @@ forEveryTurnGame(
         second: 'bot',
       });
       await cutConnection({ s }, 'alice');
-      const opening = game.fixtures.firstSideVictory[0]!;
+      const opening = present(
+        game.fixtures.firstSideVictory[0],
+        'game.fixtures.firstSideVictory[0]'
+      );
       await s.apply(playOnBoard, 'alice', opening);
       const played = await s.until((world) => gameSessionView(world, 'alice'), {
         maxMs: 5000,

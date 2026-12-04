@@ -37,8 +37,18 @@ export const parseRaceInput = (value: unknown) =>
     ? value
     : null;
 
-export async function simulationRoom(simulation = raceSimulation()) {
-  const time = createHarnessClock();
+type RaceSimulation = ReturnType<typeof raceSimulation>;
+type HarnessTime = ReturnType<typeof createHarnessClock>;
+
+function counter(): () => number {
+  let issued = 0;
+  return () => {
+    issued += 1;
+    return issued;
+  };
+}
+
+function raceModule(time: HarnessTime) {
   const definition = defineGame({
     rules,
     capabilities: { 'vs-human': {}, 'vs-bot': { bots } },
@@ -49,36 +59,25 @@ export async function simulationRoom(simulation = raceSimulation()) {
     [definition],
     { now: time.clock.now, random: () => 0, authority: true }
   );
-  const module = {
+  return {
     ...composed,
     connectionView: () => ({ mode: 'full' as const }),
   };
-  const storage = new InMemoryRoomStorage();
-  const errors: unknown[] = [];
-  const processingMs: number[] = [];
-  let nextId = 0;
-  const schedules = createTimerScheduleStack({
-    ...time,
-    topic: 'race:1',
-    createId: () => `schedule-${++nextId}`,
-  });
-  let authority: SimulationAuthority<RaceState, number>;
-  const server = new RoomServer({
-    topic: 'race:1',
-    module: {
-      ...module,
-      createRuntime: () => ({
-        receive: (command, identity: string) =>
-          authority.receive(command, identity),
-      }),
-    },
-    storage,
-    clock: time.clock,
-    effectHandlers: [schedules.handler],
-  });
-  schedules.bindInject((command) => server.injectCommand(command));
-  await server.hydrateFromStorage();
-  authority = new SimulationAuthority(
+}
+
+type RaceModule = ReturnType<typeof raceModule>;
+
+function createRaceAuthority(
+  simulation: RaceSimulation,
+  parts: {
+    readonly time: HarnessTime;
+    readonly publish: (message: Message, audience?: readonly string[]) => void;
+    readonly errors: unknown[];
+    readonly processingMs: number[];
+  }
+): SimulationAuthority<RaceState, number> {
+  const { time, publish, errors, processingMs } = parts;
+  return new SimulationAuthority(
     simulation,
     {
       epoch: 'race-round-1',
@@ -101,13 +100,58 @@ export async function simulationRoom(simulation = raceSimulation()) {
     {
       ...time,
       snapshotRate: 20,
-      publish: (message, audience) => server.publishSignal(message, audience),
+      publish,
       measure: () => {},
       inputProcessed: (samples: readonly number[]) =>
         processingMs.push(...samples),
       onError: (error) => errors.push(error),
     }
   );
+}
+
+type RaceServer = ConstructorParameters<
+  typeof LoopbackRoomTransport
+>[0]['server'];
+
+async function startRaceServer(parts: {
+  readonly time: HarnessTime;
+  readonly module: RaceModule;
+  readonly storage: InMemoryRoomStorage;
+  readonly nextId: () => number;
+  readonly authority: () => SimulationAuthority<RaceState, number>;
+}) {
+  const { time, module, storage, nextId, authority } = parts;
+  const schedules = createTimerScheduleStack({
+    ...time,
+    topic: 'race:1',
+    createId: () => `schedule-${nextId()}`,
+  });
+  const server = new RoomServer({
+    topic: 'race:1',
+    module: {
+      ...module,
+      createRuntime: () => ({
+        receive: (command, identity: string) =>
+          authority().receive(command, identity),
+      }),
+    },
+    storage,
+    clock: time.clock,
+    effectHandlers: [schedules.handler],
+  });
+  schedules.bindInject((command) => server.injectCommand(command));
+  await server.hydrateFromStorage();
+  return { server, schedules };
+}
+
+function raceConnector(parts: {
+  readonly time: HarnessTime;
+  readonly module: RaceModule;
+  readonly server: RaceServer;
+  readonly errors: unknown[];
+  readonly nextId: () => number;
+}) {
+  const { time, module, server, errors, nextId } = parts;
   const clients = new Map<
     string,
     RoomClient<RoomState, Message, Message, string>
@@ -127,7 +171,7 @@ export async function simulationRoom(simulation = raceSimulation()) {
       storage: new InMemoryClientStorage(),
       transport,
       ...time,
-      createId: () => `input-${++nextId}`,
+      createId: () => `input-${nextId()}`,
       onError: (error) => errors.push(error),
     });
     await room.untilSynced();
@@ -135,6 +179,37 @@ export async function simulationRoom(simulation = raceSimulation()) {
     transports.set(identity, transport);
     return room;
   };
+  return { clients, transports, connect };
+}
+
+export async function simulationRoom(simulation = raceSimulation()) {
+  const time = createHarnessClock();
+  const module = raceModule(time);
+  const storage = new InMemoryRoomStorage();
+  const errors: unknown[] = [];
+  const processingMs: number[] = [];
+  const nextId = counter();
+  let authority: SimulationAuthority<RaceState, number>;
+  const { server, schedules } = await startRaceServer({
+    time,
+    module,
+    storage,
+    nextId,
+    authority: () => authority,
+  });
+  authority = createRaceAuthority(simulation, {
+    time,
+    publish: (message, audience) => server.publishSignal(message, audience),
+    errors,
+    processingMs,
+  });
+  const { clients, transports, connect } = raceConnector({
+    time,
+    module,
+    server,
+    errors,
+    nextId,
+  });
   return {
     ...time,
     simulation,

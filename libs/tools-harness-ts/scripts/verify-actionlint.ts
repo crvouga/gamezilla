@@ -3,6 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { jsonField } from './json-fields';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
@@ -12,28 +13,35 @@ const workflows = readdirSync(join(REPO_ROOT, '.github/workflows'))
 if (workflows.length === 0) throw new Error('No native CI workflows found');
 function verifyQueue(concurrency: unknown, location: string): void {
   if (typeof concurrency !== 'object' || concurrency === null) return;
-  const settings = concurrency as Record<string, unknown>;
-  if (!Object.hasOwn(settings, 'queue')) return;
-  if (settings['queue'] !== 'single' && settings['queue'] !== 'max')
+  if (!('queue' in concurrency)) return;
+  const queue = concurrency.queue;
+  if (queue !== 'single' && queue !== 'max')
     throw new Error(`${location}: concurrency.queue must be single or max`);
+  const cancelInProgress = jsonField(concurrency, 'cancel-in-progress');
   if (
-    settings['queue'] === 'max' &&
-    settings['cancel-in-progress'] !== undefined &&
-    settings['cancel-in-progress'] !== false
+    queue === 'max' &&
+    cancelInProgress !== undefined &&
+    cancelInProgress !== false
   )
     throw new Error(`${location}: queue max requires cancel-in-progress false`);
 }
 
+function jobConcurrencies(workflow: unknown): [string, unknown][] {
+  const jobs = jsonField(workflow, 'jobs');
+  if (typeof jobs !== 'object' || jobs === null) return [];
+  return Object.keys(jobs).map((id): [string, unknown] => [
+    id,
+    jsonField(jsonField(jobs, id), 'concurrency'),
+  ]);
+}
+
 for (const file of workflows) {
-  const workflow = Bun.YAML.parse(
+  const workflow: unknown = Bun.YAML.parse(
     readFileSync(join(REPO_ROOT, file), 'utf8')
-  ) as {
-    concurrency?: unknown;
-    jobs?: Record<string, { concurrency?: unknown }>;
-  };
-  verifyQueue(workflow.concurrency, file);
-  for (const [id, job] of Object.entries(workflow.jobs ?? {}))
-    verifyQueue(job.concurrency, `${file}: ${id}`);
+  );
+  verifyQueue(jsonField(workflow, 'concurrency'), file);
+  for (const [id, concurrency] of jobConcurrencies(workflow))
+    verifyQueue(concurrency, `${file}: ${id}`);
 }
 const QUEUE_DIAGNOSTIC =
   '^unexpected key "queue" for "concurrency" section\\. expected one of "cancel-in-progress", "group"$';

@@ -30,6 +30,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gamesHeldTo } from '../conformance-world';
+import { present } from '../present-value';
 import { limitProbeChoice } from './limit-probe-choice';
 import {
   GAME_SESSION_INPUT,
@@ -113,7 +114,7 @@ bindDecisions({
     'client gating': clientGatingLayer({
       tables: MULTIPLAYER_LIMIT_TABLES,
       observes: ['answer', 'reason', 'offer'],
-      seed: seedUnfinishedGames(GAMES[0]!),
+      seed: seedUnfinishedGames(present(GAMES[0], 'GAMES[0]')),
       probe: (input) => {
         const games = createQuery(
           () =>

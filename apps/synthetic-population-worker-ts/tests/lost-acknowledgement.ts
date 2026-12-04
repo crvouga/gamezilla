@@ -1,8 +1,19 @@
-import type { MutationBatchRequest } from '@pkgs/sync-engine-shared-ts/v2';
+import type { MutationRequestItem } from '@pkgs/sync-engine-shared-ts/v2';
+import { z } from 'zod';
+
+type AcknowledgedMove = Pick<MutationRequestItem, 'id' | 'name' | 'args'>;
+const acknowledgedMoveSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  args: z.string(),
+}) satisfies z.ZodType<AcknowledgedMove>;
+const mutationBatchSchema = z.object({
+  mutations: z.array(acknowledgedMoveSchema),
+});
 
 export function lostMoveAcknowledgement() {
   let armed = false;
-  let accepted: MutationBatchRequest['mutations'][number] | null = null;
+  let accepted: AcknowledgedMove | null = null;
   let attempts = 0;
   return {
     arm: () => {
@@ -12,7 +23,7 @@ export function lostMoveAcknowledgement() {
     attempts: () => attempts,
     async observe(request: Request) {
       if (new URL(request.url).pathname !== '/api/mutations') return null;
-      const body = (await request.clone().json()) as MutationBatchRequest;
+      const body = mutationBatchSchema.parse(await request.clone().json());
       const move = body.mutations.find(
         (mutation) =>
           mutation.name === 'playMultiplayerMove' &&
@@ -22,10 +33,7 @@ export function lostMoveAcknowledgement() {
       if (accepted?.id === move.id) attempts += 1;
       return armed ? move : null;
     },
-    disrupt(
-      move: MutationBatchRequest['mutations'][number] | null,
-      response: Response
-    ) {
+    disrupt(move: AcknowledgedMove | null, response: Response) {
       if (!armed || move === null || !response.ok) return response;
       armed = false;
       accepted = move;

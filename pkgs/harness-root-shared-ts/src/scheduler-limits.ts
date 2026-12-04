@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { VirtualClock } from './clock';
 import type { Task } from './scheduler-types';
 
@@ -20,7 +21,8 @@ export function assertQuiescentBudget(args: {
 
 export function advanceToNextDue(heap: Task[], clock: VirtualClock): void {
   if (heap.length === 0) return;
-  if (heap[0]!.at > clock.now()) clock.set(heap[0]!.at);
+  if (present(heap[0], 'heap[0]').at > clock.now())
+    clock.set(present(heap[0], 'heap[0]').at);
 }
 
 export function withinRunUntilBudget(args: {

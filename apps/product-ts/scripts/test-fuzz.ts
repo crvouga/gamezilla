@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
-// @io-wall-ok random filesystem process environment
+// @io-wall-ok random process environment
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { discoverSeededTests } from './discover';
 import { formatShard, nightlyShard, shareOf } from './nightly-shard';
+import { readPackageScripts } from './package-scripts';
 import { recordSeeds } from './seed-record';
 import { owningPackagePath, testFileCommand } from './test-file-command';
 
@@ -33,10 +33,10 @@ const files = shareOf(allFiles, shard);
 const commands = files.map((file) => {
   const selected = slashPath(relative(REPO_ROOT, file));
   const packagePath = owningPackagePath(selected);
-  const manifest = JSON.parse(
-    readFileSync(join(REPO_ROOT, packagePath, 'package.json'), 'utf8')
-  ) as { scripts: Record<string, string> };
-  const script = manifest.scripts['test'] ?? manifest.scripts['test:contract'];
+  const scripts = readPackageScripts(
+    join(REPO_ROOT, packagePath, 'package.json')
+  );
+  const script = scripts['test'] ?? scripts['test:contract'];
   if (script === undefined)
     throw new Error(`Package has no test task: ${packagePath}`);
   return { file, ...testFileCommand(selected, script) };

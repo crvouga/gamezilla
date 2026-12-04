@@ -32,6 +32,7 @@ export async function localFailure() {
   const storage = new InMemoryClientStorage();
   storage.loadLiveCheckpoint = () => Promise.reject(failure);
   const definition = raceGame;
+  const readySides: ('white' | 'black')[] = ['white', 'black'];
   const game = {
     ...newGameSession({
       id: 'race-1',
@@ -39,7 +40,7 @@ export async function localFailure() {
       position: definition.registration.rules.initial(),
     }),
     black: { kind: 'local' as const, person: '' },
-    ready: ['white', 'black'] as ('white' | 'black')[],
+    ready: readySides,
     status: 'active' as const,
     startedAt: 0,
     turnStartedAt: 0,

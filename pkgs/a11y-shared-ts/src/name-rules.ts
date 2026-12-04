@@ -1,6 +1,7 @@
 import { accessibleName, normalizeName } from './accessible-name';
 import type { ActRule } from './act-rule';
 import { isBlock } from './blocks';
+import { isElementNode, visitTree } from './dom-access';
 import { NAME_FROM_CONTENT_ROLES, roleOf, tagOf } from './roles';
 import { isHiddenFromAt, isRendered } from './visibility';
 
@@ -73,17 +74,42 @@ export const imageName: ActRule = {
   passes: hasName,
 };
 
-export function visibleText(element: Element): string {
-  let out = '';
-  for (const child of element.childNodes) {
+type TextToken =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'element'; readonly element: Element }
+  | { readonly kind: 'space' };
+
+const SPACE: TextToken = { kind: 'space' };
+
+function renderedTokens(parent: Node): TextToken[] {
+  const tokens: TextToken[] = [];
+  for (const child of parent.childNodes) {
     if (child.nodeType === child.TEXT_NODE) {
-      out += child.textContent ?? '';
-    } else if (child.nodeType === child.ELEMENT_NODE) {
-      const inner = child as Element;
-      if (!isRendered(inner)) continue;
-      out += isBlock(inner) ? ` ${visibleText(inner)} ` : visibleText(inner);
+      tokens.push({ kind: 'text', text: child.textContent ?? '' });
+    } else if (isElementNode(child) && isRendered(child)) {
+      tokens.push({ kind: 'element', element: child });
     }
   }
+  return tokens;
+}
+
+function childTokens(token: TextToken): readonly TextToken[] {
+  if (token.kind !== 'element') return [];
+  const inner = renderedTokens(token.element);
+  return isBlock(token.element) ? [...inner, SPACE] : inner;
+}
+
+function tokenText(token: TextToken): string {
+  if (token.kind === 'text') return token.text;
+  if (token.kind === 'space') return ' ';
+  return isBlock(token.element) ? ' ' : '';
+}
+
+export function visibleText(element: Element): string {
+  let out = '';
+  visitTree(renderedTokens(element), childTokens, (token) => {
+    out += tokenText(token);
+  });
   return out;
 }
 

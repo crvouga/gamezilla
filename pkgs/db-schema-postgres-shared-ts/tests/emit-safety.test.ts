@@ -84,6 +84,25 @@ const operations: readonly ServerOperation[] = [
   },
 ];
 
+function assertIndexDdlSwitchesWithForm(): void {
+  const create = operations.find((op) => op.kind === 'create_index');
+  const drop = operations.find((op) => op.kind === 'drop_invalid_index');
+  expect(create).toBeDefined();
+  expect(drop).toBeDefined();
+  if (create === undefined || drop === undefined) return;
+
+  expect(emitServerOperation(create).sql).toMatch(
+    /CREATE (UNIQUE )?INDEX CONCURRENTLY/i
+  );
+  expect(emitServerOperation(create, { concurrently: false }).sql).not.toMatch(
+    /CONCURRENTLY/i
+  );
+  expect(emitServerOperation(drop).sql).toMatch(/DROP INDEX CONCURRENTLY/i);
+  expect(emitServerOperation(drop, { concurrently: false }).sql).not.toMatch(
+    /CONCURRENTLY/i
+  );
+}
+
 describe('postgres server emit safety', () => {
   test('covers every ServerOperation variant', () => {
     const kinds = [...new Set(operations.map((op) => op.kind))].sort();
@@ -100,22 +119,7 @@ describe('postgres server emit safety', () => {
   });
 
   test('index DDL switches CONCURRENTLY with the form', () => {
-    const create = operations.find((op) => op.kind === 'create_index');
-    const drop = operations.find((op) => op.kind === 'drop_invalid_index');
-    expect(create).toBeDefined();
-    expect(drop).toBeDefined();
-    if (create === undefined || drop === undefined) return;
-
-    expect(emitServerOperation(create).sql).toMatch(
-      /CREATE (UNIQUE )?INDEX CONCURRENTLY/i
-    );
-    expect(
-      emitServerOperation(create, { concurrently: false }).sql
-    ).not.toMatch(/CONCURRENTLY/i);
-    expect(emitServerOperation(drop).sql).toMatch(/DROP INDEX CONCURRENTLY/i);
-    expect(emitServerOperation(drop, { concurrently: false }).sql).not.toMatch(
-      /CONCURRENTLY/i
-    );
+    assertIndexDdlSwitchesWithForm();
   });
 
   test('a unique index is never built concurrently or idempotently', () => {

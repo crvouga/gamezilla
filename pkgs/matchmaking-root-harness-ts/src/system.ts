@@ -68,7 +68,7 @@ export const matchmaking = defineSystem<MatchmakingHarness, MatchmakingArgs>({
       store,
       boots,
       config,
-      rng: asSeededRng(session.ports.rng as never),
+      rng: asSeededRng(session.ports.rng),
     });
   },
   runtimes: [

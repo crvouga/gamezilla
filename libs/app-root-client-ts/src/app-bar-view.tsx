@@ -1,9 +1,12 @@
 import { isAppTabActive } from '@libs/app-root-shared-ts/is-app-tab-active';
 import { brandMarkSource } from '@libs/product-brand-shared-ts/brand-mark';
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
+import type { Assert } from '@pkgs/assert-root-shared-ts/assert';
+import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { AppBar, type AppNavItem } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import type { JSX } from '@solidjs/web';
+import { createMemo } from 'solid-js';
 import type { AppTabSpec } from './app-tabs';
 
 const LOGO_SIZE = 32;
@@ -26,15 +29,26 @@ export type AppBarViewProps = {
  * Compact layouts use the tab bar instead.
  */
 export function AppBarView(props: AppBarViewProps): JSX.Element {
-  const items = (): AppNavItem[] =>
-    props.tabs.map((tab) => ({
+  let lastTabs: readonly AppTabSpec[] | undefined;
+  const items = createMemo((): AppNavItem[] => {
+    const currentTabs = props.tabs;
+    const check: Assert = hotAssert();
+    check.ok(
+      lastTabs !== currentTabs,
+      'AppBarView recomputed tab items without props.tabs changing'
+    );
+    lastTabs = currentTabs;
+    return currentTabs.map((tab) => ({
       id: tab.name,
       label: tab.label,
       icon: tab.Icon,
-      active: isAppTabActive(tab.href, props.pathname, tab.alsoActiveUnder),
+      get active() {
+        return isAppTabActive(tab.href, props.pathname, tab.alsoActiveUnder);
+      },
       onClick: () => props.onSelect(tab),
       dataSet: { testid: tab.testID },
     }));
+  });
   return (
     <AppBar
       leading={

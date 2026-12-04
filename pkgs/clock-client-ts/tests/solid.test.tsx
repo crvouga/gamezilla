@@ -8,6 +8,15 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { render, screen } from '@solidjs/testing-library';
 import { createSignal, onCleanup } from 'solid-js';
 
+function Probe() {
+  useClock();
+  return <span />;
+}
+
+function renderProbe() {
+  return render(() => <Probe />);
+}
+
 describe('ClockProvider (solid)', () => {
   test('exposes injected clock and timers', () => {
     const harness = createHarnessClock({ startMs: 5_000 });
@@ -30,10 +39,6 @@ describe('ClockProvider (solid)', () => {
   });
 
   test('throws without a provider', () => {
-    function Probe() {
-      useClock();
-      return <span />;
-    }
-    expect(() => render(() => <Probe />)).toThrow('Clock: provider missing');
+    expect(() => renderProbe()).toThrow('Clock: provider missing');
   });
 });

@@ -34,7 +34,6 @@ function EventDetail(props: {
       visible={props.event !== null}
       onClose={() => props.onClose()}
       title={props.event?.event}
-      presentation="modal"
       size="large"
     >
       <Show when={props.event} keyed>

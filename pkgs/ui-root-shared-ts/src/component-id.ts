@@ -3,10 +3,10 @@ export type ComponentDataSet = Record<string, string>;
 
 export type ComponentDataAttrs = Record<`data-${string}`, string>;
 
-const env = import.meta.env as { DEV?: boolean; VITE_TEST_HOOKS?: string };
+const env: Readonly<Record<string, unknown>> = import.meta.env;
 
 export const COMPONENT_IDS_ENABLED: boolean =
-  env.DEV === true || env.VITE_TEST_HOOKS === '1';
+  env['DEV'] === true || env['VITE_TEST_HOOKS'] === '1';
 
 export function componentId(name: string): string | undefined {
   return COMPONENT_IDS_ENABLED ? name : undefined;

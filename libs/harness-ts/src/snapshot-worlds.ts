@@ -1,6 +1,7 @@
 // @io-wall-ok dynamic
 import { DEVICE_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import type { Snapshot } from '@pkgs/alloy-shared-ts/world';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ProductHarness } from './harness';
@@ -43,11 +44,13 @@ async function deviceIdOf(
 }
 
 function unused(taken: ReadonlySet<string>, name: string): string {
-  let candidate = name;
-  for (let n = 2; taken.has(candidate); n += 1) {
-    candidate = `${name} (${String(n)})`;
-  }
-  return candidate;
+  const candidates = Array.from({ length: taken.size + 1 }, (_, index) =>
+    index === 0 ? name : `${name} (${String(index + 1)})`
+  );
+  return present(
+    candidates.find((candidate) => !taken.has(candidate)),
+    `an unused name for ${name}`
+  );
 }
 
 async function nameActors(
@@ -131,14 +134,20 @@ type WorldsRegistry = Map<string, Promise<StoredWorlds>>;
 
 const WORLDS_KEY = Symbol.for('harness.alloy.stored-worlds');
 
+function worldsRegistry(): WorldsRegistry {
+  const existing: unknown = Reflect.get(globalThis, WORLDS_KEY);
+  if (existing instanceof Map) return existing;
+  const created: WorldsRegistry = new Map();
+  Reflect.set(globalThis, WORLDS_KEY, created);
+  return created;
+}
+
 export function sharedWorlds(
   structure: string,
   build: () => Promise<StoredWorlds>
 ): () => Promise<StoredWorlds> {
   return () => {
-    const host = globalThis as { [WORLDS_KEY]?: WorldsRegistry };
-    host[WORLDS_KEY] ??= new Map();
-    const registry = host[WORLDS_KEY];
+    const registry = worldsRegistry();
     let pending = registry.get(structure);
     if (pending === undefined) {
       pending = build();

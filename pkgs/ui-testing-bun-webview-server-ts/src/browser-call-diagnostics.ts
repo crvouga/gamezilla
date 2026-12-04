@@ -7,6 +7,15 @@ export type TraceBrowserCall = (
   call: () => Promise<unknown>,
   report: (operation: string) => void
 ) => Promise<unknown>;
+type Observe = (name: OperationName) => (outcome: string) => void;
+
+type CallTrace = {
+  readonly start: number;
+  readonly report: (operation: string) => void;
+  count: number;
+  slow: boolean;
+  latest: () => void;
+};
 
 const SLOW_CALL_MS = 5_000;
 
@@ -20,39 +29,64 @@ function driverLocations(stack: Error): string {
   return location ? ` at ${location}` : '';
 }
 
-export function browserCallDiagnostics(clock: Clock, timers: Timers) {
-  let observe: ((name: OperationName) => (outcome: string) => void) | undefined;
+type Observation = {
+  readonly index: number;
+  readonly offset: number;
+  readonly stack: Error;
+  outcome: string;
+};
+
+function observedOperation(
+  name: OperationName,
+  observation: Observation
+): string {
+  const label = typeof name === 'string' ? name : name();
+  const { index, offset, outcome, stack } = observation;
+  return `${label} #${index} (+${offset}ms) ${outcome}${driverLocations(stack)}`;
+}
+
+function beginObservation(
+  trace: CallTrace,
+  clock: Clock,
+  name: OperationName
+): (outcome: string) => void {
+  const index = ++trace.count;
+  const observation: Observation = {
+    index,
+    offset: clock.now() - trace.start,
+    stack: new Error(),
+    outcome: 'pending',
+  };
+  trace.latest = () => trace.report(observedOperation(name, observation));
+  if (trace.slow) trace.latest();
+  return (result) => {
+    observation.outcome = result;
+    if (trace.slow && index === trace.count) trace.latest();
+  };
+}
+
+function createCallTracker(clock: Clock, timers: Timers) {
+  let observe: Observe | undefined;
 
   const traceCall: TraceBrowserCall = async (call, report) => {
-    let count = 0;
-    const start = clock.now();
-    let slow = false;
-    let latest = () => {};
-    observe = (name) => {
-      const index = ++count;
-      const offset = clock.now() - start;
-      const stack = new Error();
-      let outcome = 'pending';
-      latest = () =>
-        report(
-          `${typeof name === 'string' ? name : name()} #${index} (+${offset}ms) ${outcome}${driverLocations(stack)}`
-        );
-      if (slow) latest();
-      return (result) => {
-        outcome = result;
-        if (slow && index === count) latest();
-      };
+    const trace: CallTrace = {
+      start: clock.now(),
+      report,
+      count: 0,
+      slow: false,
+      latest: () => undefined,
     };
+    observe = (name) => beginObservation(trace, clock, name);
     const timer = timers.setTimeout(() => {
-      slow = true;
-      latest();
+      trace.slow = true;
+      trace.latest();
     }, SLOW_CALL_MS);
     try {
       return await call();
     } finally {
       timers.clearTimeout(timer);
       observe = undefined;
-      slow = false;
+      trace.slow = false;
     }
   };
 
@@ -67,27 +101,37 @@ export function browserCallDiagnostics(clock: Clock, timers: Timers) {
     return answer;
   }
 
-  function view(native: View, window: 'opener' | 'popup'): View {
-    return {
-      get url() {
-        return native.url;
-      },
-      get loading() {
-        return native.loading;
-      },
-      navigate: (url) =>
-        watch(`${window}.navigate`, () => native.navigate(url)),
-      evaluate: (script) =>
-        watch(`${window}.evaluate`, () => native.evaluate(script)),
-      click: (...args: [string] | Parameters<BunWebView['click']>) =>
-        watch(`${window}.click`, () =>
-          args.length === 1 ? native.click(args[0]) : native.click(...args)
-        ),
-      press: (key) => native.press(key),
-      close: () => native.close(),
-      screenshot: () => native.screenshot(),
-    };
-  }
+  return { traceCall, watch };
+}
 
+function diagnosedView(
+  native: View,
+  window: 'opener' | 'popup',
+  watch: <T>(name: OperationName, call: () => Promise<T>) => Promise<T>
+): View {
+  return {
+    get url() {
+      return native.url;
+    },
+    get loading() {
+      return native.loading;
+    },
+    navigate: (url) => watch(`${window}.navigate`, () => native.navigate(url)),
+    evaluate: (script) =>
+      watch(`${window}.evaluate`, () => native.evaluate(script)),
+    click: (...args: [string] | Parameters<BunWebView['click']>) =>
+      watch(`${window}.click`, () =>
+        args.length === 1 ? native.click(args[0]) : native.click(...args)
+      ),
+    press: (key) => native.press(key),
+    close: () => native.close(),
+    screenshot: () => native.screenshot(),
+  };
+}
+
+export function browserCallDiagnostics(clock: Clock, timers: Timers) {
+  const { traceCall, watch } = createCallTracker(clock, timers);
+  const view = (native: View, window: 'opener' | 'popup'): View =>
+    diagnosedView(native, window, watch);
   return { traceCall, view, watch };
 }

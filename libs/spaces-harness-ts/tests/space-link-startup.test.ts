@@ -1,6 +1,23 @@
 import { expect, test } from 'bun:test';
 import { joinSpaceFromLink } from '@libs/spaces-harness-ts/space-link';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from './fake-product-harness';
+
+const WAIT_POLL_LIMIT = 1_000_000;
+
+function advanceUntilOneVisible(
+  wanted: readonly string[],
+  visible: (handle: string) => boolean,
+  advance: () => void
+): Promise<void> {
+  for (let poll = 0; poll < WAIT_POLL_LIMIT && !wanted.some(visible); poll += 1)
+    advance();
+  if (!wanted.some(visible))
+    return Promise.reject(
+      new Error(`no one of ${wanted.join(', ')} ever appeared`)
+    );
+  return Promise.resolve();
+}
 
 function reloadingBrowser(bootMs: number, openingMs: number) {
   let now = 0;
@@ -20,11 +37,14 @@ function reloadingBrowser(bootMs: number, openingMs: number) {
     get: (handle: string) => ({
       isVisible: () => Promise.resolve(visible(handle)),
       expect: { hidden: () => Promise.resolve() },
-      wait: (_state: string, options: { visibleOr?: readonly string[] }) => {
-        const wanted = [handle, ...(options.visibleOr ?? [])];
-        while (!wanted.some(visible)) now += 100;
-        return Promise.resolve();
-      },
+      wait: (_state: string, options: { visibleOr?: readonly string[] }) =>
+        advanceUntilOneVisible(
+          [handle, ...(options.visibleOr ?? [])],
+          visible,
+          () => {
+            now += 100;
+          }
+        ),
       tap: () => {
         joined = true;
         return Promise.resolve();
@@ -38,7 +58,7 @@ function reloadingBrowser(bootMs: number, openingMs: number) {
       return Promise.resolve();
     },
   };
-  return {
+  return fakeProductHarness({
     actors: new Map([['bob', device]]),
     session: {
       ports: { ui: { kind: 'bun-webview' } },
@@ -52,7 +72,7 @@ function reloadingBrowser(bootMs: number, openingMs: number) {
       },
       waitForIdle: () => Promise.resolve(),
     },
-  } as never;
+  });
 }
 
 // regression: space-link-startup-counted-as-opening

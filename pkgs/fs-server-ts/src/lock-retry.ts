@@ -9,7 +9,7 @@ export function isLocked(error: unknown): boolean {
     typeof error === 'object' &&
     error !== null &&
     'code' in error &&
-    LOCKED_CODES.has(String((error as { readonly code?: unknown }).code))
+    LOCKED_CODES.has(String(error.code))
   );
 }
 

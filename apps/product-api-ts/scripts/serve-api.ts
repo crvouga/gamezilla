@@ -13,7 +13,26 @@ const FAST_FAIL_MS = 8_000;
 const BLOCKING_TIME_WAIT = 10_000;
 
 const children: ChildProcess[] = [];
-let shuttingDown = false;
+
+function createShutdownLatch() {
+  let started = false;
+  return {
+    begin(): boolean {
+      if (started) return false;
+      started = true;
+      return true;
+    },
+    isStarted(): boolean {
+      return started;
+    },
+  };
+}
+
+const shutdownLatch = createShutdownLatch();
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 function killGroup(pid: number, signal: NodeJS.Signals): void {
   if (process.platform === 'win32') {
@@ -32,16 +51,19 @@ function killChild(child: ChildProcess, signal: NodeJS.Signals): void {
   if (pid === undefined) return;
   try {
     killGroup(pid, signal);
-  } catch {
+  } catch (groupError) {
     try {
       child.kill(signal);
-    } catch {}
+    } catch (error) {
+      process.stderr.write(
+        `[serve-api] could not signal child ${String(pid)} (${messageOf(groupError)}; ${messageOf(error)})\n`
+      );
+    }
   }
 }
 
 function shutdown(exitCode: number): void {
-  if (shuttingDown) return;
-  shuttingDown = true;
+  if (!shutdownLatch.begin()) return;
   for (const child of children) killChild(child, 'SIGTERM');
   wallTimers.setTimeout(() => {
     for (const child of children) killChild(child, 'SIGKILL');
@@ -123,7 +145,11 @@ function runWranglerOnce(): Promise<WranglerRun> {
       if (pid !== undefined) {
         try {
           killGroup(pid, 'SIGKILL');
-        } catch {}
+        } catch (error) {
+          process.stderr.write(
+            `[serve-api] could not kill process group ${String(pid)}: ${messageOf(error)}\n`
+          );
+        }
       }
       resolve({ code: code ?? 1, elapsedMs: wallClock.now() - startedAt });
     });
@@ -133,9 +159,9 @@ function runWranglerOnce(): Promise<WranglerRun> {
 assertEphemeralPortsAvailable();
 
 for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-  if (shuttingDown) process.exit(1);
+  if (shutdownLatch.isStarted()) process.exit(1);
   const { code, elapsedMs } = await runWranglerOnce();
-  if (code === 0 || shuttingDown) process.exit(code);
+  if (code === 0 || shutdownLatch.isStarted()) process.exit(code);
   const retryable = elapsedMs < FAST_FAIL_MS && attempt < MAX_ATTEMPTS;
   if (!retryable) process.exit(code);
   process.stderr.write(

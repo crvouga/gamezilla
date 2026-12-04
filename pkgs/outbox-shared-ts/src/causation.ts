@@ -17,5 +17,7 @@ export function withOutboxCausation(
 }
 
 export function outboxCausation(tx: SqlTx): string | null {
-  return (tx as CausalTransaction)[CAUSATION] ?? null;
+  if (!(CAUSATION in tx)) return null;
+  const causation = tx[CAUSATION];
+  return typeof causation === 'string' ? causation : null;
 }

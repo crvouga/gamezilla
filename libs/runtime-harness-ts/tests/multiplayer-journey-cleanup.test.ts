@@ -20,29 +20,31 @@ const SEARCHES = new Set([
   'startMultiplayerSearch',
 ]);
 
-function recordingHost(): {
-  readonly host: JourneyHost;
-  readonly searched: Set<Device>;
-  readonly retired: () => Promise<Set<Device>>;
-} {
-  const searched = new Set<Device>();
-  const cleanups = new Map<string, JourneyGestures>();
-  const guestActs: JourneyGestures[] = [];
-  let now = 0;
+function unusedDriver(): Driver {
   const unused = (): never => {
     throw new Error('the multiplayer journey does not use this');
   };
-  const record =
-    (device: Device) =>
-    async (name: string, gestures: JourneyGestures): Promise<void> => {
-      if (SEARCHES.has(name)) searched.add(device);
-      if (device === 'guest') guestActs.push(gestures);
-    };
-  const host: JourneyHost = {
+  return {
+    kind: 'unused',
+    launch: unused,
+    close: unused,
+    key: unused,
+    snapshotHtml: unused,
+    get: unused,
+  };
+}
+
+function quietJourneyHost(clock: {
+  now: number;
+}): Omit<JourneyHost, 'act' | 'actAsGuest' | 'defer' | 'settle'> {
+  const unused = (): never => {
+    throw new Error('the multiplayer journey does not use this');
+  };
+  return {
     runId: 'cleanup',
-    now: async () => now,
+    now: async () => clock.now,
     elapse: async (ms) => {
-      now += ms;
+      clock.now += ms;
     },
     browser: null,
     showsPuzzleAnswers: false,
@@ -57,14 +59,52 @@ function recordingHost(): {
       online: unused,
       anotherSignedInDevice: unused,
     },
-    act: record('host'),
-    actAsGuest: record('guest'),
     spaceLink: unused,
     openLink: unused,
     openGuest: unused,
     offline: async () => undefined,
     online: async () => undefined,
     reopen: unused,
+  };
+}
+
+function recorder(searched: Set<Device>, guestActs: JourneyGestures[]) {
+  return (device: Device) =>
+    async (name: string, gestures: JourneyGestures): Promise<void> => {
+      if (SEARCHES.has(name)) searched.add(device);
+      if (device === 'guest') guestActs.push(gestures);
+    };
+}
+
+function retirement(
+  cleanups: Map<string, JourneyGestures>,
+  guestActs: JourneyGestures[]
+): () => Promise<Set<Device>> {
+  return async () => {
+    const devices = new Set<Device>();
+    guestActs.length = 0;
+    for (const cleanup of cleanups.values()) {
+      if (cleanup === endMultiplayerSpace) devices.add('host');
+      else await cleanup(unusedDriver());
+    }
+    if (guestActs.includes(endMultiplayerSpace)) devices.add('guest');
+    return devices;
+  };
+}
+
+function recordingHost(): {
+  readonly host: JourneyHost;
+  readonly searched: Set<Device>;
+  readonly retired: () => Promise<Set<Device>>;
+} {
+  const searched = new Set<Device>();
+  const cleanups = new Map<string, JourneyGestures>();
+  const guestActs: JourneyGestures[] = [];
+  const record = recorder(searched, guestActs);
+  const host: JourneyHost = {
+    ...quietJourneyHost({ now: 0 }),
+    act: record('host'),
+    actAsGuest: record('guest'),
     defer: (key, cleanup) => {
       cleanups.set(key, cleanup);
     },
@@ -72,17 +112,7 @@ function recordingHost(): {
       cleanups.delete(key);
     },
   };
-  const retired = async (): Promise<Set<Device>> => {
-    const devices = new Set<Device>();
-    guestActs.length = 0;
-    for (const cleanup of cleanups.values()) {
-      if (cleanup === endMultiplayerSpace) devices.add('host');
-      else await cleanup(undefined as unknown as Driver);
-    }
-    if (guestActs.includes(endMultiplayerSpace)) devices.add('guest');
-    return devices;
-  };
-  return { host, searched, retired };
+  return { host, searched, retired: retirement(cleanups, guestActs) };
 }
 
 // regression: abandoned-journey-search-takes-next-match

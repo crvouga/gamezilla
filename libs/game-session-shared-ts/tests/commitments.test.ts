@@ -35,6 +35,7 @@ import {
   createSpaceModule,
   type SpaceModule,
 } from '@libs/spaces-shared-ts/space-module';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { ROOM_SCHEDULER_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import type {
@@ -44,6 +45,7 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { assertRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { commandSequence } from './command-sequence';
 import { tokenPassBots, tokenPassRules } from './token-pass';
 
 const tokenPass = defineGame({
@@ -63,15 +65,14 @@ const ROOM = spaceModule(true);
 const DEVICE = spaceModule(false);
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
-let commands = 0;
+const nextCommandId = commandSequence('k');
 function handle(
   module: SpaceModule,
   state: RoomState,
   sent: { readonly as: string; readonly payload: Message; readonly at?: number }
 ): HandleResult {
-  commands += 1;
   const { as, payload, at = 1000 } = sent;
-  return module.handle(state, { id: `k${commands}`, ts: at, payload }, as);
+  return module.handle(state, { id: nextCommandId(), ts: at, payload }, as);
 }
 
 function command(state: RoomState, input: GameSessionInput): Message {
@@ -80,7 +81,7 @@ function command(state: RoomState, input: GameSessionInput): Message {
     ...input,
     gameId: game?.id ?? null,
     revision: game?.revision ?? 0,
-  } as Parameters<typeof ChangeGameSession>[0]);
+  });
 }
 
 function reason(result: HandleResult): string {
@@ -144,7 +145,10 @@ function fourPeople(): { state: RoomState; dealt: readonly Message[] } {
     mode: 'vs-human',
   }).state;
   for (const [i, side] of (['black', 'red', 'blue'] as const).entries())
-    state = decide(state, PEOPLE[i + 1]!, { operation: 'claim', side }).state;
+    state = decide(state, present(PEOPLE[i + 1], 'PEOPLE[i + 1]'), {
+      operation: 'claim',
+      side,
+    }).state;
   for (const person of PEOPLE)
     state = decide(state, person, { operation: 'ready' }).state;
   const started = decide(state, 'alice', { operation: 'start' });
@@ -161,7 +165,7 @@ function handOf(state: RoomState, person: string): string {
 function commit(
   state: RoomState,
   person: string,
-  commitment = handOf(state, person)[0]!
+  commitment = present(handOf(state, person)[0], 'handOf(state, person)[0]')
 ) {
   return decide(state, person, {
     operation: 'commit',
@@ -188,7 +192,10 @@ test('a commitment is read by its person alone; everyone sees only that the side
   const before = state;
   const { state: after, result } = commit(state, 'bob');
   const events = result.ok ? result.events : [];
-  const chosen = events.find((e) => GameSessionCommitmentChosen.is(e))!;
+  const chosen = present(
+    events.find((e) => GameSessionCommitmentChosen.is(e)),
+    'events.find((e) => GameSessionCommitmentChosen.is(e))'
+  );
   expect(ROOM.audience?.(chosen)).toEqual(['bob']);
   expect(current(after)).toMatchObject({
     awaiting: ['white', 'red', 'blue'],
@@ -196,13 +203,15 @@ test('a commitment is read by its person alone; everyone sees only that the side
   });
   const bobDevice = seenBy('bob', before, events);
   expect(ownGameSessionCommitment(bobDevice, current(bobDevice), 'bob')).toBe(
-    handOf(before, 'bob')[0]!
+    present(handOf(before, 'bob')[0], "handOf(before, 'bob')[0]")
   );
   for (const other of ['carol', 'eve']) {
     const device = seenBy(other, before, events);
     expect(
       JSON.stringify(GameSessionCommitmentsAttr.from(device))
-    ).not.toContain(handOf(before, 'bob')[0]!);
+    ).not.toContain(
+      present(handOf(before, 'bob')[0], "handOf(before, 'bob')[0]")
+    );
     expect(current(device).committed).toEqual(['black']);
   }
 });
@@ -214,7 +223,7 @@ test('a commitment is final, names its phase, needs a seat, and holds up every m
     as: 'bob',
     payload: command(once, {
       operation: 'commit',
-      commitment: handOf(once, 'bob')[1]!,
+      commitment: present(handOf(once, 'bob')[1], "handOf(once, 'bob')[1]"),
       ply: 0,
     }),
   });
@@ -223,7 +232,7 @@ test('a commitment is final, names its phase, needs a seat, and holds up every m
     as: 'carol',
     payload: command(once, {
       operation: 'commit',
-      commitment: handOf(once, 'carol')[0]!,
+      commitment: present(handOf(once, 'carol')[0], "handOf(once, 'carol')[0]"),
       ply: 3,
     }),
   });
@@ -247,7 +256,10 @@ test('a commitment is final, names its phase, needs a seat, and holds up every m
     as: 'carol',
     payload: command(state, {
       operation: 'commit',
-      commitment: handOf(state, 'carol')[0]!,
+      commitment: present(
+        handOf(state, 'carol')[0],
+        "handOf(state, 'carol')[0]"
+      ),
       ply: 0,
     }),
   });
@@ -257,17 +269,23 @@ test('a commitment is final, names its phase, needs a seat, and holds up every m
 test('the last commitment resolves every one at once into one public action and the new hands', () => {
   let state = fourPeople().state;
   const given = Object.fromEntries(
-    PEOPLE.map((p) => [p, handOf(state, p)[0]!])
+    PEOPLE.map((p) => [p, present(handOf(state, p)[0], 'handOf(state, p)[0]')])
   );
   for (const person of PEOPLE.slice(0, 3)) state = commit(state, person).state;
   expect(current(state).moves).toEqual([]);
   const last = commit(state, 'dave');
   const after = last.state;
   expect(current(after).moves).toHaveLength(1);
-  expect(current(after).moves[0]!.uci).toMatch(/^passed:/);
+  expect(
+    present(current(after).moves[0], 'current(after).moves[0]').uci
+  ).toMatch(/^passed:/);
   expect(current(after)).toMatchObject({ awaiting: [], committed: [] });
-  expect(handOf(after, 'bob')).toContain(given['alice']!);
-  expect(handOf(after, 'alice')).toContain(given['dave']!);
+  expect(handOf(after, 'bob')).toContain(
+    present(given['alice'], "given['alice']")
+  );
+  expect(handOf(after, 'alice')).toContain(
+    present(given['dave'], "given['dave']")
+  );
   expect(GameSessionCommitmentsAttr.from(after)).toEqual({});
   const events = last.result.ok ? last.result.events : [];
   expect(
@@ -308,7 +326,7 @@ test('bots commit for their sides with only their own hands, one wake after anot
     });
     if (!wake.ok) throw new Error(reason(wake));
     const chosen = wake.events.find((e) => GameSessionCommitmentChosen.is(e));
-    expect(ROOM.audience?.(chosen!)).toEqual(['alice']);
+    expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual(['alice']);
     state = reduce(state, wake.events);
     expect(wakes(wake.effects).length).toBeGreaterThanOrEqual(0);
   }
@@ -326,7 +344,10 @@ test('several sides sharing the best result are all winners', () => {
     const person = game[game.turn].person;
     state = decide(state, person, {
       operation: 'move',
-      uci: handOf(state, person).at(-1)!,
+      uci: present(
+        handOf(state, person).at(-1),
+        'handOf(state, person).at(-1)'
+      ),
       ply: game.moves.length,
     }).state;
   }
@@ -369,7 +390,7 @@ test('a participant away for the grace period is played by a stand-in until they
     as: 'bob',
     payload: command(state, {
       operation: 'commit',
-      commitment: handOf(state, 'bob')[0]!,
+      commitment: present(handOf(state, 'bob')[0], "handOf(state, 'bob')[0]"),
       ply: 0,
     }),
   });
@@ -406,7 +427,10 @@ test('a move is recorded as just what it adds, and every copy folding the log ho
     const person = game[game.turn].person;
     const { state: next, result } = decide(state, person, {
       operation: 'move',
-      uci: handOf(state, person).at(-1)!,
+      uci: present(
+        handOf(state, person).at(-1),
+        'handOf(state, person).at(-1)'
+      ),
       ply: game.moves.length,
     });
     const events = result.ok ? result.events : [];
@@ -449,7 +473,7 @@ test("with another person at the table, nobody reads a bot's commitment", () => 
   });
   if (!wake.ok) throw new Error(reason(wake));
   const chosen = wake.events.find((e) => GameSessionCommitmentChosen.is(e));
-  expect(ROOM.audience?.(chosen!)).toEqual([]);
+  expect(ROOM.audience?.(present(chosen, 'chosen'))).toEqual([]);
 });
 
 test("in solo practice the creator's device records a bot's commitment from its local wake", () => {

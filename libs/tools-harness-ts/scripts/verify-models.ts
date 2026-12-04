@@ -24,8 +24,9 @@ import type { PhaseArg } from './model-phase';
 import { parsePhaseArg } from './model-phase';
 import { withModelWorkspace } from './model-verify-workspace';
 import { withSolverSlot } from './solver-slots';
+import { REPO_ROOT } from './spec-constants';
 import type { SpecPackage } from './spec-packages';
-import { REPO_ROOT, specPackages } from './spec-packages';
+import { specPackages } from './spec-packages';
 
 const CONCURRENCY = Math.max(
   1,
@@ -98,54 +99,87 @@ export function modelVerifications(
   return modelVerificationsFromBindings(pkg.models, texts);
 }
 
+type OptionalFields = Pick<
+  ModelVerify,
+  | 'encoding'
+  | 'invariantMode'
+  | 'separateInduction'
+  | 'inductionCaseGroupSize'
+  | 'boundedInvariantGroupSize'
+  | 'inferPolymorphicTypes'
+  | 'shortCircuit'
+>;
+
+function bindingFlag(binding: string | null, pattern: RegExp): boolean {
+  return binding !== null && pattern.test(binding);
+}
+
+function invariantModeOf(
+  binding: string | null
+): 'before' | 'after' | undefined {
+  const mode = binding === null ? undefined : INVARIANT_MODE.exec(binding)?.[1];
+  return mode === 'before' || mode === 'after' ? mode : undefined;
+}
+
+function numberIn(binding: string | null, pattern: RegExp): number | undefined {
+  const text = binding === null ? undefined : pattern.exec(binding)?.[1];
+  return text === undefined ? undefined : Number(text);
+}
+
+function flagOptions(binding: string | null): OptionalFields {
+  const encoding = modelEncodingOf(binding);
+  const invariantMode = invariantModeOf(binding);
+  return {
+    ...(encoding === undefined ? {} : { encoding }),
+    ...(invariantMode === undefined ? {} : { invariantMode }),
+    ...(bindingFlag(binding, CONCRETE_TYPES)
+      ? { inferPolymorphicTypes: false as const }
+      : {}),
+    ...(bindingFlag(binding, SHORT_CIRCUIT)
+      ? { shortCircuit: true as const }
+      : {}),
+    ...(bindingFlag(binding, SEPARATE_INDUCTION)
+      ? { separateInduction: true as const }
+      : {}),
+  };
+}
+
+function sizeOptions(binding: string | null): OptionalFields {
+  const groupSize = numberIn(binding, INDUCTION_CASE_GROUP_SIZE);
+  const boundedGroupSize = numberIn(binding, BOUNDED_INVARIANT_GROUP_SIZE);
+  return {
+    ...(groupSize === undefined ? {} : { inductionCaseGroupSize: groupSize }),
+    ...(boundedGroupSize === undefined
+      ? {}
+      : { boundedInvariantGroupSize: boundedGroupSize }),
+  };
+}
+
+function verificationOf(
+  specUri: string,
+  texts: ReadonlyMap<string, string>
+): ModelVerify {
+  const stem = specUri.replace(/^.*\//, '').replace(/\.qnt$/, '');
+  const binding = texts.get(stem) ?? null;
+  return {
+    specUri,
+    steps: verifyStepsOf(binding),
+    timeoutMs: verifyTimeoutOf(binding),
+    inductiveInvariant:
+      binding === null
+        ? null
+        : (INDUCTIVE_INVARIANT.exec(binding)?.[1] ?? null),
+    ...flagOptions(binding),
+    ...sizeOptions(binding),
+  };
+}
+
 export function modelVerificationsFromBindings(
   models: readonly string[],
   texts: ReadonlyMap<string, string>
 ): readonly ModelVerify[] {
   return models
-    .map((specUri): ModelVerify => {
-      const stem = specUri.replace(/^.*\//, '').replace(/\.qnt$/, '');
-      const binding = texts.get(stem) ?? null;
-      const encoding = modelEncodingOf(binding);
-      const invariantMode =
-        binding === null ? undefined : INVARIANT_MODE.exec(binding)?.[1];
-      const groupSize =
-        binding === null
-          ? undefined
-          : INDUCTION_CASE_GROUP_SIZE.exec(binding)?.[1];
-      const boundedGroupSize =
-        binding === null
-          ? undefined
-          : BOUNDED_INVARIANT_GROUP_SIZE.exec(binding)?.[1];
-      return {
-        specUri,
-        steps: verifyStepsOf(binding),
-        timeoutMs: verifyTimeoutOf(binding),
-        inductiveInvariant:
-          binding === null
-            ? null
-            : (INDUCTIVE_INVARIANT.exec(binding)?.[1] ?? null),
-        ...(encoding === undefined ? {} : { encoding }),
-        ...(invariantMode === 'before' || invariantMode === 'after'
-          ? { invariantMode }
-          : {}),
-        ...(groupSize === undefined
-          ? {}
-          : { inductionCaseGroupSize: Number(groupSize) }),
-        ...(boundedGroupSize === undefined
-          ? {}
-          : { boundedInvariantGroupSize: Number(boundedGroupSize) }),
-        ...(binding !== null && CONCRETE_TYPES.test(binding)
-          ? { inferPolymorphicTypes: false as const }
-          : {}),
-        ...(binding !== null && SHORT_CIRCUIT.test(binding)
-          ? { shortCircuit: true as const }
-          : {}),
-        ...(binding !== null && SEPARATE_INDUCTION.test(binding)
-          ? { separateInduction: true as const }
-          : {}),
-      };
-    })
+    .map((specUri) => verificationOf(specUri, texts))
     .sort((a, b) => a.specUri.localeCompare(b.specUri));
 }
 
@@ -198,15 +232,17 @@ type Run = {
   readonly phase: PhaseArg | null;
 };
 
+type Obligation = {
+  readonly id: string;
+  readonly status: 'pass' | 'fail';
+  readonly detail: string;
+};
+
 function record(
   run: Run,
   verify: ModelVerify,
   text: string,
-  obligations: readonly {
-    readonly id: string;
-    readonly status: 'pass' | 'fail';
-    readonly detail: string;
-  }[]
+  obligations: readonly Obligation[]
 ): void {
   recordEvidence(run.reportDir, {
     specUri: verify.specUri,
@@ -222,6 +258,10 @@ function record(
   });
 }
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 async function runVerify(run: Run, verify: ModelVerify): Promise<Verdict> {
   const specPath = join(REPO_ROOT, verify.specUri);
   const text = readFileSync(specPath, 'utf8');
@@ -231,22 +271,26 @@ async function runVerify(run: Run, verify: ModelVerify): Promise<Verdict> {
   if (shape.length > 0) {
     const detail = shape.join('\n');
     record(run, verify, text, [{ id: 'shape', status: 'fail', detail }]);
-    console.log(`FAIL ${verify.specUri} · shape`);
+    printLine(`FAIL ${verify.specUri} · shape`);
     return { verify, ok: false, detail };
   }
   return verifyModel(run, verify, text);
 }
 
-async function verifyModel(
+type ModelCheck = {
+  readonly specPath: string;
+  readonly invariants: readonly string[];
+  readonly properties: readonly string[];
+};
+
+function checkModel(
   run: Run,
   verify: ModelVerify,
-  text: string
-): Promise<Verdict> {
-  const specPath = join(REPO_ROOT, verify.specUri);
-  const invariants = modelInvariants(text);
-  const properties = modelTemporalProperties(text);
+  model: ModelCheck
+): Promise<TemporalResult | VerifyResult> {
+  const { specPath, invariants, properties } = model;
   const outName = verify.specUri.replace(/\W+/g, '-');
-  const result = await withSolverSlot(
+  return withSolverSlot(
     (): Promise<TemporalResult | VerifyResult> =>
       properties.length > 0
         ? verifyTemporal({
@@ -266,31 +310,72 @@ async function verifyModel(
             timeoutMs: verify.timeoutMs,
           })
   );
+}
+
+function statesSuffix(result: TemporalResult | VerifyResult): string {
+  return result.ok && 'statesExplored' in result && 'searchDepth' in result
+    ? ` (${result.statesExplored} distinct states; graph search depth ${result.searchDepth})`
+    : '';
+}
+
+type ObligationSummary = {
+  readonly detail: string;
+  readonly strategy: string;
+  readonly states: string;
+};
+
+function obligationsOf(
+  run: Run,
+  properties: readonly string[],
+  result: TemporalResult | VerifyResult,
+  summary: ObligationSummary
+): readonly Obligation[] {
+  const { detail, strategy, states } = summary;
+  const verifyId =
+    run.phase === null ? 'verify' : `verify:${run.phase.indexes.join('.')}`;
+  return [
+    { id: 'shape', status: 'pass', detail: 'valid aggregate shape' },
+    { id: verifyId, status: result.ok ? 'pass' : 'fail', detail },
+    ...properties.map(
+      (property): Obligation => ({
+        id: `temporal:${property}`,
+        status: result.ok ? 'pass' : 'fail',
+        detail: result.ok
+          ? `TLC verified ${property} across the ${strategy}${states}`
+          : result.output,
+      })
+    ),
+  ];
+}
+
+async function verifyModel(
+  run: Run,
+  verify: ModelVerify,
+  text: string
+): Promise<Verdict> {
+  const specPath = join(REPO_ROOT, verify.specUri);
+  const invariants = modelInvariants(text);
+  const properties = modelTemporalProperties(text);
+  const result = await checkModel(run, verify, {
+    specPath,
+    invariants,
+    properties,
+  });
   const strategy = modelStrategy(verify, properties);
-  const states =
-    result.ok && 'statesExplored' in result && 'searchDepth' in result
-      ? ` (${result.statesExplored} distinct states; graph search depth ${result.searchDepth})`
-      : '';
+  const states = statesSuffix(result);
   const proved =
     result.ok && 'invariants' in result ? result.invariants : invariants;
   const detail = result.ok
     ? `${proved.join(', ')} hold by ${strategy}${states}`
     : result.output;
-  const verifyId =
-    run.phase === null ? 'verify' : `verify:${run.phase.indexes.join('.')}`;
-  record(run, verify, text, [
-    { id: 'shape', status: 'pass', detail: 'valid aggregate shape' },
-    { id: verifyId, status: result.ok ? 'pass' : 'fail', detail },
-    ...properties.map((property) => ({
-      id: `temporal:${property}`,
-      status: result.ok ? ('pass' as const) : ('fail' as const),
-      detail: result.ok
-        ? `TLC verified ${property} across the ${strategy}${states}`
-        : result.output,
-    })),
-  ]);
+  record(
+    run,
+    verify,
+    text,
+    obligationsOf(run, properties, result, { detail, strategy, states })
+  );
   const took = result.ok ? ` (${(result.durationMs / 1000).toFixed(1)} s)` : '';
-  console.log(
+  printLine(
     `${result.ok ? 'ok  ' : 'FAIL'} ${verify.specUri} · ${strategy}${states}${took}`
   );
   return { verify, ok: result.ok, detail };
@@ -338,9 +423,10 @@ async function runAll(
   const verdicts: Verdict[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {
-    for (let index = next++; index < verifications.length; index = next++) {
-      const verify = verifications[index];
-      if (verify !== undefined) verdicts.push(await runVerify(run, verify));
+    for (let pass = 0; pass <= verifications.length; pass++) {
+      const verify = verifications[next++];
+      if (verify === undefined) return;
+      verdicts.push(await runVerify(run, verify));
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
@@ -388,7 +474,7 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  console.log(
+  printLine(
     `ok: ${String(verifications.length)} Quint models model-verified (${join(dir, REPORT_DIR)})`
   );
 }

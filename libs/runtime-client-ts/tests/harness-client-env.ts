@@ -40,6 +40,46 @@ function seedToBigInt(seed: number | bigint | string): bigint {
   return hash === 0n ? 1n : hash;
 }
 
+function createHarnessSqlClientOpener(
+  clock: ClientEnv['clock'],
+  sqlClients: SqlClientImplMockingbirdSqlite[]
+): ClientEnv['openSqlClient'] {
+  return async () => {
+    const client = SqlClientImplMockingbirdSqlite.open({
+      seed: 1,
+      now: () => new Date(clock.now()),
+    });
+    await client.connect();
+    sqlClients.push(client);
+    return client;
+  };
+}
+
+function createHarnessAuthClientFactory(
+  serverUrl: string,
+  ports: Pick<ClientEnv, 'clock' | 'timers'>,
+  secureStorage: ClientEnv['secureStorage']
+): ClientEnv['createAuthClient'] {
+  return (http) =>
+    createInhouseAuthClient({
+      baseURL: serverUrl,
+      clock: ports.clock,
+      timers: ports.timers,
+      fetch: http,
+      bearerStore: createAppBearerTokenStore(
+        createSecureStoreAuthClientStorage(secureStorage)
+      ),
+      openAuthSession: () => Promise.resolve({ type: 'cancel' }),
+      callbackUrl: `${serverUrl}/sso-callback`,
+    });
+}
+
+function unavailableHarnessRoom(): never {
+  throw new Error(
+    'harnessClientEnv: room transport not available in shell tests'
+  );
+}
+
 export async function harnessClientEnv(
   options?: HarnessClientEnvOptions
 ): Promise<HarnessClientEnv> {
@@ -60,36 +100,17 @@ export async function harnessClientEnv(
     server: server.fetch,
     events: createInMemoryPubSub({ logger: createNoopLogger() }),
     createPubSub: () => createInMemoryPubSub({ logger: createNoopLogger() }),
-    openSqlClient: async () => {
-      const client = SqlClientImplMockingbirdSqlite.open({
-        seed: 1,
-        now: () => new Date(clock.now()),
-      });
-      await client.connect();
-      sqlClients.push(client);
-      return client;
-    },
+    openSqlClient: createHarnessSqlClientOpener(clock, sqlClients),
     kv: new KvImplInMemory(),
     secureStorage,
-    room: () => {
-      throw new Error(
-        'harnessClientEnv: room transport not available in shell tests'
-      );
-    },
+    room: unavailableHarnessRoom,
     ...createInMemoryClientPorts(),
     serverUrl,
-    createAuthClient: (http) =>
-      createInhouseAuthClient({
-        baseURL: serverUrl,
-        clock,
-        timers,
-        fetch: http,
-        bearerStore: createAppBearerTokenStore(
-          createSecureStoreAuthClientStorage(secureStorage)
-        ),
-        openAuthSession: () => Promise.resolve({ type: 'cancel' }),
-        callbackUrl: `${serverUrl}/sso-callback`,
-      }),
+    createAuthClient: createHarnessAuthClientFactory(
+      serverUrl,
+      { clock, timers },
+      secureStorage
+    ),
     openExternalUrl: () => Promise.resolve(),
     resolveDatabaseName: ({ userId }) => `harness_client_${userId}`,
     mutationSuccessHoldMs: 0,

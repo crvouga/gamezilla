@@ -4,6 +4,31 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { createSignal, For } from 'solid-js';
 
+type Paddles = NonNullable<Parameters<typeof PaddleCourt>[0]['paddles']>;
+
+const clampHeight = (y: number) => Math.max(72, Math.min(728, y));
+
+function paddlesAt(y: number): Paddles {
+  return [
+    {
+      side: 'first',
+      x: 64,
+      y,
+      width: 20,
+      height: 144,
+      color: 'player1',
+    },
+    {
+      side: 'second',
+      x: 1136,
+      y: 400,
+      width: 20,
+      height: 144,
+      color: 'player2',
+    },
+  ];
+}
+
 export default function PaddleCourtExample() {
   const [height, setHeight] = createSignal(400);
   return (
@@ -32,33 +57,12 @@ export default function PaddleCourtExample() {
                   ? { first: 'You', second: 'Robin' }
                   : { first: 'Avery', second: 'Robin' }
               }
-              paddles={[
-                {
-                  side: 'first',
-                  x: 64,
-                  y: height(),
-                  width: 20,
-                  height: 144,
-                  color: 'player1',
-                },
-                {
-                  side: 'second',
-                  x: 1136,
-                  y: 400,
-                  width: 20,
-                  height: 144,
-                  color: 'player2',
-                },
-              ]}
+              paddles={paddlesAt(height())}
               ball={{ x: 700, y: 300, size: 20 }}
               onDirection={(_side, direction) =>
-                setHeight((y) =>
-                  Math.max(72, Math.min(728, y + direction * 20))
-                )
+                setHeight((y) => clampHeight(y + direction * 20))
               }
-              onTarget={(_side, target) =>
-                setHeight(Math.max(72, Math.min(728, target * 800)))
-              }
+              onTarget={(_side, target) => setHeight(clampHeight(target * 800))}
               onRelease={() => undefined}
             />
           )}

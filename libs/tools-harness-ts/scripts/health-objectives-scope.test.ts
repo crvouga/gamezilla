@@ -1,20 +1,59 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import { optionalOf, requireRecord, requireString } from './checked-json';
+import { needsOf } from './workflow-shape';
 
-const workflow = Bun.YAML.parse(
-  readFileSync(
-    join(import.meta.dirname, '../../../.github/workflows/health.yml'),
-    'utf8'
-  )
-) as {
-  jobs: Record<string, { if?: string; needs?: string[] }>;
+type HealthJob = {
+  readonly if?: string | undefined;
+  readonly needs?: readonly string[] | undefined;
+};
+
+function healthJobOf(value: unknown, name: string): HealthJob {
+  const job = requireRecord(value, `health job ${name}`);
+  return {
+    if: optionalOf(job['if'], (condition) =>
+      requireString(condition, `health job ${name} if`)
+    ),
+    needs: optionalOf(job['needs'], (needs) =>
+      needsOf(needs, `health job ${name} needs`)
+    ),
+  };
+}
+
+const workflow = {
+  jobs: Object.fromEntries(
+    Object.entries(
+      requireRecord(
+        requireRecord(
+          Bun.YAML.parse(
+            readFileSync(
+              join(
+                import.meta.dirname,
+                '../../../.github/workflows/health.yml'
+              ),
+              'utf8'
+            )
+          ),
+          'health workflow'
+        )['jobs'],
+        'health workflow jobs'
+      )
+    ).map(([name, job]) => [name, healthJobOf(job, name)])
+  ),
 };
 
 function runsObjective(ref: string, cancelled = false) {
-  const condition = workflow.jobs['health-objectives']!.if!;
+  const condition = present(
+    present(
+      workflow.jobs['health-objectives'],
+      "workflow.jobs['health-objectives']"
+    ).if,
+    "workflow.jobs['health-objectives']!.if"
+  );
   const predicates: Record<string, boolean> = {
     '!cancelled()': !cancelled,
     "github.ref == 'refs/heads/main'": ref === 'refs/heads/main',
@@ -51,10 +90,15 @@ test('only main measures historical availability', () => {
 });
 
 test('main still measures after live probes finish and branch probes remain enabled', () => {
-  expect(workflow.jobs['health-objectives']!.needs).toEqual(['health-prd']);
-  expect(workflow.jobs['health-prd']!.if).toBe(
-    "needs.health-idle.outputs.idle == 'true'"
-  );
+  expect(
+    present(
+      workflow.jobs['health-objectives'],
+      "workflow.jobs['health-objectives']"
+    ).needs
+  ).toEqual(['health-prd']);
+  expect(
+    present(workflow.jobs['health-prd'], "workflow.jobs['health-prd']").if
+  ).toBe("needs.health-idle.outputs.idle == 'true'");
   expect(runsObjective('refs/heads/main')).toBe(true);
 });
 

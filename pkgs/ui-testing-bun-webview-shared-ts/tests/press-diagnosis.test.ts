@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
@@ -9,18 +10,47 @@ import {
 } from '@pkgs/ui-testing-bun-webview-shared-ts/press-diagnosis';
 import { Window } from 'happy-dom';
 
+function failingAttemptView(
+  window: Window,
+  original: Error,
+  state: { failed: boolean; clicks: number }
+): BunWebView {
+  return {
+    navigate: async () => undefined,
+    press: async () => undefined,
+    screenshot: async () => new Uint8Array(),
+    close: () => undefined,
+    evaluate: async (script: string) => {
+      if (script.includes('__uiTestingPointerCounts'))
+        return [0, 0, 0, 1, true];
+      return window.eval(script);
+    },
+    click: async () => {
+      state.clicks++;
+      state.failed = true;
+      throw original;
+    },
+  };
+}
+
 test('a selected attempt button timeout retains its cause and bounded geometry evidence', async () => {
   // regression: browser-selected-tap-missing-actionability-evidence
   const window = new Window();
   window.document.body.innerHTML =
     '<button data-testid="content-start-attempt">Start a new attempt</button><aside aria-label="secret-token" class="secret-token" data-testid="secret-token">secret-token</aside>';
-  const target = window.document.querySelector('button')!;
-  const overlay = window.document.querySelector('aside')!;
-  let failed = false;
+  const target = present(
+    window.document.querySelector('button'),
+    "window.document.querySelector('button')"
+  );
+  const overlay = present(
+    window.document.querySelector('aside'),
+    "window.document.querySelector('aside')"
+  );
+  const state = { failed: false, clicks: 0 };
   target.scrollIntoView = () => undefined;
   target.getBoundingClientRect = () =>
-    new window.DOMRect(0, failed ? 900 : 100, 100, 40);
-  window.document.elementFromPoint = () => (failed ? overlay : target);
+    new window.DOMRect(0, state.failed ? 900 : 100, 100, 40);
+  window.document.elementFromPoint = () => (state.failed ? overlay : target);
   Object.defineProperty(window, 'requestAnimationFrame', {
     value: (callback: (timestamp: number) => void) =>
       queueMicrotask(() => callback(0)),
@@ -28,36 +58,26 @@ test('a selected attempt button timeout retains its cause and bounded geometry e
   const original = new Error(
     'timeout waiting for \'[data-testid="content-start-attempt"]\' to be actionable'
   );
-  let clicks = 0;
-  const view = {
-    evaluate: async (script: string) => {
-      if (script.includes('__uiTestingPointerCounts'))
-        return [0, 0, 0, 1, true];
-      return window.eval(script);
-    },
-    click: async () => {
-      clicks++;
-      failed = true;
-      throw original;
-    },
-  } as unknown as BunWebView;
   try {
-    const error = await new BunWebviewDriver({
-      view,
+    const caught = await new BunWebviewDriver({
+      view: failingAttemptView(window, original, state),
       timers: createHarnessClock().timers,
     })
       .get('content-start-attempt')
       .tap()
-      .catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(Error);
-    expect((error as Error).cause).toBe(original);
-    expect((error as Error).message).toContain(original.message);
-    expect((error as Error).message).toContain('still at 0,900,100,40');
-    expect((error as Error).message).toContain('hits <aside');
-    expect((error as Error).message).toContain('disabled=false');
-    expect((error as Error).message).not.toContain('secret-token');
-    expect((error as Error).message.length).toBeLessThan(1700);
-    expect(clicks).toBe(1);
+      .catch((failure: unknown) => failure);
+    const error = present(
+      caught instanceof Error ? caught : null,
+      'tap failure'
+    );
+    expect(error.cause).toBe(original);
+    expect(error.message).toContain(original.message);
+    expect(error.message).toContain('still at 0,900,100,40');
+    expect(error.message).toContain('hits <aside');
+    expect(error.message).toContain('disabled=false');
+    expect(error.message).not.toContain('secret-token');
+    expect(error.message.length).toBeLessThan(1700);
+    expect(state.clicks).toBe(1);
   } finally {
     await window.happyDOM.close();
   }
@@ -105,7 +125,10 @@ test('diagnosis caps the browser response and releases its deadline', async () =
 test('diagnosis preserves subpixel movement that prevents native actionability', async () => {
   const window = new Window();
   window.document.body.innerHTML = '<button data-testid="attempt"></button>';
-  const target = window.document.querySelector('button')!;
+  const target = present(
+    window.document.querySelector('button'),
+    "window.document.querySelector('button')"
+  );
   let top = 100;
   target.getBoundingClientRect = () => new window.DOMRect(0, top, 100, 40);
   window.document.elementFromPoint = () => target;

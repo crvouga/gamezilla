@@ -372,6 +372,7 @@
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
+    contain: layout style;
     -webkit-overflow-scrolling: touch;
     scrollbar-gutter: auto;
     scrollbar-color: var(--ui-color-outline) transparent;

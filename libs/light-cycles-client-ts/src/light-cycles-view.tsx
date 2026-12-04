@@ -1,9 +1,11 @@
 import {
   LIGHT_CYCLES_RIDERS,
-  type LightCyclesSeat,
   lightCyclesConfig,
 } from '@libs/light-cycles-shared-ts/light-cycles-config';
-import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import {
+  EMPTY_CELL,
+  type LightCyclesState,
+} from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import type {
   TrailCrash,
@@ -28,7 +30,14 @@ export type LightCyclesSteering =
   | 'riding';
 
 export function riderName(seat: GameSide): string {
-  return LIGHT_CYCLES_RIDERS[seat as LightCyclesSeat].name;
+  return LIGHT_CYCLES_RIDERS[seat].name;
+}
+
+function riderIndex(index: number): TrailRiderIndex {
+  if (index === 0 || index === 1 || index === 2 || index === 3) return index;
+  throw new RangeError(
+    `A Light Cycles arena shows up to four riders, got index ${index}`
+  );
 }
 
 export function trailRiders(
@@ -36,7 +45,7 @@ export function trailRiders(
   controlled: readonly GameSide[]
 ): readonly TrailRider[] {
   return state.riders.map((rider, index) => ({
-    index: index as TrailRiderIndex,
+    index: riderIndex(index),
     x: rider.x,
     y: rider.y,
     heading: rider.heading,
@@ -55,7 +64,7 @@ export function trailRiders(
 
 export function trailCrashes(state: LightCyclesState): readonly TrailCrash[] {
   return state.crashes.map((crash) => ({
-    index: state.seats.indexOf(crash.seat) as TrailRiderIndex,
+    index: riderIndex(state.seats.indexOf(crash.seat)),
     x: crash.x,
     y: crash.y,
   }));
@@ -84,6 +93,16 @@ const RIGHT_OF: Readonly<Record<TrailHeading, TrailHeading>> = {
   left: 'up',
 };
 
+function isClearCell(state: LightCyclesState, x: number, y: number): boolean {
+  return (
+    x >= 0 &&
+    y >= 0 &&
+    x < state.width &&
+    y < state.height &&
+    state.trails.charAt(y * state.width + x) === EMPTY_CELL
+  );
+}
+
 export function clearCells(
   state: LightCyclesState,
   x: number,
@@ -91,15 +110,12 @@ export function clearCells(
   heading: TrailHeading
 ): number {
   const [dx, dy] = STEP[heading];
+  const longest = Math.max(state.width, state.height);
   let count = 0;
   for (
-    let cx = x + dx, cy = y + dy;
-    cx >= 0 &&
-    cy >= 0 &&
-    cx < state.width &&
-    cy < state.height &&
-    state.trails.charAt(cy * state.width + cx) === '.';
-    cx += dx, cy += dy
+    let reach = 1;
+    reach <= longest && isClearCell(state, x + dx * reach, y + dy * reach);
+    reach++
   )
     count++;
   return count;

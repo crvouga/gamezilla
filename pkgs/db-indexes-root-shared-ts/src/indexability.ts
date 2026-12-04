@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { generateCandidates } from './candidates';
 import { compareNames } from './compare';
@@ -101,7 +102,7 @@ function gapsForPaths(
 ): IndexabilityGap[] {
   const gaps: IndexabilityGap[] = [];
   for (let p = 0; p < parsed.paths.length; p++) {
-    const path = parsed.paths[p]!;
+    const path = present(parsed.paths[p], 'parsed.paths[p]');
     assert.ok(path.table.length > 0, 'path.table required');
     const cover = pathCovered(path, schemaIndexes, catalogTables);
     if (cover.ok) continue;
@@ -157,7 +158,7 @@ function assertIndexabilityInputs(args: AnalyzeIndexabilityArgs): void {
   resolveConfig();
 
   for (let i = 0; i < args.schemaIndexes.length; i++) {
-    const ix = args.schemaIndexes[i]!;
+    const ix = present(args.schemaIndexes[i], 'args.schemaIndexes[i]');
     assertSnakeCaseTable(ix.table, `schemaIndexes[${String(i)}].table`);
     assert.ok(ix.columns.length > 0, 'schema index columns non-empty');
   }
@@ -168,7 +169,7 @@ function assertIndexabilityInputs(args: AnalyzeIndexabilityArgs): void {
 
 function assertGapShape(gaps: readonly IndexabilityGap[]): void {
   for (let g = 0; g < gaps.length; g++) {
-    const gap = gaps[g]!;
+    const gap = present(gaps[g], 'gaps[g]');
     assert.ok(gap.queryName.length > 0, 'gap.queryName required');
     assert.ok(
       Number.isFinite(gap.statementIndex) && gap.statementIndex >= 0,
@@ -192,7 +193,7 @@ export function analyzeIndexability(
   for (let i = 0; i < ingested.statements.length; i++) {
     gaps.push(
       ...classifyIngestedStatement(
-        ingested.statements[i]!,
+        present(ingested.statements[i], 'ingested.statements[i]'),
         parse,
         args.schemaIndexes,
         args.catalogTables

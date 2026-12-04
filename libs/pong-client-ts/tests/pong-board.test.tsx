@@ -15,6 +15,12 @@ import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
+function asInput(element: HTMLElement): HTMLInputElement {
+  if (!(element instanceof HTMLInputElement))
+    throw new Error('Expected the paddle slider to be an input element');
+  return element;
+}
+
 function board(
   sides: readonly GameSide[],
   testId = 'pong',
@@ -67,9 +73,11 @@ test('Pong exposes a labelled court and only the player’s normalized paddle co
   const view = board(['black']);
   expect(view.getByRole('application', { name: 'Pong court' })).toBeDefined();
   expect(view.queryByRole('slider', { name: 'Left paddle' })).toBeNull();
-  const slider = view.getByRole('slider', {
-    name: 'Right paddle',
-  }) as HTMLInputElement;
+  const slider = asInput(
+    view.getByRole('slider', {
+      name: 'Right paddle',
+    })
+  );
   fireEvent.input(slider, { target: { value: '750' } });
   expect(view.inputs).toEqual([['black', { kind: 'target', target: 0.75 }]]);
   view.setPaused(true);

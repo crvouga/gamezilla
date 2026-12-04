@@ -1,6 +1,16 @@
-export type QuotaWindow = 'day' | 'week' | 'month' | 'rolling24h' | 'lifetime';
+export const QUOTA_WINDOWS = [
+  'day',
+  'week',
+  'month',
+  'rolling24h',
+  'lifetime',
+] as const;
 
-export type ResetBoundary = 'utcMidnight' | 'userLocalMidnight';
+export type QuotaWindow = (typeof QUOTA_WINDOWS)[number];
+
+export const RESET_BOUNDARIES = ['utcMidnight', 'userLocalMidnight'] as const;
+
+export type ResetBoundary = (typeof RESET_BOUNDARIES)[number];
 
 export type QuotaGrant = {
   readonly limit: number | null;

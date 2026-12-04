@@ -7,6 +7,7 @@ import type { ProviderTokenRevocation } from '@pkgs/auth-root-shared-ts/auth-pro
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { importJWK, type JWK, SignJWT } from 'jose';
+import { fieldOf, isRecordLike } from './json-record';
 import type { JwksVerifier } from './jwks-verifier';
 import { createJwksVerifier } from './jwks-verifier';
 import type {
@@ -64,13 +65,11 @@ export function buildAppleAuthorizationUrl(args: {
 export function appleUserName(raw: string | null): string | null {
   if (raw === null) return null;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (parsed === null || typeof parsed !== 'object') return null;
-    const name = (parsed as { name?: unknown }).name;
-    if (name === null || typeof name !== 'object') return null;
+    const name = fieldOf(JSON.parse(raw), 'name');
+    if (!isRecordLike(name)) return null;
     const parts = [
-      claimString((name as Record<string, unknown>)['firstName']),
-      claimString((name as Record<string, unknown>)['lastName']),
+      claimString(name['firstName']),
+      claimString(name['lastName']),
     ].filter((part): part is string => part !== null);
     return parts.length > 0 ? parts.join(' ') : null;
   } catch {
@@ -131,8 +130,8 @@ export async function exchangeAppleAuthorizationCode(args: {
     await res.body?.cancel();
     throw new Error(`apple token exchange failed: ${String(res.status)}`);
   }
-  const body = (await res.json()) as Record<string, unknown>;
-  const idToken = claimString(body['id_token']);
+  const body: unknown = await res.json();
+  const idToken = claimString(fieldOf(body, 'id_token'));
   if (idToken === null)
     throw new Error('apple token response missing id_token');
   const claims = await args.verify(idToken, {
@@ -148,8 +147,8 @@ export async function exchangeAppleAuthorizationCode(args: {
   return identityFromClaims(
     claims,
     {
-      accessToken: claimString(body['access_token']),
-      refreshToken: claimString(body['refresh_token']),
+      accessToken: claimString(fieldOf(body, 'access_token')),
+      refreshToken: claimString(fieldOf(body, 'refresh_token')),
     },
     args.callback
   );

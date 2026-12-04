@@ -64,17 +64,13 @@ function resolveSpaceId(spaceId: string | Accessor<string>): string {
   return typeof spaceId === 'string' ? spaceId : spaceId();
 }
 
-/**
- * Registry + dispatch store without open-session slots. Production mounts
- * this via {@link SpaceOpenRoomsProvider}; tests mount it alone so a registry
- * commit notifies {@link useSpaceOpenRoomEntry} consumers.
- */
-export function SpaceOpenRoomsStoreProvider(props: {
-  readonly children: JSX.Element;
-}): JSX.Element {
-  const [entries, setEntries] = createSignal<
-    ReadonlyMap<string, SpaceOpenRoomEntry>
-  >(new Map());
+type EntryMap = ReadonlyMap<string, SpaceOpenRoomEntry>;
+
+type PendingRef = {
+  readonly current: ReturnType<typeof createSpaceOpenRoomsPending>;
+};
+
+function createViewTracking() {
   const [views, setViews] = createSignal<ReadonlyMap<string, number>>(
     new Map()
   );
@@ -88,25 +84,26 @@ export function SpaceOpenRoomsStoreProvider(props: {
     });
   };
   const viewingIds = createMemo(() => new Set(views().keys()));
-  const pendingRef = { current: createSpaceOpenRoomsPending() };
-  const sessionRef: { current: SpaceOpenSessionStore | null } = {
-    current: null,
-  };
+  return { viewingIds, changeView };
+}
 
-  let committed: ReadonlyMap<string, SpaceOpenRoomEntry> = new Map();
-
-  const setEntry: SpaceOpenRoomsRegistrySetter = (spaceId, entry) => {
-    const current = committed.get(spaceId) ?? null;
+function createRegistryWriter(
+  committed: { current: EntryMap },
+  publish: (next: EntryMap) => void,
+  pendingRef: PendingRef
+): SpaceOpenRoomsRegistrySetter {
+  return (spaceId, entry) => {
+    const current = committed.current.get(spaceId) ?? null;
     const unchanged =
       entry === null
         ? current === null
         : current?.room === entry.room && current.clientId === entry.clientId;
     if (!unchanged) {
-      const next = new Map(committed);
+      const next = new Map(committed.current);
       if (entry === null) next.delete(spaceId);
       else next.set(spaceId, entry);
-      committed = next;
-      setEntries(next);
+      committed.current = next;
+      publish(next);
     }
     if (entry?.isCurrent() === true) {
       pendingRef.current.flush(spaceId, (payload) => {
@@ -114,13 +111,22 @@ export function SpaceOpenRoomsStoreProvider(props: {
       });
     }
   };
+}
 
-  const clearPending: PendingClearer = (spaceId) => {
-    pendingRef.current.clear(spaceId);
+type ApiDeps = {
+  readonly history: GameScreenHistory;
+  readonly viewingIds: Accessor<ReadonlySet<string>>;
+  readonly changeView: (spaceId: string, difference: number) => void;
+  readonly pendingRef: PendingRef;
+  readonly committed: { readonly current: EntryMap };
+};
+
+function createSpaceOpenRoomsApi(deps: ApiDeps): SpaceOpenRoomsApi {
+  const sessionRef: { current: SpaceOpenSessionStore | null } = {
+    current: null,
   };
-
-  const history = new GameScreenHistory();
-  const api: SpaceOpenRoomsApi = {
+  const { history, committed, pendingRef, changeView } = deps;
+  return {
     history,
     clientId: (spaceId, installId, createId) => {
       sessionRef.current ??= new SpaceOpenSessionStore(createId);
@@ -130,20 +136,49 @@ export function SpaceOpenRoomsStoreProvider(props: {
       sessionRef.current?.clear(spaceId, installId);
       history.forget(spaceId);
     },
-    viewingIds,
+    viewingIds: deps.viewingIds,
     view: (spaceId) => {
       changeView(spaceId, 1);
       return () => changeView(spaceId, -1);
     },
-    getEntry: (spaceId) => committed.get(spaceId) ?? null,
+    getEntry: (spaceId) => committed.current.get(spaceId) ?? null,
     dispatch: (spaceId, payload) => {
-      const entry = committed.get(spaceId);
+      const entry = committed.current.get(spaceId);
       if (entry?.isCurrent() === true) {
         entry.room.dispatch(payload);
         return;
       }
       pendingRef.current.enqueue(spaceId, payload);
     },
+  };
+}
+
+/**
+ * Registry + dispatch store without open-session slots. Production mounts
+ * this via {@link SpaceOpenRoomsProvider}; tests mount it alone so a registry
+ * commit notifies {@link useSpaceOpenRoomEntry} consumers.
+ */
+export function SpaceOpenRoomsStoreProvider(props: {
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const [entries, setEntries] = createSignal<EntryMap>(new Map());
+  const { viewingIds, changeView } = createViewTracking();
+  const pendingRef: PendingRef = { current: createSpaceOpenRoomsPending() };
+  const committed: { current: EntryMap } = { current: new Map() };
+  const setEntry = createRegistryWriter(
+    committed,
+    (next) => setEntries(next),
+    pendingRef
+  );
+  const api = createSpaceOpenRoomsApi({
+    history: new GameScreenHistory(),
+    viewingIds,
+    changeView,
+    pendingRef,
+    committed,
+  });
+  const clearPending: PendingClearer = (spaceId) => {
+    pendingRef.current.clear(spaceId);
   };
 
   return (

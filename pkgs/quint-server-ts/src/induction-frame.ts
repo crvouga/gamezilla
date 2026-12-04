@@ -4,7 +4,10 @@ import {
   parsePhase1fromText,
   type QuintEx,
 } from '@informalsystems/quint';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { collectTree, walkTree } from './expression-tree';
 import { frameExpression } from './frame-expression';
+import { type Procedure, runProcedure } from './procedure-driver';
 
 type FrameInput = {
   readonly source: string;
@@ -64,42 +67,81 @@ function intersect(sets: readonly ReadonlySet<string>[]): Set<string> {
   );
 }
 
-function unchanged(
+type UnchangedRequest = {
+  readonly expression: QuintEx;
+  readonly facts: ReadonlyMap<string, boolean>;
+};
+type UnchangedStep = Procedure<UnchangedRequest, Set<string>>;
+
+function unchanged(expression: QuintEx): Set<string> {
+  return runProcedure<UnchangedRequest, Set<string>>(
+    { expression, facts: new Map() },
+    (request) => unchangedStep(request.expression, request.facts)
+  );
+}
+
+function* unchangedStep(
   expression: QuintEx,
-  facts: ReadonlyMap<string, boolean> = new Map()
-): Set<string> {
+  facts: ReadonlyMap<string, boolean>
+): UnchangedStep {
   if (expression.kind !== 'app') return new Set();
-  if (expression.opcode === 'assign') {
-    const [left, right] = expression.args;
-    return left?.kind === 'name' &&
-      right?.kind === 'name' &&
-      left.name === right.name
-      ? new Set([left.name])
-      : new Set();
-  }
-  if (expression.opcode === 'actionAll' || expression.opcode === 'and') {
-    const next = conjunctionFacts(expression.args, facts);
-    return new Set(
-      expression.args.flatMap((argument) => [...unchanged(argument, next)])
-    );
-  }
+  if (expression.opcode === 'assign')
+    return unchangedAssignment(expression.args);
+  if (expression.opcode === 'actionAll' || expression.opcode === 'and')
+    return yield* unchangedAll(expression.args, facts);
   if (expression.opcode === 'actionAny' || expression.opcode === 'or')
-    return intersect(
-      expression.args.map((argument) => unchanged(argument, facts))
-    );
-  if (expression.opcode === 'ite') {
-    const condition = expression.args[0];
-    const known =
-      condition === undefined
-        ? undefined
-        : facts.get(expressionToString(condition));
-    return known === undefined
-      ? intersect(
-          expression.args.slice(1).map((argument) => unchanged(argument, facts))
-        )
-      : unchanged(expression.args[known ? 1 : 2]!, facts);
-  }
+    return yield* unchangedAny(expression.args, facts);
+  if (expression.opcode === 'ite')
+    return yield* unchangedIte(expression.args, facts);
   return new Set();
+}
+
+function unchangedAssignment(args: readonly QuintEx[]): Set<string> {
+  const [left, right] = args;
+  return left?.kind === 'name' &&
+    right?.kind === 'name' &&
+    left.name === right.name
+    ? new Set([left.name])
+    : new Set();
+}
+
+function* unchangedEach(
+  expressions: readonly QuintEx[],
+  facts: ReadonlyMap<string, boolean>
+): Generator<UnchangedRequest, Set<string>[], Set<string>> {
+  const sets: Set<string>[] = [];
+  for (const expression of expressions) sets.push(yield { expression, facts });
+  return sets;
+}
+
+function* unchangedAll(
+  args: readonly QuintEx[],
+  facts: ReadonlyMap<string, boolean>
+): UnchangedStep {
+  const sets = yield* unchangedEach(args, conjunctionFacts(args, facts));
+  return new Set(sets.flatMap((set) => [...set]));
+}
+
+function* unchangedAny(
+  args: readonly QuintEx[],
+  facts: ReadonlyMap<string, boolean>
+): UnchangedStep {
+  return intersect(yield* unchangedEach(args, facts));
+}
+
+function* unchangedIte(
+  args: readonly QuintEx[],
+  facts: ReadonlyMap<string, boolean>
+): UnchangedStep {
+  const condition = args[0];
+  const known =
+    condition === undefined
+      ? undefined
+      : facts.get(expressionToString(condition));
+  if (known === undefined)
+    return intersect(yield* unchangedEach(args.slice(1), facts));
+  const branch = present(args[known ? 1 : 2], 'expression.args[known ? 1 : 2]');
+  return yield { expression: branch, facts };
 }
 
 function conjunctionFacts(
@@ -127,9 +169,10 @@ function children(expression: QuintEx): readonly QuintEx[] {
 }
 
 function hasAssignment(expression: QuintEx): boolean {
-  return (
-    (expression.kind === 'app' && expression.opcode === 'assign') ||
-    children(expression).some(hasAssignment)
+  return walkTree(
+    expression,
+    children,
+    (node) => node.kind === 'app' && node.opcode === 'assign'
   );
 }
 
@@ -137,30 +180,68 @@ function references(
   expression: QuintEx,
   variables: ReadonlySet<string>
 ): readonly string[] {
-  return expression.kind === 'name' && variables.has(expression.name)
-    ? [expression.name]
-    : children(expression).flatMap((child) => references(child, variables));
+  return collectTree(expression, children, (node) =>
+    node.kind === 'name' && variables.has(node.name) ? node.name : undefined
+  );
 }
+
+type ConjunctNode = {
+  readonly expression: QuintEx;
+  readonly seen: ReadonlySet<string>;
+};
 
 function conjuncts(
   expression: QuintEx,
   definitions: ReadonlyMap<string, QuintEx>,
   seen: ReadonlySet<string> = new Set()
 ): readonly QuintEx[] {
-  if (expression.kind === 'name') {
-    const body = definitions.get(expression.name);
-    if (
-      body?.kind === 'app' &&
-      (body.opcode === 'actionAll' || body.opcode === 'and')
-    ) {
-      if (seen.has(expression.name)) throw new Error('recursive candidate');
-      return conjuncts(body, definitions, new Set([...seen, expression.name]));
-    }
+  return collectTree<ConjunctNode, QuintEx>(
+    { expression, seen },
+    (node) => conjunctChildren(node, definitions),
+    (node) =>
+      namedConjunction(node.expression, definitions) === undefined &&
+      !isConjunction(node.expression)
+        ? node.expression
+        : undefined
+  );
+}
+
+function conjunctChildren(
+  node: ConjunctNode,
+  definitions: ReadonlyMap<string, QuintEx>
+): readonly ConjunctNode[] {
+  const named = namedConjunction(node.expression, definitions);
+  if (named !== undefined) {
+    if (node.seen.has(named.name)) throw new Error('recursive candidate');
+    return [
+      {
+        expression: named.body,
+        seen: new Set([...node.seen, named.name]),
+      },
+    ];
   }
-  return expression.kind === 'app' &&
+  if (node.expression.kind === 'app' && isConjunction(node.expression))
+    return node.expression.args.map((argument) => ({
+      expression: argument,
+      seen: node.seen,
+    }));
+  return [];
+}
+
+function namedConjunction(
+  expression: QuintEx,
+  definitions: ReadonlyMap<string, QuintEx>
+): { readonly name: string; readonly body: QuintEx } | undefined {
+  if (expression.kind !== 'name') return undefined;
+  const body = definitions.get(expression.name);
+  return body !== undefined && isConjunction(body)
+    ? { name: expression.name, body }
+    : undefined;
+}
+
+function isConjunction(expression: QuintEx): boolean {
+  return (
+    expression.kind === 'app' &&
     (expression.opcode === 'actionAll' || expression.opcode === 'and')
-    ? expression.args.flatMap((argument) =>
-        conjuncts(argument, definitions, seen)
-      )
-    : [expression];
+  );
 }

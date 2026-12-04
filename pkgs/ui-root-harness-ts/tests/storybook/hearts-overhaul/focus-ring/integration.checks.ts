@@ -13,15 +13,17 @@ async function clippedRing(control: Locator) {
       right: box.right + ring,
     };
     const cut = { top: 0, bottom: 0, left: 0, right: 0 };
-    for (let node = el.parentElement; node; node = node.parentElement) {
+    let node = el.parentElement;
+    for (let depth = 0; node && depth < 10000; depth++) {
       const style = getComputedStyle(node);
-      if (style.overflowX === 'visible' && style.overflowY === 'visible')
-        continue;
-      const clip = node.getBoundingClientRect();
-      cut.top = Math.max(cut.top, clip.top - reach.top);
-      cut.bottom = Math.max(cut.bottom, reach.bottom - clip.bottom);
-      cut.left = Math.max(cut.left, clip.left - reach.left);
-      cut.right = Math.max(cut.right, reach.right - clip.right);
+      if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+        const clip = node.getBoundingClientRect();
+        cut.top = Math.max(cut.top, clip.top - reach.top);
+        cut.bottom = Math.max(cut.bottom, reach.bottom - clip.bottom);
+        cut.left = Math.max(cut.left, clip.left - reach.left);
+        cut.right = Math.max(cut.right, reach.right - clip.right);
+      }
+      node = node.parentElement;
     }
     return cut;
   }, RING);

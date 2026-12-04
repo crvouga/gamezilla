@@ -11,17 +11,37 @@ export function encodeLogBlock(doc: WorkItemsDocument): string {
   return `${LOG_MARKER} ${Buffer.from(JSON.stringify(doc), 'utf8').toString('base64')}`;
 }
 
+function hasDocumentShell(value: object): boolean {
+  return (
+    'version' in value &&
+    value.version === 1 &&
+    'generatedAt' in value &&
+    typeof value.generatedAt === 'string'
+  );
+}
+
 export function isWorkItemsDocument(
   value: unknown
 ): value is WorkItemsDocument {
   if (typeof value !== 'object' || value === null) return false;
-  const v = value as Record<string, unknown>;
   return (
-    v['version'] === 1 &&
-    Array.isArray(v['items']) &&
-    Array.isArray(v['environments']) &&
-    typeof v['generatedAt'] === 'string'
+    hasDocumentShell(value) &&
+    'items' in value &&
+    Array.isArray(value.items) &&
+    'environments' in value &&
+    Array.isArray(value.environments)
   );
+}
+
+function decodePayload(payload: string): WorkItemsDocument | null {
+  try {
+    const parsed: unknown = JSON.parse(
+      Buffer.from(payload, 'base64').toString('utf8')
+    );
+    return isWorkItemsDocument(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 export function decodeLogBlock(log: string): WorkItemsDocument | null {
@@ -31,12 +51,8 @@ export function decodeLogBlock(log: string): WorkItemsDocument | null {
     const at = line.indexOf(`${LOG_MARKER} `);
     if (at === -1) continue;
     const payload = line.slice(at + LOG_MARKER.length + 1).trim();
-    try {
-      const parsed: unknown = JSON.parse(
-        Buffer.from(payload, 'base64').toString('utf8')
-      );
-      if (isWorkItemsDocument(parsed)) return parsed;
-    } catch {}
+    const document = decodePayload(payload);
+    if (document !== null) return document;
   }
   return null;
 }

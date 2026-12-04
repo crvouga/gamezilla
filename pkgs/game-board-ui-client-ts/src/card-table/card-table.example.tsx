@@ -2,6 +2,7 @@ import {
   CardTable,
   type CardTableCard,
   type CardTableHandCard,
+  type CardTableSeat,
 } from '@pkgs/game-board-ui-client-ts/card-table';
 import { GameTableSeat } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
@@ -34,6 +35,52 @@ export default function CardTableExample(): JSX.Element {
   );
 }
 
+function passingSeats(): readonly CardTableSeat[] {
+  return [
+    {
+      position: 'top',
+      name: 'North',
+      facts: ['13 cards', '12 points'],
+      status: 'Passed',
+      active: false,
+      played: null,
+      testId: 'example-seat-top',
+      player: (
+        <GameTableSeat
+          name="morgan"
+          swatch={{ color: 'player3' }}
+          tags={<Badge intent="neutral" label="North" />}
+          dataSet={{ testid: 'example-seat-top-player' }}
+        />
+      ),
+    },
+    {
+      position: 'left',
+      name: 'West',
+      facts: ['13 cards', '0 points'],
+      active: true,
+      played: card('JC', 'J', 'clubs', 'Jack of clubs'),
+      testId: 'example-seat-left',
+    },
+    {
+      position: 'right',
+      name: 'East',
+      facts: ['13 cards', '26 points'],
+      active: false,
+      played: null,
+      testId: 'example-seat-right',
+    },
+    {
+      position: 'bottom',
+      name: 'South (you)',
+      facts: ['13 cards', '3 points'],
+      active: true,
+      played: null,
+      testId: 'example-seat-bottom',
+    },
+  ];
+}
+
 function PassingTable(): JSX.Element {
   const [selected, setSelected] = createSignal<readonly string[]>([]);
   const [sent, setSent] = createSignal(false);
@@ -54,49 +101,7 @@ function PassingTable(): JSX.Element {
       label="Card table"
       testId="example-card-table"
       center="Choose three cards to pass"
-      seats={[
-        {
-          position: 'top',
-          name: 'North',
-          facts: ['13 cards', '12 points'],
-          status: 'Passed',
-          active: false,
-          played: null,
-          testId: 'example-seat-top',
-          player: (
-            <GameTableSeat
-              name="morgan"
-              swatch={{ color: 'player3' }}
-              tags={<Badge intent="neutral" label="North" />}
-              dataSet={{ testid: 'example-seat-top-player' }}
-            />
-          ),
-        },
-        {
-          position: 'left',
-          name: 'West',
-          facts: ['13 cards', '0 points'],
-          active: true,
-          played: card('JC', 'J', 'clubs', 'Jack of clubs'),
-          testId: 'example-seat-left',
-        },
-        {
-          position: 'right',
-          name: 'East',
-          facts: ['13 cards', '26 points'],
-          active: false,
-          played: null,
-          testId: 'example-seat-right',
-        },
-        {
-          position: 'bottom',
-          name: 'South (you)',
-          facts: ['13 cards', '3 points'],
-          active: true,
-          played: null,
-          testId: 'example-seat-bottom',
-        },
-      ]}
+      seats={passingSeats()}
       hand={hand()}
       handLabel="Your hand"
       cardTestId={(id) => `example-card-${id}`}

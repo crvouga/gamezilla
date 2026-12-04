@@ -2,18 +2,25 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
-  RUNNER_COUNT,
-  RUNNER_RAM_GIB,
-  RUNNER_VCPU,
+  coneTable,
+  familyTable,
+  fitTable,
+  intro,
+  leafPackages,
+  leafTable,
+  summaryTable,
+} from './ci-load-tables';
+import {
   type RunnerFit,
   type RunnerLoad,
   runnerPoolFit,
-  SLACK_SECONDS,
-  SPEC_WORKER_CAP,
-  WARM_START_SECONDS,
-  WORK_BUDGET_SECONDS,
 } from './ci-runner-capacity';
+import { isRecord, type JsonRecord, parseJson } from './json-narrow';
 import { createTaskEstimator } from './verify-task-estimates';
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 const TIERS = ['apps', 'libs', 'pkgs'] as const;
 const DEP_FIELDS = [
@@ -273,20 +280,21 @@ function dependentCounts(
 function reverseDependencies(
   packages: readonly PackageWork[]
 ): Map<string, string[]> {
-  const dependents = new Map(packages.map((pkg) => [pkg.name, [] as string[]]));
+  const dependents = new Map<string, string[]>();
+  for (const pkg of packages) dependents.set(pkg.name, []);
   for (const pkg of packages)
     for (const dep of pkg.dependencies) dependents.get(dep)?.push(pkg.name);
   return dependents;
 }
 
-function coneLoad(
+function reachableDependents(
   name: string,
-  dependents: ReadonlyMap<string, readonly string[]>,
-  own: ReadonlyMap<string, PackageLoad>
-): ConeLoad {
+  dependents: ReadonlyMap<string, readonly string[]>
+): Set<string> {
   const seen = new Set<string>([name]);
   const stack = [name];
-  while (stack.length > 0) {
+  const maxPops = dependents.size + 1;
+  for (let pops = 0; pops < maxPops && stack.length > 0; pops += 1) {
     const current = stack.pop() ?? name;
     for (const next of dependents.get(current) ?? []) {
       if (seen.has(next)) continue;
@@ -294,6 +302,19 @@ function coneLoad(
       stack.push(next);
     }
   }
+  if (stack.length > 0)
+    throw new RangeError(
+      `dependency cone of ${name} exceeds the package graph`
+    );
+  return seen;
+}
+
+function coneLoad(
+  name: string,
+  dependents: ReadonlyMap<string, readonly string[]>,
+  own: ReadonlyMap<string, PackageLoad>
+): ConeLoad {
+  const seen = reachableDependents(name, dependents);
   let seconds = 0;
   let poleSeconds = 0;
   let poleTask = name;
@@ -344,113 +365,29 @@ export function renderMeasuredLoad(report: LoadReport): string {
   ].join('\n');
 }
 
-function intro(report: LoadReport): string {
-  return [
-    'Unmeasured scripts follow `estimateTask`: the family median when that family has a sample, otherwise 60 seconds.',
-    `${String(report.staleCostKeys)} cost keys name tasks outside the current graph and stay out of the cold total.`,
-    'The unit-test median is one second, the recorder floor. A family with no sample, such as an unmeasured `verify:board-contract`, reserves 60 seconds until a cold Verification is harvested.',
-  ].join(' ');
+function costEntry(
+  path: string,
+  id: string,
+  seconds: unknown
+): [string, number] {
+  if (typeof seconds !== 'number') {
+    throw new TypeError(`${path}: ${id} must be a duration in seconds`);
+  }
+  return [id, seconds];
 }
 
-function summaryTable(report: LoadReport): string {
-  return [
-    '| | |',
-    '| --- | --- |',
-    row('Packages', String(report.packages)),
-    row('Verify scripts', String(report.tasks)),
-    row('Measured scripts', String(report.measuredTasks)),
-    row('Estimated scripts', String(report.estimatedTasks)),
-    row('Stale cost keys', String(report.staleCostKeys)),
-    row('Cold CPU', seconds(report.coldSeconds)),
-    row(
-      'Spec parts',
-      `${seconds(report.specSeconds)} across ${String(report.specTasks)} tasks`
-    ),
-    row('Longest task', `${report.poleTask} ${seconds(report.poleSeconds)}`),
-  ].join('\n');
-}
-
-function familyTable(families: readonly FamilyLoad[]): string {
-  const lines = ['| Family | Tasks | CPU |', '| --- | --- | --- |'];
-  for (const family of families)
-    lines.push(
-      `| ${family.family} | ${String(family.tasks)} | ${seconds(family.seconds)} |`
-    );
-  return lines.join('\n');
-}
-
-function leafTable(report: LoadReport): string {
-  return [
-    `${String(report.leaves.length)} leaves have verification scripts. On the warm runner their tasks run together, so the wall clock is the longest task plus the ${String(WARM_START_SECONDS)} s warm start.`,
-    '',
-    '| | |',
-    '| --- | --- |',
-    row('Leaf CPU, median', seconds(report.leafOwnP50)),
-    row('Leaf CPU, 90th percentile', seconds(report.leafOwnP90)),
-    row('Longest leaf task, 90th percentile', seconds(report.leafPoleP90)),
-    row('Longest leaf task', seconds(report.leafPoleMax)),
-  ].join('\n');
-}
-
-function leafPackages(leaves: readonly PackageLoad[]): string {
-  const lines = ['| Package | CPU | Longest task |', '| --- | --- | --- |'];
-  for (const leaf of leaves)
-    lines.push(
-      `| ${leaf.name} | ${seconds(leaf.seconds)} | ${leaf.poleTask} ${seconds(leaf.poleSeconds)} |`
-    );
-  return lines.join('\n');
-}
-
-function coneTable(cones: readonly ConeLoad[]): string {
-  const lines = [
-    'A cone is the package plus every transitive workspace dependent. A source change misses this CPU. The wall clock is the longest task in the cone when the runner has the slots below, because dependents wait on `src`, and `src` is not the long task.',
-    '',
-    '| Package | Packages | CPU | Longest task |',
-    '| --- | --- | --- | --- |',
-  ];
-  for (const cone of cones)
-    lines.push(
-      `| ${cone.name} | ${String(cone.packages)} | ${seconds(cone.seconds)} | ${cone.poleTask} ${seconds(cone.poleSeconds)} |`
-    );
-  return lines.join('\n');
-}
-
-function fitTable(fit: RunnerFit): string {
-  return [
-    `Slot allocation target ${String(WORK_BUDGET_SECONDS)} s. Warm start ${String(WARM_START_SECONDS)} s. Verdict slack ${String(SLACK_SECONDS)} s. Spec workers stay at or under ${String(SPEC_WORKER_CAP)} per runner.`,
-    '',
-    '| | |',
-    '| --- | --- |',
-    row('Runners per verification', String(fit.runners)),
-    row('Spec slots per runner', String(fit.specSlots)),
-    row('Other slots per runner', String(fit.otherSlots)),
-    row('Cores required per runner', String(fit.cores)),
-    row('Memory required per runner', `${String(fit.memoryGib)} GiB`),
-    row('Estimated makespan', seconds(fit.makespanSeconds)),
-    row(
-      'Provision',
-      `${String(RUNNER_COUNT)} × ${String(RUNNER_VCPU)} vCPU, ${String(RUNNER_RAM_GIB)} GB, Linux x64`
-    ),
-    row('Fits', fit.fits ? 'yes' : 'no'),
-  ].join('\n');
-}
-
-function row(label: string, value: string): string {
-  return `| ${label} | ${value} |`;
-}
-
-function seconds(value: number): string {
-  return `${String(value)} s`;
+function readCosts(path: string): Record<string, number> {
+  const parsed = parseJson(readFileSync(path, 'utf8'), isRecord, path);
+  return Object.fromEntries(
+    Object.entries(parsed).map(([id, seconds]) => costEntry(path, id, seconds))
+  );
 }
 
 export function readLoadInput(root: string): LoadInput {
   const packages = TIERS.flatMap((tier) => readTier(join(root, tier)));
-  const costs = JSON.parse(
-    readFileSync(
-      join(root, 'libs/tools-harness-ts/scripts/verify-task-costs.json'),
-      'utf8'
-    )
-  ) as Record<string, number>;
+  const costs = readCosts(
+    join(root, 'libs/tools-harness-ts/scripts/verify-task-costs.json')
+  );
   return { packages, costs };
 }
 
@@ -461,29 +398,28 @@ function readTier(dir: string): PackageWork[] {
   });
 }
 
-function readPackage(path: string): PackageWork | null {
-  let pkg: {
-    name?: unknown;
-    scripts?: unknown;
-    dependencies?: unknown;
-    devDependencies?: unknown;
-    optionalDependencies?: unknown;
-  };
+function readManifestRecord(path: string): JsonRecord | undefined {
   try {
-    pkg = JSON.parse(readFileSync(path, 'utf8')) as typeof pkg;
+    return parseJson(readFileSync(path, 'utf8'), isRecord, path);
   } catch {
-    return null;
+    return undefined;
   }
-  if (typeof pkg.name !== 'string') return null;
-  const scripts = pkg.scripts;
+}
+
+function readPackage(path: string): PackageWork | null {
+  const pkg = readManifestRecord(path);
+  if (pkg === undefined) return null;
+  const name = pkg['name'];
+  if (typeof name !== 'string') return null;
+  const scripts = pkg['scripts'];
   const names =
     typeof scripts === 'object' && scripts !== null
       ? Object.keys(scripts).filter(isCheckTask)
       : [];
-  return { name: pkg.name, dependencies: workspaceDeps(pkg), tasks: names };
+  return { name, dependencies: workspaceDeps(pkg), tasks: names };
 }
 
-function workspaceDeps(pkg: Record<string, unknown>): string[] {
+function workspaceDeps(pkg: JsonRecord): string[] {
   const deps: string[] = [];
   for (const field of DEP_FIELDS) {
     const table = pkg[field];
@@ -504,8 +440,8 @@ if (import.meta.main) {
     const path = join(root, MEASURED_LOAD_PATH);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `# Measured load\n\n${section.trim()}\n`);
-    console.log(`ci-load: wrote ${path}`);
+    printLine(`ci-load: wrote ${path}`);
   } else {
-    console.log(section);
+    printLine(section);
   }
 }

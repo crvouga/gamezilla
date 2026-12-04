@@ -17,84 +17,111 @@ type Subscription = {
   detach: (() => void) | null;
 };
 
+type OfflinePubSubState = {
+  readonly subscriptions: Set<Subscription>;
+  readonly statusListeners: Set<(status: PubSubStatus) => void>;
+  inner: PubSub | null;
+  detachStatus: (() => void) | null;
+  closed: boolean;
+};
+
+function notifyStatusListeners(
+  state: OfflinePubSubState,
+  status: PubSubStatus
+): void {
+  for (const listener of [...state.statusListeners]) listener(status);
+}
+
+function disconnectPubSub(state: OfflinePubSubState): void {
+  if (state.inner === null) return;
+  const live = state.inner;
+  state.inner = null;
+  state.detachStatus?.();
+  state.detachStatus = null;
+  for (const subscription of state.subscriptions) subscription.detach = null;
+  live.close();
+  notifyStatusListeners(state, 'down');
+}
+
+function connectPubSub(
+  state: OfflinePubSubState,
+  offline: OfflineNetworkController,
+  open: () => PubSub | null
+): PubSub | null {
+  if (state.closed || offline.isOffline()) return null;
+  if (state.inner !== null) return state.inner;
+  const live = open();
+  if (live === null) return null;
+  state.inner = live;
+  state.detachStatus = live.onStatus((status) =>
+    notifyStatusListeners(state, status)
+  );
+  for (const subscription of state.subscriptions) {
+    subscription.detach = live.subscribe(
+      subscription.topic,
+      subscription.handler
+    );
+  }
+  notifyStatusListeners(state, live.status());
+  return live;
+}
+
 export function createOfflinePubSub(
   offline: OfflineNetworkController,
   open: () => PubSub | null,
   initial?: PubSub
 ): PubSub {
-  const subscriptions = new Set<Subscription>();
-  const statusListeners = new Set<(status: PubSubStatus) => void>();
-  let inner: PubSub | null = initial ?? null;
-  let detachStatus: (() => void) | null = null;
-  let closed = false;
-  const notify = (status: PubSubStatus): void => {
-    for (const listener of [...statusListeners]) listener(status);
+  const state: OfflinePubSubState = {
+    subscriptions: new Set<Subscription>(),
+    statusListeners: new Set<(status: PubSubStatus) => void>(),
+    inner: initial ?? null,
+    detachStatus: null,
+    closed: false,
   };
-  const disconnect = (): void => {
-    if (inner === null) return;
-    const live = inner;
-    inner = null;
-    detachStatus?.();
-    detachStatus = null;
-    for (const subscription of subscriptions) subscription.detach = null;
-    live.close();
-    notify('down');
-  };
-  const connect = (): PubSub | null => {
-    if (closed || offline.isOffline()) return null;
-    if (inner !== null) return inner;
-    const live = open();
-    if (live === null) return null;
-    inner = live;
-    detachStatus = live.onStatus(notify);
-    for (const subscription of subscriptions) {
-      subscription.detach = live.subscribe(
-        subscription.topic,
-        subscription.handler
-      );
-    }
-    notify(live.status());
-    return live;
-  };
-  if (initial !== undefined) detachStatus = initial.onStatus(notify);
+  if (initial !== undefined)
+    state.detachStatus = initial.onStatus((status) =>
+      notifyStatusListeners(state, status)
+    );
   const stopOffline = offline.subscribe((isOffline) => {
-    if (isOffline) disconnect();
-    else connect();
+    if (isOffline) disconnectPubSub(state);
+    else connectPubSub(state, offline, open);
   });
   return {
     async publish(topic, data) {
-      if (closed) throw new PubSubClosedError();
-      const live = connect();
+      if (state.closed) throw new PubSubClosedError();
+      const live = connectPubSub(state, offline, open);
       if (live === null) throw offlineNetworkError();
       await live.publish(topic, data);
     },
     subscribe(topic, handler) {
-      if (closed) throw new PubSubClosedError();
+      if (state.closed) throw new PubSubClosedError();
       const subscription: Subscription = { topic, handler, detach: null };
-      subscriptions.add(subscription);
-      const live = connect();
+      state.subscriptions.add(subscription);
+      const live = connectPubSub(state, offline, open);
       if (live !== null && subscription.detach === null) {
         subscription.detach = live.subscribe(topic, handler);
       }
       return () => {
         subscription.detach?.();
-        subscriptions.delete(subscription);
+        state.subscriptions.delete(subscription);
       };
     },
     status: () =>
-      closed || offline.isOffline() ? 'down' : (inner?.status() ?? 'down'),
+      state.closed || offline.isOffline()
+        ? 'down'
+        : (state.inner?.status() ?? 'down'),
     onStatus(listener) {
-      if (closed) return () => undefined;
-      statusListeners.add(listener);
-      return () => statusListeners.delete(listener);
+      if (state.closed) return () => undefined;
+      state.statusListeners.add(listener);
+      return () => state.statusListeners.delete(listener);
     },
     close() {
-      if (closed) return;
-      closed = true;
+      if (state.closed) return;
+      state.closed = true;
       stopOffline();
-      disconnect();
-      subscriptions.clear();
-      statusListeners.clear();
+      disconnectPubSub(state);
+      state.subscriptions.clear();
+      state.statusListeners.clear();
     },
   };
 }
@@ -115,82 +142,104 @@ function relayHandlers(
   };
 }
 
+type OfflineRoomState = {
+  readonly frames: Set<(raw: unknown) => void>;
+  readonly relay: ClientTransportHandlers;
+  inner: ClientTransport | null;
+  wanted: boolean;
+  destroyed: boolean;
+};
+
+function disconnectRoom(state: OfflineRoomState): void {
+  if (state.inner === null) return;
+  const live = state.inner;
+  state.inner = null;
+  live.destroy();
+  state.relay.onClose?.();
+}
+
+function attachRoom(
+  state: OfflineRoomState,
+  open: () => ClientTransport
+): ClientTransport {
+  const live = open();
+  live.subscribe((raw) => {
+    for (const handler of [...state.frames]) handler(raw);
+  });
+  live.onHandlers({
+    onOpen: () => state.relay.onOpen?.(),
+    onClose: () => {
+      if (state.inner !== live) return;
+      state.relay.onClose?.();
+    },
+    onError: (error) => state.relay.onError?.(error),
+  });
+  state.inner = live;
+  return live;
+}
+
+async function connectRoom(
+  state: OfflineRoomState,
+  offline: OfflineNetworkController,
+  open: () => ClientTransport
+): Promise<void> {
+  if (state.destroyed) throw new Error('room transport destroyed');
+  state.wanted = true;
+  if (offline.isOffline()) throw offlineNetworkError();
+  await Promise.resolve((state.inner ?? attachRoom(state, open)).connect());
+}
+
 export function createOfflineRoomTransport(
   offline: OfflineNetworkController,
   open: () => ClientTransport
 ): ClientTransport {
-  const frames = new Set<(raw: unknown) => void>();
   const handlers = new Set<ClientTransportHandlers>();
-  const relay = relayHandlers(handlers);
-  let inner: ClientTransport | null = null;
-  let wanted = false;
-  let destroyed = false;
-  const disconnect = (): void => {
-    if (inner === null) return;
-    const live = inner;
-    inner = null;
-    live.destroy();
-    relay.onClose?.();
-  };
-  const attach = (): ClientTransport => {
-    const live = open();
-    live.subscribe((raw) => {
-      for (const handler of [...frames]) handler(raw);
-    });
-    live.onHandlers({
-      onOpen: () => relay.onOpen?.(),
-      onClose: () => {
-        if (inner !== live) return;
-        relay.onClose?.();
-      },
-      onError: (error) => relay.onError?.(error),
-    });
-    inner = live;
-    return live;
-  };
-  const connect = async (): Promise<void> => {
-    if (destroyed) throw new Error('room transport destroyed');
-    wanted = true;
-    if (offline.isOffline()) throw offlineNetworkError();
-    await Promise.resolve((inner ?? attach()).connect());
+  const state: OfflineRoomState = {
+    frames: new Set<(raw: unknown) => void>(),
+    relay: relayHandlers(handlers),
+    inner: null,
+    wanted: false,
+    destroyed: false,
   };
   const stopOffline = offline.subscribe((isOffline) => {
-    if (isOffline) disconnect();
-    else if (wanted && !destroyed) {
-      void connect().catch((error: unknown) => relay.onError?.(error));
+    if (isOffline) disconnectRoom(state);
+    else if (state.wanted && !state.destroyed) {
+      void connectRoom(state, offline, open).catch((error: unknown) =>
+        state.relay.onError?.(error)
+      );
     }
   });
   return {
     get isConnected() {
-      return !offline.isOffline() && (inner?.isConnected ?? false);
+      return !offline.isOffline() && (state.inner?.isConnected ?? false);
     },
-    connect,
+    connect: () => connectRoom(state, offline, open),
     sendJson(payload) {
       if (offline.isOffline()) throw offlineNetworkError();
-      inner?.sendJson(payload);
+      state.inner?.sendJson(payload);
     },
     subscribe(handler) {
-      frames.add(handler);
-      return () => frames.delete(handler);
+      state.frames.add(handler);
+      return () => state.frames.delete(handler);
     },
     onHandlers(handler) {
       handlers.add(handler);
       return () => handlers.delete(handler);
     },
     destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      wanted = false;
+      if (state.destroyed) return;
+      state.destroyed = true;
+      state.wanted = false;
       stopOffline();
-      disconnect();
-      frames.clear();
+      disconnectRoom(state);
+      state.frames.clear();
       handlers.clear();
     },
     probeLiveness() {
-      if (!offline.isOffline()) inner?.probeLiveness?.();
+      if (!offline.isOffline()) state.inner?.probeLiveness?.();
     },
     reconnect() {
-      if (!offline.isOffline()) inner?.reconnect?.();
+      if (!offline.isOffline()) state.inner?.reconnect?.();
     },
   };
 }

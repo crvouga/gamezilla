@@ -58,6 +58,18 @@ test('solving celebrates over the board with the figures and a way to play again
   expect(screen.getByTestId('player')).toBeDefined();
 });
 
+// regression: puzzle-controls-dismiss-celebration
+test('a repeated tap over the movement controls keeps the solved puzzle visible', () => {
+  mount({ complete: true });
+  const overlay = screen.getByTestId('puzzle-solved');
+  const backdrop = overlay.querySelector<HTMLElement>(
+    ':scope > [aria-hidden="true"]'
+  );
+  if (!backdrop) throw new Error('Missing puzzle backdrop');
+  fireEvent.click(backdrop);
+  expect(screen.getByTestId('puzzle-solved-title')).toBeVisible();
+});
+
 test('dismissing the celebration shows the whole board and keeps the commands', () => {
   mount({ complete: true });
   fireEvent.click(screen.getByTestId('game-result-overlay-dismiss'));

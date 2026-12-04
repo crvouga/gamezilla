@@ -1,6 +1,7 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 export const LIGHT_CYCLES_RIDER_NAMES = [
   'Comet',
@@ -10,6 +11,19 @@ export const LIGHT_CYCLES_RIDER_NAMES = [
 ] as const;
 export type LightCyclesRiderName = (typeof LIGHT_CYCLES_RIDER_NAMES)[number];
 export type LightCyclesDirection = 'up' | 'right' | 'down' | 'left';
+const DIRECTIONS = [
+  'up',
+  'right',
+  'down',
+  'left',
+] as const satisfies readonly LightCyclesDirection[];
+
+function directionOf(value: string | null): LightCyclesDirection {
+  const found = DIRECTIONS.find((direction) => direction === value);
+  if (found === undefined)
+    throw new Error(`${String(value)} is not a light cycle direction`);
+  return found;
+}
 
 const SEATS = ['white', 'black', 'red', 'blue'] as const;
 const CUSTOM_BOARD = 'game-session-board';
@@ -101,7 +115,7 @@ function attributeOf(tag: string | null, name: string): string | null {
   const value = tag?.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   if (value === undefined) return null;
   return value.replace(/&(amp|quot|apos|lt|gt|#39);/g, (_, entity: string) =>
-    entity === '#39' ? "'" : ENTITIES[entity]!
+    entity === '#39' ? "'" : present(ENTITIES[entity], 'ENTITIES[entity]')
   );
 }
 
@@ -119,18 +133,26 @@ export function lightCyclesBoardFacts(
   const crashes: string[] = [];
   for (let index = 0; index < count; index++) {
     const head = tag(`arena-rider-${String(index)}`);
-    const name = LIGHT_CYCLES_RIDER_NAMES[index]!;
+    const name = present(
+      LIGHT_CYCLES_RIDER_NAMES[index],
+      'LIGHT_CYCLES_RIDER_NAMES[index]'
+    );
     riders.push({
       name,
       column: Number(attributeOf(head, 'data-x')) + 1,
       row: Number(attributeOf(head, 'data-y')) + 1,
-      heading: attributeOf(head, 'data-heading') as LightCyclesDirection,
-      next: attributeOf(head, 'data-next') as LightCyclesDirection,
+      heading: directionOf(attributeOf(head, 'data-heading')),
+      next: directionOf(attributeOf(head, 'data-next')),
       riding: attributeOf(head, 'data-alive') === 'true',
       steeredHere: attributeOf(head, 'data-controlled') === 'true',
       mark: attributeOf(head, 'data-mark') ?? '',
       trail: trailCells(attributeOf(tag(`arena-trail-${String(index)}`), 'd')),
-      score: Number(attributeOf(tag(`score-${SEATS[index]!}`), 'data-score')),
+      score: Number(
+        attributeOf(
+          tag(`score-${present(SEATS[index], 'SEATS[index]')}`),
+          'data-score'
+        )
+      ),
     });
     const crash = tag(`arena-crash-${String(index)}`);
     if (crash !== null)

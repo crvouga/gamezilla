@@ -1,35 +1,24 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
+import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
+import type { Move, Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { Chess } from 'chess.js';
 import fc from 'fast-check';
+import { withMoveGenerationCounter } from './move-generation-counter';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-type Generator = (this: Chess, ...args: unknown[]) => unknown;
+type Promotion = NonNullable<Move['promotion']>;
 
-function countMoveGeneration() {
-  const proto = Chess.prototype as unknown as Record<string, Generator>;
-  const original = proto['_moves'];
-  if (original === undefined) throw new Error('chess.js has no _moves');
-  const counter = { n: 0 };
-  proto['_moves'] = function (this: Chess, ...args: unknown[]) {
-    counter.n += 1;
-    return original.apply(this, args);
-  };
-  return {
-    counter,
-    restore: () => {
-      proto['_moves'] = original;
-    },
-  };
+function isPromotion(p: string | undefined): p is Promotion {
+  return p === 'n' || p === 'b' || p === 'r' || p === 'q';
 }
 
-let restore: (() => void) | undefined;
-afterEach(() => {
-  restore?.();
-  restore = undefined;
-});
+function squareAt(text: string): Square {
+  if (!isSquare(text)) throw new Error(`not a square: ${text}`);
+  return text;
+}
 
 describe('ChessGame status', () => {
   test('every snapshot agrees with chess.js on check, mate, stalemate and draws', () => {
@@ -48,7 +37,7 @@ describe('ChessGame status', () => {
             const result = game.tryMove({
               from: m.from,
               to: m.to,
-              ...(m.promotion ? { promotion: m.promotion as 'q' } : {}),
+              ...(isPromotion(m.promotion) ? { promotion: m.promotion } : {}),
             });
             ref.move(m);
             const s = game.getSnapshot();
@@ -72,25 +61,27 @@ describe('ChessGame status', () => {
       )
     );
   });
+});
 
+describe('ChessGame move generation cost', () => {
   test('an external position costs at most one legal-move generation', () => {
     const game = new ChessGame(START);
-    const spy = countMoveGeneration();
-    restore = spy.restore;
-    game.applyExternalFen(
-      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
-    );
-    expect(spy.counter.n).toBeLessThanOrEqual(1);
+    withMoveGenerationCounter((generations) => {
+      game.applyExternalFen(
+        'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+      );
+      expect(generations()).toBeLessThanOrEqual(1);
+    });
   });
 
   test('clearing the last-move highlight recomputes nothing', () => {
     const game = new ChessGame(START);
     game.tryMove({ from: 'e2', to: 'e4' });
     const before = game.getSnapshot();
-    const spy = countMoveGeneration();
-    restore = spy.restore;
-    game.clearLastMove();
-    expect(spy.counter.n).toBe(0);
+    withMoveGenerationCounter((generations) => {
+      game.clearLastMove();
+      expect(generations()).toBe(0);
+    });
     const after = game.getSnapshot();
     expect(after.lastMove).toBeNull();
     expect(after.position).toBe(before.position);
@@ -103,8 +94,8 @@ type Uci = `${string}${string}`;
 function drawnAfterEach(game: ChessGame, ucis: readonly Uci[]): boolean[] {
   return ucis.map((uci) => {
     const result = game.tryMove({
-      from: uci.slice(0, 2) as 'a1',
-      to: uci.slice(2, 4) as 'a1',
+      from: squareAt(uci.slice(0, 2)),
+      to: squareAt(uci.slice(2, 4)),
     });
     expect(result.ok).toBe(true);
     return game.getSnapshot().isDraw;

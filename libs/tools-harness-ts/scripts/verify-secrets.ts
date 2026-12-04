@@ -9,7 +9,7 @@ const REPO_ROOT = join(import.meta.dirname, '../../..');
 const range =
   process.env[SECRETS_RANGE_ENV]?.trim() || secretsScanRange(process.env);
 
-console.log(`gitleaks: scanning ${range}`);
+process.stdout.write(`gitleaks: scanning ${range}\n`);
 
 const selected = spawnSync('mise', ['which', 'gitleaks'], {
   cwd: REPO_ROOT,

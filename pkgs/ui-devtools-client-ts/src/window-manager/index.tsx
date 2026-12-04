@@ -39,7 +39,10 @@ import {
   WindowManagerPanelHost,
 } from '../window-manager-parts/index';
 import { WindowManagerSeparator } from '../window-manager-separator/index';
-import { useWindowManagerText } from '../window-manager-text';
+import {
+  useWindowManagerText,
+  type WindowManagerText,
+} from '../window-manager-text';
 import type { WindowPanel } from '../window-manager-types';
 import { WindowManagerWindow } from '../window-manager-window/index';
 import { WindowWorkspace } from './workspace';
@@ -85,58 +88,100 @@ function focusAfter(
   return windowById(next, next.focused)?.active ?? null;
 }
 
-function createWindowManagerApi(
-  props: WindowManagerProps,
-  elements: {
-    readonly root: () => HTMLElement | undefined;
-    readonly frames: () => WindowFrames;
-    readonly layout: () => WindowLayout;
-  },
-  say: (text: string) => void
-): WindowManagerApi {
-  const text = useWindowManagerText();
-  const base = `ui-window-${createUniqueId()}`;
-  const tabs = new Map<string, HTMLElement>();
-  const byId = createMemo(
-    () => new Map(props.panels.map((panel) => [panel.id, panel]))
-  );
+type TabRegistry = Map<string, HTMLElement>;
+
+type TabFocus = {
+  readonly focusTab: () => void;
+  readonly want: (panel: string | null) => void;
+};
+
+type ManagerElements = {
+  readonly root: () => HTMLElement | undefined;
+  readonly frames: () => WindowFrames;
+  readonly layout: () => WindowLayout;
+};
+
+function createTabFocus(
+  layout: () => WindowLayout,
+  tabs: TabRegistry
+): TabFocus {
   let wanted: string | null = null;
   const focusTab = (): void => {
     const tab = wanted === null ? undefined : tabs.get(wanted);
     wanted = null;
     if (tab?.isConnected === true) tab.focus();
   };
-  createEffect(elements.layout, focusTab, { defer: true });
-  const dispatch: WindowManagerApi['dispatch'] = (command, options) => {
-    const before = elements.layout();
+  createEffect(layout, focusTab, { defer: true });
+  return {
+    focusTab,
+    want: (panel) => {
+      wanted = panel;
+    },
+  };
+}
+
+function createDispatch(args: {
+  readonly props: WindowManagerProps;
+  readonly elements: ManagerElements;
+  readonly text: WindowManagerText;
+  readonly byId: () => ReadonlyMap<string, WindowPanel>;
+  readonly say: (text: string) => void;
+  readonly focus: TabFocus;
+}): WindowManagerApi['dispatch'] {
+  return (command, options) => {
+    const before = args.elements.layout();
     const next = applyWindowLayoutCommand(before, command);
-    if (options?.focus === true) wanted = focusAfter(next, command);
+    if (options?.focus === true) args.focus.want(focusAfter(next, command));
     if (sameLayout(before, next)) {
-      if (options?.focus === true) focusTab();
+      if (options?.focus === true) args.focus.focusTab();
       return;
     }
     const title =
-      'panel' in command ? (byId().get(command.panel)?.title ?? '') : '';
-    const said = text.announce(command, title);
-    if (said !== null) say(said);
-    props.onLayoutChange(next, command);
+      'panel' in command ? (args.byId().get(command.panel)?.title ?? '') : '';
+    const said = args.text.announce(command, title);
+    if (said !== null) args.say(said);
+    args.props.onLayoutChange(next, command);
   };
-  const drag = createWindowDrag({
-    root: elements.root,
-    frames: () => elements.frames().windows,
-    enabled: () => props.compact !== true,
+}
+
+function createManagerDrag(args: {
+  readonly props: WindowManagerProps;
+  readonly elements: ManagerElements;
+  readonly tabs: TabRegistry;
+  readonly dispatch: WindowManagerApi['dispatch'];
+}): WindowManagerApi['drag'] {
+  return createWindowDrag({
+    root: args.elements.root,
+    frames: () => args.elements.frames().windows,
+    enabled: () => args.props.compact !== true,
     tabsOf: (window, except) =>
-      (windowById(elements.layout(), window)?.tabs ?? []).flatMap((id) => {
-        const tab = id === except ? undefined : tabs.get(id);
+      (windowById(args.elements.layout(), window)?.tabs ?? []).flatMap((id) => {
+        const tab = id === except ? undefined : args.tabs.get(id);
         return tab?.isConnected === true ? [tab] : [];
       }),
     onDrop: (state) => {
       if (state.target === null) return;
-      dispatch(
+      args.dispatch(
         windowDropCommand(state.panel, state.target, state.index ?? undefined)
       );
     },
   });
+}
+
+function createWindowManagerApi(
+  props: WindowManagerProps,
+  elements: ManagerElements,
+  say: (text: string) => void
+): WindowManagerApi {
+  const text = useWindowManagerText();
+  const base = `ui-window-${createUniqueId()}`;
+  const tabs: TabRegistry = new Map<string, HTMLElement>();
+  const byId = createMemo(
+    () => new Map(props.panels.map((panel) => [panel.id, panel]))
+  );
+  const focus = createTabFocus(elements.layout, tabs);
+  const dispatch = createDispatch({ props, elements, text, byId, say, focus });
+  const drag = createManagerDrag({ props, elements, tabs, dispatch });
   return {
     layout: elements.layout,
     panel: (id) => byId().get(id),
@@ -161,6 +206,60 @@ function createWindowManagerApi(
         ?.focus(),
     menuActions: () => props.menuActions ?? [],
   };
+}
+
+function WindowManagerParts(props: {
+  readonly frames: () => WindowFrames;
+  readonly layout: () => WindowLayout;
+  readonly panels: () => readonly WindowPanel[];
+}): JSX.Element {
+  const frameOf = (id: string) =>
+    props.frames().windows.find((frame) => frame.id === id);
+  const separatorKeys = createMemo(() =>
+    props
+      .frames()
+      .separators.map((item) => `${item.split}:${String(item.index)}`)
+  );
+  const open = createMemo(() =>
+    props
+      .panels()
+      .map((panel) => panel.id)
+      .filter((id) => windowOfPanel(props.layout(), id) !== null)
+  );
+  return (
+    <>
+      <For each={props.frames().windows.map((frame) => frame.id)}>
+        {(id, index) => (
+          <WindowManagerWindow
+            windowId={id}
+            position={index() + 1}
+            count={props.frames().windows.length}
+            rect={frameOf(id)?.rect ?? { left: 0, top: 0, width: 0, height: 0 }}
+          />
+        )}
+      </For>
+      <For each={separatorKeys()}>
+        {(_, index) => {
+          const frame = () => props.frames().separators[index()];
+          return (
+            <Show when={frame()}>
+              {(item) => <WindowManagerSeparator frame={item()} />}
+            </Show>
+          );
+        }}
+      </For>
+      <For each={open()}>
+        {(id) => (
+          <WindowManagerPanelHost
+            panelId={id}
+            frames={props.frames().windows}
+          />
+        )}
+      </For>
+      <WindowManagerEmpty when={props.frames().windows.length === 0} />
+      <WindowManagerDropPreview />
+    </>
+  );
 }
 
 /**
@@ -242,16 +341,6 @@ export function WindowManager(props: WindowManagerProps): JSX.Element {
     { root: () => root, frames, layout },
     say
   );
-  const frameOf = (id: string) =>
-    frames().windows.find((frame) => frame.id === id);
-  const separatorKeys = createMemo(() =>
-    frames().separators.map((item) => `${item.split}:${String(item.index)}`)
-  );
-  const open = createMemo(() =>
-    props.panels
-      .map((panel) => panel.id)
-      .filter((id) => windowOfPanel(layout(), id) !== null)
-  );
   return (
     <WindowManagerContext value={api}>
       <WindowWorkspace
@@ -273,35 +362,11 @@ export function WindowManager(props: WindowManagerProps): JSX.Element {
         {...dataAttrs({ dragging: String(api.drag.state() !== null) })}
       >
         <VisuallyHidden id={api.hintId}>{text.hint()}</VisuallyHidden>
-        <For each={frames().windows.map((frame) => frame.id)}>
-          {(id, index) => (
-            <WindowManagerWindow
-              windowId={id}
-              position={index() + 1}
-              count={frames().windows.length}
-              rect={
-                frameOf(id)?.rect ?? { left: 0, top: 0, width: 0, height: 0 }
-              }
-            />
-          )}
-        </For>
-        <For each={separatorKeys()}>
-          {(_, index) => {
-            const frame = () => frames().separators[index()];
-            return (
-              <Show when={frame()}>
-                {(item) => <WindowManagerSeparator frame={item()} />}
-              </Show>
-            );
-          }}
-        </For>
-        <For each={open()}>
-          {(id) => (
-            <WindowManagerPanelHost panelId={id} frames={frames().windows} />
-          )}
-        </For>
-        <WindowManagerEmpty when={frames().windows.length === 0} />
-        <WindowManagerDropPreview />
+        <WindowManagerParts
+          frames={frames}
+          layout={layout}
+          panels={() => props.panels}
+        />
         <VisuallyHidden role="status" aria-live="polite">
           {said()}
         </VisuallyHidden>

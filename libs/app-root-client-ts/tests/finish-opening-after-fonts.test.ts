@@ -114,3 +114,21 @@ test('a cancelled handoff stops its wait for slow fonts', () => {
   expect(revealed).toBe(false);
   expect(time.clock.pendingOneShotCount()).toBe(0);
 });
+
+test('already-loaded body fonts reveal synchronously without waiting on timers', () => {
+  const time = createHarnessClock();
+  let revealed = false;
+  finishOpeningAfterFonts({
+    fonts: {
+      ready: Promise.resolve(document.fonts),
+      check: () => true,
+      load: () => new Promise<FontFace[]>(() => undefined),
+    },
+    timers: time.timers,
+    finish: () => {
+      revealed = true;
+    },
+  });
+  expect(revealed).toBe(true);
+  expect(time.clock.pendingOneShotCount()).toBe(0);
+});

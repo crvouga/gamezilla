@@ -3,6 +3,7 @@ import { simulationRoomFixture } from '@libs/game-session-harness-ts/simulation-
 import { virtualFrames } from '@libs/game-session-harness-ts/simulation-room-presentation';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { RequestSimulationSnapshot } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -22,7 +23,7 @@ async function createNetworkSurface(session: Session) {
     ),
     topic: 'space:race',
   });
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
+  Object.assign(session, { waitForIdle: kit.drain });
   const positions = new Map<string, string | null>();
   const distances = new Map<string, number[]>();
   const errors: unknown[] = [];
@@ -34,8 +35,11 @@ async function createNetworkSurface(session: Session) {
   for (const identity of ['alice', 'bob', 'eve']) {
     const client = await kit.addClient({ id: identity });
     await kit.drain();
-    const room = client.room()!;
-    const game = GameSessionsAttr.from(room.getSnapshot()).current!;
+    const room = present(client.room(), 'client.room()');
+    const game = present(
+      GameSessionsAttr.from(room.getSnapshot()).current,
+      'GameSessionsAttr.from(room.getSnapshot()).current'
+    );
     const connection = connectRoomSimulation({
       room,
       game,
@@ -77,11 +81,23 @@ export const impairNetwork = defineAction({
       ? s.kit.net('eve').set({ toClient: 'hold' })
       : null;
     try {
-      s.connections.get('alice')!.replica.control('white', 4);
-      s.connections.get('bob')!.replica.control('black', 7);
+      present(
+        s.connections.get('alice'),
+        "s.connections.get('alice')"
+      ).replica.control('white', 4);
+      present(
+        s.connections.get('bob'),
+        "s.connections.get('bob')"
+      ).replica.control('black', 7);
       for (let frame = 0; frame < 12; frame++) {
-        s.connections.get('alice')!.replica.pump();
-        s.connections.get('bob')!.replica.pump();
+        present(
+          s.connections.get('alice'),
+          "s.connections.get('alice')"
+        ).replica.pump();
+        present(
+          s.connections.get('bob'),
+          "s.connections.get('bob')"
+        ).replica.pump();
         await s.kit.scheduler.runFor(40);
       }
     } finally {
@@ -99,7 +115,9 @@ export const settleNetwork = defineAction({
     await s.kit.server.setAvailability(false);
     await s.kit.drain();
     for (const client of s.kit.clients.values())
-      client.room()!.sendSignal(RequestSimulationSnapshot({ version: 1 }));
+      present(client.room(), 'client.room()').sendSignal(
+        RequestSimulationSnapshot({ version: 1 })
+      );
     await s.kit.runFor(20);
   },
 });

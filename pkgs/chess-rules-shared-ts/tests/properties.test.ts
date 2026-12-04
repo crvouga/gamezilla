@@ -11,14 +11,14 @@ import {
   uciFromSan,
 } from '@pkgs/chess-rules-shared-ts/moves';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import { Chess } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
 import fc from 'fast-check';
 
 const KIWIPETE =
   'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
 const SEED = 20260919;
 
-function kingSquare(fen: string, color: 'w' | 'b'): string | null {
+function kingSquare(fen: string, color: 'w' | 'b'): Square | null {
   const chess = new Chess(fen);
   for (const row of chess.board()) {
     for (const cell of row) {
@@ -37,7 +37,10 @@ function walk(startFen: string, picks: readonly number[]): void {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) expect(serializeFen(parsed.fields)).toBe(fen);
     if (moves.length === 0) return;
-    const move = moves[pick % moves.length]!;
+    const move = moves[pick % moves.length];
+    if (move === undefined) {
+      throw new Error('expected a legal move to be present');
+    }
     expect(uciFromSan(fen, move.san)).toBe(move.uci);
     const mover = parsed.ok ? parsed.fields.sideToMove : 'w';
     const result = applyUci(fen, move.uci);
@@ -45,9 +48,11 @@ function walk(startFen: string, picks: readonly number[]): void {
     if (!result.ok) return;
     expect(result.san).toBe(move.san);
     const king = kingSquare(result.fen, mover);
-    expect(king).not.toBeNull();
+    if (king === null) {
+      throw new Error('expected a king square to be present');
+    }
     expect(
-      new Chess(result.fen).isAttacked(king as never, mover === 'w' ? 'b' : 'w')
+      new Chess(result.fen).isAttacked(king, mover === 'w' ? 'b' : 'w')
     ).toBe(false);
     fen = result.fen;
   }

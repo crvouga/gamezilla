@@ -7,9 +7,9 @@ import type {
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
+import { COUNTING_RACE_FIXTURES } from './counting-race-fixtures';
 import {
   COUNTING_RACE_CLIENT,
-  COUNTING_RACE_FIXTURES,
   COUNTING_RACE_GAME,
   type COUNTING_RACE_SHARED,
   COUNTING_RACE_TURN_GAME,

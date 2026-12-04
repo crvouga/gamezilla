@@ -7,10 +7,10 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
+const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
+
 function tokenHex(name: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
-  );
+  return palette[name]?.slice(0, 7) ?? '';
 }
 
 function luminance(hex: string): number {

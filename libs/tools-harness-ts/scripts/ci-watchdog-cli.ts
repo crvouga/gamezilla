@@ -1,7 +1,15 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok clock filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
+import {
+  arrayOf,
+  type Guard,
+  isSafeInteger,
+  isString,
+  objectOf,
+  parseChecked,
+} from './checked-shape';
 import { type CiBudgets, parseCiBudgets } from './ci-budgets';
 import {
   ACTIVE_STATUSES,
@@ -16,6 +24,10 @@ import {
   type WatchdogAction,
 } from './ci-watchdog';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export type Gh = (args: readonly string[]) => string;
 
 export type WatchdogResult = {
@@ -29,11 +41,41 @@ const RUN_FIELDS =
 const JOB_FIELDS =
   '{name, status, conclusion, createdAt: .created_at, startedAt: .started_at, completedAt: .completed_at, steps: [.steps[]? | {name, status, startedAt: .started_at, completedAt: .completed_at}]}';
 
-function jsonLines<T>(text: string): readonly T[] {
+const isNullableString: Guard<string | null> = (
+  value
+): value is string | null => value === null || isString(value);
+
+const runSnapshotGuard = objectOf({
+  id: isSafeInteger,
+  path: isString,
+  displayTitle: isString,
+  status: isString,
+  createdAt: isString,
+  url: isString,
+});
+
+const stepSnapshotGuard = objectOf({
+  name: isString,
+  status: isString,
+  startedAt: isNullableString,
+  completedAt: isNullableString,
+});
+
+const jobSnapshotGuard = objectOf({
+  name: isString,
+  status: isString,
+  conclusion: isNullableString,
+  createdAt: isString,
+  startedAt: isNullableString,
+  completedAt: isNullableString,
+  steps: arrayOf(stepSnapshotGuard),
+});
+
+function jsonLines<T>(text: string, guard: Guard<T>): readonly T[] {
   return text
     .split('\n')
     .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as T);
+    .map((line) => parseChecked(guard, line, 'a gh JSON line'));
 }
 
 export function activeRuns(gh: Gh, repo: string): readonly RunSnapshot[] {
@@ -52,7 +94,8 @@ export function activeRuns(gh: Gh, repo: string): readonly RunSnapshot[] {
       '--jq',
       `.workflow_runs[] | ${RUN_FIELDS} | tojson`,
     ]);
-    for (const run of jsonLines<RunSnapshot>(output)) seen.set(run.id, run);
+    for (const run of jsonLines(output, runSnapshotGuard))
+      seen.set(run.id, run);
   }
   return [...seen.values()];
 }
@@ -62,7 +105,7 @@ export function runJobs(
   repo: string,
   run: RunSnapshot
 ): readonly JobSnapshot[] {
-  return jsonLines<JobSnapshot>(
+  return jsonLines(
     gh([
       'api',
       '--paginate',
@@ -75,7 +118,8 @@ export function runJobs(
       'per_page=100',
       '--jq',
       `.jobs[] | ${JOB_FIELDS} | tojson`,
-    ])
+    ]),
+    jobSnapshotGuard
   );
 }
 
@@ -179,7 +223,7 @@ function main(): number {
     repo,
     nowSeconds: Math.floor(Date.now() / 1000),
   });
-  console.log(result.report);
+  printLine(result.report);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary !== undefined && summary !== '')
     appendFileSync(summary, `${result.report}\n`);
