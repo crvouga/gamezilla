@@ -1,4 +1,5 @@
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   CancelScheduleEffect,
   ROOM_SCHEDULER_IDENTITY,
@@ -11,6 +12,7 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { SimulationResult } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { finishGameSession } from './game-session-play';
 import { changedGameSessions, refuseGameSession } from './game-session-result';
 import {
@@ -44,7 +46,7 @@ export function simulationCustomEffects(
           id: SIMULATION_DISCONNECT_SCHEDULE,
           at: execution.expiresAt,
           payload: ExpireSimulation({
-            gameId: game!.id,
+            gameId: present(game, 'game').id,
             epoch: execution.epoch,
             expiresAt: execution.expiresAt,
           }),
@@ -70,6 +72,61 @@ function recordSimulationGames(
     : changed;
 }
 
+function runningCheckpointGame(
+  game: GameSession | null,
+  checkpoint: SimulationCheckpoint
+): GameSession | null {
+  if (game === null || game.id !== checkpoint.gameId) return null;
+  return game.status === 'active' ? game : null;
+}
+
+function decodedLiveState(
+  game: GameSession,
+  checkpoint: SimulationCheckpoint,
+  rules: TurnGames
+) {
+  const simulation = rules.simulation(rules.forPosition(game.fen).id);
+  const decoded = simulation?.codec.decode(checkpoint.position);
+  if (
+    simulation === undefined ||
+    decoded == null ||
+    !rules.forPosition(game.fen).recognizes(checkpoint.position)
+  )
+    return null;
+  return { simulation, decoded };
+}
+
+function checkpointedGameSession(
+  game: GameSession,
+  checkpoint: SimulationCheckpoint,
+  result: SimulationResult | null,
+  ctx: GameCommandContext
+): GameSession {
+  const execution = {
+    ...checkpoint.execution,
+    phase:
+      result === null ? checkpoint.execution.phase : ('completed' as const),
+    expiresAt: result === null ? checkpoint.execution.expiresAt : null,
+  };
+  const recorded: GameSession = {
+    ...game,
+    fen: checkpoint.position,
+    execution,
+    revision: game.revision + 1,
+  };
+  if (result !== null)
+    return finishGameSession(
+      recorded,
+      result.winner === 'draw'
+        ? 'draw'
+        : `${result.winner} wins by ${result.reason}`,
+      ctx.ts
+    );
+  if (execution.phase === 'abandoned')
+    return finishGameSession(recorded, 'cancelled', ctx.ts);
+  return recorded;
+}
+
 export function checkpointRoomSimulation(
   state: RoomState,
   ctx: GameCommandContext,
@@ -79,56 +136,44 @@ export function checkpointRoomSimulation(
   if (ctx.identity !== ROOM_SERVICE_IDENTITY)
     return refuseGameSession('only the game authority records live state');
   const games = GameSessionsAttr.from(state);
-  const game = games.current;
-  if (
-    game === null ||
-    game.id !== checkpoint.gameId ||
-    game.status !== 'active'
-  )
-    return refuseGameSession('this game is no longer running');
+  const game = runningCheckpointGame(games.current, checkpoint);
+  if (game === null) return refuseGameSession('this game is no longer running');
   if (staleSimulationCheckpoint(game.execution, checkpoint))
     return recordSimulationGames(games, ctx, rules);
   if (!validSimulationCheckpoint(game.execution, checkpoint))
     return refuseGameSession('this live state belongs to an earlier game');
-  const simulation = rules.simulation(rules.forPosition(game.fen).id);
-  const decoded = simulation?.codec.decode(checkpoint.position);
+  const live = decodedLiveState(game, checkpoint, rules);
+  if (live === null) return refuseGameSession('invalid live game state');
   if (
-    simulation === undefined ||
-    decoded == null ||
-    !rules.forPosition(game.fen).recognizes(checkpoint.position)
-  )
-    return refuseGameSession('invalid live game state');
-  if (
-    simulationCommandKey(simulation, game.fen) !==
-    simulationCommandKey(simulation, checkpoint.position)
+    simulationCommandKey(live.simulation, game.fen) !==
+    simulationCommandKey(live.simulation, checkpoint.position)
   )
     return recordSimulationGames(games, ctx, rules);
-  const result = simulation.result(decoded);
-  const execution = {
-    ...checkpoint.execution,
-    phase:
-      result === null ? checkpoint.execution.phase : ('completed' as const),
-    expiresAt: result === null ? checkpoint.execution.expiresAt : null,
-  };
-  if (result === null && execution.phase === 'completed')
+  const result = live.simulation.result(live.decoded);
+  if (result === null && checkpoint.execution.phase === 'completed')
     return refuseGameSession('the game has not finished');
-  let next: GameSession = {
-    ...game,
-    fen: checkpoint.position,
-    execution,
-    revision: game.revision + 1,
-  };
-  if (result !== null)
-    next = finishGameSession(
-      next,
-      result.winner === 'draw'
-        ? 'draw'
-        : `${result.winner} wins by ${result.reason}`,
-      ctx.ts
-    );
-  else if (execution.phase === 'abandoned')
-    next = finishGameSession(next, 'cancelled', ctx.ts);
+  const next = checkpointedGameSession(game, checkpoint, result, ctx);
   return recordSimulationGames({ ...games, current: next }, ctx, rules);
+}
+
+function awaitedRoomExpiry(
+  game: GameSession | null,
+  expiry: SimulationExpiry,
+  now: number
+) {
+  if (game === null) return null;
+  const execution = game.execution;
+  if (
+    game.status !== 'active' ||
+    execution === undefined ||
+    game.id !== expiry.gameId ||
+    execution.epoch !== expiry.epoch ||
+    !simulationAwaitsAbsence(execution) ||
+    execution.expiresAt !== expiry.expiresAt ||
+    now < expiry.expiresAt
+  )
+    return null;
+  return { game, execution };
 }
 
 export function expireRoomSimulation(
@@ -142,19 +187,10 @@ export function expireRoomSimulation(
       'only the game authority ends an interrupted game'
     );
   const games = GameSessionsAttr.from(state);
-  const game = games.current;
-  const execution = game?.execution;
-  if (
-    game === null ||
-    game.status !== 'active' ||
-    execution === undefined ||
-    game.id !== expiry.gameId ||
-    execution.epoch !== expiry.epoch ||
-    !simulationAwaitsAbsence(execution) ||
-    execution.expiresAt !== expiry.expiresAt ||
-    ctx.ts < expiry.expiresAt
-  )
+  const due = awaitedRoomExpiry(games.current, expiry, ctx.ts);
+  if (due === null)
     return refuseGameSession('this interruption is no longer current');
+  const { game, execution } = due;
   const winner = simulationAbsenceWinner(game.sides, execution.missing);
   const abandoned = winner === null;
   const outcome = abandoned

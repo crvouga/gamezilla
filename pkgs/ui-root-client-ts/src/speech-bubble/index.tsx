@@ -101,6 +101,65 @@ function WholeMessageToggle(props: {
   );
 }
 
+type SpeechBubbleCut = Parameters<typeof WholeMessageToggle>[0]['cut'];
+
+function SpeechBubbleText(props: {
+  text: string;
+  loading: boolean;
+  lines: number;
+  fixed: boolean;
+  open: boolean;
+  cut: SpeechBubbleCut;
+  setWords: (element: HTMLElement) => void;
+  onToggle: () => void;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.loading && props.text.trim().length === 0}
+      fallback={
+        <div
+          class={
+            props.open
+              ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
+              : 'box flex-row items-center gap-2'
+          }
+        >
+          <p
+            ref={props.setWords}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            class="text text-text min-w-0 flex-1"
+            style={{
+              'line-height': `${BUBBLE_LINE_HEIGHT}px`,
+              'overflow-wrap': 'anywhere',
+              ...(props.fixed && !props.open
+                ? {
+                    display: '-webkit-box',
+                    '-webkit-box-orient': 'vertical',
+                    '-webkit-line-clamp': String(props.lines),
+                    overflow: 'hidden',
+                  }
+                : {}),
+            }}
+          >
+            {props.text}
+          </p>
+          <Show when={props.fixed}>
+            <WholeMessageToggle
+              cut={props.cut}
+              open={props.open}
+              onToggle={props.onToggle}
+            />
+          </Show>
+        </div>
+      }
+    >
+      <TypingDots color="textSecondary" height={BUBBLE_LINE_HEIGHT} />
+    </Show>
+  );
+}
+
 /** Words stay readable while speech loads. The live region remains mounted
  * as messages change; its minimum height reserves space without truncating
  * words, and shorter words sit in its middle, level with the speaker. */
@@ -134,49 +193,16 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
           class="box shrink-0 justify-center"
           style={{ 'min-height': `${room()}px` }}
         >
-          <Show
-            when={props.loading === true && props.text.trim().length === 0}
-            fallback={
-              <div
-                class={
-                  open()
-                    ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
-                    : 'box flex-row items-center gap-2'
-                }
-              >
-                <p
-                  ref={setWords}
-                  role="status"
-                  aria-live="polite"
-                  aria-atomic="true"
-                  class="text text-text min-w-0 flex-1"
-                  style={{
-                    'line-height': `${BUBBLE_LINE_HEIGHT}px`,
-                    'overflow-wrap': 'anywhere',
-                    ...(fixed() && !open()
-                      ? {
-                          display: '-webkit-box',
-                          '-webkit-box-orient': 'vertical',
-                          '-webkit-line-clamp': String(lines()),
-                          overflow: 'hidden',
-                        }
-                      : {}),
-                  }}
-                >
-                  {props.text}
-                </p>
-                <Show when={fixed()}>
-                  <WholeMessageToggle
-                    cut={cut()}
-                    open={open()}
-                    onToggle={() => setOpened((now) => !now)}
-                  />
-                </Show>
-              </div>
-            }
-          >
-            <TypingDots color="textSecondary" height={BUBBLE_LINE_HEIGHT} />
-          </Show>
+          <SpeechBubbleText
+            text={props.text}
+            loading={props.loading === true}
+            lines={lines()}
+            fixed={fixed()}
+            open={open()}
+            cut={cut()}
+            setWords={(element) => setWords(element)}
+            onToggle={() => setOpened((now) => !now)}
+          />
         </div>
       </div>
     </div>

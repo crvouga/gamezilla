@@ -37,6 +37,8 @@ export const SAMPLE = 'one,pile:7:black,take1,1275,';
 export const BROKEN_LINE = ['take1,', 'take1 bad,'] as const;
 const SOURCE = PILE_OFFER.source.key;
 
+type ConcurrentPostgres = Awaited<ReturnType<typeof openConcurrentPostgres>>;
+
 export async function openCatalogueLoadHost() {
   const postgres = await openConcurrentPostgres('pool');
   try {
@@ -69,15 +71,8 @@ export async function openCatalogueLoadHost() {
   }
 }
 
-function catalogueLoadHost(
-  postgres: Awaited<ReturnType<typeof openConcurrentPostgres>>
-) {
-  const store = new ObjectStoreImplInMemory();
-  let id = 0;
-  let checkpoint = 0;
-  const createId = () => `id-${++id}`;
-  const clock = { now: () => Date.parse(AT) };
-  const env = (actorId: string): MutationEnv => ({
+function catalogueEnv(createId: () => string) {
+  return (actorId: string): MutationEnv => ({
     actorId,
     accountId: actorId,
     deviceId: 'phone',
@@ -85,7 +80,13 @@ function catalogueLoadHost(
     now: () => new Date(AT),
     createId,
   });
-  const run = <A>(mutation: Mutation<A>, args: A, actorId = 'manager') =>
+}
+
+function catalogueRunner(
+  postgres: ConcurrentPostgres,
+  env: ReturnType<typeof catalogueEnv>
+) {
+  return <A>(mutation: Mutation<A>, args: A, actorId = 'manager') =>
     postgres.db.transaction(async (tx) => {
       const mutationEnv = env(actorId);
       const wrapped = wrapMutationDb(tx, mutationEnv).tx;
@@ -98,38 +99,54 @@ function catalogueLoadHost(
       });
       await mutation.run({ tx: wrapped, env: mutationEnv }, args);
     });
+}
+
+function pileOutboxRegistry(): OutboxConsumerRegistry {
   const registry = new OutboxConsumerRegistry();
   for (const server of catalogueLoadServers(PILE_GAMES))
     server.registerOutbox?.(registry);
-  const published: { topic: string; data: unknown }[] = [];
+  return registry;
+}
+
+type OutboxWiring = {
+  readonly store: ObjectStoreImplInMemory;
+  readonly clock: { now: () => number };
+  readonly createId: () => string;
+  readonly registry: OutboxConsumerRegistry;
+  readonly published: { topic: string; data: unknown }[];
+};
+
+function notifyingDrain(postgres: ConcurrentPostgres, wiring: OutboxWiring) {
+  let checkpoint = 0;
+  return () =>
+    drainAndNotifyOutbox({
+      db: postgres.db,
+      nextCheckpoint: () => String(++checkpoint),
+      clock: wiring.clock,
+      createId: wiring.createId,
+      consumerRegistry: wiring.registry,
+      topicMap: {
+        ...GAME_PUZZLE_SUB.topicMap,
+        ...PUZZLE_CATALOGUE_SUB.topicMap,
+      },
+      objectStore: wiring.store,
+      pubsub: {
+        publish: async (topic, data) => {
+          wiring.published.push({ topic, data });
+        },
+        subscribe: () => () => {},
+        status: () => 'connected',
+        onStatus: () => () => {},
+        close() {},
+      },
+    });
+}
+
+function uploadSteps(
+  store: ObjectStoreImplInMemory,
+  run: ReturnType<typeof catalogueRunner>
+) {
   return {
-    published,
-    drainAndNotify: () =>
-      drainAndNotifyOutbox({
-        db: postgres.db,
-        nextCheckpoint: () => String(++checkpoint),
-        clock,
-        createId,
-        consumerRegistry: registry,
-        topicMap: {
-          ...GAME_PUZZLE_SUB.topicMap,
-          ...PUZZLE_CATALOGUE_SUB.topicMap,
-        },
-        objectStore: store,
-        pubsub: {
-          publish: async (topic, data) => {
-            published.push({ topic, data });
-          },
-          subscribe: () => () => {},
-          status: () => 'connected',
-          onStatus: () => () => {},
-          close() {},
-        },
-      }),
-    ...postgres,
-    store,
-    env,
-    run,
     stage: (uploadId: string, part: number, content: string) =>
       writeUtf8(
         store,
@@ -152,6 +169,32 @@ function catalogueLoadHost(
       ),
     stop: (uploadId: string, actorId = 'manager') =>
       run(stopCatalogueLoad, { uploadId }, actorId),
+  };
+}
+
+function catalogueLoadHost(postgres: ConcurrentPostgres) {
+  const store = new ObjectStoreImplInMemory();
+  let id = 0;
+  const createId = () => `id-${++id}`;
+  const clock = { now: () => Date.parse(AT) };
+  const env = catalogueEnv(createId);
+  const run = catalogueRunner(postgres, env);
+  const registry = pileOutboxRegistry();
+  const published: { topic: string; data: unknown }[] = [];
+  return {
+    published,
+    drainAndNotify: notifyingDrain(postgres, {
+      store,
+      clock,
+      createId,
+      registry,
+      published,
+    }),
+    ...postgres,
+    store,
+    env,
+    run,
+    ...uploadSteps(store, run),
     drain: () =>
       drainOutbox({
         db: postgres.db,

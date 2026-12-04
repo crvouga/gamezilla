@@ -8,19 +8,28 @@ import {
   type RealtimeDeviceProfile,
   slowLiveStorage,
 } from '@libs/game-session-harness-ts/simulation-room-presentation';
+import { lightCyclesBotInput } from '@libs/light-cycles-shared-ts/light-cycles-bot';
 import { lightCyclesDuelShared } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import {
   lightCyclesMode,
   lightCyclesModeConfig,
+  lightCyclesPositionCodec,
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import { ROOM_VIRTUAL_RUNTIME } from '@pkgs/room-root-harness-ts/boot';
 import { createRoomHarnessRuntime } from '@pkgs/room-root-harness-ts/create-room-harness';
 
 const game = lightCyclesDuelShared;
-const simulation = game.registration.simulation!;
+const simulation = present(
+  game.registration.simulation,
+  'game.registration.simulation'
+);
+const DUEL_CODEC = lightCyclesPositionCodec(lightCyclesMode(2));
+const DUEL_CONFIG = lightCyclesModeConfig(lightCyclesMode(2));
+const DUEL_BOT = lightCyclesBotInput(DUEL_CONFIG);
 
 export type LightCyclesFrameProfile = RealtimeDeviceProfile & {
   readonly play: 'bot' | 'two-devices';
@@ -39,14 +48,25 @@ export type LightCyclesFrameReport = {
   }[];
 };
 
-type Rider = LightCyclesState['riders'][number];
+type FrameDevice = {
+  readonly id: string;
+  readonly side: 'white' | 'black';
+  shown: LightCyclesState | null;
+  connection: ReturnType<typeof connectSimulationRoomFixture> | null;
+};
 
-async function createFrameRide(
+type FrameEnv = {
+  readonly profile: LightCyclesFrameProfile;
+  readonly timers: ReturnType<typeof browserTimers>;
+  readonly display: ReturnType<typeof displayFrames>;
+  readonly errors: unknown[];
+};
+
+async function openFrameRoom(
   session: Session,
+  id: string,
   profile: LightCyclesFrameProfile
 ) {
-  const id = session.ports.createId();
-  const people = profile.play === 'bot' ? ['alice'] : ['alice', 'bob'];
   const kit = await createRoomHarnessRuntime({
     session,
     module: simulationRoomFixture(
@@ -61,77 +81,110 @@ async function createFrameRide(
     ),
     topic: 'space:light-cycles-frames',
   });
-  (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
+  Object.assign(session, { waitForIdle: kit.drain });
+  return kit;
+}
+
+function presentView(
+  device: FrameDevice,
+  view: {
+    readonly position: string | null;
+    readonly paused: boolean;
+    readonly stale: boolean;
+  },
+  errors: unknown[]
+): void {
+  const state =
+    view.position === null ? null : DUEL_CODEC.decode(view.position);
+  if (view.position !== null && state === null)
+    errors.push(new Error('invalid presented arena'));
+  device.shown = view.paused || view.stale ? null : state;
+}
+
+async function attachDevice(
+  session: Session,
+  kit: Awaited<ReturnType<typeof openFrameRoom>>,
+  env: FrameEnv,
+  person: string
+): Promise<FrameDevice> {
+  const client = await kit.addClient({ id: person });
+  await kit.drain();
+  kit.net(person).set(env.profile.network);
+  const device: FrameDevice = {
+    id: person,
+    side: person === 'alice' ? 'white' : 'black',
+    shown: null,
+    connection: null,
+  };
+  const connection = connectSimulationRoomFixture(game, {
+    owner: person,
+    room: slowLiveStorage(
+      present(client.room(), 'client.room()'),
+      session,
+      env.profile.storageMs
+    ),
+    clock: session.ports.clock,
+    timers: env.timers,
+    frames: env.display,
+    createId: session.ports.createId,
+    changed: (view) => presentView(device, view, env.errors),
+    failed: (error) => env.errors.push(error),
+  });
+  device.connection = connection;
+  session.onDispose(connection.dispose);
+  return device;
+}
+
+async function createFrameRide(
+  session: Session,
+  profile: LightCyclesFrameProfile
+) {
+  const id = session.ports.createId();
+  const kit = await openFrameRoom(session, id, profile);
   const now = () => session.ports.clock.now();
-  const timers = browserTimers(
-    session.ports.timers,
-    () => session.ports.random(),
-    profile.timerLateMs
-  );
-  const display = displayFrames(session.ports.timers, now, profile.displayHz);
-  session.onDispose(display.stop);
-  const devices: {
-    readonly id: string;
-    readonly side: 'white' | 'black';
-    shown: LightCyclesState | null;
-    readonly connection: ReturnType<typeof connectSimulationRoomFixture>;
-  }[] = [];
-  const errors: unknown[] = [];
-  for (const person of people) {
-    const client = await kit.addClient({ id: person });
-    await kit.drain();
-    kit.net(person).set(profile.network);
-    const device = {
-      id: person,
-      side: person === 'alice' ? ('white' as const) : ('black' as const),
-      shown: null as LightCyclesState | null,
-      connection: null as unknown as ReturnType<
-        typeof connectSimulationRoomFixture
-      >,
-    };
-    device.connection = connectSimulationRoomFixture(game, {
-      owner: person,
-      room: slowLiveStorage(client.room()!, session, profile.storageMs),
-      clock: session.ports.clock,
-      timers,
-      frames: display,
-      createId: session.ports.createId,
-      changed: (view) => {
-        const state =
-          view.position === null
-            ? null
-            : (simulation.codec.decode(
-                view.position
-              ) as LightCyclesState | null);
-        if (view.position !== null && state === null)
-          errors.push(new Error('invalid presented arena'));
-        device.shown = view.paused || view.stale ? null : state;
-      },
-      failed: (error) => errors.push(error),
-    });
-    session.onDispose(device.connection.dispose);
-    devices.push(device);
-  }
-  return { session, kit, profile, devices, display, errors, now };
+  const env: FrameEnv = {
+    profile,
+    timers: browserTimers(
+      session.ports.timers,
+      () => session.ports.random(),
+      profile.timerLateMs
+    ),
+    display: displayFrames(session.ports.timers, now, profile.displayHz),
+    errors: [],
+  };
+  session.onDispose(env.display.stop);
+  const people = profile.play === 'bot' ? ['alice'] : ['alice', 'bob'];
+  const devices: FrameDevice[] = [];
+  for (const person of people)
+    devices.push(await attachDevice(session, kit, env, person));
+  return {
+    session,
+    kit,
+    profile,
+    devices,
+    display: env.display,
+    errors: env.errors,
+    now,
+  };
 }
 
 export type LightCyclesFrames = Awaited<ReturnType<typeof createFrameRide>>;
 
-function ride(
-  s: LightCyclesFrames,
-  device: LightCyclesFrames['devices'][number]
-) {
+function ride(s: LightCyclesFrames, device: FrameDevice) {
   const shown = device.shown;
   if (shown === null || shown.phase !== 'running') return;
-  const input = simulation.bots!.input(shown, device.side, 'hard', {
+  const input = DUEL_BOT(shown, device.side, 'hard', {
     tick: 0,
     deltaMs: 1000 / simulation.timing.tickRate,
     elapsedMs: 0,
     random: () => s.session.ports.random(),
-  }) as { readonly heading: string };
+  });
   const own = shown.riders.find((rider) => rider.seat === device.side);
   if (own !== undefined && own.alive && input.heading !== own.heading)
-    device.connection.replica.control(device.side, input);
+    present(device.connection, 'the device connection').replica.control(
+      device.side,
+      input
+    );
 }
 
 type Steps = {
@@ -152,7 +205,7 @@ function recordSteps(
   cellMs: number
 ): void {
   steps.frames++;
-  for (const rider of shown.riders as readonly Rider[]) {
+  for (const rider of shown.riders) {
     if (!rider.alive) continue;
     const previous = steps.last.get(rider.seat);
     const here = { at, x: rider.x, y: rider.y, round: shown.round };
@@ -187,7 +240,7 @@ export async function measureLightCyclesFrames(
   };
   let nextTurnAt = 0;
   s.display.onVsync((at) => {
-    const shown = s.devices[0]!.shown;
+    const shown = present(s.devices[0], 's.devices[0]').shown;
     if (shown !== null && shown.phase === 'running')
       recordSteps(steps, shown, at, cellMs);
     else steps.last.clear();

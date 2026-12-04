@@ -46,7 +46,9 @@ describe('nextRovingIndex', () => {
     expect(at('ArrowLeft')).toBe(0);
     expect(at('ArrowUp')).toBe(0);
   });
+});
 
+describe('nextRovingIndex', () => {
   test('disabled items are skipped, Home and End land on enabled ends', () => {
     const disabled = [true, false, true, false, true];
     const at = (key: string, current: number) =>

@@ -3,40 +3,39 @@ import type { Locator, TestInfo } from '@playwright/test';
 
 export async function observePreview(grid: Locator) {
   await grid.evaluate((root) => {
-    window.addEventListener(
-      'pointermove',
-      function moved(e) {
-        if (!(e instanceof PointerEvent) || !e.buttons) return;
-        const cell = document
-          .elementFromPoint(e.clientX, e.clientY)
-          ?.closest('[data-cell]')
-          ?.getAttribute('data-cell');
-        if (cell !== 'c2') return;
-        window.removeEventListener('pointermove', moved, true);
-        performance.mark('carrier-move');
-        const read = () => {
-          if (
-            root.querySelectorAll('[data-emphasis="preview"]').length !== 5 ||
-            !root.querySelector('[data-cell="a2"][data-emphasis="preview"]')
-          )
-            return;
-          observer.disconnect();
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() =>
-              performance.mark('carrier-preview-frame')
-            )
-          );
-        };
-        const observer = new MutationObserver(read);
-        observer.observe(root, {
-          attributes: true,
-          subtree: true,
-          attributeFilter: ['data-emphasis'],
-        });
-        read();
-      },
-      true
-    );
+    const stopListening = new AbortController();
+    const watchPreviewAfterCarrierMove = (e: PointerEvent) => {
+      if (!(e instanceof PointerEvent) || !e.buttons) return;
+      const cell = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest('[data-cell]')
+        ?.getAttribute('data-cell');
+      if (cell !== 'c2') return;
+      stopListening.abort();
+      performance.mark('carrier-move');
+      const read = () => {
+        if (
+          root.querySelectorAll('[data-emphasis="preview"]').length !== 5 ||
+          !root.querySelector('[data-cell="a2"][data-emphasis="preview"]')
+        )
+          return;
+        observer.disconnect();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => performance.mark('carrier-preview-frame'))
+        );
+      };
+      const observer = new MutationObserver(read);
+      observer.observe(root, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['data-emphasis'],
+      });
+      read();
+    };
+    window.addEventListener('pointermove', watchPreviewAfterCarrierMove, {
+      capture: true,
+      signal: stopListening.signal,
+    });
   });
 }
 export async function savePreviewTime(grid: Locator, info: TestInfo) {

@@ -1,6 +1,7 @@
 // @io-wall-ok clock
 import { fileURLToPath } from 'node:url';
-import type { Message } from '@pkgs/message-shared-ts/message';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { isPlainRecord, type Message } from '@pkgs/message-shared-ts/message';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
 import {
   AddOne,
@@ -28,13 +29,50 @@ type CoreModule = {
 };
 type ServerModule = { readonly RoomServer: typeof RoomServer };
 
+function isCoreModule(m: unknown): m is CoreModule {
+  return (
+    isPlainRecord(m) &&
+    typeof m['RoomClient'] === 'function' &&
+    typeof m['hashRoomState'] === 'function' &&
+    typeof m['canonicalRoomJson'] === 'function'
+  );
+}
+
+function isServerModule(m: unknown): m is ServerModule {
+  return isPlainRecord(m) && typeof m['RoomServer'] === 'function';
+}
+
+const CLIENT_STORAGE_METHODS = [
+  'loadCommitted',
+  'appendCommitted',
+  'resetCommitted',
+  'loadQueued',
+  'saveQueued',
+  'loadLiveCheckpoint',
+  'replaceLiveCheckpoint',
+] as const;
+
+function isClientRoomStorage(value: unknown): value is ClientRoomStorage {
+  return (
+    isPlainRecord(value) &&
+    CLIENT_STORAGE_METHODS.every((name) => typeof value[name] === 'function')
+  );
+}
+
+function asClientRoomStorage(value: unknown): ClientRoomStorage {
+  if (!isClientRoomStorage(value)) {
+    throw new TypeError('old client storage does not implement the port');
+  }
+  return value;
+}
+
 type Engine = {
   readonly name: string;
   readonly RoomClient: typeof RoomClient;
   readonly RoomServer: typeof RoomServer;
   readonly hashRoomState: typeof hashRoomState;
   readonly canonicalRoomJson: typeof canonicalRoomJson;
-  readonly clientStorage: () => unknown;
+  readonly clientStorage: () => ClientRoomStorage;
 };
 
 async function loadEngines(): Promise<Engine[]> {
@@ -52,15 +90,18 @@ async function loadEngines(): Promise<Engine[]> {
     process.env['ROOM_OLD_SRC'] ??
     fileURLToPath(new URL('../../../../.bench-old-room/src', import.meta.url));
   try {
-    const oldIndex = (await import(`${oldRoot}/index.ts`)) as CoreModule;
-    const oldServer = (await import(`${oldRoot}/server.ts`)) as ServerModule;
+    const oldIndex: unknown = await import(`${oldRoot}/index.ts`);
+    const oldServer: unknown = await import(`${oldRoot}/server.ts`);
+    if (!isCoreModule(oldIndex) || !isServerModule(oldServer)) {
+      throw new TypeError('old engine snapshot does not export the engine');
+    }
     engines.unshift({
       name: 'old',
       RoomClient: oldIndex.RoomClient,
       RoomServer: oldServer.RoomServer,
       hashRoomState: oldIndex.hashRoomState,
       canonicalRoomJson: oldIndex.canonicalRoomJson,
-      clientStorage: () => oldMemoryClientStorage(),
+      clientStorage: () => asClientRoomStorage(oldMemoryClientStorage()),
     });
   } catch {
     process.stdout.write(`(old engine snapshot not found at ${oldRoot})\n`);
@@ -116,12 +157,20 @@ function print(engines: Engine[]): void {
   process.stdout.write(`\n${header}\n${'-'.repeat(header.length)}\n`);
   for (const r of rows) {
     const cells = names.map((n) =>
-      fmt(r.byEngine.get(n)!.usPerOp).padStart(16)
+      fmt(present(r.byEngine.get(n), 'r.byEngine.get(n)').usPerOp).padStart(16)
     );
     let speed = '';
     if (names.length > 1) {
-      const old = r.byEngine.get(names[0]!)!.usPerOp;
-      const cur = r.byEngine.get(names[names.length - 1]!)!.usPerOp;
+      const old = present(
+        r.byEngine.get(present(names[0], 'names[0]')),
+        'r.byEngine.get(names[0]!)'
+      ).usPerOp;
+      const cur = present(
+        r.byEngine.get(
+          present(names[names.length - 1], 'names[names.length - 1]')
+        ),
+        'r.byEngine.get(names[names.length - 1]!)'
+      ).usPerOp;
       speed = `${(old / cur).toFixed(1)}x`.padStart(10);
     }
     process.stdout.write(`${r.scenario.padEnd(w)}${cells.join('')}${speed}\n`);
@@ -142,7 +191,7 @@ async function openClient(
   const room = await e.RoomClient.open<RoomState, Message, Message, string>({
     topic: 'bench',
     module: opts.module ?? gameRoomModule,
-    storage: e.clientStorage() as ClientRoomStorage,
+    storage: e.clientStorage(),
     transport,
     identity: 'alice',
     clock: ports.clock,
@@ -196,7 +245,7 @@ async function loopback(e: Engine, connections: number) {
   const room = await e.RoomClient.open<RoomState, Message, Message, string>({
     topic: 'bench',
     module: gameRoomModule,
-    storage: e.clientStorage() as ClientRoomStorage,
+    storage: e.clientStorage(),
     transport,
     identity: 'alice',
     clock: ports.clock,
@@ -221,7 +270,7 @@ function bigState(): RoomState {
       ready: i % 2 === 0,
       tags: ['a', 'b'],
     };
-  return state as RoomState;
+  return state;
 }
 
 const engines = await loadEngines();

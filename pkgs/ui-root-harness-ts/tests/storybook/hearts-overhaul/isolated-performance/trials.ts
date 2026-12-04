@@ -8,6 +8,13 @@ import {
 import { readHeartsMetrics, startHeartsMetrics } from '../metrics';
 import { exerciseHeartsTrick } from './inputs';
 
+async function completeMeasuredTrick(page: Page, width: number) {
+  await openHearts(page, 'screens-games-hearts-interaction--pass-and-play');
+  await startHeartsMetrics(page);
+  await exerciseHeartsTrick(page, width < 1024);
+  return readHeartsMetrics(page);
+}
+
 export async function measureHeartsTrials(
   page: Page,
   info: TestInfo,
@@ -23,15 +30,7 @@ export async function measureHeartsTrials(
   for (let trial = 1; trial <= trialCount; trial++) {
     const samples = await test.step(
       `Complete trick ${trial}`,
-      async () => {
-        await openHearts(
-          page,
-          'screens-games-hearts-interaction--pass-and-play'
-        );
-        await startHeartsMetrics(page);
-        await exerciseHeartsTrick(page, width < 1024);
-        return readHeartsMetrics(page);
-      },
+      () => completeMeasuredTrick(page, width),
       { timeout: trialTimeout }
     );
     expect(samples.inputs).toHaveLength(9);

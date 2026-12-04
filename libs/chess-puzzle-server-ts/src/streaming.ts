@@ -1,7 +1,6 @@
 // @io-wall-ok process
 import { isAbsolute, join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
-import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
@@ -24,6 +23,13 @@ function isHttpUrl(source: string): boolean {
   return source.startsWith('http://') || source.startsWith('https://');
 }
 
+function etagFieldOf(parsed: unknown): string | undefined {
+  if (typeof parsed !== 'object' || parsed === null || !('etag' in parsed)) {
+    return undefined;
+  }
+  return typeof parsed.etag === 'string' ? parsed.etag : undefined;
+}
+
 async function readCachedManifestEtag(
   store: ObjectStore,
   manifestKey: string
@@ -31,8 +37,8 @@ async function readCachedManifestEtag(
   try {
     const raw = await readUtf8(store, manifestKey);
     if (raw === null) return undefined;
-    const parsed = JSON.parse(raw) as { etag?: string };
-    return typeof parsed.etag === 'string' ? parsed.etag : undefined;
+    const parsed: unknown = JSON.parse(raw);
+    return etagFieldOf(parsed);
   } catch {
     return undefined;
   }
@@ -52,7 +58,7 @@ function parseContentLengthHeader(raw: string | null): number | null {
 }
 
 async function streamWebBodyToFile(args: {
-  body: NodeReadableStream;
+  body: ReadableStream<Uint8Array>;
   store: ObjectStore;
   key: string;
   totalBytes: number | null;
@@ -92,7 +98,7 @@ async function streamWebBodyToFile(args: {
 
   const chunks: Uint8Array[] = [];
   let total = 0;
-  for await (const chunk of Readable.fromWeb(args.body).pipe(counter)) {
+  for await (const chunk of Readable.from(args.body).pipe(counter)) {
     const bytes =
       chunk instanceof Uint8Array
         ? new Uint8Array(chunk)
@@ -107,6 +113,29 @@ async function streamWebBodyToFile(args: {
     offset += chunk.byteLength;
   }
   await args.store.put(args.key, bytes, 'application/zstd');
+}
+
+async function writeCacheManifest(args: {
+  cacheStore: ObjectStore;
+  manifestKey: string;
+  etag: string;
+  source: string;
+  now: Clock['now'];
+}): Promise<void> {
+  await writeUtf8(
+    args.cacheStore,
+    args.manifestKey,
+    JSON.stringify(
+      {
+        etag: args.etag,
+        url: args.source,
+        downloadedAt: new Date(args.now()).toISOString(),
+      },
+      null,
+      2
+    ),
+    'application/json'
+  );
 }
 
 async function downloadAndPersistHttpArchive(args: {
@@ -139,7 +168,7 @@ async function downloadAndPersistHttpArchive(args: {
     totalBytes,
   });
   await streamWebBodyToFile({
-    body: res.body as unknown as NodeReadableStream,
+    body: res.body,
     store: args.cacheStore,
     key: args.dataKey,
     totalBytes,
@@ -149,20 +178,13 @@ async function downloadAndPersistHttpArchive(args: {
       : {}),
   });
   const etagFinal = etagAfterDownload(args.headEtag, res);
-  await writeUtf8(
-    args.cacheStore,
-    args.manifestKey,
-    JSON.stringify(
-      {
-        etag: etagFinal,
-        url: args.source,
-        downloadedAt: new Date(args.now()).toISOString(),
-      },
-      null,
-      2
-    ),
-    'application/json'
-  );
+  await writeCacheManifest({
+    cacheStore: args.cacheStore,
+    manifestKey: args.manifestKey,
+    etag: etagFinal,
+    source: args.source,
+    now: args.now,
+  });
   args.log.info('seed:puzzles: download complete', { path: args.displayPath });
   return {
     store: args.cacheStore,

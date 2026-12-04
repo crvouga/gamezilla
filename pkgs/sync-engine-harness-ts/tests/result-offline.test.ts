@@ -15,11 +15,18 @@ import { openResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import { prewarmSpecs } from '@pkgs/sync-engine-results-shared-ts/session-queries';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
-let world: ResultWorld | undefined;
+const openedWorlds: ResultWorld[] = [];
+
+async function openWorld(
+  ...args: Parameters<typeof openResultWorld>
+): Promise<ResultWorld> {
+  const world = await openResultWorld(...args);
+  openedWorlds.push(world);
+  return world;
+}
 
 afterEach(async () => {
-  await world?.dispose();
-  world = undefined;
+  for (const world of openedWorlds.splice(0)) await world.dispose();
 });
 
 function valueOf<R>(state: QueryState<R>): R {
@@ -29,7 +36,7 @@ function valueOf<R>(state: QueryState<R>): R {
 }
 
 test('a prewarmed essential result is readable offline after a restart before any screen asked for it', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const db = SqlClientImplBunSqlite.openMemory();
   const sessionQueries = prewarmSpecs(exampleQueryRegistry, {
@@ -52,7 +59,7 @@ test('a prewarmed essential result is readable offline after a restart before an
 });
 
 test('a held essential scope is never evicted while an opportunistic one is', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const db = SqlClientImplBunSqlite.openMemory();
   const sessionQueries = prewarmSpecs(exampleQueryRegistry, {
@@ -87,7 +94,7 @@ test('a held essential scope is never evicted while an opportunistic one is', as
 });
 
 test('a rejected offline write leaves the authoritative result untouched and clears the pending count', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const alice = await w.openClient({ actorId: 'alice' });
   const total = alice.observe(notesTotal, {});
@@ -113,7 +120,7 @@ test('a rejected offline write leaves the authoritative result untouched and cle
 });
 
 test('a duplicated delivery of the same queued write counts once', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const alice = await w.openClient({ actorId: 'alice' });
   const total = alice.observe(notesTotal, {});

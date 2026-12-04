@@ -68,31 +68,44 @@ function presentationLagOf(
     : 'presents an arena the authority did not just publish';
 }
 
-function resultLagOf(
-  peer: LightCyclesPeer,
+type SimulationResult = NonNullable<ReturnType<typeof simulationRoomResult>>;
+
+function sameResult(
   seen: ReturnType<typeof simulationRoomResult>,
-  final: NonNullable<ReturnType<typeof simulationRoomResult>>
-): string | null {
-  if (peer.connection !== null)
-    return 'still presents a live arena after the game ended';
-  if (
-    seen?.id !== final.id ||
-    seen.revision !== final.revision ||
-    seen.position !== final.position ||
-    seen.outcome !== final.outcome ||
-    seen.reason !== final.reason ||
-    seen.tick !== final.tick
-  )
-    return 'has not received the committed final arena and result';
-  if (peer.view?.position !== final.position)
-    return 'does not present the committed final arena';
-  const decoded = decodeArena(final.position);
+  final: SimulationResult
+): boolean {
+  return (
+    seen?.id === final.id &&
+    seen.revision === final.revision &&
+    seen.position === final.position &&
+    seen.outcome === final.outcome &&
+    seen.reason === final.reason &&
+    seen.tick === final.tick
+  );
+}
+
+function completedArenaLagOf(position: string): string | null {
+  const decoded = decodeArena(position);
   if (
     decoded?.phase !== 'completed' ||
-    LIGHT_CYCLES_QUAD_CODEC.encode(decoded) !== final.position
+    LIGHT_CYCLES_QUAD_CODEC.encode(decoded) !== position
   )
     return 'cannot decode the completed arena exactly';
   return null;
+}
+
+function resultLagOf(
+  peer: LightCyclesPeer,
+  seen: ReturnType<typeof simulationRoomResult>,
+  final: SimulationResult
+): string | null {
+  if (peer.connection !== null)
+    return 'still presents a live arena after the game ended';
+  if (!sameResult(seen, final))
+    return 'has not received the committed final arena and result';
+  if (peer.view?.position !== final.position)
+    return 'does not present the committed final arena';
+  return completedArenaLagOf(final.position);
 }
 
 export function convergenceViolations(world: LightCyclesWorld): string[] {
@@ -161,15 +174,22 @@ export function readLightCyclesTimeline(world: LightCyclesWorld) {
   };
 }
 
+function retiredCrashKeys(world: LightCyclesWorld): Set<string> {
+  const retirements = new Set<string>();
+  for (const emission of world.tap.emissions) {
+    const state = sampleOf(emission).state;
+    for (const crash of state.crashes)
+      if (crash.cause === 'retired')
+        retirements.add(`${state.round}:${crash.seat}`);
+  }
+  return retirements;
+}
+
 export function readLightCyclesNetwork(world: LightCyclesWorld) {
   const latest = world.tap.latest();
   const final = simulationRoomResult(world.kit.server.getCommittedState());
   const state = decodeArena(final?.position ?? latest?.state ?? '');
-  const retirements = new Set<string>();
-  for (const emission of world.tap.emissions)
-    for (const crash of sampleOf(emission).state.crashes)
-      if (crash.cause === 'retired')
-        retirements.add(`${sampleOf(emission).state.round}:${crash.seat}`);
+  const retirements = retiredCrashKeys(world);
   return {
     publications: world.tap.emissions.length,
     tick: final?.tick ?? latest?.tick ?? 0,

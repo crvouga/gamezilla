@@ -14,6 +14,7 @@ import {
   simulationReplicaMeasures,
 } from '@libs/game-session-shared-ts/simulation-telemetry';
 import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms-store';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -24,7 +25,7 @@ import {
   type FrameScheduler,
 } from './simulation-presentation-session';
 
-export function connectRoomSimulation(options: {
+type RoomSimulationOptions = {
   readonly room: SpaceOpenRoomEntry['room'];
   readonly game: GameSession;
   readonly owner: string;
@@ -40,23 +41,63 @@ export function connectRoomSimulation(options: {
   }) => void;
   readonly failed: (error: unknown) => void;
   readonly steered?: (steering: Readonly<Record<string, string>>) => void;
-}) {
-  const { room, game, rules, clock, timers, createId } = options;
-  const definition = rules.simulation(rules.forPosition(game.fen).id)!;
-  const local =
-    soloGameSession(game, rules) && game.creator === options.owner
-      ? new LocalSimulationSession({
-          room,
-          refusal: (snapshot) =>
-            String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
-          owner: game.creator,
-          rules,
-          clock,
-          timers,
-          createId,
-          onError: options.failed,
-        })
-      : null;
+};
+
+type RoomSignalReceiver = Parameters<
+  SpaceOpenRoomEntry['room']['subscribeSignal']
+>[0];
+
+function startLocalSimulation(
+  options: RoomSimulationOptions,
+  rules: TurnGames
+): LocalSimulationSession | null {
+  const { room, game, clock, timers, createId } = options;
+  if (!soloGameSession(game, rules) || game.creator !== options.owner)
+    return null;
+  return new LocalSimulationSession({
+    room,
+    refusal: (snapshot) =>
+      String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
+    owner: game.creator,
+    rules,
+    clock,
+    timers,
+    createId,
+    onError: options.failed,
+  });
+}
+
+function roomExecutionGeneration(
+  room: SpaceOpenRoomEntry['room']
+): string | undefined {
+  const execution = GameSessionsAttr.from(room.getSnapshot()).current
+    ?.execution;
+  return execution === undefined
+    ? undefined
+    : `${execution.epoch}:${execution.inputGeneration}`;
+}
+
+function subscribeSimulationSignals(
+  room: SpaceOpenRoomEntry['room'],
+  local: LocalSimulationSession | null,
+  steered: RoomSimulationOptions['steered']
+): (receive: RoomSignalReceiver) => () => void {
+  if (local !== null) return local.subscribe.bind(local);
+  return (receive) =>
+    room.subscribeSignal((message) => {
+      if (SimulationSteeringChanged.is(message))
+        steered?.(message.payload.steering);
+      else receive(message);
+    });
+}
+
+export function connectRoomSimulation(options: RoomSimulationOptions) {
+  const { room, game, rules, clock } = options;
+  const definition = present(
+    rules.simulation(rules.forPosition(game.fen).id),
+    'rules.simulation(rules.forPosition(game.fen).id)'
+  );
+  const local = startLocalSimulation(options, rules);
   const stopForwarding =
     local === null ? () => {} : forwardLocalSimulation(local, room);
   const mode = local === null ? 'room' : 'local';
@@ -65,27 +106,13 @@ export function connectRoomSimulation(options: {
     clock,
     ...(options.frames === undefined ? {} : { frames: options.frames }),
     framed: simulationFrameMeasures(mode),
-    generation: () => {
-      const execution = GameSessionsAttr.from(room.getSnapshot()).current
-        ?.execution;
-      return execution === undefined
-        ? undefined
-        : `${execution.epoch}:${execution.inputGeneration}`;
-    },
+    generation: () => roomExecutionGeneration(room),
     isReady: () =>
       local === null
         ? RoomMetaAttr.isSynced.from(room.getSnapshot())
         : local.isReady(),
     send: local === null ? room.sendSignal.bind(room) : local.send.bind(local),
-    subscribeSignal:
-      local === null
-        ? (receive) =>
-            room.subscribeSignal((message) => {
-              if (SimulationSteeringChanged.is(message))
-                options.steered?.(message.payload.steering);
-              else receive(message);
-            })
-        : local.subscribe.bind(local),
+    subscribeSignal: subscribeSimulationSignals(room, local, options.steered),
     subscribeRoom: room.subscribe.bind(room),
     changed: options.changed,
     measure: simulationReplicaMeasures(mode),

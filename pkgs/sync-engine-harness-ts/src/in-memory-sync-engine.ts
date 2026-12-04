@@ -17,8 +17,16 @@ import type {
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
+import type {
+  ObservableQuery,
+  QueryParams,
+  QueryValue,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { describeQuery } from '@pkgs/sync-engine-snapshots-client-ts/describe-query';
-import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import type {
+  QueryState,
+  QueryWatch,
+} from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 import { createMemoryBlobs } from './memory-blobs';
 
 function createStatusStore(): {
@@ -133,11 +141,130 @@ export type InMemorySyncEngineOptions = {
   readonly schema: LocalDomainSchema;
 };
 
+type SharedWatchRegistry = ReturnType<typeof createSharedWatchRegistry>;
+type WatchedRows = ReturnType<SharedWatchRegistry['watch']>;
+
+type StatusInput = Omit<SyncEngineStatus, 'hasEverSynced' | 'lastSyncedAtMs'>;
+
+function connectedStatus(hasSynced: boolean): StatusInput {
+  return {
+    connection: 'connected',
+    online: true,
+    hasSynced,
+    lastError: null,
+    upgradeRequired: false,
+  };
+}
+
+function disconnectedStatus(): StatusInput {
+  return {
+    connection: 'disconnected',
+    online: INITIAL_SYNC_STATUS.online,
+    hasSynced: INITIAL_SYNC_STATUS.hasSynced,
+    lastError: INITIAL_SYNC_STATUS.lastError,
+    upgradeRequired: INITIAL_SYNC_STATUS.upgradeRequired,
+  };
+}
+
 function createImmediateQuerySubscription(): SyncEngine['subscribeQuery'] {
   return () => ({
     unsubscribe: () => undefined,
     waitForFirstSync: () => Promise.resolve(),
   });
+}
+
+function isQueryValue<D extends ObservableQuery>(
+  def: D,
+  value: unknown
+): value is QueryValue<D> {
+  return def.storage !== 'result' && Array.isArray(value);
+}
+
+function availableSnapshot<D extends ObservableQuery>(
+  def: D,
+  rows: WatchedRows
+): QueryState<QueryValue<D>> {
+  if (!rows.getHydrated()) return { availability: 'reading' };
+  const value = rows.getSnapshot();
+  if (!isQueryValue(def, value)) return { availability: 'reading' };
+  return {
+    availability: 'available',
+    value,
+    freshness: {
+      validatedAtMs: 0,
+      ageMs: 0,
+      sourceAsOfMs: null,
+      status: 'fresh',
+    },
+    sync: { kind: 'synced' },
+    pendingWrites: 0,
+  };
+}
+
+function openInMemoryQuery<D extends ObservableQuery>(
+  watchRegistry: SharedWatchRegistry,
+  def: D,
+  params: QueryParams<D>
+): QueryWatch<QueryValue<D>> {
+  const absent: QueryState<QueryValue<D>> = {
+    availability: 'not_downloaded',
+    sync: { kind: 'synced' },
+  };
+  const read = describeQuery(def).read;
+  if (read === null)
+    return { getSnapshot: () => absent, subscribe: () => () => undefined };
+  const rows = watchRegistry.watch(read(params));
+  return {
+    getSnapshot: () => availableSnapshot(def, rows),
+    subscribe: rows.subscribe,
+  };
+}
+
+function createWriteNotifiedWatches(
+  db: SqlClient,
+  writeListeners: Set<() => void>
+): SharedWatchRegistry {
+  return createSharedWatchRegistry((query) =>
+    createEventDrivenWatchSql(db, query, (refresh) => {
+      writeListeners.add(refresh);
+      return () => {
+        writeListeners.delete(refresh);
+      };
+    })
+  );
+}
+
+function inertMutationMembers(): Pick<
+  SyncEngine,
+  | 'mutationOutcome'
+  | 'listRejections'
+  | 'pendingMutationCount'
+  | 'cancelUnacceptedMutation'
+  | 'wakeUploads'
+  | 'notifyLocalMutation'
+  | 'registerMutationDrain'
+  | 'ensurePush'
+> {
+  return {
+    mutationOutcome: async () => 'confirmed',
+    listRejections: async () => [],
+    pendingMutationCount: async () => 0,
+    cancelUnacceptedMutation: async () => 'not_cancellable',
+    wakeUploads: () => undefined,
+    notifyLocalMutation: () => undefined,
+    registerMutationDrain: () => () => undefined,
+    ensurePush: () => undefined,
+  };
+}
+
+async function clearCacheTables(
+  db: SqlClient,
+  schema: LocalDomainSchema
+): Promise<void> {
+  for (const name of schema.cacheTableNames) {
+    assertSqlIdentifier(name, 'Invalid sync table name', { name });
+    await db.run(sql<void>`DELETE FROM ${raw(name)}`);
+  }
 }
 
 export async function createInMemorySyncEngine(
@@ -155,48 +282,13 @@ export async function createInMemorySyncEngine(
     }
   };
   const db = wrapSqlClientWithWriteNotify(rawDb, notifyWrites);
-
-  const watchRegistry = createSharedWatchRegistry((query) =>
-    createEventDrivenWatchSql(db, query, (refresh) => {
-      writeListeners.add(refresh);
-      return () => {
-        writeListeners.delete(refresh);
-      };
-    })
-  );
+  const watchRegistry = createWriteNotifiedWatches(db, writeListeners);
 
   return {
     db,
     watch: <T extends Record<string, unknown>>(query: Sql<T>) =>
       watchRegistry.watch(query),
-    openQuery: (def, params) => {
-      const read = describeQuery(def).read;
-      const absent: QueryState<never> = {
-        availability: 'not_downloaded',
-        sync: { kind: 'synced' },
-      };
-      if (read === null)
-        return { getSnapshot: () => absent, subscribe: () => () => undefined };
-      const rows = watchRegistry.watch(read(params));
-      return {
-        getSnapshot: () =>
-          rows.getHydrated()
-            ? {
-                availability: 'available',
-                value: rows.getSnapshot(),
-                freshness: {
-                  validatedAtMs: 0,
-                  ageMs: 0,
-                  sourceAsOfMs: null,
-                  status: 'fresh',
-                },
-                sync: { kind: 'synced' },
-                pendingWrites: 0,
-              }
-            : { availability: 'reading' },
-        subscribe: rows.subscribe,
-      } as never;
-    },
+    openQuery: (def, params) => openInMemoryQuery(watchRegistry, def, params),
     blobs: createMemoryBlobs(),
     openOperation: () => ({
       getSnapshot: () => null,
@@ -204,46 +296,19 @@ export async function createInMemorySyncEngine(
     }),
     connect: async () => {
       await db.connect();
-      setStatus({
-        connection: 'connected',
-        online: true,
-        hasSynced: true,
-        lastError: null,
-        upgradeRequired: false,
-      });
+      setStatus(connectedStatus(true));
     },
     disconnect: async () => {
       await db.disconnect();
-      setStatus({
-        connection: 'disconnected',
-        online: INITIAL_SYNC_STATUS.online,
-        hasSynced: INITIAL_SYNC_STATUS.hasSynced,
-        lastError: INITIAL_SYNC_STATUS.lastError,
-        upgradeRequired: INITIAL_SYNC_STATUS.upgradeRequired,
-      });
+      setStatus(disconnectedStatus());
     },
     clearLocalData: async () => {
-      for (const name of options.schema.cacheTableNames) {
-        assertSqlIdentifier(name, 'Invalid sync table name', { name });
-        await db.run(sql<void>`DELETE FROM ${raw(name)}`);
-      }
+      await clearCacheTables(db, options.schema);
       resetEverSynced();
-      setStatus({
-        connection: 'connected',
-        online: true,
-        hasSynced: false,
-        lastError: null,
-        upgradeRequired: false,
-      });
+      setStatus(connectedStatus(false));
     },
     waitForFirstSync: async () => {
-      setStatus({
-        connection: 'connected',
-        online: true,
-        hasSynced: true,
-        lastError: null,
-        upgradeRequired: false,
-      });
+      setStatus(connectedStatus(true));
     },
     refreshQueries: async () => undefined,
     subscribeQuery: createImmediateQuerySubscription(),
@@ -251,21 +316,14 @@ export async function createInMemorySyncEngine(
       createImmediateQuerySubscription()
     ),
     status,
-    mutationOutcome: async () => 'confirmed',
     mutationFeedback: () =>
       watchRegistry.watch(
         sql<MutationFeedback>`SELECT NULL AS "mutationId" WHERE false`
       ),
-    listRejections: async () => [],
     unheardRefusals: () =>
       watchRegistry.watch(
         sql<WriteRefusal>`SELECT NULL AS "mutationId" WHERE false`
       ),
-    pendingMutationCount: async () => 0,
-    cancelUnacceptedMutation: async () => 'not_cancellable',
-    wakeUploads: () => undefined,
-    notifyLocalMutation: () => undefined,
-    registerMutationDrain: () => () => undefined,
-    ensurePush: () => undefined,
+    ...inertMutationMembers(),
   };
 }

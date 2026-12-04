@@ -2,13 +2,17 @@ import { createAuthServerAdapter } from '@pkgs/auth-inhouse-server-ts/create-aut
 import { createEmailInboxEmulator } from '@pkgs/auth-inhouse-server-ts/email-inbox-emulator';
 import { reconcileIdpPostgres } from '@pkgs/auth-inhouse-server-ts/reconcile-idp-postgres';
 import { reconcileIdpSqlite } from '@pkgs/auth-inhouse-server-ts/reconcile-idp-sqlite';
-import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
+import type {
+  Ports,
+  Session,
+} from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { Hono } from 'hono';
+import type { AuthIdps } from './providers';
 import { idpForUrl, startIdpNodes } from './providers';
 import {
   APPLE_CLIENT_ID,
@@ -41,6 +45,49 @@ export async function migrateAuthSchema(
   });
 }
 
+type AppHost = {
+  app: Hono | null;
+  egress: HttpClient | null;
+  mailless: Promise<Hono> | null;
+};
+
+type AppRoute = {
+  readonly host: AppHost;
+  readonly sql: SqlClient;
+  readonly ports: Ports;
+  readonly mail: { available: boolean };
+};
+
+async function serveApp(
+  route: AppRoute,
+  url: string,
+  init?: RequestInit
+): Promise<Response> {
+  const { app, egress } = route.host;
+  if (app === null || egress === null) {
+    throw new Error('auth app is not up yet');
+  }
+  if (route.mail.available) return await app.request(url, init);
+  const mailless = (route.host.mailless ??= buildExampleApp(
+    route.sql,
+    route.ports,
+    egress,
+    null
+  ));
+  return await (await mailless).request(url, init);
+}
+
+function egressVia(idps: AuthIdps): HttpClient {
+  return {
+    async fetch(input, init) {
+      const url = String(input);
+      const idp = idpForUrl(idps, url);
+      if (idp === null) return new Response('not found', { status: 404 });
+      return await idp.fetch(new Request(url, init));
+    },
+  };
+}
+
 export async function startStore(
   session: Session,
   opts: { readonly fabric: AuthFabric }
@@ -51,16 +98,10 @@ export async function startStore(
   await migrateAuthSchema(opts.fabric, sql);
   const inbox = createEmailInboxEmulator({ accepts: exampleAppServes });
   const mail = { available: true };
-  let app: Hono | null = null;
-  let mailless: Promise<Hono> | null = null;
-  let appEgress: HttpClient | null = null;
-  const toApp = async (url: string, init?: RequestInit): Promise<Response> => {
-    if (app === null || appEgress === null)
-      throw new Error('auth app is not up yet');
-    if (mail.available) return await app.request(url, init);
-    mailless ??= buildExampleApp(sql, ports, appEgress, null);
-    return await (await mailless).request(url, init);
-  };
+  const host: AppHost = { app: null, egress: null, mailless: null };
+  const route: AppRoute = { host, sql, ports, mail };
+  const toApp = async (url: string, init?: RequestInit): Promise<Response> =>
+    await serveApp(route, url, init);
   const idps = await startIdpNodes({
     ports,
     egress: {
@@ -73,15 +114,9 @@ export async function startStore(
       ? await toApp(url, init)
       : await idp.fetch(new Request(url, init));
   };
-  appEgress = {
-    async fetch(input, init) {
-      const url = String(input);
-      const idp = idpForUrl(idps, url);
-      if (idp === null) return new Response('not found', { status: 404 });
-      return await idp.fetch(new Request(url, init));
-    },
-  };
-  app = await buildExampleApp(sql, ports, appEgress, inbox.delivery);
+  const egress = egressVia(idps);
+  host.egress = egress;
+  host.app = await buildExampleApp(sql, ports, egress, inbox.delivery);
   return {
     fabric: opts.fabric,
     sql,

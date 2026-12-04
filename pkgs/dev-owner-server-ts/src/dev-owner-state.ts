@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -12,6 +13,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { ownerEnvironments } from './dev-owner-environment';
+
+export type Report = (line: string) => void;
 
 export type OwnedProcess = {
   pid: number;
@@ -32,6 +35,22 @@ export type OwnerBoot = {
 };
 export const ownerDir = (root: string) =>
   join(realpathSync(root), '.cache/dev-owner');
+
+export function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function attemptReporting(
+  report: Report,
+  label: string,
+  run: () => void
+): void {
+  try {
+    run();
+  } catch (error) {
+    report(`[gc] ${label} failed: ${errorText(error)}\n`);
+  }
+}
 
 function readPs(args: string[]): string {
   try {
@@ -72,10 +91,13 @@ export function ownerParents(pid: number): OwnedProcess[] {
   const rows = parseRows(readPs(['axww', '-o', psFields]));
   const parents: OwnedProcess[] = [];
   let current = rows.find((row) => row.pid === pid);
-  while (
+  for (
+    let step = 0;
+    step < rows.length &&
     current &&
     current.pid > 1 &&
-    !parents.some((row) => row.pid === current?.pid)
+    !parents.some((row) => row.pid === current?.pid);
+    step += 1
   ) {
     parents.push(current);
     current = rows.find((row) => row.pid === current?.ppid);
@@ -87,12 +109,16 @@ export function processSnapshot(): OwnedProcess[] {
   const stamps = ownerEnvironments(
     rows.map((row) => row.pid).filter((pid) => pid > 1)
   );
-  return rows.map((row) => ({
-    ...row,
-    root: stamps.get(row.pid)?.root ?? null,
-    boot: stamps.get(row.pid)?.boot ?? null,
-    ...(stamps.get(row.pid)?.cwd ? { cwd: stamps.get(row.pid)!.cwd! } : {}),
-  }));
+  return rows.map((row) => {
+    const stamp = stamps.get(row.pid);
+    const cwd = stamp?.cwd;
+    return {
+      ...row,
+      root: stamp?.root ?? null,
+      boot: stamp?.boot ?? null,
+      ...(cwd ? { cwd } : {}),
+    };
+  });
 }
 
 export function writeOwnerRecord(
@@ -108,23 +134,88 @@ export function writeOwnerRecord(
   renameSync(temp, path);
 }
 
-export function ownerRecords<T>(root: string, prefix: string): T[] {
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function hasOwnedProcessIdentity(value: Record<string, unknown>): boolean {
+  return (
+    typeof value['pid'] === 'number' &&
+    typeof value['ppid'] === 'number' &&
+    typeof value['pgid'] === 'number' &&
+    typeof value['identity'] === 'string' &&
+    typeof value['command'] === 'string'
+  );
+}
+
+function hasOwnedProcessLinks(value: Record<string, unknown>): boolean {
+  return (
+    isNullableString(value['root']) &&
+    isNullableString(value['boot']) &&
+    (value['cwd'] === undefined || typeof value['cwd'] === 'string')
+  );
+}
+
+export function isOwnedProcess(value: unknown): value is OwnedProcess {
+  return (
+    isRecord(value) &&
+    hasOwnedProcessIdentity(value) &&
+    hasOwnedProcessLinks(value)
+  );
+}
+
+function isOwnedProcessOrNull(value: unknown): boolean {
+  return value === null || isOwnedProcess(value);
+}
+
+function isOwnedProcessList(value: unknown): boolean {
+  return Array.isArray(value) && value.every(isOwnedProcess);
+}
+
+export function isOwnerBoot(value: unknown): value is OwnerBoot {
+  return (
+    isRecord(value) &&
+    typeof value['id'] === 'string' &&
+    typeof value['root'] === 'string' &&
+    isOwnedProcess(value['supervisor']) &&
+    (value['launcher'] === undefined ||
+      isOwnedProcessOrNull(value['launcher'])) &&
+    (value['launchers'] === undefined || isOwnedProcessList(value['launchers']))
+  );
+}
+
+export function ownerRecords<T>(
+  root: string,
+  prefix: string,
+  isValid: (value: unknown) => value is T
+): T[] {
   mkdirSync(ownerDir(root), { recursive: true });
   return readdirSync(ownerDir(root))
     .filter((name) => name.startsWith(prefix) && name.endsWith('.json'))
     .flatMap((name) => {
       try {
-        return [
-          JSON.parse(readFileSync(join(ownerDir(root), name), 'utf8')) as T,
-        ];
+        const value: unknown = JSON.parse(
+          readFileSync(join(ownerDir(root), name), 'utf8')
+        );
+        return isValid(value) ? [value] : [];
       } catch {
         return [];
       }
     });
 }
 
+export const ownerBootRecords = (root: string) =>
+  ownerRecords(root, 'boot-', isOwnerBoot);
+
+export const ownerProcessRecords = (root: string) =>
+  ownerRecords(root, 'pid-', isOwnedProcess);
+
 export function recordOwned(root: string, rows = processSnapshot()): void {
-  const existing = ownerRecords<OwnedProcess>(root, 'pid-');
+  const existing = ownerProcessRecords(root);
   for (const row of rows) {
     if (row.root !== root || row.pid <= 1 || row.command.startsWith('ps '))
       continue;
@@ -151,16 +242,22 @@ export function bootAttended(boot: OwnerBoot, rows: OwnedProcess[]): boolean {
 }
 
 const OWNER_LOG_BYTES = 1_000_000;
-export function ownerLog(root: string): (line: string) => void {
+function rotateOversizedLog(path: string): void {
+  if (existsSync(path) && statSync(path).size > OWNER_LOG_BYTES)
+    renameSync(path, `${path}.1`);
+}
+export function ownerLog(root: string): Report {
   const path = join(ownerDir(root), 'gc.log');
+  const toStderr: Report = (line) => {
+    process.stderr.write(line);
+  };
   return (line) => {
-    try {
+    attemptReporting(toStderr, `prepare ${path}`, () => {
       mkdirSync(ownerDir(root), { recursive: true });
-      try {
-        if (statSync(path).size > OWNER_LOG_BYTES)
-          renameSync(path, `${path}.1`);
-      } catch {}
+      rotateOversizedLog(path);
+    });
+    attemptReporting(toStderr, `append ${path}`, () => {
       appendFileSync(path, line);
-    } catch {}
+    });
   };
 }

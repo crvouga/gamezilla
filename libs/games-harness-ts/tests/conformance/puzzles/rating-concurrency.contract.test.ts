@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { puzzleOwnerKey } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import { CONCURRENT_DRIVERS } from '@pkgs/sql-client-root-harness-ts/open-concurrent-postgres';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { present } from '../../present-value';
 import { forEveryTurnGame } from '../game-suite';
 import { puzzleCase } from './puzzle-room';
 import { openConcurrentHost } from './rating-concurrency-host';
@@ -17,10 +18,10 @@ forEveryTurnGame(import.meta.path, (game) => {
       const names = [`${namespace}puzzle-one`, `${namespace}puzzle-two`];
       const replies = await Promise.all(names.map((name) => host.send(name)));
       for (let i = 0; i < replies.length; i++) {
-        if (replies[i]!.status === 500) {
-          const retry = await host.send(names[i]!);
+        if (present(replies[i], 'replies[i]').status === 500) {
+          const retry = await host.send(present(names[i], 'names[i]'));
           expect(retry.status).toBe(200);
-        } else expect(replies[i]!.status).toBe(200);
+        } else expect(present(replies[i], 'replies[i]').status).toBe(200);
       }
       const history = await host.db.query(sql<{
         rating_before: number;
@@ -33,8 +34,13 @@ forEveryTurnGame(import.meta.path, (game) => {
         (event) => Number(event.rating_before) === 1500
       );
       expect(first).toHaveLength(1);
-      const second = history.find((event) => event !== first[0])!;
-      expect(Number(second.rating_before)).toBe(Number(first[0]!.rating_after));
+      const second = present(
+        history.find((event) => event !== first[0]),
+        'history.find((event) => event !== first[0])'
+      );
+      expect(Number(second.rating_before)).toBe(
+        Number(present(first[0], 'first[0]').rating_after)
+      );
       const profile = await host.db.query(
         sql<{
           rating: number;

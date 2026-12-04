@@ -19,6 +19,7 @@ import { SearchIcon } from '../icons';
 import { LoadingState } from '../loading-state/index';
 import { Notice } from '../notice/index';
 import { pickerItems, SelectParts } from '../picker-parts';
+import { Popover } from '../popover/index';
 import { ResponsiveSurface } from '../responsive-surface/index';
 import { SelectOptions } from '../select-options/index';
 import { SelectLabel, SelectTrigger } from '../select-trigger/index';
@@ -95,6 +96,9 @@ function SelectSurfaceBody<T extends SelectValue>(
       fallback={<LoadingState size="sm" variant="compact" />}
     >
       <div class="box gap-2">
+        <Show when={props.surfaceExtra != null}>
+          <div class="box mb-2">{props.surfaceExtra}</div>
+        </Show>
         <Show when={searchable()}>
           <SelectSearch
             query={query()}
@@ -122,10 +126,149 @@ function SelectSurfaceBody<T extends SelectValue>(
   );
 }
 
+function isPickableValue<T extends SelectValue>(
+  props: SelectProps<T>,
+  value: T
+): boolean {
+  return (
+    !props.loading &&
+    !props.disabled &&
+    props.options.some((option) => option.value === value && !option.disabled)
+  );
+}
+
+type SelectChrome<T extends SelectValue> = {
+  readonly props: SelectProps<T>;
+  readonly selected: SelectOption<T> | undefined;
+  readonly open: boolean;
+  readonly listboxId: string;
+  readonly name: string | undefined;
+  readonly placeholder: string;
+  readonly onPick: (next: T) => void;
+};
+
+function SelectMenuButton<T extends SelectValue>(props: {
+  chrome: () => SelectChrome<T>;
+}): JSX.Element {
+  return (
+    <SelectTrigger
+      selected={props.chrome().selected}
+      placeholder={props.chrome().placeholder}
+      disabled={props.chrome().props.disabled === true}
+      size={props.chrome().props.size ?? 'md'}
+      open={props.chrome().open}
+      listboxId={props.chrome().listboxId}
+      aria-label={props.chrome().name}
+      dataSet={props.chrome().props.triggerDataSet}
+    />
+  );
+}
+
+function selectBody<T extends SelectValue>(
+  chrome: SelectChrome<T>
+): JSX.Element {
+  return (
+    <SelectSurfaceBody
+      {...chrome.props}
+      onPick={chrome.onPick}
+      listboxId={chrome.listboxId}
+      listboxLabel={chrome.name}
+    />
+  );
+}
+
+function selectControl<T extends SelectValue>(args: {
+  props: SelectProps<T>;
+  open: () => boolean;
+  setOpen: (next: boolean) => void;
+  onPick: (next: T) => void;
+  name: () => string | undefined;
+  title: () => JSX.Element;
+  trigger: () => JSX.Element;
+  body: () => JSX.Element;
+}): JSX.Element {
+  return (
+    <SelectParts.Root<T>
+      items={pickerItems(args.props.options, args.props.loading === true)}
+      disabled={args.props.disabled === true}
+      value={args.props.value}
+      open={args.open()}
+      onOpenChange={(next) => args.setOpen(next)}
+      onValueChange={(value) => {
+        if (value !== null && isPickableValue(args.props, value))
+          args.onPick(value);
+      }}
+    >
+      <div
+        class="box"
+        {...dataAttrs({ component: 'Select', ...args.props.dataSet })}
+      >
+        <Show when={args.props.label !== undefined}>
+          <SelectLabel label={args.props.label} />
+        </Show>
+        <SelectPresentation
+          detailed={
+            args.props.searchable === true ||
+            args.props.surfaceExtra != null ||
+            args.props.surfaceTitle != null
+          }
+          open={args.open()}
+          setOpen={args.setOpen}
+          trigger={args.trigger}
+          body={args.body}
+          name={args.name()}
+          title={args.title()}
+        />
+      </div>
+    </SelectParts.Root>
+  );
+}
+
+function SelectPresentation(props: {
+  detailed: boolean;
+  open: boolean;
+  setOpen: (next: boolean) => void;
+  trigger: () => JSX.Element;
+  body: () => JSX.Element;
+  name: string | undefined;
+  title: JSX.Element;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={props.detailed}
+      fallback={
+        <Popover
+          label={props.name ?? t`Choose`}
+          open={props.open}
+          onOpenChange={props.setOpen}
+          trigger={props.trigger}
+          anchorWidth="fill"
+          openCue="picker-open"
+        >
+          {props.body()}
+        </Popover>
+      }
+    >
+      {props.trigger()}
+      <ResponsiveSurface
+        visible={props.open}
+        cues={{ open: 'picker-open' }}
+        onClose={() => props.setOpen(false)}
+        title={props.title}
+        label={props.name}
+        scroll={false}
+      >
+        {props.body()}
+      </ResponsiveSurface>
+    </Show>
+  );
+}
+
 /**
  * `Select` -- the one single-choice control: a labelled trigger row showing
- * the current option, which opens a {@link ResponsiveSurface} with a
- * `role="listbox"` of options (single select).
+ * the current option. A simple choice opens a dropdown. Search or extra
+ * content opens a panel. Both contain a `role="listbox"` of options.
  *
  * The surface uses `scroll={false}` so only the option list scrolls; the
  * title/close header stays pinned.
@@ -145,74 +288,32 @@ export function Select<T extends SelectValue = string>(
   const selected = createMemo(() =>
     props.options.find((option) => option.value === props.value)
   );
-  const title = (): JSX.Element =>
-    resolveTitle(props.surfaceTitle, props.label, t`Choose`);
   const name = (): string | undefined =>
     accessibleName(props['aria-label'], props.label);
+  const title = (): JSX.Element =>
+    resolveTitle(props.surfaceTitle, props.label, t`Choose`);
   const handlePick = (next: T): void => {
     cue('picker-select');
     props.onValueChange(next);
     setOpen(false);
   };
-  return (
-    <SelectParts.Root<T>
-      items={pickerItems(props.options, props.loading === true)}
-      disabled={props.disabled === true}
-      value={props.value}
-      open={open()}
-      onOpenChange={(next) => setOpen(next)}
-      onValueChange={(value) => {
-        if (
-          value !== null &&
-          !props.loading &&
-          !props.disabled &&
-          props.options.some(
-            (option) => option.value === value && !option.disabled
-          )
-        )
-          handlePick(value);
-      }}
-    >
-      <div
-        class="box"
-        {...dataAttrs({ component: 'Select', ...props.dataSet })}
-      >
-        <Show when={props.label !== undefined}>
-          <SelectLabel label={props.label} />
-        </Show>
-        <SelectTrigger
-          selected={selected()}
-          placeholder={props.placeholder ?? t`Select…`}
-          disabled={props.disabled === true}
-          size={props.size ?? 'md'}
-          open={open()}
-          listboxId={listboxId}
-          aria-label={name()}
-          dataSet={props.triggerDataSet}
-        />
-        <ResponsiveSurface
-          visible={open()}
-          cues={{ open: 'picker-open' }}
-          onClose={() => setOpen(false)}
-          title={title()}
-          label={name()}
-          scroll={false}
-        >
-          <Show
-            when={
-              props.surfaceExtra !== undefined && props.surfaceExtra !== null
-            }
-          >
-            <div class="box mb-2">{props.surfaceExtra}</div>
-          </Show>
-          <SelectSurfaceBody
-            {...props}
-            onPick={handlePick}
-            listboxId={listboxId}
-            listboxLabel={name()}
-          />
-        </ResponsiveSurface>
-      </div>
-    </SelectParts.Root>
-  );
+  const chrome = (): SelectChrome<T> => ({
+    props,
+    selected: selected(),
+    open: open(),
+    listboxId,
+    name: name(),
+    placeholder: props.placeholder ?? t`Select…`,
+    onPick: handlePick,
+  });
+  return selectControl({
+    props,
+    open,
+    setOpen,
+    onPick: handlePick,
+    name,
+    title,
+    trigger: () => <SelectMenuButton chrome={chrome} />,
+    body: () => selectBody(chrome()),
+  });
 }

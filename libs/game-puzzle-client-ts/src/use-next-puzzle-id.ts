@@ -76,6 +76,66 @@ function useLocalPuzzleTotal(rating: Accessor<number>): {
   };
 }
 
+function usePickOffset(args: {
+  readonly seed: Accessor<string>;
+  readonly rating: Accessor<number>;
+}) {
+  const { total: localPuzzleTotal, isLoading: totalLoading } =
+    useLocalPuzzleTotal(args.rating);
+  const pickOffset = createMemo(() =>
+    resolvePuzzlePickOffset(args.seed(), localPuzzleTotal())
+  );
+  return { pickOffset, localPuzzleTotal, totalLoading };
+}
+
+type CandidateQueries = ReturnType<typeof usePuzzleCandidateQueries>;
+
+function useNextPick(args: {
+  readonly seed: Accessor<string>;
+  readonly rating: Accessor<number>;
+  readonly queries: CandidateQueries;
+}) {
+  const { banded, fallback, exhausted } = args.queries;
+  return createMemo(() =>
+    pickNextPuzzle({
+      banded: { rows: banded.rows(), isLoading: banded.isLoading() },
+      fallback: { rows: fallback.rows(), isLoading: fallback.isLoading() },
+      exhausted: exhausted.rows(),
+      rating: args.rating(),
+      seed: args.seed(),
+    })
+  );
+}
+
+function useNextPuzzleLoading(args: {
+  readonly waiting: () => boolean;
+  readonly queries: CandidateQueries;
+  readonly myId: Accessor<string>;
+  readonly puzzleId: Accessor<string | null>;
+  readonly localPuzzleTotal: Accessor<number>;
+  readonly poolReady: Accessor<boolean>;
+  readonly online: () => boolean;
+}): Accessor<boolean> {
+  const { banded, fallback, exhausted } = args.queries;
+  return createMemo(
+    () =>
+      args.waiting() ||
+      computeNextPuzzleLoading({
+        myId: args.myId(),
+        banded: { rows: banded.rows(), isLoading: banded.isLoading() },
+        fallback: { rows: fallback.rows(), isLoading: fallback.isLoading() },
+        exhausted: {
+          rows: exhausted.rows(),
+          isLoading: exhausted.isLoading(),
+        },
+        puzzleId: args.puzzleId(),
+        localPuzzleTotal: args.localPuzzleTotal(),
+        poolReady: args.poolReady(),
+        online: args.online(),
+      })
+  );
+}
+
 export function useNextPuzzleId(args: {
   currentPuzzleId: Accessor<string | null>;
   seed: Accessor<string>;
@@ -97,11 +157,10 @@ export function useNextPuzzleId(args: {
   const { profileRd, isLoading: profileLoading } =
     usePuzzleProfileRatings(myId);
   const halfWindow = createMemo(() => puzzleSelectionHalfWindow(profileRd()));
-  const { total: localPuzzleTotal, isLoading: totalLoading } =
-    useLocalPuzzleTotal(rating);
-  const pickOffset = createMemo(() =>
-    resolvePuzzlePickOffset(args.seed(), localPuzzleTotal())
-  );
+  const { pickOffset, localPuzzleTotal, totalLoading } = usePickOffset({
+    seed: args.seed,
+    rating,
+  });
   const { banded, fallback, exhausted } = usePuzzleCandidateQueries({
     rating,
     myId,
@@ -111,35 +170,21 @@ export function useNextPuzzleId(args: {
     themes: () => config().themes,
     halfWindow,
   });
-  const pick = createMemo(() =>
-    pickNextPuzzle({
-      banded: { rows: banded.rows(), isLoading: banded.isLoading() },
-      fallback: { rows: fallback.rows(), isLoading: fallback.isLoading() },
-      exhausted: exhausted.rows(),
-      rating: rating(),
-      seed: args.seed(),
-    })
-  );
+  const pick = useNextPick({
+    seed: args.seed,
+    rating,
+    queries: { banded, fallback, exhausted },
+  });
   const puzzleId = createMemo(() => pick().puzzleId);
-  const loading = createMemo(
-    () =>
-      ratingLoading() ||
-      profileLoading() ||
-      totalLoading() ||
-      computeNextPuzzleLoading({
-        myId: myId(),
-        banded: { rows: banded.rows(), isLoading: banded.isLoading() },
-        fallback: { rows: fallback.rows(), isLoading: fallback.isLoading() },
-        exhausted: {
-          rows: exhausted.rows(),
-          isLoading: exhausted.isLoading(),
-        },
-        puzzleId: puzzleId(),
-        localPuzzleTotal: localPuzzleTotal(),
-        poolReady: args.poolReady(),
-        online: status().online,
-      })
-  );
+  const loading = useNextPuzzleLoading({
+    waiting: () => ratingLoading() || profileLoading() || totalLoading(),
+    queries: { banded, fallback, exhausted },
+    myId,
+    puzzleId,
+    localPuzzleTotal,
+    poolReady: args.poolReady,
+    online: () => status().online,
+  });
 
   return {
     puzzleId,

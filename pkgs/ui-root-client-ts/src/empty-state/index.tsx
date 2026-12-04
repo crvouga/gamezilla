@@ -58,32 +58,43 @@ export function emptyStateActionDataSet(
   return suffixedDataSet(dataSet, 'action');
 }
 
-/**
- * `EmptyState` -- canonical "no data" block, and an invitation.
- *
- * An empty screen tells a person what to do next: a short title (what is
- * empty), one line of body that says how to fill it, and, where the screen
- * can do it, the primary action. `body` is required so no empty state is
- * only a shrug; write it in the second person, sentence case, no emoji
- * ("Share the space link to invite people."). The action label says what
- * happens ("New space", not "OK"). A `secondaryAction` ("Go back") sits
- * beside it as an outlined neutral button, addressed `<root testid>-secondary`.
- *
- * @example
- * ```tsx
- * <EmptyState
- *   icon={HouseIcon}
- *   title={<Trans>No live spaces</Trans>}
- *   body={<Trans>Start one and invite your friends.</Trans>}
- *   action={{ label: t`New space`, onClick: createSpace }}
- * />
- * <EmptyState
- *   variant="compact"
- *   title={t`No results`}
- *   body={t`Try a different search.`}
- * />
- * ```
- */
+function EmptyStateActions(
+  props: Pick<
+    EmptyStateProps,
+    'action' | 'secondaryAction' | 'align' | 'dataSet'
+  > & {
+    fill: boolean;
+  }
+): JSX.Element {
+  return (
+    <Show when={props.action}>
+      {(action) => (
+        <StateBlockActions align={props.align}>
+          <Button
+            title={action().label}
+            intent="primary"
+            size={props.fill ? 'md' : 'sm'}
+            onClick={() => action().onClick()}
+            dataSet={emptyStateActionDataSet(props.dataSet)}
+          />
+          <Show when={props.secondaryAction}>
+            {(secondary) => (
+              <Button
+                title={secondary().label}
+                intent="neutral"
+                variant="outline"
+                size={props.fill ? 'md' : 'sm'}
+                onClick={() => secondary().onClick()}
+                dataSet={suffixedDataSet(props.dataSet, 'secondary')}
+              />
+            )}
+          </Show>
+        </StateBlockActions>
+      )}
+    </Show>
+  );
+}
+
 export function EmptyState(props: EmptyStateProps): JSX.Element {
   const variant = (): StateBlockVariant => props.variant ?? 'fill';
   const isFill = (): boolean => variant() === 'fill';
@@ -122,31 +133,13 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
       >
         {props.body}
       </p>
-      <Show when={props.action}>
-        {(action) => (
-          <StateBlockActions align={props.align}>
-            <Button
-              title={action().label}
-              intent="primary"
-              size={isFill() ? 'md' : 'sm'}
-              onClick={() => action().onClick()}
-              dataSet={emptyStateActionDataSet(props.dataSet)}
-            />
-            <Show when={props.secondaryAction}>
-              {(secondary) => (
-                <Button
-                  title={secondary().label}
-                  intent="neutral"
-                  variant="outline"
-                  size={isFill() ? 'md' : 'sm'}
-                  onClick={() => secondary().onClick()}
-                  dataSet={suffixedDataSet(props.dataSet, 'secondary')}
-                />
-              )}
-            </Show>
-          </StateBlockActions>
-        )}
-      </Show>
+      <EmptyStateActions
+        action={props.action}
+        secondaryAction={props.secondaryAction}
+        align={props.align}
+        dataSet={props.dataSet}
+        fill={isFill()}
+      />
     </StateBlock>
   );
 }

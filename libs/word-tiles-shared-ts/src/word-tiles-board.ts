@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export const BOARD_SIZE = 15;
 export const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 export const CENTER_CELL = 7 * BOARD_SIZE + 7;
@@ -26,7 +27,10 @@ export function cellName(cell: number): string {
 export function parseCell(name: string): number | null {
   const match = /^([a-o])([1-9]|1[0-5])$/.exec(name);
   if (match === null) return null;
-  return cellAt(Number(match[2]) - 1, COLUMNS.indexOf(match[1]!));
+  return cellAt(
+    Number(match[2]) - 1,
+    COLUMNS.indexOf(present(match[1], 'match[1]'))
+  );
 }
 
 const CANONICAL_BONUS_SQUARES: readonly (readonly [

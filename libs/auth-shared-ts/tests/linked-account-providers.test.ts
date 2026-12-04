@@ -10,7 +10,7 @@ const AUTH_USER_ID = 'user_external_1';
 const CREATED_AT = '2026-01-01T00:00:00.000Z';
 const PRIMARY_AUTH_PROVIDER = 'primary';
 
-describe('linked-account-providers', () => {
+describe('linked-account-providers rows', () => {
   test('builds primary auth row from auth_external_accounts', () => {
     const rows = buildLinkedProviders({
       accountId: ACCOUNT_ID,
@@ -64,7 +64,9 @@ describe('linked-account-providers', () => {
     expect(rows[1]?.providerUserId).toBe('google-user-1');
     expect(rows[1]?.email).toBe('alice@example.com');
   });
+});
 
+describe('linked-account-providers lookup', () => {
   test('readLinkedProviderField resolves column by stable id', () => {
     const sources = {
       accountId: ACCOUNT_ID,

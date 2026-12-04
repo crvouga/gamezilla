@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
-import { parsePolicy } from '@pkgs/permissions-shared-ts/parse';
+import {
+  ANY_POLICY_KEYS,
+  parsePolicy,
+} from '@pkgs/permissions-shared-ts/parse';
 
 const VALID = {
   roles: {
@@ -14,13 +17,13 @@ const VALID = {
 };
 
 function issues(raw: unknown): readonly string[] {
-  const result = parsePolicy(raw);
+  const result = parsePolicy(raw, ANY_POLICY_KEYS);
   return result.ok ? [] : result.issues;
 }
 
 describe('parsePolicy accepts', () => {
   test('a well-formed policy', () => {
-    const result = parsePolicy(VALID);
+    const result = parsePolicy(VALID, ANY_POLICY_KEYS);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(Object.keys(result.policy.roles)).toEqual(['guest', 'free']);
@@ -30,11 +33,13 @@ describe('parsePolicy accepts', () => {
   });
 
   test('a role with no keys', () => {
-    expect(parsePolicy({ roles: { empty: {} } }).ok).toBe(true);
+    expect(parsePolicy({ roles: { empty: {} } }, ANY_POLICY_KEYS).ok).toBe(
+      true
+    );
   });
 
   test('frozen output', () => {
-    const result = parsePolicy(VALID);
+    const result = parsePolicy(VALID, ANY_POLICY_KEYS);
     if (!result.ok) throw new Error('expected ok');
     expect(Object.isFrozen(result.policy.roles)).toBe(true);
     expect(Object.isFrozen(result.policy.roles['guest'])).toBe(true);
@@ -44,7 +49,10 @@ describe('parsePolicy accepts', () => {
   });
 
   test('duplicate permissions are deduped', () => {
-    const result = parsePolicy({ roles: { a: { permissions: ['x', 'x'] } } });
+    const result = parsePolicy(
+      { roles: { a: { permissions: ['x', 'x'] } } },
+      ANY_POLICY_KEYS
+    );
     if (!result.ok) throw new Error('expected ok');
     expect(result.policy.roles['a']?.permissions).toEqual(['x']);
   });
@@ -61,7 +69,9 @@ describe('parsePolicy rejects', () => {
   ])('%p → %s', (raw, expected) => {
     expect(issues(raw)).toContain(expected);
   });
+});
 
+describe('parsePolicy rejects malformed roles', () => {
   test('an empty role id', () => {
     expect(issues({ roles: { '': {} } })).toContain(
       'role ids must be non-empty'
@@ -103,7 +113,9 @@ describe('parsePolicy rejects', () => {
       'role "a".limits must be an object'
     );
   });
+});
 
+describe('parsePolicy rejects malformed grants and limits', () => {
   test.each([1.5, -1, Number.NaN, Number.POSITIVE_INFINITY, '5', true])(
     'a bad limit value %p',
     (cap) => {
@@ -134,7 +146,9 @@ describe('parsePolicy rejects', () => {
       found.some((issue) => issue.startsWith('role grants form a cycle'))
     ).toBe(true);
   });
+});
 
+describe('parsePolicy rejects oversized and unreadable policies', () => {
   test('more roles than the cap', () => {
     const roles: Record<string, unknown> = {};
     for (let i = 0; i < 65; i += 1) roles[`role-${i}`] = {};

@@ -5,6 +5,7 @@ import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts
 import { CHESS_PUZZLES_LOAD_FILE_RELATIVE } from '@libs/chess-puzzle-server-ts/load-file-constants';
 import { puzzleCatalogueTopic } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
@@ -87,7 +88,12 @@ test('an empty deployed catalog serves puzzles at the seed rating and wakes devi
       expect(response.status).toBe('ok');
       if (response.status !== 'ok' || !('tables' in response))
         throw new Error('pool query failed');
-      expect(response.tables['chess_puzzles']!.length).toBeGreaterThan(0);
+      expect(
+        present(
+          response.tables['chess_puzzles'],
+          "response.tables['chess_puzzles']"
+        ).length
+      ).toBeGreaterThan(0);
     }
     expect(catalog.pushes).toEqual([
       { pushSeq: '1', tables: ['chess_puzzles'] },

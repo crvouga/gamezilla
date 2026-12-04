@@ -14,6 +14,7 @@ import type {
   NumberlinkDefinition,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { rowBoard } from './numberlink-fixtures';
@@ -76,9 +77,10 @@ function expectOnlyShortenedBy(
   }
   for (const tail of severedTails(before, after)) {
     if (tail.pairId === action.pairId) continue;
-    const original = before.paths.find(
-      (entry) => entry.pairId === tail.pairId
-    )!;
+    const original = present(
+      before.paths.find((entry) => entry.pairId === tail.pairId),
+      'before.paths.find( (entry) => entry.pairId === tail.pairId )'
+    );
     const kept =
       after.paths.find((entry) => entry.pairId === tail.pairId)?.cells ?? [];
     const joined = [...kept, ...tail.cells.slice(kept.length > 0 ? 1 : 0)];

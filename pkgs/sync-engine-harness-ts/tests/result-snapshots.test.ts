@@ -15,16 +15,22 @@ import type {
 import { openResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
-let world: ResultWorld | undefined;
+const openedWorlds: ResultWorld[] = [];
+
+async function openWorld(
+  ...args: Parameters<typeof openResultWorld>
+): Promise<ResultWorld> {
+  const world = await openResultWorld(...args);
+  openedWorlds.push(world);
+  return world;
+}
 
 afterEach(async () => {
-  await world?.dispose();
-  world = undefined;
+  for (const world of openedWorlds.splice(0)) await world.dispose();
 });
 
 async function open(startMs?: number) {
-  world = await openResultWorld(startMs === undefined ? {} : { startMs });
-  return world;
+  return openWorld(startMs === undefined ? {} : { startMs });
 }
 
 function valueOf<R>(state: QueryState<R>): R {

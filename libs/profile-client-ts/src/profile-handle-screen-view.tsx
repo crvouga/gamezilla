@@ -52,6 +52,47 @@ function useUsernameHints(props: ProfileHandleScreenViewProps) {
   return { error, helperText };
 }
 
+type UsernameHints = ReturnType<typeof useUsernameHints>;
+
+type UsernameCardProps = Pick<
+  ProfileHandleScreenViewProps,
+  'value' | 'onValueChange' | 'usernameChange'
+> & {
+  readonly hints: UsernameHints;
+};
+
+function UsernameCard(props: UsernameCardProps): JSX.Element {
+  const { t } = useLingui();
+  const rulesId = createUniqueId();
+  return (
+    <Card>
+      <StackVertical gap="sm">
+        <TextInput
+          label={<Trans>Username</Trans>}
+          aria-label={t`Username`}
+          aria-describedby={rulesId}
+          startAdornment={<Text tone="secondary">@</Text>}
+          value={props.value}
+          onChangeText={(value) => props.onValueChange(value)}
+          error={props.hints.error()}
+          helperText={props.hints.helperText()}
+          placeholder={t`your_handle`}
+          autocapitalize="none"
+          autocorrect="off"
+          dataSet={{ testid: Handles.profileUsernameInput }}
+        />
+        <P id={rulesId} variant="caption" testId="profile-username-rules">
+          <Trans>
+            {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or
+            _. Saved in lowercase.
+          </Trans>
+        </P>
+      </StackVertical>
+      <UsernameChangeFeedbackView change={props.usernameChange} />
+    </Card>
+  );
+}
+
 /**
  * `/profile/handle`, presentational: the username field with its rules,
  * as-you-type moderation, Save / Cancel and the last change's outcome.
@@ -60,9 +101,7 @@ function useUsernameHints(props: ProfileHandleScreenViewProps) {
 export function ProfileHandleScreenView(
   props: ProfileHandleScreenViewProps
 ): JSX.Element {
-  const { t } = useLingui();
   const hints = useUsernameHints(props);
-  const rulesId = createUniqueId();
   return (
     <FormScreen
       screenId="profile-handle"
@@ -91,31 +130,12 @@ export function ProfileHandleScreenView(
         dataSet: { testid: Handles.profileUsernameSave },
       }}
     >
-      <Card>
-        <StackVertical gap="sm">
-          <TextInput
-            label={<Trans>Username</Trans>}
-            aria-label={t`Username`}
-            aria-describedby={rulesId}
-            startAdornment={<Text tone="secondary">@</Text>}
-            value={props.value}
-            onChangeText={(value) => props.onValueChange(value)}
-            error={hints.error()}
-            helperText={hints.helperText()}
-            placeholder={t`your_handle`}
-            autocapitalize="none"
-            autocorrect="off"
-            dataSet={{ testid: Handles.profileUsernameInput }}
-          />
-          <P id={rulesId} variant="caption" testId="profile-username-rules">
-            <Trans>
-              {USERNAME_MIN_LENGTH} to {USERNAME_MAX_LENGTH} letters, numbers or
-              _. Saved in lowercase.
-            </Trans>
-          </P>
-        </StackVertical>
-        <UsernameChangeFeedbackView change={props.usernameChange} />
-      </Card>
+      <UsernameCard
+        value={props.value}
+        onValueChange={props.onValueChange}
+        usernameChange={props.usernameChange}
+        hints={hints}
+      />
     </FormScreen>
   );
 }

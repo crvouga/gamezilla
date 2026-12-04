@@ -28,7 +28,8 @@ import {
 import type { ProviderPolicy } from './operation-implementations';
 import { operationImplementations } from './operation-implementations';
 import type { ResultWorld } from './result-world';
-import { openResultWorld, settleTurns } from './result-world';
+import { openResultWorld } from './result-world';
+import { settleTurns } from './world-push-fabric';
 
 const PROVIDER_EVENT_SOURCE = 'provider';
 

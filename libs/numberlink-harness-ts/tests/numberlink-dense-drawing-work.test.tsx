@@ -35,8 +35,11 @@ test('extending a path on the densest board rewrites only the cell it adds', () 
     flush();
     const relabelled = observer
       .takeRecords()
-      .filter((record) => record.type === 'attributes')
-      .map((record) => (record.target as Element).getAttribute('aria-label'));
+      .flatMap((record) =>
+        record.type === 'attributes' && record.target instanceof Element
+          ? [record.target.getAttribute('aria-label')]
+          : []
+      );
     observer.disconnect();
     expect(relabelled).toEqual(['F1: path 1, unfinished']);
     const after = [...board.querySelectorAll('polyline')];

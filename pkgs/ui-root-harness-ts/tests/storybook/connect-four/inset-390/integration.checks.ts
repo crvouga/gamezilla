@@ -2,6 +2,50 @@ import { expect, test } from '@playwright/test';
 import { captureBoard, openBoard } from '../capture';
 import { boardContext } from '../matrix';
 
+function measureBoardEdges() {
+  const rect = (selector: string) => {
+    const box = document.querySelector(selector)?.getBoundingClientRect();
+    return box ? { left: box.left, right: box.right } : null;
+  };
+  const board = rect('[data-testid="game-session-board"]');
+  const commands = rect(
+    '[data-game-slot="controls"] [data-component="GameActionBar"]'
+  );
+  const heading = document.querySelector('[data-component="GameHeading"]');
+  if (!heading) return { board, commands, meta: null };
+  const style = getComputedStyle(heading);
+  const box = heading.getBoundingClientRect();
+  const title = heading.querySelector('[data-component="GameHeadingTitle"]');
+  const parts = [
+    ...heading.querySelectorAll(
+      '[data-component="GameHeadingTitle"] h1, [data-component="GameHeadingTitle"] h2, [data-component="GameFact"]'
+    ),
+  ];
+  const visible = parts.filter(
+    (part) =>
+      !title?.contains(part) || getComputedStyle(title).clipPath === 'none'
+  );
+  const clipped = visible
+    .filter((part) => part.scrollWidth > part.clientWidth + 1)
+    .map((part) => part.textContent);
+  const rects = visible.map((part) => part.getBoundingClientRect());
+  return {
+    board,
+    commands,
+    meta: {
+      words: parts.map((part) => part.textContent.trim()),
+      gutter: {
+        left: box.left + Number.parseFloat(style.paddingLeft),
+        right: box.right - Number.parseFloat(style.paddingRight),
+      },
+      left: Math.min(...rects.map((part) => part.left)),
+      right: Math.max(...rects.map((part) => part.right)),
+      clipped,
+      overflow: heading.scrollWidth - heading.clientWidth,
+    },
+  };
+}
+
 test.use(boardContext(390));
 
 // regression: connect-four-390-inset-narrowed
@@ -9,49 +53,7 @@ test('storybook integration: connect-four 390px gives the board the whole width 
   page,
 }, info) => {
   await openBoard(page, 'drop-a-disc');
-  const edges = await page.evaluate(() => {
-    const rect = (selector: string) => {
-      const box = document.querySelector(selector)?.getBoundingClientRect();
-      return box ? { left: box.left, right: box.right } : null;
-    };
-    const board = rect('[data-testid="game-session-board"]');
-    const commands = rect(
-      '[data-game-slot="controls"] [data-component="GameActionBar"]'
-    );
-    const heading = document.querySelector('[data-component="GameHeading"]');
-    if (!heading) return { board, commands, meta: null };
-    const style = getComputedStyle(heading);
-    const box = heading.getBoundingClientRect();
-    const title = heading.querySelector('[data-component="GameHeadingTitle"]');
-    const parts = [
-      ...heading.querySelectorAll(
-        '[data-component="GameHeadingTitle"] h1, [data-component="GameHeadingTitle"] h2, [data-component="GameFact"]'
-      ),
-    ];
-    const visible = parts.filter(
-      (part) =>
-        !title?.contains(part) || getComputedStyle(title).clipPath === 'none'
-    );
-    const clipped = visible
-      .filter((part) => part.scrollWidth > part.clientWidth + 1)
-      .map((part) => part.textContent);
-    const rects = visible.map((part) => part.getBoundingClientRect());
-    return {
-      board,
-      commands,
-      meta: {
-        words: parts.map((part) => part.textContent.trim()),
-        gutter: {
-          left: box.left + Number.parseFloat(style.paddingLeft),
-          right: box.right - Number.parseFloat(style.paddingRight),
-        },
-        left: Math.min(...rects.map((part) => part.left)),
-        right: Math.max(...rects.map((part) => part.right)),
-        clipped,
-        overflow: heading.scrollWidth - heading.clientWidth,
-      },
-    };
-  });
+  const edges = await page.evaluate(measureBoardEdges);
   await info.attach('page-edges-390', {
     body: JSON.stringify(edges, null, 2),
     contentType: 'application/json',

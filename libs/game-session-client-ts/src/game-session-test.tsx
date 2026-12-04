@@ -7,13 +7,16 @@ import { gameSessionCanMove } from './game-session-can-move';
 import type { GameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** Observations of the rendered room state; omitted from end-user bundles. */
-export function GameSessionTest(props: {
+type TestProps = {
   model: GameSessionScreenModel;
   review: GameSessionReview;
-}): JSX.Element {
+};
+
+type TestReceipt = { request: string; reason: string; pending: boolean };
+
+function createTestAttempt(model: GameSessionScreenModel) {
   const [request, setRequest] = createSignal('');
-  const [receipt, setReceipt] = createSignal({
+  const [receipt, setReceipt] = createSignal<TestReceipt>({
     request: '',
     reason: '',
     pending: false,
@@ -22,7 +25,7 @@ export function GameSessionTest(props: {
     const raw = request();
     setReceipt({ request: raw, reason: '', pending: true });
     try {
-      await props.model.attempt(gameSessionChoiceSchema.parse(JSON.parse(raw)));
+      await model.attempt(gameSessionChoiceSchema.parse(JSON.parse(raw)));
       setReceipt({ request: raw, reason: '', pending: false });
     } catch (cause) {
       setReceipt({
@@ -32,6 +35,62 @@ export function GameSessionTest(props: {
       });
     }
   };
+  return { request, setRequest, receipt, attempt };
+}
+
+function testGates(props: TestProps) {
+  const { model, review } = props;
+  return {
+    create: model.canCreate(),
+    configure: model.canConfigure(),
+    invite: model.canInvite(),
+    bot: model.canBot(),
+    start: model.canStart(),
+    cancel: model.canCancel(),
+    join: model.canJoin(),
+    watch: model.watchDecision().allowed,
+    play: model.canPlay(),
+    move: gameSessionCanMove(model, review),
+  };
+}
+
+function testPrivateSetup(model: GameSessionScreenModel) {
+  return model.privateSetup.has()
+    ? {
+        arranged: model.privateSetup.draft(),
+        own: model.privateSetup.own(),
+      }
+    : null;
+}
+
+function testReadout(props: TestProps, receipt: TestReceipt): string {
+  const { model, review } = props;
+  return JSON.stringify({
+    ...model.games(),
+    error: model.error() || review.error(),
+    myId: model.myId(),
+    members: model.members(),
+    settled: model.settled(),
+    receipt,
+    connected: model.connected(),
+    displayFen: review.fen(),
+    reviewPly: review.displayedPly(),
+    live: review.live(),
+    mySide: model.mySide(),
+    waiting: model.waiting(),
+    privateSetup: testPrivateSetup(model),
+    ownHand: model.ownHand(),
+    ownCommitment: model.ownCommitment(),
+    away: model.away(),
+    gates: testGates(props),
+  });
+}
+
+/** Observations of the rendered room state; omitted from end-user bundles. */
+export function GameSessionTest(props: TestProps): JSX.Element {
+  const { request, setRequest, receipt, attempt } = createTestAttempt(
+    props.model
+  );
   return (
     <Show when={TEST_HOOKS_ENABLED}>
       <TestCommandProbe
@@ -45,41 +104,7 @@ export function GameSessionTest(props: {
         commandTestId="game-session-command-input"
         sendTestId="game-session-command-send"
         readoutTestId="game-session-debug"
-        readout={JSON.stringify({
-          ...props.model.games(),
-          error: props.model.error() || props.review.error(),
-          myId: props.model.myId(),
-          members: props.model.members(),
-          settled: props.model.settled(),
-          receipt: receipt(),
-          connected: props.model.connected(),
-          displayFen: props.review.fen(),
-          reviewPly: props.review.displayedPly(),
-          live: props.review.live(),
-          mySide: props.model.mySide(),
-          waiting: props.model.waiting(),
-          privateSetup: props.model.privateSetup.has()
-            ? {
-                arranged: props.model.privateSetup.draft(),
-                own: props.model.privateSetup.own(),
-              }
-            : null,
-          ownHand: props.model.ownHand(),
-          ownCommitment: props.model.ownCommitment(),
-          away: props.model.away(),
-          gates: {
-            create: props.model.canCreate(),
-            configure: props.model.canConfigure(),
-            invite: props.model.canInvite(),
-            bot: props.model.canBot(),
-            start: props.model.canStart(),
-            cancel: props.model.canCancel(),
-            join: props.model.canJoin(),
-            watch: props.model.watchDecision().allowed,
-            play: props.model.canPlay(),
-            move: gameSessionCanMove(props.model, props.review),
-          },
-        })}
+        readout={testReadout(props, receipt())}
       />
     </Show>
   );

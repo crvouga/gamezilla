@@ -75,26 +75,22 @@ function tryApplyUci(game: ChessGame, uci: string): boolean {
   return result.ok;
 }
 
+function advanceFixedLine(game: ChessGame, index: number): number {
+  const uci = FIXED_UCI.at(index);
+  if (uci !== undefined && tryApplyUci(game, uci)) return index + 1;
+  game.reset();
+  return 0;
+}
+
 export function generatePlyFens(count: number): string[] {
   const n = Math.max(0, Math.floor(count));
   if (n === 0) return [];
   const game = new ChessGame();
   const out: string[] = [];
-  let i = 0;
-  while (out.length < n) {
+  let next = 0;
+  for (let produced = 0; produced < n; produced++) {
     out.push(game.getSnapshot().fen);
-    if (out.length >= n) break;
-    if (i >= FIXED_UCI.length) {
-      game.reset();
-      i = 0;
-      continue;
-    }
-    const uci = FIXED_UCI.at(i);
-    i += 1;
-    if (uci === undefined || !tryApplyUci(game, uci)) {
-      game.reset();
-      i = 0;
-    }
+    if (produced + 1 < n) next = advanceFixedLine(game, next);
   }
   return out;
 }

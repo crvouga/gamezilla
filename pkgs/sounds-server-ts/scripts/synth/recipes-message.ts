@@ -1,5 +1,5 @@
 import type { Recipe } from './kit';
-import { bars, bells, click, recipe, softs, swish } from './kit';
+import { bars, bells, click, cloth, recipe, softs, swish } from './kit';
 
 const NOTIFICATIONS: readonly Recipe[] = [
   recipe('notifications.notification', 'message', 'A new notification', [
@@ -36,11 +36,13 @@ const SOCIAL: readonly Recipe[] = [
     [...softs(['A4', 'E4'], 110, 200)]
   ),
   recipe('social.roomJoined', 'message', 'You joined a room', [
-    swish(2000, 160, 50, { gain: 0.4 }),
-    ...bars(['D5', 'A5'], 70, 150, { startMs: 30 }),
+    swish(900, 110, 40, { gain: 0.5 }),
+    cloth(130, 55, 650, { gain: 0.7 }),
+    ...softs(['A4'], 0, 75, { startMs: 20, gain: 0.45 }),
   ]),
   recipe('social.roomLeft', 'message', 'You left a room', [
-    ...softs(['A4', 'D4'], 110, 200),
+    cloth(100, 55, 600, { gain: 0.7 }),
+    ...softs(['D4'], 0, 80, { startMs: 18, gain: 0.45 }),
   ]),
   recipe('social.playerJoined', 'message', 'A player joined', [
     ...bars(['A5'], 0, 130),

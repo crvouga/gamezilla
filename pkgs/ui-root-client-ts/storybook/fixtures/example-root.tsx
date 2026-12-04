@@ -5,7 +5,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { SpaceToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 
-export type ExampleRootMinHeight = 'sm' | 'md' | 'lg';
+export type ExampleRootMinHeight = 'sm' | 'md' | 'lg' | 'xl';
 
 export type ExampleRootProps = {
   children: JSX.Element;
@@ -20,6 +20,7 @@ const MIN_HEIGHT: Readonly<Record<ExampleRootMinHeight, string>> = {
   sm: 'min-h-50',
   md: 'min-h-90',
   lg: 'min-h-100',
+  xl: 'min-h-160',
 };
 
 export function ExampleRoot(props: ExampleRootProps): JSX.Element {

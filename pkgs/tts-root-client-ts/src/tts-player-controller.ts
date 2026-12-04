@@ -26,6 +26,10 @@ function isIgnorablePlayError(error: unknown): boolean {
   return isAutoplayBlockedError(error) || isReleasedSharedObjectError(error);
 }
 
+function rethrowUnlessReleased(error: unknown): void {
+  if (!isReleasedSharedObjectError(error)) throw error;
+}
+
 class TtsPlayerControllerImpl implements TtsPlayerController {
   private readonly listeners = new Set<() => void>();
   private player: AudioPlayerHandle | null = null;
@@ -79,7 +83,9 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     if (this.player !== null && this.currentUrl !== null) {
       try {
         this.player.pause();
-      } catch {}
+      } catch (error) {
+        rethrowUnlessReleased(error);
+      }
     }
     this.notify();
   };
@@ -91,7 +97,9 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     this.unsubscribeStatus = null;
     try {
       this.player?.remove();
-    } catch {}
+    } catch (error) {
+      rethrowUnlessReleased(error);
+    }
     this.player = null;
     this.listeners.clear();
   };
@@ -108,7 +116,7 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
 
   private ensurePlayer(): AudioPlayerHandle {
     if (this.player !== null) return this.player;
-    const player = this.audio.createPlayer(undefined);
+    const player = this.audio.createPlayer(undefined, 'speech');
     this.player = player;
     this.unsubscribeStatus = this.audio.subscribeStatus(player, (status) =>
       this.onStatus(status)

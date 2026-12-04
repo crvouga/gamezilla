@@ -13,7 +13,7 @@ import type { CompletionResult, completeAt } from './sql-completion';
 import { applyCompletion } from './sql-completion';
 import { SqlCompletionPopup } from './sql-completion-popup';
 
-export function SqlCellEditor(props: {
+type SqlCellEditorProps = {
   readonly sql: Accessor<string>;
   readonly index: Accessor<number>;
   readonly onFocus: () => void;
@@ -25,7 +25,26 @@ export function SqlCellEditor(props: {
   readonly selection: Accessor<CodeSelection>;
   readonly setSelection: (s: CodeSelection) => void;
   readonly run: (andNext: boolean) => Promise<void>;
-}): JSX.Element {
+};
+
+function completionTrailing(props: SqlCellEditorProps): JSX.Element | null {
+  const completion = props.completion();
+  if (completion == null) return null;
+  return (
+    <SqlCompletionPopup
+      result={completion}
+      selectedIndex={props.compIndex}
+      onSelect={(label) => {
+        const { next } = applyCompletion(props.sql(), completion, label);
+        props.onChangeSql(next);
+        props.setCompIndex(0);
+      }}
+      onHover={props.setCompIndex}
+    />
+  );
+}
+
+export function SqlCellEditor(props: SqlCellEditorProps): JSX.Element {
   return (
     <StackVertical paddingX="sm" paddingBottom="sm">
       <CodeEditor
@@ -51,26 +70,7 @@ export function SqlCellEditor(props: {
         onSelectionChange={props.setSelection}
         minLines={3}
         aria-label={asLocalized(`SQL cell ${props.index() + 1}`)}
-        trailing={(() => {
-          const completion = props.completion();
-          if (completion == null) return null;
-          return (
-            <SqlCompletionPopup
-              result={completion}
-              selectedIndex={props.compIndex}
-              onSelect={(label) => {
-                const { next } = applyCompletion(
-                  props.sql(),
-                  completion,
-                  label
-                );
-                props.onChangeSql(next);
-                props.setCompIndex(0);
-              }}
-              onHover={props.setCompIndex}
-            />
-          );
-        })()}
+        trailing={completionTrailing(props)}
       />
     </StackVertical>
   );

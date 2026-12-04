@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { endpointOwners } from './numberlink-path-validation';
 import {
   type Cell,
@@ -56,7 +57,7 @@ export function drawingReachedMatch(
   );
 }
 
-export function extendNumberlinkDrawing(
+function extendOneCell(
   definition: NumberlinkDefinition,
   drawing: NumberlinkAction,
   to: Cell
@@ -82,15 +83,44 @@ export function extendNumberlinkDrawing(
   };
 }
 
-function sharedPrefix(a: readonly Cell[], b: readonly Cell[]): number {
-  let length = 0;
-  while (
-    length < a.length &&
-    length < b.length &&
-    sameCell(a[length]!, b[length]!)
+export function extendNumberlinkDrawing(
+  definition: NumberlinkDefinition,
+  drawing: NumberlinkAction,
+  to: Cell
+): DrawingMove {
+  const last = drawing.cells.at(-1);
+  if (
+    !last ||
+    !inBounds(definition, to) ||
+    (last.x !== to.x && last.y !== to.y)
   )
-    length++;
-  return length;
+    return extendOneCell(definition, drawing, to);
+  const dx = to.x - last.x;
+  const dy = to.y - last.y;
+  let move: DrawingMove = { drawing, outcome: 'unchanged' };
+  for (let step = 1; step <= Math.abs(dx) + Math.abs(dy); step++) {
+    const next = extendOneCell(definition, move.drawing, {
+      x: last.x + step * Math.sign(dx),
+      y: last.y + step * Math.sign(dy),
+    });
+    if (next.outcome === 'blocked') return next;
+    if (next.outcome === 'unchanged') break;
+    move = next;
+  }
+  return move;
+}
+
+function sharedPrefix(a: readonly Cell[], b: readonly Cell[]): number {
+  const limit = Math.min(a.length, b.length);
+  for (let length = 0; length < limit; length++)
+    if (
+      !sameCell(
+        present(a[length], 'a[length]'),
+        present(b[length], 'b[length]')
+      )
+    )
+      return length;
+  return limit;
 }
 
 export function severedTails(

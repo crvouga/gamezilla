@@ -33,10 +33,10 @@ const arbJsonLeaf = (): fc.Arbitrary<JsonValue> =>
     fc.string({ maxLength: 24 })
   );
 
-export const arbJsonValue = (maxDepth = 3): fc.Arbitrary<JsonValue> => {
-  if (maxDepth <= 0) return arbJsonLeaf();
-  const inner = arbJsonValue(maxDepth - 1);
-  return fc.oneof(
+const arbJsonContainer = (
+  inner: fc.Arbitrary<JsonValue>
+): fc.Arbitrary<JsonValue> =>
+  fc.oneof(
     { arbitrary: arbJsonLeaf(), weight: 4 },
     { arbitrary: fc.array(inner, { maxLength: 4 }), weight: 2 },
     {
@@ -44,7 +44,12 @@ export const arbJsonValue = (maxDepth = 3): fc.Arbitrary<JsonValue> => {
       weight: 2,
     }
   );
-};
+
+export const arbJsonValue = (maxDepth = 3): fc.Arbitrary<JsonValue> =>
+  Array.from({ length: Math.max(0, maxDepth) }).reduce<fc.Arbitrary<JsonValue>>(
+    (inner) => arbJsonContainer(inner),
+    arbJsonLeaf()
+  );
 
 export const arbJsonObject = (
   maxDepth = 3

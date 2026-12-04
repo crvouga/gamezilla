@@ -10,34 +10,43 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 
-test('a failed result write leaves no half-finished attempt and retry counts once', async () => {
-  // regression: puzzle-outcome-recorded-rating-lost
-  // regression: puzzle-result-queued-without-rating
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(
-    db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
-  );
-  let id = 0;
-  let interrupt: 'before' | 'inside' | 'none' = 'before';
-  const createId = () => `interaction-${String(++id)}`;
+type Interrupt = { step: 'before' | 'inside' | 'none' };
+
+function interruptibleMutations(
+  db: ReturnType<typeof SqlClientImplMockingbirdSqlite.open>,
+  interrupt: Interrupt
+): { readonly client: MutationClient; readonly createId: () => string } {
+  const ids = { count: 0 };
+  const createId = () => `interaction-${String(++ids.count)}`;
   const env = {
     actorId: 'alice',
     deviceId: 'phone',
     accountId: 'alice',
     isAnon: false,
-    now: () => new Date(1_700_000_000_000 + id),
+    now: () => new Date(1_700_000_000_000 + ids.count),
     createId,
+  };
+  const failBeforeRating = (name: string): boolean => {
+    if (name !== 'ratePuzzleAttempt' || interrupt.step !== 'before')
+      return false;
+    interrupt.step = 'inside';
+    return true;
+  };
+  const failInsideProfile = (sqlText: string): boolean => {
+    if (
+      interrupt.step !== 'inside' ||
+      !sqlText.includes('INTO chess_puzzle_profiles')
+    )
+      return false;
+    interrupt.step = 'none';
+    return true;
   };
   const client: MutationClient = {
     query: db.query.bind(db),
     drain: () => Promise.resolve(),
     mutate: async (mutation, args) => {
-      if (mutation.name === 'ratePuzzleAttempt' && interrupt === 'before') {
-        interrupt = 'inside';
+      if (failBeforeRating(mutation.name))
         throw new Error('interrupted before rating');
-      }
       await db.transaction((tx) =>
         mutation.run(
           {
@@ -45,13 +54,8 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
             tx: {
               query: tx.query.bind(tx),
               run: async (query) => {
-                if (
-                  interrupt === 'inside' &&
-                  query.sql.includes('INTO chess_puzzle_profiles')
-                ) {
-                  interrupt = 'none';
+                if (failInsideProfile(query.sql))
                   throw new Error('interrupted while writing profile');
-                }
                 return tx.run(query);
               },
             },
@@ -62,6 +66,30 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
       return { ok: true, mutationId: createId() };
     },
   };
+  return { client, createId };
+}
+
+function attemptRows(
+  db: ReturnType<typeof SqlClientImplMockingbirdSqlite.open>
+) {
+  return db.query(sql<PuzzleInteractionRow>`
+    SELECT puzzle_id AS puzzleId, puzzle_rating AS puzzleRating,
+      kind, solve_idx AS solveIdx, uci, correct, at
+    FROM chess_puzzle_interactions ORDER BY at ASC, id ASC
+  `);
+}
+
+test('a failed result write leaves no half-finished attempt and retry counts once', async () => {
+  // regression: puzzle-outcome-recorded-rating-lost
+  // regression: puzzle-result-queued-without-rating
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await reconcileSqliteSchema(
+    db,
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
+  );
+  const interrupt: Interrupt = { step: 'before' };
+  const { client, createId } = interruptibleMutations(db, interrupt);
   const recorder = new PuzzleInteractionDb(client, createId);
   const attempt = {
     attemptKey: 'puzzle-one|1700000000000',
@@ -75,12 +103,7 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
   };
   try {
     await recorder.appendRow({ ...attempt, kind: 'started' });
-    const rows = () =>
-      db.query(sql<PuzzleInteractionRow>`
-      SELECT puzzle_id AS puzzleId, puzzle_rating AS puzzleRating,
-        kind, solve_idx AS solveIdx, uci, correct, at
-      FROM chess_puzzle_interactions ORDER BY at ASC, id ASC
-    `);
+    const rows = () => attemptRows(db);
     await expect(recorder.finalizeRatedAttempt(attempt)).rejects.toThrow(
       'interrupted before rating'
     );

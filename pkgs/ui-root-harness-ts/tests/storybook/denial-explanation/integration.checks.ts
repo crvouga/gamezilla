@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 // regression: denial-only-explanation-truncated
 test('storybook integration: the complete multiplayer refusal fits at 320 pixels', async ({
@@ -77,30 +77,8 @@ for (const width of [320, 390, 768, 1440]) {
   }
 }
 
-async function assertDenial(
-  page: Page,
-  width: number,
-  sample: (typeof examples)[number]
-) {
-  await page.setViewportSize({ width, height: 844 });
-  await page.goto(
-    `/iframe.html?id=screens-permissions-denial-modal--${sample.story}&viewMode=story`
-  );
-  await expect(page.locator('#storybook-root')).toHaveAttribute(
-    'data-story-ready',
-    'true'
-  );
-  await page.evaluate(() => document.fonts.ready);
-  const dialog = page.getByRole('dialog', {
-    name: sample.title,
-    exact: true,
-  });
-  await expect(dialog).toBeVisible();
-  const heading = dialog.getByRole('heading', {
-    name: sample.title,
-    exact: true,
-  });
-  const geometry = await heading.evaluate((element) => {
+async function measureHeadingGeometry(heading: Locator) {
+  return heading.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(element);
@@ -125,6 +103,32 @@ async function assertDenial(
         bounds.bottom <= window.innerHeight,
     };
   });
+}
+
+async function assertDenial(
+  page: Page,
+  width: number,
+  sample: (typeof examples)[number]
+) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto(
+    `/iframe.html?id=screens-permissions-denial-modal--${sample.story}&viewMode=story`
+  );
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-story-ready',
+    'true'
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const dialog = page.getByRole('dialog', {
+    name: sample.title,
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  const heading = dialog.getByRole('heading', {
+    name: sample.title,
+    exact: true,
+  });
+  const geometry = await measureHeadingGeometry(heading);
   expect(geometry).toEqual({
     allTextInside: true,
     noOverflow: true,

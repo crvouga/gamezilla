@@ -15,7 +15,6 @@ body,
 html {
   background: var(--ui-finish-canvas) var(--ui-color-background);
   color: var(--ui-color-text);
-  color-scheme: dark;
 }
 
 [data-startup-shell] ~ #root {
@@ -26,12 +25,7 @@ html {
   align-items: center;
   display: flex;
   flex-direction: column;
-  font-family: var(
-    --ui-font-sans,
-    "Nunito Sans Variable",
-    system-ui,
-    sans-serif
-  );
+  font-family: var(--ui-font-system, system-ui, sans-serif);
   font-size: var(--ui-text-body-size);
   gap: var(--ui-space-md);
   justify-content: center;
@@ -65,6 +59,11 @@ html {
   box-shadow: var(--ui-elev-inset);
   display: grid;
   margin-top: var(--ui-space-md);
+  visibility: hidden;
+}
+
+.startup-shell-slow .activity-socket {
+  visibility: visible;
 }
 
 .startup-shell .activity-indicator {

@@ -6,18 +6,22 @@ import type { SecretAdminStore } from '@pkgs/secret-store-shared-ts/admin-interf
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
 
-let adminStorePromise: Promise<SecretAdminStore> | null = null;
+function createAdminStoreProvider(): () => Promise<SecretAdminStore> {
+  let adminStorePromise: Promise<SecretAdminStore> | null = null;
 
-function getAdminStore(): Promise<SecretAdminStore> {
-  if (adminStorePromise === null) {
-    adminStorePromise = createSecretAdminStore({
-      repoRoot: REPO_ROOT,
-      configStore: createRepoTreeObjectStore({ rootDir: REPO_ROOT }),
-      clock: cliClock,
-    });
-  }
-  return adminStorePromise;
+  return () => {
+    if (adminStorePromise === null) {
+      adminStorePromise = createSecretAdminStore({
+        repoRoot: REPO_ROOT,
+        configStore: createRepoTreeObjectStore({ rootDir: REPO_ROOT }),
+        clock: cliClock,
+      });
+    }
+    return adminStorePromise;
+  };
 }
+
+const getAdminStore = createAdminStoreProvider();
 
 export async function fetchSecret(name: string): Promise<string> {
   return (await getAdminStore()).fetchSecret(name);

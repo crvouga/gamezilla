@@ -4,11 +4,25 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 
+function isRowObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null;
+}
+
+function isRowRecords<T extends Record<string, unknown>>(
+  rows: readonly unknown[]
+): rows is T[] {
+  return rows.every(isRowObject);
+}
+
 // regression: mutation-write-zero-affected-rows
 test('mutation writes preserve affected row counts for conditional updates', async () => {
-  const returned = [{ id: 'river', edition: 1 }];
+  const returned: unknown[] = [{ id: 'river', edition: 1 }];
   const tx: MutationDb = {
-    query: async <T>(_query: Sql<T>) => returned as unknown as T[],
+    query: async <T extends Record<string, unknown>>(_query: Sql<T>) => {
+      if (!isRowRecords<T>(returned))
+        throw new TypeError('fake rows are not records');
+      return returned;
+    },
     run: async () => ({ changes: 0, lastInsertRowid: 0 }),
   };
   const wrapped = wrapMutationDb(tx, {

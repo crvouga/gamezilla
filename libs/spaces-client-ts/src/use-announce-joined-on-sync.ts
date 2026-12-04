@@ -23,7 +23,7 @@ export function useAnnounceJoinedOnSync(spaceId: Accessor<string>): void {
   const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const session = useSpaceOpenSession(spaceId);
   const mutationClient = useMutationClient();
-  const announcedSpaceRef = { current: null as string | null };
+  const announcedSpaceRef: { current: string | null } = { current: null };
   const mutatingRef = { current: false };
 
   const persistThenAnnounce = (id: string): void => {

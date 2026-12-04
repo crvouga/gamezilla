@@ -1,10 +1,12 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import {
   type Accessor,
   createEffect,
   createMemo,
   createSignal,
+  type Setter,
 } from 'solid-js';
 import type { SchemaRow } from './sql-schema-query';
 import {
@@ -38,35 +40,16 @@ export function useSchemaIndex(args: {
   const [columnsByTable, setColumnsByTable] = createSignal<
     Readonly<Record<string, readonly string[]>>
   >({});
-  const [status, setStatus] = createSignal<'loading' | 'ready' | 'error'>(
-    'loading'
-  );
+  const [status, setStatus] = createSignal<SchemaStatus>('loading');
   const [errorMsg, setErrorMsg] = createSignal<string | null>(null);
-  let gen = 0;
   const reload = reloadToken ?? (() => 0);
 
-  const load = (client: SqlClient): void => {
-    const my = ++gen;
-    setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
-    void (async () => {
-      try {
-        const nextTables = await listProductHarnessTables(client);
-        const cols = await loadColumnNamesByTable(
-          client,
-          nextTables.map((t) => t.name)
-        );
-        if (my !== gen) return;
-        setTables(nextTables);
-        setColumnsByTable(cols);
-        setStatus('ready');
-        setErrorMsg(null);
-      } catch (err) {
-        if (my !== gen) return;
-        setStatus('error');
-        setErrorMsg(err instanceof Error ? err.message : String(err));
-      }
-    })();
-  };
+  const load = createSchemaLoader({
+    setTables,
+    setColumnsByTable,
+    setStatus,
+    setErrorMsg,
+  });
 
   const refresh = (): void => {
     if (active()) load(sqlClient());
@@ -79,6 +62,74 @@ export function useSchemaIndex(args: {
     }
   );
 
+  refreshOnDomainWake({ active, subscribeDomainWake, timers, refresh });
+
+  const allColumns = createMemo(() => uniqueColumns(columnsByTable()));
+
+  return {
+    tables,
+    columnsByTable,
+    allColumns,
+    status,
+    error: errorMsg,
+    refresh,
+  };
+}
+
+type SchemaStatus = 'loading' | 'ready' | 'error';
+
+type SchemaSetters = {
+  readonly setTables: Setter<readonly SchemaRow[]>;
+  readonly setColumnsByTable: Setter<
+    Readonly<Record<string, readonly string[]>>
+  >;
+  readonly setStatus: Setter<SchemaStatus>;
+  readonly setErrorMsg: Setter<string | null>;
+};
+
+function createSchemaLoader(
+  setters: SchemaSetters
+): (client: SqlClient) => void {
+  const { setTables, setColumnsByTable, setStatus, setErrorMsg } = setters;
+  let gen = 0;
+  return (client) => {
+    const my = ++gen;
+    setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
+    void (async () => {
+      try {
+        const nextTables = await listProductHarnessTables(client);
+        const columnResult = await loadColumnNamesByTable(
+          client,
+          nextTables.map((t) => t.name)
+        );
+        if (my !== gen) return;
+        setTables(nextTables);
+        setColumnsByTable(columnResult.columns);
+        if (columnResult.failure !== null) {
+          setStatus('error');
+          setErrorMsg(columnResult.failure);
+          return;
+        }
+        setStatus('ready');
+        setErrorMsg(null);
+      } catch (err) {
+        if (my !== gen) return;
+        setStatus('error');
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+      }
+    })();
+  };
+}
+
+function refreshOnDomainWake(args: {
+  readonly active: Accessor<boolean>;
+  readonly subscribeDomainWake:
+    | Accessor<SchemaWakeSubscribe | undefined>
+    | undefined;
+  readonly timers: Timers;
+  readonly refresh: () => void;
+}): void {
+  const { active, subscribeDomainWake, timers, refresh } = args;
   createEffect(
     () => (active() ? subscribeDomainWake?.() : undefined),
     (subscribe) => {
@@ -94,17 +145,6 @@ export function useSchemaIndex(args: {
       };
     }
   );
-
-  const allColumns = createMemo(() => uniqueColumns(columnsByTable()));
-
-  return {
-    tables,
-    columnsByTable,
-    allColumns,
-    status,
-    error: errorMsg,
-    refresh,
-  };
 }
 
 function uniqueColumns(

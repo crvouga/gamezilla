@@ -85,11 +85,25 @@ function createMemoryPlayer(source: unknown, played: unknown[]): MemPlayer {
   return player;
 }
 
+function knownMemPlayer(
+  known: ReadonlyMap<AudioPlayerHandle, MemPlayer>,
+  player: AudioPlayerHandle
+): MemPlayer {
+  const found = known.get(player);
+  if (found === undefined) {
+    throw new Error('expected in-memory audio player to be present');
+  }
+  return found;
+}
+
 export function createInMemoryAudioPlaybackPort(): InMemoryAudioPlaybackPort {
   const created: MemPlayer[] = [];
+  const known = new Map<AudioPlayerHandle, MemPlayer>();
   const played: unknown[] = [];
   let failWhen: ((source: unknown) => boolean) | null = null;
   let failures = 0;
+  const memOf = (player: AudioPlayerHandle): MemPlayer =>
+    knownMemPlayer(known, player);
 
   return {
     createPlayer(source) {
@@ -100,13 +114,14 @@ export function createInMemoryAudioPlaybackPort(): InMemoryAudioPlaybackPort {
       }
       const player = createMemoryPlayer(source, played);
       created.push(player);
+      known.set(player, player);
       return player;
     },
     getStatus(player) {
-      return (player as MemPlayer).__status.current;
+      return memOf(player).__status.current;
     },
     subscribeStatus(player, listener) {
-      const mem = player as MemPlayer;
+      const mem = memOf(player);
       mem.__listeners.add(listener);
       listener(mem.__status.current);
       return () => {
@@ -130,10 +145,10 @@ export function createInMemoryAudioPlaybackPort(): InMemoryAudioPlaybackPort {
     },
     failures: () => failures,
     getSource(player) {
-      return (player as MemPlayer).__source;
+      return memOf(player).__source;
     },
     setStatus(player, patch) {
-      const mem = player as MemPlayer;
+      const mem = memOf(player);
       mem.__status.current = { ...mem.__status.current, ...patch };
       emit(mem);
     },

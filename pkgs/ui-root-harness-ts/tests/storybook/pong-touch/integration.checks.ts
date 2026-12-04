@@ -4,6 +4,29 @@ import { logVideo } from '../pong-overhaul/log-evidence';
 
 test.use({ video: 'on', trace: 'on', hasTouch: true });
 
+function crossingTouchPoints(
+  box: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  },
+  step: number
+) {
+  return [
+    {
+      id: 1,
+      x: box.x + box.width / 4,
+      y: box.y + box.height * (0.5 - step / 60),
+    },
+    {
+      id: 2,
+      x: box.x + box.width * 0.75,
+      y: box.y + box.height * (0.5 + step / 60),
+    },
+  ];
+}
+
 test(`storybook integration: pong-overhaul simultaneous touch dark`, async ({
   page,
 }, info) => {
@@ -19,18 +42,7 @@ test(`storybook integration: pong-overhaul simultaneous touch dark`, async ({
     Number(await right.getAttribute('y')),
   ];
   const cdp = await page.context().newCDPSession(page);
-  const points = (step: number) => [
-    {
-      id: 1,
-      x: box.x + box.width / 4,
-      y: box.y + box.height * (0.5 - step / 60),
-    },
-    {
-      id: 2,
-      x: box.x + box.width * 0.75,
-      y: box.y + box.height * (0.5 + step / 60),
-    },
-  ];
+  const points = (step: number) => crossingTouchPoints(box, step);
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
     touchPoints: points(0),

@@ -19,7 +19,7 @@ export type SqlWatchHandle<T extends Record<string, unknown>> = {
   readonly close: () => void;
 };
 
-function queryTableNames(sqlText: string): ReadonlySet<string> {
+export function queryTableNames(sqlText: string): ReadonlySet<string> {
   const tables = new Set<string>();
   const matcher = /\b(?:FROM|JOIN)\s+["`[]?([a-z_][a-z0-9_]*)/giu;
   for (const match of sqlText.matchAll(matcher)) {
@@ -45,101 +45,148 @@ function logWatchError(error: unknown): void {
   console.warn(`SQL watch refresh failed: ${message}`);
 }
 
-export function createSqlWatch<T extends Record<string, unknown>>(args: {
+export type SqlWatchArgs<T extends Record<string, unknown>> = {
   readonly db: Pick<SqlClient, 'query'>;
   readonly bus: TableChangeBus;
   readonly query: Sql<T>;
   readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   readonly scheduleNotify?: ScheduleNotify;
-}): SqlWatchHandle<T> {
-  const scheduleNotify = args.scheduleNotify ?? notifySynchronously;
-  const listeners = new Set<() => void>();
-  const dependencies = queryTableNames(args.query.sql);
-  let snapshot: readonly T[] = [];
-  let hydrated = false;
-  let closed = false;
-  let reading = false;
-  let pending = false;
-  let retryTimer: unknown = null;
-  let failures = 0;
+  readonly initialSnapshot?: readonly T[] | undefined;
+};
 
-  const notify = (): void => {
-    scheduleNotify(() => {
-      for (const listener of listeners) listener();
-    });
-  };
+type WatchState<T extends Record<string, unknown>> = {
+  readonly args: SqlWatchArgs<T>;
+  readonly scheduleNotify: ScheduleNotify;
+  readonly listeners: Set<() => void>;
+  readonly dependencies: ReadonlySet<string>;
+  readonly rerun: () => void;
+  snapshot: readonly T[];
+  hydrated: boolean;
+  closed: boolean;
+  reading: boolean;
+  pending: boolean;
+  retryTimer: unknown;
+  failures: number;
+};
 
-  const retryAfterFailure = (run: () => void): void => {
-    if (closed || retryTimer !== null) return;
-    const delay = Math.min(
-      WATCH_RETRY_FIRST_MS * 2 ** failures,
-      WATCH_RETRY_MAX_MS
-    );
-    failures += 1;
-    retryTimer = args.timers.setTimeout(() => {
-      retryTimer = null;
-      run();
-    }, delay);
-  };
-
-  const refresh = async (): Promise<void> => {
-    if (closed) return;
-    if (reading) {
-      pending = true;
-      return;
-    }
-    reading = true;
-    try {
-      const next = await args.db.query(args.query);
-      failures = 0;
-      if (retryTimer !== null) args.timers.clearTimeout(retryTimer);
-      retryTimer = null;
-      let changed = !hydrated || snapshot.length !== next.length;
-      const shared = next.map((row, index) => {
-        const previous = snapshot[index];
-        if (previous !== undefined && isEqual(previous, row)) return previous;
-        changed = true;
-        return row;
-      });
-      if (changed) {
-        snapshot = shared;
-        hydrated = true;
-        notify();
-      }
-    } catch (error) {
-      retryAfterFailure(() => {
-        void refresh().catch(logWatchError);
-      });
-      throw error;
-    } finally {
-      reading = false;
-      if (pending) {
-        pending = false;
-        void refresh().catch(logWatchError);
-      }
-    }
-  };
-
-  const disposeBus = args.bus.subscribe((changed) => {
-    if (intersects(dependencies, changed)) {
-      void refresh().catch(logWatchError);
-    }
+function notifyListeners<T extends Record<string, unknown>>(
+  watch: WatchState<T>
+): void {
+  watch.scheduleNotify(() => {
+    for (const listener of watch.listeners) listener();
   });
-  void refresh().catch(logWatchError);
+}
+
+function scheduleRetry<T extends Record<string, unknown>>(
+  watch: WatchState<T>
+): void {
+  if (watch.closed || watch.retryTimer !== null) return;
+  const delay = Math.min(
+    WATCH_RETRY_FIRST_MS * 2 ** watch.failures,
+    WATCH_RETRY_MAX_MS
+  );
+  watch.failures += 1;
+  watch.retryTimer = watch.args.timers.setTimeout(() => {
+    watch.retryTimer = null;
+    watch.rerun();
+  }, delay);
+}
+
+function publishRows<T extends Record<string, unknown>>(
+  watch: WatchState<T>,
+  next: readonly T[]
+): void {
+  let changed = !watch.hydrated || watch.snapshot.length !== next.length;
+  const shared = next.map((row, index) => {
+    const previous = watch.snapshot[index];
+    if (previous !== undefined && isEqual(previous, row)) return previous;
+    changed = true;
+    return row;
+  });
+  if (!changed) return;
+  watch.snapshot = shared;
+  watch.hydrated = true;
+  notifyListeners(watch);
+}
+
+function applyRead<T extends Record<string, unknown>>(
+  watch: WatchState<T>,
+  next: readonly T[]
+): void {
+  watch.failures = 0;
+  if (watch.retryTimer !== null)
+    watch.args.timers.clearTimeout(watch.retryTimer);
+  watch.retryTimer = null;
+  publishRows(watch, next);
+}
+
+async function refreshWatch<T extends Record<string, unknown>>(
+  watch: WatchState<T>
+): Promise<void> {
+  if (watch.closed) return;
+  if (watch.reading) {
+    watch.pending = true;
+    return;
+  }
+  watch.reading = true;
+  try {
+    applyRead(watch, await watch.args.db.query(watch.args.query));
+  } catch (error) {
+    scheduleRetry(watch);
+    throw error;
+  } finally {
+    watch.reading = false;
+    if (watch.pending) {
+      watch.pending = false;
+      watch.rerun();
+    }
+  }
+}
+
+function closeWatch<T extends Record<string, unknown>>(
+  watch: WatchState<T>,
+  disposeBus: () => void
+): void {
+  watch.closed = true;
+  if (watch.retryTimer !== null)
+    watch.args.timers.clearTimeout(watch.retryTimer);
+  watch.retryTimer = null;
+  disposeBus();
+  watch.listeners.clear();
+}
+
+export function createSqlWatch<T extends Record<string, unknown>>(
+  args: SqlWatchArgs<T>
+): SqlWatchHandle<T> {
+  const hasWarmSnapshot = args.initialSnapshot !== undefined;
+  const watch: WatchState<T> = {
+    args,
+    scheduleNotify: args.scheduleNotify ?? notifySynchronously,
+    listeners: new Set<() => void>(),
+    dependencies: queryTableNames(args.query.sql),
+    rerun: () => {
+      void refreshWatch(watch).catch(logWatchError);
+    },
+    snapshot: args.initialSnapshot ?? [],
+    hydrated: hasWarmSnapshot,
+    closed: false,
+    reading: false,
+    pending: false,
+    retryTimer: null,
+    failures: 0,
+  };
+  const disposeBus = args.bus.subscribe((changed) => {
+    if (intersects(watch.dependencies, changed)) watch.rerun();
+  });
+  if (!hasWarmSnapshot) watch.rerun();
 
   return {
-    getSnapshot: () => snapshot,
-    getHydrated: () => hydrated,
+    getSnapshot: () => watch.snapshot,
+    getHydrated: () => watch.hydrated,
     subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      watch.listeners.add(listener);
+      return () => watch.listeners.delete(listener);
     },
-    close: () => {
-      closed = true;
-      if (retryTimer !== null) args.timers.clearTimeout(retryTimer);
-      retryTimer = null;
-      disposeBus();
-      listeners.clear();
-    },
+    close: () => closeWatch(watch, disposeBus),
   };
 }

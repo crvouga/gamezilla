@@ -36,7 +36,10 @@ export function node(
     fixed: false,
     inline: false,
     disabled: false,
+    pressable: true,
+    layers: [],
     modal: false,
+    waiting: false,
     shown: true,
     ...overrides,
   };

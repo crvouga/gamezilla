@@ -3,7 +3,12 @@ import {
   publicJourneyText,
   publicJourneyVisible,
 } from './journey-failure-context';
-import { expectVisible, JOURNEY_WAIT_MS, tap } from './journey-gestures';
+import {
+  expectVisible,
+  JOURNEY_WAIT_MS,
+  settlesWithin,
+  tap,
+} from './journey-gestures';
 
 export const OWN_BLACK_SEAT = 'game-session-black-you';
 
@@ -53,10 +58,12 @@ export async function takeBlack(ui: Driver, control: string): Promise<void> {
   for (let attempt = 1; attempt < TAKE_ATTEMPTS; attempt += 1) {
     if (await release.isVisible()) return;
     await chooseWhenConnected(ui, control);
-    try {
-      await release.expect.visible({ timeoutMs: TAKE_SETTLE_MS });
+    if (
+      await settlesWithin(() =>
+        release.expect.visible({ timeoutMs: TAKE_SETTLE_MS })
+      )
+    )
       return;
-    } catch {}
   }
   if (!(await release.isVisible())) await chooseWhenConnected(ui, control);
   await expectBlackAccepted(ui);

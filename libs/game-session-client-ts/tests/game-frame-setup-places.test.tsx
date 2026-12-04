@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import type { FramePhase } from '@libs/game-session-client-ts/game-frame-view-types';
 import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import {
@@ -25,7 +26,7 @@ function filled(): HTMLElement[] {
 
 const shown = (id: string): boolean => screen.queryByTestId(id) !== null;
 
-describe('the lobby', () => {
+function theLobbyPart1(): void {
   // regression: setup-preview-below-start
   // regression: phone-setup-preview-uninformative
   // regression: setup-preview-tiny
@@ -46,7 +47,9 @@ describe('the lobby', () => {
       ).toBeNull();
     }
   );
+}
 
+function theLobbyPart2(): void {
   // regression: setup-seats-nested-cards
   // regression: setup-player-controls-scattered
   // regression: setup-start-far-from-players
@@ -67,7 +70,9 @@ describe('the lobby', () => {
       expect(rows[0]?.textContent).toContain('Ready');
     }
   );
+}
 
+function theLobbyPart3(): void {
   test('a seat the viewer may change opens its own place; one they may not only reads', () => {
     const opened: GameSessionPlace[] = [];
     mountFrame(() =>
@@ -93,7 +98,9 @@ describe('the lobby', () => {
     fireEvent.click(screen.getByTestId('game-session-black-choices'));
     expect(opened).toEqual([{ screen: 'seat', side: 'black' }]);
   });
+}
 
+function theLobbyPart4(): void {
   test('the lobby opens with what is played and keeps its one command in a dock', () => {
     mountFrame(() =>
       setupProps(
@@ -116,10 +123,12 @@ describe('the lobby', () => {
     );
     expect(dock?.contains(screen.getByTestId('game-session-start'))).toBe(true);
     const scroller = document.querySelector('[data-component="ScrollView"]');
-    expect(scroller?.contains(dock as Element)).toBe(false);
+    expect(scroller?.contains(dock)).toBe(false);
     expect(scroller?.contains(mode)).toBe(true);
   });
+}
 
+function theLobbyPart5(): void {
   test('what is agreed sits behind its own row, each saying what is chosen', () => {
     const opened: GameSessionPlace[] = [];
     mountFrame(() =>
@@ -169,7 +178,9 @@ describe('the lobby', () => {
       'private-setup',
     ]);
   });
+}
 
+function theLobbyPart6(): void {
   test('a time edited on the clock is kept on the way back to setup', async () => {
     const chosen: unknown[] = [];
     let closed = 0;
@@ -195,9 +206,12 @@ describe('the lobby', () => {
         }
       )
     );
-    const minutes = screen
-      .getByTestId('game-session-minutes')
-      .querySelector('input') as HTMLInputElement;
+    const minutes = present(
+      screen
+        .getByTestId('game-session-minutes')
+        .querySelector<HTMLInputElement>('input'),
+      'the minutes input'
+    );
     fireEvent.input(minutes, { target: { value: '10' } });
     fireEvent.click(screen.getByTestId('game-session-place-back'));
     await Promise.resolve();
@@ -205,7 +219,9 @@ describe('the lobby', () => {
     expect(chosen).toEqual([{ operation: 'clock', minutes: 10, increment: 3 }]);
     expect(closed).toBe(1);
   });
+}
 
+function theLobbyPart7(): void {
   test('exactly one command is filled: Start when ready, getting ready before that', () => {
     mountFrame(() => setupProps());
     expect(filled().map((button) => button.dataset['testid'])).toEqual([
@@ -235,7 +251,9 @@ describe('the lobby', () => {
       'Everyone else is in. Get ready to start.'
     );
   });
+}
 
+function theLobbyPart8(): void {
   test('an incomplete private setup is the next thing to do, in place of a readiness that cannot be given', () => {
     const opened: GameSessionPlace[] = [];
     mountFrame(() =>
@@ -262,7 +280,9 @@ describe('the lobby', () => {
     fireEvent.click(screen.getByTestId('game-session-setup-arrange'));
     expect(opened).toEqual([{ screen: 'private-setup' }]);
   });
+}
 
+function theLobbyPart9(): void {
   test('an invitation is answered where the invited person lands', () => {
     const chosen: unknown[] = [];
     mountFrame(() =>
@@ -314,7 +334,9 @@ describe('the lobby', () => {
     fireEvent.click(screen.getByTestId('game-session-black-accept'));
     expect(chosen).toEqual([{ operation: 'accept', side: 'black' }]);
   });
+}
 
+function theLobbyPart10(): void {
   test('a place the game cannot show falls back to the lobby', () => {
     for (const place of [
       { screen: 'seat', side: 'blue' },
@@ -329,9 +351,22 @@ describe('the lobby', () => {
       cleanup();
     }
   });
+}
+
+describe('the lobby', () => {
+  theLobbyPart1();
+  theLobbyPart2();
+  theLobbyPart3();
+  theLobbyPart4();
+  theLobbyPart5();
+  theLobbyPart6();
+  theLobbyPart7();
+  theLobbyPart8();
+  theLobbyPart9();
+  theLobbyPart10();
 });
 
-describe('a seat', () => {
+function aSeatPart1(): void {
   // regression: setup-change-player-vague
   test('names every choice the host has, the holder it has marked', () => {
     mountFrame(() => setupProps({ screen: 'seat', side: 'black' }));
@@ -346,7 +381,9 @@ describe('a seat', () => {
     expect(text('game-session-black-open')).toContain('Open seat');
     expect(text('game-session-black-close')).toContain('Closed seat');
   });
+}
 
+function aSeatPart2(): void {
   test('a choice is sent, holds the other rows meanwhile, and returns to the lobby', async () => {
     let accept: () => void = () => undefined;
     const chosen: unknown[] = [];
@@ -378,7 +415,9 @@ describe('a seat', () => {
     await Promise.resolve();
     expect(closed).toBe(1);
   });
+}
 
+function aSeatPart3(): void {
   test('a refused choice stays on the seat with every row to try again', async () => {
     let closed = 0;
     mountFrame(() =>
@@ -402,7 +441,9 @@ describe('a seat', () => {
       'Only the host may change who sits here.'
     );
   });
+}
 
+function aSeatPart4(): void {
   test('inviting is its own place: a person is one press, someone seated cannot be pressed', () => {
     const chosen: unknown[] = [];
     mountFrame(() =>
@@ -421,6 +462,13 @@ describe('a seat', () => {
       { operation: 'invite', side: 'black', person: 'jordan-id' },
     ]);
   });
+}
+
+describe('a seat', () => {
+  aSeatPart1();
+  aSeatPart2();
+  aSeatPart3();
+  aSeatPart4();
 });
 
 describe('the confirmation', () => {

@@ -3,6 +3,17 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import {
+  dict,
+  either,
+  type Infer,
+  list,
+  num,
+  optional,
+  parseShape,
+  shape,
+  text,
+} from '@libs/infra-server-ts/wire-shape';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
@@ -45,12 +56,13 @@ test('main requires verified PRs without approvals a solo maintainer cannot give
     'integration_id = required_check.value.integration_id'
   );
   const directory = join(TOFU, 'modules/repository/required-checks');
-  const checks = readdirSync(directory).map(
-    (file) =>
-      JSON.parse(readFileSync(join(directory, file), 'utf8')) as {
-        readonly context: string;
-        readonly integration_id: number;
-      }
+  const requiredCheck = shape({ context: text, integration_id: num });
+  const checks = readdirSync(directory).map((file) =>
+    parseShape(
+      requiredCheck,
+      JSON.parse(readFileSync(join(directory, file), 'utf8')),
+      file
+    )
   );
   expect(
     [...checks].sort((a, b) => a.context.localeCompare(b.context))
@@ -246,19 +258,23 @@ test('Actions has read defaults, cannot approve PRs, and existing configuration 
   );
 });
 
-type PolicyJob = {
-  needs?: string | string[];
-  if?: string;
-  environment?: string;
-  concurrency?: { group: string };
-  steps?: { run?: string; if?: string }[];
-};
+const policyJob = shape({
+  needs: optional(either(text, list(text))),
+  if: optional(text),
+  environment: optional(text),
+  concurrency: optional(shape({ group: text })),
+  steps: optional(list(shape({ run: optional(text), if: optional(text) }))),
+});
 
-function workflow(name: string): Record<string, PolicyJob> {
-  return (
+type PolicyJob = Infer<typeof policyJob>;
+
+function workflow(name: string): Readonly<Record<string, PolicyJob>> {
+  return parseShape(
+    shape({ jobs: dict(policyJob) }),
     Bun.YAML.parse(
       readFileSync(join(TOFU, '../../../.github/workflows', name), 'utf8')
-    ) as { jobs: Record<string, PolicyJob> }
+    ),
+    name
   ).jobs;
 }
 
@@ -309,7 +325,9 @@ test('the real required-check registry expression evaluates under OpenTofu', () 
       .map((file) =>
         JSON.parse(readFileSync(join(fixture, 'required-checks', file), 'utf8'))
       );
-    expect(JSON.parse(JSON.parse(result.stdout) as string)).toEqual(expected);
+    expect(
+      JSON.parse(parseShape(text, JSON.parse(result.stdout), 'console output'))
+    ).toEqual(expected);
   } finally {
     removeTree(fixture, { whenLocked: 'leave' });
   }
@@ -329,11 +347,11 @@ test('abandoned bootstrap lock recovery shares the policy lock and requires an e
   );
   expect(unlockAt).toBeGreaterThan(-1);
   expect(applyAt).toBeGreaterThan(unlockAt);
-  const text = readFileSync(
+  const workflowSource = readFileSync(
     join(TOFU, '../../../.github/workflows/infra.yml'),
     'utf8'
   );
-  expect(text).toContain(
+  expect(workflowSource).toContain(
     'TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-bootstrap-lock }}'
   );
 });
@@ -361,13 +379,13 @@ test('release and recovery tags cannot be moved or deleted, and fixed labels are
     /resource "github_repository_ruleset" "archive" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/recovery\/\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   const directory = join(TOFU, 'modules/repository/labels');
-  const labels = readdirSync(directory).map(
-    (file) =>
-      JSON.parse(readFileSync(join(directory, file), 'utf8')) as {
-        readonly name: string;
-        readonly color: string;
-        readonly description: string;
-      }
+  const label = shape({ name: text, color: text, description: text });
+  const labels = readdirSync(directory).map((file) =>
+    parseShape(
+      label,
+      JSON.parse(readFileSync(join(directory, file), 'utf8')),
+      file
+    )
   );
   for (const name of [
     'agent-generated',

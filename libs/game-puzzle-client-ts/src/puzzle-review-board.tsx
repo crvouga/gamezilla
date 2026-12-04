@@ -75,6 +75,36 @@ export function PuzzleReviewBoard(props: {
   );
 }
 
+function ReviewFooter(props: {
+  model: ReturnType<typeof usePuzzleReviewBoard>;
+  writing: ReturnType<typeof usePuzzleMoveWriting>;
+}): JSX.Element {
+  const { model, writing } = props;
+  return (
+    <>
+      <PuzzleMoveHistory
+        plies={model.plies()}
+        selectedSolveIdx={model.solveIdx()}
+        interactive={model.ready()}
+        writing={writing}
+        onSeek={model.onSeek}
+        nav={{
+          canGoBack: model.canGoBack(),
+          canGoForward: model.canGoForward(),
+          onNavigate: model.onNavigate,
+        }}
+      />
+      <PuzzleReviewTest
+        solveIdx={model.solveIdx}
+        lastSolveIdx={model.lastSolveIdx}
+        animated={model.animated}
+        notation={writing.notation}
+        displayPosition={model.displayPosition}
+      />
+    </>
+  );
+}
+
 function PuzzleReview(props: {
   puzzle: ReviewedPuzzle;
   cursor: PuzzleReviewCursor;
@@ -114,29 +144,7 @@ function PuzzleReview(props: {
       height="bounded"
       testId={Handles.chessPuzzleBoardFrame}
       pointer={swipe}
-      footer={
-        <>
-          <PuzzleMoveHistory
-            plies={model.plies()}
-            selectedSolveIdx={model.solveIdx()}
-            interactive={model.ready()}
-            writing={writing}
-            onSeek={model.onSeek}
-            nav={{
-              canGoBack: model.canGoBack(),
-              canGoForward: model.canGoForward(),
-              onNavigate: model.onNavigate,
-            }}
-          />
-          <PuzzleReviewTest
-            solveIdx={model.solveIdx}
-            lastSolveIdx={model.lastSolveIdx}
-            animated={model.animated}
-            notation={writing.notation}
-            displayPosition={model.displayPosition}
-          />
-        </>
-      }
+      footer={<ReviewFooter model={model} writing={writing} />}
     >
       {(size) => <ReviewBoardSurface model={model} size={size()} />}
     </BoardFit>

@@ -24,108 +24,151 @@ export type HarnessClockBundle = {
   readonly timers: Timers;
 };
 
-let taskCheckpoint: (() => void) | undefined;
+type HarnessClockState = {
+  now: number;
+  nextId: number;
+  readonly entries: Map<number, TimerEntry>;
+};
+
+type TaskCheckpointSlot = {
+  current: (() => void) | undefined;
+};
+
+const MAX_FLUSH_CALLBACKS = 1_000_000;
+
+function createTaskCheckpointSlot(): TaskCheckpointSlot {
+  return { current: undefined };
+}
+
+const taskCheckpointSlot = createTaskCheckpointSlot();
 
 export function setHarnessTaskCheckpoint(
   checkpoint: (() => void) | undefined
 ): void {
-  taskCheckpoint = checkpoint;
+  taskCheckpointSlot.current = checkpoint;
+}
+
+function soonestDueEntry(state: HarnessClockState): TimerEntry | null {
+  let due: TimerEntry | null = null;
+  for (const entry of state.entries.values()) {
+    if (entry.at <= state.now && (due === null || entry.at < due.at)) {
+      due = entry;
+    }
+  }
+  return due;
+}
+
+function fireEntry(state: HarnessClockState, due: TimerEntry): void {
+  if (due.intervalMs === null) {
+    state.entries.delete(due.id);
+  } else {
+    due.at = state.now + due.intervalMs;
+  }
+  due.fn();
+  taskCheckpointSlot.current?.();
+}
+
+function flushDue(state: HarnessClockState): void {
+  for (let fired = 0; fired < MAX_FLUSH_CALLBACKS; fired++) {
+    const due = soonestDueEntry(state);
+    if (due === null) return;
+    fireEntry(state, due);
+  }
+  if (soonestDueEntry(state) !== null) {
+    throw new Error(
+      `HarnessClock: timers still due after ${MAX_FLUSH_CALLBACKS} callbacks in one advance`
+    );
+  }
+}
+
+function earliestPendingAt(state: HarnessClockState): number | null {
+  let soonest: number | null = null;
+  for (const entry of state.entries.values()) {
+    if (soonest === null || entry.at < soonest) soonest = entry.at;
+  }
+  return soonest;
+}
+
+function countOneShots(state: HarnessClockState): number {
+  let count = 0;
+  for (const entry of state.entries.values()) {
+    if (entry.intervalMs === null) count += 1;
+  }
+  return count;
+}
+
+function advanceBy(state: HarnessClockState, ms: number): void {
+  if (!(ms >= 0) || !Number.isFinite(ms)) {
+    throw new Error(`HarnessClock.advance: bad delta ${ms}`);
+  }
+  state.now += ms;
+  flushDue(state);
+}
+
+function setNow(state: HarnessClockState, ms: number): void {
+  if (!(ms >= state.now) || !Number.isFinite(ms)) {
+    throw new Error(
+      `HarnessClock.set: cannot go backwards (${ms} < ${state.now})`
+    );
+  }
+  state.now = ms;
+  flushDue(state);
+}
+
+function resetTo(state: HarnessClockState, ms: number): void {
+  if (!Number.isFinite(ms)) {
+    throw new Error(`HarnessClock.reset: bad time ${ms}`);
+  }
+  state.now = ms;
+  state.entries.clear();
+}
+
+function createClock(state: HarnessClockState): HarnessClock {
+  return {
+    now: () => state.now,
+    advance: (ms: number): void => advanceBy(state, ms),
+    set: (ms: number): void => setNow(state, ms),
+    reset: (ms: number): void => resetTo(state, ms),
+    nextDueAt: (): number | null => earliestPendingAt(state),
+    pendingOneShotCount: (): number => countOneShots(state),
+  };
+}
+
+function scheduleEntry(
+  state: HarnessClockState,
+  fn: () => void,
+  at: number,
+  intervalMs: number | null
+): number {
+  const id = state.nextId++;
+  state.entries.set(id, { id, at, fn, intervalMs });
+  return id;
+}
+
+function removeEntry(state: HarnessClockState, handle: unknown): void {
+  if (typeof handle === 'number') state.entries.delete(handle);
+}
+
+function createTimers(state: HarnessClockState): Timers {
+  return {
+    setTimeout: (fn, ms) =>
+      scheduleEntry(state, fn, state.now + Math.max(0, ms), null),
+    clearTimeout: (handle) => removeEntry(state, handle),
+    setInterval: (fn, ms) => {
+      const intervalMs = Math.max(0, ms);
+      return scheduleEntry(state, fn, state.now + intervalMs, intervalMs);
+    },
+    clearInterval: (handle) => removeEntry(state, handle),
+  };
 }
 
 export function createHarnessClock(
   args: CreateHarnessClockArgs = {}
 ): HarnessClockBundle {
-  let now = args.startMs ?? 0;
-  let nextId = 1;
-  const entries = new Map<number, TimerEntry>();
-
-  const flushDue = (): void => {
-    for (;;) {
-      let due: TimerEntry | null = null;
-      for (const e of entries.values()) {
-        if (e.at <= now && (due === null || e.at < due.at)) due = e;
-      }
-      if (due === null) break;
-      if (due.intervalMs === null) {
-        entries.delete(due.id);
-      } else {
-        due.at = now + due.intervalMs;
-      }
-      due.fn();
-      taskCheckpoint?.();
-    }
+  const state: HarnessClockState = {
+    now: args.startMs ?? 0,
+    nextId: 1,
+    entries: new Map<number, TimerEntry>(),
   };
-
-  const clock: HarnessClock = {
-    now: () => now,
-    advance(ms: number): void {
-      if (!(ms >= 0) || !Number.isFinite(ms)) {
-        throw new Error(`HarnessClock.advance: bad delta ${ms}`);
-      }
-      now += ms;
-      flushDue();
-    },
-    set(ms: number): void {
-      if (!(ms >= now) || !Number.isFinite(ms)) {
-        throw new Error(
-          `HarnessClock.set: cannot go backwards (${ms} < ${now})`
-        );
-      }
-      now = ms;
-      flushDue();
-    },
-    reset(ms: number): void {
-      if (!Number.isFinite(ms)) {
-        throw new Error(`HarnessClock.reset: bad time ${ms}`);
-      }
-      now = ms;
-      entries.clear();
-    },
-    nextDueAt(): number | null {
-      let soonest: number | null = null;
-      for (const e of entries.values()) {
-        if (soonest === null || e.at < soonest) soonest = e.at;
-      }
-      return soonest;
-    },
-    pendingOneShotCount(): number {
-      let n = 0;
-      for (const e of entries.values()) {
-        if (e.intervalMs === null) n += 1;
-      }
-      return n;
-    },
-  };
-
-  const timers: Timers = {
-    setTimeout: (fn, ms) => {
-      const id = nextId++;
-      entries.set(id, {
-        id,
-        at: now + Math.max(0, ms),
-        fn,
-        intervalMs: null,
-      });
-      return id;
-    },
-    clearTimeout: (handle) => {
-      entries.delete(handle as number);
-    },
-    setInterval: (fn, ms) => {
-      const id = nextId++;
-      const intervalMs = Math.max(0, ms);
-      entries.set(id, {
-        id,
-        at: now + intervalMs,
-        fn,
-        intervalMs,
-      });
-      return id;
-    },
-    clearInterval: (handle) => {
-      entries.delete(handle as number);
-    },
-  };
-
-  return { clock, timers };
+  return { clock: createClock(state), timers: createTimers(state) };
 }

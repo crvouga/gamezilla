@@ -32,9 +32,7 @@ import {
   seekGameOpponent,
   stopSeekingOpponent,
 } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
-import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { Given, Then, When } from '@libs/harness-ts/define';
-import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
   daily,
   notWaiting,
@@ -53,12 +51,7 @@ import {
   told,
 } from './matched-game';
 import { pairUp } from './matched-game-pairing';
-
-function pairedGame(w: HarnessWorld): MultiplayerGame {
-  const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
-  if (game === undefined) throw new Error('No matched game was set up');
-  return game;
-}
+import { pairedGame } from './paired-game';
 
 Given('{actor} has a free account and a connection', (w, actor: string) =>
   readyPeople(w, [actor])

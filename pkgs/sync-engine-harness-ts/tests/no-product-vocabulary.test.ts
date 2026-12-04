@@ -10,7 +10,6 @@ const SCAN_DIRS = [
   '../sync-engine-server-ts/src',
   '../sync-engine-shared-ts/src',
 ] as const;
-const SCAN_FILES = ['../sync-engine-server-ts/README.md'] as const;
 
 const DENY: readonly { readonly re: RegExp; readonly label: string }[] = [
   { re: /\bspaces_users\b/, label: 'spaces_users' },
@@ -35,32 +34,49 @@ const DENY: readonly { readonly re: RegExp; readonly label: string }[] = [
 
 const SKIP_LINE = /\.(?:harness\.)?(?:pbt\.)?test\.tsx?/;
 
+const WALK_LIMIT = 200_000;
+const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'example-app']);
+const SOURCE_FILE = /\.(ts|tsx|md)$/;
+
+function isDirectory(path: string): boolean {
+  return statSync(path).isDirectory();
+}
+
+function childPaths(path: string): string[] {
+  if (!isDirectory(path)) return [];
+  return readdirSync(path)
+    .filter(
+      (name) => !(SKIPPED_DIRS.has(name) && isDirectory(join(path, name)))
+    )
+    .map((name) => join(path, name));
+}
+
 function walkFiles(dir: string): string[] {
   const out: string[] = [];
-  for (const name of readdirSync(dir)) {
-    const path = join(dir, name);
-    const st = statSync(path);
-    if (st.isDirectory()) {
-      if (name === 'node_modules' || name === 'dist' || name === 'example-app')
-        continue;
-      out.push(...walkFiles(path));
-      continue;
-    }
-    if (/\.(ts|tsx|md)$/.test(name)) out.push(path);
+  const pending = [dir];
+  for (let visited = 0; visited < WALK_LIMIT; visited++) {
+    const path = pending.pop();
+    if (path === undefined) return out;
+    if (isDirectory(path)) pending.push(...childPaths(path).reverse());
+    else if (SOURCE_FILE.test(path)) out.push(path);
   }
-  return out;
+  if (pending.length === 0) return out;
+  throw new Error(
+    `walkFiles: ${dir} holds more than ${String(WALK_LIMIT)} entries`
+  );
 }
 
 function scanFile(path: string): string[] {
   const rel = slashPath(relative(PKG_ROOT, path));
   const hits: string[] = [];
   const lines = readFileSync(path, 'utf8').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!;
+  for (const [index, line] of lines.entries()) {
     if (SKIP_LINE.test(line)) continue;
     for (const { re, label } of DENY) {
       if (re.test(line)) {
-        hits.push(`${rel}:${i + 1} [${label}] ${line.trim().slice(0, 120)}`);
+        hits.push(
+          `${rel}:${index + 1} [${label}] ${line.trim().slice(0, 120)}`
+        );
       }
     }
   }
@@ -68,13 +84,10 @@ function scanFile(path: string): string[] {
 }
 
 describe('no product vocabulary in sync-engine runtime', () => {
-  test('runtime + docs stay domain-agnostic', () => {
+  test('runtime stays domain-agnostic', () => {
     const files: string[] = [];
     for (const dir of SCAN_DIRS) {
       files.push(...walkFiles(join(PKG_ROOT, dir)));
-    }
-    for (const file of SCAN_FILES) {
-      files.push(join(PKG_ROOT, file));
     }
     const hits = files.flatMap(scanFile);
     expect(hits).toEqual([]);

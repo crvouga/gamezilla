@@ -7,6 +7,7 @@ import {
 } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
+import { recordAudioFailure } from '@pkgs/sounds-shared-ts/audio-failure';
 import type {
   PlayableAudioPlayer,
   PlayFromStartHandle,
@@ -52,7 +53,9 @@ export function createAudioPlayer(source?: unknown): AudioPlayerHandle {
   onCleanup(() => {
     try {
       player.remove();
-    } catch {}
+    } catch (error) {
+      recordAudioFailure('remove player', error);
+    }
   });
   return player;
 }
@@ -71,7 +74,9 @@ async function warmPlayer(player: PlayableAudioPlayer): Promise<void> {
   try {
     await player.seekTo(0);
     player.pause?.();
-  } catch {}
+  } catch (error) {
+    recordAudioFailure('warm player', error);
+  }
 }
 
 export function warmAudioPlayers(
@@ -91,12 +96,31 @@ export function warmAudioPlayers(
   });
 }
 
+function ownPlayerKeys<K extends string>(
+  players: Readonly<Record<K, PlayableAudioPlayer>>
+): readonly K[] {
+  return Object.keys(players).filter((key): key is K => key in players);
+}
+
+function hasHandleForEveryKey<K extends string>(
+  handles: Readonly<Record<string, PlayFromStartHandle>>,
+  keys: readonly K[]
+): handles is Readonly<Record<K, PlayFromStartHandle>> {
+  return keys.every((key) => key in handles);
+}
+
 export function createPlayFromStartHandles<K extends string>(
   players: Readonly<Record<K, PlayableAudioPlayer>>
 ): Readonly<Record<K, PlayFromStartHandle>> {
-  const handles = {} as Record<K, PlayFromStartHandle>;
-  for (const key of Object.keys(players) as K[]) {
-    handles[key] = createPlayFromStart(() => players[key]);
+  const keys = ownPlayerKeys(players);
+  const handles: Readonly<Record<string, PlayFromStartHandle>> =
+    Object.fromEntries(
+      keys.map((key) => [key, createPlayFromStart(() => players[key])] as const)
+    );
+  if (!hasHandleForEveryKey(handles, keys)) {
+    throw new Error(
+      'createPlayFromStartHandles: missing a handle for a player'
+    );
   }
   return handles;
 }

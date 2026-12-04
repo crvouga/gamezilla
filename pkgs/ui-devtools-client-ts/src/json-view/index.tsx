@@ -21,7 +21,7 @@ import {
   Toolbar,
 } from '@ui-sdk/solid/toolbar';
 import { Tree } from '@ui-sdk/solid/tree';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createMemo, createSignal, type Setter, Show } from 'solid-js';
 import type { JsonViewCopy } from '../json-view-node/index';
 import { JsonViewNode, treeItemValue } from '../json-view-node/index';
 import styles from './json-view.module.css';
@@ -69,30 +69,17 @@ function JsonViewLabel(props: { label: JSX.Element }): JSX.Element {
   );
 }
 
-/**
- * `JsonView` — collapsible JSON tree explorer.
- *
- * Renders any JavaScript value as an inspectable tree with type-aware
- * coloring, per-node expand/collapse, copy-to-clipboard (through an injected
- * `copy` sink), and a toolbar with "expand all", "collapse all", and "copy".
- * Designed for debug surfaces where the developer wants to drill into a
- * payload without leaving the app.
- *
- * @example
- * ```tsx
- * <JsonView value={someEntity} initialExpandDepth={1} copy={clipboard.write} />
- * ```
- */
+function initialExpansion(value: unknown, expandDepth: number): string[] {
+  return expandDepth > 0 ? expandedPaths(value, expandDepth - 1) : [];
+}
+
 export function JsonView(props: JsonViewProps): JSX.Element {
-  const { t } = useLingui();
   const [changedExpansion, setExpanded] = createSignal<string[]>();
-  const expanded = createMemo(() => {
-    const depth = props.initialExpandDepth ?? 1;
-    return (
+  const expanded = createMemo(
+    () =>
       changedExpansion() ??
-      (depth > 0 ? expandedPaths(props.value, depth - 1) : [])
-    );
-  });
+      initialExpansion(props.value, props.initialExpandDepth ?? 1)
+  );
   const rootIsContainer = createMemo(() =>
     isContainer(classifyValue(props.value))
   );
@@ -124,31 +111,53 @@ export function JsonView(props: JsonViewProps): JSX.Element {
           value={props.value}
         />
       </Show>
-      <ScrollView
-        flushEdge={false}
-        kind="panel"
+      <JsonViewTree
+        label={props.label}
+        value={props.value}
         maxHeight={props.maxHeight}
-        paddingY="sm"
-        paddingX="md"
-      >
-        <Tree
-          mode="none"
-          aria-label={
-            typeof props.label === 'string' ? props.label : t`JSON value`
-          }
-          expanded={expanded()}
-          onExpandedChange={setExpanded}
-        >
-          <JsonViewNode
-            nodeKey={null}
-            value={props.value}
-            path={ROOT_PATH}
-            depth={0}
-            copy={rowCopy()}
-          />
-        </Tree>
-      </ScrollView>
+        expanded={expanded()}
+        onExpandedChange={setExpanded}
+        rowCopy={rowCopy()}
+      />
     </div>
+  );
+}
+
+function JsonViewTree(props: {
+  label: JsonViewProps['label'];
+  value: unknown;
+  maxHeight: ScrollMaxHeight | undefined;
+  expanded: string[];
+  onExpandedChange: Setter<string[] | undefined>;
+  rowCopy: JsonViewCopy | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <ScrollView
+      flushEdge={false}
+      kind="panel"
+      maxHeight={props.maxHeight}
+      paddingY="sm"
+      paddingX="md"
+    >
+      <Tree
+        mode="none"
+        aria-label={
+          typeof props.label === 'string' ? props.label : t`JSON value`
+        }
+        expanded={props.expanded}
+        onExpandedChange={props.onExpandedChange}
+      >
+        <JsonViewNode
+          nodeKey={null}
+          value={props.value}
+          path={ROOT_PATH}
+          depth={0}
+          copy={props.rowCopy}
+          renderNode={JsonViewNode}
+        />
+      </Tree>
+    </ScrollView>
   );
 }
 

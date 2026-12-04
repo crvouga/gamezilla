@@ -4,6 +4,7 @@ import type { PuzzleValidation } from '@pkgs/turn-game-shared-ts/puzzle-content'
 import { readContentDocument, readContentRevision } from './content-store';
 import {
   type ContentDocument,
+  type ContentRevision,
   type PackDefinition,
   packDefinitionSchema,
 } from './content-types';
@@ -21,6 +22,60 @@ const invalid = (code: string, message: string): PuzzleValidation => ({
   valid: false,
   issues: [{ code, message }],
 });
+
+function isEditionOf(
+  revision: ContentRevision | null,
+  puzzle: ContentDocument,
+  gameId: string
+): boolean {
+  return (
+    revision !== null &&
+    revision.document_id === puzzle.id &&
+    revision.kind === 'puzzle' &&
+    revision.game_id === gameId
+  );
+}
+
+function packPuzzleIssue(
+  puzzle: ContentDocument | null,
+  revision: ContentRevision | null,
+  gameId: string
+): PuzzleValidation | null {
+  if (puzzle === null || puzzle.status !== 'published')
+    return invalid(
+      'PACK_PUZZLE_UNAVAILABLE',
+      'A pack puzzle is no longer available. Remove it or choose another published puzzle.'
+    );
+  if (puzzle.kind !== 'puzzle' || puzzle.game_id !== gameId)
+    return invalid(
+      'PACK_GAME_MISMATCH',
+      'Pack puzzles must belong to the same game.'
+    );
+  if (!isEditionOf(revision, puzzle, gameId))
+    return invalid(
+      'PACK_PUZZLE_UNPUBLISHED',
+      'Choose a published edition for each pack puzzle.'
+    );
+  return null;
+}
+
+async function packItemIssue(
+  tx: MutationDb,
+  doc: ContentDocument,
+  item: PackDefinition['items'][number]
+): Promise<PuzzleValidation | null> {
+  const puzzle = await readContentDocument(tx, item.puzzleId);
+  if (item.revisionId === null && puzzle?.status !== 'withdrawn')
+    return invalid(
+      'PACK_PUZZLE_UNPUBLISHED',
+      'Publish the pack’s puzzles first.'
+    );
+  const revision =
+    item.revisionId === null
+      ? null
+      : await readContentRevision(tx, item.revisionId);
+  return packPuzzleIssue(puzzle, revision, doc.game_id);
+}
 
 export async function validatePackDefinition(
   tx: MutationDb,
@@ -43,36 +98,8 @@ export async function validatePackDefinition(
         'A puzzle may appear only once in a pack. Remove its duplicate.'
       );
     seen.add(item.puzzleId);
-    const puzzle = await readContentDocument(tx, item.puzzleId);
-    if (item.revisionId === null && puzzle?.status !== 'withdrawn')
-      return invalid(
-        'PACK_PUZZLE_UNPUBLISHED',
-        'Publish the pack’s puzzles first.'
-      );
-    const revision =
-      item.revisionId === null
-        ? null
-        : await readContentRevision(tx, item.revisionId);
-    if (puzzle === null || puzzle.status !== 'published')
-      return invalid(
-        'PACK_PUZZLE_UNAVAILABLE',
-        'A pack puzzle is no longer available. Remove it or choose another published puzzle.'
-      );
-    if (puzzle.kind !== 'puzzle' || puzzle.game_id !== doc.game_id)
-      return invalid(
-        'PACK_GAME_MISMATCH',
-        'Pack puzzles must belong to the same game.'
-      );
-    if (
-      revision === null ||
-      revision.document_id !== puzzle.id ||
-      revision.kind !== 'puzzle' ||
-      revision.game_id !== doc.game_id
-    )
-      return invalid(
-        'PACK_PUZZLE_UNPUBLISHED',
-        'Choose a published edition for each pack puzzle.'
-      );
+    const issue = await packItemIssue(tx, doc, item);
+    if (issue !== null) return issue;
   }
   return { valid: true };
 }

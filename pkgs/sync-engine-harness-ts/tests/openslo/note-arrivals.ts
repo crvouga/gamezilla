@@ -33,6 +33,7 @@ const SPACE = 'trip';
 const NOTE_COUNT = 100;
 const POLL_MS = 5;
 const GIVE_UP_MS = 2_000;
+const GIVE_UP_POLLS = GIVE_UP_MS / POLL_MS;
 const SETTLE_MS = 15_000;
 
 export type Arrival = {
@@ -74,7 +75,7 @@ async function arrivalTimes(
   others: readonly string[]
 ): Promise<readonly number[]> {
   const took = new Map<string, number>();
-  for (;;) {
+  for (let poll = 0; poll <= GIVE_UP_POLLS; poll += 1) {
     const elapsed = (await s.read(clock)) - note.writtenAtMs;
     for (const other of others) {
       if (took.has(other)) continue;

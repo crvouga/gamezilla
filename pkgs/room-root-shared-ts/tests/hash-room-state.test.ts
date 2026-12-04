@@ -8,21 +8,17 @@ import {
 import fc from 'fast-check';
 
 function referenceCanonical(value: unknown): string {
-  return JSON.stringify(sortValue(value));
+  return JSON.stringify(value === undefined ? null : value, sortedMembers);
 }
 
-function sortValue(value: unknown): unknown {
-  if (value === undefined) return null;
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map(sortValue);
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  const out = Object.create(null) as Record<string, unknown>;
-  for (const key of keys) {
-    const v = obj[key];
-    if (v !== undefined) out[key] = sortValue(v);
-  }
-  return out;
+function sortedMembers(_key: string, value: unknown): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, Reflect.get(value, key)])
+  );
 }
 
 function referenceFnv(text: string): string {

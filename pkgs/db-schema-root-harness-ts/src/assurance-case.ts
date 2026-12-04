@@ -1,11 +1,12 @@
 // @io-wall-ok filesystem
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   CLIENT_OPERATION_KINDS,
   SERVER_OPERATION_KINDS,
 } from '@pkgs/db-schema-root-shared-ts/operations';
-import { FORMAL_ROOT, REPO_ROOT } from './toolchain';
+import { REPO_ROOT } from './toolchain';
 
 export const CLASSIFICATIONS = [
   'machine-checked-proof',
@@ -19,62 +20,65 @@ export const CLASSIFICATIONS = [
 
 export type Classification = (typeof CLASSIFICATIONS)[number];
 
-export type TestRole =
-  | 'dst'
-  | 'property'
-  | 'differential'
-  | 'integration'
-  | 'negative'
-  | 'mutation'
-  | 'unit';
+export const TEST_ROLES = [
+  'dst',
+  'property',
+  'differential',
+  'integration',
+  'negative',
+  'mutation',
+  'unit',
+] as const;
+
+export type TestRole = (typeof TEST_ROLES)[number];
 
 export type Evidence =
   | {
       readonly kind: 'lean-theorem';
       readonly name: string;
-      readonly classification: 'machine-checked-proof';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'tla-property';
       readonly config: string;
       readonly name: string;
       readonly bounds: string;
-      readonly classification: 'bounded-model-checking';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'tla-mutation';
       readonly config: string;
       readonly name: string;
-      readonly classification: 'bounded-model-checking';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'runtime';
       readonly file: string;
       readonly symbol: string;
-      readonly classification: 'runtime-enforced';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'test';
       readonly role: TestRole;
       readonly file: string;
       readonly name: string;
-      readonly classification: 'empirical';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'refinement';
       readonly file: string;
       readonly name: string;
-      readonly classification: 'machine-checked-refinement';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'assumption';
       readonly id: string;
-      readonly classification: 'external-assumption';
+      readonly classification: Classification;
     }
   | {
       readonly kind: 'unverified';
       readonly note: string;
-      readonly classification: 'unverified';
+      readonly classification: Classification;
     };
 
 export type Invariant = {
@@ -148,27 +152,19 @@ const KIND_CLASSIFICATION: Readonly<Record<Evidence['kind'], Classification>> =
     unverified: 'unverified',
   };
 
-export const ASSURANCE_CASE_PATH = join(FORMAL_ROOT, 'assurance-case.json');
-
-export function loadAssuranceCase(
-  path: string = ASSURANCE_CASE_PATH
-): AssuranceCase {
-  return JSON.parse(readFileSync(path, 'utf8')) as AssuranceCase;
-}
-
 export function strongest(evidence: readonly Evidence[]): Classification {
   let best = STRENGTH.length - 1;
   for (const item of evidence) {
     const rank = STRENGTH.indexOf(item.classification);
     if (rank < best) best = rank;
   }
-  return STRENGTH[best] as Classification;
+  return present(STRENGTH[best], 'strongest classification');
 }
 
 export function leanTheorems(source: string): ReadonlySet<string> {
   return new Set(
-    [...source.matchAll(/^theorem\s+([A-Za-z0-9_.']+)/gm)].map(
-      (match) => match[1] as string
+    [...source.matchAll(/^theorem\s+([A-Za-z0-9_.']+)/gm)].map((match) =>
+      present(match[1], 'theorem name')
     )
   );
 }
@@ -176,7 +172,9 @@ export function leanTheorems(source: string): ReadonlySet<string> {
 export function leanOpConstructors(source: string): readonly string[] {
   const block =
     /inductive Op where\n([\s\S]*?)\n\nstructure/.exec(source)?.[1] ?? '';
-  return [...block.matchAll(/^\s+\|\s+(\w+)/gm)].map((m) => m[1] as string);
+  return [...block.matchAll(/^\s+\|\s+(\w+)/gm)].map((m) =>
+    present(m[1], 'operation constructor')
+  );
 }
 
 export type SourceReader = {
@@ -241,57 +239,77 @@ function checkFileMention(
     : [`${id}: ${file} has no ${label} ${needle}`];
 }
 
-function checkEvidence(
+function checkAssumption(
+  id: string,
+  item: Extract<Evidence, { kind: 'assumption' }>,
+  assumptions: ReadonlySet<string>
+): Problems {
+  return assumptions.has(item.id)
+    ? []
+    : [`${id}: unknown assumption ${item.id}`];
+}
+
+function checkUnverified(
+  invariant: Invariant,
+  item: Extract<Evidence, { kind: 'unverified' }>
+): Problems {
+  return invariant.limitations.some((limit) => limit.includes(item.note))
+    ? []
+    : [`${invariant.id}: unverified note must also be a stated limitation`];
+}
+
+function classificationProblems(id: string, item: Evidence): Problems {
+  return item.classification === KIND_CLASSIFICATION[item.kind]
+    ? []
+    : [
+        `${id}: ${item.kind} evidence cannot be classified ${item.classification}`,
+      ];
+}
+
+function kindProblems(
   invariant: Invariant,
   item: Evidence,
   context: Context,
   assumptions: ReadonlySet<string>
 ): Problems {
   const id = invariant.id;
-  const classified: Problems =
-    item.classification === KIND_CLASSIFICATION[item.kind]
-      ? []
-      : [
-          `${id}: ${item.kind} evidence cannot be classified ${item.classification}`,
-        ];
   switch (item.kind) {
     case 'lean-theorem':
-      return [...classified, ...checkLean(id, item, context)];
+      return checkLean(id, item, context);
     case 'tla-property':
-      return [...classified, ...checkTla(id, item, context)];
+      return checkTla(id, item, context);
     case 'tla-mutation':
-      return [...classified, ...checkMutation(id, item, context)];
+      return checkMutation(id, item, context);
     case 'runtime':
-      return [
-        ...classified,
-        ...checkFileMention(
-          id,
-          { file: item.file, needle: item.symbol, label: 'symbol' },
-          context
-        ),
-      ];
+      return checkFileMention(
+        id,
+        { file: item.file, needle: item.symbol, label: 'symbol' },
+        context
+      );
     case 'test':
     case 'refinement':
-      return [
-        ...classified,
-        ...checkFileMention(
-          id,
-          { file: item.file, needle: item.name, label: 'test named' },
-          context
-        ),
-      ];
+      return checkFileMention(
+        id,
+        { file: item.file, needle: item.name, label: 'test named' },
+        context
+      );
     case 'assumption':
-      return assumptions.has(item.id)
-        ? classified
-        : [...classified, `${id}: unknown assumption ${item.id}`];
+      return checkAssumption(id, item, assumptions);
     case 'unverified':
-      return invariant.limitations.some((limit) => limit.includes(item.note))
-        ? classified
-        : [
-            ...classified,
-            `${id}: unverified note must also be a stated limitation`,
-          ];
+      return checkUnverified(invariant, item);
   }
+}
+
+function checkEvidence(
+  invariant: Invariant,
+  item: Evidence,
+  context: Context,
+  assumptions: ReadonlySet<string>
+): Problems {
+  return [
+    ...classificationProblems(invariant.id, item),
+    ...kindProblems(invariant, item, context, assumptions),
+  ];
 }
 
 function invariantProblems(
@@ -330,7 +348,7 @@ function operationEntryProblems(
   context: Context
 ): Problems {
   const problems: string[] = [];
-  if (!(SERVER_OPERATION_KINDS as readonly string[]).includes(entry.kind))
+  if (!SERVER_OPERATION_KINDS.includes(entry.kind))
     problems.push(`assurance entry for unknown operation ${entry.kind}`);
   if (!constructors.includes(entry.leanOp))
     problems.push(
@@ -343,7 +361,7 @@ function operationEntryProblems(
       problems.push(`operation ${entry.kind}: missing ${file}`);
   }
   if (
-    CLIENT_OPERATION_KINDS.includes(entry.kind as never) &&
+    CLIENT_OPERATION_KINDS.includes(entry.kind) &&
     !entry.engines.includes('sqlite')
   )
     problems.push(

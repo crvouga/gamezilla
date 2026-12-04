@@ -9,20 +9,22 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { jsonArrayField, jsonField, requiredString } from './json-fields';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const LIB = 'pkgs/clock-shared-swift';
 const APP = 'apps/product-client-swift';
 
-type DryTask = { taskId: string; hash: string; command: string };
+function writeFixtureFile(root: string, path: string, text: string): void {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+}
 
-function fixture(): string {
-  const root = mkdtempSync(join(tmpdir(), 'native-cache-keys-'));
-  const write = (path: string, text: string) => {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), text);
-  };
+function writeRootFiles(root: string): void {
+  const write = (path: string, text: string) =>
+    writeFixtureFile(root, path, text);
   write('.gitignore', 'node_modules/\n.turbo/\n');
   write(
     'package.json',
@@ -50,6 +52,9 @@ function fixture(): string {
   write('mise.toml', readFileSync(join(ROOT, 'mise.toml'), 'utf8'));
   write('tsconfig.base.json', '{}\n');
   write('turbo-host-key.json', '{"platform":"darwin","arch":"arm64"}\n');
+}
+
+function copyToolchainScripts(root: string): void {
   for (const script of [
     'native-toolchain.ts',
     'package-hosts.ts',
@@ -61,6 +66,11 @@ function fixture(): string {
       join(root, 'libs/tools-harness-ts/scripts', script),
       { recursive: true }
     );
+}
+
+function writeNativeFiles(root: string): void {
+  const write = (path: string, text: string) =>
+    writeFixtureFile(root, path, text);
   for (const dir of [LIB, APP]) {
     write(
       `${dir}/package.json`,
@@ -84,6 +94,21 @@ function fixture(): string {
     })
   );
   write('pkgs/other-shared-ts/src/value.ts', 'export const value = 1;\n');
+  write(
+    'pkgs/assert-root-shared-ts/package.json',
+    JSON.stringify({
+      name: '@pkgs/assert-root-shared-ts',
+      private: true,
+      scripts: { test: 'bun test tests' },
+    })
+  );
+  write(
+    'pkgs/assert-root-shared-ts/src/present.ts',
+    'export const present = 1;\n'
+  );
+}
+
+function commitFixture(root: string): void {
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['add', '.'], { cwd: root });
   execFileSync(
@@ -92,6 +117,14 @@ function fixture(): string {
     { cwd: root }
   );
   execFileSync('bun', ['install', '--silent'], { cwd: root });
+}
+
+function fixture(): string {
+  const root = mkdtempSync(join(tmpdir(), 'native-cache-keys-'));
+  writeRootFiles(root);
+  copyToolchainScripts(root);
+  writeNativeFiles(root);
+  commitFixture(root);
   return root;
 }
 
@@ -116,10 +149,14 @@ function hashes(root: string): Map<string, string> {
       env: { ...process.env, TURBO_TELEMETRY_DISABLED: '1' },
     }
   );
+  const plan: unknown = JSON.parse(json);
   return new Map(
-    (JSON.parse(json) as { tasks: DryTask[] }).tasks
-      .filter((task) => task.command !== '<NONEXISTENT>')
-      .map((task) => [task.taskId, task.hash])
+    present(jsonArrayField(plan, 'tasks'), 'turbo dry-run tasks')
+      .filter((task) => jsonField(task, 'command') !== '<NONEXISTENT>')
+      .map((task): [string, string] => [
+        requiredString(task, 'taskId'),
+        requiredString(task, 'hash'),
+      ])
   );
 }
 

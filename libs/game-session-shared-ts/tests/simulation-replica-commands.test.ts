@@ -6,6 +6,7 @@ import {
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
 import { SimulationReplica } from '@libs/game-simulation-shared-ts/simulation-replica';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -75,7 +76,7 @@ test('outstanding commands are bounded until the authority answers them', () => 
   expect(sent).toHaveLength(4);
   receive(2, { acknowledged: { white: 3 } });
   expect(replica.control('white', { round: 1, turn: 'left' })).toBe(true);
-  expect(sent.at(-1)!.sequence).toBe(5);
+  expect(present(sent.at(-1), 'sent.at(-1)').sequence).toBe(5);
 });
 
 test('a new round abandons outstanding commands; a new epoch restarts sequences from its acknowledgments', () => {
@@ -85,7 +86,7 @@ test('a new round abandons outstanding commands; a new epoch restarts sequences 
     replica.control('white', { round: 1, turn: 'left' });
   receive(31, { round: 2 });
   expect(replica.control('white', { round: 2, turn: 'left' })).toBe(true);
-  expect(sent.at(-1)!.sequence).toBe(5);
+  expect(present(sent.at(-1), 'sent.at(-1)').sequence).toBe(5);
   receive(0, { epoch: 'arena:2', acknowledged: { white: 9 } });
   expect(replica.control('white', { round: 1, turn: 'left' })).toBe(true);
   expect(sent.at(-1)).toMatchObject({ epoch: 'arena:2', sequence: 10 });

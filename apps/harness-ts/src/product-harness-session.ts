@@ -1,7 +1,6 @@
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import { readEmbeddedHref } from '@libs/app-root-shared-ts/embedded-href';
 import type { HarnessBrowser } from '@libs/harness-ts/browser';
-import { clearProductHarnessClientDurable } from '@libs/harness-ts/client-durable';
 import type { Harness } from '@libs/harness-ts/create-harness';
 import {
   nextHarnessNodeId,
@@ -11,7 +10,6 @@ import { harnessActorApp } from '@libs/harness-ts/solid-actor-root';
 import type {
   ProductHarnessActor,
   ProductHarnessEmulatorElement,
-  ProductHarnessLoadBalancerNode,
   ProductHarnessMemoryHistory,
   ProductHarnessPaletteCommand,
   ProductHarnessSession,
@@ -20,10 +18,10 @@ import { createProductHarnessLogBuffer } from '@pkgs/harness-console-shared-ts/p
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { createInMemoryPublishOnlyPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
-import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 import { memoryHistory } from '@solidjs/router';
 import { sessionEmulators } from './notifications-emulator';
+import { bestEffortFailures } from './product-harness-best-effort';
 import {
   type Breathe,
   breathingFetch,
@@ -35,6 +33,13 @@ import {
 import { createProductHarnessChessCommands } from './product-harness-chess-seed';
 import { buildSnapshotLoadCommands } from './product-harness-fault-commands';
 import { loggingFetch } from './product-harness-logging-fetch';
+import {
+  exportProductHarnessSqlBytes,
+  productHarnessClock,
+  type SessionApiAttachArgs,
+  sessionLifecycleMethods,
+  sessionSubscriptionMethods,
+} from './product-harness-session-api';
 import { makeProductHarnessPubSubNode } from './product-harness-session-nodes';
 import {
   addProductHarnessServer,
@@ -47,36 +52,20 @@ import { snapshotSessionMethods } from './product-harness-session-snapshot-api';
 import type { SessionMaps } from './product-harness-session-teardown';
 import {
   detachClientsForSnapshotLoad,
-  disposeSession,
   fireDomainWake,
   notify,
   refreshRoomMap,
   removeClient,
   runQuiet,
-  wipeSession,
 } from './product-harness-session-teardown';
 import type { SnapshotSessionCtx } from './product-harness-snapshots';
 import {
-  deleteProductHarnessSnapshot,
   listProductHarnessSnapshots,
   loadProductHarnessSnapshot,
-  PRODUCT_HARNESS_STICKY_SNAPSHOT_ID,
 } from './product-harness-snapshots';
 import { installProductHarnessStickyAutosave } from './product-harness-sticky-autosave';
 
 const DEFAULT_CLIENT_IDS = ['client-a', 'client-b'] as const;
-
-function productHarnessClock(harness: Harness): ProductHarnessSession['clock'] {
-  return {
-    now: () => harness.clock.now(),
-    advance: (ms: number) => {
-      void harness.scheduler.runFor(ms).catch(() => {});
-    },
-    reset: (ms: number) => {
-      harness.scheduler.reset(ms);
-    },
-  };
-}
 
 export type BootProductHarnessOptions = {
   readonly skipSnapshotLoad?: boolean;
@@ -152,20 +141,6 @@ async function createSeededMemoryHistory(
   return history;
 }
 
-async function exportProductHarnessSqlBytes(
-  harness: Harness,
-  maps: SessionMaps
-): Promise<Readonly<Record<string, Uint8Array>>> {
-  const out: Record<string, Uint8Array> = {
-    server: await harness.serverSql.exportBytes(),
-  };
-  for (const id of maps.clients.keys()) {
-    const handle = harness.clientSql(id);
-    if (handle !== undefined) out[id] = await handle.exportBytes();
-  }
-  return out;
-}
-
 async function runProductHarnessCommand(
   buildArgs: ProductHarnessSessionBuildArgs,
   maps: SessionMaps,
@@ -192,7 +167,7 @@ async function runProductHarnessCommand(
         await notifyChannels({
           pubsub: publishPeer,
           sql: buildArgs.harness.serverSql.sqlClient,
-          topics: wake.topics as Topic[],
+          topics: wake.topics,
           now: () => buildArgs.harness.clock.now(),
           ...(wake.tables !== undefined && wake.tables.length > 0
             ? { tables: wake.tables }
@@ -291,43 +266,10 @@ function makeSnapshotCtx(
   });
 }
 
-type SessionApiAttachArgs = {
-  readonly args: ProductHarnessSessionBuildArgs;
-  readonly maps: SessionMaps;
-  readonly commands: ReturnType<typeof createProductHarnessChessCommands>;
-  readonly loadBalancer: ProductHarnessLoadBalancerNode;
-  readonly sessionRef: { current: ProductHarnessSession | null };
-  readonly snapshotCtx: () => SnapshotSessionCtx;
-  readonly getSnapshotLoads: () => ProductHarnessPaletteCommand[];
-  readonly setSnapshotLoads: (cmds: ProductHarnessPaletteCommand[]) => void;
-  readonly markDisposed: () => void;
-  readonly unsubRooms: () => void;
-  readonly stopAutosave: () => void;
-  readonly disposed: () => boolean;
-};
-
-function clearLiveClientDurables(
-  harness: Harness,
-  clientIds: Iterable<string>
-): void {
-  for (const id of clientIds) {
-    clearProductHarnessClientDurable(harness.clientNamespace(id));
-  }
-}
-
-async function deleteStickySnapshot(store: ObjectStore): Promise<void> {
-  try {
-    await deleteProductHarnessSnapshot(
-      store,
-      PRODUCT_HARNESS_STICKY_SNAPSHOT_ID
-    );
-  } catch {}
-}
-
 function attachSessionApi(api: SessionApiAttachArgs): ProductHarnessSession {
-  const { args: buildArgs, maps, commands, disposed } = api;
+  const { args: buildArgs, maps, commands } = api;
   const session: ProductHarnessSession = {
-    clock: productHarnessClock(buildArgs.harness),
+    clock: productHarnessClock(buildArgs.harness, maps.recordFailure),
     crash: (id) => buildArgs.harness.crash(id),
     restart: (id) => buildArgs.harness.restart(id),
     partition: (a, b) => buildArgs.harness.partition(a, b),
@@ -352,12 +294,6 @@ function attachSessionApi(api: SessionApiAttachArgs): ProductHarnessSession {
     get snapshotRestoring() {
       return maps.snapshotRestoring;
     },
-    subscribe(listener) {
-      maps.listeners.add(listener);
-      return () => {
-        maps.listeners.delete(listener);
-      };
-    },
     addClient: (id) => spawnClient(buildArgs, maps, id),
     removeClient: (id) => removeClient(buildArgs.harness, maps, id),
     addServer: (id) => addProductHarnessServer(buildArgs.harness, maps, id),
@@ -367,28 +303,11 @@ function attachSessionApi(api: SessionApiAttachArgs): ProductHarnessSession {
     runCommand: (id) => runProductHarnessCommand(buildArgs, maps, commands, id),
     captureCheckpoint: (label) => captureCheckpoint(api.snapshotCtx(), label),
     restoreCheckpoint: (cp) => restoreCheckpoint(api.snapshotCtx(), cp),
-    subscribeDomainWake(listener) {
-      maps.domainWakeListeners.add(listener);
-      return () => {
-        maps.domainWakeListeners.delete(listener);
-      };
-    },
     setClockPaused: buildArgs.setClockPaused,
     isClockPaused: buildArgs.getClockPaused,
     exportSqlBytes: () => exportProductHarnessSqlBytes(buildArgs.harness, maps),
-    async wipe() {
-      if (disposed()) return;
-      api.stopAutosave();
-      const clientIds = [...maps.clients.keys()];
-      clearLiveClientDurables(buildArgs.harness, clientIds);
-      await deleteStickySnapshot(buildArgs.snapshotStore);
-      await wipeSession(buildArgs, maps, api.markDisposed);
-    },
-    async dispose() {
-      if (disposed()) return;
-      api.stopAutosave();
-      await disposeSession(buildArgs, maps, api.unsubRooms, api.markDisposed);
-    },
+    ...sessionSubscriptionMethods(maps),
+    ...sessionLifecycleMethods(api),
     ...snapshotSessionMethods({
       snapshotStore: buildArgs.snapshotStore,
       sessionRef: api.sessionRef,
@@ -403,6 +322,20 @@ function attachSessionApi(api: SessionApiAttachArgs): ProductHarnessSession {
   return session;
 }
 
+async function restoreNewestCompatibleSnapshot(
+  args: ProductHarnessSessionBuildArgs,
+  maps: SessionMaps
+): Promise<boolean> {
+  const snaps = await listProductHarnessSnapshots(args.snapshotStore);
+  const compatible = snaps.filter((s) => s.compatible);
+  if (compatible.length === 0) return false;
+  const newest = compatible.reduce((best, s) =>
+    s.createdAtMs > best.createdAtMs ? s : best
+  );
+  await loadProductHarnessSnapshot(makeSnapshotCtx(args, maps)(), newest.id);
+  return true;
+}
+
 async function bootClients(
   args: ProductHarnessSessionBuildArgs,
   maps: SessionMaps,
@@ -412,22 +345,11 @@ async function bootClients(
   let restored = false;
   if (args.skipSnapshotLoad !== true) {
     try {
-      const snaps = await listProductHarnessSnapshots(args.snapshotStore);
-      const compatible = snaps.filter((s) => s.compatible);
-      if (compatible.length > 0) {
-        let newest = compatible[0]!;
-        for (const s of compatible) {
-          if (s.createdAtMs > newest.createdAtMs) newest = s;
-        }
-        await loadProductHarnessSnapshot(
-          makeSnapshotCtx(args, maps)(),
-          newest.id
-        );
-        restored = true;
-      }
-      const cmds = await buildSnapshotLoadCommands(session);
-      setSnapshotLoads(cmds);
-    } catch {}
+      restored = await restoreNewestCompatibleSnapshot(args, maps);
+      setSnapshotLoads(await buildSnapshotLoadCommands(session));
+    } catch (error) {
+      maps.recordFailure('snapshot restore at boot', error);
+    }
   }
   if (!restored && maps.clients.size === 0) {
     for (const id of await freshClientIds(args)) {
@@ -436,10 +358,8 @@ async function bootClients(
   }
 }
 
-export async function buildProductHarnessSession(
-  args: ProductHarnessSessionBuildArgs
-): Promise<ProductHarnessSession> {
-  const maps: SessionMaps = {
+function createSessionMaps(args: ProductHarnessSessionBuildArgs): SessionMaps {
+  return {
     clients: new Map(),
     lives: new Map(),
     servers: new Map(),
@@ -451,12 +371,14 @@ export async function buildProductHarnessSession(
     snapshotRestoring: false,
     quietDepth: 0,
     domainWakeListeners: new Set(),
+    recordFailure: bestEffortFailures(() => args.harness.clock.now()),
   };
-  args.bindDomainWake?.((label) => fireDomainWake(maps, label));
-  let disposed = false;
-  const markDisposed = () => {
-    disposed = true;
-  };
+}
+
+function bindHarnessSubscriptions(
+  args: ProductHarnessSessionBuildArgs,
+  maps: SessionMaps
+): () => void {
   const unsubRooms = args.harness.roomNode.subscribe(() =>
     refreshRoomMap(args.harness.roomNode, maps, args.roomLogs)
   );
@@ -465,6 +387,22 @@ export async function buildProductHarnessSession(
     maps,
     balancerLogs: args.balancerLogs,
   });
+  return () => {
+    unsubRooms();
+    unsubRoutes();
+  };
+}
+
+export async function buildProductHarnessSession(
+  args: ProductHarnessSessionBuildArgs
+): Promise<ProductHarnessSession> {
+  const maps = createSessionMaps(args);
+  args.bindDomainWake?.((label) => fireDomainWake(maps, label));
+  let disposed = false;
+  const markDisposed = () => {
+    disposed = true;
+  };
+  const unsubHarness = bindHarnessSubscriptions(args, maps);
   refreshProductHarnessServers(args.harness, maps);
 
   const commands = createProductHarnessChessCommands();
@@ -490,10 +428,7 @@ export async function buildProductHarnessSession(
       snapshotLoadCommands = cmds;
     },
     markDisposed,
-    unsubRooms: () => {
-      unsubRooms();
-      unsubRoutes();
-    },
+    unsubRooms: unsubHarness,
     stopAutosave: () => {
       stopAutosave();
     },
@@ -508,6 +443,7 @@ export async function buildProductHarnessSession(
     timers: args.harness.server.timers,
     snapshotCtx,
     disposed: () => disposed,
+    recordFailure: maps.recordFailure,
   });
   return session;
 }

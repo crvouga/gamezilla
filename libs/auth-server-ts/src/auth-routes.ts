@@ -11,9 +11,12 @@ import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { isUuid } from '@pkgs/uuid-shared-ts/uuid';
+import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { EnsureAnonUserUseCase } from './ensure-anon-user-use-case';
 import { AuthSnapshotRefresher } from './refresh-auth-snapshot';
+
+type AuthRouteContext = Context<ApiHonoEnv<AuthContext>>;
 
 type RefreshBody = {
   device: Record<string, string | null>;
@@ -36,10 +39,18 @@ const DEVICE_SNAPSHOT_COLUMNS = new Set([
   'user_agent',
 ]);
 
+function isRecord(raw: unknown): raw is Record<string, unknown> {
+  return raw !== null && typeof raw === 'object';
+}
+
+function readRecord(raw: unknown): Record<string, unknown> {
+  return isRecord(raw) ? raw : {};
+}
+
 function parseDeviceAttributes(raw: unknown): Record<string, string | null> {
   if (raw === null || typeof raw !== 'object') return {};
   const out: Record<string, string | null> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(raw)) {
     if (!DEVICE_SNAPSHOT_COLUMNS.has(key)) continue;
     if (typeof value !== 'string') continue;
     const trimmed = value.trim();
@@ -50,20 +61,14 @@ function parseDeviceAttributes(raw: unknown): Record<string, string | null> {
 }
 
 function readRefreshBody(raw: unknown): RefreshBody {
-  const obj =
-    raw === null || typeof raw !== 'object'
-      ? {}
-      : (raw as Record<string, unknown>);
+  const obj = readRecord(raw);
   return {
     device: parseDeviceAttributes(obj['device']),
   };
 }
 
 function readAnonEnsureBody(raw: unknown): AnonEnsureBody {
-  const obj =
-    raw === null || typeof raw !== 'object'
-      ? {}
-      : (raw as Record<string, unknown>);
+  const obj = readRecord(raw);
   const userId = obj['userId'];
   return {
     forceNew: obj['forceNew'] === true,
@@ -100,84 +105,89 @@ export class AuthApiRoutes {
   ) {}
 
   build() {
-    const resolved = { clock: this.clock, createId: this.createId };
     return new Hono<ApiHonoEnv<AuthContext>>()
-      .post('/identity/anon/ensure', async (c) => {
-        const sql = c.get('sqlClient');
-        const deviceId = requireDeviceId(c.req.header(ANON_ID_HEADER));
+      .post('/identity/anon/ensure', (c) => this.ensureAnonUser(c))
+      .post('/identity/refresh', (c) => this.refreshIdentity(c))
+      .post(SYNTHETIC_DEVICE_PATH, (c) => this.markSyntheticDevice(c));
+  }
 
-        const rawBody: unknown = await c.req.json().catch(() => null);
-        const body = readAnonEnsureBody(rawBody);
+  private get resolved() {
+    return { clock: this.clock, createId: this.createId };
+  }
 
-        const result = await new EnsureAnonUserUseCase(sql, resolved).execute({
-          deviceId,
-          forceNew: body.forceNew,
-          ...(body.userId !== undefined ? { userId: body.userId } : {}),
-        });
+  private async ensureAnonUser(c: AuthRouteContext) {
+    const sql = c.get('sqlClient');
+    const deviceId = requireDeviceId(c.req.header(ANON_ID_HEADER));
 
-        await this.onUserDomainWrite?.([
-          result.userId,
-          ...result.leftAccountIds,
-        ]);
+    const rawBody: unknown = await c.req.json().catch(() => null);
+    const body = readAnonEnsureBody(rawBody);
 
-        return c.json(
-          { userId: result.userId, accountId: result.userId, isAnon: true },
-          200
-        );
-      })
-      .post('/identity/refresh', async (c) => {
-        const sql = c.get('sqlClient');
-        const authServer = c.get('authServer');
-        const bearerToken = requireBearerToken(
-          c.req.header('Authorization') ?? null
-        );
-        const deviceId = requireDeviceId(c.req.header(ANON_ID_HEADER));
+    const result = await new EnsureAnonUserUseCase(sql, this.resolved).execute({
+      deviceId,
+      forceNew: body.forceNew,
+      ...(body.userId !== undefined ? { userId: body.userId } : {}),
+    });
 
-        const accountId = await new BearerAuthResolver(
-          sql,
-          authServer,
-          resolved
-        ).resolveAccountId(bearerToken, deviceId);
-        if (accountId === null) {
-          throw new UnauthorizedError('Invalid or expired session');
-        }
+    await this.onUserDomainWrite?.([result.userId, ...result.leftAccountIds]);
 
-        const rawBody: unknown = await c.req.json().catch(() => null);
-        const body = readRefreshBody(rawBody);
+    return c.json(
+      { userId: result.userId, accountId: result.userId, isAnon: true },
+      200
+    );
+  }
 
-        const leftAccountIds = await new AuthSnapshotRefresher(
-          sql,
-          authServer
-        ).refresh({
-          bearerToken,
-          accountId,
-          deviceId,
-          deviceAttributes: body.device,
-          now: resolved.clock.now,
-          createId: resolved.createId,
-        });
+  private async refreshIdentity(c: AuthRouteContext) {
+    const sql = c.get('sqlClient');
+    const authServer = c.get('authServer');
+    const bearerToken = requireBearerToken(
+      c.req.header('Authorization') ?? null
+    );
+    const deviceId = requireDeviceId(c.req.header(ANON_ID_HEADER));
 
-        await this.onUserDomainWrite?.([accountId, ...leftAccountIds]);
+    const accountId = await new BearerAuthResolver(
+      sql,
+      authServer,
+      this.resolved
+    ).resolveAccountId(bearerToken, deviceId);
+    if (accountId === null) {
+      throw new UnauthorizedError('Invalid or expired session');
+    }
 
-        return c.json({ accountId, userId: accountId, isAnon: false }, 200);
-      })
-      .post(SYNTHETIC_DEVICE_PATH, async (c) => {
-        const authServer = c.get('authServer');
-        const recognize =
-          authServer.isSyntheticMonitorCredential?.bind(authServer);
-        if (recognize === undefined) return c.json({ error: 'not_found' }, 404);
-        const presented =
-          c.req.header(SYNTHETIC_MONITOR_TOKEN_HEADER)?.trim() ?? '';
-        if (presented.length === 0 || !(await recognize(presented)))
-          return c.json({ error: 'unauthorized' }, 401);
-        const deviceId = requireDeviceId(c.req.header(ANON_ID_HEADER));
-        const userId = await new AnonUserService(
-          c.get('sqlClient'),
-          resolved
-        ).markDeviceUserSynthetic(deviceId, resolved.clock.now);
-        if (userId === null) return c.json({ error: 'device_not_bound' }, 409);
-        await this.onUserDomainWrite?.([userId]);
-        return c.json({ userId }, 200);
-      });
+    const rawBody: unknown = await c.req.json().catch(() => null);
+    const body = readRefreshBody(rawBody);
+
+    const leftAccountIds = await new AuthSnapshotRefresher(
+      sql,
+      authServer
+    ).refresh({
+      bearerToken,
+      accountId,
+      deviceId,
+      deviceAttributes: body.device,
+      now: this.resolved.clock.now,
+      createId: this.resolved.createId,
+    });
+
+    await this.onUserDomainWrite?.([accountId, ...leftAccountIds]);
+
+    return c.json({ accountId, userId: accountId, isAnon: false }, 200);
+  }
+
+  private async markSyntheticDevice(c: AuthRouteContext) {
+    const authServer = c.get('authServer');
+    const recognize = authServer.isSyntheticMonitorCredential?.bind(authServer);
+    if (recognize === undefined) return c.json({ error: 'not_found' }, 404);
+    const presented =
+      c.req.header(SYNTHETIC_MONITOR_TOKEN_HEADER)?.trim() ?? '';
+    if (presented.length === 0 || !(await recognize(presented)))
+      return c.json({ error: 'unauthorized' }, 401);
+    const deviceId = requireDeviceId(c.req.header(ANON_ID_HEADER));
+    const userId = await new AnonUserService(
+      c.get('sqlClient'),
+      this.resolved
+    ).markDeviceUserSynthetic(deviceId, this.resolved.clock.now);
+    if (userId === null) return c.json({ error: 'device_not_bound' }, 409);
+    await this.onUserDomainWrite?.([userId]);
+    return c.json({ userId }, 200);
   }
 }

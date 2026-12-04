@@ -57,7 +57,9 @@ describe('designVocabularyViolations', () => {
       []
     );
   });
+});
 
+describe('designVocabularyViolations: chrome and paint', () => {
   test('the viewport owns the page gradient', () => {
     const canvas =
       'background: var(--ui-finish-canvas) var(--ui-color-background);';
@@ -110,7 +112,9 @@ describe('designVocabularyViolations', () => {
       )
     ).toEqual([]);
   });
+});
 
+describe('designVocabularyViolations: tokens and type', () => {
   test('generated tokens and brand marks may name colors', () => {
     expect(
       designVocabularyViolations(

@@ -21,6 +21,7 @@ import { chooseGameSession } from '@libs/game-session-harness-ts/game-session-ui
 import { actorPage } from '@libs/harness-ts/actor-page';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { BATTLESHIP_SETUP_BOARD } from './battleship-view';
 
 type DriverNode = ReturnType<Awaited<ReturnType<typeof actorUi>>['get']>;
@@ -169,14 +170,24 @@ export const askForRandomFleet = scenarioAction({
   act: async (s, actor: string) => {
     await openFleetSetup(s, actor);
     const ui = await actorUi(s, actor);
-    const random = ui.get('game-session-setup-random');
-    if (!(await pressable(random))) return;
-    await random.tap();
-    await s.session.waitForIdle();
+    await tapRandomFleetIfPressable(ui.get('game-session-setup-random'), () =>
+      s.session.waitForIdle()
+    );
   },
 });
 
-async function pressable(node: DriverNode): Promise<boolean> {
+type PressableNode = Pick<DriverNode, 'isVisible' | 'attribute' | 'tap'>;
+
+export async function tapRandomFleetIfPressable(
+  random: PressableNode,
+  waitForIdle: () => Promise<void>
+): Promise<void> {
+  if (!(await pressable(random))) return;
+  await random.tap();
+  await waitForIdle();
+}
+
+async function pressable(node: PressableNode): Promise<boolean> {
   return (
     (await node.isVisible()) &&
     (await node.attribute('disabled')) === null &&
@@ -262,7 +273,10 @@ export const chooseBattleshipTarget = scenarioAction({
 export const preferBattleshipReducedMotion = scenarioAction({
   name: 'preferBattleshipReducedMotion',
   act: async (s, actor: string) => {
-    await s.actors.get(actor)!.device.setReducedMotion(true);
+    await present(
+      s.actors.get(actor),
+      's.actors.get(actor)'
+    ).device.setReducedMotion(true);
   },
 });
 

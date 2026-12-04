@@ -57,7 +57,7 @@ export function derivePuzzleCompletion(
 
   if (!rated) {
     return {
-      outcome: terminal.kind as PuzzleCompletionOutcome,
+      outcome: terminal.kind,
       ratingBefore: rating,
       ratingAfter: rating,
       delta: 0,
@@ -67,7 +67,7 @@ export function derivePuzzleCompletion(
     };
   }
   return {
-    outcome: terminal.kind as PuzzleCompletionOutcome,
+    outcome: terminal.kind,
     ratingBefore: event.ratingBefore,
     ratingAfter: event.ratingAfter,
     delta: event.ratingAfter - event.ratingBefore,

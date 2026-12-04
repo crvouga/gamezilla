@@ -14,6 +14,8 @@ const DELIVERY_BACKOFF_MS = [
   1000, 5000, 30_000, 120_000, 600_000, 3_600_000,
 ] as const;
 
+const MAX_DRAIN_STEPS = 10_000;
+
 export type StripeWebhookEndpoint = {
   readonly account: string;
   readonly url: string;
@@ -83,6 +85,118 @@ async function deliverOnce(
   }
 }
 
+function queueDeliveries(
+  queue: Delivery[],
+  pending: {
+    readonly event: StripeWebhookEvent;
+    readonly route: NotificationRoute;
+    readonly endpoints: readonly StripeWebhookEndpoint[];
+    readonly now: () => number;
+  }
+): void {
+  for (const endpoint of pending.endpoints) {
+    if (!subscribed(endpoint, pending.event)) continue;
+    queue.push({
+      event: pending.event,
+      endpoint: routed(endpoint, pending.route),
+      attempts: 0,
+      dueAtMs: pending.now(),
+    });
+  }
+}
+
+function retryOrDrop(delivery: Delivery, nowMs: number): 'retry' | 'drop' {
+  delivery.attempts += 1;
+  const backoff = DELIVERY_BACKOFF_MS[delivery.attempts - 1];
+  if (backoff === undefined) return 'drop';
+  delivery.dueAtMs = nowMs + backoff;
+  return 'retry';
+}
+
+async function deliverDueHead(
+  queue: Delivery[],
+  attempt: (delivery: Delivery) => Promise<boolean>,
+  now: () => number
+): Promise<boolean> {
+  const head = queue[0];
+  if (head === undefined || head.dueAtMs > now()) return false;
+  if (await attempt(head)) {
+    queue.shift();
+    return true;
+  }
+  if (retryOrDrop(head, now()) === 'drop') {
+    queue.shift();
+    return true;
+  }
+  return false;
+}
+
+type DeliveryDrainer = {
+  readonly settled: () => Promise<void>;
+  readonly requestWake: () => void;
+  readonly cancelWake: () => void;
+};
+
+function createDeliveryDrainer(
+  queue: Delivery[],
+  deps: {
+    readonly send: ServerHttp;
+    readonly clock: Clock;
+    readonly timers: Timers;
+  }
+): DeliveryDrainer {
+  let wake: unknown = null;
+  let draining = false;
+  let delivering: Promise<void> = Promise.resolve();
+  const dueHandler: { run: () => Promise<void> } = {
+    run: () => Promise.resolve(),
+  };
+
+  const cancelWake = (): void => {
+    if (wake !== null) deps.timers.clearTimeout(wake);
+    wake = null;
+  };
+
+  const schedule = (): void => {
+    cancelWake();
+    const next = queue[0];
+    if (next === undefined) return;
+    wake = deps.timers.setTimeout(
+      () => {
+        wake = null;
+        if (!draining) delivering = dueHandler.run();
+      },
+      Math.max(0, next.dueAtMs - deps.clock.now())
+    );
+  };
+
+  const attempt = (delivery: Delivery) =>
+    deliverOnce(delivery, { send: deps.send, clock: deps.clock });
+
+  const drain = async (): Promise<void> => {
+    if (draining) return;
+    draining = true;
+    try {
+      for (let step = 0; step < MAX_DRAIN_STEPS; step += 1) {
+        if (!(await deliverDueHead(queue, attempt, () => deps.clock.now())))
+          break;
+      }
+    } finally {
+      draining = false;
+      schedule();
+    }
+  };
+  dueHandler.run = drain;
+
+  return {
+    settled: () => delivering,
+    requestWake: () => {
+      if (!draining) schedule();
+    },
+    cancelWake,
+  };
+}
+
 export function createStripeWebhookRelay(deps: {
   readonly endpoints: () => readonly StripeWebhookEndpoint[];
   readonly send: ServerHttp;
@@ -92,64 +206,16 @@ export function createStripeWebhookRelay(deps: {
 }): StripeWebhookRelay {
   const sent = new Map<string, StripeWebhookEvent>();
   const queue: Delivery[] = [];
-  let wake: unknown = null;
-  let draining = false;
-  let delivering: Promise<void> = Promise.resolve();
-
-  const attempt = (delivery: Delivery) =>
-    deliverOnce(delivery, { send: deps.send, clock: deps.clock });
-
-  const schedule = (): void => {
-    if (wake !== null) deps.timers.clearTimeout(wake);
-    wake = null;
-    const next = queue[0];
-    if (next === undefined) return;
-    wake = deps.timers.setTimeout(
-      () => {
-        wake = null;
-        if (!draining) delivering = drain();
-      },
-      Math.max(0, next.dueAtMs - deps.clock.now())
-    );
-  };
-
-  const drain = async (): Promise<void> => {
-    if (draining) return;
-    draining = true;
-    try {
-      for (;;) {
-        const head = queue[0];
-        if (head === undefined || head.dueAtMs > deps.clock.now()) break;
-        if (await attempt(head)) {
-          queue.shift();
-          continue;
-        }
-        head.attempts += 1;
-        const backoff = DELIVERY_BACKOFF_MS[head.attempts - 1];
-        if (backoff === undefined) {
-          queue.shift();
-          continue;
-        }
-        head.dueAtMs = deps.clock.now() + backoff;
-        break;
-      }
-    } finally {
-      draining = false;
-      schedule();
-    }
-  };
+  const drainer = createDeliveryDrainer(queue, deps);
 
   const enqueue = (event: StripeWebhookEvent, route: NotificationRoute) => {
-    for (const endpoint of deps.endpoints()) {
-      if (!subscribed(endpoint, event)) continue;
-      queue.push({
-        event,
-        endpoint: routed(endpoint, route),
-        attempts: 0,
-        dueAtMs: deps.clock.now(),
-      });
-    }
-    if (!draining) schedule();
+    queueDeliveries(queue, {
+      event,
+      route,
+      endpoints: deps.endpoints(),
+      now: () => deps.clock.now(),
+    });
+    drainer.requestWake();
   };
 
   const notify = (event: StripeWebhookEvent): void => {
@@ -164,7 +230,7 @@ export function createStripeWebhookRelay(deps: {
       sent.set(event.id, event);
       notify(event);
     },
-    settled: () => delivering,
+    settled: () => drainer.settled(),
     resend(eventId) {
       const event = sent.get(eventId);
       if (event === undefined) {
@@ -173,8 +239,7 @@ export function createStripeWebhookRelay(deps: {
       notify(event);
     },
     dispose() {
-      if (wake !== null) deps.timers.clearTimeout(wake);
-      wake = null;
+      drainer.cancelWake();
       queue.length = 0;
     },
   };

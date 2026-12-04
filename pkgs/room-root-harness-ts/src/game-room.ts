@@ -44,7 +44,11 @@ export const MATCH_STATUS = {
 
 export type MatchStatus = (typeof MATCH_STATUS)[keyof typeof MATCH_STATUS];
 
-const MATCH_STATUSES: readonly string[] = Object.values(MATCH_STATUS);
+const MATCH_STATUSES: readonly MatchStatus[] = Object.values(MATCH_STATUS);
+
+function isMatchStatus(v: unknown): v is MatchStatus {
+  return MATCH_STATUSES.some((status) => status === v);
+}
 
 export const REFUSAL = {
   alreadyOwned: 'the room already has an owner',
@@ -61,7 +65,7 @@ function isInt(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v);
 }
 
-function isPlayer(v: unknown): v is Player {
+export function isPlayer(v: unknown): v is Player {
   return v === 'white' || v === 'black';
 }
 
@@ -78,18 +82,18 @@ const tallyAttr = ns.integer('tally', (v): number => (isInt(v) ? v : 0));
 const ownerAttr = ns.textOrNull('owner', (v): string | null =>
   isPerson(v) ? v : null
 );
-const turnedAwayAttr = ns.array<string>('turned-away', (v) =>
+const turnedAwayAttr = ns.array('turned-away', (v): string[] =>
   Array.isArray(v) ? v.filter(isPerson) : []
 );
-const matchStatusAttr = ns.text('match-status', (v): string =>
-  typeof v === 'string' && MATCH_STATUSES.includes(v)
-    ? v
-    : MATCH_STATUS.notStarted
+const matchStatusAttr = ns.text(
+  'match-status',
+  (v): MatchStatus => (isMatchStatus(v) ? v : MATCH_STATUS.notStarted)
 );
-const playerToMoveAttr = ns.text('player-to-move', (v): string =>
-  isPlayer(v) ? v : 'white'
+const playerToMoveAttr = ns.text(
+  'player-to-move',
+  (v): Player => (isPlayer(v) ? v : 'white')
 );
-const winnerAttr = ns.textOrNull('winner', (v): string | null =>
+const winnerAttr = ns.textOrNull('winner', (v): Player | null =>
   isPlayer(v) ? v : null
 );
 
@@ -212,59 +216,65 @@ function handleOwnership(
   return null;
 }
 
-function handleMatch(
+function startMatch(
   state: RoomState,
   command: RoomCommand,
-  msg: Message,
-  identity: string
-): HandleResult | null {
+  msg: Message<{ readonly whiteMs: number; readonly blackMs: number }>
+): HandleResult {
   const status = matchStatusAttr.from(state);
-  if (StartMatch.is(msg)) {
-    if (status !== MATCH_STATUS.notStarted) {
-      return conflict(`match is ${status}`);
-    }
-    return {
-      ok: true,
-      events: [MatchStarted({ ...msg.payload, turnStartedAt: command.ts })],
-      effects: armRanOutOfTime('white', command.ts + msg.payload.whiteMs),
-    };
-  }
-  if (!Move.is(msg) && !ClaimOutOfTime.is(msg)) return null;
-  if (clocksPausedAttr.from(state) === 1)
-    return conflict('the match is temporarily unavailable');
-  if (status !== MATCH_STATUS.playing) {
+  if (status !== MATCH_STATUS.notStarted) {
     return conflict(`match is ${status}`);
   }
-  const toMove = playerToMoveAttr.from(state) as Player;
+  return {
+    ok: true,
+    events: [MatchStarted({ ...msg.payload, turnStartedAt: command.ts })],
+    effects: armRanOutOfTime('white', command.ts + msg.payload.whiteMs),
+  };
+}
+
+function moveTurn(
+  state: RoomState,
+  command: RoomCommand,
+  toMove: Player,
+  identity: string
+): HandleResult {
   const bank = bankOf(state, toMove);
   const elapsed = command.ts - turnStartedAtAttr.from(state);
-  if (Move.is(msg)) {
-    if (identity !== toMove) {
-      return conflict(`${toMove} is to move`);
-    }
-    if (elapsed >= bank) {
-      return conflict(REFUSAL.tooLate);
-    }
-    const left = bank - elapsed;
-    const next = opponent(toMove);
-    const whiteMs = toMove === 'white' ? left : whiteMsAttr.from(state);
-    const blackMs = toMove === 'black' ? left : blackMsAttr.from(state);
-    return {
-      ok: true,
-      events: [
-        Moved({
-          playerToMove: next,
-          whiteMs,
-          blackMs,
-          turnStartedAt: command.ts,
-        }),
-      ],
-      effects: armRanOutOfTime(
-        next,
-        command.ts + (next === 'white' ? whiteMs : blackMs)
-      ),
-    };
+  if (identity !== toMove) {
+    return conflict(`${toMove} is to move`);
   }
+  if (elapsed >= bank) {
+    return conflict(REFUSAL.tooLate);
+  }
+  const left = bank - elapsed;
+  const next = opponent(toMove);
+  const whiteMs = toMove === 'white' ? left : whiteMsAttr.from(state);
+  const blackMs = toMove === 'black' ? left : blackMsAttr.from(state);
+  return {
+    ok: true,
+    events: [
+      Moved({
+        playerToMove: next,
+        whiteMs,
+        blackMs,
+        turnStartedAt: command.ts,
+      }),
+    ],
+    effects: armRanOutOfTime(
+      next,
+      command.ts + (next === 'white' ? whiteMs : blackMs)
+    ),
+  };
+}
+
+function claimOutOfTime(
+  state: RoomState,
+  command: RoomCommand,
+  msg: Message<{ readonly player: Player }>,
+  toMove: Player
+): HandleResult {
+  const bank = bankOf(state, toMove);
+  const elapsed = command.ts - turnStartedAtAttr.from(state);
   if (msg.payload.player !== toMove || elapsed < bank) {
     return conflict(REFUSAL.timeLeft);
   }
@@ -275,6 +285,25 @@ function handleMatch(
   };
 }
 
+function handleMatch(
+  state: RoomState,
+  command: RoomCommand,
+  msg: Message,
+  identity: string
+): HandleResult | null {
+  if (StartMatch.is(msg)) return startMatch(state, command, msg);
+  if (!Move.is(msg) && !ClaimOutOfTime.is(msg)) return null;
+  if (clocksPausedAttr.from(state) === 1)
+    return conflict('the match is temporarily unavailable');
+  const status = matchStatusAttr.from(state);
+  if (status !== MATCH_STATUS.playing) {
+    return conflict(`match is ${status}`);
+  }
+  const toMove = playerToMoveAttr.from(state);
+  if (Move.is(msg)) return moveTurn(state, command, toMove, identity);
+  return claimOutOfTime(state, command, msg, toMove);
+}
+
 function recoverMatchEffects(state: RoomState) {
   if (clocksPausedAttr.from(state) === 1)
     return [CancelScheduleEffect({ id: RAN_OUT_OF_TIME_SCHEDULE_ID })];
@@ -282,7 +311,7 @@ function recoverMatchEffects(state: RoomState) {
   if (status === MATCH_STATUS.notStarted) return [];
   if (status === MATCH_STATUS.over)
     return [CancelScheduleEffect({ id: RAN_OUT_OF_TIME_SCHEDULE_ID })];
-  const player = playerToMoveAttr.from(state) as Player;
+  const player = playerToMoveAttr.from(state);
   return armRanOutOfTime(
     player,
     turnStartedAtAttr.from(state) + bankOf(state, player)
@@ -415,19 +444,19 @@ export function readOwner(state: RoomState): string | null {
 }
 
 export function readTurnedAway(state: RoomState): readonly string[] {
-  return turnedAwayAttr.from(state) as readonly string[];
+  return turnedAwayAttr.from(state);
 }
 
 export function readMatchStatus(state: RoomState): MatchStatus {
-  return matchStatusAttr.from(state) as MatchStatus;
+  return matchStatusAttr.from(state);
 }
 
 export function readPlayerToMove(state: RoomState): Player {
-  return playerToMoveAttr.from(state) as Player;
+  return playerToMoveAttr.from(state);
 }
 
 export function readWinner(state: RoomState): Player | null {
-  return winnerAttr.from(state) as Player | null;
+  return winnerAttr.from(state);
 }
 
 export function readTimeLeftSeconds(

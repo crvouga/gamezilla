@@ -5,6 +5,57 @@ import { soloGameSession } from './game-session-local';
 import { gameSessionBots } from './game-session-position';
 import type { GameSession } from './game-session-state';
 
+const PERSON_ONLY_OPERATIONS: readonly string[] = [
+  'claim',
+  'release',
+  'invite',
+  'accept',
+  'decline',
+  'revoke',
+  'local',
+  'open',
+  'close',
+  'take',
+];
+
+function modeRefusal(
+  game: GameSession,
+  choice: GameSessionChoice
+): string | undefined {
+  if (game.mode === 'vs-human' && choice.operation === 'difficulty')
+    return 'choose Play Bots to play against a bot';
+  if (
+    game.mode === 'vs-bot' &&
+    PERSON_ONLY_OPERATIONS.includes(choice.operation)
+  )
+    return 'choose Play Friend to play with another person';
+  return undefined;
+}
+
+function optionRefusal(
+  game: GameSession,
+  choice: GameSessionChoice,
+  rules: TurnGames,
+  gameId: string
+): string | undefined {
+  if (
+    choice.operation === 'difficulty' &&
+    !gameSessionBots(game, rules).difficulties.includes(choice.difficulty)
+  )
+    return 'difficulty not offered';
+  if (
+    choice.operation === 'clock' &&
+    rules.turnsForPosition(game.fen) === undefined
+  )
+    return 'choose the game score instead of a turn clock';
+  if (
+    choice.operation === 'local' &&
+    rules.capability(gameId, 'vs-human')?.localPlayers !== true
+  )
+    return 'this game does not offer two players on one device';
+  return undefined;
+}
+
 export function configuredGameSession(
   game: GameSession,
   choice: GameSessionChoice,
@@ -12,42 +63,10 @@ export function configuredGameSession(
   rules: TurnGames
 ): { readonly game: GameSession; readonly reason: string } {
   const definition = rules.forPosition(game.fen);
-  if (game.mode === 'vs-human' && choice.operation === 'difficulty')
-    return { game, reason: 'choose Play Bots to play against a bot' };
-  if (
-    game.mode === 'vs-bot' &&
-    [
-      'claim',
-      'release',
-      'invite',
-      'accept',
-      'decline',
-      'revoke',
-      'local',
-      'open',
-      'close',
-      'take',
-    ].includes(choice.operation)
-  )
-    return { game, reason: 'choose Play Friend to play with another person' };
-  if (
-    choice.operation === 'difficulty' &&
-    !gameSessionBots(game, rules).difficulties.includes(choice.difficulty)
-  )
-    return { game, reason: 'difficulty not offered' };
-  if (
-    choice.operation === 'clock' &&
-    rules.turnsForPosition(game.fen) === undefined
-  )
-    return { game, reason: 'choose the game score instead of a turn clock' };
-  if (
-    choice.operation === 'local' &&
-    rules.capability(definition.id, 'vs-human')?.localPlayers !== true
-  )
-    return {
-      game,
-      reason: 'this game does not offer two players on one device',
-    };
+  const refusal =
+    modeRefusal(game, choice) ??
+    optionRefusal(game, choice, rules, definition.id);
+  if (refusal !== undefined) return { game, reason: refusal };
   if (choice.operation === 'rules') {
     const position = definition.configuration?.apply(game.fen, choice.choice);
     return position == null

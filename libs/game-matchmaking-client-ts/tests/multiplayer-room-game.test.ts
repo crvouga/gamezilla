@@ -88,7 +88,9 @@ test('room handover fences old matches until the current checkpoint catches up',
 test("a reopened live game's ongoing stored row waits for its match room", () => {
   // regression: reopened-live-match-shows-stored-row-before-room
   const rules = {
-    forPosition: (fen: string) => ({ id: fen.split(':')[0]! }),
+    forPosition: (fen: string) => ({
+      id: fen.split(':')[0] ?? '',
+    }),
     simulation: (id: string) => (id === 'live-race' ? {} : undefined),
   };
   const live = { outcome: 'ongoing', fen: 'live-race:0' } as const;

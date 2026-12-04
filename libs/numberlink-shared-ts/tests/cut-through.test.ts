@@ -9,13 +9,17 @@ import type {
   NumberlinkDefinition,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { rowBoard } from './numberlink-fixtures';
 
 const BOARD = rowBoard(5, 4).definition;
 
 // regression: numberlink-blocked-cell-discards-stroke
 test('pressing against another pair endpoint leaves the stroke intact and still committable', () => {
-  const start = startNumberlinkDrawing(BOARD, { paths: [] }, { x: 0, y: 0 })!;
+  const start = present(
+    startNumberlinkDrawing(BOARD, { paths: [] }, { x: 0, y: 0 }),
+    'startNumberlinkDrawing(BOARD, { paths: [] }, { x: 0, y: 0 })'
+  );
   const down = extendNumberlinkDrawing(BOARD, start, { x: 0, y: 1 });
   expect(down.outcome).toBe('blocked');
   expect(down.drawing).toBe(start);
@@ -91,7 +95,10 @@ test('backtracking over the trail shortens the drawing and a matched endpoint st
       },
     ],
   };
-  let drawing = startNumberlinkDrawing(open, { paths: [] }, { x: 0, y: 0 })!;
+  let drawing = present(
+    startNumberlinkDrawing(open, { paths: [] }, { x: 0, y: 0 }),
+    'startNumberlinkDrawing(open, { paths: [] }, { x: 0, y: 0 })'
+  );
   drawing = extendNumberlinkDrawing(open, drawing, { x: 1, y: 0 }).drawing;
   drawing = extendNumberlinkDrawing(open, drawing, { x: 1, y: 1 }).drawing;
   const back = extendNumberlinkDrawing(open, drawing, { x: 1, y: 0 });
@@ -117,4 +124,11 @@ test('starting on a saved path resumes it from the touched cell and an empty cel
     startNumberlinkDrawing(BOARD, saved, { x: 1, y: 0 })?.cells
   ).toHaveLength(2);
   expect(startNumberlinkDrawing(BOARD, saved, { x: 3, y: 2 })).toBeNull();
+});
+
+// regression: numberlink-skipped-cells
+test('a stroke sampled at opposite ends of a row fills every cell', () => {
+  const start = { pairId: 'row-0', cells: [{ x: 0, y: 0 }] };
+  const move = extendNumberlinkDrawing(BOARD, start, { x: 4, y: 0 });
+  expect(move.drawing.cells).toEqual([0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })));
 });

@@ -1,4 +1,5 @@
 import type { CssVarFact, TokenFact } from './inventory-types';
+import { walkBounded } from './inventory-walk';
 
 type Node = { readonly [key: string]: unknown };
 
@@ -25,20 +26,42 @@ function tokenFact(path: string, node: Node, inheritedType: string): TokenFact {
   };
 }
 
+type Frame = {
+  readonly node: Node;
+  readonly path: readonly string[];
+  readonly type: string;
+};
+
+function frameType(node: Node, inheritedType: string): string {
+  return typeof node['$type'] === 'string' ? node['$type'] : inheritedType;
+}
+
+function childFrames(frame: Frame): Frame[] {
+  if ('$value' in frame.node) return [];
+  const type = frameType(frame.node, frame.type);
+  return Object.entries(frame.node).flatMap(([key, child]) =>
+    isNode(child) && !key.startsWith('$')
+      ? [{ node: child, path: [...frame.path, key], type }]
+      : []
+  );
+}
+
 export function flattenTokens(tree: unknown): TokenFact[] {
   const out: TokenFact[] = [];
-  const walk = (node: unknown, path: readonly string[], type: string): void => {
-    if (!isNode(node)) return;
-    const ownType = typeof node['$type'] === 'string' ? node['$type'] : type;
-    if ('$value' in node) {
-      out.push(tokenFact(path.join('.'), node, ownType));
-      return;
+  const roots: Frame[] = isNode(tree)
+    ? [{ node: tree, path: [], type: '' }]
+    : [];
+  walkBounded(roots, childFrames, (frame) => {
+    if ('$value' in frame.node) {
+      out.push(
+        tokenFact(
+          frame.path.join('.'),
+          frame.node,
+          frameType(frame.node, frame.type)
+        )
+      );
     }
-    for (const [key, child] of Object.entries(node)) {
-      if (!key.startsWith('$')) walk(child, [...path, key], ownType);
-    }
-  };
-  walk(tree, [], '');
+  });
   return out;
 }
 

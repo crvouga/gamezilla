@@ -8,16 +8,21 @@ import {
   restoreSharedSimulation,
 } from '@libs/game-session-harness-ts/simulation-fixtures';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import { fakeProductHarness } from './fake-product-harness';
 
 function stackHarness() {
-  return {
+  return fakeProductHarness({
     session: {
       caps: new Set<string>(),
       ports: { http: { kind: 'stack' } },
       waitForIdle: () => Promise.resolve(),
     },
     harness: { roomNode: {} },
-  } as never;
+  });
+}
+
+function keepPosition(position: string): string {
+  return position;
 }
 
 function outcomeOf(run: () => unknown): Promise<unknown> {
@@ -78,11 +83,11 @@ describe('what a stack host cannot do ends the scenario as a host limit', () => 
       restoreDeviceSimulation(
         stackHarness(),
         { actor: 'alice', gameId: 'game-1' },
-        (position) => position
+        keepPosition
       )
     );
     const room = await outcomeOf(() =>
-      restoreSharedSimulation(stackHarness(), (position) => position)
+      restoreSharedSimulation(stackHarness(), keepPosition)
     );
     expect(isHostLimit(device)).toBe(true);
     expect(isHostLimit(room)).toBe(true);

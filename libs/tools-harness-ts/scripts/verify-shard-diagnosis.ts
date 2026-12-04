@@ -85,24 +85,37 @@ function classify(facts: ShardFacts): DiagnosisKind {
   return 'incomplete';
 }
 
+function shardDeadlineSeconds(stop: StopReason | null): number {
+  if (stop?.kind === 'shard-deadline') return stop.deadlineSeconds;
+  throw new Error('a shard-deadline diagnosis needs a shard-deadline stop');
+}
+
+function failedHeadline(shard: string, facts: ShardFacts): string {
+  const ids = [
+    ...new Set([
+      ...facts.stream.failed.map((task) => task.taskId),
+      ...facts.summaryFailures.map((task) => task.taskId),
+    ]),
+  ];
+  return `${shard} FAILED: ${ids.length} task${ids.length === 1 ? '' : 's'} failed — ${ids.slice(0, 3).join(', ')}${ids.length > 3 ? ', …' : ''}`;
+}
+
+function prerequisiteHeadline(shard: string, facts: ShardFacts): string {
+  const count = facts.missingPrerequisites.length;
+  return `${shard} COULD NOT START: ${count} prerequisite artifact${count === 1 ? ' is' : 's are'} missing`;
+}
+
 function headlineOf(kind: DiagnosisKind, facts: ShardFacts): string {
   const shard = `Verify shard ${facts.index}`;
   switch (kind) {
     case 'shard-deadline':
-      return `${shard} RAN OUT OF TIME (${(facts.stop as { deadlineSeconds: number }).deadlineSeconds}s deadline) — a capacity problem, no test in it was shown to be wrong`;
+      return `${shard} RAN OUT OF TIME (${shardDeadlineSeconds(facts.stop)}s deadline) — a capacity problem, no test in it was shown to be wrong`;
     case 'task-budget':
       return `${shard} STOPPED: ${facts.stream.overBudget.map((task) => task.taskId).join(', ') || 'a task'} ran past its own time budget`;
-    case 'task-failed': {
-      const ids = [
-        ...new Set([
-          ...facts.stream.failed.map((task) => task.taskId),
-          ...facts.summaryFailures.map((task) => task.taskId),
-        ]),
-      ];
-      return `${shard} FAILED: ${ids.length} task${ids.length === 1 ? '' : 's'} failed — ${ids.slice(0, 3).join(', ')}${ids.length > 3 ? ', …' : ''}`;
-    }
+    case 'task-failed':
+      return failedHeadline(shard, facts);
     case 'prerequisite-missing':
-      return `${shard} COULD NOT START: ${facts.missingPrerequisites.length} prerequisite artifact${facts.missingPrerequisites.length === 1 ? ' is' : 's are'} missing`;
+      return prerequisiteHeadline(shard, facts);
     case 'budget-overrun':
       return `${shard} FAILED: a task finished but took longer than its time budget`;
     case 'incomplete':
@@ -115,8 +128,7 @@ function whatHappened(kind: DiagnosisKind, facts: ShardFacts): string[] {
   const hits = facts.planned.length - missCount;
   switch (kind) {
     case 'shard-deadline': {
-      const deadline = (facts.stop as { deadlineSeconds: number })
-        .deadlineSeconds;
+      const deadline = shardDeadlineSeconds(facts.stop);
       return [
         `Shard ${facts.index} was given ${deadline}s and was still working when the clock ran out,`,
         'so it was killed. This is NOT a failing test. The work assigned to this shard',

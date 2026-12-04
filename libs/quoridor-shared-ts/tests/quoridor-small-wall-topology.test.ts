@@ -10,6 +10,7 @@ import {
   quoridorConnected,
   quoridorNeighbor,
 } from '@libs/quoridor-shared-ts/quoridor-geometry';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 function cornerRectangle(corner: number, width: number, height: number) {
   const cells: number[] = [];
@@ -71,20 +72,25 @@ function wallAnchors() {
   return walls;
 }
 
+function expectSmallComponents(placed: readonly string[]): void {
+  for (const mode of ['classic', 'hill'] as const) {
+    const game = { ...newQuoridor(mode), walls: placed };
+    for (const player of mode === 'classic' ? [0, 1] : [0])
+      expect({
+        placed,
+        mode,
+        player,
+        mismatches: mismatchedSquares(game, player),
+      }).toEqual({ placed, mode, player, mismatches: [] });
+  }
+}
+
 test('with two walls every separated component is a small corner rectangle', () => {
   const walls = wallAnchors();
   for (let first = 0; first < walls.length; first++)
-    for (let second = first; second < walls.length; second++) {
-      const placed = [walls[first]!, walls[second]!];
-      for (const mode of ['classic', 'hill'] as const) {
-        const game = { ...newQuoridor(mode), walls: placed };
-        for (const player of mode === 'classic' ? [0, 1] : [0])
-          expect({
-            placed,
-            mode,
-            player,
-            mismatches: mismatchedSquares(game, player),
-          }).toEqual({ placed, mode, player, mismatches: [] });
-      }
-    }
+    for (let second = first; second < walls.length; second++)
+      expectSmallComponents([
+        present(walls[first], 'walls[first]'),
+        present(walls[second], 'walls[second]'),
+      ]);
 });

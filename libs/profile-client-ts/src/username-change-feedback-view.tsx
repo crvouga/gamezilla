@@ -10,22 +10,43 @@ export type UsernameChange =
   | { readonly status: 'pending'; readonly online: boolean }
   | { readonly status: 'rejected'; readonly code: string };
 
-function RefusedUsernameChange(props: {
-  readonly code: string;
+type PendingUsernameChange = Extract<UsernameChange, { status: 'pending' }>;
+type RejectedUsernameChange = Extract<UsernameChange, { status: 'rejected' }>;
+
+function PendingUsernameNotice(props: {
+  readonly change: PendingUsernameChange;
+}): JSX.Element {
+  return (
+    <Notice dataSet={{ testid: Handles.profileUsernamePending }}>
+      <Switch
+        fallback={
+          <Trans>
+            Your username change will be shared when the connection returns.
+          </Trans>
+        }
+      >
+        <Match when={props.change.online}>
+          <Trans>Sharing your username change…</Trans>
+        </Match>
+      </Switch>
+    </Notice>
+  );
+}
+
+function RejectedUsernameNotice(props: {
+  readonly change: RejectedUsernameChange;
   readonly onChoose?: (() => void) | undefined;
 }): JSX.Element {
+  const testId = Handles.profileUsernameRefusal;
   return (
     <Show
       when={props.onChoose}
       fallback={
         <Notice
           tone="error"
-          dataSet={{
-            testid: Handles.profileUsernameRefusal,
-            code: props.code,
-          }}
+          dataSet={{ testid: testId, code: props.change.code }}
         >
-          {usernameErrorLabel({ code: props.code })}.{' '}
+          {usernameErrorLabel({ code: props.change.code })}.{' '}
           <Trans>
             This username change could not be shared. Choose another username.
           </Trans>
@@ -35,7 +56,7 @@ function RefusedUsernameChange(props: {
       {(choose) => (
         <ErrorState
           variant="compact"
-          title={usernameErrorLabel({ code: props.code })}
+          title={usernameErrorLabel({ code: props.change.code })}
           body={
             <Trans>
               This username change could not be shared. Choose another username.
@@ -45,10 +66,7 @@ function RefusedUsernameChange(props: {
             label: <Trans>Choose a username</Trans>,
             onClick: choose(),
           }}
-          dataSet={{
-            testid: Handles.profileUsernameRefusal,
-            code: props.code,
-          }}
+          dataSet={{ testid: testId, code: props.change.code }}
         />
       )}
     </Show>
@@ -65,29 +83,14 @@ export function UsernameChangeFeedbackView(props: {
       <Match
         when={props.change?.status === 'pending' ? props.change : undefined}
       >
-        {(pending) => (
-          <Notice dataSet={{ testid: Handles.profileUsernamePending }}>
-            <Switch
-              fallback={
-                <Trans>
-                  Your username change will be shared when the connection
-                  returns.
-                </Trans>
-              }
-            >
-              <Match when={pending().online}>
-                <Trans>Sharing your username change…</Trans>
-              </Match>
-            </Switch>
-          </Notice>
-        )}
+        {(pending) => <PendingUsernameNotice change={pending()} />}
       </Match>
       <Match
         when={props.change?.status === 'rejected' ? props.change : undefined}
       >
         {(rejected) => (
-          <RefusedUsernameChange
-            code={rejected().code}
+          <RejectedUsernameNotice
+            change={rejected()}
             onChoose={props.onChoose}
           />
         )}

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { gen } from '@pkgs/harness-root-shared-ts/fast-check';
 import type { TickOptions } from '@pkgs/matchmaking-root-shared-ts/matchmaking';
@@ -143,7 +144,8 @@ function appFor(s: MatchmakingHarness, replicaId?: string) {
   if (cached !== undefined) return cached;
   const app = mmOf(s, replicaId).app({
     requireAuth: harnessRequireAuth,
-    ownerId: (c) => c.req.header('x-test-user')!,
+    ownerId: (c) =>
+      present(c.req.header('x-test-user'), "c.req.header('x-test-user')"),
   });
   s.apps.set(key, app);
   return app;

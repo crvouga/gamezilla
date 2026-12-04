@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 import { Socket, websocketRig } from './reference-websocket';
 
@@ -70,7 +71,7 @@ test('old socket callbacks cannot acknowledge a new generation or a disposed tra
     rig.clock.advance(10);
     rig.transport.reconnectNow();
     await Promise.resolve();
-    const replacement = Socket.instances[1]!;
+    const replacement = present(Socket.instances[1], 'Socket.instances[1]');
     replacement.open();
     rig.transport.probeLiveness();
     rig.clock.advance(7);

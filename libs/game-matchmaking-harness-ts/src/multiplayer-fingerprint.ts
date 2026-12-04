@@ -1,7 +1,21 @@
-import type { storedMultiplayerSnapshot } from './multiplayer-reads';
+type FingerprintGame = {
+  readonly white_id: string;
+  readonly black_id: string;
+  readonly turn: string;
+  readonly draw_offer_by?: string | null;
+  readonly rematch_offer_by?: string | null;
+};
 
-export function multiplayerFingerprint(
-  snapshot: Awaited<ReturnType<typeof storedMultiplayerSnapshot>>,
+type FingerprintSeat = { readonly owner_id: string };
+
+export function multiplayerFingerprint<
+  Game extends FingerprintGame,
+  Seat extends FingerprintSeat,
+>(
+  snapshot: {
+    readonly games: readonly Game[];
+    readonly current: readonly Seat[];
+  },
   owners: ReadonlyMap<string, string>
 ): string {
   const person = (id: string) => owners.get(id) ?? id;

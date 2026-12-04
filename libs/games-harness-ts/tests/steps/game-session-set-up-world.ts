@@ -99,7 +99,7 @@ export async function race(
         ...choice,
         gameId: game.id,
         revision: game.revision,
-      } as GameSessionChoice,
+      } satisfies GameSessionChoice,
     })),
   });
 }

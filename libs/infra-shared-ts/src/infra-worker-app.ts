@@ -43,50 +43,74 @@ const Wrangler = z.looseObject({
     .optional(),
 });
 
-export function workerAppOf(file: string, doc: unknown): WorkerApp {
-  const w = Wrangler.parse(doc);
-  const sqlite = new Set(
-    (w.migrations ?? []).flatMap((m) => m.new_sqlite_classes ?? [])
-  );
-  const features: WorkerFeature[] = [];
-  if (w.assets !== undefined) {
-    features.push({
+type Wrangler = z.infer<typeof Wrangler>;
+
+function assetFeatures(w: Wrangler): WorkerFeature[] {
+  if (w.assets === undefined) return [];
+  return [
+    {
       kind: 'assets',
       title: 'Static assets',
       detail: [w.assets.binding, w.assets.not_found_handling]
         .filter(Boolean)
         .join(' · '),
       stateful: false,
-    });
-  }
-  for (const binding of w.durable_objects?.bindings ?? []) {
+    },
+  ];
+}
+
+function durableObjectFeatures(w: Wrangler): WorkerFeature[] {
+  const sqlite = new Set(
+    (w.migrations ?? []).flatMap((m) => m.new_sqlite_classes ?? [])
+  );
+  return (w.durable_objects?.bindings ?? []).map((binding): WorkerFeature => {
     const holds = sqlite.has(binding.class_name);
-    features.push({
+    return {
       kind: 'durable-object',
       title: `Durable Object ${binding.name}`,
       detail: `${binding.class_name}${holds ? ' · SQLite' : ''}`,
       stateful: holds,
-    });
-  }
-  for (const cron of w.triggers?.crons ?? []) {
-    features.push({
+    };
+  });
+}
+
+function cronFeatures(w: Wrangler): WorkerFeature[] {
+  return (w.triggers?.crons ?? []).map(
+    (cron): WorkerFeature => ({
       kind: 'cron',
       title: 'Scheduled run',
       detail: cronText(cron),
       stateful: false,
-    });
-  }
+    })
+  );
+}
+
+function telemetryFeatures(w: Wrangler): WorkerFeature[] {
   const signals = [
     w.observability?.traces?.enabled ? 'traces' : null,
     w.observability?.logs?.enabled ? 'logs' : null,
   ].filter((s): s is string => s !== null);
-  if (signals.length > 0) {
-    features.push({
+  if (signals.length === 0) return [];
+  return [
+    {
       kind: 'telemetry',
       title: 'Workers observability',
       detail: signals.join(' + '),
       stateful: false,
-    });
-  }
-  return { file, main: w.main, features };
+    },
+  ];
+}
+
+export function workerAppOf(file: string, doc: unknown): WorkerApp {
+  const w = Wrangler.parse(doc);
+  return {
+    file,
+    main: w.main,
+    features: [
+      ...assetFeatures(w),
+      ...durableObjectFeatures(w),
+      ...cronFeatures(w),
+      ...telemetryFeatures(w),
+    ],
+  };
 }

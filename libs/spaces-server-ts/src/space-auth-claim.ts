@@ -15,5 +15,6 @@ export const SpaceAuthClaimAttr = {
 export function memberOfSpaceIdsFromContext(
   ctx: Readonly<Record<string, unknown>>
 ): readonly string[] {
-  return SpaceAuthClaimAttr.memberOfSpaceIds.from(ctx as AttributeState);
+  const state: AttributeState = ctx;
+  return SpaceAuthClaimAttr.memberOfSpaceIds.from(state);
 }

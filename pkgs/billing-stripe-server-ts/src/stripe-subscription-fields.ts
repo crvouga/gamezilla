@@ -4,10 +4,12 @@ import { membershipStatusOf } from '@pkgs/billing-stripe-shared-ts/membership-st
 
 export type UnknownRecord = Record<string, unknown>;
 
+function isRecord(value: unknown): value is UnknownRecord {
+  return value !== null && typeof value === 'object';
+}
+
 export function asRecord(value: unknown): UnknownRecord | null {
-  return value !== null && typeof value === 'object'
-    ? (value as UnknownRecord)
-    : null;
+  return isRecord(value) ? value : null;
 }
 
 export function readString(record: UnknownRecord, key: string): string | null {

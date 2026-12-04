@@ -42,6 +42,25 @@ export function buildAuthTrustedOrigins(args: {
   return [...origins];
 }
 
+function isSchemeWildcard(entry: string): boolean {
+  return entry.endsWith('://**') || entry.endsWith('://*');
+}
+
+function matchesTrustedEntry(entry: string, parsed: URL): boolean {
+  if (isSchemeWildcard(entry)) {
+    const scheme = entry.slice(0, entry.indexOf('://') + 3);
+    return parsed.href.startsWith(scheme) || parsed.protocol === scheme;
+  }
+  if (entry.endsWith('://')) {
+    return parsed.protocol === entry || parsed.href.startsWith(entry);
+  }
+  return (
+    parsed.origin === entry ||
+    parsed.href.startsWith(`${entry}/`) ||
+    parsed.href === entry
+  );
+}
+
 export function isTrustedCallbackUrl(
   callbackUrl: string,
   trustedOrigins: readonly string[]
@@ -52,21 +71,8 @@ export function isTrustedCallbackUrl(
   } catch {
     return false;
   }
-  const origin = parsed.origin;
-  const href = parsed.href;
   for (const entry of trustedOrigins) {
-    if (entry.endsWith('://**') || entry.endsWith('://*')) {
-      const scheme = entry.slice(0, entry.indexOf('://') + 3);
-      if (href.startsWith(scheme) || parsed.protocol === scheme) return true;
-      continue;
-    }
-    if (entry.endsWith('://')) {
-      if (parsed.protocol === entry || href.startsWith(entry)) return true;
-      continue;
-    }
-    if (origin === entry || href.startsWith(`${entry}/`) || href === entry) {
-      return true;
-    }
+    if (matchesTrustedEntry(entry, parsed)) return true;
   }
   return false;
 }

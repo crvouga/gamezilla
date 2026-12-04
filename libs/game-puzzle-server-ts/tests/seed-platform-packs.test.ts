@@ -95,7 +95,7 @@ async function counts(db: SqlClient): Promise<Record<string, number>> {
 }
 
 const query = (db: SqlClient) => ({
-  query: (q: Sql<unknown>) => db.query(q as Sql<QueryRow>),
+  query: (q: Sql<unknown>) => db.query(sql<QueryRow>`${q}`),
 });
 const env = {
   actorId: 'bob',

@@ -1,7 +1,7 @@
 // @io-wall-ok filesystem process environment
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PlanJson } from '@libs/infra-shared-ts/plan-policy';
+import { parsePlanJson } from '@libs/infra-server-ts/plan-json';
 import { evaluatePlanPolicy } from '@libs/infra-shared-ts/plan-policy';
 import { redactInfraOutput } from '@libs/infra-shared-ts/redact-output';
 import {
@@ -19,6 +19,7 @@ import {
   stackDir,
 } from '@libs/infra-shared-ts/tofu-command';
 import { backupState } from './state-backup';
+import { writeLine } from './stdout-line';
 import { conftest, fail, spawnTool, tofu, tofuInit } from './tofu-process';
 
 export function stackRetirementSources(
@@ -56,7 +57,7 @@ export async function applyRetirements(input: {
     capture: true,
   });
   if (shown.status !== 0) fail('retirement: tofu show failed');
-  const plan = JSON.parse(shown.stdout) as PlanJson;
+  const plan = parsePlanJson(shown.stdout, 'retirement: plan');
   if (!hasRetirement(plan)) return 'retired';
   const denials = [
     ...retirementDenials(plan),
@@ -70,6 +71,6 @@ export async function applyRetirements(input: {
   await backupState({ target, env });
   if (tofu(applyArgs(paths, target), env) !== 0)
     fail('retirement: apply failed');
-  console.log(`[infra] ${target.stack}: retirements applied`);
+  writeLine(`[infra] ${target.stack}: retirements applied`);
   return 'retired';
 }

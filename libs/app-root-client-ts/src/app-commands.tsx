@@ -8,6 +8,7 @@ import {
   WifiOffIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { useRegisterCommands } from '@pkgs/ui-root-client-ts/register-command';
+import { ThemeCommands } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { Command } from '@pkgs/ui-root-client-ts/types';
 import type { JSX } from '@solidjs/web';
 
@@ -129,6 +130,7 @@ export function AppCommands(): JSX.Element {
   return (
     <>
       <NavigationCommands />
+      <ThemeCommands />
       <SoundCommand />
       <PerformanceCommands />
       <NetworkCommands />

@@ -69,7 +69,9 @@ describe('GameSessionLayout fixed stage', () => {
       )
     ).toBe(true);
   });
+});
 
+describe('GameSessionLayout fixed stage outcome', () => {
   test('the outcome is a dialog with the commands in it, and the bar keeps its height', () => {
     renderUi(stage({ sheet: <p data-testid="outcome">{'You win'}</p> }));
     const dialog = screen.getByRole('dialog', { name: 'Game over' });
@@ -88,7 +90,9 @@ describe('GameSessionLayout fixed stage', () => {
     fireEvent.click(screen.getByTestId('game-show-result'));
     expect(screen.getByRole('dialog', { name: 'Game over' })).toBeTruthy();
   });
+});
 
+describe('GameSessionLayout fixed stage moves and notices', () => {
   test('the line of moves leads to all of them', () => {
     let pressed = 0;
     renderUi(

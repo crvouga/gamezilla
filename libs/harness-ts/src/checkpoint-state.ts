@@ -17,6 +17,7 @@ import {
   compositionMigratePostgres,
   migrateCompositionClientSqlite,
 } from './migrate-composition';
+import { roomReplaceFromDump } from './room-replace-dump';
 import { HARNESS_PRIMARY_SERVER_ID } from './server-nodes';
 import { reconcileServerProfilesFromClients } from './snapshot-sync';
 import { openFreshHarnessClientSql } from './sql';
@@ -223,11 +224,7 @@ export async function restoreCheckpointRooms(
   for (const topic of checkpoint.roomTopics) {
     const room = checkpoint.rooms[topic];
     if (room === undefined) continue;
-    await ctx.harness.roomNode.replaceTopic(topic, {
-      liveCheckpoint: room.liveCheckpoint as never,
-      entries: room.entries as never,
-      dedup: room.dedup as never,
-    });
+    await ctx.harness.roomNode.replaceTopic(topic, roomReplaceFromDump(room));
   }
 }
 

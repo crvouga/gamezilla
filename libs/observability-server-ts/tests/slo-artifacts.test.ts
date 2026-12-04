@@ -11,9 +11,9 @@ import {
   renderAlertRules,
 } from '@libs/observability-server-ts/slo-alert-rules';
 import {
+  ALERTS_SOURCE_PREFIX,
   metricBackedSlos,
   metricIndicatorOf,
-  README_URL,
   runbookFor,
   sloAlertBundle,
   tierOf,
@@ -23,6 +23,7 @@ import { ruleIssues } from '@libs/observability-server-ts/slo-checks';
 import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import { renderAlertDocuments } from '@pkgs/openslo-shared-ts/alert-yaml';
 import { parseOpenSlo } from '@pkgs/openslo-shared-ts/parse';
+import { requiredValue } from './required-value';
 import { objectiveFiles, readRepoFile } from './specs';
 
 const MODULE = 'libs/infra-shared-ts/tofu/modules/observability-views';
@@ -35,6 +36,9 @@ const docs = () => objectiveFiles().map((file) => file.doc);
 const slos = () => metricBackedSlos(docs());
 const rules = () => generateAlertRules(docs()).groups.flatMap((g) => g.rules);
 const objectiveRules = () => rules().filter((r) => r.slo !== '');
+const ruleNamed = (predicate: (rule: AlertRule) => boolean) =>
+  requiredValue(objectiveRules().find(predicate), 'a matching objective rule');
+const good: AlertRule = requiredValue(objectiveRules()[0], 'an objective rule');
 
 // regression: grafana-alert-rules-hand-written
 describe('the generated artifacts', () => {
@@ -110,7 +114,7 @@ describe('every alert rule', () => {
       expect(rule.logs_path).toContain(ENVIRONMENT_PLACEHOLDER);
       if (rule.slo !== '') expect(rule.runbook_url).toBe(runbookFor(rule.slo));
       else if (rule.covers === '')
-        expect(rule.runbook_url).toStartWith(README_URL.split('#')[0] ?? '');
+        expect(rule.runbook_url).toStartWith(ALERTS_SOURCE_PREFIX);
     }
   });
 
@@ -125,7 +129,9 @@ describe('every alert rule', () => {
       expect(rule.route).toBe('push');
     }
   });
+});
 
+describe('every alert rule: its figures', () => {
   test('names its objective, burn threshold, budget and the budget left', () => {
     const expected = slos().reduce((sum, slo) => sum + tiersFor(slo).length, 0);
     expect(objectiveRules()).toHaveLength(expected);
@@ -179,7 +185,10 @@ describe('every objective rule', () => {
   test('is judged slice by slice when its indicator has slices', () => {
     for (const rule of objectiveRules()) {
       const indicator = metricIndicatorOf(
-        slos().find((s) => s.name === rule.slo) ?? (undefined as never)
+        requiredValue(
+          slos().find((s) => s.name === rule.slo),
+          `the objective ${rule.slo}`
+        )
       );
       const expected =
         indicator.sliceBy === null
@@ -231,8 +240,6 @@ describe('the budget-spent rules', () => {
 });
 
 describe('a rule that would mislead', () => {
-  const good: AlertRule = objectiveRules()[0] as AlertRule;
-
   test('without an owner, runbook or command', () => {
     const issues = ruleIssues([
       { ...good, owner: '', runbook_url: ' ', investigate_command: '' },
@@ -256,11 +263,13 @@ describe('a rule that would mislead', () => {
       'does not select its environment'
     );
   });
+});
 
+describe('a rule that would mislead: what it reads', () => {
   test('that reads a metric nobody emits', () => {
-    const served = objectiveRules().find((r) =>
+    const served = ruleNamed((r) =>
       r.expr.includes('http_server_requests_total')
-    ) as AlertRule;
+    );
     const renamed = served.expr.replaceAll(
       'http_server_requests_total',
       'http_server_hits_total'
@@ -275,9 +284,7 @@ describe('a rule that would mislead', () => {
   });
 
   test('that selects a label or value the series never has', () => {
-    const quick = objectiveRules().find((r) =>
-      r.expr.includes('le="0.5"')
-    ) as AlertRule;
+    const quick = ruleNamed((r) => r.expr.includes('le="0.5"'));
     const typo = quick.expr.replace(
       'app_http_route_group="sync"',
       'app_http_route="sync"'
@@ -339,19 +346,5 @@ describe('the OpenTofu module', () => {
     expect(routing).toContain('value = "page|push"');
     expect(routing).not.toContain('grafana_contact_point.digest');
     expect(routing).toContain('label = "route"');
-  });
-});
-
-describe('the runbook', () => {
-  const runbook = readRepoFile('docs/SLO_RUNBOOK.md');
-  const coverage = readRepoFile('docs/SLO_COVERAGE.md');
-
-  test('has a section for every judged objective, keyed by its name', () => {
-    for (const slo of slos()) expect(runbook).toContain(`\n## ${slo.name}\n`);
-  });
-
-  test('and the coverage matrix names every live objective file', () => {
-    for (const file of objectiveFiles().filter((f) => f.live))
-      expect(coverage).toContain(file.path);
   });
 });

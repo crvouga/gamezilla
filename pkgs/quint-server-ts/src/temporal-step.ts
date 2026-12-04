@@ -3,8 +3,8 @@ import {
   newIdGenerator,
   parsePhase1fromText,
   type QuintEx,
-  type QuintOpDef,
 } from '@informalsystems/quint';
+import { expressionChildren, unwrapLets, walkTree } from './expression-tree';
 
 export function temporalStep(source: string, name: string): string | undefined {
   const parsed = parsePhase1fromText(newIdGenerator(), source, 'temporal');
@@ -14,12 +14,7 @@ export function temporalStep(source: string, name: string): string | undefined {
     (declaration) => declaration.kind === 'def' && declaration.name === 'step'
   );
   if (module === undefined || step?.kind !== 'def') return undefined;
-  const bindings: QuintOpDef[] = [];
-  let choice = step.expr;
-  while (choice.kind === 'let') {
-    bindings.push(choice.opdef);
-    choice = choice.expr;
-  }
+  const { bindings, body: choice } = unwrapLets(step.expr);
   if (choice.kind !== 'app' || choice.opcode !== 'actionAny') return undefined;
   const nonempty = new Set(
     module.declarations.flatMap((declaration) =>
@@ -66,17 +61,11 @@ function literalNonemptySet(expression: QuintEx): boolean {
 }
 
 function references(expression: QuintEx, name: string): boolean {
-  if (expression.kind === 'name') return expression.name === name;
-  if (expression.kind === 'app')
-    return (
-      expression.opcode === name ||
-      expression.args.some((argument) => references(argument, name))
-    );
-  if (expression.kind === 'lambda') return references(expression.expr, name);
-  if (expression.kind === 'let')
-    return (
-      references(expression.opdef.expr, name) ||
-      references(expression.expr, name)
-    );
-  return false;
+  return walkTree(
+    expression,
+    expressionChildren,
+    (node) =>
+      (node.kind === 'name' && node.name === name) ||
+      (node.kind === 'app' && node.opcode === name)
+  );
 }

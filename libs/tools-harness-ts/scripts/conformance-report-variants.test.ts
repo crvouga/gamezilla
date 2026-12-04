@@ -108,7 +108,9 @@ describe('per-game evidence of a shared feature', () => {
       'counting-race': 'not applicable',
     });
   });
+});
 
+describe('per-game verdicts of a shared feature (requirements)', () => {
   test('a game the spec does not need is not applicable and owes nothing', () => {
     const report = input([
       record(FEATURE, [
@@ -134,7 +136,9 @@ describe('per-game evidence of a shared feature', () => {
     ]);
     expect(cells(report, FEATURE)['connect-four']).toBe('stale');
   });
+});
 
+describe('per-game verdicts of a shared feature (outcomes)', () => {
   test('a failing game fails its own cell and is named', () => {
     const report = input([
       record(FEATURE, [

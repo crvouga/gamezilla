@@ -1,4 +1,5 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import { AddOne, gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import type { RoomServerConfig } from '@pkgs/room-root-shared-ts/room-server-types';
@@ -86,5 +87,5 @@ export function framesOfKind(
   frames: readonly unknown[],
   kind: string
 ): readonly unknown[] {
-  return frames.filter((f) => (f as { kind: string }).kind === kind);
+  return frames.filter((f) => isPlainRecord(f) && f['kind'] === kind);
 }

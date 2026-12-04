@@ -8,7 +8,38 @@ const DESCRIBE = `
   }
 `;
 
-const CONTROL_SELECTOR = [
+const LAYERS = `
+  var layerCache = new Map();
+  function pressableControls(root) {
+    return Array.prototype.filter.call(root.querySelectorAll(CONTROL), function (c) {
+      var r = c.getBoundingClientRect();
+      return !c.matches(':disabled') && c.getAttribute('aria-disabled') !== 'true' &&
+        window.getComputedStyle(c).pointerEvents !== 'none' && r.width > 0 && r.height > 0;
+    });
+  }
+  function wordsOutside(root, controls) {
+    var inside = controls.reduce(function (sum, c) { return sum + (c.textContent || '').trim().length; }, 0);
+    return (root.textContent || '').trim().length - inside > 0;
+  }
+  function holdsALayer(el) {
+    var position = window.getComputedStyle(el).position;
+    if ((position !== 'fixed' && position !== 'absolute') || el.matches(CONTROL)) return false;
+    var controls = pressableControls(el);
+    if (controls.length === 0) return false;
+    return wordsOutside(el, controls) || el.querySelector('[role=menu], [role=listbox], [role=dialog], [role=alertdialog]') !== null;
+  }
+  function layersOf(el) {
+    var cached = layerCache.get(el);
+    if (cached) return cached;
+    var parent = el.parentElement;
+    var up = parent ? layersOf(parent) : [];
+    var own = parent && holdsALayer(parent) ? up.concat([parent]) : up;
+    layerCache.set(el, own);
+    return own;
+  }
+`;
+
+const NATIVE_CONTROL_SELECTORS = [
   'a[href]',
   'button',
   'input:not([type=hidden])',
@@ -28,12 +59,18 @@ const CONTROL_SELECTOR = [
   '[role=slider]',
   '[role=combobox]',
   '[role=textbox]',
-  '[tabindex]:not([tabindex^="-"])',
-].join(',');
+];
+const TABBABLE_SELECTOR = '[tabindex]:not([tabindex^="-"])';
+const CONTROL_SELECTOR = [...NATIVE_CONTROL_SELECTORS, TABBABLE_SELECTOR].join(
+  ','
+);
+const NATIVE_CONTROL = NATIVE_CONTROL_SELECTORS.join(',');
 
 export const GEOMETRY_COLLECT_SCRIPT = `(function () {
   ${DESCRIBE}
   var CONTROL = ${JSON.stringify(CONTROL_SELECTOR)};
+  var NATIVE_CONTROL = ${JSON.stringify(NATIVE_CONTROL)};
+  ${LAYERS}
   var PLAIN = { script: 1, style: 1, noscript: 1, template: 1, option: 1, optgroup: 1, title: 1 };
   var doc = document.documentElement;
   var body = document.body;
@@ -68,19 +105,32 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     return s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' ||
       el.hasAttribute('hidden');
   }
+  var NO_CLIP_RECT = /^rect\\(\\s*0(px)?[,\\s]+0(px)?[,\\s]+0(px)?[,\\s]+0(px)?\\s*\\)$/;
+  function visuallyHidden(el, s) {
+    if (s.getPropertyValue('clip-path') === 'inset(50%)' || NO_CLIP_RECT.test(s.getPropertyValue('clip') || '')) return true;
+    if (overflow(s.overflowX) === 'visible' || overflow(s.overflowY) === 'visible') return false;
+    var r = el.getBoundingClientRect();
+    return r.width <= 1 && r.height <= 1;
+  }
   function removesSubtree(el, s) {
-    return s.display === 'none' || s.opacity === '0' || el.hasAttribute('inert') || el.getAttribute('aria-hidden') === 'true';
+    return s.display === 'none' || s.opacity === '0' || el.hasAttribute('inert') || el.getAttribute('aria-hidden') === 'true' ||
+      visuallyHidden(el, s);
   }
   function hasOwnText(el) {
     return Array.prototype.some.call(el.childNodes, function (n) {
       return n.nodeType === 3 && (n.nodeValue || '').trim() !== '';
     });
   }
-  function kindOf(el) {
-    if (el.matches(CONTROL)) return 'control';
+  function scrollRegion(el, s) {
+    return !el.matches(NATIVE_CONTROL) &&
+      (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.overflowY === 'auto' || s.overflowY === 'scroll');
+  }
+  function kindOf(el, s) {
+    if (el.matches(CONTROL)) return scrollRegion(el, s) ? 'other' : 'control';
     return !PLAIN[el.localName] && hasOwnText(el) ? 'text' : 'other';
   }
-  function clipOf(s) {
+  function clipOf(el, s) {
+    if (el.matches('input, textarea')) return 'field';
     if (s.textOverflow === 'ellipsis') return 'ellipsis';
     var clamp = s.getPropertyValue('-webkit-line-clamp') || s.getPropertyValue('line-clamp');
     return clamp && clamp !== 'none' ? 'clamp' : 'none';
@@ -95,9 +145,9 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     var parent = el.parentElement;
     var parentLive = el === body ? true : live.get(parent) !== false;
     var open = parentLive && !removesSubtree(el, s);
-    live.set(el, open);
+    live.set(el, open && s.getPropertyValue('content-visibility') !== 'hidden');
     if (!open || hiddenSelf(el, s) || s.display === 'contents' || PLAIN[el.localName]) return;
-    var kind = kindOf(el);
+    var kind = kindOf(el, s);
     var inline = s.display === 'inline';
     var clips = !inline && (overflow(s.overflowX) !== 'visible' || overflow(s.overflowY) !== 'visible');
     var modal = el.getAttribute('aria-modal') === 'true';
@@ -112,6 +162,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     while (next && !ids.has(next) && guard < 512) { next = step(next); guard += 1; }
     return next ? ids.get(next) : null;
   }
+  var layerIds = new Map();
   var nodes = candidates.map(function (c, id) {
     var el = c.el;
     var r = el.getBoundingClientRect();
@@ -128,11 +179,17 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       scrollHeight: el.scrollHeight,
       overflowX: clipsHere ? overflow(c.s.overflowX) : 'visible',
       overflowY: clipsHere ? overflow(c.s.overflowY) : 'visible',
-      textClip: clipOf(c.s),
+      textClip: clipOf(el, c.s),
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
+      pressable: c.s.pointerEvents !== 'none',
+      layers: layersOf(el).map(function (layer) {
+        if (!layerIds.has(layer)) layerIds.set(layer, layerIds.size);
+        return layerIds.get(layer);
+      }),
       disabled: el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true',
       modal: c.modal,
+      waiting: c.modal && el.querySelector('[aria-busy="true"]') !== null,
       shown: true
     };
   });
@@ -154,6 +211,15 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
 export function geometryProbeScript(points: readonly ProbePoint[]): string {
   return `(function (points) {
     ${DESCRIBE}
+    var CONTROL = ${JSON.stringify(CONTROL_SELECTOR)};
+    ${LAYERS}
+    function floatsOver(top, el) {
+      var held = layersOf(el);
+      var over = layersOf(top).concat(holdsALayer(top) ? [top] : []);
+      var above = over.some(function (layer) { return held.indexOf(layer) < 0; });
+      var below = held.some(function (layer) { return over.indexOf(layer) < 0; });
+      return above && !below;
+    }
     var nodes = window.__geometryAuditNodes || [];
     var results = points.map(function (p) {
       var el = nodes[p.id];
@@ -163,7 +229,9 @@ export function geometryProbeScript(points: readonly ProbePoint[]): string {
       if (top.contains(el)) return 'ancestor';
       var label = el.closest('label');
       if (label && label.contains(top)) return 'self';
-      return 'other:' + describe(top);
+      if (floatsOver(top, el)) return 'layer';
+      var r = top.getBoundingClientRect();
+      return 'other:' + describe(top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top);
     });
     delete window.__geometryAuditNodes;
     return results;

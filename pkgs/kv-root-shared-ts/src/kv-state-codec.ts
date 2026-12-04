@@ -14,7 +14,7 @@ function makeRecord(
   value: unknown,
   label: string
 ): KvRecord {
-  const record = { [valueAttr]: value } as KvRecord;
+  const record = { [valueAttr]: value };
   assertKvRecord(hotAssert(), record, label);
   return record;
 }
@@ -36,12 +36,11 @@ export function enumKvCodec<T extends string>(
   allowed: readonly T[]
 ): KvStateCodec<T> {
   const allowedSet = new Set<string>(allowed);
+  const isAllowed = (v: string): v is T => allowedSet.has(v);
   return {
     decode(record) {
       const v = record[valueAttr];
-      if (typeof v !== 'string') return undefined;
-      if (!allowedSet.has(v)) return undefined;
-      return v as T;
+      return typeof v === 'string' && isAllowed(v) ? v : undefined;
     },
     encode(value) {
       return makeRecord(valueAttr, value, 'enumKvCodec encode');

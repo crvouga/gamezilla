@@ -4,10 +4,12 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { isNumber, isRecord, parseJson, recordOf } from './json-narrow';
 import { BENCH_CASES, type BenchCase } from './toolchain-bench-cases';
 import {
   type BenchBudget,
   type BenchSample,
+  type BenchSummary,
   budgetBreaches,
   summarize,
   throughputPerMinute,
@@ -18,6 +20,7 @@ const BUDGETS_PATH = join(import.meta.dirname, '../toolchain-budgets.json');
 const CLOCK_TICKS_PER_SECOND = 100;
 const PAGE_BYTES = 4096;
 const SAMPLE_INTERVAL_MS = 50;
+const MAX_SAMPLE_TICKS = 1_000_000;
 
 type ProcessEntry = { readonly ppid: number; readonly rssPages: number };
 
@@ -55,13 +58,9 @@ function descendants(
   table: ReadonlyMap<number, ProcessEntry>
 ): ReadonlySet<number> {
   const tree = new Set(roots);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const [pid, entry] of table) {
-      if (!tree.has(pid) && tree.has(entry.ppid)) {
-        tree.add(pid);
-        grew = true;
-      }
+  for (const pid of tree) {
+    for (const [child, entry] of table) {
+      if (entry.ppid === pid) tree.add(child);
     }
   }
   return tree;
@@ -94,7 +93,7 @@ async function measure(
   void exits.then(() => {
     finished = true;
   });
-  while (!finished) {
+  for (let tick = 0; tick < MAX_SAMPLE_TICKS && !finished; tick++) {
     const table = processTable();
     const tree = descendants(
       children.flatMap((child) => (child.pid === undefined ? [] : [child.pid])),
@@ -106,7 +105,7 @@ async function measure(
       pages += table.get(pid)?.rssPages ?? 0;
     }
     peakPages = Math.max(peakPages, pages);
-    await new Promise((tick) => setTimeout(tick, SAMPLE_INTERVAL_MS));
+    await new Promise((wake) => setTimeout(wake, SAMPLE_INTERVAL_MS));
   }
   const codes = await exits;
   return {
@@ -133,11 +132,21 @@ async function runCase(
   return samples;
 }
 
+function isBenchBudget(value: unknown): value is BenchBudget {
+  return (
+    isRecord(value) &&
+    isNumber(value['wallMs']) &&
+    isNumber(value['cpuMs']) &&
+    isNumber(value['peakRssMb'])
+  );
+}
+
 function readBudgets(): Readonly<Record<string, BenchBudget>> {
-  return JSON.parse(readFileSync(BUDGETS_PATH, 'utf8')) as Record<
-    string,
-    BenchBudget
-  >;
+  return parseJson(
+    readFileSync(BUDGETS_PATH, 'utf8'),
+    recordOf(isBenchBudget),
+    BUDGETS_PATH
+  );
 }
 
 function option(name: string, fallback: string): string {
@@ -156,6 +165,48 @@ function selectedCases(): readonly string[] {
     );
 }
 
+function caseLine(
+  id: string,
+  summary: BenchSummary,
+  failed: boolean,
+  instances: number
+): string {
+  return `${id.padEnd(24)} wall ${String(summary.wallMs).padStart(7)} ms  cpu ${String(summary.cpuMs).padStart(7)} ms  rss ${String(summary.peakRssMb).padStart(5)} MB  procs ${String(summary.processes).padStart(4)}  ${throughputPerMinute(instances, summary.wallMs)}/min${failed ? '  EXIT≠0' : ''}`;
+}
+
+async function measureCases(options: {
+  readonly iterations: number;
+  readonly instances: number;
+  readonly only: ReadonlySet<string>;
+  readonly checkBudgets: boolean;
+  readonly budgets: Readonly<Record<string, BenchBudget>>;
+}): Promise<{
+  readonly results: Record<string, unknown>;
+  readonly breaches: string[];
+}> {
+  const results: Record<string, unknown> = {};
+  const breaches: string[] = [];
+  for (const benchCase of BENCH_CASES) {
+    if (options.only.size > 0 && !options.only.has(benchCase.id)) continue;
+    const samples = await runCase(
+      benchCase,
+      options.iterations,
+      options.instances
+    );
+    const summary = summarize(samples);
+    const failed = samples.some((sample) => sample.exitCode !== 0);
+    results[benchCase.id] = { ...summary, failed };
+    process.stdout.write(
+      `${caseLine(benchCase.id, summary, failed, options.instances)}\n`
+    );
+    if (options.checkBudgets && options.instances === 1)
+      breaches.push(
+        ...budgetBreaches(benchCase.id, summary, options.budgets[benchCase.id])
+      );
+  }
+  return { results, breaches };
+}
+
 async function main(): Promise<number> {
   if (!existsSync('/proc/self/stat')) {
     console.error('toolchain-bench measures process trees through Linux /proc');
@@ -163,9 +214,10 @@ async function main(): Promise<number> {
   }
   const iterations = Number(option('iterations', '3'));
   const instances = Number(option('parallel', '1'));
-  const only = new Set(selectedCases());
   const check = process.argv.includes('--check');
-  const budgets = check ? readBudgets() : {};
+  const budgets: Readonly<Record<string, BenchBudget>> = check
+    ? readBudgets()
+    : {};
   const report: Record<string, unknown> = {
     machine: {
       cpus: availableParallelism(),
@@ -175,22 +227,13 @@ async function main(): Promise<number> {
     iterations,
     instances,
   };
-  const results: Record<string, unknown> = {};
-  const breaches: string[] = [];
-  for (const benchCase of BENCH_CASES) {
-    if (only.size > 0 && !only.has(benchCase.id)) continue;
-    const samples = await runCase(benchCase, iterations, instances);
-    const summary = summarize(samples);
-    const failed = samples.some((sample) => sample.exitCode !== 0);
-    results[benchCase.id] = { ...summary, failed };
-    console.log(
-      `${benchCase.id.padEnd(24)} wall ${String(summary.wallMs).padStart(7)} ms  cpu ${String(summary.cpuMs).padStart(7)} ms  rss ${String(summary.peakRssMb).padStart(5)} MB  procs ${String(summary.processes).padStart(4)}  ${throughputPerMinute(instances, summary.wallMs)}/min${failed ? '  EXIT≠0' : ''}`
-    );
-    if (check && instances === 1)
-      breaches.push(
-        ...budgetBreaches(benchCase.id, summary, budgets[benchCase.id])
-      );
-  }
+  const { results, breaches } = await measureCases({
+    iterations,
+    instances,
+    only: new Set(selectedCases()),
+    checkBudgets: check,
+    budgets,
+  });
   report['results'] = results;
   const out = option('json', '');
   if (out !== '') writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);

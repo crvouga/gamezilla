@@ -73,6 +73,35 @@ async function sentTo(s: OpenHarness, actor: string): Promise<string> {
   return s.read(roomHistorySentTo, actor, spaceId);
 }
 
+async function hiddenSetupLeavesWireUnchanged(
+  game: TurnHarnessGame
+): Promise<void> {
+  await using s = await openConformanceHarness();
+  await s.apply(establishGameSession, game.shared.id, {
+    watchers: ['carol'],
+    ready: false,
+    active: false,
+  });
+  const checkpoint = withObservedPresence(
+    await s.read(privateSetupCheckpoint, 'alice', ['alice', 'bob', 'carol'])
+  );
+  const seen: string[] = [];
+  for (const black of [
+    knownSetups(game).black,
+    anotherSetup(game, knownSetups(game).black),
+  ]) {
+    seen.push(
+      await s.read(privateSetupWireFromCheckpoint, checkpoint, {
+        setups: { alice: knownSetups(game).white, bob: black },
+        observers: ['alice', 'carol'],
+      })
+    );
+  }
+  for (const entry of checkpoint.room.entries.slice(-2))
+    expect(seen[0]).toContain(JSON.stringify(entry.event));
+  expect(seen[1]).toBe(seen[0]);
+}
+
 forEveryTurnGame(
   import.meta.path,
   (game) => {
@@ -125,34 +154,13 @@ forEveryTurnGame(
       }
     }, 240_000);
 
-    test("what a person receives does not change when only the other side's hidden setup does", async () => {
-      // regression: private-setup-independent-bootstrap
-      // regression: space-join-announcement-optimistic-race
-      await using s = await openConformanceHarness();
-      await s.apply(establishGameSession, game.shared.id, {
-        watchers: ['carol'],
-        ready: false,
-        active: false,
-      });
-      const checkpoint = withObservedPresence(
-        await s.read(privateSetupCheckpoint, 'alice', ['alice', 'bob', 'carol'])
-      );
-      const seen: string[] = [];
-      for (const black of [
-        setups().black,
-        anotherSetup(game, setups().black),
-      ]) {
-        seen.push(
-          await s.read(privateSetupWireFromCheckpoint, checkpoint, {
-            setups: { alice: setups().white, bob: black },
-            observers: ['alice', 'carol'],
-          })
-        );
-      }
-      for (const entry of checkpoint.room.entries.slice(-2))
-        expect(seen[0]).toContain(JSON.stringify(entry.event));
-      expect(seen[1]).toBe(seen[0]);
-    }, 240_000);
+    // regression: private-setup-independent-bootstrap
+    // regression: space-join-announcement-optimistic-race
+    test(
+      "what a person receives does not change when only the other side's hidden setup does",
+      () => hiddenSetupLeavesWireUnchanged(game),
+      240_000
+    );
   },
   ['a private setup', 'two seats']
 );

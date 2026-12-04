@@ -1,3 +1,6 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { foldTree, preorder } from './tree-walk';
+
 export type WindowSplitDirection = 'row' | 'column';
 
 export type WindowEdge = 'left' | 'right' | 'top' | 'bottom';
@@ -71,25 +74,24 @@ export function sumSizes(sizes: readonly number[]): number {
   return sizes.reduce((total, size) => total + size, 0);
 }
 
+export function windowChildren(node: WindowNode): readonly WindowNode[] {
+  return node.type === 'window' ? [] : node.children;
+}
+
+function layoutNodes(layout: WindowLayout): readonly WindowNode[] {
+  return layout.root === null ? [] : preorder([layout.root], windowChildren);
+}
+
 export function windowGroups(layout: WindowLayout): readonly WindowGroup[] {
-  const out: WindowGroup[] = [];
-  const walk = (node: WindowNode): void => {
-    if (node.type === 'window') out.push(node);
-    else for (const child of node.children) walk(child);
-  };
-  if (layout.root !== null) walk(layout.root);
-  return out;
+  return layoutNodes(layout).filter(
+    (node): node is WindowGroup => node.type === 'window'
+  );
 }
 
 export function windowSplits(layout: WindowLayout): readonly WindowSplit[] {
-  const out: WindowSplit[] = [];
-  const walk = (node: WindowNode): void => {
-    if (node.type === 'window') return;
-    out.push(node);
-    for (const child of node.children) walk(child);
-  };
-  if (layout.root !== null) walk(layout.root);
-  return out;
+  return layoutNodes(layout).filter(
+    (node): node is WindowSplit => node.type === 'split'
+  );
 }
 
 export function windowPanels(layout: WindowLayout): readonly string[] {
@@ -114,12 +116,17 @@ export function windowOfPanel(
 }
 
 function freshId(layout: WindowLayout, prefix: 'w' | 's'): string {
-  const taken = [...windowGroups(layout), ...windowSplits(layout)].map(
-    (node) => node.id
+  const taken = new Set(
+    [...windowGroups(layout), ...windowSplits(layout)].map((node) => node.id)
   );
-  let next = 1;
-  while (taken.includes(`${prefix}${String(next)}`)) next += 1;
-  return `${prefix}${String(next)}`;
+  const candidates = Array.from(
+    { length: taken.size + 1 },
+    (_, index) => `${prefix}${String(index + 1)}`
+  );
+  return present(
+    candidates.find((id) => !taken.has(id)),
+    'a fresh window id'
+  );
 }
 
 function absorb(
@@ -136,15 +143,13 @@ function absorb(
   );
 }
 
-function rebuild(
-  node: WindowNode,
-  visit: (group: WindowGroup) => WindowNode | null,
-  revisit: (split: WindowSplit) => WindowSplit = (split) => split
+function rebuildSplit(
+  node: WindowSplit,
+  childResults: readonly (WindowNode | null)[],
+  revisit: (split: WindowSplit) => WindowSplit
 ): WindowNode | null {
-  if (node.type === 'window') return visit(node);
   const kept: (readonly [WindowNode, number])[] = [];
-  for (const [index, child] of node.children.entries()) {
-    const next = rebuild(child, visit, revisit);
+  for (const [index, next] of childResults.entries()) {
     if (next === null) continue;
     kept.push(...absorb(node.direction, next, node.sizes[index] ?? 1));
   }
@@ -155,6 +160,18 @@ function rebuild(
     children: kept.map(([child]) => child),
     sizes: kept.map(([, size]) => size),
   });
+}
+
+function rebuild(
+  node: WindowNode,
+  visit: (group: WindowGroup) => WindowNode | null,
+  revisit: (split: WindowSplit) => WindowSplit = (split) => split
+): WindowNode | null {
+  return foldTree(node, windowChildren, (current, _index, childResults) =>
+    current.type === 'window'
+      ? visit(current)
+      : rebuildSplit(current, childResults, revisit)
+  );
 }
 
 function settle(layout: WindowLayout): WindowLayout {
@@ -284,6 +301,15 @@ function open(layout: WindowLayout, panel: string): WindowLayout {
   };
 }
 
+function focusWindow(layout: WindowLayout, window: string): WindowLayout {
+  if (windowById(layout, window) === null) return layout;
+  return {
+    ...layout,
+    focused: window,
+    maximized: layout.maximized === null ? null : window,
+  };
+}
+
 function resized(node: WindowSplit, index: number, delta: number): WindowSplit {
   const a = node.sizes[index];
   const b = node.sizes[index + 1];
@@ -309,25 +335,35 @@ function mapSplits(
   return { ...layout, root: rebuild(layout.root, (group) => group, change) };
 }
 
-function applied(
-  layout: WindowLayout,
+type PlacementCommand = Extract<
+  WindowLayoutCommand,
+  { type: 'select' | 'move' | 'split' | 'open' | 'close' }
+>;
+
+type ViewCommand = Exclude<WindowLayoutCommand, PlacementCommand>;
+
+function isPlacementCommand(
   command: WindowLayoutCommand
-): WindowLayout {
+): command is PlacementCommand {
+  return (
+    command.type === 'select' ||
+    command.type === 'move' ||
+    command.type === 'split' ||
+    command.type === 'open' ||
+    command.type === 'close'
+  );
+}
+
+function placed(layout: WindowLayout, command: PlacementCommand): WindowLayout {
   if (command.type === 'select') return select(layout, command.panel);
   if (command.type === 'move') return move(layout, command);
   if (command.type === 'split') return split(layout, command);
   if (command.type === 'open') return open(layout, command.panel);
-  if (command.type === 'close')
-    return { ...layout, root: detach(layout.root, command.panel) };
-  if (command.type === 'focus') {
-    const exists = windowById(layout, command.window) !== null;
-    if (!exists) return layout;
-    return {
-      ...layout,
-      focused: command.window,
-      maximized: layout.maximized === null ? null : command.window,
-    };
-  }
+  return { ...layout, root: detach(layout.root, command.panel) };
+}
+
+function viewed(layout: WindowLayout, command: ViewCommand): WindowLayout {
+  if (command.type === 'focus') return focusWindow(layout, command.window);
   if (command.type === 'resize')
     return mapSplits(layout, (node) =>
       node.id === command.split
@@ -343,6 +379,15 @@ function applied(
   if (command.type === 'maximize')
     return { ...layout, focused: command.window, maximized: command.window };
   return { ...layout, maximized: null };
+}
+
+function applied(
+  layout: WindowLayout,
+  command: WindowLayoutCommand
+): WindowLayout {
+  return isPlacementCommand(command)
+    ? placed(layout, command)
+    : viewed(layout, command);
 }
 
 export function applyWindowLayoutCommand(
@@ -364,43 +409,92 @@ function isTabs(spec: WindowLayoutSpec): spec is readonly string[] {
   return Array.isArray(spec);
 }
 
-export function createWindowLayout(spec: WindowLayoutSpec): WindowLayout {
+function specChildren(spec: WindowLayoutSpec): readonly WindowLayoutSpec[] {
+  return isTabs(spec) ? [] : spec.children;
+}
+
+type SpecSlot =
+  | { readonly type: 'window'; readonly group: WindowGroup | null }
+  | {
+      readonly type: 'split';
+      readonly id: string;
+      readonly direction: WindowSplitDirection;
+      readonly sizes: readonly number[] | undefined;
+    };
+
+function leafWindow(
+  tabs: readonly string[],
+  seen: Set<string>,
+  counter: { w: number }
+): WindowGroup | null {
+  const fresh = tabs.filter((tab) => {
+    const isFresh = !seen.has(tab);
+    seen.add(tab);
+    return isFresh;
+  });
+  const active = fresh[0];
+  if (active === undefined) return null;
+  counter.w += 1;
+  return { type: 'window', id: `w${String(counter.w)}`, tabs: fresh, active };
+}
+
+function specSlots(spec: WindowLayoutSpec): SpecSlot[] {
   const seen = new Set<string>();
-  const counters = { w: 0, s: 0 };
-  const build = (item: WindowLayoutSpec): WindowNode | null => {
+  const counter = { w: 0 };
+  let splits = 0;
+  const slots: SpecSlot[] = [];
+  for (const item of preorder([spec], specChildren)) {
     if (isTabs(item)) {
-      const tabs = item.filter((tab) => {
-        const fresh = !seen.has(tab);
-        seen.add(tab);
-        return fresh;
-      });
-      const active = tabs[0];
-      if (active === undefined) return null;
-      counters.w += 1;
-      return { type: 'window', id: `w${String(counters.w)}`, tabs, active };
-    }
-    counters.s += 1;
-    const id = `s${String(counters.s)}`;
-    const children = item.children.map(build);
-    const sizes = children.map((_, index) => {
-      const size = item.sizes?.[index];
-      return size !== undefined && Number.isFinite(size) && size > 0 ? size : 1;
-    });
-    const kept = children.flatMap((child, index) =>
-      child === null ? [] : [[child, sizes[index] ?? 1] as const]
-    );
-    return rebuild(
-      {
+      slots.push({ type: 'window', group: leafWindow(item, seen, counter) });
+    } else {
+      splits += 1;
+      slots.push({
         type: 'split',
-        id,
+        id: `s${String(splits)}`,
         direction: item.direction,
-        children: kept.map(([child]) => child),
-        sizes: kept.map(([, size]) => size),
-      },
-      (group) => group
-    );
-  };
-  return settle({ root: build(spec), focused: null, maximized: null });
+        sizes: item.sizes,
+      });
+    }
+  }
+  return slots;
+}
+
+function splitFromSlot(
+  slot: Extract<SpecSlot, { type: 'split' }>,
+  children: readonly (WindowNode | null)[]
+): WindowNode | null {
+  const sizes = children.map((_, index) => {
+    const size = slot.sizes?.[index];
+    return size !== undefined && Number.isFinite(size) && size > 0 ? size : 1;
+  });
+  const kept = children.flatMap((child, index) =>
+    child === null ? [] : [[child, sizes[index] ?? 1] as const]
+  );
+  return rebuild(
+    {
+      type: 'split',
+      id: slot.id,
+      direction: slot.direction,
+      children: kept.map(([child]) => child),
+      sizes: kept.map(([, size]) => size),
+    },
+    (group) => group
+  );
+}
+
+export function createWindowLayout(spec: WindowLayoutSpec): WindowLayout {
+  const slots = specSlots(spec);
+  const root = foldTree<WindowLayoutSpec, WindowNode | null>(
+    spec,
+    specChildren,
+    (_item, index, childResults) => {
+      const slot = present(slots[index], 'a window layout slot');
+      return slot.type === 'window'
+        ? slot.group
+        : splitFromSlot(slot, childResults);
+    }
+  );
+  return settle({ root, focused: null, maximized: null });
 }
 
 export function pruneWindowLayout(

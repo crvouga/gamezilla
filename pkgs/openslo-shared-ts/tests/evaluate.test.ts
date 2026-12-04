@@ -27,6 +27,8 @@ const evaluate = (input: {
     nowMs: input.nowMs ?? NOW,
   });
 
+const at = (atMs: number, good: boolean) => ({ atMs, good });
+
 const samples = (values: readonly number[]): Measurement => ({
   kind: 'samples',
   samples: values.map((value, i) => ({ atMs: NOW - i * 1000, value })),
@@ -107,8 +109,6 @@ describe('threshold indicators', () => {
 });
 
 describe('the window', () => {
-  const at = (atMs: number, good: boolean) => ({ atMs, good });
-
   test('holds events at both of its ends and nothing beyond them', () => {
     const measurement: Measurement = {
       kind: 'events',
@@ -148,7 +148,9 @@ describe('the window', () => {
     expect(result.met).toBe(false);
     expect(result.noEvidence).toBeUndefined();
   });
+});
 
+describe('the window', () => {
   test('a calendar window starts at its period, not one duration back', () => {
     const daily = slo({
       window: {
@@ -197,22 +199,22 @@ describe('the wrong kind of measurement', () => {
   });
 });
 
-describe('timeslices', () => {
-  const hourly = slo({
-    budgetingMethod: 'Timeslices',
-    window: { duration: '4h', isRolling: true, calendar: null },
-  });
-  const perHour = objective({
-    target: 0.75,
-    timeSliceTarget: 0.9,
-    timeSliceWindow: '1h',
-  });
-  const slice = (index: number, goods: number, total: number) =>
-    Array.from({ length: total }, (_, i) => ({
-      atMs: NOW - 4 * HOUR + index * HOUR + i * 1000,
-      good: i < goods,
-    }));
+const hourly = slo({
+  budgetingMethod: 'Timeslices',
+  window: { duration: '4h', isRolling: true, calendar: null },
+});
+const perHour = objective({
+  target: 0.75,
+  timeSliceTarget: 0.9,
+  timeSliceWindow: '1h',
+});
+const slice = (index: number, goods: number, total: number) =>
+  Array.from({ length: total }, (_, i) => ({
+    atMs: NOW - 4 * HOUR + index * HOUR + i * 1000,
+    good: i < goods,
+  }));
 
+describe('timeslices', () => {
   test('good slices over slices reach the target', () => {
     const measurement: Measurement = {
       kind: 'events',
@@ -241,7 +243,9 @@ describe('timeslices', () => {
     const result = evaluate({ slo: hourly, objective: perHour, measurement });
     expect(result).toMatchObject({ met: false, observed: 0.5 });
   });
+});
 
+describe('timeslices', () => {
   test('an hour with no events counts neither way', () => {
     const measurement: Measurement = {
       kind: 'events',

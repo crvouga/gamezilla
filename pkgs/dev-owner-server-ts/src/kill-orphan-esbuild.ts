@@ -1,11 +1,39 @@
 // @io-wall-ok filesystem process environment platform
 import { realpathSync } from 'node:fs';
-import { processSnapshot } from './dev-owner-state';
+import {
+  attemptReporting,
+  type OwnedProcess,
+  processSnapshot,
+} from './dev-owner-state';
 
 export type KillEsbuildServicesOptions = {
   readonly commandIncludes: string;
   readonly platform?: NodeJS.Platform;
 };
+
+function isEsbuildService(
+  row: OwnedProcess,
+  root: string,
+  options: KillEsbuildServicesOptions
+): boolean {
+  if (row.pid <= 1 || row.pid === process.pid) return false;
+  if (row.root !== null && row.root !== root) return false;
+  if (!row.command.includes(options.commandIncludes)) return false;
+  return row.command.includes('esbuild') && row.command.includes('--service');
+}
+
+function killService(row: OwnedProcess): void {
+  process.stdout.write(
+    `[gc] SIGKILL pid=${row.pid} boot=${row.boot ?? 'legacy'} ${row.command}\n`
+  );
+  attemptReporting(
+    (line) => process.stdout.write(line),
+    `SIGKILL pid=${row.pid}`,
+    () => {
+      process.kill(row.pid, 'SIGKILL');
+    }
+  );
+}
 
 function collect(
   options: KillEsbuildServicesOptions,
@@ -14,18 +42,9 @@ function collect(
   const root =
     process.env['DEV_OWNER_ROOT'] ?? realpathSync(options.commandIncludes);
   for (const row of processSnapshot()) {
-    if (row.pid <= 1 || row.pid === process.pid) continue;
-    if (row.root !== null && row.root !== root) continue;
-    if (!row.command.includes(options.commandIncludes)) continue;
-    if (!row.command.includes('esbuild') || !row.command.includes('--service'))
-      continue;
+    if (!isEsbuildService(row, root, options)) continue;
     if (orphanOnly && row.ppid !== 1) continue;
-    process.stdout.write(
-      `[gc] SIGKILL pid=${row.pid} boot=${row.boot ?? 'legacy'} ${row.command}\n`
-    );
-    try {
-      process.kill(row.pid, 'SIGKILL');
-    } catch {}
+    killService(row);
   }
 }
 function posixHost(options: KillEsbuildServicesOptions): boolean {

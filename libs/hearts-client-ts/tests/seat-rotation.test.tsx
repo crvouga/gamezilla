@@ -11,7 +11,7 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { cleanup } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
-import { byTestId, renderBoard } from './render';
+import { byTestId, gameSideOf, renderBoard } from './render';
 
 afterEach(cleanup);
 
@@ -27,8 +27,8 @@ test('every rotation keeps each literal player and score in its own seat', () =>
   renderBoard(() => (
     <GameTableSeats
       seat={(side) => ({
-        name: names[side as GameSide],
-        content: <GameTableSeat name={names[side as GameSide]} />,
+        name: names[gameSideOf(side)],
+        content: <GameTableSeat name={names[gameSideOf(side)]} />,
       })}
     >
       <HeartsBoard

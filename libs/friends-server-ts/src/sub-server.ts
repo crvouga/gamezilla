@@ -8,6 +8,12 @@ import {
   friendRequestSentNotifyConsumer,
 } from './friends-outbox-consumers';
 import { HandleFriendsNotificationsActionUseCase } from './handle-friends-notifications-action-use-case';
+import { recommendedFriendsRunner } from './recommended-friends-runner';
+import {
+  userActivityFeedRunner,
+  userFriendsListRunner,
+} from './social-activity-runners';
+import { userProfileViewRunner } from './social-profile-runners';
 
 function registerFriendsInboxActions(): void {
   registerNotificationActionHandler('friends', async (ctx) => {
@@ -32,6 +38,12 @@ function registerFriendsInboxActions(): void {
 
 export const FRIENDS_SERVER = defineSubServer({
   name: 'friends',
+  queryRunners: [
+    userProfileViewRunner,
+    userActivityFeedRunner,
+    userFriendsListRunner,
+    recommendedFriendsRunner,
+  ],
   register: registerFriendsInboxActions,
   registerOutbox: (registry) => {
     registry.register(friendRequestSentNotifyConsumer);

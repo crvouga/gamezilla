@@ -70,8 +70,7 @@ export async function processMutationsBatch(
   let ackSeq = 0;
   let accepted = 0;
 
-  for (let index = 0; index < sorted.length; index += 1) {
-    const row = sorted[index]!;
+  for (const [index, row] of sorted.entries()) {
     const outcome: ReplayOutcome = await replayMutation(
       {
         serverDb: replaySavepoint(

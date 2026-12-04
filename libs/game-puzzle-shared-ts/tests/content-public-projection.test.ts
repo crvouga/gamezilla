@@ -14,7 +14,6 @@ import {
   topicMapCtxFromEnv,
   topicsFromWriteCapture,
 } from '@pkgs/sync-engine-shared-ts/topic-map';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import {
   CONTENT_BODY,
@@ -23,6 +22,7 @@ import {
   publishContentFixture,
   withContentFixture,
 } from './content-fixture';
+import { rowQuery } from './query-rows';
 
 async function publicSnapshot(
   fixture: ContentFixture,
@@ -30,7 +30,7 @@ async function publicSnapshot(
 ) {
   const ctx = {
     db: {
-      query: (query: Sql<unknown>) => fixture.db.query(query as Sql<QueryRow>),
+      query: (query: Sql<unknown>) => fixture.db.query(rowQuery(query)),
     },
     env: { ...fixture.env, actorId: 'bob', deviceId: 'bob-phone' },
   };

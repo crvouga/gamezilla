@@ -14,6 +14,8 @@ import {
   sideToMove,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-clock';
 import { multiplayerNotices } from '@libs/game-matchmaking-shared-ts/multiplayer-notices';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { z } from 'zod';
 import { MULTISEAT_GAMES, multiseatGame } from './multiseat-fixture';
 
 test('all declared participants own their turns and the third seat can win', () => {
@@ -41,11 +43,15 @@ test('all declared participants own their turns and the third seat can win', () 
     { white: 'Alice', black: 'Bob', red: 'Carol', blue: 'Dave' },
     MULTISEAT_GAMES
   );
-  expect(
-    (
-      JSON.parse(record!) as { participants: { name: string }[] }
-    ).participants.map((person: { name: string }) => person.name)
-  ).toEqual(['Alice', 'Bob', 'Carol', 'Dave']);
+  const recorded = z
+    .object({ participants: z.array(z.object({ name: z.string() })) })
+    .parse(JSON.parse(present(record, 'record')));
+  expect(recorded.participants.map((person) => person.name)).toEqual([
+    'Alice',
+    'Bob',
+    'Carol',
+    'Dave',
+  ]);
 });
 
 test('rejected actions leave all four participants clocks and position untouched', () => {

@@ -1,12 +1,11 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { actorUi } from './actor-ui';
+import { type ActorHarness, actorUi } from './actor-ui';
 import { expectShellShown } from './driver-gestures';
-import type { ProductHarness } from './harness';
 
 const WAIT_MS = 15_000;
 
 export async function chooseOfflineCommand(
-  s: ProductHarness,
+  s: ActorHarness,
   actorId: string,
   offline: boolean
 ): Promise<void> {

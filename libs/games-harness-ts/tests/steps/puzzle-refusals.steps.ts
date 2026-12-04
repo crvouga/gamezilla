@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { readPuzzleProbe } from '@libs/game-session-harness-ts/puzzle-probe';
 import type { HostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
 import {
   attemptHostPuzzleCommand,
@@ -6,7 +7,6 @@ import {
   readLastPuzzleRefusal,
 } from '@libs/game-session-harness-ts/puzzle-room-probe';
 import {
-  readPuzzleProbe,
   stepThroughPuzzleLine,
   takePuzzleHint,
   takeSecondPuzzleHint,

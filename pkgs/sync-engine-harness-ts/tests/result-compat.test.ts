@@ -14,11 +14,18 @@ import type { PagedFeed } from '@pkgs/sync-engine-results-shared-ts/result-pages
 import { appendPage } from '@pkgs/sync-engine-results-shared-ts/result-pages';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
-let world: ResultWorld | undefined;
+const openedWorlds: ResultWorld[] = [];
+
+async function openWorld(
+  ...args: Parameters<typeof openResultWorld>
+): Promise<ResultWorld> {
+  const world = await openResultWorld(...args);
+  openedWorlds.push(world);
+  return world;
+}
 
 afterEach(async () => {
-  await world?.dispose();
-  world = undefined;
+  for (const world of openedWorlds.splice(0)) await world.dispose();
 });
 
 function valueOf<R>(state: QueryState<R>): R {
@@ -36,7 +43,7 @@ async function insertNote(w: ResultWorld, id: string, title: string) {
 }
 
 test('pages of one ranking snapshot append and a page from a changed ranking restarts instead of mixing', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const alice = await w.openClient({ actorId: 'alice' });
   for (const [id, title] of [
@@ -74,7 +81,7 @@ test('pages of one ranking snapshot append and a page from a changed ranking res
 });
 
 test('a cache clear keeps every pending mutation and replays it after the results are gone', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const alice = await w.openClient({ actorId: 'alice' });
   const total = alice.observe(notesTotal, {});
@@ -97,7 +104,7 @@ test('a cache clear keeps every pending mutation and replays it after the result
 });
 
 test('a local schema upgrade drops stored results but keeps and replays the durable pending mutations', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const db = SqlClientImplBunSqlite.openMemory();
   const first = await w.openClient({ actorId: 'alice', db });
@@ -130,7 +137,7 @@ test('a local schema upgrade drops stored results but keeps and replays the dura
 });
 
 test('a database shared by two identities never shows one identity the other identity result', async () => {
-  world = await openResultWorld();
+  const world = await openWorld();
   const w = world;
   const db = SqlClientImplBunSqlite.openMemory();
   const alice = await w.openClient({ actorId: 'alice', db });

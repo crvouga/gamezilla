@@ -1,10 +1,10 @@
 // @api-wall-ok
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { AsyncLocalStorage as NodeAsyncLocalStorage } from 'node:async_hooks';
 
-const g = globalThis as typeof globalThis & {
-  AsyncLocalStorage?: typeof AsyncLocalStorage;
-};
+declare global {
+  var AsyncLocalStorage: typeof NodeAsyncLocalStorage | undefined;
+}
 
-if (typeof g.AsyncLocalStorage !== 'function') {
-  g.AsyncLocalStorage = AsyncLocalStorage;
+if (typeof globalThis.AsyncLocalStorage !== 'function') {
+  globalThis.AsyncLocalStorage = NodeAsyncLocalStorage;
 }

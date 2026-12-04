@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
 import { legalQuoridorActions } from './quoridor';
 import {
@@ -51,7 +52,9 @@ export function chooseQuoridorAction(
     candidates.length - 1,
     Math.max(0, Math.floor(random() * candidates.length))
   );
-  const move = quoridorCellName(candidates[index]!);
+  const move = quoridorCellName(
+    present(candidates[index], 'candidates[index]')
+  );
   if (
     bestDistance < 0 ||
     difficulty === 'easy' ||

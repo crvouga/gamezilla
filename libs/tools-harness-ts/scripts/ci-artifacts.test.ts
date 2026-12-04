@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
@@ -13,6 +14,13 @@ import {
   readArtifactZip,
 } from './ci-artifacts';
 import { fakeArtifactsApi } from './ci-artifacts-fake';
+import { isRecord, type JsonRecord, parseJson } from './json-narrow';
+import {
+  fieldOf,
+  listItems,
+  parseWorkflowYaml,
+  recordEntries,
+} from './workflow-yaml';
 
 const REPO = join(import.meta.dirname, '../../..');
 const WORKFLOWS = join(REPO, '.github/workflows');
@@ -22,22 +30,35 @@ const DOWNLOAD =
   'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333';
 
 type Step = {
-  name?: string;
-  uses?: string;
-  run?: string;
-  'continue-on-error'?: boolean;
-  with?: Record<string, unknown>;
+  readonly uses: string | undefined;
+  readonly with: Readonly<Record<string, unknown>> | undefined;
+  readonly 'continue-on-error': unknown;
 };
 
+function stepOf(value: unknown): Step {
+  const uses = fieldOf(value, 'uses');
+  const inputs = fieldOf(value, 'with');
+  return {
+    uses: typeof uses === 'string' ? uses : undefined,
+    with: isRecord(inputs) ? inputs : undefined,
+    'continue-on-error': fieldOf(value, 'continue-on-error'),
+  };
+}
+
 function workflowSteps(): { file: string; step: Step }[] {
-  return readdirSync(WORKFLOWS).flatMap((file) => {
-    const workflow = Bun.YAML.parse(
-      readFileSync(join(WORKFLOWS, file), 'utf8')
-    ) as { jobs: Record<string, { steps?: Step[] }> };
-    return Object.values(workflow.jobs).flatMap((job) =>
-      (job.steps ?? []).map((step) => ({ file, step }))
-    );
-  });
+  return readdirSync(WORKFLOWS).flatMap((file) =>
+    recordEntries(
+      parseWorkflowYaml(readFileSync(join(WORKFLOWS, file), 'utf8'), file)[
+        'jobs'
+      ],
+      'jobs'
+    ).flatMap(([, job]) =>
+      listItems(fieldOf(job, 'steps') ?? [], 'steps').map((step) => ({
+        file,
+        step: stepOf(step),
+      }))
+    )
+  );
 }
 
 function tree(directory: string): Record<string, string> {
@@ -51,45 +72,63 @@ function tree(directory: string): Record<string, string> {
           readFileSync(path, 'utf8'),
         ];
       })
-      .sort(([a], [b]) => (a! < b! ? -1 : 1))
+      .sort(([a], [b]) => (present(a, 'a') < present(b, 'b') ? -1 : 1))
   );
+}
+
+const RERUN_FIXTURES = [
+  {
+    runId: '42',
+    id: 11,
+    name: 'observability-traces-42-0',
+    files: { 'trace.txt': 'old' },
+  },
+  {
+    runId: '42',
+    id: 12,
+    name: 'observability-traces-42-0',
+    files: { 'trace.txt': 'new' },
+  },
+  {
+    runId: '42',
+    id: 13,
+    name: 'observability-traces-42-1',
+    files: { 'a/trace.txt': '1' },
+  },
+  {
+    runId: '42',
+    id: 14,
+    name: 'observability-traces-42-2',
+    files: { x: 'gone' },
+    expired: true,
+  },
+  {
+    runId: '43',
+    id: 15,
+    name: 'observability-traces-43-0',
+    files: { 'trace.txt': 'other' },
+  },
+];
+
+async function downloadEach(
+  api: ArtifactsApi,
+  names: readonly string[],
+  out: string
+): Promise<void> {
+  for (const name of names)
+    expect(
+      await downloadArtifact({
+        api,
+        runId: '42',
+        name,
+        directory: join(out, name),
+      })
+    ).toBe(true);
 }
 
 // regression: github-artifact-download-attempt-selection
 test('a rerun’s newest attempt of a name wins, every artifact downloads into its own directory, and only that run', async () => {
-  const api = fakeArtifactsApi([
-    {
-      runId: '42',
-      id: 11,
-      name: 'observability-traces-42-0',
-      files: { 'trace.txt': 'old' },
-    },
-    {
-      runId: '42',
-      id: 12,
-      name: 'observability-traces-42-0',
-      files: { 'trace.txt': 'new' },
-    },
-    {
-      runId: '42',
-      id: 13,
-      name: 'observability-traces-42-1',
-      files: { 'a/trace.txt': '1' },
-    },
-    {
-      runId: '42',
-      id: 14,
-      name: 'observability-traces-42-2',
-      files: { x: 'gone' },
-      expired: true,
-    },
-    {
-      runId: '43',
-      id: 15,
-      name: 'observability-traces-43-0',
-      files: { 'trace.txt': 'other' },
-    },
-  ]);
+  const api = fakeArtifactsApi(RERUN_FIXTURES);
   const names = await listArtifacts({
     api,
     runId: '42',
@@ -101,15 +140,7 @@ test('a rerun’s newest attempt of a name wins, every artifact downloads into i
   ]);
   const out = mkdtempSync(join(tmpdir(), 'ci-artifacts-all-'));
   try {
-    for (const name of names)
-      expect(
-        await downloadArtifact({
-          api,
-          runId: '42',
-          name,
-          directory: join(out, name),
-        })
-      ).toBe(true);
+    await downloadEach(api, names, out);
     expect(tree(out)).toEqual({
       'observability-traces-42-0/trace.txt': 'new',
       'observability-traces-42-1/a/trace.txt': '1',
@@ -140,57 +171,67 @@ test('names and runs cannot escape their scope', async () => {
     ).rejects.toThrow('Invalid run ID');
 });
 
+function githubVisibility(global: JsonRecord): unknown {
+  const github = global['github'];
+  const settings = isRecord(github) ? github['settings'] : undefined;
+  return isRecord(settings) ? settings['visibility'] : undefined;
+}
+
+function expectUploadStep({ file, step }: { file: string; step: Step }): void {
+  const name = String(step.with?.['name']);
+  const transfer =
+    /^(verify-(plan|results|evidence)|release-verdict|release-version)/.test(
+      name
+    );
+  expect({ file, name, uses: step.uses, with: step.with }).toEqual({
+    file,
+    name,
+    uses: UPLOAD,
+    with: {
+      ...step.with,
+      'retention-days': transfer ? 1 : 3,
+      overwrite: true,
+      'include-hidden-files': true,
+      // regression: throughput-diagnostic-artifact-contract
+      'if-no-files-found': [
+        'pr-load-${{ matrix.revision }}',
+        'release-version',
+      ].includes(name)
+        ? 'error'
+        : 'ignore',
+    },
+  });
+  expect({
+    name,
+    bestEffort: step['continue-on-error'] === true,
+  }).toEqual({
+    name,
+    bestEffort: /^(observability-traces|turbo-summary|health-alerts)-/.test(
+      name
+    ),
+  });
+}
+
 // regression: artifact-storage-quota-exhausted
 // regression: github-download-artifact-node20
 // regression: ci-artifact-upload-r2-same-object-throttle
 // regression: nightly-browser-reports-not-uploaded
 test('every artifact step is a pinned node24 action that replaces its name, keeps hidden report paths and expires within days', () => {
-  const global = JSON.parse(
+  const global = parseJson(
     readFileSync(
       join(REPO, 'libs/infra-shared-ts/tofu/global.tfvars.json'),
       'utf8'
-    )
-  ) as { github: { settings: { visibility: string } } };
-  expect(global.github.settings.visibility).toBe('public');
+    ),
+    isRecord,
+    'global.tfvars.json'
+  );
+  expect(githubVisibility(global)).toBe('public');
   const steps = workflowSteps();
   const uploads = steps.filter(({ step }) =>
     step.uses?.startsWith('actions/upload-artifact@')
   );
   expect(uploads.length).toBeGreaterThan(0);
-  for (const { file, step } of uploads) {
-    const name = String(step.with?.['name']);
-    const transfer =
-      /^(verify-(plan|results|evidence)|release-verdict|release-version)/.test(
-        name
-      );
-    expect({ file, name, uses: step.uses, with: step.with }).toEqual({
-      file,
-      name,
-      uses: UPLOAD,
-      with: {
-        ...step.with,
-        'retention-days': transfer ? 1 : 3,
-        overwrite: true,
-        'include-hidden-files': true,
-        // regression: throughput-diagnostic-artifact-contract
-        'if-no-files-found': [
-          'pr-load-${{ matrix.revision }}',
-          'release-version',
-        ].includes(name)
-          ? 'error'
-          : 'ignore',
-      },
-    });
-    expect({
-      name,
-      bestEffort: step['continue-on-error'] === true,
-    }).toEqual({
-      name,
-      bestEffort: /^(observability-traces|turbo-summary|health-alerts)-/.test(
-        name
-      ),
-    });
-  }
+  for (const upload of uploads) expectUploadStep(upload);
   for (const { step } of steps.filter(({ step }) =>
     step.uses?.startsWith('actions/download-artifact@')
   ))

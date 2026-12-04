@@ -11,6 +11,7 @@ import {
   multiplayerView,
 } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
 import { Given, Then } from '@libs/harness-ts/define';
+import { present } from '../present-value';
 import { gameOf } from './game-world';
 import { otherDevice, readyPeople, timeControlFor, told } from './matched-game';
 
@@ -36,7 +37,10 @@ Given(
 Then(
   "neither person's {word} rating has changed",
   async (w, speed: Parameters<typeof multiplayerRatingAt>[3]) => {
-    const namespace = gameOf(w).shared.registration.capabilities.matchmaking!;
+    const namespace = present(
+      gameOf(w).shared.registration.capabilities.matchmaking,
+      'gameOf(w).shared.registration.capabilities.matchmaking'
+    );
     for (const person of pairOf(w)) {
       const viewer = viewerOf(w, person);
       const game = (await w.s.read(multiplayerView, viewer)).game;

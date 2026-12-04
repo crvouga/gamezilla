@@ -8,9 +8,25 @@ import type {
 import { readUtf8, writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { bugReportIssue } from './issue-body';
+import { isRecord } from './json-records';
 
 const JSON_TYPE = 'application/json';
 const PROBE_KEY = 'health/probe';
+
+function readReceipt(text: string): ReceivedBugReport {
+  const receipt: unknown = JSON.parse(text);
+  const issue = isRecord(receipt) ? receipt['issue'] : undefined;
+  const reporterId = isRecord(receipt) ? receipt['reporterId'] : undefined;
+  const id = isRecord(issue) ? issue['id'] : undefined;
+  const location = isRecord(issue) ? issue['location'] : undefined;
+  if (
+    typeof reporterId !== 'string' ||
+    typeof id !== 'string' ||
+    typeof location !== 'string'
+  )
+    throw new Error('Unreadable bug report receipt');
+  return { reporterId, issue: { id, location } };
+}
 
 export function objectStoreBugReportAttachments(
   store: ObjectStore
@@ -36,9 +52,7 @@ export function objectStoreBugReportRecords(
   return {
     async find(id) {
       const receipt = await readUtf8(store, `reports/${id}/receipt.json`);
-      return receipt === null
-        ? null
-        : (JSON.parse(receipt) as ReceivedBugReport);
+      return receipt === null ? null : readReceipt(receipt);
     },
     async countOnDay(day, reporterId) {
       return {

@@ -17,6 +17,12 @@ function ids(slots: ReturnType<typeof buildPuzzleActionBarPlan>): string[] {
   return slots.map((s) => s.id);
 }
 
+function hasSolutionSlot(
+  slots: ReturnType<typeof buildPuzzleActionBarPlan>
+): boolean {
+  return slots.some((s) => s.id === 'solution');
+}
+
 describe('buildPuzzleActionBarPlan', () => {
   test('solving never offers Solution twice; the hint button escalates', () => {
     const stages = ['none', 'highlight', 'solution'] as const;
@@ -24,7 +30,7 @@ describe('buildPuzzleActionBarPlan', () => {
       const slots = buildPuzzleActionBarPlan(
         input({ status: 'solving', hintStage })
       );
-      expect(slots.some((s) => s.id === 'solution')).toBe(false);
+      expect(hasSolutionSlot(slots)).toBe(false);
       const hint = slots[0];
       expect(hint?.id === 'hint' && hint.disabled).toBe(false);
       return hint?.id === 'hint' ? hint.hintLabel : null;

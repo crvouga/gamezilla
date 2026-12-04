@@ -1,4 +1,6 @@
 import { isAppTabActive } from '@libs/app-root-shared-ts/is-app-tab-active';
+import type { Assert } from '@pkgs/assert-root-shared-ts/assert';
+import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   BottomTabBar,
@@ -25,8 +27,16 @@ export type AppTabBarViewProps = {
  */
 export function AppTabBarView(props: AppTabBarViewProps): JSX.Element {
   const { t } = useLingui();
-  const items = createMemo((): BottomTabBarItem[] =>
-    props.tabs.map((tab) => ({
+  let lastTabs: readonly AppTabSpec[] | undefined;
+  const items = createMemo((): BottomTabBarItem[] => {
+    const currentTabs = props.tabs;
+    const check: Assert = hotAssert();
+    check.ok(
+      lastTabs !== currentTabs,
+      'AppTabBarView recomputed tab items without props.tabs changing'
+    );
+    lastTabs = currentTabs;
+    return currentTabs.map((tab) => ({
       id: tab.name,
       label: tab.label,
       icon: tab.Icon,
@@ -35,8 +45,8 @@ export function AppTabBarView(props: AppTabBarViewProps): JSX.Element {
       },
       onPress: () => props.onSelect(tab),
       dataSet: { component: 'AppTabButton', testid: tab.testID },
-    }))
-  );
+    }));
+  });
   return (
     <BottomTabBar
       aria-label={t`Navigation`}

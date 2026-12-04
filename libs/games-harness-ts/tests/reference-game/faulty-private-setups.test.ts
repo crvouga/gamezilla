@@ -6,6 +6,7 @@ import type {
   GameRules,
   PrivateSetupRules,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import { refusals } from './faulty-game';
 import {
   SECRET_PICK_CLIENT,
@@ -15,7 +16,7 @@ import {
 } from './secret-pick-game';
 import { SECRET_PICK_RULES } from './secret-pick-rules';
 
-const setup = SECRET_PICK_RULES.setup as PrivateSetupRules;
+const setup = present(SECRET_PICK_RULES.setup, 'SECRET_PICK_RULES.setup');
 
 function faulty(fault: Partial<GameRules>): TurnHarnessGame {
   const rules = { ...SECRET_PICK_RULES, ...fault };
@@ -66,12 +67,15 @@ test('a game whose answers spell out the hidden setup is refused', () => {
       ) === null
         ? null
         : {
-            ...SECRET_PICK_RULES.play(
-              position,
-              action.replace(/:n[1-9]$/, ''),
-              history,
-              actions
-            )!,
+            ...present(
+              SECRET_PICK_RULES.play(
+                position,
+                action.replace(/:n[1-9]$/, ''),
+                history,
+                actions
+              ),
+              "SECRET_PICK_RULES.play( position, action.replace(/:n[1-9]$/, ''), history, actio"
+            ),
             label: action,
           },
     legal: rules.legal,

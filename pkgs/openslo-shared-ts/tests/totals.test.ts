@@ -62,7 +62,9 @@ describe('a measurement counted by the backend', () => {
     expect(result.met).toBe(false);
     expect(result.detail).toContain('invalid totals');
   });
+});
 
+describe('a measurement counted by the backend', () => {
   test('cannot judge slices, which need the events times', () => {
     const result = evaluate(
       { kind: 'totals', good: 100, total: 100 },

@@ -1,5 +1,6 @@
 import {
   COLUMNS,
+  type ConnectFour,
   decodeConnectFour,
   landingCell,
   ROWS,
@@ -20,6 +21,44 @@ function boardPrompt(
     : t`Pick a column to drop your disc`;
 }
 
+function keyboardHelpText(playable: boolean): string {
+  return playable
+    ? t`Left/Right to choose · Enter or Space drops`
+    : t`Left/Right to inspect columns`;
+}
+
+function cellLabelText(
+  game: ConnectFour,
+  column: number,
+  row: number,
+  disc: number
+): string {
+  const identity =
+    disc === 1 ? t`Red circle` : disc === 2 ? t`Yellow diamond` : t`Empty`;
+  return game.winning.includes(row * 7 + column)
+    ? t`Column ${column + 1}, row ${row + 1}: ${identity}, winning disc`
+    : t`Column ${column + 1}, row ${row + 1}: ${identity}`;
+}
+
+function columnLabelText(
+  column: number,
+  occupied: number,
+  full: boolean,
+  playable: boolean
+): string {
+  if (full) return t`Column ${column + 1}, full`;
+  return playable
+    ? t`Drop in column ${column + 1}, ${occupied} of 6 occupied`
+    : t`Column ${column + 1}, ${occupied} of 6 occupied`;
+}
+
+function lastCellOf(position: ConnectFour): number | undefined {
+  const column = position.moves.at(-1);
+  if (column === undefined) return undefined;
+  const next = landingCell(position, column) ?? ROWS * COLUMNS + column;
+  return next - COLUMNS;
+}
+
 export function ConnectFourBoard(props: {
   position: string;
   interactive: boolean;
@@ -28,13 +67,7 @@ export function ConnectFourBoard(props: {
   onDrop: (column: number) => void;
 }): JSX.Element {
   const game = createMemo(() => decodeConnectFour(props.position));
-  const lastCell = createMemo(() => {
-    const position = game();
-    const column = position.moves.at(-1);
-    if (column === undefined) return undefined;
-    const next = landingCell(position, column) ?? ROWS * COLUMNS + column;
-    return next - COLUMNS;
-  });
+  const lastCell = createMemo(() => lastCellOf(game()));
   return (
     <DiscDropBoard
       testId={props.testId}
@@ -66,28 +99,17 @@ export function ConnectFourBoard(props: {
             ? t`Column ${column + 1}, full`
             : t`Column ${column + 1}, ${occupied} of 6 occupied`,
       }}
-      keyboardHelp={
-        props.interactive && game().result === 0
-          ? t`Left/Right to choose · Enter or Space drops`
-          : t`Left/Right to inspect columns`
+      keyboardHelp={keyboardHelpText(props.interactive && game().result === 0)}
+      cellLabel={(column, row, disc) =>
+        cellLabelText(game(), column, row, disc)
       }
-      cellLabel={(column, row, disc) => {
-        const identity =
-          disc === 1
-            ? t`Red circle`
-            : disc === 2
-              ? t`Yellow diamond`
-              : t`Empty`;
-        return game().winning.includes(row * 7 + column)
-          ? t`Column ${column + 1}, row ${row + 1}: ${identity}, winning disc`
-          : t`Column ${column + 1}, row ${row + 1}: ${identity}`;
-      }}
       columnLabel={(column, occupied, full) =>
-        full
-          ? t`Column ${column + 1}, full`
-          : props.interactive && game().result === 0
-            ? t`Drop in column ${column + 1}, ${occupied} of 6 occupied`
-            : t`Column ${column + 1}, ${occupied} of 6 occupied`
+        columnLabelText(
+          column,
+          occupied,
+          full,
+          props.interactive && game().result === 0
+        )
       }
       onDrop={props.onDrop}
     />

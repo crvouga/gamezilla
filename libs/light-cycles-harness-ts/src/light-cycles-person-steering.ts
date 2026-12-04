@@ -1,5 +1,6 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
@@ -48,7 +49,10 @@ export async function steerRider(
   const way = steer.way ?? 'pad';
   let steered = false;
   if (way === 'pad') {
-    const seat = SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(steer.rider)]!;
+    const seat = present(
+      SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(steer.rider)],
+      'SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(steer.rider)]'
+    );
     const button = ui.get(`${board}-${seat}-pad-${steer.heading}`);
     steered =
       (await button.isVisible()) &&

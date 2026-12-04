@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type CompletedRun,
   type FailureIssue,
@@ -147,7 +148,12 @@ test('the sweep files one report for a missed Release failure and is idempotent 
   );
   expect(created).toHaveLength(1);
   expect(created[0]).toContain('Release is failing on main');
-  const body = created[0]![created[0]!.indexOf('--body') + 1]!;
+  const body = present(
+    present(created[0], 'created[0]')[
+      present(created[0], 'created[0]').indexOf('--body') + 1
+    ],
+    "created[0]![created[0]!.indexOf('--body') + 1]"
+  );
   expect(body).toContain('/actions/runs/4242');
   expect(body).toContain('Promote release');
   const again = world({

@@ -1,4 +1,5 @@
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
+import { createLogger, type Logger } from '@pkgs/logger-shared-ts/logger';
 import { requestMethod, requestPath } from './http-request';
 import {
   createHttpRequestControls,
@@ -59,8 +60,9 @@ type LoadBalancerState = {
 
 function recordRoute(
   state: LoadBalancerState,
-  route: HarnessLoadBalancerRoute
-) {
+  route: HarnessLoadBalancerRoute,
+  logger: Logger
+): void {
   state.recentRoutes.push(route);
   if (state.recentRoutes.length > RECENT_ROUTE_LIMIT) {
     state.recentRoutes.shift();
@@ -68,7 +70,9 @@ function recordRoute(
   for (const listener of [...state.routeListeners]) {
     try {
       listener(route);
-    } catch {}
+    } catch (error) {
+      logger.error('route listener failed', { error: String(error) });
+    }
   }
 }
 
@@ -90,30 +94,83 @@ type LoadBalancerArgs = {
   readonly listBackends: () => readonly HarnessLoadBalancerBackend[];
 };
 
+type ForwardHttp = Parameters<ServerHttp>;
+
+function pickBackend(
+  args: LoadBalancerArgs,
+  state: LoadBalancerState,
+  balancerId: string,
+  fromId: string
+): HarnessLoadBalancerBackend | null {
+  const backends = args.listBackends();
+  if (backends.length === 0) return null;
+  for (let step = 0; step < backends.length; step += 1) {
+    const index = (state.cursor + step) % backends.length;
+    const candidate = backends[index];
+    if (candidate === undefined) continue;
+    if (
+      args.net.isReachable(balancerId, candidate.id) &&
+      args.net.isReachable(fromId, candidate.id)
+    ) {
+      state.cursor = (index + 1) % backends.length;
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function countBackendRequest(
+  state: LoadBalancerState,
+  backendId: string
+): void {
+  state.requests += 1;
+  state.requestsByBackend.set(
+    backendId,
+    (state.requestsByBackend.get(backendId) ?? 0) + 1
+  );
+}
+
 export function createHarnessLoadBalancer(
   args: LoadBalancerArgs
 ): HarnessLoadBalancer {
   const id = args.id ?? HARNESS_LOAD_BALANCER_ID;
   const requests = createHttpRequestControls();
   const state = createBalancerState();
+  const logger = createLogger({
+    name: 'harness-load-balancer',
+    now: args.now,
+  });
 
-  function pickBackend(fromId: string): HarnessLoadBalancerBackend | null {
-    const backends = args.listBackends();
-    if (backends.length === 0) return null;
-    for (let step = 0; step < backends.length; step += 1) {
-      const index = (state.cursor + step) % backends.length;
-      const candidate = backends[index];
-      if (candidate === undefined) continue;
-      if (
-        args.net.isReachable(id, candidate.id) &&
-        args.net.isReachable(fromId, candidate.id)
-      ) {
-        state.cursor = (index + 1) % backends.length;
-        return candidate;
-      }
+  const serve = async (
+    fromId: string,
+    input: ForwardHttp[0],
+    init: ForwardHttp[1]
+  ): Promise<Response> => {
+    const wire = {
+      at: args.now(),
+      from: fromId,
+      method: requestMethod(input, init),
+      path: requestPath(input),
+    };
+    const backend = pickBackend(args, state, id, fromId);
+    if (backend === null) {
+      state.rejected += 1;
+      recordRoute(state, { ...wire, to: null }, logger);
+      throw noBackendError(args, { id, fromId });
     }
-    return null;
-  }
+    countBackendRequest(state, backend.id);
+    recordRoute(state, { ...wire, to: backend.id }, logger);
+    const response = await args.net.wrapHop(
+      fromId,
+      backend.id,
+      requests.wrap(fromId, backend.fetch),
+      'server'
+    )(input, init);
+    args.net.assertReachable(fromId, id);
+    args.net.assertReachable(id, backend.id);
+    args.net.assertReachable(fromId, backend.id);
+    return response;
+  };
 
   return {
     id,
@@ -122,36 +179,7 @@ export function createHarnessLoadBalancer(
       return args.net.wrapHop(
         fromId,
         id,
-        async (input, init) => {
-          const wire = {
-            at: args.now(),
-            from: fromId,
-            method: requestMethod(input, init),
-            path: requestPath(input),
-          };
-          const backend = pickBackend(fromId);
-          if (backend === null) {
-            state.rejected += 1;
-            recordRoute(state, { ...wire, to: null });
-            throw noBackendError(args, { id, fromId });
-          }
-          state.requests += 1;
-          state.requestsByBackend.set(
-            backend.id,
-            (state.requestsByBackend.get(backend.id) ?? 0) + 1
-          );
-          recordRoute(state, { ...wire, to: backend.id });
-          const response = await args.net.wrapHop(
-            fromId,
-            backend.id,
-            requests.wrap(fromId, backend.fetch),
-            'server'
-          )(input, init);
-          args.net.assertReachable(fromId, id);
-          args.net.assertReachable(id, backend.id);
-          args.net.assertReachable(fromId, backend.id);
-          return response;
-        },
+        (input, init) => serve(fromId, input, init),
         'ingress'
       );
     },

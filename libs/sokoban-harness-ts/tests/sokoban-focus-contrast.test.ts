@@ -7,9 +7,8 @@ const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
 function tokenHex(name: string): string {
-  return (
-    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
-  );
+  const palette: Readonly<Record<string, string | undefined>> = COLOR_PALETTE;
+  return palette[name]?.slice(0, 7) ?? '';
 }
 
 function luminance(hex: string): number {

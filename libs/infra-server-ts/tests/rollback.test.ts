@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
+import type { Deployment } from '@libs/infra-server-ts/cloudflare-wire';
 import {
   type CloudflareCall,
-  type Deployment,
   productTargets,
   rollback,
   rollbackTarget,
@@ -12,11 +12,18 @@ const B = '22222222-2222-4222-8222-222222222222';
 const C = '33333333-3333-4333-8333-333333333333';
 const D = '44444444-4444-4444-8444-444444444444';
 
-let minute = 0;
+function minuteStamps(prefix: string): () => string {
+  let minute = 0;
+  return () => {
+    minute += 1;
+    return `${prefix}${String(minute).padStart(2, '0')}:00Z`;
+  };
+}
+
+const nextCreatedOn = minuteStamps('2026-11-30T08:');
 function deployed(versionId: string, message = 'abc123'): Deployment {
-  minute += 1;
   return {
-    created_on: `2026-11-30T08:${String(minute).padStart(2, '0')}:00Z`,
+    created_on: nextCreatedOn(),
     versions: [{ version_id: versionId, percentage: 100 }],
     annotations: { 'workers/message': message },
   };

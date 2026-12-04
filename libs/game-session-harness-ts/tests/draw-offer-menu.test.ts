@@ -1,6 +1,40 @@
 import { expect, test } from 'bun:test';
 import { operateGameSessionControls } from '@libs/game-session-harness-ts/game-session-controls';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { newGameSession } from '@libs/game-session-shared-ts/game-session-state';
+import { fakeProductHarness } from './fake-product-harness';
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+function drawOfferProbe(answer: 'accepted' | 'refused', settled: number) {
+  return {
+    current: {
+      ...newGameSession({
+        id: 'game-1',
+        creator: 'alice',
+        position: START_FEN,
+      }),
+      status: 'active',
+      ready: ['white', 'black'],
+    },
+    history: [],
+    myId: 'alice',
+    members: ['alice', 'bob'],
+    mySide: 'white',
+    waiting: false,
+    privateSetup: null,
+    ownHand: null,
+    ownCommitment: null,
+    away: {},
+    error: answer === 'refused' && settled > 0 ? 'offer refused' : '',
+    connected: true,
+    settled,
+    displayFen: START_FEN,
+    reviewPly: 0,
+    live: true,
+    gates: { play: true, cancel: true },
+    receipt: { request: '', reason: '', pending: false },
+  };
+}
 
 function drawOfferMenu(answer: 'accepted' | 'refused') {
   let place = 'commands';
@@ -19,13 +53,7 @@ function drawOfferMenu(answer: 'accepted' | 'refused') {
       layout: async () => null,
       isVisible: async () => visible(id),
       attribute: async (name: string) => (name === 'data-place' ? place : null),
-      text: async () =>
-        JSON.stringify({
-          current: { status: 'active', ready: ['white', 'black'] },
-          mySide: 'white',
-          settled,
-          error: answer === 'refused' && settled > 0 ? 'offer refused' : '',
-        }),
+      text: async () => JSON.stringify(drawOfferProbe(answer, settled)),
       tap: async () => {
         taps.push(id);
         if (!visible(id))
@@ -44,10 +72,10 @@ function drawOfferMenu(answer: 'accepted' | 'refused') {
     }),
     snapshotHtml: async () => null,
   };
-  const s = {
+  const s = fakeProductHarness({
     actors: new Map([['alice', { ui }]]),
     session: { waitForIdle: async () => render() },
-  } as unknown as ProductHarness;
+  });
   return { s, taps, place: () => place };
 }
 

@@ -171,12 +171,32 @@ export function FormActionsFooterView(
   );
 }
 
-function feedbackText(value: JSX.Element): string {
-  if (Array.isArray(value)) return value.map(feedbackText).join('');
+const MAX_FEEDBACK_NODES = 10_000;
+
+type FeedbackFrame = { readonly value: JSX.Element };
+
+function feedbackLeaf(value: JSX.Element): string {
   if (value instanceof Node) return value.textContent ?? '';
   return typeof value === 'string' || typeof value === 'number'
     ? String(value)
     : '';
+}
+
+function feedbackText(root: JSX.Element): string {
+  const pending: FeedbackFrame[] = [{ value: root }];
+  let text = '';
+  for (let step = 0; step < MAX_FEEDBACK_NODES; step++) {
+    const frame = pending.pop();
+    if (frame === undefined) return text;
+    if (Array.isArray(frame.value)) {
+      const items: readonly JSX.Element[] = frame.value;
+      pending.push(...[...items].reverse().map((value) => ({ value })));
+    } else {
+      text += feedbackLeaf(frame.value);
+    }
+  }
+  if (pending.length === 0) return text;
+  throw new RangeError(`feedback content exceeds ${MAX_FEEDBACK_NODES} nodes`);
 }
 
 function FormActionsFeedback(props: {

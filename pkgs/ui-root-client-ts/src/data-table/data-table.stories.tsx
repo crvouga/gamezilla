@@ -20,8 +20,8 @@ const meta = {
     ...PLAYER_TABLE,
     onRowPress: fn().mockName('onRowPress'),
   },
-  render: (args) => <DataTable {...(args as PlayerTableProps)} />,
-} satisfies Meta;
+  render: (args) => <DataTable {...args} />,
+} satisfies Meta<PlayerTableProps>;
 export default meta;
 type Story = StoryObj<PlayerTableProps>;
 

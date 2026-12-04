@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   PuzzleChange,
   PuzzleContent,
@@ -44,12 +45,14 @@ function issue(code: string, message: string): Decoded<never> {
   return { valid: false, issues: [{ code, message }] };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function parseJson(text: string): Record<string, unknown> | null {
   try {
     const raw: unknown = JSON.parse(text);
-    return typeof raw === 'object' && raw !== null && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : null;
+    return isRecord(raw) ? raw : null;
   } catch {
     return null;
   }
@@ -70,41 +73,61 @@ export function readPuzzle(text: string): Decoded<WordTilesPuzzle> {
   return shapeOf(text);
 }
 
+function isRulesetId(value: unknown): value is typeof RULESET.id {
+  return value === RULESET.id;
+}
+
+function isKnownLexicon(value: unknown): value is string {
+  return typeof value === 'string' && lexiconIdentity(value) !== null;
+}
+
+function isBoardText(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[.A-Za-z]+$/.test(value) &&
+    value.length === CELL_COUNT
+  );
+}
+
+function isRackText(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Z?]{1,7}$/.test(value);
+}
+
+function isTarget(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_TARGET
+  );
+}
+
 function shapeOf(text: string): Decoded<WordTilesPuzzle> {
   const raw = parseJson(text);
   if (raw === null || raw['v'] !== 1)
     return issue('unreadable', 'This puzzle cannot be read. Start it again.');
   const { ruleset, lexicon, board, rack, target } = raw;
-  if (ruleset !== RULESET.id)
+  if (!isRulesetId(ruleset))
     return issue(
       'ruleset',
       'This puzzle uses rules this app does not have. Update the app.'
     );
-  if (typeof lexicon !== 'string' || lexiconIdentity(lexicon) === null)
+  if (!isKnownLexicon(lexicon))
     return issue(
       'lexicon-unknown',
       'This puzzle uses a word list this app does not have. Update the app.'
     );
-  if (
-    typeof board !== 'string' ||
-    !/^[.A-Za-z]+$/.test(board) ||
-    board.length !== CELL_COUNT
-  )
-    return issue('board', 'The board cannot be read.');
-  if (typeof rack !== 'string' || !/^[A-Z?]{1,7}$/.test(rack))
+  if (!isBoardText(board)) return issue('board', 'The board cannot be read.');
+  if (!isRackText(rack))
     return issue(
       'rack',
       'Give the rack one to seven tiles: letters or blanks.'
     );
-  if (
-    !Number.isInteger(target) ||
-    (target as number) < 1 ||
-    (target as number) > MAX_TARGET
-  )
+  if (!isTarget(target))
     return issue('target', `Set a target from 1 to ${MAX_TARGET} points.`);
   return {
     valid: true,
-    value: { ruleset, lexicon, board, rack, target: target as number },
+    value: { ruleset, lexicon, board, rack, target },
   };
 }
 
@@ -121,12 +144,14 @@ function connectedThroughCentre(board: string): boolean {
   if (!isOccupied(board, CENTER_CELL)) return false;
   const seen = new Set([CENTER_CELL]);
   const queue = [CENTER_CELL];
-  for (let next = queue.pop(); next !== undefined; next = queue.pop())
+  for (let step = 0; step < CELL_COUNT && queue.length > 0; step++) {
+    const next = present(queue.pop(), 'queue.pop()');
     for (const n of neighbours(next))
       if (isOccupied(board, n) && !seen.has(n)) {
         seen.add(n);
         queue.push(n);
       }
+  }
   return [...board].every((cell, at) => cell === '.' || seen.has(at));
 }
 
@@ -139,7 +164,13 @@ function boardUnknownWords(puzzle: WordTilesPuzzle): readonly string[] | null {
     for (const direction of ['across', 'down'] as const) {
       const run = wordCells(puzzle.board, cell, direction);
       if (run.length >= 2)
-        words.add(run.map((c) => puzzle.board[c]!.toUpperCase()).join(''));
+        words.add(
+          run
+            .map((c) =>
+              present(puzzle.board[c], 'puzzle.board[c]').toUpperCase()
+            )
+            .join('')
+        );
     }
   }
   return [...words].filter((word) => !lexicon.has(word));
@@ -191,8 +222,10 @@ function decodeState(text: string): PuzzleState | null {
   if (raw === null || raw['v'] !== 1) return null;
   const { played, score } = raw;
   if (played === null && score === null) return EMPTY_STATE;
-  return typeof played === 'string' && Number.isInteger(score)
-    ? { played, score: score as number }
+  return typeof played === 'string' &&
+    typeof score === 'number' &&
+    Number.isInteger(score)
+    ? { played, score }
     : null;
 }
 
@@ -206,33 +239,49 @@ export function rackTileIds(rack: string): readonly number[] {
   });
 }
 
+type RackPlacement = {
+  readonly index: number;
+  readonly placed: PlacedLetter;
+};
+
+function rackPlacement(
+  puzzle: WordTilesPuzzle,
+  entry: string
+): RackPlacement | null {
+  const match = /^([a-o](?:[1-9]|1[0-5]))=([0-6])([A-Z]?)$/.exec(entry);
+  if (match === null) return null;
+  const cell = parseCell(present(match[1], 'match[1]'));
+  const index = Number(match[2]);
+  const tile = puzzle.rack[index];
+  if (cell === null || tile === undefined) return null;
+  const isBlank = tile === BLANK;
+  if (isBlank !== (match[3] !== '')) return null;
+  return {
+    index,
+    placed: {
+      cell,
+      letter: isBlank ? present(match[3], 'match[3]') : tile,
+      blank: isBlank,
+    },
+  };
+}
+
 export function placementOf(
   puzzle: WordTilesPuzzle,
   action: string
 ): readonly PlacedLetter[] | null {
   if (!action.startsWith('play:')) return null;
-  const used = new Set<number>();
-  const placed: PlacedLetter[] = [];
+  const placements: RackPlacement[] = [];
   for (const entry of action.slice(5).split('.')) {
-    const match = /^([a-o](?:[1-9]|1[0-5]))=([0-6])([A-Z]?)$/.exec(entry);
-    const cell = match === null ? null : parseCell(match[1]!);
-    const index = Number(match?.[2]);
-    const tile = puzzle.rack[index];
+    const placement = rackPlacement(puzzle, entry);
     if (
-      match === null ||
-      cell === null ||
-      tile === undefined ||
-      used.has(index)
+      placement === null ||
+      placements.some((p) => p.index === placement.index)
     )
       return null;
-    if ((tile === BLANK) !== (match[3] !== '')) return null;
-    used.add(index);
-    placed.push({
-      cell,
-      letter: tile === BLANK ? match[3]! : tile,
-      blank: tile === BLANK,
-    });
+    placements.push(placement);
   }
+  const placed = placements.map((p) => p.placed);
   return new Set(placed.map((p) => p.cell)).size === placed.length
     ? placed
     : null;

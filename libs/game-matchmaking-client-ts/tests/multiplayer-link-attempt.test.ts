@@ -17,7 +17,7 @@ function manualTimers() {
         return next;
       },
       clearTimeout: (handle: unknown) => {
-        pending.delete(handle as number);
+        if (typeof handle === 'number') pending.delete(handle);
       },
     },
     pending: () => [...pending.values()],
@@ -45,17 +45,23 @@ function attempt(resolveTarget: () => Promise<MultiplayerLinkTarget>) {
 
 const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
+const hostedSpace = (): Promise<MultiplayerLinkTarget> =>
+  Promise.resolve({ kind: 'space', spaceId: 'space-1' });
+
+const ownedElsewhere = (): Promise<MultiplayerLinkTarget> =>
+  Promise.reject(new Error('This space already belongs to another account.'));
+
+async function settleMicrotasks(): Promise<void> {
+  await flush();
+  await flush();
+}
+
 describe('opening the multiplayer link', () => {
   // regression: multiplayer-link-spins-forever
   test('a space that cannot be created ends in a retryable failure, not a spinner', async () => {
-    const run = attempt(() =>
-      Promise.reject(
-        new Error('This space already belongs to another account.')
-      )
-    );
+    const run = attempt(ownedElsewhere);
     run.current.ready();
-    await flush();
-    await flush();
+    await settleMicrotasks();
     expect(run.last()).toBe('failed');
     expect(run.opened).toEqual([]);
     expect(run.pending()).toEqual([]);
@@ -67,8 +73,7 @@ describe('opening the multiplayer link', () => {
       Promise.resolve({ kind: 'space', spaceId: undefined })
     );
     run.current.ready();
-    await flush();
-    await flush();
+    await settleMicrotasks();
     expect(run.last()).toBe('failed');
     expect(run.opened).toEqual([]);
   });
@@ -90,32 +95,25 @@ describe('opening the multiplayer link', () => {
     run.current.ready();
     run.fireAll();
     late.resolve({ kind: 'space', spaceId: 'space-1' });
-    await flush();
-    await flush();
+    await settleMicrotasks();
     expect(run.opened).toEqual([]);
     expect(run.last()).toBe('failed');
   });
 
   test('the hosted space opens and the deadline is released', async () => {
-    const run = attempt(() =>
-      Promise.resolve({ kind: 'space', spaceId: 'space-1' })
-    );
+    const run = attempt(hostedSpace);
     run.current.ready();
     run.current.ready();
-    await flush();
-    await flush();
+    await settleMicrotasks();
     expect(run.opened).toEqual(['space-1']);
     expect(run.pending()).toEqual([]);
   });
 
   test('a cancelled try leaves nothing pending and opens nothing', async () => {
-    const run = attempt(() =>
-      Promise.resolve({ kind: 'space', spaceId: 'space-1' })
-    );
+    const run = attempt(hostedSpace);
     run.current.ready();
     run.current.cancel();
-    await flush();
-    await flush();
+    await settleMicrotasks();
     expect(run.opened).toEqual([]);
     expect(run.pending()).toEqual([]);
   });

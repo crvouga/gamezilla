@@ -1,4 +1,5 @@
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { RoomHarnessRuntime } from '@pkgs/room-root-harness-ts/api';
 import {
@@ -35,8 +36,13 @@ export function distribution(values: readonly number[]) {
   return {
     count: sorted.length,
     mean: round3(sorted.reduce((sum, value) => sum + value, 0) / sorted.length),
-    p95: round3(sorted[Math.ceil(sorted.length * 0.95) - 1]!),
-    max: round3(sorted.at(-1)!),
+    p95: round3(
+      present(
+        sorted[Math.ceil(sorted.length * 0.95) - 1],
+        'sorted[Math.ceil(sorted.length * 0.95) - 1]'
+      )
+    ),
+    max: round3(present(sorted.at(-1), 'sorted.at(-1)')),
   };
 }
 

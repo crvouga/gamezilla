@@ -2,6 +2,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FORMAL_DIR, PACKAGE_ROOT } from './formal-tools';
+import {
+  anyOf,
+  type Guard,
+  list,
+  literal,
+  oneOf,
+  optional,
+  parseWith,
+  shape,
+  text,
+} from './json-guard';
+import { required } from './required';
 
 export const CLASSIFICATIONS = [
   'machine-checked-proof',
@@ -98,6 +110,98 @@ export type AssuranceCase = {
   }[];
 };
 
+const classificationGuard: Guard<Classification> = oneOf(CLASSIFICATIONS);
+
+const evidenceGuard: Guard<Evidence> = anyOf<Evidence>(
+  shape({
+    kind: literal('lean-theorem'),
+    name: text,
+    classification: literal('machine-checked-proof'),
+  }),
+  shape({
+    kind: literal('tla-property'),
+    check: text,
+    name: text,
+    classification: literal('bounded-model-checking'),
+  }),
+  shape({
+    kind: literal('tla-mutant'),
+    check: text,
+    classification: literal('bounded-model-checking'),
+  }),
+  shape({
+    kind: literal('runtime'),
+    file: text,
+    symbol: text,
+    classification: literal('runtime-enforced'),
+  }),
+  shape({
+    kind: literal('test'),
+    role: oneOf<TestRole>([
+      'dst',
+      'property',
+      'differential',
+      'conformance',
+      'integration',
+      'negative',
+      'mutation',
+      'budget',
+      'unit',
+    ]),
+    file: text,
+    name: text,
+    classification: literal('empirical'),
+  }),
+  shape({
+    kind: literal('assumption'),
+    id: text,
+    classification: literal('external-assumption'),
+  }),
+  shape({
+    kind: literal('unverified'),
+    note: text,
+    classification: literal('unverified'),
+  })
+);
+
+const invariantGuard: Guard<Invariant> = shape({
+  id: text,
+  area: text,
+  statement: text,
+  claim: classificationGuard,
+  evidence: list(evidenceGuard),
+  limitations: list(text),
+});
+
+const assuranceCaseGuard: Guard<AssuranceCase> = shape({
+  version: literal(1),
+  invariants: list(invariantGuard),
+  assumptions: list(shape({ id: text, statement: text })),
+  threats: list(
+    shape({
+      id: text,
+      threat: text,
+      control: oneOf<AssuranceCase['threats'][number]['control']>([
+        'prevented',
+        'mitigated',
+        'detectable',
+        'out-of-scope',
+      ]),
+      invariants: list(text),
+      note: text,
+    })
+  ),
+  trustedComputingBase: list(text),
+  refinement: list(
+    shape({
+      from: text,
+      to: text,
+      mechanism: text,
+      classification: classificationGuard,
+    })
+  ),
+});
+
 export const REQUIRED_INVARIANTS: readonly string[] = [
   'AUTHORITY-INTEGRITY',
   'MATCH-SERVER-AUTHORITY',
@@ -148,16 +252,19 @@ const REPO_ROOT = join(PACKAGE_ROOT, '../..');
 export function loadAssuranceCase(
   path: string = ASSURANCE_CASE_PATH
 ): AssuranceCase {
-  return JSON.parse(readFileSync(path, 'utf8')) as AssuranceCase;
+  return parseWith(
+    assuranceCaseGuard,
+    JSON.parse(readFileSync(path, 'utf8')),
+    path
+  );
 }
 
 export function strongest(evidence: readonly Evidence[]): Classification {
-  let best = STRENGTH.length - 1;
-  for (const item of evidence) {
-    const rank = STRENGTH.indexOf(item.classification);
-    if (rank < best) best = rank;
-  }
-  return STRENGTH[best] as Classification;
+  const best = evidence.reduce(
+    (rank, item) => Math.min(rank, STRENGTH.indexOf(item.classification)),
+    STRENGTH.length - 1
+  );
+  return required(STRENGTH[best], 'the strongest classification');
 }
 
 export type SourceReader = {
@@ -176,6 +283,13 @@ export type TlaCheck = {
   readonly properties?: readonly string[];
   readonly violates?: string;
 };
+
+export const tlaCheckGuard: Guard<TlaCheck> = shape({
+  id: text,
+  kind: text,
+  properties: optional(list(text)),
+  violates: optional(text),
+});
 
 export type Context = {
   readonly source: SourceReader;
@@ -227,61 +341,90 @@ function checkFileMention(
     : [`${id}: ${mention.file} has no ${mention.label} ${mention.needle}`];
 }
 
-function checkEvidence(
+function checkLeanTheorem(
+  id: string,
+  item: Extract<Evidence, { kind: 'lean-theorem' }>,
+  context: Context
+): Problems {
+  const statedName = item.name.replace(/^roomproofs\./, '');
+  return [
+    ...(context.leanTheorems.has(item.name)
+      ? []
+      : [`${id}: manifest has no Lean theorem ${item.name}`]),
+    ...(new RegExp(`theorem\\s+${statedName}\\b`).test(context.leanSource)
+      ? []
+      : [`${id}: Lean sources do not state ${item.name}`]),
+  ];
+}
+
+function checkAssumption(
+  id: string,
+  item: Extract<Evidence, { kind: 'assumption' }>,
+  assumptions: ReadonlySet<string>
+): Problems {
+  return assumptions.has(item.id)
+    ? []
+    : [`${id}: unknown assumption ${item.id}`];
+}
+
+function checkUnverified(
+  invariant: Invariant,
+  item: Extract<Evidence, { kind: 'unverified' }>
+): Problems {
+  return invariant.limitations.some((limit) => limit.includes(item.note))
+    ? []
+    : [`${invariant.id}: unverified note must be a stated limitation`];
+}
+
+function kindProblems(
   invariant: Invariant,
   item: Evidence,
   context: Context,
   assumptions: ReadonlySet<string>
 ): Problems {
   const id = invariant.id;
+  switch (item.kind) {
+    case 'lean-theorem':
+      return checkLeanTheorem(id, item, context);
+    case 'tla-property':
+      return checkTlaProperty(id, item, context);
+    case 'tla-mutant':
+      return checkTlaMutant(id, item, context);
+    case 'runtime':
+      return checkFileMention(
+        id,
+        { file: item.file, needle: item.symbol, label: 'symbol' },
+        context
+      );
+    case 'test':
+      return checkFileMention(
+        id,
+        { file: item.file, needle: item.name, label: 'test named' },
+        context
+      );
+    case 'assumption':
+      return checkAssumption(id, item, assumptions);
+    case 'unverified':
+      return checkUnverified(invariant, item);
+  }
+}
+
+function checkEvidence(
+  invariant: Invariant,
+  item: Evidence,
+  context: Context,
+  assumptions: ReadonlySet<string>
+): Problems {
   const classified: Problems =
     item.classification === KIND_CLASSIFICATION[item.kind]
       ? []
-      : [`${id}: ${item.kind} evidence cannot be ${item.classification}`];
-  switch (item.kind) {
-    case 'lean-theorem':
-      return [
-        ...classified,
-        ...(context.leanTheorems.has(item.name)
-          ? []
-          : [`${id}: manifest has no Lean theorem ${item.name}`]),
-        ...(new RegExp(
-          `theorem\\s+${item.name.replace(/^roomproofs\./, '')}\\b`
-        ).test(context.leanSource)
-          ? []
-          : [`${id}: Lean sources do not state ${item.name}`]),
-      ];
-    case 'tla-property':
-      return [...classified, ...checkTlaProperty(id, item, context)];
-    case 'tla-mutant':
-      return [...classified, ...checkTlaMutant(id, item, context)];
-    case 'runtime':
-      return [
-        ...classified,
-        ...checkFileMention(
-          id,
-          { file: item.file, needle: item.symbol, label: 'symbol' },
-          context
-        ),
-      ];
-    case 'test':
-      return [
-        ...classified,
-        ...checkFileMention(
-          id,
-          { file: item.file, needle: item.name, label: 'test named' },
-          context
-        ),
-      ];
-    case 'assumption':
-      return assumptions.has(item.id)
-        ? classified
-        : [...classified, `${id}: unknown assumption ${item.id}`];
-    case 'unverified':
-      return invariant.limitations.some((limit) => limit.includes(item.note))
-        ? classified
-        : [...classified, `${id}: unverified note must be a stated limitation`];
-  }
+      : [
+          `${invariant.id}: ${item.kind} evidence cannot be ${item.classification}`,
+        ];
+  return [
+    ...classified,
+    ...kindProblems(invariant, item, context, assumptions),
+  ];
 }
 
 function invariantProblems(

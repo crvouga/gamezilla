@@ -172,8 +172,9 @@ export class InMemoryPubSub implements PubSub {
 
   private enqueue(topic: Topic, data: unknown): void {
     this.buffer.push({ topic, data });
-    while (this.buffer.length > this.maxBuffer) {
-      this.buffer.shift();
+    const excess = this.buffer.length - this.maxBuffer;
+    if (excess > 0) {
+      this.buffer.splice(0, Math.ceil(excess));
     }
   }
 

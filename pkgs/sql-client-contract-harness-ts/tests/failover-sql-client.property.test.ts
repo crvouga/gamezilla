@@ -14,6 +14,7 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import fc from 'fast-check';
+import { disconnectAll, storageFaultNames } from './harness-helpers';
 
 const KEYS = ['a', 'b', 'c', 'd'] as const;
 
@@ -49,9 +50,16 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
   })
 );
 
-const faultNames = Object.keys(STORAGE_FAULTS) as StorageFaultName[];
+const faultNames = storageFaultNames();
 
-const scenarioArb = fc.record({
+type Scenario = {
+  readonly ops: readonly Op[];
+  readonly breakAt: number | undefined;
+  readonly fault: StorageFaultName;
+  readonly transientAt: number | undefined;
+};
+
+const scenarioArb: fc.Arbitrary<Scenario> = fc.record({
   ops: fc.array(opArb, { minLength: 1, maxLength: 14 }),
   breakAt: fc.option(fc.nat(13), { nil: undefined }),
   fault: fc.constantFrom(...faultNames),
@@ -115,6 +123,12 @@ async function outcomeOf(client: SqlClient, op: Op): Promise<Outcome> {
 
 type Model = Map<string, string>;
 
+function sortedRows(store: Model): { k: string; v: string }[] {
+  return [...store]
+    .map(([k, v]) => ({ k, v }))
+    .sort((a, b) => (a.k < b.k ? -1 : 1));
+}
+
 function modelOutcome(store: Model, op: Op): Outcome {
   switch (op.kind) {
     case 'set':
@@ -127,12 +141,7 @@ function modelOutcome(store: Model, op: Op): Outcome {
     case 'get':
       return { ok: true, value: store.get(op.k) ?? null };
     case 'all':
-      return {
-        ok: true,
-        value: [...store]
-          .map(([k, v]) => ({ k, v }))
-          .sort((a, b) => (a.k < b.k ? -1 : 1)),
-      };
+      return { ok: true, value: sortedRows(store) };
     case 'tx': {
       if (op.refuse) return { ok: false, why: 'refused' };
       for (const entry of op.entries) store.set(entry.k, entry.v);
@@ -148,7 +157,7 @@ function modelOutcome(store: Model, op: Op): Outcome {
 const opened: SqlClient[] = [];
 
 afterEach(async () => {
-  while (opened.length > 0) await opened.pop()?.disconnect();
+  await disconnectAll(opened);
 });
 
 async function openBare(): Promise<SqlClient> {
@@ -162,68 +171,95 @@ async function createKv(client: SqlClient): Promise<void> {
   await client.run(sql`CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT)`);
 }
 
+function faultyMockingbird(): FaultInjectingSqlClient {
+  return createFaultInjectingSqlClient(SqlClientImplMockingbirdSqlite.open());
+}
+
+type FailoverClient = ReturnType<typeof createFailoverSqlClient>;
+
+type FailoverRun = {
+  readonly faulty: FaultInjectingSqlClient;
+  readonly client: FailoverClient;
+  readonly counts: { failovers: number; fallbacks: number };
+};
+
+async function openFaultyFailover(): Promise<FailoverRun> {
+  const faulty = faultyMockingbird();
+  await faulty.client.connect();
+  await createKv(faulty.client);
+  const counts = { failovers: 0, fallbacks: 0 };
+  const client = createFailoverSqlClient({
+    primary: faulty.client,
+    openFallback: async () => {
+      counts.fallbacks += 1;
+      return openBare();
+    },
+    prepareFallback: createKv,
+    onFailover: () => {
+      counts.failovers += 1;
+    },
+  });
+  return { faulty, client, counts };
+}
+
+type ModelState = { store: Model; failedOver: boolean };
+
+type ScenarioStep = { readonly index: number; readonly op: Op };
+
+async function replayStep(
+  run: FailoverRun,
+  scenario: Scenario,
+  model: ModelState,
+  step: ScenarioStep
+): Promise<void> {
+  const { index, op } = step;
+  const transient =
+    scenario.transientAt === index && scenario.breakAt !== index;
+  if (scenario.breakAt === index && !model.failedOver) {
+    run.faulty.breakWith(STORAGE_FAULTS[scenario.fault]);
+    model.store.clear();
+    model.failedOver = true;
+  }
+  if (transient && !model.failedOver) run.faulty.failNextCallWith(ODD);
+
+  const expected: Outcome =
+    transient && !model.failedOver
+      ? { ok: false, why: 'odd' }
+      : modelOutcome(model.store, op);
+  const actual = await outcomeOf(run.client, op);
+
+  expect(actual).toEqual(expected);
+  expect(run.client.failedOver()).toBe(model.failedOver);
+}
+
+async function replayScenario(scenario: Scenario): Promise<void> {
+  const run = await openFaultyFailover();
+  const model: ModelState = { store: new Map(), failedOver: false };
+  for (const [index, op] of scenario.ops.entries()) {
+    await replayStep(run, scenario, model, { index, op });
+  }
+
+  const failoverCount = model.failedOver ? 1 : 0;
+  expect(run.counts.failovers).toBe(failoverCount);
+  expect(run.counts.fallbacks).toBe(failoverCount);
+  const finalRows = await run.client.query(
+    sql<{ k: string; v: string }>`SELECT k, v FROM kv ORDER BY k`
+  );
+  expect(finalRows).toEqual(sortedRows(model.store));
+
+  await run.client.disconnect();
+  await Promise.all(
+    scenario.ops.map((op) =>
+      expect(applyOp(run.client, op)).rejects.toThrow(/database is closed/i)
+    )
+  );
+  expect(run.counts.fallbacks).toBe(run.counts.failovers);
+}
+
 test('an app never meets a storage failure, only the answers a healthy database gives', async () => {
   await assertProperty(
     'failover keeps the answers of a healthy cache',
-    fc.asyncProperty(scenarioArb, async (scenario) => {
-      const faulty = faultyMockingbird();
-      await faulty.client.connect();
-      await createKv(faulty.client);
-      let failovers = 0;
-      let fallbacks = 0;
-      const client = createFailoverSqlClient({
-        primary: faulty.client,
-        openFallback: async () => {
-          fallbacks += 1;
-          return openBare();
-        },
-        prepareFallback: createKv,
-        onFailover: () => {
-          failovers += 1;
-        },
-      });
-      const model: Model = new Map();
-      let modelFailedOver = false;
-
-      for (const [index, op] of scenario.ops.entries()) {
-        const transient =
-          scenario.transientAt === index && scenario.breakAt !== index;
-        if (scenario.breakAt === index && !modelFailedOver) {
-          faulty.breakWith(STORAGE_FAULTS[scenario.fault]);
-          model.clear();
-          modelFailedOver = true;
-        }
-        if (transient && !modelFailedOver) faulty.failNextCallWith(ODD);
-
-        const expected: Outcome =
-          transient && !modelFailedOver
-            ? { ok: false, why: 'odd' }
-            : modelOutcome(model, op);
-        const actual = await outcomeOf(client, op);
-
-        expect(actual).toEqual(expected);
-        expect(client.failedOver()).toBe(modelFailedOver);
-      }
-
-      expect(failovers).toBe(modelFailedOver ? 1 : 0);
-      expect(fallbacks).toBe(modelFailedOver ? 1 : 0);
-      const finalRows = await client.query(
-        sql<{ k: string; v: string }>`SELECT k, v FROM kv ORDER BY k`
-      );
-      expect(finalRows).toEqual(
-        [...model]
-          .map(([k, v]) => ({ k, v }))
-          .sort((a, b) => (a.k < b.k ? -1 : 1))
-      );
-
-      await client.disconnect();
-      await Promise.all(
-        scenario.ops.map((op) =>
-          expect(applyOp(client, op)).rejects.toThrow(/database is closed/i)
-        )
-      );
-      expect(fallbacks).toBe(failovers);
-    })
+    fc.asyncProperty(scenarioArb, replayScenario)
   );
 });
 
@@ -319,7 +355,3 @@ test('the wording of an error decides its kind, whatever surrounds it', () => {
     })
   );
 });
-
-function faultyMockingbird(): FaultInjectingSqlClient {
-  return createFaultInjectingSqlClient(SqlClientImplMockingbirdSqlite.open());
-}

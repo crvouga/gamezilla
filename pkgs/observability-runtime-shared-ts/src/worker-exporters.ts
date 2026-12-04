@@ -28,76 +28,112 @@ function withTrailRecords(
     : new TeeSpanExporter([exporter, trail]);
 }
 
+type Transport = { readonly http: HttpClient; readonly timers: Timers };
+
 export function workerExporterOptions(
   options: WorkerTelemetryOptions
 ): TelemetryOptions {
-  const needsTransport =
-    (options.exporter === undefined && options.otlpUrl !== undefined) ||
-    (options.logsUrl !== undefined && options.logExporter === undefined) ||
-    (options.metricsUrl !== undefined && options.metricExporter === undefined);
-  if (!needsTransport) {
-    const exporter = withTrailRecords(options, options.exporter);
-    if (exporter === undefined)
-      throw new Error('Worker telemetry requires an explicit trace endpoint');
+  if (!needsTransport(options)) {
+    const exporter = requireTraceExporter(
+      withTrailRecords(options, options.exporter)
+    );
     return { ...options, exporter };
   }
+  const transport = requireTransport(options);
+  const exporter = requireTraceExporter(
+    withTrailRecords(
+      options,
+      options.exporter ?? traceTransport(options, transport)
+    )
+  );
+  return {
+    ...options,
+    exporter,
+    ...logOverride(options, transport),
+    ...metricOverride(options, transport),
+  };
+}
+
+function needsTransport(options: WorkerTelemetryOptions): boolean {
+  return (
+    (options.exporter === undefined && options.otlpUrl !== undefined) ||
+    (options.logsUrl !== undefined && options.logExporter === undefined) ||
+    (options.metricsUrl !== undefined && options.metricExporter === undefined)
+  );
+}
+
+function requireTransport(options: WorkerTelemetryOptions): Transport {
   const http = options.http;
   const timers = options.timers;
   if (http === undefined || timers === undefined)
     throw new Error('Worker telemetry requires injected HTTP and timers');
-  const headers = options.otlpHeaders ?? {};
-  const otlpUrl = options.otlpUrl;
-  const exporter = withTrailRecords(
-    options,
-    options.exporter ??
-      (otlpUrl === undefined
-        ? undefined
-        : new HttpOtlpExporter(
-            {
-              url: otlpUrl,
-              headers,
-              serializer: JsonTraceSerializer,
-              rejected: (response) =>
-                Number(response.partialSuccess?.rejectedSpans ?? 0),
-            },
-            http,
-            timers
-          ))
-  );
+  return { http, timers };
+}
+
+function requireTraceExporter(
+  exporter: SpanExporter | undefined
+): SpanExporter {
   if (exporter === undefined)
     throw new Error('Worker telemetry requires an explicit trace endpoint');
+  return exporter;
+}
+
+function traceTransport(
+  options: WorkerTelemetryOptions,
+  transport: Transport
+): SpanExporter | undefined {
+  if (options.otlpUrl === undefined) return undefined;
+  return new HttpOtlpExporter(
+    {
+      url: options.otlpUrl,
+      headers: options.otlpHeaders ?? {},
+      serializer: JsonTraceSerializer,
+      rejected: (response) =>
+        Number(response.partialSuccess?.rejectedSpans ?? 0),
+    },
+    transport.http,
+    transport.timers
+  );
+}
+
+function logOverride(
+  options: WorkerTelemetryOptions,
+  transport: Transport
+): Pick<TelemetryOptions, 'logExporter'> {
+  if (options.logsUrl === undefined || options.logExporter !== undefined)
+    return {};
   return {
-    ...options,
-    exporter,
-    ...(options.logsUrl === undefined || options.logExporter !== undefined
-      ? {}
-      : {
-          logExporter: new HttpOtlpExporter(
-            {
-              url: options.logsUrl,
-              headers,
-              serializer: JsonLogsSerializer,
-              rejected: (response) =>
-                Number(response.partialSuccess?.rejectedLogRecords ?? 0),
-            },
-            http,
-            timers
-          ),
-        }),
-    ...(options.metricsUrl === undefined || options.metricExporter !== undefined
-      ? {}
-      : {
-          metricExporter: new HttpOtlpExporter(
-            {
-              url: options.metricsUrl,
-              headers,
-              serializer: JsonMetricsSerializer,
-              rejected: (response) =>
-                Number(response.partialSuccess?.rejectedDataPoints ?? 0),
-            },
-            http,
-            timers
-          ),
-        }),
+    logExporter: new HttpOtlpExporter(
+      {
+        url: options.logsUrl,
+        headers: options.otlpHeaders ?? {},
+        serializer: JsonLogsSerializer,
+        rejected: (response) =>
+          Number(response.partialSuccess?.rejectedLogRecords ?? 0),
+      },
+      transport.http,
+      transport.timers
+    ),
+  };
+}
+
+function metricOverride(
+  options: WorkerTelemetryOptions,
+  transport: Transport
+): Pick<TelemetryOptions, 'metricExporter'> {
+  if (options.metricsUrl === undefined || options.metricExporter !== undefined)
+    return {};
+  return {
+    metricExporter: new HttpOtlpExporter(
+      {
+        url: options.metricsUrl,
+        headers: options.otlpHeaders ?? {},
+        serializer: JsonMetricsSerializer,
+        rejected: (response) =>
+          Number(response.partialSuccess?.rejectedDataPoints ?? 0),
+      },
+      transport.http,
+      transport.timers
+    ),
   };
 }

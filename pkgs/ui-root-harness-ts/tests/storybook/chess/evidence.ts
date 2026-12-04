@@ -1,6 +1,7 @@
 // @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
-import axe from 'axe-core';
+import type { Result } from 'axe-core';
+import { isSeriousViolation, messageKeyOf, runStoryAxe } from '../story-axe';
 
 export async function openChessStory(
   page: Page,
@@ -13,9 +14,7 @@ export async function openChessStory(
       : route.abort()
   );
   await page.addInitScript(() => {
-    (
-      globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-    ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
+    Object.assign(globalThis, { __STORYBOOK_HIGHLIGHT_INITIALIZED: true });
   });
   await page.goto(
     `/iframe.html?id=${id}&viewMode=story&globals=motion:${motion}`
@@ -43,11 +42,8 @@ export async function boardGeometry(page: Page) {
     const root = document.querySelector('#storybook-root');
     const square = document.querySelector<HTMLElement>('button[data-square]');
     const chain = [];
-    for (
-      let node: HTMLElement | null = square;
-      node && chain.length < 24;
-      node = node.parentElement
-    ) {
+    let node: HTMLElement | null = square;
+    for (let depth = 0; node && depth < 24; depth++) {
       const box = node.getBoundingClientRect();
       const style = getComputedStyle(node);
       chain.push({
@@ -63,6 +59,7 @@ export async function boardGeometry(page: Page) {
         fit: style.getPropertyValue('--game-board-fit'),
         scroll: [node.scrollWidth, node.scrollHeight, node.clientWidth],
       });
+      node = node.parentElement;
     }
     const stage = square?.closest<HTMLElement>('[data-game-board-stage]');
     const content = stage?.querySelector<HTMLElement>(
@@ -106,79 +103,86 @@ export async function captureChessState(
     body: await page.screenshot({ animations: 'disabled' }),
     contentType: 'image/png',
   });
-  await page.addScriptTag({ content: axe.source });
-  const result = await page.evaluate(async () => {
-    const root = document.querySelector<HTMLElement>('#storybook-root');
-    if (!root) throw new Error('Missing story canvas');
-    const report = await (window as unknown as { axe: typeof axe }).axe.run(
-      root
-    );
-    const summarize = (results: typeof report.incomplete) =>
-      results.map((rule) => ({
-        id: rule.id,
-        impact: rule.impact,
-        nodeCount: rule.nodes.length,
-        messageKeys: [
-          ...new Set(
-            rule.nodes.flatMap((node) =>
-              [...node.any, ...node.all, ...node.none].map(
-                (check) =>
-                  (check.data as { messageKey?: string } | null)?.messageKey ??
-                  check.id
-              )
-            )
-          ),
-        ],
-        targets: rule.nodes.slice(0, 20).map((node) => node.target),
-      }));
-    const contrast = report.incomplete
-      .filter((rule) => rule.id === 'color-contrast')
-      .flatMap((rule) => rule.nodes)
-      .slice(0, 12)
-      .map((node) => {
-        const selector = String(node.target[0] ?? '');
-        const element = document.querySelector<HTMLElement>(selector);
-        if (!element) return { selector, missing: true };
-        const box = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
-        const stack = document
-          .elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
-          .slice(0, 6)
-          .map((under) => {
-            const look = getComputedStyle(under);
-            return {
-              tag: under.tagName.toLowerCase(),
-              component: (under as HTMLElement).dataset['component'] ?? null,
-              background: look.backgroundColor,
-              backgroundImage: look.backgroundImage === 'none' ? null : 'set',
-              opacity: look.opacity,
-            };
-          });
-        return {
-          selector,
-          messageKey: (node.any[0]?.data as { messageKey?: string } | null)
-            ?.messageKey,
-          color: style.color,
-          background: style.backgroundColor,
-          stack,
-        };
-      });
-    return {
-      violations: report.violations,
-      incomplete: summarize(report.incomplete),
-      contrast,
-      passes: report.passes.map((rule) => rule.id),
-    };
-  });
+  const result = await auditChessState(page);
   await info.attach(`${name}-accessibility`, {
     body: JSON.stringify(result, null, 2),
     contentType: 'application/json',
   });
-  expect(
-    result.violations.filter(
-      (v) => v.impact === 'serious' || v.impact === 'critical'
-    )
-  ).toEqual([]);
+  expect(result.violations.filter(isSeriousViolation)).toEqual([]);
+}
+
+async function auditChessState(page: Page) {
+  const report = await runStoryAxe(page);
+  const contrast = await contrastDiagnostics(page, report.incomplete);
+  return {
+    violations: report.violations,
+    incomplete: summarizeIncomplete(report.incomplete),
+    contrast,
+    passes: report.passes.map((rule) => rule.id),
+  };
+}
+
+function summarizeIncomplete(rules: readonly Result[]) {
+  return rules.map((rule) => ({
+    id: rule.id,
+    impact: rule.impact,
+    nodeCount: rule.nodes.length,
+    messageKeys: [
+      ...new Set(
+        rule.nodes.flatMap((node) =>
+          [...node.any, ...node.all, ...node.none].map(
+            (check) => messageKeyOf(check.data) ?? check.id
+          )
+        )
+      ),
+    ],
+    targets: rule.nodes.slice(0, 20).map((node) => node.target),
+  }));
+}
+
+async function contrastDiagnostics(page: Page, rules: readonly Result[]) {
+  const nodes = rules
+    .filter((rule) => rule.id === 'color-contrast')
+    .flatMap((rule) => rule.nodes)
+    .slice(0, 12);
+  const selectors = nodes.map((node) => String(node.target[0] ?? ''));
+  const stacks = await page.evaluate(inspectContrastSelectors, selectors);
+  return nodes.map((node, index) => ({
+    ...stacks[index],
+    messageKey: messageKeyOf(node.any[0]?.data),
+  }));
+}
+
+function inspectContrastSelectors(selectors: string[]) {
+  const componentOf = (element: Element) =>
+    element instanceof HTMLElement || element instanceof SVGElement
+      ? (element.dataset['component'] ?? null)
+      : null;
+  return selectors.map((selector) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (!element) return { selector, missing: true };
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const stack = document
+      .elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      .slice(0, 6)
+      .map((under) => {
+        const look = getComputedStyle(under);
+        return {
+          tag: under.tagName.toLowerCase(),
+          component: componentOf(under),
+          background: look.backgroundColor,
+          backgroundImage: look.backgroundImage === 'none' ? null : 'set',
+          opacity: look.opacity,
+        };
+      });
+    return {
+      selector,
+      color: style.color,
+      background: style.backgroundColor,
+      stack,
+    };
+  });
 }
 
 export async function squareCenter(page: Page, square: string) {
@@ -187,10 +191,40 @@ export async function squareCenter(page: Page, square: string) {
   return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
 }
 
+type InputSample = {
+  synchronousMs: number;
+  inputThroughTwoFramesMs: number;
+  longTasks: number[];
+  selected: string | null;
+};
+
 export async function measureChessInput(page: Page, info: TestInfo) {
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const measurements = await page.evaluate(async () => {
+  const sampled = await sampleChessSelection(page);
+  const measurements = summarizeChessInput(sampled);
+  await info.attach('input-performance', {
+    body: JSON.stringify(
+      {
+        ...measurements,
+        cpuThrottle: 4,
+        limits: CHESS_INPUT_LIMITS,
+      },
+      null,
+      2
+    ),
+    contentType: 'application/json',
+  });
+  expect(measurements.selected).toBe('true');
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await session.detach();
+}
+
+const CHESS_INPUT_LIMITS =
+  'Synthetic keyboard event through two animation frames; desktop CPU emulation, not a physical mobile device or field INP. Eight selection samples per viewport/theme (first cold), each cancelled with Escape; two-frame time includes frame alignment. Storybook overhead excluded: the highlight addon is disabled before navigation, and keydown stops at the document bubble phase so the preview does not forward it to the manager; synchronous time ends at that document listener.';
+
+async function sampleChessSelection(page: Page) {
+  return page.evaluate(async () => {
     const source = document.querySelector<HTMLElement>('[data-square="e2"]');
     if (!source) throw new Error('Missing e2');
     const press = (key: string) =>
@@ -239,35 +273,30 @@ export async function measureChessInput(page: Page, info: TestInfo) {
     press('Enter');
     await frames();
     document.removeEventListener('keydown', atDocument);
-    const sorted = samples
-      .map((sample) => sample.inputThroughTwoFramesMs)
-      .sort((a, b) => a - b);
     return {
       samples,
-      coldTwoFramesMs: samples[0]?.inputThroughTwoFramesMs ?? null,
-      medianTwoFramesMs: sorted[Math.floor(sorted.length / 2)] ?? null,
-      maxTwoFramesMs: sorted.at(-1) ?? null,
-      selected:
-        samples.every((sample) => sample.selected === 'true') &&
-        source.getAttribute('aria-pressed') === 'true'
-          ? 'true'
-          : 'false',
+      finalPressed: source.getAttribute('aria-pressed'),
     };
   });
-  await info.attach('input-performance', {
-    body: JSON.stringify(
-      {
-        ...measurements,
-        cpuThrottle: 4,
-        limits:
-          'Synthetic keyboard event through two animation frames; desktop CPU emulation, not a physical mobile device or field INP. Eight selection samples per viewport/theme (first cold), each cancelled with Escape; two-frame time includes frame alignment. Storybook overhead excluded: the highlight addon is disabled before navigation, and keydown stops at the document bubble phase so the preview does not forward it to the manager; synchronous time ends at that document listener.',
-      },
-      null,
-      2
-    ),
-    contentType: 'application/json',
-  });
-  expect(measurements.selected).toBe('true');
-  await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  await session.detach();
+}
+
+function summarizeChessInput(sampled: {
+  samples: InputSample[];
+  finalPressed: string | null;
+}) {
+  const { samples } = sampled;
+  const sorted = samples
+    .map((sample) => sample.inputThroughTwoFramesMs)
+    .sort((a, b) => a - b);
+  return {
+    samples,
+    coldTwoFramesMs: samples[0]?.inputThroughTwoFramesMs ?? null,
+    medianTwoFramesMs: sorted[Math.floor(sorted.length / 2)] ?? null,
+    maxTwoFramesMs: sorted.at(-1) ?? null,
+    selected:
+      samples.every((sample) => sample.selected === 'true') &&
+      sampled.finalPressed === 'true'
+        ? 'true'
+        : 'false',
+  };
 }

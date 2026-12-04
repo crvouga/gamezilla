@@ -50,27 +50,35 @@ function useRecordStarted(args: {
   );
 }
 
-function useRecordMoves(args: {
-  recorder: InteractionRecorderArgs;
-  myId: Accessor<string>;
-  append: Parameters<
-    typeof syncInteractionForRoomStatus
-  >[0]['appendInteraction'];
-}): (uci: string) => void {
-  const r = args.recorder;
+type MoveSeen = {
+  readonly puzzleId: string;
+  readonly status: PuzzlePlayStatus | 'loading';
+  readonly canRecord: boolean;
+  readonly myId: string;
+  readonly solveIdx: number;
+};
+
+type MoveAppend = Parameters<
+  typeof syncInteractionForRoomStatus
+>[0]['appendInteraction'];
+
+function hasMoved(now: MoveSeen, before: MoveSeen | undefined): boolean {
+  return (
+    before === undefined ||
+    before.status !== now.status ||
+    before.canRecord !== now.canRecord ||
+    before.myId !== now.myId ||
+    before.solveIdx !== now.solveIdx
+  );
+}
+
+function createMoveTracker(append: MoveAppend) {
   const prevStatusRef: Ref<PuzzlePlayStatus | 'loading' | null> = {
     current: null,
   };
   const prevSolveIdxRef: Ref<number | null> = { current: null };
   const lastUciRef: Ref<string | null> = { current: null };
-  type Seen = {
-    readonly puzzleId: string;
-    readonly status: PuzzlePlayStatus | 'loading';
-    readonly canRecord: boolean;
-    readonly myId: string;
-    readonly solveIdx: number;
-  };
-  const syncStatus = (now: Seen): void => {
+  const syncStatus = (now: MoveSeen): void => {
     const prev = prevStatusRef.current;
     prevStatusRef.current = now.status;
     if (now.canRecord)
@@ -81,39 +89,46 @@ function useRecordMoves(args: {
         solveIdx: now.solveIdx,
         prevSolveIdx: prevSolveIdxRef.current,
         lastUci: lastUciRef.current,
-        appendInteraction: args.append,
+        appendInteraction: append,
       });
     lastUciRef.current = null;
   };
+  const forgetPuzzle = (): void => {
+    prevStatusRef.current = null;
+    prevSolveIdxRef.current = null;
+    lastUciRef.current = null;
+  };
+  return {
+    observe(now: MoveSeen, before: MoveSeen | undefined): void {
+      if (before?.puzzleId !== now.puzzleId) forgetPuzzle();
+      if (hasMoved(now, before)) untrack(() => syncStatus(now));
+      if (before?.solveIdx !== now.solveIdx)
+        prevSolveIdxRef.current = now.solveIdx;
+    },
+    setLastUci(uci: string): void {
+      lastUciRef.current = uci;
+    },
+  };
+}
+
+function useRecordMoves(args: {
+  recorder: InteractionRecorderArgs;
+  myId: Accessor<string>;
+  append: MoveAppend;
+}): (uci: string) => void {
+  const r = args.recorder;
+  const tracker = createMoveTracker(args.append);
   createEffect(
-    (): Seen => ({
+    (): MoveSeen => ({
       puzzleId: r.puzzleId(),
       status: r.status(),
       canRecord: r.canRecord(),
       myId: args.myId(),
       solveIdx: r.solveIdx(),
     }),
-    (now, before) => {
-      if (before?.puzzleId !== now.puzzleId) {
-        prevStatusRef.current = null;
-        prevSolveIdxRef.current = null;
-        lastUciRef.current = null;
-      }
-      const moved =
-        before === undefined ||
-        before.status !== now.status ||
-        before.canRecord !== now.canRecord ||
-        before.myId !== now.myId ||
-        before.solveIdx !== now.solveIdx;
-      if (moved) untrack(() => syncStatus(now));
-      if (before?.solveIdx !== now.solveIdx)
-        prevSolveIdxRef.current = now.solveIdx;
-    }
+    (now, before) => tracker.observe(now, before)
   );
-
-  return (uci) => {
-    lastUciRef.current = uci;
-  };
+  return (uci) => tracker.setLastUci(uci);
 }
 
 export function usePuzzleInteractionRecorder(args: InteractionRecorderArgs): {

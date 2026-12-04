@@ -114,16 +114,36 @@ export type DeclaredRoute = {
   readonly declaration: RouteDeclaration;
 };
 
+const DECLARATION_KINDS: readonly string[] = [
+  'notification',
+  'interactive-return',
+];
+
+const MAX_COMPOSED_HANDLER_DEPTH = 64;
+
+function isRouteDeclaration(value: unknown): value is RouteDeclaration {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'kind' in value &&
+    typeof value.kind === 'string' &&
+    DECLARATION_KINDS.includes(value.kind)
+  );
+}
+
 function declarationCarriedBy(handler: unknown): RouteDeclaration | null {
   if (typeof handler !== 'function') return null;
-  const tagged = handler as Partial<Record<typeof ROUTE_DECLARATION, unknown>>;
-  const declaration = tagged[ROUTE_DECLARATION];
-  return declaration === undefined ? null : (declaration as RouteDeclaration);
+  const declaration: unknown = Reflect.get(handler, ROUTE_DECLARATION);
+  return isRouteDeclaration(declaration) ? declaration : null;
 }
 
 export function routeDeclarationOf(handler: unknown): RouteDeclaration | null {
   let current: unknown = handler;
-  while (typeof current === 'function') {
+  for (
+    let depth = 0;
+    depth < MAX_COMPOSED_HANDLER_DEPTH && typeof current === 'function';
+    depth++
+  ) {
     const declaration = declarationCarriedBy(current);
     if (declaration !== null) return declaration;
     current = Reflect.get(current, HONO_COMPOSED_HANDLER);

@@ -83,7 +83,9 @@ describe('Popover', () => {
     expect(dialog()).toBeNull();
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
+});
 
+describe('Popover', () => {
   test('a press outside closes it; a press inside does not', async () => {
     const user = userEvent.setup();
     renderUi(() => <Harness />);

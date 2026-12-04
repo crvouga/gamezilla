@@ -101,6 +101,68 @@ async function writePublicHead(
     await scheduleSyntheticPublicationExpiry(ctx, doc.id, syntheticAt);
 }
 
+async function claimPublicationEdition(
+  ctx: ContentMutationCtx,
+  doc: ContentDocument,
+  draft: ContentDraft,
+  edition: number
+): Promise<boolean> {
+  const changed = await ctx.tx.run(sql`
+    UPDATE puzzle_content_documents
+    SET published_revision_id = ${draft.id}, publication_count = ${edition}, status = ${'published'}
+    WHERE id = ${doc.id} AND working_draft_id = ${draft.id}
+      AND publication_count = ${doc.publication_count} AND deleted_at IS NULL
+  `);
+  if (changed.changes > 0) return true;
+  if ((await readContentRevision(ctx.tx, draft.id)) !== null) return false;
+  throw new MutationError(
+    'PUZZLE_DRAFT_CHANGED',
+    'Your working draft changed. Review your kept draft copies before publishing.'
+  );
+}
+
+async function writePublishedRecords(
+  ctx: ContentMutationCtx,
+  publication: {
+    readonly doc: ContentDocument;
+    readonly draft: ContentDraft;
+    readonly edition: number;
+    readonly definition: string;
+    readonly rulesVersion: number;
+  }
+): Promise<void> {
+  const { doc, draft, edition, definition } = publication;
+  await writeContentRevision(ctx.tx, publication);
+  if (doc.kind === 'pack') await writePackReferences(ctx.tx, doc, definition);
+  await writePublicHead(ctx, doc, draft.id, edition);
+}
+
+function assertPublishableWorkingDraft(
+  doc: ContentDocument,
+  draftId: string
+): void {
+  if (doc.working_draft_id !== draftId)
+    throw new MutationError(
+      'PUZZLE_DRAFT_CHANGED',
+      'Your working draft changed. Open the kept copies and publish the one you choose.'
+    );
+}
+
+async function draftAlreadyPublished(
+  ctx: ContentMutationCtx,
+  doc: ContentDocument,
+  draftId: string
+): Promise<boolean> {
+  const existing = await readContentRevision(ctx.tx, draftId);
+  if (existing === null) return false;
+  if (existing.document_id !== doc.id)
+    throw new MutationError(
+      'PUZZLE_EDITION_ID_REUSED',
+      'Choose a saved draft belonging to this puzzle.'
+    );
+  return true;
+}
+
 export const publishPuzzleContentMutation = (
   puzzleContents: PuzzleContentCatalog
 ) =>
@@ -120,20 +182,8 @@ export const publishPuzzleContentMutation = (
         args.documentId,
         PERMISSION.puzzlesPublishContent
       );
-      const existing = await readContentRevision(ctx.tx, args.draftId);
-      if (existing !== null) {
-        if (existing.document_id !== doc.id)
-          throw new MutationError(
-            'PUZZLE_EDITION_ID_REUSED',
-            'Choose a saved draft belonging to this puzzle.'
-          );
-        return;
-      }
-      if (doc.working_draft_id !== args.draftId)
-        throw new MutationError(
-          'PUZZLE_DRAFT_CHANGED',
-          'Your working draft changed. Open the kept copies and publish the one you choose.'
-        );
+      if (await draftAlreadyPublished(ctx, doc, args.draftId)) return;
+      assertPublishableWorkingDraft(doc, args.draftId);
       const draft = await requirePublishableDraft(
         ctx,
         doc,
@@ -149,28 +199,13 @@ export const publishPuzzleContentMutation = (
         doc.game_id
       ).rulesVersion;
       const edition = doc.publication_count + 1;
-      const changed = await ctx.tx.run(sql`
-    UPDATE puzzle_content_documents
-    SET published_revision_id = ${draft.id}, publication_count = ${edition}, status = ${'published'}
-    WHERE id = ${doc.id} AND working_draft_id = ${draft.id}
-      AND publication_count = ${doc.publication_count} AND deleted_at IS NULL
-  `);
-      if (changed.changes === 0) {
-        if ((await readContentRevision(ctx.tx, draft.id)) !== null) return;
-        throw new MutationError(
-          'PUZZLE_DRAFT_CHANGED',
-          'Your working draft changed. Review your kept draft copies before publishing.'
-        );
-      }
-      await writeContentRevision(ctx.tx, {
+      if (!(await claimPublicationEdition(ctx, doc, draft, edition))) return;
+      await writePublishedRecords(ctx, {
         doc,
         draft,
         edition,
         definition,
         rulesVersion,
       });
-      if (doc.kind === 'pack')
-        await writePackReferences(ctx.tx, doc, definition);
-      await writePublicHead(ctx, doc, draft.id, edition);
     },
   });

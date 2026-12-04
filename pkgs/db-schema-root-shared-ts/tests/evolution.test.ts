@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import type { SchemaViolation } from '@pkgs/db-schema-root-shared-ts/schema-evolution';
@@ -30,8 +31,8 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
 
     const removed = diffSnapshots(prev, snap({}));
     expect(ruleNames(removed)).toEqual(['table-removed']);
-    expect(removed[0]!.severity).toBe('fatal');
-    expect(removed[0]!.path).toBe('alpha');
+    expect(present(removed[0], 'removed[0]').severity).toBe('fatal');
+    expect(present(removed[0], 'removed[0]').path).toBe('alpha');
     expect(() => assertEvolvable(prev, snap({}))).toThrow(/table-removed/);
 
     const tombstoned = snap({
@@ -48,8 +49,8 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
       snap({ tables: { alpha: { a: 'text' } } })
     );
     expect(ruleNames(removed)).toEqual(['column-removed']);
-    expect(removed[0]!.severity).toBe('fatal');
-    expect(removed[0]!.path).toBe('alpha.b');
+    expect(present(removed[0], 'removed[0]').severity).toBe('fatal');
+    expect(present(removed[0], 'removed[0]').path).toBe('alpha.b');
 
     const tombstoned = snap({
       tables: { alpha: { a: 'text' } },
@@ -66,11 +67,13 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
 
     const violations = diffSnapshots(prev, next);
     expect(ruleNames(violations)).toEqual(['column-type-changed']);
-    expect(violations[0]!.severity).toBe('fatal');
-    expect(violations[0]!.path).toBe('alpha.a');
+    expect(present(violations[0], 'violations[0]').severity).toBe('fatal');
+    expect(present(violations[0], 'violations[0]').path).toBe('alpha.a');
     expect(() => assertEvolvable(prev, next)).toThrow(/column-type-changed/);
   });
+});
 
+describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
   test("changing a tombstone's frozen type is fatal", () => {
     const prev = snap({
       tables: { alpha: { a: 'text' } },
@@ -83,8 +86,8 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
 
     const violations = diffSnapshots(prev, next);
     expect(ruleNames(violations)).toEqual(['retired-column-type-changed']);
-    expect(violations[0]!.severity).toBe('fatal');
-    expect(violations[0]!.path).toBe('alpha.b');
+    expect(present(violations[0], 'violations[0]').severity).toBe('fatal');
+    expect(present(violations[0], 'violations[0]').path).toBe('alpha.b');
   });
 
   test('deleting a pre-existing tombstone is fatal (column and table forms)', () => {
@@ -97,8 +100,10 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
       snap({ tables: { alpha: { a: 'text' } } })
     );
     expect(ruleNames(columnRemoved)).toEqual(['retired-entry-removed']);
-    expect(columnRemoved[0]!.severity).toBe('fatal');
-    expect(columnRemoved[0]!.path).toBe('alpha.b');
+    expect(present(columnRemoved[0], 'columnRemoved[0]').severity).toBe(
+      'fatal'
+    );
+    expect(present(columnRemoved[0], 'columnRemoved[0]').path).toBe('alpha.b');
 
     const prevTable = snap({
       tables: { alpha: { a: 'text' } },
@@ -109,10 +114,12 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
       snap({ tables: { alpha: { a: 'text' } } })
     );
     expect(ruleNames(tableRemoved)).toEqual(['retired-entry-removed']);
-    expect(tableRemoved[0]!.severity).toBe('fatal');
-    expect(tableRemoved[0]!.path).toBe('beta');
+    expect(present(tableRemoved[0], 'tableRemoved[0]').severity).toBe('fatal');
+    expect(present(tableRemoved[0], 'tableRemoved[0]').path).toBe('beta');
   });
+});
 
+describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
   test('a unique index on an existing table is refused', () => {
     const prev = snap({ tables: { alpha: { a: 'text' } } });
     const next = snap({
@@ -122,7 +129,7 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
 
     const violations = diffSnapshots(prev, next);
     expect(ruleNames(violations)).toEqual(['unique-index-added']);
-    expect(violations[0]!.severity).toBe('fatal');
+    expect(present(violations[0], 'violations[0]').severity).toBe('fatal');
     expect(() => assertEvolvable(prev, next)).toThrow('unique-index-added');
   });
 
@@ -145,7 +152,7 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
 
     const violations = diffSnapshots(prev, next);
     expect(ruleNames(violations)).toEqual(['physical-override-added']);
-    expect(violations[0]!.severity).toBe('warning');
+    expect(present(violations[0], 'violations[0]').severity).toBe('warning');
 
     const warnings = assertEvolvable(prev, next);
     expect(ruleNames(warnings)).toEqual(['physical-override-added']);
@@ -163,7 +170,9 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
     expect(() => assertEvolvable(same, same)).not.toThrow();
     expect(assertEvolvable(same, same)).toEqual([]);
   });
+});
 
+describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
   test('several fatal problems are all reported in one throw', () => {
     const prev = snap({ tables: { alpha: { a: 'text', b: 'text' } } });
     const next = snap({ tables: { alpha: { a: 'integer' } } });
@@ -202,7 +211,9 @@ describe('diffSnapshots / assertEvolvable over registerTables schemas', () => {
     );
     expect(diffSnapshots(prev.snapshot(), tombstoned.snapshot())).toEqual([]);
   });
+});
 
+describe('diffSnapshots / assertEvolvable over registerTables schemas', () => {
   test('column removal: fatal without a retiredColumns entry, clean with one', () => {
     const prev = registerTables([
       defineTable({
@@ -217,7 +228,7 @@ describe('diffSnapshots / assertEvolvable over registerTables schemas', () => {
 
     const violations = diffSnapshots(prev.snapshot(), dropped.snapshot());
     expect(ruleNames(violations)).toEqual(['column-removed']);
-    expect(violations[0]!.path).toBe('alpha.b');
+    expect(present(violations[0], 'violations[0]').path).toBe('alpha.b');
 
     const tombstoned = registerTables([
       defineTable({

@@ -1,9 +1,5 @@
-import type axe from 'axe-core';
-
 export async function auditQuoridorAccessibility() {
-  const result = await (window as unknown as { axe: typeof axe }).axe.run(
-    '#storybook-root'
-  );
+  const result = await window.axe.run('#storybook-root');
   const nodes = result.incomplete
     .filter((rule) => rule.id === 'color-contrast')
     .flatMap((rule) => rule.nodes);

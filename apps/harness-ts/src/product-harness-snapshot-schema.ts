@@ -124,6 +124,12 @@ export const productHarnessMockingbirdPostgresDumpSchema = z.object({
     .refine((b64) => b64HasMagic(b64, hasPgmmMagic)),
 });
 
+export const productHarnessRoomDumpSchema = z.object({
+  entries: z.array(z.unknown()).optional(),
+  dedup: z.record(z.string(), z.unknown()).optional(),
+  liveCheckpoint: z.unknown().optional(),
+});
+
 export const productHarnessClientKvDumpSchema = z.record(
   z.string(),
   z.string()

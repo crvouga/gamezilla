@@ -8,38 +8,46 @@ import { HARNESS_CHESS_PUZZLES_WEB_CSV } from './chess-puzzles-web-fixture';
 
 const BATCH_SIZE = 50;
 
-function splitCsvLine(line: string): string[] {
-  const cells: string[] = [];
-  let cur = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i] ?? '';
-    if (inQuotes) {
-      if (ch === '"') {
-        if (line[i + 1] === '"') {
-          cur += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cur += ch;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inQuotes = true;
-      continue;
-    }
-    if (ch === ',') {
-      cells.push(cur);
-      cur = '';
-      continue;
-    }
-    cur += ch;
+type CsvScan = {
+  readonly cells: readonly string[];
+  readonly cur: string;
+  readonly inQuotes: boolean;
+  readonly pendingQuote: boolean;
+};
+
+const EMPTY_SCAN: CsvScan = {
+  cells: [],
+  cur: '',
+  inQuotes: false,
+  pendingQuote: false,
+};
+
+function scanUnquoted(scan: CsvScan, ch: string): CsvScan {
+  if (ch === '"') return { ...scan, inQuotes: true };
+  if (ch === ',') return { ...scan, cells: [...scan.cells, scan.cur], cur: '' };
+  return { ...scan, cur: scan.cur + ch };
+}
+
+function scanCsvChar(scan: CsvScan, ch: string): CsvScan {
+  if (scan.pendingQuote) {
+    if (ch === '"')
+      return { ...scan, cur: scan.cur + '"', pendingQuote: false };
+    return scanUnquoted({ ...scan, inQuotes: false, pendingQuote: false }, ch);
   }
-  cells.push(cur);
-  return cells;
+  if (!scan.inQuotes) return scanUnquoted(scan, ch);
+  if (ch === '"') return { ...scan, pendingQuote: true };
+  return { ...scan, cur: scan.cur + ch };
+}
+
+function splitCsvLine(line: string): string[] {
+  const end = [...line].reduce(scanCsvChar, EMPTY_SCAN);
+  return [...end.cells, end.cur];
+}
+
+function batchesOf<Row>(rows: readonly Row[], size: number): Row[][] {
+  return Array.from({ length: Math.ceil(rows.length / size) }, (_, index) =>
+    rows.slice(index * size, (index + 1) * size)
+  );
 }
 
 export function parseHarnessChessPuzzleCsv(
@@ -88,8 +96,7 @@ export async function seedHarnessChessPuzzlesWeb(
     if (row !== null) rows.push(row);
   }
   const fastPath = new PuzzleSeedFastPath(args.sqlClient);
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = rows.slice(i, i + BATCH_SIZE);
+  for (const batch of batchesOf(rows, BATCH_SIZE)) {
     await fastPath.insertPuzzleTableRows(batch, {
       createId: args.createId,
       now: args.now,

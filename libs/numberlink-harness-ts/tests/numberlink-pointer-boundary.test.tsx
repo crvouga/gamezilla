@@ -4,8 +4,19 @@ import {
   FIVE_BY_FIVE,
   PATH_1,
 } from '@libs/numberlink-client-ts/numberlink-player.example';
+import { decodeNumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-definition';
+import { decodeNumberlinkState } from '@libs/numberlink-shared-ts/numberlink-state';
 import { fireEvent } from '@solidjs/testing-library';
+import { isNumberlinkAction } from '../src/numberlink-fixtures';
 import { playerFixture, renderNumberlink } from './numberlink-client-fixture';
+
+function savedPairIds(definition: string, state: string): string[] {
+  const board = decodeNumberlinkDefinition(definition);
+  if (!board.valid) throw new Error('The test definition cannot be read');
+  const saved = decodeNumberlinkState(board.value, state);
+  if (!saved.valid) throw new Error('The saved state cannot be read');
+  return saved.value.paths.map((path) => path.pairId);
+}
 
 // regression: numberlink-stationary-tap-erases-path
 test('a stationary endpoint tap preserves the saved path', () => {
@@ -87,9 +98,7 @@ test('dragging across a saved pipe previews it retracting and one release cuts i
     f.pointer('pointermove', 1);
     f.pointer('pointerup', 1);
     expect(f.actions).toHaveLength(2);
-    const paths = (JSON.parse(f.state()) as { paths: { pairId: string }[] })
-      .paths;
-    expect(paths.map((path) => path.pairId)).toEqual(['pair-2']);
+    expect(savedPairIds(f.definition, f.state())).toEqual(['pair-2']);
   } finally {
     f.view.unmount();
   }
@@ -140,10 +149,9 @@ test('cutting the middle of a pipe keeps the part still attached to its start', 
       board.querySelector('[data-path="pair-1"]')?.getAttribute('points')
     ).toBe('50,50 150,50 250,50 350,50');
     pointer('pointerup', 8);
-    const action = JSON.parse(actions[0] ?? 'null') as {
-      pairId: string;
-      cells: unknown[];
-    };
+    const action: unknown = JSON.parse(actions[0] ?? 'null');
+    if (!isNumberlinkAction(action))
+      throw new Error('The stroke did not emit a Numberlink action');
     expect(action.pairId).toBe('pair-3');
     expect(action.cells).toHaveLength(4);
   } finally {

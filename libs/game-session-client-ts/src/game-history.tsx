@@ -10,6 +10,7 @@ import {
 } from '@libs/spaces-client-ts/spaces-nav-context';
 import { useSpaceDecision } from '@libs/spaces-client-ts/use-space-decision';
 import { t } from '@lingui/core/macro';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   useGamePresentation,
   useTurnGames,
@@ -66,6 +67,28 @@ function useReplayMoves() {
   };
 }
 
+type GamePresentationAt = ReturnType<ReturnType<typeof useGamePresentation>>;
+
+function reviewPosition(record: GameHistoryRecord, ply: number): string {
+  if (ply === 0) return record.moves[0]?.before ?? record.position;
+  return present(record.moves[ply - 1], 'props.record.moves[ply() - 1]').after;
+}
+
+function reviewPlayers(
+  record: GameHistoryRecord,
+  game: GamePresentationAt,
+  myId: string
+): readonly GameReplayPlayer[] {
+  return record.participants.map((participant) => ({
+    ...historyPlayer(participant),
+    sideLabel: game.sideLabel(participant.side),
+    swatch: frameSwatch(game.frame.seats.look(participant.side)),
+    winner:
+      record.result === 'won' && record.winners.includes(participant.side),
+    you: participant.person !== '' && participant.person === myId,
+  }));
+}
+
 function RecordReview(props: {
   record: GameHistoryRecord;
   onBack: () => void;
@@ -79,20 +102,9 @@ function RecordReview(props: {
     props.record.participants.find(
       (participant) => participant.person === myId()
     )?.side ?? 'white';
-  const position = () =>
-    ply() === 0
-      ? (props.record.moves[0]?.before ?? props.record.position)
-      : props.record.moves[ply() - 1]!.after;
+  const position = () => reviewPosition(props.record, ply());
   const players = createMemo((): readonly GameReplayPlayer[] =>
-    props.record.participants.map((participant) => ({
-      ...historyPlayer(participant),
-      sideLabel: game().sideLabel(participant.side),
-      swatch: frameSwatch(game().frame.seats.look(participant.side)),
-      winner:
-        props.record.result === 'won' &&
-        props.record.winners.includes(participant.side),
-      you: participant.person !== '' && participant.person === myId(),
-    }))
+    reviewPlayers(props.record, game(), myId())
   );
   const replay = createMemo(() => replayMoves(props.record));
   const Board = dynamic(() => presentation(position()).Board);
@@ -131,6 +143,35 @@ function RecordReview(props: {
   );
 }
 
+type RecordEnding = ReturnType<typeof useGameRecordEnding>;
+
+function historyRow(
+  record: GameHistoryRecord,
+  myId: string,
+  recordEnding: RecordEnding
+): GameHistoryRow {
+  const outcome = recordOutcome(record, myId);
+  const unclaimedWin = outcome === null && record.result === 'won';
+  return {
+    id: record.id,
+    players: record.participants
+      .filter(
+        (participant) =>
+          (outcome === null || participant.person !== myId) &&
+          (participant.person !== '' || participant.bot || participant.local)
+      )
+      .map(historyPlayer),
+    outcome,
+    label: unclaimedWin ? '' : recordEnding(record),
+    winners: unclaimedWin
+      ? record.participants
+          .filter((participant) => record.winners.includes(participant.side))
+          .map(historyPlayer)
+      : [],
+    endedAt: record.endedAt,
+  };
+}
+
 function AllowedGameHistory(props: {
   gameId: string;
   onBack: () => void;
@@ -142,35 +183,7 @@ function AllowedGameHistory(props: {
   const [selected, select] = createSignal<GameHistoryRecord | null>(null);
   const choices = useGameChoicesName();
   const rows = createMemo((): readonly GameHistoryRow[] =>
-    model.records().map((record) => {
-      const outcome = recordOutcome(record, myId());
-      return {
-        id: record.id,
-        players: record.participants
-          .filter(
-            (participant) =>
-              (outcome === null || participant.person !== myId()) &&
-              (participant.person !== '' ||
-                participant.bot ||
-                participant.local)
-          )
-          .map(historyPlayer),
-        outcome,
-        label:
-          outcome === null && record.result === 'won'
-            ? ''
-            : recordEnding(record),
-        winners:
-          outcome === null && record.result === 'won'
-            ? record.participants
-                .filter((participant) =>
-                  record.winners.includes(participant.side)
-                )
-                .map(historyPlayer)
-            : [],
-        endedAt: record.endedAt,
-      };
-    })
+    model.records().map((record) => historyRow(record, myId(), recordEnding))
   );
   return (
     <Show

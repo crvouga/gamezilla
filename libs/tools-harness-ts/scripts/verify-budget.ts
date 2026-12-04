@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { verificationTimeLimitsEnabled } from '@pkgs/quint-shared-ts/wall';
+import { jsonField } from './json-fields';
 import {
   profileBudgetSeconds,
   profileDeadlineSeconds,
@@ -91,18 +92,12 @@ export function gateExitCode(input: {
   return input.code ?? 1;
 }
 
-type SummaryTask = {
-  readonly hash?: unknown;
-  readonly taskId?: unknown;
-  readonly cache?: { readonly status?: unknown };
-  readonly execution?: {
-    readonly exitCode?: unknown;
-    readonly startTime?: unknown;
-    readonly endTime?: unknown;
-  };
-};
+export type RunSummary = { readonly tasks?: readonly unknown[] };
 
-export type RunSummary = { readonly tasks?: readonly SummaryTask[] };
+function runSummaryOf(value: unknown): RunSummary {
+  const tasks = jsonField(value, 'tasks');
+  return Array.isArray(tasks) ? { tasks } : {};
+}
 
 export type TaskOverrun = {
   readonly taskId: string;
@@ -110,10 +105,11 @@ export type TaskOverrun = {
   readonly budgetSeconds: number;
 };
 
-function executedSeconds(task: SummaryTask): number | null {
-  if (task.cache?.status === 'HIT') return null;
-  const start = task.execution?.startTime;
-  const end = task.execution?.endTime;
+function executedSeconds(task: unknown): number | null {
+  if (jsonField(jsonField(task, 'cache'), 'status') === 'HIT') return null;
+  const execution = jsonField(task, 'execution');
+  const start = jsonField(execution, 'startTime');
+  const end = jsonField(execution, 'endTime');
   if (typeof start !== 'number' || typeof end !== 'number') return null;
   if (end < start) return null;
   return Math.round((end - start) / 1000);
@@ -126,7 +122,7 @@ export function findBudgetOverruns(
 ): readonly TaskOverrun[] {
   const overruns: TaskOverrun[] = [];
   for (const task of summary.tasks ?? []) {
-    const taskId = task.taskId;
+    const taskId = jsonField(task, 'taskId');
     if (typeof taskId !== 'string') continue;
     const seconds = executedSeconds(task);
     if (seconds === null) continue;
@@ -143,7 +139,7 @@ export function slowestExecuted(
 ): readonly TaskOverrun[] {
   const rows: TaskOverrun[] = [];
   for (const task of summary.tasks ?? []) {
-    const taskId = task.taskId;
+    const taskId = jsonField(task, 'taskId');
     if (typeof taskId !== 'string') continue;
     const seconds = executedSeconds(task);
     if (seconds === null) continue;
@@ -181,7 +177,7 @@ export function readLatestRunSummary(repoRoot: string): RunSummary | null {
   }
   if (newest === null) return null;
   try {
-    return JSON.parse(readFileSync(newest.path, 'utf8')) as RunSummary;
+    return runSummaryOf(JSON.parse(readFileSync(newest.path, 'utf8')));
   } catch {
     return null;
   }

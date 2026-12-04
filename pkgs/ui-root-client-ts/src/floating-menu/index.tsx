@@ -137,6 +137,60 @@ function StableFloatingMenuRow(props: {
   );
 }
 
+function FloatingMenuList(props: {
+  content: FloatingMenuContent;
+  label: string | undefined;
+  active: boolean;
+  onClose: () => void;
+  setHost: (el: HTMLElement | undefined) => void;
+}): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <Popover
+      defaultOpen
+      modal={false}
+      dismissible={false}
+      onOpenChange={(open) => {
+        if (!open && props.active) props.onClose();
+      }}
+    >
+      <PopoverContent
+        inline
+        initialFocus="none"
+        render={(attrs) => <div {...attrs} role="menu" />}
+        finalFocus="none"
+        class="box surfaceEnter rounded-card border border-border py-2 bg-surface-overlay shadow-float"
+        ref={(el) => {
+          props.setHost(el);
+        }}
+        aria-label={props.label}
+        tabindex={-1}
+        onKeyDown={(ev) => onMenuKeyDown(ev.currentTarget, ev)}
+      >
+        <Show when={props.content.header}>
+          {(header) => <FloatingMenuHeader header={header()} />}
+        </Show>
+        <For each={props.content.rows.map((row) => row.id)}>
+          {(id) => (
+            <StableFloatingMenuRow
+              id={id}
+              rows={props.content.rows}
+              onSelect={(row) => {
+                cue(
+                  row.cue ??
+                    (row.tone === 'destructive' ? 'press-destructive' : 'pick')
+                );
+                row.onClick?.();
+                props.onClose();
+              }}
+            />
+          )}
+        </For>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function FloatingMenuPanel(props: {
   position: FloatingMenuPosition;
   width: number;
@@ -146,7 +200,6 @@ function FloatingMenuPanel(props: {
   active: boolean;
   onClose: () => void;
 }): JSX.Element {
-  const cue = useUiCue();
   let hostEl: HTMLElement | undefined;
   useMenuFocus(
     () => hostEl,
@@ -165,50 +218,15 @@ function FloatingMenuPanel(props: {
       {...dataAttrs({ component: 'FloatingMenuPanel' })}
     >
       <OnColorReset>
-        <Popover
-          defaultOpen
-          modal={false}
-          dismissible={false}
-          onOpenChange={(open) => {
-            if (!open && props.active) props.onClose();
+        <FloatingMenuList
+          content={props.content}
+          label={props.label}
+          active={props.active}
+          onClose={props.onClose}
+          setHost={(el) => {
+            hostEl = el;
           }}
-        >
-          <PopoverContent
-            inline
-            initialFocus="none"
-            render={(attrs) => <div {...attrs} role="menu" />}
-            finalFocus="none"
-            class="box surfaceEnter rounded-card border border-border py-2 bg-surface-overlay shadow-float"
-            ref={(el) => {
-              hostEl = el;
-            }}
-            aria-label={props.label}
-            tabindex={-1}
-            onKeyDown={(ev) => onMenuKeyDown(ev.currentTarget, ev)}
-          >
-            <Show when={props.content.header}>
-              {(header) => <FloatingMenuHeader header={header()} />}
-            </Show>
-            <For each={props.content.rows.map((row) => row.id)}>
-              {(id) => (
-                <StableFloatingMenuRow
-                  id={id}
-                  rows={props.content.rows}
-                  onSelect={(row) => {
-                    cue(
-                      row.cue ??
-                        (row.tone === 'destructive'
-                          ? 'press-destructive'
-                          : 'pick')
-                    );
-                    row.onClick?.();
-                    props.onClose();
-                  }}
-                />
-              )}
-            </For>
-          </PopoverContent>
-        </Popover>
+        />
         <Show when={props.notice}>
           {(notice) => (
             <p
@@ -222,6 +240,42 @@ function FloatingMenuPanel(props: {
       </OnColorReset>
     </div>
   );
+}
+
+function createFloatingMenuAnchor(args: {
+  props: FloatingMenuProps;
+  hostFrame: ReturnType<typeof useSurfaceStackHostFrame>;
+}) {
+  const { props, hostFrame } = args;
+  const [layoutEpoch, setLayoutEpoch] = createSignal(0);
+  const openAnchor = (): Element | undefined => {
+    const anchor = props.anchor;
+    return props.open && anchor instanceof Element ? anchor : undefined;
+  };
+  createEffect(openAnchor, (anchor) => {
+    if (anchor === undefined) return undefined;
+    const bump = (): void => {
+      setLayoutEpoch((n) => n + 1);
+    };
+    anchor.addEventListener(ELEMENT_LAYOUT_EVENT, bump);
+    return () => anchor.removeEventListener(ELEMENT_LAYOUT_EVENT, bump);
+  });
+  const localAnchor = createMemo((): LayoutRect | null => {
+    layoutEpoch();
+    if (!props.open) return null;
+    const rect = resolveAnchorRect(props.anchor);
+    return rect === null ? null : windowRectToHostLocal(rect, hostFrame());
+  });
+  const heldAnchor = createMemo(
+    (prev: LayoutRect | null | undefined): LayoutRect | null =>
+      localAnchor() ?? prev ?? null
+  );
+  const presence = createPresence(() => localAnchor() !== null, {
+    open: 'menu-open',
+  });
+  const shownAnchor = (): LayoutRect | null =>
+    presence.mounted() ? heldAnchor() : null;
+  return { presence, shownAnchor };
 }
 
 /**
@@ -251,34 +305,10 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
   const isTop = useIsTopSurface(surfaceId);
   const hostFrame = useSurfaceStackHostFrame();
   const layout = useThemeLayout();
-  const [layoutEpoch, setLayoutEpoch] = createSignal(0);
-  const openAnchor = (): Element | undefined => {
-    const anchor = props.anchor;
-    return props.open && anchor instanceof Element ? anchor : undefined;
-  };
-  createEffect(openAnchor, (anchor) => {
-    if (anchor === undefined) return undefined;
-    const bump = (): void => {
-      setLayoutEpoch((n) => n + 1);
-    };
-    anchor.addEventListener(ELEMENT_LAYOUT_EVENT, bump);
-    return () => anchor.removeEventListener(ELEMENT_LAYOUT_EVENT, bump);
+  const { presence, shownAnchor } = createFloatingMenuAnchor({
+    props,
+    hostFrame,
   });
-  const localAnchor = createMemo((): LayoutRect | null => {
-    layoutEpoch();
-    if (!props.open) return null;
-    const rect = resolveAnchorRect(props.anchor);
-    return rect === null ? null : windowRectToHostLocal(rect, hostFrame());
-  });
-  const heldAnchor = createMemo(
-    (prev: LayoutRect | null | undefined): LayoutRect | null =>
-      localAnchor() ?? prev ?? null
-  );
-  const presence = createPresence(() => localAnchor() !== null, {
-    open: 'menu-open',
-  });
-  const shownAnchor = (): LayoutRect | null =>
-    presence.mounted() ? heldAnchor() : null;
   const width = (): number => props.width ?? FLOATING_MENU_DEFAULT_WIDTH;
   const position = (anchor: LayoutRect): FloatingMenuPosition => {
     const host = hostFrame();

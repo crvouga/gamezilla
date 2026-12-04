@@ -1,6 +1,7 @@
 // @io-wall-ok process environment
 
 import { afterAll, afterEach } from 'bun:test';
+import type { AsyncLocalStorage as NodeAsyncLocalStorage } from 'node:async_hooks';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { setDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
@@ -12,11 +13,12 @@ import { createNodeTelemetry } from '@pkgs/observability-root-server-ts/node-nod
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { NdjsonSpanExporter } from '@pkgs/observability-runtime-shared-ts/ndjson-exporter';
 
-const nativeContext = globalThis as typeof globalThis & {
-  AsyncLocalStorage?: typeof AsyncLocalStorage;
-};
-if (typeof nativeContext.AsyncLocalStorage !== 'function')
-  nativeContext.AsyncLocalStorage = AsyncLocalStorage;
+declare global {
+  var AsyncLocalStorage: typeof NodeAsyncLocalStorage | undefined;
+}
+
+if (typeof globalThis.AsyncLocalStorage !== 'function')
+  globalThis.AsyncLocalStorage = AsyncLocalStorage;
 
 process.env['VITE_TEST_HOOKS'] = '1';
 process.env['HARNESS_WITH_DOM'] = process.env['HARNESS_WITH_DOM'] ?? '1';

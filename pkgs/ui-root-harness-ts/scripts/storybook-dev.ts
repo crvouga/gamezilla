@@ -5,80 +5,124 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { storybookNetwork } from '../storybook/network';
 
+type Manifest = {
+  pid: number;
+  status: string;
+  localUrl: string;
+};
+
+const READY_POLL_LIMIT = 1_000_000;
+
 const pkg = join(import.meta.dirname, '..');
 const network = storybookNetwork(process.env);
 const localUrl = `http://${network.host}:${network.port}`;
 const manifestPath = join(pkg, '.cache/storybook-dev.json');
 mkdirSync(dirname(manifestPath), { recursive: true });
-if (existsSync(manifestPath)) {
-  const previous = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-    pid: number;
-    status: string;
-    localUrl: string;
-  };
-  let active = false;
-  try {
-    process.kill(previous.pid, 0);
-    active = previous.status !== 'stopped';
-  } catch {}
-  if (active)
-    throw new Error(
-      `Storybook is already starting or running at ${previous.localUrl}. Stop local services or use another worktree.`
-    );
+
+function isManifest(value: unknown): value is Manifest {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'pid' in value &&
+    typeof value.pid === 'number' &&
+    'status' in value &&
+    typeof value.status === 'string' &&
+    'localUrl' in value &&
+    typeof value.localUrl === 'string'
+  );
 }
+
+function readManifest(path: string): Manifest | undefined {
+  if (!existsSync(path)) return undefined;
+  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  return isManifest(parsed) ? parsed : undefined;
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function assertNoActiveStorybook(path: string): void {
+  const previous = readManifest(path);
+  if (previous === undefined) return;
+  if (previous.status === 'stopped' || !isProcessAlive(previous.pid)) return;
+  throw new Error(
+    `Storybook is already starting or running at ${previous.localUrl}. Stop local services or use another worktree.`
+  );
+}
+
 function record(status: 'starting' | 'ready' | 'stopped') {
   writeFileSync(
     manifestPath,
     `${JSON.stringify({ status, pid: process.pid, host: network.host, port: network.port, localUrl }, null, 2)}\n`
   );
 }
-record('starting');
-console.log(`[storybook] Local: ${localUrl}`);
-const require = createRequire(import.meta.url);
-const cli = join(
-  dirname(require.resolve('storybook/package.json')),
-  'dist/bin/dispatcher.js'
-);
-const child = spawn(
-  process.execPath,
-  [
-    cli,
-    'dev',
-    '--ci',
-    '--no-open',
-    '--exact-port',
-    '-c',
-    'storybook',
-    '--host',
-    network.host,
-    '-p',
-    String(network.port),
-    ...process.argv.slice(2),
-  ],
-  { cwd: pkg, stdio: 'inherit' }
-);
-const stop = () => child.kill('SIGTERM');
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
-let exited = false;
-async function ready() {
-  while (!exited) {
-    try {
-      const response = await fetch(`${localUrl}/index.json`, {
-        signal: AbortSignal.timeout(1000),
-      });
-      if (response.ok) {
-        record('ready');
-        return;
-      }
-    } catch {}
+
+async function isStorybookReady(): Promise<boolean> {
+  try {
+    const response = await fetch(`${localUrl}/index.json`, {
+      signal: AbortSignal.timeout(1000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function pollUntilReady(hasExited: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < READY_POLL_LIMIT && !hasExited(); attempt++) {
+    if (await isStorybookReady()) {
+      record('ready');
+      return;
+    }
     await Bun.sleep(100);
   }
 }
-void ready();
-const code = await new Promise<number>((resolve, reject) => {
-  child.once('error', reject);
-  child.once('exit', (status) => resolve(status ?? 1));
-});
-exited = true;
-record('stopped');
-process.exit(code);
+
+async function main(): Promise<number> {
+  assertNoActiveStorybook(manifestPath);
+  record('starting');
+  process.stdout.write(`[storybook] Local: ${localUrl}\n`);
+  const require = createRequire(import.meta.url);
+  const cli = join(
+    dirname(require.resolve('storybook/package.json')),
+    'dist/bin/dispatcher.js'
+  );
+  const child = spawn(
+    process.execPath,
+    [
+      cli,
+      'dev',
+      '--ci',
+      '--no-open',
+      '--exact-port',
+      '-c',
+      'storybook',
+      '--host',
+      network.host,
+      '-p',
+      String(network.port),
+      ...process.argv.slice(2),
+    ],
+    { cwd: pkg, stdio: 'inherit' }
+  );
+  const stop = () => child.kill('SIGTERM');
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    process.on(signal, stop);
+  let exited = false;
+  void pollUntilReady(() => exited);
+  const code = await new Promise<number>((resolve, reject) => {
+    child.once('error', reject);
+    child.once('exit', (status) => resolve(status ?? 1));
+  });
+  exited = true;
+  record('stopped');
+  return code;
+}
+
+process.exit(await main());

@@ -5,7 +5,25 @@ import { storedSpacePresence } from '@libs/spaces-shared-ts/stored-space-presenc
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { z } from 'zod';
+
+function isRecordRow<T extends Record<string, unknown>>(
+  row: unknown
+): row is T {
+  return typeof row === 'object' && row !== null && !Array.isArray(row);
+}
+
+async function queryRecordRows<T extends Record<string, unknown>>(
+  ctx: QueryCtx,
+  query: Sql<T>
+): Promise<T[]> {
+  const rows = await ctx.db.query(query);
+  if (!rows.every(isRecordRow<T>)) {
+    throw new Error('multiplayer space query returned a non-record row');
+  }
+  return rows;
+}
 
 export const multiplayerSpaceQuery = defineQuery({
   name: 'chessMultiplayerSpace',
@@ -14,7 +32,8 @@ export const multiplayerSpaceQuery = defineQuery({
   sampleParams: { spaceId: 'friday-chess' },
   async authorize(ctx, params) {
     const db = {
-      query: <T>(query: Sql<T>) => ctx.db.query(query) as Promise<T[]>,
+      query: <T extends Record<string, unknown>>(query: Sql<T>) =>
+        queryRecordRows(ctx, query),
     };
     const actor = {
       memberId: ctx.env.actorId,

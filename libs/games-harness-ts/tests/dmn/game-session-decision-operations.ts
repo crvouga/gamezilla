@@ -27,6 +27,7 @@ import {
   type GameSide,
   gameSides,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 import {
   choice,
   createDecisionRoom,
@@ -61,61 +62,85 @@ async function fillExtraSides(w: RoomWorld) {
     await choice(w, person, readyFor(w, side));
   }
 }
-async function prepare(w: RoomWorld, capability: string): Promise<void> {
-  const join = (memberId: string) =>
-    w.node.services.send(
-      `space:${SPACE_ID}`,
-      w.nextId(),
-      ApplySpaceMembership({ memberId, change: 'joined' })
-    );
-  await join(w.host);
-  await join(PEER);
-  const actor = memberIdOf(w.c);
-  if (spacePresenceOf(w.c.input) === 'guest') await join(actor);
-  if (capability === 'create a game session') return;
-  const botSetup =
+async function joinMember(w: RoomWorld, memberId: string): Promise<void> {
+  await w.node.services.send(
+    `space:${SPACE_ID}`,
+    w.nextId(),
+    ApplySpaceMembership({ memberId, change: 'joined' })
+  );
+}
+
+async function joinParticipants(w: RoomWorld, actor: string): Promise<void> {
+  await joinMember(w, w.host);
+  await joinMember(w, PEER);
+  if (spacePresenceOf(w.c.input) === 'guest') await joinMember(w, actor);
+}
+
+function botSetupRequested(w: RoomWorld, capability: string): boolean {
+  return (
     capability === 'configure a game session bot' ||
-    (capability === 'configure a game session' && !isTurnHarnessGame(w.game));
-  await choice(w, w.host, {
-    operation: 'create',
-    mode: botSetup ? 'vs-bot' : 'vs-human',
-    game: w.game.shared.id,
-  });
-  if (capability === 'join a game session' && actor === w.host)
-    await choice(w, w.host, { operation: 'release', side: 'white' });
-  if (capability === 'start a game session') {
-    await choice(w, PEER, { operation: 'claim', side: 'black' });
-    await choice(w, PEER, readyFor(w, 'black'));
-    await fillExtraSides(w);
-    await choice(w, w.host, readyFor(w, 'white'));
-    return;
-  }
-  if (
-    capability === 'cancel a game session' &&
-    spacePresenceOf(w.c.input) === 'guest'
-  ) {
-    await choice(w, actor, { operation: 'claim', side: 'black' });
-    await fillExtraSides(w);
-    await choice(w, actor, readyFor(w, 'black'));
-    await choice(w, w.host, readyFor(w, 'white'));
-    await choice(w, w.host, { operation: 'start' });
-    return;
-  }
-  if (capability !== 'play a game session') return;
-  if (spacePresenceOf(w.c.input) === 'guest') {
+    (capability === 'configure a game session' && !isTurnHarnessGame(w.game))
+  );
+}
+
+async function claimAndReadyPeerSides(w: RoomWorld): Promise<void> {
+  await choice(w, PEER, { operation: 'claim', side: 'black' });
+  await choice(w, PEER, readyFor(w, 'black'));
+  await fillExtraSides(w);
+}
+
+async function readyWhiteHost(w: RoomWorld): Promise<void> {
+  await choice(w, w.host, readyFor(w, 'white'));
+}
+
+async function cancelAsGuest(w: RoomWorld, actor: string): Promise<void> {
+  await choice(w, actor, { operation: 'claim', side: 'black' });
+  await fillExtraSides(w);
+  await choice(w, actor, readyFor(w, 'black'));
+  await readyWhiteHost(w);
+  await choice(w, w.host, { operation: 'start' });
+}
+
+async function playOpponents(w: RoomWorld, actor: string): Promise<void> {
+  const guest = spacePresenceOf(w.c.input) === 'guest';
+  if (guest) {
     await choice(w, w.host, { operation: 'open', side: 'white' });
     await choice(w, actor, { operation: 'claim', side: 'white' });
   }
   await choice(w, PEER, { operation: 'claim', side: 'black' });
   await fillExtraSides(w);
   await choice(w, PEER, readyFor(w, 'black'));
-  await choice(
-    w,
-    spacePresenceOf(w.c.input) === 'guest' ? actor : w.host,
-    readyFor(w, 'white')
-  );
+  await choice(w, guest ? actor : w.host, readyFor(w, 'white'));
   await choice(w, w.host, { operation: 'start' });
 }
+
+async function prepare(w: RoomWorld, capability: string): Promise<void> {
+  const actor = memberIdOf(w.c);
+  await joinParticipants(w, actor);
+  if (capability === 'create a game session') return;
+  await choice(w, w.host, {
+    operation: 'create',
+    mode: botSetupRequested(w, capability) ? 'vs-bot' : 'vs-human',
+    game: w.game.shared.id,
+  });
+  if (capability === 'join a game session' && actor === w.host)
+    await choice(w, w.host, { operation: 'release', side: 'white' });
+  if (capability === 'start a game session') {
+    await claimAndReadyPeerSides(w);
+    await readyWhiteHost(w);
+    return;
+  }
+  if (
+    capability === 'cancel a game session' &&
+    spacePresenceOf(w.c.input) === 'guest'
+  ) {
+    await cancelAsGuest(w, actor);
+    return;
+  }
+  if (capability !== 'play a game session') return;
+  await playOpponents(w, actor);
+}
+
 function botDifficultiesOf(game: HarnessGame): readonly BotDifficulty[] {
   const capabilities = isTurnHarnessGame(game)
     ? game.shared.turnGame.capabilities
@@ -130,44 +155,58 @@ function offers(game: HarnessGame, capability: string): boolean {
   );
 }
 
+type InputBuilder = (game: HarnessGame) => GameSessionInput | null;
+
+const INPUT_BUILDERS = new Map<string, InputBuilder>([
+  [
+    'create a game session',
+    (game) => ({ operation: 'create', mode: 'vs-human', game: game.shared.id }),
+  ],
+  [
+    'configure a game session',
+    (game) =>
+      isTurnHarnessGame(game)
+        ? { operation: 'clock', minutes: 5, increment: 2 }
+        : { operation: 'difficulty', side: 'black', difficulty: 'easy' },
+  ],
+  [
+    'invite a game session participant',
+    () => ({ operation: 'invite', side: 'black', person: PEER }),
+  ],
+  [
+    'configure a game session bot',
+    (game) => ({
+      operation: 'difficulty',
+      side: 'black',
+      difficulty: present(
+        botDifficultiesOf(game)[0],
+        'botDifficultiesOf(game)[0]'
+      ),
+    }),
+  ],
+  ['start a game session', () => ({ operation: 'start' })],
+  ['cancel a game session', () => ({ operation: 'cancel' })],
+  ['join a game session', () => ({ operation: 'claim', side: 'black' })],
+  ['play a game session', (game) => firstMoveInput(game)],
+  ['watch a game session', () => null],
+]);
+
+function firstMoveInput(game: HarnessGame): GameSessionInput | null {
+  if (!isTurnHarnessGame(game)) return null;
+  const move = game.fixtures.firstSideVictory[0];
+  if (move === undefined) throw new Error(`${game.label} has no first move`);
+  return { operation: 'move', uci: move, ply: 0 };
+}
+
 function inputFor(
   game: HarnessGame,
   capability: string
 ): GameSessionInput | null {
-  switch (capability) {
-    case 'create a game session':
-      return { operation: 'create', mode: 'vs-human', game: game.shared.id };
-    case 'configure a game session':
-      return isTurnHarnessGame(game)
-        ? { operation: 'clock', minutes: 5, increment: 2 }
-        : { operation: 'difficulty', side: 'black', difficulty: 'easy' };
-    case 'invite a game session participant':
-      return { operation: 'invite', side: 'black', person: PEER };
-    case 'configure a game session bot':
-      return {
-        operation: 'difficulty',
-        side: 'black',
-        difficulty: botDifficultiesOf(game)[0]!,
-      };
-    case 'start a game session':
-      return { operation: 'start' };
-    case 'cancel a game session':
-      return { operation: 'cancel' };
-    case 'join a game session':
-      return { operation: 'claim', side: 'black' };
-    case 'play a game session': {
-      if (!isTurnHarnessGame(game)) return null;
-      const move = game.fixtures.firstSideVictory[0];
-      if (move === undefined)
-        throw new Error(`${game.label} has no first move`);
-      return { operation: 'move', uci: move, ply: 0 };
-    }
-    case 'watch a game session':
-      return null;
-    default:
-      throw new Error(`no operation for ${capability}`);
-  }
+  const build = INPUT_BUILDERS.get(capability);
+  if (build === undefined) throw new Error(`no operation for ${capability}`);
+  return build(game);
 }
+
 export async function seedGameSessionDecision(c: ServerCase): Promise<void> {
   await seedPlaceInSpace(c);
   const at = new Date(c.nowMs).toISOString();

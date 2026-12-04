@@ -36,16 +36,14 @@ type Step = {
 const OPS = ['set', 'get', 'delete'] as const;
 const KEYS = [0, 1, 2, 3];
 
-function* everyScript(length: number): Generator<readonly Step[]> {
-  if (length === 0) {
-    yield [];
-    return;
+function everyScript(length: number): Step[][] {
+  let scripts: Step[][] = [[]];
+  for (let depth = 0; depth < length; depth++) {
+    scripts = scripts.flatMap((shorter) =>
+      OPS.flatMap((op) => KEYS.map((key) => [...shorter, { op, key }]))
+    );
   }
-  for (const shorter of everyScript(length - 1)) {
-    for (const op of OPS) {
-      for (const key of KEYS) yield [...shorter, { op, key }];
-    }
-  }
+  return scripts;
 }
 
 function applyToModel(

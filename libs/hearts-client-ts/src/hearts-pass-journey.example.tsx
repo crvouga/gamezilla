@@ -16,7 +16,7 @@ import {
   encodeHearts,
   INITIAL_HEARTS,
   passTarget,
-  type Seat,
+  SEATS,
   sideOfSeat,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { legalCards, seatToPlay } from '@libs/hearts-shared-ts/hearts-tricks';
@@ -36,7 +36,7 @@ export function receivedHands(pass: readonly Card[]) {
   );
   return journeyDeal.hands.map((hand, seat) => {
     const from = journeyValue(
-      [0, 1, 2, 3].find((source) => passTarget(source as Seat, 1) === seat)
+      SEATS.find((source) => passTarget(source, 1) === seat)
     );
     return [
       ...hand.filter((card) => !journeyValue(outgoing[seat]).includes(card)),

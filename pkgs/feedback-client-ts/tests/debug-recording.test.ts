@@ -1,18 +1,19 @@
 // @io-wall-ok network
 import { afterEach, describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import { installDebugRecording, troubleText } from '../src/debug-recording';
 
-let stop: () => void = () => undefined;
+const teardown: { stop: () => void } = { stop: () => undefined };
 
 function record(html: string) {
   document.body.innerHTML = html;
   const { clock, timers } = createHarnessClock();
   const debug = createDebugBuffer({ clock });
   let kept = 0;
-  stop = installDebugRecording({
+  teardown.stop = installDebugRecording({
     window,
     document,
     debug,
@@ -34,7 +35,7 @@ function record(html: string) {
 }
 
 afterEach(() => {
-  stop();
+  teardown.stop();
   document.body.innerHTML = '';
 });
 
@@ -59,7 +60,10 @@ describe('debug info', () => {
         '<textarea>my secret</textarea><div contenteditable>dear diary</div>' +
         '<select><option>Private choice</option></select>'
     );
-    const field = document.querySelector('input') as HTMLInputElement;
+    const field = present(
+      document.querySelector<HTMLInputElement>('input'),
+      'the input field'
+    );
     app.press('input');
     field.value = '4242 4242 4242 4242';
     for (const type of ['keydown', 'input', 'keyup', 'change'])
@@ -84,7 +88,9 @@ describe('debug info', () => {
     app.press('#pay');
     expect(app.texts()).toEqual([]);
   });
+});
 
+describe('debug info, when the app catches trouble', () => {
   test('records trouble the app caught itself, and keeps it for next time', () => {
     const app = record('');
     document.dispatchEvent(
@@ -125,10 +131,16 @@ describe('debug info', () => {
       'trouble: Failed to load an audio file: https://cdn.example/tune.mp3',
     ]);
   });
+});
 
+function fakeFetch(answer: () => Promise<Response>): typeof window.fetch {
+  return Object.assign(answer, { preconnect: () => undefined });
+}
+
+describe('debug info, when requests fail', () => {
   test('records a request that failed, without what follows its ?', async () => {
     const before = window.fetch;
-    window.fetch = (() =>
+    window.fetch = fakeFetch(() =>
       Promise.resolve(
         new Response('no', {
           status: 500,
@@ -137,7 +149,8 @@ describe('debug info', () => {
               '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
           },
         })
-      )) as unknown as typeof window.fetch;
+      )
+    );
     try {
       const app = record('');
       await window.fetch('https://api.example/games/7?token=secret', {
@@ -149,7 +162,7 @@ describe('debug info', () => {
       expect(app.texts()).toEqual([
         'trouble: Request failed: POST https://api.example/games/7 answered 500 (trace 4bf92f3577b34da6a3ce929d0e0e4736)',
       ]);
-      stop();
+      teardown.stop();
     } finally {
       window.fetch = before;
     }
@@ -161,8 +174,7 @@ describe('debug info', () => {
       new TypeError('Failed to fetch'),
       new DOMException('Gave up', 'AbortError'),
     ];
-    window.fetch = (() =>
-      Promise.reject(outcomes.shift())) as unknown as typeof window.fetch;
+    window.fetch = fakeFetch(() => Promise.reject(outcomes.shift()));
     try {
       const app = record('');
       await window.fetch('/api/sync').catch(() => undefined);
@@ -170,12 +182,14 @@ describe('debug info', () => {
       expect(app.texts()).toEqual([
         `trouble: Request failed: GET ${window.location.origin}/api/sync never answered (TypeError: Failed to fetch)`,
       ]);
-      stop();
+      teardown.stop();
     } finally {
       window.fetch = before;
     }
   });
+});
 
+describe('debug info, when the app reports an error', () => {
   test('records an error the app reported itself', () => {
     const before = console.error;
     console.error = () => undefined;
@@ -185,15 +199,17 @@ describe('debug info', () => {
       expect(app.texts()[0]).toStartWith(
         'trouble: Error reported: sync refused Error: No lease'
       );
-      stop();
+      teardown.stop();
     } finally {
       console.error = before;
     }
   });
+});
 
+describe('debug info, when recording stops', () => {
   test('stops recording once uninstalled', () => {
     const app = record('<button>Play</button>');
-    stop();
+    teardown.stop();
     app.press('button');
     expect(app.texts()).toEqual([]);
   });

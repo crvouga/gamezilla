@@ -23,6 +23,18 @@ function knownDeal(game: TurnHarnessGame) {
   return { white: first.white, black: first.black, hidden: deal.hidden };
 }
 
+function bagPrefixOf(hidden: string): string {
+  const parsed: unknown = JSON.parse(hidden);
+  if (
+    typeof parsed !== 'object' ||
+    parsed === null ||
+    !('bag' in parsed) ||
+    !Array.isArray(parsed.bag)
+  )
+    throw new Error('the hidden state has no bag of numbers');
+  return parsed.bag.slice(0, 12).join(',');
+}
+
 async function sentTo(s: OpenHarness, actor: string): Promise<string> {
   const spaceId = await s.read(hostedSpaceId, 'alice');
   if (spaceId === null) throw new Error('Alice hosts no space');
@@ -57,9 +69,7 @@ forEveryGame(
         received.carol.includes(white),
         received.carol.includes(black),
       ]).toEqual([false, false]);
-      const bag = (JSON.parse(hidden) as { bag: number[] }).bag
-        .slice(0, 12)
-        .join(',');
+      const bag = bagPrefixOf(hidden);
       for (const text of Object.values(received)) {
         expect(text.includes(hidden)).toBe(false);
         expect(text.includes(bag)).toBe(false);

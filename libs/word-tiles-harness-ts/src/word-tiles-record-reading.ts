@@ -1,4 +1,5 @@
 import type { ReadGameRecord } from '@libs/game-session-harness-ts/harness-game';
+import { GAME_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 
 type WordTilesRecord = {
   readonly metadata: {
@@ -13,8 +14,48 @@ type WordTilesRecord = {
   readonly moves: readonly string[];
 };
 
+const OUTCOMES: readonly unknown[] = [...GAME_SIDES, 'draw', null];
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isParticipant(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  const { name } = value;
+  return typeof name === 'string';
+}
+
+function isTimeControl(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  const { minutes, incrementSeconds, daysPerMove } = value;
+  return (
+    typeof minutes === 'number' &&
+    typeof incrementSeconds === 'number' &&
+    typeof daysPerMove === 'number'
+  );
+}
+
+function isWordTilesRecord(value: unknown): value is WordTilesRecord {
+  if (!isObject(value)) return false;
+  const { metadata, moves } = value;
+  if (!isObject(metadata)) return false;
+  const { participants, outcome, timeControl } = metadata;
+  return (
+    Array.isArray(participants) &&
+    participants.every(isParticipant) &&
+    OUTCOMES.includes(outcome) &&
+    (timeControl === null || isTimeControl(timeControl)) &&
+    Array.isArray(moves) &&
+    moves.every((move) => typeof move === 'string')
+  );
+}
+
 export function readWordTilesRecord(record: string): ReadGameRecord {
-  const read = JSON.parse(record) as WordTilesRecord;
+  const parsed: unknown = JSON.parse(record);
+  if (!isWordTilesRecord(parsed))
+    throw new Error('the word tiles record is malformed');
+  const read = parsed;
   const clock = read.metadata.timeControl;
   return {
     firstSide: read.metadata.participants[0]?.name ?? null,

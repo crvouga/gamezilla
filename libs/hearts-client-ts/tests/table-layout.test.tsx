@@ -124,9 +124,7 @@ test('thirteen cards sit in two rows, every corner in view, each named by its su
   expect(cards).toHaveLength(13);
   expect(cards.every((card) => card.parentElement === hand)).toBe(true);
   expect(
-    cards.map((card) =>
-      (card as HTMLElement).style.getPropertyValue('--hand-row')
-    )
+    cards.map((card) => card.style.getPropertyValue('--hand-row'))
   ).toEqual(['0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '1']);
   expect(byTestId('hearts-card-2H').textContent).toContain('hearts');
   expect(byTestId('hearts-card-2H').textContent).toContain('♥');

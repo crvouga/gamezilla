@@ -14,36 +14,35 @@ export function assertBoundedPayload(
   return value;
 }
 
-export function parseJsonObject(raw: unknown): Record<string, unknown> {
-  if (typeof raw === 'string') {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (
-        parsed !== null &&
-        typeof parsed === 'object' &&
-        !Array.isArray(parsed)
-      ) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      return {};
-    }
-    return {};
-  }
-  if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {
-    return raw as Record<string, unknown>;
-  }
-  return {};
+export function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function parseJsonArray<T>(raw: unknown): readonly T[] {
-  if (typeof raw === 'string') {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as T[]) : [];
-    } catch {
-      return [];
-    }
+type JsonTextResult =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false };
+
+function parseJsonText(text: string): JsonTextResult {
+  try {
+    const value: unknown = JSON.parse(text);
+    return { ok: true, value };
+  } catch {
+    return { ok: false };
   }
-  return Array.isArray(raw) ? (raw as T[]) : [];
+}
+
+export function parseJsonObject(raw: unknown): Record<string, unknown> {
+  if (typeof raw === 'string') {
+    const result = parseJsonText(raw);
+    return result.ok && isJsonObject(result.value) ? result.value : {};
+  }
+  return isJsonObject(raw) ? raw : {};
+}
+
+export function parseJsonArray(raw: unknown): readonly unknown[] {
+  if (typeof raw === 'string') {
+    const result = parseJsonText(raw);
+    return result.ok && Array.isArray(result.value) ? result.value : [];
+  }
+  return Array.isArray(raw) ? raw : [];
 }

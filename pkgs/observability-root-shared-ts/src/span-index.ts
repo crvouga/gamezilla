@@ -13,29 +13,32 @@ export function traceRefOf(
   traceId: string,
   spans: readonly NarrateSpan[]
 ): TraceRef {
-  let first: NarrateSpan | undefined;
-  let root: NarrateSpan | undefined;
-  let endedAtMs = Number.NEGATIVE_INFINITY;
-  let errorCount = 0;
-  for (const span of spans) {
-    if (first === undefined || spanOrder(span, first) < 0) first = span;
-    if (
-      span.parentSpanId === undefined &&
-      (root === undefined || spanOrder(span, root) < 0)
-    )
-      root = span;
-    endedAtMs = Math.max(endedAtMs, span.startTimeMs + span.durationMs);
-    if (span.status === 'error') errorCount += 1;
-  }
+  const first = earliestSpan(spans);
+  const root = earliestSpan(
+    spans.filter((span) => span.parentSpanId === undefined)
+  );
+  const endedAtMs = spans.reduce(
+    (latest, span) => Math.max(latest, span.startTimeMs + span.durationMs),
+    Number.NEGATIVE_INFINITY
+  );
   const startedAtMs = first?.startTimeMs ?? 0;
   return {
     traceId,
     startedAtMs,
     durationMs: Math.max(startedAtMs, endedAtMs) - startedAtMs,
     spanCount: spans.length,
-    errorCount,
+    errorCount: spans.filter((span) => span.status === 'error').length,
     rootName: (root ?? first)?.name ?? 'unknown',
   };
+}
+
+function earliestSpan(spans: readonly NarrateSpan[]): NarrateSpan | undefined {
+  let earliest: NarrateSpan | undefined;
+  for (const span of spans) {
+    if (earliest === undefined || spanOrder(span, earliest) < 0)
+      earliest = span;
+  }
+  return earliest;
 }
 
 export function traceRefsOf(spans: readonly NarrateSpan[]): TraceRef[] {

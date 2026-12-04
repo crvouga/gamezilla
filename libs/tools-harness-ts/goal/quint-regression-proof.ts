@@ -121,29 +121,72 @@ function registryImported(tokens: readonly string[]): boolean {
   });
 }
 
-function literalRegistration(tokens: readonly string[], bugId: string) {
-  for (let at = 0; at < tokens.length; at++) {
-    if (tokens[at] !== 'bindQuintModel') continue;
-    const binding = callObject(tokens, at);
-    const regressions = binding?.get('regressions');
-    const actions = objectFields(binding?.get('actions') ?? []);
-    if (
-      regressions?.[0] !== '[' ||
-      regressions.at(-1) !== ']' ||
-      actions === null
-    )
-      continue;
-    for (const entry of splitFields(regressions.slice(1, -1))) {
-      const fields = objectFields(entry);
-      const id = fields?.get('id');
-      const itf = fields?.get('itf');
-      if (id?.length !== 1 || quoted(id[0]) !== bugId || itf?.length !== 1)
-        continue;
-      const fixture = importedFixture(tokens, itf[0] ?? '');
-      if (fixture !== null) return { fixture, actions };
-    }
+type Registration = { readonly fixture: string; readonly actions: Fields };
+
+function fixtureOf(
+  tokens: readonly string[],
+  entry: readonly string[],
+  bugId: string
+): string | null {
+  const fields = objectFields(entry);
+  const id = fields?.get('id');
+  const itf = fields?.get('itf');
+  if (id?.length !== 1 || quoted(id[0]) !== bugId || itf?.length !== 1)
+    return null;
+  return importedFixture(tokens, itf[0] ?? '');
+}
+
+function registrationOf(
+  tokens: readonly string[],
+  binding: Fields | null,
+  bugId: string
+): Registration | null {
+  const regressions = binding?.get('regressions');
+  const actions = objectFields(binding?.get('actions') ?? []);
+  if (
+    regressions?.[0] !== '[' ||
+    regressions.at(-1) !== ']' ||
+    actions === null
+  )
+    return null;
+  for (const entry of splitFields(regressions.slice(1, -1))) {
+    const fixture = fixtureOf(tokens, entry, bugId);
+    if (fixture !== null) return { fixture, actions };
   }
   return null;
+}
+
+function literalRegistration(
+  tokens: readonly string[],
+  bugId: string
+): Registration | null {
+  for (let at = 0; at < tokens.length; at++) {
+    if (tokens[at] !== 'bindQuintModel') continue;
+    const registration = registrationOf(tokens, callObject(tokens, at), bugId);
+    if (registration !== null) return registration;
+  }
+  return null;
+}
+
+function historyProblem(
+  path: string,
+  body: string,
+  actions: Fields
+): string | null {
+  try {
+    const history = decodeItfTrace(JSON.parse(body));
+    if (
+      history.states.length < 2 ||
+      history.states[0]?.action !== 'init' ||
+      history.states.slice(1).some((state) => state.action === 'init')
+    )
+      return `${path} must pin init followed by the failing action history`;
+    if (history.states.some((state) => !actions.has(state.action)))
+      return `${path} uses an action that the binding does not register`;
+    return null;
+  } catch (cause) {
+    return `${path} is not a readable literal ITF history: ${String(cause)}`;
+  }
 }
 
 export function quintRegressionProof(input: {
@@ -171,18 +214,5 @@ export function quintRegressionProof(input: {
     return `${path} must belong to the package that owns the regression binding`;
   const body = input.files.read(path);
   if (body === null) return `pinned history not found: ${path}`;
-  try {
-    const history = decodeItfTrace(JSON.parse(body));
-    if (
-      history.states.length < 2 ||
-      history.states[0]?.action !== 'init' ||
-      history.states.slice(1).some((state) => state.action === 'init')
-    )
-      return `${path} must pin init followed by the failing action history`;
-    if (history.states.some((state) => !registration.actions.has(state.action)))
-      return `${path} uses an action that the binding does not register`;
-    return null;
-  } catch (cause) {
-    return `${path} is not a readable literal ITF history: ${String(cause)}`;
-  }
+  return historyProblem(path, body, registration.actions);
 }

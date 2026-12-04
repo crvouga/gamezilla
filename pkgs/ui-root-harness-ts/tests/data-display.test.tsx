@@ -163,6 +163,20 @@ describe('AvatarGroup', () => {
     expect(root).toHaveTextContent('+2');
   });
 
+  // regression: avatar-group-overflow-count-clipped
+  test('the overflow pill grows to hold a long count instead of clipping it', () => {
+    renderUi(() => (
+      <AvatarGroup maxVisible={1} size="xs">
+        <Avatar initials="A" />
+        <Avatar initials="B" />
+        <Avatar initials="C" />
+      </AvatarGroup>
+    ));
+    const pill = byComponent('AvatarGroup').querySelector('p')?.parentElement;
+    expect(pill?.style.minWidth).not.toBe('');
+    expect(pill?.style.width).toBe('');
+  });
+
   test('becomes a button when onClick is provided', () => {
     const onClick = mock();
     renderUi(() => (
@@ -185,7 +199,7 @@ describe('AvatarHero', () => {
         action={{
           onClick,
           icon: <span>✎</span>,
-          label: 'Edit avatar' as never,
+          label: 'Edit avatar',
         }}
       >
         <Avatar initials="Z" size="xl" />
@@ -364,6 +378,18 @@ describe('PaginationControls', () => {
     expect(onPageChange).toHaveBeenCalledWith(1);
     fireEvent.click(screen.getByRole('button', { name: /3/ }));
     expect(onPageChange).toHaveBeenCalledWith(2);
+  });
+
+  // regression: pagination-controls-overflow-phone-width
+  test('the strip wraps instead of running past the edge of a phone', () => {
+    renderUi(() => (
+      <PaginationControls
+        pageIndex={5}
+        pageCount={12}
+        onPageChange={() => undefined}
+      />
+    ));
+    expect(byComponent('PaginationControls').className).toContain('flex-wrap');
   });
 });
 

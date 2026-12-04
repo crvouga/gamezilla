@@ -1,7 +1,6 @@
 import { expect } from 'bun:test';
 import { readExportedGameSessions } from '@libs/game-session-harness-ts/game-session-export';
 import { recordedLine } from '@libs/game-session-harness-ts/played-rules';
-import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { Given, Then } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { recall, remember } from '@libs/harness-ts/spec-world';
@@ -55,7 +54,8 @@ Then(
 Then(
   "{actor}'s personal-data export includes the game session's choices, moves and result",
   async (w, actor: string) => {
-    const game = before(w).current as GameSession;
+    const game = before(w).current;
+    if (game === null) throw new Error('No game session was remembered');
     expect(await w.s.read(readExportedGameSessions, actor)).toContainEqual(
       expect.objectContaining({
         id: game.id,

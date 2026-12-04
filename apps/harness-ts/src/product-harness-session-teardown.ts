@@ -9,6 +9,7 @@ import type {
   ProductHarnessSqlNode,
 } from '@pkgs/harness-console-shared-ts/ports';
 import type { createProductHarnessLogBuffer } from '@pkgs/harness-console-shared-ts/product-harness-log-buffer';
+import type { BestEffortFailures } from './product-harness-best-effort';
 import { makeProductHarnessRoomNode } from './product-harness-session-nodes';
 
 export type SessionTeardownArgs = {
@@ -28,6 +29,7 @@ export type SessionMaps = {
   snapshotRestoring: boolean;
   quietDepth: number;
   readonly domainWakeListeners: Set<(label: string) => void>;
+  readonly recordFailure: BestEffortFailures;
 };
 
 export function notify(maps: SessionMaps): void {
@@ -36,7 +38,9 @@ export function notify(maps: SessionMaps): void {
   for (const listener of [...maps.listeners]) {
     try {
       listener();
-    } catch {}
+    } catch (error) {
+      maps.recordFailure('harness listener', error);
+    }
   }
 }
 
@@ -45,7 +49,9 @@ export function fireDomainWake(maps: SessionMaps, label: string): void {
   for (const listener of [...maps.domainWakeListeners]) {
     try {
       listener(label);
-    } catch {}
+    } catch (error) {
+      maps.recordFailure('domain wake listener', error);
+    }
   }
 }
 
@@ -66,14 +72,19 @@ export async function runQuiet<T>(
 async function closeLive(
   harness: Harness,
   id: string,
-  live: Client
+  live: Client,
+  recordFailure: BestEffortFailures
 ): Promise<void> {
   try {
     harness.restart(id);
-  } catch {}
+  } catch (error) {
+    recordFailure(`restart of client '${id}' on close`, error);
+  }
   try {
     await live.close();
-  } catch {}
+  } catch (error) {
+    recordFailure(`close of client '${id}'`, error);
+  }
 }
 
 export async function removeClient(
@@ -87,7 +98,7 @@ export async function removeClient(
   maps.clients.delete(id);
   notify(maps);
   fireDomainWake(maps, 'remove');
-  await closeLive(harness, id, live);
+  await closeLive(harness, id, live, maps.recordFailure);
   await harness.dropClient(id);
 }
 
@@ -102,7 +113,7 @@ export async function detachClientsForSnapshotLoad(
   maps.snapshotEpoch += 1;
   notify(maps);
   for (const [id, live] of lives) {
-    await closeLive(harness, id, live);
+    await closeLive(harness, id, live, maps.recordFailure);
     await harness.dropClient(id);
   }
 }
@@ -153,7 +164,7 @@ export async function wipeSession(
   markDisposed();
   const lives = detachClientActors(maps);
   for (const row of lives) {
-    await closeLive(args.harness, row.id, row.live);
+    await closeLive(args.harness, row.id, row.live, maps.recordFailure);
   }
   args.disposeTick();
   await args.harness.dispose();
@@ -171,7 +182,7 @@ export async function disposeSession(
   unsubRooms();
   const lives = detachClientActors(maps);
   for (const row of lives) {
-    await closeLive(args.harness, row.id, row.live);
+    await closeLive(args.harness, row.id, row.live, maps.recordFailure);
   }
   args.disposeTick();
   await args.harness.dispose();

@@ -13,8 +13,10 @@ import {
 } from '@libs/game-puzzle-shared-ts/play-messages';
 import { PuzzleResultAttr } from '@libs/game-puzzle-shared-ts/play-result';
 import { lineActions } from '@libs/game-puzzle-shared-ts/step';
+import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
+import { present } from '../../present-value';
 import { forEveryTurnGame } from '../game-suite';
 import {
   apply,
@@ -37,7 +39,7 @@ const resultOf = (state: RoomState) => ({
   score: PuzzleResultAttr.score.from(state),
 });
 
-forEveryTurnGame(import.meta.path, (game) => {
+function completionCase(game: TurnHarnessGame) {
   const c = puzzleCase(game);
   const { long, layout } = c;
   const first = long.solution[0] ?? '';
@@ -55,7 +57,11 @@ forEveryTurnGame(import.meta.path, (game) => {
       state = apply(state, move(action));
     return apply(state, move(long.wrongMove.action));
   };
+  return { c, long, layout, first, solved, wronged };
+}
 
+function clockTests(game: TurnHarnessGame): void {
+  const { long, solved, wronged } = completionCase(game);
   describe('the clock', () => {
     test('it runs from the start through a wrong move and a retry, and stops at the solve', () => {
       const start = started(long);
@@ -72,7 +78,10 @@ forEveryTurnGame(import.meta.path, (game) => {
       expect(PuzzlePlayAttr.endedAtMs.from(cleared)).toBeNull();
     });
   });
+}
 
+function endingTests(game: TurnHarnessGame): void {
+  const { c, long, solved } = completionCase(game);
   describe('ending an attempt', () => {
     test('the host skips a live attempt: abandoned, at that time; a watcher cannot', () => {
       const state = apply(started(long), SkipPuzzlePlay({}), HOST, 42);
@@ -126,7 +135,10 @@ forEveryTurnGame(import.meta.path, (game) => {
       });
     });
   });
+}
 
+function decidedTests(game: TurnHarnessGame): void {
+  const { long, layout, first, solved, wronged } = completionCase(game);
   describe('the result is decided once', () => {
     test('after the solve, a late or repeated move, a skip and the solution shown change nothing', () => {
       const state = solved();
@@ -178,7 +190,10 @@ forEveryTurnGame(import.meta.path, (game) => {
       expect(resultOf(state).outcome).toBe('abandoned');
     });
   });
+}
 
+function attemptsTests(game: TurnHarnessGame): void {
+  const { long } = completionCase(game);
   describe('attempts', () => {
     test('distinct starts at the same clock time retain distinct attempt identities', () => {
       // regression: puzzle-attempt-clock-identity-collision
@@ -197,14 +212,20 @@ forEveryTurnGame(import.meta.path, (game) => {
       expect(PuzzleResultAttr.attempt.from(secondStart)).toBe('second-start');
     });
   });
+}
 
+function transposingTests(game: TurnHarnessGame): void {
+  const { c, layout } = completionCase(game);
   const transposing = c.known.filter(
     (fixture) => fixture.transposition !== undefined
   );
   if (transposing.length > 0)
     test('a transposed solver move plays on along the reordered line to the solve', () => {
       for (const fixture of transposing) {
-        const { at, action } = fixture.transposition!;
+        const { at, action } = present(
+          fixture.transposition,
+          'fixture.transposition'
+        );
         let state = started(fixture);
         for (const solvedMove of fixture.solution.slice(
           0,
@@ -221,11 +242,14 @@ forEveryTurnGame(import.meta.path, (game) => {
         expect(PuzzlePlayAttr.solveIdx.from(state)).toBe(
           at + layout.solverStep
         );
-        for (
-          let idx = at + layout.solverStep;
-          idx < line.length;
-          idx += layout.solverStep
-        )
+        const laterSolverSteps = line
+          .map((_, idx) => idx)
+          .filter(
+            (idx) =>
+              idx >= at + layout.solverStep &&
+              (idx - at) % layout.solverStep === 0
+          );
+        for (const idx of laterSolverSteps)
           state = apply(state, move(line[idx] ?? ''));
         expect(PuzzlePlayAttr.status.from(state)).toBe(
           PUZZLE_PLAY_STATUS.solved
@@ -233,14 +257,20 @@ forEveryTurnGame(import.meta.path, (game) => {
         expect(resultOf(state).outcome).toBe('solved');
       }
     });
+}
 
+function winningTests(game: TurnHarnessGame): void {
+  const { c, layout } = completionCase(game);
   const winningOff = c.known.filter(
     (fixture) => fixture.wonAnotherWay !== undefined
   );
   if (winningOff.length > 0)
     test('a win off the line solves the puzzle at once', () => {
       for (const fixture of winningOff) {
-        const { at, action } = fixture.wonAnotherWay!;
+        const { at, action } = present(
+          fixture.wonAnotherWay,
+          'fixture.wonAnotherWay'
+        );
         let state = started(fixture);
         for (const solvedMove of fixture.solution.slice(
           0,
@@ -259,4 +289,13 @@ forEveryTurnGame(import.meta.path, (game) => {
         });
       }
     });
+}
+
+forEveryTurnGame(import.meta.path, (game) => {
+  clockTests(game);
+  endingTests(game);
+  decidedTests(game);
+  attemptsTests(game);
+  transposingTests(game);
+  winningTests(game);
 });

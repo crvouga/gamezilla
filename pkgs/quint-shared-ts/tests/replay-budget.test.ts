@@ -22,6 +22,43 @@ function trace(...actions: string[]): ItfTrace {
 
 const BOUND = ['init', 'open', 'close', 'lock', 'unlock'];
 
+const COVER_BOUND = [...BOUND, 'knock'];
+
+function checkCoverIsWholeDraw(): void {
+  const action = fc.constantFrom('open', 'close', 'lock', 'unlock', 'knock');
+  assertProperty(
+    'replay-budget-cover',
+    fc.property(
+      fc.array(fc.array(action, { maxLength: 6 }), {
+        minLength: 1,
+        maxLength: 40,
+      }),
+      fc.integer({ min: 1, max: 48 }),
+      (draws, budget) => {
+        const traces = draws.map((actions) => trace(...actions));
+        const selected = replaySelection(traces, COVER_BOUND, budget);
+        const taken = (indexes: Iterable<number>) =>
+          new Set(
+            [...indexes].flatMap((index) => {
+              const trace = traces[index];
+              if (trace === undefined) {
+                throw new Error('expected a trace to be present');
+              }
+              return trace.states.map((state) => state.action);
+            })
+          );
+        expect(taken(selected)).toEqual(taken(traces.keys()));
+        const cover = replaySelection(traces, COVER_BOUND, 1);
+        expect(selected.size).toBe(
+          Math.min(traces.length, Math.max(budget, cover.size))
+        );
+        for (const index of cover) expect(selected.has(index)).toBe(true);
+        expect(selected).toEqual(replaySelection(traces, COVER_BOUND, budget));
+      }
+    )
+  );
+}
+
 describe('replay selection', () => {
   test('an exploring run replays every drawn trace', () => {
     const traces = [trace('open'), trace('open', 'close'), trace('lock')];
@@ -78,37 +115,8 @@ describe('replay selection', () => {
       );
   });
 
-  test('every selection covers what the whole draw covers and is no larger than it must be', () => {
-    const action = fc.constantFrom('open', 'close', 'lock', 'unlock', 'knock');
-    assertProperty(
-      'replay-budget-cover',
-      fc.property(
-        fc.array(fc.array(action, { maxLength: 6 }), {
-          minLength: 1,
-          maxLength: 40,
-        }),
-        fc.integer({ min: 1, max: 48 }),
-        (draws, budget) => {
-          const traces = draws.map((actions) => trace(...actions));
-          const bound = [...BOUND, 'knock'];
-          const selected = replaySelection(traces, bound, budget);
-          const taken = (indexes: Iterable<number>) =>
-            new Set(
-              [...indexes].flatMap((index) =>
-                traces[index]!.states.map((state) => state.action)
-              )
-            );
-          expect(taken(selected)).toEqual(taken(traces.keys()));
-          const cover = replaySelection(traces, bound, 1);
-          expect(selected.size).toBe(
-            Math.min(traces.length, Math.max(budget, cover.size))
-          );
-          for (const index of cover) expect(selected.has(index)).toBe(true);
-          expect(selected).toEqual(replaySelection(traces, bound, budget));
-        }
-      )
-    );
-  });
+  test('every selection covers what the whole draw covers and is no larger than it must be', () =>
+    checkCoverIsWholeDraw());
 });
 
 describe("the run's replay budget", () => {

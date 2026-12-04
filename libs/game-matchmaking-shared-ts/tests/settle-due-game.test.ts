@@ -1,10 +1,14 @@
 import { expect, test } from 'bun:test';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
+import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { settleDueGame } from '@libs/game-matchmaking-shared-ts/settle-due-game';
+import { openConformanceDb } from '@libs/permissions-shared-ts/world';
+import { matchmakingOwners } from '@pkgs/matchmaking-sql-shared-ts/tables';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { type Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { seedMultiplayerGame } from './seed-multiplayer-game';
 
 const rules: GameRules = {
   id: 'stub',
@@ -43,47 +47,51 @@ const DUE: MultiplayerGame = {
   setup_ready: null,
 };
 
+const TABLES = [...MULTIPLAYER_TABLES, matchmakingOwners];
+
 // regression: matched-game-sweep-ends-a-game-twice
 test('a game resigned while the sweep waited for its lock is not ended, rated or freed again', async () => {
-  let game = DUE;
-  let resignationWaiting = true;
-  const writes: string[] = [];
-  const text = (query: Sql<unknown>) => query.strings.join('?');
-  const tx = {
-    query: async (query: Sql<unknown>) => {
-      const statement = text(query);
-      if (statement.includes('INSERT INTO matchmaking_owners')) {
-        if (resignationWaiting)
-          game = {
-            ...game,
-            outcome: 'black',
-            reason: 'resignation',
-            revision: 3,
-            white_rating_diff: -8,
-            black_rating_diff: 8,
-          };
-        resignationWaiting = false;
-        return [{ current_id: null, available: true }];
-      }
-      if (statement.includes('FROM chess_multiplayer_games')) return [game];
-      writes.push(statement);
-      return [];
-    },
-    run: async (query: Sql<unknown>) => {
-      writes.push(text(query));
-    },
-  } as unknown as SqlTx;
+  const db = await openConformanceDb(TABLES);
+  try {
+    await seedMultiplayerGame(db, DUE);
+    let resignationWaiting = true;
+    const writes: string[] = [];
+    const text = (query: Sql<unknown>) => query.strings.join('?');
+    const tx: SqlTx = {
+      query: async (query) => {
+        const statement = text(query);
+        if (statement.includes('INSERT INTO matchmaking_owners')) {
+          if (resignationWaiting)
+            await db.run(sql`UPDATE chess_multiplayer_games
+              SET outcome = ${'black'}, reason = ${'resignation'}, revision = ${3},
+                white_rating_diff = ${-8}, black_rating_diff = ${8}
+              WHERE id = ${DUE.id}`);
+          resignationWaiting = false;
+        } else if (!statement.includes('FROM chess_multiplayer_games'))
+          writes.push(statement);
+        return db.query(query);
+      },
+      run: async (query) => {
+        writes.push(text(query));
+        return db.run(query);
+      },
+    };
 
-  const notified = await settleDueGame(
-    tx,
-    { gameId: 'game-1', nowMs: 1_000, createId: () => 'id' },
-    GAMES
-  );
+    const notified = await settleDueGame(
+      tx,
+      { gameId: 'game-1', nowMs: 1_000, createId: () => 'id' },
+      GAMES
+    );
 
-  expect(resignationWaiting).toBe(false);
-  expect(notified).toEqual([]);
-  expect(writes).toEqual([]);
-  expect(game.reason).toBe('resignation');
+    expect(resignationWaiting).toBe(false);
+    expect(notified).toEqual([]);
+    expect(writes).toEqual([]);
+    const rows = await db.query(sql<{ reason: string | null }>`
+      SELECT reason FROM chess_multiplayer_games WHERE id = ${DUE.id}`);
+    expect(rows[0]?.reason).toBe('resignation');
+  } finally {
+    await db.disconnect();
+  }
 });
 
 // regression: obsolete-multiplayer-deadline-takes-owner-locks
@@ -94,25 +102,32 @@ test.each([
 ])(
   'an obsolete deadline for a game that is $label does not lock either player',
   async ({ game }) => {
-    let reads = 0;
-    const writes: string[] = [];
-    const tx = {
-      query: async () => {
-        reads++;
-        return [game];
-      },
-      run: async (query: Sql<unknown>) => {
-        writes.push(query.strings.join('?'));
-      },
-    } as unknown as SqlTx;
-    expect(
-      await settleDueGame(
-        tx,
-        { gameId: 'game-1', nowMs: 1_000, createId: () => 'id' },
-        GAMES
-      )
-    ).toEqual([]);
-    expect(reads).toBe(1);
-    expect(writes).toEqual([]);
+    const db = await openConformanceDb(TABLES);
+    try {
+      await seedMultiplayerGame(db, game);
+      let reads = 0;
+      const writes: string[] = [];
+      const tx: SqlTx = {
+        query: (query) => {
+          reads++;
+          return db.query(query);
+        },
+        run: async (query) => {
+          writes.push(query.strings.join('?'));
+          return db.run(query);
+        },
+      };
+      expect(
+        await settleDueGame(
+          tx,
+          { gameId: 'game-1', nowMs: 1_000, createId: () => 'id' },
+          GAMES
+        )
+      ).toEqual([]);
+      expect(reads).toBe(1);
+      expect(writes).toEqual([]);
+    } finally {
+      await db.disconnect();
+    }
   }
 );

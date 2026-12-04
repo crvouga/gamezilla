@@ -1,5 +1,6 @@
 import type { ElementLayout } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { MULTI_APP_ACTOR_FRAME } from '@pkgs/ui-testing-solid-dom-shared-ts/snapshot-frame';
+import { drainBounded } from './dom-bounds';
 import { installElementLayout } from './dom-layout';
 
 export type TreeLayoutFrame = {
@@ -7,11 +8,13 @@ export type TreeLayoutFrame = {
   readonly height: number;
 };
 
+type SizeHint = { w?: number; h?: number };
+
 const DEFAULT_ICON = 40;
 const DEFAULT_ROW = 44;
 const DEFAULT_TEXT_H = 22;
 
-const COMPONENT_SIZE: Record<string, { w?: number; h?: number }> = {
+const COMPONENT_SIZE: Record<string, SizeHint> = {
   ScreenBaseHeader: { h: 56 },
   AppTabBar: { h: 56 },
   AppBar: { h: 58 },
@@ -39,6 +42,10 @@ function isAbsolute(el: Element): boolean {
   }
   const pos = el.style.position;
   return pos === 'absolute' || pos === 'fixed';
+}
+
+function isInsetFill(el: Element): boolean {
+  return isHtml(el) && el.classList.contains('inset-0');
 }
 
 function isContents(el: Element): boolean {
@@ -83,8 +90,8 @@ function parseStylePx(value: string): number | undefined {
   return n > 0 ? n : undefined;
 }
 
-function readStyleSize(el: HTMLElement): { w?: number; h?: number } {
-  const out: { w?: number; h?: number } = {};
+function readStyleSize(el: HTMLElement): SizeHint {
+  const out: SizeHint = {};
   const width = parseStylePx(el.style.width);
   const height = parseStylePx(el.style.height);
   const minH = parseStylePx(el.style.minHeight);
@@ -96,30 +103,35 @@ function readStyleSize(el: HTMLElement): { w?: number; h?: number } {
   return out;
 }
 
-function hintSize(el: Element): { w?: number; h?: number } {
-  const out = isHtml(el) ? readStyleSize(el) : {};
+function applyComponentSize(el: Element, out: SizeHint): void {
   const component = el.getAttribute('data-component');
-  if (component !== null) {
-    const known = COMPONENT_SIZE[component];
-    if (known) {
-      if (known.w !== undefined) out.w = known.w;
-      if (known.h !== undefined) out.h = known.h;
-    }
+  if (component === null) return;
+  const known = COMPONENT_SIZE[component];
+  if (known) {
+    if (known.w !== undefined) out.w = known.w;
+    if (known.h !== undefined) out.h = known.h;
   }
-  if (
-    out.w === undefined &&
-    out.h === undefined &&
-    (el.tagName === 'BUTTON' || el.getAttribute('role') === 'button')
-  ) {
-    out.w = DEFAULT_ICON;
-    out.h = DEFAULT_ICON;
-  }
-  if (
-    out.h === undefined &&
-    (hasClass(el, 'text') || el.tagName === 'SPAN' || el.tagName === 'P')
-  ) {
+}
+
+function applyButtonDefault(el: Element, out: SizeHint): void {
+  if (out.w !== undefined || out.h !== undefined) return;
+  if (el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'button') return;
+  out.w = DEFAULT_ICON;
+  out.h = DEFAULT_ICON;
+}
+
+function applyTextDefault(el: Element, out: SizeHint): void {
+  if (out.h !== undefined) return;
+  if (hasClass(el, 'text') || el.tagName === 'SPAN' || el.tagName === 'P') {
     out.h = DEFAULT_TEXT_H;
   }
+}
+
+function hintSize(el: Element): SizeHint {
+  const out: SizeHint = isHtml(el) ? readStyleSize(el) : {};
+  applyComponentSize(el, out);
+  applyButtonDefault(el, out);
+  applyTextDefault(el, out);
   return out;
 }
 
@@ -140,49 +152,132 @@ function fillsHeight(el: Element): boolean {
   );
 }
 
+function isFlowCandidate(child: Element): boolean {
+  if (!isHtml(child)) return false;
+  if (child.hidden || child.getAttribute('aria-hidden') === 'true') {
+    return isAbsolute(child);
+  }
+  return true;
+}
+
+function flowCandidates(el: Element): Element[] {
+  return [...el.children].filter(isFlowCandidate);
+}
+
 function flowChildren(el: Element): Element[] {
   const out: Element[] = [];
-  for (const child of el.children) {
-    if (!isHtml(child)) continue;
-    if (child.hidden || child.getAttribute('aria-hidden') === 'true') {
-      if (!isAbsolute(child)) continue;
+  drainBounded(flowCandidates(el), (child) => {
+    if (!isContents(child)) {
+      out.push(child);
+      return [];
     }
-    if (isContents(child)) out.push(...flowChildren(child));
-    else out.push(child);
-  }
+    return flowCandidates(child);
+  });
   return out;
 }
 
-function layoutAbsolute(
+function flowKids(el: Element): Element[] {
+  return flowChildren(el).filter((kid) => !isAbsolute(kid));
+}
+
+type FlowNode = {
+  readonly el: Element;
+  readonly kids: readonly Element[];
+};
+
+type KidValue = (kid: Element) => number | null;
+
+type Estimator = (
   el: Element,
-  parent: ElementLayout,
-  frame: TreeLayoutFrame
-): void {
-  const hint = hintSize(el);
-  const width = hint.w ?? parent.width;
-  const height = hint.h ?? parent.height;
-  let x = parent.x;
-  let y = parent.y;
-  if (isHtml(el)) {
-    if (el.classList.contains('inset-0')) {
-      const box = {
-        x: parent.x,
-        y: parent.y,
-        width: parent.width,
-        height: parent.height,
-      };
-      installElementLayout(el, box);
-      layoutFlow(el, box, frame);
-      return;
-    }
-    const top = parseStylePx(el.style.top);
-    const left = parseStylePx(el.style.left);
-    if (top !== undefined) y = parent.y + top;
-    if (left !== undefined) x = parent.x + left;
+  kids: readonly Element[],
+  kidValue: KidValue
+) => number | null;
+
+function flowNodesChildrenFirst(root: Element): FlowNode[] {
+  const nodes: FlowNode[] = [];
+  drainBounded([root], (el) => {
+    const kids = flowKids(el);
+    nodes.push({ el, kids });
+    return kids;
+  });
+  return nodes.reverse();
+}
+
+function estimateSubtree(root: Element, estimator: Estimator): number | null {
+  const values = new Map<Element, number | null>();
+  const kidValue: KidValue = (kid) => values.get(kid) ?? null;
+  for (const { el, kids } of flowNodesChildrenFirst(root)) {
+    values.set(el, estimator(el, kids, kidValue));
   }
-  const box = { x, y, width, height };
-  installElementLayout(el, box);
-  layoutFlow(el, box, frame);
+  return values.get(root) ?? null;
+}
+
+function sumOrNull(
+  values: readonly (number | null)[],
+  start: number
+): number | null {
+  let total = start;
+  for (const value of values) {
+    if (value === null) return null;
+    total += value;
+  }
+  return total;
+}
+
+function maxOrNull(values: readonly (number | null)[]): number | null {
+  let max = 0;
+  for (const value of values) {
+    if (value === null) return null;
+    max = Math.max(max, value);
+  }
+  return max;
+}
+
+function gapTotal(el: Element, count: number): number {
+  return gapPx(el) * Math.max(0, count - 1);
+}
+
+function widthEstimate(
+  el: Element,
+  kids: readonly Element[],
+  kidWidth: KidValue
+): number | null {
+  if (fillsWidth(el) || isFlex1(el)) return null;
+  const hint = hintSize(el);
+  if (hint.w !== undefined) return hint.w;
+  if (kids.length === 0) return 0;
+  const widths = kids.map(kidWidth);
+  if (isFlexRow(el)) return sumOrNull(widths, gapTotal(el, kids.length));
+  return maxOrNull(widths);
+}
+
+function flexRowHeight(kids: readonly Element[], kidHeight: KidValue): number {
+  let max = 0;
+  for (const kid of kids) {
+    max = Math.max(max, kidHeight(kid) ?? hintSize(kid).h ?? 0);
+  }
+  return max;
+}
+
+function heightEstimate(
+  el: Element,
+  kids: readonly Element[],
+  kidHeight: KidValue
+): number | null {
+  if (fillsHeight(el)) return null;
+  const hint = hintSize(el);
+  if (hint.h !== undefined) return hint.h;
+  if (kids.length === 0) return 0;
+  if (isFlexRow(el)) return flexRowHeight(kids, kidHeight);
+  return sumOrNull(kids.map(kidHeight), gapTotal(el, kids.length));
+}
+
+function estimateFlowWidth(el: Element): number | null {
+  return estimateSubtree(el, widthEstimate);
+}
+
+function estimateFlowHeight(el: Element): number | null {
+  return estimateSubtree(el, heightEstimate);
 }
 
 function distribute(
@@ -203,60 +298,75 @@ function distribute(
   return fixed.map((v) => v ?? each);
 }
 
-function estimateFlowWidth(el: Element): number | null {
-  if (fillsWidth(el) || isFlex1(el)) return null;
-  const hint = hintSize(el);
-  if (hint.w !== undefined) return hint.w;
-  const kids = flowChildren(el).filter((k) => !isAbsolute(k));
-  if (kids.length === 0) return 0;
-  if (isFlexRow(el)) {
-    const gap = gapPx(el);
-    let sum = gap * Math.max(0, kids.length - 1);
-    for (const kid of kids) {
-      const w = estimateFlowWidth(kid);
-      if (w === null) return null;
-      sum += w;
-    }
-    return sum;
-  }
-  let max = 0;
-  for (const kid of kids) {
-    const w = estimateFlowWidth(kid);
-    if (w === null) return null;
-    max = Math.max(max, w);
-  }
-  return max;
+type LayoutTask = {
+  readonly el: Element;
+  readonly box: ElementLayout;
+};
+
+function copyBox(box: ElementLayout): ElementLayout {
+  return { x: box.x, y: box.y, width: box.width, height: box.height };
 }
 
-function estimateFlowHeight(el: Element): number | null {
-  if (fillsHeight(el)) return null;
-  const hint = hintSize(el);
-  if (hint.h !== undefined) return hint.h;
-  const kids = flowChildren(el).filter((k) => !isAbsolute(k));
-  if (kids.length === 0) return 0;
-  if (!isFlexRow(el)) {
-    const gap = gapPx(el);
-    let sum = gap * Math.max(0, kids.length - 1);
-    for (const kid of kids) {
-      const h = estimateFlowHeight(kid);
-      if (h === null) return null;
-      sum += h;
-    }
-    return sum;
-  }
-  let max = 0;
-  for (const kid of kids) {
-    max = Math.max(max, estimateFlowHeight(kid) ?? hintSize(kid).h ?? 0);
-  }
-  return max;
+function absoluteOrigin(
+  el: Element,
+  parent: ElementLayout
+): {
+  readonly x: number;
+  readonly y: number;
+} {
+  if (!isHtml(el)) return { x: parent.x, y: parent.y };
+  const top = parseStylePx(el.style.top);
+  const left = parseStylePx(el.style.left);
+  return {
+    x: left === undefined ? parent.x : parent.x + left,
+    y: top === undefined ? parent.y : parent.y + top,
+  };
 }
 
-function layoutRow(
+function placeAbsolute(el: Element, parent: ElementLayout): LayoutTask {
+  if (isInsetFill(el)) return { el, box: copyBox(parent) };
+  const hint = hintSize(el);
+  const { x, y } = absoluteOrigin(el, parent);
+  return {
+    el,
+    box: {
+      x,
+      y,
+      width: hint.w ?? parent.width,
+      height: hint.h ?? parent.height,
+    },
+  };
+}
+
+type FlowStep = { readonly start: number; readonly step: number };
+
+function rowStep(
   el: Element,
   box: ElementLayout,
-  kids: readonly Element[],
-  frame: TreeLayoutFrame
-): void {
+  widths: readonly number[],
+  gap: number
+): FlowStep {
+  const flowCount = widths.length;
+  if (justifyEnd(el) || justifyCenter(el)) {
+    const used =
+      widths.reduce((a, b) => a + b, 0) + Math.max(0, flowCount - 1) * gap;
+    const free = justifyEnd(el)
+      ? Math.max(0, box.width - used)
+      : Math.max(0, (box.width - used) / 2);
+    return { start: box.x + free, step: gap };
+  }
+  if (justifyBetween(el) && flowCount > 1) {
+    const free = Math.max(0, box.width - widths.reduce((a, b) => a + b, 0));
+    return { start: box.x, step: free / (flowCount - 1) };
+  }
+  return { start: box.x, step: gap };
+}
+
+function placeRow(
+  el: Element,
+  box: ElementLayout,
+  kids: readonly Element[]
+): LayoutTask[] {
   const gap = gapPx(el);
   const flow = kids.filter((k) => !isAbsolute(k));
   const abs = kids.filter((k) => isAbsolute(k));
@@ -265,44 +375,25 @@ function layoutRow(
     flow.map((k) => estimateFlowWidth(k)),
     gap
   );
-  const gaps = Math.max(0, flow.length - 1) * gap;
-  const used = widths.reduce((a, b) => a + b, 0) + gaps;
-  let x = box.x;
-  if (justifyEnd(el)) x = box.x + Math.max(0, box.width - used);
-  else if (justifyCenter(el)) x = box.x + Math.max(0, (box.width - used) / 2);
-  else if (justifyBetween(el) && flow.length > 1) {
-    const free = Math.max(0, box.width - widths.reduce((a, b) => a + b, 0));
-    const between = free / (flow.length - 1);
-    flow.forEach((child, i) => {
-      const w = widths[i] ?? box.width;
-      const h = estimateFlowHeight(child) ?? hintSize(child).h ?? box.height;
-      const y = box.y + Math.max(0, (box.height - h) / 2);
-      const childBox = { x, y, width: w, height: h };
-      installElementLayout(child, childBox);
-      layoutFlow(child, childBox, frame);
-      x += w + between;
-    });
-    for (const child of abs) layoutAbsolute(child, box, frame);
-    return;
-  }
-  flow.forEach((child, i) => {
-    const w = widths[i] ?? box.width;
+  const { start, step } = rowStep(el, box, widths, gap);
+  const tasks: LayoutTask[] = [];
+  let x = start;
+  for (const [index, child] of flow.entries()) {
+    const w = widths[index] ?? box.width;
     const h = estimateFlowHeight(child) ?? hintSize(child).h ?? box.height;
     const y = box.y + Math.max(0, (box.height - h) / 2);
-    const childBox = { x, y, width: w, height: h };
-    installElementLayout(child, childBox);
-    layoutFlow(child, childBox, frame);
-    x += w + gap;
-  });
-  for (const child of abs) layoutAbsolute(child, box, frame);
+    tasks.push({ el: child, box: { x, y, width: w, height: h } });
+    x += w + step;
+  }
+  for (const child of abs) tasks.push(placeAbsolute(child, box));
+  return tasks;
 }
 
-function layoutColumn(
+function placeColumn(
   el: Element,
   box: ElementLayout,
-  kids: readonly Element[],
-  frame: TreeLayoutFrame
-): void {
+  kids: readonly Element[]
+): LayoutTask[] {
   const gap = gapPx(el);
   const flow = kids.filter((k) => !isAbsolute(k));
   const abs = kids.filter((k) => isAbsolute(k));
@@ -311,45 +402,48 @@ function layoutColumn(
     flow.map((k) => estimateFlowHeight(k)),
     gap
   );
+  const tasks: LayoutTask[] = [];
   let y = box.y;
-  flow.forEach((child, i) => {
-    const h = heights[i] ?? 0;
+  for (const [index, child] of flow.entries()) {
+    const h = heights[index] ?? 0;
     const hintW = estimateFlowWidth(child);
-    const w = hintW === null ? box.width : Math.min(hintW, box.width);
-    const childBox = {
-      x: box.x,
-      y,
-      width: w > 0 ? w : box.width,
-      height: Math.max(0, h),
-    };
-    installElementLayout(child, childBox);
-    layoutFlow(child, childBox, frame);
+    const fitted = hintW === null ? box.width : Math.min(hintW, box.width);
+    tasks.push({
+      el: child,
+      box: {
+        x: box.x,
+        y,
+        width: fitted > 0 ? fitted : box.width,
+        height: Math.max(0, h),
+      },
+    });
     y += h + gap;
-  });
-  for (const child of abs) layoutAbsolute(child, box, frame);
+  }
+  for (const child of abs) tasks.push(placeAbsolute(child, box));
+  return tasks;
 }
 
-function layoutFlow(
-  el: Element,
-  box: ElementLayout,
-  frame: TreeLayoutFrame
-): void {
-  const kids = flowChildren(el);
-  if (kids.length === 0) return;
-  if (isFlexRow(el)) layoutRow(el, box, kids, frame);
-  else layoutColumn(el, box, kids, frame);
+function placeChildren(task: LayoutTask): LayoutTask[] {
+  const kids = flowChildren(task.el);
+  if (kids.length === 0) return [];
+  return isFlexRow(task.el)
+    ? placeRow(task.el, task.box, kids)
+    : placeColumn(task.el, task.box, kids);
+}
+
+function layoutSubtree(root: LayoutTask): void {
+  drainBounded([root], (task) => {
+    installElementLayout(task.el, task.box);
+    return placeChildren(task);
+  });
 }
 
 export function layoutDomTree(
   root: HTMLElement,
   frame: TreeLayoutFrame = MULTI_APP_ACTOR_FRAME
 ): void {
-  const box: ElementLayout = {
-    x: 0,
-    y: 0,
-    width: frame.width,
-    height: frame.height,
-  };
-  installElementLayout(root, box);
-  layoutFlow(root, box, frame);
+  layoutSubtree({
+    el: root,
+    box: { x: 0, y: 0, width: frame.width, height: frame.height },
+  });
 }

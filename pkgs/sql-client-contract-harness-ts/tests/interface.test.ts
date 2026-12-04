@@ -10,6 +10,7 @@ import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/i
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+import { disconnectQuietly } from './harness-helpers';
 
 const adapters = createHarnessAdapters({ seed: 1 });
 
@@ -57,36 +58,43 @@ async function loadImplementations(): Promise<
 
 const implementations = await loadImplementations();
 
-describe.each(implementations)('$name', ({ createClient }) => {
-  let client: SqlClient | null = null;
-  let available = true;
+type Session = {
+  readonly open: () => Promise<void>;
+  readonly close: () => Promise<void>;
+  readonly usable: () => SqlClient | undefined;
+};
 
-  beforeEach(async () => {
-    try {
-      client = await createClient();
-      available = true;
-    } catch {
-      client = null;
-      available = false;
-    }
-  });
-
-  afterEach(async () => {
-    if (client && available) {
+function createSession(createClient: ClientFactory): Session {
+  let client: SqlClient | undefined;
+  return {
+    open: async () => {
       try {
-        await client.disconnect();
-      } catch {}
-    }
-  });
+        client = await createClient();
+      } catch {
+        client = undefined;
+      }
+    },
+    close: async () => {
+      if (client === undefined) return;
+      await disconnectQuietly(client, 'interface contract session');
+    },
+    usable: () => client,
+  };
+}
 
+function registerLifecycleTests(session: Session): void {
   test('connect and disconnect', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await client.disconnect();
   });
+}
 
+function registerRunTests(session: Session): void {
   test('run creates table and returns RunResult', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await applyTables(client, [
       defineTable({ domain: 'test', name: 'test', columns: { name: 'text' } }),
@@ -100,7 +108,8 @@ describe.each(implementations)('$name', ({ createClient }) => {
   });
 
   test('run insert returns changes and lastInsertRowid', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await applyTables(client, [
       defineTable({
@@ -117,8 +126,32 @@ describe.each(implementations)('$name', ({ createClient }) => {
     await client.disconnect();
   });
 
+  test('run update returns changes count', async () => {
+    const client = session.usable();
+    if (client === undefined) return;
+    await client.connect();
+    await applyTables(client, [
+      defineTable({
+        domain: 'counters',
+        name: 'counters',
+        columns: { n: 'integer' },
+      }),
+    ]);
+    await client.run(
+      sql<void>`INSERT INTO counters (id, n) VALUES (${'1'}, ${0})`
+    );
+    const result = await client.run(
+      sql<void>`UPDATE counters SET n = 1 WHERE id = ${'1'} RETURNING *`
+    );
+    expect(result.changes).toBeGreaterThanOrEqual(1);
+    await client.disconnect();
+  });
+}
+
+function registerQueryTests(session: Session): void {
   test('query returns rows with positional params', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await applyTables(client, [
       defineTable({
@@ -146,7 +179,8 @@ describe.each(implementations)('$name', ({ createClient }) => {
   });
 
   test('query returns empty array when no rows', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await applyTables(client, [
       defineTable({ domain: 'empty', name: 'empty', columns: {} }),
@@ -157,29 +191,12 @@ describe.each(implementations)('$name', ({ createClient }) => {
     expect(rows).toEqual([]);
     await client.disconnect();
   });
+}
 
-  test('run update returns changes count', async () => {
-    if (!client || !available) return;
-    await client.connect();
-    await applyTables(client, [
-      defineTable({
-        domain: 'counters',
-        name: 'counters',
-        columns: { n: 'integer' },
-      }),
-    ]);
-    await client.run(
-      sql<void>`INSERT INTO counters (id, n) VALUES (${'1'}, ${0})`
-    );
-    const result = await client.run(
-      sql<void>`UPDATE counters SET n = 1 WHERE id = ${'1'} RETURNING *`
-    );
-    expect(result.changes).toBeGreaterThanOrEqual(1);
-    await client.disconnect();
-  });
-
+function registerTransactionTests(session: Session): void {
   test('transaction commits on success', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await applyTables(client, [
       defineTable({
@@ -198,8 +215,6 @@ describe.each(implementations)('$name', ({ createClient }) => {
       return 2;
     });
     expect(result).toBe(2);
-    if (client === null || client === undefined)
-      throw new Error('client must be set');
     const rows = await client.query(
       raw<Record<string, unknown>>('SELECT * FROM tx_test')
     );
@@ -208,7 +223,8 @@ describe.each(implementations)('$name', ({ createClient }) => {
   });
 
   test('transaction rolls back on error', async () => {
-    if (!client || !available) return;
+    const client = session.usable();
+    if (client === undefined) return;
     await client.connect();
     await applyTables(client, [
       defineTable({
@@ -222,15 +238,30 @@ describe.each(implementations)('$name', ({ createClient }) => {
         await tx.run(sql<void>`INSERT INTO rollback_test (id) VALUES (${'1'})`);
         throw new Error('abort');
       });
-    } catch (e) {
-      expect((e as Error).message).toBe('abort');
+    } catch (error) {
+      expect(error instanceof Error ? error.message : undefined).toBe('abort');
     }
-    if (client === null || client === undefined)
-      throw new Error('client must be set');
     const rows = await client.query(
       raw<Record<string, unknown>>('SELECT * FROM rollback_test')
     );
     expect(rows).toHaveLength(0);
     await client.disconnect();
   });
+}
+
+describe.each(implementations)('$name', ({ createClient }) => {
+  const session = createSession(createClient);
+
+  beforeEach(async () => {
+    await session.open();
+  });
+
+  afterEach(async () => {
+    await session.close();
+  });
+
+  registerLifecycleTests(session);
+  registerRunTests(session);
+  registerQueryTests(session);
+  registerTransactionTests(session);
 });

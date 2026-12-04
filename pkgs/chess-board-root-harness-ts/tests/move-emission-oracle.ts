@@ -1,11 +1,20 @@
 import type { Move, Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { type Chess, type Move as OracleMove, SQUARES } from 'chess.js';
 
+type PromotionPiece = NonNullable<Move['promotion']>;
+const PROMOTION_PIECES: readonly PromotionPiece[] = ['q', 'r', 'b', 'n'];
+function promotionPiece(value: string): PromotionPiece {
+  const piece = PROMOTION_PIECES.find((candidate) => candidate === value);
+  if (piece === undefined)
+    throw new RangeError(`Unknown promotion piece ${value}`);
+  return piece;
+}
+
 export function payloadOf(move: OracleMove): Move {
   const result: Move = { from: move.from, to: move.to, san: move.san };
   if (move.captured !== undefined) result.captured = move.captured;
   if (move.promotion !== undefined)
-    result.promotion = move.promotion as NonNullable<Move['promotion']>;
+    result.promotion = promotionPiece(move.promotion);
   if (move.isEnPassant()) result.enPassant = true;
   if (move.isKingsideCastle())
     result.castle =

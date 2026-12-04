@@ -1,5 +1,6 @@
 import type { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { isNamespacedKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { RoomCacheInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
 import type { QueuedCommand } from '@pkgs/room-root-shared-ts/core-storage';
@@ -79,7 +80,7 @@ export function validateStateKeys(
   );
   const keys = Object.keys(state);
   for (let i = 0; i < keys.length; i++) {
-    const k = keys[i]!;
+    const k = present(keys[i], 'keys[i]');
     if (cache.has(k)) continue;
     a.ok(
       !roomAttrNamespace.ownsKey(k),
@@ -95,13 +96,25 @@ export function validateStateKeys(
   }
 }
 
+function queuedCommandModule<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+  Identity,
+>(
+  core: ClientCore<S, C, E, Identity>
+): RoomModule<S, RoomCommandPayload, E, Identity> {
+  return core.module;
+}
+
 function reduceAll<S extends RoomState, E extends RoomEvent>(
   module: RoomModule<S, RoomCommandPayload, E, unknown>,
   state: S,
   events: readonly E[]
 ): S {
   let s = state;
-  for (let i = 0; i < events.length; i++) s = module.reduce(s, events[i]!);
+  for (let i = 0; i < events.length; i++)
+    s = module.reduce(s, present(events[i], 'events[i]'));
   return s;
 }
 
@@ -116,7 +129,7 @@ export function appendCommitted<
   let state = core.committed;
   let lastSeq = core.lastSeq;
   for (let i = 0; i < batch.length; i++) {
-    const e = batch[i]!;
+    const e = present(batch[i], 'batch[i]');
     a.ok(
       e.seq === lastSeq + 1,
       'log entries must extend lastSeq contiguously',
@@ -148,7 +161,8 @@ export function resetCommitted<
 
 function queueIds(queue: readonly QueuedCommand[]): string[] {
   const ids = new Array<string>(queue.length);
-  for (let i = 0; i < queue.length; i++) ids[i] = queue[i]!.id;
+  for (let i = 0; i < queue.length; i++)
+    ids[i] = present(queue[i], 'queue[i]').id;
   return ids;
 }
 
@@ -158,13 +172,14 @@ export function rebase<
   E extends RoomEvent,
   Identity,
 >(core: ClientCore<S, C, E, Identity>): void {
-  const { module, queue, optimistic, effects } = core;
+  const { queue, optimistic, effects } = core;
+  const module = queuedCommandModule(core);
   optimistic.clear();
   effects?.clear();
   let display = core.committed;
   for (let i = 0; i < queue.length; i++) {
-    const q = queue[i]!;
-    const res = module.handle(display, q as RoomCommand<C>, core.identity);
+    const q = present(queue[i], 'queue[i]');
+    const res = module.handle(display, q, core.identity);
     if (!res.ok) continue;
     optimistic.set(q.id, res.events);
     effects?.remember(q.id, res.effects ?? []);
@@ -180,8 +195,9 @@ export function applyDispatch<
   C extends RoomCommandPayload,
   E extends RoomEvent,
   Identity,
->(core: ClientCore<S, C, E, Identity>, cmd: RoomCommand<C>): HandleResult<E> {
-  const res = core.module.handle(core.display, cmd, core.identity);
+>(core: ClientCore<S, C, E, Identity>, cmd: RoomCommand): HandleResult<E> {
+  const module = queuedCommandModule(core);
+  const res = module.handle(core.display, cmd, core.identity);
   if (!res.ok) return res;
   const effects = res.effects ?? [];
   if (effects.length > 0 && core.effects === null) {
@@ -189,7 +205,7 @@ export function applyDispatch<
       'Tiger: handle produced effects but RoomClient has no effectHandlers'
     );
   }
-  const display = reduceAll(core.module, core.display, res.events);
+  const display = reduceAll(module, core.display, res.events);
   core.display = display;
   validateStateKeys(core, display);
   core.queue.push(cmd);
@@ -209,7 +225,7 @@ export function dropQueued<
   const queue = core.queue;
   let index = -1;
   for (let i = 0; i < queue.length; i++) {
-    if (queue[i]!.id === commandId) {
+    if (present(queue[i], 'queue[i]').id === commandId) {
       index = i;
       break;
     }
@@ -238,7 +254,8 @@ export function tryFastAck<
     return false;
   }
   for (let i = 0; i < entries.length; i++) {
-    if (!plainDeepEqual(predicted[i], entries[i]!.event)) return false;
+    if (!plainDeepEqual(predicted[i], present(entries[i], 'entries[i]').event))
+      return false;
   }
   core.queue.shift();
   core.optimistic.delete(commandId);

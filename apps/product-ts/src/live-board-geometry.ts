@@ -10,6 +10,36 @@ type VisiblePart = {
   room: Edges;
 };
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isEdges(value: unknown): value is Edges {
+  return (
+    isRecord(value) &&
+    typeof value['top'] === 'number' &&
+    typeof value['right'] === 'number' &&
+    typeof value['bottom'] === 'number' &&
+    typeof value['left'] === 'number'
+  );
+}
+
+function isVisiblePart(value: unknown): value is VisiblePart {
+  return (
+    isRecord(value) &&
+    typeof value['name'] === 'string' &&
+    isEdges(value['part']) &&
+    isEdges(value['room'])
+  );
+}
+
+function parseVisibleParts(value: unknown): readonly VisiblePart[] {
+  const parts: unknown = value;
+  if (!Array.isArray(parts) || !parts.every(isVisiblePart))
+    throw new Error('the board geometry read did not return visible parts');
+  return parts;
+}
+
 const READ_BOARD_GEOMETRY = `(() => {
   const board = Array.from(document.querySelectorAll('[data-game-fixed] [data-game-board]')).find(node => {
     const box = node.getBoundingClientRect();
@@ -80,7 +110,7 @@ export async function captureLiveBoardGeometry(
   store: ObjectStore,
   scenarioId: string
 ): Promise<void> {
-  const parts = (await view.evaluate(READ_BOARD_GEOMETRY)) as VisiblePart[];
+  const parts = parseVisibleParts(await view.evaluate(READ_BOARD_GEOMETRY));
   if (parts.length === 0) return;
   await writeUtf8(
     store,

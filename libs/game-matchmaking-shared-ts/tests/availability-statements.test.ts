@@ -10,7 +10,7 @@ test.each([true, false])(
     const tx: SqlTx = {
       query: async (query) => {
         statements.push(query.sql);
-        return [{ current_id: 'search', available: true }] as never;
+        return [];
       },
       run: async (query) => {
         statements.push(query.sql);

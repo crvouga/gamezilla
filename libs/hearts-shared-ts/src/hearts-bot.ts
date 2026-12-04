@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   BotDifficulty,
   GameBots,
@@ -15,9 +16,12 @@ import { decodeHearts, type HeartsPosition } from './hearts-position';
 import { legalCards, seatToPlay, tricksOf, trickWinner } from './hearts-tricks';
 
 function pick<T>(options: readonly T[], random: () => number): T {
-  return options[
-    Math.min(options.length - 1, Math.floor(random() * options.length))
-  ]!;
+  return present(
+    options[
+      Math.min(options.length - 1, Math.floor(random() * options.length))
+    ],
+    'options[ Math.min(options.length - 1, Math.floor(random() * options.length)) ]'
+  );
 }
 
 function danger(card: Card, hand: readonly Card[]): number {
@@ -49,6 +53,50 @@ function winningCard(position: HeartsPosition): Card | null {
   return trick.cards[offset] ?? null;
 }
 
+function leadCard(byRank: readonly Card[], random: () => number): Card {
+  const safe = byRank.filter((card) => cardPoints(card) === 0);
+  const lowest = present(
+    (safe.length > 0 ? safe : byRank)[0],
+    '(safe.length > 0 ? safe : byRank)[0]'
+  );
+  return pick(
+    byRank.filter((card) => rankOf(card) === rankOf(lowest)),
+    random
+  );
+}
+
+function discardCard(legal: readonly Card[], byRank: readonly Card[]): Card {
+  if (legal.includes(QUEEN_OF_SPADES)) return QUEEN_OF_SPADES;
+  const hearts = byRank.filter((card) => suitOf(card) === 'H');
+  return present(
+    (hearts.length > 0 ? hearts : byRank).at(-1),
+    '(hearts.length > 0 ? hearts : byRank).at(-1)'
+  );
+}
+
+function followCard(
+  position: HeartsPosition,
+  legal: readonly Card[],
+  byRank: readonly Card[],
+  winning: Card
+): Card {
+  if (
+    legal.includes(QUEEN_OF_SPADES) &&
+    rankOf(winning) > rankOf(QUEEN_OF_SPADES)
+  )
+    return QUEEN_OF_SPADES;
+  const under = byRank.filter((card) => rankOf(card) < rankOf(winning));
+  if (under.length > 0) return present(under.at(-1), 'under.at(-1)');
+  const last = position.plays.length % 4 === 3;
+  const pointsOnTable = present(
+    tricksOf(position).at(-1),
+    'tricksOf(position) .at(-1)'
+  ).cards.some((card) => cardPoints(card) > 0);
+  return last && !pointsOnTable
+    ? present(byRank.at(-1), 'byRank.at(-1)')
+    : present(byRank[0], 'byRank[0]');
+}
+
 function chooseCard(
   position: HeartsPosition,
   legal: readonly Card[],
@@ -56,32 +104,11 @@ function chooseCard(
 ): Card {
   const byRank = [...legal].sort((a, b) => rankOf(a) - rankOf(b));
   const winning = winningCard(position);
-  if (winning === null) {
-    const safe = byRank.filter((card) => cardPoints(card) === 0);
-    const lowest = (safe.length > 0 ? safe : byRank)[0]!;
-    return pick(
-      byRank.filter((card) => rankOf(card) === rankOf(lowest)),
-      random
-    );
-  }
+  if (winning === null) return leadCard(byRank, random);
   const following = legal.every((card) => suitOf(card) === suitOf(winning));
-  if (!following) {
-    if (legal.includes(QUEEN_OF_SPADES)) return QUEEN_OF_SPADES;
-    const hearts = byRank.filter((card) => suitOf(card) === 'H');
-    return (hearts.length > 0 ? hearts : byRank).at(-1)!;
-  }
-  if (
-    legal.includes(QUEEN_OF_SPADES) &&
-    rankOf(winning) > rankOf(QUEEN_OF_SPADES)
-  )
-    return QUEEN_OF_SPADES;
-  const under = byRank.filter((card) => rankOf(card) < rankOf(winning));
-  if (under.length > 0) return under.at(-1)!;
-  const last = position.plays.length % 4 === 3;
-  const pointsOnTable = tricksOf(position)
-    .at(-1)!
-    .cards.some((card) => cardPoints(card) > 0);
-  return last && !pointsOnTable ? byRank.at(-1)! : byRank[0]!;
+  return following
+    ? followCard(position, legal, byRank, winning)
+    : discardCard(legal, byRank);
 }
 
 export function chooseHeartsDecision(
@@ -109,7 +136,10 @@ function shuffled(cards: readonly Card[], random: () => number): Card[] {
   const deck = [...cards];
   for (let at = deck.length - 1; at > 0; at -= 1) {
     const other = Math.min(at, Math.floor(random() * (at + 1)));
-    [deck[at], deck[other]] = [deck[other]!, deck[at]!];
+    [deck[at], deck[other]] = [
+      present(deck[other], 'deck[other]'),
+      present(deck[at], 'deck[at]'),
+    ];
   }
   return deck;
 }

@@ -5,12 +5,16 @@ import {
   replayConnectFour,
 } from '@libs/connect-four-shared-ts/connect-four';
 import { chooseConnectFourColumn } from '@libs/connect-four-shared-ts/connect-four-bot';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
 test.each([0, 1, 2, 3, 4, 5, 6])(
   'the first disc reaches the floor in column %s',
   (column) => {
-    const game = dropDisc(newConnectFour(), column)!;
+    const game = present(
+      dropDisc(newConnectFour(), column),
+      'dropDisc(newConnectFour(), column)'
+    );
     expect(game.board[column]).toBe(1);
     expect(game.board.filter(Boolean)).toHaveLength(1);
   }
@@ -51,15 +55,21 @@ test('planning beats legal random play over reproducible games on either side', 
     for (const side of [1, 2]) {
       const random = createSeededRng(`connect-four-strength-${seed}`).random;
       let game = newConnectFour();
-      while (game.result === 0)
-        game = dropDisc(
-          game,
-          chooseConnectFourColumn(
+      for (let turn = 0; turn < 42 && game.result === 0; turn++)
+        game = present(
+          dropDisc(
             game,
-            game.turn === side ? 'hard' : 'easy',
-            random
-          )!
-        )!;
+            present(
+              chooseConnectFourColumn(
+                game,
+                game.turn === side ? 'hard' : 'easy',
+                random
+              ),
+              "chooseConnectFourColumn( game, game.turn === side ? 'hard' : 'easy', random )"
+            )
+          ),
+          "dropDisc( game, chooseConnectFourColumn( game, game.turn === side ? 'hard' : 'ea"
+        );
       if (game.result === side) won++;
       else if (game.result !== 3) lost++;
     }

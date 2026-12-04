@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   bigintToJsonSafe,
   normalizePgInt8Rows,
@@ -57,6 +58,6 @@ describe('normalizePgInt8Rows', () => {
     ]);
     expect(rows[0]?.['n']).toBe(5);
     expect(() => JSON.stringify(rows)).not.toThrow();
-    expect(Math.max(0, Number(rows[0]!['n']))).toBe(5);
+    expect(Math.max(0, Number(present(rows[0], 'rows[0]')['n']))).toBe(5);
   });
 });

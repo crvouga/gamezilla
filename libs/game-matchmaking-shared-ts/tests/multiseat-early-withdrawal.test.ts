@@ -3,7 +3,6 @@ import { withdrawMultiplayer } from '@libs/game-matchmaking-shared-ts/account-pr
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import { openConformanceDb } from '@libs/permissions-shared-ts/world';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MULTISEAT_GAMES } from './multiseat-fixture';
 
 // regression: multiseat-early-withdrawal
@@ -20,11 +19,14 @@ test.each(['alice', 'bob', 'carol', 'dave'])(
           tx,
           env: {
             actorId,
+            deviceId: `${actorId}-device`,
+            accountId: null,
+            isAnon: false,
             now: () => new Date(1000),
             createId: () => 'withdrawal-event',
             turnGames: MULTISEAT_GAMES,
           },
-        } as unknown as MutationCtx)
+        })
       );
       const rows = await db.query(sql<{
         outcome: string;

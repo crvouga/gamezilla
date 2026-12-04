@@ -1,0 +1,4 @@
+{
+  "summary": "Seeding the Sokoban and Numberlink packs moved into the Release data stage and the Populate workflow (#1417), but the local stack every browser journey boots only reconciled the schema and loaded chess puzzles. Its Puzzle Library said No published puzzles yet, so every journey that opens the Sokoban starter pack waited out its 20 seconds for a row that never came. The local seed now publishes the same platform packs a release does.",
+  "regressionTest": "apps/product-api-ts/tests/local-postgres-seed.test.ts"
+}

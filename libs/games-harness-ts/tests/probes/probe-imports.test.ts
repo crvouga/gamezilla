@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readPackageManifest } from '../package-manifest';
 
 const PROBES = import.meta.dir;
 const REPO = join(PROBES, '../../../..');
@@ -9,9 +9,7 @@ const JUDGES = /(\.test\.tsx?|^probe-verdict\.ts)$/;
 
 function gameApiOf(dependency: string): readonly string[] | undefined {
   const [tier = '', name = ''] = dependency.slice(1).split('/');
-  const manifest = readFileSync(join(REPO, tier, name, 'package.json'), 'utf8');
-  return (JSON.parse(manifest) as { readonly gameApi?: readonly string[] })
-    .gameApi;
+  return readPackageManifest(join(REPO, tier, name, 'package.json')).gameApi;
 }
 
 function gameApiViolations(file: string, text: string): readonly string[] {

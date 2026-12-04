@@ -49,16 +49,33 @@ const VOID_OR_LEAF = new Set<Tag>([
   'select',
 ]);
 
-function prune(node: NodeSpec): NodeSpec {
-  return {
-    ...node,
-    children: VOID_OR_LEAF.has(node.tag) ? [] : node.children.map(prune),
-  };
+const MAX_TREE_STEPS = 100_000;
+
+type Pruning = {
+  readonly source: readonly NodeSpec[];
+  readonly target: NodeSpec[];
+};
+
+function prune(nodes: readonly NodeSpec[]): NodeSpec[] {
+  const roots: NodeSpec[] = [];
+  const pending: Pruning[] = [{ source: nodes, target: roots }];
+  for (let step = 0; step < MAX_TREE_STEPS; step++) {
+    const job = pending.pop();
+    if (job === undefined) return roots;
+    for (const node of job.source) {
+      const children: NodeSpec[] = [];
+      job.target.push({ ...node, children });
+      if (!VOID_OR_LEAF.has(node.tag)) {
+        pending.push({ source: node.children, target: children });
+      }
+    }
+  }
+  throw new Error(`prune: tree exceeds ${String(MAX_TREE_STEPS)} lists`);
 }
 
 export const arbPage = fc
   .array(tree, { minLength: 1, maxLength: 5 })
-  .map((nodes) => nodes.map(prune));
+  .map(prune);
 
 function open(tag: Tag): { readonly name: string; readonly type?: string } {
   if (tag === 'a-href') return { name: 'a' };
@@ -82,19 +99,31 @@ function attributes(node: NodeSpec, id: string): [string, string][] {
   return out;
 }
 
+type Pending<C> = {
+  readonly node: NodeSpec;
+  readonly context: C;
+};
+
 export function walk<C>(
   nodes: readonly NodeSpec[],
   context: C,
   visit: (node: NodeSpec, id: string, context: C) => C
 ): void {
   let next = 0;
-  const go = (list: readonly NodeSpec[], ctx: C): void => {
-    for (const node of list) {
-      const inner = visit(node, `n${String(next++)}`, ctx);
-      go(node.children, inner);
+  const stack: Pending<C>[] = nodes
+    .map((node) => ({ node, context }))
+    .reverse();
+  for (let step = 0; step < MAX_TREE_STEPS; step++) {
+    const item = stack.pop();
+    if (item === undefined) return;
+    const inner = visit(item.node, `n${String(next++)}`, item.context);
+    for (const child of [...item.node.children].reverse()) {
+      stack.push({ node: child, context: inner });
     }
-  };
-  go(nodes, context);
+  }
+  if (stack.length > 0) {
+    throw new Error(`walk: tree exceeds ${String(MAX_TREE_STEPS)} nodes`);
+  }
 }
 
 export function build(document: Document, nodes: readonly NodeSpec[]): void {

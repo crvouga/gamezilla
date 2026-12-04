@@ -10,7 +10,7 @@ import type {
   ButtonRenderInput,
   ButtonVariant,
 } from '../button-face';
-import { buttonInteraction, buttonPressCue } from '../button-face';
+import { buttonInteraction } from '../button-face';
 import type { ButtonSize, ButtonSizeSpec } from '../button-parts/index';
 import { BUTTON_SIZES, ButtonContent } from '../button-parts/index';
 import type { IconComponent } from '../create-icon/index';
@@ -61,8 +61,11 @@ export type ButtonProps = {
   startIcon?: JSX.Element | undefined;
   /** Arbitrary trailing node (caller-sized). */
   endIcon?: JSX.Element | undefined;
-  /** Flex weight inside a row. */
-  flex?: number | undefined;
+  /**
+   * Flex weight inside a row, or `content`: share the row's spare room but
+   * never be narrower than the label, wrapping to the next line first.
+   */
+  flex?: number | 'content' | undefined;
   /** Stretch to the container width. */
   fullWidth?: boolean | undefined;
   /** Form semantics. Defaults to `button`. */
@@ -90,16 +93,48 @@ export type ButtonProps = {
 };
 
 function buttonClass(args: {
-  flex: number | undefined;
+  flex: number | 'content' | undefined;
   fullWidth: boolean;
 }): string {
   return [
     'hitTarget max-w-full flex-row items-center justify-center select-none',
     args.fullWidth && 'self-stretch w-full',
     args.flex === 1 && 'flex-1',
+    args.flex === 'content' && 'flex-auto',
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+function buttonRenderInput(source: ButtonProps): ButtonRenderInput {
+  return {
+    intent: source.intent,
+    variant: source.variant,
+    locked: source.locked,
+    disabled: source.disabled,
+    loading: source.loading,
+    feedback: source.feedback,
+    onClick: source.onClick,
+    onRetry: source.onRetry,
+    cue: source.cue,
+  };
+}
+
+function buttonLabels(props: ButtonProps) {
+  return {
+    get title() {
+      return props.title;
+    },
+    get loadingLabel() {
+      return props.loadingLabel;
+    },
+    get successLabel() {
+      return props.successLabel;
+    },
+    get errorLabel() {
+      return props.errorLabel;
+    },
+  };
 }
 
 /**
@@ -125,20 +160,9 @@ function buttonClass(args: {
 export function Button(props: ButtonProps): JSX.Element {
   const cue = useUiCue();
   const spec = (): ButtonSizeSpec => BUTTON_SIZES[props.size ?? 'md'];
-  const input = (): ButtonRenderInput => ({
-    intent: props.intent,
-    variant: props.variant,
-    locked: props.locked,
-    disabled: props.disabled,
-    loading: props.loading,
-    feedback: props.feedback,
-    onClick: props.onClick,
-    onRetry: props.onRetry,
-    cue: props.cue,
-  });
-  const state = createMemo(() => buttonInteraction(input()));
+  const state = createMemo(() => buttonInteraction(buttonRenderInput(props)));
   const flexStyle = (): JSX.CSSProperties | undefined =>
-    props.flex !== undefined && props.flex !== 1
+    typeof props.flex === 'number' && props.flex !== 1
       ? { flex: String(props.flex) }
       : undefined;
   return (
@@ -162,7 +186,7 @@ export function Button(props: ButtonProps): JSX.Element {
       name={props.name}
       value={props.value}
       onClick={() => {
-        emitCue(cue, buttonPressCue(input()));
+        emitCue(cue, state().pressCue);
         state().handleClick?.();
       }}
       disabled={state().nonInteractive}
@@ -176,20 +200,7 @@ export function Button(props: ButtonProps): JSX.Element {
     >
       <span class="box shrink min-w-0 flex-row items-center justify-center overflow-hidden">
         <ButtonContent
-          labels={{
-            get title() {
-              return props.title;
-            },
-            get loadingLabel() {
-              return props.loadingLabel;
-            },
-            get successLabel() {
-              return props.successLabel;
-            },
-            get errorLabel() {
-              return props.errorLabel;
-            },
-          }}
+          labels={buttonLabels(props)}
           phase={state().phase}
           size={spec()}
           icon={

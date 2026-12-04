@@ -7,7 +7,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { MutationClientContext } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
@@ -17,6 +16,7 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { mutationClientDouble, syncEngineDouble } from './sync-engine-double';
 
 afterEach(cleanup);
 
@@ -39,7 +39,7 @@ const UNKNOWN_REFUSED: WriteRefusal = {
 function refusalsEngine(initial: readonly WriteRefusal[]) {
   let rows = initial;
   const listeners = new Set<() => void>();
-  const engine = {
+  const engine = syncEngineDouble({
     unheardRefusals: () => ({
       getSnapshot: () => rows,
       getHydrated: () => true,
@@ -48,7 +48,7 @@ function refusalsEngine(initial: readonly WriteRefusal[]) {
         return () => listeners.delete(listener);
       },
     }),
-  } as unknown as SyncEngine;
+  });
   const set = (next: readonly WriteRefusal[]): void => {
     rows = next;
     for (const listener of listeners) listener();
@@ -78,7 +78,7 @@ function renderNotices(
   toldElsewhere: readonly string[] = []
 ) {
   const mutate = mock(async () => ({ ok: true as const, mutationId: 'ack' }));
-  const client = { mutate } as unknown as MutationClient;
+  const client = mutationClientDouble({ mutate });
   const time = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>

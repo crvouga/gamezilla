@@ -1,4 +1,5 @@
 import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   Message,
   MessageNamespace,
@@ -38,9 +39,9 @@ export function mergeGameRouterEntries<TCtx, TReturn>(
   }
   return [...byPrefix.values()].map((group) =>
     group.length === 1
-      ? group[0]!
+      ? present(group[0], 'group[0]')
       : {
-          namespace: group[0]!.namespace,
+          namespace: present(group[0], 'group[0]').namespace,
           router: mergedRouter(group.map((entry) => entry.router)),
         }
   );

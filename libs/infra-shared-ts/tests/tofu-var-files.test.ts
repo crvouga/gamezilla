@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { drainWorklist } from '@libs/infra-shared-ts/bounded-worklist';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { GLOBAL, globalFileSchema } from '@libs/infra-shared-ts/global';
 import {
@@ -22,6 +23,7 @@ import {
   PRODUCT_NAME,
 } from '@libs/product-identity-shared-ts/product-identity';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
+import { z } from 'zod';
 
 const FILES = resolvedVarFiles();
 const ACCOUNT = '2698e76355a8c8d1ee21e15fa9fd44f7';
@@ -33,7 +35,7 @@ function parsed(
 ): Record<string, unknown> {
   const text = files.get(path);
   if (text === undefined) throw new Error(`no resolved ${path}`);
-  return JSON.parse(text) as Record<string, unknown>;
+  return z.record(z.string(), z.unknown()).parse(JSON.parse(text));
 }
 
 describe('resolved OpenTofu var files', () => {
@@ -92,23 +94,29 @@ describe('resolved OpenTofu var files', () => {
       },
     });
   });
+});
 
+describe('resolved OpenTofu var files: adoption and layout', () => {
   // regression: edge-auth-domain-held-by-relay
   test('prd adopts the auth domain the retired relay holds instead of creating a second one', () => {
-    const imports = (
-      parsed(FILES, 'envs/prd.tfvars.json') as {
-        imports: { edge: { custom_domains: Record<string, string> } };
-      }
-    ).imports.edge.custom_domains;
+    const imports = z
+      .looseObject({
+        imports: z.looseObject({
+          edge: z.looseObject({
+            custom_domains: z.record(z.string(), z.string()),
+          }),
+        }),
+      })
+      .parse(parsed(FILES, 'envs/prd.tfvars.json')).imports.edge.custom_domains;
     expect(imports['auth']).toBe(
       `${ACCOUNT}/e47b89cf0d337d624a7a6097942956384c8f3f77`
     );
   });
 
   test('a global stack reads every env file by name', () => {
-    const { envs } = parsed(FILES, 'envs.tfvars.json') as {
-      envs: Record<string, unknown>;
-    };
+    const { envs } = z
+      .looseObject({ envs: z.record(z.string(), z.unknown()) })
+      .parse(parsed(FILES, 'envs.tfvars.json'));
     expect(Object.keys(envs).sort()).toEqual(Object.keys(ENV_FILES).sort());
     for (const name of Object.keys(ENV_FILES))
       expect(envs[name]).toEqual(parsed(FILES, `envs/${name}.tfvars.json`));
@@ -129,7 +137,15 @@ describe('resolved OpenTofu var files', () => {
     for (const [name, env] of Object.entries(ENV_FILES))
       expect(env).toMatchObject(parsed(FILES, `envs/${name}.tfvars.json`));
   });
+});
 
+function targetsOf(stack: (typeof STACKS)[number]): Target[] {
+  return GLOBAL_STACKS.includes(stack)
+    ? [{ stack, env: null }]
+    : Object.keys(ENV_FILES).map((env) => ({ stack, env }));
+}
+
+describe('resolved OpenTofu var files: schema and identity', () => {
   // regression: repository-empty-homepage
   test.each([
     ['', true],
@@ -149,11 +165,7 @@ describe('resolved OpenTofu var files', () => {
 
   test('every file a stack is handed is written, under the tofu cache', () => {
     const paths = { tofuDir: '/repo/tofu', cacheDir: '/repo/cache' };
-    const targets = STACKS.flatMap((stack): Target[] =>
-      GLOBAL_STACKS.includes(stack)
-        ? [{ stack, env: null }]
-        : Object.keys(ENV_FILES).map((env) => ({ stack, env }))
-    );
+    const targets = STACKS.flatMap(targetsOf);
     for (const target of targets) {
       for (const file of varFiles(target)) expect(FILES.has(file)).toBe(true);
       for (const arg of varFileArgs(paths, target))
@@ -173,11 +185,19 @@ describe('resolved OpenTofu var files', () => {
 
 type Leaves = Map<string, unknown>;
 
+type Node = { readonly value: unknown; readonly path: string };
+
 function leaves(value: unknown, path: string, into: Leaves): Leaves {
-  if (typeof value === 'object' && value !== null)
-    for (const [key, item] of Object.entries(value))
-      leaves(item, path === '' ? key : `${path}.${key}`, into);
-  else into.set(path, value);
+  drainWorklist([{ value, path }], (node: Node) => {
+    if (typeof node.value !== 'object' || node.value === null) {
+      into.set(node.path, node.value);
+      return [];
+    }
+    return Object.entries(node.value).map(([key, item]) => ({
+      value: item,
+      path: node.path === '' ? key : `${node.path}.${key}`,
+    }));
+  });
   return into;
 }
 

@@ -8,7 +8,7 @@ function mockRequest(path: string, base = 'http://localhost/'): Request {
   return new Request(new URL(path, base));
 }
 
-describe('createStaticFileHandler', () => {
+describe('createStaticFileHandler serving', () => {
   test('serves file when getFile returns Blob', async () => {
     const handler = createStaticFileHandler({
       getFile: (path) =>
@@ -37,6 +37,17 @@ describe('createStaticFileHandler', () => {
     expect(await res.text()).toBe('spa');
   });
 
+  test('root path maps to index.html', async () => {
+    const handler = createStaticFileHandler({
+      getFile: (path) => (path === '/index.html' ? new Blob(['root']) : null),
+    });
+    const res = await handler(mockRequest('/'));
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('root');
+  });
+});
+
+describe('createStaticFileHandler path safety', () => {
   test('returns 403 for path traversal (encoded ..)', async () => {
     const handler = createStaticFileHandler({
       getFile: () => new Blob(['nope']),
@@ -52,7 +63,9 @@ describe('createStaticFileHandler', () => {
     const res = await handler(new Request('http://localhost//foo'));
     expect(res.status).toBe(403);
   });
+});
 
+describe('createStaticFileHandler configuration', () => {
   test('correct Content-Type for extensions', async () => {
     const handler = createStaticFileHandler({
       getFile: (_path) => new Blob(['x']),
@@ -94,15 +107,6 @@ describe('createStaticFileHandler', () => {
     });
     const res = await handler(mockRequest('/a.foo'));
     expect(res.headers.get('Content-Type')).toBe('application/x-foo');
-  });
-
-  test('root path maps to index.html', async () => {
-    const handler = createStaticFileHandler({
-      getFile: (path) => (path === '/index.html' ? new Blob(['root']) : null),
-    });
-    const res = await handler(mockRequest('/'));
-    expect(res.status).toBe(200);
-    expect(await res.text()).toBe('root');
   });
 });
 

@@ -35,7 +35,14 @@ if (isMainThread) {
   fs.renameSync = (...args) => {
     Atomics.add(gate, 0, 1);
     Atomics.notify(gate, 0);
-    while (Atomics.load(gate, 0) < 2) Atomics.wait(gate, 0, 1);
+    for (
+      let attempt = 0;
+      attempt < 600 && Atomics.load(gate, 0) < 2;
+      attempt += 1
+    )
+      Atomics.wait(gate, 0, 1, 100);
+    if (Atomics.load(gate, 0) < 2)
+      throw new Error('Worker rename gate never opened');
     return rename(...args);
   };
   require(workerData.hook);

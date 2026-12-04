@@ -7,7 +7,7 @@ const HAS_ROSTER_KEY = RoomMetaAttr.hasRoster.key;
 const LAST_ERROR_KEY = RoomMetaAttr.lastError.key;
 
 export type SnapshotCache<S extends RoomState> = {
-  display: S | null;
+  display: S;
   synced: boolean;
   connected: boolean;
   hasRoster: boolean;
@@ -22,10 +22,11 @@ export type SnapshotCache<S extends RoomState> = {
 };
 
 export function createSnapshotCache<S extends RoomState>(
-  freeze: boolean
+  freeze: boolean,
+  display: S
 ): SnapshotCache<S> {
   return {
-    display: null,
+    display,
     synced: false,
     connected: false,
     hasRoster: false,
@@ -51,20 +52,27 @@ function isCurrent<S extends RoomState>(c: SnapshotCache<S>): boolean {
   );
 }
 
-export function readSnapshot<S extends RoomState>(c: SnapshotCache<S>): S {
-  if (isCurrent(c)) return c.built as S;
-  const display = c.display as S;
-  const merged = { ...(display as Record<string, unknown>) };
-  merged[IS_SYNCED_KEY] = RoomMetaAttr.isSynced.parse(c.synced);
-  merged[IS_CONNECTED_KEY] = RoomMetaAttr.isConnected.parse(c.connected);
-  merged[HAS_ROSTER_KEY] = RoomMetaAttr.hasRoster.parse(c.hasRoster);
-  merged[LAST_ERROR_KEY] = RoomMetaAttr.lastError.parse(c.lastError);
-  const built = (c.freeze ? Object.freeze(merged) : merged) as unknown as S;
+function recordBuilt<S extends RoomState>(c: SnapshotCache<S>, built: S): void {
   c.built = built;
-  c.builtFrom = display;
+  c.builtFrom = c.display;
   c.builtSynced = c.synced;
   c.builtConnected = c.connected;
   c.builtHasRoster = c.hasRoster;
   c.builtError = c.lastError;
+}
+
+export function readSnapshot<S extends RoomState>(c: SnapshotCache<S>): S {
+  const current = c.built;
+  if (current !== null && isCurrent(c)) return current;
+  const display = c.display;
+  const merged: S = {
+    ...display,
+    [IS_SYNCED_KEY]: RoomMetaAttr.isSynced.parse(c.synced),
+    [IS_CONNECTED_KEY]: RoomMetaAttr.isConnected.parse(c.connected),
+    [HAS_ROSTER_KEY]: RoomMetaAttr.hasRoster.parse(c.hasRoster),
+    [LAST_ERROR_KEY]: RoomMetaAttr.lastError.parse(c.lastError),
+  };
+  const built: S = c.freeze ? Object.freeze(merged) : merged;
+  recordBuilt(c, built);
   return built;
 }

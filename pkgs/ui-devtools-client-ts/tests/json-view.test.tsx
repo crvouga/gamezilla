@@ -108,3 +108,16 @@ test('an agent inspects JSON values and opens a branch by its path', async () =>
   expect(closed.error?.message).toBeUndefined();
   expect(screen.queryByText('"nested":')).toBeNull();
 });
+
+describe('JsonView row copy control', () => {
+  // regression: json-view-copy-value-under-touch-minimum
+  test('each row copy control is a 24px target and a long value wraps beside it', () => {
+    const long = { token: 'x'.repeat(200) };
+    renderUi(() => <JsonView value={long} copy={() => Promise.resolve()} />);
+    for (const button of screen.getAllByRole('button', { name: 'Copy value' }))
+      expect(button.className).toMatch(/\bw-6\b.*\bh-6\b/);
+    expect(screen.getByText(`"${'x'.repeat(200)}"`).className).toContain(
+      'break-words'
+    );
+  });
+});

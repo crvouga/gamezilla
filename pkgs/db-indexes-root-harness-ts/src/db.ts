@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { sortByName } from '@pkgs/db-indexes-root-shared-ts/compare';
@@ -88,7 +89,10 @@ export class HarnessDb implements DbPort {
     this.indexes = indexes.map((i) => ({ ...i.info }));
     this.scans = new Map();
     for (let i = 0; i < indexes.length; i++) {
-      this.scans.set(indexes[i]!.info.name, indexes[i]!.scans);
+      this.scans.set(
+        present(indexes[i], 'indexes[i]').info.name,
+        present(indexes[i], 'indexes[i]').scans
+      );
     }
     this.metas = new Map();
     for (const m of opts.metas ?? []) {
@@ -175,7 +179,7 @@ export class HarnessDb implements DbPort {
     );
     const out: Eval[] = [];
     for (let i = 0; i < cands.length; i++) {
-      const c = cands[i]!;
+      const c = present(cands[i], 'cands[i]');
       const table = this.tables.find((t) => t.name === c.definition.table);
       const rows = table?.estimatedRows ?? 0;
       const improvement =
@@ -257,7 +261,7 @@ export class HarnessDb implements DbPort {
     assert.ok(isOwnedName(name), 'markInvalid: owned');
     const idx = this.indexes.findIndex((i) => i.name === name);
     assert.ok(idx >= 0, 'index exists');
-    const ix = this.indexes[idx]!;
+    const ix = present(this.indexes[idx], 'this.indexes[idx]');
     this.indexes[idx] = { ...ix, isValid: false };
   }
 

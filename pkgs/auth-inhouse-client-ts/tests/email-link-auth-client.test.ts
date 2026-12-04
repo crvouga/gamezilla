@@ -159,7 +159,9 @@ describe('signing in from an emailed link', () => {
     });
     expect(await port.getFreshToken()).toBe('new-bearer');
   });
+});
 
+describe('signing in from an emailed link', () => {
   test('a spent or lapsed link is refused and the device keeps its session', async () => {
     const { port, sent } = await portAnswering(
       [() => Response.json({ error: 'expired' }, { status: 401 })],

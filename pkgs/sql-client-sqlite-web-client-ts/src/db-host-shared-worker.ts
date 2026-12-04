@@ -3,15 +3,18 @@
 
 import type { BrokerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';
 import { createBrokerCore } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';
+import { createRpcIdFactory } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 
 declare const self: SharedWorkerGlobalScope;
 
-let nextPortId = 0;
+const nextPortId = createRpcIdFactory('port');
 
 const broker = createBrokerCore(
   {
     setTimeout: (fn, ms) => self.setTimeout(fn, ms),
-    clearTimeout: (id) => self.clearTimeout(id as number),
+    clearTimeout: (id) => {
+      if (typeof id === 'number') self.clearTimeout(id);
+    },
     now: () => Date.now(),
   },
   (lock, gone) => {
@@ -29,7 +32,7 @@ self.setInterval(() => {
 self.onconnect = (event: MessageEvent) => {
   const port = event.ports[0];
   if (port === undefined) return;
-  const id = `port_${++nextPortId}`;
+  const id = nextPortId();
   const brokerPort: BrokerPort = {
     id,
     postMessage: (message) => {

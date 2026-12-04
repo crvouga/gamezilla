@@ -187,6 +187,9 @@ export function AppBar(props: AppBarProps): JSX.Element {
 }
 
 export type LiveSpacePillProps = {
+  'aria-haspopup'?: 'dialog';
+  'aria-expanded'?: boolean;
+  'aria-controls'?: string | undefined;
   /** What is running: the space, or its game (`Chess`). */
   title: string;
   /** Where it stands, after a dot: `your turn`, `2 people here`. */
@@ -244,6 +247,15 @@ function LiveSpacePillButton(props: LiveSpacePillProps): JSX.Element {
   return (
     <button
       type="button"
+      aria-haspopup={props['aria-haspopup']}
+      aria-expanded={
+        props['aria-expanded'] === undefined
+          ? undefined
+          : props['aria-expanded']
+            ? 'true'
+            : 'false'
+      }
+      aria-controls={props['aria-controls']}
       class={styles['livePill']}
       data-status={props.status ?? 'live'}
       data-placement={props.placement ?? 'bar'}

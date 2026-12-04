@@ -25,6 +25,7 @@
     "@libs/pubsub-server-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@libs/synthetic-population-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/auth-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",

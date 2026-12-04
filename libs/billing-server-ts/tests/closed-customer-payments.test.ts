@@ -98,7 +98,9 @@ describe('a payment taken after an account closure completed', () => {
       await w.db.disconnect();
     }
   });
+});
 
+describe('a payment taken after an account closure completed', () => {
   test('a closure past the watch window is no longer read', async () => {
     const w = await openDiscoveryWorld();
     try {

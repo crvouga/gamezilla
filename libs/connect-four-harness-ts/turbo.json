@@ -13,7 +13,8 @@
         "@libs/connect-four-client-ts#src",
         "@libs/connect-four-shared-ts#src",
         "@libs/game-session-harness-ts#src",
-        "@libs/harness-ts#src"
+        "@libs/harness-ts#src",
+        "@pkgs/assert-root-shared-ts#src"
       ]
     }
   }

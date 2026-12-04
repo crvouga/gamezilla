@@ -3,12 +3,13 @@ import { ChangeGameSession } from '@libs/game-session-shared-ts/game-session-com
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
-import { productExtra } from '@libs/harness-ts/harness';
+import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import {
   openRoomCommandProbe,
   type RoomAnswer,
   type RoomCommandProbe,
 } from '@libs/spaces-harness-ts/room-command-probe';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { splitCommittedProposal } from './played-rules';
 
@@ -42,7 +43,7 @@ function historyChoices(
     side,
     payload: ChangeGameSession({
       operation: 'commit',
-      commitment: commitments[index]!,
+      commitment: present(commitments[index], 'commitments[index]'),
       ...reference,
     }),
   }));
@@ -55,77 +56,116 @@ function refuseHistory(uci: string, answer: RoomAnswer): void {
     );
 }
 
+type HistoryArgs = {
+  readonly spaceId: string;
+  readonly white: string;
+  readonly black: string;
+  readonly red?: string;
+  readonly blue?: string;
+  readonly moves: readonly string[];
+};
+
+type SeatDevice = Awaited<ReturnType<ProductHarness['harness']['client']>>;
+type SeatProbeOf = (
+  side: GameSession['turn'],
+  person: string
+) => Promise<RoomCommandProbe>;
+
+async function seatDevices(
+  s: ProductHarness,
+  args: HistoryArgs
+): Promise<ReadonlyMap<string, SeatDevice>> {
+  const devices = new Map<string, SeatDevice>();
+  for (const side of ['white', 'black', 'red', 'blue'] as const) {
+    const person = args[side];
+    if (person !== undefined) devices.set(side, await s.harness.client(person));
+  }
+  return devices;
+}
+
+function seatProbes(
+  s: ProductHarness,
+  spaceId: string,
+  devices: ReadonlyMap<string, SeatDevice>
+) {
+  const probes = new Map<string, RoomCommandProbe>();
+  const probeOf: SeatProbeOf = async (side, person) => {
+    const known = probes.get(side);
+    if (known !== undefined) return known;
+    const env = devices.get(side);
+    const installId = env?.secureStorage.getValue(DEVICE_ID_KEY) ?? null;
+    if (env === undefined || installId === null)
+      throw new Error('history has no device for the seat');
+    const probe = await openRoomCommandProbe(s.harness.roomNode, {
+      spaceId,
+      identity: person,
+      installId,
+      clientId: env.createId(),
+      clock: env.clock,
+      timers: env.timers,
+    });
+    if (probe === null) throw new Error('history seat is not in the space');
+    probes.set(side, probe);
+    return probe;
+  };
+  const close = () => {
+    for (const probe of probes.values()) probe.close();
+  };
+  return { probeOf, close };
+}
+
+type HistorySeats = {
+  readonly devices: ReadonlyMap<string, SeatDevice>;
+  readonly probeOf: SeatProbeOf;
+};
+
+async function sendHistoryMove(
+  s: ProductHarness,
+  spaceId: string,
+  uci: string,
+  seats: HistorySeats
+): Promise<void> {
+  const { devices, probeOf } = seats;
+  const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
+  if (state === undefined) throw new Error('history has no room');
+  const game = GameSessionsAttr.from(state).current;
+  if (game === null || game.status !== 'active')
+    throw new Error('history needs an active game');
+  for (const choice of historyChoices(game, uci)) {
+    if (game[choice.side].kind !== 'person')
+      throw new Error('history needs a person on every seat');
+    const probe = await probeOf(choice.side, game[choice.side].person);
+    refuseHistory(
+      uci,
+      await probe.send({
+        payload: choice.payload,
+        commandId: present(
+          devices.get(choice.side),
+          'devices.get(choice.side)'
+        ).createId(),
+        nowMs: s.harness.clock.now(),
+      })
+    );
+  }
+}
+
 export const playGameSessionHistory = scenarioAction({
   name: 'playGameSessionHistory',
-  act: async (
-    s,
-    args: {
-      spaceId: string;
-      white: string;
-      black: string;
-      red?: string;
-      blue?: string;
-      moves: readonly string[];
-    }
-  ) => {
+  act: async (s, args: HistoryArgs) => {
     if (productExtra(s).http.kind === 'stack')
       throw hostLimit(
         "this host cannot send a history's moves to the stack room"
       );
-    const devices = new Map<
-      string,
-      Awaited<ReturnType<typeof s.harness.client>>
-    >();
-    for (const side of ['white', 'black', 'red', 'blue'] as const) {
-      const person = args[side];
-      if (person !== undefined)
-        devices.set(side, await s.harness.client(person));
-    }
-    const probes = new Map<string, RoomCommandProbe>();
-    const probeOf = async (side: GameSession['turn'], person: string) => {
-      const known = probes.get(side);
-      if (known !== undefined) return known;
-      const env = devices.get(side);
-      const installId = env?.secureStorage.getValue(DEVICE_ID_KEY) ?? null;
-      if (env === undefined || installId === null)
-        throw new Error('history has no device for the seat');
-      const probe = await openRoomCommandProbe(s.harness.roomNode, {
-        spaceId: args.spaceId,
-        identity: person,
-        installId,
-        clientId: env.createId(),
-        clock: env.clock,
-        timers: env.timers,
-      });
-      if (probe === null) throw new Error('history seat is not in the space');
-      probes.set(side, probe);
-      return probe;
-    };
+    const devices = await seatDevices(s, args);
+    const probes = seatProbes(s, args.spaceId, devices);
     try {
-      for (const uci of args.moves) {
-        const state = s.harness.roomNode.inspect(
-          `space:${args.spaceId}`
-        )?.committedState;
-        if (state === undefined) throw new Error('history has no room');
-        const game = GameSessionsAttr.from(state).current;
-        if (game === null || game.status !== 'active')
-          throw new Error('history needs an active game');
-        for (const choice of historyChoices(game, uci)) {
-          if (game[choice.side].kind !== 'person')
-            throw new Error('history needs a person on every seat');
-          const probe = await probeOf(choice.side, game[choice.side].person);
-          refuseHistory(
-            uci,
-            await probe.send({
-              payload: choice.payload,
-              commandId: devices.get(choice.side)!.createId(),
-              nowMs: s.harness.clock.now(),
-            })
-          );
-        }
-      }
+      for (const uci of args.moves)
+        await sendHistoryMove(s, args.spaceId, uci, {
+          devices,
+          probeOf: probes.probeOf,
+        });
     } finally {
-      for (const probe of probes.values()) probe.close();
+      probes.close();
     }
     await s.session.advanceTime(0);
   },

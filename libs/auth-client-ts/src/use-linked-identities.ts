@@ -20,20 +20,20 @@ type Row = {
   readonly metadata: unknown;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 function metadataOf(raw: unknown): Record<string, unknown> {
   if (typeof raw === 'string') {
     try {
       const parsed: unknown = JSON.parse(raw);
-      return parsed !== null && typeof parsed === 'object'
-        ? (parsed as Record<string, unknown>)
-        : {};
+      return isRecord(parsed) ? parsed : {};
     } catch {
       return {};
     }
   }
-  return raw !== null && typeof raw === 'object'
-    ? (raw as Record<string, unknown>)
-    : {};
+  return isRecord(raw) ? raw : {};
 }
 
 function toIdentity(row: Row): LinkedIdentity | null {

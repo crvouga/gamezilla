@@ -163,6 +163,100 @@ function pressCell(
   board.onActivate(cell.id);
 }
 
+function cellShade(index: number, columnCount: number): 'light' | 'dark' {
+  const columns = Math.max(1, columnCount);
+  const row = Math.floor(index / columns);
+  return (row + (index % columns)) % 2 === 0 ? 'light' : 'dark';
+}
+
+const EDGE_SIDES: readonly CellGridEdge[] = ['top', 'right', 'bottom', 'left'];
+
+function edgeMarks(
+  edges: readonly CellGridEdge[] | undefined,
+  name: 'edge' | 'preview-edge'
+): Record<string, string> {
+  return Object.fromEntries(
+    EDGE_SIDES.map((side) => [
+      `data-${name}-${side}`,
+      String(edges?.includes(side) === true),
+    ])
+  );
+}
+
+function CellButton(props: {
+  board: CellGridBoardProps;
+  index: number;
+  focusable: boolean;
+  onFocusIndex: (index: number) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+}): JSX.Element {
+  const cue = useUiCue();
+  const cell = () => props.board.cells[props.index];
+  const id = () => cell()?.id ?? '';
+  return (
+    <SdkButton
+      type="button"
+      class={`${styles['cell']} ${battleship['cell']}`}
+      data-index={props.index}
+      data-shade={cellShade(props.index, props.board.columnLabels.length)}
+      data-cell={id()}
+      data-goal={cell()?.goal === true ? 'true' : undefined}
+      data-testid={
+        props.board.cellTestId?.(id()) ?? `${props.board.testId}-cell-${id()}`
+      }
+      data-shot-arrived={cell()?.arrivingShot}
+      data-tone={cell()?.tone ?? 'open'}
+      data-emphasis={cell()?.emphasis ?? 'none'}
+      data-outlined={String(cell()?.outlined === true)}
+      data-identity={cell()?.identity}
+      {...edgeMarks(cell()?.edges, 'edge')}
+      {...edgeMarks(cell()?.previewEdges, 'preview-edge')}
+      aria-label={cell()?.label}
+      aria-disabled={ariaBoolean(cell()?.enabled !== true)}
+      tabindex={props.focusable ? 0 : -1}
+      onFocus={() => {
+        props.onFocusIndex(props.index);
+        props.board.onPreview?.(id());
+      }}
+      onBlur={() => props.board.onPreview?.(null)}
+      onPointerEnter={(event) => {
+        if (
+          event.pointerType === 'touch' &&
+          props.board.battleshipSurface === 'fleet'
+        )
+          return;
+        props.board.onPreview?.(id());
+      }}
+      onPointerLeave={() => props.board.onPreview?.(null)}
+      onKeyDown={(event) => props.onKey(event, props.index)}
+      onClick={() => pressCell(props.board, cell(), cue)}
+    >
+      <span class={styles['glyph']} aria-hidden="true">
+        {cell()?.glyph ?? ''}
+      </span>
+    </SdkButton>
+  );
+}
+
+function CellCoordinate(props: {
+  corner: 'row' | 'column';
+  label: string | undefined;
+}): JSX.Element {
+  return (
+    <Show when={props.label}>
+      {(label) => (
+        <span
+          class={styles['coordinate']}
+          data-corner={props.corner}
+          aria-hidden="true"
+        >
+          {label()}
+        </span>
+      )}
+    </Show>
+  );
+}
+
 function GridCell(props: {
   board: CellGridBoardProps;
   index: number;
@@ -171,93 +265,17 @@ function GridCell(props: {
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
-  const cue = useUiCue();
-  const cell = () => props.board.cells[props.index];
-  const id = () => cell()?.id ?? '';
-  const shade = (): 'light' | 'dark' => {
-    const columns = Math.max(1, props.board.columnLabels.length);
-    const row = Math.floor(props.index / columns);
-    return (row + (props.index % columns)) % 2 === 0 ? 'light' : 'dark';
-  };
   return (
     <span class={styles['tile']}>
-      <SdkButton
-        type="button"
-        class={`${styles['cell']} ${battleship['cell']}`}
-        data-index={props.index}
-        data-shade={shade()}
-        data-cell={id()}
-        data-goal={cell()?.goal === true ? 'true' : undefined}
-        data-testid={
-          props.board.cellTestId?.(id()) ?? `${props.board.testId}-cell-${id()}`
-        }
-        data-shot-arrived={cell()?.arrivingShot}
-        data-tone={cell()?.tone ?? 'open'}
-        data-emphasis={cell()?.emphasis ?? 'none'}
-        data-outlined={String(cell()?.outlined === true)}
-        data-identity={cell()?.identity}
-        data-edge-top={String(cell()?.edges?.includes('top') === true)}
-        data-edge-right={String(cell()?.edges?.includes('right') === true)}
-        data-edge-bottom={String(cell()?.edges?.includes('bottom') === true)}
-        data-edge-left={String(cell()?.edges?.includes('left') === true)}
-        data-preview-edge-top={String(
-          cell()?.previewEdges?.includes('top') === true
-        )}
-        data-preview-edge-right={String(
-          cell()?.previewEdges?.includes('right') === true
-        )}
-        data-preview-edge-bottom={String(
-          cell()?.previewEdges?.includes('bottom') === true
-        )}
-        data-preview-edge-left={String(
-          cell()?.previewEdges?.includes('left') === true
-        )}
-        aria-label={cell()?.label}
-        aria-disabled={ariaBoolean(cell()?.enabled !== true)}
-        tabindex={props.focusable ? 0 : -1}
-        onFocus={() => {
-          props.onFocusIndex(props.index);
-          props.board.onPreview?.(id());
-        }}
-        onBlur={() => props.board.onPreview?.(null)}
-        onPointerEnter={(event) => {
-          if (
-            event.pointerType === 'touch' &&
-            props.board.battleshipSurface === 'fleet'
-          )
-            return;
-          props.board.onPreview?.(id());
-        }}
-        onPointerLeave={() => props.board.onPreview?.(null)}
-        onKeyDown={(event) => props.onKey(event, props.index)}
-        onClick={() => pressCell(props.board, cell(), cue)}
-      >
-        <span class={styles['glyph']} aria-hidden="true">
-          {cell()?.glyph ?? ''}
-        </span>
-      </SdkButton>
-      <Show when={props.coordinates?.row}>
-        {(label) => (
-          <span
-            class={styles['coordinate']}
-            data-corner="row"
-            aria-hidden="true"
-          >
-            {label()}
-          </span>
-        )}
-      </Show>
-      <Show when={props.coordinates?.column}>
-        {(label) => (
-          <span
-            class={styles['coordinate']}
-            data-corner="column"
-            aria-hidden="true"
-          >
-            {label()}
-          </span>
-        )}
-      </Show>
+      <CellButton
+        board={props.board}
+        index={props.index}
+        focusable={props.focusable}
+        onFocusIndex={props.onFocusIndex}
+        onKey={props.onKey}
+      />
+      <CellCoordinate corner="row" label={props.coordinates?.row} />
+      <CellCoordinate corner="column" label={props.coordinates?.column} />
     </span>
   );
 }
@@ -266,40 +284,51 @@ function range(count: number): readonly number[] {
   return Array.from({ length: count }, (_, n) => n);
 }
 
-/**
- * A labelled square grid of cell buttons under column and row headers. One
- * cell is the tab stop; arrow keys move between cells, Home / End to a row's
- * ends (with Ctrl or Cmd, the grid's), Enter or Space activates. Cells stay
- * mounted as their content changes, so focus survives every update.
- */
-export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
-  const [focusIndex, setFocusIndex] = createSignal(0);
-  const rows = createMemo(() => range(props.rowLabels.length));
-  const columns = createMemo(() => range(props.columnLabels.length));
-  const coordinates = (row: number, column: number): CellCoordinates => ({
+function cellCoordinates(
+  props: CellGridBoardProps,
+  row: number,
+  column: number
+): CellCoordinates {
+  return {
     row: column === 0 ? props.rowLabels[row] : undefined,
     column:
       row === props.rowLabels.length - 1
         ? props.columnLabels[column]
         : undefined,
-  });
-  let root: HTMLDivElement | undefined;
-  const onKey = (event: KeyboardEvent, index: number): void => {
+  };
+}
+
+function gridKey(
+  board: CellGridBoardProps,
+  setFocusIndex: (index: number) => void,
+  root: () => HTMLElement | undefined
+): (event: KeyboardEvent, index: number) => void {
+  return (event, index) => {
     const size = {
-      columns: props.columnLabels.length,
-      rows: props.rowLabels.length,
+      columns: board.columnLabels.length,
+      rows: board.rowLabels.length,
     };
     const next = cellGridStep(event, index, size);
     if (next !== null) {
       event.preventDefault();
       setFocusIndex(next);
-      root?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)?.focus();
+      root()
+        ?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)
+        ?.focus();
       return;
     }
-    const id = props.cells[index]?.id;
-    if (id !== undefined && props.onCellKey?.(event.key, id) === true)
+    const id = board.cells[index]?.id;
+    if (id !== undefined && board.onCellKey?.(event.key, id) === true)
       event.preventDefault();
   };
+}
+
+export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
+  const [focusIndex, setFocusIndex] = createSignal(0);
+  const rows = createMemo(() => range(props.rowLabels.length));
+  const columns = createMemo(() => range(props.columnLabels.length));
+  let root: HTMLDivElement | undefined;
+  const onKey = gridKey(props, setFocusIndex, () => root);
   return (
     <PreviewGrid
       cells={props.cells}
@@ -326,7 +355,7 @@ export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
                 <GridCell
                   board={props}
                   index={row * columns().length + column}
-                  coordinates={coordinates(row, column)}
+                  coordinates={cellCoordinates(props, row, column)}
                   focusable={focusIndex() === row * columns().length + column}
                   onFocusIndex={setFocusIndex}
                   onKey={onKey}

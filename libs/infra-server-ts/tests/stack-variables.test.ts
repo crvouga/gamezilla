@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isJsonRecord, parseShape } from '@libs/infra-server-ts/wire-shape';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import {
   CREDENTIAL_ENV,
@@ -59,7 +60,8 @@ const RESOLVED = resolvedVarFiles();
 function keysOf(file: string): string[] {
   const text = RESOLVED.get(file);
   if (text === undefined) throw new Error(`no resolved var file ${file}`);
-  return Object.keys(JSON.parse(text) as object);
+  const parsed: unknown = JSON.parse(text);
+  return Object.keys(parseShape(isJsonRecord, parsed, file));
 }
 
 function varFiles(stack: Stack): { label: string; keys: readonly string[] }[] {

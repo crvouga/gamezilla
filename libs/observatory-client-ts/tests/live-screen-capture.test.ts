@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createLiveReport } from '@libs/observatory-client-ts/live-report-client';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 function screenOf(document: Document) {
   document.body.innerHTML = `
@@ -15,7 +16,10 @@ function screenOf(document: Document) {
       <script>steal()</script>
       <div data-game-id="g-1" data-fen="8/8/8" style="width: 120px"></div>
     </div>`;
-  return document.getElementById('bob-app')!;
+  return present(
+    document.getElementById('bob-app'),
+    "document.getElementById('bob-app')"
+  );
 }
 
 async function capturedFrame(root: Element, secrets: readonly string[]) {
@@ -31,7 +35,17 @@ async function capturedFrame(root: Element, secrets: readonly string[]) {
     root: () => root,
   });
   expect(await report.frame(1_000)).toBe(true);
-  return sent[0] as { html: string; capturedAtMs: number };
+  return frameBody(sent[0]);
+}
+
+function frameBody(value: unknown): { html: string; capturedAtMs: number } {
+  if (typeof value !== 'object' || value === null)
+    throw new Error('the frame body is not an object');
+  if (!('html' in value) || typeof value.html !== 'string')
+    throw new Error('the frame body has no html text');
+  if (!('capturedAtMs' in value) || typeof value.capturedAtMs !== 'number')
+    throw new Error('the frame body has no capture time');
+  return { html: value.html, capturedAtMs: value.capturedAtMs };
 }
 
 test('a watched screen is only the app’s own, drawn as it looks', async () => {

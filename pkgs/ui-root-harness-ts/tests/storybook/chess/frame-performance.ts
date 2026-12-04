@@ -8,18 +8,27 @@ type Recorder = {
   recording: boolean;
 };
 
-type RecorderHost = { __chessRecorder?: Recorder };
+declare global {
+  var __chessRecorder: Recorder | undefined;
+}
+
+type Viewport = { width: number; height: number };
 
 async function startRecording(page: Page) {
   await page.evaluate(() => {
     const recorder: Recorder = { frames: [], longTasks: [], recording: true };
-    (window as unknown as RecorderHost).__chessRecorder = recorder;
-    const tick = (time: number) => {
-      if (!recorder.recording) return;
-      recorder.frames.push(time);
-      requestAnimationFrame(tick);
+    window.__chessRecorder = recorder;
+    const nextFrame = () =>
+      new Promise<number>((resolve) => requestAnimationFrame(resolve));
+    const recordFrames = async () => {
+      const maxFrames = 100_000;
+      for (let frame = 0; frame < maxFrames; frame++) {
+        const time = await nextFrame();
+        if (!recorder.recording) return;
+        recorder.frames.push(time);
+      }
     };
-    requestAnimationFrame(tick);
+    void recordFrames();
     new PerformanceObserver((list) => {
       if (recorder.recording)
         recorder.longTasks.push(
@@ -31,7 +40,7 @@ async function startRecording(page: Page) {
 
 async function stopRecording(page: Page) {
   return page.evaluate(() => {
-    const recorder = (window as unknown as RecorderHost).__chessRecorder;
+    const recorder = window.__chessRecorder;
     if (!recorder) throw new Error('Missing recorder');
     recorder.recording = false;
     const gaps = recorder.frames
@@ -49,11 +58,8 @@ async function stopRecording(page: Page) {
   });
 }
 
-export async function measureChessFrame(page: Page, info: TestInfo) {
-  await openChessStory(page, 'screens-games-chess-board--your-turn');
-  const session = await page.context().newCDPSession(page);
-  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  const selection = await page.evaluate(async () => {
+async function measureSelection(page: Page) {
+  return page.evaluate(async () => {
     const source = document.querySelector<HTMLElement>('[data-square="f3"]');
     if (!source) throw new Error('Missing f3');
     const press = (key: string) =>
@@ -86,8 +92,9 @@ export async function measureChessFrame(page: Page, info: TestInfo) {
     document.removeEventListener('keydown', atDocument);
     return { samples, selected };
   });
-  expect(selection.selected).toBe(true);
+}
 
+async function measureDrag(page: Page) {
   const from = await squareCenter(page, 'f3');
   const away = await squareCenter(page, 'e5');
   await startRecording(page);
@@ -100,32 +107,46 @@ export async function measureChessFrame(page: Page, info: TestInfo) {
   await expect(
     page.getByRole('button', { name: /^f3, White knight/ })
   ).toBeAttached();
+  return drag;
+}
 
-  const viewport = page.viewportSize();
-  if (!viewport) throw new Error('Missing viewport');
+async function waitThroughThreeFrames(): Promise<void> {
+  for (let frame = 0; frame < 3; frame += 1) {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+  }
+}
+
+async function measureResize(page: Page, viewport: Viewport) {
   await startRecording(page);
   const resizeStart = await page.evaluate(() => performance.now());
   await page.setViewportSize({
     width: viewport.width,
     height: viewport.height - 200,
   });
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-        )
-      )
-  );
+  await page.evaluate(waitThroughThreeFrames);
   const resizeSettledMs = await page.evaluate(
     (start) => performance.now() - start,
     resizeStart
   );
   await page.setViewportSize(viewport);
-  const resize = {
+  return {
     settledThroughThreeFramesMs: resizeSettledMs,
     ...(await stopRecording(page)),
   };
+}
+
+export async function measureChessFrame(page: Page, info: TestInfo) {
+  await openChessStory(page, 'screens-games-chess-board--your-turn');
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const selection = await measureSelection(page);
+  expect(selection.selected).toBe(true);
+  const drag = await measureDrag(page);
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('Missing viewport');
+  const resize = await measureResize(page, viewport);
   await info.attach('frame-performance', {
     body: JSON.stringify(
       {

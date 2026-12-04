@@ -18,6 +18,7 @@ import {
   TSUNAGI_SIZES,
   TSUNAGI_SOURCE,
 } from '@libs/numberlink-shared-ts/tsunagi-sources';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const SAMPLE = `export const TSUNAGI_4: readonly (readonly [string, string])[] = [
   ["AB..B.CDEF.....A..E.C..DF", "ABBBBACDEFACDEFACDEFCCDDF"],
@@ -39,37 +40,41 @@ test('a Tsunagi file reads as its layouts and answers in file order', () => {
 
 test('a plain level becomes NL1 with letters in reading order and still solves', () => {
   const [first, second] = parseTsunagiLevels(SAMPLE);
-  const imported = importTsunagiLevel(5, first!);
+  const imported = importTsunagiLevel(5, present(first, 'first'));
   expect(imported).toEqual({
     board: 'NL1:AB2B/1CDEF/5/A2E1/C2DF',
     solution: 'ABBBB/ACDEF/ACDEF/ACDEF/CCDDF',
   });
-  expect(importedLevelSolves(imported!)).toBe(true);
+  expect(importedLevelSolves(present(imported, 'imported'))).toBe(true);
 
-  expect(importTsunagiLevel(5, second!)).toEqual(imported);
+  expect(importTsunagiLevel(5, present(second, 'second'))).toEqual(imported);
 });
 
 test('levels that are not plain full-coverage boards of the size are refused', () => {
   const [level] = parseTsunagiLevels(SAMPLE);
-  expect(importTsunagiLevel(4, level!)).toBeNull();
+  expect(importTsunagiLevel(4, present(level, 'level'))).toBeNull();
   expect(
     importTsunagiLevel(5, {
-      ...level!,
-      layout: level!.layout.replace('A', '+'),
+      ...present(level, 'level'),
+      layout: present(level, 'level').layout.replace('A', '+'),
     })
   ).toBeNull();
   expect(
     importTsunagiLevel(5, {
-      ...level!,
-      answer: level!.answer.replace('A', '.'),
+      ...present(level, 'level'),
+      answer: present(level, 'level').answer.replace('A', '.'),
     })
   ).toBeNull();
 
   const wrong = {
-    ...level!,
-    answer: `${level!.answer.slice(0, 2)}A${level!.answer.slice(3)}`,
+    ...present(level, 'level'),
+    answer: `${present(level, 'level').answer.slice(0, 2)}A${present(level, 'level').answer.slice(3)}`,
   };
-  expect(importedLevelSolves(importTsunagiLevel(5, wrong)!)).toBe(false);
+  expect(
+    importedLevelSolves(
+      present(importTsunagiLevel(5, wrong), 'importTsunagiLevel(5, wrong)')
+    )
+  ).toBe(false);
 });
 
 test('a spread keeps first and last-ish ranks and never repeats an entry', () => {
@@ -105,7 +110,9 @@ test('imported packs are one per size, ordered by size, with stable ids', () => 
     TSUNAGI_SIZES.map((file) => `numberlink-tsunagi-${file.size}x${file.size}`)
   );
   expect(
-    numberlinkImportedPacks.map((pack) => pack.puzzles[0]!.difficulty)
+    numberlinkImportedPacks.map(
+      (pack) => present(pack.puzzles[0], 'pack.puzzles[0]').difficulty
+    )
   ).toEqual(TSUNAGI_SIZES.map((file) => file.difficulty));
   for (const pack of numberlinkImportedPacks) {
     expect(pack.puzzles).toHaveLength(TSUNAGI_PACK_SIZE);

@@ -52,7 +52,10 @@ test('a backend that resets the connection is a bad gateway, not a failed run', 
   await new Promise<void>((resolve) =>
     backend.listen(0, '127.0.0.1', () => resolve())
   );
-  const { port } = backend.address() as net.AddressInfo;
+  const address = backend.address();
+  if (address === null || typeof address === 'string')
+    throw new Error('the test backend did not listen on a TCP port');
+  const { port } = address;
   const balancer = startLoadBalancer({
     port: 0,
     backends: [{ id: 'stopping', origin: `http://127.0.0.1:${port}` }],

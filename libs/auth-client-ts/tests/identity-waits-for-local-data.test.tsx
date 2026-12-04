@@ -6,33 +6,47 @@ import {
   useSessionAccountEmail,
 } from '@libs/auth-client-ts/use-current-user';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
-import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
+import {
+  AUTH_SESSION_INITIAL,
+  type AuthSessionStore,
+} from '@pkgs/auth-root-shared-ts/auth-session-state';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import type {
+  SyncEngine,
+  WatchSubscription,
+} from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
+import { authClientPortDouble } from './auth-client-port-double';
+import { syncEngineDouble } from './sync-engine-double';
 
 afterEach(cleanup);
 
 const BOB = '5a59aace-737d-4a8b-a4c4-b5ff90ca743e';
 
+const idleSession: AuthSessionStore = {
+  getSnapshot: () => AUTH_SESSION_INITIAL,
+  subscribe: () => () => undefined,
+  refresh: async () => undefined,
+};
+
 function slowLocalDatabase() {
   let hydrated = false;
   let askedAboutUser = false;
   const listeners = new Set<() => void>();
-  const rowsFor = (query: Sql<Record<string, unknown>>) =>
-    query.sql.includes('is_anon') ? [{ is_anon: 1 }] : [];
-  const engine = {
-    watch: (query: Sql<Record<string, unknown>>) => {
+  const engine: SyncEngine = syncEngineDouble({
+    watch: <T extends Record<string, unknown>>(
+      query: Sql<T>
+    ): WatchSubscription<readonly T[]> => {
       if (query.sql.includes('is_anon') && query.values.includes(BOB)) {
         askedAboutUser = true;
       }
       return {
-        getSnapshot: () => (hydrated ? rowsFor(query) : []),
+        getSnapshot: () => [],
         getHydrated: () => hydrated,
         subscribe: (listener: () => void) => {
           listeners.add(listener);
@@ -44,7 +58,7 @@ function slowLocalDatabase() {
       getSnapshot: () => ({ ...INITIAL_SYNC_STATUS, hasEverSynced: true }),
       subscribe: () => () => undefined,
     },
-  } as unknown as SyncEngine;
+  });
   return {
     engine,
     askedAboutUser: () => askedAboutUser,
@@ -78,9 +92,13 @@ function mount(engine: SyncEngine) {
     setItem: async () => undefined,
     deleteItem: async () => undefined,
   });
+  const port = authClientPortDouble({
+    provider: 'better-auth',
+    session: idleSession,
+  });
   render(() => (
     <SecureStorageStoreProvider value={storage}>
-      <AuthClientProvider port={{ provider: 'better-auth' } as AuthClientPort}>
+      <AuthClientProvider port={port}>
         <SyncEngineProvider value={engine}>
           <Probe />
         </SyncEngineProvider>

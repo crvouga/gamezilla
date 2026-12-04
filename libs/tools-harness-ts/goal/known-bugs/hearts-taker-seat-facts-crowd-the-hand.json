@@ -1,0 +1,4 @@
+{
+  "summary": "On a 320px phone the side seat that took a trick lists four facts, two of which wrap to two lines in its 53px plate, so the table grew to 282px and crowded the hand (the limit is 256px). The compact table now spends no padding or gap inside side seats or between the table and its rows and sets their facts one step tighter, which keeps the table within its height.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/compact-phone/integration.checks.ts"
+}

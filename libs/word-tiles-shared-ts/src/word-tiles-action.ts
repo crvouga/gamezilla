@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { cellName, parseCell } from './word-tiles-board';
 import { RULESET } from './word-tiles-ruleset';
 import { isBlankTile, isLetter, tileOf } from './word-tiles-tiles';
@@ -38,10 +39,10 @@ function parseTileId(text: string): number | null {
 function parseProposedTile(text: string): ProposedTile | null {
   const match = /^([a-o](?:[1-9]|1[0-5]))=(\d{1,2})([A-Z]?)$/.exec(text);
   if (match === null) return null;
-  const cell = parseCell(match[1]!);
-  const tile = parseTileId(match[2]!);
+  const cell = parseCell(present(match[1], 'match[1]'));
+  const tile = parseTileId(present(match[2], 'match[2]'));
   if (cell === null || tile === null) return null;
-  const assigned = match[3] === '' ? null : match[3]!;
+  const assigned = match[3] === '' ? null : present(match[3], 'match[3]');
   if (isBlankTile(tile) !== (assigned !== null)) return null;
   return { cell, tile, assigned };
 }
@@ -50,24 +51,33 @@ function distinct(values: readonly number[]): boolean {
   return new Set(values).size === values.length;
 }
 
+function allPresent<T>(values: readonly (T | null)[]): T[] | null {
+  const out: T[] = [];
+  for (const value of values) {
+    if (value === null) return null;
+    out.push(value);
+  }
+  return out;
+}
+
+function parseSwap(list: string): Proposal | null {
+  const tiles = allPresent(list.split('.').map(parseTileId));
+  if (tiles === null || tiles.length > RULESET.rackSize) return null;
+  return distinct(tiles) ? { kind: 'exchange', tiles } : null;
+}
+
+function parsePlay(list: string): Proposal | null {
+  const tiles = allPresent(list.split('.').map(parseProposedTile));
+  if (tiles === null || tiles.length > RULESET.rackSize) return null;
+  if (!distinct(tiles.map((t) => t.cell))) return null;
+  if (!distinct(tiles.map((t) => t.tile))) return null;
+  return { kind: 'place', tiles };
+}
+
 export function parseProposal(text: string): Proposal | null {
   if (text === 'pass') return { kind: 'pass' };
-  if (text.startsWith('swap:')) {
-    const ids = text.slice(5).split('.').map(parseTileId);
-    if (ids.length > RULESET.rackSize || ids.some((id) => id === null))
-      return null;
-    const tiles = ids as number[];
-    return distinct(tiles) ? { kind: 'exchange', tiles } : null;
-  }
-  if (text.startsWith('play:')) {
-    const tiles = text.slice(5).split('.').map(parseProposedTile);
-    if (tiles.length > RULESET.rackSize || tiles.some((t) => t === null))
-      return null;
-    const placed = tiles as ProposedTile[];
-    if (!distinct(placed.map((t) => t.cell))) return null;
-    if (!distinct(placed.map((t) => t.tile))) return null;
-    return { kind: 'place', tiles: placed };
-  }
+  if (text.startsWith('swap:')) return parseSwap(text.slice(5));
+  if (text.startsWith('play:')) return parsePlay(text.slice(5));
   return null;
 }
 
@@ -83,9 +93,9 @@ export function formatProposal(proposal: Proposal): string {
 function parsePlaced(text: string): PlacedLetter | null {
   const match = /^([a-o](?:[1-9]|1[0-5]))([A-Za-z])$/.exec(text);
   if (match === null) return null;
-  const cell = parseCell(match[1]!);
+  const cell = parseCell(present(match[1], 'match[1]'));
   if (cell === null) return null;
-  const raw = match[2]!;
+  const raw = present(match[2], 'match[2]');
   const letter = raw.toUpperCase();
   return isLetter(letter) ? { cell, letter, blank: raw !== letter } : null;
 }
@@ -103,12 +113,14 @@ function parseBody(body: string): PublicAction | null {
   if (/^swap:[1-7]$/.test(body))
     return { kind: 'exchange', count: Number(body.slice(5)), end: null };
   if (!body.startsWith('play:')) return null;
-  const placed = body.slice(5).split('.').map(parsePlaced);
-  if (placed.length > RULESET.rackSize || placed.some((p) => p === null))
-    return null;
-  const letters = placed as PlacedLetter[];
+  const letters = allPresent(body.slice(5).split('.').map(parsePlaced));
+  if (letters === null || letters.length > RULESET.rackSize) return null;
   if (!distinct(letters.map((p) => p.cell))) return null;
-  if (letters.some((p, i) => i > 0 && p.cell < letters[i - 1]!.cell))
+  if (
+    letters.some(
+      (p, i) => i > 0 && p.cell < present(letters[i - 1], 'letters[i - 1]').cell
+    )
+  )
     return null;
   return { kind: 'place', placed: letters, end: null };
 }

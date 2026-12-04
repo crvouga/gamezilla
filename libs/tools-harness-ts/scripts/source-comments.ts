@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import { CAPABILITIES } from './determinism-catalog';
 import { isRegisteredLintSuppression } from './p10-policy';
+import { walkSyntaxTree } from './source-imports';
 import { isStorybookDocumentation } from './storybook-source-comments';
 
 const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/;
@@ -15,49 +16,76 @@ const PG_OVERLOAD_SUPPRESSION =
 const OXLINT_DIRECTIVE = /^\/\/ oxlint-disable-next-line [\w-]+\/[\w-]+$/;
 
 export function isSourceModule(path: string): boolean {
-  return SOURCE_EXTENSION.test(path) && !path.startsWith('.agents/skills/');
+  return SOURCE_EXTENSION.test(path);
 }
 
 type RegressionTest = (id: string) => string | undefined;
+
+type Directive = {
+  readonly path: string;
+  readonly comment: string;
+  readonly regressionTest: RegressionTest;
+};
+
+type DirectiveVerdict = (directive: Directive) => boolean | undefined;
+
+const PG_OVERLOAD_PATH = 'pkgs/sql-client-postgres-shared-ts/src/pg-types.ts';
+const JEST_DOM_PATH = 'pkgs/bun-test-solid-client-ts/src/jest-dom.d.ts';
+const JEST_DOM_DIRECTIVE =
+  /^\/\* oxlint-(?:dis|en)able typescript\/consistent-type-definitions, typescript\/no-empty-object-type \*\/$/;
+const ICONS_PATH = 'pkgs/ui-root-client-ts/src/icons.ts';
+const ICONS_LICENSE = '/*! Microsoft Fluent UI System Icons,';
+const REGRESSION_PREFIX = '// regression: ';
+
+const DIRECTIVE_VERDICTS: readonly DirectiveVerdict[] = [
+  ({ comment }) =>
+    IO_WALL_DIRECTIVE.test(comment) ||
+    WALL_DIRECTIVE.test(comment) ||
+    REFERENCE.test(comment)
+      ? true
+      : undefined,
+  ({ comment }) =>
+    comment === '// @durable-name' || /^\/\* [@#]__PURE__ \*\/$/.test(comment)
+      ? true
+      : undefined,
+  ({ comment, path, regressionTest }) =>
+    REGRESSION_ID.test(comment)
+      ? regressionTest(comment.slice(REGRESSION_PREFIX.length)) === path
+      : undefined,
+  ({ comment, path }) =>
+    comment === '// @ts-check' ? /\.[cm]?js$/.test(path) : undefined,
+  ({ comment, path }) =>
+    PG_OVERLOAD_SUPPRESSION.test(comment)
+      ? path === PG_OVERLOAD_PATH
+      : undefined,
+  ({ comment, path }) =>
+    OXLINT_DIRECTIVE.test(comment)
+      ? isRegisteredLintSuppression(path, comment)
+      : undefined,
+  ({ comment, path }) => {
+    if (!path.endsWith('.tsx')) return undefined;
+    if (!comment.startsWith('/* ') || !comment.endsWith(' */'))
+      return undefined;
+    const inner = `//${comment.slice(2, -3)}`;
+    return (
+      OXLINT_DIRECTIVE.test(inner) && isRegisteredLintSuppression(path, inner)
+    );
+  },
+  ({ comment, path }) =>
+    path === JEST_DOM_PATH ? JEST_DOM_DIRECTIVE.test(comment) : undefined,
+  ({ comment, path }) =>
+    path === ICONS_PATH ? comment.startsWith(ICONS_LICENSE) : undefined,
+];
 
 function isRequiredDirective(
   path: string,
   comment: string,
   regressionTest: RegressionTest
 ): boolean {
-  if (
-    IO_WALL_DIRECTIVE.test(comment) ||
-    WALL_DIRECTIVE.test(comment) ||
-    REFERENCE.test(comment)
-  )
-    return true;
-  if (
-    comment === '// @durable-name' ||
-    /^\/\* [@#]__PURE__ \*\/$/.test(comment)
-  )
-    return true;
-  if (REGRESSION_ID.test(comment))
-    return regressionTest(comment.slice('// regression: '.length)) === path;
-  if (comment === '// @ts-check') return /\.[cm]?js$/.test(path);
-  if (PG_OVERLOAD_SUPPRESSION.test(comment))
-    return path === 'pkgs/sql-client-postgres-shared-ts/src/pg-types.ts';
-  if (OXLINT_DIRECTIVE.test(comment))
-    return isRegisteredLintSuppression(path, comment);
-  if (
-    path.endsWith('.tsx') &&
-    comment.startsWith('/* ') &&
-    comment.endsWith(' */')
-  )
-    return (
-      OXLINT_DIRECTIVE.test(`//${comment.slice(2, -3)}`) &&
-      isRegisteredLintSuppression(path, `//${comment.slice(2, -3)}`)
-    );
-  if (path === 'pkgs/bun-test-solid-client-ts/src/jest-dom.d.ts')
-    return /^\/\* oxlint-(?:dis|en)able typescript\/consistent-type-definitions, typescript\/no-empty-object-type \*\/$/.test(
-      comment
-    );
-  if (path === 'pkgs/ui-root-client-ts/src/icons.ts')
-    return comment.startsWith('/*! Microsoft Fluent UI System Icons,');
+  for (const verdict of DIRECTIVE_VERDICTS) {
+    const found = verdict({ path, comment, regressionTest });
+    if (found !== undefined) return found;
+  }
   return false;
 }
 
@@ -83,6 +111,17 @@ function isJavaScriptType(path: string, doc: ts.JSDoc): boolean {
   );
 }
 
+function isJsxText(node: ts.Node): boolean {
+  return (
+    node.kind === ts.SyntaxKind.JsxText ||
+    node.kind === ts.SyntaxKind.JsxTextAllWhiteSpaces
+  );
+}
+
+function isDocumentationLeaf(node: ts.Node): boolean {
+  return ts.isJSDoc(node) || isJsxText(node) || ts.isToken(node);
+}
+
 function forbiddenComments(
   file: ts.SourceFile,
   regressionTest: RegressionTest
@@ -95,23 +134,22 @@ function forbiddenComments(
     if (!isRequiredDirective(path, text.slice(start, end), regressionTest))
       forbidden.set(start, end);
   }
-  function visit(node: ts.Node): void {
-    if (ts.isJSDoc(node)) {
-      if (isJavaScriptType(path, node) || isStorybookDocumentation(path, node))
-        documentation.add(node.pos);
-    } else if (
-      node.kind === ts.SyntaxKind.JsxText ||
-      node.kind === ts.SyntaxKind.JsxTextAllWhiteSpaces
-    ) {
-      return;
-    } else if (ts.isToken(node)) {
-      ts.forEachTrailingCommentRange(text, node.pos, check);
-      ts.forEachLeadingCommentRange(text, node.pos, check);
-    } else {
-      for (const child of node.getChildren(file)) visit(child);
-    }
+  function recordDocumentation(node: ts.JSDoc): void {
+    if (isJavaScriptType(path, node) || isStorybookDocumentation(path, node))
+      documentation.add(node.pos);
   }
-  visit(file);
+  function checkTokenComments(node: ts.Node): void {
+    ts.forEachTrailingCommentRange(text, node.pos, check);
+    ts.forEachLeadingCommentRange(text, node.pos, check);
+  }
+  walkSyntaxTree(
+    file,
+    (node) => {
+      if (ts.isJSDoc(node)) recordDocumentation(node);
+      else if (!isJsxText(node) && ts.isToken(node)) checkTokenComments(node);
+    },
+    (node) => (isDocumentationLeaf(node) ? [] : node.getChildren(file))
+  );
   for (const start of documentation) forbidden.delete(start);
   return [...forbidden]
     .sort(([a], [b]) => a - b)
@@ -130,6 +168,6 @@ export function sourceCommentViolations(
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   return forbiddenComments(file, regressionTest).map(
     ({ line, column }) =>
-      `${path}:${line}:${column}: Express this comment in code or documentation.`
+      `${path}:${line}:${column}: Express this comment in code or tests.`
   );
 }

@@ -2,6 +2,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { SokobanPlayerView } from '@libs/sokoban-client-ts/sokoban-player';
 import { MAXIMUM_BOARD } from '@libs/sokoban-client-ts/sokoban-player.example';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -21,7 +22,7 @@ test('the first left move on the solved maximum board does not parse its terrain
     return value;
   });
   const [definition, setDefinition] = createSignal(MAXIMUM_BOARD);
-  const [state, setState] = createSignal(states[1]!);
+  const [state, setState] = createSignal(present(states[1], 'states[1]'));
   const time = createHarnessClock();
   const parse = JSON.parse;
   let boardReads = 0;
@@ -45,7 +46,7 @@ test('the first left move on the solved maximum board does not parse its terrain
     ));
     expect(boardReads).toBe(1);
     boardReads = 0;
-    setState(states[2]!);
+    setState(present(states[2], 'states[2]'));
     flush();
     expect(view.getByTestId('sokoban-counts').getAttribute('data-moves')).toBe(
       '3'

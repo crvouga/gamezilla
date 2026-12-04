@@ -16,6 +16,7 @@ const GITHUB = 'http://github.mock';
 const REPOSITORY = 'team/app';
 const OUTAGE = 'example-team-not-receiving';
 const PAGE = 100;
+const MAX_PAGES = 1000;
 const AS_THE_TEAM = { headers: { Authorization: 'Bearer example' } };
 
 export type ReceivedBugReport = {
@@ -44,44 +45,56 @@ function serviceClock(clock: Clock) {
   };
 }
 
-export function createExampleTeam(clock: Clock) {
-  const reports = new Map<string, BugReport>();
-  let lastSent: (() => Promise<Response>) | null = null;
-  const gitHub = createRuntime({ clock: serviceClock(clock), seed: 1 });
-  const listOfWork: HttpClient = {
-    fetch: (input, init) => gitHub.fetch(new Request(input, init)),
-  };
-  const [owner, name] = REPOSITORY.split('/');
-  const repositoryMade = listOfWork.fetch(
-    `${GITHUB}/__admin/github/repositories`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ owner, name }),
-    }
+function isIssue(value: unknown): value is Issue {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'number' in value &&
+    typeof value.number === 'number' &&
+    'created_at' in value &&
+    typeof value.created_at === 'string'
   );
-  const writer = new GitHubBugReportRecords({
-    http: listOfWork,
-    token: 'example',
-    repository: REPOSITORY,
-    environment: 'example',
-    apiOrigin: GITHUB,
+}
+
+function makeRepository(listOfWork: HttpClient): Promise<Response> {
+  const [owner, name] = REPOSITORY.split('/');
+  return listOfWork.fetch(`${GITHUB}/__admin/github/repositories`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ owner, name }),
   });
-  async function readIssues(): Promise<Issue[]> {
-    await repositoryMade;
-    const issues: Issue[] = [];
-    for (let page = 1; ; page++) {
-      const response = await listOfWork.fetch(
-        `${GITHUB}/repos/${REPOSITORY}/issues?state=all&per_page=${PAGE}&page=${page}`,
-        AS_THE_TEAM
-      );
-      const listed = (await response.json()) as readonly Issue[];
-      issues.push(...listed);
-      if (listed.length < PAGE) break;
-    }
-    return issues.sort((a, b) => a.number - b.number);
+}
+
+async function listIssuesPage(
+  listOfWork: HttpClient,
+  page: number
+): Promise<readonly Issue[]> {
+  const response = await listOfWork.fetch(
+    `${GITHUB}/repos/${REPOSITORY}/issues?state=all&per_page=${PAGE}&page=${page}`,
+    AS_THE_TEAM
+  );
+  const listed: unknown = await response.json();
+  if (!Array.isArray(listed) || !listed.every(isIssue))
+    throw new Error(`GitHub did not list issues on page ${page}`);
+  return listed;
+}
+
+async function listAllIssues(listOfWork: HttpClient): Promise<Issue[]> {
+  const issues: Issue[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const listed = await listIssuesPage(listOfWork, page);
+    issues.push(...listed);
+    if (listed.length < PAGE) return issues.sort((a, b) => a.number - b.number);
   }
-  const records: BugReportRecords = {
+  throw new Error(`GitHub listed more than ${MAX_PAGES} pages of issues`);
+}
+
+function createRecords(
+  writer: GitHubBugReportRecords,
+  repositoryMade: Promise<unknown>,
+  reports: Map<string, BugReport>
+): BugReportRecords {
+  return {
     async find(id) {
       await repositoryMade;
       return writer.find(id);
@@ -98,7 +111,20 @@ export function createExampleTeam(clock: Clock) {
     },
     check: () => writer.check(),
   };
-  const server = createBugReportHttpApp({
+}
+
+function createWriter(listOfWork: HttpClient): GitHubBugReportRecords {
+  return new GitHubBugReportRecords({
+    http: listOfWork,
+    token: 'example',
+    repository: REPOSITORY,
+    environment: 'example',
+    apiOrigin: GITHUB,
+  });
+}
+
+function createServer(clock: Clock, records: BugReportRecords) {
+  return createBugReportHttpApp({
     store: {
       records,
       attachments: objectStoreBugReportAttachments(
@@ -108,6 +134,22 @@ export function createExampleTeam(clock: Clock) {
     clock,
     allowedOrigins: [EXAMPLE_ORIGIN],
   });
+}
+
+export function createExampleTeam(clock: Clock) {
+  const reports = new Map<string, BugReport>();
+  let lastSent: (() => Promise<Response>) | null = null;
+  const gitHub = createRuntime({ clock: serviceClock(clock), seed: 1 });
+  const listOfWork: HttpClient = {
+    fetch: (input, init) => gitHub.fetch(new Request(input, init)),
+  };
+  const repositoryMade = makeRepository(listOfWork);
+  const records = createRecords(
+    createWriter(listOfWork),
+    repositoryMade,
+    reports
+  );
+  const server = createServer(clock, records);
   const http: HttpClient = {
     fetch(input, init) {
       const { signal: _signal, ...sent } = init ?? {};
@@ -118,7 +160,8 @@ export function createExampleTeam(clock: Clock) {
   return {
     http,
     async received(): Promise<readonly ReceivedBugReport[]> {
-      return (await readIssues()).map((issue) => ({
+      await repositoryMade;
+      return (await listAllIssues(listOfWork)).map((issue) => ({
         report: reports.get(String(issue.number)) ?? null,
         issue: issue.body ?? '',
         labels: (issue.labels ?? []).map((label) => label.name),

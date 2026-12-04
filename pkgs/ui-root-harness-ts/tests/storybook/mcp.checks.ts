@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 
 type RpcResult = {
   protocolVersion?: string;
@@ -7,26 +7,44 @@ type RpcResult = {
   content?: { type: string; text?: string }[];
 };
 
+function isRpcEnvelope(
+  value: unknown
+): value is { jsonrpc: string; error?: unknown; result?: unknown } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'jsonrpc' in value &&
+    typeof value.jsonrpc === 'string'
+  );
+}
+
+function isRpcResult(value: unknown): value is RpcResult {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (!('content' in value) || Array.isArray(value.content)) &&
+    (!('tools' in value) || Array.isArray(value.tools))
+  );
+}
+
 function rpcResult(text: string): RpcResult {
   const data =
     text
       .split('\n')
       .find((line) => line.startsWith('data: '))
       ?.slice(6) ?? text;
-  const payload = JSON.parse(data) as {
-    jsonrpc: string;
-    error?: unknown;
-    result: RpcResult;
-  };
+  const payload: unknown = JSON.parse(data);
+  if (!isRpcEnvelope(payload))
+    throw new Error(`Not a JSON-RPC envelope: ${data}`);
   expect(payload.jsonrpc).toBe('2.0');
   expect(payload.error).toBeUndefined();
   expect(payload.result).toBeDefined();
+  if (!isRpcResult(payload.result))
+    throw new Error(`Malformed JSON-RPC result: ${data}`);
   return payload.result;
 }
 
-test('agents can initialize MCP and discover its actual tools', async ({
-  request,
-}) => {
+async function openMcpSession(request: APIRequestContext) {
   const headers: Record<string, string> = {
     accept: 'application/json, text/event-stream',
   };
@@ -53,6 +71,13 @@ test('agents can initialize MCP and discover its actual tools', async ({
     data: { jsonrpc: '2.0', method: 'notifications/initialized' },
   });
   expect(ready.ok()).toBe(true);
+  return headers;
+}
+
+test('agents can initialize MCP and discover its actual tools', async ({
+  request,
+}) => {
+  const headers = await openMcpSession(request);
   const list = await request.post('/mcp', {
     headers,
     data: { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },

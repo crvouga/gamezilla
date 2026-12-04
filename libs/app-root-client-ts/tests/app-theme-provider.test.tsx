@@ -9,9 +9,12 @@ import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { cleanup, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.documentElement.removeAttribute('data-theme');
+});
 
-test('a saved light preference cannot override the product surface while reduced motion still follows the device', async () => {
+test('a saved light preference applies through ThemeProvider while reduced motion still follows the device', async () => {
   const kv = new KvImplInMemory();
   await kv.put(asKeyword('ui.prefs/color-scheme'), {
     [asKeyword('ui.prefs/value')]: 'light',
@@ -33,7 +36,8 @@ test('a saved light preference cannot override the product surface while reduced
   expect(host).toHaveAttribute('data-reduced-motion', 'true');
   await Promise.resolve();
   flush();
-  expect(view.getByText('Shell').closest('[data-theme="light"]')).toBeNull();
+  expect(host).toHaveAttribute('data-theme', 'light');
+  expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   motion.setReduced(false);
   flush();
   expect(host).not.toHaveAttribute('data-reduced-motion');

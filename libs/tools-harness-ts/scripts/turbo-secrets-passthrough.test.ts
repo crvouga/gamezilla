@@ -2,14 +2,21 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SECRETS } from '@libs/secrets-server-ts/registry';
+import { asRecord, asStringArray, requiredField } from './json-checks';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
 function loadPassThroughEnv(): readonly string[] {
-  const turbo = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'turbo.json'), 'utf8')
-  ) as { globalPassThroughEnv: readonly string[] };
-  return turbo.globalPassThroughEnv;
+  const turbo = asRecord(
+    JSON.parse(readFileSync(join(REPO_ROOT, 'turbo.json'), 'utf8')),
+    'turbo.json'
+  );
+  return requiredField(
+    turbo,
+    'globalPassThroughEnv',
+    asStringArray,
+    'turbo.json'
+  );
 }
 
 function passesThrough(name: string, patterns: readonly string[]): boolean {

@@ -240,3 +240,13 @@ test('Google sign-in uses the vendor dark button and full-color mark', () => {
   expect(button.querySelector('img')?.getAttribute('width')).toBe('20');
   expect(button.querySelector('.grayscale')).toBeNull();
 });
+
+test('Google sign-in uses the vendor light button in light mode', () => {
+  renderUi(() => <SocialSignInButton provider="google" onClick={() => {}} />, {
+    colorScheme: 'light',
+  });
+  const button = screen.getByRole('button', { name: 'Continue with Google' });
+  expect(button.style.borderColor).toBe('#747775');
+  expect(button.style.backgroundColor).toBe('#FFFFFF');
+  expect(button.querySelector('p')?.style.color).toBe('#1F1F1F');
+});

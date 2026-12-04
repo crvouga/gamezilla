@@ -1,0 +1,4 @@
+{
+  "summary": "The story geometry check reported the chess board's keyboard help (`Arrows to move, Enter to choose`), folded inside a closed disclosure with hidden=until-found, as text cut off with no way to scroll to it on desktop stories. A subtree under content-visibility hidden is never painted, so the collector leaves what it holds out while still auditing the box itself.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-script.test.ts"
+}

@@ -4,6 +4,7 @@ import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
 import { SQL_MAP_LIST_SEP } from './sql-map-list-sep';
 import type { SqlMapCompileCtx } from './sql-map-registry';
 import {
+  isSqlMapBuiltinsRegistered,
   isSqlMapCastType,
   markSqlMapBuiltinsRegistered,
   registerSqlMapCast,
@@ -15,13 +16,10 @@ import {
 const INTERVAL_RE =
   /^[0-9]+ (day|days|hour|hours|minute|minutes|second|seconds|week|weeks|month|months|year|years)$/i;
 
-let didRegister = false;
-
 export function ensureSqlMapBuiltins(): void {
-  if (didRegister) {
+  if (isSqlMapBuiltinsRegistered()) {
     return;
   }
-  didRegister = true;
   registerInfixOps();
   registerLogicOps();
   registerKeywordOps();

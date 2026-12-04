@@ -1,5 +1,4 @@
 {
-  "overrides[8]": ["pkgs/sync-engine-server-ts/src/replay-mutation.ts"],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-locale-apis.grit": [
     "**/pkgs/sync-engine-server-ts/src/map-constraint-error.ts",
     "**/pkgs/sync-engine-server-ts/src/process-mutations-batch.ts",

@@ -1,5 +1,5 @@
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logVideo } from '../pong-overhaul/log-evidence';
 
@@ -44,16 +44,15 @@ test('storybook integration: pong-overhaul spectator paddle boundaries remain vi
   await logVideo(page, 'spectator-contrast');
 });
 
-test("storybook integration: pong-overhaul court text and the players' points meet 4.5:1 on their backgrounds", async ({
-  page,
-}, info) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openPong(page, 'paddle-movement');
-  const pairs = await page.evaluate(() => {
+async function collectCourtTextPairs(page: Page) {
+  return page.evaluate(() => {
     const opaque = (element: Element | null): string => {
-      for (let at = element; at; at = at.parentElement) {
+      let at = element;
+      for (let depth = 0; depth < 1_000; depth++) {
+        if (!at) break;
         const color = getComputedStyle(at).backgroundColor;
         if (!/rgba\(.*,\s*0\)$|transparent/.test(color)) return color;
+        at = at.parentElement;
       }
       return getComputedStyle(document.body).backgroundColor;
     };
@@ -96,6 +95,14 @@ test("storybook integration: pong-overhaul court text and the players' points me
         });
     return result;
   });
+}
+
+test("storybook integration: pong-overhaul court text and the players' points meet 4.5:1 on their backgrounds", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPong(page, 'paddle-movement');
+  const pairs = await collectCourtTextPairs(page);
   await info.attach(`court-text-contrast-dark`, {
     body: JSON.stringify(pairs, null, 2),
     contentType: 'application/json',

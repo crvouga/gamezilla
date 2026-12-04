@@ -6,15 +6,67 @@ import {
   SimulationStateChanged,
   SubmitSimulationInput,
 } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { continuousRaceGame } from './reference-continuous-game';
 import { liveSessionRoom } from './reference-live-session-room';
+
+type SimulationPayload = ReturnType<typeof SimulationStateChanged>['payload'];
+
+const FRAME_MS = 1000 / 60;
+
+function trackLatestSnapshot(local: LocalSimulationSession) {
+  let latest: SimulationPayload | null = null;
+  const unsubscribe = local.subscribe((message) => {
+    if (SimulationStateChanged.is(message)) latest = message.payload;
+  });
+  const current = () => {
+    if (latest === null) throw new Error('snapshot missing');
+    return latest;
+  };
+  return { current, unsubscribe };
+}
+
+async function advanceFrames(
+  local: LocalSimulationSession,
+  advanceClock: () => void,
+  frames: number
+): Promise<void> {
+  for (let index = 0; index < frames; index++) {
+    advanceClock();
+    await local.flush();
+  }
+}
+
+function submitSeatInput(
+  local: LocalSimulationSession,
+  epoch: string,
+  playerId: GameSide,
+  value: number
+): void {
+  expect(
+    local.send(
+      SubmitSimulationInput({
+        version: 1,
+        epoch,
+        playerId,
+        sequence: 1,
+        tick: 1,
+        value,
+      })
+    )
+  ).not.toBeNull();
+}
 
 test('an offline creator uses the shared execution controller and keeps a completed bot game on return', async () => {
   const rig = await liveSessionRoom(true);
   const alice = await rig.connect('alice');
   const rules = createTurnGames([continuousRaceGame.registration]);
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   let sequence = 0;
   const errors: unknown[] = [];
   const local = new LocalSimulationSession({
@@ -31,35 +83,18 @@ test('an offline creator uses the shared execution controller and keeps a comple
       errors,
       game: GameSessionsAttr.from(alice.getSnapshot()).current,
     }).toMatchObject({ errors: [], game: { execution: { generation: 1 } } });
-    let epoch = '';
-    let tick = -1;
-    const unsubscribe = local.subscribe((message) => {
-      if (!SimulationStateChanged.is(message)) return;
-      epoch = message.payload.epoch;
-      tick = message.payload.tick;
-    });
+    const { current, unsubscribe } = trackLatestSnapshot(local);
     expect(
       local.send(RequestSimulationSnapshot({ version: 1 }))
     ).not.toBeNull();
     await local.flush();
-    expect(tick).toBe(0);
-    expect(
-      local.send(
-        SubmitSimulationInput({
-          version: 1,
-          epoch,
-          playerId: 'white',
-          sequence: 1,
-          tick: 1,
-          value: 4,
-        })
-      )
-    ).not.toBeNull();
-    for (let index = 0; index < 70; index++) {
-      rig.clock.advance(1000 / 60);
-      await local.flush();
-    }
-    const finished = GameSessionsAttr.from(alice.getSnapshot()).current!;
+    expect(current().tick).toBe(0);
+    submitSeatInput(local, current().epoch, 'white', 4);
+    await advanceFrames(local, () => rig.clock.advance(FRAME_MS), 70);
+    const finished = present(
+      GameSessionsAttr.from(alice.getSnapshot()).current,
+      'GameSessionsAttr.from(alice.getSnapshot()).current'
+    );
     expect(finished.status).toBe('completed');
     expect(finished.moves).toEqual([]);
     expect(finished.fen).toContain('1:white:1:4');
@@ -67,7 +102,10 @@ test('an offline creator uses the shared execution controller and keeps a comple
     expect(rig.current().status).toBe('active');
     expect(rig.clock.pendingOneShotCount()).toBe(0);
     unsubscribe();
-    await rig.transports.get('alice')!.connect();
+    await present(
+      rig.transports.get('alice'),
+      "rig.transports.get('alice')"
+    ).connect();
     await alice.untilSynced();
     await rig.settle();
     await local.flush();
@@ -84,7 +122,10 @@ test('an offline creator uses the shared execution controller and keeps a comple
 test('two seats on one device have independent input sequences and never acquire a second human identity', async () => {
   const rig = await liveSessionRoom('players');
   const alice = await rig.connect('alice');
-  rig.transports.get('alice')!.closeFromServer();
+  present(
+    rig.transports.get('alice'),
+    "rig.transports.get('alice')"
+  ).closeFromServer();
   const errors: unknown[] = [];
   const local = new LocalSimulationSession({
     room: alice,
@@ -96,37 +137,14 @@ test('two seats on one device have independent input sequences and never acquire
   });
   try {
     await local.flush();
-    let snapshot: {
-      epoch: string;
-      tick: number;
-      state: string;
-      acknowledged: Readonly<Record<string, number>>;
-    } | null = null;
-    local.subscribe((message) => {
-      if (SimulationStateChanged.is(message)) snapshot = message.payload;
-    });
+    const { current } = trackLatestSnapshot(local);
     local.send(RequestSimulationSnapshot({ version: 1 }));
     await local.flush();
-    const current = () => {
-      if (snapshot === null) throw new Error('snapshot missing');
-      return snapshot;
-    };
     for (const [side, value] of [
       ['white', 3],
       ['black', 7],
     ] as const)
-      expect(
-        local.send(
-          SubmitSimulationInput({
-            version: 1,
-            epoch: current().epoch,
-            playerId: side,
-            sequence: 1,
-            tick: 1,
-            value,
-          })
-        )
-      ).not.toBeNull();
+      submitSeatInput(local, current().epoch, side, value);
     rig.clock.advance(50);
     await local.flush();
     local.send(RequestSimulationSnapshot({ version: 1 }));
@@ -135,7 +153,12 @@ test('two seats on one device have independent input sequences and never acquire
     expect(current().acknowledged).toEqual({ black: 1, white: 1 });
     expect(current().state).toContain('1:white:1:3');
     expect(current().state).toContain('1:black:1:7');
-    expect(GameSessionsAttr.from(alice.getSnapshot()).current!.black).toEqual({
+    expect(
+      present(
+        GameSessionsAttr.from(alice.getSnapshot()).current,
+        'GameSessionsAttr.from(alice.getSnapshot()).current'
+      ).black
+    ).toEqual({
       kind: 'local',
       person: '',
     });
@@ -168,8 +191,7 @@ test('closing a local controller saves its latest tick before the next controlle
     await alice.flushIo();
     local = new LocalSimulationSession(options);
     await local.flush();
-    const snapshots: ReturnType<typeof SimulationStateChanged>['payload'][] =
-      [];
+    const snapshots: SimulationPayload[] = [];
     local.subscribe((message) => {
       if (SimulationStateChanged.is(message)) snapshots.push(message.payload);
     });
@@ -177,7 +199,11 @@ test('closing a local controller saves its latest tick before the next controlle
     await local.flush();
     expect(snapshots.at(-1)).toMatchObject({ tick: 3 });
     expect(
-      JSON.parse(snapshots.at(-1)!.state.slice('race-live:'.length))
+      JSON.parse(
+        present(snapshots.at(-1), 'snapshots.at(-1)').state.slice(
+          'race-live:'.length
+        )
+      )
     ).toMatchObject({ distance: 50 });
     expect(errors).toEqual([]);
   } finally {

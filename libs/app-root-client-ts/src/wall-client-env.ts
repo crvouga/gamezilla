@@ -75,10 +75,14 @@ function apiHealthUrl(serverUrl: string): string {
 }
 
 function readBrowserOrigin(): string | undefined {
-  const loc = (globalThis as { location?: { origin?: unknown } }).location;
-  if (loc === undefined || typeof loc.origin !== 'string') return undefined;
-  const origin = loc.origin.trim();
-  return origin.length > 0 ? origin : undefined;
+  const loc: unknown = globalThis.location;
+  if (typeof loc !== 'object' || loc === null || !('origin' in loc)) {
+    return undefined;
+  }
+  const { origin } = loc;
+  if (typeof origin !== 'string') return undefined;
+  const trimmed = origin.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 export function watchStartupStallOnWall(
@@ -164,6 +168,35 @@ function createWallPubSub(
   });
 }
 
+function wallOpenAuthSession(args: WallClientEnvArgs) {
+  return (authorizationUrl: string, callbackUrl: string) => {
+    if (args.offline.isOffline()) return Promise.reject(offlineNetworkError());
+    return createWallOpenAuthSession()(authorizationUrl, callbackUrl);
+  };
+}
+
+function wallAuthClientFactory(
+  args: WallClientEnvArgs,
+  serverUrl: string,
+  secureStorage: ClientEnv['secureStorage']
+): ClientEnv['createAuthClient'] {
+  return (http) =>
+    createInhouseAuthClient({
+      baseURL: serverUrl,
+      clock: wallClock,
+      timers: wallTimers,
+      fetch: http,
+      bearerStore: createAppBearerTokenStore(
+        createSecureStoreAuthClientStorage(secureStorage)
+      ),
+      openAuthSession: wallOpenAuthSession(args),
+      callbackUrl: oauthClientCallbackUrl(
+        readBrowserOrigin(),
+        PRODUCT.external.deepLinkScheme
+      ),
+    });
+}
+
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const serverUrl = args.serverUrl ?? getServerBaseUrl();
   const innerFetch = measuredApiFetch(args, serverUrl);
@@ -211,25 +244,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
       args.objectStore ??
       createBrowserObjectStore({ baseDir: OBJECT_STORE_BASE_DIR }),
     serverUrl,
-    createAuthClient: (http) =>
-      createInhouseAuthClient({
-        baseURL: serverUrl,
-        clock: wallClock,
-        timers: wallTimers,
-        fetch: http,
-        bearerStore: createAppBearerTokenStore(
-          createSecureStoreAuthClientStorage(secureStorage)
-        ),
-        openAuthSession: (authorizationUrl, callbackUrl) => {
-          if (args.offline.isOffline())
-            return Promise.reject(offlineNetworkError());
-          return createWallOpenAuthSession()(authorizationUrl, callbackUrl);
-        },
-        callbackUrl: oauthClientCallbackUrl(
-          readBrowserOrigin(),
-          PRODUCT.external.deepLinkScheme
-        ),
-      }),
+    createAuthClient: wallAuthClientFactory(args, serverUrl, secureStorage),
     openExternalUrl: (url) => {
       window.location.assign(url);
       return Promise.resolve();

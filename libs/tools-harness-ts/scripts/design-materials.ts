@@ -219,6 +219,12 @@ const RAW_LITERAL = /^[`'"](?!var\(|none['"`]|inherit['"`])/;
 const STATIC_LITERAL = /^(['"`])(?!var\()(?!none\1|inherit\1)[^$]*\1/;
 const SCRIPTED_PAINT_OWNERS = [/(^|\/)social-sign-in-button\/index\.tsx$/];
 
+function leaksRawValue(key: string, value: string): boolean {
+  return PAINT_KEYS.has(key)
+    ? RAW_LITERAL.test(value)
+    : GEOMETRY_KEYS.has(key) && STATIC_LITERAL.test(value);
+}
+
 export function scriptedPaintViolations(
   path: string,
   source: string
@@ -231,10 +237,7 @@ export function scriptedPaintViolations(
     const key = match?.[1] ?? match?.[2];
     if (match === null || key === undefined) continue;
     const value = (match[3] ?? '').trim();
-    const leaks = PAINT_KEYS.has(key)
-      ? RAW_LITERAL.test(value)
-      : GEOMETRY_KEYS.has(key) && STATIC_LITERAL.test(value);
-    if (!leaks) continue;
+    if (!leaksRawValue(key, value)) continue;
     out.push(
       `${path}:${i + 1}: scripted "${key}" — surface paint and geometry are the design system's: set a custom property the stylesheet reads, or add a component variant`
     );

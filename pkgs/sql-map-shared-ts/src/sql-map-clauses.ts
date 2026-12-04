@@ -112,13 +112,17 @@ function isJoinSpec(x: JoinSpec | readonly JoinSpec[]): x is JoinSpec {
 }
 
 export function compileFrom(f: TableRef | readonly TableRef[]): Sql {
-  if (Array.isArray(f) && !isSingleAliasPair(f)) {
-    return join(
-      (f as readonly TableRef[]).map((t) => tableRef(t)),
-      SQL_MAP_LIST_SEP
-    );
+  if (isSingleTableRef(f)) {
+    return tableRef(f);
   }
-  return tableRef(f as TableRef);
+  return join(
+    f.map((t) => tableRef(t)),
+    SQL_MAP_LIST_SEP
+  );
+}
+
+function isSingleTableRef(f: TableRef | readonly TableRef[]): f is TableRef {
+  return !Array.isArray(f) || isSingleAliasPair(f);
 }
 
 function isSingleAliasPair(f: readonly unknown[]): boolean {

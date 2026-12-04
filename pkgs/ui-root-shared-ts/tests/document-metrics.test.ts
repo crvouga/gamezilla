@@ -19,9 +19,14 @@ test('opening typography, radius and materials resolve before the application st
     values: Map<string | undefined, string | undefined>,
     name: string
   ): string | undefined => {
-    const value = values.get(name);
-    const alias = value?.match(/^var\((--[\w-]+)\)$/)?.[1];
-    return alias ? resolve(values, alias) : value;
+    let current = name;
+    for (let hop = 0; hop <= values.size; hop++) {
+      const value = values.get(current);
+      const alias = value?.match(/^var\((--[\w-]+)\)$/)?.[1];
+      if (!alias) return value;
+      current = alias;
+    }
+    throw new Error(`${name} is part of a variable cycle`);
   };
   const initial = definitions(opening);
   const final = definitions(full);

@@ -76,10 +76,19 @@ export const searchProfiles = defineQuery({
         ON block.blocker_id = p.id
           AND block.blocked_id = ${viewerId}
           AND block.deleted_at IS NULL
+      LEFT JOIN profile_privacy_settings AS ps
+        ON ps.owner_id = p.id
+          AND ps.deleted_at IS NULL
+      LEFT JOIN friends_friendships AS ff
+        ON ff.deleted_at IS NULL AND (
+          (ff.user_low = ${viewerId} AND ff.user_high = p.id)
+          OR (ff.user_low = p.id AND ff.user_high = ${viewerId})
+        )
       WHERE p.id <> ${viewerId}
         AND p.username_norm <> ''
         AND p.username_norm LIKE ${likeQuery} ESCAPE '!'
         AND block.id IS NULL
+        AND (ff.id IS NOT NULL OR COALESCE(ps.discoverable_in_search, TRUE) = TRUE)
       ORDER BY p.username_norm ASC
     `);
     return { profile: rows };

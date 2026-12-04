@@ -30,7 +30,7 @@ const source: WorkerNamespace = {
 };
 const target = { ...source, script: dev.worker.name };
 
-describe('application Worker storage adoption', () => {
+const registerIdentityTests = (): void => {
   test('any adopted namespace retains its identity through repeated deployments', () => {
     assertProperty(
       'room namespace identity survives adoption and redeployment',
@@ -53,6 +53,9 @@ describe('application Worker storage adoption', () => {
       })
     );
   });
+};
+
+const registerMigrationTests = (): void => {
   test('transfers the existing namespace without creating a replacement', () => {
     expect(roomMigrations(dev, [source])).toEqual([
       {
@@ -94,7 +97,9 @@ describe('application Worker storage adoption', () => {
       roomMigrations(dev, [source, { ...target, id: 'other-data' }])
     ).toThrow('Both room namespaces exist');
   });
+};
 
+const registerPreservationTests = (): void => {
   test('checks that deployment preserves the exact namespace ID', () => {
     expect(() =>
       assertRoomNamespacePreserved(dev, [source], [target])
@@ -134,4 +139,10 @@ describe('application Worker storage adoption', () => {
       assertRoomNamespacePreserved(dev, [source, hub], [target])
     ).toThrow('Retained room namespace was not preserved');
   });
+};
+
+describe('application Worker storage adoption', () => {
+  registerIdentityTests();
+  registerMigrationTests();
+  registerPreservationTests();
 });

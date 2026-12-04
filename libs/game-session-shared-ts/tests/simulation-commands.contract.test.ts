@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { SubmitSimulationInput } from '@libs/game-simulation-shared-ts/simulation-messages';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomClient } from '@pkgs/room-root-client-ts/room-client';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
@@ -34,7 +35,10 @@ async function arena() {
     await rig.settle();
   };
   const state = async () =>
-    arenaCodec.decode((await requestState(alice)).state)!;
+    present(
+      arenaCodec.decode((await requestState(alice)).state),
+      'arenaCodec.decode((await requestState(alice)).state)'
+    );
   return { rig, alice, bob, carol, command, state };
 }
 
@@ -106,7 +110,10 @@ test('an absent rider keeps the arena running, retires after the grace period, a
   try {
     await rig.advance(2);
     const epoch = (await requestState(alice)).epoch;
-    rig.transports.get('carol')!.closeFromServer();
+    present(
+      rig.transports.get('carol'),
+      "rig.transports.get('carol')"
+    ).closeFromServer();
     await rig.settle();
     expect(rig.current().execution).toMatchObject({
       phase: 'running',
@@ -133,22 +140,35 @@ test('an absent rider keeps the arena running, retires after the grace period, a
 test('a returning rider is no longer retired and the absence deadline waits only for everyone', async () => {
   const { rig, carol, state } = await arena();
   try {
-    rig.transports.get('carol')!.closeFromServer();
+    present(
+      rig.transports.get('carol'),
+      "rig.transports.get('carol')"
+    ).closeFromServer();
     await rig.settle();
-    await rig.transports.get('carol')!.connect();
+    await present(
+      rig.transports.get('carol'),
+      "rig.transports.get('carol')"
+    ).connect();
     await carol.untilSynced();
     await rig.settle();
     await rig.advance(12);
     expect((await state()).retired).toEqual([]);
-    expect(rig.current().execution!.missing).toEqual([]);
+    expect(
+      present(rig.current().execution, 'rig.current().execution').missing
+    ).toEqual([]);
     for (const person of ['alice', 'bob', 'carol'])
-      rig.transports.get(person)!.closeFromServer();
+      present(
+        rig.transports.get(person),
+        'rig.transports.get(person)'
+      ).closeFromServer();
     await rig.settle();
     expect(rig.current().execution).toMatchObject({
       phase: 'running',
       missing: ['black', 'red', 'white'],
     });
-    expect(rig.current().execution!.expiresAt).not.toBeNull();
+    expect(
+      present(rig.current().execution, 'rig.current().execution').expiresAt
+    ).not.toBeNull();
     rig.clock.advance(30_000);
     await rig.settle();
     expect(rig.current()).toMatchObject({ status: 'cancelled' });
@@ -161,7 +181,10 @@ test('a returning rider is no longer retired and the absence deadline waits only
 test('disposing a continuing arena leaves no scheduled work behind', async () => {
   const { rig } = await arena();
   await rig.advance(3);
-  rig.transports.get('carol')!.closeFromServer();
+  present(
+    rig.transports.get('carol'),
+    "rig.transports.get('carol')"
+  ).closeFromServer();
   await rig.settle();
   rig.dispose();
   expect(rig.clock.pendingOneShotCount()).toBe(0);

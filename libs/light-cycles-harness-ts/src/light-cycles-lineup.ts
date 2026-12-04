@@ -12,6 +12,7 @@ import {
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { partitioned } from '@libs/harness-ts/observations';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
@@ -165,7 +166,7 @@ async function prepare(
     if ('bot' in holder && holder.bot !== 'medium')
       await configureGameSession(s, lineup.host, {
         operation: 'difficulty',
-        side: LIGHT_CYCLES_SIDES[index]!,
+        side: present(LIGHT_CYCLES_SIDES[index], 'LIGHT_CYCLES_SIDES[index]'),
         difficulty: holder.bot,
       });
   for (const guest of lineup.guests)
@@ -193,7 +194,7 @@ export async function seatPerson(
   index: number
 ): Promise<void> {
   const lineup = lightCyclesLineup(s);
-  const side = LIGHT_CYCLES_SIDES[index]!;
+  const side = present(LIGHT_CYCLES_SIDES[index], 'LIGHT_CYCLES_SIDES[index]');
   await Promise.resolve(
     joinGameSessions.act(
       s,
@@ -246,7 +247,7 @@ async function rememberNames(s: ProductHarness): Promise<void> {
           (await gameSessionSeatName(
             s,
             lineup.host,
-            LIGHT_CYCLES_SIDES[index]!
+            present(LIGHT_CYCLES_SIDES[index], 'LIGHT_CYCLES_SIDES[index]')
           )) ?? ''
         ).trim()
       );
@@ -368,7 +369,7 @@ export const establishEveryRiderReady = scenarioAction({
     const riders = Object.fromEntries(
       LIGHT_CYCLES_RIDER_NAMES.slice(0, count).map((name, index) => [
         name,
-        SEAT_PEOPLE[index]!,
+        present(SEAT_PEOPLE[index], 'SEAT_PEOPLE[index]'),
       ])
     );
     await Promise.resolve(establishLightCyclesGame.act(s, { count, riders }));

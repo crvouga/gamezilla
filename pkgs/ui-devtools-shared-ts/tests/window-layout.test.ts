@@ -205,12 +205,12 @@ describe('sizes and maximize', () => {
   });
 });
 
-describe('geometry', () => {
-  const grid = createWindowLayout({
-    direction: 'row',
-    children: [['a'], { direction: 'column', children: [['b'], ['c']] }],
-  });
+const grid = createWindowLayout({
+  direction: 'row',
+  children: [['a'], { direction: 'column', children: [['b'], ['c']] }],
+});
 
+describe('geometry', () => {
   test('frames tile the area and dividers sit between them', () => {
     const frames = windowFrames(grid);
     expect(frames.windows.map((frame) => frame.rect)).toEqual([
@@ -250,7 +250,9 @@ describe('geometry', () => {
     expect(windowNeighbor(grid, 'w1', 'left')).toBeNull();
     expect(windowNeighbor(grid, 'w3', 'bottom')).toBeNull();
   });
+});
 
+describe('drop targets', () => {
   test('a drop lands on the tab bar, an edge or the middle of a window', () => {
     const frames = windowFrames(grid).windows;
     const at = (x: number, y: number) =>

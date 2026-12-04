@@ -1,6 +1,7 @@
 // @io-wall-ok filesystem environment
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { packShardEvidence } from './verify-evidence-pack';
 import type { Result } from './verify-shard-results';
@@ -110,7 +111,9 @@ export function writeSchedule(
     const path = `${DIRECTORY}/results/shard-${index}.json`;
     writeFileSync(
       join(root, path),
-      JSON.stringify(cachedShardResult(plan.shards[index]!))
+      JSON.stringify(
+        cachedShardResult(present(plan.shards[index], 'plan.shards[index]'))
+      )
     );
     packShardEvidence(root, index, [path], CACHED);
   }

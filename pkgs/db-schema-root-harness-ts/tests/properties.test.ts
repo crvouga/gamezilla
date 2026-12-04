@@ -10,30 +10,42 @@ import {
   POSTGRES_CAPS,
   SQLITE_CAPS,
 } from '@pkgs/db-schema-root-shared-ts/dialect-caps';
+import type { ServerOperation } from '@pkgs/db-schema-root-shared-ts/operations';
 import { planClient } from '@pkgs/db-schema-root-shared-ts/plan-client';
 import { planServer } from '@pkgs/db-schema-root-shared-ts/plan-server';
 import { simulatePlan } from '@pkgs/db-schema-root-shared-ts/simulate-plan';
-import type { IntrospectedCatalog } from '@pkgs/db-schema-root-shared-ts/types';
+import type {
+  IntrospectedCatalog,
+  ReadonlyDeclaredSchema,
+} from '@pkgs/db-schema-root-shared-ts/types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+
+type Engine = 'postgres' | 'sqlite';
 
 const instance = schemaSpecArb.chain((specs) =>
   catalogSpecArb(specs.length).map((catalog) => ({ specs, catalog }))
 );
 
+function planFor(
+  engine: Engine,
+  declared: ReadonlyDeclaredSchema,
+  input: IntrospectedCatalog
+) {
+  return engine === 'postgres'
+    ? planServer(declared, input)
+    : planClient(declared, input);
+}
+
 function afterPlan(
-  engine: 'postgres' | 'sqlite',
+  engine: Engine,
   specs: readonly TableSpec[],
   catalog: IntrospectedCatalog
 ): {
-  readonly ops: readonly { kind: string }[];
+  readonly ops: readonly ServerOperation[];
   readonly after: IntrospectedCatalog;
 } | null {
-  const declared = declaredOf(specs);
-  const plan =
-    engine === 'postgres'
-      ? planServer(declared, catalog)
-      : planClient(declared, catalog);
+  const plan = planFor(engine, declaredOf(specs), catalog);
   if (!plan.ok) return null;
   const caps = engine === 'postgres' ? POSTGRES_CAPS : SQLITE_CAPS;
   const simulated = simulatePlan(plan.operations, catalog, caps);
@@ -60,123 +72,146 @@ function expectMonotone(
   }
 }
 
+function catalogSummary(catalog: IntrospectedCatalog): string {
+  return JSON.stringify([
+    [...catalog.tables.entries()].map(([n, t]) => [
+      n,
+      t.columns.map((x) => [x.name, x.type, x.nullable]),
+    ]),
+    catalog.indexes.map((ix) => [ix.name, ix.invalid === true]).sort(),
+  ]);
+}
+
+function extraColumnDeviations(specs: readonly TableSpec[]) {
+  return {
+    tables: specs.map(() => ({
+      present: true,
+      deviations: Array.from({ length: 8 }, () => 'present' as const),
+      extras: 1,
+      missingRetired: false,
+      invalidIndex: false,
+      foreignIndex: false,
+    })),
+  };
+}
+
+function idempotenceProperty(engine: Engine): void {
+  assertProperty(
+    `${engine} idempotence`,
+    fc.property(instance, ({ specs, catalog }) => {
+      const first = afterPlan(engine, specs, catalogOf(engine, specs, catalog));
+      if (first === null) return true;
+      const second = afterPlan(engine, specs, first.after);
+      expect(second?.ops).toEqual([]);
+      return true;
+    })
+  );
+}
+
+function determinismProperty(engine: Engine): void {
+  assertProperty(
+    `${engine} determinism`,
+    fc.property(instance, ({ specs, catalog }) => {
+      const input = catalogOf(engine, specs, catalog);
+      const run = () => {
+        const plan = planFor(engine, declaredOf(specs), input);
+        return plan.ok ? plan.operations : plan.drift;
+      };
+      expect(run()).toEqual(run());
+      return true;
+    })
+  );
+}
+
+function permutationProperty(engine: Engine): void {
+  assertProperty(
+    `${engine} permutation`,
+    fc.property(instance, ({ specs, catalog }) => {
+      const input = catalogOf(engine, specs, catalog);
+      const plan = (order: readonly TableSpec[]) => {
+        const result = planFor(engine, declaredOf(order), input);
+        return result.ok
+          ? result.operations.map((op) => JSON.stringify(op)).sort()
+          : 'drift';
+      };
+      expect(plan([...specs].reverse())).toEqual(plan(specs));
+      return true;
+    })
+  );
+}
+
+function monotoneProperty(engine: Engine): void {
+  assertProperty(
+    `${engine} monotone`,
+    fc.property(instance, ({ specs, catalog }) => {
+      const before = catalogOf(engine, specs, catalog);
+      const result = afterPlan(engine, specs, before);
+      if (result !== null) expectMonotone(before, result.after);
+      return true;
+    })
+  );
+}
+
+function permittedProperty(engine: Engine): void {
+  const caps = engine === 'postgres' ? POSTGRES_CAPS : SQLITE_CAPS;
+  assertProperty(
+    `${engine} permitted`,
+    fc.property(instance, ({ specs, catalog }) => {
+      const result = afterPlan(
+        engine,
+        specs,
+        catalogOf(engine, specs, catalog)
+      );
+      for (const op of result?.ops ?? []) {
+        expect(caps.permittedOperations).toContain(op.kind);
+        expect(op.kind).not.toMatch(/drop_table|rename|truncate|alter_type/);
+      }
+      return true;
+    })
+  );
+}
+
+function uniqueOnlyOnCreatedProperty(engine: Engine): void {
+  assertProperty(
+    `${engine} unique`,
+    fc.property(instance, ({ specs, catalog }) => {
+      const before = catalogOf(engine, specs, catalog);
+      const result = afterPlan(engine, specs, before);
+      if (result === null) return true;
+      const created = new Set(
+        result.ops.flatMap((op) =>
+          op.kind === 'create_table' ? [op.table] : []
+        )
+      );
+      for (const op of result.ops) {
+        if (op.kind !== 'create_unique_index') continue;
+        expect(created.has(op.table)).toBe(true);
+      }
+      return true;
+    })
+  );
+}
+
 describe.each(['postgres', 'sqlite'] as const)(
   '%s reconciliation properties',
   (engine) => {
-    test('idempotent and convergent: a reconciled catalog needs no further work', () => {
-      assertProperty(
-        `${engine} idempotence`,
-        fc.property(instance, ({ specs, catalog }) => {
-          const first = afterPlan(
-            engine,
-            specs,
-            catalogOf(engine, specs, catalog)
-          );
-          if (first === null) return true;
-          const second = afterPlan(engine, specs, first.after);
-          expect(second?.ops).toEqual([]);
-          return true;
-        })
-      );
-    });
+    test('idempotent and convergent: a reconciled catalog needs no further work', () =>
+      idempotenceProperty(engine));
 
-    test('deterministic: the same input always produces the same plan', () => {
-      assertProperty(
-        `${engine} determinism`,
-        fc.property(instance, ({ specs, catalog }) => {
-          const input = catalogOf(engine, specs, catalog);
-          const run = () => {
-            const declared = declaredOf(specs);
-            const plan =
-              engine === 'postgres'
-                ? planServer(declared, input)
-                : planClient(declared, input);
-            return plan.ok ? plan.operations : plan.drift;
-          };
-          expect(run()).toEqual(run());
-          return true;
-        })
-      );
-    });
+    test('deterministic: the same input always produces the same plan', () =>
+      determinismProperty(engine));
 
-    test('order-insensitive: table declaration order changes the order of blocks, never their content', () => {
-      assertProperty(
-        `${engine} permutation`,
-        fc.property(instance, ({ specs, catalog }) => {
-          const input = catalogOf(engine, specs, catalog);
-          const plan = (order: readonly TableSpec[]) => {
-            const declared = declaredOf(order);
-            const result =
-              engine === 'postgres'
-                ? planServer(declared, input)
-                : planClient(declared, input);
-            return result.ok
-              ? result.operations.map((op) => JSON.stringify(op)).sort()
-              : 'drift';
-          };
-          expect(plan([...specs].reverse())).toEqual(plan(specs));
-          return true;
-        })
-      );
-    });
+    test('order-insensitive: table declaration order changes the order of blocks, never their content', () =>
+      permutationProperty(engine));
 
-    test('monotone: nothing a supported application relied on is lost or retyped', () => {
-      assertProperty(
-        `${engine} monotone`,
-        fc.property(instance, ({ specs, catalog }) => {
-          const before = catalogOf(engine, specs, catalog);
-          const result = afterPlan(engine, specs, before);
-          if (result !== null) expectMonotone(before, result.after);
-          return true;
-        })
-      );
-    });
+    test('monotone: nothing a supported application relied on is lost or retyped', () =>
+      monotoneProperty(engine));
 
-    test('only permitted, non-destructive operations are ever planned', () => {
-      const caps = engine === 'postgres' ? POSTGRES_CAPS : SQLITE_CAPS;
-      assertProperty(
-        `${engine} permitted`,
-        fc.property(instance, ({ specs, catalog }) => {
-          const result = afterPlan(
-            engine,
-            specs,
-            catalogOf(engine, specs, catalog)
-          );
-          for (const op of result?.ops ?? []) {
-            expect(caps.permittedOperations).toContain(op.kind as never);
-            expect(op.kind).not.toMatch(
-              /drop_table|rename|truncate|alter_type/
-            );
-          }
-          return true;
-        })
-      );
-    });
+    test('only permitted, non-destructive operations are ever planned', () =>
+      permittedProperty(engine));
 
-    test('a reconciled catalog declares uniqueness only on tables the plan created', () => {
-      assertProperty(
-        `${engine} unique`,
-        fc.property(instance, ({ specs, catalog }) => {
-          const before = catalogOf(engine, specs, catalog);
-          const result = afterPlan(engine, specs, before);
-          if (result === null) return true;
-          const created = new Set(
-            result.ops.flatMap((op) =>
-              op.kind === 'create_table'
-                ? [(op as unknown as { table: string }).table]
-                : []
-            )
-          );
-          for (const op of result.ops) {
-            if (op.kind !== 'create_unique_index') continue;
-            expect(
-              created.has((op as unknown as { table: string }).table)
-            ).toBe(true);
-          }
-          return true;
-        })
-      );
-    });
+    test('a reconciled catalog declares uniqueness only on tables the plan created', () =>
+      uniqueOnlyOnCreatedProperty(engine));
   }
 );
 
@@ -204,15 +239,9 @@ describe('postgres: plans split by phase compose to the single plan', () => {
         );
         const whole = simulatePlan(all.operations, input, POSTGRES_CAPS);
         if (!finish.ok || !whole.ok) throw new Error('simulation refused');
-        const summary = (c: IntrospectedCatalog) =>
-          JSON.stringify([
-            [...c.tables.entries()].map(([n, t]) => [
-              n,
-              t.columns.map((x) => [x.name, x.type, x.nullable]),
-            ]),
-            c.indexes.map((ix) => [ix.name, ix.invalid === true]).sort(),
-          ]);
-        expect(summary(finish.catalog)).toBe(summary(whole.catalog));
+        expect(catalogSummary(finish.catalog)).toBe(
+          catalogSummary(whole.catalog)
+        );
         return true;
       })
     );
@@ -224,16 +253,7 @@ describe('dangerous deviations are refused', () => {
     assertProperty(
       'extra column',
       fc.property(schemaSpecArb, (specs) => {
-        const extra = {
-          tables: specs.map(() => ({
-            present: true,
-            deviations: Array.from({ length: 8 }, () => 'present' as const),
-            extras: 1,
-            missingRetired: false,
-            invalidIndex: false,
-            foreignIndex: false,
-          })),
-        };
+        const extra = extraColumnDeviations(specs);
         const pg = planServer(
           declaredOf(specs),
           catalogOf('postgres', specs, extra)

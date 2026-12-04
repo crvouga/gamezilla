@@ -18,6 +18,7 @@ import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
+import { ThemePreferenceRow } from '@pkgs/ui-root-client-ts/theme-controls';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import { Loading, Show } from 'solid-js';
@@ -125,6 +126,7 @@ function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
     <MenuSection title={t`Preferences`} description={t`On this device`}>
+      <ThemePreferenceRow />
       <MenuRow
         title={t`Sound effects`}
         leading={

@@ -43,6 +43,15 @@ function SkipRow(props: {
   );
 }
 
+function skipSlotOf(
+  slots: readonly PuzzleActionBarSlot[]
+): Extract<PuzzleActionBarSlot, { id: 'skip' }> | undefined {
+  return slots.find(
+    (slot): slot is Extract<PuzzleActionBarSlot, { id: 'skip' }> =>
+      slot.id === 'skip'
+  );
+}
+
 /**
  * What is done about the puzzle, in one group: help, retrying or moving on,
  * then skipping the puzzle — a different kind of choice — as a quiet text
@@ -59,11 +68,7 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
   );
   const actions = (): ActionSlot[] =>
     slots().filter((slot): slot is ActionSlot => slot.id !== 'skip');
-  const skip = (): Extract<PuzzleActionBarSlot, { id: 'skip' }> | undefined =>
-    slots().find(
-      (slot): slot is Extract<PuzzleActionBarSlot, { id: 'skip' }> =>
-        slot.id === 'skip'
-    );
+  const skip = () => skipSlotOf(slots());
   const lead = (): ActionSlot | undefined =>
     actions().find((slot) => slot.id === 'retry' && slot.type === 'button');
   const bar = (): JSX.Element => (
@@ -73,6 +78,7 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
         <StackHorizontal
           align="center"
           gap="sm"
+          wrap
           testId="chess-puzzle-action-row"
         >
           <For each={actions()}>
@@ -84,7 +90,7 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
                 disabled={slot().disabled}
                 onSkip={props.onSkip}
                 size="sm"
-                flex={1}
+                flex="content"
               />
             )}
           </Show>

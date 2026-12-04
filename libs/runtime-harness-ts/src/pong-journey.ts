@@ -45,27 +45,36 @@ async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
   return start;
 }
 
+const PONG_TARGET_MS = 90_000;
+const PONG_GUIDE_ROUND_MS = 80;
+const PONG_GUIDE_ROUNDS = Math.ceil(PONG_TARGET_MS / PONG_GUIDE_ROUND_MS);
+
+async function guidePongRound(
+  host: JourneyHost,
+  start: PongJourneyStart,
+  other: PongJourneyStart['side']
+): Promise<boolean> {
+  let finished = false;
+  await host.act('guidePongBall', async (ui) => {
+    finished = await guidePongJourney(ui, start.side, true, start.courtHeight);
+  });
+  if (finished) return true;
+  await host.actAsGuest('guidePongBall', async (ui) => {
+    await guidePongJourney(ui, other, false, start.courtHeight);
+  });
+  await host.elapse(PONG_GUIDE_ROUND_MS);
+  return false;
+}
+
 export async function playPongJourney(
   host: JourneyHost
 ): Promise<PongJourneyStart> {
   const start = await findPong(host);
   const other = start.side === 'white' ? 'black' : 'white';
-  const deadline = (await host.now()) + 90_000;
-  while ((await host.now()) < deadline) {
-    let finished = false;
-    await host.act('guidePongBall', async (ui) => {
-      finished = await guidePongJourney(
-        ui,
-        start.side,
-        true,
-        start.courtHeight
-      );
-    });
-    if (finished) return start;
-    await host.actAsGuest('guidePongBall', async (ui) => {
-      await guidePongJourney(ui, other, false, start.courtHeight);
-    });
-    await host.elapse(80);
+  const deadline = (await host.now()) + PONG_TARGET_MS;
+  for (let round = 0; round < PONG_GUIDE_ROUNDS; round += 1) {
+    if ((await host.now()) >= deadline) break;
+    if (await guidePongRound(host, start, other)) return start;
   }
   throw new Error('Pong did not reach its target score within 90 seconds');
 }

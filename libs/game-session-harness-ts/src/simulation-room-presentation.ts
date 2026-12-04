@@ -1,6 +1,7 @@
 import { connectRoomSimulation } from '@libs/game-session-client-ts/room-simulation-session';
 import type { GameRegistration } from '@libs/game-session-shared-ts/game-definition';
 import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { RoomFaultProfile } from '@pkgs/room-root-harness-ts/network';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -47,8 +48,7 @@ export function displayFrames(timers: Timers, now: () => number, hz: number) {
   const interval = 1000 / hz;
   const callbacks = new Map<number, (at: number) => void>();
   let next = 0;
-  let index = Math.ceil(now() / interval);
-  let handle: unknown = null;
+  let ticker: unknown = null;
   const listeners = new Set<(at: number) => void>();
   const vsync = () => {
     const at = now();
@@ -56,10 +56,14 @@ export function displayFrames(timers: Timers, now: () => number, hz: number) {
     callbacks.clear();
     for (const callback of due) callback(at);
     for (const listener of listeners) listener(at);
-    index += 1;
-    handle = timers.setTimeout(vsync, index * interval - now());
   };
-  handle = timers.setTimeout(vsync, index * interval - now());
+  const startTicking = () => {
+    ticker = timers.setInterval(vsync, interval);
+  };
+  const alignment = timers.setTimeout(
+    startTicking,
+    Math.ceil(now() / interval) * interval - now()
+  );
   return {
     requestAnimationFrame: (callback: (at: number) => void) => {
       callbacks.set(++next, callback);
@@ -69,7 +73,10 @@ export function displayFrames(timers: Timers, now: () => number, hz: number) {
       callbacks.delete(id);
     },
     onVsync: (listener: (at: number) => void) => listeners.add(listener),
-    stop: () => timers.clearTimeout(handle),
+    stop: () => {
+      timers.clearTimeout(alignment);
+      if (ticker !== null) timers.clearInterval(ticker);
+    },
   };
 }
 
@@ -110,13 +117,16 @@ export function percentiles(values: readonly number[]): Percentiles {
     };
   const sorted = [...values].sort((a, b) => a - b);
   const at = (q: number) =>
-    sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)]!;
+    present(
+      sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)],
+      'sorted[Math.min(sorted.length - 1, Math.ceil(q * sorted.length) - 1)]'
+    );
   const round = (value: number) => Math.round(value * 1000) / 1000;
   return {
     p50: round(at(0.5)),
     p95: round(at(0.95)),
     p99: round(at(0.99)),
-    max: round(sorted.at(-1)!),
+    max: round(present(sorted.at(-1), 'sorted.at(-1)')),
     count: sorted.length,
   };
 }

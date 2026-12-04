@@ -2,10 +2,12 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 export type AstNode = Record<string, unknown>;
 
+function isAstNode(value: unknown): value is AstNode {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 export function asNode(value: unknown): AstNode | undefined {
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
-    return value as AstNode;
-  }
+  if (isAstNode(value)) return value;
   return undefined;
 }
 

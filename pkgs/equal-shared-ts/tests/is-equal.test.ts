@@ -2,6 +2,19 @@ import { describe, expect, test } from 'bun:test';
 import { isEqual } from '@pkgs/equal-shared-ts/is-equal';
 
 describe('isEqual', () => {
+  primitiveCases();
+  nullAndUndefinedCases();
+  arrayCases();
+  plainObjectCases();
+  dateCases();
+  regExpCases();
+  mapCases();
+  setCases();
+  circularCases();
+  nonPlainObjectCases();
+});
+
+function primitiveCases(): void {
   describe('primitives', () => {
     test('Object.is semantics for number', () => {
       expect(isEqual(NaN, NaN)).toBe(true);
@@ -19,7 +32,9 @@ describe('isEqual', () => {
       expect(isEqual(Symbol('x'), Symbol('x'))).toBe(false);
     });
   });
+}
 
+function nullAndUndefinedCases(): void {
   describe('null and undefined', () => {
     test('self-equality', () => {
       expect(isEqual(null, null)).toBe(true);
@@ -35,7 +50,9 @@ describe('isEqual', () => {
       expect(isEqual(undefined, {})).toBe(false);
     });
   });
+}
 
+function arrayCases(): void {
   describe('arrays', () => {
     test('sparse length still matches explicit undefined elements', () => {
       const sparse: unknown[] = [];
@@ -50,7 +67,9 @@ describe('isEqual', () => {
       expect(isEqual(sparse, [1])).toBe(false);
     });
   });
+}
 
+function plainObjectCases(): void {
   describe('plain objects', () => {
     test('missing key vs undefined value', () => {
       expect(isEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false);
@@ -65,12 +84,12 @@ describe('isEqual', () => {
     });
 
     test('object vs array', () => {
-      expect(isEqual({ 0: 1, length: 1 } as Record<string, unknown>, [1])).toBe(
-        false
-      );
+      expect(isEqual({ 0: 1, length: 1 }, [1])).toBe(false);
     });
   });
+}
 
+function dateCases(): void {
   describe('Date', () => {
     test('same instant', () => {
       const d = new Date('2020-01-01T00:00:00.000Z');
@@ -87,7 +106,9 @@ describe('isEqual', () => {
       expect(isEqual(new Date(0), { getTime: () => 0 })).toBe(false);
     });
   });
+}
 
+function regExpCases(): void {
   describe('RegExp', () => {
     test('same pattern and flags', () => {
       expect(isEqual(/a/g, /a/g)).toBe(true);
@@ -98,7 +119,9 @@ describe('isEqual', () => {
       expect(isEqual(/a/, /a/g)).toBe(false);
     });
   });
+}
 
+function mapCases(): void {
   describe('Map', () => {
     test('different size', () => {
       expect(isEqual(new Map([['a', 1]]), new Map())).toBe(false);
@@ -110,7 +133,9 @@ describe('isEqual', () => {
       ).toBe(true);
     });
   });
+}
 
+function setCases(): void {
   describe('Set', () => {
     test('different size', () => {
       expect(isEqual(new Set([1]), new Set([1, 2]))).toBe(false);
@@ -121,7 +146,9 @@ describe('isEqual', () => {
       expect(isEqual(new Set([o]), new Set([{ x: 1 }]))).toBe(true);
     });
   });
+}
 
+function circularCases(): void {
   describe('circular references', () => {
     test('self-referential objects match', () => {
       type Node = { self?: Node };
@@ -142,7 +169,9 @@ describe('isEqual', () => {
       expect(isEqual(a, c)).toBe(true);
     });
   });
+}
 
+function nonPlainObjectCases(): void {
   describe('non-plain objects', () => {
     test('Error instances are not deeply compared as plain objects', () => {
       expect(isEqual(new Error('x'), new Error('x'))).toBe(false);
@@ -152,4 +181,4 @@ describe('isEqual', () => {
       expect(isEqual(Object(1), 1)).toBe(false);
     });
   });
-});
+}

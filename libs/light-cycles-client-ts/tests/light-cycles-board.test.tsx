@@ -8,7 +8,9 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent } from '@solidjs/testing-library';
@@ -87,7 +89,10 @@ test('the arena describes rider locations, directions and queued turns without l
 // regression: light-cycles-nonvisual-hazards-missing
 test('a steered rider hears its free cells ahead and to each side before a wall or trail', () => {
   const state = lightCyclesStart(3, 3);
-  const comet = state.riders.find((rider) => rider.seat === 'white')!;
+  const comet = present(
+    state.riders.find((rider) => rider.seat === 'white'),
+    'the white rider'
+  );
   const view = board(['white'], state);
   const text = view.getByTestId('arena-description').textContent ?? '';
   expect(text).toContain(
@@ -121,8 +126,7 @@ function until(
   done: (state: LightCyclesState) => boolean
 ): LightCyclesState {
   let current = state;
-  for (let tick = 1; !done(current); tick++) {
-    if (tick > 2000) throw new Error('the scripted round never got there');
+  for (let tick = 1; tick <= 2000 && !done(current); tick++) {
     current = step(current, [], {
       tick,
       deltaMs: 1000 / 30,
@@ -130,22 +134,24 @@ function until(
       random: () => 0,
     });
   }
+  if (!done(current)) throw new Error('the scripted round never got there');
   return current;
 }
 
 test('a crashed rider, a round result and a lost connection each refuse steering with a reason', () => {
   const start = lightCyclesStart(3, 3);
   const crashed = until(start, (state) => state.crashes.length > 0);
-  const seat = crashed.crashes[0]!.seat;
+  const seat = present(crashed.crashes[0], 'the first crash').seat;
   const view = board([seat], crashed);
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('crashed');
   // regression: light-cycles-crash-pad-and-obscured-result
   const pad = view.getByTestId(`arena-${seat}-pad`);
   expect(pad.dataset['concealed']).toBe('true');
   expect(pad.getAttribute('aria-hidden')).toBe('true');
-  expect(
-    (view.getByTestId(`arena-${seat}-pad-up`) as HTMLButtonElement).disabled
-  ).toBe(true);
+  expect(view.getByTestId(`arena-${seat}-pad-up`)).toHaveProperty(
+    'disabled',
+    true
+  );
   fireEvent.click(view.getByTestId(`arena-${seat}-pad-up`));
   expect(view.inputs).toEqual([]);
   fireEvent.keyDown(view.getByTestId('arena-arena'), { key: 'ArrowUp' });
@@ -228,23 +234,25 @@ test('a finished game tells its riders it is finished, not that they watch', () 
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('finished');
 });
 
-test("a person's other device says it does not steer their rider and offers to ride from it", () => {
-  let claims = 0;
-  const simulation = {
+function otherDeviceSimulation(onClaim: () => void): GameSimulationControls {
+  return {
     paused: false,
     stale: false,
     sides: [],
     elsewhere: ['white' as const],
-    claim: () => {
-      claims += 1;
-    },
+    claim: onClaim,
     onInput: () => {
       throw new Error('a device that does not steer sends no turn');
     },
     onRelease: () => {},
   };
-  const position = trio.encode(running(lightCyclesStart(3, 3)));
-  const view = renderWithI18n(() => (
+}
+
+function renderOtherDeviceArena(
+  position: string,
+  simulation: GameSimulationControls
+) {
+  return renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <LightCyclesBoardView
         position={position}
@@ -262,11 +270,13 @@ test("a person's other device says it does not steer their rider and offers to r
       />
     </ThemeProvider>
   ));
-  expect(view.getByTestId('arena-status').dataset['steering']).toBe(
-    'elsewhere'
-  );
-  expect(view.queryByTestId('arena-white-pad-up')).toBeNull();
-  createRoot((dispose) => {
+}
+
+function rideFromThisDevice(
+  position: string,
+  simulation: GameSimulationControls
+) {
+  return createRoot((dispose) => {
     const session = lightCyclesFrame(3).createBoard({
       position,
       orientation: 'white',
@@ -284,16 +294,30 @@ test("a person's other device says it does not steer their rider and offers to r
       seats: [],
     });
     const [ride] = session.actions();
-    expect(ride?.id).toBe('ride-here');
-    expect(ride?.placement).toBe('session');
-    expect(ride?.label).toBe('Ride from this device');
     ride?.run();
-    expect(claims).toBe(1);
-    expect(session.line?.()).toBe(
-      'Round 1 · You ride Comet on another device.'
-    );
+    const line = session.line?.();
     dispose();
+    return { ride, line };
   });
+}
+
+test("a person's other device says it does not steer their rider and offers to ride from it", () => {
+  let claims = 0;
+  const simulation = otherDeviceSimulation(() => {
+    claims += 1;
+  });
+  const position = trio.encode(running(lightCyclesStart(3, 3)));
+  const view = renderOtherDeviceArena(position, simulation);
+  expect(view.getByTestId('arena-status').dataset['steering']).toBe(
+    'elsewhere'
+  );
+  expect(view.queryByTestId('arena-white-pad-up')).toBeNull();
+  const { ride, line } = rideFromThisDevice(position, simulation);
+  expect(ride?.id).toBe('ride-here');
+  expect(ride?.placement).toBe('session');
+  expect(ride?.label).toBe('Ride from this device');
+  expect(claims).toBe(1);
+  expect(line).toBe('Round 1 · You ride Comet on another device.');
 });
 
 // regression: light-cycles-shared-device-guidance

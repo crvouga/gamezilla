@@ -1,40 +1,62 @@
 import type { RoomState } from './types';
+import { buildValueTree, defineOwnMember, type ValueTask } from './value-tree';
+
+type Place = ValueTask['place'];
 
 export function canonicalRoomJson(value: unknown): string {
   return JSON.stringify(sortValue(value));
 }
 
 function sortValue(value: unknown): unknown {
-  if (value === undefined) return null;
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) {
-    const n = value.length;
-    const out = new Array<unknown>(n);
-    for (let i = 0; i < n; i++) out[i] = sortValue(value[i]);
-    return out;
-  }
-  return sortRecord(value as Record<string, unknown>);
+  return buildValueTree(value, expandCanonical);
 }
 
-function sortRecord(obj: Record<string, unknown>): Record<string, unknown> {
-  const keys = Object.keys(obj).sort();
-  const out: Record<string, unknown> = {};
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i]!;
-    const v = obj[key];
-    if (v === undefined) continue;
-    if (key === '__proto__') {
-      Object.defineProperty(out, key, {
-        value: sortValue(v),
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    } else {
-      out[key] = sortValue(v);
-    }
+function expandCanonical(task: ValueTask): readonly ValueTask[] {
+  const { source, place } = task;
+  if (source === undefined) {
+    place(null);
+    return [];
   }
-  return out;
+  if (source === null || typeof source !== 'object') {
+    place(source);
+    return [];
+  }
+  if (Array.isArray(source)) return expandCanonicalArray(source, place);
+  return expandCanonicalRecord(source, place);
+}
+
+function expandCanonicalArray(
+  entries: readonly unknown[],
+  place: Place
+): readonly ValueTask[] {
+  const out = new Array<unknown>(entries.length);
+  place(out);
+  return entries.map((entry, index) => ({
+    source: entry,
+    place: (value: unknown) => {
+      out[index] = value;
+    },
+  }));
+}
+
+function expandCanonicalRecord(
+  record: object,
+  place: Place
+): readonly ValueTask[] {
+  const out: Record<string, unknown> = {};
+  place(out);
+  return Object.keys(record)
+    .sort()
+    .flatMap((key): ValueTask[] => {
+      const value: unknown = Reflect.get(record, key);
+      if (value === undefined) return [];
+      return [
+        {
+          source: value,
+          place: (placed: unknown) => defineOwnMember(out, key, placed),
+        },
+      ];
+    });
 }
 
 const FNV_OFFSET_HIGH = 0xcbf29ce4;

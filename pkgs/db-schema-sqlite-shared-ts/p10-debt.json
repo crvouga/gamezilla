@@ -1,5 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "pkgs/db-schema-sqlite-shared-ts/tests/reads-only-what-it-owns.test.ts": 3
-  }
-}

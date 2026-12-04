@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 import type { AuthAppCtx, CreateAuthAppDeps } from './create-auth-app-types';
 import { IdentityRepository } from './identity-repository';
 import { IdpRepository } from './idp-repository';
+import { fieldOf } from './json-record';
 
 type SessionUserJson = {
   readonly id: string;
@@ -52,8 +53,7 @@ export function identityRepo(deps: CreateAuthAppDeps): IdentityRepository {
 }
 
 export function readStringField(raw: unknown, key: string): string {
-  if (raw === null || typeof raw !== 'object') return '';
-  const value = (raw as Record<string, unknown>)[key];
+  const value = fieldOf(raw, key);
   return typeof value === 'string' ? value : '';
 }
 

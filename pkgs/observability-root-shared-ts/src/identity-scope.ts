@@ -36,6 +36,16 @@ export function bindIdentity(identity: ObservabilityIdentity): void {
 }
 
 export function scopeOf(source: Context): IdentityScope | undefined {
-  const value = source.getValue(SCOPE);
-  return value === undefined ? undefined : (value as IdentityScope);
+  const value: unknown = source.getValue(SCOPE);
+  return isIdentityScope(value) ? value : undefined;
+}
+
+function isIdentityScope(value: unknown): value is IdentityScope {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'identity' in value &&
+    'open' in value &&
+    value.open instanceof Set
+  );
 }

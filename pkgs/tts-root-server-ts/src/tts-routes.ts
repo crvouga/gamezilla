@@ -10,11 +10,7 @@ import {
   TTS_AUDIO_FORMATS,
   ttsContentTypeFor,
 } from '@pkgs/tts-root-shared-ts/tts-types';
-import type {
-  Voice,
-  VoiceName,
-  VoiceProvider,
-} from '@pkgs/tts-root-shared-ts/tts-voice';
+import type { Voice } from '@pkgs/tts-root-shared-ts/tts-voice';
 import {
   VOICE_NAMES,
   VOICE_PROVIDERS,
@@ -43,18 +39,64 @@ type ParsedSynthesizeBody =
     }
   | { readonly ok: false; readonly error: string };
 
+type VoiceFields = {
+  readonly name: unknown;
+  readonly provider: unknown;
+  readonly voiceId: unknown;
+  readonly model: unknown;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function isOneOf<const T extends string>(
+  options: readonly T[],
+  value: unknown
+): value is T {
+  return (
+    typeof value === 'string' && options.some((option) => option === value)
+  );
+}
+
+function isVoiceFields(fields: VoiceFields): fields is Voice {
+  return (
+    isOneOf(VOICE_PROVIDERS, fields.provider) &&
+    isOneOf(VOICE_NAMES, fields.name) &&
+    isNonEmptyString(fields.voiceId) &&
+    isNonEmptyString(fields.model)
+  );
+}
+
+function voiceFieldError(raw: Record<string, unknown>): string {
+  if (!isOneOf(VOICE_PROVIDERS, raw['provider'])) {
+    return `voice.provider must be one of: ${VOICE_PROVIDERS.join(', ')}`;
+  }
+  if (!isOneOf(VOICE_NAMES, raw['name'])) {
+    return `voice.name must be one of: ${VOICE_NAMES.join(', ')}`;
+  }
+  if (!isNonEmptyString(raw['voiceId'])) {
+    return 'voice.voiceId must be a non-empty string';
+  }
+  return 'voice.model must be a non-empty string';
+}
+
 function parseFormat(
   raw: unknown
 ): TtsAudioFormat | { readonly error: string } {
   if (typeof raw !== 'string') {
     return { error: 'format must be a string' };
   }
-  if (!(TTS_AUDIO_FORMATS as readonly string[]).includes(raw)) {
+  if (!isOneOf(TTS_AUDIO_FORMATS, raw)) {
     return {
       error: `format must be one of: ${TTS_AUDIO_FORMATS.join(', ')}`,
     };
   }
-  return raw as TtsAudioFormat;
+  return raw;
 }
 
 function parseText(raw: unknown): string | { readonly error: string } {
@@ -71,61 +113,34 @@ function parseText(raw: unknown): string | { readonly error: string } {
   return normalizeTextForTts(trimmed);
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0;
-}
-
 function parseVoice(raw: unknown): Voice | { readonly error: string } {
-  if (raw === null || typeof raw !== 'object') {
+  if (!isRecord(raw)) {
     return { error: 'voice must be a JSON object' };
   }
-  const obj = raw as Record<string, unknown>;
-
-  const provider = obj['provider'];
-  if (
-    typeof provider !== 'string' ||
-    !(VOICE_PROVIDERS as readonly string[]).includes(provider)
-  ) {
-    return {
-      error: `voice.provider must be one of: ${VOICE_PROVIDERS.join(', ')}`,
-    };
+  const fields: VoiceFields = {
+    name: raw['name'],
+    provider: raw['provider'],
+    voiceId: raw['voiceId'],
+    model: raw['model'],
+  };
+  if (!isVoiceFields(fields)) {
+    return { error: voiceFieldError(raw) };
   }
-  const name = obj['name'];
-  if (
-    typeof name !== 'string' ||
-    !(VOICE_NAMES as readonly string[]).includes(name)
-  ) {
-    return {
-      error: `voice.name must be one of: ${VOICE_NAMES.join(', ')}`,
-    };
-  }
-  if (!isNonEmptyString(obj['voiceId'])) {
-    return { error: 'voice.voiceId must be a non-empty string' };
-  }
-  if (!isNonEmptyString(obj['model'])) {
-    return { error: 'voice.model must be a non-empty string' };
-  }
-  return {
-    name: name as VoiceName,
-    provider: provider as VoiceProvider,
-    voiceId: obj['voiceId'],
-    model: obj['model'],
-  } as Voice;
+  return fields;
 }
 
 function parseSynthesizeBody(raw: unknown): ParsedSynthesizeBody {
-  if (raw === null || typeof raw !== 'object') {
+  if (!isRecord(raw)) {
     return { ok: false, error: 'request body must be a JSON object' };
   }
-  const obj = raw as Record<string, unknown>;
 
-  const text = parseText(obj['text']);
+  const text = parseText(raw['text']);
   if (typeof text !== 'string') return { ok: false, error: text.error };
 
-  const voice = parseVoice(obj['voice']);
+  const voice = parseVoice(raw['voice']);
   if ('error' in voice) return { ok: false, error: voice.error };
 
-  const format = parseFormat(obj['format']);
+  const format = parseFormat(raw['format']);
   if (typeof format !== 'string') return { ok: false, error: format.error };
 
   return { ok: true, text, voice, format };
@@ -195,16 +210,15 @@ export function createTtsApp(options: CreateTtsAppOptions) {
       if (!HASH_PATTERN.test(hash)) {
         return c.json({ error: 'invalid hash' }, 400);
       }
-      if (!(TTS_AUDIO_FORMATS as readonly string[]).includes(ext)) {
+      if (!isOneOf(TTS_AUDIO_FORMATS, ext)) {
         return c.json({ error: 'invalid extension' }, 400);
       }
-      const format = ext as TtsAudioFormat;
-      const key = ttsObjectKey(provider.id, hash, format);
+      const key = ttsObjectKey(provider.id, hash, ext);
       const stored = await objectStore.get(key);
       if (stored === null) {
         return c.json({ error: 'not found' }, 404);
       }
-      const contentType = stored.contentType || ttsContentTypeFor(format);
+      const contentType = stored.contentType || ttsContentTypeFor(ext);
       return new Response(stored.body, {
         status: 200,
         headers: audioCacheHeaders(contentType),

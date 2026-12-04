@@ -1,4 +1,9 @@
-import { toDisplayFileRank } from '@pkgs/chess-board-core-shared-ts/geometry';
+import {
+  fileAt,
+  rankAt,
+  squareOf,
+  toDisplayFileRank,
+} from '@pkgs/chess-board-core-shared-ts/geometry';
 import type {
   BoardOrientation,
   Square,
@@ -100,5 +105,5 @@ export function squareAt(
   const cell = cellAt(box, point);
   if (cell === null) return null;
   const { file, rank } = toDisplayFileRank(orientation, cell.row, cell.col);
-  return `${String.fromCharCode(97 + file)}${String.fromCharCode(49 + rank)}` as Square;
+  return squareOf(fileAt(file), rankAt(rank));
 }

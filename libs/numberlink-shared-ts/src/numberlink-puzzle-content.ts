@@ -21,34 +21,48 @@ import type {
   Validation,
 } from './numberlink-types';
 
-let lastBoard:
-  | { definition: string; checked: Validation<NumberlinkDefinition> }
-  | undefined;
-
-function readBoard(definition: string): Validation<NumberlinkDefinition> {
-  if (lastBoard?.definition === definition) return lastBoard.checked;
-  const checked = decodeNumberlinkDefinition(definition);
-  lastBoard = { definition, checked };
-  return checked;
+interface NumberlinkMemo {
+  board(definition: string): Validation<NumberlinkDefinition>;
+  progress(
+    board: NumberlinkDefinition,
+    state: string
+  ): Validation<NumberlinkState>;
+  rememberProgress(
+    board: NumberlinkDefinition,
+    state: string,
+    checked: Validation<NumberlinkState>
+  ): void;
 }
 
-let lastProgress:
-  | {
-      board: NumberlinkDefinition;
-      state: string;
-      checked: Validation<NumberlinkState>;
-    }
-  | undefined;
-
-function readProgress(
-  board: NumberlinkDefinition,
-  state: string
-): Validation<NumberlinkState> {
-  if (lastProgress?.board === board && lastProgress.state === state)
-    return lastProgress.checked;
-  const checked = decodeNumberlinkState(board, state);
-  lastProgress = { board, state, checked };
-  return checked;
+function createNumberlinkMemo(): NumberlinkMemo {
+  let lastBoard:
+    | { definition: string; checked: Validation<NumberlinkDefinition> }
+    | undefined;
+  let lastProgress:
+    | {
+        board: NumberlinkDefinition;
+        state: string;
+        checked: Validation<NumberlinkState>;
+      }
+    | undefined;
+  return {
+    board(definition) {
+      if (lastBoard?.definition === definition) return lastBoard.checked;
+      const checked = decodeNumberlinkDefinition(definition);
+      lastBoard = { definition, checked };
+      return checked;
+    },
+    progress(board, state) {
+      if (lastProgress?.board === board && lastProgress.state === state)
+        return lastProgress.checked;
+      const checked = decodeNumberlinkState(board, state);
+      lastProgress = { board, state, checked };
+      return checked;
+    },
+    rememberProgress(board, state, checked) {
+      lastProgress = { board, state, checked };
+    },
+  };
 }
 
 function validation<T>(result: Validation<T>): PuzzleValidation {
@@ -56,27 +70,30 @@ function validation<T>(result: Validation<T>): PuzzleValidation {
 }
 
 function stateChange(
+  memo: NumberlinkMemo,
   definition: NumberlinkDefinition,
   result: Validation<NumberlinkState>
 ): PuzzleChange {
   if (!result.valid) return { accepted: false, issues: result.issues };
   const state = encodeNumberlinkState(definition, result.value);
-  lastProgress = { board: definition, state, checked: result };
+  memo.rememberProgress(definition, state, result);
   return { accepted: true, state };
 }
 
 function apply(
+  memo: NumberlinkMemo,
   definition: string,
   state: string,
   action: string
 ): PuzzleChange {
-  const board = readBoard(definition);
+  const board = memo.board(definition);
   if (!board.valid) return { accepted: false, issues: board.issues };
-  const progress = readProgress(board.value, state);
+  const progress = memo.progress(board.value, state);
   if (!progress.valid) return { accepted: false, issues: progress.issues };
   const played = parseNumberlinkAction(action);
   if (played !== null)
     return stateChange(
+      memo,
       board.value,
       applyNumberlinkAction(board.value, progress.value, played)
     );
@@ -91,8 +108,8 @@ function apply(
   };
 }
 
-function solve(definition: string): PuzzleSolution {
-  const board = readBoard(definition);
+function solve(memo: NumberlinkMemo, definition: string): PuzzleSolution {
+  const board = memo.board(definition);
   if (!board.valid) return { status: 'invalid', issues: board.issues };
   const result = solveNumberlink(board.value, { checkUniqueness: true });
   if (result.status !== 'solved') return result;
@@ -103,21 +120,26 @@ function solve(definition: string): PuzzleSolution {
   };
 }
 
-function complete(definition: string, state: string): boolean {
-  const board = readBoard(definition);
+function complete(
+  memo: NumberlinkMemo,
+  definition: string,
+  state: string
+): boolean {
+  const board = memo.board(definition);
   if (!board.valid) return false;
-  const progress = readProgress(board.value, state);
+  const progress = memo.progress(board.value, state);
   return progress.valid && numberlinkComplete(board.value, progress.value);
 }
 
 function validatePublication(
+  memo: NumberlinkMemo,
   definition: string,
   evidence?: PuzzleEvidence
 ): PuzzleValidation {
-  const board = readBoard(definition);
+  const board = memo.board(definition);
   if (!board.valid) return board;
   if (evidence !== undefined)
-    return complete(definition, evidence.state)
+    return complete(memo, definition, evidence.state)
       ? { valid: true }
       : {
           valid: false,
@@ -129,7 +151,7 @@ function validatePublication(
             },
           ],
         };
-  const result = solve(definition);
+  const result = solve(memo, definition);
   if (result.status === 'solved') return { valid: true };
   if (result.status === 'invalid')
     return { valid: false, issues: result.issues };
@@ -140,44 +162,63 @@ function validatePublication(
         code: result.status,
         message:
           result.status === 'unsolvable'
-            ? 'No solution connects these endpoints under the chosen coverage. Edit the drawing.'
+            ? 'No solution connects these endpoints and covers every cell. Edit the drawing.'
             : 'The search could not prove a solution. Finish a playtest and publish that proof.',
       },
     ],
   };
 }
 
-export const numberlinkPuzzleContent: PuzzleContent = {
-  rulesVersion: 1,
-  history: 'snapshots',
-  rules: {
-    validateDefinition: (definition) => validation(readBoard(definition)),
-    initial: (definition) => {
-      const board = readBoard(definition);
-      return board.valid
-        ? stateChange(board.value, { valid: true, value: { paths: [] } })
-        : { accepted: false, issues: board.issues };
+function statistics(
+  memo: NumberlinkMemo,
+  definition: string,
+  state: string
+): Record<string, number> {
+  const board = memo.board(definition);
+  if (!board.valid) return {};
+  const progress = memo.progress(board.value, state);
+  if (!progress.valid) return {};
+  return {
+    connectedPairs: connectedPairs(board.value, progress.value).length,
+    coveredCells: progress.value.paths.reduce(
+      (total, path) => total + path.cells.length,
+      0
+    ),
+  };
+}
+
+function createNumberlinkPuzzleContent(): PuzzleContent {
+  const memo = createNumberlinkMemo();
+  return {
+    rulesVersion: 1,
+    history: 'snapshots',
+    rules: {
+      validateDefinition: (definition) => validation(memo.board(definition)),
+      initial: (definition) => {
+        const board = memo.board(definition);
+        return board.valid
+          ? stateChange(memo, board.value, {
+              valid: true,
+              value: { paths: [] },
+            })
+          : { accepted: false, issues: board.issues };
+      },
+      validateState: (definition, state) => {
+        const board = memo.board(definition);
+        return board.valid
+          ? validation(memo.progress(board.value, state))
+          : board;
+      },
+      apply: (definition, state, action) =>
+        apply(memo, definition, state, action),
+      complete: (definition, state) => complete(memo, definition, state),
     },
-    validateState: (definition, state) => {
-      const board = readBoard(definition);
-      return board.valid ? validation(readProgress(board.value, state)) : board;
-    },
-    apply,
-    complete,
-  },
-  solver: { solve },
-  validatePublication,
-  statistics: (definition, state) => {
-    const board = readBoard(definition);
-    if (!board.valid) return {};
-    const progress = readProgress(board.value, state);
-    if (!progress.valid) return {};
-    return {
-      connectedPairs: connectedPairs(board.value, progress.value).length,
-      coveredCells: progress.value.paths.reduce(
-        (total, path) => total + path.cells.length,
-        0
-      ),
-    };
-  },
-};
+    solver: { solve: (definition) => solve(memo, definition) },
+    validatePublication: (definition, evidence) =>
+      validatePublication(memo, definition, evidence),
+    statistics: (definition, state) => statistics(memo, definition, state),
+  };
+}
+
+export const numberlinkPuzzleContent: PuzzleContent =
+  createNumberlinkPuzzleContent();

@@ -20,6 +20,21 @@ type Cli = {
   readonly concurrency: number;
 };
 
+type PbtFiles = Awaited<ReturnType<typeof discoverPbtTests>>;
+type SuiteResult = Awaited<ReturnType<typeof runPbtSuite>>;
+type AttemptRecord = { seed: number; failedFiles: readonly string[] };
+
+type RunContext = {
+  readonly cli: Cli;
+  readonly ui: PbtSessionUi;
+  readonly files: PbtFiles;
+  readonly suiteFiles: number;
+  readonly shard: ReturnType<typeof nightlyShard>;
+  readonly attempts: AttemptRecord[];
+};
+
+const CONCURRENCY_FLAGS: ReadonlySet<string> = new Set(['--concurrency', '-j']);
+
 function parseConcurrency(raw: string | undefined): number {
   if (raw === undefined || raw.length === 0) {
     const cpus = availableParallelism();
@@ -32,43 +47,54 @@ function parseConcurrency(raw: string | undefined): number {
   return n;
 }
 
+function parseAttempts(positional: readonly string[]): number {
+  if (positional.length === 0) return 1;
+  const n = Number.parseInt(positional[0] ?? '', 10);
+  if (!Number.isFinite(n) || n < 1) {
+    throw new Error('attempts must be a positive integer');
+  }
+  return n;
+}
+
+function acceptPositional(arg: string, positional: string[]): void {
+  if (arg === '--help' || arg === '-h') {
+    printUsage();
+    process.exit(0);
+  }
+  if (arg.startsWith('-')) {
+    throw new Error(`unknown option: ${arg}`);
+  }
+  positional.push(arg);
+}
+
 function parseCli(argv: ReadonlyArray<string>): Cli {
-  let attempts = 1;
   let concurrency = parseConcurrency(process.env['PBT_CONCURRENCY']);
-
   const positional: string[] = [];
-  for (let i = 2; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === '--concurrency' || arg === '-j') {
-      const next = argv[i + 1];
-      if (next === undefined) {
-        throw new Error(`${arg} requires a number`);
-      }
-      concurrency = parseConcurrency(next);
-      i += 1;
-      continue;
-    }
-    if (arg === '--help' || arg === '-h') {
-      printUsage();
-      process.exit(0);
-    }
-    if (arg?.startsWith('-')) {
-      throw new Error(`unknown option: ${arg}`);
-    }
-    if (typeof arg === 'string') {
-      positional.push(arg);
+  let flagAwaitingValue: string | null = null;
+  for (const arg of argv.slice(2)) {
+    if (flagAwaitingValue !== null) {
+      concurrency = parseConcurrency(arg);
+      flagAwaitingValue = null;
+    } else if (CONCURRENCY_FLAGS.has(arg)) {
+      flagAwaitingValue = arg;
+    } else {
+      acceptPositional(arg, positional);
     }
   }
-
-  if (positional.length > 0) {
-    const n = Number.parseInt(positional[0] ?? '', 10);
-    if (!Number.isFinite(n) || n < 1) {
-      throw new Error('attempts must be a positive integer');
-    }
-    attempts = n;
+  if (flagAwaitingValue !== null) {
+    throw new Error(`${flagAwaitingValue} requires a number`);
   }
+  return { attempts: parseAttempts(positional), concurrency };
+}
 
-  return { attempts, concurrency };
+function parseCliOrExit(): Cli {
+  try {
+    return parseCli(process.argv);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    printUsage();
+    process.exit(1);
+  }
 }
 
 function printUsage(): void {
@@ -79,75 +105,74 @@ function printUsage(): void {
 `);
 }
 
-async function main(): Promise<void> {
-  let cli: Cli;
-  try {
-    cli = parseCli(process.argv);
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error));
-    printUsage();
+function attemptSeed(): number {
+  const seed =
+    process.env['FC_SEED'] === undefined
+      ? randomAttemptSeed()
+      : Number(process.env['FC_SEED']);
+  if (!Number.isInteger(seed) || seed < -(2 ** 31) || seed >= 2 ** 31)
+    throw new Error('FC_SEED must be a signed 32-bit integer');
+  return seed;
+}
+
+function failedFiles(result: SuiteResult): string[] {
+  return result.results.filter((r) => r.code !== 0).map((r) => r.file);
+}
+
+async function runAttempt(context: RunContext, attempt: number): Promise<void> {
+  const seed = attemptSeed();
+  context.ui.beginAttempt(attempt, seed);
+  const result = await runPbtSuite({
+    repoRoot: REPO_ROOT,
+    files: context.files,
+    concurrency: context.cli.concurrency,
+    seed,
+    numRuns: DEFAULT_NUM_RUNS,
+    sampleInterruptMs: DEFAULT_SAMPLE_INTERRUPT_MS,
+    ui: context.ui,
+  });
+  const failed = failedFiles(result);
+  context.attempts.push({ seed, failedFiles: failed });
+  recordSeeds('pbt-random', {
+    shard: formatShard(context.shard),
+    files: context.files.length,
+    suiteFiles: context.suiteFiles,
+    numRuns: DEFAULT_NUM_RUNS,
+    attempts: context.attempts,
+  });
+  if (!result.ok) {
+    context.ui.stopSession();
+    notifyPbtFailure({ seed, failedFiles: failed });
     process.exit(1);
   }
+}
 
+async function main(): Promise<void> {
+  const cli = parseCliOrExit();
   const allFiles = await discoverPbtTests(REPO_ROOT);
   if (allFiles.length === 0) {
     console.error('no property tests found under pkgs/ or libs/');
     process.exit(1);
   }
   const shard = nightlyShard(process.env);
-  const files = shareOf(allFiles, shard);
-
   const ui = new PbtSessionUi({
-    totalFiles: files.length,
+    totalFiles: shareOf(allFiles, shard).length,
     concurrency: cli.concurrency,
     numRuns: DEFAULT_NUM_RUNS,
     attempts: cli.attempts,
   });
+  const context: RunContext = {
+    cli,
+    ui,
+    files: shareOf(allFiles, shard),
+    suiteFiles: allFiles.length,
+    shard,
+    attempts: [],
+  };
   ui.startSession();
-
-  const attempts: { seed: number; failedFiles: readonly string[] }[] = [];
   for (let attempt = 1; attempt <= cli.attempts; attempt += 1) {
-    const seed =
-      process.env['FC_SEED'] === undefined
-        ? randomAttemptSeed()
-        : Number(process.env['FC_SEED']);
-    if (!Number.isInteger(seed) || seed < -(2 ** 31) || seed >= 2 ** 31)
-      throw new Error('FC_SEED must be a signed 32-bit integer');
-    ui.beginAttempt(attempt, seed);
-    const result = await runPbtSuite({
-      repoRoot: REPO_ROOT,
-      files,
-      concurrency: cli.concurrency,
-      seed,
-      numRuns: DEFAULT_NUM_RUNS,
-      sampleInterruptMs: DEFAULT_SAMPLE_INTERRUPT_MS,
-      ui,
-    });
-    attempts.push({
-      seed,
-      failedFiles: result.results
-        .filter((r) => r.code !== 0)
-        .map((r) => r.file),
-    });
-    recordSeeds('pbt-random', {
-      shard: formatShard(shard),
-      files: files.length,
-      suiteFiles: allFiles.length,
-      numRuns: DEFAULT_NUM_RUNS,
-      attempts,
-    });
-    if (!result.ok) {
-      ui.stopSession();
-      notifyPbtFailure({
-        seed,
-        failedFiles: result.results
-          .filter((r) => r.code !== 0)
-          .map((r) => r.file),
-      });
-      process.exit(1);
-    }
+    await runAttempt(context, attempt);
   }
-
   ui.stopSession();
 }
 

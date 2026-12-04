@@ -27,16 +27,18 @@ const MUTANTS: readonly Mutant[] = [
     id: 'accept-reserved-command-ids',
     package: 'room-root-shared-ts',
     file: 'wire.ts',
-    search: '  if (!admissible) return null;\n',
-    replace: '',
+    search:
+      '  if (envelope === null || !isClientCommandId(envelope.id)) return null;\n',
+    replace: '  if (envelope === null) return null;\n',
     killedBy: hardening,
   },
   {
     id: 'accept-reserved-command-ids-adversarial',
     package: 'room-root-shared-ts',
     file: 'wire.ts',
-    search: '  if (!admissible) return null;\n',
-    replace: '',
+    search:
+      '  if (envelope === null || !isClientCommandId(envelope.id)) return null;\n',
+    replace: '  if (envelope === null) return null;\n',
     killedBy: adversarial,
   },
   {

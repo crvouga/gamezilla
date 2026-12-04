@@ -36,9 +36,9 @@ function reader() {
   const db: AccessReader = {
     async query<T extends Record<string, unknown>>(
       query: Sql<T>
-    ): Promise<T[]> {
+    ): Promise<Record<string, unknown>[]> {
       calls.push(query.sql);
-      const rows = query.sql.includes('client_config')
+      return query.sql.includes('client_config')
         ? [
             {
               id: ClientConfigKey.permissionPolicy,
@@ -47,7 +47,6 @@ function reader() {
             },
           ]
         : [];
-      return rows as unknown as T[];
     },
   };
   return {

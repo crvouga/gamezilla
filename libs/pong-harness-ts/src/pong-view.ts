@@ -1,6 +1,7 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { DriverNode } from '@pkgs/ui-testing-root-shared-ts/driver';
 
 export type PongPaddle = 'left' | 'right';
 export type PongStage =
@@ -10,6 +11,36 @@ export type PongStage =
   | 'paused'
   | 'reconnecting';
 export const PONG_BOARD = 'game-session-board';
+
+export type PongReadNode = {
+  readonly expect: { visible(): Promise<void> };
+  text(): Promise<string | null>;
+  attribute(name: string): Promise<string | null>;
+};
+
+export type PongReadUi = { get(testId: string): PongReadNode };
+
+export type PongPlayNode = PongReadNode & Pick<DriverNode, 'input'>;
+
+export type PongPlayUi = { get(testId: string): PongPlayNode };
+
+const PONG_STAGES: readonly PongStage[] = [
+  'countdown',
+  'playing',
+  'finished',
+  'paused',
+  'reconnecting',
+];
+
+function isPongStage(value: string): value is PongStage {
+  return PONG_STAGES.some((stage) => stage === value);
+}
+
+function stageOf(attribute: string | null): PongStage {
+  const stage = attribute ?? 'playing';
+  if (!isPongStage(stage)) throw new Error(`Unknown Pong stage ${stage}`);
+  return stage;
+}
 
 function trailingNumber(text: string | null): number {
   const value = text?.match(/\d+$/)?.[0];
@@ -21,13 +52,12 @@ export async function pongView(s: ProductHarness, actor = 'alice') {
   return readPongCourt(await actorUi(s, actor), PONG_BOARD);
 }
 
-export async function readPongScoreboard(ui: Driver, board: string) {
+export async function readPongScoreboard(ui: PongReadUi, board: string) {
   const status = ui.get(`${board}-status`);
   await status.expect.visible();
   if ((await status.text()) === null)
     throw new Error('No Pong status is shown');
-  const stage = ((await status.attribute('data-stage')) ??
-    'playing') as PongStage;
+  const stage = stageOf(await status.attribute('data-stage'));
   const shown = await status.attribute('data-winner');
   const winner: PongPaddle | null =
     shown === 'left' || shown === 'right' ? shown : null;
@@ -46,7 +76,7 @@ export async function pongScoreboard(s: ProductHarness, actor = 'alice') {
   return readPongScoreboard(await actorUi(s, actor), PONG_BOARD);
 }
 
-export async function readPongCourt(ui: Driver, board: string) {
+export async function readPongCourt(ui: PongReadUi, board: string) {
   const scoreboard = await readPongScoreboard(ui, board);
   const ball = ui.get(`${board}-ball`);
   const radius = Number(await ball.attribute('data-ball-size')) / 2;
@@ -61,7 +91,7 @@ export async function readPongCourt(ui: Driver, board: string) {
       x: Number(await ball.attribute('data-ball-x')),
       y: Number(await ball.attribute('data-ball-y')),
     },
-    height: bounds[3]!,
+    height: present(bounds[3], 'bounds[3]'),
     radius,
     faces: {
       left: await paddleFace(ui, board, 'first', radius),
@@ -71,7 +101,7 @@ export async function readPongCourt(ui: Driver, board: string) {
 }
 
 async function paddleFace(
-  ui: Driver,
+  ui: PongReadUi,
   board: string,
   side: 'first' | 'second',
   radius: number

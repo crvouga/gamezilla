@@ -1,5 +1,6 @@
 import type { Chess } from 'chess.js';
 
+import { fileAt, rankAt, squareOf } from './geometry';
 import type { Square } from './types';
 
 export type Destination = {
@@ -25,12 +26,8 @@ const CAPTURE = 2 | 8;
 const KSIDE_CASTLE = 32;
 const QSIDE_CASTLE = 64;
 
-const FILES = 'abcdefgh';
-
 function algebraic(square: number): Square {
-  const file = FILES[square & 0xf] ?? 'a';
-  const rank = 8 - (square >> 4);
-  return `${file}${rank}` as Square;
+  return squareOf(fileAt(square & 0xf), rankAt(7 - (square >> 4)));
 }
 
 function castleOf(flags: number): 'k' | 'q' | null {
@@ -42,11 +39,7 @@ function castleOf(flags: number): 'k' | 'q' | null {
 function internalGenerator(chess: Chess): InternalGenerator | null {
   const generate: unknown = Reflect.get(chess, '_moves');
   if (typeof generate !== 'function') return null;
-  return (options) =>
-    (generate as (o: typeof options) => readonly InternalMove[]).call(
-      chess,
-      options
-    );
+  return (options) => generate.call(chess, options);
 }
 
 export function hasFastDestinations(chess: Chess): boolean {
@@ -86,7 +79,7 @@ export function destinationsFromPublicApi(
 ): readonly Destination[] {
   return collapse(
     chess.moves({ square: from, verbose: true }).map((m) => ({
-      to: m.to as Square,
+      to: m.to,
       capture: m.isCapture() || m.isEnPassant(),
       promotion: m.promotion !== undefined,
       castle: m.isKingsideCastle() ? 'k' : m.isQueensideCastle() ? 'q' : null,
@@ -118,8 +111,8 @@ export function allDestinationsFrom(
           castle: castleOf(m.flags),
         }))
       : chess.moves({ verbose: true }).map((m) => ({
-          from: m.from as Square,
-          to: m.to as Square,
+          from: m.from,
+          to: m.to,
           capture: m.isCapture() || m.isEnPassant(),
           promotion: m.promotion !== undefined,
           castle: m.isKingsideCastle()

@@ -59,6 +59,7 @@ export const PUZZLE_CUES = [
   'puzzle-correct',
   'puzzle-wrong',
   'puzzle-solved',
+  'pack-completed',
   'puzzle-hint',
   'rating-gain',
   'rating-loss',

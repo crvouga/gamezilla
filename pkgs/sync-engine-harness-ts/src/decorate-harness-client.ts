@@ -1,25 +1,29 @@
-import type {
-  HarnessClient,
-  HarnessRejection,
-  HarnessSubscription,
-} from './client';
+import type { HarnessClient, HarnessSubscription } from './client';
 import type { HarnessHttpClient } from './http-bridge';
 
 export type HarnessPollablePromise<T> = Promise<T> & {
   readonly __harnessPoll: () => Promise<boolean>;
 };
 
+type Outcome = 'confirmed' | 'rejected';
+
+function attachPoll<T>(
+  promise: Promise<T>,
+  poll: () => Promise<boolean>
+): HarnessPollablePromise<T> {
+  const pollable = Object.assign(promise, { __harnessPoll: poll });
+  Object.defineProperty(pollable, '__harnessPoll', { enumerable: false });
+  return pollable;
+}
+
 function createOutcomePromise(
   engine: HarnessClient['engine'],
   mutationId: string
-): HarnessPollablePromise<'confirmed' | 'rejected'> {
+): HarnessPollablePromise<Outcome> {
   let settled = false;
-  let resolve!: (v: 'confirmed' | 'rejected') => void;
-  const promise = new Promise<'confirmed' | 'rejected'>((res) => {
-    resolve = res;
-  }) as HarnessPollablePromise<'confirmed' | 'rejected'>;
+  const { promise, resolve } = Promise.withResolvers<Outcome>();
 
-  const settle = (status: 'confirmed' | 'rejected') => {
+  const settle = (status: Outcome) => {
     if (settled) return;
     settled = true;
     resolve(status);
@@ -33,16 +37,11 @@ function createOutcomePromise(
     return true;
   };
 
-  Object.defineProperty(promise, '__harnessPoll', {
-    value: poll,
-    enumerable: false,
-  });
-
   void engine.mutationOutcome(mutationId).then((status) => {
     if (status !== 'pending') settle(status);
   });
 
-  return promise;
+  return attachPoll(promise, poll);
 }
 
 type ClientCore = Omit<
@@ -103,8 +102,7 @@ export function decorateHarnessClient(handle: ClientCore): HarnessClient {
       ),
     subscribe,
     outcome: (mutationId) => createOutcomePromise(handle.engine, mutationId),
-    rejections: () =>
-      handle.engine.listRejections() as Promise<readonly HarnessRejection[]>,
+    rejections: () => handle.engine.listRejections(),
     connection: () => handle.engine.status.getSnapshot().connection,
     lastError: () => handle.engine.status.getSnapshot().lastError,
     hasSynced: () => handle.engine.status.getSnapshot().hasSynced,

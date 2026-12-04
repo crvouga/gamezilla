@@ -7,6 +7,7 @@
     },
     "src": {
       "dependsOn": [
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/attribute-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/harness-root-shared-ts#src",

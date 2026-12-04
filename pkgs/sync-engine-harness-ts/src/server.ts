@@ -164,29 +164,65 @@ function serverBlobTransport(
   };
 }
 
-export async function openHarnessServer(
-  args: OpenHarnessServerArgs
-): Promise<HarnessServer> {
-  const { db, closeDb } = await openServerDb(args);
+function buildServerRegistries(args: OpenHarnessServerArgs) {
   const mutations = withFrameworkMutations(args.mutationRegistry);
   const queries = withFrameworkQueries(args.queryRegistry);
   const runners = withFrameworkRunners(args.queryRunners ?? {});
   assertExecutorsMatchContracts(mutations, args.executors ?? {});
+  return { mutations, queries, runners };
+}
+
+function createStickyAuth(): {
+  readonly get: () => HarnessServerAuth;
+  readonly set: (auth: HarnessServerAuth) => void;
+} {
   let stickyAuth: HarnessServerAuth = {
     actorId: 'server',
     deviceId: 'server',
     accountId: null,
     isAnon: true,
   };
+  return {
+    get: () => stickyAuth,
+    set: (auth) => {
+      stickyAuth = auth;
+    },
+  };
+}
 
-  const checkpoints =
+function serverCheckpoints(args: OpenHarnessServerArgs): MonotonicCheckpoint {
+  return (
     args.checkpoint ??
     createMonotonicCheckpoint(
       args.now,
       args.checkpointFloor !== undefined
         ? { initialLast: args.checkpointFloor }
         : undefined
-    );
+    )
+  );
+}
+
+function createServerHandlers(
+  ctx: HarnessServerHandlerCtx
+): HarnessHttpServerHandlers {
+  const handleOneQuery = createHandleQuery(ctx);
+  const handleMutations = createHandleMutations(ctx);
+  return {
+    handleQuery: (reqs, clientNode) => {
+      const auth = authForQuery(ctx, clientNode);
+      return Promise.all(reqs.map((r) => handleOneQuery(r, auth)));
+    },
+    handleMutations,
+  };
+}
+
+export async function openHarnessServer(
+  args: OpenHarnessServerArgs
+): Promise<HarnessServer> {
+  const { db, closeDb } = await openServerDb(args);
+  const registries = buildServerRegistries(args);
+  const sticky = createStickyAuth();
+  const checkpoints = serverCheckpoints(args);
 
   const ctx = buildHandlerCtx({
     db,
@@ -194,39 +230,26 @@ export async function openHarnessServer(
     createId: args.createId,
     pubsub: args.pubsub,
     resolveAuth: args.resolveAuth,
-    mutations,
-    queries,
-    runners,
+    mutations: registries.mutations,
+    queries: registries.queries,
+    runners: registries.runners,
     ...(args.executors === undefined ? {} : { executors: args.executors }),
     ...(args.composed === undefined ? {} : { composed: args.composed }),
     ...(args.onOperationsAccepted === undefined
       ? {}
       : { onOperationsAccepted: args.onOperationsAccepted }),
-    getAuth: () => stickyAuth,
-    setAuth: (auth) => {
-      stickyAuth = auth;
-    },
+    getAuth: sticky.get,
+    setAuth: sticky.set,
     nextCheckpoint: checkpoints.next,
     rowImageFanout: args.rowImageFanout !== false,
     ...(args.topicMap !== undefined ? { topicMap: args.topicMap } : {}),
     ...(args.faults !== undefined ? { faults: args.faults } : {}),
   });
 
-  const handleOneQuery = createHandleQuery(ctx);
-  const handleMutations = createHandleMutations(ctx);
-
   return {
     db,
-    setAuth: (auth) => {
-      stickyAuth = auth;
-    },
-    handlers: {
-      handleQuery: (reqs, clientNode) => {
-        const auth = authForQuery(ctx, clientNode);
-        return Promise.all(reqs.map((r) => handleOneQuery(r, auth)));
-      },
-      handleMutations,
-    },
+    setAuth: sticky.set,
+    handlers: createServerHandlers(ctx),
     blobTransport: (clientNode) =>
       serverBlobTransport(args, db, authForQuery(ctx, clientNode).actorId),
     pruneArtifacts: (olderThanMs) =>

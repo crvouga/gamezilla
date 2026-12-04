@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Block } from './hcl-ast';
 import { evaluate } from './hcl-eval';
 import { addressOf } from './hcl-refs';
@@ -7,7 +8,7 @@ import type { Located } from './infra-config';
 import type { ScopedEntry } from './infra-graph';
 import { entriesOf, graphEdges, scopesOf } from './infra-graph';
 import { text } from './infra-kind-helpers';
-import type { ExternalRef, Kind, Link } from './infra-kinds';
+import type { ExternalRef, Kind } from './infra-kinds';
 import { kindOf, providerOf } from './infra-kinds';
 import type {
   EdgeModel,
@@ -46,6 +47,14 @@ const IDENTITY_ATTRS = [
 
 type Vars = Readonly<Record<string, Value>>;
 
+const JsonObject = z.record(z.string(), z.json());
+
+const HostsObject = z.record(z.string(), z.string());
+
+function asVars(json: Record<string, unknown>): Vars {
+  return JsonObject.parse(json);
+}
+
 type Build = {
   readonly files: SourceFiles;
   readonly deletable: ReadonlySet<string>;
@@ -54,7 +63,7 @@ type Build = {
 function jsonObject(sources: TofuSources, path: string): Record<string, Value> {
   const raw = sources.get(path);
   if (raw === undefined) return {};
-  return JSON.parse(raw) as Record<string, Value>;
+  return JsonObject.parse(JSON.parse(raw));
 }
 
 function identity(attrs: Readonly<Record<string, Value>>): string | null {
@@ -90,7 +99,7 @@ function instancesOf(
       typeof instance.key === 'string'
         ? instance.key
         : identity(instance.attrs),
-    links: [...(kind.links?.({ attrs: instance.attrs, vars }) ?? [])] as Link[],
+    links: [...(kind.links?.({ attrs: instance.attrs, vars }) ?? [])],
   }));
   return { instances, expansion: expanded.expansion };
 }
@@ -257,7 +266,7 @@ function stackModel(
 }
 
 function envVars(sources: TofuSources, file: string): Vars {
-  return resolveEnvVars(jsonObject(sources, file)) as Vars;
+  return asVars(resolveEnvVars(jsonObject(sources, file)));
 }
 
 function envModel(
@@ -269,7 +278,7 @@ function envModel(
   const values = envVars(sources, file);
   const vars: Vars = { ...globalVars, ...values };
   const env = text(values, 'env') ?? file;
-  const hosts = (values['hosts'] ?? {}) as Record<string, string>;
+  const hosts = HostsObject.parse(values['hosts'] ?? {});
   return {
     env,
     displayName: text(values, 'display_name') ?? env,
@@ -287,9 +296,9 @@ export function buildInfraModel(sources: TofuSources): InfraModel {
   const files = sourceFiles(sources);
   const policy = sources.get(POLICY) ?? '';
   const build: Build = { files, deletable: parseDeletable(policy) };
-  const globalVars = resolveGlobalVars(
-    jsonObject(sources, `${TOFU}/global.tfvars.json`)
-  ) as Vars;
+  const globalVars = asVars(
+    resolveGlobalVars(jsonObject(sources, `${TOFU}/global.tfvars.json`))
+  );
   const envFiles = [...sources.keys()]
     .filter((p) => /^tofu\/envs\/[^/]+\.tfvars\.json$/.test(p))
     .sort();

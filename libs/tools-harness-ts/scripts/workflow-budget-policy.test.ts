@@ -32,26 +32,28 @@ function violations(sources: WorkflowSources): string {
   return workflowBudgetViolations(budgets(), sources).join('\n');
 }
 
+function boundWorkflowFiles(): string[] {
+  return Object.values(budgets().stages).flatMap((stage) =>
+    stage.workflows
+      .filter((binding) => binding.platform !== true)
+      .map((binding) => binding.file)
+  );
+}
+
 describe('the repository workflows', () => {
   test('every workflow belongs to a stage and honors its budget', () => {
     expect(workflowBudgetViolations(budgets(), repository())).toEqual([]);
   });
 
   test('every workflow file is bound by exactly the stages that list it', () => {
-    const bound = new Set(
-      Object.values(budgets().stages).flatMap((stage) =>
-        stage.workflows
-          .filter((binding) => binding.platform !== true)
-          .map((binding) => binding.file)
-      )
-    );
+    const bound = new Set(boundWorkflowFiles());
     expect([...bound].sort()).toEqual(Object.keys(repository()).sort());
   });
 });
 
-describe('a workflow that tries to escape its budget', () => {
-  const pr = repository()['verify-pr.yml'] ?? '';
+const pr = repository()['verify-pr.yml'] ?? '';
 
+describe('a workflow that tries to escape its budget', () => {
   test('a new workflow without a stage is refused', () => {
     expect(
       violations(
@@ -95,7 +97,9 @@ describe('a workflow that tries to escape its budget', () => {
       )
     ).toContain('STAGE_SECONDS 200 differs from the stage stop of 110s');
   });
+});
 
+describe('a workflow that tries to escape its budget', () => {
   test('removing the admission check is refused', () => {
     expect(
       violations(
@@ -124,7 +128,9 @@ describe('a workflow that tries to escape its budget', () => {
       'continue-on-error can turn a failed or timed out step into a pass'
     );
   });
+});
 
+describe('a workflow that tries to escape its budget', () => {
   test('a skippable required check is refused', () => {
     expect(
       violations(

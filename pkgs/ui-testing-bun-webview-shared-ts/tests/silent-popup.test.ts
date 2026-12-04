@@ -39,7 +39,7 @@ test('a popup that stopped answering is forgotten instead of hanging the call th
   );
   const popup = view(() => new Promise<never>(() => {}));
   const popups = new BunWebviewPopups(
-    time.timers,
+    { timers: time.timers, logger: { warn: () => undefined } },
     opener.value,
     () => Promise.resolve(),
     { createView: () => popup.value }
@@ -73,7 +73,7 @@ test('a popup that answers keeps the calls whose element it shows', async () => 
   );
   const popup = view(() => Promise.resolve(true));
   const popups = new BunWebviewPopups(
-    time.timers,
+    { timers: time.timers, logger: { warn: () => undefined } },
     opener.value,
     () => Promise.resolve(),
     { createView: () => popup.value }

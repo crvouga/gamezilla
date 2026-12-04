@@ -1,5 +1,6 @@
 export type BattleshipSide = 'white' | 'black';
 
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   CELLS,
   cellLabel,
@@ -146,7 +147,12 @@ export function readBattleshipPosition(
   Object.freeze(battle.shots);
   Object.freeze(battle);
   if (READ_POSITIONS.size === MAX_READ_POSITIONS)
-    READ_POSITIONS.delete(READ_POSITIONS.keys().next().value!);
+    READ_POSITIONS.delete(
+      present(
+        READ_POSITIONS.keys().next().value,
+        'READ_POSITIONS.keys().next().value'
+      )
+    );
   READ_POSITIONS.set(position, battle);
   return battle;
 }

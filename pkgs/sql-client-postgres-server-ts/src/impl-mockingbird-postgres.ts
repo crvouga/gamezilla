@@ -1,4 +1,5 @@
 import { Database, Snapshot } from '@crvouga/mockingbird-service-postgres';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { installMockingbirdPostgresSqliteCompat } from '@pkgs/postgres-sqlite-compat-shared-ts/install-mockingbird-postgres';
 import { readLastInsertRowid } from '@pkgs/sql-client-postgres-shared-ts/impl-pg-shared';
@@ -10,7 +11,6 @@ import { normalizePgInt8Rows } from '@pkgs/sql-client-postgres-shared-ts/normali
 import type {
   Pool,
   PoolClient,
-  QueryResult,
 } from '@pkgs/sql-client-postgres-shared-ts/pg-types';
 import { repairMockingbirdPostgresPgmmBigintSlots } from '@pkgs/sql-client-postgres-shared-ts/repair-pgmm-bigint-slots';
 import type {
@@ -28,6 +28,12 @@ import {
 import { createStatementCache } from '@pkgs/sql-client-root-shared-ts/statement-cache';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import { mockingbirdSession } from './mockingbird-session';
+import {
+  completeQuery,
+  connectPoolAsync,
+  type PinnedQuery,
+  type QueryCallback,
+} from './pool-adapter';
 
 const mockingbirdStatement = createStatementCache(
   (db: Database, text: string) => db.prepare(text)
@@ -42,6 +48,13 @@ type MockingbirdPostgresBind =
   | Uint8Array
   | Date;
 
+type Row = Record<string, unknown>;
+
+type ExecResult<T extends Row> = {
+  rows: T[];
+  rowCount: number;
+};
+
 export type MockingbirdPostgresOpenOptions = {
   readonly now?: () => Date;
   readonly seed?: number | bigint;
@@ -55,7 +68,9 @@ export type MockingbirdPostgresSqlClientBundle = {
   readonly pool: Pool;
 };
 
-function toBinds(values: readonly Value[]): MockingbirdPostgresBind[] {
+const RELPERSISTENCE_NOOP_SQL = "SELECT 'u' AS relpersistence";
+
+function toBinds(values: readonly unknown[]): MockingbirdPostgresBind[] {
   return values.map((v) => {
     if (v === undefined) return null;
     if (
@@ -73,53 +88,52 @@ function toBinds(values: readonly Value[]): MockingbirdPostgresBind[] {
   });
 }
 
-function execOnDb(
+function emptyResult<T extends Row>(): ExecResult<T> {
+  return { rows: [], rowCount: 0 };
+}
+
+function execOnDb<T extends Row = Row>(
   db: Database,
   sqlText: string,
-  params?: readonly Value[]
-): { rows: Record<string, unknown>[]; rowCount: number } {
+  params?: readonly unknown[]
+): ExecResult<T> {
   const [text, vals] = questionMarkParamsToDollarParams(sqlText, params);
   const trimmed = text.trim();
   if (/^DO\s+\$\$/i.test(trimmed)) {
-    return execDoBlock(db, trimmed);
+    return execDoBlock<T>(db, trimmed);
   }
-  const noop = tryMockingbirdPostgresNoop(trimmed, db, vals as Value[]);
+  const noop = tryMockingbirdPostgresNoop<T>(trimmed, db, vals);
   if (noop !== null) return noop;
   const isSelect =
     /^\s*(select|with|show|values)\b/i.test(trimmed) ||
     /\breturning\b/i.test(trimmed);
   if (isSelect) {
-    const rows = mockingbirdStatement(db, text).all<Record<string, unknown>>(
-      ...toBinds(vals as Value[])
-    );
+    const rows = mockingbirdStatement(db, text).all<T>(...toBinds(vals));
     return { rows: normalizePgInt8Rows(rows), rowCount: rows.length };
   }
   if (vals.length === 0 && /;\s*\S/.test(trimmed)) {
     db.exec(text);
     return { rows: [], rowCount: db.changes };
   }
-  const result = mockingbirdStatement(db, text).run(
-    ...toBinds(vals as Value[])
-  );
+  const result = mockingbirdStatement(db, text).run(...toBinds(vals));
   return { rows: [], rowCount: result.rowCount };
 }
 
-function tryMockingbirdPostgresNoop(
+function tryMockingbirdPostgresNoop<T extends Row>(
   trimmed: string,
   db: Database,
-  vals: readonly Value[]
-): { rows: Record<string, unknown>[]; rowCount: number } | null {
-  if (/\bSET\s+STORAGE\b/i.test(trimmed)) {
-    return { rows: [], rowCount: 0 };
-  }
-  if (/ALTER\s+TABLE\s+\S+\s+SET\s*\(/i.test(trimmed)) {
-    return { rows: [], rowCount: 0 };
-  }
+  vals: readonly unknown[]
+): ExecResult<T> | null {
+  if (/\bSET\s+STORAGE\b/i.test(trimmed)) return emptyResult<T>();
+  if (/ALTER\s+TABLE\s+\S+\s+SET\s*\(/i.test(trimmed)) return emptyResult<T>();
   if (/ALTER\s+TABLE\s+\S+\s+SET\s+(UN)?LOGGED\b/i.test(trimmed)) {
-    return { rows: [], rowCount: 0 };
+    return emptyResult<T>();
   }
   if (/\brelpersistence\b/i.test(trimmed) && /\bpg_class\b/i.test(trimmed)) {
-    return { rows: [{ relpersistence: 'u' }], rowCount: 1 };
+    return {
+      rows: mockingbirdStatement(db, RELPERSISTENCE_NOOP_SQL).all<T>(),
+      rowCount: 1,
+    };
   }
   if (/\bUNLOGGED\b/i.test(trimmed) && /^\s*CREATE\s+TABLE\b/i.test(trimmed)) {
     const simplified = trimmed.replace(/\bUNLOGGED\b/gi, '');
@@ -129,32 +143,29 @@ function tryMockingbirdPostgresNoop(
   return null;
 }
 
-function execDoBlock(
+function execDoBlock<T extends Row>(
   db: Database,
   doSql: string
-): { rows: Record<string, unknown>[]; rowCount: number } {
+): ExecResult<T> {
   if (
     /DROP DEFAULT/i.test(doSql) &&
     /information_schema\.columns/i.test(doSql) &&
     /created_at/i.test(doSql)
   ) {
-    return execDropDefaultDo(db);
+    return execDropDefaultDo<T>(db);
   }
   if (
     /DROP NOT NULL/i.test(doSql) &&
     /information_schema\.columns/i.test(doSql)
   ) {
-    return execDropNotNullDo(db, doSql);
+    return execDropNotNullDo<T>(db, doSql);
   }
   throw new Error(
     `SqlClientImplMockingbirdPostgres: unsupported DO $$ block (PL/pgSQL). Rewrite as plain SQL or expand in the adapter.\n${doSql.slice(0, 200)}`
   );
 }
 
-function execDropDefaultDo(db: Database): {
-  rows: Record<string, unknown>[];
-  rowCount: number;
-} {
+function execDropDefaultDo<T extends Row>(db: Database): ExecResult<T> {
   const rows = db.query<{ table_name: string; column_name: string }>(`
     SELECT c.table_name, c.column_name
     FROM information_schema.columns c
@@ -174,17 +185,17 @@ function execDropDefaultDo(db: Database): {
   return { rows: [], rowCount: changes };
 }
 
-function execDropNotNullDo(
+function execDropNotNullDo<T extends Row>(
   db: Database,
   doSql: string
-): { rows: Record<string, unknown>[]; rowCount: number } {
+): ExecResult<T> {
   const tableMatch = /c\.table_name = '([a-z0-9_]+)'/.exec(doSql);
   if (tableMatch === null) {
     throw new Error(
       `SqlClientImplMockingbirdPostgres: DROP NOT NULL DO missing table_name\n${doSql.slice(0, 200)}`
     );
   }
-  const table = tableMatch[1]!;
+  const table = present(tableMatch[1], 'tableMatch[1]');
   const rows = db.query<{ column_name: string }>(`
     SELECT c.column_name
     FROM information_schema.columns c
@@ -205,15 +216,25 @@ function execDropNotNullDo(
   return { rows: [], rowCount: changes };
 }
 
+function rollbackAfterFailure(db: Database, failure: unknown): never {
+  try {
+    db.exec('ROLLBACK');
+  } catch (rollbackError: unknown) {
+    throw new AggregateError(
+      [failure, rollbackError],
+      'Transaction failed and its rollback also failed'
+    );
+  }
+  throw failure;
+}
+
 function createSessionClient(db: Database): SqlClient {
-  return {
+  const client: SqlClient = {
     connect: async () => undefined,
     disconnect: async () => undefined,
-    query: async <T extends Record<string, unknown>>(
-      query: Sql<T>
-    ): Promise<T[]> => {
-      const { rows } = execOnDb(db, query.sql, query.values);
-      return rows as T[];
+    query: async <T extends Row>(query: Sql<T>): Promise<T[]> => {
+      const { rows } = execOnDb<T>(db, query.sql, query.values);
+      return rows;
     },
     run: async (query: Sql<unknown>): Promise<RunResult> => {
       const { rows, rowCount } = execOnDb(db, query.sql, query.values);
@@ -222,14 +243,12 @@ function createSessionClient(db: Database): SqlClient {
         lastInsertRowid: readLastInsertRowid(rows),
       };
     },
-    prepare: <T extends Record<string, unknown>>(
-      query: Sql<T>
-    ): PreparedStatement<T> => {
+    prepare: <T extends Row>(query: Sql<T>): PreparedStatement<T> => {
       const statementSql = query.sql;
       return {
         query: async (params?: Value[]) => {
-          const { rows } = execOnDb(db, statementSql, params);
-          return rows as T[];
+          const { rows } = execOnDb<T>(db, statementSql, params);
+          return rows;
         },
         run: async (params?: Value[]) => {
           const { rows, rowCount } = execOnDb(db, statementSql, params);
@@ -243,27 +262,21 @@ function createSessionClient(db: Database): SqlClient {
     transaction: async <T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> => {
       db.exec('BEGIN');
       try {
-        const result = await fn(createSessionClient(db));
+        const result = await fn(client);
         db.exec('COMMIT');
         return result;
       } catch (e) {
-        try {
-          db.exec('ROLLBACK');
-        } catch {}
-        throw e;
+        rollbackAfterFailure(db, e);
       }
     },
   };
+  return client;
 }
 
 export function adaptMockingbirdPostgresAsPool(getDb: () => Database): Pool {
-  const runQuery = (text: string, values?: unknown[]): Promise<QueryResult> => {
+  const runQuery: PinnedQuery = (text, values) => {
     try {
-      const { rows, rowCount } = execOnDb(
-        getDb(),
-        text,
-        (values ?? []) as Value[]
-      );
+      const { rows, rowCount } = execOnDb(getDb(), text, values ?? []);
       return Promise.resolve({ rows, rowCount });
     } catch (err) {
       return Promise.reject(err);
@@ -274,63 +287,27 @@ export function adaptMockingbirdPostgresAsPool(getDb: () => Database): Pool {
     const db = getDb();
     const release = await mockingbirdSession(db).acquire();
     return {
-      query: ((text: string, values?: unknown[]) =>
-        runQuery(text, values)) as PoolClient['query'],
+      query: (text: string, values?: unknown[]) => runQuery(text, values),
       release,
     };
   };
 
   let ended = false;
-  const poolAdapter = {
-    connect: (
-      callback?: (
-        err: Error | undefined,
-        client: PoolClient | undefined,
-        done: (release?: boolean | (() => void)) => void
-      ) => void
-    ) => {
-      if (typeof callback === 'function') {
-        void checkoutClient().then(
-          (client) => callback(undefined, client, () => client.release()),
-          (error: unknown) =>
-            callback(
-              error instanceof Error ? error : new Error(String(error)),
-              undefined,
-              () => undefined
-            )
-        );
-        return undefined;
-      }
-      return checkoutClient();
-    },
-    query: (
-      text: string,
-      values?: unknown[],
-      callback?: (err: Error | undefined, result: unknown) => void
-    ) => {
+  const adapter = {
+    connect: connectPoolAsync(checkoutClient),
+    query: (text: string, values?: unknown[], callback?: QueryCallback) => {
       const run = mockingbirdSession(getDb()).run(() => runQuery(text, values));
-      if (typeof callback === 'function') {
-        void run
-          .then((result) => callback(undefined, result))
-          .catch((err: unknown) => {
-            callback(
-              err instanceof Error ? err : new Error(String(err)),
-              undefined
-            );
-          });
-        return undefined;
-      }
-      return run;
+      return completeQuery(run, callback);
     },
     end: async () => {
       ended = true;
     },
-    on: () => poolAdapter,
+    on: () => adapter,
     totalCount: 1,
     idleCount: ended ? 0 : 1,
     waitingCount: 0,
   };
-  return poolAdapter as unknown as Pool;
+  return adapter;
 }
 
 function mockingbirdPostgresEngineOptions(
@@ -421,9 +398,9 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
     }
   }
 
-  query<T extends Record<string, unknown>>(query: Sql<T>): Promise<T[]> {
-    const { rows } = execOnDb(this.requireDb(), query.sql, query.values);
-    return Promise.resolve(rows as T[]);
+  query<T extends Row>(query: Sql<T>): Promise<T[]> {
+    const { rows } = execOnDb<T>(this.requireDb(), query.sql, query.values);
+    return Promise.resolve(rows);
   }
 
   run(query: Sql<unknown>): Promise<RunResult> {
@@ -435,15 +412,13 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
     });
   }
 
-  prepare<T extends Record<string, unknown>>(
-    query: Sql<T>
-  ): PreparedStatement<T> {
+  prepare<T extends Row>(query: Sql<T>): PreparedStatement<T> {
     const statementSql = query.sql;
     const db = this.requireDb();
     return {
       query: (params?: Value[]) => {
-        const { rows } = execOnDb(db, statementSql, params);
-        return Promise.resolve(rows as T[]);
+        const { rows } = execOnDb<T>(db, statementSql, params);
+        return Promise.resolve(rows);
       },
       run: (params?: Value[]) => {
         const { rows, rowCount } = execOnDb(db, statementSql, params);
@@ -471,10 +446,7 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
       db.exec('COMMIT');
       return result;
     } catch (e) {
-      try {
-        db.exec('ROLLBACK');
-      } catch {}
-      throw e;
+      rollbackAfterFailure(db, e);
     }
   }
 }

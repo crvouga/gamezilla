@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { LocalSimulationSession } from '@libs/game-session-shared-ts/simulation-local-session';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
@@ -20,7 +21,10 @@ test('local published progress survives repeated process loss across tick partit
         const rig = await liveSessionRoom(bot ? true : 'players');
         let bytes = new Map<string, string>();
         let room = await rig.connect('alice', localByteStorage(bytes));
-        rig.transports.get('alice')!.closeFromServer();
+        present(
+          rig.transports.get('alice'),
+          "rig.transports.get('alice')"
+        ).closeFromServer();
         let sequence = 0;
         const errors: unknown[] = [];
         const options = {
@@ -45,7 +49,10 @@ test('local published progress survives repeated process loss across tick partit
             room.destroy();
             bytes = saved;
             room = await rig.connect('alice', localByteStorage(bytes));
-            rig.transports.get('alice')!.closeFromServer();
+            present(
+              rig.transports.get('alice'),
+              "rig.transports.get('alice')"
+            ).closeFromServer();
             local = new LocalSimulationSession({ ...options, room });
             await local.flush();
             const recovered = await requestLocalState(local);

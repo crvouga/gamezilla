@@ -24,7 +24,8 @@ export const States: StoryObj = {
       await userEvent.click(canvas.getByTestId('example-mode-move'));
       await expect(wall).toHaveAttribute('aria-pressed', 'false');
     });
-    (canvasElement.ownerDocument.activeElement as HTMLElement | null)?.blur();
+    const active = canvasElement.ownerDocument.activeElement;
+    if (active instanceof HTMLElement) active.blur();
   },
 };
 

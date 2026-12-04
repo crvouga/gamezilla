@@ -182,3 +182,17 @@
     transition: none;
   }
 }
+
+.feedback {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: var(--ui-space-6);
+  inset-inline: var(--ui-space-1);
+  width: fit-content;
+  margin-inline: auto;
+  padding-inline: var(--ui-space-2);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-color-surface);
+  text-align: center;
+  pointer-events: none;
+}

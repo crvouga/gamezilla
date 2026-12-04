@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { compareNames, compareSkipped } from './compare';
 import type { Config } from './config';
@@ -15,8 +16,10 @@ export function isPrefixCovered(kept: Candidate, cand: Candidate): boolean {
   const cc = cand.definition.columns;
   if (kc.length < cc.length) return false;
   for (let i = 0; i < cc.length; i++) {
-    if (kc[i]!.name !== cc[i]!.name) return false;
-    if (kc[i]!.order !== cc[i]!.order) return false;
+    if (present(kc[i], 'kc[i]').name !== present(cc[i], 'cc[i]').name)
+      return false;
+    if (present(kc[i], 'kc[i]').order !== present(cc[i], 'cc[i]').order)
+      return false;
   }
   return true;
 }
@@ -49,7 +52,7 @@ export type ConsolidateResult = {
 function buildEvalMap(evals: readonly Eval[]): Map<string, Eval> {
   const evalMap = new Map<string, Eval>();
   for (let i = 0; i < evals.length; i++) {
-    const e = evals[i]!;
+    const e = present(evals[i], 'evals[i]');
     evalMap.set(e.candidateName, e);
   }
   return evalMap;
@@ -58,7 +61,7 @@ function buildEvalMap(evals: readonly Eval[]): Map<string, Eval> {
 function buildRowMap(tables: readonly TableInfo[]): Map<string, number> {
   const rowMap = new Map<string, number>();
   for (let i = 0; i < tables.length; i++) {
-    const t = tables[i]!;
+    const t = present(tables[i], 'tables[i]');
     rowMap.set(t.name, t.estimatedRows);
   }
   return rowMap;
@@ -73,7 +76,7 @@ function filterCandidates(
   const filtered: Candidate[] = [];
   const skipped: SkippedItem[] = [];
   for (let i = 0; i < candidates.length; i++) {
-    const c = candidates[i]!;
+    const c = present(candidates[i], 'candidates[i]');
     const rows = rowMap.get(c.definition.table) ?? 0;
     const ev = evalMap.get(c.name);
     if (rows < config.minTableRows) {
@@ -104,9 +107,12 @@ function filterCandidates(
 
 function tryCoverOrKeep(list: Candidate[], c: Candidate): void {
   for (let k = 0; k < list.length; k++) {
-    if (!isPrefixCovered(list[k]!, c)) continue;
-    if (list[k]!.definition.columns.length === c.definition.columns.length) {
-      list[k] = mergeInclude(list[k]!, c);
+    if (!isPrefixCovered(present(list[k], 'list[k]'), c)) continue;
+    if (
+      present(list[k], 'list[k]').definition.columns.length ===
+      c.definition.columns.length
+    ) {
+      list[k] = mergeInclude(present(list[k], 'list[k]'), c);
     }
     return;
   }
@@ -125,7 +131,7 @@ function greedyByPrefix(
   });
   const byTable = new Map<string, Candidate[]>();
   for (let i = 0; i < sorted.length; i++) {
-    const c = sorted[i]!;
+    const c = present(sorted[i], 'sorted[i]');
     let list = byTable.get(c.definition.table);
     if (list === undefined) {
       list = [];
@@ -152,13 +158,13 @@ function applyTableBudgets(
     list.sort((a, b) => score(b, evalMap) - score(a, evalMap));
     for (let i = 0; i < list.length; i++) {
       if (i < config.maxIndexesPerTable) {
-        kept.push(list[i]!);
+        kept.push(present(list[i], 'list[i]'));
       } else {
         skipped.push({
           reason: 'over_budget',
           detail: `table ${table} exceeds maxIndexesPerTable`,
-          candidateName: list[i]!.name,
-          queryName: list[i]!.sourceQuery,
+          candidateName: present(list[i], 'list[i]').name,
+          queryName: present(list[i], 'list[i]').sourceQuery,
         });
       }
     }
@@ -191,7 +197,7 @@ export function consolidateCandidates(
   kept.sort((a, b) => compareNames(a.name, b.name));
   const skipped = [...filterSkipped, ...budgetSkipped].sort(compareSkipped);
   for (let i = 0; i < kept.length; i++) {
-    const c = kept[i]!;
+    const c = present(kept[i], 'kept[i]');
     assert.ok(c.name.startsWith('autoidx_'), 'kept must be owned');
     assert.ok(
       c.name === ownedIndexName(c.definition),

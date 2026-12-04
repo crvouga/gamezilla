@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { context, metrics, propagation, trace } from '@opentelemetry/api';
 import { logs } from '@opentelemetry/api-logs';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -13,6 +14,32 @@ afterEach(() => {
   metrics.disable();
   logs.disable();
 });
+
+function decodeRequestBody(body: BodyInit | null | undefined): string {
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body))
+    return new TextDecoder().decode(body);
+  throw new Error('Expected a binary OTLP request body');
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null)
+    throw new Error('Expected an OTLP object');
+  return Object.fromEntries(Object.entries(value));
+}
+
+function arrayOf(value: unknown): unknown[] {
+  if (!Array.isArray(value)) throw new Error('Expected an OTLP array');
+  return value;
+}
+
+function exportedSpanCount(body: string): number {
+  const payload = recordOf(JSON.parse(body));
+  return arrayOf(payload['resourceSpans']).flatMap((resource) =>
+    arrayOf(recordOf(resource)['scopeSpans']).flatMap((scope) =>
+      arrayOf(recordOf(scope)['spans'])
+    )
+  ).length;
+}
 
 // regression: worker-telemetry-exports-before-response
 test('ending seven SQL spans does not open collector connections on the foreground path', async () => {
@@ -91,7 +118,7 @@ test('each burst is preserved as one acknowledged batch without foreground expor
         registerGlobal: false,
         http: {
           fetch: async (_input, init) => {
-            bodies.push(new TextDecoder().decode(init?.body as ArrayBuffer));
+            bodies.push(decodeRequestBody(init?.body));
             return Response.json({});
           },
         },
@@ -104,14 +131,7 @@ test('each burst is preserved as one acknowledged batch without foreground expor
         expect(bodies).toHaveLength(0);
         await runtime.forceFlush();
         expect(bodies).toHaveLength(1);
-        const payload = JSON.parse(bodies[0]!) as {
-          resourceSpans: { scopeSpans: { spans: unknown[] }[] }[];
-        };
-        expect(
-          payload.resourceSpans.flatMap((resource) =>
-            resource.scopeSpans.flatMap((scope) => scope.spans)
-          )
-        ).toHaveLength(count);
+        expect(exportedSpanCount(present(bodies[0], 'bodies[0]'))).toBe(count);
       } finally {
         await runtime.shutdown();
       }

@@ -8,7 +8,7 @@ import { createSignal, untrack } from 'solid-js';
 import { ConnectFourStoryBoard } from './connect-four-story-board.example';
 import { recordReviewing } from './game-frame-moves-view';
 import { record, WON_LINE, WON_MOVES } from './game-frame-story.example';
-import type { FramePhase } from './game-frame-view-types';
+import type { FramePhase, FrameTable } from './game-frame-view-types';
 import {
   GAME_SESSION_PLACES,
   type GameSessionPlace,
@@ -47,6 +47,38 @@ export function FrameStory(
   );
 }
 
+function connectionAllowsDrop(args: GameSessionScreenViewProps): boolean {
+  return args.connection === 'online' || args.connection === 'offline-local';
+}
+
+function viewerDecides(args: GameSessionScreenViewProps): boolean {
+  const near = args.table.near;
+  return (
+    args.viewerSide !== null &&
+    near?.side === args.viewerSide &&
+    near.deciding &&
+    !near.standIn
+  );
+}
+
+function boardInteractive(args: GameSessionScreenViewProps): boolean {
+  return (
+    args.phase === 'active' &&
+    !args.stopped &&
+    connectionAllowsDrop(args) &&
+    !args.status?.sending &&
+    !recordReviewing(args.record) &&
+    viewerDecides(args)
+  );
+}
+
+function boardPrompt(args: GameSessionScreenViewProps): string | undefined {
+  if (args.table.near?.choosing === true) return '';
+  return args.play.canAnswerDraw
+    ? 'Drop a disc to decline and play on'
+    : undefined;
+}
+
 export function onBoard(moves: readonly number[]) {
   return (args: GameSessionScreenViewProps) => (
     <FrameStory
@@ -54,30 +86,48 @@ export function onBoard(moves: readonly number[]) {
       board={
         <ConnectFourStoryBoard
           moves={moves}
-          interactive={
-            args.phase === 'active' &&
-            !args.stopped &&
-            (args.connection === 'online' ||
-              args.connection === 'offline-local') &&
-            !args.status?.sending &&
-            !recordReviewing(args.record) &&
-            args.viewerSide !== null &&
-            args.table.near?.side === args.viewerSide &&
-            args.table.near.deciding &&
-            !args.table.near.standIn
-          }
+          interactive={boardInteractive(args)}
           winning={moves === WON_MOVES ? WON_LINE : undefined}
-          prompt={
-            args.table.near?.choosing === true
-              ? ''
-              : args.play.canAnswerDraw
-                ? 'Drop a disc to decline and play on'
-                : undefined
-          }
+          prompt={boardPrompt(args)}
         />
       }
     />
   );
+}
+
+function reviewedRecord(
+  args: GameSessionScreenViewProps,
+  drops: readonly number[],
+  ply: number
+): GameSessionScreenViewProps['record'] {
+  if (args.record === null) return null;
+  const played = record(drops.map((column) => String(column + 1)));
+  return {
+    ...args.record,
+    moves: played.moves,
+    movers: played.movers,
+    displayedPly: ply,
+  };
+}
+
+function reviewedStatus(
+  args: GameSessionScreenViewProps,
+  ownTurn: boolean
+): GameSessionScreenViewProps['status'] {
+  if (args.status === null) return null;
+  return {
+    ...args.status,
+    description: ownTurn ? 'Red circle to move.' : 'Yellow diamond to move.',
+    emphasis: ownTurn ? 'yours' : 'neutral',
+  };
+}
+
+function reviewedTable(table: FrameTable, ownTurn: boolean): FrameTable {
+  return {
+    ...table,
+    near: table.near === null ? null : { ...table.near, deciding: ownTurn },
+    others: table.others.map((seat) => ({ ...seat, deciding: !ownTurn })),
+  };
 }
 
 export function onReview(all: readonly number[]) {
@@ -86,42 +136,12 @@ export function onReview(all: readonly number[]) {
     const [ply, setPly] = createSignal(args.record?.displayedPly ?? all.length);
     const live = (): boolean => ply() === drops().length;
     const ownTurn = (): boolean => drops().length % 2 === 0;
-    const played = () => record(drops().map((column) => String(column + 1)));
     return (
       <FrameStory
         {...args}
-        record={
-          args.record === null
-            ? null
-            : {
-                ...args.record,
-                moves: played().moves,
-                movers: played().movers,
-                displayedPly: ply(),
-              }
-        }
-        status={
-          args.status === null
-            ? null
-            : {
-                ...args.status,
-                description: ownTurn()
-                  ? 'Red circle to move.'
-                  : 'Yellow diamond to move.',
-                emphasis: ownTurn() ? 'yours' : 'neutral',
-              }
-        }
-        table={{
-          ...args.table,
-          near:
-            args.table.near === null
-              ? null
-              : { ...args.table.near, deciding: ownTurn() },
-          others: args.table.others.map((seat) => ({
-            ...seat,
-            deciding: !ownTurn(),
-          })),
-        }}
+        record={reviewedRecord(args, drops(), ply())}
+        status={reviewedStatus(args, ownTurn())}
+        table={reviewedTable(args.table, ownTurn())}
         onSeek={(next) => {
           args.onSeek(next);
           if (next >= 0 && next <= drops().length) setPly(next);

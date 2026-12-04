@@ -1,0 +1,4 @@
+{
+  "summary": "Chess board squares are keyboard and screen-reader buttons with pointer-events none (the board host takes the pointer), yet the story geometry check reported them as covered by the pieces and, where small, as touch targets. A control the pointer passes through is not pressable, so it is no longer probed, measured for touch size or compared for overlap.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-audit.test.ts"
+}

@@ -19,11 +19,13 @@ function readBrowse(value: string | null): LocalBrowse {
   return { kind: 'game', game: value };
 }
 
-export function useOfflineGameBrowse(
-  selectedGame: () => SelectedGameId | null
-) {
-  const dispatch = useSpaceRoomDispatch();
-  const engine = useSyncEngine();
+type StoredBrowse = {
+  readonly local: () => LocalBrowse;
+  readonly ready: () => boolean;
+  readonly choose: (choice: LocalBrowse) => void;
+};
+
+function useStoredBrowse(): StoredBrowse {
   const store = useSecureStorageStore();
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();
@@ -54,29 +56,48 @@ export function useOfflineGameBrowse(
       log.error('Offline game choice could not be saved', { error });
     });
   };
-  let promoting = false;
+  return { local, ready, choose };
+}
+
+function usePromoteStoredBrowse(
+  stored: StoredBrowse,
+  selectedGame: () => SelectedGameId | null
+): void {
+  const dispatch = useSpaceRoomDispatch();
+  const engine = useSyncEngine();
+  const promotion = { active: false };
   createEffect(
     () => ({
-      choice: local(),
+      choice: stored.local(),
       online: engine.status().online,
       selected: selectedGame(),
-      ready: ready(),
+      ready: stored.ready(),
     }),
     (now) => {
       if (!now.ready || !now.online || now.choice.kind === 'room') {
-        promoting = false;
+        promotion.active = false;
         return;
       }
       const game = now.choice.kind === 'list' ? null : now.choice.game;
       if (now.selected === game) {
-        choose({ kind: 'room' });
+        stored.choose({ kind: 'room' });
         return;
       }
-      if (promoting) return;
-      promoting = true;
+      if (promotion.active) return;
+      promotion.active = true;
       dispatch(SelectGame({ game }));
     }
   );
+}
+
+export function useOfflineGameBrowse(
+  selectedGame: () => SelectedGameId | null
+) {
+  const dispatch = useSpaceRoomDispatch();
+  const engine = useSyncEngine();
+  const stored = useStoredBrowse();
+  const { local, choose } = stored;
+  usePromoteStoredBrowse(stored, selectedGame);
   return {
     shownGame: () => {
       const choice = local();

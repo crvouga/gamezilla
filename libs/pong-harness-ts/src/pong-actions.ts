@@ -1,14 +1,21 @@
 import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
 import { configureGameSession } from '@libs/game-session-harness-ts/game-session-ui';
-import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
+import {
+  actorUi,
+  type PollHarness,
+  pollUntil,
+  scenarioAction,
+} from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { pongGuidance } from './pong-guidance';
 import { holdPaddleUnlessFinished } from './pong-local-actions';
 import {
   PONG_BOARD,
   type PongPaddle,
+  type PongPlayUi,
   pongScoreboard,
-  pongView,
+  readPongCourt,
+  readPongScoreboard,
 } from './pong-view';
 
 export const establishLocalPong = scenarioAction({
@@ -72,12 +79,12 @@ async function positionPaddles(
 }
 
 async function guidePaddles(
-  s: ProductHarness,
+  ui: PongPlayUi,
   left: number,
   right: number
 ): Promise<void> {
-  const ui = await actorUi(s, 'alice');
-  const finished = async () => (await pongScoreboard(s)).stage === 'finished';
+  const finished = async () =>
+    (await readPongScoreboard(ui, PONG_BOARD)).stage === 'finished';
   for (const [side, value] of [
     ['white', left],
     ['black', right],
@@ -91,23 +98,31 @@ async function guidePaddles(
   }
 }
 
-async function winPoint(s: ProductHarness, paddle: PongPaddle): Promise<void> {
-  const initial = await pongView(s);
+export async function playPongPoint(
+  s: PollHarness,
+  ui: PongPlayUi,
+  paddle: PongPaddle
+): Promise<void> {
+  const initial = await readPongCourt(ui, PONG_BOARD);
   const before = initial.score;
   let previous = initial.ball;
   await pollUntil(
     s,
     async () => {
-      const next = await pongView(s);
+      const next = await readPongCourt(ui, PONG_BOARD);
       if (next.score.left !== before.left || next.score.right !== before.right)
         return true;
       const targets = pongGuidance(next, previous, paddle);
-      await guidePaddles(s, targets.left, targets.right);
+      await guidePaddles(ui, targets.left, targets.right);
       previous = next.ball;
       return null;
     },
     { maxMs: 30_000, stepMs: 50, description: `a Pong point for ${paddle}` }
   );
+}
+
+async function winPoint(s: ProductHarness, paddle: PongPaddle): Promise<void> {
+  await playPongPoint(s, await actorUi(s, 'alice'), paddle);
 }
 
 export const winPongPoint = scenarioAction({

@@ -14,7 +14,7 @@ import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
 } from '@pkgs/vite-workspace-resolver-server-ts/vite-workspace-resolver';
-import { build, type Plugin } from 'vite';
+import { build, type Plugin, type UserConfig } from 'vite';
 
 const WORKER_BUNDLES = [
   { entry: 'db-host-shared-worker.ts', out: 'db-host-shared-worker.js' },
@@ -62,18 +62,37 @@ function mtimeOrZero(path: string): number {
   return existsSync(path) ? statSync(path).mtimeMs : 0;
 }
 
+const MAX_SOURCE_TREE_ENTRIES = 100_000;
+
+type SourceTreeEntry = { readonly path: string; readonly isDirectory: boolean };
+
+function isSourceFile(path: string): boolean {
+  return path.endsWith('.ts') || path.endsWith('.html');
+}
+
+function readSourceTreeLevel(dir: string): readonly SourceTreeEntry[] {
+  return readdirSync(dir, { withFileTypes: true }).map((entry) => ({
+    path: join(dir, entry.name),
+    isDirectory: entry.isDirectory(),
+  }));
+}
+
 function newestSourceMtime(dir: string): number {
   let newest = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      newest = Math.max(newest, newestSourceMtime(path));
-      continue;
+  const pending: SourceTreeEntry[] = [{ path: dir, isDirectory: true }];
+  for (let visited = 0; visited < MAX_SOURCE_TREE_ENTRIES; visited++) {
+    const entry = pending.pop();
+    if (entry === undefined) return newest;
+    if (entry.isDirectory) {
+      pending.push(...readSourceTreeLevel(entry.path));
+    } else if (isSourceFile(entry.path)) {
+      newest = Math.max(newest, statSync(entry.path).mtimeMs);
     }
-    if (!path.endsWith('.ts') && !path.endsWith('.html')) continue;
-    newest = Math.max(newest, statSync(path).mtimeMs);
   }
-  return newest;
+  if (pending.length === 0) return newest;
+  throw new Error(
+    `source tree ${dir} has more than ${String(MAX_SOURCE_TREE_ENTRIES)} entries`
+  );
 }
 
 function outputsAreFresh(outDir: string, sourceMtime: number): boolean {
@@ -174,7 +193,13 @@ export type SqliteWebAssetsOptions = {
   sqliteWasmDir?: string;
 };
 
-export function sqliteWebAssets(options: SqliteWebAssetsOptions): Plugin {
+export type SqliteWebAssetsPlugin = Omit<Plugin, 'config'> & {
+  config: () => Omit<UserConfig, 'plugins'>;
+};
+
+export function sqliteWebAssets(
+  options: SqliteWebAssetsOptions
+): SqliteWebAssetsPlugin {
   const { repoRoot, sqlWorkersDir, sqliteWasmDir } = options;
   const generatedDirs = [sqlWorkersDir, sqliteWasmDir].filter(
     (dir): dir is string => dir !== undefined

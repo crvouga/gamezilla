@@ -18,11 +18,13 @@ import { numberlinkGameClient } from '@libs/numberlink-client-ts/numberlink-game
 import { parseNumberlinkNotation } from '@libs/numberlink-shared-ts/numberlink-notation';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import { numberlinkSeedPacks } from '@libs/numberlink-shared-ts/numberlink-seed-packs';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import { syncVirtual } from '@pkgs/sync-engine-harness-ts/scenario-boot';
 import { fireEvent } from '@solidjs/testing-library';
+import { isNumberlinkAction } from '../src/numberlink-fixtures';
 
 const BOB = 'bob:phone';
 const PACK = 'First threads';
@@ -60,16 +62,17 @@ async function draw(
   view: View,
   path: { readonly width: number; readonly action: string }
 ) {
-  const { cells } = JSON.parse(path.action) as {
-    cells: { x: number; y: number }[];
-  };
+  const parsed: unknown = JSON.parse(path.action);
+  if (!isNumberlinkAction(parsed))
+    throw new Error('A witness step is not a Numberlink action');
+  const { cells } = parsed;
   const id = (index: number) =>
-    `numberlink-board-cell-${cells[index]!.y * path.width + cells[index]!.x}`;
+    `numberlink-board-cell-${present(cells[index], 'cells[index]').y * path.width + present(cells[index], 'cells[index]').x}`;
   const cell = (index: number) => view.getByTestId(id(index));
   await click(s, view, id(0));
   for (let index = 1; index < cells.length; index += 1) {
-    const step = cells[index]!;
-    const from = cells[index - 1]!;
+    const step = present(cells[index], 'cells[index]');
+    const from = present(cells[index - 1], 'cells[index - 1]');
     const key =
       step.x > from.x
         ? 'ArrowRight'

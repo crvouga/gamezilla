@@ -5,10 +5,22 @@ type UnknownMap = Record<string, unknown>;
 type Attributes = NarrateSpan['attributes'];
 type AttributeValue = Attributes[string];
 
+const ATTRIBUTE_WRAPPER_KEYS_IN_TRY_ORDER = [
+  'stringValue',
+  'boolValue',
+  'intValue',
+  'doubleValue',
+] as const;
+const ATTRIBUTE_VALUE_STEPS = 1024;
+
+export function isObjectValue(
+  value: unknown
+): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
 function object(value: unknown): UnknownMap | undefined {
-  return value !== null && typeof value === 'object'
-    ? (value as UnknownMap)
-    : undefined;
+  return isObjectValue(value) ? value : undefined;
 }
 
 function string(value: unknown): string | undefined {
@@ -31,32 +43,42 @@ function otlpTimeMs(value: unknown): number | undefined {
   return number(value);
 }
 
-function attrValue(value: unknown): AttributeValue | undefined {
+function plainAttrValue(value: unknown): AttributeValue | undefined {
   if (typeof value === 'string' || typeof value === 'boolean') return value;
   if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (Array.isArray(value)) {
-    return value
-      .filter(
-        (item): item is string | number | boolean =>
-          typeof item === 'string' ||
-          typeof item === 'boolean' ||
-          (typeof item === 'number' && Number.isFinite(item))
-      )
-      .map(String);
-  }
-  const wrapped = object(value);
-  if (wrapped === undefined) return undefined;
+  if (!Array.isArray(value)) return undefined;
+  return value
+    .filter(
+      (item): item is string | number | boolean =>
+        typeof item === 'string' ||
+        typeof item === 'boolean' ||
+        (typeof item === 'number' && Number.isFinite(item))
+    )
+    .map(String);
+}
+
+function integerAttrValue(wrapped: UnknownMap): AttributeValue | undefined {
   const integer = wrapped['intValue'];
-  if (typeof integer === 'string' && /^-?\d+$/.test(integer)) {
-    const parsed = Number(integer);
-    return Number.isSafeInteger(parsed) ? parsed : integer;
+  if (typeof integer !== 'string' || !/^-?\d+$/.test(integer)) return undefined;
+  const parsed = Number(integer);
+  return Number.isSafeInteger(parsed) ? parsed : integer;
+}
+
+function attrValue(value: unknown): AttributeValue | undefined {
+  const pending: unknown[] = [value];
+  for (let step = 0; step < ATTRIBUTE_VALUE_STEPS; step++) {
+    if (pending.length === 0) return undefined;
+    const candidate = pending.pop();
+    const plain = plainAttrValue(candidate);
+    if (plain !== undefined) return plain;
+    const wrapped = object(candidate);
+    if (wrapped === undefined) continue;
+    const integer = integerAttrValue(wrapped);
+    if (integer !== undefined) return integer;
+    for (const key of [...ATTRIBUTE_WRAPPER_KEYS_IN_TRY_ORDER].reverse())
+      pending.push(wrapped[key]);
   }
-  return (
-    attrValue(wrapped['stringValue']) ??
-    attrValue(wrapped['boolValue']) ??
-    attrValue(wrapped['intValue']) ??
-    attrValue(wrapped['doubleValue'])
-  );
+  return undefined;
 }
 
 function attributes(value: unknown): Attributes {
@@ -106,11 +128,9 @@ function link(value: unknown): NarrateLink | undefined {
   return { traceId, spanId, attributes: attributes(item?.['attributes']) };
 }
 
-export function normalizeSpan(value: unknown): NarrateSpan | undefined {
-  const item = object(value);
-  const traceId = normalizeId(item?.['traceId'], 16);
-  const spanId = normalizeId(item?.['spanId'], 8);
-  const name = string(item?.['name']);
+function spanTiming(
+  item: UnknownMap | undefined
+): { readonly startTimeMs: number; readonly durationMs: number } | undefined {
   const startTimeMs = otlpTimeMs(
     item?.['startTimeUnixNano'] ?? item?.['startTimeMs'] ?? item?.['timestamp']
   );
@@ -122,16 +142,39 @@ export function normalizeSpan(value: unknown): NarrateSpan | undefined {
     (startTimeMs !== undefined && endTimeMs !== undefined
       ? endTimeMs - startTimeMs
       : undefined);
+  if (startTimeMs === undefined || durationMs === undefined) return undefined;
+  return { startTimeMs, durationMs };
+}
+
+function eventsOf(item: UnknownMap | undefined): NarrateEvent[] {
+  const raw = item?.['events'];
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(event)
+    .filter((item): item is NarrateEvent => item !== undefined);
+}
+
+function linksOf(item: UnknownMap | undefined): NarrateLink[] {
+  const raw = item?.['links'];
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(link)
+    .filter((item): item is NarrateLink => item !== undefined);
+}
+
+export function normalizeSpan(value: unknown): NarrateSpan | undefined {
+  const item = object(value);
+  const traceId = normalizeId(item?.['traceId'], 16);
+  const spanId = normalizeId(item?.['spanId'], 8);
+  const name = string(item?.['name']);
+  const timing = spanTiming(item);
   if (
     traceId === undefined ||
     spanId === undefined ||
     name === undefined ||
-    startTimeMs === undefined ||
-    durationMs === undefined
+    timing === undefined
   )
     return undefined;
-  const rawEvents = Array.isArray(item?.['events']) ? item['events'] : [];
-  const rawLinks = Array.isArray(item?.['links']) ? item['links'] : [];
   const spanStatus = item?.['status'];
   const parentSpanId = normalizeId(item?.['parentSpanId'], 8);
   const statusMessage = string(
@@ -142,17 +185,13 @@ export function normalizeSpan(value: unknown): NarrateSpan | undefined {
     spanId,
     ...(parentSpanId === undefined ? {} : { parentSpanId }),
     name,
-    startTimeMs,
-    durationMs,
+    startTimeMs: timing.startTimeMs,
+    durationMs: timing.durationMs,
     status: status(spanStatus),
     ...(statusMessage === undefined ? {} : { statusMessage }),
     attributes: attributes(item?.['attributes']),
-    events: rawEvents
-      .map(event)
-      .filter((item): item is NarrateEvent => item !== undefined),
-    links: rawLinks
-      .map(link)
-      .filter((item): item is NarrateLink => item !== undefined),
+    events: eventsOf(item),
+    links: linksOf(item),
   };
 }
 
@@ -162,27 +201,33 @@ export function spansFromDocument(value: unknown): NarrateSpan[] {
   const root = object(value);
   const resourceSpans = root?.['resourceSpans'] ?? root?.['batches'];
   if (!Array.isArray(resourceSpans)) return [];
-  const spans: NarrateSpan[] = [];
-  for (const resource of resourceSpans) {
-    const resourceObject = object(resource);
-    const resourceAttributes = attributes(
-      object(resourceObject?.['resource'])?.['attributes']
-    );
-    const scopes = resourceObject?.['scopeSpans'];
-    if (!Array.isArray(scopes)) continue;
-    for (const scope of scopes) {
-      const items = object(scope)?.['spans'];
-      if (!Array.isArray(items)) continue;
-      for (const item of items) {
-        const normalized = normalizeSpan(item);
-        if (normalized !== undefined) {
-          spans.push({
-            ...normalized,
-            attributes: { ...resourceAttributes, ...normalized.attributes },
-          });
-        }
-      }
-    }
-  }
-  return spans;
+  return resourceSpans.flatMap(spansOfResource);
+}
+
+function spansOfResource(resource: unknown): NarrateSpan[] {
+  const resourceObject = object(resource);
+  const resourceAttributes = attributes(
+    object(resourceObject?.['resource'])?.['attributes']
+  );
+  const scopes = resourceObject?.['scopeSpans'];
+  if (!Array.isArray(scopes)) return [];
+  return scopes.flatMap((scope) => spansOfScope(scope, resourceAttributes));
+}
+
+function spansOfScope(
+  scope: unknown,
+  resourceAttributes: Attributes
+): NarrateSpan[] {
+  const items = object(scope)?.['spans'];
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((item) => {
+    const normalized = normalizeSpan(item);
+    if (normalized === undefined) return [];
+    return [
+      {
+        ...normalized,
+        attributes: { ...resourceAttributes, ...normalized.attributes },
+      },
+    ];
+  });
 }

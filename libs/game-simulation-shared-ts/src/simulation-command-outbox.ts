@@ -1,6 +1,13 @@
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  GAME_SIDES,
+  type GameSide,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 
 type SideCommands = { sequence: number; outstanding: number[] };
+
+function isGameSide(key: string): key is GameSide {
+  return GAME_SIDES.some((side) => side === key);
+}
 
 export class SimulationCommandOutbox {
   private readonly seats = new Map<GameSide, SideCommands>();
@@ -46,7 +53,7 @@ export class SimulationCommandOutbox {
     this.seats.clear();
     this.round = undefined;
     for (const [side, sequence] of Object.entries(acknowledged))
-      this.seats.set(side as GameSide, { sequence, outstanding: [] });
+      if (isGameSide(side)) this.seats.set(side, { sequence, outstanding: [] });
   }
 
   outstanding(): number {
